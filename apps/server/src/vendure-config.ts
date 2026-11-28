@@ -975,7 +975,16 @@ export const config: VendureConfig = {
         // Before ReservationPlugin: its schema extension references CheckResult, and extensions apply in list order.
         ChecksPlugin,
         ReservationPlugin.init({}),
-        ExternalApprovalsPlugin,
+        ExternalApprovalsPlugin.init({
+            instanceType,
+            baseUrl: process.env.EXTERNAL_APPROVALS_BASE_URL || undefined,
+            tokenUrl: process.env.EXTERNAL_APPROVALS_TOKEN_URL || undefined,
+            clientId: process.env.EXTERNAL_APPROVALS_CLIENT_ID || undefined,
+            clientSecret: process.env.EXTERNAL_APPROVALS_CLIENT_SECRET || undefined,
+            clientSecretFile: process.env.EXTERNAL_APPROVALS_CLIENT_SECRET_FILE || undefined,
+            sourceId: process.env.EXTERNAL_APPROVALS_SOURCE_ID || undefined,
+            managerPublicUrl,
+        }),
         NotificationPlugin,
         MoqPlugin,
         SavedViewsPlugin,

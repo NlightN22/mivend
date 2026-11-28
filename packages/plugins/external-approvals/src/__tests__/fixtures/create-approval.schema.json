@@ -1,0 +1,64 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "$id": "create-approval.schema.json",
+    "title": "CreateApproval",
+    "description": "Manually maintained copy of the published external approvals contract (create request body). Update it only after the contract changes.",
+    "type": "object",
+    "required": [
+        "source",
+        "approvalType",
+        "documentId",
+        "documentVersion",
+        "initiator",
+        "currency"
+    ],
+    "properties": {
+        "source": { "type": "string" },
+        "approvalType": {
+            "type": "string",
+            "enum": ["price.below-floor", "credit.limit-exceeded"]
+        },
+        "documentId": { "type": "string" },
+        "documentVersion": { "type": "integer" },
+        "initiator": { "$ref": "#/definitions/UserRef" },
+        "counterparty": {
+            "type": "object",
+            "properties": { "id": { "type": "string" }, "name": { "type": "string" } }
+        },
+        "currency": { "type": "string" },
+        "documentUrl": { "type": "string", "pattern": "^https://" },
+        "participants": {
+            "type": "object",
+            "properties": {
+                "purchaseResponsible": { "$ref": "#/definitions/UserRef" },
+                "manager": { "$ref": "#/definitions/UserRef" }
+            }
+        },
+        "credit": {
+            "type": "object",
+            "required": ["limit", "currentDebt", "orderAmount", "overdueDays"],
+            "properties": {
+                "limit": { "type": "number" },
+                "currentDebt": { "type": "number" },
+                "orderAmount": { "type": "number" },
+                "overdueDays": { "type": "integer", "minimum": 0 }
+            }
+        },
+        "lines": { "type": "array", "minItems": 1 }
+    },
+    "if": { "properties": { "approvalType": { "const": "credit.limit-exceeded" } } },
+    "then": {
+        "required": ["credit", "participants"],
+        "properties": { "participants": { "required": ["manager"] } }
+    },
+    "definitions": {
+        "UserRef": {
+            "type": "object",
+            "required": ["system", "id"],
+            "properties": {
+                "system": { "type": "string", "enum": ["erp"] },
+                "id": { "type": "string" }
+            }
+        }
+    }
+}

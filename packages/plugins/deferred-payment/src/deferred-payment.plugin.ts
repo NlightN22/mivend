@@ -45,7 +45,7 @@ import { CreditPlacementService } from './credit-placement.service';
         CreditLimitCheckRegistrar,
         PlacementConfirmationCheckRegistrar,
     ],
-    exports: [CreditPlacementService],
+    exports: [CreditPlacementService, OpenDeferredExposureService],
     configuration: (config: RuntimeVendureConfig) => {
         config.customFields.GlobalSettings = [
             ...(config.customFields.GlobalSettings ?? []),

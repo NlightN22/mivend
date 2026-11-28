@@ -3,8 +3,25 @@
     "compilerOptions": {
         "composite": true,
         "outDir": "./dist",
-        "rootDir": "."
+        "rootDir": ".",
+        "resolveJsonModule": true
     },
-    "include": ["src/**/*", "index.ts"],
-    "references": [{ "path": "../../shared" }]
+    "include": ["src/**/*", "src/**/*.json", "index.ts"],
+    "references": [
+        {
+            "path": "../../shared"
+        },
+        {
+            "path": "../counterparty"
+        },
+        {
+            "path": "../deferred-payment"
+        },
+        {
+            "path": "../numbering"
+        },
+        {
+            "path": "../settlement"
+        }
+    ]
 }

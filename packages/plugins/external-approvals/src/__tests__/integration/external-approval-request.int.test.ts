@@ -20,6 +20,7 @@ class RequestMirror {
     @Column({ type: 'varchar' }) approvalType!: string;
     @Column({ type: 'int' }) version!: number;
     @Column({ type: 'varchar' }) bodyHash!: string;
+    @Column({ type: 'jsonb' }) requestBody!: object;
     @Column({ type: 'uuid' }) idempotencyKey!: string;
 }
 
@@ -40,6 +41,7 @@ function row(
         approvalType,
         version,
         bodyHash: 'hash',
+        requestBody: {} as never,
         idempotencyKey: uuid,
     });
 }

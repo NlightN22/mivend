@@ -1,0 +1,17 @@
+import type { CreditFacts } from '../../types';
+
+export const creditFacts: CreditFacts = {
+    orderUuid: '6f1c2b9e-1d2a-4c3b-9e8f-0a1b2c3d4e5f',
+    orderCode: 'ORD-100',
+    currency: 'RUB',
+    orderTotalKopecks: 12_345_67,
+    counterpartyErpId: 'counterparty-erp-1',
+    counterpartyName: 'Customer 123 LLC',
+    managerErpId: 'manager-erp-1',
+    creditLimitRubles: 100_000,
+    creditBalanceRubles: 80_000,
+    openUnconfirmedRubles: 5_000.5,
+    overdueDays: 12,
+};
+
+export const bodyOptions = { sourceId: 'mivend', managerPublicUrl: 'https://manager.example.com' };

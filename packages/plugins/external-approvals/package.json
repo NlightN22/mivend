@@ -14,12 +14,18 @@
         "@vendure/core": "^3.7.3"
     },
     "dependencies": {
+        "@mivend/plugin-counterparty": "workspace:*",
+        "@mivend/plugin-deferred-payment": "workspace:*",
+        "@mivend/plugin-numbering": "workspace:*",
+        "@mivend/plugin-settlement": "workspace:*",
         "shared": "workspace:*"
     },
     "devDependencies": {
         "@nestjs/common": "^11.0.0",
         "@vendure/common": "^3.7.3",
         "@vendure/core": "^3.7.3",
+        "ajv": "8.18.0",
+        "ajv-formats": "2.1.1",
         "typeorm": "^0.3.0",
         "typescript": "^5.4.0",
         "vitest": "^4.1.9"

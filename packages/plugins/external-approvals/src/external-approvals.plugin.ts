@@ -1,8 +1,25 @@
 import { LanguageCode, PluginCommonModule, VendurePlugin } from '@vendure/core';
+import type { RuntimeVendureConfig, Type } from '@vendure/core';
+import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
+import { DeferredPaymentPlugin } from '@mivend/plugin-deferred-payment';
+import { NumberingPlugin } from '@mivend/plugin-numbering';
+import { SettlementPlugin } from '@mivend/plugin-settlement';
 
 import { DEFAULT_APPROVAL_STATE } from './approval-state';
 import { ExternalApprovalRequest } from './entities/external-approval-request.entity';
 import { ExternalApprovalResult } from './entities/external-approval-result.entity';
+import { ApprovalsClient } from './approvals.client';
+import { CreditFactsService } from './credit-facts.service';
+import { ExternalApprovalRequestService } from './external-approval-request.service';
+import { OrderPlacedApprovalListener } from './order-placed.listener';
+import { OverdueDaysAdapter } from './overdue-days.adapter';
+import { SqlRequestOutbox } from './request-outbox.store';
+import { RequestSenderService } from './request-sender.service';
+import { RequestSweepService } from './request-sweep.service';
+import { createApprovalSenderTask, createApprovalSweepTask } from './scheduled-tasks';
+import { TokenProvider } from './token-provider';
+import { EXTERNAL_APPROVALS_OPTIONS } from './types';
+import type { ExternalApprovalsOptions } from './types';
 
 declare module '@vendure/core' {
     interface CustomOrderFields {
@@ -12,9 +29,35 @@ declare module '@vendure/core' {
 }
 
 @VendurePlugin({
-    imports: [PluginCommonModule],
+    imports: [
+        PluginCommonModule,
+        CounterpartyPlugin,
+        DeferredPaymentPlugin,
+        NumberingPlugin,
+        SettlementPlugin,
+    ],
     entities: [ExternalApprovalRequest, ExternalApprovalResult],
-    configuration: config => {
+    providers: [
+        { provide: EXTERNAL_APPROVALS_OPTIONS, useFactory: () => ExternalApprovalsPlugin.options },
+        {
+            provide: TokenProvider,
+            useFactory: () => new TokenProvider(ExternalApprovalsPlugin.options),
+        },
+        ApprovalsClient,
+        OverdueDaysAdapter,
+        CreditFactsService,
+        ExternalApprovalRequestService,
+        OrderPlacedApprovalListener,
+        RequestSweepService,
+        SqlRequestOutbox,
+        RequestSenderService,
+    ],
+    configuration: (config: RuntimeVendureConfig) => {
+        config.schedulerOptions.tasks = [
+            ...(config.schedulerOptions.tasks ?? []),
+            createApprovalSenderTask(ExternalApprovalsPlugin.options),
+            createApprovalSweepTask(ExternalApprovalsPlugin.options),
+        ];
         config.customFields.Order = [
             ...(config.customFields.Order ?? []),
             {
@@ -45,4 +88,11 @@ declare module '@vendure/core' {
     },
     compatibility: '>0.0.0',
 })
-export class ExternalApprovalsPlugin {}
+export class ExternalApprovalsPlugin {
+    static options: ExternalApprovalsOptions = { instanceType: 'branch' };
+
+    static init(options: ExternalApprovalsOptions): Type<ExternalApprovalsPlugin> {
+        this.options = options;
+        return ExternalApprovalsPlugin;
+    }
+}

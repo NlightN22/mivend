@@ -1,0 +1,35 @@
+import { ScheduledTask } from '@vendure/core';
+import { cronEveryMs } from 'shared';
+
+import { RequestSenderService } from './request-sender.service';
+import { RequestSweepService } from './request-sweep.service';
+import type { ExternalApprovalsOptions } from './types';
+
+const SEND_EVERY_MS = 15_000;
+const SWEEP_EVERY_MS = 5 * 60_000;
+
+export function createApprovalSenderTask(options: ExternalApprovalsOptions): ScheduledTask {
+    return new ScheduledTask({
+        id: 'external-approvals-sender',
+        description:
+            'Sends queued approval requests to the external approvals service (central only).',
+        schedule: cronEveryMs(SEND_EVERY_MS),
+        execute: async ({ injector }) => {
+            if (options.instanceType !== 'central') return { skipped: true };
+            return injector.get(RequestSenderService).processDue();
+        },
+    });
+}
+
+export function createApprovalSweepTask(options: ExternalApprovalsOptions): ScheduledTask {
+    return new ScheduledTask({
+        id: 'external-approvals-request-sweep',
+        description:
+            'Queues approval requests for over-limit orders that have none (central only).',
+        schedule: cronEveryMs(SWEEP_EVERY_MS),
+        execute: async ({ injector }) => {
+            if (options.instanceType !== 'central') return { skipped: true };
+            return { created: await injector.get(RequestSweepService).sweep() };
+        },
+    });
+}

@@ -44,6 +44,9 @@ export class ExternalApprovalRequest extends UuidEntity {
     @Column({ type: 'varchar' })
     bodyHash!: string;
 
+    @Column({ type: 'jsonb' })
+    requestBody!: Record<string, unknown>;
+
     @Column({ type: 'uuid' })
     idempotencyKey!: string;
 

@@ -71,6 +71,7 @@ import { DEFAULT_RETENTION_MONTHS } from './types';
         SettlementBalanceService,
         SettlementDocumentTypeService,
         SettlementPendingService,
+        SettlementShopService,
     ],
     configuration: (config: RuntimeVendureConfig) => {
         config.customFields.GlobalSettings = [

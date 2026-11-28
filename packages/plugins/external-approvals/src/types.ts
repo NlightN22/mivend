@@ -1,0 +1,51 @@
+export const EXTERNAL_APPROVALS_OPTIONS = Symbol('EXTERNAL_APPROVALS_OPTIONS');
+
+export const CREDIT_APPROVAL_TYPE = 'credit.limit-exceeded';
+
+export interface ExternalApprovalsOptions {
+    instanceType: 'central' | 'branch';
+    baseUrl?: string;
+    tokenUrl?: string;
+    clientId?: string;
+    clientSecret?: string;
+    clientSecretFile?: string;
+    sourceId?: string;
+    managerPublicUrl?: string;
+    requestTimeoutMs?: number;
+}
+
+export const DEFAULT_SOURCE_ID = 'mivend';
+export const DEFAULT_REQUEST_TIMEOUT_MS = 10_000;
+export const loggerCtx = 'ExternalApprovals';
+
+export interface UserRef {
+    system: 'erp';
+    id: string;
+}
+
+export interface CreditApprovalBody {
+    source: string;
+    approvalType: typeof CREDIT_APPROVAL_TYPE;
+    documentId: string;
+    documentVersion: number;
+    initiator: UserRef;
+    counterparty: { id: string; name: string };
+    currency: string;
+    documentUrl?: string;
+    participants: { manager: UserRef };
+    credit: { limit: number; currentDebt: number; orderAmount: number; overdueDays: number };
+}
+
+export interface CreditFacts {
+    orderUuid: string;
+    orderCode: string;
+    currency: string;
+    orderTotalKopecks: number;
+    counterpartyErpId: string;
+    counterpartyName: string;
+    managerErpId: string;
+    creditLimitRubles: number;
+    creditBalanceRubles: number;
+    openUnconfirmedRubles: number;
+    overdueDays: number;
+}

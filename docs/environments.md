@@ -631,3 +631,5 @@ In a deployment, `static/document-pdfs` must be a persistent volume shared by ev
 
 `infrastructure/docker/docker-compose.yml` sets the first three flags and `ERP_IMPORT_ENABLED`
 explicitly to `false` for the production `server`.
+
+External approvals service variables (`EXTERNAL_APPROVALS_*`, central only): see `docs/external-approvals.md`.
