@@ -133,7 +133,11 @@ type Row = { [key: string]: unknown; status: string; isChannel?: boolean };
                 })
             }}</span>
         </p>
-        <p v-for="l in degraded" :key="`${l.scope}|${l.entity}|${l.reasonCode}`" class="exchange__line">
+        <p
+            v-for="l in degraded"
+            :key="`${l.scope}|${l.entity}|${l.reasonCode}`"
+            class="exchange__line"
+        >
             <span class="exchange__muted">{{ degradedText(l) }}</span>
         </p>
         <MvNotice v-if="report.state === 'UNKNOWN'" variant="error">
