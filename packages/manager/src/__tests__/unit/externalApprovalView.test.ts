@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+    approvalReasonView,
     approvalProblemLabelKey,
     approvalProblemVariant,
     approvalStateLabelKey,
@@ -34,5 +35,16 @@ describe('external approval view', () => {
             'externalApprovals.problem.FAILED_REQUEST',
         );
         expect(approvalProblemLabelKey('X')).toBe('externalApprovals.problem.UNKNOWN');
+    });
+
+    it('translates the manager override code and shows a service comment as data', () => {
+        expect(approvalReasonView('MANAGER_OVERRIDE')).toEqual({
+            key: 'externalApprovals.order.reasonCode.MANAGER_OVERRIDE',
+            text: 'MANAGER_OVERRIDE',
+        });
+        expect(approvalReasonView('Returned for rework')).toEqual({
+            key: null,
+            text: 'Returned for rework',
+        });
     });
 });

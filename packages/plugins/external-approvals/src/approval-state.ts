@@ -1,3 +1,5 @@
+export { MANAGER_OVERRIDE_APPROVAL_CODE } from 'shared';
+
 export type ApprovalState =
     | 'NOT_REQUIRED'
     | 'AWAITING_APPROVAL'

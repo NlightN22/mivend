@@ -35,6 +35,9 @@ export default {
     order: {
         title: 'Внешнее согласование',
         reason: 'Причина:',
+        reasonCode: {
+            MANAGER_OVERRIDE: 'Согласовано менеджером в обход внешнего согласования',
+        },
         hint: {
             AWAITING_APPROVAL: 'Заказ не уходит в ERP, пока не придёт согласование.',
             NEEDS_MANAGER_DECISION: 'Согласование не пройдено; решите, что делать с заказом.',

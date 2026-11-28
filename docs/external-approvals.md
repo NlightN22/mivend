@@ -136,10 +136,24 @@ exchange health reads) compares requests sent with results received, and the man
 - Reads are SQL aggregates; migration `ExternalApprovalHealthIndexes1791615200000` adds two partial indexes (open
   requests by status and send time, and orders whose approval state is not `NOT_REQUIRED`).
 
+## Manager override and edits
+
+- A staff confirmation of an order in `NEEDS_MANAGER_DECISION` (manual reservation) is the override. It sets
+  `approvalReason` to the stable code `MANAGER_OVERRIDE` (`MANAGER_OVERRIDE_APPROVAL_CODE` in `shared`; the manager
+  portal translates it, service comments stay data), completes the order's latest request with outcome
+  `manager-approved` and `outcomeReason` `administrator <id>` (the id stamped on the manual reservation), which also
+  stops the sender and keeps it out of the waiting and failed counts, and adds a non-public order note. A rejected
+  outcome on that request is overwritten; the raw result row stays in the results table.
+- The 5-minute sweep also applies the override from the stored state (`NEEDS_MANAGER_DECISION` plus an active manual
+  reservation), so a lost reservation event does not leave the order blocked.
+- Editing lines or delivery is refused once the order is sent to the ERP (`OrderLineEditGuard`: ERP id, or a
+  submission already sent), so an edit event never reaches `reevaluateEditedOrder` for an exported order; an edit
+  before export releases the reservation, so a held order is re-evaluated, never an exported one.
+
 ## Manager order card
 
 An order whose approval state is not `NOT_REQUIRED` shows an "External approval" block with a status badge
-(translated by the portal) and the reason text received from the service, shown as data. `approvalState` and
+(translated by the portal) and the reason: the service comment shown as data, or the translated text for the `MANAGER_OVERRIDE` code. `approvalState` and
 `approvalReason` are not in the shop API (`public: false`) and read-only; staff read them through the admin API.
 Placing an order on behalf of a customer opens the storefront (acting mode), so the storefront's
 `NO_ASSIGNED_MANAGER` message is the only place that code is translated.

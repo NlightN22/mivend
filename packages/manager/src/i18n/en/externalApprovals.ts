@@ -35,6 +35,9 @@ export default {
     order: {
         title: 'External approval',
         reason: 'Reason:',
+        reasonCode: {
+            MANAGER_OVERRIDE: 'Approved by a manager without the external approval',
+        },
         hint: {
             AWAITING_APPROVAL: 'The order is not sent to the ERP until the approval arrives.',
             NEEDS_MANAGER_DECISION: 'The approval did not pass; decide what to do with the order.',

@@ -13,6 +13,9 @@ export const CARD_AMOUNT_CHANGED_CODE = 'CARD_AMOUNT_CHANGED' as const;
 // An over-limit order of a customer without an assigned manager is declined at placement with this code.
 export const NO_ASSIGNED_MANAGER_CODE = 'NO_ASSIGNED_MANAGER' as const;
 
+// Stored in Order.approvalReason when a manager approved an order the external approval had not approved.
+export const MANAGER_OVERRIDE_APPROVAL_CODE = 'MANAGER_OVERRIDE' as const;
+
 export const PAYMENT_FORMS = ['cash', 'bank-transfer', 'card'] as const;
 export type PaymentForm = (typeof PAYMENT_FORMS)[number];
 

@@ -1,4 +1,5 @@
 import type { StatusBadgeVariant } from '@mivend/ui-kit';
+import { MANAGER_OVERRIDE_APPROVAL_CODE } from 'shared';
 
 export type ApprovalState =
     | 'NOT_REQUIRED'
@@ -38,4 +39,16 @@ export function approvalProblemLabelKey(kind: string): string {
 
 export function approvalProblemVariant(kind: string): StatusBadgeVariant {
     return kind === 'WAITING_TOO_LONG' ? 'warning' : 'danger';
+}
+
+export interface ApprovalReasonView {
+    key: string | null;
+    text: string;
+}
+
+// A known code is translated; anything else is the service comment, shown as data.
+export function approvalReasonView(reason: string): ApprovalReasonView {
+    return reason === MANAGER_OVERRIDE_APPROVAL_CODE
+        ? { key: `externalApprovals.order.reasonCode.${reason}`, text: reason }
+        : { key: null, text: reason };
 }

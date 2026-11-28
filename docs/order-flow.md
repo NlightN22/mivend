@@ -669,7 +669,9 @@ Order mechanics around the state (all central, each step reads the stored state,
   `order.confirmed` exists yet. While `approvalState = AWAITING_APPROVAL`, `reserveOrder` refuses every trigger with
   `ApprovalPendingError` (a not-eligible error, no failed reservation state). In `NEEDS_MANAGER_DECISION` a staff
   confirmation is allowed and is the manager override: after the reservation (`OrderReservedEvent`, or
-  `OrderStaffConfirmedEvent` for an already reserved order) the state becomes `APPROVED` (`manager-approved`).
+  `OrderStaffConfirmedEvent` for an already reserved order) the state becomes `APPROVED` (`manager-approved`) with
+  reason code `MANAGER_OVERRIDE`; the actor is recorded on the latest request and an order note. The 5-minute sweep
+  applies it from the stored state when the event was lost.
 - Approved: `OrderApprovalResolvedEvent` reserves the held order with the `external-approval` trigger (skips the
   automatic hold like a staff confirmation, same lock and expiry). A stock failure is recorded on the order
   (`reservationFailureReason`, state `FAILED`) and logged; the approval stays `APPROVED`, staff confirm again.
