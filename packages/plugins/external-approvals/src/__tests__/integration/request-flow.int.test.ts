@@ -194,6 +194,21 @@ describe('ensureRequested', () => {
         expect((await rowsOf(uuid)).map(r => r.version)).toEqual([1, 2]);
     });
 
+    it('order edited while AWAITING_APPROVAL: version 2 is queued, version 1 stays open, the state stays', async () => {
+        const { id, uuid } = await seedOrder();
+        await requestService(() => uuid, 0).ensureRequested(ctx, id);
+        await requestService(() => uuid, 5).ensureRequested(ctx, id);
+        expect(await rowsOf(uuid)).toEqual([
+            { version: 1, status: 'queued' },
+            { version: 2, status: 'queued' },
+        ]);
+        const [order] = await dataSource.query(
+            `SELECT "customFieldsApprovalstate" s FROM "order" WHERE id = $1`,
+            [id],
+        );
+        expect(order.s).toBe('AWAITING_APPROVAL');
+    });
+
     it('checkout is unaffected by an unreachable service: only a queued row is written', async () => {
         const { id, uuid } = await seedOrder();
         await requestService(() => uuid).ensureRequested(ctx, id);

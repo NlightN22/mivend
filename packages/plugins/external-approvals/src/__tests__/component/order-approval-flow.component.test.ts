@@ -14,6 +14,7 @@ class MemoryFlowStore implements OrderFlowStore {
         state: 'ArrangingPayment',
         approvalState: 'APPROVED',
         reservationState: 'AWAITING_CONFIRMATION',
+        overLimitPlaced: true,
     };
     manual = false;
     reason: string | null = null;

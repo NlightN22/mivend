@@ -4,12 +4,14 @@ import type { RequestContext } from '@vendure/core';
 import { ctxQuery, withAggregateLock } from 'shared';
 
 import type { ApprovalState } from './approval-state';
+import { OVER_LIMIT_PLACEMENT_SQL } from './credit-facts.service';
 import { writeOrderApprovalState } from './order-approval-state';
 
 export interface OrderFlowRow {
     state: string;
     approvalState: ApprovalState;
     reservationState: string;
+    overLimitPlaced: boolean;
 }
 
 export interface OrderFlowStore {
@@ -38,7 +40,8 @@ export class SqlOrderFlowStore implements OrderFlowStore {
             this.connection,
             ctx,
             `SELECT o.state, o."customFieldsApprovalstate" AS "approvalState",
-                    o."customFieldsReservationstate" AS "reservationState"
+                    o."customFieldsReservationstate" AS "reservationState",
+                    COALESCE(${OVER_LIMIT_PLACEMENT_SQL}, false) AS "overLimitPlaced"
                FROM "order" o WHERE o.id = $1`,
             [orderId],
         );

@@ -1,10 +1,16 @@
 import { Inject, Injectable, OnApplicationBootstrap } from '@nestjs/common';
 import { EventBus, OrderStateTransitionEvent } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
-import { OrderReservedEvent, OrderStaffConfirmedEvent } from '@mivend/plugin-reservation';
+import {
+    OrderDeliveryEditedEvent,
+    OrderLinesEditedEvent,
+    OrderReservedEvent,
+    OrderStaffConfirmedEvent,
+} from '@mivend/plugin-reservation';
 import { subscribeAndLog } from 'shared';
 
 import { OrderApprovalFlowService } from './order-approval-flow.service';
+import { OrderEditReevaluationService } from './order-edit-reevaluation.service';
 import { OrderApprovalResolvedEvent } from './order-approval-resolved.event';
 import { EXTERNAL_APPROVALS_OPTIONS, loggerCtx } from './types';
 import type { ExternalApprovalsOptions } from './types';
@@ -15,6 +21,7 @@ export class OrderApprovalFlowListener implements OnApplicationBootstrap {
     constructor(
         private readonly eventBus: EventBus,
         private readonly flow: OrderApprovalFlowService,
+        private readonly edits: OrderEditReevaluationService,
         @Inject(EXTERNAL_APPROVALS_OPTIONS) private readonly options: ExternalApprovalsOptions,
     ) {}
 
@@ -36,6 +43,11 @@ export class OrderApprovalFlowListener implements OnApplicationBootstrap {
         };
         subscribeAndLog(this.eventBus, OrderReservedEvent, override, loggerCtx);
         subscribeAndLog(this.eventBus, OrderStaffConfirmedEvent, override, loggerCtx);
+        const edited = async (event: { ctx: RequestContext; orderId: unknown }): Promise<void> => {
+            await this.edits.reevaluate(event.ctx, Number(event.orderId));
+        };
+        subscribeAndLog(this.eventBus, OrderLinesEditedEvent, edited, loggerCtx);
+        subscribeAndLog(this.eventBus, OrderDeliveryEditedEvent, edited, loggerCtx);
         subscribeAndLog(
             this.eventBus,
             OrderStateTransitionEvent,

@@ -14,6 +14,7 @@ import { CreditFactsService } from './credit-facts.service';
 import { ExternalApprovalRequestService } from './external-approval-request.service';
 import { OrderApprovalFlowListener } from './order-approval-flow.listener';
 import { OrderApprovalFlowService, SqlReserveForApproval } from './order-approval-flow.service';
+import { OrderEditReevaluationService, SqlEditAssessment } from './order-edit-reevaluation.service';
 import { SqlOrderFlowStore } from './order-flow.store';
 import { OrderPlacedApprovalListener } from './order-placed.listener';
 import { OverdueDaysAdapter } from './overdue-days.adapter';
@@ -66,6 +67,8 @@ declare module '@vendure/core' {
         SqlReserveForApproval,
         OrderApprovalFlowService,
         OrderApprovalFlowListener,
+        SqlEditAssessment,
+        OrderEditReevaluationService,
         RequestSweepService,
         SqlRequestOutbox,
         RequestSenderService,
