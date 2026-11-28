@@ -265,13 +265,16 @@ describe('read queries', () => {
         ]);
         await store.upsertIssues(ctx, 'other-source', [issue('x', '2026-10-30T09:00:00.000Z')]);
 
-        const open = await service.list(ctx, { status: 'open', source: 'search-service' });
+        const open = await service.list(ctx, { status: 'open', sources: ['search-service'] });
         expect(open.items.map(r => r.providerIssueId)).toEqual(['b', 'a']);
-        expect((await service.list(ctx, { severity: 'critical' })).totalItems).toBe(1);
-        expect((await service.list(ctx, { type: 'input-anomaly' })).items[0].providerIssueId).toBe(
-            'b',
-        );
-        expect((await service.list(ctx, { entityType: 'offer' })).totalItems).toBe(1);
+        expect((await service.list(ctx, { severities: ['critical'] })).totalItems).toBe(1);
+        expect(
+            (await service.list(ctx, { types: ['input-anomaly'] })).items[0].providerIssueId,
+        ).toBe('b');
+        expect((await service.list(ctx, { entityTypes: ['offer'] })).totalItems).toBe(1);
+        expect((await service.list(ctx, { excludeSources: ['other-source'] })).totalItems).toBe(3);
+        expect(await service.suggest(ctx, 'source', 'oth')).toEqual(['other-source']);
+        await expect(service.suggest(ctx, 'details', '')).rejects.toThrow();
         expect(
             (await service.list(ctx, { status: 'resolved' })).items.map(r => r.providerIssueId),
         ).toEqual(['c']);

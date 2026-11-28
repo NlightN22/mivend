@@ -134,6 +134,9 @@ per-list conversion status is tracked in `docs/list-filters-inventory.md`.
 - `filterNullableLabelKey` (column) / `FilterColumn.nullableLabelKey` is a UI label key that replaces "Not specified"
   in the picker row and the chip where the null member means something else: orders placed by the customer, a
   discount for all customers. It is a key of the `ui` messages, so it follows the language switch.
+- Server contract for bespoke (non-engine) lists: `<field>s` / `exclude<Field>s` list arguments, the empty string is
+  the "Not specified" member; `applyMemberFilter` in `packages/shared/src/member-filter.ts` binds them for TypeORM
+  query builders. View chips (tab-like) keep their own pinned argument and are not filters.
 - Keyboard: arrows move, Enter picks, Escape closes. A select column that still declares `operators: ['eq', ...]`
   keeps the single select until its list is converted.
 

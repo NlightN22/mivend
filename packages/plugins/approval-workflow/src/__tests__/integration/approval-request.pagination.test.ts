@@ -225,7 +225,7 @@ describe('ApprovalRequestQueryService pagination (integration, real Postgres)', 
             await createRequest({ requestType: 'discountGrantApproval', currentStepIndex: 0 });
             const result = await queryService.findAwaitingMyDecision(
                 ctxWithPermissions(['ApproveDiscountRequest', 'ApproveSecurityLimit'], 'admin-1'),
-                { requestType: 'priceAdjustmentApproval' },
+                { requestTypes: ['priceAdjustmentApproval'] },
             );
             expect(result.items.map(r => r.id)).toEqual([priceReq.id]);
         });
@@ -333,7 +333,7 @@ describe('ApprovalRequestQueryService pagination (integration, real Postgres)', 
             await createRequest({ requestedByAdministratorId: 'admin-1', status: 'approved' });
             const result = await queryService.findAllInvolving(
                 ctxWithPermissions(['ApproveDiscountRequest'], 'admin-1'),
-                { status: 'pending' },
+                { statuses: ['pending'] },
             );
             expect(result.items.map(r => r.id)).toEqual([pending.id]);
         });

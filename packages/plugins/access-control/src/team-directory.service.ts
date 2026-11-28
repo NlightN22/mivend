@@ -89,6 +89,9 @@ export class TeamDirectoryService {
         const seesInactive = ctx.userHasPermissions([
             CustomPermission.ManageAdministratorLifecycle.Permission,
         ]);
+        const only = options.filter?.statuses;
+        if (!seesInactive && only?.length && only.every(s => s === 'inactive'))
+            return { items: [], totalItems: 0 };
         const qb = this.connection.getRepository(ctx, Administrator).createQueryBuilder('a');
         if (!seesInactive) qb.andWhere('a.deletedAt IS NULL');
         if (branch.kind === 'branch') {

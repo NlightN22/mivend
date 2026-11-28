@@ -1,8 +1,8 @@
-import type { SelectQueryBuilder } from 'typeorm';
+import type { ObjectLiteral, SelectQueryBuilder } from 'typeorm';
 
 // The empty string is the "Not specified" member (NULL or empty); lists are bound, never inlined.
-export function andMember(
-    qb: SelectQueryBuilder<never>,
+export function andMember<E extends ObjectLiteral>(
+    qb: SelectQueryBuilder<E>,
     column: string,
     key: string,
     include?: string[],

@@ -43,7 +43,7 @@ export function useVisibilityGrants(): UseVisibilityGrants {
             fetchVisibilityGrants({
                 skip: (page.value - 1) * pageSize.value,
                 take: pageSize.value,
-                status: status.value,
+                statuses: status.value ? [status.value] : undefined,
                 search: search.value,
             }),
         result => {

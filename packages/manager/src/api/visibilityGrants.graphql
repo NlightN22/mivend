@@ -13,8 +13,20 @@ fragment VisibilityGrantFields on VisibilityGrant {
     status
 }
 
-query VisibilityGrants($status: String, $search: String, $take: Int, $skip: Int) {
-    visibilityGrants(status: $status, search: $search, take: $take, skip: $skip) {
+query VisibilityGrants(
+    $statuses: [String!]
+    $excludeStatuses: [String!]
+    $search: String
+    $take: Int
+    $skip: Int
+) {
+    visibilityGrants(
+        statuses: $statuses
+        excludeStatuses: $excludeStatuses
+        search: $search
+        take: $take
+        skip: $skip
+    ) {
         totalItems
         items {
             ...VisibilityGrantFields

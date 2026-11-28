@@ -111,10 +111,12 @@ describe('TeamDirectoryService.findPage', () => {
         expect(qb.andWhere).toHaveBeenCalledWith('a.deletedAt IS NULL');
         expect(qb.take).toHaveBeenCalledWith(100);
 
-        expect(await service.findPage(operatorCtx, { filter: { status: 'inactive' } })).toEqual({
-            items: [],
-            totalItems: 0,
-        });
+        expect(await service.findPage(operatorCtx, { filter: { statuses: ['inactive'] } })).toEqual(
+            {
+                items: [],
+                totalItems: 0,
+            },
+        );
         expect(qb.getManyAndCount).toHaveBeenCalledTimes(1);
 
         vi.mocked(qb.andWhere as () => unknown).mockClear();

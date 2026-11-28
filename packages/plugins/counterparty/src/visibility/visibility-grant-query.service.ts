@@ -38,7 +38,8 @@ export interface VisibilityGrantRow {
 
 export interface VisibilityGrantListArgs {
     granteeAdministratorId?: string;
-    status?: VisibilityGrantStatus;
+    statuses?: VisibilityGrantStatus[];
+    excludeStatuses?: VisibilityGrantStatus[];
     // Matches the grantee or the manager by name or email.
     search?: string;
     take?: number;
@@ -56,27 +57,22 @@ export function grantStatus(row: VisibilityGrant, now: Date): VisibilityGrantSta
     return 'active';
 }
 
-function applyStatus(
+const STATUS_SQL: Record<VisibilityGrantStatus, string> = {
+    revoked: 'g.revokedAt IS NOT NULL',
+    scheduled: 'g.revokedAt IS NULL AND g.validFrom > :now',
+    expired: 'g.revokedAt IS NULL AND g.validTo <= :now',
+    active: 'g.revokedAt IS NULL AND (g.validFrom IS NULL OR g.validFrom <= :now) AND (g.validTo IS NULL OR g.validTo > :now)',
+};
+
+function applyStatuses(
     qb: SelectQueryBuilder<VisibilityGrant>,
-    status: VisibilityGrantStatus,
+    args: Pick<VisibilityGrantListArgs, 'statuses' | 'excludeStatuses'>,
     now: Date,
 ): void {
-    if (status === 'revoked') {
-        qb.andWhere('g.revokedAt IS NOT NULL');
-        return;
-    }
-    qb.andWhere('g.revokedAt IS NULL');
-    if (status === 'scheduled') qb.andWhere('g.validFrom > :now', { now });
-    if (status === 'expired') qb.andWhere('g.validTo <= :now', { now });
-    if (status === 'active') {
-        qb.andWhere(
-            new Brackets(b =>
-                b.where('g.validFrom IS NULL').orWhere('g.validFrom <= :now', { now }),
-            ),
-        ).andWhere(
-            new Brackets(b => b.where('g.validTo IS NULL').orWhere('g.validTo > :now', { now })),
-        );
-    }
+    const any = (list: VisibilityGrantStatus[]): string =>
+        list.map(s => `(${STATUS_SQL[s]})`).join(' OR ');
+    if (args.statuses?.length) qb.andWhere(`(${any(args.statuses)})`, { now });
+    if (args.excludeStatuses?.length) qb.andWhere(`NOT (${any(args.excludeStatuses)})`, { now });
 }
 
 // A caller without ManageAccessControl sees grants they made or whose grantee is in their team.
@@ -107,7 +103,7 @@ export class VisibilityGrantQueryService {
                 { term: `%${args.search.trim()}%` },
             );
         }
-        if (args.status) applyStatus(qb, args.status, now);
+        applyStatuses(qb, args, now);
         if (!ctx.userHasPermissions([CustomPermission.ManageAccessControl.Permission])) {
             await this.restrictToCaller(ctx, qb);
         }

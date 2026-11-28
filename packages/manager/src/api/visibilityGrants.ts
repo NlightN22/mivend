@@ -37,11 +37,12 @@ export const VISIBILITY_STATUS_VARIANT = {
 export const VISIBILITY_STATUSES = ['active', 'scheduled', 'expired', 'revoked'] as const;
 
 export async function fetchVisibilityGrants(
-    args: PageArgs & { status?: string; search?: string },
+    args: PageArgs & { statuses?: string[]; excludeStatuses?: string[]; search?: string },
 ): Promise<Page<VisibilityGrantRow>> {
     const result = await adminApi(VisibilityGrantsDocument, {
         ...args,
-        status: args.status || undefined,
+        statuses: args.statuses?.length ? args.statuses : undefined,
+        excludeStatuses: args.excludeStatuses?.length ? args.excludeStatuses : undefined,
         search: args.search || undefined,
     });
     return result.visibilityGrants;

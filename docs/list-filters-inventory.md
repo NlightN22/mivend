@@ -55,9 +55,9 @@ Client: approvals/approvalsColumns.ts, api/approvals-list.ts:93-120. Server: app
 
 | # | key | file:line | type | operators | options | nullable | server + application | verdict | done |
 |---|---|---|---|---|---|---|---|---|---|
-| A1 | type | approvalsColumns.ts:27-31 | select | eq,in | static lazy (REQUEST_TYPE_LABEL) | no | `requestTypes: [String!]` (approval-workflow.plugin.ts:69; service :177-181 `IN`); eq and in both collapse to this list (approvals-list.ts:100); NO exclusion arg | NEEDS-SERVER (add exclude/notIn) | [ ] |
-| A2 | status | :79-87 | select | eq,in | static lazy | no | `statuses: [String!]` (plugin.ts:68; service :197-201 `IN`; if set wins over `status`, types.ts:19) | NEEDS-SERVER (notIn) | [ ] |
-| A3 | requestedBy | :52-60 | select | eq | loaded managers | no | `requestedByAdministratorId: String` single (plugin.ts:37; service :182-186; client takes `values[0]`, approvals-list.ts:102) | NEEDS-SERVER (list + exclude). Also overridden to `me` by the `mine` view (approvals-list.ts:128-130) | [ ] |
+| A1 | type | approvalsColumns.ts:27-31 | select | eq,in | static lazy (REQUEST_TYPE_LABEL) | no | `requestTypes: [String!]` (approval-workflow.plugin.ts:69; service :177-181 `IN`); eq and in both collapse to this list (approvals-list.ts:100); NO exclusion arg | NEEDS-SERVER (add exclude/notIn) | [x] |
+| A2 | status | :79-87 | select | eq,in | static lazy | no | `statuses: [String!]` (plugin.ts:68; service :197-201 `IN`; if set wins over `status`, types.ts:19) | NEEDS-SERVER (notIn) | [x] |
+| A3 | requestedBy | :52-60 | select | eq | loaded managers | no | `requestedByAdministratorId: String` single (plugin.ts:37; service :182-186; client takes `values[0]`, approvals-list.ts:102) | NEEDS-SERVER (list + exclude). Also overridden to `me` by the `mine` view (approvals-list.ts:128-130) | [x] |
 | A4 | createdAt | :64-75 | date | default | - | - | createdFrom/createdTo | KEEP | [ ] |
 
 ### 1.4 Proforma invoices `/proforma-invoices` (+ customer card tab, counterpartyId arg proformaInvoicesList.ts:103)
@@ -172,8 +172,8 @@ Client: bulk-operations/bulkHistoryColumns.ts; duplicated definition api/bulkHis
 |---|---|---|---|---|---|---|---|---|---|
 | B1 | number | bulkHistoryColumns.ts:13-24 | string | none set | typed | no | `numberPrefix` (digits only) | KEEP | [ ] |
 | B2 | date | :25-35 | date | before,after,between | - | - | createdFrom/createdTo | KEEP | [ ] |
-| B3 | operation | :36-46 (+bulkHistoryFilter.ts:34) | select | eq | registry list (BulkHistoryTable.vue:33) | no | `operationType` single String (bulk-batch-list-filter.ts:34) | NEEDS-SERVER (list arg) | [ ] |
-| B4 | result (status) | :64-75 (+bulkHistoryFilter.ts:35) | select | eq | static batchStatusOptions | no | `status` single (bulk-batch-list-filter.ts:35); also set by view chip (bulkHistoryFilter.ts:45-46, condition wins :52) | NEEDS-SERVER (list arg; reconcile with view chip) | [ ] |
+| B3 | operation | :36-46 (+bulkHistoryFilter.ts:34) | select | eq | registry list (BulkHistoryTable.vue:33) | no | `operationType` single String (bulk-batch-list-filter.ts:34) | NEEDS-SERVER (list arg) | [x] |
+| B4 | result (status) | :64-75 (+bulkHistoryFilter.ts:35) | select | eq | static batchStatusOptions | no | `status` single (bulk-batch-list-filter.ts:35); also set by view chip (bulkHistoryFilter.ts:45-46, condition wins :52) | NEEDS-SERVER (list arg; reconcile with view chip) | [x] |
 
 ### 1.12 Exchange health lists (`/settings/inbox-issues`, `/settings/outbound-problems`, consistency reports)
 Client: exchange-health/exchangeColumns.ts, api/exchangeListFilters.ts, api/exchangeLinks.ts.
@@ -185,9 +185,9 @@ Inbox/outbox server: erp-integration/src/integration-event-list.service.ts:70-86
 | X2 | inbox `status` | :63-73 | select | eq,notEq | static (3 values) | no | `status` StringOperators, in/notIn ok; the view chip also adds `status eq` via `_and` (exchangeListFilters.ts:52) | DONE picker | [x] |
 | X3 | outbox `eventType` | :100-105 | string | text set | typed | no | `eventType` | DONE picker (`integrationEventFilterSuggestions` over the registered outbox event types) | [x] |
 | X4 | outbox `status` | :106-113 | select | eq,notEq | static (failed/skipped) | no | `status` | DONE picker | [x] |
-| X5 | reports `severity` | :145-152 | select | eq | static (critical/warning) | no | `severity: String` single | NEEDS-SERVER | [ ] |
-| X6 | reports `type` | :153 | string | eq | typed | no | `type: String` single | NEEDS-SERVER [E4] | [ ] |
-| X7 | reports `source` | :157 | string | eq | typed | no | `source: String` single | NEEDS-SERVER [E4] | [ ] |
+| X5 | reports `severity` | :145-152 | select | eq | static (critical/warning) | no | `severity: String` single | NEEDS-SERVER | [x] |
+| X6 | reports `type` | :153 | string | eq | typed | no | `type: String` single | NEEDS-SERVER [E4] | [x] |
+| X7 | reports `source` | :157 | string | eq | typed | no | `source: String` single | NEEDS-SERVER [E4] | [x] |
 
 Deep links build `stream:eq:<v>` and `eventType:eq:<v>` URLs (exchangeLinks.ts:3-11), used by IntegrationInboundSection.vue:7 and IntegrationOutboundSection.vue:7.
 
@@ -196,10 +196,10 @@ components/change-journal/ChangeJournalFilters.vue, utils/changeJournalFilter.ts
 
 | # | key | file:line | UI | server | verdict | done |
 |---|---|---|---|---|---|---|
-| J1 | entityType | ChangeJournalFilters.vue:32-42 | MvInput + datalist | single `entityType` | NEEDS-SERVER | [ ] |
-| J2 | actorType | :43-50 | MvSelect (any/…) | single `actorType` | NEEDS-SERVER | [ ] |
-| J3 | userId | :51-58 | numeric MvInput (typed id) | single `userId` | NEEDS-SERVER | [ ] |
-| J4 | administratorId | :59-66 | MvSelect managers | single `administratorId` | NEEDS-SERVER | [ ] |
+| J1 | entityType | ChangeJournalFilters.vue:32-42 | MvInput + datalist | single `entityType` | NEEDS-SERVER | [ ] server lists and exclusion done, widget still the legacy single filter |
+| J2 | actorType | :43-50 | MvSelect (any/…) | single `actorType` | NEEDS-SERVER | [ ] server lists and exclusion done, widget still the legacy single filter |
+| J3 | userId | :51-58 | numeric MvInput (typed id) | single `userId` | NEEDS-SERVER | [ ] server lists and exclusion done, widget still the legacy single filter |
+| J4 | administratorId | :59-66 | MvSelect managers | single `administratorId` | NEEDS-SERVER | [ ] server lists and exclusion done, widget still the legacy single filter |
 | J5 | from | :67-69 | date | occurredAfter | KEEP | [ ] |
 | J6 | to | :70-72 | date | occurredBefore | KEEP | [ ] |
 
@@ -210,9 +210,9 @@ journal: change-journal/journalTabFilter.ts. Server `changeJournalForEntity(enti
 |---|---|---|---|---|---|---|---|---|
 | JT1 | summary | journalTabFilter.ts:29-38 | string (search) | none set | typed | `search` | KEEP | [ ] |
 | JT2 | occurredAt | :40-49 | date | before,after,between | - | occurredAfter/Before | KEEP | [ ] |
-| JT3 | action | :50-60 | select | eq | loaded options.actions | `action` single (change-journal.service.ts:69) | NEEDS-SERVER | [ ] |
-| JT4 | actor | :62-72 | select | eq | loaded options.actors | `actorType` single (:61) | NEEDS-SERVER | [ ] |
-| JT5 | administrator | :73-83 | select | eq | loaded options.administrators | `administratorId` single (:63-66) | NEEDS-SERVER | [ ] |
+| JT3 | action | :50-60 | select | eq | loaded options.actions | `action` single (change-journal.service.ts:69) | NEEDS-SERVER | [x] |
+| JT4 | actor | :62-72 | select | eq | loaded options.actors | `actorType` single (:61) | NEEDS-SERVER | [x] |
+| JT5 | administrator | :73-83 | select | eq | loaded options.administrators | `administratorId` single (:63-66) | NEEDS-SERVER | [x] |
 
 ### 1.15 Entity history panel (versioning)
 history/historyColumns.ts, historyFilter.ts:5-18. Server `EntityVersionListOptions {action, entityName, administratorId, system}` single each (versioning/src/versioning.plugin.ts:32-44; versioning.service.ts:106-118). `changedBy='system'` sentinel -> `system:true` (historyFilter.ts:5,17); that is the "Not specified" analog.
@@ -221,9 +221,9 @@ history/historyColumns.ts, historyFilter.ts:5-18. Server `EntityVersionListOptio
 |---|---|---|---|---|---|---|---|
 | H1 | summary | historyColumns.ts:21-31 | string | - | `search` | KEEP | [ ] |
 | H2 | createdAt | :32-41 | date | before,after,between | createdAfter/Before | KEEP | [ ] |
-| H3 | action | :42-52 | select | eq | `action` single :111-113 | NEEDS-SERVER | [ ] |
-| H4 | entityName | :54-63 | select | eq | `entityName` single :106-110 (history is per-entity object graph) | NEEDS-SERVER | [ ] |
-| H5 | changedBy | :65-75 | select | eq | `administratorId` single or `system` bool (mutually exclusive) :114-119 | NEEDS-SERVER [E1] | [ ] |
+| H3 | action | :42-52 | select | eq | `action` single :111-113 | NEEDS-SERVER | [x] |
+| H4 | entityName | :54-63 | select | eq | `entityName` single :106-110 (history is per-entity object graph) | NEEDS-SERVER | [x] |
+| H5 | changedBy | :65-75 | select | eq | `administratorId` single or `system` bool (mutually exclusive) :114-119 | NEEDS-SERVER [E1] | [x] |
 
 ### 1.16 Customer card: portal users tab (client-side filtering)
 customers/portalUsersColumns.ts; filtering in memory utils/portalUsersList.ts:20-39 (`matchesSelect` knows only eq/notEq). Small set per customer, no server call.
@@ -241,21 +241,21 @@ These render `filterConfig` select/status widgets in the column header (MvColumn
 | # | page | key | file:line | widget | server | verdict | done |
 |---|---|---|---|---|---|---|---|
 | T1 | Team `/team` | name | TeamDirectoryTable.vue:55-62 | text | `search` | KEEP | [ ] |
-| T2 | Team | department | :63-73 | select (single) | `TeamDirectoryFilter.departmentId: String` (access-control/src/team-directory.schema.ts:8-13), `= :departmentId` (team-directory.service.ts:112) | NEEDS-SERVER | [ ] |
-| T3 | Team | branch | :80-90 | select | `branchId` single (:113) | NEEDS-SERVER | [ ] |
-| T4 | Team | roles | :92-101 | select | `roleCode` single (:114-119) | NEEDS-SERVER | [ ] |
-| T5 | Team | status | :108-120 (+chips TeamPage.vue:162) | status (single, default 'active', api/team.ts:42-47) | `status: TeamDirectoryStatus` enum single (schema :12; service :83) | NEEDS-SERVER | [ ] |
+| T2 | Team | department | :63-73 | select (single) | `TeamDirectoryFilter.departmentId: String` (access-control/src/team-directory.schema.ts:8-13), `= :departmentId` (team-directory.service.ts:112) | NEEDS-SERVER | [ ] server lists and exclusion done, widget still the legacy single filter |
+| T3 | Team | branch | :80-90 | select | `branchId` single (:113) | NEEDS-SERVER | [ ] server lists and exclusion done, widget still the legacy single filter |
+| T4 | Team | roles | :92-101 | select | `roleCode` single (:114-119) | NEEDS-SERVER | [ ] server lists and exclusion done, widget still the legacy single filter |
+| T5 | Team | status | :108-120 (+chips TeamPage.vue:162) | status (single, default 'active', api/team.ts:42-47) | `status: TeamDirectoryStatus` enum single (schema :12; service :83) | NEEDS-SERVER | [ ] server lists and exclusion done, widget still the legacy single filter |
 | U1 | Users `/settings/users` | email | UsersDataTable.vue:65 | text | `emailAddress contains` | KEEP | [ ] |
-| U2 | Users | status | :85-103 (+chips UsersPage.vue:289) | status single | `portalUsers(status:'active'|'inactive')` (access-control.resolver.ts:295-301) | NEEDS-SERVER | [ ] |
+| U2 | Users | status | :85-103 (+chips UsersPage.vue:289) | status single | `portalUsers(status:'active'|'inactive')` (access-control.resolver.ts:295-301) | NEEDS-SERVER | [ ] server lists and exclusion done, widget still the legacy single filter |
 | PE1 | Pending ERP users | name | PendingErpUsersDataTable.vue:41 | text | `fullName contains` | KEEP | [ ] |
 | PE2 | Pending ERP users | position | :57-66, :90-102 | select single | `positionErpId` StringOperators (access-control.schema.ts:121-126, Vendure list, in supported); client sends `eq` (UsersPage.vue:126-129) | DONE picker | [x] |
 | G1 | Visibility grants | grantee | VisibilityGrantsDataTable.vue:52 | text | search | KEEP | [ ] |
-| G2 | Visibility grants | status | :73-88 | status single | `visibilityGrants(status: String)` (counterparty/src/visibility/visibility.schema.ts:75; visibility-grant-query.service.ts:64-71 branches per value) | NEEDS-SERVER | [ ] |
+| G2 | Visibility grants | status | :73-88 | status single | `visibilityGrants(status: String)` (counterparty/src/visibility/visibility.schema.ts:75; visibility-grant-query.service.ts:64-71 branches per value) | NEEDS-SERVER | [ ] server lists and exclusion done, widget still the legacy single filter |
 | N1 | Notifications `/notifications` | title | NotificationsDataTable.vue:54 | text | search | KEEP | [ ] |
 | N2 | Notifications | status | :64-77 (+chips NotificationsPage.vue:183) | status single | `NotificationListOptions.status: NotificationStatus` single (notification/src/api/admin.schema.ts:14-15) | NEEDS-SERVER | [ ] |
 | DC1 | Customer documents tab | number | CustomerDocumentsDataTable.vue:64 | text | `search` ILIKE | KEEP | [ ] |
 | DC2 | Customer documents tab | type | :74-86 (+:105-125 live options) | status, `multiple:true` | `types: [String!]` list (documents/src/api/admin.schema.ts:28; documents.service.ts:111-113); no exclusion | DONE picker, "is one of" only (the server has no exclusion) | [x] |
-| DC3 | Customer documents tab | status | :87-99 | status single | `status: String` (admin.schema.ts:32; documents.service.ts:116-118) | NEEDS-SERVER | [ ] |
+| DC3 | Customer documents tab | status | :87-99 | status single | `status: String` (admin.schema.ts:32; documents.service.ts:116-118) | NEEDS-SERVER | [ ] server lists and exclusion done, widget still the legacy single filter |
 | TX1-8 | text-only header search (KEEP, 8) | customerTeamColumns.ts:35, customerContractsColumns.ts:14, DepartmentBranchTable.vue:35, CategoryVisibilityCurationTable.vue:64, WarehouseCurationTable.vue:49, OrganizationsTable.vue:38, UnsortedCounterpartiesTable.vue:35, PriceTypeGapsTable.vue:40 | text | search | KEEP (free text by nature) | [ ] |
 
 ### 1.18 Analytics reports (builder, already multi, UI-only gap)
@@ -325,7 +325,7 @@ Shared engine (`packages/shared/src/list-filter-engine.ts`):
 
 Bespoke resolvers/args (single -> list, with exclusion where wanted):
 - erp-order `visibleOrders(managerId: ID)` (admin.schema.ts:7; order-visibility.service.ts:68-72), or add an `assignedManagerId` engine field.
-- approval-workflow: `requestedByAdministratorId` single (plugin.ts:37; service :182-186) and exclusion for `requestTypes`/`statuses` (plugin.ts:68-69; service :177-181,:197-201).
+- approval-workflow: done in part A (lists with exclusion; `requestedByMe` pins the `mine` view).
 - bulk-operations `BulkBatchFilter.operationType/status` (schema :60-67; bulk-batch-list-filter.ts:34-36).
 - versioning `EntityVersionListOptions.action/entityName/administratorId/system` (versioning.plugin.ts:32-44; service :106-119).
 - change-journal `ChangeJournalFilter.entityType/actorType/userId/administratorId/action` (schema :29-39; service :60-69).

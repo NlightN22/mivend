@@ -72,7 +72,8 @@ export const visibilitySchema: DocumentNode = gql`
         priceTypeGapCounterparties(take: Int, skip: Int, search: String): PriceTypeGapPage!
         visibilityGrants(
             granteeAdministratorId: ID
-            status: String
+            statuses: [String!]
+            excludeStatuses: [String!]
             search: String
             take: Int
             skip: Int
