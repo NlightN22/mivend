@@ -9,6 +9,22 @@ import {
 } from 'shared';
 
 const BACKFILL_BATCH = 5000;
+const DEADLOCK = '40P01';
+const MAX_BATCH_ATTEMPTS = 8;
+
+// Importers write the same rows in other orders; a deadlocked batch is rolled back whole, so it is safe to repeat.
+async function backfillBatch(queryRunner: QueryRunner, sql: string): Promise<number> {
+    for (let attempt = 1; ; attempt++) {
+        try {
+            const result = await queryRunner.query(sql, undefined, true);
+            return result.affected ?? 0;
+        } catch (error) {
+            const code = (error as { driverError?: { code?: string } }).driverError?.code;
+            if (code !== DEADLOCK || attempt >= MAX_BATCH_ATTEMPTS) throw error;
+            await new Promise(resolve => setTimeout(resolve, 250 * attempt));
+        }
+    }
+}
 
 // #416: language-forgiving lookup keys, written by triggers so no write path can leave one empty.
 export class LanguageSearchKeys1791614000000 implements MigrationInterface {
@@ -25,13 +41,10 @@ export class LanguageSearchKeys1791614000000 implements MigrationInterface {
             for (const sql of searchKeyTriggerSql(table)) await queryRunner.query(sql);
         }
         for (const table of SEARCH_KEYED_TABLES) {
-            for (;;) {
-                const result = await queryRunner.query(
-                    searchKeyBackfillBatchSql(table, BACKFILL_BATCH),
-                    undefined,
-                    true,
-                );
-                if (!result.affected) break;
+            while (
+                await backfillBatch(queryRunner, searchKeyBackfillBatchSql(table, BACKFILL_BATCH))
+            ) {
+                // Each committed batch leaves fewer rows without a key.
             }
         }
         for (const index of SEARCH_KEYED_TABLES.flatMap(searchKeyIndexes)) {

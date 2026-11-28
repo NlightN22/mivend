@@ -211,7 +211,8 @@ accepted: ranking (exact, prefix, contains, then name) orders them.
 List filters accept "Not specified" together with picked values: a `null` or empty-string member of an
 `in` list also matches rows without a value, and in `notIn` it removes them (`notIn` without it keeps
 them). The member works for string and id fields and needs no `_or`. `notIn` and `notEq` keep rows
-without a value on both kinds (the id kind used to drop them).
+without a value on both kinds (the id kind used to drop them). This is intended and applies to every
+list with an id-kind field; today no list exposes an id column as a user filter, only pinned arguments use it.
 
 After the migration on staging or production, run `EXPLAIN` of each suggestion query once to confirm the
 index is used (`Index Scan using "IDX_counterparty_short_name_prefix"` /
