@@ -3283,6 +3283,57 @@ export type ExpiringDiscountGrantList = {
     totalItems: Scalars['Int']['output'];
 };
 
+export type ExternalApprovalHealth = {
+    oldestWaitingSeconds: Maybe<Scalars['Int']['output']>;
+    problems: Array<ExternalApprovalProblem>;
+    /** More problem rows exist than the list shows. */
+    problemsTruncated: Scalars['Boolean']['output'];
+    requests: ExternalApprovalRequestCounts;
+    results: ExternalApprovalResultCounts;
+};
+
+export type ExternalApprovalProblem = {
+    /** Last send error or the decision detail, as received, without the code. */
+    detail: Maybe<Scalars['String']['output']>;
+    httpStatus: Maybe<Scalars['Int']['output']>;
+    kind: ExternalApprovalProblemKind;
+    orderCode: Scalars['String']['output'];
+    orderId: Scalars['ID']['output'];
+    /** Stable approval reason code of an order awaiting a manager decision; null for other kinds. */
+    reasonCode: Maybe<Scalars['String']['output']>;
+    requestNumber: Maybe<Scalars['String']['output']>;
+    since: Scalars['DateTime']['output'];
+};
+
+export type ExternalApprovalProblemKind =
+    | 'FAILED_REQUEST'
+    | 'NEEDS_MANAGER_DECISION'
+    | 'WAITING_TOO_LONG';
+
+export type ExternalApprovalRequestCounts = {
+    accepted: Scalars['Int']['output'];
+    approved: Scalars['Int']['output'];
+    cancelled: Scalars['Int']['output'];
+    failed: Scalars['Int']['output'];
+    notRequired: Scalars['Int']['output'];
+    queued: Scalars['Int']['output'];
+    rejected: Scalars['Int']['output'];
+    returned: Scalars['Int']['output'];
+    sent: Scalars['Int']['output'];
+    /** Accepted by the service and still without a result. */
+    waiting: Scalars['Int']['output'];
+};
+
+export type ExternalApprovalResultCounts = {
+    applied: Scalars['Int']['output'];
+    /** Result rows that are errors (the single list lives in the result entity). */
+    errors: Scalars['Int']['output'];
+    /** Results of another source's approvals; informational, never an error. */
+    foreign: Scalars['Int']['output'];
+    rejected: Scalars['Int']['output'];
+    stale: Scalars['Int']['output'];
+};
+
 export type Facet = Node & {
     code: Scalars['String']['output'];
     createdAt: Scalars['DateTime']['output'];
@@ -6956,6 +7007,9 @@ export type OrderContractOption = {
 export type OrderCustomFields = {
     actingAdministratorId: Maybe<Scalars['String']['output']>;
     actingSessionId: Maybe<Scalars['String']['output']>;
+    approvalDetail: Maybe<Scalars['String']['output']>;
+    approvalReason: Maybe<Scalars['String']['output']>;
+    approvalState: Maybe<Scalars['String']['output']>;
     branchId: Maybe<Scalars['String']['output']>;
     cancelReason: Maybe<Scalars['String']['output']>;
     cancelRefusalReason: Maybe<Scalars['String']['output']>;
@@ -7010,6 +7064,9 @@ export type OrderFilterParameter = {
     /** An order is active as long as the payment process has not been completed */
     active?: InputMaybe<BooleanOperators>;
     aggregateOrderId?: InputMaybe<IdOperators>;
+    approvalDetail?: InputMaybe<StringOperators>;
+    approvalReason?: InputMaybe<StringOperators>;
+    approvalState?: InputMaybe<StringOperators>;
     branchId?: InputMaybe<StringOperators>;
     cancelReason?: InputMaybe<StringOperators>;
     cancelRefusalReason?: InputMaybe<StringOperators>;
@@ -7405,6 +7462,9 @@ export type OrderSortParameter = {
     actingAdministratorId?: InputMaybe<SortOrder>;
     actingSessionId?: InputMaybe<SortOrder>;
     aggregateOrderId?: InputMaybe<SortOrder>;
+    approvalDetail?: InputMaybe<SortOrder>;
+    approvalReason?: InputMaybe<SortOrder>;
+    approvalState?: InputMaybe<SortOrder>;
     branchId?: InputMaybe<SortOrder>;
     cancelReason?: InputMaybe<SortOrder>;
     cancelRefusalReason?: InputMaybe<SortOrder>;
@@ -9147,6 +9207,8 @@ export type Query = {
     exchangeHealth: ExchangeHealthReport;
     /** Top soonest-expiring grants plus the total count, so an alert is not sized by the whole set. */
     expiringDiscountGrants: ExpiringDiscountGrantList;
+    /** Approval requests sent versus results received, with the oldest problems (issue #425). */
+    externalApprovalHealth: ExternalApprovalHealth;
     facet: Maybe<Facet>;
     facetValue: Maybe<FacetValue>;
     facetValues: FacetValueList;
@@ -14154,6 +14216,44 @@ export type ExchangeHealthSnapshotQuery = {
     };
 };
 
+export type ExternalApprovalHealthQueryVariables = Exact<{ [key: string]: never }>;
+
+export type ExternalApprovalHealthQuery = {
+    externalApprovalHealth: {
+        oldestWaitingSeconds: number | null;
+        problemsTruncated: boolean;
+        requests: {
+            queued: number;
+            sent: number;
+            accepted: number;
+            notRequired: number;
+            waiting: number;
+            approved: number;
+            rejected: number;
+            returned: number;
+            cancelled: number;
+            failed: number;
+        };
+        results: {
+            applied: number;
+            stale: number;
+            rejected: number;
+            foreign: number;
+            errors: number;
+        };
+        problems: Array<{
+            kind: ExternalApprovalProblemKind;
+            orderId: string;
+            orderCode: string;
+            requestNumber: string | null;
+            httpStatus: number | null;
+            reasonCode: string | null;
+            detail: string | null;
+            since: any;
+        }>;
+    };
+};
+
 export type GeoConfigQueryVariables = Exact<{ [key: string]: never }>;
 
 export type GeoConfigQuery = {
@@ -14687,6 +14787,9 @@ export type OrderDetailQuery = {
                 reservationFailureReason: string | null;
                 reservationFailureDetail: string | null;
                 reservationFailedAt: any | null;
+                approvalState: string | null;
+                approvalReason: string | null;
+                approvalDetail: string | null;
                 erpStatus: string | null;
                 erpOrderId: string | null;
                 erpPaidAmount: number | null;
@@ -18967,6 +19070,46 @@ export const ExchangeHealthSnapshotDocument = new TypedDocumentString(`
     ExchangeHealthSnapshotQuery,
     ExchangeHealthSnapshotQueryVariables
 >;
+export const ExternalApprovalHealthDocument = new TypedDocumentString(`
+    query ExternalApprovalHealth {
+  externalApprovalHealth {
+    requests {
+      queued
+      sent
+      accepted
+      notRequired
+      waiting
+      approved
+      rejected
+      returned
+      cancelled
+      failed
+    }
+    results {
+      applied
+      stale
+      rejected
+      foreign
+      errors
+    }
+    oldestWaitingSeconds
+    problems {
+      kind
+      orderId
+      orderCode
+      requestNumber
+      httpStatus
+      reasonCode
+      detail
+      since
+    }
+    problemsTruncated
+  }
+}
+    `) as unknown as TypedDocumentString<
+    ExternalApprovalHealthQuery,
+    ExternalApprovalHealthQueryVariables
+>;
 export const GeoConfigDocument = new TypedDocumentString(`
     query GeoConfig {
   geoConfig {
@@ -19526,6 +19669,9 @@ export const OrderDetailDocument = new TypedDocumentString(`
         reservationFailureReason
         reservationFailureDetail
         reservationFailedAt
+        approvalState
+        approvalReason
+        approvalDetail
         erpStatus
         erpOrderId
         erpPaidAmount
