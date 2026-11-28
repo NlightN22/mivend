@@ -38,3 +38,37 @@ export const SelectAnyOf: Story = {
     },
 };
 export const Id: Story = { args: { column: column('customerId') } };
+
+const manyOptions = Array.from({ length: 25 }, (_, i) => ({
+    value: `v${i}`,
+    label: `Option ${i + 1}`,
+    hint: String(i + 1),
+}));
+
+export const PickerManyOptionsNullable: Story = {
+    args: {
+        column: {
+            key: 'branch',
+            label: 'Branch',
+            type: 'select',
+            nullable: true,
+            options: manyOptions,
+        },
+    },
+};
+
+export const PickerServerLookup: Story = {
+    args: {
+        column: {
+            key: 'customer',
+            label: 'Customer',
+            type: 'reference',
+            operators: ['in', 'notIn'],
+            nullable: true,
+            suggest: async prefix =>
+                manyOptions
+                    .map(o => o.label)
+                    .filter(l => l.toLowerCase().includes(prefix.toLowerCase())),
+        },
+    },
+};

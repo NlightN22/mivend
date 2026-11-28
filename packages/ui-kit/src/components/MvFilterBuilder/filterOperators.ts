@@ -16,7 +16,7 @@ export const OPERATORS_BY_TYPE: Record<FilterType, FilterOperator[]> = {
     number: ['eq', 'gt', 'gte', 'lt', 'lte', 'between', 'isNull'],
     date: ['before', 'after', 'between', 'isNull'],
     boolean: ['isTrue', 'isFalse'],
-    select: ['eq', 'notEq', 'in', 'notIn'],
+    select: ['in', 'notIn'],
     id: ['eq', 'notEq', 'isNull', 'notNull'],
     reference: ['contains', 'in', 'notIn', 'inGroup', 'notInGroup'],
 };
@@ -48,7 +48,12 @@ export const OPERATOR_LABEL: Record<FilterOperator, string> = {
 const SELECT_LABEL: Partial<Record<FilterOperator, string>> = {
     eq: 'is',
     notEq: 'is not',
+    in: 'is one of',
+    notIn: 'is not one of',
 };
+
+// A select column that still declares eq/notEq itself keeps them until its list moves to the picker.
+const LEGACY_SELECT_OPERATORS: FilterOperator[] = ['eq', 'notEq', 'in', 'notIn'];
 
 const REFERENCE_LABEL: Partial<Record<FilterOperator, string>> = {
     in: 'is one of',
@@ -70,8 +75,10 @@ export const isGroupOperator = (operator: FilterOperator): boolean =>
     operator === 'inGroup' || operator === 'notInGroup';
 
 export function operatorsFor(column: FilterColumn): FilterOperator[] {
-    const all = OPERATORS_BY_TYPE[column.type];
-    return column.operators ? all.filter(op => column.operators?.includes(op)) : all;
+    const declared = column.operators;
+    if (!declared) return OPERATORS_BY_TYPE[column.type];
+    const all = column.type === 'select' ? LEGACY_SELECT_OPERATORS : OPERATORS_BY_TYPE[column.type];
+    return all.filter(op => declared.includes(op));
 }
 
 export type OperatorUiLabel = (key: string, fallback: string) => string;

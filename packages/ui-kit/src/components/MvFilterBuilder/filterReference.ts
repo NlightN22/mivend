@@ -6,6 +6,10 @@ export interface ReferenceColumnDeclaration {
     // Server-backed lookup inside the viewer's scope; picked values are the names it returns.
     lookup: FilterSuggest;
     serverField?: string;
+    // false: the column is the pick-from-lookup picker only, without the typed-name "contains".
+    contains?: boolean;
+    // Mark the column as nullable: the picker offers "Not specified".
+    nullable?: boolean;
     // Offer "is not one of" only where the server can exclude.
     exclude?: boolean;
     // Offer "in group" / "not in group" over a hierarchical catalog; the lookup returns group tokens.
@@ -26,7 +30,7 @@ export function groupTokenName(token: string): string {
 
 // One declaration per reference-data column: contains (typed name), pick-from-lookup and group operators.
 export function referenceColumn(decl: ReferenceColumnDeclaration): FilterColumn {
-    const operators: FilterOperator[] = ['contains', 'in'];
+    const operators: FilterOperator[] = decl.contains === false ? ['in'] : ['contains', 'in'];
     if (decl.exclude) operators.push('notIn');
     if (decl.groups) operators.push('inGroup', ...(decl.exclude ? (['notInGroup'] as const) : []));
     return {
@@ -35,6 +39,7 @@ export function referenceColumn(decl: ReferenceColumnDeclaration): FilterColumn 
         type: 'reference',
         operators,
         serverField: decl.serverField,
+        nullable: decl.nullable,
         suggest: decl.lookup,
         groupSuggest: decl.groups?.lookup,
     };

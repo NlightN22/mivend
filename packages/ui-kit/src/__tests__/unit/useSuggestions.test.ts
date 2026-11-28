@@ -38,6 +38,22 @@ describe('useSuggestions', () => {
         expect(s.items.value).toEqual(['ab one']);
     });
 
+    it('loads the first items at once for an empty query when minChars is 0', async () => {
+        const fetcher = vi.fn(async () => Array.from({ length: 12 }, (_, i) => `n${i}`));
+        let state!: UseSuggestions;
+        createApp({
+            setup() {
+                state = useSuggestions(ref(fetcher), 0);
+                return () => null;
+            },
+        }).mount(document.createElement('div'));
+        state.query('');
+        await vi.advanceTimersByTimeAsync(0);
+        expect(fetcher).toHaveBeenCalledWith('', expect.any(AbortSignal));
+        expect(state.items.value).toHaveLength(10);
+        expect(state.capped.value).toBe(true);
+    });
+
     it('aborts the stale request and drops its late answer', async () => {
         const signals: AbortSignal[] = [];
         const resolvers: ((v: string[]) => void)[] = [];

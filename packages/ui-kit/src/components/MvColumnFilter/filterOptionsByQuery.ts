@@ -2,10 +2,15 @@ import type { ColumnFilterOption } from './columnFilterTypes';
 
 export const SEARCHABLE_OPTION_COUNT = 8;
 
-export function filterOptionsByQuery(
-    options: ColumnFilterOption[],
+// The single hook for query matching: swap in the shared language-forgiving matcher here.
+export function normalizeForMatch(text: string): string {
+    return text.trim().toLowerCase().replace(/ё/g, 'е');
+}
+
+export function filterOptionsByQuery<T extends ColumnFilterOption>(
+    options: T[],
     query: string,
-): ColumnFilterOption[] {
-    const needle = query.trim().toLowerCase();
-    return needle ? options.filter(o => o.label.toLowerCase().includes(needle)) : options;
+): T[] {
+    const needle = normalizeForMatch(query);
+    return needle ? options.filter(o => normalizeForMatch(o.label).includes(needle)) : options;
 }

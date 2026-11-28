@@ -32,12 +32,17 @@ export interface FilterCondition {
     value: FilterValue;
 }
 
-// Resolves up to 10 matching values for a typed prefix (2+ characters); aborts when `signal` fires.
+// Stands in for "no value" among picked values; the server mapping lives in filterToVendure.ts.
+export const NOT_SPECIFIED_VALUE = '<not-specified>';
+
+// Resolves up to 10 matching values for a typed prefix (empty = the first ones); aborts when `signal` fires.
 export type FilterSuggest = (prefix: string, signal: AbortSignal) => Promise<string[]>;
 
 export interface FilterOption {
     value: string;
     label: string;
+    // Muted second element of the picker row (e.g. a count); never part of a filter chip.
+    hint?: string;
 }
 
 // What a table column declares to take part in the filter builder.
@@ -50,6 +55,8 @@ export interface FilterColumn {
     operators?: FilterOperator[];
     // Server field when it differs from `key`.
     serverField?: string;
+    // Select/reference columns: offers the "Not specified" value, sent as the server null member.
+    nullable?: boolean;
     // Number columns: multiplier from the typed value to the stored one (major to minor units).
     scale?: number;
     // String columns: typeahead for the value input; free text stays allowed.

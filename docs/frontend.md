@@ -112,6 +112,24 @@ was not edited is not re-validated. Each portal maps the shared error keys to it
 (both portals: i18n keys, ru and en). The manager fetches suggestions through the admin
 `suggestAddress` query.
 
+## Filter picker
+
+Select-like and entity-like filter columns use one multi-value picker (`MvFilterPicker`, in the builder's filter editor)
+with the operators "is one of" / "is not one of"; `eq`/`notEq` stay for string, number and id columns. The
+per-list conversion status is tracked in `docs/list-filters-inventory.md`.
+
+- Column declaration: `type: 'select'` with `options` (local list, filtered on the client) or `type: 'reference'`
+  with `suggest` (server lookup, `referenceColumn({ contains: false, ... })` for the picker only). `FilterOption.hint`
+  is a muted second element of the row (a count); it never reaches a filter chip.
+- Both sources show the first 10 on open (empty query) and search while typing (lookups are debounced, a newer
+  query aborts the stale request). A full page shows a "keep typing" note. Local matching is
+  `normalizeForMatch` in `filterOptionsByQuery.ts` (lowercase, yo to ye): the one hook for the shared matcher.
+- `nullable: true` adds a pickable "Not specified" value (`NOT_SPECIFIED_VALUE`) that combines with the other picks.
+  Its mapping to the server filter is `listOperators` in `filterToVendure.ts`; adapters with their own mapping
+  (analytics) convert the value themselves.
+- Keyboard: arrows move, Enter picks, Escape closes. A select column that still declares `operators: ['eq', ...]`
+  keeps the single select until its list is converted.
+
 ## Home widgets
 
 "New arrivals", "On sale" and "Popular" take ids from `newArrivalProductIds`, `saleProductIds` and `popularProductIds`

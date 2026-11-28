@@ -1,4 +1,9 @@
-import type { FilterColumn, FilterCondition, FilterOperator } from './filterBuilderTypes';
+import {
+    NOT_SPECIFIED_VALUE,
+    type FilterColumn,
+    type FilterCondition,
+    type FilterOperator,
+} from './filterBuilderTypes';
 import { groupTokenName } from './filterReference';
 import {
     isGroupOperator,
@@ -12,7 +17,14 @@ function displayDate(iso: string): string {
     return y && m && d ? `${d}.${m}.${y}` : iso;
 }
 
-function displayOne(column: FilterColumn, value: string, operator: FilterOperator): string {
+function displayOne(
+    column: FilterColumn,
+    value: string,
+    operator: FilterOperator,
+    uiLabel?: OperatorUiLabel,
+): string {
+    if (value === NOT_SPECIFIED_VALUE)
+        return uiLabel?.('notSpecified', 'Not specified') ?? 'Not specified';
     if (column.type === 'reference' && isGroupOperator(operator)) return groupTokenName(value);
     if (column.type === 'date') return displayDate(value);
     return column.options?.find(o => o.value === value)?.label ?? value;
@@ -28,7 +40,7 @@ export function describeCondition(
     const kind = operatorValueKind(condition.operator);
     if (kind === 'none') return `${column.label} ${op}`;
     const values = Array.isArray(condition.value) ? condition.value : [condition.value];
-    const shown = values.map(v => displayOne(column, v, condition.operator));
+    const shown = values.map(v => displayOne(column, v, condition.operator, uiLabel));
     if (kind === 'range') return `${column.label} ${shown[0]} – ${shown[1]}`;
     return `${column.label} ${op} ${shown.join(', ')}`;
 }

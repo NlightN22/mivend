@@ -11,14 +11,20 @@ export const SUGGEST_MAX_ITEMS = 10;
 // Debounced typeahead state: a newer keystroke aborts the stale request and a sequence guard drops its late answer.
 export interface UseSuggestions {
     items: Ref<string[]>;
+    capped: Ref<boolean>;
     active: Ref<number>;
     query: (raw: string) => void;
     close: () => void;
     onKey: (event: KeyboardEvent, pick: (value: string) => void) => boolean;
 }
 
-export function useSuggestions(fetcher: Ref<SuggestFetcher | undefined>): UseSuggestions {
+// The picker passes minChars 0: an empty query loads at once, typing is still debounced.
+export function useSuggestions(
+    fetcher: Ref<SuggestFetcher | undefined>,
+    minChars: number = SUGGEST_MIN_CHARS,
+): UseSuggestions {
     const items = ref<string[]>([]);
+    const capped = ref(false);
     const active = ref(-1);
     let timer: ReturnType<typeof setTimeout> | undefined;
     let controller: AbortController | undefined;
@@ -32,10 +38,15 @@ export function useSuggestions(fetcher: Ref<SuggestFetcher | undefined>): UseSug
         controller = undefined;
     }
 
+    function clear(): void {
+        items.value = [];
+        capped.value = false;
+        active.value = -1;
+    }
+
     function close(): void {
         cancel();
-        items.value = [];
-        active.value = -1;
+        clear();
     }
 
     async function load(text: string): Promise<void> {
@@ -45,9 +56,11 @@ export function useSuggestions(fetcher: Ref<SuggestFetcher | undefined>): UseSug
             const found = await fetcher.value!(text, controller.signal);
             if (mine !== sequence) return;
             items.value = found.slice(0, SUGGEST_MAX_ITEMS);
+            capped.value = found.length >= SUGGEST_MAX_ITEMS;
         } catch {
             if (mine !== sequence) return;
             items.value = [];
+            capped.value = false;
         }
         active.value = -1;
     }
@@ -55,9 +68,12 @@ export function useSuggestions(fetcher: Ref<SuggestFetcher | undefined>): UseSug
     function query(raw: string): void {
         cancel();
         const text = raw.trim();
-        if (!fetcher.value || text.length < SUGGEST_MIN_CHARS) {
-            items.value = [];
-            active.value = -1;
+        if (!fetcher.value || text.length < minChars) {
+            clear();
+            return;
+        }
+        if (text === '') {
+            void load(text);
             return;
         }
         timer = setTimeout(() => void load(text), SUGGEST_DEBOUNCE_MS);
@@ -88,5 +104,5 @@ export function useSuggestions(fetcher: Ref<SuggestFetcher | undefined>): UseSug
     }
 
     onBeforeUnmount(cancel);
-    return { items, active, query, close, onKey };
+    return { items, capped, active, query, close, onKey };
 }

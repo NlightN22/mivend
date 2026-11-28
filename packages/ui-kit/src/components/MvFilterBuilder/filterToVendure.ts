@@ -1,4 +1,9 @@
-import type { FilterColumn, FilterCondition, FilterOperator } from './filterBuilderTypes';
+import {
+    NOT_SPECIFIED_VALUE,
+    type FilterColumn,
+    type FilterCondition,
+    type FilterOperator,
+} from './filterBuilderTypes';
 import { isValueComplete, operatorsFor } from './filterOperators';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -42,6 +47,14 @@ function dateOperators(c: FilterCondition): Record<string, unknown> {
     return c.operator === 'before' ? { before: dayStartIso(day) } : { after: dayEndIso(day) };
 }
 
+// The ONE place where "Not specified" becomes the server's null member; edit here when the engine operator is final.
+export function listOperators(operator: 'in' | 'notIn', values: string[]): Record<string, unknown> {
+    const rest = values.filter(v => v !== NOT_SPECIFIED_VALUE);
+    if (rest.length === values.length) return { [operator]: values };
+    if (operator === 'in') return rest.length ? { inOrNull: rest } : { isNull: true };
+    return rest.length ? { notIn: rest, isNull: false } : { isNull: false };
+}
+
 function stringOperators(c: FilterCondition): Record<string, unknown> {
     const text = singleValue(c);
     switch (c.operator) {
@@ -55,7 +68,7 @@ function stringOperators(c: FilterCondition): Record<string, unknown> {
             return { isNull: false };
         case 'in':
         case 'notIn':
-            return { [c.operator]: c.value };
+            return listOperators(c.operator, Array.isArray(c.value) ? c.value : [c.value]);
         default:
             return { [c.operator]: text };
     }

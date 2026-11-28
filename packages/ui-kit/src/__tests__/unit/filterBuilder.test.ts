@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+    NOT_SPECIFIED_VALUE,
     OPERATORS_BY_TYPE,
     conditionsFromQuery,
     conditionsToQuery,
@@ -64,7 +65,7 @@ describe('operator tables', () => {
         ['number', ['eq', 'gt', 'gte', 'lt', 'lte', 'between', 'isNull']],
         ['date', ['before', 'after', 'between', 'isNull']],
         ['boolean', ['isTrue', 'isFalse']],
-        ['select', ['eq', 'notEq', 'in', 'notIn']],
+        ['select', ['in', 'notIn']],
         ['id', ['eq', 'notEq', 'isNull', 'notNull']],
     ] as const)('%s offers exactly its operators', (type, operators) => {
         expect(OPERATORS_BY_TYPE[type]).toEqual(operators);
@@ -129,8 +130,18 @@ describe('conditions to the Vendure filter', () => {
         expect(filterOf(c('paid', 'isFalse'))).toEqual({ paid: { eq: false } });
         expect(filterOf(c('state', 'in', ['A', 'B']))).toEqual({ state: { in: ['A', 'B'] } });
         expect(filterOf(c('state', 'notIn', ['A']))).toEqual({ state: { notIn: ['A'] } });
-        expect(filterOf(c('state', 'eq', 'A'))).toEqual({ state: { eq: 'A' } });
+        expect(filterOf(c('owner', 'eq', 'A'))).toEqual({ owner: { eq: 'A' } });
         expect(filterOf(c('ref', 'notNull'))).toEqual({ ref: { isNull: false } });
+    });
+
+    it('maps the not-specified value to the server null member', () => {
+        const N = NOT_SPECIFIED_VALUE;
+        expect(filterOf(c('state', 'in', ['A', N]))).toEqual({ state: { inOrNull: ['A'] } });
+        expect(filterOf(c('state', 'in', [N]))).toEqual({ state: { isNull: true } });
+        expect(filterOf(c('state', 'notIn', ['A', N]))).toEqual({
+            state: { notIn: ['A'], isNull: false },
+        });
+        expect(filterOf(c('state', 'notIn', [N]))).toEqual({ state: { isNull: false } });
     });
 
     it('puts a second condition on the same field into _and', () => {
@@ -187,7 +198,7 @@ describe('chip text', () => {
             'Total 1 – 2',
         );
         expect(describeCondition(c('state', 'in', ['A', 'B']), COLUMNS[4]!)).toBe(
-            'Status is any of Alpha, Beta',
+            'Status is one of Alpha, Beta',
         );
         expect(describeCondition(c('date', 'before', '2026-03-05'), COLUMNS[2]!)).toBe(
             'Date is before 05.03.2026',

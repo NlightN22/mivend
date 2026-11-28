@@ -4,9 +4,8 @@ import { computed, ref } from 'vue';
 import MvButton from '../MvButton/MvButton.vue';
 import MvDateField from '../MvDateField/MvDateField.vue';
 import MvInput from '../MvInput/MvInput.vue';
-import MvMultiSelect from '../MvMultiSelect/MvMultiSelect.vue';
 import MvSuggestInput from './MvSuggestInput.vue';
-import MvSuggestMultiInput from './MvSuggestMultiInput.vue';
+import MvFilterPicker from './MvFilterPicker.vue';
 import MvSelect from '../MvSelect/MvSelect.vue';
 import type {
     FilterColumn,
@@ -165,19 +164,20 @@ function apply(): void {
                 />
             </label>
         </template>
-        <MvSuggestMultiInput
-            v-else-if="kind === 'multi' && column.type === 'reference'"
-            :model-value="value as string[]"
-            :suggest="isGroupOperator(operator) ? column.groupSuggest : column.suggest"
-            :group="isGroupOperator(operator)"
-            testid="filter-value"
-            @update:model-value="value = $event"
-        />
-        <MvMultiSelect
+        <MvFilterPicker
             v-else-if="kind === 'multi'"
             :model-value="value as string[]"
-            :options="column.options ?? []"
-            data-testid="filter-value"
+            :options="column.type === 'select' ? (column.options ?? []) : undefined"
+            :suggest="
+                column.type === 'select'
+                    ? undefined
+                    : isGroupOperator(operator)
+                      ? column.groupSuggest
+                      : column.suggest
+            "
+            :nullable="column.nullable && !isGroupOperator(operator)"
+            :group="isGroupOperator(operator)"
+            testid="filter-value"
             @update:model-value="value = $event"
         />
         <!-- mousedown must not blur a suggest input: its list closes and the click would miss the button -->
