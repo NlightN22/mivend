@@ -151,6 +151,7 @@ watch([orderId, reservations], () => {
         <OrderExternalApproval
             :state="order.customFields.approvalState"
             :reason="order.customFields.approvalReason"
+            :detail="order.customFields.approvalDetail"
         />
 
         <MvPanel>

@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { APPROVAL_REASON_CODES } from 'shared';
+import en from '../../i18n/en/externalApprovals';
+import ru from '../../i18n/ru/externalApprovals';
 import {
+    approvalHintKey,
     approvalReasonView,
     approvalProblemLabelKey,
     approvalProblemVariant,
@@ -37,14 +41,27 @@ describe('external approval view', () => {
         expect(approvalProblemLabelKey('X')).toBe('externalApprovals.problem.UNKNOWN');
     });
 
-    it('translates the manager override code and shows a service comment as data', () => {
-        expect(approvalReasonView('MANAGER_OVERRIDE')).toEqual({
-            key: 'externalApprovals.order.reasonCode.MANAGER_OVERRIDE',
-            text: 'MANAGER_OVERRIDE',
-        });
-        expect(approvalReasonView('Returned for rework')).toEqual({
-            key: null,
-            text: 'Returned for rework',
-        });
+    it('translates every known reason code and shows an unknown one as it is', () => {
+        for (const code of APPROVAL_REASON_CODES) {
+            expect(approvalReasonView(code)).toEqual({
+                key: `externalApprovals.order.reasonCode.${code}`,
+                text: code,
+            });
+            expect(en.order.reasonCode[code]).toBeTruthy();
+            expect(ru.order.reasonCode[code]).toBeTruthy();
+        }
+        expect(approvalReasonView('SOMETHING_NEW')).toEqual({ key: null, text: 'SOMETHING_NEW' });
+    });
+
+    it('shows a different hint for an approval that is a manager override', () => {
+        expect(approvalHintKey('APPROVED', 'MANAGER_OVERRIDE')).toBe(
+            'externalApprovals.order.hint.APPROVED_OVERRIDE',
+        );
+        expect(approvalHintKey('APPROVED', null)).toBe('externalApprovals.order.hint.APPROVED');
+        expect(approvalHintKey('NEEDS_MANAGER_DECISION', 'REQUEST_FAILED')).toBe(
+            'externalApprovals.order.hint.NEEDS_MANAGER_DECISION',
+        );
+        expect(en.order.hint.APPROVED_OVERRIDE).toBeTruthy();
+        expect(ru.order.hint.APPROVED_OVERRIDE).toBeTruthy();
     });
 });

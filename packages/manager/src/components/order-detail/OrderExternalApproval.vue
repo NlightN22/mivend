@@ -4,13 +4,18 @@ import { useI18n } from 'vue-i18n';
 import { MvPanel, MvStatusBadge } from '@mivend/ui-kit';
 import {
     approvalStateLabelKey,
+    approvalHintKey,
     approvalReasonView,
     approvalStateVariant,
     isApprovalCardVisible,
 } from '../../api/externalApprovalView';
 
 const { t } = useI18n();
-const props = defineProps<{ state: string | null; reason: string | null }>();
+const props = defineProps<{
+    state: string | null;
+    reason: string | null;
+    detail: string | null;
+}>();
 const reasonView = computed(() => (props.reason ? approvalReasonView(props.reason) : null));
 </script>
 
@@ -21,12 +26,13 @@ const reasonView = computed(() => (props.reason ? approvalReasonView(props.reaso
                 t(approvalStateLabelKey(state ?? ''))
             }}</MvStatusBadge>
             <span class="external-approval__hint">{{
-                t(`externalApprovals.order.hint.${state}`)
+                t(approvalHintKey(state ?? '', reason))
             }}</span>
         </p>
         <p v-if="reasonView" class="external-approval__reason">
             <span class="external-approval__hint">{{ t('externalApprovals.order.reason') }}</span>
             {{ reasonView.key ? t(reasonView.key) : reasonView.text }}
+            <span v-if="detail" class="external-approval__hint">{{ detail }}</span>
         </p>
     </MvPanel>
 </template>

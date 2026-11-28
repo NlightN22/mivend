@@ -61,6 +61,7 @@ export {
     CARD_AMOUNT_CHANGED_CODE,
     NO_ASSIGNED_MANAGER_CODE,
     MANAGER_OVERRIDE_APPROVAL_CODE,
+    APPROVAL_REASON_CODES,
     CREDIT_ACKNOWLEDGED_KEY,
     EXPECTED_AMOUNT_KEY,
     DEFAULT_PREPAYMENT_RESERVE_DAYS,
@@ -72,6 +73,7 @@ export {
     type PlacementMetadata,
     type PlacementRoute,
 } from './paymentPolicy';
+export type { ApprovalReasonCode } from './paymentPolicy';
 
 export {
     buildFacetValueFilters,

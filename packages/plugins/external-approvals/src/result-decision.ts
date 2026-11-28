@@ -1,3 +1,5 @@
+import type { ApprovalReasonCode } from 'shared';
+
 import type { ApprovalEvent as MachineEvent } from './approval-state';
 import type { ApprovalResultOutcome } from './approval-event';
 import type { ApprovalDecision } from './approval-event';
@@ -61,6 +63,14 @@ export function lastDecisionComment(decisions: ApprovalDecision[]): string | nul
     return comment ? comment.slice(0, MAX_REASON_LENGTH) : null;
 }
 
-export function orderReasonFor(outcome: ApprovalResultOutcome, comment: string | null): string {
-    return comment ?? `The approval was ${outcome} without a comment`;
+const OUTCOME_REASON: Readonly<
+    Record<Exclude<ApprovalResultOutcome, 'approved'>, ApprovalReasonCode>
+> = {
+    rejected: 'APPROVAL_REJECTED',
+    returned: 'APPROVAL_RETURNED',
+    cancelled: 'APPROVAL_CANCELLED',
+};
+
+export function orderReasonFor(outcome: ApprovalResultOutcome): ApprovalReasonCode | null {
+    return outcome === 'approved' ? null : OUTCOME_REASON[outcome];
 }

@@ -42,6 +42,7 @@ declare module '@vendure/core' {
     interface CustomOrderFields {
         approvalState?: string;
         approvalReason?: string | null;
+        approvalDetail?: string | null;
     }
 }
 
@@ -114,6 +115,14 @@ declare module '@vendure/core' {
                 public: false,
                 readonly: true,
                 label: [{ languageCode: LanguageCode.en, value: 'Approval reason' }],
+            },
+            {
+                name: 'approvalDetail',
+                type: 'text' as const,
+                nullable: true,
+                public: false,
+                readonly: true,
+                label: [{ languageCode: LanguageCode.en, value: 'Approval detail' }],
             },
         ];
         return config;

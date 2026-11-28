@@ -21,6 +21,8 @@ class CustomFields {
     approvalState!: string;
     @Column({ name: 'customFieldsApprovalreason', type: 'text', nullable: true })
     approvalReason!: string | null;
+    @Column({ name: 'customFieldsApprovaldetail', type: 'text', nullable: true })
+    approvalDetail!: string | null;
 }
 
 @Entity('order')
@@ -293,11 +295,12 @@ describe('sender outbox', () => {
             ),
         );
         const [order] = await dataSource.query(
-            `SELECT "customFieldsApprovalstate" s, "customFieldsApprovalreason" r FROM "order" WHERE id = $1`,
+            `SELECT "customFieldsApprovalstate" s, "customFieldsApprovalreason" r, "customFieldsApprovaldetail" d FROM "order" WHERE id = $1`,
             [id],
         );
         expect(order.s).toBe('NEEDS_MANAGER_DECISION');
-        expect(order.r).toContain('HTTP 409');
+        expect(order.r).toBe('REQUEST_FAILED');
+        expect(order.d).toBe('HTTP 409');
     });
 });
 

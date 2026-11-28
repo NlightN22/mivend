@@ -67,9 +67,11 @@ describe('reasons and mapping', () => {
         expect(lastDecisionComment([{ ...decisions[0], comment: '  ' }])).toBeNull();
     });
 
-    it('falls back to a default text when there is no comment', () => {
-        expect(orderReasonFor('rejected', null)).toContain('rejected');
-        expect(orderReasonFor('rejected', 'too risky')).toBe('too risky');
+    it('maps a non-approved outcome to a stable code and an approval to no reason', () => {
+        expect(orderReasonFor('rejected')).toBe('APPROVAL_REJECTED');
+        expect(orderReasonFor('returned')).toBe('APPROVAL_RETURNED');
+        expect(orderReasonFor('cancelled')).toBe('APPROVAL_CANCELLED');
+        expect(orderReasonFor('approved')).toBeNull();
     });
 
     it('maps every outcome to the machine event of the same name', () => {

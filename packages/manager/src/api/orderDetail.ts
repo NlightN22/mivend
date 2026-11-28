@@ -35,6 +35,7 @@ function normalizeOrderDetail(order: RawOrderDetail): OrderDetail {
             reservationFailedAt: null,
             approvalState: null,
             approvalReason: null,
+            approvalDetail: null,
             erpStatus: null,
             erpOrderId: null,
             erpPaidAmount: null,

@@ -16,6 +16,16 @@ export const NO_ASSIGNED_MANAGER_CODE = 'NO_ASSIGNED_MANAGER' as const;
 // Stored in Order.approvalReason when a manager approved an order the external approval had not approved.
 export const MANAGER_OVERRIDE_APPROVAL_CODE = 'MANAGER_OVERRIDE' as const;
 
+// Stable codes stored in Order.approvalReason; the detail text goes to Order.approvalDetail.
+export const APPROVAL_REASON_CODES = [
+    'REQUEST_FAILED',
+    'APPROVAL_REJECTED',
+    'APPROVAL_RETURNED',
+    'APPROVAL_CANCELLED',
+    MANAGER_OVERRIDE_APPROVAL_CODE,
+] as const;
+export type ApprovalReasonCode = (typeof APPROVAL_REASON_CODES)[number];
+
 export const PAYMENT_FORMS = ['cash', 'bank-transfer', 'card'] as const;
 export type PaymentForm = (typeof PAYMENT_FORMS)[number];
 

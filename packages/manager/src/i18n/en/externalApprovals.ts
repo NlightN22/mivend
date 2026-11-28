@@ -36,12 +36,17 @@ export default {
         title: 'External approval',
         reason: 'Reason:',
         reasonCode: {
+            REQUEST_FAILED: 'The approval request could not be delivered',
+            APPROVAL_REJECTED: 'The approval was rejected',
+            APPROVAL_RETURNED: 'The approval was returned for rework',
+            APPROVAL_CANCELLED: 'The approval was cancelled',
             MANAGER_OVERRIDE: 'Approved by a manager without the external approval',
         },
         hint: {
             AWAITING_APPROVAL: 'The order is not sent to the ERP until the approval arrives.',
             NEEDS_MANAGER_DECISION: 'The approval did not pass; decide what to do with the order.',
             APPROVED: 'The approval passed.',
+            APPROVED_OVERRIDE: 'The order is released by a manager decision.',
         },
     },
 };

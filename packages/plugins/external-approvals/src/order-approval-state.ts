@@ -10,9 +10,10 @@ export async function writeOrderApprovalState(
     orderId: number | string,
     state: ApprovalState,
     reason: string | null,
+    detail: string | null = null,
 ): Promise<void> {
     await connection.getRepository(ctx, Order).update(orderId, {
-        customFields: { approvalState: state, approvalReason: reason },
+        customFields: { approvalState: state, approvalReason: reason, approvalDetail: detail },
     });
 }
 

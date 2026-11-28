@@ -18,7 +18,7 @@ class MemoryStore implements ResultStore {
         RequestRow & { idempotencyKey: string; outcome?: string; outcomeReason?: string | null }
     > = [];
     results: NewResultRow[] = [];
-    order: { state: ApprovalState; reason: string | null } = {
+    order: { state: ApprovalState; reason: string | null; detail?: string | null } = {
         state: 'AWAITING_APPROVAL',
         reason: null,
     };
@@ -82,7 +82,8 @@ class MemoryStore implements ResultStore {
                 return true;
             },
             orderApprovalState: async () => this.order.state,
-            writeOrderState: async (_id, state, reason) => void (this.order = { state, reason }),
+            writeOrderState: async (_id, state, reason, detail) =>
+                void (this.order = { state, reason, detail }),
         };
     }
 }
@@ -110,7 +111,7 @@ describe('handleResultMessage', () => {
     it('applies an approval: request completed, order APPROVED, one event', async () => {
         expect(await run(msg(approvalEvent()))).toBe('applied');
         expect(store.requests[0]).toMatchObject({ status: 'completed', outcome: 'approved' });
-        expect(store.order).toEqual({ state: 'APPROVED', reason: null });
+        expect(store.order).toEqual({ state: 'APPROVED', reason: null, detail: null });
         expect(published).toHaveLength(1);
         expect(published[0]).toBeInstanceOf(OrderApprovalResolvedEvent);
     });
@@ -132,7 +133,11 @@ describe('handleResultMessage', () => {
             },
         });
         await run(msg(event));
-        expect(store.order).toEqual({ state: 'NEEDS_MANAGER_DECISION', reason: 'over the limit' });
+        expect(store.order).toEqual({
+            state: 'NEEDS_MANAGER_DECISION',
+            reason: 'APPROVAL_REJECTED',
+            detail: 'over the limit',
+        });
     });
 
     it('treats a redelivery of the same eventId as no further effect', async () => {

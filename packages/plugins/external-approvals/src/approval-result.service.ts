@@ -138,9 +138,9 @@ export async function handleResultMessage(
             reason: comment,
         });
         if (current === 'AWAITING_APPROVAL') {
-            const reason = outcome === 'approved' ? null : orderReasonFor(outcome, comment);
+            const reason = orderReasonFor(outcome);
             const next = stateAfter(current, outcomeMachineEvent(outcome));
-            await tx.writeOrderState(request.orderId, next, reason);
+            await tx.writeOrderState(request.orderId, next, reason, reason ? comment : null);
         }
         return { outcome: 'applied' as const, resolved: request };
     });

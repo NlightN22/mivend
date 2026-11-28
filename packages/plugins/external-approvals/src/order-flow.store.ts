@@ -37,6 +37,7 @@ export interface OrderFlowStore {
         orderId: number,
         state: ApprovalState,
         reason: string | null,
+        detail?: string | null,
     ): Promise<void>;
     findApprovedHeld(ctx: RequestContext, limit: number): Promise<number[]>;
 }
@@ -117,8 +118,9 @@ export class SqlOrderFlowStore implements OrderFlowStore {
         orderId: number,
         state: ApprovalState,
         reason: string | null,
+        detail: string | null = null,
     ): Promise<void> {
-        return writeOrderApprovalState(this.connection, ctx, orderId, state, reason);
+        return writeOrderApprovalState(this.connection, ctx, orderId, state, reason, detail);
     }
 
     async findApprovedHeld(ctx: RequestContext, limit: number): Promise<number[]> {

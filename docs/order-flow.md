@@ -657,7 +657,7 @@ instead of reverting it (#243).
 ## External approval state
 
 `Order.customFields.approvalState` (`NOT_REQUIRED` | `AWAITING_APPROVAL` | `NEEDS_MANAGER_DECISION` | `APPROVED`,
-default `NOT_REQUIRED`) and `approvalReason` track an order's approval by the external approvals service
+default `NOT_REQUIRED`) and `approvalReason` (a stable code) with `approvalDetail` (data) track an order's approval by the external approvals service
 (`plugin-external-approvals`, first request type `credit.limit-exceeded`). It does not replace `Order.state` or
 `reservationState`; a rejected, returned or cancelled result moves the order to `NEEDS_MANAGER_DECISION` and never
 cancels it. `AWAITING_APPROVAL` and `NEEDS_MANAGER_DECISION` block export (`blocksExport`). Transitions are pure

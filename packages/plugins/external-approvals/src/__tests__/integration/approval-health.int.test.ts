@@ -55,7 +55,7 @@ beforeAll(async () => {
     await dataSource.initialize();
     await dataSource.query(`CREATE TABLE "order" (
         id SERIAL PRIMARY KEY, code varchar NOT NULL, "updatedAt" timestamp NOT NULL DEFAULT now(),
-        "customFieldsApprovalstate" varchar NOT NULL DEFAULT 'NOT_REQUIRED', "customFieldsApprovalreason" text)`);
+        "customFieldsApprovalstate" varchar NOT NULL DEFAULT 'NOT_REQUIRED', "customFieldsApprovalreason" text, "customFieldsApprovaldetail" text)`);
     await dataSource.query(`CREATE TABLE external_approval_request (
         id SERIAL PRIMARY KEY, "orderId" int NOT NULL, number varchar NOT NULL, status varchar NOT NULL,
         outcome varchar, "lastError" text, "httpStatus" int, "firstFailedAt" timestamptz, "sentAt" timestamptz,

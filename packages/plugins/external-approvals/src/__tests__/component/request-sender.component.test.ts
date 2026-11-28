@@ -24,7 +24,7 @@ interface Row extends ClaimedRequest {
 }
 
 class FakeOutbox {
-    order: { state: ApprovalState; reason: string | null } = {
+    order: { state: ApprovalState; reason: string | null; detail?: string | null } = {
         state: 'AWAITING_APPROVAL',
         reason: null,
     };
@@ -49,6 +49,7 @@ class FakeOutbox {
             this.order = {
                 state: stateAfter(this.order.state, plan.orderEvent),
                 reason: plan.orderReason,
+                detail: plan.orderDetail,
             };
         }
     }
@@ -162,7 +163,8 @@ describe('request sender against a stub service', () => {
             expect(outbox.rows[0]).toMatchObject({ status: 'failed', httpStatus: status });
             expect(outbox.rows[0].lastError).toContain('rejected by contract');
             expect(outbox.order).toMatchObject({ state: 'NEEDS_MANAGER_DECISION' });
-            expect(outbox.order.reason).toContain(String(status));
+            expect(outbox.order.reason).toBe('REQUEST_FAILED');
+            expect(outbox.order.detail).toBe(`HTTP ${status}`);
         },
     );
 

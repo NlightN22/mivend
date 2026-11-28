@@ -79,6 +79,7 @@ export class SqlRequestOutbox {
                     row.orderId,
                     stateAfter(order.state, plan.orderEvent),
                     plan.orderReason,
+                    plan.orderDetail,
                 );
             },
         );

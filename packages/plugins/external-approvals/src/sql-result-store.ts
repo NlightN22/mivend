@@ -84,8 +84,8 @@ export class SqlResultStore implements ResultStore {
                 );
                 return row?.state ?? null;
             },
-            writeOrderState: (orderId, state, reason) =>
-                writeOrderApprovalState(this.connection, ctx, orderId, state, reason),
+            writeOrderState: (orderId, state, reason, detail) =>
+                writeOrderApprovalState(this.connection, ctx, orderId, state, reason, detail),
         };
     }
 

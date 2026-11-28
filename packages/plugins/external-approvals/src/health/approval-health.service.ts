@@ -29,7 +29,7 @@ const PROBLEMS_SQL = `
           WHERE r.status = 'accepted' AND COALESCE(r."sentAt", r."createdAt") < now() - make_interval(secs => $2)
           ORDER BY 7 LIMIT $1)
         UNION ALL
-        (SELECT 'NEEDS_MANAGER_DECISION', o.id, o.code, NULL, NULL::int, o."customFieldsApprovalreason", o."updatedAt"
+        (SELECT 'NEEDS_MANAGER_DECISION', o.id, o.code, NULL, NULL::int, concat_ws(': ', o."customFieldsApprovalreason", o."customFieldsApprovaldetail"), o."updatedAt"
            FROM "order" o WHERE o."customFieldsApprovalstate" = 'NEEDS_MANAGER_DECISION' ORDER BY o."updatedAt" LIMIT $1)
     ) p ORDER BY since LIMIT $1
 `;

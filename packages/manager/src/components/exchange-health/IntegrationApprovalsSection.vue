@@ -7,6 +7,7 @@ import {
     type ExternalApprovalHealth,
 } from '../../api/externalApprovals';
 import { approvalProblemLabelKey, approvalProblemVariant } from '../../api/externalApprovalView';
+import { formatDateTime } from '../../i18n/format';
 import { formatAgeSeconds } from '../../api/exchangeHealthView';
 import { ageUnits } from '../../api/exchangeHealthLabels';
 import ExchangeStaticTable from './ExchangeStaticTable.vue';
@@ -67,7 +68,7 @@ const problemRows = computed(() =>
         detail: [p.httpStatus ? `HTTP ${p.httpStatus}` : '', p.detail ?? '']
             .filter(Boolean)
             .join(' · '),
-        since: new Date(p.since).toLocaleString(),
+        since: formatDateTime(p.since),
     })),
 );
 type Row = { [key: string]: unknown; kind: string };

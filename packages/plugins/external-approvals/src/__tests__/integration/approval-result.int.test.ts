@@ -22,6 +22,8 @@ class CustomFields {
     approvalState!: string;
     @Column({ name: 'customFieldsApprovalreason', type: 'text', nullable: true })
     approvalReason!: string | null;
+    @Column({ name: 'customFieldsApprovaldetail', type: 'text', nullable: true })
+    approvalDetail!: string | null;
 }
 
 @Entity('order')

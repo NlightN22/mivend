@@ -36,12 +36,17 @@ export default {
         title: 'Внешнее согласование',
         reason: 'Причина:',
         reasonCode: {
+            REQUEST_FAILED: 'Запрос на согласование не удалось доставить',
+            APPROVAL_REJECTED: 'Согласование отклонено',
+            APPROVAL_RETURNED: 'Согласование возвращено на доработку',
+            APPROVAL_CANCELLED: 'Согласование отменено',
             MANAGER_OVERRIDE: 'Согласовано менеджером в обход внешнего согласования',
         },
         hint: {
             AWAITING_APPROVAL: 'Заказ не уходит в ERP, пока не придёт согласование.',
             NEEDS_MANAGER_DECISION: 'Согласование не пройдено; решите, что делать с заказом.',
             APPROVED: 'Согласование пройдено.',
+            APPROVED_OVERRIDE: 'Заказ отпущен решением менеджера.',
         },
     },
 };

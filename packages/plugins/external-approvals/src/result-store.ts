@@ -39,7 +39,12 @@ export interface ResultTx {
     insertResult(row: NewResultRow): Promise<boolean>;
     completeRequest(input: CompleteRequest): Promise<boolean>;
     orderApprovalState(orderId: number): Promise<ApprovalState | null>;
-    writeOrderState(orderId: number, state: ApprovalState, reason: string | null): Promise<void>;
+    writeOrderState(
+        orderId: number,
+        state: ApprovalState,
+        reason: string | null,
+        detail: string | null,
+    ): Promise<void>;
 }
 
 export interface ResultStore {

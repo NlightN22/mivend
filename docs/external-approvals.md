@@ -133,14 +133,14 @@ exchange health reads) compares requests sent with results received, and the man
 - A problem list, oldest first, capped at 50 rows with `problemsTruncated` as the explicit signal that more exist:
   failed requests (last error and HTTP status), requests waiting longer than 24 hours, and orders in
   `NEEDS_MANAGER_DECISION` with the reason.
-- Reads are SQL aggregates; migration `ExternalApprovalHealthIndexes1791615200000` adds two partial indexes (open
+- Reads are SQL aggregates; migration `ExternalApprovalHealthIndexes1791615200000` (non-transactional, `CONCURRENTLY`, validity checked) adds two partial indexes (open
   requests by status and send time, and orders whose approval state is not `NOT_REQUIRED`).
 
 ## Manager override and edits
 
 - A staff confirmation of an order in `NEEDS_MANAGER_DECISION` (manual reservation) is the override. It sets
   `approvalReason` to the stable code `MANAGER_OVERRIDE` (`MANAGER_OVERRIDE_APPROVAL_CODE` in `shared`; the manager
-  portal translates it, service comments stay data), completes the order's latest request with outcome
+  portal translates it), completes the order's latest request with outcome
   `manager-approved` and `outcomeReason` `administrator <id>` (the id stamped on the manual reservation), which also
   stops the sender and keeps it out of the waiting and failed counts, and adds a non-public order note. A rejected
   outcome on that request is overwritten; the raw result row stays in the results table.
@@ -153,7 +153,10 @@ exchange health reads) compares requests sent with results received, and the man
 ## Manager order card
 
 An order whose approval state is not `NOT_REQUIRED` shows an "External approval" block with a status badge
-(translated by the portal) and the reason: the service comment shown as data, or the translated text for the `MANAGER_OVERRIDE` code. `approvalState` and
-`approvalReason` are not in the shop API (`public: false`) and read-only; staff read them through the admin API.
+(translated by the portal) and the reason. `approvalReason` holds a stable code (`REQUEST_FAILED`, `APPROVAL_REJECTED`,
+`APPROVAL_RETURNED`, `APPROVAL_CANCELLED`, `MANAGER_OVERRIDE`; `APPROVAL_REASON_CODES` in `shared`) that the portal
+translates (an unknown code is shown as it is); `approvalDetail` holds the data next to it: the approver's last comment, or
+`HTTP <status>` / the short error class of a failed request, shown as data. `approvalState`, `approvalReason` and
+`approvalDetail` are not in the shop API (`public: false`) and read-only; staff read them through the admin API.
 Placing an order on behalf of a customer opens the storefront (acting mode), so the storefront's
 `NO_ASSIGNED_MANAGER` message is the only place that code is translated.

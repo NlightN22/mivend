@@ -1,3 +1,5 @@
+import type { ApprovalReasonCode } from 'shared';
+
 import type { ApprovalEvent } from './approval-state';
 import type { ApprovalsOutcome } from './response-mapping';
 import { decideRetry } from './retry-policy';
@@ -23,11 +25,12 @@ export interface OutcomePlan {
     firstFailedAt: Date | null;
     sent: boolean;
     orderEvent: ApprovalEvent | null;
-    orderReason: string | null;
+    orderReason: ApprovalReasonCode | null;
+    orderDetail: string | null;
 }
 
-export function failureReason(error: string): string {
-    return `The approval request could not be delivered: ${error}`.slice(0, 1000);
+export function failureDetail(httpStatus: number | null, error: string): string {
+    return httpStatus === null ? error.split(':')[0].trim().slice(0, 100) : `HTTP ${httpStatus}`;
 }
 
 export function planOutcome(
@@ -47,6 +50,7 @@ export function planOutcome(
         sent: false,
         orderEvent: null,
         orderReason: null,
+        orderDetail: null,
     };
     if (outcome.kind === 'accepted') {
         return { ...base, approvalId: outcome.approvalId, sent: true };
@@ -68,7 +72,8 @@ export function planOutcome(
         httpStatus,
         lastError: outcome.error,
         orderEvent: 'request-failed' as const,
-        orderReason: failureReason(outcome.error),
+        orderReason: 'REQUEST_FAILED' as const,
+        orderDetail: failureDetail(httpStatus, outcome.error),
     };
     if (outcome.kind === 'terminal') return failed;
     const firstFailedAt = row.firstFailedAt ?? now;
