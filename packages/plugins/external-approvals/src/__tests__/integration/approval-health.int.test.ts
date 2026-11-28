@@ -117,4 +117,16 @@ describe('ApprovalHealthService on Postgres', () => {
         expect(health.problems).toHaveLength(50);
         expect(health.problemsTruncated).toBe(true);
     });
+
+    it('keeps the oldest long waits when there are more than the limit', async () => {
+        for (let i = 0; i < 60; i++) {
+            const id = await order(`w${i}`, 'NOT_REQUIRED');
+            await request(id, 'accepted', { sentAt: new Date(Date.now() - (i + 2) * 86_400_000) });
+        }
+        const health = await service.getHealth(ctx);
+        const codes = health.problems.map(p => p.orderCode);
+        expect(codes).toContain('w59');
+        expect(codes).not.toContain('w0');
+        expect(health.problemsTruncated).toBe(true);
+    });
 });

@@ -27,7 +27,7 @@ const PROBLEMS_SQL = `
                 COALESCE(r."sentAt", r."createdAt")
            FROM external_approval_request r JOIN "order" o ON o.id = r."orderId"
           WHERE r.status = 'accepted' AND COALESCE(r."sentAt", r."createdAt") < now() - make_interval(secs => $2)
-          ORDER BY 7 LIMIT $1)
+          ORDER BY COALESCE(r."sentAt", r."createdAt") LIMIT $1)
         UNION ALL
         (SELECT 'NEEDS_MANAGER_DECISION', o.id, o.code, NULL, NULL::int, o."customFieldsApprovalreason", o."customFieldsApprovaldetail", o."updatedAt"
            FROM "order" o WHERE o."customFieldsApprovalstate" = 'NEEDS_MANAGER_DECISION' ORDER BY o."updatedAt" LIMIT $1)
