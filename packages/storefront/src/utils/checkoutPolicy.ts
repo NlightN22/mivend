@@ -1,5 +1,7 @@
-import { NO_ASSIGNED_MANAGER_CODE } from 'shared';
 import type { PaymentForm } from 'shared';
+
+// Mirrors NO_ASSIGNED_MANAGER_CODE in `shared` (a runtime import would pull the server package into the bundle).
+export const NO_ASSIGNED_MANAGER_CODE = 'NO_ASSIGNED_MANAGER';
 
 export const PAYMENT_FORM_ORDER: PaymentForm[] = ['bank-transfer', 'card', 'cash'];
 

@@ -1,11 +1,20 @@
 import type { StatusBadgeVariant } from '@mivend/ui-kit';
-import { APPROVAL_REASON_CODES, MANAGER_OVERRIDE_APPROVAL_CODE } from 'shared';
 
 export type ApprovalState =
     | 'NOT_REQUIRED'
     | 'AWAITING_APPROVAL'
     | 'NEEDS_MANAGER_DECISION'
     | 'APPROVED';
+
+// Mirrors APPROVAL_REASON_CODES in `shared` (a runtime import would pull the server package into the bundle).
+const MANAGER_OVERRIDE_APPROVAL_CODE = 'MANAGER_OVERRIDE';
+const APPROVAL_REASON_CODES: readonly string[] = [
+    'REQUEST_FAILED',
+    'APPROVAL_REJECTED',
+    'APPROVAL_RETURNED',
+    'APPROVAL_CANCELLED',
+    MANAGER_OVERRIDE_APPROVAL_CODE,
+];
 
 const STATES: readonly string[] = [
     'NOT_REQUIRED',
@@ -48,7 +57,7 @@ export interface ApprovalReasonView {
 
 // A known code is translated; an unknown one is shown as it is.
 export function approvalReasonView(reason: string): ApprovalReasonView {
-    return (APPROVAL_REASON_CODES as readonly string[]).includes(reason)
+    return APPROVAL_REASON_CODES.includes(reason)
         ? { key: `externalApprovals.order.reasonCode.${reason}`, text: reason }
         : { key: null, text: reason };
 }

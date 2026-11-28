@@ -68,7 +68,8 @@ export function useOrderPlacement(): { place: () => Promise<void> } {
         await cartStore.fetchCart();
         const payment = result.addPaymentToOrder;
         if (payment.__typename !== 'Order') {
-            const message = 'paymentErrorMessage' in payment ? payment.paymentErrorMessage : null;
+            const raw = 'paymentErrorMessage' in payment ? payment.paymentErrorMessage : null;
+            const message = typeof raw === 'string' ? raw : null;
             notify(
                 isNoAssignedManager(message)
                     ? i18n.global.t('checkout.credit.noManager')

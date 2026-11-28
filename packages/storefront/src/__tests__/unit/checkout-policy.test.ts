@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { NO_ASSIGNED_MANAGER_CODE as SHARED_NO_ASSIGNED_MANAGER_CODE } from 'shared';
 import {
     cardExcess,
     cardPaymentMetadata,
     isCardAmountChanged,
+    NO_ASSIGNED_MANAGER_CODE,
     isNoAssignedManager,
     orderedForms,
     placementMetadata,
@@ -128,5 +130,11 @@ describe('proformaPrintRoute', () => {
             path: '/proforma-invoices/42',
             query: { print: '1' },
         });
+    });
+});
+
+describe('NO_ASSIGNED_MANAGER_CODE', () => {
+    it('mirrors the shared code the server declines with', () => {
+        expect(NO_ASSIGNED_MANAGER_CODE).toBe(SHARED_NO_ASSIGNED_MANAGER_CODE);
     });
 });
