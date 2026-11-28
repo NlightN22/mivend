@@ -24,6 +24,8 @@ const EVENTS: ApprovalEvent[] = [
     'request-failed',
     'edited-still-required',
     'edited-no-longer-required',
+    'manager-approved',
+    'order-cancelled',
 ];
 
 const LEGAL: Array<[ApprovalState, ApprovalEvent, ApprovalState]> = [
@@ -40,6 +42,9 @@ const LEGAL: Array<[ApprovalState, ApprovalEvent, ApprovalState]> = [
     ['NEEDS_MANAGER_DECISION', 'edited-still-required', 'AWAITING_APPROVAL'],
     ['NEEDS_MANAGER_DECISION', 'requested', 'AWAITING_APPROVAL'],
     ['NEEDS_MANAGER_DECISION', 'edited-no-longer-required', 'NOT_REQUIRED'],
+    ['NEEDS_MANAGER_DECISION', 'manager-approved', 'APPROVED'],
+    ['NEEDS_MANAGER_DECISION', 'order-cancelled', 'NOT_REQUIRED'],
+    ['AWAITING_APPROVAL', 'order-cancelled', 'NOT_REQUIRED'],
     ['APPROVED', 'requested', 'AWAITING_APPROVAL'],
     ['APPROVED', 'edited-still-required', 'AWAITING_APPROVAL'],
     ['APPROVED', 'edited-no-longer-required', 'NOT_REQUIRED'],

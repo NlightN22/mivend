@@ -62,9 +62,12 @@ export interface ReservationPluginOptions {
     expiryPollIntervalMs?: number;
 }
 
-// Only 'manual' has a real caller today; 'auto-prepaid' and 'auto-trust-rule' are reserved
-// so the reserveOrder() signature does not have to change when those triggers are added.
-export type ReservationCreationMethod = 'manual' | 'auto-prepaid' | 'auto-trust-rule';
+// 'external-approval' releases an order held for an approved external approval, like a staff confirmation.
+export type ReservationCreationMethod =
+    | 'manual'
+    | 'auto-prepaid'
+    | 'auto-trust-rule'
+    | 'external-approval';
 
 // Internal technical enum set by app logic, not ERP business data; kept separate from
 // Order.state.

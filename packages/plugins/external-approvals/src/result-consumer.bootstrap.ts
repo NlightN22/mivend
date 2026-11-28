@@ -30,6 +30,7 @@ export class ResultConsumerBootstrapService implements OnApplicationBootstrap, O
         this.runner = new ResultConsumerRunner({
             resolveConfig: () => resolveConsumerConfig(this.options.resultConsumer ?? {}),
             createConsumer: config =>
+                // kafkajs' Consumer is wider than the surface the runner uses.
                 new Kafka({
                     clientId: 'mivend-approvals',
                     brokers: config.brokers,

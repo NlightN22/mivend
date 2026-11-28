@@ -4,6 +4,7 @@ import type { RequestContext } from '@vendure/core';
 
 import { parseApprovalMessage } from './approval-event';
 import type { ApprovalEvent } from './approval-event';
+import type { ApprovalState } from './approval-state';
 import { stateAfter } from './order-approval-state';
 import { OrderApprovalResolvedEvent } from './order-approval-resolved.event';
 import {
@@ -23,7 +24,7 @@ export interface ResultMessage {
     offset: string;
 }
 
-export type HandleOutcome = 'applied' | 'stale' | 'rejected' | 'duplicate';
+export type HandleOutcome = 'applied' | 'stale' | 'rejected' | 'duplicate' | 'foreign';
 
 interface LockResult {
     outcome: HandleOutcome | 'unknown';
@@ -62,6 +63,12 @@ function rejectedRow(
         status: 'rejected',
         reason: reason.slice(0, MAX_STORED_REASON),
     };
+}
+
+function lateReason(outcome: string, current: ApprovalState | null): string {
+    return current === 'NEEDS_MANAGER_DECISION'
+        ? `${outcome} but the order awaits a manager decision`
+        : `${outcome} but the order is already ${String(current).toLowerCase()}`;
 }
 
 function rowFor(
@@ -115,7 +122,11 @@ export async function handleResultMessage(
             const inserted = await tx.insertResult(rowFor(event, request, status, decision.reason));
             return { outcome: inserted ? status : ('duplicate' as const), resolved: null };
         }
-        if (!(await tx.insertResult(rowFor(event, request, 'applied', null)))) {
+        const current = await tx.orderApprovalState(request.orderId);
+        const late =
+            current === 'AWAITING_APPROVAL' ? null : lateReason(event.payload.outcome, current);
+        if (late) Logger.warn(`Order ${request.orderId}: ${late}`, loggerCtx);
+        if (!(await tx.insertResult(rowFor(event, request, 'applied', late)))) {
             return { outcome: 'duplicate' as const, resolved: null };
         }
         const comment = lastDecisionComment(event.payload.decisions);
@@ -126,7 +137,6 @@ export async function handleResultMessage(
             outcome,
             reason: comment,
         });
-        const current = await tx.orderApprovalState(request.orderId);
         if (current === 'AWAITING_APPROVAL') {
             const reason = outcome === 'approved' ? null : orderReasonFor(outcome, comment);
             const next = stateAfter(current, outcomeMachineEvent(outcome));
@@ -154,14 +164,15 @@ async function storeUnknown(
     message: ResultMessage,
     event: ApprovalEvent,
 ): Promise<HandleOutcome> {
-    Logger.warn(`No request for approval ${event.payload.approvalId}`, loggerCtx);
+    Logger.debug(`No request for approval ${event.payload.approvalId}`, loggerCtx);
     const reason = 'No request matches this approval';
     await store.insertResult(ctx, {
         ...rejectedRow(message, reason, { eventId: event.eventId }),
+        status: 'foreign',
         approvalId: event.payload.approvalId,
         eventType: event.eventType,
         outcome: event.payload.outcome,
         entityVersion: event.entityVersion,
     });
-    return 'rejected';
+    return 'foreign';
 }

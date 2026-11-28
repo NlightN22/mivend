@@ -69,7 +69,7 @@ export class OrderChecksService {
         orderId: string,
         trigger: ReservationCreationMethod,
     ): Promise<boolean> {
-        const automatic = trigger !== 'manual';
+        const automatic = trigger !== 'manual' && trigger !== 'external-approval';
         const stages: OrderCheckStage[] = automatic
             ? ['pre-reserve', 'pre-send-to-erp']
             : ['pre-reserve'];

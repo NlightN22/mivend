@@ -23,6 +23,7 @@ import {
     ReservationReleasedEvent,
 } from './reservation.events';
 import {
+    ApprovalPendingError,
     ErpExportDataMissingError,
     InsufficientStockError,
     InvalidMultiplicityError,
@@ -79,6 +80,9 @@ export class ReservationService {
                 `reserve-order:${orderId}`,
                 async txCtx => {
                     const reservationRepo = this.connection.getRepository(txCtx, Reservation);
+                    if ((await this.readApprovalState(txCtx, orderId)) === 'AWAITING_APPROVAL') {
+                        throw new ApprovalPendingError();
+                    }
 
                     const existingActive = await findBounded(reservationRepo, {
                         where: { orderId: String(orderId), status: 'active' },
@@ -195,6 +199,14 @@ export class ReservationService {
             }
             throw error;
         }
+    }
+
+    // Plain string: the field belongs to the external approvals plugin, which depends on this one.
+    private async readApprovalState(ctx: RequestContext, orderId: ID): Promise<string | undefined> {
+        const order = await this.connection
+            .getRepository(ctx, Order)
+            .findOne({ where: { id: orderId }, select: ['id', 'customFields'] });
+        return (order?.customFields as { approvalState?: string } | undefined)?.approvalState;
     }
 
     // Same lock as reserveOrder, so a release cannot slip between its active check and its insert.

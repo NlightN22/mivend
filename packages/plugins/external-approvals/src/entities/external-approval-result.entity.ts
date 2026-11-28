@@ -2,7 +2,10 @@ import { DeepPartial } from '@vendure/common/lib/shared-types';
 import { UuidEntity } from 'shared';
 import { Column, Entity, Index } from 'typeorm';
 
-export type ExternalApprovalResultStatus = 'applied' | 'stale' | 'rejected';
+export type ExternalApprovalResultStatus = 'applied' | 'stale' | 'rejected' | 'foreign';
+
+// The one place that says which result rows are errors: 'foreign' (another source's approval) is not one.
+export const ERROR_RESULT_STATUSES: readonly ExternalApprovalResultStatus[] = ['rejected'];
 
 // Inbox and reconciliation source of the result consumer; the raw payload is deliberately not stored.
 @Entity()

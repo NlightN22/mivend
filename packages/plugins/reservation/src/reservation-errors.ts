@@ -19,6 +19,15 @@ export class OrderNotEligibleError extends Error {
     readonly code = 'ORDER_NOT_ELIGIBLE';
 }
 
+// The order waits for an external approval; only the approval result or a decision after it releases the order.
+export class ApprovalPendingError extends OrderNotEligibleError {
+    readonly approvalCode = 'APPROVAL_PENDING';
+
+    constructor() {
+        super('The order is waiting for an external approval and cannot be confirmed yet');
+    }
+}
+
 // Issue #211: thrown when no correlation key resolves to any local Order — lets the inbox
 // resolve it as a no-op after the retry budget, instead of dead-lettering forever.
 export class UnknownOrderUuidError extends Error {

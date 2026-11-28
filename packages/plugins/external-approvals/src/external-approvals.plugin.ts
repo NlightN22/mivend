@@ -3,6 +3,7 @@ import type { RuntimeVendureConfig, Type } from '@vendure/core';
 import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
 import { DeferredPaymentPlugin } from '@mivend/plugin-deferred-payment';
 import { NumberingPlugin } from '@mivend/plugin-numbering';
+import { ReservationPlugin } from '@mivend/plugin-reservation';
 import { SettlementPlugin } from '@mivend/plugin-settlement';
 
 import { DEFAULT_APPROVAL_STATE } from './approval-state';
@@ -11,6 +12,9 @@ import { ExternalApprovalResult } from './entities/external-approval-result.enti
 import { ApprovalsClient } from './approvals.client';
 import { CreditFactsService } from './credit-facts.service';
 import { ExternalApprovalRequestService } from './external-approval-request.service';
+import { OrderApprovalFlowListener } from './order-approval-flow.listener';
+import { OrderApprovalFlowService, SqlReserveForApproval } from './order-approval-flow.service';
+import { SqlOrderFlowStore } from './order-flow.store';
 import { OrderPlacedApprovalListener } from './order-placed.listener';
 import { OverdueDaysAdapter } from './overdue-days.adapter';
 import { ApprovalResultService } from './approval-result.service';
@@ -22,6 +26,7 @@ import { RequestSenderService } from './request-sender.service';
 import { RequestSweepService } from './request-sweep.service';
 import {
     createApprovalSenderTask,
+    createApprovedReleaseSweepTask,
     createApprovalSweepTask,
     createResultRetentionTask,
 } from './scheduled-tasks';
@@ -42,6 +47,7 @@ declare module '@vendure/core' {
         CounterpartyPlugin,
         DeferredPaymentPlugin,
         NumberingPlugin,
+        ReservationPlugin,
         SettlementPlugin,
     ],
     entities: [ExternalApprovalRequest, ExternalApprovalResult],
@@ -56,6 +62,10 @@ declare module '@vendure/core' {
         CreditFactsService,
         ExternalApprovalRequestService,
         OrderPlacedApprovalListener,
+        SqlOrderFlowStore,
+        SqlReserveForApproval,
+        OrderApprovalFlowService,
+        OrderApprovalFlowListener,
         RequestSweepService,
         SqlRequestOutbox,
         RequestSenderService,
@@ -70,6 +80,7 @@ declare module '@vendure/core' {
             createApprovalSenderTask(ExternalApprovalsPlugin.options),
             createApprovalSweepTask(ExternalApprovalsPlugin.options),
             createResultRetentionTask(ExternalApprovalsPlugin.options),
+            createApprovedReleaseSweepTask(ExternalApprovalsPlugin.options),
         ];
         config.customFields.Order = [
             ...(config.customFields.Order ?? []),

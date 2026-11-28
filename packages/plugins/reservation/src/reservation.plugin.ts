@@ -171,6 +171,7 @@ import type { ReservationPluginOptions } from './types';
         OrderCancellationService,
         OrderCancelResultService,
         ReservationSettings,
+        ReservationFailureService,
     ],
     shopApiExtensions: {
         schema: gql`

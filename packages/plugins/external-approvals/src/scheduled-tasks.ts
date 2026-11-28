@@ -1,6 +1,7 @@
-import { ScheduledTask } from '@vendure/core';
+import { RequestContextService, ScheduledTask } from '@vendure/core';
 import { cronEveryMs } from 'shared';
 
+import { OrderApprovalFlowService } from './order-approval-flow.service';
 import { ResultRetentionService } from './result-retention';
 import { RequestSenderService } from './request-sender.service';
 import { RequestSweepService } from './request-sweep.service';
@@ -44,6 +45,22 @@ export function createResultRetentionTask(options: ExternalApprovalsOptions): Sc
         execute: async ({ injector }) => {
             if (options.instanceType !== 'central') return { skipped: true };
             return injector.get(ResultRetentionService).prune();
+        },
+    });
+}
+
+export function createApprovedReleaseSweepTask(options: ExternalApprovalsOptions): ScheduledTask {
+    return new ScheduledTask({
+        id: 'external-approvals-approved-release-sweep',
+        description:
+            'Releases approved orders still held for confirmation, when the result event was lost (central only).',
+        schedule: cronEveryMs(SWEEP_EVERY_MS),
+        execute: async ({ injector }) => {
+            if (options.instanceType !== 'central') return { skipped: true };
+            const ctx = await injector.get(RequestContextService).create({ apiType: 'admin' });
+            return {
+                released: await injector.get(OrderApprovalFlowService).sweepApprovedHeld(ctx),
+            };
         },
     });
 }

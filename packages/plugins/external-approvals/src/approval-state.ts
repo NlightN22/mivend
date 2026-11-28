@@ -15,7 +15,9 @@ export type ApprovalEvent =
     | 'not-required'
     | 'request-failed'
     | 'edited-still-required'
-    | 'edited-no-longer-required';
+    | 'edited-no-longer-required'
+    | 'manager-approved'
+    | 'order-cancelled';
 
 const TRANSITIONS: Readonly<
     Record<ApprovalState, Readonly<Partial<Record<ApprovalEvent, ApprovalState>>>>
@@ -31,11 +33,14 @@ const TRANSITIONS: Readonly<
         'request-failed': 'NEEDS_MANAGER_DECISION',
         'not-required': 'NOT_REQUIRED',
         'edited-no-longer-required': 'NOT_REQUIRED',
+        'order-cancelled': 'NOT_REQUIRED',
     },
     NEEDS_MANAGER_DECISION: {
         'edited-still-required': 'AWAITING_APPROVAL',
         requested: 'AWAITING_APPROVAL',
         'edited-no-longer-required': 'NOT_REQUIRED',
+        'manager-approved': 'APPROVED',
+        'order-cancelled': 'NOT_REQUIRED',
     },
     APPROVED: {
         requested: 'AWAITING_APPROVAL',

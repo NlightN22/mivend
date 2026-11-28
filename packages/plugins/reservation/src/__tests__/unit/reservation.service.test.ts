@@ -7,6 +7,7 @@ import { QueryTooLargeError } from 'shared';
 import { ReservationService } from '../../reservation.service';
 import { lockStockLevelsInOrder } from '../../reservation-location-picker';
 import {
+    ApprovalPendingError,
     ErpExportDataMissingError,
     InsufficientStockError,
     InvalidMultiplicityError,
@@ -188,6 +189,48 @@ describe('ReservationService', () => {
             ),
             orderChecks as never,
         );
+    });
+
+    describe('external approval gate', () => {
+        const withApproval = (approvalState: string): unknown => ({
+            ...order,
+            customFields: { branchId: 'branch-1', approvalState },
+        });
+
+        it('refuses a staff confirmation while the approval is pending, without a failure state', async () => {
+            orderRepo.findOne.mockResolvedValue(withApproval('AWAITING_APPROVAL'));
+            await expect(service.confirmOrder(ctx, 'order-1', 3)).rejects.toBeInstanceOf(
+                ApprovalPendingError,
+            );
+            expect(reservationRepo.save).not.toHaveBeenCalled();
+            expect(orderRepo.update).not.toHaveBeenCalled();
+        });
+
+        it('refuses every trigger while pending', async () => {
+            orderRepo.findOne.mockResolvedValue(withApproval('AWAITING_APPROVAL'));
+            await expect(
+                service.reserveOrder(ctx, 'order-1', 3, 'auto-trust-rule'),
+            ).rejects.toBeInstanceOf(ApprovalPendingError);
+        });
+
+        it.each(['NEEDS_MANAGER_DECISION', 'APPROVED', 'NOT_REQUIRED'])(
+            'allows a confirmation in %s',
+            async approvalState => {
+                orderRepo.findOne.mockResolvedValue(withApproval(approvalState));
+                await service.confirmOrder(ctx, 'order-1', 3);
+                expect(reservationRepo.save).toHaveBeenCalled();
+            },
+        );
+
+        it('reserves with the external-approval trigger without running the automatic hold', async () => {
+            orderRepo.findOne.mockResolvedValue(withApproval('APPROVED'));
+            await service.reserveOrder(ctx, 'order-1', 3, 'external-approval');
+            expect(reservationRepo.save).toHaveBeenCalledWith(
+                expect.arrayContaining([
+                    expect.objectContaining({ creationMethod: 'external-approval' }),
+                ]),
+            );
+        });
     });
 
     describe('reserveOrder / confirmOrder', () => {

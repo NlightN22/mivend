@@ -42,6 +42,7 @@ export class ResultConsumerRunner {
     private stopped = false;
     private consumer: ConsumerLike | undefined;
     private loop: Promise<void> | undefined;
+    private failedBefore = false;
     private wake: (() => void) | undefined;
 
     constructor(private readonly deps: RunnerDeps) {}
@@ -73,9 +74,10 @@ export class ResultConsumerRunner {
             const error = await this.connectOnce();
             if (error === null) return;
             const delay = backoffDelay(attempt);
-            this.deps.log.error(
-                `Approval result consumer is not running: ${error}; retrying in ${delay} ms`,
-            );
+            const text = `Approval result consumer is not running: ${error}; retrying in ${delay} ms`;
+            if (this.failedBefore) this.deps.log.warn(text);
+            else this.deps.log.error(text);
+            this.failedBefore = true;
             await this.sleep(delay);
         }
     }

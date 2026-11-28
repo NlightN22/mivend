@@ -19,8 +19,9 @@ export class ResultRetentionService {
             this.connection,
             ctx,
             `WITH old AS (SELECT id FROM external_approval_result
-                           WHERE "receivedAt" < now() - make_interval(days => $1)
-                             AND status IN ('applied', 'stale', 'rejected')
+                           WHERE ((status IN ('applied', 'stale', 'rejected')
+                                    AND "receivedAt" < now() - make_interval(days => $1))
+                               OR (status = 'foreign' AND "receivedAt" < now() - interval '7 days'))
                            ORDER BY "receivedAt" LIMIT $2),
                   del AS (DELETE FROM external_approval_result r USING old WHERE r.id = old.id RETURNING r.id)
              SELECT id FROM del`,

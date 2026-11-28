@@ -167,14 +167,21 @@ describe('handleResultMessage', () => {
         expect(store.requests[0].status).toBe('accepted');
     });
 
-    it('stores an unknown approval, garbage and a null value as rejected rows', async () => {
+    it('stores an unknown approval as foreign and garbage or a null value as rejected rows', async () => {
         const unknown = approvalEvent({ causationId: 'other', payload: { approvalId: 'nope' } });
-        expect(await run(msg(unknown))).toBe('rejected');
+        expect(await run(msg(unknown))).toBe('foreign');
         expect(await run({ ...msg(null), offset: '8' })).toBe('rejected');
         expect(await run({ ...msg(null), value: 'not json', offset: '9' })).toBe('rejected');
-        expect(store.results.map(r => r.status)).toEqual(['rejected', 'rejected', 'rejected']);
+        expect(store.results.map(r => r.status)).toEqual(['foreign', 'rejected', 'rejected']);
         expect(store.results[0].approvalId).toBe('nope');
         expect(store.order.state).toBe('AWAITING_APPROVAL');
+    });
+
+    it('leaves a late approved alone, completes the request and records why', async () => {
+        store.order = { state: 'NEEDS_MANAGER_DECISION', reason: 'x' };
+        await run(msg(approvalEvent()));
+        expect(store.order.state).toBe('NEEDS_MANAGER_DECISION');
+        expect(store.results[0].reason).toBe('approved but the order awaits a manager decision');
     });
 
     it('applies a result that arrives while the request is still sent and stores the approvalId', async () => {

@@ -44,7 +44,8 @@ describe('ResultConsumerRunner', () => {
         const runner = new ResultConsumerRunner(d as never);
         runner.start();
         await vi.waitFor(() => expect(consumer.subscribe).toHaveBeenCalled());
-        expect(d.log.error).toHaveBeenCalledTimes(2);
+        expect(d.log.error).toHaveBeenCalledTimes(1);
+        expect(d.log.warn).toHaveBeenCalledTimes(1);
         expect(sleeps).toEqual([backoffDelay(1), backoffDelay(2)]);
         expect(sleeps[1]).toBeGreaterThan(sleeps[0]);
         await runner.stop();
