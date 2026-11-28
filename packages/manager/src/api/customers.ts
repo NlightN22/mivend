@@ -288,7 +288,7 @@ export async function fetchDocumentsPageForCounterparty(
             skip: (page - 1) * pageSize,
             take: pageSize,
             types,
-            status: filters.status || undefined,
+            statuses: filters.status ? [filters.status] : undefined,
             search: filters.search || undefined,
         },
     });

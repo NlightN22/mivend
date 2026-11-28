@@ -6,10 +6,15 @@ export const teamDirectorySdl = `
     }
 
     input TeamDirectoryFilter {
-        departmentId: String
-        branchId: String
-        roleCode: String
-        status: TeamDirectoryStatus
+        "The empty string stands for members without a department, branch or role."
+        departmentIds: [String!]
+        excludeDepartmentIds: [String!]
+        branchIds: [String!]
+        excludeBranchIds: [String!]
+        roleCodes: [String!]
+        excludeRoleCodes: [String!]
+        statuses: [TeamDirectoryStatus!]
+        excludeStatuses: [TeamDirectoryStatus!]
     }
 
     input TeamDirectoryListOptions {

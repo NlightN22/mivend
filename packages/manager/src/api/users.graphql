@@ -1,5 +1,9 @@
-query PortalUsers($options: AdministratorListOptions, $status: PortalUserStatus) {
-    portalUsers(options: $options, status: $status) {
+query PortalUsers(
+    $options: AdministratorListOptions
+    $statuses: [PortalUserStatus!]
+    $excludeStatuses: [PortalUserStatus!]
+) {
+    portalUsers(options: $options, statuses: $statuses, excludeStatuses: $excludeStatuses) {
         items {
             id
             firstName

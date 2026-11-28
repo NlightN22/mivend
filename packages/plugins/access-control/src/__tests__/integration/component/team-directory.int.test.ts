@@ -175,7 +175,7 @@ describe('TeamDirectoryService.findPage', () => {
     it('masks names outside the own department and keeps the rest of the row', async () => {
         resolveCounterpartyScope.mockResolvedValue(branchA);
 
-        const { items } = await service.findPage(ctx, { filter: { status: 'active' } });
+        const { items } = await service.findPage(ctx, { filter: { statuses: ['active'] } });
 
         const stock = items.find(i => i.erpId === 'e-3');
         expect(stock).toMatchObject({
@@ -225,7 +225,12 @@ describe('TeamDirectoryService.findPage', () => {
         resolveCounterpartyScope.mockResolvedValue(branchA);
 
         const count = async (status?: 'active' | 'inactive' | 'unassigned'): Promise<number> =>
-            (await service.findPage(ctx, { take: 0, filter: { status } })).totalItems;
+            (
+                await service.findPage(ctx, {
+                    take: 0,
+                    filter: { statuses: status ? [status] : undefined },
+                })
+            ).totalItems;
         const page = await service.findPage(ctx, { take: 0 });
 
         expect(page.items).toEqual([]);
@@ -239,22 +244,39 @@ describe('TeamDirectoryService.findPage', () => {
 
         const first = await service.findPage(ctx, {
             take: 1,
-            filter: { departmentId: 'dept-sales' },
+            filter: { departmentIds: ['dept-sales'] },
         });
         const second = await service.findPage(ctx, {
             skip: 1,
             take: 1,
-            filter: { departmentId: 'dept-sales' },
+            filter: { departmentIds: ['dept-sales'] },
         });
 
         expect(first.totalItems).toBe(3);
         expect([first.items[0].erpId, second.items[0].erpId]).toEqual(['e-1', 'e-2']);
     });
 
+    it('excludes roles and statuses and treats the empty member as none', async () => {
+        resolveCounterpartyScope.mockResolvedValue(branchA);
+        const all = (await service.findPage(ctx, {})).totalItems;
+        const manager = await service.findPage(ctx, { filter: { roleCodes: ['manager'] } });
+        const notManager = await service.findPage(ctx, {
+            filter: { excludeRoleCodes: ['manager'] },
+        });
+        expect(notManager.totalItems).toBe(all - manager.totalItems);
+        const either = await service.findPage(ctx, {
+            filter: { statuses: ['active', 'unassigned'], excludeStatuses: ['unassigned'] },
+        });
+        const active = await service.findPage(ctx, { filter: { statuses: ['active'] } });
+        expect(either.totalItems).toBe(active.totalItems);
+        const noRole = await service.findPage(ctx, { filter: { roleCodes: [''] } });
+        expect(noRole.items.every(i => i.roleCodes.length === 0)).toBe(true);
+    });
+
     it('filters by role code while rows keep all their roles', async () => {
         resolveCounterpartyScope.mockResolvedValue(branchA);
 
-        const result = await service.findPage(ctx, { filter: { roleCode: 'manager' } });
+        const result = await service.findPage(ctx, { filter: { roleCodes: ['manager'] } });
 
         expect(result.items.map(i => i.erpId).sort()).toEqual(['e-2', 'e-4', 'e-5']);
         expect(result.totalItems).toBe(3);
@@ -274,7 +296,9 @@ describe('TeamDirectoryService.findPage', () => {
         const all = await service.findPage(operatorCtx, {});
         expect(all.items.map(i => i.erpId)).not.toContain('e-5');
         expect(all.items.every(i => i.active)).toBe(true);
-        const inactive = await service.findPage(operatorCtx, { filter: { status: 'inactive' } });
+        const inactive = await service.findPage(operatorCtx, {
+            filter: { statuses: ['inactive'] },
+        });
         expect(inactive).toEqual({ items: [], totalItems: 0 });
         const counts = await service.findPage(operatorCtx, { take: 0 });
         expect(counts.totalItems).toBe(3 + 1);

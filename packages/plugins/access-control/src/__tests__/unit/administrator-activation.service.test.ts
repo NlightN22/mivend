@@ -229,7 +229,7 @@ describe('AdministratorActivationService', () => {
             const qb = mockQb();
             listQueryBuilder.build.mockReturnValue(qb);
 
-            await service.findAllWithStatus(ctx, undefined, 'active');
+            await service.findAllWithStatus(ctx, undefined, ['active']);
 
             expect(qb.andWhere).toHaveBeenCalledWith('administrator.deletedAt IS NULL');
         });
@@ -238,9 +238,20 @@ describe('AdministratorActivationService', () => {
             const qb = mockQb();
             listQueryBuilder.build.mockReturnValue(qb);
 
-            await service.findAllWithStatus(ctx, undefined, 'inactive');
+            await service.findAllWithStatus(ctx, undefined, undefined, ['active']);
 
             expect(qb.andWhere).toHaveBeenCalledWith('administrator.deletedAt IS NOT NULL');
+        });
+
+        it('matches nothing when every status is excluded and keeps both as no predicate', async () => {
+            const qb = mockQb();
+            listQueryBuilder.build.mockReturnValue(qb);
+
+            await service.findAllWithStatus(ctx, undefined, undefined, ['active', 'inactive']);
+            expect(qb.andWhere).toHaveBeenCalledWith('1 = 0');
+            qb.andWhere.mockClear();
+            await service.findAllWithStatus(ctx, undefined, ['active', 'inactive']);
+            expect(qb.andWhere).not.toHaveBeenCalled();
         });
     });
 });

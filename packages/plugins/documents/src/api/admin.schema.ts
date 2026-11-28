@@ -27,7 +27,8 @@ export const adminApiExtensions = gql`
         type: String
         "Exact-match multi-select, populated from documentTypes — see that query's doc comment."
         types: [String!]
-        status: String
+        statuses: [String!]
+        excludeStatuses: [String!]
         "Substring match against the document's own number (ILIKE)."
         search: String
     }

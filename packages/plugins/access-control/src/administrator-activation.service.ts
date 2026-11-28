@@ -22,6 +22,9 @@ import { loggerCtx } from './types';
 
 // Uses Vendure's native soft-delete (deletedAt) so deactivation is a real login block,
 // not a custom flag; ERP is master for this state, applied without human confirmation.
+export type PortalUserStatus = 'active' | 'inactive';
+const ALL_STATUSES: PortalUserStatus[] = ['active', 'inactive'];
+
 @Injectable()
 export class AdministratorActivationService {
     constructor(
@@ -48,17 +51,22 @@ export class AdministratorActivationService {
     async findAllWithStatus(
         ctx: RequestContext,
         options: AdministratorListOptions | undefined,
-        status: 'active' | 'inactive' | undefined,
+        statuses?: PortalUserStatus[] | null,
+        excludeStatuses?: PortalUserStatus[] | null,
     ): Promise<PaginatedList<Administrator>> {
         const qb = this.listQueryBuilder.build(Administrator, options, {
             ctx,
             relations: ['user', 'user.roles'],
         });
         qb.withDeleted();
-        if (status === 'active') {
-            qb.andWhere(`${qb.alias}.deletedAt IS NULL`);
-        } else if (status === 'inactive') {
-            qb.andWhere(`${qb.alias}.deletedAt IS NOT NULL`);
+        const allowed = (statuses?.length ? statuses : ALL_STATUSES).filter(
+            s => !excludeStatuses?.includes(s),
+        );
+        if (!allowed.length) qb.andWhere('1 = 0');
+        else if (allowed.length === 1) {
+            qb.andWhere(
+                `${qb.alias}.deletedAt IS ${allowed[0] === 'active' ? 'NULL' : 'NOT NULL'}`,
+            );
         }
         return getPageAndCount(qb, options?.take, options?.skip);
     }

@@ -31,7 +31,10 @@ export async function fetchPortalUsers(
     options: AdministratorListOptions,
     status?: PortalUserStatus,
 ): Promise<{ items: PortalUser[]; totalItems: number }> {
-    const result = await adminApi(PortalUsersDocument, { options, status });
+    const result = await adminApi(PortalUsersDocument, {
+        options,
+        statuses: status ? [status] : undefined,
+    });
     return {
         items: result.portalUsers.items.map(a => ({
             id: a.id,

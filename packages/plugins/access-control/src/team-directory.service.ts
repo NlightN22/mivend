@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { getPageAndCount } from 'shared';
+import { applyMemberFilter, getPageAndCount } from 'shared';
 import {
     Administrator,
     PaginatedList,
@@ -23,10 +23,14 @@ export interface TeamDirectoryListOptions {
     take?: number | null;
     search?: string | null;
     filter?: {
-        departmentId?: string | null;
-        branchId?: string | null;
-        roleCode?: string | null;
-        status?: TeamDirectoryStatus | null;
+        departmentIds?: string[] | null;
+        excludeDepartmentIds?: string[] | null;
+        branchIds?: string[] | null;
+        excludeBranchIds?: string[] | null;
+        roleCodes?: string[] | null;
+        excludeRoleCodes?: string[] | null;
+        statuses?: TeamDirectoryStatus[] | null;
+        excludeStatuses?: TeamDirectoryStatus[] | null;
     } | null;
 }
 
@@ -51,6 +55,11 @@ interface AdministratorCustomFields {
 }
 
 const DEPARTMENT = 'a.customFields.departmentId';
+const STATUS_SQL: Record<TeamDirectoryStatus, string> = {
+    active: `a.deletedAt IS NULL AND ${DEPARTMENT} IS NOT NULL`,
+    inactive: 'a.deletedAt IS NOT NULL',
+    unassigned: `a.deletedAt IS NULL AND ${DEPARTMENT} IS NULL`,
+};
 const MAX_TAKE = 100;
 
 @Injectable()
@@ -80,8 +89,6 @@ export class TeamDirectoryService {
         const seesInactive = ctx.userHasPermissions([
             CustomPermission.ManageAdministratorLifecycle.Permission,
         ]);
-        if (!seesInactive && options.filter?.status === 'inactive')
-            return { items: [], totalItems: 0 };
         const qb = this.connection.getRepository(ctx, Administrator).createQueryBuilder('a');
         if (!seesInactive) qb.andWhere('a.deletedAt IS NULL');
         if (branch.kind === 'branch') {
@@ -108,20 +115,53 @@ export class TeamDirectoryService {
         qb: SelectQueryBuilder<Administrator>,
         options: TeamDirectoryListOptions,
     ): void {
-        const { departmentId, branchId, roleCode, status } = options.filter ?? {};
-        if (departmentId) qb.andWhere(`${DEPARTMENT} = :departmentId`, { departmentId });
-        if (branchId) qb.andWhere('a.customFields.branchId = :branchId', { branchId });
-        if (roleCode) {
-            qb.andWhere(
-                'EXISTS (SELECT 1 FROM user_roles_role ur INNER JOIN role r ON r.id = ur."roleId" ' +
-                    'WHERE ur."userId" = "a"."userId" AND r.code = :roleCode)',
-                { roleCode },
-            );
+        const f = options.filter ?? {};
+        applyMemberFilter(qb, DEPARTMENT, 'department', {
+            in: f.departmentIds,
+            notIn: f.excludeDepartmentIds,
+        });
+        applyMemberFilter(qb, 'a.customFields.branchId', 'branch', {
+            in: f.branchIds,
+            notIn: f.excludeBranchIds,
+        });
+        this.applyRoles(qb, f.roleCodes, f.excludeRoleCodes);
+        const predicates = (list: TeamDirectoryStatus[]): string =>
+            list.map(s => `(${STATUS_SQL[s]})`).join(' OR ');
+        if (f.statuses?.length) qb.andWhere(`(${predicates(f.statuses)})`);
+        if (f.excludeStatuses?.length) qb.andWhere(`NOT (${predicates(f.excludeStatuses)})`);
+    }
+
+    // The empty string is "no role": a member without any role row.
+    private applyRoles(
+        qb: SelectQueryBuilder<Administrator>,
+        include?: string[] | null,
+        exclude?: string[] | null,
+    ): void {
+        const hasRole = (cond: string): string =>
+            'EXISTS (SELECT 1 FROM user_roles_role ur INNER JOIN role r ON r.id = ur."roleId" ' +
+            `WHERE ur."userId" = "a"."userId"${cond})`;
+        const withCodes = hasRole(' AND r.code IN (:...roleCodes)');
+        const anyRole = hasRole('');
+        if (include?.length) {
+            const codes = include.filter(c => c !== '');
+            const none = codes.length !== include.length;
+            const parts = [
+                ...(codes.length ? [withCodes] : []),
+                ...(none ? [`NOT ${anyRole}`] : []),
+            ];
+            qb.andWhere(`(${parts.join(' OR ')})`, { roleCodes: codes });
         }
-        if (status === 'inactive') qb.andWhere('a.deletedAt IS NOT NULL');
-        if (status === 'active' || status === 'unassigned') qb.andWhere('a.deletedAt IS NULL');
-        if (status === 'active') qb.andWhere(`${DEPARTMENT} IS NOT NULL`);
-        if (status === 'unassigned') qb.andWhere(`${DEPARTMENT} IS NULL`);
+        if (exclude?.length) {
+            const codes = exclude.filter(c => c !== '');
+            const none = codes.length !== exclude.length;
+            const parts = [
+                ...(codes.length
+                    ? [`NOT ${hasRole(' AND r.code IN (:...excludeRoleCodes)')}`]
+                    : []),
+                ...(none ? [anyRole] : []),
+            ];
+            qb.andWhere(`(${parts.join(' AND ')})`, { excludeRoleCodes: codes });
+        }
     }
 
     private applySearch(

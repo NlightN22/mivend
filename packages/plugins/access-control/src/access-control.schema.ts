@@ -184,8 +184,12 @@ export const adminApiSchema: DocumentNode = gql`
         pendingErpUsers(options: ErpUserListOptions): ErpUserList!
         deactivatedAdministrators(options: AdministratorListOptions): AdministratorList!
         # Issue #119 Phase 2: backs the manager-portal Settings > Users screen — every
-        # Administrator, filterable by status (omit status for "All").
-        portalUsers(options: AdministratorListOptions, status: PortalUserStatus): AdministratorList!
+        # Administrator, filterable by status lists (omit both for "All").
+        portalUsers(
+            options: AdministratorListOptions
+            statuses: [PortalUserStatus!]
+            excludeStatuses: [PortalUserStatus!]
+        ): AdministratorList!
         # Issue #119 Phase 2: lets /set-password show whose account it's about to change — public,
         # same reasoning as resetAdministratorPassword's own schema comment below.
         administratorForPasswordResetToken(token: String!): PasswordResetIdentity

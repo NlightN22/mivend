@@ -293,12 +293,18 @@ export class AccessControlResolver {
     @Allow(CustomPermission.ManageAdministratorLifecycle.Permission)
     async portalUsers(
         @Ctx() ctx: RequestContext,
-        @Args() args: { options?: AdministratorListOptions; status?: 'active' | 'inactive' },
+        @Args()
+        args: {
+            options?: AdministratorListOptions;
+            statuses?: ('active' | 'inactive')[];
+            excludeStatuses?: ('active' | 'inactive')[];
+        },
     ): Promise<PaginatedList<Administrator>> {
         return this.administratorActivationService.findAllWithStatus(
             ctx,
             args.options,
-            args.status,
+            args.statuses,
+            args.excludeStatuses,
         );
     }
 

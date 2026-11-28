@@ -9,6 +9,7 @@ import {
 } from '@vendure/core';
 import { SelectQueryBuilder } from 'typeorm';
 import {
+    applyMemberFilter,
     ctxQuery,
     documentNumberSearchTerm,
     findBounded,
@@ -34,7 +35,8 @@ export interface DocumentListOptions {
     // Exact match, unlike `type` (ILike): options come from a checklist of real DB values,
     // not free text, so exact match is correct. If `type` and `types` are both set, `types` wins.
     types?: string[];
-    status?: string;
+    statuses?: string[];
+    excludeStatuses?: string[];
     search?: string;
 }
 
@@ -113,9 +115,10 @@ export class DocumentsService {
         } else if (options?.type) {
             qb.andWhere('document.type ILIKE :type', { type: `%${options.type}%` });
         }
-        if (options?.status) {
-            qb.andWhere('document.status = :status', { status: options.status });
-        }
+        applyMemberFilter(qb, 'document.status', 'status', {
+            in: options?.statuses,
+            notIn: options?.excludeStatuses,
+        });
         if (options?.search) {
             qb.andWhere('document.number ILIKE :term', {
                 term: documentNumberSearchTerm(options.search),

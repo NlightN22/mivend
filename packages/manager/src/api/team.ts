@@ -77,12 +77,10 @@ function toOptions(filters: TeamFilters, status: string): TeamDirectoryListOptio
     return {
         search: filters.search || undefined,
         filter: {
-            departmentId: filters.departmentId || undefined,
-            branchId: filters.branchId || undefined,
-            roleCode: filters.roleCode || undefined,
-            status: (status === 'all' || !status ? undefined : status) as
-                | TeamMemberStatus
-                | undefined,
+            departmentIds: filters.departmentId ? [filters.departmentId] : undefined,
+            branchIds: filters.branchId ? [filters.branchId] : undefined,
+            roleCodes: filters.roleCode ? [filters.roleCode] : undefined,
+            statuses: status === 'all' || !status ? undefined : [status as TeamMemberStatus],
         },
     };
 }

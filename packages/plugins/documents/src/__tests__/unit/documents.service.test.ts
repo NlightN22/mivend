@@ -356,7 +356,12 @@ describe('DocumentsService', () => {
         it('applies type ILIKE, status, number search and orderId with bound parameters', async () => {
             await service.findVisible(
                 mockCtx,
-                { type: 'contract', status: 'ready', search: '42' },
+                {
+                    type: 'contract',
+                    statuses: ['ready'],
+                    excludeStatuses: ['failed'],
+                    search: '42',
+                },
                 undefined,
                 'order-1',
             );
@@ -366,9 +371,14 @@ describe('DocumentsService', () => {
             expect(mockQb.andWhere).toHaveBeenCalledWith('document.type ILIKE :type', {
                 type: '%contract%',
             });
-            expect(mockQb.andWhere).toHaveBeenCalledWith('document.status = :status', {
-                status: 'ready',
-            });
+            expect(mockQb.andWhere).toHaveBeenCalledWith(
+                'CAST(document.status AS TEXT) IN (:...statusIn)',
+                { statusIn: ['ready'] },
+            );
+            expect(mockQb.andWhere).toHaveBeenCalledWith(
+                '(document.status IS NULL OR CAST(document.status AS TEXT) NOT IN (:...statusNotIn))',
+                { statusNotIn: ['failed'] },
+            );
             expect(mockQb.andWhere).toHaveBeenCalledWith('document.number ILIKE :term', {
                 term: '%42%',
             });

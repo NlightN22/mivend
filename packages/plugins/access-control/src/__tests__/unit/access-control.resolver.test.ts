@@ -90,12 +90,13 @@ describe('AccessControlResolver.portalUsers', () => {
             totalItems: 0,
         });
 
-        await resolver.portalUsers(ctx, { options: { take: 20 }, status: 'active' });
+        await resolver.portalUsers(ctx, { options: { take: 20 }, statuses: ['active'] });
 
         expect(administratorActivationService.findAllWithStatus).toHaveBeenCalledWith(
             ctx,
             { take: 20 },
-            'active',
+            ['active'],
+            undefined,
         );
     });
 });
