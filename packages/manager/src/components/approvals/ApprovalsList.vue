@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { MvFilterChips, type FilterChip } from '@mivend/ui-kit';
+import { useAuthStore } from '../../stores/auth';
 import { useApprovalsList } from '../../composables/useApprovalsList';
 import {
     APPROVALS_VIEWS,
@@ -11,6 +12,7 @@ import {
 import ApprovalsListTable from './ApprovalsListTable.vue';
 import { toApprovalRows } from './approvalsListRows';
 
+const authStore = useAuthStore();
 const list = useApprovalsList();
 
 const rows = computed(() => toApprovalRows(list.items.value, list.context.value));
