@@ -90,6 +90,7 @@ describe('"Not specified" members of in/notIn lists', () => {
         fields: {
             manager: { kind: 'string', sql: 'x.manager' },
             branch: { kind: 'id', sql: 'x.branch' },
+            names: { kind: 'string', sql: 'x.names', array: true, operators: ['in', 'notIn'] },
         },
         sortable: [],
         paramPrefix: 'q',
@@ -142,6 +143,22 @@ describe('"Not specified" members of in/notIn lists', () => {
         );
         expect(sqlOf({ branch: { notIn: [1, null] } }).sql).toBe('x.branch <> ALL(:q0)');
         expect(sqlOf({ branch: { notEq: 3 } }).sql).toBe('(x.branch IS NULL OR x.branch <> :q0)');
+    });
+
+    it('array fields match when the picked values overlap, and the empty member means no values at all', () => {
+        expect(sqlOf({ names: { in: ['a'] } }).sql).toBe(
+            'coalesce(x.names && CAST(:q0 AS text[]), false)',
+        );
+        expect(sqlOf({ names: { in: ['a', ''] } }).sql).toBe(
+            '(coalesce(x.names && CAST(:q0 AS text[]), false) OR coalesce(cardinality(x.names), 0) = 0)',
+        );
+        expect(sqlOf({ names: { notIn: ['a'] } }).sql).toBe(
+            'NOT coalesce(x.names && CAST(:q0 AS text[]), false)',
+        );
+        expect(sqlOf({ names: { notIn: ['a', ''] } }).sql).toBe(
+            '(NOT coalesce(x.names && CAST(:q0 AS text[]), false) AND NOT coalesce(cardinality(x.names), 0) = 0)',
+        );
+        expect(() => sqlOf({ names: { eq: 'a' } })).toThrow(/Unsupported filter operator/);
     });
 
     it('still rejects a list that is not an array and a member that is not a number', () => {

@@ -1,6 +1,7 @@
 import { UserInputError } from '@vendure/core';
 import type { ObjectLiteral, SelectQueryBuilder } from 'typeorm';
 
+import { MatchRank, foldKey, rankMatch, searchVariants } from './lang-search';
 import { langSearchSql } from './lang-search-query';
 import type { ListQueryConfig, SuggestSpec } from './list-filter-engine';
 
@@ -55,6 +56,22 @@ export function applySuggest<E extends ObjectLiteral>(
         qb.orderBy(key);
     }
     qb.addOrderBy(spec.valueSql);
+}
+
+// A small fixed list (a code registry): language-forgiving, best match first, then by name.
+export function suggestFromValues(
+    values: readonly string[],
+    prefix: string,
+    limit: number,
+): string[] {
+    const variants = searchVariants(prefix);
+    if (prefix.trim() && variants.length === 0) return [];
+    return values
+        .map(value => ({ value, rank: variants.length ? rankMatch(foldKey(value), variants) : 0 }))
+        .filter(r => r.rank !== MatchRank.None)
+        .sort((a, b) => a.rank - b.rank || a.value.localeCompare(b.value))
+        .slice(0, limit)
+        .map(r => r.value);
 }
 
 // Values that repeat are fetched twice over so that dedupe still fills the page.

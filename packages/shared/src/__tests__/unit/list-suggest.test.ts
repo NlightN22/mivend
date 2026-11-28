@@ -8,6 +8,7 @@ import {
     dedupeSuggestions,
     normalizeSuggestPrefix,
     suggestFetchLimit,
+    suggestFromValues,
     suggestSpecFor,
 } from '../../list-suggest';
 
@@ -127,5 +128,37 @@ describe('list suggestions', () => {
     it('drops repeated and null values and stops at the limit', () => {
         const rows = ['a', 'a', null, 'b', 'c', 'd'].map(value => ({ value }));
         expect(dedupeSuggestions(rows, 3)).toEqual(['a', 'b', 'c']);
+    });
+});
+
+describe('suggestFromValues', () => {
+    const streams = [
+        'order-state',
+        'counterparty',
+        'contract',
+        'currency',
+        'order-registration-result',
+    ];
+
+    it('lists the first values by name on an empty prefix, capped at the limit', () => {
+        expect(suggestFromValues(streams, '', 3)).toEqual(['contract', 'counterparty', 'currency']);
+        expect(suggestFromValues(streams, '   ', 2)).toHaveLength(2);
+    });
+
+    it('ranks exact, then prefix, then contains, and forgives case and layout', () => {
+        expect(suggestFromValues(streams, 'ORDER', 10)).toEqual([
+            'order-registration-result',
+            'order-state',
+        ]);
+        expect(suggestFromValues(streams, 'state', 10)).toEqual(['order-state']);
+        expect(suggestFromValues(streams, 'ЩКВУК', 10)).toEqual([
+            'order-registration-result',
+            'order-state',
+        ]);
+    });
+
+    it('returns nothing for a query that folds to nothing or matches nothing', () => {
+        expect(suggestFromValues(streams, '%%', 10)).toEqual([]);
+        expect(suggestFromValues(streams, '999', 10)).toEqual([]);
     });
 });

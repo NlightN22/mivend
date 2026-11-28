@@ -57,6 +57,8 @@ export interface FilterColumn {
     serverField?: string;
     // Select/reference columns: offers the "Not specified" value, sent as the server null member.
     nullable?: boolean;
+    // UI label key for the null member when it means something other than "Not specified".
+    nullableLabelKey?: string;
     // Number columns: multiplier from the typed value to the stored one (major to minor units).
     scale?: number;
     // String columns: typeahead for the value input; free text stays allowed.

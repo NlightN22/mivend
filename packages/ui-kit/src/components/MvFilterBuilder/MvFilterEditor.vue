@@ -176,6 +176,7 @@ function apply(): void {
                       : column.suggest
             "
             :nullable="column.nullable && !isGroupOperator(operator)"
+            :nullable-label-key="column.nullableLabelKey"
             :group="isGroupOperator(operator)"
             testid="filter-value"
             @update:model-value="value = $event"

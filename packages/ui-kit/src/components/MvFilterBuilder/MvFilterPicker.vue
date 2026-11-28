@@ -14,6 +14,7 @@ const props = defineProps<{
     options?: FilterOption[];
     suggest?: SuggestFetcher;
     nullable?: boolean;
+    nullableLabelKey?: string;
     testid?: string;
     // Values are group tokens (`id:path`): read as the path, unique by the id.
     group?: boolean;
@@ -37,7 +38,11 @@ const remoteState = useSuggestions(toRef(props, 'suggest'), 0);
 const same = (a: string, b: string): boolean =>
     props.group ? groupTokenId(a) === groupTokenId(b) : a === b;
 const isPicked = (value: string): boolean => props.modelValue.some(v => same(v, value));
-const notSpecifiedLabel = computed(() => uiLabel('notSpecified', 'Not specified'));
+const notSpecifiedLabel = computed(() =>
+    props.nullableLabelKey
+        ? uiLabel(props.nullableLabelKey, props.nullableLabelKey)
+        : uiLabel('notSpecified', 'Not specified'),
+);
 
 function labelOf(value: string): string {
     if (value === NOT_SPECIFIED_VALUE) return notSpecifiedLabel.value;

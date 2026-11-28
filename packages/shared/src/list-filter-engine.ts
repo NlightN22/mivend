@@ -30,6 +30,8 @@ export interface FieldSpec {
     operators?: readonly string[];
     // Extra fixed SQL matched by contains/notContains alongside `sql` (e.g. a related name).
     containsAlsoSql?: string;
+    // `sql` is a text[] (an entry with several values): in/notIn match when it overlaps the picked values.
+    array?: boolean;
     // Typeahead whitelist: absent means the field offers no suggestions.
     suggest?: SuggestSpec;
 }
@@ -127,6 +129,17 @@ function listValue(value: unknown, b: ClauseBuilder): unknown[] {
     return value;
 }
 
+const NO_VALUES = (sql: string): string => `coalesce(cardinality(${sql}), 0) = 0`;
+
+function arrayClause(sql: string, op: 'in' | 'notIn', param: string, missing: boolean): string {
+    if (op === 'in') {
+        const hit = `coalesce(${sql} && CAST(${param} AS text[]), false)`;
+        return missing ? `(${hit} OR ${NO_VALUES(sql)})` : hit;
+    }
+    const miss = `NOT coalesce(${sql} && CAST(${param} AS text[]), false)`;
+    return missing ? `(${miss} AND NOT ${NO_VALUES(sql)})` : miss;
+}
+
 function clauseFor(spec: FieldSpec, op: string, value: unknown, b: ClauseBuilder): string {
     const { sql } = spec;
     b.countCondition();
@@ -166,6 +179,7 @@ function clauseFor(spec: FieldSpec, op: string, value: unknown, b: ClauseBuilder
                     const items = many();
                     const missing = items.some(isNotSpecified);
                     const p = b.param(items.filter(v => !isNotSpecified(v)).map(text));
+                    if (spec.array) return arrayClause(sql, op, p, missing);
                     if (op === 'in') {
                         return missing
                             ? `(${sql} = ANY(${p}) OR ${sql} IS NULL OR (${sql})::text = '')`

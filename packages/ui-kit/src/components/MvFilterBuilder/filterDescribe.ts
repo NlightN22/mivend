@@ -23,8 +23,11 @@ function displayOne(
     operator: FilterOperator,
     uiLabel?: OperatorUiLabel,
 ): string {
-    if (value === NOT_SPECIFIED_VALUE)
+    if (value === NOT_SPECIFIED_VALUE) {
+        const key = column.nullableLabelKey;
+        if (key) return uiLabel?.(key, key) ?? key;
         return uiLabel?.('notSpecified', 'Not specified') ?? 'Not specified';
+    }
     if (column.type === 'reference' && isGroupOperator(operator)) return groupTokenName(value);
     if (column.type === 'date') return displayDate(value);
     return column.options?.find(o => o.value === value)?.label ?? value;

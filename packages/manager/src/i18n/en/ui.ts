@@ -99,6 +99,8 @@ export default {
     notSpecified: 'Not specified',
     pickerCapped: 'Showing the first 10, keep typing to narrow',
     pickerEmpty: 'Nothing found',
+    nullablePlacedByCustomer: 'Customer',
+    nullableAllCustomers: 'All customers',
     periodEndBeforeStart: 'The end date is before the start date',
     notificationsDaysAgo: '{n}d ago',
     notificationsEmpty: 'No notifications',

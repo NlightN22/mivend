@@ -101,6 +101,8 @@ const ui: typeof en = {
     notSpecified: 'Не указано',
     pickerCapped: 'Показаны первые 10, продолжайте ввод, чтобы сузить',
     pickerEmpty: 'Ничего не найдено',
+    nullablePlacedByCustomer: 'Клиент',
+    nullableAllCustomers: 'Все клиенты',
     periodEndBeforeStart: 'Дата конца раньше даты начала',
     notificationsDaysAgo: '{n} дн. назад',
     notificationsEmpty: 'Уведомлений нет',
