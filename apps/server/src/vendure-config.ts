@@ -984,6 +984,20 @@ export const config: VendureConfig = {
             clientSecretFile: process.env.EXTERNAL_APPROVALS_CLIENT_SECRET_FILE || undefined,
             sourceId: process.env.EXTERNAL_APPROVALS_SOURCE_ID || undefined,
             managerPublicUrl,
+            resultConsumer: {
+                brokers: process.env.EXTERNAL_APPROVALS_KAFKA_BROKERS?.split(',')
+                    .map(broker => broker.trim())
+                    .filter(Boolean),
+                topic: process.env.EXTERNAL_APPROVALS_KAFKA_TOPIC || undefined,
+                groupId: process.env.EXTERNAL_APPROVALS_KAFKA_GROUP_ID || undefined,
+                ssl: process.env.EXTERNAL_APPROVALS_KAFKA_SSL === 'true',
+                caFile: process.env.EXTERNAL_APPROVALS_KAFKA_CA_FILE || undefined,
+                saslMechanism: process.env.EXTERNAL_APPROVALS_KAFKA_SASL_MECHANISM || undefined,
+                saslUsername: process.env.EXTERNAL_APPROVALS_KAFKA_SASL_USERNAME || undefined,
+                saslPassword: process.env.EXTERNAL_APPROVALS_KAFKA_SASL_PASSWORD || undefined,
+                saslPasswordFile:
+                    process.env.EXTERNAL_APPROVALS_KAFKA_SASL_PASSWORD_FILE || undefined,
+            },
         }),
         NotificationPlugin,
         MoqPlugin,

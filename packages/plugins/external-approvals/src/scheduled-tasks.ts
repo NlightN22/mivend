@@ -1,12 +1,14 @@
 import { ScheduledTask } from '@vendure/core';
 import { cronEveryMs } from 'shared';
 
+import { ResultRetentionService } from './result-retention';
 import { RequestSenderService } from './request-sender.service';
 import { RequestSweepService } from './request-sweep.service';
 import type { ExternalApprovalsOptions } from './types';
 
 const SEND_EVERY_MS = 15_000;
 const SWEEP_EVERY_MS = 5 * 60_000;
+const RETENTION_EVERY_MS = 6 * 60 * 60_000;
 
 export function createApprovalSenderTask(options: ExternalApprovalsOptions): ScheduledTask {
     return new ScheduledTask({
@@ -30,6 +32,18 @@ export function createApprovalSweepTask(options: ExternalApprovalsOptions): Sche
         execute: async ({ injector }) => {
             if (options.instanceType !== 'central') return { skipped: true };
             return { created: await injector.get(RequestSweepService).sweep() };
+        },
+    });
+}
+
+export function createResultRetentionTask(options: ExternalApprovalsOptions): ScheduledTask {
+    return new ScheduledTask({
+        id: 'external-approvals-result-retention',
+        description: 'Prunes old processed approval results (central only).',
+        schedule: cronEveryMs(RETENTION_EVERY_MS),
+        execute: async ({ injector }) => {
+            if (options.instanceType !== 'central') return { skipped: true };
+            return injector.get(ResultRetentionService).prune();
         },
     });
 }

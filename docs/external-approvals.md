@@ -47,3 +47,53 @@ with a "not configured" error that is retried and visible on the row.
 
 The request side is tested against neutral schema copies in `packages/plugins/external-approvals/src/__tests__/fixtures`,
 maintained by hand from the published contract.
+
+## Result consumer (central worker only)
+
+The service publishes each final result to a result topic as plain JSON (UTF-8, no schema registry); the message key is
+the `approvalId`, so results of one approval arrive in order. Mivend consumes it from the worker process with its own
+`kafkajs` consumer (separate from the ERP integration consumer: different broker and format). The notifications topic is
+not consumed.
+
+Envelope: `eventId`, `eventType` (`approval.completed`, `approval.returned` or `approval.cancelled`),
+`schemaVersion` (1), `occurredAt`, `producer` (not validated), `correlationId`, `causationId` (the request
+`Idempotency-Key`), `entityId` (the order `uuid`), `entityVersion` and `payload` (`approvalId`, `requestId`, `outcome`
+`approved|rejected|returned|cancelled`, `decisions[]`). A `not-required` answer has no event. The structure is checked by
+a hand-written type guard at runtime (`approval-event.ts`); the neutral fixture schema is used by tests only and `ajv`
+stays a dev dependency.
+
+Processing, one transaction per message:
+
+1. Find the request by `payload.approvalId`, falling back to `causationId` = the request `idempotencyKey` (a replayed
+   200 can leave `approvalId` empty; it is stored from the event).
+2. Take the `order-approval:<orderId>` lock and re-read inside it.
+3. Insert the `external_approval_result` row with `ON CONFLICT (eventId) DO NOTHING` first: a redelivery of the same
+   `eventId` has no further effect, also under concurrency.
+4. Stale rule: a result is stored as `stale` (and logged) and changes nothing else when its `entityVersion` differs from
+   the found request's version or the request version is below the highest version of that order and approval type
+   (the service does not yet cancel an older open approval itself, so a second approval can exist).
+5. Otherwise the request becomes `completed` (`outcome`, `outcomeReason` = comment of the last decision truncated to
+   1000 characters, `completedAt`) and, if the order is still `AWAITING_APPROVAL`, the order state follows the pure
+   machine: `approved` gives `APPROVED`; `rejected`, `returned` and `cancelled` give `NEEDS_MANAGER_DECISION` with the
+   reason text. The order is never cancelled automatically.
+6. After the commit an `OrderApprovalResolvedEvent` (orderId, orderUuid, outcome, approvalType) is published.
+
+A result may arrive while the request is still `sent`; it is applied, and the sender's later write is a no-op because it
+only updates a row that is still `sent` under the same lock. A result for an already completed request, for another
+document, an unknown approval, or an invalid or unparseable message is stored as `rejected` with a reason; it is never
+dropped, never blocks the partition and never crashes the worker. The offset is committed only after the transaction
+committed (the handler's promise resolves last); a database failure rethrows so the message is redelivered.
+
+Result rows older than 90 days with status `applied`, `stale` or `rejected` are pruned every 6 hours in bounded batches;
+requests are kept.
+
+Consumer configuration (central worker only; names only, values come from env or secret files):
+`EXTERNAL_APPROVALS_KAFKA_BROKERS` (comma list), `EXTERNAL_APPROVALS_KAFKA_TOPIC`, `EXTERNAL_APPROVALS_KAFKA_GROUP_ID`
+(default `mivend-approvals`), `EXTERNAL_APPROVALS_KAFKA_SSL` (`true` or `false`), `EXTERNAL_APPROVALS_KAFKA_CA_FILE`,
+`EXTERNAL_APPROVALS_KAFKA_SASL_MECHANISM`, `EXTERNAL_APPROVALS_KAFKA_SASL_USERNAME`,
+`EXTERNAL_APPROVALS_KAFKA_SASL_PASSWORD_FILE` (or `EXTERNAL_APPROVALS_KAFKA_SASL_PASSWORD`). A local stand uses a plain
+connection without SSL or SASL. There is no on/off switch: when the setup is missing or the broker is unreachable the
+consumer logs an error and retries with backoff (5 s doubling to 5 min) without affecting other consumers or the worker.
+
+Not done yet: the ERP export gate and reservation handling that react to `OrderApprovalResolvedEvent`, the order card and
+the health and reconciliation view.

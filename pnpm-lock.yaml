@@ -1314,6 +1314,9 @@ importers:
       '@mivend/plugin-settlement':
         specifier: workspace:*
         version: link:../settlement
+      kafkajs:
+        specifier: ^2.2.4
+        version: 2.2.4
       shared:
         specifier: workspace:*
         version: link:../../shared

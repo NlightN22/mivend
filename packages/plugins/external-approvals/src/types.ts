@@ -1,3 +1,5 @@
+import type { ResultConsumerOptions } from './result-consumer-config';
+
 export const EXTERNAL_APPROVALS_OPTIONS = Symbol('EXTERNAL_APPROVALS_OPTIONS');
 
 export const CREDIT_APPROVAL_TYPE = 'credit.limit-exceeded';
@@ -12,6 +14,7 @@ export interface ExternalApprovalsOptions {
     sourceId?: string;
     managerPublicUrl?: string;
     requestTimeoutMs?: number;
+    resultConsumer?: ResultConsumerOptions;
 }
 
 export const DEFAULT_SOURCE_ID = 'mivend';

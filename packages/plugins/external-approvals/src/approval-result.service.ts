@@ -1,0 +1,167 @@
+import { Injectable } from '@nestjs/common';
+import { EventBus, Logger, RequestContextService } from '@vendure/core';
+import type { RequestContext } from '@vendure/core';
+
+import { parseApprovalMessage } from './approval-event';
+import type { ApprovalEvent } from './approval-event';
+import { stateAfter } from './order-approval-state';
+import { OrderApprovalResolvedEvent } from './order-approval-resolved.event';
+import {
+    decideResult,
+    lastDecisionComment,
+    orderReasonFor,
+    outcomeMachineEvent,
+} from './result-decision';
+import { SqlResultStore } from './sql-result-store';
+import type { NewResultRow, RequestRow, ResultStore } from './result-store';
+import { loggerCtx } from './types';
+
+export interface ResultMessage {
+    value: string | null;
+    key: string | null;
+    partition: number;
+    offset: string;
+}
+
+export type HandleOutcome = 'applied' | 'stale' | 'rejected' | 'duplicate';
+
+interface LockResult {
+    outcome: HandleOutcome | 'unknown';
+    resolved: RequestRow | null;
+}
+
+const MAX_STORED_REASON = 1000;
+
+// One transaction per message under the order lock; the offset is committed by the caller only after this resolves.
+@Injectable()
+export class ApprovalResultService {
+    constructor(
+        private readonly store: SqlResultStore,
+        private readonly eventBus: EventBus,
+        private readonly requestContextService: RequestContextService,
+    ) {}
+
+    async handle(message: ResultMessage): Promise<HandleOutcome> {
+        const ctx = await this.requestContextService.create({ apiType: 'admin' });
+        return handleResultMessage(this.store, this.eventBus, ctx, message);
+    }
+}
+
+function rejectedRow(
+    message: ResultMessage,
+    reason: string,
+    parsed: { eventId?: string; approvalId?: string },
+): NewResultRow {
+    return {
+        eventId: parsed.eventId ?? `invalid:${message.partition}:${message.offset}`,
+        approvalId: parsed.approvalId ?? message.key ?? '',
+        requestUuid: null,
+        eventType: 'unknown',
+        outcome: 'unknown',
+        entityVersion: null,
+        status: 'rejected',
+        reason: reason.slice(0, MAX_STORED_REASON),
+    };
+}
+
+function rowFor(
+    event: ApprovalEvent,
+    request: RequestRow,
+    status: NewResultRow['status'],
+    reason: string | null,
+): NewResultRow {
+    return {
+        eventId: event.eventId,
+        approvalId: event.payload.approvalId,
+        requestUuid: request.uuid,
+        eventType: event.eventType,
+        outcome: event.payload.outcome,
+        entityVersion: event.entityVersion,
+        status,
+        reason,
+    };
+}
+
+export async function handleResultMessage(
+    store: ResultStore,
+    eventBus: Pick<EventBus, 'publish'>,
+    ctx: RequestContext,
+    message: ResultMessage,
+): Promise<HandleOutcome> {
+    const parsed = parseApprovalMessage(message.value);
+    if (!parsed.ok) {
+        Logger.warn(`Rejected an approval message: ${parsed.reason}`, loggerCtx);
+        await store.insertResult(ctx, rejectedRow(message, parsed.reason, parsed));
+        return 'rejected';
+    }
+    const { event } = parsed;
+    const orderId = await store.findOrderId(ctx, event.payload.approvalId, event.causationId);
+    if (orderId === null) return storeUnknown(store, ctx, message, event);
+
+    const result = await store.inOrderLock(ctx, orderId, async (tx): Promise<LockResult> => {
+        const request = await tx.findRequest(event.payload.approvalId, event.causationId);
+        if (!request) return { outcome: 'unknown' as const, resolved: null };
+        const decision = decideResult({
+            entityId: event.entityId,
+            orderUuid: request.orderUuid,
+            entityVersion: event.entityVersion,
+            requestVersion: request.version,
+            currentVersion: await tx.currentVersion(request.orderUuid, request.approvalType),
+            requestStatus: request.status,
+        });
+        if (decision.kind !== 'apply') {
+            const status = decision.kind === 'stale' ? 'stale' : 'rejected';
+            if (decision.kind === 'stale') Logger.warn(decision.reason, loggerCtx);
+            const inserted = await tx.insertResult(rowFor(event, request, status, decision.reason));
+            return { outcome: inserted ? status : ('duplicate' as const), resolved: null };
+        }
+        if (!(await tx.insertResult(rowFor(event, request, 'applied', null)))) {
+            return { outcome: 'duplicate' as const, resolved: null };
+        }
+        const comment = lastDecisionComment(event.payload.decisions);
+        const outcome = event.payload.outcome;
+        await tx.completeRequest({
+            id: request.id,
+            approvalId: event.payload.approvalId,
+            outcome,
+            reason: comment,
+        });
+        const current = await tx.orderApprovalState(request.orderId);
+        if (current === 'AWAITING_APPROVAL') {
+            const reason = outcome === 'approved' ? null : orderReasonFor(outcome, comment);
+            const next = stateAfter(current, outcomeMachineEvent(outcome));
+            await tx.writeOrderState(request.orderId, next, reason);
+        }
+        return { outcome: 'applied' as const, resolved: request };
+    });
+    if (result.resolved) {
+        await eventBus.publish(
+            new OrderApprovalResolvedEvent(
+                ctx,
+                result.resolved.orderId,
+                result.resolved.orderUuid,
+                event.payload.outcome,
+                result.resolved.approvalType,
+            ),
+        );
+    }
+    return result.outcome === 'unknown' ? storeUnknown(store, ctx, message, event) : result.outcome;
+}
+
+async function storeUnknown(
+    store: ResultStore,
+    ctx: RequestContext,
+    message: ResultMessage,
+    event: ApprovalEvent,
+): Promise<HandleOutcome> {
+    Logger.warn(`No request for approval ${event.payload.approvalId}`, loggerCtx);
+    const reason = 'No request matches this approval';
+    await store.insertResult(ctx, {
+        ...rejectedRow(message, reason, { eventId: event.eventId }),
+        approvalId: event.payload.approvalId,
+        eventType: event.eventType,
+        outcome: event.payload.outcome,
+        entityVersion: event.entityVersion,
+    });
+    return 'rejected';
+}

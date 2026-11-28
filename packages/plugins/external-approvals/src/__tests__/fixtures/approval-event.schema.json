@@ -1,0 +1,52 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "$id": "approval-event.schema.json",
+    "title": "Approval result event",
+    "description": "Manually maintained copy of the published external approvals result event (version 1). Update it only after the contract changes.",
+    "type": "object",
+    "required": [
+        "eventId",
+        "eventType",
+        "schemaVersion",
+        "occurredAt",
+        "producer",
+        "correlationId",
+        "entityId",
+        "entityVersion",
+        "payload"
+    ],
+    "properties": {
+        "eventId": { "type": "string", "format": "uuid" },
+        "eventType": { "enum": ["approval.completed", "approval.returned", "approval.cancelled"] },
+        "schemaVersion": { "const": 1 },
+        "occurredAt": { "type": "string", "format": "date-time" },
+        "producer": { "type": "string" },
+        "correlationId": { "type": "string" },
+        "causationId": { "type": "string" },
+        "entityId": { "type": "string" },
+        "entityVersion": { "type": "integer" },
+        "payload": {
+            "type": "object",
+            "required": ["approvalId", "requestId", "outcome", "decisions"],
+            "properties": {
+                "approvalId": { "type": "string" },
+                "requestId": { "type": "string" },
+                "outcome": { "enum": ["approved", "rejected", "returned", "cancelled"] },
+                "decisions": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "required": ["step", "userId", "action", "decidedAt"],
+                        "properties": {
+                            "step": { "type": "string" },
+                            "userId": { "type": "string" },
+                            "action": { "enum": ["approve", "reject", "return"] },
+                            "comment": { "type": "string" },
+                            "decidedAt": { "type": "string", "format": "date-time" }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

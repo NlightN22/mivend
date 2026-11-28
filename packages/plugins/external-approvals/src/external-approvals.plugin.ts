@@ -13,10 +13,18 @@ import { CreditFactsService } from './credit-facts.service';
 import { ExternalApprovalRequestService } from './external-approval-request.service';
 import { OrderPlacedApprovalListener } from './order-placed.listener';
 import { OverdueDaysAdapter } from './overdue-days.adapter';
+import { ApprovalResultService } from './approval-result.service';
+import { ResultConsumerBootstrapService } from './result-consumer.bootstrap';
+import { ResultRetentionService } from './result-retention';
+import { SqlResultStore } from './sql-result-store';
 import { SqlRequestOutbox } from './request-outbox.store';
 import { RequestSenderService } from './request-sender.service';
 import { RequestSweepService } from './request-sweep.service';
-import { createApprovalSenderTask, createApprovalSweepTask } from './scheduled-tasks';
+import {
+    createApprovalSenderTask,
+    createApprovalSweepTask,
+    createResultRetentionTask,
+} from './scheduled-tasks';
 import { TokenProvider } from './token-provider';
 import { EXTERNAL_APPROVALS_OPTIONS } from './types';
 import type { ExternalApprovalsOptions } from './types';
@@ -51,12 +59,17 @@ declare module '@vendure/core' {
         RequestSweepService,
         SqlRequestOutbox,
         RequestSenderService,
+        SqlResultStore,
+        ApprovalResultService,
+        ResultConsumerBootstrapService,
+        ResultRetentionService,
     ],
     configuration: (config: RuntimeVendureConfig) => {
         config.schedulerOptions.tasks = [
             ...(config.schedulerOptions.tasks ?? []),
             createApprovalSenderTask(ExternalApprovalsPlugin.options),
             createApprovalSweepTask(ExternalApprovalsPlugin.options),
+            createResultRetentionTask(ExternalApprovalsPlugin.options),
         ];
         config.customFields.Order = [
             ...(config.customFields.Order ?? []),

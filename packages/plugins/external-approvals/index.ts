@@ -3,3 +3,4 @@ export * from './src/entities/external-approval-request.entity';
 export * from './src/entities/external-approval-result.entity';
 export * from './src/external-approvals.plugin';
 export * from './src/types';
+export * from './src/order-approval-resolved.event';
