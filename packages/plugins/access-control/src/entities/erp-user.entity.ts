@@ -1,6 +1,7 @@
 import { DeepPartial, ID } from '@vendure/common/lib/shared-types';
 import { VendureEntity } from '@vendure/core';
 import { Column, Entity, Index } from 'typeorm';
+import { SearchKeyColumn } from 'shared';
 
 export type ErpUserStatus = 'unlinked' | 'linked';
 
@@ -18,6 +19,9 @@ export class ErpUser extends VendureEntity {
 
     @Column({ type: 'varchar', nullable: true })
     fullName!: string | null;
+
+    @SearchKeyColumn()
+    searchKey!: string | null;
 
     @Column({ type: 'varchar', nullable: true })
     email!: string | null;

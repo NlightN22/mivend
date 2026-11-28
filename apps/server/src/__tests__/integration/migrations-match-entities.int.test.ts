@@ -4,7 +4,10 @@ import { tmpdir } from 'os';
 import { join } from 'path';
 import { promisify } from 'util';
 import { Client } from 'pg';
+import { SEARCH_KEY_INDEX_NAMES } from 'shared';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+
+import { checkSearchKeyInvariant } from './search-key-invariant';
 
 const run = promisify(execFile);
 const dbName = `test_drift_${process.pid}_${Date.now().toString(36)}`;
@@ -36,6 +39,7 @@ const MIGRATION_ONLY_INDEXES = [
     'IDX_counterparty_inn_trgm',
     'IDX_proforma_invoice_number_trgm',
     'IDX_settlement_document_number_trgm',
+    ...SEARCH_KEY_INDEX_NAMES,
 ];
 
 async function onMaintenanceDb(sql: string): Promise<void> {
@@ -85,4 +89,15 @@ describe('migrations vs entity-derived schema (integration, real Postgres)', () 
         );
         expect(drift).toEqual([]);
     }, 240_000);
+
+    // Runs on the database the first test built: the migration's triggers are the only writers of the keys.
+    it('every language search key is set by insert, update, a direct write and a bulk update', async () => {
+        const client = new Client({ ...conn, database: dbName });
+        await client.connect();
+        try {
+            expect(await checkSearchKeyInvariant(client)).toEqual([]);
+        } finally {
+            await client.end();
+        }
+    }, 60_000);
 });

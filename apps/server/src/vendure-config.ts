@@ -375,6 +375,15 @@ export const config: VendureConfig = {
         ],
         Product: [
             {
+                // Language-forgiving name key, written only by a database trigger (#416).
+                name: 'searchKey',
+                type: 'localeString',
+                nullable: true,
+                public: false,
+                internal: true,
+                readonly: true,
+            },
+            {
                 name: 'externalId',
                 type: 'string',
                 nullable: true,

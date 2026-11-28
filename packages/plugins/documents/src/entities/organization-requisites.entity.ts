@@ -1,6 +1,7 @@
 import { DeepPartial } from '@vendure/common/lib/shared-types';
 import { VendureEntity } from '@vendure/core';
 import { Column, Entity, Index } from 'typeorm';
+import { SearchKeyColumn } from 'shared';
 
 export interface OrganizationSignatory {
     role: string;
@@ -21,6 +22,9 @@ export class OrganizationRequisites extends VendureEntity {
 
     @Column({ type: 'varchar' })
     legalName!: string;
+
+    @SearchKeyColumn()
+    searchKey!: string | null;
 
     // Nullable: a row may be created before its requisites arrive; never fabricate a placeholder.
     @Column({ type: 'varchar', nullable: true })

@@ -40,6 +40,8 @@ export const COUNTERPARTY_FIELD_OWNERS = {
     officialEmail: 'portal',
     erpGroupLabel: 'portal',
     assignedManagerId: 'portal',
+    searchKey: 'local',
+    groupSearchKey: 'local',
 } as const satisfies Record<CounterpartyColumn, FieldOwner>;
 
 export const PORTAL_OWNED_COLUMNS = (

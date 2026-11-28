@@ -1,6 +1,7 @@
 import { DeepPartial } from '@vendure/common/lib/shared-types';
 import { VendureEntity } from '@vendure/core';
 import { Column, Entity, Index } from 'typeorm';
+import { SearchKeyColumn } from 'shared';
 
 @Entity()
 export class Counterparty extends VendureEntity {
@@ -17,6 +18,12 @@ export class Counterparty extends VendureEntity {
 
     @Column({ type: 'varchar' })
     shortName!: string;
+
+    @SearchKeyColumn()
+    searchKey!: string | null;
+
+    @SearchKeyColumn()
+    groupSearchKey!: string | null;
 
     @Column({ type: 'varchar', nullable: true })
     inn!: string | null;

@@ -1,5 +1,5 @@
 import { DeepPartial } from '@vendure/common/lib/shared-types';
-import { UuidEntity } from 'shared';
+import { SearchKeyColumn, UuidEntity } from 'shared';
 import { Column, Entity, Index, JoinColumn, ManyToOne, OneToMany } from 'typeorm';
 
 import { Counterparty } from './counterparty.entity';
@@ -24,6 +24,9 @@ export class TradingPoint extends UuidEntity {
 
     @Column({ type: 'varchar' })
     name!: string;
+
+    @SearchKeyColumn()
+    searchKey!: string | null;
 
     @Column({ type: 'varchar' })
     address!: string;

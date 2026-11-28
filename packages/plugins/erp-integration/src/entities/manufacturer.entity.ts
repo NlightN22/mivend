@@ -1,6 +1,7 @@
 import { DeepPartial } from '@vendure/common/lib/shared-types';
 import { VendureEntity } from '@vendure/core';
 import { Column, Entity, Index } from 'typeorm';
+import { SearchKeyColumn } from 'shared';
 
 // ProductChanged.manufacturer is an ERP directory GUID, not the display name (OpenAPI doc is wrong).
 // Name backfills from attributes['Производитель'].raw; never cleared to null by later events.
@@ -18,6 +19,9 @@ export class Manufacturer extends VendureEntity {
 
     @Column({ type: 'varchar', nullable: true })
     name!: string | null;
+
+    @SearchKeyColumn()
+    searchKey!: string | null;
 
     // Cleared by an ERP deletion/deactivation; the row and name stay so products remain labelled.
     @Column({ type: 'boolean', default: true })
