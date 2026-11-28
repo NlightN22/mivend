@@ -27,13 +27,19 @@ export const changeJournalAdminSchema = gql`
     }
 
     input ChangeJournalFilter {
-        entityType: String
-        actorType: String
-        userId: ID
-        administratorId: ID
+        entityTypes: [String!]
+        excludeEntityTypes: [String!]
+        actorTypes: [String!]
+        excludeActorTypes: [String!]
+        "The empty string stands for entries without a user."
+        userIds: [ID!]
+        excludeUserIds: [ID!]
+        administratorIds: [ID!]
+        excludeAdministratorIds: [ID!]
+        actions: [String!]
+        excludeActions: [String!]
         occurredAfter: DateTime
         occurredBefore: DateTime
-        action: String
         "Case-insensitive match on the changed fields and their values"
         search: String
     }

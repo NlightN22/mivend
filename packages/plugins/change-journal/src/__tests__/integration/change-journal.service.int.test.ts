@@ -95,11 +95,11 @@ describe('ChangeJournalService reads (real Postgres)', () => {
         await insertJournalEntry(ds, entry({ entityType: 'Order', actorType: 'acting' }));
         const only = (filter: object): Promise<ChangeJournalPage> =>
             service.findForEntity(ctx, 'TradingPoint', '1', {}, filter);
-        expect((await only({ actorType: 'acting' })).totalItems).toBe(1);
-        expect((await only({ administratorId: '4' })).totalItems).toBe(1);
+        expect((await only({ actorTypes: ['acting'] })).totalItems).toBe(1);
+        expect((await only({ administratorIds: ['4'] })).totalItems).toBe(1);
         expect((await only({ occurredBefore: new Date(NOW.getTime() - 1000) })).totalItems).toBe(0);
-        expect((await only({ entityType: 'Order' })).totalItems).toBe(2);
-        expect((await only({ actorType: "x' OR '1'='1" })).totalItems).toBe(0);
+        expect((await only({ entityTypes: ['Order'] })).totalItems).toBe(2);
+        expect((await only({ actorTypes: ["x' OR '1'='1"] })).totalItems).toBe(0);
     });
 
     it('searches the changed fields and values with wildcards taken literally, and filters by action', async () => {
@@ -118,7 +118,8 @@ describe('ChangeJournalService reads (real Postgres)', () => {
         expect((await only({ search: "'; DROP TABLE change_journal_entry;--" })).totalItems).toBe(
             0,
         );
-        expect((await only({ action: 'insert' })).totalItems).toBe(1);
+        expect((await only({ actions: ['insert'] })).totalItems).toBe(1);
+        expect((await only({ excludeActions: ['insert'] })).totalItems).toBe(1);
     });
 
     it('filters by actor, entity type and time, and caps take', async () => {
@@ -134,12 +135,24 @@ describe('ChangeJournalService reads (real Postgres)', () => {
             ds,
             entry({ entityType: 'Order', occurredAt: new Date(NOW.getTime() - DAY) }),
         );
-        expect((await service.findFiltered(ctx, { actorType: 'acting' }, {})).items).toHaveLength(
+        expect(
+            (await service.findFiltered(ctx, { actorTypes: ['acting'] }, {})).items,
+        ).toHaveLength(1);
+        expect((await service.findFiltered(ctx, { administratorIds: ['4'] }, {})).totalItems).toBe(
             1,
         );
-        expect((await service.findFiltered(ctx, { administratorId: '4' }, {})).totalItems).toBe(1);
-        expect((await service.findFiltered(ctx, { userId: '9' }, {})).totalItems).toBe(1);
-        expect((await service.findFiltered(ctx, { entityType: 'Order' }, {})).totalItems).toBe(1);
+        expect((await service.findFiltered(ctx, { userIds: ['9'] }, {})).totalItems).toBe(1);
+        expect((await service.findFiltered(ctx, { userIds: [''] }, {})).totalItems).toBe(1);
+        expect((await service.findFiltered(ctx, { excludeUserIds: ['9'] }, {})).totalItems).toBe(2);
+        expect(
+            (await service.findFiltered(ctx, { excludeUserIds: ['9', ''] }, {})).totalItems,
+        ).toBe(1);
+        expect(
+            (await service.findFiltered(ctx, { administratorIds: ['4', ''] }, {})).totalItems,
+        ).toBe(2);
+        expect((await service.findFiltered(ctx, { entityTypes: ['Order'] }, {})).totalItems).toBe(
+            1,
+        );
         expect(
             (await service.findFiltered(ctx, { occurredAfter: new Date(NOW.getTime() - 1000) }, {}))
                 .totalItems,

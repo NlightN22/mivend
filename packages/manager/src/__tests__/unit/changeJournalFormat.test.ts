@@ -119,10 +119,10 @@ describe('toChangeJournalFilter', () => {
             to: '2026-11-10',
         });
         expect(filter).toEqual({
-            entityType: 'TradingPoint',
-            actorType: 'acting',
-            userId: '42',
-            administratorId: '5',
+            entityTypes: ['TradingPoint'],
+            actorTypes: ['acting'],
+            userIds: ['42'],
+            administratorIds: ['5'],
             occurredAfter: new Date(2026, 10, 1).toISOString(),
             occurredBefore: new Date(2026, 10, 11).toISOString(),
         });

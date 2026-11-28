@@ -32,11 +32,13 @@ const adminApiSchema = gql`
     input EntityVersionListOptions {
         take: Int
         skip: Int
-        action: String
-        entityName: String
-        administratorId: ID
-        "True to filter to system-initiated changes only (administratorId IS NULL) — mutually exclusive with administratorId."
-        system: Boolean
+        actions: [String!]
+        excludeActions: [String!]
+        entityNames: [String!]
+        excludeEntityNames: [String!]
+        "The empty string stands for system-initiated changes (no administrator)."
+        administratorIds: [ID!]
+        excludeAdministratorIds: [ID!]
         createdAfter: DateTime
         createdBefore: DateTime
         "Case-insensitive match on the changed fields or the comment"

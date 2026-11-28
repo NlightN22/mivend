@@ -26,13 +26,19 @@ export interface ChangeJournalPage {
 }
 
 export interface ChangeJournalFilter {
-    entityType?: string | null;
-    actorType?: string | null;
-    userId?: string | null;
-    administratorId?: string | null;
+    // Lists follow the picker rule: the empty string is "Not specified" (NULL or empty).
+    entityTypes?: string[] | null;
+    excludeEntityTypes?: string[] | null;
+    actorTypes?: string[] | null;
+    excludeActorTypes?: string[] | null;
+    userIds?: string[] | null;
+    excludeUserIds?: string[] | null;
+    administratorIds?: string[] | null;
+    excludeAdministratorIds?: string[] | null;
+    actions?: string[] | null;
+    excludeActions?: string[] | null;
     occurredAfter?: Date | null;
     occurredBefore?: Date | null;
-    action?: string | null;
     search?: string | null;
 }
 
@@ -46,6 +52,35 @@ export const MAX_TAKE = 100;
 const COLUMNS = `id::text AS id, "occurredAt", "actorType", "userId", "administratorId", "source",
     "requestId", "sessionId", "entityType", "entityId", "entityUuid", "action", "changes"`;
 
+export function memberClauses(
+    column: string,
+    include: string[] | null | undefined,
+    exclude: string[] | null | undefined,
+    base: number,
+): { where: string[]; params: unknown[] } {
+    const where: string[] = [];
+    const params: unknown[] = [];
+    const bind = (values: string[]): string => {
+        params.push(values);
+        return `$${base + params.length}::text[]`;
+    };
+    const empty = `(${column} IS NULL OR ${column}::text = '')`;
+    const present = `(${column} IS NOT NULL AND ${column}::text <> '')`;
+    if (include?.length) {
+        const real = include.filter(v => v !== '');
+        const any = real.length ? `${column}::text = ANY(${bind(real)})` : '';
+        if (real.length === include.length) where.push(any);
+        else where.push(any ? `(${any} OR ${empty})` : empty);
+    }
+    if (exclude?.length) {
+        const real = exclude.filter(v => v !== '');
+        const none = real.length ? `NOT (${column}::text = ANY(${bind(real)}))` : '';
+        if (real.length === exclude.length) where.push(`(${column} IS NULL OR ${none})`);
+        else where.push(none ? `(${none} AND ${present})` : present);
+    }
+    return { where, params };
+}
+
 function filterClauses(
     filter: ChangeJournalFilter,
     offset: number,
@@ -57,16 +92,22 @@ function filterClauses(
         params.push(value);
         where.push(sql.replace('?', `$${offset + params.length}`));
     };
-    add('"entityType" = ?', filter.entityType);
-    add('"actorType" = ?', filter.actorType);
-    add('"userId" = ?', filter.userId != null ? String(filter.userId) : null);
-    add(
-        '"administratorId" = ?',
-        filter.administratorId != null ? String(filter.administratorId) : null,
-    );
+    const addList = (
+        column: string,
+        include?: string[] | null,
+        exclude?: string[] | null,
+    ): void => {
+        const member = memberClauses(`"${column}"`, include, exclude, offset + params.length);
+        where.push(...member.where);
+        params.push(...member.params);
+    };
+    addList('entityType', filter.entityTypes, filter.excludeEntityTypes);
+    addList('actorType', filter.actorTypes, filter.excludeActorTypes);
+    addList('userId', filter.userIds, filter.excludeUserIds);
+    addList('administratorId', filter.administratorIds, filter.excludeAdministratorIds);
+    addList('action', filter.actions, filter.excludeActions);
     add('"occurredAt" >= ?', filter.occurredAfter);
     add('"occurredAt" < ?', filter.occurredBefore);
-    add('"action" = ?', filter.action);
     const term = filter.search?.trim();
     add('"changes"::text ILIKE ?', term ? `%${term.replace(/[\\%_]/g, '\\$&')}%` : null);
     return { where, params };
@@ -84,7 +125,7 @@ export class ChangeJournalService {
         page: PageArgs,
         filter: ChangeJournalFilter = {},
     ): Promise<ChangeJournalPage> {
-        const extra = filterClauses({ ...filter, entityType: null }, 2);
+        const extra = filterClauses({ ...filter, entityTypes: null, excludeEntityTypes: null }, 2);
         return this.page(
             ctx,
             ['"entityType" = $1', '"entityId" = $2', ...extra.where],

@@ -9,43 +9,43 @@ describe('toHistoryOptions', () => {
     it('maps a blank state to no filters', () => {
         expect(toHistoryOptions('  ', [])).toEqual({
             search: undefined,
-            action: undefined,
-            entityName: undefined,
-            system: undefined,
-            administratorId: undefined,
+            actions: undefined,
+            excludeActions: undefined,
+            entityNames: undefined,
+            excludeEntityNames: undefined,
+            administratorIds: undefined,
+            excludeAdministratorIds: undefined,
             createdAfter: undefined,
             createdBefore: undefined,
         });
     });
 
-    it('maps select conditions and the search term', () => {
+    it('maps list conditions and the search term', () => {
         const options = toHistoryOptions(' phone ', [
-            { columnKey: 'action', operator: 'eq', value: 'update' },
-            { columnKey: 'entityName', operator: 'eq', value: 'TradingPoint' },
-            { columnKey: 'changedBy', operator: 'eq', value: '7' },
+            { columnKey: 'action', operator: 'in', value: ['update', 'create'] },
+            { columnKey: 'entityName', operator: 'notIn', value: ['TradingPoint'] },
+            { columnKey: 'changedBy', operator: 'in', value: ['7'] },
         ]);
         expect(options).toMatchObject({
             search: 'phone',
-            action: 'update',
-            entityName: 'TradingPoint',
-            administratorId: '7',
-            system: undefined,
+            actions: ['update', 'create'],
+            excludeEntityNames: ['TradingPoint'],
+            administratorIds: ['7'],
         });
     });
 
-    it('turns the system changer into the system flag, never an administrator id', () => {
+    it('turns Not specified into the empty system member next to administrators', () => {
         const options = toHistoryOptions('', [
-            { columnKey: 'changedBy', operator: 'eq', value: 'system' },
+            { columnKey: 'changedBy', operator: 'in', value: ['7', '<not-specified>'] },
         ]);
-        expect(options.system).toBe(true);
-        expect(options.administratorId).toBeUndefined();
+        expect(options.administratorIds).toEqual(['7', '']);
     });
 
-    it('ignores a negated select, which the server cannot apply', () => {
+    it('ignores the single-value operators the picker no longer offers', () => {
         const options = toHistoryOptions('', [
             { columnKey: 'action', operator: 'notEq', value: 'update' },
         ]);
-        expect(options.action).toBeUndefined();
+        expect(options.actions).toBeUndefined();
     });
 });
 

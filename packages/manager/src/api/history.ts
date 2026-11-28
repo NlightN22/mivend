@@ -26,10 +26,13 @@ export interface EntityRef {
 export interface EntityVersionListOptions {
     take?: number;
     skip?: number;
-    action?: string;
-    entityName?: string;
-    administratorId?: string;
-    system?: boolean;
+    actions?: string[];
+    excludeActions?: string[];
+    entityNames?: string[];
+    excludeEntityNames?: string[];
+    // The empty string is a system-initiated change.
+    administratorIds?: string[];
+    excludeAdministratorIds?: string[];
     createdAfter?: string;
     createdBefore?: string;
     search?: string;

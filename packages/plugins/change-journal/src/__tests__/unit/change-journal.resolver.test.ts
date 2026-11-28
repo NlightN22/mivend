@@ -57,7 +57,7 @@ describe('ChangeJournalResolver', () => {
 
     it('passes the narrowing filter to the journal after the scope check', async () => {
         const { resolver, journal } = build(true, 'own');
-        const filter = { actorType: 'acting' };
+        const filter = { actorTypes: ['acting'] };
         await resolver.changeJournalForEntity(ctx, { entityType: 'Order', entityId: '1', filter });
         expect(journal.findForEntity).toHaveBeenCalledWith(
             ctx,
@@ -92,7 +92,7 @@ describe('ChangeJournalResolver', () => {
 
     it('the cross-entity list is served for scope all', async () => {
         const { resolver, journal } = build(true, 'all');
-        const filter = { actorType: 'acting' };
+        const filter = { actorTypes: ['acting'] };
         expect(await resolver.changeJournal(ctx, { filter, take: 5 })).toEqual(PAGE);
         expect(journal.findFiltered).toHaveBeenCalledWith(ctx, filter, { filter, take: 5 });
     });

@@ -2,7 +2,7 @@ import type { AdvancedDataTableColumn } from '@mivend/ui-kit';
 import type { FilterCondition } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
 import type { FilterOption } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterBuilderTypes';
 import type { ChangeJournalFilter } from '../../api/changeJournal';
-import { dateConditionRange, selectConditionValue } from '../../utils/dateConditionRange';
+import { dateConditionRange, listConditionValues } from '../../utils/dateConditionRange';
 import { tr } from '../../utils/lazyLabels';
 
 const NOT_FILTERED = { type: 'none' } as const;
@@ -55,7 +55,7 @@ export function buildJournalColumns(options: JournalColumnOptions): AdvancedData
             filterConfig: NOT_FILTERED,
             filterType: 'select',
             filterOptions: options.actions,
-            filterOperators: ['eq'],
+            filterOperators: ['in', 'notIn'],
             mobile: { badge: true },
         },
         {
@@ -67,7 +67,7 @@ export function buildJournalColumns(options: JournalColumnOptions): AdvancedData
             filterConfig: NOT_FILTERED,
             filterType: 'select',
             filterOptions: options.actors,
-            filterOperators: ['eq'],
+            filterOperators: ['in', 'notIn'],
         },
         {
             field: 'administrator',
@@ -78,7 +78,8 @@ export function buildJournalColumns(options: JournalColumnOptions): AdvancedData
             filterConfig: NOT_FILTERED,
             filterType: 'select',
             filterOptions: options.administrators,
-            filterOperators: ['eq'],
+            filterOperators: ['in', 'notIn'],
+            filterNullable: true,
             mobile: { hidden: true },
         },
         {
@@ -98,11 +99,17 @@ export function toJournalFilter(
     conditions: FilterCondition[],
 ): ChangeJournalFilter {
     const range = dateConditionRange(conditions, 'occurredAt');
+    const action = listConditionValues(conditions, 'action');
+    const actor = listConditionValues(conditions, 'actor');
+    const administrator = listConditionValues(conditions, 'administrator');
     return {
         search: search.trim() || undefined,
-        action: selectConditionValue(conditions, 'action'),
-        actorType: selectConditionValue(conditions, 'actor'),
-        administratorId: selectConditionValue(conditions, 'administrator'),
+        actions: action.in,
+        excludeActions: action.notIn,
+        actorTypes: actor.in,
+        excludeActorTypes: actor.notIn,
+        administratorIds: administrator.in,
+        excludeAdministratorIds: administrator.notIn,
         occurredAfter: range.from,
         occurredBefore: range.to,
     };

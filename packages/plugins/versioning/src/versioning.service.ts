@@ -8,6 +8,7 @@ import {
 } from '@vendure/core';
 
 import { EntityVersion, EntityVersionAction } from './entities/entity-version.entity';
+import { andMember } from './member-filter';
 
 export interface ChangedFieldDiff {
     from: unknown;
@@ -73,10 +74,13 @@ export class VersioningService {
         options: {
             take?: number;
             skip?: number;
-            action?: string;
-            entityName?: string;
-            administratorId?: string;
-            system?: boolean;
+            actions?: string[];
+            excludeActions?: string[];
+            entityNames?: string[];
+            excludeEntityNames?: string[];
+            // The empty string is "Not specified": a system-initiated change.
+            administratorIds?: string[];
+            excludeAdministratorIds?: string[];
             createdAfter?: string;
             createdBefore?: string;
             search?: string;
@@ -103,21 +107,21 @@ export class VersioningService {
         // Parenthesised so the AND filters below apply to every entity group, not just the last one.
         qb.where(`(${clauses.join(' OR ')})`, params);
 
-        if (options.entityName) {
-            qb.andWhere('v.entityName = :entityNameFilter', {
-                entityNameFilter: options.entityName,
-            });
-        }
-        if (options.action) {
-            qb.andWhere('v.action = :actionFilter', { actionFilter: options.action });
-        }
-        if (options.system) {
-            qb.andWhere('v.administratorId IS NULL');
-        } else if (options.administratorId) {
-            qb.andWhere('v.administratorId = :adminFilter', {
-                adminFilter: options.administratorId,
-            });
-        }
+        andMember(
+            qb,
+            'v.entityName',
+            'nameFilter',
+            options.entityNames,
+            options.excludeEntityNames,
+        );
+        andMember(qb, 'v.action', 'actionFilter', options.actions, options.excludeActions);
+        andMember(
+            qb,
+            'v.administratorId',
+            'adminFilter',
+            options.administratorIds,
+            options.excludeAdministratorIds,
+        );
         if (options.createdAfter) {
             qb.andWhere('v.createdAt >= :createdAfter', { createdAfter: options.createdAfter });
         }

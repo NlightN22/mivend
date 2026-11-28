@@ -139,14 +139,14 @@ describe('VersioningService', () => {
                     { entityName: 'Counterparty', entityId: 'cp-1' },
                     { entityName: 'TradingPoint', entityId: 'tp-1' },
                 ],
-                { action: 'update' },
+                { actions: ['update'] },
             );
 
             const scope = qb.where.mock.calls[0][0] as string;
             expect(scope.startsWith('(') && scope.endsWith(')')).toBe(true);
             expect(scope.match(/ OR /g)).toHaveLength(1);
-            expect(qb.andWhere).toHaveBeenCalledWith('v.action = :actionFilter', {
-                actionFilter: 'update',
+            expect(qb.andWhere).toHaveBeenCalledWith('v.action IN (:...actionFilterIn)', {
+                actionFilterIn: ['update'],
             });
         });
 
@@ -189,21 +189,21 @@ describe('VersioningService', () => {
                 mockCtx,
                 [{ entityName: 'Counterparty', entityId: 'cp-1' }],
                 {
-                    action: 'update',
-                    entityName: 'TradingPoint',
-                    administratorId: 'admin-2',
+                    actions: ['update'],
+                    entityNames: ['TradingPoint'],
+                    administratorIds: ['admin-2'],
                     createdAfter: '2026-01-01T00:00:00.000Z',
                 },
             );
 
-            expect(qb.andWhere).toHaveBeenCalledWith('v.entityName = :entityNameFilter', {
-                entityNameFilter: 'TradingPoint',
+            expect(qb.andWhere).toHaveBeenCalledWith('v.entityName IN (:...nameFilterIn)', {
+                nameFilterIn: ['TradingPoint'],
             });
-            expect(qb.andWhere).toHaveBeenCalledWith('v.action = :actionFilter', {
-                actionFilter: 'update',
+            expect(qb.andWhere).toHaveBeenCalledWith('v.action IN (:...actionFilterIn)', {
+                actionFilterIn: ['update'],
             });
-            expect(qb.andWhere).toHaveBeenCalledWith('v.administratorId = :adminFilter', {
-                adminFilter: 'admin-2',
+            expect(qb.andWhere).toHaveBeenCalledWith('v.administratorId IN (:...adminFilterIn)', {
+                adminFilterIn: ['admin-2'],
             });
             expect(qb.andWhere).toHaveBeenCalledWith('v.createdAt >= :createdAfter', {
                 createdAfter: '2026-01-01T00:00:00.000Z',
@@ -246,7 +246,7 @@ describe('VersioningService', () => {
             expect(qb.andWhere).not.toHaveBeenCalled();
         });
 
-        it('filters to system-initiated changes only when system:true', async () => {
+        it('treats the empty administrator member as system-initiated changes', async () => {
             const qb = mockQueryBuilder();
             mockConnection.getRepository.mockReturnValueOnce({
                 createQueryBuilder: vi.fn(() => qb),
@@ -255,12 +255,17 @@ describe('VersioningService', () => {
             await service.findForEntities(
                 mockCtx,
                 [{ entityName: 'Counterparty', entityId: 'cp-1' }],
-                {
-                    system: true,
-                },
+                { administratorIds: [''], excludeActions: ['create'] },
             );
 
-            expect(qb.andWhere).toHaveBeenCalledWith('v.administratorId IS NULL');
+            expect(qb.andWhere).toHaveBeenCalledWith(
+                "(v.administratorId IS NULL OR v.administratorId = '')",
+                { adminFilterIn: [] },
+            );
+            expect(qb.andWhere).toHaveBeenCalledWith(
+                '(v.action IS NULL OR v.action NOT IN (:...actionFilterNotIn))',
+                { actionFilterNotIn: ['create'] },
+            );
         });
     });
 

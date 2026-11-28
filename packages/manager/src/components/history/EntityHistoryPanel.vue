@@ -16,7 +16,6 @@ import { useCardTabTable } from '../../composables/useCardTabTable';
 import TableViewsMenu from '../TableViewsMenu.vue';
 import EntityHistoryDetailModal from './EntityHistoryDetailModal.vue';
 import { HISTORY_DEFAULT_SORT, buildHistoryColumns } from './historyColumns';
-import { SYSTEM_CHANGER } from './historyFilter';
 import { ACTION_BADGE_VARIANT, actionLabel, changeSummary } from './historyFormat';
 
 // An audit trail of every EntityVersion-tracked object in `refs`; entityLabels names each entityName.
@@ -52,10 +51,7 @@ const columns = computed(() =>
             value,
             label: entityLabel(value),
         })),
-        changedBy: [
-            { value: SYSTEM_CHANGER, label: t('changeJournal.history.system') },
-            ...props.managers.map(m => ({ value: m.id, label: m.name })),
-        ],
+        changedBy: props.managers.map(m => ({ value: m.id, label: m.name })),
     }),
 );
 const baseColumns = buildHistoryColumns({ actions: [], objects: [], changedBy: [] });

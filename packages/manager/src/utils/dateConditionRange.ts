@@ -1,4 +1,5 @@
 import type { FilterCondition } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
+import { listOperators } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterToVendure';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const dayStart = (day: string): number => new Date(`${day}T00:00:00`).getTime();
@@ -31,4 +32,24 @@ export function selectConditionValue(
 ): string | undefined {
     const c = conditions.find(x => x.columnKey === columnKey && x.operator === 'eq');
     return typeof c?.value === 'string' && c.value ? c.value : undefined;
+}
+
+export interface ListConditionValues {
+    in?: string[];
+    notIn?: string[];
+}
+
+// "Not specified" becomes the server's empty-string member through the one shared mapping.
+export function listConditionValues(
+    conditions: FilterCondition[],
+    columnKey: string,
+): ListConditionValues {
+    const out: ListConditionValues = {};
+    for (const c of conditions) {
+        if (c.columnKey !== columnKey || (c.operator !== 'in' && c.operator !== 'notIn')) continue;
+        const picked = Array.isArray(c.value) ? c.value : [c.value];
+        if (!picked.length || (picked.length === 1 && !picked[0])) continue;
+        out[c.operator] = listOperators(c.operator, picked)[c.operator] as string[];
+    }
+    return out;
 }

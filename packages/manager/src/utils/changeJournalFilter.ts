@@ -28,10 +28,10 @@ function localDayStart(iso: string, addDays = 0): Date | null {
 // Dates are whole local days: `to` includes its own day, so the bound is the next day's start.
 export function toChangeJournalFilter(state: ChangeJournalUrlFilters): ChangeJournalFilter {
     const filter: ChangeJournalFilter = {};
-    if (state.entityType.trim()) filter.entityType = state.entityType.trim();
-    if (state.actorType) filter.actorType = state.actorType;
-    if (state.userId.trim()) filter.userId = state.userId.trim();
-    if (state.administratorId) filter.administratorId = state.administratorId;
+    if (state.entityType.trim()) filter.entityTypes = [state.entityType.trim()];
+    if (state.actorType) filter.actorTypes = [state.actorType];
+    if (state.userId.trim()) filter.userIds = [state.userId.trim()];
+    if (state.administratorId) filter.administratorIds = [state.administratorId];
     const after = localDayStart(state.from);
     if (after) filter.occurredAfter = after.toISOString();
     const before = localDayStart(state.to, 1);

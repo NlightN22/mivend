@@ -47,7 +47,7 @@ export function buildHistoryColumns(options: HistoryColumnOptions): AdvancedData
             filterConfig: NOT_FILTERED,
             filterType: 'select',
             filterOptions: options.actions,
-            filterOperators: ['eq'],
+            filterOperators: ['in', 'notIn'],
             mobile: { badge: true },
         },
         {
@@ -59,7 +59,7 @@ export function buildHistoryColumns(options: HistoryColumnOptions): AdvancedData
             filterConfig: NOT_FILTERED,
             filterType: 'select',
             filterOptions: options.objects,
-            filterOperators: ['eq'],
+            filterOperators: ['in', 'notIn'],
         },
         {
             field: 'changedBy',
@@ -70,7 +70,8 @@ export function buildHistoryColumns(options: HistoryColumnOptions): AdvancedData
             filterConfig: NOT_FILTERED,
             filterType: 'select',
             filterOptions: options.changedBy,
-            filterOperators: ['eq'],
+            filterOperators: ['in', 'notIn'],
+            filterNullable: true,
         },
     ];
 }
