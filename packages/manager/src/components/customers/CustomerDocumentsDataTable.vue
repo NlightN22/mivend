@@ -41,13 +41,16 @@ const props = defineProps<{
     pageSize: number;
     typeOptions: string[];
     typeFilter: string[];
-    statusFilter: string;
+    statusFilter: string[];
+    excludeStatusFilter: string[];
     searchFilter: string;
     administratorId: string;
 }>();
 
 const emit = defineEmits<{
-    'update:filters': [filters: { types: string[]; status: string; search: string }];
+    'update:filters': [
+        filters: { types: string[]; statuses: string[]; excludeStatuses: string[]; search: string },
+    ];
     'update:page': [page: number];
     'update:page-size': [size: number];
 }>();
@@ -74,7 +77,7 @@ function buildColumns(): AdvancedDataTableColumn[] {
             field: 'type',
             header: t('customers.documents.columns.type'),
             width: 140,
-            // Options are spliced in by resolvedColumns once typeOptions arrives from the backend.
+            // options spliced in by resolvedColumns below, once typeOptions arrives from the backend.
             filterConfig: { type: 'none' },
             filterType: 'select',
             filterOptions: [],
@@ -84,15 +87,13 @@ function buildColumns(): AdvancedDataTableColumn[] {
             field: 'status',
             header: t('customers.documents.columns.status'),
             width: 140,
-            filterConfig: {
-                type: 'status',
-                placeholder: t('customers.documents.allStatuses'),
-                options: DOCUMENT_STATUS_OPTIONS.filter(o => o.value).map(o => ({
-                    value: o.value,
-                    label: t(`customers.documents.status.${o.value}`),
-                    variant: DOCUMENT_STATUS_BADGE_VARIANT[o.value] ?? 'neutral',
-                })),
-            },
+            filterConfig: { type: 'none' },
+            filterType: 'select',
+            filterOptions: DOCUMENT_STATUS_OPTIONS.filter(o => o.value).map(o => ({
+                value: o.value,
+                label: t(`customers.documents.status.${o.value}`),
+            })),
+            filterOperators: ['in', 'notIn'],
             mobile: { badge: true },
         },
     ];
@@ -109,27 +110,40 @@ const resolvedColumns = computed<AdvancedDataTableColumn[]>(() =>
     ),
 );
 
-const typeConditions = computed<FilterCondition[]>(() =>
-    props.typeFilter.length
-        ? [{ columnKey: 'type', operator: 'in', value: props.typeFilter }]
-        : [],
-);
-// Several "is one of" conditions on the type narrow each other.
-function onConditions(conditions: FilterCondition[]): void {
-    const lists = conditions.flatMap(c => (Array.isArray(c.value) ? [c.value] : []));
-    const types = lists.length
-        ? lists.reduce((all, list) => all.filter(v => list.includes(v)))
-        : [];
-    tableState.value.filters = { ...tableState.value.filters, type: types };
+const conditions = computed<FilterCondition[]>(() => [
+    ...(props.typeFilter.length
+        ? [{ columnKey: 'type', operator: 'in' as const, value: props.typeFilter }]
+        : []),
+    ...(props.statusFilter.length
+        ? [{ columnKey: 'status', operator: 'in' as const, value: props.statusFilter }]
+        : []),
+    ...(props.excludeStatusFilter.length
+        ? [{ columnKey: 'status', operator: 'notIn' as const, value: props.excludeStatusFilter }]
+        : []),
+]);
+
+// Several conditions of one kind on a column narrow each other (type, status in) or add up (status notIn).
+function listsOf(next: FilterCondition[], key: string, operator: string): string[][] {
+    return next
+        .filter(c => c.columnKey === key && c.operator === operator && Array.isArray(c.value))
+        .map(c => c.value as string[]);
+}
+const intersect = (lists: string[][]): string[] =>
+    lists.length ? lists.reduce((all, list) => all.filter(v => list.includes(v))) : [];
+function onConditions(next: FilterCondition[]): void {
+    emit('update:filters', {
+        types: intersect(listsOf(next, 'type', 'in')),
+        statuses: intersect(listsOf(next, 'status', 'in')),
+        excludeStatuses: [...new Set(listsOf(next, 'status', 'notIn').flat())],
+        search: tableState.value.filters.number,
+    });
 }
 
 interface DocumentFilterState {
     [key: string]: unknown;
-    type: string[];
-    status: string;
     number: string;
 }
-const BLANK_FILTERS: DocumentFilterState = { type: [], status: '', number: '' };
+const BLANK_FILTERS: DocumentFilterState = { number: '' };
 
 const { state: tableState } = useDataTableState<DocumentFilterState>(
     `customer-documents-datatable:${props.administratorId || 'anonymous'}`,
@@ -138,21 +152,27 @@ const { state: tableState } = useDataTableState<DocumentFilterState>(
         columnWidths: Object.fromEntries(ALL_COLUMNS.map(c => [c.field, c.width])),
         hiddenColumns: [],
         sort: [],
-        filters: { type: props.typeFilter, status: props.statusFilter, number: props.searchFilter },
+        filters: { number: props.searchFilter },
         pageSize: props.pageSize,
     },
     {
         columns: ALL_COLUMNS,
-        allowedFilterKeys: ['type', 'status', 'number'],
+        allowedFilterKeys: ['number'],
         // type/status/number(search)/pageSize are the tab's own concern (it owns the fetch) —
         // always seed from the tab's current prop values, never from stale localStorage.
-        externallyOwned: { pageSize: true, filterKeys: ['type', 'status', 'number'] },
+        externallyOwned: { pageSize: true, filterKeys: ['number'] },
     },
 );
 
 watch(
     () => tableState.value.filters,
-    f => emit('update:filters', { types: f.type, status: f.status, search: f.number }),
+    f =>
+        emit('update:filters', {
+            types: props.typeFilter,
+            statuses: props.statusFilter,
+            excludeStatuses: props.excludeStatusFilter,
+            search: f.number,
+        }),
     { deep: true },
 );
 watch(
@@ -160,18 +180,6 @@ watch(
     size => emit('update:page-size', size),
 );
 
-watch(
-    () => props.typeFilter,
-    v => {
-        tableState.value.filters = { ...tableState.value.filters, type: v };
-    },
-);
-watch(
-    () => props.statusFilter,
-    v => {
-        tableState.value.filters = { ...tableState.value.filters, status: v };
-    },
-);
 watch(
     () => props.searchFilter,
     v => {
@@ -219,7 +227,7 @@ const rows = computed<DocumentRow[]>(() =>
         data-key="id"
         :row-height-px="49"
         :header-height-px="65"
-        :conditions="typeConditions"
+        :conditions="conditions"
         :default-filters="BLANK_FILTERS"
         :search="{ filterKey: 'number', placeholder: t('customers.documents.search') }"
         :empty-message="t('customers.documents.empty')"

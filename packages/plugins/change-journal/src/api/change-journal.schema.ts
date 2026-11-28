@@ -54,5 +54,7 @@ export const changeJournalAdminSchema = gql`
             take: Int
         ): ChangeJournalPage!
         changeJournal(filter: ChangeJournalFilter, skip: Int, take: Int): ChangeJournalPage!
+        "Typeahead for the page's user filter: distinct user ids by prefix, counterparty scope 'all' only."
+        changeJournalUserSuggestions(prefix: String!, limit: Int): [String!]!
     }
 `;

@@ -7,10 +7,7 @@ import {
     formatSource,
     formatValue,
 } from '../../utils/changeJournalFormat';
-import {
-    toChangeJournalFilter,
-    BLANK_CHANGE_JOURNAL_FILTERS,
-} from '../../utils/changeJournalFilter';
+import { toChangeJournalFilter, legacyEntityTypeCondition } from '../../utils/changeJournalFilter';
 
 function entry(patch: Partial<ChangeJournalEntry>): ChangeJournalEntry {
     return {
@@ -104,27 +101,33 @@ describe('changeLines', () => {
 });
 
 describe('toChangeJournalFilter', () => {
-    it('omits blank fields', () => {
-        expect(toChangeJournalFilter(BLANK_CHANGE_JOURNAL_FILTERS)).toEqual({});
+    it('omits blank conditions', () => {
+        expect(toChangeJournalFilter([])).toEqual({});
     });
 
-    it('maps the inclusive local date range to [from 00:00, day after to 00:00)', () => {
-        const filter = toChangeJournalFilter({
-            ...BLANK_CHANGE_JOURNAL_FILTERS,
-            entityType: ' TradingPoint ',
-            actorType: 'acting',
-            userId: '42',
-            administratorId: '5',
-            from: '2026-11-01',
-            to: '2026-11-10',
-        });
+    it('maps pickers to server lists, Not specified to the empty member, and dates to a day range', () => {
+        const filter = toChangeJournalFilter([
+            { columnKey: 'entityType', operator: 'in', value: ['TradingPoint', 'Order'] },
+            { columnKey: 'actorType', operator: 'notIn', value: ['system'] },
+            { columnKey: 'userId', operator: 'in', value: ['42', '<not-specified>'] },
+            { columnKey: 'administrator', operator: 'notIn', value: ['5'] },
+            { columnKey: 'occurredAt', operator: 'between', value: ['2026-11-01', '2026-11-10'] },
+        ]);
         expect(filter).toEqual({
-            entityTypes: ['TradingPoint'],
-            actorTypes: ['acting'],
-            userIds: ['42'],
-            administratorIds: ['5'],
+            entityTypes: ['TradingPoint', 'Order'],
+            excludeActorTypes: ['system'],
+            userIds: ['42', ''],
+            excludeAdministratorIds: ['5'],
             occurredAfter: new Date(2026, 10, 1).toISOString(),
             occurredBefore: new Date(2026, 10, 11).toISOString(),
         });
+    });
+
+    it('turns an old entityType link into an is-one-of condition', () => {
+        expect(legacyEntityTypeCondition(' TradingPoint ')).toEqual([
+            { columnKey: 'entityType', operator: 'in', value: ['TradingPoint'] },
+        ]);
+        expect(legacyEntityTypeCondition('')).toEqual([]);
+        expect(legacyEntityTypeCondition(undefined)).toEqual([]);
     });
 });

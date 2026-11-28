@@ -196,10 +196,10 @@ components/change-journal/ChangeJournalFilters.vue, utils/changeJournalFilter.ts
 
 | # | key | file:line | UI | server | verdict | done |
 |---|---|---|---|---|---|---|
-| J1 | entityType | ChangeJournalFilters.vue:32-42 | MvInput + datalist | single `entityType` | NEEDS-SERVER | [ ] server lists and exclusion done, widget still the legacy single filter |
-| J2 | actorType | :43-50 | MvSelect (any/…) | single `actorType` | NEEDS-SERVER | [ ] server lists and exclusion done, widget still the legacy single filter |
-| J3 | userId | :51-58 | numeric MvInput (typed id) | single `userId` | NEEDS-SERVER | [ ] server lists and exclusion done, widget still the legacy single filter |
-| J4 | administratorId | :59-66 | MvSelect managers | single `administratorId` | NEEDS-SERVER | [ ] server lists and exclusion done, widget still the legacy single filter |
+| J1 | entityType | ChangeJournalFilters.vue:32-42 | MvInput + datalist | single `entityType` | NEEDS-SERVER | [x] |
+| J2 | actorType | :43-50 | MvSelect (any/…) | single `actorType` | NEEDS-SERVER | [x] |
+| J3 | userId | :51-58 | numeric MvInput (typed id) | single `userId` | NEEDS-SERVER | [x] |
+| J4 | administratorId | :59-66 | MvSelect managers | single `administratorId` | NEEDS-SERVER | [x] |
 | J5 | from | :67-69 | date | occurredAfter | KEEP | [ ] |
 | J6 | to | :70-72 | date | occurredBefore | KEEP | [ ] |
 
@@ -241,21 +241,21 @@ These render `filterConfig` select/status widgets in the column header (MvColumn
 | # | page | key | file:line | widget | server | verdict | done |
 |---|---|---|---|---|---|---|---|
 | T1 | Team `/team` | name | TeamDirectoryTable.vue:55-62 | text | `search` | KEEP | [ ] |
-| T2 | Team | department | :63-73 | select (single) | `TeamDirectoryFilter.departmentId: String` (access-control/src/team-directory.schema.ts:8-13), `= :departmentId` (team-directory.service.ts:112) | NEEDS-SERVER | [ ] server lists and exclusion done, widget still the legacy single filter |
-| T3 | Team | branch | :80-90 | select | `branchId` single (:113) | NEEDS-SERVER | [ ] server lists and exclusion done, widget still the legacy single filter |
-| T4 | Team | roles | :92-101 | select | `roleCode` single (:114-119) | NEEDS-SERVER | [ ] server lists and exclusion done, widget still the legacy single filter |
-| T5 | Team | status | :108-120 (+chips TeamPage.vue:162) | status (single, default 'active', api/team.ts:42-47) | `status: TeamDirectoryStatus` enum single (schema :12; service :83) | NEEDS-SERVER | [ ] server lists and exclusion done, widget still the legacy single filter |
+| T2 | Team | department | :63-73 | select (single) | `TeamDirectoryFilter.departmentId: String` (access-control/src/team-directory.schema.ts:8-13), `= :departmentId` (team-directory.service.ts:112) | NEEDS-SERVER | [x] |
+| T3 | Team | branch | :80-90 | select | `branchId` single (:113) | NEEDS-SERVER | [x] |
+| T4 | Team | roles | :92-101 | select | `roleCode` single (:114-119) | NEEDS-SERVER | [x] |
+| T5 | Team | status | :108-120 (+chips TeamPage.vue:162) | status (single, default 'active', api/team.ts:42-47) | `status: TeamDirectoryStatus` enum single (schema :12; service :83) | NEEDS-SERVER | [x] stays the All/Active/Unassigned/Inactive view chips with counts (tab-like views, pinned `statuses`) |
 | U1 | Users `/settings/users` | email | UsersDataTable.vue:65 | text | `emailAddress contains` | KEEP | [ ] |
-| U2 | Users | status | :85-103 (+chips UsersPage.vue:289) | status single | `portalUsers(status:'active'|'inactive')` (access-control.resolver.ts:295-301) | NEEDS-SERVER | [ ] server lists and exclusion done, widget still the legacy single filter |
+| U2 | Users | status | :85-103 (+chips UsersPage.vue:289) | status single | `portalUsers(status:'active'|'inactive')` (access-control.resolver.ts:295-301) | NEEDS-SERVER | [x] |
 | PE1 | Pending ERP users | name | PendingErpUsersDataTable.vue:41 | text | `fullName contains` | KEEP | [ ] |
 | PE2 | Pending ERP users | position | :57-66, :90-102 | select single | `positionErpId` StringOperators (access-control.schema.ts:121-126, Vendure list, in supported); client sends `eq` (UsersPage.vue:126-129) | DONE picker | [x] |
 | G1 | Visibility grants | grantee | VisibilityGrantsDataTable.vue:52 | text | search | KEEP | [ ] |
-| G2 | Visibility grants | status | :73-88 | status single | `visibilityGrants(status: String)` (counterparty/src/visibility/visibility.schema.ts:75; visibility-grant-query.service.ts:64-71 branches per value) | NEEDS-SERVER | [ ] server lists and exclusion done, widget still the legacy single filter |
+| G2 | Visibility grants | status | :73-88 | status single | `visibilityGrants(status: String)` (counterparty/src/visibility/visibility.schema.ts:75; visibility-grant-query.service.ts:64-71 branches per value) | NEEDS-SERVER | [x] |
 | N1 | Notifications `/notifications` | title | NotificationsDataTable.vue:54 | text | search | KEEP | [ ] |
 | N2 | Notifications | status | :64-77 (+chips NotificationsPage.vue:183) | status single | `NotificationListOptions.status: NotificationStatus` single (notification/src/api/admin.schema.ts:14-15) | NEEDS-SERVER | [ ] |
 | DC1 | Customer documents tab | number | CustomerDocumentsDataTable.vue:64 | text | `search` ILIKE | KEEP | [ ] |
-| DC2 | Customer documents tab | type | :74-86 (+:105-125 live options) | status, `multiple:true` | `types: [String!]` list (documents/src/api/admin.schema.ts:28; documents.service.ts:111-113); no exclusion | DONE picker, "is one of" only (the server has no exclusion) | [x] |
-| DC3 | Customer documents tab | status | :87-99 | status single | `status: String` (admin.schema.ts:32; documents.service.ts:116-118) | NEEDS-SERVER | [ ] server lists and exclusion done, widget still the legacy single filter |
+| DC2 | Customer documents tab | type | :74-86 (+:105-125 live options) | status, `multiple:true` | `types: [String!]` list (documents/src/api/admin.schema.ts:28; documents.service.ts:111-113); no exclusion | CONVERT (UI only; "is not one of" would need server) | [ ] |
+| DC3 | Customer documents tab | status | :87-99 | status single | `status: String` (admin.schema.ts:32; documents.service.ts:116-118) | NEEDS-SERVER | [x] |
 | TX1-8 | text-only header search (KEEP, 8) | customerTeamColumns.ts:35, customerContractsColumns.ts:14, DepartmentBranchTable.vue:35, CategoryVisibilityCurationTable.vue:64, WarehouseCurationTable.vue:49, OrganizationsTable.vue:38, UnsortedCounterpartiesTable.vue:35, PriceTypeGapsTable.vue:40 | text | search | KEEP (free text by nature) | [ ] |
 
 ### 1.18 Analytics reports (builder, already multi, UI-only gap)

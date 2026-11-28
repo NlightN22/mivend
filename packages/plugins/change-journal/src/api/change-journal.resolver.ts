@@ -41,6 +41,17 @@ export class ChangeJournalResolver {
 
     @Query()
     @Allow(CustomPermission.ReadChangeJournal.Permission)
+    async changeJournalUserSuggestions(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { prefix: string; limit?: number | null },
+    ): Promise<string[]> {
+        const scope = await this.accessScope.resolveCounterpartyScope(ctx);
+        if (scope.kind !== 'all') throw new ForbiddenError();
+        return this.journal.suggestUserIds(ctx, args.prefix, args.limit ?? 10);
+    }
+
+    @Query()
+    @Allow(CustomPermission.ReadChangeJournal.Permission)
     async changeJournal(
         @Ctx() ctx: RequestContext,
         @Args() args: { filter?: ChangeJournalFilter | null } & PageArgs,

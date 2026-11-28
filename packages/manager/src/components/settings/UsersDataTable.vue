@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import type { FilterCondition } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
 import { useRoleLabels } from '../../composables/useRoleLabels';
 import {
     MvButton,
@@ -25,7 +26,8 @@ const props = defineProps<{
     totalItems: number;
     page: number;
     pageSize: number;
-    statusFilter: string;
+    statusFilter: string[];
+    excludeStatusFilter: string[];
     searchFilter: string;
     roles: RoleSummary[];
     savingRoleId: string | null;
@@ -34,7 +36,9 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-    'update:filters': [filters: { status: string; search: string }];
+    'update:filters': [
+        filters: { statuses: string[]; excludeStatuses: string[]; search: string },
+    ];
     'update:page': [page: number];
     'update:page-size': [size: number];
     'toggle-active': [user: PortalUser, isActive: boolean];
@@ -86,22 +90,13 @@ const ALL_COLUMNS = computed<AdvancedDataTableColumn[]>(() => [
         width: 130,
         priority: 9,
         minWidth: 120,
-        filterConfig: {
-            type: 'status',
-            placeholder: t('settingsAccess.users.filters.allStatuses'),
-            options: [
-                {
-                    value: 'active',
-                    label: t('settingsAccess.users.status.active'),
-                    variant: 'success',
-                },
-                {
-                    value: 'inactive',
-                    label: t('settingsAccess.users.status.inactive'),
-                    variant: 'neutral',
-                },
-            ],
-        },
+        filterConfig: { type: 'none' },
+        filterType: 'select',
+        filterOptions: [
+            { value: 'active', label: t('settingsAccess.users.status.active') },
+            { value: 'inactive', label: t('settingsAccess.users.status.inactive') },
+        ],
+        filterOperators: ['in', 'notIn'],
         mobile: { badge: true },
     },
     {
@@ -125,10 +120,34 @@ const ALL_COLUMNS = computed<AdvancedDataTableColumn[]>(() => [
 
 interface UserFilterState {
     [key: string]: unknown;
-    status: string;
     emailAddress: string;
 }
-const BLANK_FILTERS: UserFilterState = { status: '', emailAddress: '' };
+const BLANK_FILTERS: UserFilterState = { emailAddress: '' };
+
+const conditions = computed<FilterCondition[]>(() => [
+    ...(props.statusFilter.length
+        ? [{ columnKey: 'status', operator: 'in' as const, value: props.statusFilter }]
+        : []),
+    ...(props.excludeStatusFilter.length
+        ? [{ columnKey: 'status', operator: 'notIn' as const, value: props.excludeStatusFilter }]
+        : []),
+]);
+
+// Several "is one of" conditions narrow each other; "is not one of" conditions add up.
+function onConditions(next: FilterCondition[]): void {
+    const lists = (op: string): string[][] =>
+        next
+            .filter(c => c.columnKey === 'status' && c.operator === op && Array.isArray(c.value))
+            .map(c => c.value as string[]);
+    const included = lists('in');
+    emit('update:filters', {
+        statuses: included.length
+            ? included.reduce((all, list) => all.filter(v => list.includes(v)))
+            : [],
+        excludeStatuses: [...new Set(lists('notIn').flat())],
+        search: tableState.value.filters.emailAddress,
+    });
+}
 
 const { state: tableState } = useDataTableState<UserFilterState>(
     'settings-users-datatable',
@@ -137,31 +156,30 @@ const { state: tableState } = useDataTableState<UserFilterState>(
         columnWidths: Object.fromEntries(ALL_COLUMNS.value.map(c => [c.field, c.width])),
         hiddenColumns: [],
         sort: [],
-        filters: { status: props.statusFilter, emailAddress: props.searchFilter },
+        filters: { emailAddress: props.searchFilter },
         pageSize: props.pageSize,
     },
     {
         columns: ALL_COLUMNS.value,
-        allowedFilterKeys: ['status', 'emailAddress'],
+        allowedFilterKeys: ['emailAddress'],
         // status/search/pageSize are owned by UsersPage.vue, which runs the real fetch.
-        externallyOwned: { pageSize: true, filterKeys: ['status', 'emailAddress'] },
+        externallyOwned: { pageSize: true, filterKeys: ['emailAddress'] },
     },
 );
 
 watch(
     () => tableState.value.filters,
-    f => emit('update:filters', { status: f.status, search: f.emailAddress }),
+    f =>
+        emit('update:filters', {
+            statuses: props.statusFilter,
+            excludeStatuses: props.excludeStatusFilter,
+            search: f.emailAddress,
+        }),
     { deep: true },
 );
 watch(
     () => tableState.value.pageSize,
     size => emit('update:page-size', size),
-);
-watch(
-    () => props.statusFilter,
-    v => {
-        tableState.value.filters = { ...tableState.value.filters, status: v };
-    },
 );
 watch(
     () => props.searchFilter,
@@ -230,9 +248,11 @@ function confirmDeactivate(): void {
         data-key="id"
         :row-height-px="49"
         :header-height-px="65"
+        :conditions="conditions"
         :default-filters="BLANK_FILTERS"
         :search="{ filterKey: 'emailAddress', placeholder: t('settingsAccess.users.search') }"
         :empty-message="t('settingsAccess.users.empty')"
+        @update:conditions="onConditions"
         @update:page="p => emit('update:page', p)"
         @reset-page="emit('update:page', 1)"
     >

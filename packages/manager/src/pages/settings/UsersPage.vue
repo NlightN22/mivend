@@ -64,7 +64,8 @@ const pageSize = ref(20);
 const page = ref(1);
 const totalItems = ref(0);
 const users = ref<PortalUser[]>([]);
-const statusFilter = ref('');
+const statusFilter = ref<string[]>([]);
+const excludeStatusFilter = ref<string[]>([]);
 const searchFilter = ref('');
 
 // Pending dataset state
@@ -81,17 +82,25 @@ interface UrlFilters {
     [key: string]: string;
     view: string;
     status: string;
+    notStatus: string;
     search: string;
     pageSize: string;
 }
-const URL_FILTER_DEFAULTS: UrlFilters = { view: 'users', status: '', search: '', pageSize: '20' };
+const URL_FILTER_DEFAULTS: UrlFilters = {
+    view: 'users',
+    status: '',
+    notStatus: '',
+    search: '',
+    pageSize: '20',
+};
 const { fromQuery, toQuery } = useUrlSyncedState(URL_FILTER_DEFAULTS);
 
 {
     const parsed = { ...URL_FILTER_DEFAULTS };
     fromQuery(parsed, page);
     if (parsed.view === 'pending') view.value = 'pending';
-    if (parsed.status) statusFilter.value = parsed.status;
+    if (parsed.status) statusFilter.value = parsed.status.split(',').filter(Boolean);
+    if (parsed.notStatus) excludeStatusFilter.value = parsed.notStatus.split(',').filter(Boolean);
     if (parsed.search) searchFilter.value = parsed.search;
     if (parsed.pageSize) pageSize.value = Number(parsed.pageSize);
 }
@@ -99,7 +108,8 @@ const { fromQuery, toQuery } = useUrlSyncedState(URL_FILTER_DEFAULTS);
 function buildUrlFilters(): UrlFilters {
     return {
         view: view.value,
-        status: statusFilter.value,
+        status: statusFilter.value.join(','),
+        notStatus: excludeStatusFilter.value.join(','),
         search: searchFilter.value,
         pageSize: String(pageSize.value),
     };
@@ -115,7 +125,8 @@ const { loading: usersLoading, run: loadUsers } = useLatestRequest(
                     ? { emailAddress: { contains: searchFilter.value } }
                     : undefined,
             },
-            (statusFilter.value || undefined) as 'active' | 'inactive' | undefined,
+            statusFilter.value as ('active' | 'inactive')[],
+            excludeStatusFilter.value as ('active' | 'inactive')[],
         ),
     result => {
         users.value = result.items;
@@ -145,7 +156,7 @@ async function loadCounts(): Promise<void> {
     counts.value = await fetchPortalUserCounts();
 }
 
-watch([statusFilter, searchFilter, pageSize], () => {
+watch([statusFilter, excludeStatusFilter, searchFilter, pageSize], () => {
     page.value = 1;
 });
 // useLatestRequest has no error channel, so a failed fetch is surfaced here instead of leaving stale rows.
@@ -165,7 +176,7 @@ async function safeLoadPending(): Promise<void> {
     }
 }
 
-watch([page, statusFilter, searchFilter, pageSize], () => {
+watch([page, statusFilter, excludeStatusFilter, searchFilter, pageSize], () => {
     if (view.value === 'users') void safeLoadUsers();
     toQuery(buildUrlFilters(), page);
 });
@@ -182,8 +193,13 @@ watch(
     () => void safeLoadPending(),
 );
 
-function onUsersFilters(filters: { status: string; search: string }): void {
-    statusFilter.value = filters.status;
+function onUsersFilters(filters: {
+    statuses: string[];
+    excludeStatuses: string[];
+    search: string;
+}): void {
+    statusFilter.value = filters.statuses;
+    excludeStatusFilter.value = filters.excludeStatuses;
     searchFilter.value = filters.search;
 }
 
@@ -278,6 +294,7 @@ onMounted(async () => {
             :page="page"
             :page-size="pageSize"
             :status-filter="statusFilter"
+            :exclude-status-filter="excludeStatusFilter"
             :search-filter="searchFilter"
             :roles="roles"
             :saving-role-id="savingRoleId"

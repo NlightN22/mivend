@@ -158,6 +158,9 @@ describe('ChangeJournalService reads (real Postgres)', () => {
                 .totalItems,
         ).toBe(2);
         expect((await service.findFiltered(ctx, { occurredBefore: NOW }, {})).totalItems).toBe(1);
+        expect(await service.suggestUserIds(ctx, '')).toEqual(['1', '9']);
+        expect(await service.suggestUserIds(ctx, '9')).toEqual(['9']);
+        expect(await service.suggestUserIds(ctx, '%')).toEqual([]);
         expect((await service.findFiltered(ctx, {}, { take: 1000 })).items).toHaveLength(3);
         expect(await service.findFiltered(ctx, {}, { take: 0 })).toEqual({
             items: [],

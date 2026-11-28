@@ -40,3 +40,7 @@ query ChangeJournal($filter: ChangeJournalFilter, $skip: Int, $take: Int) {
         totalItems
     }
 }
+
+query ChangeJournalUserSuggestions($prefix: String!) {
+    changeJournalUserSuggestions(prefix: $prefix, limit: 10)
+}

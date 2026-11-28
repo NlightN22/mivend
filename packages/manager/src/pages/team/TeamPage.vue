@@ -92,9 +92,7 @@ function onFilters(next: typeof DEFAULT_TEAM_FILTERS): void {
 watch(
     () => [
         filters.search,
-        filters.departmentId,
-        filters.branchId,
-        filters.roleCode,
+        filters.conditions,
         filters.status,
         pageSize.value,
     ],
@@ -105,9 +103,7 @@ watch(
 watch(
     () => [
         filters.search,
-        filters.departmentId,
-        filters.branchId,
-        filters.roleCode,
+        filters.conditions,
         filters.status,
         pageSize.value,
         page.value,

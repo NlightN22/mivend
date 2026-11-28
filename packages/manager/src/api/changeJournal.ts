@@ -1,6 +1,7 @@
 import { adminApi } from './client';
 import {
     ChangeJournalDocument,
+    ChangeJournalUserSuggestionsDocument,
     ChangeJournalForEntityDocument,
     type ChangeJournalEntryFieldsFragment,
     type ChangeJournalFilter,
@@ -34,6 +35,11 @@ export async function fetchChangeJournalForEntity(
         ...page,
     });
     return result.changeJournalForEntity;
+}
+
+export async function journalUserSuggest(prefix: string, signal: AbortSignal): Promise<string[]> {
+    const result = await adminApi(ChangeJournalUserSuggestionsDocument, { prefix }, { signal });
+    return result.changeJournalUserSuggestions;
 }
 
 // Served only to counterparty scope 'all'; any other scope is refused with ForbiddenError.

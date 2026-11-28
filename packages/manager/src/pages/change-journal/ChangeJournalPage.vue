@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import { onMounted, ref, watch } from 'vue';
-import { useRoute } from 'vue-router';
-import { MvPanel, useDebouncedCallback } from '@mivend/ui-kit';
+import { useRoute, useRouter } from 'vue-router';
+import { MvPanel } from '@mivend/ui-kit';
+import {
+    conditionsFromQuery,
+    conditionsToQuery,
+    type FilterCondition,
+} from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
 import { fetchChangeJournal } from '../../api/changeJournal';
 import { fetchManagerOptions, type ManagerOption } from '../../api/orders';
 import { useChangeJournal } from '../../composables/useChangeJournal';
@@ -9,62 +14,62 @@ import { useUrlSyncedState } from '../../composables/useUrlSyncedState';
 import ChangeJournalFilters from '../../components/change-journal/ChangeJournalFilters.vue';
 import ChangeJournalList from '../../components/change-journal/ChangeJournalList.vue';
 import { CHANGE_JOURNAL_LABELS as L } from '../../components/change-journal/changeJournalLabels';
+import { journalPageColumns } from '../../components/change-journal/journalPageColumns';
 import {
-    BLANK_CHANGE_JOURNAL_FILTERS,
+    legacyEntityTypeCondition,
     toChangeJournalFilter,
-    type ChangeJournalUrlFilters,
 } from '../../utils/changeJournalFilter';
 
-const TEXT_KEYS = ['entityType', 'userId'] as const;
+const URL_DEFAULTS = { conditions: '' };
 
 const route = useRoute();
-const filters = ref<ChangeJournalUrlFilters>({ ...BLANK_CHANGE_JOURNAL_FILTERS });
+const router = useRouter();
+const conditions = ref<FilterCondition[]>([]);
 const managers = ref<ManagerOption[]>([]);
 
 const journal = useChangeJournal(request =>
-    fetchChangeJournal(toChangeJournalFilter(filters.value), request),
+    fetchChangeJournal(toChangeJournalFilter(conditions.value), request),
 );
 const { entries, totalItems, page, pageSize, loading, error, load } = journal;
-const { fromQuery, toQuery, pushQuery } = useUrlSyncedState(BLANK_CHANGE_JOURNAL_FILTERS);
+const { fromQuery, pushQuery } = useUrlSyncedState(URL_DEFAULTS);
+
+const columns = (): ReturnType<typeof journalPageColumns> => journalPageColumns(managers.value);
 
 function readUrl(): void {
-    const parsed = { ...BLANK_CHANGE_JOURNAL_FILTERS };
+    const parsed = { ...URL_DEFAULTS };
     page.value = 1;
     fromQuery(parsed, page);
-    filters.value = parsed;
+    const legacy = legacyEntityTypeCondition(route.query.entityType);
+    if (legacy.length && !parsed.conditions) {
+        // Old `?entityType=` links become a condition; the foreign key is dropped from the URL.
+        const rest = Object.entries(route.query).filter(([key]) => key !== 'entityType');
+        void router.replace({
+            query: { ...Object.fromEntries(rest), conditions: conditionsToQuery(legacy) },
+        });
+        parsed.conditions = conditionsToQuery(legacy);
+    }
+    conditions.value = conditionsFromQuery(parsed.conditions, columns());
 }
 
-const reloadAfterTyping = useDebouncedCallback(() => void load(1));
-
-function onFilters(next: ChangeJournalUrlFilters): void {
-    const typed = TEXT_KEYS.some(key => next[key] !== filters.value[key]);
-    filters.value = next;
+function onConditions(next: FilterCondition[]): void {
+    conditions.value = next;
     page.value = 1;
-    if (typed) {
-        toQuery(next, page);
-        reloadAfterTyping();
-    } else {
-        pushQuery(next, page);
-        void load(1);
-    }
+    pushQuery({ conditions: conditionsToQuery(next) }, page);
+    void load(1);
 }
 
 function onPage(target: number): void {
     page.value = target;
-    pushQuery(filters.value, page);
+    pushQuery({ conditions: conditionsToQuery(conditions.value) }, page);
     void load(target);
-}
-
-function onReset(): void {
-    onFilters({ ...BLANK_CHANGE_JOURNAL_FILTERS });
 }
 
 watch(
     () => route.query,
     () => {
-        const before = JSON.stringify([filters.value, page.value]);
+        const before = JSON.stringify([conditions.value, page.value]);
         readUrl();
-        if (JSON.stringify([filters.value, page.value]) !== before) void load();
+        if (JSON.stringify([conditions.value, page.value]) !== before) void load();
     },
 );
 
@@ -84,10 +89,9 @@ onMounted(async () => {
 
         <MvPanel>
             <ChangeJournalFilters
-                :model-value="filters"
+                :model-value="conditions"
                 :managers="managers"
-                @update:model-value="onFilters"
-                @reset="onReset"
+                @update:model-value="onConditions"
             />
         </MvPanel>
 

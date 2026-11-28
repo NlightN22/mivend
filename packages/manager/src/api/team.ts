@@ -1,3 +1,8 @@
+import {
+    conditionsFromQuery,
+    type FilterColumn,
+} from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
+import { listConditionValues } from '../utils/dateConditionRange';
 import { adminApi } from './client';
 import { fetchRoles } from './settings';
 import { fetchBranchOptions, type BranchOption } from './orders';
@@ -33,19 +38,29 @@ export interface TeamDirectoryMember {
 export interface TeamFilters {
     [key: string]: string;
     search: string;
-    departmentId: string;
-    branchId: string;
-    roleCode: string;
+    // Builder conditions in their URL text form; the status chip is a separate tab-like view.
+    conditions: string;
     status: string;
 }
 
 export const DEFAULT_TEAM_FILTERS: TeamFilters = {
     search: '',
-    departmentId: '',
-    branchId: '',
-    roleCode: '',
+    conditions: '',
     status: 'active',
 };
+
+const PICK = ['in', 'notIn'] as const;
+export const TEAM_FILTER_COLUMNS: FilterColumn[] = [
+    {
+        key: 'department',
+        label: 'Department',
+        type: 'select',
+        operators: [...PICK],
+        nullable: true,
+    },
+    { key: 'branch', label: 'Branch', type: 'select', operators: [...PICK], nullable: true },
+    { key: 'roles', label: 'Roles', type: 'select', operators: [...PICK], nullable: true },
+];
 
 export const TEAM_STATUS_BADGE_VARIANT = {
     active: 'success',
@@ -74,12 +89,19 @@ export { fetchBranchOptions };
 export type { BranchOption };
 
 function toOptions(filters: TeamFilters, status: string): TeamDirectoryListOptions {
+    const conditions = conditionsFromQuery(filters.conditions, TEAM_FILTER_COLUMNS);
+    const department = listConditionValues(conditions, 'department');
+    const branch = listConditionValues(conditions, 'branch');
+    const roles = listConditionValues(conditions, 'roles');
     return {
         search: filters.search || undefined,
         filter: {
-            departmentIds: filters.departmentId ? [filters.departmentId] : undefined,
-            branchIds: filters.branchId ? [filters.branchId] : undefined,
-            roleCodes: filters.roleCode ? [filters.roleCode] : undefined,
+            departmentIds: department.in,
+            excludeDepartmentIds: department.notIn,
+            branchIds: branch.in,
+            excludeBranchIds: branch.notIn,
+            roleCodes: roles.in,
+            excludeRoleCodes: roles.notIn,
             statuses: status === 'all' || !status ? undefined : [status as TeamMemberStatus],
         },
     };

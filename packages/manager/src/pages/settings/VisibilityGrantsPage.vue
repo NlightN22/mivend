@@ -15,24 +15,44 @@ const allowed =
     authStore.hasPermission('ManageVisibilityGrants') ||
     authStore.hasPermission('ManageAccessControl');
 const state = useVisibilityGrants();
-const { rows, totalItems, page, pageSize, status, search, error, loading, administrators } = state;
+const {
+    rows,
+    totalItems,
+    page,
+    pageSize,
+    status,
+    excludeStatus,
+    search,
+    error,
+    loading,
+    administrators,
+} = state;
 
-const URL_DEFAULTS = { status: '', search: '', pageSize: '20' };
+const URL_DEFAULTS = { status: '', notStatus: '', search: '', pageSize: '20' };
 const { fromQuery, toQuery } = useUrlSyncedState(URL_DEFAULTS);
 {
     const parsed = { ...URL_DEFAULTS };
     fromQuery(parsed, page);
-    status.value = parsed.status;
+    status.value = parsed.status.split(',').filter(Boolean);
+    excludeStatus.value = parsed.notStatus.split(',').filter(Boolean);
     search.value = parsed.search;
     pageSize.value = Number(parsed.pageSize);
 }
 
-watch([status, search, pageSize], () => {
+watch([status, excludeStatus, search, pageSize], () => {
     page.value = 1;
 });
-watch([page, status, search, pageSize], () => {
+watch([page, status, excludeStatus, search, pageSize], () => {
     void state.load();
-    toQuery({ status: status.value, search: search.value, pageSize: String(pageSize.value) }, page);
+    toQuery(
+        {
+            status: status.value.join(','),
+            notStatus: excludeStatus.value.join(','),
+            search: search.value,
+            pageSize: String(pageSize.value),
+        },
+        page,
+    );
 });
 
 const adding = ref(false);
@@ -72,9 +92,14 @@ onMounted(() => {
             :page="page"
             :page-size="pageSize"
             :status-filter="status"
+            :exclude-status-filter="excludeStatus"
             :search-filter="search"
             :administrator-id="authStore.administrator?.id ?? 'anonymous'"
-            @update:filters="f => ((status = f.status), (search = f.search))"
+            @update:filters="
+                f => (
+                    (status = f.statuses), (excludeStatus = f.excludeStatuses), (search = f.search)
+                )
+            "
             @update:page="page = $event"
             @update:page-size="pageSize = $event"
             @revoke="(g, reason) => state.revoke(g.id, reason)"

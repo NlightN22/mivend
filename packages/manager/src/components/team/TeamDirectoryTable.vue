@@ -11,8 +11,14 @@ import {
     type AdvancedDataTableRowClickPayload,
     type StatusBadgeVariant,
 } from '@mivend/ui-kit';
+import {
+    conditionsFromQuery,
+    conditionsToQuery,
+    type FilterCondition,
+} from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
 import { useAuthStore } from '../../stores/auth';
 import {
+    TEAM_FILTER_COLUMNS,
     TEAM_STATUS_BADGE_VARIANT,
     type BranchOption,
     type DepartmentOption,
@@ -49,8 +55,6 @@ const emit = defineEmits<{
     'manage-users': [];
 }>();
 
-const STATUS_KEYS: TeamMemberStatus[] = ['active', 'inactive', 'unassigned'];
-
 const ALL_COLUMNS = computed<AdvancedDataTableColumn[]>(() => [
     {
         field: 'name',
@@ -64,11 +68,11 @@ const ALL_COLUMNS = computed<AdvancedDataTableColumn[]>(() => [
         field: 'department',
         header: t('team.columns.department'),
         width: 200,
-        filterConfig: {
-            type: 'select',
-            placeholder: t('team.filters.allDepartments'),
-            options: props.departments.map(d => ({ value: d.erpId, label: d.name })),
-        },
+        filterConfig: { type: 'none' },
+        filterType: 'select',
+        filterOptions: props.departments.map(d => ({ value: d.erpId, label: d.name })),
+        filterOperators: ['in', 'notIn'],
+        filterNullable: true,
     },
     {
         field: 'position',
@@ -80,23 +84,21 @@ const ALL_COLUMNS = computed<AdvancedDataTableColumn[]>(() => [
         field: 'branch',
         header: t('team.columns.branch'),
         width: 160,
-        filterConfig: {
-            type: 'select',
-            placeholder: t('team.filters.allBranches'),
-            options: props.branches.map(b => ({ value: b.id, label: b.name })),
-        },
+        filterConfig: { type: 'none' },
+        filterType: 'select',
+        filterOptions: props.branches.map(b => ({ value: b.id, label: b.name })),
+        filterOperators: ['in', 'notIn'],
+        filterNullable: true,
     },
     {
         field: 'roles',
         header: t('team.columns.roles'),
         width: 200,
-        filterConfig: props.roleOptions.length
-            ? {
-                  type: 'select',
-                  placeholder: t('team.filters.allRoles'),
-                  options: props.roleOptions,
-              }
-            : { type: 'none' },
+        filterConfig: { type: 'none' },
+        filterType: 'select',
+        filterOptions: props.roleOptions,
+        filterOperators: ['in', 'notIn'],
+        filterNullable: true,
     },
     {
         field: 'erpId',
@@ -108,15 +110,7 @@ const ALL_COLUMNS = computed<AdvancedDataTableColumn[]>(() => [
         field: 'status',
         header: t('team.columns.status'),
         width: 130,
-        filterConfig: {
-            type: 'status',
-            placeholder: t('team.filters.allStatuses'),
-            options: STATUS_KEYS.map(value => ({
-                value,
-                label: t(`team.status.${value}`),
-                variant: TEAM_STATUS_BADGE_VARIANT[value],
-            })),
-        },
+        filterConfig: { type: 'none' },
         mobile: { badge: true },
     },
 ]);
@@ -124,28 +118,15 @@ const ALL_COLUMNS = computed<AdvancedDataTableColumn[]>(() => [
 interface TeamFilterState {
     [key: string]: unknown;
     name: string;
-    department: string;
-    branch: string;
-    roles: string;
-    status: string;
 }
-const BLANK_FILTERS: TeamFilterState = {
-    name: '',
-    department: '',
-    branch: '',
-    roles: '',
-    status: '',
-};
-const FILTER_KEYS = ['name', 'department', 'branch', 'roles', 'status'];
+const BLANK_FILTERS: TeamFilterState = { name: '' };
+const FILTER_KEYS = ['name'];
 
-function fromProps(filters: TeamFilters): TeamFilterState {
-    return {
-        name: filters.search,
-        department: filters.departmentId,
-        branch: filters.branchId,
-        roles: filters.roleCode,
-        status: filters.status === 'all' ? '' : filters.status,
-    };
+const conditions = computed<FilterCondition[]>(() =>
+    conditionsFromQuery(props.filters.conditions, TEAM_FILTER_COLUMNS),
+);
+function onConditions(next: FilterCondition[]): void {
+    emit('update:filters', { ...props.filters, conditions: conditionsToQuery(next) });
 }
 
 const { state: tableState } = useDataTableState<TeamFilterState>(
@@ -155,7 +136,7 @@ const { state: tableState } = useDataTableState<TeamFilterState>(
         columnWidths: Object.fromEntries(ALL_COLUMNS.value.map(c => [c.field, c.width])),
         hiddenColumns: [],
         sort: [],
-        filters: fromProps(props.filters),
+        filters: { name: props.filters.search },
         pageSize: props.pageSize,
     },
     {
@@ -165,22 +146,11 @@ const { state: tableState } = useDataTableState<TeamFilterState>(
     },
 );
 
-function filtersChanged(next: TeamFilters): boolean {
-    return (Object.keys(next) as (keyof TeamFilters)[]).some(k => next[k] !== props.filters[k]);
-}
-
 watch(
     () => tableState.value.filters,
     f => {
-        const next: TeamFilters = {
-            search: f.name,
-            departmentId: f.department,
-            branchId: f.branch,
-            roleCode: f.roles,
-            status: f.status || 'all',
-        };
-        if (filtersChanged(next)) {
-            emit('update:filters', next);
+        if (f.name !== props.filters.search) {
+            emit('update:filters', { ...props.filters, search: f.name });
         }
     },
     { deep: true },
@@ -192,7 +162,7 @@ watch(
 watch(
     () => props.filters,
     f => {
-        tableState.value.filters = fromProps(f);
+        tableState.value.filters = { name: f.search };
     },
     { deep: true },
 );
@@ -264,9 +234,11 @@ const rows = computed<TeamRow[]>(() =>
         data-key="id"
         :row-height-px="49"
         :header-height-px="65"
+        :conditions="conditions"
         :default-filters="BLANK_FILTERS"
         :search="{ filterKey: 'name', placeholder: t('team.table.searchPlaceholder') }"
         :empty-message="t('team.table.empty')"
+        @update:conditions="onConditions"
         @update:page="p => emit('update:page', p)"
         @reset-page="emit('update:page', 1)"
         @row-click="onRowClick"

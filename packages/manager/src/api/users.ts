@@ -29,11 +29,13 @@ export interface PortalUser {
 
 export async function fetchPortalUsers(
     options: AdministratorListOptions,
-    status?: PortalUserStatus,
+    statuses: PortalUserStatus[] = [],
+    excludeStatuses: PortalUserStatus[] = [],
 ): Promise<{ items: PortalUser[]; totalItems: number }> {
     const result = await adminApi(PortalUsersDocument, {
         options,
-        statuses: status ? [status] : undefined,
+        statuses: statuses.length ? statuses : undefined,
+        excludeStatuses: excludeStatuses.length ? excludeStatuses : undefined,
     });
     return {
         items: result.portalUsers.items.map(a => ({

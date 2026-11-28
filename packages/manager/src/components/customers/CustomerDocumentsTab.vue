@@ -26,19 +26,22 @@ const documents = ref<CustomerDocument[]>([]);
 const typeOptions = ref<string[]>([]);
 
 const typeFilter = ref<string[]>([]);
-const statusFilter = ref('');
+const statusFilter = ref<string[]>([]);
+const excludeStatusFilter = ref<string[]>([]);
 const searchFilter = ref('');
 
 interface DocumentUrlFilters {
     [key: string]: string;
     type: string;
     status: string;
+    notStatus: string;
     search: string;
     pageSize: string;
 }
 const URL_FILTER_DEFAULTS: DocumentUrlFilters = {
     type: '',
     status: '',
+    notStatus: '',
     search: '',
     pageSize: '20',
 };
@@ -47,7 +50,8 @@ const { fromQuery, toQuery } = useUrlSyncedState(URL_FILTER_DEFAULTS);
 function buildUrlFilters(): DocumentUrlFilters {
     return {
         type: typeFilter.value.join(','),
-        status: statusFilter.value,
+        status: statusFilter.value.join(','),
+        notStatus: excludeStatusFilter.value.join(','),
         search: searchFilter.value,
         pageSize: String(pageSize.value),
     };
@@ -57,7 +61,8 @@ function buildUrlFilters(): DocumentUrlFilters {
     const parsed = { ...URL_FILTER_DEFAULTS };
     fromQuery(parsed, page);
     if (parsed.type) typeFilter.value = parsed.type.split(',').filter(Boolean);
-    if (parsed.status) statusFilter.value = parsed.status;
+    if (parsed.status) statusFilter.value = parsed.status.split(',').filter(Boolean);
+    if (parsed.notStatus) excludeStatusFilter.value = parsed.notStatus.split(',').filter(Boolean);
     if (parsed.search) searchFilter.value = parsed.search;
     if (parsed.pageSize) pageSize.value = Number(parsed.pageSize);
 }
@@ -67,7 +72,8 @@ const { loading, run: load } = useLatestRequest(
         fetchDocumentsPageForCounterparty(props.counterpartyId, page.value, pageSize.value, {
             ...DEFAULT_CUSTOMER_DOCUMENT_FILTERS,
             types: typeFilter.value,
-            status: statusFilter.value,
+            statuses: statusFilter.value,
+            excludeStatuses: excludeStatusFilter.value,
             search: searchFilter.value,
         }),
     result => {
@@ -80,17 +86,23 @@ async function loadTypeOptions(): Promise<void> {
     typeOptions.value = await fetchDocumentTypes(props.counterpartyId);
 }
 
-watch([typeFilter, statusFilter, searchFilter, pageSize], () => {
+watch([typeFilter, statusFilter, excludeStatusFilter, searchFilter, pageSize], () => {
     page.value = 1;
 });
-watch([page, typeFilter, statusFilter, searchFilter, pageSize], () => {
+watch([page, typeFilter, statusFilter, excludeStatusFilter, searchFilter, pageSize], () => {
     void load();
     toQuery(buildUrlFilters(), page);
 });
 
-function onDataTableFilters(filters: { types: string[]; status: string; search: string }): void {
+function onDataTableFilters(filters: {
+    types: string[];
+    statuses: string[];
+    excludeStatuses: string[];
+    search: string;
+}): void {
     typeFilter.value = filters.types;
-    statusFilter.value = filters.status;
+    statusFilter.value = filters.statuses;
+    excludeStatusFilter.value = filters.excludeStatuses;
     searchFilter.value = filters.search;
 }
 
@@ -110,6 +122,7 @@ onMounted(() => {
         :type-options="typeOptions"
         :type-filter="typeFilter"
         :status-filter="statusFilter"
+        :exclude-status-filter="excludeStatusFilter"
         :search-filter="searchFilter"
         :administrator-id="authStore.administrator?.id ?? 'anonymous'"
         @update:filters="onDataTableFilters"

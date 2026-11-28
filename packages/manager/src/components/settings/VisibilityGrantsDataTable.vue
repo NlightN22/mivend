@@ -2,6 +2,7 @@
 import { formatDate } from '../../i18n/format';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import type { FilterCondition } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
 import {
     MvAdvancedDataTable,
     MvButton,
@@ -32,12 +33,15 @@ const props = defineProps<{
     totalItems: number;
     page: number;
     pageSize: number;
-    statusFilter: string;
+    statusFilter: string[];
+    excludeStatusFilter: string[];
     searchFilter: string;
     administratorId: string;
 }>();
 const emit = defineEmits<{
-    'update:filters': [filters: { status: string; search: string }];
+    'update:filters': [
+        filters: { statuses: string[]; excludeStatuses: string[]; search: string },
+    ];
     'update:page': [page: number];
     'update:page-size': [size: number];
     revoke: [grant: VisibilityGrantRow, reason: string];
@@ -74,15 +78,10 @@ const ALL_COLUMNS = computed<AdvancedDataTableColumn[]>(() => [
         field: 'status',
         header: t('settingsAccess.grants.columns.status'),
         width: 120,
-        filterConfig: {
-            type: 'status',
-            placeholder: t('settingsAccess.grants.filters.allStatuses'),
-            options: VISIBILITY_STATUSES.map(value => ({
-                value,
-                label: statusLabel(value),
-                variant: VISIBILITY_STATUS_VARIANT[value],
-            })),
-        },
+        filterConfig: { type: 'none' },
+        filterType: 'select',
+        filterOptions: VISIBILITY_STATUSES.map(value => ({ value, label: statusLabel(value) })),
+        filterOperators: ['in', 'notIn'],
         mobile: { badge: true },
     },
     {
@@ -108,10 +107,34 @@ const ALL_COLUMNS = computed<AdvancedDataTableColumn[]>(() => [
 
 interface Filters {
     [key: string]: unknown;
-    status: string;
     granteeName: string;
 }
-const BLANK_FILTERS: Filters = { status: '', granteeName: '' };
+const BLANK_FILTERS: Filters = { granteeName: '' };
+
+const conditions = computed<FilterCondition[]>(() => [
+    ...(props.statusFilter.length
+        ? [{ columnKey: 'status', operator: 'in' as const, value: props.statusFilter }]
+        : []),
+    ...(props.excludeStatusFilter.length
+        ? [{ columnKey: 'status', operator: 'notIn' as const, value: props.excludeStatusFilter }]
+        : []),
+]);
+
+// Several "is one of" conditions narrow each other; "is not one of" conditions add up.
+function onConditions(next: FilterCondition[]): void {
+    const lists = (op: string): string[][] =>
+        next
+            .filter(c => c.columnKey === 'status' && c.operator === op && Array.isArray(c.value))
+            .map(c => c.value as string[]);
+    const included = lists('in');
+    emit('update:filters', {
+        statuses: included.length
+            ? included.reduce((all, list) => all.filter(v => list.includes(v)))
+            : [],
+        excludeStatuses: [...new Set(lists('notIn').flat())],
+        search: tableState.value.filters.granteeName,
+    });
+}
 
 const { state: tableState } = useDataTableState<Filters>(
     `visibility-grants-datatable:${props.administratorId}`,
@@ -120,19 +143,24 @@ const { state: tableState } = useDataTableState<Filters>(
         columnWidths: Object.fromEntries(ALL_COLUMNS.value.map(c => [c.field, c.width])),
         hiddenColumns: [],
         sort: [],
-        filters: { status: props.statusFilter, granteeName: props.searchFilter },
+        filters: { granteeName: props.searchFilter },
         pageSize: props.pageSize,
     },
     {
         columns: ALL_COLUMNS.value,
-        allowedFilterKeys: ['status', 'granteeName'],
-        externallyOwned: { pageSize: true, filterKeys: ['status', 'granteeName'] },
+        allowedFilterKeys: ['granteeName'],
+        externallyOwned: { pageSize: true, filterKeys: ['granteeName'] },
     },
 );
 
 watch(
     () => tableState.value.filters,
-    f => emit('update:filters', { status: f.status, search: f.granteeName }),
+    f =>
+        emit('update:filters', {
+            statuses: props.statusFilter,
+            excludeStatuses: props.excludeStatusFilter,
+            search: f.granteeName,
+        }),
     { deep: true },
 );
 watch(
@@ -169,9 +197,11 @@ const revocable = (row: Row): boolean => row.status === 'active' || row.status =
         data-key="id"
         :row-height-px="49"
         :header-height-px="65"
+        :conditions="conditions"
         :default-filters="BLANK_FILTERS"
         :search="{ filterKey: 'granteeName', placeholder: t('settingsAccess.grants.search') }"
         :empty-message="t('settingsAccess.grants.empty')"
+        @update:conditions="onConditions"
         @update:page="p => emit('update:page', p)"
         @reset-page="emit('update:page', 1)"
     >

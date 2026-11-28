@@ -261,7 +261,8 @@ export interface CustomerDocumentFilters {
     // Real distinct values selected in the checklist filter (see DOCUMENT_STATUS_OPTIONS' own
     // doc comment) — exact match, not the old free-text substring search.
     types: string[];
-    status: string;
+    statuses: string[];
+    excludeStatuses: string[];
     // Substring match against the document's own number (ILIKE) — see
     // DocumentsService.findVisible's doc comment.
     search: string;
@@ -269,7 +270,8 @@ export interface CustomerDocumentFilters {
 
 export const DEFAULT_CUSTOMER_DOCUMENT_FILTERS: CustomerDocumentFilters = {
     types: [],
-    status: '',
+    statuses: [],
+    excludeStatuses: [],
     search: '',
 };
 
@@ -288,7 +290,8 @@ export async function fetchDocumentsPageForCounterparty(
             skip: (page - 1) * pageSize,
             take: pageSize,
             types,
-            statuses: filters.status ? [filters.status] : undefined,
+            statuses: filters.statuses.length ? filters.statuses : undefined,
+            excludeStatuses: filters.excludeStatuses.length ? filters.excludeStatuses : undefined,
             search: filters.search || undefined,
         },
     });

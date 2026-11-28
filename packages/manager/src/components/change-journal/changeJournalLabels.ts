@@ -22,10 +22,7 @@ const LABEL_KEYS = [
     'filterActorType',
     'filterUser',
     'filterAdministrator',
-    'filterFrom',
-    'filterTo',
-    'anyOption',
-    'resetFilters',
+    'filterDate',
     'entity',
 ] as const;
 

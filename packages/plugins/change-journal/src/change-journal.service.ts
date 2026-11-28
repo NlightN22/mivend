@@ -143,6 +143,23 @@ export class ChangeJournalService {
         return this.page(ctx, where, params, page);
     }
 
+    // Distinct user ids by prefix for the page's filter picker; the caller applies the scope check.
+    async suggestUserIds(ctx: RequestContext, prefix: string, limit = 10): Promise<string[]> {
+        const text = prefix
+            .trim()
+            .slice(0, 64)
+            .replace(/[\\%_]/g, '\\$&');
+        const rows = await ctxQuery<Array<{ value: string }>>(
+            this.connection,
+            ctx,
+            `SELECT DISTINCT "userId" AS value FROM "change_journal_entry"
+              WHERE "userId" IS NOT NULL AND "userId" LIKE $1 || '%'
+              ORDER BY 1 LIMIT $2`,
+            [text, Math.min(Math.max(limit, 1), 20)],
+        );
+        return rows.map(r => r.value);
+    }
+
     // One bounded statement per batch; SKIP LOCKED lets concurrent sweeps split the work.
     async deleteOlderThan(ctx: RequestContext, cutoff: Date, batchSize: number): Promise<number> {
         const rows = await ctxQuery<Array<{ n: number }>>(
