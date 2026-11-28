@@ -22,6 +22,8 @@ const TRANSITIONS: Readonly<
 > = {
     NOT_REQUIRED: { requested: 'AWAITING_APPROVAL' },
     AWAITING_APPROVAL: {
+        requested: 'AWAITING_APPROVAL',
+        'edited-still-required': 'AWAITING_APPROVAL',
         approved: 'APPROVED',
         rejected: 'NEEDS_MANAGER_DECISION',
         returned: 'NEEDS_MANAGER_DECISION',

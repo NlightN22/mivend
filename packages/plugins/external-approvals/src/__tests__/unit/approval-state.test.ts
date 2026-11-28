@@ -28,6 +28,8 @@ const EVENTS: ApprovalEvent[] = [
 
 const LEGAL: Array<[ApprovalState, ApprovalEvent, ApprovalState]> = [
     ['NOT_REQUIRED', 'requested', 'AWAITING_APPROVAL'],
+    ['AWAITING_APPROVAL', 'requested', 'AWAITING_APPROVAL'],
+    ['AWAITING_APPROVAL', 'edited-still-required', 'AWAITING_APPROVAL'],
     ['AWAITING_APPROVAL', 'approved', 'APPROVED'],
     ['AWAITING_APPROVAL', 'rejected', 'NEEDS_MANAGER_DECISION'],
     ['AWAITING_APPROVAL', 'returned', 'NEEDS_MANAGER_DECISION'],

@@ -1,7 +1,7 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
-export class ExternalApprovalRequestBody1791613100000 implements MigrationInterface {
-    name = 'ExternalApprovalRequestBody1791613100000';
+export class ExternalApprovalRequestBody1791615100000 implements MigrationInterface {
+    name = 'ExternalApprovalRequestBody1791615100000';
 
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(

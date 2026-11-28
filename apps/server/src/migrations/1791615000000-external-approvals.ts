@@ -1,7 +1,7 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
-export class ExternalApprovals1791613000000 implements MigrationInterface {
-    name = 'ExternalApprovals1791613000000';
+export class ExternalApprovals1791615000000 implements MigrationInterface {
+    name = 'ExternalApprovals1791615000000';
 
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(
@@ -31,11 +31,11 @@ export class ExternalApprovals1791613000000 implements MigrationInterface {
                 "outcomeReason" text,
                 "completedAt" TIMESTAMP WITH TIME ZONE,
                 "id" SERIAL NOT NULL,
-                CONSTRAINT "PK_external_approval_request" PRIMARY KEY ("id")
+                CONSTRAINT "PK_ca2b853e5e97d9825264286c857" PRIMARY KEY ("id")
             )`,
         );
         await queryRunner.query(
-            `CREATE UNIQUE INDEX "IDX_external_approval_request_uuid" ON "external_approval_request" ("uuid")`,
+            `CREATE UNIQUE INDEX "IDX_70b90c8d533d239f6ce4d67e65" ON "external_approval_request" ("uuid")`,
         );
         await queryRunner.query(
             `CREATE UNIQUE INDEX "IDX_external_approval_request_number" ON "external_approval_request" ("number")`,
@@ -67,11 +67,11 @@ export class ExternalApprovals1791613000000 implements MigrationInterface {
                 "reason" text,
                 "receivedAt" TIMESTAMP WITH TIME ZONE NOT NULL,
                 "id" SERIAL NOT NULL,
-                CONSTRAINT "PK_external_approval_result" PRIMARY KEY ("id")
+                CONSTRAINT "PK_15f3e364797d70aa5a857935ccc" PRIMARY KEY ("id")
             )`,
         );
         await queryRunner.query(
-            `CREATE UNIQUE INDEX "IDX_external_approval_result_uuid" ON "external_approval_result" ("uuid")`,
+            `CREATE UNIQUE INDEX "IDX_f7e4648da1f2992399f599e113" ON "external_approval_result" ("uuid")`,
         );
         await queryRunner.query(
             `CREATE UNIQUE INDEX "IDX_external_approval_result_event_id" ON "external_approval_result" ("eventId")`,
