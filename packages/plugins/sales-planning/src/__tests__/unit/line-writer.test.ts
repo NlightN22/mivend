@@ -21,7 +21,8 @@ const draft = (
 function fakeRepo(): { repo: Repository<SalesPlanLine>; batches: SalesPlanLine[][] } {
     const batches: SalesPlanLine[][] = [];
     let next = 100;
-    const save = vi.fn(async (rows: SalesPlanLine[]) => {
+    const save = vi.fn(async (rows: SalesPlanLine[], options?: { chunk?: number }) => {
+        expect(options?.chunk).toBe(1000);
         batches.push(rows);
         return rows.map(row => Object.assign(row, { id: next++ }));
     });
@@ -49,5 +50,13 @@ describe('insertLevels', () => {
         const { repo, batches } = fakeRepo();
         expect((await insertLevels(repo, 1, [])).size).toBe(0);
         expect(batches).toHaveLength(0);
+    });
+
+    it('asks the repository to cut a large level into chunks of 1000 rows', async () => {
+        const { repo } = fakeRepo();
+        const customers = Array.from({ length: 9000 }, (_, i) => draft(`c${i}`, 'root'));
+        const ids = await insertLevels(repo, 1, [draft('root', null), ...customers]);
+        expect(ids.size).toBe(9001);
+        expect(repo.save).toHaveBeenCalledTimes(2);
     });
 });

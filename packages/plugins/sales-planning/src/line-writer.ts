@@ -5,7 +5,10 @@ import type { LineDraft } from './line-tree';
 
 type Writable = Omit<LineDraft, 'key' | 'parentKey'> & { key: string; parentKey: string | null };
 
-// One INSERT per tree level instead of one per line; a parent level is stored before its children.
+// Chunks keep one INSERT under PostgreSQL's 65535 bind parameters (about 8 columns per row).
+const INSERT_CHUNK = 1000;
+
+// A few INSERTs per tree level instead of one per line; a parent level is stored before its children.
 export async function insertLevels(
     repo: Repository<SalesPlanLine>,
     versionId: number,
@@ -13,28 +16,29 @@ export async function insertLevels(
 ): Promise<Map<string, number>> {
     const idByKey = new Map<string, number>();
     let level = lines.filter(line => line.parentKey === null);
-    const rest = lines.filter(line => line.parentKey !== null);
-    let pending = rest;
+    let pending = lines.filter(line => line.parentKey !== null);
     while (level.length > 0) {
-        const saved = await repo.save(
-            level.map(
-                line =>
-                    new SalesPlanLine({
-                        versionId,
-                        parentLineId: line.parentKey === null ? null : idByKey.get(line.parentKey)!,
-                        kind: line.kind,
-                        subjectId: line.subjectId,
-                        metric: line.metric,
-                        targetAmount: line.targetAmount,
-                        proposalAmount: line.proposalAmount,
-                        amount: line.amount,
-                    }),
-            ),
+        const entities = level.map(
+            line =>
+                new SalesPlanLine({
+                    versionId,
+                    parentLineId: line.parentKey === null ? null : idByKey.get(line.parentKey)!,
+                    kind: line.kind,
+                    subjectId: line.subjectId,
+                    metric: line.metric,
+                    targetAmount: line.targetAmount,
+                    proposalAmount: line.proposalAmount,
+                    amount: line.amount,
+                }),
         );
+        const saved = await repo.save(entities, { chunk: INSERT_CHUNK });
         level.forEach((line, i) => idByKey.set(line.key, saved[i].id as number));
         const placed = new Set(level.map(line => line.key));
-        level = pending.filter(line => line.parentKey !== null && placed.has(line.parentKey));
-        pending = pending.filter(line => !level.includes(line));
+        const next: Writable[] = [];
+        const rest: Writable[] = [];
+        for (const line of pending) (placed.has(line.parentKey as string) ? next : rest).push(line);
+        level = next;
+        pending = rest;
     }
     return idByKey;
 }

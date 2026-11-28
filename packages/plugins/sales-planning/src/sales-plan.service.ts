@@ -130,7 +130,7 @@ export class SalesPlanService {
                 planId,
                 versionNumber: source.versionNumber + 1,
                 basis: source.basis,
-                justification,
+                justification: justification?.trim() ? justification : source.justification,
                 previousVersionId: source.id as number,
                 createdByAdministratorId,
             });

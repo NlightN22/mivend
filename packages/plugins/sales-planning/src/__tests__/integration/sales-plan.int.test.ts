@@ -150,6 +150,25 @@ describe('plan creation and lines', () => {
         expect(lines.find(l => l.subjectId === 'mgr')!.parentLineId).toBe(idOf('dept'));
     });
 
+    it('stores a level wider than one INSERT can bind in chunks', async () => {
+        const { version } = await plans.createPlan(ctx, input());
+        const customers = Array.from({ length: 9000 }, (_, i) =>
+            line({ key: `c${i}`, parentKey: 'mgr', kind: 'customer', amount: 1, targetAmount: 1 }),
+        );
+        await plans.saveLines(ctx, version.id as number, [
+            line({ key: 'dept', amount: 9000, targetAmount: 9000 }),
+            line({
+                key: 'mgr',
+                parentKey: 'dept',
+                kind: 'manager',
+                amount: 9000,
+                targetAmount: 9000,
+            }),
+            ...customers,
+        ]);
+        expect(await dataSource.getRepository(SalesPlanLine).count()).toBe(9002);
+    });
+
     it('does not sum a ratio measure', async () => {
         const { version } = await plans.createPlan(ctx, input());
         await plans.saveLines(ctx, version.id as number, [
@@ -272,7 +291,11 @@ describe('lifecycle', () => {
         const second = await lifecycle.submit(ctx, draft.id as number, snapshot);
         await decide(second, 'returned');
         const third = await plans.revise(ctx, plan.id as number, null, '7');
-        expect(third).toMatchObject({ versionNumber: 3, previousVersionId: second.id });
+        expect(third).toMatchObject({
+            versionNumber: 3,
+            previousVersionId: second.id,
+            justification: 'Demand grew',
+        });
         const copied: SalesPlanLine[] = await dataSource
             .getRepository(SalesPlanLine)
             .findBy({ versionId: third.id as number });
