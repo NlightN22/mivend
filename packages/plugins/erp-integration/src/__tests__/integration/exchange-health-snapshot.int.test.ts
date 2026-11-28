@@ -45,6 +45,8 @@ const health = (status: ExchangeHealth['status']): ExchangeHealth => ({
     channels: [],
     publish: null,
     mappingErrors: [],
+    scopes: [],
+    degradedBy: [],
     failures: {
         status: 'OK',
         inboxFailedLast24h: 0,
