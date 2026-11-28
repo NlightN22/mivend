@@ -183,6 +183,9 @@ mutation CompleteOrderPayment($method: String!, $metadata: JSON!) {
             errorCode
             message
         }
+        ... on PaymentDeclinedError {
+            paymentErrorMessage
+        }
         ... on Order {
             id
             code

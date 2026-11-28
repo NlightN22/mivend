@@ -6369,7 +6369,12 @@ export type CompleteOrderPaymentMutation = {
         | { __typename: 'Order'; id: string; code: string }
         | { __typename: 'OrderPaymentStateError'; errorCode: ErrorCode; message: string }
         | { __typename: 'OrderStateTransitionError'; errorCode: ErrorCode; message: string }
-        | { __typename: 'PaymentDeclinedError'; errorCode: ErrorCode; message: string }
+        | {
+              __typename: 'PaymentDeclinedError';
+              errorCode: ErrorCode;
+              message: string;
+              paymentErrorMessage: string;
+          }
         | { __typename: 'PaymentFailedError'; errorCode: ErrorCode; message: string };
 };
 
@@ -8200,6 +8205,9 @@ export const CompleteOrderPaymentDocument = new TypedDocumentString(`
     ... on ErrorResult {
       errorCode
       message
+    }
+    ... on PaymentDeclinedError {
+      paymentErrorMessage
     }
     ... on Order {
       id
