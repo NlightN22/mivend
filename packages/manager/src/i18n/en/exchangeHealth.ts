@@ -243,7 +243,7 @@ export default {
             database: 'Integration database',
         },
         scopeNoDataBadge: 'no data',
-        degradedLine: '{scope}: {entity} {reason}',
+        degradedLine: '{scope}: {entity}, {reason}',
         degradedLineNoEntity: '{scope}: {reason}',
         reasonCodes: {
             'outbox-dead-lettered': 'Records never reached Kafka',

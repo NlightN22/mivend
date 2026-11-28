@@ -253,7 +253,7 @@ const exchangeHealth: typeof en = {
             database: 'База интеграции',
         },
         scopeNoDataBadge: 'нет данных',
-        degradedLine: '{scope}: {entity} {reason}',
+        degradedLine: '{scope}: {entity}, {reason}',
         degradedLineNoEntity: '{scope}: {reason}',
         reasonCodes: {
             'outbox-dead-lettered': 'Записи не дошли до Kafka',
