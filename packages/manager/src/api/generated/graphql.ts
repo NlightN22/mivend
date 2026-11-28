@@ -3173,6 +3173,15 @@ export type ExchangeChannel = {
     streams: Array<ExchangeStream>;
 };
 
+export type ExchangeDegradedBy = {
+    channel: Scalars['String']['output'];
+    entity: Maybe<Scalars['String']['output']>;
+    reasonCode: Scalars['String']['output'];
+    scope: Scalars['String']['output'];
+    since: Maybe<Scalars['String']['output']>;
+    status: Scalars['String']['output'];
+};
+
 export type ExchangeFailures = {
     inboxFailedLast24h: Maybe<Scalars['Int']['output']>;
     outboundRejectedLast24h: Maybe<Scalars['Int']['output']>;
@@ -3182,6 +3191,7 @@ export type ExchangeFailures = {
 
 export type ExchangeHealth = {
     channels: Array<ExchangeChannel>;
+    degradedBy: Array<ExchangeDegradedBy>;
     failures: ExchangeFailures;
     generatedAt: Scalars['String']['output'];
     /** Active mapping errors, read only while the publish channel is not OK. */
@@ -3189,6 +3199,8 @@ export type ExchangeHealth = {
     /** Null when the Integration Service does not report the publish channel (older version). */
     publish: Maybe<ExchangePublishChannel>;
     resync: ExchangeResync;
+    /** Per-scope status; empty when the Integration Service does not report scopes. */
+    scopes: Array<ExchangeScope>;
     status: Scalars['String']['output'];
 };
 
@@ -3242,6 +3254,15 @@ export type ExchangeResyncSignal = {
     id: Scalars['String']['output'];
     status: Scalars['String']['output'];
     stream: Scalars['String']['output'];
+};
+
+export type ExchangeScope = {
+    channels: Array<Scalars['String']['output']>;
+    /** onec-exchange | publication | parity | database; unknown codes are possible */
+    scope: Scalars['String']['output'];
+    /** OK | DEGRADED | DOWN | UNKNOWN */
+    status: Scalars['String']['output'];
+    summary: Maybe<Scalars['String']['output']>;
 };
 
 export type ExchangeStream = {
@@ -14079,6 +14100,13 @@ export type ExchangeHealthSnapshotQuery = {
         reason: string | null;
         polledAt: any | null;
         health: {
+            scopes: Array<{ scope: string; status: string; summary: string | null }>;
+            degradedBy: Array<{
+                scope: string;
+                entity: string | null;
+                status: string;
+                reasonCode: string;
+            }>;
             channels: Array<{
                 channel: string;
                 status: string;
@@ -18878,6 +18906,17 @@ export const ExchangeHealthSnapshotDocument = new TypedDocumentString(`
     reason
     polledAt
     health {
+      scopes {
+        scope
+        status
+        summary
+      }
+      degradedBy {
+        scope
+        entity
+        status
+        reasonCode
+      }
       channels {
         channel
         status
