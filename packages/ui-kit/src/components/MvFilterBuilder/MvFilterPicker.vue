@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, toRef, watch } from 'vue';
 import { useUiLabels } from '../../utils/uiLabels';
-import { filterOptionsByQuery, normalizeForMatch } from '../MvColumnFilter/filterOptionsByQuery';
+import { filterOptionsByQuery } from '../MvColumnFilter/filterOptionsByQuery';
 import MvInput from '../MvInput/MvInput.vue';
 import { NOT_SPECIFIED_VALUE, type FilterOption } from './filterBuilderTypes';
 import { groupTokenId, groupTokenName } from './filterReference';
@@ -56,11 +56,11 @@ const capped = computed(() =>
 );
 const rows = computed<Row[]>(() => {
     const list = free.value.slice(0, SUGGEST_MAX_ITEMS);
-    const needle = normalizeForMatch(text.value);
     const offerNull =
         props.nullable &&
         !isPicked(NOT_SPECIFIED_VALUE) &&
-        normalizeForMatch(notSpecifiedLabel.value).includes(needle);
+        filterOptionsByQuery([{ value: NOT_SPECIFIED_VALUE, label: notSpecifiedLabel.value }], text.value)
+            .length > 0;
     return offerNull ? [{ value: NOT_SPECIFIED_VALUE, label: notSpecifiedLabel.value }, ...list] : list;
 });
 const showEmpty = computed(() => open.value && !remote.value && rows.value.length === 0);

@@ -64,10 +64,14 @@ test.describe('customers list portal state (#375) @on:manager-general-director @
 
         await page.getByTestId('filter-trigger').click();
         await page.getByTestId('filter-column-portalState').click();
-        await page.getByTestId('filter-operator').selectOption('eq');
+        await page.getByTestId('filter-operator').selectOption('in');
+        await page.getByTestId('filter-value').focus();
         await page
-            .getByTestId('filter-value')
-            .selectOption({ label: STATE_LABEL[states.withLogin] });
+            .locator(`[data-testid="filter-suggestion"][data-value="${states.withLogin}"]`)
+            .click();
+        await expect(page.getByTestId('filter-picked')).toHaveText(
+            new RegExp(`^${STATE_LABEL[states.withLogin]}`),
+        );
         await page.getByRole('button', { name: 'Apply filter' }).click();
 
         await expect(page.getByTestId('filter-chip')).toHaveCount(1);

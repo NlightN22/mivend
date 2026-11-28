@@ -41,6 +41,7 @@ export interface UseColumnLayout {
             filterField?: string;
             filterScale?: number;
             filterSuggest?: FilterSuggest;
+            filterNullable?: boolean;
             mobile?: { primary?: boolean; badge?: boolean; hidden?: boolean };
         }[]
     >;

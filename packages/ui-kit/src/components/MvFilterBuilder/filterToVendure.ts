@@ -47,12 +47,9 @@ function dateOperators(c: FilterCondition): Record<string, unknown> {
     return c.operator === 'before' ? { before: dayStartIso(day) } : { after: dayEndIso(day) };
 }
 
-// The ONE place where "Not specified" becomes the server's null member; edit here when the engine operator is final.
+// The ONE place where "Not specified" becomes the server's null member: an empty string in the list (shared list engine).
 export function listOperators(operator: 'in' | 'notIn', values: string[]): Record<string, unknown> {
-    const rest = values.filter(v => v !== NOT_SPECIFIED_VALUE);
-    if (rest.length === values.length) return { [operator]: values };
-    if (operator === 'in') return rest.length ? { inOrNull: rest } : { isNull: true };
-    return rest.length ? { notIn: rest, isNull: false } : { isNull: false };
+    return { [operator]: values.map(v => (v === NOT_SPECIFIED_VALUE ? '' : v)) };
 }
 
 function stringOperators(c: FilterCondition): Record<string, unknown> {

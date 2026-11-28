@@ -39,7 +39,7 @@ describe('MvFilterPicker', () => {
         const w = mountPicker({ options: [{ value: 'a', label: 'Ёлка' }, ...OPTIONS] });
         await w.find('input').setValue('елка');
         expect(rows(w)).toEqual(['a']);
-        await w.find('input').setValue('zzz');
+        await w.find('input').setValue('qxqxqx');
         expect(w.find('[data-testid="filter-picker-empty"]').exists()).toBe(true);
     });
 

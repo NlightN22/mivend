@@ -35,13 +35,13 @@ test.describe('counterparty INN guard (#225) @on:manager-general-director', () =
     test('the customer list filters counterparties with a duplicate or a missing inn', async ({
         page,
     }) => {
-        await page.goto('/customers?filters=innStatus:eq:duplicate&search=E2E INN');
+        await page.goto('/customers?filters=innStatus:in:duplicate&search=E2E INN');
         await expect(page.getByText(INN_TWIN_A.shortName).first()).toBeVisible({ timeout: 15000 });
         await expect(page.getByText(INN_TWIN_B.shortName).first()).toBeVisible();
         await expect(page.getByText(INN_UNIQUE.shortName)).toHaveCount(0);
         await expect(page.getByText(INN_MISSING.shortName)).toHaveCount(0);
 
-        await page.goto('/customers?filters=innStatus:eq:missing&search=E2E INN');
+        await page.goto('/customers?filters=innStatus:in:missing&search=E2E INN');
         await expect(page.getByText(INN_MISSING.shortName).first()).toBeVisible({ timeout: 15000 });
         await expect(page.getByText(INN_TWIN_B.shortName)).toHaveCount(0);
         await expect(page.getByText(INN_UNIQUE.shortName)).toHaveCount(0);

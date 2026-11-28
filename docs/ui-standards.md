@@ -129,7 +129,7 @@ Every manager list (orders, proforma invoices, payments, discounts, customers, a
   header funnels are not used on a list that has the builder. **Reference-data columns** (customer, organization,
   manager, product, ...) use `filterType: 'reference'` (or `referenceColumn()` for a column outside a table):
   operators contains (typed name), is one of (names picked from a server-backed, viewer-scoped lookup in
-  `MvSuggestMultiInput`), is not one of (`exclude: true`, only where the server can leave objects out) and, for a
+  `MvFilterPicker`), is not one of (`exclude: true`, only where the server can leave objects out) and, for a
   hierarchical catalog, in group / not in group (`groups: { lookup }`: a server-backed tree lookup whose picks are
   `id:path` tokens, `groupToken`; the id goes to the server, which expands the group). Declare the lookups once per
   column; the URL, chips and saved views need nothing else, and a column without `exclude` or `groups` never offers

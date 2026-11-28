@@ -3,14 +3,11 @@ import type { AdvancedDataTableColumn } from '@mivend/ui-kit';
 import { customerSuggest } from '../../api/customersSuggest';
 import type { FilterOption } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterBuilderTypes';
 
-export const UNASSIGNED = 'unassigned';
-
 const col = (field: string): string => i18n.global.t(`customers.list.columns.${field}`);
 
 const NOT_FILTERED = { type: 'none' } as const;
-const TEXT_OPERATORS = ['contains', 'notContains', 'eq', 'notEq'] as const;
 const NUMBER_OPERATORS = ['eq', 'gt', 'gte', 'lt', 'lte', 'between'] as const;
-const TEXT_OR_EMPTY = [...TEXT_OPERATORS, 'isNull', 'notNull'] as const;
+const PICK_OPERATORS = ['in', 'notIn'] as const;
 
 // The server computes these; the labels only name them.
 export function innStatusOptions(): FilterOption[] {
@@ -42,10 +39,6 @@ export interface CustomersColumnOptions {
 export function buildCustomersColumns(
     options: CustomersColumnOptions = {},
 ): AdvancedDataTableColumn[] {
-    const withUnassigned = (list: FilterOption[] = []): FilterOption[] => [
-        { value: UNASSIGNED, label: i18n.global.t('customers.list.unassigned') },
-        ...list,
-    ];
     return [
         {
             field: 'shortName',
@@ -69,9 +62,10 @@ export function buildCustomersColumns(
             minWidth: 120,
             priority: 8,
             filterConfig: NOT_FILTERED,
-            filterType: 'string',
+            filterType: 'reference',
             filterSuggest: customerSuggest('inn'),
-            filterOperators: [...TEXT_OR_EMPTY],
+            filterOperators: [...PICK_OPERATORS],
+            filterNullable: true,
         },
         {
             field: 'manager',
@@ -83,8 +77,9 @@ export function buildCustomersColumns(
             filterConfig: NOT_FILTERED,
             filterType: options.managers ? 'select' : undefined,
             filterField: 'managerErpId',
-            filterOperators: ['eq', 'notEq'],
-            filterOptions: withUnassigned(options.managers),
+            filterOperators: [...PICK_OPERATORS],
+            filterOptions: options.managers ?? [],
+            filterNullable: true,
         },
         {
             field: 'branch',
@@ -95,8 +90,9 @@ export function buildCustomersColumns(
             filterConfig: NOT_FILTERED,
             filterType: 'select',
             filterField: 'branchId',
-            filterOperators: ['eq', 'notEq'],
-            filterOptions: withUnassigned(options.branches),
+            filterOperators: [...PICK_OPERATORS],
+            filterOptions: options.branches ?? [],
+            filterNullable: true,
             mobile: { hidden: true },
         },
         {
@@ -106,9 +102,11 @@ export function buildCustomersColumns(
             minWidth: 110,
             priority: 1,
             filterConfig: NOT_FILTERED,
-            filterType: 'string',
+            filterType: 'reference',
+            filterSuggest: customerSuggest('erpGroupLabel'),
             filterField: 'erpGroupLabel',
-            filterOperators: [...TEXT_OR_EMPTY],
+            filterOperators: [...PICK_OPERATORS],
+            filterNullable: true,
             mobile: { hidden: true },
         },
         {
@@ -119,7 +117,7 @@ export function buildCustomersColumns(
             priority: 1,
             filterConfig: NOT_FILTERED,
             filterType: 'select',
-            filterOperators: ['eq', 'notEq'],
+            filterOperators: [...PICK_OPERATORS],
             filterOptions: innStatusOptions(),
             mobile: { hidden: true },
         },
@@ -133,7 +131,7 @@ export function buildCustomersColumns(
             filterConfig: NOT_FILTERED,
             filterType: 'select',
             filterField: 'portalState',
-            filterOperators: ['eq', 'notEq'],
+            filterOperators: [...PICK_OPERATORS],
             filterOptions: portalStateOptions(),
             mobile: { hidden: true },
         },

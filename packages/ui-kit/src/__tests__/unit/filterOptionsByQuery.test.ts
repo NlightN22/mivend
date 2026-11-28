@@ -13,7 +13,7 @@ describe('filterOptionsByQuery', () => {
     });
 
     it('matches labels case-insensitively as a substring', () => {
-        expect(filterOptionsByQuery(OPTIONS, 'ST').map(o => o.value)).toEqual(['b']);
+        expect(filterOptionsByQuery(OPTIONS, 'STOC').map(o => o.value)).toEqual(['b']);
         expect(filterOptionsByQuery(OPTIONS, 'ing').map(o => o.value)).toEqual(['c']);
     });
 
@@ -23,7 +23,25 @@ describe('filterOptionsByQuery', () => {
         expect(filterOptionsByQuery(options, 'ЁЛ')).toEqual(options);
     });
 
+    it('forgives the keyboard layout and transliteration', () => {
+        const options = [
+            { value: 'x', label: 'Москва' },
+            { value: 'y', label: 'Stock' },
+        ];
+        expect(filterOptionsByQuery(options, 'vjcrdf').map(o => o.value)).toEqual(['x']);
+        expect(filterOptionsByQuery(options, 'ыещсл').map(o => o.value)).toEqual(['y']);
+        expect(filterOptionsByQuery(options, 'moskva').map(o => o.value)).toEqual(['x']);
+    });
+
+    it('puts prefix matches before substring matches', () => {
+        const options = [
+            { value: 'a', label: 'Big stock' },
+            { value: 'b', label: 'Stock' },
+        ];
+        expect(filterOptionsByQuery(options, 'stock').map(o => o.value)).toEqual(['b', 'a']);
+    });
+
     it('returns nothing when no label matches', () => {
-        expect(filterOptionsByQuery(OPTIONS, 'zzz')).toEqual([]);
+        expect(filterOptionsByQuery(OPTIONS, 'nothing here')).toEqual([]);
     });
 });

@@ -36,7 +36,8 @@ describe('customers portal state column', () => {
             expect(CUSTOMERS_DEFAULT_HIDDEN).not.toContain('portalState');
             expect(col.sortField).toBe('portalState');
             expect(col.filterField).toBe('portalState');
-            expect(col.filterOperators).toEqual(['eq', 'notEq']);
+            expect(col.filterOperators).toEqual(['in', 'notIn']);
+            expect(col.filterNullable).toBeUndefined();
             expect(col.filterOptions?.map(o => o.value)).toEqual([
                 'none',
                 'invited',
@@ -113,7 +114,7 @@ describe('customers view counts request', () => {
         const counts = await fetchCustomersViewCounts({
             ...BLANK_CUSTOMERS_FILTERS,
             search: ' acme ',
-            conditions: [{ columnKey: 'inn', operator: 'eq', value: '1' }],
+            conditions: [{ columnKey: 'inn', operator: 'in', value: ['1'] }],
         });
         const vars = adminApi.mock.calls[0][1];
         expect(Object.keys(vars)).toEqual(['all', 'none', 'invited', 'verified', 'active']);
@@ -121,8 +122,8 @@ describe('customers view counts request', () => {
             expect(v.take).toBe(0);
             expect(v.search).toBe('acme');
         }
-        expect(vars.all.filter).toEqual({ inn: { eq: '1' } });
-        expect(vars.invited.filter).toEqual({ inn: { eq: '1' }, portalState: { eq: 'invited' } });
+        expect(vars.all.filter).toEqual({ inn: { in: ['1'] } });
+        expect(vars.invited.filter).toEqual({ inn: { in: ['1'] }, portalState: { eq: 'invited' } });
         expect(counts).toEqual({ all: 10, none: 4, invited: 3, verified: 2, active: 1 });
     });
 });

@@ -92,7 +92,7 @@ describe('MvSearchSelect', () => {
 
     it('narrows the options case-insensitively as the user types', async () => {
         await mountOpen();
-        await type('LL');
+        await type('QXQXQX');
         expect(optionLabels()).toEqual([]);
         await type('O');
         expect(optionLabels()).toEqual(['Bravo', 'Echo', 'Foxtrot', 'Golf', 'Hotel']);
@@ -100,7 +100,7 @@ describe('MvSearchSelect', () => {
 
     it('shows an empty message when nothing matches', async () => {
         await mountOpen();
-        await type('zzz');
+        await type('qxqxqx');
         expect(document.body.querySelector('[data-testid="search-select-empty"]')).not.toBeNull();
         expect(optionLabels()).toEqual([]);
     });
@@ -158,7 +158,7 @@ describe('MvMultiSelect search', () => {
 
     it('says so when nothing matches', async () => {
         wrapper = mount(MvMultiSelect, { props: { modelValue: [], options: LONG } });
-        await wrapper.get('[data-testid="multi-select-search"]').setValue('zzz');
+        await wrapper.get('[data-testid="multi-select-search"]').setValue('qxqxqx');
         expect(wrapper.find('[data-testid="multi-select-empty"]').exists()).toBe(true);
     });
 });

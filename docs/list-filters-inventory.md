@@ -6,7 +6,7 @@ Already `reference` with in/notIn and excluded: customers `shortName` (customers
 ## 0. How the machinery works today (facts every row relies on)
 
 - Builder operator sets: `OPERATORS_BY_TYPE` ui-kit/.../MvFilterBuilder/filterOperators.ts:6-23 (select = eq,notEq,in,notIn; reference = contains,in,notIn,inGroup,notInGroup; string includes eq/notEq).
-- Select UI: `kind==='single'` -> MvSelect (searchable only if >8 options, SEARCHABLE_OPTION_COUNT=8, filterOptionsByQuery.ts:3) MvFilterEditor.vue:108-114; `kind==='multi'` + select -> MvMultiSelect with STATIC options (:177-183); `multi`+reference -> MvSuggestMultiInput typeahead (:169-176). Typeahead needs >=2 chars (useSuggestions.ts:8 SUGGEST_MIN_CHARS=2), shows max 10 (:10), so "first 10 on open" is a UI change, not just columns.
+- Select UI: `kind==='single'` -> MvSelect (searchable only if >8 options, SEARCHABLE_OPTION_COUNT=8, filterOptionsByQuery.ts:3) MvFilterEditor.vue:108-114; `kind==='multi'` + select -> MvMultiSelect with STATIC options (:177-183); `multi`+reference -> MvFilterPicker (was MvSuggestMultiInput) typeahead (:169-176). Typeahead needs >=2 chars (useSuggestions.ts:8 SUGGEST_MIN_CHARS=2), shows max 10 (:10), so "first 10 on open" is a UI change, not just columns.
 - Labels: select eq/notEq read "is / is not" (filterOperators.ts:55-58), reference in/notIn read "is one of / is not one of" (:60-65).
 - Column -> FilterColumn: toFilterColumns (advancedDataTableTypes.ts:60-76); condition -> server filter: toVendureFilter (filterToVendure.ts:79-92; in/notIn pass the array through, :52-54).
 - Server shared engine `packages/shared/src/list-filter-engine.ts`: string kind supports eq/notEq/contains/notContains/in/notIn (:112-135; `notIn` includes NULL rows :133-134), id kind in/notIn (:136-145; `notIn` EXCLUDES NULL), per-field `operators` whitelist (:107), `maxValues` cap only where `limits` set (:89-95; counterparty-list-query.ts:101 and power-of-attorney-list-query.ts:45 = 100). `suggest` whitelist only on `FieldSpec.suggest` (:30-32). No way to express "in (...) OR IS NULL" for one field (AND of in + isNull is empty); `_or` is disabled for counterparty (counterparty-list-query.ts:100), power of attorney (:44), discount registry (discount-registry-list-query.ts:57).
@@ -21,17 +21,17 @@ Client: components/customers/customersColumns.ts. Server: counterparty/src/count
 
 | # | key / label | file:line | type | operators | options | nullable | server field + application | verdict | done |
 |---|---|---|---|---|---|---|---|---|---|
-| C1 | inn / INN | customersColumns.ts:65-75 | string+suggest | contains,notContains,eq,notEq,isNull,notNull | typed (customerSuggest) | yes | `inn` :49 engine, in/notIn accepted | KEEP (typed identifier, substring/prefix by nature; suggest exists) | [ ] |
-| C2 | manager | :77-88 | select (only when managers loaded) | eq,notEq | loaded list + `unassigned` sentinel | yes | `managerErpId` :52 engine, in/notIn accepted, lower-cased; `unassigned` -> `isNull` in customersFilter.ts:19-20 | CONVERT [E1] | [ ] |
-| C3 | branch | :90-100 | select | eq,notEq | loaded list + `unassigned` | yes (NULLIF) | `branchId` :58-62 engine, eq/notEq/in/notIn; same sentinel customersFilter.ts:19-20 | CONVERT [E1] | [ ] |
-| C4 | group | :103-112 | string | contains,notContains,eq,notEq,isNull,notNull | typed | yes | `erpGroupLabel` :63 engine, in/notIn accepted, NO `suggest` spec | NEEDS-SERVER [E4] (distinct-values suggest) | [ ] |
-| C5 | innStatus | :115-125 | select | eq,notEq | static enum (ok/missing/duplicate) | no (computed CASE :64-68) | `innStatus` engine, in/notIn accepted | CONVERT | [ ] |
-| C6 | portalState | :127-139 | select | eq,notEq | static enum | no (CASE :74-78) | `portalState` engine, in/notIn accepted | CONVERT | [ ] |
-| C7 | creditLimit | :~150-160 | number | eq,gt,gte,lt,lte,between | - | - | :79 | KEEP (number) | [ ] |
-| C8 | creditBalance | :~162-172 | number | same | - | - | :80 | KEEP (number) | [ ] |
-| C9 | lastOrder | :~190-196 | date | default | - | - | :81-85 | KEEP (date) | [ ] |
-| C10 | isActive | :~198-206 | boolean | default | - | - | :86 | KEEP (boolean) | [ ] |
-| C11 | contractScan | :208-216 | boolean | eq | - | - | `hasUnscannedActiveContract` :87-91 | KEEP (boolean) | [ ] |
+| C1 | inn / INN | customersColumns.ts:65-75 | string+suggest | contains,notContains,eq,notEq,isNull,notNull | typed (customerSuggest) | yes | `inn` :49 engine, in/notIn accepted | DONE picker (reference, in/notIn, Not specified); typed text stays in the toolbar search | [x] |
+| C2 | manager | :77-88 | select (only when managers loaded) | eq,notEq | loaded list + `unassigned` sentinel | yes | `managerErpId` :52 engine, in/notIn accepted, lower-cased; `unassigned` -> `isNull` in customersFilter.ts:19-20 | DONE picker | [x] |
+| C3 | branch | :90-100 | select | eq,notEq | loaded list + `unassigned` | yes (NULLIF) | `branchId` :58-62 engine, eq/notEq/in/notIn; same sentinel customersFilter.ts:19-20 | DONE picker | [x] |
+| C4 | group | :103-112 | string | contains,notContains,eq,notEq,isNull,notNull | typed | yes | `erpGroupLabel` :63 engine, in/notIn accepted, NO `suggest` spec | DONE picker (reference, suggest erpGroupLabel) | [x] |
+| C5 | innStatus | :115-125 | select | eq,notEq | static enum (ok/missing/duplicate) | no (computed CASE :64-68) | `innStatus` engine, in/notIn accepted | DONE picker | [x] |
+| C6 | portalState | :127-139 | select | eq,notEq | static enum | no (CASE :74-78) | `portalState` engine, in/notIn accepted | DONE picker | [x] |
+| C7 | creditLimit | :~150-160 | number | eq,gt,gte,lt,lte,between | - | - | :79 | KEEP (number) | [x] |
+| C8 | creditBalance | :~162-172 | number | same | - | - | :80 | KEEP (number) | [x] |
+| C9 | lastOrder | :~190-196 | date | default | - | - | :81-85 | KEEP (date) | [x] |
+| C10 | isActive | :~198-206 | boolean | default | - | - | :86 | KEEP (boolean) | [x] |
+| C11 | contractScan | :208-216 | boolean | eq | - | - | `hasUnscannedActiveContract` :87-91 | KEEP (boolean) | [x] |
 
 View chips (`view` = portalState): customersList.ts:76-80 `portalState: {eq: view}` merged beside builder; server-only, KEEP.
 

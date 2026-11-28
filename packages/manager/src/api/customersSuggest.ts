@@ -1,7 +1,7 @@
 import { adminApi } from './client';
 import { CustomerFilterSuggestionsDocument } from './generated/graphql';
 
-export type CustomerSuggestField = 'shortName' | 'inn';
+export type CustomerSuggestField = 'shortName' | 'inn' | 'erpGroupLabel';
 
 // The server answers only from counterparties the caller may list; abort drops the stale keystroke's request.
 export function customerSuggest(

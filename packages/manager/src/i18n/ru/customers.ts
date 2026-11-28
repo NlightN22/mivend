@@ -57,7 +57,6 @@ const customers: typeof en = {
             contractScan: 'Скан договора',
         },
         noContractScan: 'Нет скана',
-        unassigned: 'Не назначен',
         status: { active: 'Активен в ERP', inactive: 'Неактивен в ERP' },
         innStatus: { ok: 'В порядке', missing: 'Не указан', duplicate: 'Дубль' },
         portalState: {

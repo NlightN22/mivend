@@ -25,4 +25,25 @@ describe('customers table reference column', () => {
             ),
         ).toEqual({ shortName: { notIn: ['Gamma'] } });
     });
+
+    it('puts INN, group, manager and branch on the picker, nullable', () => {
+        for (const key of ['inn', 'group', 'manager', 'branch']) {
+            const c = CUSTOMERS_FILTER_COLUMNS.find(col => col.key === key)!;
+            expect(c.operators).toEqual(['in', 'notIn']);
+            expect(c.nullable).toBe(true);
+        }
+        expect(CUSTOMERS_FILTER_COLUMNS.find(c => c.key === 'inn')!.type).toBe('reference');
+        expect(CUSTOMERS_FILTER_COLUMNS.find(c => c.key === 'group')!.type).toBe('reference');
+        expect(CUSTOMERS_FILTER_COLUMNS.find(c => c.key === 'manager')!.type).toBe('select');
+        expect(CUSTOMERS_FILTER_COLUMNS.find(c => c.key === 'branch')!.type).toBe('select');
+    });
+
+    it('keeps the enum columns on the picker without Not specified', () => {
+        for (const key of ['innStatus', 'portalState']) {
+            const c = CUSTOMERS_FILTER_COLUMNS.find(col => col.key === key)!;
+            expect(c.type).toBe('select');
+            expect(c.operators).toEqual(['in', 'notIn']);
+            expect(c.nullable).toBeFalsy();
+        }
+    });
 });

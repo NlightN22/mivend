@@ -34,6 +34,8 @@ export interface AdvancedDataTableColumn {
     filterField?: string;
     filterScale?: number;
     filterSuggest?: FilterSuggest;
+    // Select/reference columns: the picker offers "Not specified".
+    filterNullable?: boolean;
     // Mirrors MvMobileColumnMeta minus `actions`/`highlight`; add them here if a consumer needs them.
     mobile?: {
         // Card title — at most one column should set this.
@@ -70,6 +72,7 @@ export function toFilterColumns(columns: AdvancedDataTableColumn[]): FilterColum
                       serverField: c.filterField,
                       scale: c.filterScale,
                       suggest: c.filterSuggest,
+                      nullable: c.filterNullable,
                   },
               ]
             : [],

@@ -134,14 +134,12 @@ describe('conditions to the Vendure filter', () => {
         expect(filterOf(c('ref', 'notNull'))).toEqual({ ref: { isNull: false } });
     });
 
-    it('maps the not-specified value to the server null member', () => {
+    it('maps the not-specified value to the empty-string member of the shared list engine', () => {
         const N = NOT_SPECIFIED_VALUE;
-        expect(filterOf(c('state', 'in', ['A', N]))).toEqual({ state: { inOrNull: ['A'] } });
-        expect(filterOf(c('state', 'in', [N]))).toEqual({ state: { isNull: true } });
-        expect(filterOf(c('state', 'notIn', ['A', N]))).toEqual({
-            state: { notIn: ['A'], isNull: false },
-        });
-        expect(filterOf(c('state', 'notIn', [N]))).toEqual({ state: { isNull: false } });
+        expect(filterOf(c('state', 'in', ['A', N]))).toEqual({ state: { in: ['A', ''] } });
+        expect(filterOf(c('state', 'in', [N]))).toEqual({ state: { in: [''] } });
+        expect(filterOf(c('state', 'notIn', ['A', N]))).toEqual({ state: { notIn: ['A', ''] } });
+        expect(filterOf(c('state', 'notIn', [N]))).toEqual({ state: { notIn: [''] } });
     });
 
     it('puts a second condition on the same field into _and', () => {

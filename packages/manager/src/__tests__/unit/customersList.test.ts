@@ -12,11 +12,12 @@ import {
 } from '../../composables/customersListUrl';
 import { innStatusBadge, toCustomerRows } from '../../components/customers/customersRows';
 import type { CustomerListItem } from '../../api/customers';
+import { NOT_SPECIFIED_VALUE } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterBuilderTypes';
 
 describe('customers list URL state', () => {
     it('round-trips search, view, conditions, sort and page size', () => {
         const conditions = [
-            { columnKey: 'innStatus', operator: 'eq' as const, value: 'duplicate' },
+            { columnKey: 'innStatus', operator: 'in' as const, value: ['duplicate'] },
         ];
         const filters: CustomersListFilters = { search: 'a', view: 'active', conditions };
         const sort = { field: 'inn' as const, dir: 'DESC' as const };
@@ -52,24 +53,42 @@ describe('conditionsToCustomersFilter', () => {
     it('maps builder columns to the server fields', () => {
         expect(
             conditionsToCustomersFilter([
-                { columnKey: 'group', operator: 'contains', value: 'whole' },
-                { columnKey: 'innStatus', operator: 'eq', value: 'missing' },
+                { columnKey: 'group', operator: 'in', value: ['group-a'] },
+                { columnKey: 'innStatus', operator: 'notIn', value: ['missing', 'duplicate'] },
                 { columnKey: 'isActive', operator: 'isTrue', value: '' },
             ]),
         ).toEqual({
-            erpGroupLabel: { contains: 'whole' },
-            innStatus: { eq: 'missing' },
+            erpGroupLabel: { in: ['group-a'] },
+            innStatus: { notIn: ['missing', 'duplicate'] },
             isActive: { eq: true },
         });
     });
 
-    it('turns Unassigned into an emptiness test, for the branch and the manager', () => {
+    it('sends Not specified as the empty-string member the list engine reads, beside picked values', () => {
+        const N = NOT_SPECIFIED_VALUE;
         expect(
             conditionsToCustomersFilter([
-                { columnKey: 'branch', operator: 'eq', value: 'unassigned' },
-                { columnKey: 'manager', operator: 'notEq', value: 'unassigned' },
+                { columnKey: 'branch', operator: 'in', value: ['branch-a', N] },
+                { columnKey: 'manager', operator: 'notIn', value: [N] },
+                { columnKey: 'inn', operator: 'in', value: [N] },
+                { columnKey: 'group', operator: 'notIn', value: ['group-a', N] },
             ]),
-        ).toEqual({ branchId: { isNull: true }, managerErpId: { isNull: false } });
+        ).toEqual({
+            branchId: { in: ['branch-a', ''] },
+            managerErpId: { notIn: [''] },
+            inn: { in: [''] },
+            erpGroupLabel: { notIn: ['group-a', ''] },
+        });
+    });
+
+    it('drops the old single-value and typed-text operators of the picker columns', () => {
+        expect(
+            conditionsToCustomersFilter([
+                { columnKey: 'branch', operator: 'eq', value: 'branch-a' },
+                { columnKey: 'manager', operator: 'notEq', value: 'unassigned' },
+                { columnKey: 'inn', operator: 'contains', value: '77' },
+            ]),
+        ).toBeUndefined();
     });
 
     it('is undefined without conditions', () => {
@@ -83,22 +102,22 @@ describe('customersListFilter', () => {
     it('keeps a fixed filter beside the builder, never replacing it', () => {
         const filters = {
             ...blank,
-            conditions: [{ columnKey: 'inn', operator: 'contains' as const, value: '77' }],
+            conditions: [{ columnKey: 'inn', operator: 'in' as const, value: ['7701'] }],
         };
         expect(customersListFilter(filters, { branchId: { eq: 'branch-a' } })).toEqual({
             branchId: { eq: 'branch-a' },
-            inn: { contains: '77' },
+            inn: { in: ['7701'] },
         });
     });
 
     it('lets both hold when they name the same field', () => {
         const filters = {
             ...blank,
-            conditions: [{ columnKey: 'branch', operator: 'eq' as const, value: 'branch-b' }],
+            conditions: [{ columnKey: 'branch', operator: 'in' as const, value: ['branch-b'] }],
         };
         expect(customersListFilter(filters, { branchId: { eq: 'branch-a' } })).toEqual({
             branchId: { eq: 'branch-a' },
-            _and: [{ branchId: { eq: 'branch-b' } }],
+            _and: [{ branchId: { in: ['branch-b'] } }],
         });
     });
 });
@@ -168,8 +187,8 @@ describe('customers list: manager source and credit, portal state filters', () =
         expect(
             conditionsToCustomersFilter([
                 { columnKey: 'creditLimit', operator: 'gte', value: '100' },
-                { columnKey: 'portalState', operator: 'eq', value: 'active' },
+                { columnKey: 'portalState', operator: 'in', value: ['active'] },
             ]),
-        ).toEqual({ creditLimit: { gte: 100 }, portalState: { eq: 'active' } });
+        ).toEqual({ creditLimit: { gte: 100 }, portalState: { in: ['active'] } });
     });
 });

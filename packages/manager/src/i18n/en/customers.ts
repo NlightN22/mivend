@@ -54,7 +54,6 @@ export default {
             contractScan: 'Contract scan',
         },
         noContractScan: 'No scan',
-        unassigned: 'Unassigned',
         status: { active: 'Active in ERP', inactive: 'Inactive in ERP' },
         innStatus: { ok: 'OK', missing: 'Missing', duplicate: 'Duplicate' },
         portalState: {

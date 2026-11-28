@@ -56,7 +56,7 @@ integration service: the sum of order amounts, not sales documents; cancelled an
   for one value, more than 20 values or 1000 ids for one filter) answers the explicit "too large" state instead of totalling a partial set. The contract's filter lists are sent only when
   not empty. The "customer manager" dimension and filter follow the "main manager only" switch.
 - **Pick objects (#404).** Each of the seven fields also offers "is one of": names picked from the same
-  scoped typeahead (`MvSuggestMultiInput`). The filter is sent with `exact: true` and the server matches whole names
+  scoped typeahead (`MvFilterPicker`). The filter is sent with `exact: true` and the server matches whole names
   (case-insensitive) inside the viewer's scope, with the same caps and fail-closed answer; two objects with the same name
   are both matched. Several conditions on one field (contains and is one of) are OR-ed, and a condition that matches
   nothing makes the whole result empty.
