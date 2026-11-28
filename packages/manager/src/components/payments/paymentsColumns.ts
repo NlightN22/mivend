@@ -1,3 +1,4 @@
+import { customerSuggest } from '../../api/customersSuggest';
 import { i18n } from '../../i18n';
 import type { AdvancedDataTableColumn } from '@mivend/ui-kit';
 import { PAYMENT_CHANNEL_OPTIONS, PAYMENT_STATUS_OPTIONS } from '../../api/payments';
@@ -43,8 +44,9 @@ export function buildPaymentsColumns(): AdvancedDataTableColumn[] {
             priority: 9,
             minWidth: 150,
             filterConfig: NOT_FILTERED,
-            filterType: 'string',
-            filterOperators: [...TEXT_OPERATORS],
+            filterType: 'reference',
+            filterSuggest: customerSuggest('shortName'),
+            filterOperators: ['in', 'notIn', 'contains'],
         },
         {
             field: 'proformaInvoice',

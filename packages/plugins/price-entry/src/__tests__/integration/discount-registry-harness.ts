@@ -22,6 +22,12 @@ export class TestRegistryEntry {
     @Column({ type: 'varchar', nullable: true }) customerNamesForSearch!: string | null;
 }
 
+@Entity('counterparty')
+export class TestCounterparty {
+    @PrimaryGeneratedColumn() id!: number;
+    @Column({ type: 'varchar' }) shortName!: string;
+}
+
 export function mapEntity(base: TransactionalConnection): TransactionalConnection {
     return {
         withTransaction: base.withTransaction.bind(base),

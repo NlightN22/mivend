@@ -1,4 +1,5 @@
 import { describe, it, expect } from 'vitest';
+import { NOT_SPECIFIED_VALUE } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterBuilderTypes';
 import {
     DISCOUNTS_SORT_FIELDS,
     restoreDiscountsFilters,
@@ -64,13 +65,13 @@ describe('conditionsToDiscountsFilter', () => {
                 { columnKey: 'percent', operator: 'gte', value: '10' },
                 { columnKey: 'status', operator: 'in', value: ['pending', 'rejected'] },
                 { columnKey: 'date', operator: 'after', value: '2026-01-01' },
-                { columnKey: 'customer', operator: 'contains', value: 'acme' },
+                { columnKey: 'customer', operator: 'in', value: [NOT_SPECIFIED_VALUE, 'acme'] },
             ]),
         ).toEqual({
             percent: { gte: 10 },
             status: { in: ['pending', 'rejected'] },
             createdAt: { after: expect.any(String) },
-            customer: { contains: 'acme' },
+            customer: { in: ['', 'acme'] },
         });
     });
 

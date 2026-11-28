@@ -1,4 +1,5 @@
 import type { AdvancedDataTableColumn } from '@mivend/ui-kit';
+import { customerSuggest } from '../../api/customersSuggest';
 import { i18n } from '../../i18n';
 import { DISCOUNT_STATUS_OPTIONS } from '../../api/discounts';
 
@@ -43,8 +44,11 @@ export function buildDiscountsColumns(): AdvancedDataTableColumn[] {
             priority: 9,
             minWidth: 150,
             filterConfig: NOT_FILTERED,
-            filterType: 'string',
-            filterOperators: [...TEXT_OPERATORS],
+            filterType: 'reference',
+            filterSuggest: customerSuggest('shortName'),
+            filterOperators: ['in', 'notIn'],
+            filterNullable: true,
+            filterNullableLabelKey: 'nullableAllCustomers',
         },
         {
             field: 'scope',

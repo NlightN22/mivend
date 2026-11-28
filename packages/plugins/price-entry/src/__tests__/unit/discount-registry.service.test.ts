@@ -175,11 +175,11 @@ describe('DiscountRegistryService', () => {
 
         it('binds builder values as parameters and never inlines them', async () => {
             await service.findAllPaginated(mockCtx, {
-                filter: { customer: { contains: "x'; DROP TABLE y; --" } },
+                filter: { customer: { in: ["x'; DROP TABLE y; --"] } },
             });
             const [sql, params] = mockQb.andWhere.mock.calls.at(-1) as [string, object];
             expect(sql).not.toContain('DROP');
-            expect(Object.values(params)).toEqual(["%x'; DROP TABLE y; --%"]);
+            expect(Object.values(params)).toEqual([["x'; DROP TABLE y; --"]]);
         });
 
         it('rejects a field outside the whitelist', async () => {

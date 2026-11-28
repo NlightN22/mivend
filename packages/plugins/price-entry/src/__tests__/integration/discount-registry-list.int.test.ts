@@ -11,7 +11,12 @@ import {
 } from 'shared';
 
 import { DiscountRegistryService } from '../../discount-registry.service';
-import { TestRegistryEntry, mapEntity, sequentialNumbering } from './discount-registry-harness';
+import {
+    TestCounterparty,
+    TestRegistryEntry,
+    mapEntity,
+    sequentialNumbering,
+} from './discount-registry-harness';
 
 const { schema, extra } = testSchemaOptions('price_entry_discount_registry_list');
 const ctx = testRequestContext;
@@ -58,7 +63,7 @@ beforeAll(async () => {
         ...testDataSourceConnectionOptions(),
         schema,
         extra,
-        entities: [TestRegistryEntry],
+        entities: [TestRegistryEntry, TestCounterparty],
         synchronize: true,
     });
     await dataSource.initialize();
@@ -168,7 +173,7 @@ describe('DiscountRegistryService list (integration, real Postgres)', () => {
         await expect(
             service.findAllPaginated(ctx, {
                 ...scope,
-                filter: { customer: { contains: 'x'.repeat(201) } },
+                filter: { customer: { in: ['x'.repeat(201)] } },
             }),
         ).rejects.toBeInstanceOf(UserInputError);
     });
@@ -194,20 +199,13 @@ describe('DiscountRegistryService list (integration, real Postgres)', () => {
         expect(await view('rejected')).toEqual(['1000000005']);
     });
 
-    it('filters by the derived status, a number range and a customer through the builder', async () => {
+    it('filters by the derived status, a number range and a date range through the builder', async () => {
         const scope = { allowedPriceTypeCodes: ALLOWED };
         expect(
             await numbers({ ...scope, filter: { status: { in: ['pending', 'rejected'] } } }),
         ).toEqual(['1000000004', '1000000005']);
         expect(await numbers({ ...scope, filter: { percent: { gte: 10, lt: 20 } } })).toEqual([
             '1000000002',
-            '1000000003',
-        ]);
-        expect(await numbers({ ...scope, filter: { customer: { contains: 'two' } } })).toEqual([
-            '1000000002',
-            '1000000005',
-        ]);
-        expect(await numbers({ ...scope, filter: { customer: { isNull: true } } })).toEqual([
             '1000000003',
         ]);
         expect(
@@ -262,7 +260,7 @@ describe('DiscountRegistryService list (integration, real Postgres)', () => {
         const scope = { allowedPriceTypeCodes: ALLOWED };
         const injected = await service.findAllPaginated(ctx, {
             ...scope,
-            filter: { customer: { eq: "x' OR 1=1; DROP TABLE discount_registry_entry; --" } },
+            filter: { customer: { in: ["x' OR 1=1; DROP TABLE discount_registry_entry; --"] } },
         });
         expect(injected.totalItems).toBe(0);
         expect(await dataSource.getRepository(TestRegistryEntry).count()).toBe(6);
