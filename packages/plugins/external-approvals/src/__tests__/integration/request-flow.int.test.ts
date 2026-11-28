@@ -36,7 +36,7 @@ class Order {
     @Column({ type: 'int', default: 0 }) shippingWithTax!: number;
     @Column({ name: 'customFieldsUuid', type: 'varchar', nullable: true }) uuid!: string | null;
     @Column({ type: 'timestamp', default: () => "now() - interval '1 hour'" }) updatedAt!: Date;
-    @Column(() => CustomFields) customFields!: CustomFields;
+    @Column(() => CustomFields, { prefix: false }) customFields!: CustomFields;
 }
 
 @Entity('payment')

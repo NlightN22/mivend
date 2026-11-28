@@ -33,6 +33,7 @@ const MIGRATION_ONLY_INDEXES = [
     'IDX_settlement_document_number_prefix',
     'IDX_order_placed_at_list',
     'IDX_order_created_at_list',
+    'IDX_order_approval_state_open',
     'IDX_order_code_trgm',
     'IDX_counterparty_short_name_trgm',
     'IDX_counterparty_legal_name_trgm',

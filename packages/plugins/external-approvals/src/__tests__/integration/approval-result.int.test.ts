@@ -29,7 +29,7 @@ class CustomFields {
 @Entity('order')
 class Order {
     @PrimaryGeneratedColumn() id!: number;
-    @Column(() => CustomFields) customFields!: CustomFields;
+    @Column(() => CustomFields, { prefix: false }) customFields!: CustomFields;
 }
 
 @Entity('external_approval_request')

@@ -24,7 +24,7 @@ class Order {
     @PrimaryGeneratedColumn() id!: number;
     @Column({ type: 'varchar', default: 'PaymentAuthorized' }) state!: string;
     @Column({ type: 'timestamp', default: () => "now() - interval '1 hour'" }) updatedAt!: Date;
-    @Column(() => CustomFields) customFields!: CustomFields;
+    @Column(() => CustomFields, { prefix: false }) customFields!: CustomFields;
 }
 
 @Entity('reservation')
