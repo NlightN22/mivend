@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { NOT_SPECIFIED_VALUE } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterBuilderTypes';
 import {
-    NOT_SPECIFIED_TOKEN,
     buildValueFilterColumns,
     conditionsToValueFilters,
 } from '../../api/orderAnalyticsValueFilter';
@@ -12,7 +12,7 @@ describe('conditionsToValueFilters', () => {
                 {
                     columnKey: 'shipmentScheme',
                     operator: 'in',
-                    value: ['scheme-a', NOT_SPECIFIED_TOKEN],
+                    value: ['scheme-a', NOT_SPECIFIED_VALUE],
                 },
                 { columnKey: 'orderStatus', operator: 'notIn', value: [' status-a '] },
                 { columnKey: 'orderStatus', operator: 'in', value: [] },
@@ -26,7 +26,7 @@ describe('conditionsToValueFilters', () => {
 });
 
 describe('buildValueFilterColumns', () => {
-    it('offers a multi select per kind with counts and skips kinds without values', () => {
+    it('offers a picker per kind with counts as a hint, not-specified as the nullable flag, and skips kinds without values', () => {
         const columns = buildValueFilterColumns({
             shipmentScheme: [
                 { value: '', orderCount: 2 },
@@ -35,10 +35,11 @@ describe('buildValueFilterColumns', () => {
             orderStatus: [],
         });
         expect(columns).toHaveLength(1);
-        expect(columns[0]).toMatchObject({ key: 'shipmentScheme', operators: ['in', 'notIn'] });
-        expect(columns[0]!.options).toEqual([
-            { value: NOT_SPECIFIED_TOKEN, label: expect.stringContaining('(2)') },
-            { value: 'scheme-a', label: 'scheme-a (5)' },
-        ]);
+        expect(columns[0]).toMatchObject({
+            key: 'shipmentScheme',
+            operators: ['in', 'notIn'],
+            nullable: true,
+        });
+        expect(columns[0]!.options).toEqual([{ value: 'scheme-a', label: 'scheme-a', hint: '5' }]);
     });
 });

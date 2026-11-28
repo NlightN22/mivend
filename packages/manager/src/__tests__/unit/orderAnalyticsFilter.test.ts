@@ -153,20 +153,18 @@ describe('builder columns and table columns', () => {
                     c.operators!.join(),
                 ]),
             );
-        expect(ops([]).manufacturer).toBe('contains,in,notIn');
-        expect(ops(['MANUFACTURER_GROUP']).manufacturer).toBe(
-            'contains,in,notIn,inGroup,notInGroup',
-        );
-        expect(ops(['MANUFACTURER_GROUP']).product).toBe('contains,in,notIn');
+        expect(ops([]).manufacturer).toBe('in,notIn');
+        expect(ops(['MANUFACTURER_GROUP']).manufacturer).toBe('in,notIn,inGroup,notInGroup');
+        expect(ops(['MANUFACTURER_GROUP']).product).toBe('in,notIn');
         const all = ops(['MANUFACTURER_GROUP', 'PRODUCT_CATEGORY', 'CUSTOMER_GROUP']);
         expect([all.product, all.customer, all.organization]).toEqual([
-            'contains,in,notIn,inGroup,notInGroup',
-            'contains,in,notIn,inGroup,notInGroup',
-            'contains,in,notIn',
+            'in,notIn,inGroup,notInGroup',
+            'in,notIn,inGroup,notInGroup',
+            'in,notIn',
         ]);
     });
 
-    it('offers the seven entity filters with a name-contains operator and a typeahead', () => {
+    it('offers the seven entity filters as is-one-of pickers over a lookup', () => {
         const columns = buildEntityFilterColumns();
         expect(columns.map(c => c.key)).toEqual([
             'customer',
@@ -179,10 +177,7 @@ describe('builder columns and table columns', () => {
         ]);
         expect(
             columns.every(
-                c =>
-                    c.type === 'reference' &&
-                    c.operators?.join() === 'contains,in,notIn' &&
-                    c.suggest,
+                c => c.type === 'reference' && c.operators?.join() === 'in,notIn' && c.suggest,
             ),
         ).toBe(true);
     });

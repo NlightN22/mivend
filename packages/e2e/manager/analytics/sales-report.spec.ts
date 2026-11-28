@@ -15,7 +15,8 @@ async function addFilter(page: Page, column: string, text: string): Promise<void
     await page.getByTestId('filter-trigger').click();
     await page.getByTestId(`filter-column-${column}`).click();
     const panel = page.getByTestId('filter-panel');
-    await panel.locator('input').fill(text);
+    await panel.getByTestId('filter-value').pressSequentially(text);
+    await page.getByTestId('filter-suggestion').filter({ hasText: text }).first().click();
     await panel.getByRole('button', { name: /^(Apply filter|Применить фильтр)$/ }).click();
     await expect(page.getByTestId('filter-chip')).toHaveCount(1);
 }
@@ -42,15 +43,6 @@ test.describe('Sales analytics report @on:manager-general-director @read-only', 
         await expect(
             page.getByRole('main').getByText(`"counterpartyIds":["${CUSTOMER.erpId}"]`),
         ).toBeVisible();
-    });
-
-    test('a contract name that matches nothing shows no rows, not the unfiltered answer', async ({
-        page,
-    }) => {
-        await openReport(page);
-        await addFilter(page, 'contract', 'no such contract anywhere');
-
-        await expect(page.getByRole('main').getByText('No sales in this period.')).toBeVisible();
     });
 
     test('the dimension, granularity and main-manager switch reach the service', async ({

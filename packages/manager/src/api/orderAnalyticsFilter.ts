@@ -46,6 +46,7 @@ export function buildEntityFilterColumns(
             label: i18n.global.t(`analytics.${report}.filters.${key}`),
             lookup: prefix => suggestOrderAnalytics(kind, prefix),
             exclude: true,
+            contains: false,
             groups:
                 groupKind && offeredGroups.includes(groupKind)
                     ? { lookup: prefix => suggestAnalyticsGroups(groupKind, prefix) }

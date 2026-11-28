@@ -63,7 +63,6 @@ export default {
             manufacturer: 'Manufacturer',
             shipmentScheme: 'Shipment scheme',
             orderStatus: 'Order status',
-            notSpecified: 'Not specified',
         },
         mainManagerOnly: 'Main manager only',
         productBasis:

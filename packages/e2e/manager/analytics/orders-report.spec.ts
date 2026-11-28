@@ -16,7 +16,8 @@ async function addFilter(page: Page, column: string, text: string): Promise<void
     await page.getByTestId('filter-trigger').click();
     await page.getByTestId(`filter-column-${column}`).click();
     const panel = page.getByTestId('filter-panel');
-    await panel.locator('input').fill(text);
+    await panel.getByTestId('filter-value').pressSequentially(text);
+    await page.getByTestId('filter-suggestion').filter({ hasText: text }).first().click();
     await panel.getByRole('button', { name: /^(Apply filter|Применить фильтр)$/ }).click();
     await expect(page.getByTestId('filter-chip')).toHaveCount(1);
 }
@@ -49,15 +50,6 @@ test.describe('Orders analytics report @on:manager-general-director @read-only',
         await expect(main.getByRole('columnheader', { name: /^With VAT/ })).toHaveCount(0);
     });
 
-    test('a name that matches nothing shows no rows, not the unfiltered answer', async ({
-        page,
-    }) => {
-        await openReport(page);
-        await addFilter(page, 'manufacturer', 'no such manufacturer anywhere');
-
-        await expect(page.getByRole('main').getByText('No orders in this period.')).toBeVisible();
-    });
-
     test('the customer manager dimension and the main-manager switch reach the service', async ({
         page,
     }) => {
@@ -77,7 +69,7 @@ test.describe('Orders analytics report @on:manager-general-director @read-only',
         await page.getByTestId('filter-trigger').click();
         await page.getByTestId('filter-column-customer').click();
         const panel = page.getByTestId('filter-panel');
-        await panel.locator('input').pressSequentially('AutoService');
+        await panel.getByTestId('filter-value').pressSequentially('AutoService');
         const suggestion = page.getByTestId('filter-suggestion').filter({ hasText: CUSTOMER.name });
         await expect(suggestion).toBeVisible();
         await suggestion.click();
@@ -94,11 +86,20 @@ test.describe('Orders analytics report @on:manager-general-director @read-only',
         await page.getByTestId('filter-trigger').click();
         await page.getByTestId('filter-column-customer').click();
         const panel = page.getByTestId('filter-panel');
-        await panel.locator('input').pressSequentially(CUSTOMER.name);
-        await expect(page.getByTestId('filter-suggestion').first()).toBeVisible();
+        await panel.getByTestId('filter-value').pressSequentially(CUSTOMER.name);
+        await page.getByTestId('filter-suggestion').filter({ hasText: CUSTOMER.name }).click();
+        await expect(page.getByTestId('filter-picked')).toHaveCount(1);
         await panel.getByRole('button', { name: /^Apply filter$/ }).click();
 
         await expect(page.getByTestId('filter-chip')).toHaveCount(1);
+    });
+
+    test('the picker lists suggestions on open, before anything is typed', async ({ page }) => {
+        await openReport(page);
+        await page.getByTestId('filter-trigger').click();
+        await page.getByTestId('filter-column-customer').click();
+        await page.getByTestId('filter-panel').getByTestId('filter-value').focus();
+        await expect(page.getByTestId('filter-suggestion').first()).toBeVisible();
     });
 
     test('the whole page, its filters and the report catalog are Russian in ru', async ({
@@ -118,7 +119,7 @@ test.describe('Orders analytics report @on:manager-general-director @read-only',
         );
         await page.getByTestId('filter-column-product').click();
         await expect(page.getByTestId('filter-panel')).toContainText('Фильтровать по Товар');
-        await expect(page.getByTestId('filter-panel')).toContainText('содержит');
+        await expect(page.getByTestId('filter-panel')).toContainText('одно из');
         await expect(page.getByTestId('filter-panel')).toContainText('Применить фильтр');
 
         await page.goto('/analytics');

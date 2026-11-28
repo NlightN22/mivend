@@ -65,7 +65,6 @@ const analytics: typeof en = {
             manufacturer: 'Производитель',
             shipmentScheme: 'Схема отгрузки',
             orderStatus: 'Статус заказа',
-            notSpecified: 'Не указано',
         },
         mainManagerOnly: 'Только главный менеджер',
         productBasis:

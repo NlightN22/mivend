@@ -1,6 +1,7 @@
-import type {
-    FilterColumn,
-    FilterCondition,
+import {
+    NOT_SPECIFIED_VALUE,
+    type FilterColumn,
+    type FilterCondition,
 } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterBuilderTypes';
 import { i18n } from '../i18n';
 import type { OrderAnalyticsEntityFilter } from './orderAnalytics';
@@ -13,9 +14,6 @@ export const VALUE_FILTER_KINDS = {
     orderStatus: 'ORDER_STATUS',
 } as const;
 
-// Stands in for the empty source value inside the builder, where an empty option would read as "nothing picked".
-export const NOT_SPECIFIED_TOKEN = '<not-specified>';
-
 export type ValueOptions = Partial<Record<OrderValueFilterKey, OrderFilterValueOption[]>>;
 
 export function buildValueFilterColumns(options: ValueOptions): FilterColumn[] {
@@ -27,10 +25,10 @@ export function buildValueFilterColumns(options: ValueOptions): FilterColumn[] {
             label: t(`analytics.orders.filters.${key}`),
             type: 'select' as const,
             operators: ['in' as const, 'notIn' as const],
-            options: (options[key] ?? []).map(o => ({
-                value: o.value === '' ? NOT_SPECIFIED_TOKEN : o.value,
-                label: `${o.value === '' ? t('analytics.orders.filters.notSpecified') : o.value} (${o.orderCount})`,
-            })),
+            nullable: (options[key] ?? []).some(o => o.value === ''),
+            options: (options[key] ?? [])
+                .filter(o => o.value !== '')
+                .map(o => ({ value: o.value, label: o.value, hint: String(o.orderCount) })),
         }));
 }
 
@@ -45,7 +43,7 @@ export function conditionsToValueFilters(
         if (!kind || (c.operator !== 'in' && !exclude)) continue;
         const picked = Array.isArray(c.value) ? c.value : [c.value];
         if (picked.length === 0) continue;
-        const values = picked.map(v => (v === NOT_SPECIFIED_TOKEN ? '' : v));
+        const values = picked.map(v => (v === NOT_SPECIFIED_VALUE ? '' : v));
         result.push({ kind, values, ...(exclude ? { exclude } : {}) });
     }
     return result;
