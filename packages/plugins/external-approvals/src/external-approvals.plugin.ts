@@ -34,7 +34,6 @@ import {
     createApprovalSweepTask,
     createResultRetentionTask,
 } from './scheduled-tasks';
-import { TokenProvider } from './token-provider';
 import { EXTERNAL_APPROVALS_OPTIONS } from './types';
 import type { ExternalApprovalsOptions } from './types';
 
@@ -58,10 +57,6 @@ declare module '@vendure/core' {
     entities: [ExternalApprovalRequest, ExternalApprovalResult],
     providers: [
         { provide: EXTERNAL_APPROVALS_OPTIONS, useFactory: () => ExternalApprovalsPlugin.options },
-        {
-            provide: TokenProvider,
-            useFactory: () => new TokenProvider(ExternalApprovalsPlugin.options),
-        },
         ApprovalsClient,
         OverdueDaysAdapter,
         CreditFactsService,

@@ -978,10 +978,8 @@ export const config: VendureConfig = {
         ExternalApprovalsPlugin.init({
             instanceType,
             baseUrl: process.env.EXTERNAL_APPROVALS_BASE_URL || undefined,
-            tokenUrl: process.env.EXTERNAL_APPROVALS_TOKEN_URL || undefined,
-            clientId: process.env.EXTERNAL_APPROVALS_CLIENT_ID || undefined,
-            clientSecret: process.env.EXTERNAL_APPROVALS_CLIENT_SECRET || undefined,
-            clientSecretFile: process.env.EXTERNAL_APPROVALS_CLIENT_SECRET_FILE || undefined,
+            apiKey: process.env.EXTERNAL_APPROVALS_API_KEY || undefined,
+            apiKeyFile: process.env.EXTERNAL_APPROVALS_API_KEY_FILE || undefined,
             sourceId: process.env.EXTERNAL_APPROVALS_SOURCE_ID || undefined,
             managerPublicUrl,
             resultConsumer: {

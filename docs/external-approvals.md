@@ -32,18 +32,19 @@ The initiator and `participants.manager` are the counterparty's assigned manager
 | ----------------------------------- | -------------- | ------------------------------------------- |
 | 201 `in-progress`, 200 replay       | `accepted`     | stays `AWAITING_APPROVAL`                   |
 | 201 `not-required`                  | `not-required` | back to `NOT_REQUIRED`                      |
-| 400, 409, other 4xx                 | `failed`       | `NEEDS_MANAGER_DECISION` with a reason      |
-| 5xx, 401/408/425/429, timeout, network | `queued` again | unchanged until the budget is spent, then as `failed` |
+| 400, 403, 409, other 4xx            | `failed`       | `NEEDS_MANAGER_DECISION` with a reason      |
+| 5xx, 401, 408/425/429, timeout, network | `queued` again | unchanged until the budget is spent, then as `failed` |
 
-Backoff 30 s doubling up to 15 min with 20% jitter; the wall-clock budget is 24 h. A 401 refreshes the token once.
+Backoff 30 s doubling up to 15 min with 20% jitter; the wall-clock budget is 24 h. A 401 means a wrong or missing API key: it is retried (visible as `HTTP 401`) until the key is fixed; a 403 (wrong source or a path the key does not open) is terminal.
 
 ## Configuration (central only)
 
-`EXTERNAL_APPROVALS_BASE_URL`, `EXTERNAL_APPROVALS_TOKEN_URL`, `EXTERNAL_APPROVALS_CLIENT_ID`,
-`EXTERNAL_APPROVALS_CLIENT_SECRET_FILE` (or `EXTERNAL_APPROVALS_CLIENT_SECRET`), `EXTERNAL_APPROVALS_SOURCE_ID`
-(default `mivend`; must equal the issued client id). The token comes from OAuth2 client credentials. Secrets are
-never logged or stored in `lastError`. The service client and all `EXTERNAL_APPROVALS_*` settings (REST base URL,
-token URL, client id, client secret, source id, Kafka brokers, topic, group and credentials) are a mandatory deploy
+`EXTERNAL_APPROVALS_BASE_URL` (https; plain http only for loopback hosts on a local stand),
+`EXTERNAL_APPROVALS_API_KEY_FILE` (container path, preferred) or `EXTERNAL_APPROVALS_API_KEY`, and
+`EXTERNAL_APPROVALS_SOURCE_ID` (default `mivend`; the key speaks only for that source). Requests carry the key in
+`X-Api-Key` and `Idempotency-Key`; there is no token exchange. The key file is read at every attempt, so a rotated key
+is picked up at the next attempt without a restart. The key is never logged or stored in `lastError`. The API key and all
+`EXTERNAL_APPROVALS_*` settings (REST base URL, key file, source id, Kafka brokers, topic, group and credentials) are a mandatory deploy
 prerequisite. A deploy without them leaves over-limit orders in `AWAITING_APPROVAL` for 24 h of retries and then in
 `NEEDS_MANAGER_DECISION`; there is no on/off switch and no degraded mode.
 

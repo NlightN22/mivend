@@ -1,48 +1,79 @@
 import { Inject, Injectable } from '@nestjs/common';
+import { readFile } from 'fs/promises';
 
 import { ApprovalsClientError } from './approvals-errors';
-import { TokenProvider } from './token-provider';
 import { DEFAULT_REQUEST_TIMEOUT_MS, EXTERNAL_APPROVALS_OPTIONS } from './types';
 import type { ExternalApprovalsOptions } from './types';
+
+const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]', '::1']);
 
 export interface ApprovalsHttpResponse {
     status: number;
     body: unknown;
 }
 
-// One attempt per call; the outbox row is the retry. A redirect is an error so the token never follows it.
+// One attempt per call; the outbox row is the retry. A redirect is an error so the key never follows it.
 @Injectable()
 export class ApprovalsClient {
     constructor(
         @Inject(EXTERNAL_APPROVALS_OPTIONS) private readonly options: ExternalApprovalsOptions,
-        private readonly tokens: TokenProvider,
     ) {}
 
     async createApproval(body: unknown, idempotencyKey: string): Promise<ApprovalsHttpResponse> {
-        if (!this.options.baseUrl) {
+        const { baseUrl } = this.options;
+        if (!baseUrl) {
             throw new ApprovalsClientError(
                 'not-configured',
                 'external approvals base URL is not configured',
             );
         }
-        const first = await this.post(body, idempotencyKey, await this.tokens.getToken());
-        if (first.status !== 401) return first;
-        return this.post(body, idempotencyKey, await this.tokens.getToken(true));
+        const url = new URL('/api/v1/approvals', baseUrl);
+        if (url.protocol !== 'https:' && !LOOPBACK_HOSTS.has(url.hostname)) {
+            throw new ApprovalsClientError(
+                'not-configured',
+                'external approvals base URL must use https',
+            );
+        }
+        return this.post(url, body, idempotencyKey, await this.readApiKey());
     }
 
-    private async post(body: unknown, key: string, token: string): Promise<ApprovalsHttpResponse> {
+    private async readApiKey(): Promise<string> {
+        const { apiKey, apiKeyFile } = this.options;
+        let key = apiKey?.trim();
+        if (!key && apiKeyFile) {
+            try {
+                key = (await readFile(apiKeyFile, 'utf8')).trim();
+            } catch {
+                throw new ApprovalsClientError('not-configured', 'API key file cannot be read');
+            }
+        }
+        if (!key) {
+            throw new ApprovalsClientError(
+                'not-configured',
+                'external approvals API key is not set',
+            );
+        }
+        return key;
+    }
+
+    private async post(
+        url: URL,
+        body: unknown,
+        idempotencyKey: string,
+        apiKey: string,
+    ): Promise<ApprovalsHttpResponse> {
         const controller = new AbortController();
         const timer = setTimeout(
             () => controller.abort(),
             this.options.requestTimeoutMs ?? DEFAULT_REQUEST_TIMEOUT_MS,
         );
         try {
-            const response = await fetch(new URL('/api/v1/approvals', this.options.baseUrl), {
+            const response = await fetch(url, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
-                    Authorization: `Bearer ${token}`,
-                    'Idempotency-Key': key,
+                    'X-Api-Key': apiKey,
+                    'Idempotency-Key': idempotencyKey,
                 },
                 body: JSON.stringify(body),
                 signal: controller.signal,

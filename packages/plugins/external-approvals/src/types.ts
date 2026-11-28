@@ -7,10 +7,8 @@ export const CREDIT_APPROVAL_TYPE = 'credit.limit-exceeded';
 export interface ExternalApprovalsOptions {
     instanceType: 'central' | 'branch';
     baseUrl?: string;
-    tokenUrl?: string;
-    clientId?: string;
-    clientSecret?: string;
-    clientSecretFile?: string;
+    apiKey?: string;
+    apiKeyFile?: string;
     sourceId?: string;
     managerPublicUrl?: string;
     requestTimeoutMs?: number;

@@ -47,10 +47,15 @@ describe('mapResponse', () => {
         }
     });
 
-    it('retries 5xx, 401, 408 and 429', () => {
+    it('retries 5xx, 401 (key configuration), 408 and 429', () => {
         for (const status of [500, 503, 401, 408, 429]) {
             expect(mapResponse(status, null)).toMatchObject({ kind: 'retry', httpStatus: status });
         }
+    });
+
+    it('shows a 401 as plain HTTP 401 and a 403 as terminal', () => {
+        expect(mapResponse(401, { message: 'x' })).toMatchObject({ error: 'HTTP 401' });
+        expect(mapResponse(403, null)).toMatchObject({ kind: 'terminal', httpStatus: 403 });
     });
 
     it('does not accept a 201 with an unknown shape', () => {

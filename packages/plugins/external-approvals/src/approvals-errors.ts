@@ -1,6 +1,6 @@
-export type ApprovalsErrorKind = 'not-configured' | 'timeout' | 'network' | 'token';
+export type ApprovalsErrorKind = 'not-configured' | 'timeout' | 'network';
 
-// Messages never carry the secret, the token or the request body.
+// Messages never carry the API key or the request body.
 export class ApprovalsClientError extends Error {
     constructor(
         readonly kind: ApprovalsErrorKind,
