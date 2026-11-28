@@ -11,6 +11,7 @@ import {
     LATIN_SINGLE_TO,
     LAYOUT_CYRILLIC,
     LAYOUT_LATIN,
+    SHIFTED_LAYOUT_KEYS,
     MARKERS_FROM,
     MARKERS_TO,
 } from './lang-search-tables';
@@ -63,6 +64,10 @@ for (let i = 0; i < LAYOUT_LATIN.length; i++) {
     TO_CYRILLIC.set(LAYOUT_LATIN[i], LAYOUT_CYRILLIC[i]);
     TO_LATIN.set(LAYOUT_CYRILLIC[i], LAYOUT_LATIN[i]);
 }
+
+// Letter keys typed with Shift on the Russian layout come out as punctuation.
+for (const [shifted, letter] of Object.entries(SHIFTED_LAYOUT_KEYS))
+    TO_CYRILLIC.set(shifted, letter);
 
 const HAS_LATIN = /[A-Za-z]/;
 const HAS_CYRILLIC = /[Ѐ-ӿ]/;

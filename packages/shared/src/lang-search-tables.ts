@@ -53,6 +53,9 @@ export const LATIN_DIGRAPHS: ReadonlyArray<readonly [string, string]> = [
     ['ch', 'Q'],
     ['kh', 'h'],
     ['ts', 'C'],
+    ['ce', 'Ce'],
+    ['ci', 'Ci'],
+    ['cy', 'Cy'],
     ['yo', 'e'],
     ['yu', 'u'],
     ['iu', 'u'],
@@ -72,4 +75,13 @@ export const APOSTROPHES = "'`’ʼ";
 
 // QWERTY to JCUKEN, lowercase keys including the punctuation keys that carry letters.
 export const LAYOUT_LATIN = "qwertyuiop[]asdfghjkl;'zxcvbnm,.`";
+export const SHIFTED_LAYOUT_KEYS: Readonly<Record<string, string>> = {
+    ':': 'ж',
+    '"': 'э',
+    '{': 'х',
+    '}': 'ъ',
+    '<': 'б',
+    '>': 'ю',
+    '~': 'ё',
+};
 export const LAYOUT_CYRILLIC = 'йцукенгшщзхъфывапролджэячсмитьбюё';

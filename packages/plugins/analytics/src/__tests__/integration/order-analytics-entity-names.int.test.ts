@@ -30,6 +30,8 @@ class TestCounterparty {
     @Column({ type: 'varchar', nullable: true }) erpId!: string | null;
     @Column({ type: 'varchar' }) legalName!: string;
     @Column({ type: 'varchar' }) shortName!: string;
+    @Column({ type: 'varchar', nullable: true }) inn!: string | null;
+    @Column({ type: 'varchar', nullable: true }) erpGroupLabel!: string | null;
 }
 
 @Entity('trading_point')

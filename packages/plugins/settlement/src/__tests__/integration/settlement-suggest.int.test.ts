@@ -161,9 +161,9 @@ describe('settlement filter suggestions (real Postgres)', () => {
         expect(await service.suggest(ctx, 'customer', 'a_')).toEqual([]);
     });
 
-    it('answers nothing for a prefix under two characters and rejects an oversized one', async () => {
-        expect(await service.suggest(ctx, 'customer', 'a')).toEqual([]);
-        expect(await service.suggest(ctx, 'customer', ' a ')).toEqual([]);
+    it('answers a short prefix like any other and rejects an oversized one', async () => {
+        expect(await service.suggest(ctx, 'customer', 'a')).toEqual(['Alpha', 'Alpine']);
+        expect(await service.suggest(ctx, 'customer', ' a ')).toEqual(['Alpha', 'Alpine']);
         await expect(service.suggest(ctx, 'customer', 'x'.repeat(65))).rejects.toThrow(
             'Invalid suggestion',
         );

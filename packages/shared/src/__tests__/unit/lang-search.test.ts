@@ -91,6 +91,12 @@ describe('swapLayout', () => {
         ['Ghbdtn Vbh', 'Привет Мир'.toLowerCase()],
         ['ntcn', 'тест'],
         ['d;', 'вж'],
+        [';erjd', 'жуков'],
+        [':erjd', 'жуков'],
+        ['"kbr', 'элик'],
+        ['{ktf', 'хлеа'],
+        ['<hfn', 'брат'],
+        ['>hbq', 'юрий'],
     ])('swaps %j to %j', (input, swapped) => {
         expect(swapLayout(input).toLowerCase()).toBe(swapped);
     });
@@ -117,6 +123,19 @@ describe('searchVariants', () => {
         expect(searchVariants('')).toEqual([]);
         expect(searchVariants('ъ')).toEqual([]);
         expect(searchVariants('%')).toEqual([]);
+    });
+
+    it('finds a name typed on the wrong layout with a shifted punctuation key', () => {
+        expect(searchVariants(':erjd')).toContain(foldKey('Жуков'));
+        expect(searchVariants(';erjd')).toContain(foldKey('Жуков'));
+        expect(searchVariants('oerby')).toContain(foldKey('Щукин'));
+    });
+
+    it('reads a Latin c before e, i or y as ts', () => {
+        expect(foldKey('cement')).toBe(foldKey('Цемент'));
+        expect(foldKey('tsement')).toBe(foldKey('Цемент'));
+        expect(foldKey('cirk')).toBe(foldKey('Цирк'));
+        expect(foldKey('cat')).toBe(foldKey('кат'));
     });
 
     it('finds a stored name typed on the wrong layout in either direction', () => {
