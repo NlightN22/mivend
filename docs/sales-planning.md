@@ -12,7 +12,7 @@ drivers, opportunities, KPI pay); those are later stages and are only placed her
 2. **Fact comes from the analytics service, never from mivend.** Both bases exist and a plan picks one: order
    turnover (`GetOrderTurnover`) or sales documents net of returns (`GetSalesTurnover`). Mivend does not aggregate or
    edit facts.
-3. **Approval goes through Work Platform only.** The mivend `approval-workflow` plugin is not used for plans.
+3. **Approval goes through the external approvals service only.** The mivend `approval-workflow` plugin is not used for plans.
 4. **Plans in the ERP are a later seed.** The ERP register of sales plans is not exported today; the Integration
    Service is asked to export it and mivend seeds history from it.
 
@@ -24,7 +24,7 @@ drivers, opportunities, KPI pay); those are later stages and are only placed her
 | Fact (turnover, sales net of returns) | analytics service | Read over gRPC, ready aggregates. |
 | Gross profit | analytics service | Needs the cost of each sold line fixed at the sale date (average purchase price). The service fixes it; mivend does not compute margins. Until it can, a plan carries turnover only. |
 | Forecast, potential | analytics service (later) | Dated, with a method and history; never overwrites a plan. |
-| Approval process | Work Platform | `POST /api/v1/approvals`, result event `approval.completed.v1` with `entityId` and `entityVersion`. |
+| Approval process | external approvals service | `POST /api/v1/approvals`, result event `approval.completed.v1` with `entityId` and `entityVersion`. |
 | Historical plans | ERP, through the Integration Service | Seed only; the register is not exported yet. |
 
 Plan, forecast, fact and potential are independent entities. A change of forecast never changes an approved plan.
@@ -59,7 +59,7 @@ one split of its customer line and the split sums to the parent.
 | Status | Meaning | Next |
 | --- | --- | --- |
 | `draft` | Editable within the editor's scope. | `submitted` |
-| `submitted` | Sent to Work Platform, frozen. | `approved`, `returned`, `rejected`, `cancelled` |
+| `submitted` | Sent to the approvals service, frozen. | `approved`, `returned`, `rejected`, `cancelled` |
 | `returned` | Sent back with comments. | a new `draft` revision |
 | `approved` | Immutable; the one effective version of the plan. | `superseded` by a newer approved version |
 | `rejected`, `cancelled`, `superseded` | Closed. | none |
@@ -67,7 +67,7 @@ one split of its customer line and the split sums to the parent.
 - An approved version never changes. A revision needs a justification and approval again; the previous approved version
   stays effective until the new one is approved. Exactly one approved effective version exists per plan.
 - A result for a version that is no longer `submitted`, or for an older `entityVersion`, is ignored and logged.
-- If Work Platform is unreachable the version stays `submitted` and the request waits in the outbox; a plan is a delay,
+- If the approvals service is unreachable the version stays `submitted` and the request waits in the outbox; a plan is a delay,
   never an error for the user.
 - Every change of a target, a transition and an approval is audited (change journal).
 
@@ -75,7 +75,7 @@ one split of its customer line and the split sums to the parent.
 
 Rights follow `docs/access-control.md`: a manager sees and edits his or her own lines, a department head the subtree of
 the department, the general director everything; reads are scoped before any aggregate, as for the manager card. Separate
-rights read, edit and submit a plan. Deciding is Work Platform's, not a mivend right.
+rights read, edit and submit a plan. Deciding belongs to the approvals service, not to a mivend right.
 
 ## Fact and plan against fact
 
@@ -90,7 +90,7 @@ cannot return yet (gross profit) is shown as unavailable, not as zero.
 | 1 | Skeleton | Plan, version, line model, allocation arithmetic with remainder, statuses and transitions, numbering, access, audit. Backend only. |
 | 2 | Editor | Manager portal registry and editor: allocation down the tree, remainders, revision compare. |
 | 3 | Fact | Plan against fact from the analytics service for both bases; reconciliation with the source. |
-| 4 | Approval | Submit to Work Platform and apply the result event; the outbox and stale-result rules above. |
+| 4 | Approval | Submit to the approvals service and apply the result event; the outbox and stale-result rules above. |
 | 5 | Bottom-up | Managers propose amounts for their customers and brands from their own reports; the gap is shown. |
 | 6 | Gross profit | Analytics fixes the cost per sold line; plan against fact for profit. |
 | 7 | ERP plans | The Integration Service exports the sales-plan register; mivend seeds history. |
@@ -104,5 +104,5 @@ stage 3.
 - Definition of "active", "new" and "lost" customer and the rules for attributing a customer when the manager changes.
 - Which fact basis is the default for a plan; how returns not linked to an order are counted in `sales`.
 - Planning periods, approval deadlines and the rule for closing a period.
-- Approval routes on Work Platform (none exist yet); until then the outcome is approved or not approved.
+- Approval routes in the approvals service (none exist yet); until then the outcome is approved or not approved.
 - Whether the customer dimension is mandatory or each department head decides the detail of his or her plan.
