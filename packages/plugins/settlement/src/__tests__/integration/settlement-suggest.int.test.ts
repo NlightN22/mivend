@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { dropTestSchema } from 'shared';
+import { FOLD_KEY_FUNCTION_SQL, dropTestSchema } from 'shared';
 
 import { SettlementSuggestService } from '../../settlement-suggest.service';
 import { createHarness, ctx, documentInput } from './settlement-harness';
@@ -103,11 +103,12 @@ beforeEach(async () => {
          (1, 'cp-1', 'Alpha'), (2, 'cp-2', 'Alpine'), (3, 'cp-3', 'Alder supplier only'),
          (4, 'cp-4', 'Algae no customer contract'), (5, 'cp-5', 'Alfa pending')`,
     );
+    await h.dataSource.query(FOLD_KEY_FUNCTION_SQL);
     await h.dataSource.query(
         `INSERT INTO contract ("erpId", name, "counterpartyId", "isCustomerContract", "searchKey") VALUES
-         ('ct-1', 'Main', '1', true, 'main'), ('ct-2', 'Second', '2', true, 'second'),
-         ('ct-3', 'Third', '3', true, 'third'), ('ct-4', 'Fourth', '4', NULL, 'fourth'),
-         ('ct-5', 'Fifth', '5', true, 'fifth')`,
+         ('ct-1', 'Main', '1', true, mivend_fold_key('Main')), ('ct-2', 'Second', '2', true, mivend_fold_key('Second')),
+         ('ct-3', 'Third', '3', true, mivend_fold_key('Third')), ('ct-4', 'Fourth', '4', NULL, mivend_fold_key('Fourth')),
+         ('ct-5', 'Fifth', '5', true, mivend_fold_key('Fifth'))`,
     );
     await doc('d1', '101', 'Sale');
     await doc('d2', '201', 'Sale', [entry({ counterpartyErpId: 'cp-2', contractErpId: 'ct-2' })]);

@@ -75,7 +75,7 @@ beforeEach(async () => {
         `INSERT INTO counterparty ("shortName","legalName",inn) VALUES ('Customer A','Customer A LLC','111'),('Customer B','Customer B LLC','222')`,
     );
     await dataSource.query(
-        `INSERT INTO contract ("erpId",name,"counterpartyId","searchKey") VALUES ('ct-a','Contract A','1','contract a'),('ct-b','Contract B','2','contract b'),('ct-gone','Contract Gone','1','contract gone')`,
+        `INSERT INTO contract ("erpId",name,"counterpartyId","searchKey") VALUES ('ct-a','Contract A','1',mivend_fold_key('Contract A')),('ct-b','Contract B','2',mivend_fold_key('Contract B')),('ct-gone','Contract Gone','1',mivend_fold_key('Contract Gone'))`,
     );
     const row = (
         number: string,

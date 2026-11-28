@@ -70,7 +70,7 @@ function applyStatuses(
     now: Date,
 ): void {
     const any = (list: VisibilityGrantStatus[]): string =>
-        list.map(s => `(${STATUS_SQL[s]})`).join(' OR ');
+        list.map(s => `COALESCE((${STATUS_SQL[s]}), false)`).join(' OR ');
     if (args.statuses?.length) qb.andWhere(`(${any(args.statuses)})`, { now });
     if (args.excludeStatuses?.length) qb.andWhere(`NOT (${any(args.excludeStatuses)})`, { now });
 }
