@@ -121,7 +121,7 @@ export async function suggestEntityNames(
     kind: EntityFilterKind,
     prefix: string,
 ): Promise<string[]> {
-    if (!ENTITY_FILTER_KINDS.includes(kind) || prefix.trim().length < 2) return [];
+    if (!ENTITY_FILTER_KINDS.includes(kind)) return [];
     const found = await names.find(ctx, kind, prefix, SUGGEST_LIMIT * 3);
     return [...new Set(found.map(f => f.name))].slice(0, SUGGEST_LIMIT);
 }

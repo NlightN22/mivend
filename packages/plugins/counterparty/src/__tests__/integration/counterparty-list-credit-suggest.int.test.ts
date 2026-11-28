@@ -5,6 +5,7 @@ import type { AccessScopeService } from '@mivend/plugin-access-control';
 import {
     createTestSchema,
     dropTestSchema,
+    installSearchKeyTriggers,
     testDataSourceConnectionOptions,
     testSchemaOptions,
 } from 'shared';
@@ -73,6 +74,7 @@ beforeAll(async () => {
         synchronize: true,
     });
     await dataSource.initialize();
+    await installSearchKeyTriggers(dataSource);
     await createContactTables(dataSource, 'uuid');
     const connectionShim = {
         getRepository: () => dataSource.getRepository(TestCounterparty),
@@ -185,14 +187,29 @@ describe('counterparty filter suggestions', () => {
         expect(await suggestions.suggest(ctx, 'inn', '77')).toEqual(['7701', '7702']);
     });
 
-    it('treats LIKE wildcards in the prefix literally', async () => {
-        expect(await suggestions.suggest(ctx, 'shortName', 'Alp_')).toEqual(['Alp_Trade']);
+    it('never lets LIKE wildcards in the text act as wildcards', async () => {
         expect(await suggestions.suggest(ctx, 'shortName', '%%')).toEqual([]);
+        expect(await suggestions.suggest(ctx, 'shortName', '100%')).toEqual(['Alpine 100% Trade']);
     });
 
-    it('answers nothing for a one-character prefix and bounds the answer', async () => {
-        expect(await suggestions.suggest(ctx, 'shortName', 'A')).toEqual([]);
+    it('forgives layout, finds contained words and ranks name prefixes first', async () => {
+        expect(await suggestions.suggest(ctx, 'shortName', 'фдз')).toEqual([
+            'Alp_Trade',
+            'Alpha Trade',
+            'Alpine 100% Trade',
+        ]);
+        expect(await suggestions.suggest(ctx, 'shortName', 'trade')).toHaveLength(3);
+        expect(await suggestions.suggest(ctx, 'shortName', 'Alpha')).toEqual(['Alpha Trade']);
+    });
+
+    it('lists the first names for an empty prefix and bounds the answer', async () => {
+        expect(await suggestions.suggest(ctx, 'shortName', '')).toEqual([
+            'Alp_Trade',
+            'Alpha Trade',
+            'Alpine 100% Trade',
+        ]);
         expect(await suggestions.suggest(ctx, 'shortName', 'Al', 2)).toHaveLength(2);
+        expect(await suggestions.suggest(ctx, 'inn', '')).toEqual(['7701', '7702']);
     });
 
     it('offers only fields on the whitelist', async () => {

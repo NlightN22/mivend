@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext } from '@vendure/core';
-import { applySuggest, clampSuggestLimit, dedupeSuggestions } from 'shared';
+import { applySuggest, clampSuggestLimit, dedupeSuggestions, suggestFetchLimit } from 'shared';
 
 import { counterpartySuggestPrefix, counterpartySuggestSpec } from './counterparty-list-query';
 import { CounterpartyService } from './counterparty.service';
@@ -18,12 +18,11 @@ export class CounterpartySuggestService {
     ): Promise<string[]> {
         const spec = counterpartySuggestSpec(field);
         const text = counterpartySuggestPrefix(prefix);
-        if (text === null) return [];
         const take = clampSuggestLimit(limit);
         const qb = await this.counterparties.visibleFilteredQb(ctx, {});
-        applySuggest(qb, spec, text, take);
+        applySuggest(qb, spec, text);
         const rows = await qb
-            .limit(spec.repeats ? take * 2 : take)
+            .limit(suggestFetchLimit(spec, take))
             .getRawMany<{ value: string | null }>();
         return dedupeSuggestions(rows, take);
     }

@@ -3,11 +3,34 @@ export * from './testing/postgres-test-schema';
 export * from './testing/transactional-test-connection';
 export * from './testing/query-counting-logger';
 export * from './testing/row-budget';
+export * from './testing/search-key-triggers';
 // vendure-events.ts is backend-only (imports @vendure/core) — same "never touched by Vite"
 // carve-out as sync.ts above, see that comment.
 export * from './vendure-events';
 export * from './list-filter-engine';
 export * from './list-suggest';
+export { SearchKeyColumn } from './search-key-column';
+export {
+    MAX_SEARCH_INPUT,
+    MatchRank,
+    foldKey,
+    rankMatch,
+    searchVariants,
+    swapLayout,
+    type MatchRankValue,
+} from './lang-search';
+export { langSearchSql, type LangSearchSql } from './lang-search-query';
+export {
+    FOLD_KEY_FUNCTION,
+    FOLD_KEY_FUNCTION_SQL,
+    SEARCH_KEYED_TABLES,
+    SEARCH_KEY_INDEX_NAMES,
+    searchKeyBackfillBatchSql,
+    searchKeyColumnSql,
+    searchKeyIndexes,
+    searchKeyTriggerSql,
+    type SearchKeyedTable,
+} from './lang-search-sql';
 export * from './paginate-query';
 export {
     FREIGHT_SHIPPING_METHOD_CODE,

@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { Product, RequestContext, TransactionalConnection } from '@vendure/core';
 import { Contract, CounterpartyService, TradingPoint } from '@mivend/plugin-counterparty';
+import { langSearchSql } from 'shared';
 import { In } from 'typeorm';
+import type { ObjectLiteral, SelectQueryBuilder } from 'typeorm';
 
 import { OrderAnalyticsScopeService } from './order-analytics-scope.service';
 
@@ -23,6 +25,60 @@ export interface NamedEntity {
 }
 
 const escapeLike = (text: string): string => text.replace(/[\\%_]/g, m => `\\${m}`);
+const ilike = (column: string): string => `${column} ILIKE :like ESCAPE '\\'`;
+
+// Fixed SQL per kind: the real names an exact lookup compares, the language-forgiving key, the display order.
+interface NameColumns {
+    exactSql: string;
+    keySql: string;
+    orderSql: string;
+}
+
+// Exact: whole name without case. Otherwise the language-forgiving key, best match first; empty text lists the first names.
+function narrowByName<E extends ObjectLiteral>(
+    qb: SelectQueryBuilder<E>,
+    cols: NameColumns,
+    text: string,
+    exact: boolean,
+): SelectQueryBuilder<E> {
+    if (exact) {
+        return qb.andWhere(cols.exactSql, { like: escapeLike(text) }).orderBy(cols.orderSql, 'ASC');
+    }
+    if (text === '') return qb.orderBy(cols.orderSql, 'ASC');
+    const search = langSearchSql(cols.keySql, text);
+    if (!search) return qb.andWhere('1 = 0');
+    return qb
+        .andWhere(search.where, search.params)
+        .addSelect(search.rank, 'name_rank')
+        .orderBy('name_rank', 'ASC')
+        .addOrderBy(cols.orderSql, 'ASC');
+}
+
+const CUSTOMER: NameColumns = {
+    exactSql: `(${ilike('c."shortName"')} OR ${ilike('c."legalName"')})`,
+    keySql: 'c."searchKey"',
+    orderSql: 'c."shortName"',
+};
+const POINT: NameColumns = {
+    exactSql: ilike('t."name"'),
+    keySql: 't."searchKey"',
+    orderSql: 't."name"',
+};
+const CONTRACT: NameColumns = {
+    exactSql: ilike('k."name"'),
+    keySql: 'k."searchKey"',
+    orderSql: 'k."name"',
+};
+const MANAGER: NameColumns = {
+    exactSql: ilike('u."fullName"'),
+    keySql: 'u."searchKey"',
+    orderSql: 'u."fullName"',
+};
+const PRODUCT: NameColumns = {
+    exactSql: ilike('t."name"'),
+    keySql: 't."customFieldsSearchkey"',
+    orderSql: 't."name"',
+};
 
 // Finds the entities a manager typed a name for, inside what the viewer may see; the analytics service only ever gets ERP ids.
 @Injectable()
@@ -40,135 +96,127 @@ export class OrderAnalyticsEntityNamesService {
         limit: number,
         exact = false,
     ): Promise<NamedEntity[]> {
-        const escaped = escapeLike(text.trim());
-        const like = exact ? escaped : `%${escaped}%`;
+        const term = text.trim();
         switch (kind) {
             case 'CUSTOMER':
-                return this.customers(ctx, like, limit);
+                return this.customers(ctx, term, limit, exact);
             case 'CONTRACT':
-                return this.contracts(ctx, like, limit);
+                return this.contracts(ctx, term, limit, exact);
             case 'POINT_OF_SALE':
-                return this.pointsOfSale(ctx, like, limit);
+                return this.pointsOfSale(ctx, term, limit, exact);
             case 'MANAGER':
             case 'COUNTERPARTY_MANAGER':
-                return this.managers(ctx, like, limit);
+                return this.managers(ctx, term, limit, exact);
             case 'ORGANIZATION':
                 return this.byName(
                     ctx,
                     'OrganizationRequisites',
-                    'legalName',
-                    'erpId',
-                    like,
-                    limit,
+                    {
+                        exactSql: ilike('e."legalName"'),
+                        keySql: 'e."searchKey"',
+                        orderSql: 'e."legalName"',
+                    },
+                    ['erpId', 'legalName'],
+                    [term, limit, exact],
                 );
             case 'MANUFACTURER':
-                return this.byName(ctx, 'Manufacturer', 'name', 'externalId', like, limit);
+                return this.byName(
+                    ctx,
+                    'Manufacturer',
+                    { exactSql: ilike('e."name"'), keySql: 'e."searchKey"', orderSql: 'e."name"' },
+                    ['externalId', 'name'],
+                    [term, limit, exact],
+                );
             case 'PRODUCT':
-                return this.products(ctx, like, limit);
+                return this.products(ctx, term, limit, exact);
         }
     }
 
     private async customers(
         ctx: RequestContext,
-        like: string,
+        term: string,
         limit: number,
+        exact: boolean,
     ): Promise<NamedEntity[]> {
         const qb = await this.counterparties.visibleFilteredQb(ctx, {});
-        const rows = await qb
-            .andWhere(
-                "(c.shortName ILIKE :like ESCAPE '\\' OR c.legalName ILIKE :like ESCAPE '\\')",
-                { like },
-            )
-            .andWhere("c.erpId IS NOT NULL AND c.erpId <> ''")
-            .orderBy('c.shortName', 'ASC')
-            .take(limit)
-            .getMany();
+        qb.andWhere("c.erpId IS NOT NULL AND c.erpId <> ''");
+        const rows = await narrowByName(qb, CUSTOMER, term, exact).limit(limit).getMany();
         return rows.map(c => ({ erpId: c.erpId as string, name: c.shortName || c.legalName }));
     }
 
     private async pointsOfSale(
         ctx: RequestContext,
-        like: string,
+        term: string,
         limit: number,
+        exact: boolean,
     ): Promise<NamedEntity[]> {
-        const qb = this.connection
-            .getRepository(ctx, TradingPoint)
-            .createQueryBuilder('t')
-            .where("t.name ILIKE :like ESCAPE '\\'", { like });
+        const qb = this.connection.getRepository(ctx, TradingPoint).createQueryBuilder('t');
         const visible = await this.counterparties.visibleIdsSql(ctx);
         if (visible) qb.andWhere(`t.counterpartyId IN (${visible.sql})`, visible.params);
-        const rows = await qb.orderBy('t.name', 'ASC').take(limit).getMany();
+        const rows = await narrowByName(qb, POINT, term, exact).limit(limit).getMany();
         return rows.map(t => ({ erpId: t.erpId, name: t.name }));
     }
 
     private async contracts(
         ctx: RequestContext,
-        like: string,
+        term: string,
         limit: number,
+        exact: boolean,
     ): Promise<NamedEntity[]> {
-        const qb = this.connection
-            .getRepository(ctx, Contract)
-            .createQueryBuilder('k')
-            .where("k.name ILIKE :like ESCAPE '\\'", { like });
+        const qb = this.connection.getRepository(ctx, Contract).createQueryBuilder('k');
         const visible = await this.counterparties.visibleIdsSql(ctx);
         if (visible) qb.andWhere(`k.counterpartyId IN (${visible.sql})`, visible.params);
-        const rows = await qb.orderBy('k.name', 'ASC').take(limit).getMany();
+        const rows = await narrowByName(qb, CONTRACT, term, exact).limit(limit).getMany();
         return rows.map(k => ({ erpId: k.erpId, name: k.name as string }));
     }
 
     private async managers(
         ctx: RequestContext,
-        like: string,
+        term: string,
         limit: number,
+        exact: boolean,
     ): Promise<NamedEntity[]> {
         const visible = await this.scope.visibleManagerErpIds(ctx);
         if (visible && visible.length === 0) return [];
-        const qb = this.connection
-            .getRepository(ctx, 'ErpUser')
-            .createQueryBuilder('u')
-            .where("u.fullName ILIKE :like ESCAPE '\\'", { like });
+        const qb = this.connection.getRepository(ctx, 'ErpUser').createQueryBuilder('u');
         if (visible) qb.andWhere({ erpId: In(visible) });
-        const rows = (await qb.orderBy('u.fullName', 'ASC').take(limit).getMany()) as Array<
-            Record<string, string>
-        >;
+        const rows = (await narrowByName(qb, MANAGER, term, exact)
+            .andWhere('u."fullName" IS NOT NULL')
+            .limit(limit)
+            .getMany()) as Array<Record<string, string>>;
         return rows.map(u => ({ erpId: u.erpId, name: u.fullName }));
     }
 
     private async products(
         ctx: RequestContext,
-        like: string,
+        term: string,
         limit: number,
+        exact: boolean,
     ): Promise<NamedEntity[]> {
-        const rows = await this.connection
+        const qb = this.connection
             .getRepository(ctx, Product)
             .createQueryBuilder('p')
-            .innerJoinAndSelect('p.translations', 't')
+            .innerJoin('p.translations', 't')
+            .select('t."name"', 'name')
+            .addSelect('p."customFieldsExternalid"', 'erpId')
             .where('p.deletedAt IS NULL')
-            .andWhere("t.name ILIKE :like ESCAPE '\\'", { like })
-            .andWhere("p.customFields.externalId IS NOT NULL AND p.customFields.externalId <> ''")
-            .orderBy('t.name', 'ASC')
-            .take(limit)
-            .getMany();
-        return rows.map(p => ({
-            erpId: (p.customFields as { externalId?: string }).externalId as string,
-            name: p.translations[0]?.name ?? '',
-        }));
+            .andWhere("p.customFields.externalId IS NOT NULL AND p.customFields.externalId <> ''");
+        const rows = await narrowByName(qb, PRODUCT, term, exact)
+            .limit(limit)
+            .getRawMany<{ name: string | null; erpId: string }>();
+        return rows.map(r => ({ erpId: r.erpId, name: r.name ?? '' }));
     }
 
     private async byName(
         ctx: RequestContext,
         entity: string,
-        nameField: string,
-        idField: string,
-        like: string,
-        limit: number,
+        cols: NameColumns,
+        [idField, nameField]: [string, string],
+        [term, limit, exact]: [string, number, boolean],
     ): Promise<NamedEntity[]> {
-        const rows = (await this.connection
-            .getRepository(ctx, entity as never)
-            .createQueryBuilder('e')
-            .where(`e.${nameField} ILIKE :like ESCAPE '\\'`, { like })
-            .orderBy(`e.${nameField}`, 'ASC')
-            .take(limit)
+        const qb = this.connection.getRepository(ctx, entity as never).createQueryBuilder('e');
+        const rows = (await narrowByName(qb, cols, term, exact)
+            .limit(limit)
             .getMany()) as unknown as Array<Record<string, string | null>>;
         return rows
             .filter(r => r[idField] && r[nameField])

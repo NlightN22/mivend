@@ -41,6 +41,10 @@ export interface SuggestSpec {
     whereSql?: string;
     // True when many rows share a value (document numbers, contract names): fetches 2x rows to dedupe.
     repeats?: boolean;
+    // Language-forgiving key column (see lang-search.ts); a non-empty prefix searches it instead of a plain prefix.
+    searchKeySql?: string;
+    // Distinct values with many rows each (group labels): groups by the value instead of deduping a 2x fetch.
+    distinct?: boolean;
 }
 
 // Optional caps for lists that take untrusted nested filters; absent means no cap.
@@ -109,6 +113,11 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+// A null or empty member of an in/notIn list stands for "Not specified" (no value on the row).
+function isNotSpecified(member: unknown): boolean {
+    return member === null || member === '';
+}
+
 function listValue(value: unknown, b: ClauseBuilder): unknown[] {
     if (!Array.isArray(value)) throw new UserInputError('Invalid filter value');
     const max = b.limits.maxValues;
@@ -153,9 +162,19 @@ function clauseFor(spec: FieldSpec, op: string, value: unknown, b: ClauseBuilder
                     return op === 'contains' ? hit : `NOT ${hit}`;
                 }
                 case 'in':
-                    return `${sql} = ANY(${b.param(many().map(text))})`;
-                case 'notIn':
-                    return `(${sql} IS NULL OR NOT (${sql} = ANY(${b.param(many().map(text))})))`;
+                case 'notIn': {
+                    const items = many();
+                    const missing = items.some(isNotSpecified);
+                    const p = b.param(items.filter(v => !isNotSpecified(v)).map(text));
+                    if (op === 'in') {
+                        return missing
+                            ? `(${sql} = ANY(${p}) OR ${sql} IS NULL OR (${sql})::text = '')`
+                            : `${sql} = ANY(${p})`;
+                    }
+                    return missing
+                        ? `(${sql} IS NOT NULL AND (${sql})::text <> '' AND ${sql} <> ALL(${p}))`
+                        : `(${sql} IS NULL OR NOT (${sql} = ANY(${p})))`;
+                }
             }
             break;
         case 'id':
@@ -163,11 +182,21 @@ function clauseFor(spec: FieldSpec, op: string, value: unknown, b: ClauseBuilder
                 case 'eq':
                     return `${sql} = ${b.param(numberValue(value))}`;
                 case 'notEq':
-                    return `${sql} <> ${b.param(numberValue(value))}`;
+                    return `(${sql} IS NULL OR ${sql} <> ${b.param(numberValue(value))})`;
                 case 'in':
-                    return `${sql} = ANY(${b.param(many().map(numberValue))})`;
-                case 'notIn':
-                    return `NOT (${sql} = ANY(${b.param(many().map(numberValue))}))`;
+                case 'notIn': {
+                    const items = many();
+                    const missing = items.some(isNotSpecified);
+                    const p = b.param(items.filter(v => !isNotSpecified(v)).map(numberValue));
+                    if (op === 'in') {
+                        return missing
+                            ? `(${sql} = ANY(${p}) OR ${sql} IS NULL)`
+                            : `${sql} = ANY(${p})`;
+                    }
+                    return missing
+                        ? `${sql} <> ALL(${p})`
+                        : `(${sql} IS NULL OR NOT (${sql} = ANY(${p})))`;
+                }
             }
             break;
         case 'boolean':

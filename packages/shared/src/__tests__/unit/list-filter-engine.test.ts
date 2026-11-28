@@ -84,3 +84,68 @@ describe('applyListFilter extensions', () => {
         }
     });
 });
+
+describe('"Not specified" members of in/notIn lists', () => {
+    const kinds: ListQueryConfig = {
+        fields: {
+            manager: { kind: 'string', sql: 'x.manager' },
+            branch: { kind: 'id', sql: 'x.branch' },
+        },
+        sortable: [],
+        paramPrefix: 'q',
+        defaultSql: 'x.id',
+        tiebreakerSql: 'x.id',
+    };
+    function sqlOf(filter: unknown): { sql: string; params: Record<string, unknown> } {
+        let sql = '';
+        let params: Record<string, unknown> = {};
+        const qb = {
+            andWhere: (s: string, p: Record<string, unknown>) => {
+                sql = s;
+                params = p;
+            },
+        };
+        applyListFilter(kinds, qb as never, filter as ListFilter);
+        return { sql, params };
+    }
+
+    it('string in with an empty member also matches rows without a value', () => {
+        const { sql, params } = sqlOf({ manager: { in: ['a', ''] } });
+        expect(sql).toBe("(x.manager = ANY(:q0) OR x.manager IS NULL OR (x.manager)::text = '')");
+        expect(params.q0).toEqual(['a']);
+    });
+
+    it('string in without the member stays a plain ANY, and an only-empty list matches just the unset rows', () => {
+        expect(sqlOf({ manager: { in: ['a'] } }).sql).toBe('x.manager = ANY(:q0)');
+        const only = sqlOf({ manager: { in: [''] } });
+        expect(only.params.q0).toEqual([]);
+        expect(only.sql).toContain('IS NULL');
+    });
+
+    it('string notIn keeps rows without a value unless the member asks to drop them', () => {
+        expect(sqlOf({ manager: { notIn: ['a'] } }).sql).toBe(
+            '(x.manager IS NULL OR NOT (x.manager = ANY(:q0)))',
+        );
+        const { sql, params } = sqlOf({ manager: { notIn: ['a', ''] } });
+        expect(sql).toBe(
+            "(x.manager IS NOT NULL AND (x.manager)::text <> '' AND x.manager <> ALL(:q0))",
+        );
+        expect(params.q0).toEqual(['a']);
+    });
+
+    it('id kind takes a null member and treats notIn and notEq like the string kind', () => {
+        const inList = sqlOf({ branch: { in: [1, null] } });
+        expect(inList.sql).toBe('(x.branch = ANY(:q0) OR x.branch IS NULL)');
+        expect(inList.params.q0).toEqual([1]);
+        expect(sqlOf({ branch: { notIn: [1] } }).sql).toBe(
+            '(x.branch IS NULL OR NOT (x.branch = ANY(:q0)))',
+        );
+        expect(sqlOf({ branch: { notIn: [1, null] } }).sql).toBe('x.branch <> ALL(:q0)');
+        expect(sqlOf({ branch: { notEq: 3 } }).sql).toBe('(x.branch IS NULL OR x.branch <> :q0)');
+    });
+
+    it('still rejects a list that is not an array and a member that is not a number', () => {
+        expect(() => sqlOf({ manager: { in: 'a' } })).toThrow(/Invalid filter value/);
+        expect(() => sqlOf({ branch: { in: ['x'] } })).toThrow(/Invalid number/);
+    });
+});

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { ObjectLiteral, SelectQueryBuilder } from 'typeorm';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
-import { applySuggest, clampSuggestLimit, dedupeSuggestions } from 'shared';
+import { applySuggest, clampSuggestLimit, dedupeSuggestions, suggestFetchLimit } from 'shared';
 import { CounterpartyService } from '@mivend/plugin-counterparty';
 
 import { SettlementDocumentEntry } from './entities/settlement-document-entry.entity';
@@ -27,13 +27,13 @@ export class SettlementSuggestService {
     ): Promise<string[]> {
         const spec = settlementSuggestSpec(field);
         const text = settlementSuggestPrefix(prefix);
-        if (text === null) return [];
         const take = clampSuggestLimit(limit);
         const visible = await this.counterparties.visibleErpIdsSql(ctx);
         const qb = this.sourceQuery(ctx, field, visible);
-        applySuggest(qb, spec, text, take);
-        qb.limit(spec.repeats ? take * 2 : take);
-        const rows = await qb.getRawMany<{ value: string | null }>();
+        applySuggest(qb, spec, text);
+        const rows = await qb
+            .limit(suggestFetchLimit(spec, take))
+            .getRawMany<{ value: string | null }>();
         return dedupeSuggestions(rows, take);
     }
 

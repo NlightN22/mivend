@@ -1,9 +1,9 @@
 import { UserInputError } from '@vendure/core';
 import type { ObjectLiteral, SelectQueryBuilder } from 'typeorm';
 
+import { langSearchSql } from './lang-search-query';
 import type { ListQueryConfig, SuggestSpec } from './list-filter-engine';
 
-export const SUGGEST_MIN_PREFIX = 2;
 export const SUGGEST_DEFAULT_LIMIT = 10;
 export const SUGGEST_MAX_LIMIT = 20;
 export const SUGGEST_MAX_PREFIX = 64;
@@ -21,30 +21,45 @@ export function suggestSpecFor(config: ListQueryConfig, field: string): SuggestS
     return spec;
 }
 
-// null means "too short to ask the database" (an empty answer, not an error).
-export function normalizeSuggestPrefix(config: ListQueryConfig, prefix: string): string | null {
+// An empty prefix is valid: the picker shows the first values on open.
+export function normalizeSuggestPrefix(config: ListQueryConfig, prefix: string): string {
     const max = Math.min(config.limits?.maxTextLength ?? SUGGEST_MAX_PREFIX, SUGGEST_MAX_PREFIX);
     const text = prefix.trim();
     if (text.length > max) throw new UserInputError('Invalid suggestion prefix');
-    return text.length < SUGGEST_MIN_PREFIX ? null : text;
+    return text;
 }
 
-// Prefix match on lower(value) COLLATE "C" so a btree on the same expression serves both the range and the order.
-// Rows are not distinct (a GROUP BY would defeat the early stop of LIMIT); callers dedupe.
+// Empty prefix lists the first values by name; a search key matches the folded key and ranks best hits first,
+// otherwise a prefix on lower(value) COLLATE "C" (btree range and order). Callers set the limit and dedupe.
 export function applySuggest<E extends ObjectLiteral>(
     qb: SelectQueryBuilder<E>,
     spec: SuggestSpec,
     prefix: string,
-    limit: number,
 ): void {
     const key = `lower(${spec.valueSql}) COLLATE "C"`;
-    qb.select(spec.valueSql, 'value')
-        .andWhere(`${key} LIKE lower(:suggestPrefix) || '%'`, {
+    qb.select(spec.valueSql, 'value');
+    const search = prefix && spec.searchKeySql ? langSearchSql(spec.searchKeySql, prefix) : null;
+    if (prefix && spec.searchKeySql) {
+        if (search) qb.andWhere(search.where, search.params);
+        else qb.andWhere('1 = 0');
+    } else if (prefix) {
+        qb.andWhere(`${key} LIKE lower(:suggestPrefix) || '%'`, {
             suggestPrefix: prefix.replace(/[\\%_]/g, '\\$&'),
-        })
-        .orderBy(key)
-        .limit(spec.repeats ? limit * 2 : limit);
+        });
+    }
     if (spec.whereSql) qb.andWhere(spec.whereSql);
+    if (spec.distinct) qb.groupBy(spec.valueSql);
+    if (search) {
+        qb.orderBy(spec.distinct ? `MIN(${search.rank})` : search.rank).addOrderBy(key);
+    } else {
+        qb.orderBy(key);
+    }
+    qb.addOrderBy(spec.valueSql);
+}
+
+// Values that repeat are fetched twice over so that dedupe still fills the page.
+export function suggestFetchLimit(spec: SuggestSpec, limit: number): number {
+    return spec.repeats && !spec.distinct ? limit * 2 : limit;
 }
 
 export function dedupeSuggestions(rows: { value: string | null }[], limit: number): string[] {

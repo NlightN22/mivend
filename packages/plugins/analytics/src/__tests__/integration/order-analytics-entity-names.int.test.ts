@@ -15,6 +15,7 @@ import type { CounterpartyService } from '@mivend/plugin-counterparty';
 import {
     createTestSchema,
     dropTestSchema,
+    installSearchKeyTriggers,
     testDataSourceConnectionOptions,
     testSchemaOptions,
 } from 'shared';
@@ -116,6 +117,7 @@ beforeAll(async () => {
         synchronize: true,
     });
     await dataSource.initialize();
+    await installSearchKeyTriggers(dataSource);
     const byEntity = new Map<unknown, unknown>([
         [Counterparty, TestCounterparty],
         [TradingPoint, TestTradingPoint],
@@ -203,16 +205,54 @@ describe('OrderAnalyticsEntityNamesService (real Postgres)', () => {
         ]);
     });
 
-    it('treats percent and underscore in the typed text literally', async () => {
+    it('never lets percent or underscore act as a wildcard and matches them as separators', async () => {
         await dataSource.getRepository(TestOrganization).save([
             { erpId: 'o1', legalName: 'Plain Org' },
             { erpId: 'o2', legalName: '50% Org' },
         ]);
 
-        expect(await service.find(ctx, 'ORGANIZATION', '%', 10)).toEqual([
-            { erpId: 'o2', name: '50% Org' },
+        expect(await service.find(ctx, 'ORGANIZATION', '%', 10)).toEqual([]);
+        expect(names(await service.find(ctx, 'ORGANIZATION', '50%', 10))).toEqual(['50% Org']);
+        expect(names(await service.find(ctx, 'ORGANIZATION', 'Plain_Org', 10))).toEqual([
+            'Plain Org',
         ]);
-        expect(await service.find(ctx, 'ORGANIZATION', 'Plain_Org', 10)).toEqual([]);
+        expect(await service.find(ctx, 'ORGANIZATION', 'Plain_Org', 10, true)).toEqual([]);
+    });
+
+    it('forgives layout, transliteration and yo, ranks prefix hits first and lists first names for empty text', async () => {
+        await dataSource.getRepository(TestOrganization).save([
+            { erpId: 'o1', legalName: 'Скотч Групп' },
+            { erpId: 'o2', legalName: 'Кот Ёлкин' },
+            { erpId: 'o3', legalName: 'Щукин и Ко' },
+        ]);
+
+        expect(names(await service.find(ctx, 'ORGANIZATION', 'кот', 10))).toEqual([
+            'Кот Ёлкин',
+            'Скотч Групп',
+        ]);
+        expect(names(await service.find(ctx, 'ORGANIZATION', 'rjn', 10))).toEqual([
+            'Кот Ёлкин',
+            'Скотч Групп',
+        ]);
+        expect(names(await service.find(ctx, 'ORGANIZATION', 'elkin', 10))).toEqual(['Кот Ёлкин']);
+        expect(names(await service.find(ctx, 'ORGANIZATION', 'shchukin', 10))).toEqual([
+            'Щукин и Ко',
+        ]);
+        expect(await service.find(ctx, 'ORGANIZATION', 'ъ', 10)).toEqual([]);
+        expect(names(await service.find(ctx, 'ORGANIZATION', '', 2))).toEqual([
+            'Кот Ёлкин',
+            'Скотч Групп',
+        ]);
+    });
+
+    it('lists the first customers for empty text, still inside the visible scope', async () => {
+        await dataSource.getRepository(TestCounterparty).save([
+            { erpId: 'c1', legalName: 'B LLC', shortName: 'Beta' },
+            { erpId: 'c2', legalName: 'A LLC', shortName: 'Alpha' },
+            { erpId: 'c3', legalName: 'C LLC', shortName: 'Gamma' },
+        ]);
+        visibleCustomerIds.mockReturnValue(['c1', 'c2']);
+        expect(names(await service.find(ctx, 'CUSTOMER', '', 10))).toEqual(['Alpha', 'Beta']);
     });
 
     it('limits managers to the visible ones and returns none for an empty scope', async () => {

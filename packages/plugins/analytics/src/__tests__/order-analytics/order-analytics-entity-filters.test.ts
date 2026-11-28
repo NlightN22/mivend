@@ -152,9 +152,10 @@ describe('resolveEntityFilters caps fail closed', () => {
 });
 
 describe('suggestEntityNames', () => {
-    it('needs two characters and returns at most ten distinct names', async () => {
-        expect(await suggestEntityNames(ctx, names, 'PRODUCT', 'a')).toEqual([]);
-        expect(find).not.toHaveBeenCalled();
+    it('lists names for an empty text too and returns at most ten distinct names', async () => {
+        find.mockResolvedValue([]);
+        expect(await suggestEntityNames(ctx, names, 'PRODUCT', '')).toEqual([]);
+        expect(find).toHaveBeenCalledWith(ctx, 'PRODUCT', '', 30);
 
         find.mockResolvedValue(
             Array.from({ length: 30 }, (_, i) => ({ erpId: `e${i}`, name: `N${i % 15}` })),

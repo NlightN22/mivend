@@ -165,7 +165,8 @@ list; the chips behave the same as on desktop.
 ## Filter value suggestions
 
 A text column with a large value set (customer, number) can offer typeahead in the Filter builder
-(`FilterColumn.suggest`, from the column's `filterSuggest`): from 2 characters, 300 ms debounce, up to 10
+(`FilterColumn.suggest`, from the column's `filterSuggest`): from 0 characters (an empty query lists the
+first 10 values by name, #416), 300 ms debounce, up to 10
 values, a stale request is aborted, arrows/Enter/Escape work, free text stays allowed. Server side it is an
 opt-in `FieldSpec.suggest` in the list engine (`packages/shared/src/list-suggest.ts`): fixed SQL, prefix
 match on `lower(value) COLLATE "C"` (a btree on that expression serves the range and the order, so
@@ -178,8 +179,39 @@ check, so a suggestion never shows a value the caller cannot list. Pilot: settle
 Suggestions are stricter than the list on purpose: they need the entry's local `counterpartyId` and the
 contract's `counterpartyId` to match, while the list joins the counterparty by ERP id. An entry whose local
 counterparty id is still null (not imported yet) is listable but never suggested; it is covered by an
-integration test. Suggestions are prefix-only whatever the operator, so the list is labelled "Starting with"
+integration test. Without a search key a suggestion is prefix-only whatever the operator, so the list is labelled "Starting with"
 (restricting the operators would have left the default "contains" without suggestions).
+
+### Language-forgiving lookup and "Not specified" (#416)
+
+Every picker shows the first 10 options on an empty query, then searches. The search forgives case, e/yo,
+keyboard layout (`ghbdtn` finds the Cyrillic word typed on the wrong layout and the other way round) and
+transliteration both ways (sh/shch, kh/h/x, yo, ya, yu, ch, ts, soft and hard signs). Extra matches are
+accepted: ranking (exact, prefix, contains, then name) orders them.
+
+- One implementation in `packages/shared/src/lang-search.ts`: `foldKey` (lossy ASCII key; digits and codes
+  kept, every other run of characters becomes one space, repeated letters collapse; fold raw text exactly once, the fold of a key is a different key), `swapLayout`,
+  `searchVariants` (the folded query and its other-layout form, at most two), `rankMatch`. The client filters
+  loaded option lists with the same functions.
+- Server: a `searchKey` column on each lookup table (`SEARCH_KEYED_TABLES` in `lang-search-sql.ts`:
+  counterparty plus `groupSearchKey`, trading point, contract, ERP user, organization requisites,
+  manufacturer, product translation as the Product custom field `searchKey`). **A database trigger is the only
+  writer**: `mivend_fold_key()` is the SQL twin of `foldKey` (parity asserted on a real database), so ERP
+  import, raw SQL, handlers and admin edits cannot leave a key empty. The column is declared with
+  `@SearchKeyColumn()` (never selected, inserted or updated by the application). Changing the fold needs a new
+  migration with `CREATE OR REPLACE` of the function and a re-backfill, never an edit of the old one.
+- Indexes per key: btree `text_pattern_ops` (prefix) and GIN `gin_trgm_ops` (contains), built `CONCURRENTLY`
+  by migration `1791614000000`, which backfills in batches of 5000 rows. The key is ASCII on purpose: pg_trgm
+  cuts words by the cluster ctype, so trigrams over raw Cyrillic are not reliable.
+- `SuggestSpec.searchKeySql` switches a field from plain prefix to the key search (`langSearchSql` binds the
+  variants; no match when the text folds to nothing); `distinct: true` groups values that many rows share.
+  Fields with a code-like value (INN, document number) keep the plain prefix path.
+- The viewer scope is applied before and independent of the key.
+
+List filters accept "Not specified" together with picked values: a `null` or empty-string member of an
+`in` list also matches rows without a value, and in `notIn` it removes them (`notIn` without it keeps
+them). The member works for string and id fields and needs no `_or`. `notIn` and `notEq` keep rows
+without a value on both kinds (the id kind used to drop them).
 
 After the migration on staging or production, run `EXPLAIN` of each suggestion query once to confirm the
 index is used (`Index Scan using "IDX_counterparty_short_name_prefix"` /

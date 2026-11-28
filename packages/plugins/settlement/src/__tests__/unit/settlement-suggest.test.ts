@@ -23,6 +23,7 @@ function setup(
         andWhere: vi.fn((sql: string, params?: unknown) => (where.push([sql, params]), qb)),
         setParameters: vi.fn(() => qb),
         orderBy: vi.fn(() => qb),
+        addOrderBy: vi.fn(() => qb),
         limit: vi.fn(() => qb),
         getRawMany: vi.fn(async () => rows),
     };
@@ -38,10 +39,12 @@ function setup(
 }
 
 describe('settlement filter suggestions', () => {
-    it('does not touch the database for a prefix shorter than two characters', async () => {
-        const { service, connection } = setup(null, []);
+    it('lists the first values for an empty or one-character prefix, still inside the scope', async () => {
+        const { service, connection, where } = setup({ sql: 'SELECT 1', params: {} }, []);
+        await expect(service.suggest(ctx, 'customer', '')).resolves.toEqual([]);
         await expect(service.suggest(ctx, 'customer', 'a')).resolves.toEqual([]);
-        expect(connection.getRepository).not.toHaveBeenCalled();
+        expect(connection.getRepository).toHaveBeenCalled();
+        expect(where.some(([sql]) => sql.includes('IN (SELECT 1)'))).toBe(true);
     });
 
     it('refuses a field that has no suggestions', async () => {

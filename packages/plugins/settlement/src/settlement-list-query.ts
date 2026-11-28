@@ -59,7 +59,7 @@ export function settlementSuggestSpec(field: string): SuggestSpec {
     return suggestSpecFor(CONFIG, field);
 }
 
-export function settlementSuggestPrefix(prefix: string): string | null {
+export function settlementSuggestPrefix(prefix: string): string {
     return normalizeSuggestPrefix(CONFIG, prefix);
 }
 

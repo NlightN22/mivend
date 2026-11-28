@@ -7,6 +7,7 @@ import {
     clampSuggestLimit,
     dedupeSuggestions,
     normalizeSuggestPrefix,
+    suggestFetchLimit,
     suggestSpecFor,
 } from '../../list-suggest';
 
@@ -24,7 +25,13 @@ const CONFIG: ListQueryConfig = {
 };
 interface FakeQbResult {
     qb: SelectQueryBuilder<object>;
-    calls: { where: [string, unknown?][]; order: string[]; limit: number[]; select: string[] };
+    calls: {
+        where: [string, unknown?][];
+        order: string[];
+        limit: number[];
+        select: string[];
+        group: string[];
+    };
 }
 
 function fakeQb(): FakeQbResult {
@@ -33,11 +40,14 @@ function fakeQb(): FakeQbResult {
         order: string[];
         limit: number[];
         select: string[];
-    } = { where: [], order: [], limit: [], select: [] };
+        group: string[];
+    } = { where: [], order: [], limit: [], select: [], group: [] };
     const qb = {
         select: (sql: string) => (calls.select.push(sql), qb),
         andWhere: (sql: string, params?: unknown) => (calls.where.push([sql, params]), qb),
         orderBy: (sql: string) => (calls.order.push(sql), qb),
+        addOrderBy: (sql: string) => (calls.order.push(sql), qb),
+        groupBy: (sql: string) => (calls.group.push(sql), qb),
         limit: (n: number) => (calls.limit.push(n), qb),
     };
     return { qb: qb as unknown as SelectQueryBuilder<object>, calls };
@@ -51,8 +61,9 @@ describe('list suggestions', () => {
         expect(clampSuggestLimit(-3)).toBe(1);
     });
 
-    it('answers nothing for a prefix under two characters and rejects an oversized one', () => {
-        expect(normalizeSuggestPrefix(CONFIG, ' a ')).toBeNull();
+    it('accepts an empty or short prefix, trims it and rejects an oversized one', () => {
+        expect(normalizeSuggestPrefix(CONFIG, '   ')).toBe('');
+        expect(normalizeSuggestPrefix(CONFIG, ' a ')).toBe('a');
         expect(normalizeSuggestPrefix(CONFIG, ' ab ')).toBe('ab');
         expect(() => normalizeSuggestPrefix(CONFIG, 'x'.repeat(11))).toThrow('Invalid suggestion');
     });
@@ -66,19 +77,51 @@ describe('list suggestions', () => {
 
     it('binds the escaped prefix, keeps the fixed condition and orders by the indexed expression', () => {
         const { qb, calls } = fakeQb();
-        applySuggest(qb, SPEC, "50%_\\'; DROP TABLE x;--", 10);
+        applySuggest(qb, SPEC, "50%_\\'; DROP TABLE x;--");
         const [sql, params] = calls.where[0]!;
         expect(sql).not.toContain('DROP');
         expect(params).toEqual({ suggestPrefix: "50\\%\\_\\\\'; DROP TABLE x;--" });
         expect(calls.where[1]![0]).toBe('"c"."active" IS TRUE');
-        expect(calls.order).toEqual(['lower("c"."name") COLLATE "C"']);
-        expect(calls.limit).toEqual([10]);
+        expect(calls.order).toEqual(['lower("c"."name") COLLATE "C"', '"c"."name"']);
     });
 
-    it('fetches twice the rows only for values that repeat', () => {
+    it('lists the first values ordered by name for an empty prefix, without any match condition', () => {
         const { qb, calls } = fakeQb();
-        applySuggest(qb, { ...SPEC, repeats: true }, 'ab', 10);
-        expect(calls.limit).toEqual([20]);
+        applySuggest(qb, SPEC, '');
+        expect(calls.where).toEqual([['"c"."active" IS TRUE', undefined]]);
+        expect(calls.order[0]).toBe('lower("c"."name") COLLATE "C"');
+    });
+
+    it('matches the language-forgiving key and ranks best hits first when the spec has one', () => {
+        const { qb, calls } = fakeQb();
+        applySuggest(qb, { ...SPEC, searchKeySql: '"c"."searchKey"' }, 'ghbdtn');
+        const [sql, params] = calls.where[0]!;
+        expect(sql).toBe('"c"."searchKey" LIKE ANY(:langContains)');
+        expect(params).toEqual({
+            langExact: ['ghbdtn', 'privet'],
+            langPrefix: ['ghbdtn%', 'privet%'],
+            langContains: ['%ghbdtn%', '%privet%'],
+        });
+        expect(calls.order[0]).toContain('CASE WHEN "c"."searchKey" = ANY(:langExact)');
+    });
+
+    it('matches nothing when the typed text folds to nothing, instead of everything', () => {
+        const { qb, calls } = fakeQb();
+        applySuggest(qb, { ...SPEC, searchKeySql: '"c"."searchKey"' }, '%');
+        expect(calls.where[0]![0]).toBe('1 = 0');
+    });
+
+    it('groups distinct values and ranks them by their best row', () => {
+        const { qb, calls } = fakeQb();
+        applySuggest(qb, { ...SPEC, searchKeySql: '"c"."k"', distinct: true, repeats: true }, 'ab');
+        expect(calls.group).toEqual(['"c"."name"']);
+        expect(calls.order[0]).toMatch(/^MIN\(CASE WHEN/);
+    });
+
+    it('fetches twice the rows only for values that repeat and are not already grouped', () => {
+        expect(suggestFetchLimit(SPEC, 10)).toBe(10);
+        expect(suggestFetchLimit({ ...SPEC, repeats: true }, 10)).toBe(20);
+        expect(suggestFetchLimit({ ...SPEC, repeats: true, distinct: true }, 10)).toBe(10);
     });
 
     it('drops repeated and null values and stops at the limit', () => {

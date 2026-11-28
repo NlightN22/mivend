@@ -45,8 +45,11 @@ const INN_STATUS_SQL = `CASE WHEN ${INN_DIGITS_SQL} = '' THEN 'missing'
 
 // The only fields a client may filter by; the key is the GraphQL field name.
 const FIELDS: Record<string, FieldSpec> = {
-    shortName: { ...text('c."shortName"'), suggest: { valueSql: 'c."shortName"' } },
-    inn: { ...text('c.inn'), suggest: { valueSql: 'c.inn' } },
+    shortName: {
+        ...text('c."shortName"'),
+        suggest: { valueSql: 'c."shortName"', searchKeySql: 'c."searchKey"' },
+    },
+    inn: { ...text('c.inn'), suggest: { valueSql: 'c.inn', whereSql: "c.inn <> ''" } },
     phone: text('c.phone'),
     officialEmail: text('c."officialEmail"'),
     managerErpId: { ...text('c."managerErpId"'), containsAlsoSql: MANAGER_NAME_SQL },
@@ -60,7 +63,15 @@ const FIELDS: Record<string, FieldSpec> = {
         sql: `NULLIF(c."branchId", '')`,
         operators: ['eq', 'notEq', 'in', 'notIn'],
     },
-    erpGroupLabel: text('c."erpGroupLabel"'),
+    erpGroupLabel: {
+        ...text('c."erpGroupLabel"'),
+        suggest: {
+            valueSql: 'c."erpGroupLabel"',
+            whereSql: `c."erpGroupLabel" <> ''`,
+            searchKeySql: 'c."groupSearchKey"',
+            distinct: true,
+        },
+    },
     innStatus: {
         kind: 'string',
         sql: INN_STATUS_SQL,
@@ -115,6 +126,6 @@ export function counterpartySuggestSpec(field: string): SuggestSpec {
     return suggestSpecFor(CONFIG, field);
 }
 
-export function counterpartySuggestPrefix(prefix: string): string | null {
+export function counterpartySuggestPrefix(prefix: string): string {
     return normalizeSuggestPrefix(CONFIG, prefix);
 }
