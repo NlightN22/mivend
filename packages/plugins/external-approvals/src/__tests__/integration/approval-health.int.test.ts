@@ -1,0 +1,120 @@
+import { randomUUID } from 'node:crypto';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { DataSource } from 'typeorm';
+import type { RequestContext } from '@vendure/core';
+import {
+    createTestSchema,
+    dropTestSchema,
+    testDataSourceConnectionOptions,
+    testSchemaOptions,
+} from 'shared';
+
+import { ApprovalHealthService } from '../../health/approval-health.service';
+
+const { schema, extra } = testSchemaOptions('external_approvals_health');
+let dataSource: DataSource;
+let service: ApprovalHealthService;
+const ctx = {} as RequestContext;
+
+async function order(code: string, state: string, reason: string | null = null): Promise<number> {
+    const [{ id }] = await dataSource.query(
+        `INSERT INTO "order" (code, "customFieldsApprovalstate", "customFieldsApprovalreason") VALUES ($1, $2, $3) RETURNING id`,
+        [code, state, reason],
+    );
+    return id;
+}
+
+async function request(
+    orderId: number,
+    status: string,
+    over: Record<string, unknown> = {},
+): Promise<void> {
+    await dataSource.query(
+        `INSERT INTO external_approval_request ("orderId", number, status, outcome, "lastError", "httpStatus", "sentAt")
+         VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+        [
+            orderId,
+            randomUUID(),
+            status,
+            over.outcome ?? null,
+            over.lastError ?? null,
+            over.httpStatus ?? null,
+            over.sentAt ?? null,
+        ],
+    );
+}
+
+beforeAll(async () => {
+    await createTestSchema(schema);
+    dataSource = new DataSource({
+        type: 'postgres',
+        ...testDataSourceConnectionOptions(),
+        schema,
+        extra,
+    });
+    await dataSource.initialize();
+    await dataSource.query(`CREATE TABLE "order" (
+        id SERIAL PRIMARY KEY, code varchar NOT NULL, "updatedAt" timestamp NOT NULL DEFAULT now(),
+        "customFieldsApprovalstate" varchar NOT NULL DEFAULT 'NOT_REQUIRED', "customFieldsApprovalreason" text)`);
+    await dataSource.query(`CREATE TABLE external_approval_request (
+        id SERIAL PRIMARY KEY, "orderId" int NOT NULL, number varchar NOT NULL, status varchar NOT NULL,
+        outcome varchar, "lastError" text, "httpStatus" int, "firstFailedAt" timestamptz, "sentAt" timestamptz,
+        "createdAt" timestamp NOT NULL DEFAULT now(), "updatedAt" timestamp NOT NULL DEFAULT now())`);
+    await dataSource.query(
+        `CREATE TABLE external_approval_result (id SERIAL PRIMARY KEY, status varchar NOT NULL)`,
+    );
+    service = new ApprovalHealthService({
+        getRepository: () => ({ query: dataSource.manager.query.bind(dataSource.manager) }),
+    } as never);
+});
+
+beforeEach(async () => {
+    await dataSource.query(`TRUNCATE "order", external_approval_request, external_approval_result`);
+});
+
+afterAll(async () => {
+    await dataSource?.destroy();
+    await dropTestSchema(schema);
+});
+
+describe('ApprovalHealthService on Postgres', () => {
+    it('counts requests and results and keeps foreign results out of the errors', async () => {
+        const o = await order('1', 'AWAITING_APPROVAL');
+        await request(o, 'accepted', { sentAt: new Date(Date.now() - 3600_000) });
+        await request(o, 'completed', { outcome: 'approved' });
+        await dataSource.query(
+            `INSERT INTO external_approval_result (status) VALUES ('applied'), ('foreign'), ('rejected')`,
+        );
+        const health = await service.getHealth(ctx);
+        expect(health.requests).toMatchObject({ waiting: 1, approved: 1 });
+        expect(health.results).toMatchObject({ applied: 1, foreign: 1, errors: 1 });
+        expect(health.oldestWaitingSeconds).toBeGreaterThanOrEqual(3600);
+    });
+
+    it('lists failed, long-waiting and manager-decision problems and not fresh waits', async () => {
+        const failed = await order('2', 'AWAITING_APPROVAL');
+        await request(failed, 'failed', { lastError: 'timeout', httpStatus: 503 });
+        const old = await order('3', 'AWAITING_APPROVAL');
+        await request(old, 'accepted', { sentAt: new Date(Date.now() - 3 * 86400_000) });
+        const fresh = await order('4', 'AWAITING_APPROVAL');
+        await request(fresh, 'accepted', { sentAt: new Date() });
+        await order('5', 'NEEDS_MANAGER_DECISION', 'returned for rework');
+        const health = await service.getHealth(ctx);
+        expect(health.problems.map(p => [p.kind, p.orderCode, p.detail])).toEqual(
+            expect.arrayContaining([
+                ['FAILED_REQUEST', '2', 'timeout'],
+                ['WAITING_TOO_LONG', '3', null],
+                ['NEEDS_MANAGER_DECISION', '5', 'returned for rework'],
+            ]),
+        );
+        expect(health.problems.some(p => p.orderCode === '4')).toBe(false);
+        expect(health.problemsTruncated).toBe(false);
+    });
+
+    it('caps the problem list and signals truncation', async () => {
+        for (let i = 0; i < 52; i++) await order(`n${i}`, 'NEEDS_MANAGER_DECISION', 'r');
+        const health = await service.getHealth(ctx);
+        expect(health.problems).toHaveLength(50);
+        expect(health.problemsTruncated).toBe(true);
+    });
+});

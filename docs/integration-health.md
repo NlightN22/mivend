@@ -121,6 +121,12 @@ over non-cancelled orders with a stored failing finding, `{ checkCode, reason, o
 - A parked row is not released early when its parent arrives: it waits for its own retry timer (at most 30 min
   after the first 24 h), now with a guaranteed share of each batch.
 
+## External approvals section (#425)
+
+The integration health page ends with "External approvals": requests sent to the external approvals service versus
+results received, the oldest waiting request and a capped list of problems (failed sends, long waits, orders needing a
+manager decision). `foreign` results are informational and never an error. Details: `docs/external-approvals.md`.
+
 ## Failed rows: what they are and what to do
 
 ### Inbound (`integration_inbox_event`, status `failed`)

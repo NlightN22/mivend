@@ -6,6 +6,9 @@ import { NumberingPlugin } from '@mivend/plugin-numbering';
 import { ReservationPlugin } from '@mivend/plugin-reservation';
 import { SettlementPlugin } from '@mivend/plugin-settlement';
 
+import { ApprovalHealthResolver } from './health/approval-health.resolver';
+import { approvalHealthSchema } from './health/approval-health.schema';
+import { ApprovalHealthService } from './health/approval-health.service';
 import { DEFAULT_APPROVAL_STATE } from './approval-state';
 import { ExternalApprovalRequest } from './entities/external-approval-request.entity';
 import { ExternalApprovalResult } from './entities/external-approval-result.entity';
@@ -76,7 +79,9 @@ declare module '@vendure/core' {
         ApprovalResultService,
         ResultConsumerBootstrapService,
         ResultRetentionService,
+        ApprovalHealthService,
     ],
+    adminApiExtensions: { schema: approvalHealthSchema, resolvers: [ApprovalHealthResolver] },
     configuration: (config: RuntimeVendureConfig) => {
         config.schedulerOptions.tasks = [
             ...(config.schedulerOptions.tasks ?? []),

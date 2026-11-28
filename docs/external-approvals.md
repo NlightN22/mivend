@@ -119,4 +119,27 @@ repeats as warnings.
 The reservation gate, release on approval, manager override, cancel rule, edit re-evaluation, export skip and the
 no-manager placement refusal are described in `docs/order-flow.md` ("External approval state").
 
-Not done yet: the order card and the health and reconciliation view.
+## Health and reconciliation
+
+The admin query `externalApprovalHealth` (permissions `ManageErpIntegration` or `ReadExchangeHealth`, like the other
+exchange health reads) compares requests sent with results received, and the manager portal shows it as the
+"External approvals" section of the integration health page.
+
+- Requests by status (`queued`, `sent`, `accepted`, `not-required`, `failed`), `waiting` (accepted, no result yet) and
+  completed requests split by outcome (`approved`, `rejected`, `returned`, `cancelled`), plus the age of the oldest
+  waiting request.
+- Result rows by status. `foreign` results (another source's approvals) are shown on their own and never counted as an
+  error; `ERROR_RESULT_STATUSES` in the result entity is the single list of error statuses (`errors`).
+- A problem list, oldest first, capped at 50 rows with `problemsTruncated` as the explicit signal that more exist:
+  failed requests (last error and HTTP status), requests waiting longer than 24 hours, and orders in
+  `NEEDS_MANAGER_DECISION` with the reason.
+- Reads are SQL aggregates; migration `ExternalApprovalHealthIndexes1791615200000` adds two partial indexes (open
+  requests by status and send time, and orders whose approval state is not `NOT_REQUIRED`).
+
+## Manager order card
+
+An order whose approval state is not `NOT_REQUIRED` shows an "External approval" block with a status badge
+(translated by the portal) and the reason text received from the service, shown as data. `approvalState` and
+`approvalReason` are not in the shop API (`public: false`) and read-only; staff read them through the admin API.
+Placing an order on behalf of a customer opens the storefront (acting mode), so the storefront's
+`NO_ASSIGNED_MANAGER` message is the only place that code is translated.

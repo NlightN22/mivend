@@ -1,0 +1,34 @@
+query ExternalApprovalHealth {
+    externalApprovalHealth {
+        requests {
+            queued
+            sent
+            accepted
+            notRequired
+            waiting
+            approved
+            rejected
+            returned
+            cancelled
+            failed
+        }
+        results {
+            applied
+            stale
+            rejected
+            foreign
+            errors
+        }
+        oldestWaitingSeconds
+        problems {
+            kind
+            orderId
+            orderCode
+            requestNumber
+            httpStatus
+            detail
+            since
+        }
+        problemsTruncated
+    }
+}

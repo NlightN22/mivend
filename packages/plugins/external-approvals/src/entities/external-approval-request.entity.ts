@@ -19,6 +19,9 @@ export type ExternalApprovalOutcome = 'approved' | 'rejected' | 'returned' | 'ca
 @Index('IDX_external_approval_request_sweep', ['nextRetryAt'], {
     where: `"status" IN ('queued', 'sent', 'failed')`,
 })
+@Index('IDX_external_approval_request_open', ['status', 'sentAt'], {
+    where: `"status" IN ('accepted', 'failed')`,
+})
 export class ExternalApprovalRequest extends UuidEntity {
     constructor(input?: DeepPartial<ExternalApprovalRequest>) {
         super(input);

@@ -1,0 +1,41 @@
+import type { StatusBadgeVariant } from '@mivend/ui-kit';
+
+export type ApprovalState =
+    | 'NOT_REQUIRED'
+    | 'AWAITING_APPROVAL'
+    | 'NEEDS_MANAGER_DECISION'
+    | 'APPROVED';
+
+const STATES: readonly string[] = [
+    'NOT_REQUIRED',
+    'AWAITING_APPROVAL',
+    'NEEDS_MANAGER_DECISION',
+    'APPROVED',
+];
+const PROBLEM_KINDS: readonly string[] = [
+    'FAILED_REQUEST',
+    'WAITING_TOO_LONG',
+    'NEEDS_MANAGER_DECISION',
+];
+
+export function isApprovalCardVisible(state: string | null | undefined): boolean {
+    return !!state && state !== 'NOT_REQUIRED' && STATES.includes(state);
+}
+
+export function approvalStateVariant(state: string): StatusBadgeVariant {
+    if (state === 'APPROVED') return 'success';
+    if (state === 'NEEDS_MANAGER_DECISION') return 'danger';
+    return 'warning';
+}
+
+export function approvalStateLabelKey(state: string): string {
+    return `externalApprovals.state.${STATES.includes(state) ? state : 'UNKNOWN'}`;
+}
+
+export function approvalProblemLabelKey(kind: string): string {
+    return `externalApprovals.problem.${PROBLEM_KINDS.includes(kind) ? kind : 'UNKNOWN'}`;
+}
+
+export function approvalProblemVariant(kind: string): StatusBadgeVariant {
+    return kind === 'WAITING_TOO_LONG' ? 'warning' : 'danger';
+}

@@ -9,6 +9,9 @@
     "include": ["src/**/*", "src/**/*.json", "index.ts"],
     "references": [
         {
+            "path": "../access-control"
+        },
+        {
             "path": "../../shared"
         },
         {
