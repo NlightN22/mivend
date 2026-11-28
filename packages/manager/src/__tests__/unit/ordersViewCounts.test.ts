@@ -85,17 +85,32 @@ describe('countsQueryVariables', () => {
         });
     });
 
-    it('passes the manager condition as the argument shared by all chips', () => {
+    it('keeps the builder manager condition in every chip filter', () => {
         const vars = countsQueryVariables(
             {
                 ...BLANK_ORDERS_FILTERS,
-                conditions: [{ columnKey: 'manager', operator: 'eq', value: 'manager-1' }],
+                conditions: [{ columnKey: 'manager', operator: 'in', value: ['manager-1'] }],
             },
             undefined,
             [],
             NOW,
         );
-        expect(vars.managerId).toBe('manager-1');
+        expect(vars.managerId).toBeUndefined();
+        expect(vars.all).toEqual({ assignedManagerId: { in: ['manager-1'] } });
+    });
+
+    it('lets the pinned manager override the builder manager condition', () => {
+        const vars = countsQueryVariables(
+            {
+                ...BLANK_ORDERS_FILTERS,
+                conditions: [{ columnKey: 'manager', operator: 'in', value: ['manager-1'] }],
+            },
+            undefined,
+            [],
+            NOW,
+            'manager-2',
+        );
+        expect(vars.managerId).toBe('manager-2');
         expect(vars.all).toBeUndefined();
     });
 });

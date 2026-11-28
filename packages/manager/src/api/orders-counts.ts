@@ -4,6 +4,7 @@ import {
     type OrderListFilter,
     type OrdersViewCountsQueryVariables,
 } from './generated/graphql';
+import { withoutManagerCondition } from './orders-filter';
 import { OVERDUE_AFTER_DAYS, buildOrdersListQuery } from './orders-list';
 import type { OrdersListFilters, OrdersView } from './orders-list';
 
@@ -22,14 +23,17 @@ export function countsQueryVariables(
     now: Date,
     presetManagerId?: string,
 ): OrdersViewCountsQueryVariables {
+    const effective = presetManagerId
+        ? { ...filters, conditions: withoutManagerCondition(filters.conditions) }
+        : filters;
     const forView = (view: OrdersView): OrderListFilter | undefined => {
-        const { filter } = buildOrdersListQuery({ ...filters, view }, rejectedCodes, now);
+        const { filter } = buildOrdersListQuery({ ...effective, view }, rejectedCodes, now);
         return Object.keys(filter).length ? (filter as OrderListFilter) : undefined;
     };
-    const { managerId, search } = buildOrdersListQuery(filters, rejectedCodes, now);
+    const { search } = buildOrdersListQuery(effective, rejectedCodes, now);
     return {
         customerId,
-        managerId: presetManagerId ?? managerId,
+        managerId: presetManagerId,
         search,
         overdueBefore: new Date(now.getTime() - OVERDUE_AFTER_DAYS * 86_400_000).toISOString(),
         all: forView('all'),

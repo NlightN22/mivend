@@ -44,6 +44,11 @@ const FIELDS: Record<string, FieldSpec> = {
         kind: 'number',
         sql: `(${O}."subTotalWithTax" + COALESCE(${O}."shippingWithTax", 0))`,
     },
+    assignedManagerId: {
+        kind: 'string',
+        sql: `NULLIF("counterparty"."assignedManagerId", '')`,
+        operators: SELECT_OPERATORS,
+    },
     placedByAdministratorId: select('customFieldsPlacedbyadministratorid'),
     reservationState: select('customFieldsReservationstate'),
     reservationFailureReason: select('customFieldsReservationfailurereason'),

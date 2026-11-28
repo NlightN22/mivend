@@ -23,20 +23,13 @@ export function mergeFilters(
     return merged;
 }
 
-export interface OrdersServerFilter {
-    filter: Record<string, unknown>;
-    managerId?: string;
+export function conditionsToOrdersFilter(conditions: FilterCondition[]): Record<string, unknown> {
+    return toVendureFilter(conditions, ORDERS_FILTER_COLUMNS);
 }
 
-// The manager is a query argument, not a list filter field.
-export function conditionsToOrdersFilter(conditions: FilterCondition[]): OrdersServerFilter {
-    const generic: FilterCondition[] = [];
-    let managerId: string | undefined;
-    for (const c of conditions) {
-        if (c.columnKey === 'manager' && typeof c.value === 'string') managerId = c.value;
-        else generic.push(c);
-    }
-    return { filter: toVendureFilter(generic, ORDERS_FILTER_COLUMNS), managerId };
+// A pinned manager (the manager card) overrides the builder's own manager condition.
+export function withoutManagerCondition(conditions: FilterCondition[]): FilterCondition[] {
+    return conditions.filter(c => c.columnKey !== 'manager');
 }
 
 // The server has no regex operator, so a stored starts/ends-with on the number now reads as contains.

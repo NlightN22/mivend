@@ -16,6 +16,8 @@ export const orderListSchema = gql`
         orderPlacedAt: DateOperators
         state: StringOperators
         totalWithTax: NumberOperators
+        "The customer's assigned manager (administrator id); the empty value matches none assigned."
+        assignedManagerId: StringOperators
         placedByAdministratorId: StringOperators
         reservationState: StringOperators
         reservationFailureReason: StringOperators

@@ -46,7 +46,8 @@ const COLUMNS: Omit<AdvancedDataTableColumn, 'header'>[] = [
         filterConfig: NOT_FILTERED,
         filterType: 'select',
         filterOptions: [],
-        filterOperators: ['eq'],
+        filterField: 'assignedManagerId',
+        filterNullable: true,
     },
     {
         field: 'state',
@@ -80,6 +81,7 @@ const COLUMNS: Omit<AdvancedDataTableColumn, 'header'>[] = [
         filterOptions: [],
         filterField: 'placedByAdministratorId',
         filterNullable: true,
+        filterNullableLabelKey: 'nullablePlacedByCustomer',
         mobile: { hidden: true },
     },
     {

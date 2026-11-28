@@ -191,6 +191,17 @@ describe('visibleOrders on the shared list engine (real Postgres)', () => {
             ['placedBy eq', { placedByAdministratorId: { eq: '2' } }, ['A1']],
             ['placedBy isNull', { placedByAdministratorId: { isNull: true } }, ['Z9', 'A2']],
             [
+                'placedBy in with the customer member',
+                { placedByAdministratorId: { in: ['', '2'] } },
+                ['Z9', 'A2', 'A1'],
+            ],
+            [
+                'assigned manager in',
+                { assignedManagerId: { in: ['m-1', 'm-3'] } },
+                ['B1', 'A2', 'A1'],
+            ],
+            ['assigned manager notIn', { assignedManagerId: { notIn: ['m-1'] } }, ['Z9']],
+            [
                 'reservationState in',
                 { reservationState: { in: ['FAILED', 'RESERVED'] } },
                 ['B1', 'A1'],

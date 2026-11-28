@@ -9,6 +9,7 @@ import { OrdersPageDocument } from './generated/graphql';
 import {
     ORDERS_FILTER_COLUMNS,
     conditionsToOrdersFilter,
+    withoutManagerCondition,
     mergeFilters,
     upgradeStoredConditions,
 } from './orders-filter';
@@ -80,7 +81,6 @@ export const BLANK_ORDERS_FILTERS: OrdersListFilters = {
 
 export interface OrdersListQuery {
     filter: Record<string, unknown>;
-    managerId?: string;
     search?: string;
 }
 
@@ -132,8 +132,7 @@ export function buildOrdersListQuery(
     const viewFilter: Record<string, unknown> = {};
     applyView(viewFilter, filters.view, rejectedCodes, now);
     return {
-        filter: mergeFilters(built.filter, viewFilter),
-        managerId: built.managerId,
+        filter: mergeFilters(built, viewFilter),
         search: filters.search || undefined,
     };
 }
@@ -147,7 +146,12 @@ export async function fetchOrdersList(
     // Key insertion order is the ORDER BY clause order.
     sort: Partial<Record<OrderSortField, 'ASC' | 'DESC'>>,
 ): Promise<{ items: OrderListItem[]; totalItems: number }> {
-    const query = buildOrdersListQuery(filters, rejectedCodes);
+    const query = buildOrdersListQuery(
+        preset.managerId
+            ? { ...filters, conditions: withoutManagerCondition(filters.conditions) }
+            : filters,
+        rejectedCodes,
+    );
     const result = await adminApi(OrdersPageDocument, {
         list: {
             skip: (page - 1) * pageSize,
@@ -155,7 +159,7 @@ export async function fetchOrdersList(
             sort,
             ...(Object.keys(query.filter).length ? { filter: query.filter } : {}),
         },
-        managerId: preset.managerId ?? query.managerId,
+        managerId: preset.managerId,
         customerId: preset.customerId,
         search: query.search,
     });

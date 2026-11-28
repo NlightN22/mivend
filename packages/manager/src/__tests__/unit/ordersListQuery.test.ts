@@ -17,7 +17,6 @@ describe('buildOrdersListQuery', () => {
     it('sends no filter and no search for the blank list', () => {
         expect(buildOrdersListQuery(BLANK_ORDERS_FILTERS, [], NOW)).toEqual({
             filter: {},
-            managerId: undefined,
             search: undefined,
         });
     });
@@ -93,14 +92,26 @@ describe('buildOrdersListQuery', () => {
         expect(placed('notIn', ['7'])).toEqual({ notIn: ['7'] });
     });
 
-    it('sends the manager condition as the managerId argument, not as a filter', () => {
+    it('sends the manager condition as the assignedManagerId list filter with Not specified', () => {
         const q = buildOrdersListQuery(
-            filters({ conditions: [{ columnKey: 'manager', operator: 'eq', value: '3' }] }),
+            filters({
+                conditions: [
+                    { columnKey: 'manager', operator: 'in', value: [NOT_SPECIFIED_VALUE, '3'] },
+                ],
+            }),
             [],
             NOW,
         );
-        expect(q.managerId).toBe('3');
-        expect(q.filter).toEqual({});
+        expect(q.filter).toEqual({ assignedManagerId: { in: ['', '3'] } });
+        expect(
+            buildOrdersListQuery(
+                filters({
+                    conditions: [{ columnKey: 'manager', operator: 'notIn', value: ['3'] }],
+                }),
+                [],
+                NOW,
+            ).filter,
+        ).toEqual({ assignedManagerId: { notIn: ['3'] } });
     });
 
     it('treats a date range as inclusive of the last day', () => {
@@ -150,6 +161,23 @@ describe('fetchOrdersList preset', () => {
             createdAt: 'DESC',
         });
         expect(vars()).toMatchObject({ customerId: 'customer-123' });
+    });
+
+    it('lets the pinned manager override the builder manager condition', async () => {
+        const vars = mockFetch();
+        await fetchOrdersList(
+            filters({
+                conditions: [{ columnKey: 'manager', operator: 'in', value: ['9'] }],
+            }),
+            { managerId: '3' },
+            [],
+            1,
+            10,
+            { createdAt: 'DESC' },
+        );
+        const sent = vars() as { managerId?: string; list: { filter?: unknown } };
+        expect(sent.managerId).toBe('3');
+        expect(sent.list.filter).toBeUndefined();
     });
 
     it('omits customerId for the unfiltered list and keeps the user filters with a preset', async () => {
@@ -226,6 +254,7 @@ describe('saved views', () => {
             'orderPlacedAt',
             'state',
             'totalWithTax',
+            'assignedManagerId',
             'placedByAdministratorId',
             'reservationState',
             'reservationFailureReason',
