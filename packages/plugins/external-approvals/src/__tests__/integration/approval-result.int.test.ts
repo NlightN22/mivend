@@ -256,11 +256,11 @@ describe('approval result consumer on Postgres', () => {
         expect(bus.publish).toHaveBeenCalledTimes(1);
     });
 
-    it('stores an unknown approval and garbage as rejected rows', async () => {
+    it('stores an approval that is not ours as foreign and garbage as a rejected row', async () => {
         const s = await seed();
         await handle(message({ ...s, approvalId: 'unknown-id', key: 'unknown-key' }));
         await handle({ value: '{broken', key: null, partition: 1, offset: '9' });
-        expect((await results()).map(r => r.status)).toEqual(['rejected', 'rejected']);
+        expect((await results()).map(r => r.status)).toEqual(['foreign', 'rejected']);
         expect(await orderState(s)).toBe('AWAITING_APPROVAL');
     });
 
