@@ -29,3 +29,16 @@
     width: 15px;
     height: 15px;
 }
+
+/* On a phone the action buttons wrap under the search instead of widening the whole page. */
+@media (max-width: 800px) {
+    .mv-advanced-data-table__toolbar {
+        flex-wrap: wrap;
+    }
+
+    .mv-advanced-data-table__toolbar-end {
+        flex: 1 1 100%;
+        flex-wrap: wrap;
+        margin-inline-start: 0;
+    }
+}
