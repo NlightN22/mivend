@@ -662,3 +662,26 @@ default `NOT_REQUIRED`) and `approvalReason` track an order's approval by the ex
 `reservationState`; a rejected, returned or cancelled result moves the order to `NEEDS_MANAGER_DECISION` and never
 cancels it. `AWAITING_APPROVAL` and `NEEDS_MANAGER_DECISION` block export (`blocksExport`). Transitions are pure
 and live in `approval-state.ts`; an illegal one throws.
+
+Order mechanics around the state (all central, each step reads the stored state, never the event that triggered it):
+
+- An over-limit order is held at placement (`manager-confirmation`, `AWAITING_CONFIRMATION`, not reserved), so no
+  `order.confirmed` exists yet. While `approvalState = AWAITING_APPROVAL`, `reserveOrder` refuses every trigger with
+  `ApprovalPendingError` (a not-eligible error, no failed reservation state). In `NEEDS_MANAGER_DECISION` a staff
+  confirmation is allowed and is the manager override: after the reservation (`OrderReservedEvent`, or
+  `OrderStaffConfirmedEvent` for an already reserved order) the state becomes `APPROVED` (`manager-approved`).
+- Approved: `OrderApprovalResolvedEvent` reserves the held order with the `external-approval` trigger (skips the
+  automatic hold like a staff confirmation, same lock and expiry). A stock failure is recorded on the order
+  (`reservationFailureReason`, state `FAILED`) and logged; the approval stays `APPROVED`, staff confirm again.
+  A sweep (5 min) releases `APPROVED` orders still `AWAITING_CONFIRMATION` without an active reservation, so a lost
+  event is harmless.
+- Cancelling the order (any path into Vendure `Cancelled`) moves `AWAITING_APPROVAL` or `NEEDS_MANAGER_DECISION` to
+  `NOT_REQUIRED` (`order-cancelled`); `APPROVED` is left.
+- Edits (`OrderLinesEditedEvent`, `OrderDeliveryEditedEvent`) of an order placed over the limit recompute the
+  assessment with the placement's own service: still over the limit gives a new request version when the body changed
+  (the older approval stays open, its result is refused as stale); no longer over the limit returns the state to
+  `NOT_REQUIRED` and the order stays held for a manager.
+- Export belt: `order.confirmed` is skipped with a distinct approval reason while the state blocks export; the redrive
+  rebuilds it only when the stored state stopped blocking (the manual-send-hold release never releases it).
+- Placement refusal: an over-limit order of a customer without an assigned manager is declined at once (cash and
+  bank transfer; card cures the excess) with code `NO_ASSIGNED_MANAGER`; the storefront shows a ru/en message.

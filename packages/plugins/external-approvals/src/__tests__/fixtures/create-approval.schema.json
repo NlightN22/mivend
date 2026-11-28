@@ -1,6 +1,10 @@
 {
     "$schema": "http://json-schema.org/draft-07/schema#",
     "$id": "create-approval.schema.json",
+    "x-source-contract": {
+        "file": "approvals-api.v1.yaml (create approval request body)",
+        "sha256": "393fa6e429999fa9618cd121c16167534299d9c8207afd1fc23b7bd513783c2c"
+    },
     "title": "CreateApproval",
     "description": "Manually maintained copy of the published external approvals contract (create request body). Update it only after the contract changes.",
     "type": "object",

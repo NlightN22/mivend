@@ -33,7 +33,7 @@ The initiator and `participants.manager` are the counterparty's assigned manager
 | 201 `in-progress`, 200 replay       | `accepted`     | stays `AWAITING_APPROVAL`                   |
 | 201 `not-required`                  | `not-required` | back to `NOT_REQUIRED`                      |
 | 400, 409, other 4xx                 | `failed`       | `NEEDS_MANAGER_DECISION` with a reason      |
-| 5xx, 401/408/425/429, timeout, network, not configured | `queued` again | unchanged until the budget is spent, then as `failed` |
+| 5xx, 401/408/425/429, timeout, network | `queued` again | unchanged until the budget is spent, then as `failed` |
 
 Backoff 30 s doubling up to 15 min with 20% jitter; the wall-clock budget is 24 h. A 401 refreshes the token once.
 
@@ -42,11 +42,19 @@ Backoff 30 s doubling up to 15 min with 20% jitter; the wall-clock budget is 24 
 `EXTERNAL_APPROVALS_BASE_URL`, `EXTERNAL_APPROVALS_TOKEN_URL`, `EXTERNAL_APPROVALS_CLIENT_ID`,
 `EXTERNAL_APPROVALS_CLIENT_SECRET_FILE` (or `EXTERNAL_APPROVALS_CLIENT_SECRET`), `EXTERNAL_APPROVALS_SOURCE_ID`
 (default `mivend`; must equal the issued client id). The token comes from OAuth2 client credentials. Secrets are
-never logged or stored in `lastError`. There is no on/off switch: missing configuration makes the send attempt fail
-with a "not configured" error that is retried and visible on the row.
+never logged or stored in `lastError`. The service client and all `EXTERNAL_APPROVALS_*` settings (REST base URL,
+token URL, client id, client secret, source id, Kafka brokers, topic, group and credentials) are a mandatory deploy
+prerequisite. A deploy without them leaves over-limit orders in `AWAITING_APPROVAL` for 24 h of retries and then in
+`NEEDS_MANAGER_DECISION`; there is no on/off switch and no degraded mode.
+
+The change journal records the request row (the decision); the attempt history lives in the row itself (status
+transitions are written by SQL and are not journaled).
 
 The request side is tested against neutral schema copies in `packages/plugins/external-approvals/src/__tests__/fixtures`,
-maintained by hand from the published contract.
+maintained by hand from the published contract. Each fixture carries an `x-source-contract` header (file name and
+sha256 of the published file it was derived from); a unit test fails when the header or the hash format is missing.
+Updating the contract means re-deriving the fixtures and recomputing the hash by hand (CI cannot read the published
+files).
 
 ## Result consumer (central worker only)
 
@@ -79,8 +87,12 @@ Processing, one transaction per message:
 6. After the commit an `OrderApprovalResolvedEvent` (orderId, orderUuid, outcome, approvalType) is published.
 
 A result may arrive while the request is still `sent`; it is applied, and the sender's later write is a no-op because it
-only updates a row that is still `sent` under the same lock. A result for an already completed request, for another
-document, an unknown approval, or an invalid or unparseable message is stored as `rejected` with a reason; it is never
+only updates a row that is still `sent` under the same lock. A result for an already completed request or an invalid or unparseable message is stored as `rejected` with a reason.
+An approval unknown to Mivend (the topic can carry other sources, and a new consumer group reads the whole history) is
+stored as `foreign`, pruned after 7 days and never an error: `ERROR_RESULT_STATUSES` in the result entity is the one
+place the health and reconciliation views must use to decide what counts as an error. A late result for an order that
+is no longer `AWAITING_APPROVAL` completes the request, leaves the order alone, logs a warning and puts the reason
+(for example `approved but the order awaits a manager decision`) on the result row; it is never
 dropped, never blocks the partition and never crashes the worker. The offset is committed only after the transaction
 committed (the handler's promise resolves last); a database failure rethrows so the message is redelivered.
 
@@ -95,5 +107,12 @@ Consumer configuration (central worker only; names only, values come from env or
 connection without SSL or SASL. There is no on/off switch: when the setup is missing or the broker is unreachable the
 consumer logs an error and retries with backoff (5 s doubling to 5 min) without affecting other consumers or the worker.
 
-Not done yet: the ERP export gate and reservation handling that react to `OrderApprovalResolvedEvent`, the order card and
-the health and reconciliation view.
+When the consumer cannot start (missing setup or an unreachable broker) the first failure is logged as an error and the
+repeats as warnings.
+
+## Order mechanics
+
+The reservation gate, release on approval, manager override, cancel rule, edit re-evaluation, export skip and the
+no-manager placement refusal are described in `docs/order-flow.md` ("External approval state").
+
+Not done yet: the order card and the health and reconciliation view.
