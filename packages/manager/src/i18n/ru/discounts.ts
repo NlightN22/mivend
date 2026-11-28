@@ -37,7 +37,6 @@ const discounts: typeof en = {
         empty: 'Нет скидок, подходящих под фильтры',
         loadFailedTitle: 'Не удалось загрузить скидки',
         loadFailedMessage: 'Проверьте соединение и попробуйте ещё раз.',
-        droppedGroupFilter: 'Фильтр по группе товаров больше не применим и был удалён.',
         newGrant: 'Новая скидка',
         renew: 'Продлить',
         noEndDate: 'Без срока',

@@ -76,7 +76,6 @@ const orders: typeof en = {
     list: {
         placedByCustomer: 'клиент',
         inn: 'ИНН {inn}',
-        customerSelf: 'Клиент (сам)',
         search: 'Поиск заказов…',
         empty: 'Нет заказов, подходящих под фильтры',
         loadFailedTitle: 'Не удалось загрузить заказы',

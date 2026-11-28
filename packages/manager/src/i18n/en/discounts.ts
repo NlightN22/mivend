@@ -36,7 +36,6 @@ export default {
         empty: 'No discounts match your filters',
         loadFailedTitle: 'Could not load discounts',
         loadFailedMessage: 'Check the connection and try again.',
-        droppedGroupFilter: 'A product group filter that no longer applies was removed.',
         newGrant: 'New discount grant',
         renew: 'Renew',
         noEndDate: 'No end date',

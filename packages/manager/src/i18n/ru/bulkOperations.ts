@@ -140,8 +140,6 @@ const bulkOperations: typeof en = {
         yes: 'Да',
         no: 'Нет',
         unassigned: 'Не назначен',
-        allBranches: 'Все филиалы',
-        allManagers: 'Все менеджеры',
         branch: 'Филиал',
         manager: 'Менеджер',
         reset: 'Сбросить',

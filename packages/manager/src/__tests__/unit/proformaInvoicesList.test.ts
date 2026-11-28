@@ -70,11 +70,13 @@ describe('conditionsToProformaInvoicesFilter', () => {
                 { columnKey: 'amount', operator: 'gt', value: '12.5' },
                 { columnKey: 'order', operator: 'eq', value: '1000' },
                 { columnKey: 'customer', operator: 'contains', value: 'Alpha' },
+                { columnKey: 'status', operator: 'in', value: ['Issued', 'Paid'] },
             ]),
         ).toEqual({
             amount: { gt: 1250 },
             orderCode: { eq: '1000' },
             customer: { contains: 'Alpha' },
+            status: { in: ['Issued', 'Paid'] },
         });
     });
 

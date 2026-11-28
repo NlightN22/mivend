@@ -14,7 +14,6 @@ import {
 } from '@mivend/ui-kit';
 import type { ManagerOption } from '../../api/orders';
 import { ALL_COLUMNS, DEFAULT_HIDDEN_COLUMNS } from './ordersColumns';
-import { PLACED_BY_CUSTOMER_VALUE } from '../../api/customers';
 import { restoreOrdersFilters, type OrdersListFilters } from '../../api/orders-list';
 import { ORDERS_URL_DEFAULTS, type OrdersSort } from '../../composables/ordersListUrl';
 import type { TableViewState } from '../../composables/tableViewState';
@@ -60,10 +59,6 @@ const priceTypes = usePriceTypeNames();
 onMounted(() => void priceTypes.load());
 
 const managerOptions = computed(() => props.managers.map(m => ({ value: m.id, label: m.name })));
-const placedByOptions = computed(() => [
-    { value: PLACED_BY_CUSTOMER_VALUE, label: t('orders.list.customerSelf') },
-    ...managerOptions.value,
-]);
 
 const resolvedColumns = computed<AdvancedDataTableColumn[]>(() =>
     ALL_COLUMNS.filter(
@@ -72,7 +67,7 @@ const resolvedColumns = computed<AdvancedDataTableColumn[]>(() =>
             !(c.field === 'manager' && !props.showManagerColumn),
     ).map(col => {
         if (col.field === 'manager') return { ...col, filterOptions: managerOptions.value };
-        if (col.field === 'placedBy') return { ...col, filterOptions: placedByOptions.value };
+        if (col.field === 'placedBy') return { ...col, filterOptions: managerOptions.value };
         return col;
     }),
 );

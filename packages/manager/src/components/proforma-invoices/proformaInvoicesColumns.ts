@@ -65,7 +65,6 @@ export function buildProformaInvoicesColumns(): AdvancedDataTableColumn[] {
             filterConfig: NOT_FILTERED,
             filterType: 'select',
             filterOptions: PROFORMA_INVOICE_STATUS_OPTIONS.filter(o => o.value),
-            filterOperators: ['eq', 'notEq'],
             mobile: { badge: true },
         },
         {

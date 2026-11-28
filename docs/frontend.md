@@ -127,6 +127,10 @@ per-list conversion status is tracked in `docs/list-filters-inventory.md`.
 - `nullable: true` adds a pickable "Not specified" value (`NOT_SPECIFIED_VALUE`) that combines with the other picks.
   Its mapping to the server filter is `listOperators` in `filterToVendure.ts`; adapters with their own mapping
   (analytics) convert the value themselves.
+- A select column whose options load later (settlements type/organization, discounts price type/group) is declared
+  `select` with empty `options` and filled by the table, so URL and saved-view restore accept `in`/`notIn` at once.
+  Quick pickers outside the builder (bulk activation Branch/Manager) use `MvFilterPicker` and edit the builder's own
+  `in` condition.
 - Keyboard: arrows move, Enter picks, Escape closes. A select column that still declares `operators: ['eq', ...]`
   keeps the single select until its list is converted.
 

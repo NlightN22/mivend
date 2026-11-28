@@ -74,7 +74,6 @@ export default {
     list: {
         placedByCustomer: 'customer',
         inn: 'INN {inn}',
-        customerSelf: 'Customer (self)',
         search: 'Search orders…',
         empty: 'No orders match your filters',
         loadFailedTitle: 'Could not load orders',

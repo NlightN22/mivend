@@ -9,7 +9,6 @@ export default {
         empty: 'No settlement documents match your filters',
         loadFailedTitle: 'Could not load settlement documents',
         loadFailedMessage: 'Check the connection and try again.',
-        droppedFilter: 'A filter that no longer applies was removed.',
         alsoOrders: 'Also orders: {orders}',
         all: 'All',
         showAllCustomers: 'Show all customers',

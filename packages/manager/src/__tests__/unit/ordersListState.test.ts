@@ -14,7 +14,7 @@ describe('orders list URL state', () => {
             conditions: [
                 { columnKey: 'state', operator: 'in', value: ['Shipped', 'Delivered'] },
                 { columnKey: 'date', operator: 'between', value: ['2026-11-01', '2026-11-05'] },
-                { columnKey: 'placedBy', operator: 'notEq', value: 'a b;c:d' },
+                { columnKey: 'placedBy', operator: 'notIn', value: ['a b;c:d', '2'] },
                 { columnKey: 'total', operator: 'gte', value: '500.5' },
             ],
         };

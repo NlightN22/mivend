@@ -61,7 +61,7 @@ const settingsAccess: typeof en = {
     },
     pending: {
         columns: { position: 'Должность', action: 'Действие' },
-        filters: { name: 'Имя содержит…', allPositions: 'Все должности' },
+        filters: { name: 'Имя содержит…' },
         search: 'Поиск ожидающих пользователей…',
         empty: 'Нет ожидающих пользователей',
         status: 'Ожидает',

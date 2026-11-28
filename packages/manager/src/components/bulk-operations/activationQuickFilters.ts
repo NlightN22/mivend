@@ -1,23 +1,16 @@
 import type { FilterCondition } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
 
-export const ANY = '';
-
-// The quick selects are views onto the Filter builder's conditions, so URL sync and saved views need nothing extra.
-export function quickValue(
-    conditions: FilterCondition[],
-    columnKey: string,
-    operator: string,
-): string {
-    const found = conditions.find(c => c.columnKey === columnKey && c.operator === operator);
-    return typeof found?.value === 'string' ? found.value : ANY;
+// The quick pickers are views onto the Filter builder's conditions, so URL sync and saved views need nothing extra.
+export function quickValues(conditions: FilterCondition[], columnKey: string): string[] {
+    const found = conditions.find(c => c.columnKey === columnKey && c.operator === 'in');
+    return Array.isArray(found?.value) ? found.value : [];
 }
 
-export function withQuickValue(
+export function withQuickValues(
     conditions: FilterCondition[],
     columnKey: string,
-    operator: 'eq',
-    value: string,
+    values: string[],
 ): FilterCondition[] {
-    const rest = conditions.filter(c => c.columnKey !== columnKey);
-    return value === ANY ? rest : [...rest, { columnKey, operator, value }];
+    const rest = conditions.filter(c => !(c.columnKey === columnKey && c.operator === 'in'));
+    return values.length ? [...rest, { columnKey, operator: 'in', value: values }] : rest;
 }

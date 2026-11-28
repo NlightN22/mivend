@@ -78,7 +78,6 @@ export function buildPaymentsColumns(): AdvancedDataTableColumn[] {
             filterConfig: NOT_FILTERED,
             filterType: 'select',
             filterOptions: PAYMENT_CHANNEL_OPTIONS.filter(o => o.value).map(o => ({ ...o })),
-            filterOperators: ['eq', 'notEq'],
             mobile: { hidden: true },
         },
         {
@@ -91,7 +90,6 @@ export function buildPaymentsColumns(): AdvancedDataTableColumn[] {
             filterConfig: NOT_FILTERED,
             filterType: 'select',
             filterOptions: PAYMENT_STATUS_OPTIONS.filter(o => o.value).map(o => ({ ...o })),
-            filterOperators: ['eq', 'notEq'],
             mobile: { badge: true },
         },
         {

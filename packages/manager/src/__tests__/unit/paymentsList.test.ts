@@ -60,13 +60,15 @@ describe('conditionsToPaymentsFilter', () => {
                 { columnKey: 'amount', operator: 'gt', value: '12.5' },
                 { columnKey: 'order', operator: 'eq', value: '1000' },
                 { columnKey: 'proformaInvoice', operator: 'contains', value: '1000-01' },
-                { columnKey: 'channel', operator: 'eq', value: 'branch-kassa' },
+                { columnKey: 'channel', operator: 'in', value: ['branch-kassa', 'cash'] },
+                { columnKey: 'status', operator: 'notIn', value: ['refunded'] },
             ]),
         ).toEqual({
             amount: { gt: 1250 },
             orderCode: { eq: '1000' },
             proformaInvoiceNumber: { contains: '1000-01' },
-            channel: { eq: 'branch-kassa' },
+            channel: { in: ['branch-kassa', 'cash'] },
+            status: { notIn: ['refunded'] },
         });
     });
 

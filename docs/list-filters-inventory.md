@@ -42,9 +42,9 @@ Client: components/orders/ordersColumns.ts, OrdersListTable.vue:70-76 (injects o
 |---|---|---|---|---|---|---|---|---|---|
 | O1 | code | ordersColumns.ts:13-24 | string | contains,notContains,eq,notEq,isNull,notNull | typed | no | `code` :34-39 engine, ops eq,notEq,contains,notContains (no in/notIn) | KEEP (document number) | [ ] |
 | O2 | manager | :42-51 | select | eq | loaded managers (OrdersListTable.vue:70,74) | yes (counterparty.assignedManagerId may be null) | NOT in list engine: special-cased `managerId` query arg, `value` -> `managerId` (orders-filter.ts:34-35, orders-list.ts:158) -> `visibleOrders(managerId: ID)` single (erp-order/src/api/admin.schema.ts:7) -> `counterparty.assignedManagerId = :filterManagerId` (order-visibility.service.ts:68-72) | NEEDS-SERVER (arg -> list, or add `assignedManagerId`-style engine field with in/notIn) [E1] | [ ] |
-| O3 | state | :52-62 | select | default (eq,notEq,in,notIn) | static lazy enum | no | `state` :42 select(); in/notIn accepted | CONVERT (just restrict to in/notIn + picker) | [ ] |
-| O4 | placedBy | :74-85 | select | eq,notEq | managers + `__customer__` sentinel (PLACED_BY_CUSTOMER_VALUE customers.ts:228; OrdersListTable.vue:70-73) | yes (null = customer, orders-filter.ts:35-40) | `placedByAdministratorId` :47 select(); in/notIn accepted; sentinel -> `isNull` | CONVERT [E1] | [ ] |
-| O5 | reservationState | :86-95 | select | default | static lazy enum | no (nullable:false, reservation-custom-fields.ts:30-33) | `reservationState` :48 select() | CONVERT (hidden by default) | [ ] |
+| O3 | state | :52-62 | select | default (eq,notEq,in,notIn) | static lazy enum | no | `state` :42 select(); in/notIn accepted | DONE picker | [x] |
+| O4 | placedBy | :74-85 | select | eq,notEq | managers + `__customer__` sentinel (PLACED_BY_CUSTOMER_VALUE customers.ts:228; OrdersListTable.vue:70-73) | yes (null = customer, orders-filter.ts:35-40) | `placedByAdministratorId` :47 select(); in/notIn accepted; sentinel -> `isNull` | DONE picker; Not specified = placed by the customer | [x] |
+| O5 | reservationState | :86-95 | select | default | static lazy enum | no (nullable:false, reservation-custom-fields.ts:30-33) | `reservationState` :48 select() | DONE picker | [x] |
 | O6 | date (createdAt) | :27-37 | date | default | - | - | :40 | KEEP | [ ] |
 | O7 | total | :63-73 | number | default | - | - | :43-46 | KEEP | [ ] |
 
@@ -68,7 +68,7 @@ Client: proforma-invoices/proformaInvoicesColumns.ts. Server: acquiring/src/prof
 | PI1 | number | :13-24 | string | text set | typed | no | `number` :25 | KEEP (document number) | [ ] |
 | PI2 | customer | :37-47 | string | text set | typed | no | `customer` :30 (shortName), in/notIn accepted, no suggest | NEEDS-SERVER [E4] | [ ] |
 | PI3 | order | :48-58 | string | text set | typed | yes | `orderCode` :33-36 | KEEP (document number) | [ ] |
-| PI4 | status | :59-70 | select | eq,notEq | static (PROFORMA_INVOICE_STATUS_OPTIONS) | no | `status` DISPLAY_STATUS :21,29 | CONVERT | [ ] |
+| PI4 | status | :59-70 | select | eq,notEq | static (PROFORMA_INVOICE_STATUS_OPTIONS) | no | `status` DISPLAY_STATUS :21,29 | DONE picker | [x] |
 | PI5 | date | :26-35 | date | - | - | - | createdAt | KEEP | [ ] |
 | PI6 | amount | :72-82 | number | - | - | - | :28 | KEEP | [ ] |
 | PI7 | dueDate | :84-93 | date | - | - | - | :27 | KEEP | [ ] |
@@ -83,8 +83,8 @@ Client: payments/paymentsColumns.ts. Server: acquiring/src/payment-list-query.ts
 | PM3 | customer | :39-49 | string | text set | typed | no | `customer` :29, in/notIn ok, no suggest | NEEDS-SERVER [E4] | [ ] |
 | PM4 | proformaInvoice | :50-60 | string | text set | typed | yes | `proformaInvoiceNumber` :32-36 | KEEP (document number) | [ ] |
 | PM5 | order | :61-71 | string | text set | typed | yes | `orderCode` :37-40 | KEEP | [ ] |
-| PM6 | channel | :72-83 | select | eq,notEq | static (PAYMENT_CHANNEL_OPTIONS) | no | `channel` :28 | CONVERT | [ ] |
-| PM7 | status | :85-96 | select | eq,notEq | static | no | `status` :27 | CONVERT | [ ] |
+| PM6 | channel | :72-83 | select | eq,notEq | static (PAYMENT_CHANNEL_OPTIONS) | no | `channel` :28 | DONE picker | [x] |
+| PM7 | status | :85-96 | select | eq,notEq | static | no | `status` :27 | DONE picker | [x] |
 | PM8 | amount | :98-108 | number | - | - | - | :26 | KEEP | [ ] |
 
 ### 1.6 Discounts registry `/discounts` (+ customer card tab, discountsList.ts:104)
@@ -95,12 +95,12 @@ Client: discounts/discountsColumns.ts, DiscountsListTable.vue:77-108. Server: pr
 | D1 | number | :15-26 | string | text set | typed | no | :30 | KEEP | [ ] |
 | D2 | date | :28-37 | date | - | - | - | :31 | KEEP | [ ] |
 | D3 | customer | :39-49 | string | text set | typed | no | `customer` :32 = `customerNamesForSearch` (ALL customer names of the grant joined into one search string, discount-registry.service.ts:117,238) so `in/notIn` would compare against that concatenation | NEEDS-SERVER (needs a per-customer filter field, e.g. by counterparty id/name; plus [E4]) | [ ] |
-| D4 | priceType | :58-69 | select | eq,notEq | loaded list `fetchPriceTypeCodes` (DiscountsListTable.vue:77-86) | no (entry.priceTypeCode non-null, discount-registry-entry.entity.ts:38) | `priceType` :33 | CONVERT | [ ] |
-| D5 | productGroup | :71-81 | string -> select when facets load | text set -> eq,notEq (DiscountsListTable.vue:87-95) | loaded facet values | yes (facetValueCode nullable, entity :44) | `productGroup` :34 | CONVERT [E1]; also rewrite the "drop non eq/notEq" watcher DiscountsListTable.vue:97-109 | [ ] |
+| D4 | priceType | :58-69 | select | eq,notEq | loaded list `fetchPriceTypeCodes` (DiscountsListTable.vue:77-86) | no (entry.priceTypeCode non-null, discount-registry-entry.entity.ts:38) | `priceType` :33 | DONE picker | [x] |
+| D5 | productGroup | :71-81 | string -> select when facets load | text set -> eq,notEq (DiscountsListTable.vue:87-95) | loaded facet values | yes (facetValueCode nullable, entity :44) | `productGroup` :34 | DONE picker | [x] |
 | D6 | percent | :83-93 | number | - | - | - | :35 | KEEP | [ ] |
 | D7 | validFrom | :94-103 | date | - | - | - | :36 | KEEP | [ ] |
 | D8 | validTo | :105-114 | date | - | - | - | :37 | KEEP | [ ] |
-| D9 | status | :115-126 | select | eq,notEq | static DISCOUNT_STATUS_OPTIONS | no | `status` REGISTRY_STATUS_SQL :38 | CONVERT | [ ] |
+| D9 | status | :115-126 | select | eq,notEq | static DISCOUNT_STATUS_OPTIONS | no | `status` REGISTRY_STATUS_SQL :38 | DONE picker | [x] |
 
 `ErpDiscountsList` (view chip + search only, erpDiscountsList.ts:60): no builder filters.
 
@@ -138,10 +138,10 @@ Client: settlements/settlementsColumns.ts, SettlementsListTable.vue:60-95, compo
 |---|---|---|---|---|---|---|---|---|---|
 | S1 | number | settlementsColumns.ts:21-35 | string+suggest | text set | typed (settlementSuggest) | no | :36 `suggest` | KEEP (document number) | [ ] |
 | S2 | date | :37-47 | date | - | - | - | :37 | KEEP | [ ] |
-| S3 | type | :49-62 (SettlementsListTable.vue:60-77) | string -> select when options load | text set -> eq,notEq | loaded `fetchSettlementTypeCounts` labels (useSettlementsList.ts:103-115) | no (COALESCE TYPE_LABEL_SQL :22) | `typeLabel` :35 | CONVERT | [ ] |
-| S4 | customer | :64-76 | string+suggest | text set | typed (settlementSuggest('customer'), server SUGGEST_CUSTOMER :39) | no | `customer` :39 | CONVERT (reference; suggest exists) | [ ] |
+| S3 | type | :49-62 (SettlementsListTable.vue:60-77) | string -> select when options load | text set -> eq,notEq | loaded `fetchSettlementTypeCounts` labels (useSettlementsList.ts:103-115) | no (COALESCE TYPE_LABEL_SQL :22) | `typeLabel` :35 | DONE picker | [x] |
+| S4 | customer | :64-76 | string+suggest | text set | typed (settlementSuggest('customer'), server SUGGEST_CUSTOMER :39) | no | `customer` :39 | DONE picker | [x] |
 | S5 | contract | :78-89 | string | text set | typed | yes (contractId nullable, settlement-document-entry.entity.ts) | `contract` :42, no suggest | NEEDS-SERVER [E4][E1] | [ ] |
-| S6 | organization | :91-102 (select SettlementsListTable.vue:60-77) | string -> select | text set -> eq,notEq | loaded `fetchOrganizations` (useSettlementsList.ts:119-131) | no | `organization` :44 (legalName) | CONVERT | [ ] |
+| S6 | organization | :91-102 (select SettlementsListTable.vue:60-77) | string -> select | text set -> eq,notEq | loaded `fetchOrganizations` (useSettlementsList.ts:119-131) | no | `organization` :44 (legalName) | DONE picker | [x] |
 | S7 | order | :104-116 | string | text set | typed | yes | `orderCode` :46 | KEEP | [ ] |
 | S8 | proformaInvoice | :117-129 | string | text set | typed | yes | :47 | KEEP | [ ] |
 | S9 | amount | :131-143 | number | - | - | - | :38 | KEEP | [ ] |
@@ -153,15 +153,15 @@ Client: bulk-operations/activationColumns.ts, api/activationFilter.ts, Activatio
 
 | # | key | file:line | type | operators | options | nullable | server | verdict | done |
 |---|---|---|---|---|---|---|---|---|---|
-| AC1 | shortName | activationColumns.ts:19-30 | string | contains,notContains,eq,notEq | typed | no | `shortName` :48 (+suggest), in/notIn ok | CONVERT (use reference column like customersColumns.ts:58-62) | [ ] |
+| AC1 | shortName | activationColumns.ts:19-30 | string | contains,notContains,eq,notEq | typed | no | `shortName` :48 (+suggest), in/notIn ok | DONE picker | [x] |
 | AC2 | inn | :32-42 | string | text+empty | typed | yes | :49 | KEEP | [ ] |
-| AC3 | manager | :44-56 | select | eq,notEq | loaded managers | yes | `managerErpId` :52 | CONVERT [E1] | [ ] |
-| AC4 | branch | :57-74 | select | eq,notEq | loaded branches + `unassigned` (:5,68) -> isNull (activationFilter.ts:44-48) | yes | `branchId` :58 | CONVERT [E1] | [ ] |
+| AC3 | manager | :44-56 | select | eq,notEq | loaded managers | yes | `managerErpId` :52 | DONE picker | [x] |
+| AC4 | branch | :57-74 | select | eq,notEq | loaded branches + `unassigned` (:5,68) -> isNull (activationFilter.ts:44-48) | yes | `branchId` :58 | DONE picker | [x] |
 | AC5 | officialEmail | :75-85 | string | text+empty | typed | yes | :50 | KEEP (free text) | [ ] |
 | AC6 | phone | :95-104 | string | text+empty | typed | yes | :50 | KEEP (free text) | [ ] |
 | AC7 | isActive | :106-112 | boolean | - | - | - | :86 | KEEP | [ ] |
-| AC8 | quick-filter-branch (bespoke MvSelect) | ActivationQuickFilters.vue:36-47 | single MvSelect over builder `branch eq` | eq only (activationQuickFilters.ts:6-27 reads/writes only `eq`) | loaded + ANY + unassigned | yes | same as AC4 | CONVERT (UI: becomes multi or is dropped in favor of builder) | [ ] |
-| AC9 | quick-filter-manager (bespoke MvSelect) | :48-59 | same for `manager eq` | eq only | loaded + ANY | yes | same as AC3 | CONVERT (UI) | [ ] |
+| AC8 | quick-filter-branch (bespoke MvSelect) | ActivationQuickFilters.vue:36-47 | single MvSelect over builder `branch eq` | eq only (activationQuickFilters.ts:6-27 reads/writes only `eq`) | loaded + ANY + unassigned | yes | same as AC4 | DONE: in-place multi picker, `in` condition of the builder | [x] |
+| AC9 | quick-filter-manager (bespoke MvSelect) | :48-59 | same for `manager eq` | eq only | loaded + ANY | yes | same as AC3 | DONE: in-place multi picker, `in` condition of the builder | [x] |
 
 `readiness` is a view chip (ACTIVATION_VIEWS activationFilter.ts:25-28), KEEP.
 
@@ -182,9 +182,9 @@ Inbox/outbox server: erp-integration/src/integration-event-list.service.ts:70-86
 | # | list/key | file:line | type | operators | options | nullable | server | verdict | done |
 |---|---|---|---|---|---|---|---|---|---|
 | X1 | inbox `stream` | exchangeColumns.ts:58-62 | string | eq,notEq,contains,notContains | typed | no | `stream` StringOperators, in/notIn ok | NEEDS-SERVER [E4] (no option/suggest source) | [ ] |
-| X2 | inbox `status` | :63-73 | select | eq,notEq | static (3 values) | no | `status` StringOperators, in/notIn ok; the view chip also adds `status eq` via `_and` (exchangeListFilters.ts:52) | CONVERT | [ ] |
+| X2 | inbox `status` | :63-73 | select | eq,notEq | static (3 values) | no | `status` StringOperators, in/notIn ok; the view chip also adds `status eq` via `_and` (exchangeListFilters.ts:52) | DONE picker | [x] |
 | X3 | outbox `eventType` | :100-105 | string | text set | typed | no | `eventType` | NEEDS-SERVER [E4] | [ ] |
-| X4 | outbox `status` | :106-113 | select | eq,notEq | static (failed/skipped) | no | `status` | CONVERT | [ ] |
+| X4 | outbox `status` | :106-113 | select | eq,notEq | static (failed/skipped) | no | `status` | DONE picker | [x] |
 | X5 | reports `severity` | :145-152 | select | eq | static (critical/warning) | no | `severity: String` single | NEEDS-SERVER | [ ] |
 | X6 | reports `type` | :153 | string | eq | typed | no | `type: String` single | NEEDS-SERVER [E4] | [ ] |
 | X7 | reports `source` | :157 | string | eq | typed | no | `source: String` single | NEEDS-SERVER [E4] | [ ] |
@@ -232,8 +232,8 @@ customers/portalUsersColumns.ts; filtering in memory utils/portalUsersList.ts:20
 |---|---|---|---|---|---|---|---|
 | PU1 | name | portalUsersColumns.ts:22-32 | string | default | typed (search covers name/email) | KEEP | [ ] |
 | PU2 | createdAt | :34-44 | date | before,after,between | - | KEEP | [ ] |
-| PU3 | portalRole | :45-56 | select | eq,notEq | `options.roles` loaded | CONVERT (client-only: extend matchesSelect to in/notIn) | [ ] |
-| PU4 | status | :57-67 | select | eq,notEq | options.statuses (active/deactivated) | CONVERT (client-only) | [ ] |
+| PU3 | portalRole | :45-56 | select | eq,notEq | `options.roles` loaded | DONE picker | [x] |
+| PU4 | status | :57-67 | select | eq,notEq | options.statuses (active/deactivated) | DONE picker | [x] |
 
 ### 1.17 Header-column filters (MvColumnFilter widgets, not the builder)
 These render `filterConfig` select/status widgets in the column header (MvColumnFilterSelect/MvColumnFilterStatus).
@@ -248,13 +248,13 @@ These render `filterConfig` select/status widgets in the column header (MvColumn
 | U1 | Users `/settings/users` | email | UsersDataTable.vue:65 | text | `emailAddress contains` | KEEP | [ ] |
 | U2 | Users | status | :85-103 (+chips UsersPage.vue:289) | status single | `portalUsers(status:'active'|'inactive')` (access-control.resolver.ts:295-301) | NEEDS-SERVER | [ ] |
 | PE1 | Pending ERP users | name | PendingErpUsersDataTable.vue:41 | text | `fullName contains` | KEEP | [ ] |
-| PE2 | Pending ERP users | position | :57-66, :90-102 | select single | `positionErpId` StringOperators (access-control.schema.ts:121-126, Vendure list, in supported); client sends `eq` (UsersPage.vue:126-129) | CONVERT | [ ] |
+| PE2 | Pending ERP users | position | :57-66, :90-102 | select single | `positionErpId` StringOperators (access-control.schema.ts:121-126, Vendure list, in supported); client sends `eq` (UsersPage.vue:126-129) | DONE picker | [x] |
 | G1 | Visibility grants | grantee | VisibilityGrantsDataTable.vue:52 | text | search | KEEP | [ ] |
 | G2 | Visibility grants | status | :73-88 | status single | `visibilityGrants(status: String)` (counterparty/src/visibility/visibility.schema.ts:75; visibility-grant-query.service.ts:64-71 branches per value) | NEEDS-SERVER | [ ] |
 | N1 | Notifications `/notifications` | title | NotificationsDataTable.vue:54 | text | search | KEEP | [ ] |
 | N2 | Notifications | status | :64-77 (+chips NotificationsPage.vue:183) | status single | `NotificationListOptions.status: NotificationStatus` single (notification/src/api/admin.schema.ts:14-15) | NEEDS-SERVER | [ ] |
 | DC1 | Customer documents tab | number | CustomerDocumentsDataTable.vue:64 | text | `search` ILIKE | KEEP | [ ] |
-| DC2 | Customer documents tab | type | :74-86 (+:105-125 live options) | status, `multiple:true` | `types: [String!]` list (documents/src/api/admin.schema.ts:28; documents.service.ts:111-113); no exclusion | CONVERT (UI only; "is not one of" would need server) | [ ] |
+| DC2 | Customer documents tab | type | :74-86 (+:105-125 live options) | status, `multiple:true` | `types: [String!]` list (documents/src/api/admin.schema.ts:28; documents.service.ts:111-113); no exclusion | DONE picker, "is one of" only (the server has no exclusion) | [x] |
 | DC3 | Customer documents tab | status | :87-99 | status single | `status: String` (admin.schema.ts:32; documents.service.ts:116-118) | NEEDS-SERVER | [ ] |
 | TX1-8 | text-only header search (KEEP, 8) | customerTeamColumns.ts:35, customerContractsColumns.ts:14, DepartmentBranchTable.vue:35, CategoryVisibilityCurationTable.vue:64, WarehouseCurationTable.vue:49, OrganizationsTable.vue:38, UnsortedCounterpartiesTable.vue:35, PriceTypeGapsTable.vue:40 | text | search | KEEP (free text by nature) | [ ] |
 

@@ -51,7 +51,7 @@ export function buildPortalUserColumns(
             filterConfig: NOT_FILTERED,
             filterType: 'select',
             filterOptions: options.roles,
-            filterOperators: ['eq', 'notEq'],
+            filterNullable: true,
         },
         {
             field: 'status',
@@ -62,7 +62,6 @@ export function buildPortalUserColumns(
             filterConfig: NOT_FILTERED,
             filterType: 'select',
             filterOptions: options.statuses,
-            filterOperators: ['eq', 'notEq'],
             mobile: { badge: true },
         },
         {

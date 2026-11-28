@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { NOT_SPECIFIED_VALUE } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterBuilderTypes';
 import {
     filterPortalUsers,
     sortPortalUsers,
@@ -46,21 +47,29 @@ describe('filterPortalUsers', () => {
         expect(ids(filterPortalUsers(ROWS, 'lee', []))).toEqual(['1']);
     });
 
-    it('filters by role and status, with eq and notEq', () => {
+    it('filters by role and status, with in and notIn', () => {
         expect(
             ids(
                 filterPortalUsers(ROWS, '', [
-                    { columnKey: 'portalRole', operator: 'eq', value: 'buyer' },
+                    { columnKey: 'portalRole', operator: 'in', value: ['buyer', 'accountant'] },
                 ]),
             ),
-        ).toEqual(['1']);
+        ).toEqual(['1', '2']);
         expect(
             ids(
                 filterPortalUsers(ROWS, '', [
-                    { columnKey: 'status', operator: 'notEq', value: 'active' },
+                    { columnKey: 'status', operator: 'notIn', value: ['active'] },
                 ]),
             ),
         ).toEqual(['2']);
+    });
+
+    it('treats Not specified as a role-less user next to picked roles', () => {
+        const role = (operator: 'in' | 'notIn', value: string[]): string[] =>
+            ids(filterPortalUsers(ROWS, '', [{ columnKey: 'portalRole', operator, value }]));
+        expect(role('in', [NOT_SPECIFIED_VALUE])).toEqual(['3']);
+        expect(role('in', [NOT_SPECIFIED_VALUE, 'buyer'])).toEqual(['1', '3']);
+        expect(role('notIn', [NOT_SPECIFIED_VALUE])).toEqual(['1', '2']);
     });
 
     it('filters by creation day range', () => {
@@ -74,8 +83,8 @@ describe('filterPortalUsers', () => {
         expect(
             ids(
                 filterPortalUsers(ROWS, 'example', [
-                    { columnKey: 'status', operator: 'eq', value: 'active' },
-                    { columnKey: 'portalRole', operator: 'notEq', value: 'buyer' },
+                    { columnKey: 'status', operator: 'in', value: ['active'] },
+                    { columnKey: 'portalRole', operator: 'notIn', value: ['buyer'] },
                 ]),
             ),
         ).toEqual(['3']);

@@ -1,4 +1,5 @@
 import type { FilterCondition } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
+import { NOT_SPECIFIED_VALUE } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterBuilderTypes';
 import type { CardTabSort } from '../composables/useCardTabList';
 import { dateConditionRange } from './dateConditionRange';
 
@@ -16,14 +17,16 @@ export interface PortalUserRow {
 
 export const PORTAL_USER_STATUSES = ['active', 'deactivated'] as const;
 
+// An in/notIn pick list; Not specified stands for a row without a value.
 function matchesSelect(
     conditions: FilterCondition[],
     columnKey: string,
     actual: string | null,
 ): boolean {
+    const value = actual ?? NOT_SPECIFIED_VALUE;
     return conditions
-        .filter(c => c.columnKey === columnKey && typeof c.value === 'string')
-        .every(c => (c.operator === 'notEq' ? actual !== c.value : actual === c.value));
+        .filter(c => c.columnKey === columnKey && Array.isArray(c.value))
+        .every(c => (c.value as string[]).includes(value) === (c.operator === 'in'));
 }
 
 // The list is one customer's own portal logins, a small set, so filtering runs here, not on the server.

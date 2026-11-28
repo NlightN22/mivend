@@ -11,7 +11,6 @@ const settlements: typeof en = {
         empty: 'Нет документов, подходящих под фильтры',
         loadFailedTitle: 'Не удалось загрузить документы расчётов',
         loadFailedMessage: 'Проверьте соединение и попробуйте ещё раз.',
-        droppedFilter: 'Неактуальный фильтр был удалён.',
         alsoOrders: 'Также заказы: {orders}',
         all: 'Все',
         showAllCustomers: 'Показать всех клиентов',

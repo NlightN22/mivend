@@ -99,9 +99,11 @@ test.describe('bulk operations wizard (#337) @on:manager-general-director', () =
         page,
     }) => {
         await page.goto('/bulk-operations/counterparty-portal-access');
-        const branch = page.getByTestId('quick-filter-branch');
-        await expect(branch.locator('option')).not.toHaveCount(2);
-        await branch.selectOption({ index: 2 });
+        await page.getByTestId('quick-filter-branch').click();
+        const rows = page.getByTestId('filter-suggestion');
+        await expect(rows).not.toHaveCount(1);
+        await rows.nth(1).click();
+        await expect(page.getByTestId('filter-picked')).toHaveCount(1);
         await expect(page).toHaveURL(/filters=branch/);
         await expect(page.getByTestId('filter-chip')).toHaveCount(1);
         await page.getByTestId('quick-filter-reset').click();

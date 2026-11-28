@@ -62,13 +62,13 @@ describe('conditionsToDiscountsFilter', () => {
         expect(
             conditionsToDiscountsFilter([
                 { columnKey: 'percent', operator: 'gte', value: '10' },
-                { columnKey: 'status', operator: 'eq', value: 'pending' },
+                { columnKey: 'status', operator: 'in', value: ['pending', 'rejected'] },
                 { columnKey: 'date', operator: 'after', value: '2026-01-01' },
                 { columnKey: 'customer', operator: 'contains', value: 'acme' },
             ]),
         ).toEqual({
             percent: { gte: 10 },
-            status: { eq: 'pending' },
+            status: { in: ['pending', 'rejected'] },
             createdAt: { after: expect.any(String) },
             customer: { contains: 'acme' },
         });

@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import { useDroppedFilterNotice } from '../../composables/useDroppedFilterNotice';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
@@ -11,7 +10,6 @@ import {
     MvDateTimeCell,
     type AdvancedDataTableRowClickPayload,
     MvErrorState,
-    MvNotice,
     useDataTableState,
     formatDocumentNumber,
 } from '@mivend/ui-kit';
@@ -63,11 +61,6 @@ const emit = defineEmits<{
 
 const groupOptions = ref<{ value: string; label: string }[]>([]);
 const priceTypeOptions = ref<{ value: string; label: string }[]>([]);
-const {
-    dropped: droppedGroupFilter,
-    markDropped,
-    reset: resetDropped,
-} = useDroppedFilterNotice(() => props.filters.view);
 onMounted(async () => {
     const [codes, facets] = await Promise.allSettled([fetchPriceTypeCodes(), fetchFacets()]);
     if (codes.status === 'fulfilled') {
@@ -84,28 +77,9 @@ onMounted(async () => {
 const resolvedColumns = computed<AdvancedDataTableColumn[]>(() =>
     visibleColumns().map(c => {
         if (c.field === 'priceType') return { ...c, filterOptions: priceTypeOptions.value };
-        if (c.field !== 'productGroup' || !groupOptions.value.length) return c;
-        return {
-            ...c,
-            filterType: 'select' as const,
-            filterOptions: groupOptions.value,
-            filterOperators: ['eq', 'notEq'] as ('eq' | 'notEq')[],
-        };
+        if (c.field === 'productGroup') return { ...c, filterOptions: groupOptions.value };
+        return c;
     }),
-);
-
-// Once the group select is live, text-operator conditions restored from a link or view cannot apply.
-watch(
-    () => [groupOptions.value, props.filters.conditions] as const,
-    ([options, conditions]) => {
-        if (!options.length) return;
-        const kept = conditions.filter(
-            c => c.columnKey !== 'productGroup' || c.operator === 'eq' || c.operator === 'notEq',
-        );
-        if (kept.length === conditions.length) return;
-        markDropped();
-        emit('update:filters', { ...props.filters, conditions: kept });
-    },
 );
 
 const { state: tableState } = useDataTableState<{ [key: string]: unknown; search: string }>(
@@ -136,7 +110,6 @@ watch(
     },
 );
 function onConditions(conditions: DiscountsListFilters['conditions']): void {
-    resetDropped();
     emit('update:filters', { ...props.filters, conditions });
 }
 watch(
@@ -246,9 +219,6 @@ const dateLabel = (value: string): string => formatDate(value);
 
         <template #toolbar-start>
             <slot name="view-chips" />
-            <MvNotice v-if="droppedGroupFilter" variant="warning">
-                {{ t('discounts.list.droppedGroupFilter') }}
-            </MvNotice>
         </template>
 
         <template #toolbar-end>

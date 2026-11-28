@@ -133,8 +133,6 @@ export default {
         yes: 'Yes',
         no: 'No',
         unassigned: 'Unassigned',
-        allBranches: 'All branches',
-        allManagers: 'All managers',
         branch: 'Branch',
         manager: 'Manager',
         reset: 'Reset',

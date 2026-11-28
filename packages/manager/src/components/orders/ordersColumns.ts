@@ -79,7 +79,7 @@ const COLUMNS: Omit<AdvancedDataTableColumn, 'header'>[] = [
         filterType: 'select',
         filterOptions: [],
         filterField: 'placedByAdministratorId',
-        filterOperators: ['eq', 'notEq'],
+        filterNullable: true,
         mobile: { hidden: true },
     },
     {

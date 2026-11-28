@@ -6,7 +6,7 @@ import {
     restoreOrdersFilters,
     type OrdersListFilters,
 } from '../../api/orders-list';
-import { PLACED_BY_CUSTOMER_VALUE } from '../../api/customers';
+import { NOT_SPECIFIED_VALUE } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterBuilderTypes';
 
 const NOW = new Date('2026-11-07T12:00:00Z');
 function filters(patch: Partial<OrdersListFilters>): OrdersListFilters {
@@ -82,16 +82,15 @@ describe('buildOrdersListQuery', () => {
         ).toEqual({ isNull: false });
     });
 
-    it('maps the customer-placed sentinel to isNull and a manager id to eq', () => {
-        const placed = (operator: 'eq' | 'notEq', value: string): unknown =>
+    it('sends the placed-by picks as in/notIn with Not specified as the empty member', () => {
+        const placed = (operator: 'in' | 'notIn', value: string[]): unknown =>
             buildOrdersListQuery(
                 filters({ conditions: [{ columnKey: 'placedBy', operator, value }] }),
                 [],
                 NOW,
             ).filter.placedByAdministratorId;
-        expect(placed('eq', PLACED_BY_CUSTOMER_VALUE)).toEqual({ isNull: true });
-        expect(placed('notEq', PLACED_BY_CUSTOMER_VALUE)).toEqual({ isNull: false });
-        expect(placed('eq', '7')).toEqual({ eq: '7' });
+        expect(placed('in', [NOT_SPECIFIED_VALUE, '7'])).toEqual({ in: ['', '7'] });
+        expect(placed('notIn', ['7'])).toEqual({ notIn: ['7'] });
     });
 
     it('sends the manager condition as the managerId argument, not as a filter', () => {
@@ -240,10 +239,10 @@ describe('saved views', () => {
                 conditions: [
                     { columnKey: 'code', operator: 'contains', value: '1' },
                     { columnKey: 'date', operator: 'before', value: '2026-01-02' },
-                    { columnKey: 'state', operator: 'eq', value: 'Shipped' },
+                    { columnKey: 'state', operator: 'in', value: ['Shipped'] },
                     { columnKey: 'total', operator: 'gt', value: '5' },
-                    { columnKey: 'placedBy', operator: 'notEq', value: '3' },
-                    { columnKey: 'reservationState', operator: 'eq', value: 'RESERVED' },
+                    { columnKey: 'placedBy', operator: 'notIn', value: ['3'] },
+                    { columnKey: 'reservationState', operator: 'in', value: ['RESERVED'] },
                 ],
             }),
             [],

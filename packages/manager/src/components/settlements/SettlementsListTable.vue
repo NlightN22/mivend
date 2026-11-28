@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import { useDroppedFilterNotice } from '../../composables/useDroppedFilterNotice';
 import { computed, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import {
@@ -8,7 +7,6 @@ import {
     MvAdvancedDataTable,
     MvDateTimeCell,
     MvErrorState,
-    MvNotice,
     useDataTableState,
     formatDocumentNumber,
 } from '@mivend/ui-kit';
@@ -58,41 +56,12 @@ const emit = defineEmits<{
     retry: [];
 }>();
 
-const SELECT_FIELDS: Record<string, 'typeOptions' | 'organizationOptions'> = {
-    type: 'typeOptions',
-    organization: 'organizationOptions',
-};
 const filterColumns = computed(() =>
     COLUMNS.map(c => {
-        const key = SELECT_FIELDS[c.field];
-        const options = key ? props[key] : [];
-        if (!options.length) return c;
-        return {
-            ...c,
-            filterType: 'select' as const,
-            filterOptions: options,
-            filterOperators: ['eq', 'notEq'] as ('eq' | 'notEq')[],
-        };
+        if (c.field === 'type') return { ...c, filterOptions: props.typeOptions };
+        if (c.field === 'organization') return { ...c, filterOptions: props.organizationOptions };
+        return c;
     }),
-);
-
-// Columns stay text-typed until their options load, so restored conditions survive; then text ones are dropped.
-const {
-    dropped: droppedFilter,
-    markDropped,
-    reset: resetDropped,
-} = useDroppedFilterNotice(() => props.filters.view);
-watch(
-    () => [props.typeOptions, props.organizationOptions, props.filters.conditions] as const,
-    () => {
-        const kept = props.filters.conditions.filter(c => {
-            const key = SELECT_FIELDS[c.columnKey];
-            return !key || !props[key].length || c.operator === 'eq' || c.operator === 'notEq';
-        });
-        if (kept.length === props.filters.conditions.length) return;
-        markDropped();
-        emit('update:filters', { ...props.filters, conditions: kept });
-    },
 );
 
 const { state: tableState } = useDataTableState<{ [key: string]: unknown; search: string }>(
@@ -123,7 +92,6 @@ watch(
     },
 );
 function onConditions(conditions: SettlementsListFilters['conditions']): void {
-    resetDropped();
     emit('update:filters', { ...props.filters, conditions });
 }
 watch(
@@ -214,9 +182,6 @@ function applyView(state: TableViewState): void {
 
         <template #toolbar-start>
             <slot name="view-chips" />
-            <MvNotice v-if="droppedFilter" variant="warning">
-                {{ t('settlements.list.droppedFilter') }}
-            </MvNotice>
         </template>
 
         <template #toolbar-end>

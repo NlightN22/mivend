@@ -56,12 +56,16 @@ describe('conditionsToSettlementsFilter', () => {
             conditionsToSettlementsFilter([
                 { columnKey: 'amount', operator: 'gt', value: '12.5' },
                 { columnKey: 'order', operator: 'eq', value: '1000' },
-                { columnKey: 'type', operator: 'contains', value: 'Sale' },
+                { columnKey: 'type', operator: 'in', value: ['Sale', 'Return'] },
+                { columnKey: 'organization', operator: 'notIn', value: ['Org A'] },
+                { columnKey: 'customer', operator: 'in', value: ['Customer A'] },
             ]),
         ).toEqual({
             amount: { gt: 1250 },
             orderCode: { eq: '1000' },
-            typeLabel: { contains: 'Sale' },
+            typeLabel: { in: ['Sale', 'Return'] },
+            organization: { notIn: ['Org A'] },
+            customer: { in: ['Customer A'] },
         });
     });
 

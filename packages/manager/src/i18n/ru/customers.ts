@@ -293,7 +293,6 @@ const customers: typeof en = {
             status: 'Статус',
         },
         numberFilter: 'Номер документа содержит…',
-        allTypes: 'Все типы',
         allStatuses: 'Все статусы',
         search: 'Поиск документов…',
         empty: 'У этого клиента нет документов',

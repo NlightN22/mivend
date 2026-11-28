@@ -286,7 +286,6 @@ export default {
     documents: {
         columns: { number: 'Document #', issueDate: 'Issue date', type: 'Type', status: 'Status' },
         numberFilter: 'Document number contains…',
-        allTypes: 'All types',
         allStatuses: 'All statuses',
         search: 'Search documents…',
         empty: 'No documents for this customer',

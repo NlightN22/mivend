@@ -2,6 +2,11 @@
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useLatestRequest, MvFilterChips, MvNotice, type FilterChip } from '@mivend/ui-kit';
+import {
+    toVendureFilter,
+    type FilterCondition,
+} from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
+import type { FilterColumn } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterBuilderTypes';
 import { useAuthStore } from '../../stores/auth';
 import UsersDataTable from '../../components/settings/UsersDataTable.vue';
 import DiscountLimitsDialog from '../../components/settings/DiscountLimitsDialog.vue';
@@ -28,6 +33,9 @@ const { t } = useI18n();
 const authStore = useAuthStore();
 
 type ViewKey = 'users' | 'pending';
+const PENDING_FILTER_COLUMNS: FilterColumn[] = [
+    { key: 'position', label: 'position', type: 'select', serverField: 'positionErpId' },
+];
 const view = ref<ViewKey>('users');
 const counts = ref({ users: 0, pending: 0 });
 const viewChips = computed<FilterChip[]>(() => [
@@ -65,7 +73,7 @@ const pendingPageSize = ref(20);
 const pendingTotalItems = ref(0);
 const pendingUsers = ref<PendingErpUserRow[]>([]);
 const pendingSearchFilter = ref('');
-const pendingPositionFilter = ref('');
+const pendingConditions = ref<FilterCondition[]>([]);
 const positionOptions = ref<{ value: string; label: string }[]>([]);
 const creatingErpId = ref<string | null>(null);
 
@@ -124,9 +132,7 @@ const { loading: pendingLoading, run: loadPending } = useLatestRequest(
                 ...(pendingSearchFilter.value
                     ? { fullName: { contains: pendingSearchFilter.value } }
                     : {}),
-                ...(pendingPositionFilter.value
-                    ? { positionErpId: { eq: pendingPositionFilter.value } }
-                    : {}),
+                ...toVendureFilter(pendingConditions.value, PENDING_FILTER_COLUMNS),
             },
         }),
     result => {
@@ -168,11 +174,11 @@ watch(view, v => {
     if (v === 'users' && users.value.length === 0) void safeLoadUsers();
     if (v === 'pending' && pendingUsers.value.length === 0) void safeLoadPending();
 });
-watch([pendingSearchFilter, pendingPositionFilter], () => {
+watch([pendingSearchFilter, pendingConditions], () => {
     pendingPage.value = 1;
 });
 watch(
-    [pendingPage, pendingSearchFilter, pendingPositionFilter, pendingPageSize],
+    [pendingPage, pendingSearchFilter, pendingConditions, pendingPageSize],
     () => void safeLoadPending(),
 );
 
@@ -306,7 +312,8 @@ onMounted(async () => {
             :department-name="departmentName"
             :position-options="positionOptions"
             @update:search="pendingSearchFilter = $event"
-            @update:position="pendingPositionFilter = $event"
+            :conditions="pendingConditions"
+            @update:conditions="pendingConditions = $event"
             @update:page="pendingPage = $event"
             @update:page-size="pendingPageSize = $event"
             @create="onCreateAdministrator"

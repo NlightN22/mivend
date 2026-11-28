@@ -65,7 +65,6 @@ export function buildDiscountsColumns(): AdvancedDataTableColumn[] {
             // Options are the caller's allowed price types, filled by the table once they load.
             filterType: 'select',
             filterOptions: [],
-            filterOperators: ['eq', 'notEq'],
         },
         {
             field: 'productGroup',
@@ -75,9 +74,10 @@ export function buildDiscountsColumns(): AdvancedDataTableColumn[] {
             priority: 4,
             minWidth: 130,
             filterConfig: NOT_FILTERED,
-            // Text until the table loads the facet values and turns it into a select.
-            filterType: 'string',
-            filterOperators: [...TEXT_OPERATORS],
+            // Options are the facet values, filled by the table once they load.
+            filterType: 'select',
+            filterOptions: [],
+            filterNullable: true,
         },
         {
             field: 'percent',
@@ -121,7 +121,6 @@ export function buildDiscountsColumns(): AdvancedDataTableColumn[] {
             filterConfig: NOT_FILTERED,
             filterType: 'select',
             filterOptions: DISCOUNT_STATUS_OPTIONS.map(o => ({ ...o })),
-            filterOperators: ['eq', 'notEq'],
             mobile: { badge: true },
         },
         {

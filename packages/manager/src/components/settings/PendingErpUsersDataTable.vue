@@ -8,6 +8,7 @@ import {
     useDataTableState,
     type AdvancedDataTableColumn,
 } from '@mivend/ui-kit';
+import type { FilterCondition } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
 import type { PendingErpUserRow } from '../../api/users';
 
 // ERP candidates with no manager-portal account yet; no status filter, the whole dataset is pending.
@@ -22,11 +23,12 @@ const props = defineProps<{
     creatingErpId: string | null;
     departmentName: (departmentId: string | null) => string;
     positionOptions: { value: string; label: string }[];
+    conditions: FilterCondition[];
 }>();
 
 const emit = defineEmits<{
     'update:search': [search: string];
-    'update:position': [positionErpId: string];
+    'update:conditions': [conditions: FilterCondition[]];
     'update:page': [page: number];
     'update:page-size': [size: number];
     create: [erpId: string];
@@ -57,11 +59,10 @@ const ALL_COLUMNS = computed<AdvancedDataTableColumn[]>(() => [
         field: 'position',
         header: t('settingsAccess.pending.columns.position'),
         width: 180,
-        filterConfig: {
-            type: 'select',
-            placeholder: t('settingsAccess.pending.filters.allPositions'),
-            options: [],
-        },
+        filterConfig: { type: 'none' },
+        filterType: 'select',
+        filterField: 'positionErpId',
+        filterOptions: [],
     },
     {
         field: 'status',
@@ -81,25 +82,12 @@ const ALL_COLUMNS = computed<AdvancedDataTableColumn[]>(() => [
 interface PendingFilterState {
     [key: string]: unknown;
     fullName: string;
-    position: string;
 }
-const BLANK_FILTERS: PendingFilterState = { fullName: '', position: '' };
+const BLANK_FILTERS: PendingFilterState = { fullName: '' };
 
 const columns = computed<AdvancedDataTableColumn[]>(() =>
     ALL_COLUMNS.value.map(col =>
-        col.field === 'position'
-            ? {
-                  ...col,
-                  filterConfig: {
-                      type: 'select' as const,
-                      placeholder: t('settingsAccess.pending.filters.allPositions'),
-                      options: [
-                          { value: '', label: t('settingsAccess.pending.filters.allPositions') },
-                          ...props.positionOptions,
-                      ],
-                  },
-              }
-            : col,
+        col.field === 'position' ? { ...col, filterOptions: props.positionOptions } : col,
     ),
 );
 
@@ -110,12 +98,12 @@ const { state: tableState } = useDataTableState<PendingFilterState>(
         columnWidths: Object.fromEntries(ALL_COLUMNS.value.map(c => [c.field, c.width])),
         hiddenColumns: [],
         sort: [],
-        filters: { fullName: props.searchFilter, position: '' },
+        filters: { fullName: props.searchFilter },
         pageSize: props.pageSize,
     },
     {
         columns: ALL_COLUMNS.value,
-        allowedFilterKeys: ['fullName', 'position'],
+        allowedFilterKeys: ['fullName'],
         externallyOwned: { pageSize: true, filterKeys: ['fullName'] },
     },
 );
@@ -124,7 +112,6 @@ watch(
     () => tableState.value.filters,
     f => {
         emit('update:search', f.fullName);
-        emit('update:position', f.position ?? '');
     },
     { deep: true },
 );
@@ -177,9 +164,11 @@ const rows = computed<Row[]>(() =>
         data-key="id"
         :row-height-px="49"
         :header-height-px="65"
+        :conditions="conditions"
         :default-filters="BLANK_FILTERS"
         :search="{ filterKey: 'fullName', placeholder: t('settingsAccess.pending.search') }"
         :empty-message="t('settingsAccess.pending.empty')"
+        @update:conditions="emit('update:conditions', $event)"
         @update:page="p => emit('update:page', p)"
         @reset-page="emit('update:page', 1)"
     >

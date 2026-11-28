@@ -59,7 +59,7 @@ export default {
     },
     pending: {
         columns: { position: 'Position', action: 'Action' },
-        filters: { name: 'Name contains…', allPositions: 'All positions' },
+        filters: { name: 'Name contains…' },
         search: 'Search pending users…',
         empty: 'No pending users',
         status: 'Pending',

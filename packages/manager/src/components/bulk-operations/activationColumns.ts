@@ -1,8 +1,7 @@
 import type { AdvancedDataTableColumn } from '@mivend/ui-kit';
 import { i18n } from '../../i18n';
 import type { BranchOption } from '../../api/orders';
-
-export const UNASSIGNED_BRANCH = 'unassigned';
+import { customerSuggest } from '../../api/customersSuggest';
 
 const NOT_FILTERED = { type: 'none' } as const;
 const TEXT_OPERATORS = ['contains', 'notContains', 'eq', 'notEq'] as const;
@@ -24,8 +23,9 @@ export function buildActivationColumns(
             required: true,
             sortField: 'shortName',
             filterConfig: NOT_FILTERED,
-            filterType: 'string',
-            filterOperators: [...TEXT_OPERATORS],
+            filterType: 'reference',
+            filterSuggest: customerSuggest('shortName'),
+            filterOperators: ['in', 'notIn', 'contains'],
             mobile: { primary: true },
         },
         {
@@ -50,7 +50,7 @@ export function buildActivationColumns(
             filterConfig: NOT_FILTERED,
             filterType: 'select',
             filterField: 'managerErpId',
-            filterOperators: ['eq', 'notEq'],
+            filterNullable: true,
             filterOptions: managers,
         },
         {
@@ -62,14 +62,8 @@ export function buildActivationColumns(
             filterConfig: NOT_FILTERED,
             filterType: 'select',
             filterField: 'branchId',
-            filterOperators: ['eq', 'notEq'],
-            filterOptions: [
-                {
-                    value: UNASSIGNED_BRANCH,
-                    label: i18n.global.t('bulkOperations.activation.unassigned'),
-                },
-                ...branches.map(b => ({ value: b.id, label: b.name })),
-            ],
+            filterNullable: true,
+            filterOptions: branches.map(b => ({ value: b.id, label: b.name })),
         },
         {
             field: 'officialEmail',

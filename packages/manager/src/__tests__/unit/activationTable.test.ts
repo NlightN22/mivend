@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { toFilterColumns } from '@mivend/ui-kit/src/components/MvAdvancedDataTable/advancedDataTableTypes';
+import { NOT_SPECIFIED_VALUE } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterBuilderTypes';
 import { operatorsFor } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterOperators';
 import {
     ACTIVATION_VIEWS,
@@ -11,7 +12,6 @@ import {
 import {
     buildActivationColumns,
     DEFAULT_HIDDEN_COLUMNS,
-    UNASSIGNED_BRANCH,
 } from '../../components/bulk-operations/activationColumns';
 import {
     readinessBlocker,
@@ -35,12 +35,13 @@ describe('activation table columns', () => {
         expect(columns.filter(c => c.mobile?.badge).map(c => c.field)).toEqual(['readiness']);
     });
 
-    it('branch filter lists Unassigned first, then every loaded branch', () => {
-        expect(columns.find(c => c.field === 'branch')?.filterOptions).toEqual([
-            { value: UNASSIGNED_BRANCH, label: 'Unassigned' },
+    it('branch filter lists every loaded branch and offers Not specified', () => {
+        const branch = columns.find(c => c.field === 'branch');
+        expect(branch?.filterOptions).toEqual([
             { value: 'b1', label: 'Branch A' },
             { value: 'b2', label: 'Branch B' },
         ]);
+        expect(branch?.filterNullable).toBe(true);
     });
 
     it('offers no operator the server rejects (regex-based starts/ends with)', () => {
@@ -76,30 +77,26 @@ describe('conditionsToCounterpartyFilter', () => {
     it('maps builder conditions to the server field names', () => {
         expect(
             conditionsToCounterpartyFilter([
-                { columnKey: 'manager', operator: 'eq', value: 'pat' },
-                { columnKey: 'branch', operator: 'eq', value: 'b1' },
+                { columnKey: 'manager', operator: 'in', value: ['pat'] },
+                { columnKey: 'branch', operator: 'in', value: ['b1'] },
                 { columnKey: 'isActive', operator: 'isFalse', value: '' },
                 { columnKey: 'officialEmail', operator: 'isNull', value: '' },
             ]),
         ).toEqual({
-            managerErpId: { eq: 'pat' },
-            branchId: { eq: 'b1' },
+            managerErpId: { in: ['pat'] },
+            branchId: { in: ['b1'] },
             isActive: { eq: false },
             officialEmail: { isNull: true },
         });
     });
 
-    it('turns Unassigned into an emptiness test on the branch id', () => {
+    it('sends Not specified as the empty member next to picked branches', () => {
         expect(
             conditionsToCounterpartyFilter([
-                { columnKey: 'branch', operator: 'eq', value: UNASSIGNED_BRANCH },
+                { columnKey: 'branch', operator: 'in', value: [NOT_SPECIFIED_VALUE, 'b1'] },
+                { columnKey: 'manager', operator: 'notIn', value: [NOT_SPECIFIED_VALUE] },
             ]),
-        ).toEqual({ branchId: { isNull: true } });
-        expect(
-            conditionsToCounterpartyFilter([
-                { columnKey: 'branch', operator: 'notEq', value: UNASSIGNED_BRANCH },
-            ]),
-        ).toEqual({ branchId: { isNull: false } });
+        ).toEqual({ branchId: { in: ['', 'b1'] }, managerErpId: { notIn: [''] } });
     });
 
     it('puts a second condition on the same field into _and and ignores unknown columns', () => {
@@ -115,7 +112,7 @@ describe('conditionsToCounterpartyFilter', () => {
     });
 
     it('round-trips through the URL', () => {
-        const conditions = [{ columnKey: 'branch', operator: 'eq' as const, value: 'b1' }];
+        const conditions = [{ columnKey: 'branch', operator: 'in' as const, value: ['b1', 'b2'] }];
         expect(activationConditionsFromUrl(activationConditionsToUrl(conditions))).toEqual(
             conditions,
         );

@@ -257,6 +257,7 @@ export {
 } from './components/MvColumnFilter/columnFilterDispatch';
 
 export { default as MvFilterBuilder } from './components/MvFilterBuilder/MvFilterBuilder.vue';
+export { default as MvFilterPicker } from './components/MvFilterBuilder/MvFilterPicker.vue';
 export * from './components/MvFilterBuilder/filterLogic';
 export type { FilterSuggest } from './components/MvFilterBuilder/filterBuilderTypes';
 export { default as MvActiveFilterChips } from './components/MvActiveFilterChips/MvActiveFilterChips.vue';

@@ -232,9 +232,6 @@ export async function fetchOrdersForCustomer(
     return result.visibleOrders.items.map(normalizeOrderItem);
 }
 
-// Can't be a real admin id: placedByAdministratorId is null for storefront-placed orders
-export const PLACED_BY_CUSTOMER_VALUE = '__customer__';
-
 export interface CustomerDocument {
     id: string;
     type: string;

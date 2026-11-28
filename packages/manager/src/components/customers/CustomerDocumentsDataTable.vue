@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import type { FilterCondition } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
 import {
     MvStatusBadge,
     MvDocumentTypeChip,
     MvAdvancedDataTable,
     MvDateTimeCell,
     useDataTableState,
-    resolveDocumentTypeStyle,
     type AdvancedDataTableColumn,
     type StatusBadgeVariant,
 } from '@mivend/ui-kit';
@@ -74,13 +74,11 @@ function buildColumns(): AdvancedDataTableColumn[] {
             field: 'type',
             header: t('customers.documents.columns.type'),
             width: 140,
-            // options spliced in by resolvedColumns below, once typeOptions arrives from the backend.
-            filterConfig: {
-                type: 'status',
-                multiple: true,
-                placeholder: t('customers.documents.allTypes'),
-                options: [],
-            },
+            // Options are spliced in by resolvedColumns once typeOptions arrives from the backend.
+            filterConfig: { type: 'none' },
+            filterType: 'select',
+            filterOptions: [],
+            filterOperators: ['in'],
         },
         {
             field: 'status',
@@ -104,23 +102,26 @@ const ALL_COLUMNS = buildColumns();
 // Splices in the Type column's live options — see ALL_COLUMNS' doc comment on the 'type' entry —
 // same shape as CustomerOrdersDataTable.vue's resolvedColumns (its 'placedBy' entry).
 const resolvedColumns = computed<AdvancedDataTableColumn[]>(() =>
-    buildColumns().map(col => {
-        if (col.field === 'type' && col.filterConfig.type === 'status') {
-            return {
-                ...col,
-                filterConfig: {
-                    ...col.filterConfig,
-                    options: props.typeOptions.map(t => ({
-                        value: t,
-                        label: t,
-                        variant: resolveDocumentTypeStyle(t).variant,
-                    })),
-                },
-            };
-        }
-        return col;
-    }),
+    buildColumns().map(col =>
+        col.field === 'type'
+            ? { ...col, filterOptions: props.typeOptions.map(value => ({ value, label: value })) }
+            : col,
+    ),
 );
+
+const typeConditions = computed<FilterCondition[]>(() =>
+    props.typeFilter.length
+        ? [{ columnKey: 'type', operator: 'in', value: props.typeFilter }]
+        : [],
+);
+// Several "is one of" conditions on the type narrow each other.
+function onConditions(conditions: FilterCondition[]): void {
+    const lists = conditions.flatMap(c => (Array.isArray(c.value) ? [c.value] : []));
+    const types = lists.length
+        ? lists.reduce((all, list) => all.filter(v => list.includes(v)))
+        : [];
+    tableState.value.filters = { ...tableState.value.filters, type: types };
+}
 
 interface DocumentFilterState {
     [key: string]: unknown;
@@ -142,9 +143,7 @@ const { state: tableState } = useDataTableState<DocumentFilterState>(
     },
     {
         columns: ALL_COLUMNS,
-        allowedFilterKeys: ALL_COLUMNS.filter(c => c.filterConfig.type !== 'none').map(
-            c => c.field,
-        ),
+        allowedFilterKeys: ['type', 'status', 'number'],
         // type/status/number(search)/pageSize are the tab's own concern (it owns the fetch) —
         // always seed from the tab's current prop values, never from stale localStorage.
         externallyOwned: { pageSize: true, filterKeys: ['type', 'status', 'number'] },
@@ -220,9 +219,11 @@ const rows = computed<DocumentRow[]>(() =>
         data-key="id"
         :row-height-px="49"
         :header-height-px="65"
+        :conditions="typeConditions"
         :default-filters="BLANK_FILTERS"
         :search="{ filterKey: 'number', placeholder: t('customers.documents.search') }"
         :empty-message="t('customers.documents.empty')"
+        @update:conditions="onConditions"
         @update:page="p => emit('update:page', p)"
         @reset-page="emit('update:page', 1)"
     >
