@@ -30,9 +30,10 @@ export function groupTokenName(token: string): string {
 
 // One declaration per reference-data column: contains (typed name), pick-from-lookup and group operators.
 export function referenceColumn(decl: ReferenceColumnDeclaration): FilterColumn {
-    const operators: FilterOperator[] = decl.contains === false ? ['in'] : ['contains', 'in'];
+    const operators: FilterOperator[] = ['in'];
     if (decl.exclude) operators.push('notIn');
     if (decl.groups) operators.push('inGroup', ...(decl.exclude ? (['notInGroup'] as const) : []));
+    if (decl.contains !== false) operators.push('contains');
     return {
         key: decl.key,
         label: decl.label,

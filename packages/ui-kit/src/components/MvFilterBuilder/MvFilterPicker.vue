@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, toRef, watch } from 'vue';
+import { computed, onMounted, ref, toRef, watch } from 'vue';
 import { useUiLabels } from '../../utils/uiLabels';
 import { filterOptionsByQuery } from '../MvColumnFilter/filterOptionsByQuery';
 import MvInput from '../MvInput/MvInput.vue';
@@ -26,6 +26,7 @@ interface Row {
     hint?: string;
 }
 
+const root = ref<HTMLElement | null>(null);
 const text = ref('');
 const open = ref(false);
 const active = ref(-1);
@@ -59,13 +60,20 @@ const rows = computed<Row[]>(() => {
     const offerNull =
         props.nullable &&
         !isPicked(NOT_SPECIFIED_VALUE) &&
-        filterOptionsByQuery([{ value: NOT_SPECIFIED_VALUE, label: notSpecifiedLabel.value }], text.value)
-            .length > 0;
-    return offerNull ? [{ value: NOT_SPECIFIED_VALUE, label: notSpecifiedLabel.value }, ...list] : list;
+        filterOptionsByQuery(
+            [{ value: NOT_SPECIFIED_VALUE, label: notSpecifiedLabel.value }],
+            text.value,
+        ).length > 0;
+    return offerNull
+        ? [{ value: NOT_SPECIFIED_VALUE, label: notSpecifiedLabel.value }, ...list]
+        : list;
 });
 const showEmpty = computed(() => open.value && !remote.value && rows.value.length === 0);
 
 watch(rows, () => (active.value = -1));
+
+// Picking a column in the filter panel lands here: focus opens the first 10 straight away.
+onMounted(() => root.value?.querySelector('input')?.focus());
 
 function refresh(): void {
     if (remote.value) remoteState.query(text.value);
@@ -115,7 +123,7 @@ function onKey(event: KeyboardEvent): void {
 </script>
 
 <template>
-    <div class="mv-picker">
+    <div ref="root" class="mv-picker">
         <MvInput
             :model-value="text"
             size="sm"
@@ -150,7 +158,12 @@ function onKey(event: KeyboardEvent): void {
                 <span>{{ row.label }}</span>
                 <span v-if="row.hint" class="mv-picker__hint">{{ row.hint }}</span>
             </li>
-            <li v-if="capped" class="mv-picker__note" role="presentation" data-testid="filter-picker-capped">
+            <li
+                v-if="capped"
+                class="mv-picker__note"
+                role="presentation"
+                data-testid="filter-picker-capped"
+            >
                 {{ uiLabel('pickerCapped', 'Showing the first 10, keep typing to narrow') }}
             </li>
         </ul>
@@ -241,5 +254,22 @@ function onKey(event: KeyboardEvent): void {
     min-height: 24px;
     cursor: pointer;
     color: var(--el-text-color-secondary);
+}
+@media (pointer: coarse) {
+    .mv-picker__option {
+        align-items: center;
+        min-height: 44px;
+        font-size: 14px;
+    }
+
+    .mv-picker__picked li {
+        min-height: 36px;
+        padding: 2px 4px 2px 10px;
+    }
+
+    .mv-picker__picked button {
+        min-width: 36px;
+        min-height: 36px;
+    }
 }
 </style>

@@ -210,10 +210,10 @@ describe('reference columns', () => {
     const customer = referenceColumn({ key: 'customer', label: 'Customer', lookup });
 
     it('offers contains and is-one-of, and is-not-one-of only when the table can exclude', () => {
-        expect(operatorsFor(customer)).toEqual(['contains', 'in']);
+        expect(operatorsFor(customer)).toEqual(['in', 'contains']);
         expect(
             operatorsFor(referenceColumn({ key: 'c', label: 'C', lookup, exclude: true })),
-        ).toEqual(['contains', 'in', 'notIn']);
+        ).toEqual(['in', 'notIn', 'contains']);
     });
 
     it('round-trips picked names through the URL, dropping a not-offered operator', () => {
@@ -252,12 +252,12 @@ describe('reference group operators', () => {
     const customer = referenceColumn({ key: 'customer', label: 'Customer', lookup });
 
     it('offers in group and not in group only where a group lookup is declared', () => {
-        expect(operatorsFor(product)).toEqual(['contains', 'in', 'notIn', 'inGroup', 'notInGroup']);
-        expect(operatorsFor(customer)).toEqual(['contains', 'in']);
+        expect(operatorsFor(product)).toEqual(['in', 'notIn', 'inGroup', 'notInGroup', 'contains']);
+        expect(operatorsFor(customer)).toEqual(['in', 'contains']);
         expect(operatorsFor(referenceColumn({ key: 'c', label: 'C', lookup, groups }))).toEqual([
-            'contains',
             'in',
             'inGroup',
+            'contains',
         ]);
         expect(product.groupSuggest).toBe(lookup);
     });

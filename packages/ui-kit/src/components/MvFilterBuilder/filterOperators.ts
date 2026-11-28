@@ -18,7 +18,7 @@ export const OPERATORS_BY_TYPE: Record<FilterType, FilterOperator[]> = {
     boolean: ['isTrue', 'isFalse'],
     select: ['in', 'notIn'],
     id: ['eq', 'notEq', 'isNull', 'notNull'],
-    reference: ['contains', 'in', 'notIn', 'inGroup', 'notInGroup'],
+    reference: ['in', 'notIn', 'inGroup', 'notInGroup', 'contains'],
 };
 
 export const OPERATOR_LABEL: Record<FilterOperator, string> = {

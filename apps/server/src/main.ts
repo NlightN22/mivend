@@ -7,6 +7,7 @@ import { assertDatabaseLocale } from './db-locale-check';
 import { carryOverOrderLineIdentity } from './order-line-identity-carryover';
 import { backfillTradingPointUuid } from './trading-point-uuid-backfill';
 import { withBootstrapLock } from './bootstrap-lock';
+import { installDevSearchKeys } from './dev-search-keys';
 
 // Mounted only with API_DOCS_ENABLED=true; must run in `onBeforeAppListen` (later routes 404).
 // (Nest finalizes routing at app.listen()). REST-only docs, see issue #28.
@@ -40,6 +41,7 @@ assertDatabaseLocale()
             }),
         ),
     )
+    .then(installDevSearchKeys)
     .catch(err => {
         console.error(err);
         process.exit(1);

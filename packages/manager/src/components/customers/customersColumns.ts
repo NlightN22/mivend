@@ -51,7 +51,7 @@ export function buildCustomersColumns(
             filterConfig: NOT_FILTERED,
             filterType: 'reference',
             filterSuggest: customerSuggest('shortName'),
-            filterOperators: ['contains', 'in', 'notIn'],
+            filterOperators: ['in', 'notIn', 'contains'],
             mobile: { primary: true },
         },
         {
