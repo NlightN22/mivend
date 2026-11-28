@@ -46,6 +46,7 @@ const ui: typeof en = {
     discardChanges: 'Отменить изменения',
     dismiss: 'Скрыть',
     editLine: 'Изменить строку',
+    collapse: 'Свернуть',
     failed: 'Ошибки',
     from: 'От',
     loading: 'Загрузка',

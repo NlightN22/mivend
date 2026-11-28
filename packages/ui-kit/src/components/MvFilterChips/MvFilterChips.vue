@@ -88,7 +88,11 @@ const emit = defineEmits<{ select: [key: string] }>();
             :aria-expanded="expanded"
             @click="expanded = !expanded"
         >
-            {{ expanded ? 'Collapse' : `More ${hiddenCount}` }}
+            {{
+                expanded
+                    ? uiLabel('collapse', 'Collapse')
+                    : `${uiLabel('more', 'More')} ${hiddenCount}`
+            }}
         </MvButton>
     </div>
 </template>

@@ -44,6 +44,7 @@ export default {
     discardChanges: 'Discard changes',
     dismiss: 'Dismiss',
     editLine: 'Edit line',
+    collapse: 'Collapse',
     failed: 'Failed',
     from: 'From',
     loading: 'Loading',
