@@ -293,6 +293,13 @@ built), `resolved` (a skipped row whose event was rebuilt).
   instance that `order.submitted` is actually accepted before relying on delivery (an unparsable
   message is logged and skipped there without a record).
 
+## Problem list filters (#416)
+
+The inbox `stream` and the outbox `eventType` filters are pickers (is one of / is not one of). The lookup
+`integrationEventFilterSuggestions(list, prefix)` answers from the code registries (`ALL_INBOUND_STREAMS`,
+`OUTBOUND_EVENT_TYPES`), language-forgiving and best match first, so it never reads the large inbox table. Deep links
+from the health cards carry `stream:in:<name>` and `eventType:in:<name>`.
+
 ## Principles (apply to every inbound and outbound integration flow)
 
 1. **mivend data is the source of truth.** A failure to deliver an event to the external system is

@@ -214,6 +214,15 @@ them). The member works for string and id fields and needs no `_or`. `notIn` and
 without a value on both kinds (the id kind used to drop them). This is intended and applies to every
 list with an id-kind field; today no list exposes an id column as a user filter, only pinned arguments use it.
 
+Lookups added with #416 part B, all inside the caller's counterparty scope and answering an empty prefix: the
+customer pickers of proforma invoices, payments, discounts, ERP documents and powers of attorney reuse
+`counterpartyFilterSuggestions('shortName')`; `erpDocumentFilterSuggestions(field)` (contract by the contract key,
+organization by the requisites key); `powerOfAttorneyFilterSuggestions(field)` (holder, whose key is folded on the fly
+with `mivend_fold_key` because the table is small, and contract); `settlementFilterSuggestions('contract')` (customer
+contracts only, no document existence check, see the measurements above for why); `integrationEventFilterSuggestions(list)`
+answers from the code registries of inbox streams and outbox event types through `suggestFromValues` (no scope, no
+table read). A contract picked from a lookup can list zero rows when no document of the caller carries it.
+
 After the migration on staging or production, run `EXPLAIN` of each suggestion query once to confirm the
 index is used (`Index Scan using "IDX_counterparty_short_name_prefix"` /
 `"IDX_settlement_document_number_prefix"` with an `Index Cond` range on `lower(..)`, no `Sort` node above

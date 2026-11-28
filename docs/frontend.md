@@ -131,6 +131,9 @@ per-list conversion status is tracked in `docs/list-filters-inventory.md`.
   `select` with empty `options` and filled by the table, so URL and saved-view restore accept `in`/`notIn` at once.
   Quick pickers outside the builder (bulk activation Branch/Manager) use `MvFilterPicker` and edit the builder's own
   `in` condition.
+- `filterNullableLabelKey` (column) / `FilterColumn.nullableLabelKey` is a UI label key that replaces "Not specified"
+  in the picker row and the chip where the null member means something else: orders placed by the customer, a
+  discount for all customers. It is a key of the `ui` messages, so it follows the language switch.
 - Keyboard: arrows move, Enter picks, Escape closes. A select column that still declares `operators: ['eq', ...]`
   keeps the single select until its list is converted.
 

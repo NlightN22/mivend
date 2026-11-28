@@ -41,7 +41,7 @@ Client: components/orders/ordersColumns.ts, OrdersListTable.vue:70-76 (injects o
 | # | key | file:line | type | operators | options | nullable | server + application | verdict | done |
 |---|---|---|---|---|---|---|---|---|---|
 | O1 | code | ordersColumns.ts:13-24 | string | contains,notContains,eq,notEq,isNull,notNull | typed | no | `code` :34-39 engine, ops eq,notEq,contains,notContains (no in/notIn) | KEEP (document number) | [ ] |
-| O2 | manager | :42-51 | select | eq | loaded managers (OrdersListTable.vue:70,74) | yes (counterparty.assignedManagerId may be null) | NOT in list engine: special-cased `managerId` query arg, `value` -> `managerId` (orders-filter.ts:34-35, orders-list.ts:158) -> `visibleOrders(managerId: ID)` single (erp-order/src/api/admin.schema.ts:7) -> `counterparty.assignedManagerId = :filterManagerId` (order-visibility.service.ts:68-72) | NEEDS-SERVER (arg -> list, or add `assignedManagerId`-style engine field with in/notIn) [E1] | [ ] |
+| O2 | manager | :42-51 | select | eq | loaded managers (OrdersListTable.vue:70,74) | yes (counterparty.assignedManagerId may be null) | NOT in list engine: special-cased `managerId` query arg, `value` -> `managerId` (orders-filter.ts:34-35, orders-list.ts:158) -> `visibleOrders(managerId: ID)` single (erp-order/src/api/admin.schema.ts:7) -> `counterparty.assignedManagerId = :filterManagerId` (order-visibility.service.ts:68-72) | DONE picker; engine field `assignedManagerId` (in/notIn, Not specified = no manager assigned); the manager card still pins one manager through the `managerId` argument, which drops the builder condition | [x] |
 | O3 | state | :52-62 | select | default (eq,notEq,in,notIn) | static lazy enum | no | `state` :42 select(); in/notIn accepted | DONE picker | [x] |
 | O4 | placedBy | :74-85 | select | eq,notEq | managers + `__customer__` sentinel (PLACED_BY_CUSTOMER_VALUE customers.ts:228; OrdersListTable.vue:70-73) | yes (null = customer, orders-filter.ts:35-40) | `placedByAdministratorId` :47 select(); in/notIn accepted; sentinel -> `isNull` | DONE picker; Not specified = placed by the customer | [x] |
 | O5 | reservationState | :86-95 | select | default | static lazy enum | no (nullable:false, reservation-custom-fields.ts:30-33) | `reservationState` :48 select() | DONE picker | [x] |
@@ -66,7 +66,7 @@ Client: proforma-invoices/proformaInvoicesColumns.ts. Server: acquiring/src/prof
 | # | key | file:line | type | operators | options | nullable | server | verdict | done |
 |---|---|---|---|---|---|---|---|---|---|
 | PI1 | number | :13-24 | string | text set | typed | no | `number` :25 | KEEP (document number) | [ ] |
-| PI2 | customer | :37-47 | string | text set | typed | no | `customer` :30 (shortName), in/notIn accepted, no suggest | NEEDS-SERVER [E4] | [ ] |
+| PI2 | customer | :37-47 | string | text set | typed | no | `customer` :30 (shortName), in/notIn accepted, no suggest | DONE picker (reference, customer lookup `counterpartyFilterSuggestions`) | [x] |
 | PI3 | order | :48-58 | string | text set | typed | yes | `orderCode` :33-36 | KEEP (document number) | [ ] |
 | PI4 | status | :59-70 | select | eq,notEq | static (PROFORMA_INVOICE_STATUS_OPTIONS) | no | `status` DISPLAY_STATUS :21,29 | DONE picker | [x] |
 | PI5 | date | :26-35 | date | - | - | - | createdAt | KEEP | [ ] |
@@ -80,7 +80,7 @@ Client: payments/paymentsColumns.ts. Server: acquiring/src/payment-list-query.ts
 |---|---|---|---|---|---|---|---|---|---|
 | PM1 | number | :15-26 | string | text set | typed | no | :24 | KEEP | [ ] |
 | PM2 | date | :28-37 | date | - | - | - | :25 | KEEP | [ ] |
-| PM3 | customer | :39-49 | string | text set | typed | no | `customer` :29, in/notIn ok, no suggest | NEEDS-SERVER [E4] | [ ] |
+| PM3 | customer | :39-49 | string | text set | typed | no | `customer` :29, in/notIn ok, no suggest | DONE picker (reference, customer lookup) | [x] |
 | PM4 | proformaInvoice | :50-60 | string | text set | typed | yes | `proformaInvoiceNumber` :32-36 | KEEP (document number) | [ ] |
 | PM5 | order | :61-71 | string | text set | typed | yes | `orderCode` :37-40 | KEEP | [ ] |
 | PM6 | channel | :72-83 | select | eq,notEq | static (PAYMENT_CHANNEL_OPTIONS) | no | `channel` :28 | DONE picker | [x] |
@@ -94,7 +94,7 @@ Client: discounts/discountsColumns.ts, DiscountsListTable.vue:77-108. Server: pr
 |---|---|---|---|---|---|---|---|---|---|
 | D1 | number | :15-26 | string | text set | typed | no | :30 | KEEP | [ ] |
 | D2 | date | :28-37 | date | - | - | - | :31 | KEEP | [ ] |
-| D3 | customer | :39-49 | string | text set | typed | no | `customer` :32 = `customerNamesForSearch` (ALL customer names of the grant joined into one search string, discount-registry.service.ts:117,238) so `in/notIn` would compare against that concatenation | NEEDS-SERVER (needs a per-customer filter field, e.g. by counterparty id/name; plus [E4]) | [ ] |
+| D3 | customer | :39-49 | string | text set | typed | no | `customer` :32 = `customerNamesForSearch` (ALL customer names of the grant joined into one search string, discount-registry.service.ts:117,238) so `in/notIn` would compare against that concatenation | DONE picker; engine array field (`FieldSpec.array`) over the names of the grant customers, Not specified = all customers (label key `nullableAllCustomers`) | [x] |
 | D4 | priceType | :58-69 | select | eq,notEq | loaded list `fetchPriceTypeCodes` (DiscountsListTable.vue:77-86) | no (entry.priceTypeCode non-null, discount-registry-entry.entity.ts:38) | `priceType` :33 | DONE picker | [x] |
 | D5 | productGroup | :71-81 | string -> select when facets load | text set -> eq,notEq (DiscountsListTable.vue:87-95) | loaded facet values | yes (facetValueCode nullable, entity :44) | `productGroup` :34 | DONE picker | [x] |
 | D6 | percent | :83-93 | number | - | - | - | :35 | KEEP | [ ] |
@@ -111,10 +111,10 @@ Client: erp-documents/erpDocumentsColumns.ts. Server: erp-order/src/erp-document
 |---|---|---|---|---|---|---|---|---|---|
 | E1 | number | :14-27 | string | text set | typed | no | :25 | KEEP | [ ] |
 | E2 | date | :29-40 | date | - | - | - | :26 | KEEP | [ ] |
-| E3 | customer | :41-52 | string | text set | typed | no | `customer` :28 TEXT whitelist | NEEDS-SERVER (allow in/notIn + suggest) [E3][E4] | [ ] |
+| E3 | customer | :41-52 | string | text set | typed | no | `customer` :28 TEXT whitelist | DONE picker (in/notIn whitelisted, customer lookup) | [x] |
 | E4 | order | :54-65 | string | text set | typed | yes | `orderCode` :31-36 | KEEP | [ ] |
-| E5 | contract | :78-89 | string | text set | typed | yes | `contract` :39 TEXT | NEEDS-SERVER [E3][E4] | [ ] |
-| E6 | organization | :91-102 | string | text set | typed | no | `organization` :38 TEXT | NEEDS-SERVER [E3][E4] | [ ] |
+| E5 | contract | :78-89 | string | text set | typed | yes | `contract` :39 TEXT | DONE picker (in/notIn, `erpDocumentFilterSuggestions` contract, searchKey, Not specified) | [x] |
+| E6 | organization | :91-102 | string | text set | typed | no | `organization` :38 TEXT | DONE picker (in/notIn, `erpDocumentFilterSuggestions` organization, searchKey) | [x] |
 | E7 | comment | :104-115 | string | text set | typed | yes | `comment` :40 | KEEP (free text) | [ ] |
 | E8 | amount | :117-129 | number | - | - | - | :27 | KEEP | [ ] |
 
@@ -124,12 +124,12 @@ Client: erp-documents/powersOfAttorneyColumns.ts. Server: counterparty/src/power
 | # | key | file:line | type | operators | options | nullable | server | verdict | done |
 |---|---|---|---|---|---|---|---|---|---|
 | W1 | number | :12-26 | string | text set | typed | no | :25 | KEEP | [ ] |
-| W2 | holder | :27-39 | string | text set | typed | yes | `holder` :26 TEXT | NEEDS-SERVER [E3][E4] | [ ] |
+| W2 | holder | :27-39 | string | text set | typed | yes | `holder` :26 TEXT | DONE picker (in/notIn, `powerOfAttorneyFilterSuggestions` holder, key folded on the fly, Not specified) | [x] |
 | W3 | validFrom | :40-51 | date | - | - | - | :27 | KEEP | [ ] |
 | W4 | validUntil | :52-63 | date | - | - | - | :28 | KEEP | [ ] |
-| W5 | status | :64-89 | select | eq,notEq | static (active/expired) | no (STATUS_SQL :22) | `status` :29 operators eq,notEq only | NEEDS-SERVER [E3] | [ ] |
-| W6 | customer | :91-102 | string | text set | typed | no | `customer` :32 TEXT | NEEDS-SERVER [E3][E4] | [ ] |
-| W7 | contract | :104-115 | string | text set | typed | yes | `contract` :30 TEXT | NEEDS-SERVER [E3][E4] | [ ] |
+| W5 | status | :64-89 | select | eq,notEq | static (active/expired) | no (STATUS_SQL :22) | `status` :29 operators eq,notEq only | DONE picker (status accepts in/notIn) | [x] |
+| W6 | customer | :91-102 | string | text set | typed | no | `customer` :32 TEXT | DONE picker (in/notIn, customer lookup) | [x] |
+| W7 | contract | :104-115 | string | text set | typed | yes | `contract` :30 TEXT | DONE picker (in/notIn, `powerOfAttorneyFilterSuggestions` contract, Not specified) | [x] |
 
 ### 1.9 Settlements `/settlements` (+ customer card, counterpartyId arg settlementsList.ts:67)
 Client: settlements/settlementsColumns.ts, SettlementsListTable.vue:60-95, composables/useSettlementsList.ts:100-135. Server: settlement/src/settlement-list-query.ts (engine, unrestricted).
@@ -140,7 +140,7 @@ Client: settlements/settlementsColumns.ts, SettlementsListTable.vue:60-95, compo
 | S2 | date | :37-47 | date | - | - | - | :37 | KEEP | [ ] |
 | S3 | type | :49-62 (SettlementsListTable.vue:60-77) | string -> select when options load | text set -> eq,notEq | loaded `fetchSettlementTypeCounts` labels (useSettlementsList.ts:103-115) | no (COALESCE TYPE_LABEL_SQL :22) | `typeLabel` :35 | DONE picker | [x] |
 | S4 | customer | :64-76 | string+suggest | text set | typed (settlementSuggest('customer'), server SUGGEST_CUSTOMER :39) | no | `customer` :39 | DONE picker | [x] |
-| S5 | contract | :78-89 | string | text set | typed | yes (contractId nullable, settlement-document-entry.entity.ts) | `contract` :42, no suggest | NEEDS-SERVER [E4][E1] | [ ] |
+| S5 | contract | :78-89 | string | text set | typed | yes (contractId nullable, settlement-document-entry.entity.ts) | `contract` :42, no suggest | DONE picker (`settlementFilterSuggestions` field contract: customer contracts in the caller scope, Not specified) | [x] |
 | S6 | organization | :91-102 (select SettlementsListTable.vue:60-77) | string -> select | text set -> eq,notEq | loaded `fetchOrganizations` (useSettlementsList.ts:119-131) | no | `organization` :44 (legalName) | DONE picker | [x] |
 | S7 | order | :104-116 | string | text set | typed | yes | `orderCode` :46 | KEEP | [ ] |
 | S8 | proformaInvoice | :117-129 | string | text set | typed | yes | :47 | KEEP | [ ] |
@@ -181,9 +181,9 @@ Inbox/outbox server: erp-integration/src/integration-event-list.service.ts:70-86
 
 | # | list/key | file:line | type | operators | options | nullable | server | verdict | done |
 |---|---|---|---|---|---|---|---|---|---|
-| X1 | inbox `stream` | exchangeColumns.ts:58-62 | string | eq,notEq,contains,notContains | typed | no | `stream` StringOperators, in/notIn ok | NEEDS-SERVER [E4] (no option/suggest source) | [ ] |
+| X1 | inbox `stream` | exchangeColumns.ts:58-62 | string | eq,notEq,contains,notContains | typed | no | `stream` StringOperators, in/notIn ok | DONE picker (`integrationEventFilterSuggestions` over the registered inbox streams) | [x] |
 | X2 | inbox `status` | :63-73 | select | eq,notEq | static (3 values) | no | `status` StringOperators, in/notIn ok; the view chip also adds `status eq` via `_and` (exchangeListFilters.ts:52) | DONE picker | [x] |
-| X3 | outbox `eventType` | :100-105 | string | text set | typed | no | `eventType` | NEEDS-SERVER [E4] | [ ] |
+| X3 | outbox `eventType` | :100-105 | string | text set | typed | no | `eventType` | DONE picker (`integrationEventFilterSuggestions` over the registered outbox event types) | [x] |
 | X4 | outbox `status` | :106-113 | select | eq,notEq | static (failed/skipped) | no | `status` | DONE picker | [x] |
 | X5 | reports `severity` | :145-152 | select | eq | static (critical/warning) | no | `severity: String` single | NEEDS-SERVER | [ ] |
 | X6 | reports `type` | :153 | string | eq | typed | no | `type: String` single | NEEDS-SERVER [E4] | [ ] |
@@ -337,3 +337,6 @@ Bespoke resolvers/args (single -> list, with exclusion where wanted):
 - Already multi-capable (no server change): counterparty list fields (managerErpId, branchId, innStatus, portalState, shortName), order list `select()` fields, proforma/payment/discount/settlement list string fields, ErpUser list (Vendure StringOperators).
 
 Client/ui-kit changes implied (not server): make `select`/`string` entity types render the typeahead multi picker with `in/notIn` labels "is one of / is not one of" (filterOperators.ts:18-23,55-65; MvFilterEditor.vue:108-114,169-183); static options become local-filter pickers showing first 10 on open; rewrite sentinel mappings; update saved-view/URL sanitization; update the quick selects in ActivationQuickFilters.vue; client-side portal-user filter.
+
+
+Status of the shared and plugin changes above (#416 part B): E1 (null/empty member) is in the engine; E3 whitelists now take in/notIn for ERP documents and powers of attorney; E4 suggests exist for contract and organization (ERP documents), holder and contract (powers of attorney), contract (settlements), stream and event type (exchange, from the code registries), the customer lookup is the counterparty one. The engine also has `FieldSpec.array` for fields that hold several values per row (discount registry customers), and `FilterColumn.nullableLabelKey` renames the null member where it is not "Not specified" (orders placed by the customer, discounts for all customers). The orders manager is the list field `assignedManagerId`; the `managerId` argument stays only for the pinned manager card.
