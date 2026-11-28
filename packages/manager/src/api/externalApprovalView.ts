@@ -74,12 +74,11 @@ export function approvalProblemDetailView(p: {
     detail?: string | null;
 }): ApprovalProblemDetailView {
     const reason = p.reasonCode ? approvalReasonView(p.reasonCode) : null;
+    const status = p.httpStatus ? `HTTP ${p.httpStatus}` : '';
     return {
         reasonKey: reason?.key ?? null,
         reasonText: reason?.text ?? null,
-        rest: [p.httpStatus ? `HTTP ${p.httpStatus}` : '', p.detail ?? '']
-            .filter(Boolean)
-            .join(' · '),
+        rest: [status, p.detail && p.detail !== status ? p.detail : ''].filter(Boolean).join(' · '),
     };
 }
 

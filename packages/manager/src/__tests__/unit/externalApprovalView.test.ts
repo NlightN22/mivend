@@ -85,4 +85,13 @@ describe('external approval view', () => {
         expect(en.order.hint.APPROVED_OVERRIDE).toBeTruthy();
         expect(ru.order.hint.APPROVED_OVERRIDE).toBeTruthy();
     });
+
+    it('shows the HTTP status once when the detail repeats it', () => {
+        expect(approvalProblemDetailView({ httpStatus: 403, detail: 'HTTP 403' }).rest).toBe(
+            'HTTP 403',
+        );
+        expect(approvalProblemDetailView({ httpStatus: 400, detail: 'bad body' }).rest).toBe(
+            'HTTP 400 · bad body',
+        );
+    });
 });
