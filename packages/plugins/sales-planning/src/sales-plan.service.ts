@@ -8,13 +8,8 @@ import { SalesPlan } from './entities/sales-plan.entity';
 import { SalesPlanLine } from './entities/sales-plan-line.entity';
 import { SalesPlanMetric } from './entities/sales-plan-metric.entity';
 import { SalesPlanVersion } from './entities/sales-plan-version.entity';
-import {
-    allocateLines,
-    orderParentsFirst,
-    validateLineTree,
-    type LineAllocation,
-    type LineDraft,
-} from './line-tree';
+import { allocateLines, validateLineTree, type LineAllocation, type LineDraft } from './line-tree';
+import { insertLevels } from './line-writer';
 import { OPEN_VERSION_STATUSES, PLAN_LINE_CEILING, type PlanBasis } from './types';
 
 export interface CreatePlanInput {
@@ -83,22 +78,7 @@ export class SalesPlanService {
             await this.assertKnownMetrics(txCtx, lines);
             const repo = this.connection.getRepository(txCtx, SalesPlanLine);
             await repo.delete({ versionId });
-            const idByKey = new Map<string, number>();
-            for (const line of orderParentsFirst(lines)) {
-                const saved = await repo.save(
-                    new SalesPlanLine({
-                        versionId,
-                        parentLineId: line.parentKey === null ? null : idByKey.get(line.parentKey)!,
-                        kind: line.kind,
-                        subjectId: line.subjectId,
-                        metric: line.metric,
-                        targetAmount: line.targetAmount,
-                        proposalAmount: line.proposalAmount,
-                        amount: line.amount,
-                    }),
-                );
-                idByKey.set(line.key, saved.id as number);
-            }
+            await insertLevels(repo, versionId, lines);
         });
     }
 
@@ -126,7 +106,7 @@ export class SalesPlanService {
         return result;
     }
 
-    // A new draft from the effective approved version, or from the returned one when nothing was approved.
+    // A new draft from the latest version, whatever closed it; only a revision of an approved plan needs a justification.
     async revise(
         ctx: RequestContext,
         planId: number,
@@ -135,22 +115,20 @@ export class SalesPlanService {
     ): Promise<SalesPlanVersion> {
         return withAggregateLock(this.connection, ctx, planLockKey(planId), async txCtx => {
             const versions = this.connection.getRepository(txCtx, SalesPlanVersion);
-            const all = await findBounded(versions, {
+            const [source] = await findBounded(versions, {
                 where: { planId },
                 order: { versionNumber: 'DESC' },
             });
-            if (all.some(v => OPEN_VERSION_STATUSES.includes(v.status))) {
+            if (!source) throw new Error('The plan has no version to revise');
+            if (OPEN_VERSION_STATUSES.includes(source.status)) {
                 throw new Error('The plan already has an open version');
             }
-            const approved = all.find(v => v.status === 'approved');
-            const source = approved ?? all.find(v => v.status === 'returned');
-            if (!source) throw new Error('The plan has no version to revise');
-            if (approved && !justification?.trim()) {
+            if (source.status === 'approved' && !justification?.trim()) {
                 throw new Error('Revising an approved plan needs a justification');
             }
             const next = await this.insertVersion(txCtx, {
                 planId,
-                versionNumber: all[0].versionNumber + 1,
+                versionNumber: source.versionNumber + 1,
                 basis: source.basis,
                 justification,
                 previousVersionId: source.id as number,
@@ -168,22 +146,20 @@ export class SalesPlanService {
             { where: { versionId: from }, order: { id: 'ASC' } },
             PLAN_LINE_CEILING,
         );
-        const idMap = new Map<number, number>();
-        for (const line of lines) {
-            const copy = await repo.save(
-                new SalesPlanLine({
-                    versionId: to,
-                    parentLineId: line.parentLineId === null ? null : idMap.get(line.parentLineId)!,
-                    kind: line.kind,
-                    subjectId: line.subjectId,
-                    metric: line.metric,
-                    targetAmount: line.targetAmount,
-                    proposalAmount: line.proposalAmount,
-                    amount: line.amount,
-                }),
-            );
-            idMap.set(line.id as number, copy.id as number);
-        }
+        await insertLevels(
+            repo,
+            to,
+            lines.map(line => ({
+                key: String(line.id),
+                parentKey: line.parentLineId === null ? null : String(line.parentLineId),
+                kind: line.kind,
+                subjectId: line.subjectId,
+                metric: line.metric,
+                targetAmount: line.targetAmount,
+                proposalAmount: line.proposalAmount,
+                amount: line.amount,
+            })),
+        );
     }
 
     private insertVersion(

@@ -255,16 +255,49 @@ describe('lifecycle', () => {
         expect(reloaded.effectiveVersionId).toBe(second.id);
     });
 
-    it('refuses a revision while one is open and when nothing can be revised', async () => {
+    it('refuses a revision while one is open', async () => {
         const { plan } = await submitted();
         await expect(plans.revise(ctx, plan.id as number, 'x', '7')).rejects.toThrow(
             /open version/,
         );
-        const { plan: rejected, v } = await submitted('dept-3');
+    });
+
+    it('revises from the latest version even when an older one is approved', async () => {
+        const { plan, v } = await submitted();
+        await decide(v, 'approved');
+        const draft = await plans.revise(ctx, plan.id as number, 'Demand grew', '7');
+        await plans.saveLines(ctx, draft.id as number, [
+            line({ key: 'edited', amount: 5, targetAmount: 5 }),
+        ]);
+        const second = await lifecycle.submit(ctx, draft.id as number, snapshot);
+        await decide(second, 'returned');
+        const third = await plans.revise(ctx, plan.id as number, null, '7');
+        expect(third).toMatchObject({ versionNumber: 3, previousVersionId: second.id });
+        const copied: SalesPlanLine[] = await dataSource
+            .getRepository(SalesPlanLine)
+            .findBy({ versionId: third.id as number });
+        expect(copied.map(l => l.subjectId)).toEqual(['edited']);
+        const reloaded = await dataSource.getRepository(SalesPlan).findOneByOrFail({ id: plan.id });
+        expect(reloaded.effectiveVersionId).toBe(v.id);
+    });
+
+    it('lets a plan whose version was rejected be revised, so its period is never stuck', async () => {
+        const { plan, v } = await submitted();
         await decide(v, 'rejected');
-        await expect(plans.revise(ctx, rejected.id as number, 'x', '7')).rejects.toThrow(
-            /no version/,
-        );
+        const next = await plans.revise(ctx, plan.id as number, null, '7');
+        expect(next).toMatchObject({ versionNumber: 2, status: 'draft' });
+        expect(await statuses(plan.id as number)).toEqual(['rejected', 'draft']);
+    });
+
+    it('lets a withdrawn draft be revised and refuses to withdraw anything else', async () => {
+        const { plan, version } = await plans.createPlan(ctx, input());
+        await lifecycle.cancelDraft(ctx, version.id as number);
+        expect(await statuses(plan.id as number)).toEqual(['cancelled']);
+        const next = await plans.revise(ctx, plan.id as number, null, '7');
+        expect(next.versionNumber).toBe(2);
+        await expect(lifecycle.cancelDraft(ctx, version.id as number)).rejects.toThrow(/draft/);
+        const { v } = await submitted('dept-9');
+        await expect(lifecycle.cancelDraft(ctx, v.id as number)).rejects.toThrow(/draft/);
     });
 });
 

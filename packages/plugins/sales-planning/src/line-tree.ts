@@ -91,22 +91,3 @@ export function allocateLines(
         }),
     );
 }
-
-// Parents before children, so a parent row exists when its child is inserted.
-export function orderParentsFirst<T extends { key: string; parentKey: string | null }>(
-    lines: readonly T[],
-): T[] {
-    const children = new Map<string | null, T[]>();
-    for (const line of lines) {
-        children.set(line.parentKey, [...(children.get(line.parentKey) ?? []), line]);
-    }
-    const ordered: T[] = [];
-    const visit = (parent: string | null): void => {
-        for (const line of children.get(parent) ?? []) {
-            ordered.push(line);
-            visit(line.key);
-        }
-    };
-    visit(null);
-    return ordered;
-}

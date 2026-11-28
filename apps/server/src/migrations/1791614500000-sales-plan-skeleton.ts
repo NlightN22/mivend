@@ -1,8 +1,8 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
 // Sales planning skeleton: plans, versions, lines, the measure list and the plan number sequence (#417).
-export class SalesPlanSkeleton1791613000000 implements MigrationInterface {
-    name = 'SalesPlanSkeleton1791613000000';
+export class SalesPlanSkeleton1791614500000 implements MigrationInterface {
+    name = 'SalesPlanSkeleton1791614500000';
 
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(

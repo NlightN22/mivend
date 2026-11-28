@@ -50,6 +50,18 @@ export class SalesPlanLifecycleService {
         });
     }
 
+    // A user withdraws a draft; the plan can then be revised again from it.
+    async cancelDraft(ctx: RequestContext, versionId: number): Promise<SalesPlanVersion> {
+        const planId = await this.planIdOf(ctx, versionId);
+        return withAggregateLock(this.connection, ctx, planLockKey(planId), async txCtx => {
+            const versions = this.connection.getRepository(txCtx, SalesPlanVersion);
+            const version = await versions.findOneByOrFail({ id: versionId });
+            if (version.status !== 'draft') throw new Error('Only a draft can be withdrawn');
+            version.status = 'cancelled';
+            return versions.save(version);
+        });
+    }
+
     // A decision of the approvals service. A result for a version that is not waiting, or an older one, is ignored.
     async applyDecision(
         ctx: RequestContext,

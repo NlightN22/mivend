@@ -1,11 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import {
-    allocateLines,
-    orderParentsFirst,
-    validateLineTree,
-    type LineDraft,
-} from '../../line-tree';
+import { allocateLines, validateLineTree, type LineDraft } from '../../line-tree';
 
 const line = (over: Partial<LineDraft> & Pick<LineDraft, 'key'>): LineDraft => ({
     parentKey: null,
@@ -95,16 +90,5 @@ describe('allocateLines', () => {
             line({ key: 'n', parentKey: 'dept', kind: 'manager', amount: 70, subjectId: 'n' }),
         ];
         expect(allocateLines(over).get('dept')).toEqual({ allocated: 140, remainder: -40 });
-    });
-});
-
-describe('orderParentsFirst', () => {
-    it('puts every parent before its children whatever the input order', () => {
-        const shuffled = [tree[4], tree[2], tree[0], tree[3], tree[1]];
-        const keys = orderParentsFirst(shuffled).map(l => l.key);
-        for (const l of tree.filter(l => l.parentKey)) {
-            expect(keys.indexOf(l.parentKey!)).toBeLessThan(keys.indexOf(l.key));
-        }
-        expect(keys).toHaveLength(tree.length);
     });
 });
