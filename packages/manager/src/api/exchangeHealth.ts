@@ -1,6 +1,7 @@
 import { adminApi } from './client';
 import {
     ExchangeConsistencyReportsDocument,
+    ExchangeConsistencyReportSuggestionsDocument,
     ExchangeConsistencySourcesDocument,
     ExchangeHealthSnapshotDocument,
     ExchangeInboxIssuesDocument,
@@ -48,6 +49,19 @@ export async function fetchConsistencyReports(
     options: ConsistencyReportListOptions,
 ): Promise<Page<ConsistencyReportRow>> {
     return (await adminApi(ExchangeConsistencyReportsDocument, { options })).consistencyReports;
+}
+
+export function consistencySuggest(
+    field: 'source' | 'type' | 'entityType',
+): (prefix: string, signal: AbortSignal) => Promise<string[]> {
+    return async (prefix, signal) =>
+        (
+            await adminApi(
+                ExchangeConsistencyReportSuggestionsDocument,
+                { field, prefix },
+                { signal },
+            )
+        ).consistencyReportFilterSuggestions;
 }
 
 export async function fetchConsistencySources(): Promise<ConsistencySourceRow[]> {

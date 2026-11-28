@@ -29,11 +29,16 @@ export const consistencyTypes = `
     input ConsistencyReportListOptions {
         take: Int
         skip: Int
-        source: String
+        sources: [String!]
+        excludeSources: [String!]
+        "Pinned by the open/resolved view chip."
         status: String
-        type: String
-        severity: String
-        entityType: String
+        types: [String!]
+        excludeTypes: [String!]
+        severities: [String!]
+        excludeSeverities: [String!]
+        entityTypes: [String!]
+        excludeEntityTypes: [String!]
     }
 
     type ConsistencyIgnoredEntityType {
@@ -60,5 +65,7 @@ export const consistencyTypes = `
         consistencyReports(options: ConsistencyReportListOptions): ConsistencyReportList!
         "Per-source health, last provider summary and local open counts (issue #303); empty when no source is configured."
         consistencySources: [ConsistencySource!]!
+        "Typeahead for the report filters: distinct source, type or entityType values, language-forgiving prefix."
+        consistencyReportFilterSuggestions(field: String!, prefix: String!, limit: Int): [String!]!
     }
 `;

@@ -231,3 +231,7 @@ query ExchangeHealthSnapshot {
 query IntegrationEventFilterSuggestions($list: String!, $prefix: String!) {
     integrationEventFilterSuggestions(list: $list, prefix: $prefix, limit: 10)
 }
+
+query ExchangeConsistencyReportSuggestions($field: String!, $prefix: String!) {
+    consistencyReportFilterSuggestions(field: $field, prefix: $prefix, limit: 10)
+}

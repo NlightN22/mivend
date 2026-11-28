@@ -31,6 +31,18 @@ export class ConsistencyReportResolver {
         CustomPermission.ManageErpIntegration.Permission,
         CustomPermission.ReadExchangeHealth.Permission,
     )
+    consistencyReportFilterSuggestions(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { field: string; prefix: string; limit?: number | null },
+    ): Promise<string[]> {
+        return this.service.suggest(ctx, args.field, args.prefix, args.limit);
+    }
+
+    @Query()
+    @Allow(
+        CustomPermission.ManageErpIntegration.Permission,
+        CustomPermission.ReadExchangeHealth.Permission,
+    )
     consistencySources(@Ctx() ctx: RequestContext): Promise<ConsistencySourceView[]> {
         return this.service.sources(ctx);
     }

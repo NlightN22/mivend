@@ -1,6 +1,7 @@
 import type { AdvancedDataTableColumn, FilterOption, StatusBadgeVariant } from '@mivend/ui-kit';
 import { exchangeSuggest } from '../../api/exchangeSuggest';
 import { i18n } from '../../i18n';
+import { consistencySuggest } from '../../api/exchangeHealth';
 import {
     INBOX_STATUS_VARIANT,
     OUTBOX_STATUS_VARIANT,
@@ -149,13 +150,23 @@ export function reportsDefinition(): ExchangeListDefinition {
                 minWidth: 80,
                 filterType: 'select',
                 filterOptions: statusOptions(l, ['critical', 'warning']),
-                filterOperators: ['eq'],
+                filterOperators: ['in', 'notIn'],
             }),
-            col(l, 'type', 140, { priority: 7, filterType: 'string', filterOperators: ['eq'] }),
+            col(l, 'type', 140, {
+                priority: 7,
+                filterType: 'reference',
+                filterSuggest: consistencySuggest('type'),
+                filterOperators: ['in', 'notIn'],
+            }),
             col(l, 'entity', 230, { priority: 6 }),
             col(l, 'figures', 150, { priority: 5 }),
             col(l, 'details', 180, { priority: 4 }),
-            col(l, 'source', 140, { priority: 2, filterType: 'string', filterOperators: ['eq'] }),
+            col(l, 'source', 140, {
+                priority: 2,
+                filterType: 'reference',
+                filterSuggest: consistencySuggest('source'),
+                filterOperators: ['in', 'notIn'],
+            }),
             col(l, 'occurrences', 100, { priority: 2, align: 'end' }),
         ],
         cells: {

@@ -61,13 +61,20 @@ describe('exchange list server options', () => {
                 request({
                     view: 'open',
                     conditions: [
-                        { columnKey: 'severity', operator: 'eq', value: 'critical' },
-                        { columnKey: 'source', operator: 'eq', value: 'search' },
-                        { columnKey: 'type', operator: 'notEq', value: 'ignored' },
+                        { columnKey: 'severity', operator: 'in', value: ['critical'] },
+                        { columnKey: 'source', operator: 'in', value: ['search'] },
+                        { columnKey: 'type', operator: 'notIn', value: ['ignored'] },
                     ],
                 }),
             ),
-        ).toEqual({ skip: 20, take: 10, status: 'open', severity: 'critical', source: 'search' });
+        ).toEqual({
+            skip: 20,
+            take: 10,
+            status: 'open',
+            severities: ['critical'],
+            sources: ['search'],
+            excludeTypes: ['ignored'],
+        });
         expect(toReportOptions(request({ view: 'all' })).status).toBeUndefined();
     });
 });
