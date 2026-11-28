@@ -92,6 +92,18 @@ describe('placement matrix on real data', () => {
         expect(decision.route).toBe('manager-confirmation');
     });
 
+    it('refuses an over-limit order of a customer without a manager, but not a within-limit one', async () => {
+        const noManager = await h.addBuyer(100_000, 0, 14, null);
+        await h.addOrder(noManager, 95_000);
+        const refused = await h.place(noManager, 10_000, 'cash');
+        expect(refused.refusedNoManager).toBe(true);
+        expect((await h.place(noManager, 1_000, 'cash')).refusedNoManager).toBe(false);
+        expect((await h.place(noManager, 10_000, 'card')).refusedNoManager).toBe(false);
+        const withManager = await h.addBuyer(100_000);
+        await h.addOrder(withManager, 95_000);
+        expect((await h.place(withManager, 10_000, 'cash')).refusedNoManager).toBe(false);
+    });
+
     it('publishes the manager-wait flag only for the manager-confirmation route', async () => {
         const buyer = await h.addBuyer(100_000);
         await h.addOrder(buyer, 95_000);

@@ -32,7 +32,12 @@ interface TxCtx {
 interface UseCreditPlacementHarnessResult {
     state: { maxAgeDays: number | null; allowExceeding: boolean; reserveDays: number };
     run: (sql: string, params?: unknown[]) => Promise<Array<Record<string, unknown>>>;
-    addBuyer: (creditLimit: number, creditBalance?: number, delayDays?: number) => Promise<Buyer>;
+    addBuyer: (
+        creditLimit: number,
+        creditBalance?: number,
+        delayDays?: number,
+        managerErpId?: string | null,
+    ) => Promise<Buyer>;
     addOrder: (
         buyer: Buyer,
         rubles: number,
@@ -216,11 +221,12 @@ export function useCreditPlacementHarness(schemaName: string): UseCreditPlacemen
         creditLimit: number,
         creditBalance = 0,
         delayDays = 14,
+        managerErpId: string | null = 'manager-1',
     ): Promise<Buyer> {
         const [cp] = await run(
-            `INSERT INTO counterparty ("erpId", "creditLimit", "creditBalance", "paymentDelayDays")
-             VALUES ($1, $2, $3, $4) RETURNING id`,
-            [`cnt-${Math.random()}`, creditLimit, creditBalance, delayDays],
+            `INSERT INTO counterparty ("erpId", "creditLimit", "creditBalance", "paymentDelayDays", "managerErpId")
+             VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+            [`cnt-${Math.random()}`, creditLimit, creditBalance, delayDays, managerErpId],
         );
         const [cu] = await run(
             `INSERT INTO customer ("customFieldsCounterpartyid") VALUES ($1) RETURNING id`,
@@ -311,7 +317,7 @@ export function useCreditPlacementHarness(schemaName: string): UseCreditPlacemen
         await seedTestOrderStatuses((sql, params) => dataSource.query(sql, params));
         await run(`CREATE TABLE counterparty (
             id serial PRIMARY KEY, "erpId" varchar, "creditLimit" bigint NOT NULL DEFAULT 0,
-            "creditBalance" bigint NOT NULL DEFAULT 0, "paymentDelayDays" integer NOT NULL DEFAULT 0)`);
+            "creditBalance" bigint NOT NULL DEFAULT 0, "paymentDelayDays" integer NOT NULL DEFAULT 0, "managerErpId" varchar)`);
         await run(
             `CREATE TABLE customer (id serial PRIMARY KEY, "customFieldsCounterpartyid" varchar)`,
         );

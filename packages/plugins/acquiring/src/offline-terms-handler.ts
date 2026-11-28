@@ -7,7 +7,10 @@ import {
     PaymentMetadata,
     RequestContext,
 } from '@vendure/core';
-import { CreditPlacementService } from '@mivend/plugin-deferred-payment';
+import {
+    CreditPlacementService,
+    NO_ASSIGNED_MANAGER_MESSAGE,
+} from '@mivend/plugin-deferred-payment';
 import { ProformaInvoice } from './entities/proforma-invoice.entity';
 import { ProformaInvoiceService } from './proforma-invoice.service';
 import { ProformaInvoiceIssuingService } from './proforma-invoice-issuing.service';
@@ -80,6 +83,14 @@ export const offlineTermsPaymentHandler = new PaymentMethodHandler({
             'bank-transfer',
             inputMetadata,
         );
+        if (placement.refusedNoManager) {
+            return {
+                amount: order.totalWithTax,
+                state: 'Declined' as const,
+                errorMessage: NO_ASSIGNED_MANAGER_MESSAGE,
+                metadata: {},
+            };
+        }
         const { metadata, declineMessage } = await computeProformaInvoiceSplit(ctx, order);
         if (declineMessage) {
             return {

@@ -97,6 +97,12 @@ export function cardPaymentMetadata(
         : { status, [EXPECTED_AMOUNT_KEY]: Math.round(payableCardAmount * 100) };
 }
 
+export const NO_ASSIGNED_MANAGER_CODE = 'NO_ASSIGNED_MANAGER';
+
+export function isNoAssignedManager(message: string | null | undefined): boolean {
+    return message?.startsWith(NO_ASSIGNED_MANAGER_CODE) === true;
+}
+
 export function isCardAmountChanged(message: string | null | undefined): boolean {
     return message?.startsWith(CARD_AMOUNT_CHANGED_CODE) === true;
 }

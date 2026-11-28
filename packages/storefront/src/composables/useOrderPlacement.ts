@@ -6,11 +6,13 @@ import {
     CompleteOrderPaymentDocument,
     OrderProformaInvoicesDocument,
 } from '../api/generated/graphql';
+import { i18n } from '../i18n';
 import { shopErrorMessage } from '../utils/shopErrorMessage';
 import { useCartStore } from '../stores/cart';
 import { useCheckoutStore } from '../stores/checkout';
 import {
     METHOD_CODE_BY_FORM,
+    isNoAssignedManager,
     placementMetadata,
     proformaDocumentUrl,
     proformaPrintRoute,
@@ -66,7 +68,13 @@ export function useOrderPlacement(): { place: () => Promise<void> } {
         await cartStore.fetchCart();
         const payment = result.addPaymentToOrder;
         if (payment.__typename !== 'Order') {
-            notify(shopErrorMessage(payment, 'checkout.placeFailed'), 'error');
+            const message = 'paymentErrorMessage' in payment ? payment.paymentErrorMessage : null;
+            notify(
+                isNoAssignedManager(message)
+                    ? i18n.global.t('checkout.credit.noManager')
+                    : shopErrorMessage(payment, 'checkout.placeFailed'),
+                'error',
+            );
             return;
         }
         // Popup blockers may drop these tabs; the order-created page lists the same links.

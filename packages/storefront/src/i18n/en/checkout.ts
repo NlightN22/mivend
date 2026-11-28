@@ -9,6 +9,8 @@ export default {
         credit: {
             waitsForManager:
                 'The credit limit is exceeded: the order will wait for your manager to confirm it.',
+            noManager:
+                'The credit limit is exceeded and no manager is assigned to your account yet. Please ask us to assign a manager, then place the order again.',
             acknowledge: 'I understand the limit is exceeded',
         },
         summary: {

@@ -151,4 +151,26 @@ describe('offlineTermsPaymentHandler', () => {
             route: 'erp-now',
         });
     });
+
+    it('declines an over-limit order of a customer without a manager, with the stable code', async () => {
+        place.mockResolvedValueOnce({
+            amount: 1000,
+            decision: {},
+            metadata: {},
+            refusedNoManager: true,
+        } as never);
+        offlineTermsPaymentHandler.init(fakeInjector({ proformaInvoiceService: {} }) as never);
+
+        const result = await offlineTermsPaymentHandler.createPayment(
+            mockCtx,
+            mockOrder,
+            1000,
+            [],
+            {},
+            mockMethod,
+        );
+
+        expect(result).toMatchObject({ state: 'Declined' });
+        expect((result as { errorMessage: string }).errorMessage).toMatch(/^NO_ASSIGNED_MANAGER/);
+    });
 });

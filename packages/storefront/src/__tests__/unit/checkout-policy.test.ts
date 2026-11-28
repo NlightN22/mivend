@@ -3,6 +3,7 @@ import {
     cardExcess,
     cardPaymentMetadata,
     isCardAmountChanged,
+    isNoAssignedManager,
     orderedForms,
     placementMetadata,
     proformaPrintRoute,
@@ -86,6 +87,8 @@ describe('checkout policy helpers', () => {
 
     it('recognises the amount-changed decline by its code', () => {
         expect(isCardAmountChanged('CARD_AMOUNT_CHANGED: again')).toBe(true);
+        expect(isNoAssignedManager('NO_ASSIGNED_MANAGER: assign one')).toBe(true);
+        expect(isNoAssignedManager('PAYMENT_DECLINED')).toBe(false);
         expect(isCardAmountChanged('declined')).toBe(false);
         expect(isCardAmountChanged(undefined)).toBe(false);
     });

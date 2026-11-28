@@ -10,6 +10,9 @@ export const AWAITING_MANAGER_KEY = 'awaitingManagerConfirmation' as const;
 export const EXPECTED_AMOUNT_KEY = 'expectedAmountKopecks' as const;
 export const CARD_AMOUNT_CHANGED_CODE = 'CARD_AMOUNT_CHANGED' as const;
 
+// An over-limit order of a customer without an assigned manager is declined at placement with this code.
+export const NO_ASSIGNED_MANAGER_CODE = 'NO_ASSIGNED_MANAGER' as const;
+
 export const PAYMENT_FORMS = ['cash', 'bank-transfer', 'card'] as const;
 export type PaymentForm = (typeof PAYMENT_FORMS)[number];
 
