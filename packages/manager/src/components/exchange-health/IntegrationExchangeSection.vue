@@ -10,7 +10,8 @@ import {
     formatAgeSeconds,
     unknownReasonKey,
 } from '../../api/exchangeHealthView';
-import { ageUnits, stateLabel } from '../../api/exchangeHealthLabels';
+import { ageUnits, degradedText, scopeLabel, stateLabel } from '../../api/exchangeHealthLabels';
+import { degradedLines, scopeBadges } from '../../api/exchangeScopesView';
 import ExchangeStaticTable from './ExchangeStaticTable.vue';
 
 const { t } = useI18n();
@@ -66,6 +67,8 @@ const ago = (iso: string | null | undefined): string =>
     iso ? `${formatAge(iso, now, ageUnits())} ${t('exchangeHealth.common.ago')}` : '—';
 
 const health = computed(() => report.value?.health ?? null);
+const badges = computed(() => scopeBadges(health.value?.scopes ?? []));
+const degraded = computed(() => degradedLines(health.value?.degradedBy ?? []));
 const channelRows = computed(() =>
     (health.value?.channels ?? []).flatMap(ch => [
         {
@@ -116,14 +119,22 @@ type Row = { [key: string]: unknown; status: string; isChannel?: boolean };
             <span class="exchange__muted">{{ t('exchangeHealth.integration.exchangeIntro') }}</span>
         </p>
         <p class="exchange__line">
-            <MvStatusBadge :variant="exchangeStateVariant(report.state)">{{
-                stateLabel(report.state)
+            <template v-if="badges.length">
+                <MvStatusBadge v-for="b in badges" :key="b.scope" :variant="b.variant">{{
+                    `${scopeLabel(b.scope)}: ${stateLabel(b.status)}`
+                }}</MvStatusBadge>
+            </template>
+            <MvStatusBadge v-else variant="neutral">{{
+                t('exchangeHealth.integration.scopeNoDataBadge')
             }}</MvStatusBadge>
             <span v-if="report.polledAt" class="exchange__muted">{{
                 t('exchangeHealth.integration.readAgo', {
                     age: formatAge(report.polledAt, now, ageUnits()),
                 })
             }}</span>
+        </p>
+        <p v-for="l in degraded" :key="`${l.scope}|${l.entity}|${l.reasonCode}`" class="exchange__line">
+            <span class="exchange__muted">{{ degradedText(l) }}</span>
         </p>
         <MvNotice v-if="report.state === 'UNKNOWN'" variant="error">
             <strong>{{

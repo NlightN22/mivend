@@ -170,6 +170,17 @@ query ExchangeHealthSnapshot {
         reason
         polledAt
         health {
+            scopes {
+                scope
+                status
+                summary
+            }
+            degradedBy {
+                scope
+                entity
+                status
+                reasonCode
+            }
             channels {
                 channel
                 status

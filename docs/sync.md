@@ -318,6 +318,10 @@ one row in `exchange_health_snapshot`, shown on the admin Integration health pag
 - `UNKNOWN` with a reason, never green or empty: `NOT_CONFIGURED` (no base URL or ops key), `UNAUTHORIZED`
   (401/403), `TIMEOUT`, `UNREACHABLE`, `SERVER_ERROR` (other non-2xx), `BAD_RESPONSE` (not JSON, or a status or
   channel missing), `NEVER_POLLED`, `STALE` (no poll for three intervals, the worker stopped).
+- The overall status mixes 1C exchange, Kafka publication, reconciliation parity and the database, so the manager
+  portal shows one badge per `scopes[]` entry (`onec-exchange`, `publication`, `parity`, `database`; names and
+  `degradedBy[].reasonCode` are translated client-side, unknown codes fall back to the raw code) and never a single
+  overall badge. Both arrays live in the snapshot's JSON payload; an older body reads as empty and shows "no data".
 - Unknown response fields are ignored; the schema only adds fields.
 - Alerts (existing admin alert path, no new channel): an error alert on `DOWN` and a warning alert on `DEGRADED`,
   a warning alert on `UNKNOWN`, except `NOT_CONFIGURED` and `NEVER_POLLED` (dev and branch hubs stay quiet); all link to the page.
