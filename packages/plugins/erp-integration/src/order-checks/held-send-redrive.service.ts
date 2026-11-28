@@ -14,11 +14,17 @@ import {
     COURIER_POINT_UNCONFIRMED_SKIP_REASON,
     COURIER_WITHOUT_POINT_SKIP_REASON,
 } from '../order-submitted.builder';
+import {
+    OrderApprovalOverriddenEvent,
+    OrderApprovalResolvedEvent,
+} from '@mivend/plugin-external-approvals';
+import { APPROVAL_SKIP_REASON } from './approval-send-hold';
 import { HELD_SKIP_REASON } from './order-send-hold.service';
 
 const loggerCtx = 'HeldSendRedrive';
 const SWEEP_LIMIT = 200;
 
+// An approval skip is rebuilt only once the order no longer waits for an approval or a manager decision.
 // A send held at pre-send-to-erp, or a courier order without a (confirmed) point, leaves a `skipped` row; a staff release or a policy that stops
 // holding re-drives it through the normal rebuild, so a hold can never block the send for good.
 @Injectable()
@@ -43,6 +49,18 @@ export class HeldSendRedriveService implements OnApplicationBootstrap {
         subscribeAndLog(
             this.eventBus,
             OrderDeliveryEditedEvent,
+            event => this.redrive(String(event.orderId)),
+            loggerCtx,
+        );
+        subscribeAndLog(
+            this.eventBus,
+            OrderApprovalResolvedEvent,
+            event => this.redrive(String(event.orderId)),
+            loggerCtx,
+        );
+        subscribeAndLog(
+            this.eventBus,
+            OrderApprovalOverriddenEvent,
             event => this.redrive(String(event.orderId)),
             loggerCtx,
         );
@@ -74,7 +92,11 @@ export class HeldSendRedriveService implements OnApplicationBootstrap {
             ctx,
             `SELECT id FROM integration_outbox
               WHERE event_type = 'order.confirmed' AND status = 'skipped'
-                AND (last_error IN ($1, $4, $5) OR (last_error LIKE 'rebuild failed:%' AND ($3 OR (
+                AND (last_error IN ($1, $4, $5)
+                     OR (last_error = $6 AND NOT EXISTS (SELECT 1 FROM "order" o
+                          WHERE o.id::text = payload ->> 'orderId'
+                            AND o."customFieldsApprovalstate" IN ('AWAITING_APPROVAL', 'NEEDS_MANAGER_DECISION')))
+                     OR (last_error LIKE 'rebuild failed:%' AND ($3 OR (
                        created_at > now() - interval '7 days'
                        AND (last_error_at IS NULL OR last_error_at <= now() - GREATEST(
                             interval '5 minutes', LEAST(interval '1 day', last_error_at - created_at)))))))
@@ -86,6 +108,7 @@ export class HeldSendRedriveService implements OnApplicationBootstrap {
                 orderId !== undefined,
                 COURIER_WITHOUT_POINT_SKIP_REASON,
                 COURIER_POINT_UNCONFIRMED_SKIP_REASON,
+                APPROVAL_SKIP_REASON,
             ],
         );
         let queued = 0;

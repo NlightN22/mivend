@@ -18,6 +18,7 @@ import { IntegrationOutboxEntry } from '../../../entities/integration-outbox-ent
 import { IntegrationOutboxRecoveryService } from '../../../integration-outbox-recovery.service';
 import { IntegrationOutboxService } from '../../../integration-outbox.service';
 import { HeldSendRedriveService } from '../../../order-checks/held-send-redrive.service';
+import { APPROVAL_SKIP_REASON } from '../../../order-checks/approval-send-hold';
 import { HELD_SKIP_REASON } from '../../../order-checks/order-send-hold.service';
 import { COURIER_WITHOUT_POINT_SKIP_REASON } from '../../../order-submitted.builder';
 import { outboundSend, outboundSkip } from '../../../outbound-gateway';
@@ -59,6 +60,9 @@ beforeAll(async () => {
         synchronize: true,
     });
     await dataSource.initialize();
+    await dataSource.query(
+        'CREATE TABLE "order" (id serial PRIMARY KEY, "customFieldsApprovalstate" varchar NOT NULL DEFAULT \'NOT_REQUIRED\')',
+    );
     const recovery = new IntegrationOutboxRecoveryService(
         createTestConnection(dataSource),
         new IntegrationOutboxService(createTestConnection(dataSource)),
@@ -86,6 +90,7 @@ beforeEach(() => {
 
 afterEach(async () => {
     await repo().clear();
+    await dataSource.query('TRUNCATE "order" RESTART IDENTITY');
     build.mockReset();
 });
 
@@ -228,5 +233,45 @@ describe('held send re-drive', () => {
 
         expect(await statusOf(a.id)).toBe('resolved');
         expect(await repo().count({ where: { status: 'pending' } })).toBe(1);
+    });
+
+    describe('approval skip', () => {
+        const orderWithApproval = (id: number, state: string): Promise<unknown> =>
+            dataSource.query(
+                'INSERT INTO "order" (id, "customFieldsApprovalstate") VALUES ($1, $2)',
+                [id, state],
+            );
+
+        it('a staff confirmation and the sweep never release a skip while the order still waits', async () => {
+            await orderWithApproval(1, 'NEEDS_MANAGER_DECISION');
+            const row = await heldRow('1', APPROVAL_SKIP_REASON);
+
+            await handlers.get('OrderStaffConfirmedEvent')!(new OrderStaffConfirmedEvent(ctx, '1'));
+            await service.sweep();
+
+            expect(await statusOf(row.id)).toBe('skipped');
+            expect(build).not.toHaveBeenCalled();
+        });
+
+        it('rebuilds the skip of that order once approved, the others stay', async () => {
+            await orderWithApproval(1, 'APPROVED');
+            await orderWithApproval(2, 'AWAITING_APPROVAL');
+            const mine = await heldRow('1', APPROVAL_SKIP_REASON);
+            const other = await heldRow('2', APPROVAL_SKIP_REASON);
+
+            await handlers.get('OrderApprovalResolvedEvent')!({ orderId: 1 });
+
+            expect(await statusOf(mine.id)).toBe('resolved');
+            expect(await statusOf(other.id)).toBe('skipped');
+        });
+
+        it('the sweep rebuilds an approved order whose event was lost', async () => {
+            await orderWithApproval(1, 'APPROVED');
+            const row = await heldRow('1', APPROVAL_SKIP_REASON);
+
+            await service.sweep();
+
+            expect(await statusOf(row.id)).toBe('resolved');
+        });
     });
 });

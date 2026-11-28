@@ -1180,6 +1180,9 @@ importers:
       '@mivend/plugin-erp-order':
         specifier: workspace:*
         version: link:../erp-order
+      '@mivend/plugin-external-approvals':
+        specifier: workspace:*
+        version: link:../external-approvals
       '@mivend/plugin-freight-shipping':
         specifier: workspace:*
         version: link:../freight-shipping

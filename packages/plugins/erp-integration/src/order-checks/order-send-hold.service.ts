@@ -24,7 +24,12 @@ export class OrderSendHoldService {
             const active = (await this.reservations.findForOrder(ctx, orderId)).filter(
                 r => r.status === 'active',
             );
-            return !active.some(r => r.creationMethod === 'manual' || r.confirmedByAdministratorId);
+            return !active.some(
+                r =>
+                    r.creationMethod === 'manual' ||
+                    r.creationMethod === 'external-approval' ||
+                    r.confirmedByAdministratorId,
+            );
         } catch (error) {
             this.orderChecks.recordFailure(orderId, 'pre-send-to-erp', error);
             return false;

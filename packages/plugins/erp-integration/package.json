@@ -21,6 +21,7 @@
         "@mivend/plugin-checks": "workspace:*",
         "@mivend/plugin-counterparty": "workspace:*",
         "@mivend/plugin-customer-pricing": "workspace:*",
+        "@mivend/plugin-external-approvals": "workspace:*",
         "@mivend/plugin-documents": "workspace:*",
         "@mivend/plugin-erp-order": "workspace:*",
         "@mivend/plugin-freight-shipping": "workspace:*",

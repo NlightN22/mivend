@@ -9,6 +9,7 @@
     "references": [
         { "path": "../../shared" },
         { "path": "../erp-order" },
+        { "path": "../external-approvals" },
         { "path": "../customer-pricing" },
         { "path": "../price-entry" },
         { "path": "../retro-bonus" },

@@ -4,6 +4,7 @@ import type { RequestContext } from '@vendure/core';
 
 const ctx = {} as RequestContext;
 
+import { APPROVAL_SKIP_REASON } from '../../order-checks/approval-send-hold';
 import { OrderSubmittedBuilder } from '../../order-submitted.builder';
 import type { OutboundBuildResult } from '../../outbound-gateway';
 import { ORDER_EVENTS_SCHEMA } from '../../schemas/order-events.schema';
@@ -524,6 +525,36 @@ describe('OrderSubmittedBuilder', () => {
             reason: expect.stringContaining('already submitted'),
         });
     });
+
+    it.each(['AWAITING_APPROVAL', 'NEEDS_MANAGER_DECISION'])(
+        'skips an order whose approval state is %s with the approval reason',
+        async approvalState => {
+            const line: TestLine = {
+                id: 'line-1',
+                quantity: 2,
+                productVariant: { productId: 'variant-product-1' },
+            };
+            const order = makeOrder([line]);
+            Object.assign(order.customFields, { approvalState });
+            const builder = makeBuilder({
+                order,
+                reservations: [
+                    {
+                        orderLineId: 'line-1',
+                        stockLocationId: 'location-1',
+                        status: 'active',
+                        expiresAt: new Date('2026-10-09T10:00:00.000Z'),
+                    },
+                ],
+                warehouseErpIdByLocationId: { 'location-1': 'wh-1' },
+                productExternalIds: { 'variant-product-1': 'product-1' },
+                counterparty: { erpId: 'counterparty-1' },
+                priceType: { externalId: 'price-type-wholesale' },
+            });
+
+            expect(await build(builder)).toEqual({ kind: 'skip', reason: APPROVAL_SKIP_REASON });
+        },
+    );
 
     it('allows a re-submit once the ERP rejected the previous submission (decision 5)', async () => {
         const line: TestLine = {

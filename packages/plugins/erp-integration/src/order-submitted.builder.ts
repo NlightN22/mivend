@@ -14,6 +14,7 @@ import {
 import { ctxQuery, hasFreightShippingLine } from 'shared';
 import { CustomerPricingService } from '@mivend/plugin-customer-pricing';
 
+import { APPROVAL_SKIP_REASON, approvalBlocksExport } from './order-checks/approval-send-hold';
 import { HELD_SKIP_REASON, OrderSendHoldService } from './order-checks/order-send-hold.service';
 import { outboundSend, outboundSkip, OutboundGateway } from './outbound-gateway';
 import type { OutboundBuildResult } from './outbound-gateway';
@@ -62,6 +63,10 @@ export class OrderSubmittedBuilder {
         if (order.lines.length === 0) return outboundSkip('order has no lines');
         const orderUuid = order.customFields?.uuid;
         if (!orderUuid) return outboundSkip(`order ${String(orderId)} has no uuid`);
+
+        const approvalState = (order.customFields as { approvalState?: string } | undefined)
+            ?.approvalState;
+        if (approvalBlocksExport(approvalState)) return outboundSkip(APPROVAL_SKIP_REASON);
 
         const alreadySubmitted = await this.wasAlreadySubmitted(ctx, orderId, order);
         if (alreadySubmitted) {
