@@ -301,6 +301,8 @@ describe('OrderLineEditService', () => {
     it('refuses to edit an order the ERP has registered', async () => {
         const t = build({ erpOrderId: 'erp-1' });
         await expect(t.service.setQuantity(ctx, '5', '1', 4)).rejects.toThrow(/already sent/);
+        expect(t.eventBus.publish).not.toHaveBeenCalled();
+        expect(t.editHook).not.toHaveBeenCalled();
     });
 
     it('refuses once the warehouse has started', async () => {
