@@ -2,6 +2,7 @@ import {
     sanitizeConditions,
     type FilterCondition,
 } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
+import { listOperators } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterToVendure';
 import { toFilterColumns } from '@mivend/ui-kit/src/components/MvAdvancedDataTable/advancedDataTableTypes';
 import { ALL_COLUMNS } from '../components/approvals/approvalsColumns';
 import { ApprovalsInboxDocument } from './generated/graphql';
@@ -61,8 +62,12 @@ export interface ApprovalsListOptionsInput {
     skip: number;
     search?: string;
     requestTypes?: string[];
+    excludeRequestTypes?: string[];
     statuses?: string[];
-    requestedByAdministratorId?: string;
+    excludeStatuses?: string[];
+    requestedByAdministratorIds?: string[];
+    excludeRequestedByAdministratorIds?: string[];
+    requestedByMe?: boolean;
     createdFrom?: string;
     createdTo?: string;
     sortField?: string;
@@ -76,18 +81,35 @@ function asList(value: FilterCondition['value']): string[] {
     return Array.isArray(value) ? value : [value];
 }
 
-// A later condition on the same field replaces an earlier one: the server takes one value per field.
+const LIST_ARGS: Record<
+    string,
+    [keyof ApprovalsListOptionsInput, keyof ApprovalsListOptionsInput]
+> = {
+    type: ['requestTypes', 'excludeRequestTypes'],
+    status: ['statuses', 'excludeStatuses'],
+    requestedBy: ['requestedByAdministratorIds', 'excludeRequestedByAdministratorIds'],
+};
+
+// A later condition on the same field replaces an earlier one: the server takes one list per field.
 export function conditionsToOptions(
     conditions: FilterCondition[],
 ): Partial<ApprovalsListOptionsInput> {
     const out: Partial<ApprovalsListOptionsInput> = {};
     for (const c of conditions) {
+        const listArgs = LIST_ARGS[c.columnKey];
+        if (listArgs) {
+            const picked = asList(c.value);
+            const [include, exclude] = listArgs;
+            if (!picked.length) continue;
+            const op = c.operator === 'notIn' ? 'notIn' : 'in';
+            Object.assign(out, {
+                [op === 'notIn' ? exclude : include]: listOperators(op, picked)[op],
+            });
+            continue;
+        }
         const values = asList(c.value).filter(Boolean);
         if (!values.length) continue;
-        if (c.columnKey === 'type') out.requestTypes = values;
-        else if (c.columnKey === 'status') out.statuses = values;
-        else if (c.columnKey === 'requestedBy') out.requestedByAdministratorId = values[0];
-        else if (c.columnKey === 'createdAt') {
+        if (c.columnKey === 'createdAt') {
             const [from, to] = values;
             if (c.operator === 'before') out.createdTo = new Date(dayStart(from)).toISOString();
             else if (c.operator === 'after')
@@ -112,7 +134,6 @@ export async function fetchApprovalsList(
     sort: ApprovalsSort,
     page: number,
     pageSize: number,
-    me: string,
 ): Promise<ApprovalsListResult> {
     const base = {
         ...conditionsToOptions(filters.conditions),
@@ -126,7 +147,7 @@ export async function fetchApprovalsList(
         sortDir: sort.dir,
     };
     const countOnly = { ...base, take: 0 };
-    const mine = { ...base, requestedByAdministratorId: me };
+    const mine = { requestedByMe: true };
     const result = await adminApi(ApprovalsInboxDocument, {
         awaitingOptions: filters.view === 'awaiting' ? rows : countOnly,
         allInvolvedOptions: filters.view === 'all' ? rows : countOnly,

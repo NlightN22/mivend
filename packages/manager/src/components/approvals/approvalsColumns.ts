@@ -31,7 +31,7 @@ const COLUMNS: Omit<AdvancedDataTableColumn, 'header'>[] = [
         priority: 9,
         filterConfig: NOT_FILTERED,
         filterType: 'select',
-        filterOperators: ['eq', 'in'],
+        filterOperators: ['in', 'notIn'],
     },
     {
         field: 'subject',
@@ -56,7 +56,8 @@ const COLUMNS: Omit<AdvancedDataTableColumn, 'header'>[] = [
         filterConfig: NOT_FILTERED,
         filterType: 'select',
         filterOptions: [],
-        filterOperators: ['eq'],
+        filterOperators: ['in', 'notIn'],
+        filterNullable: true,
     },
     {
         field: 'step',
@@ -83,7 +84,7 @@ const COLUMNS: Omit<AdvancedDataTableColumn, 'header'>[] = [
         priority: 4,
         filterConfig: NOT_FILTERED,
         filterType: 'select',
-        filterOperators: ['eq', 'in'],
+        filterOperators: ['in', 'notIn'],
         mobile: { badge: true },
     },
 ];

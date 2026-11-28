@@ -53,8 +53,6 @@ export interface ApprovalListOptions {
     take?: number;
     skip?: number;
     search?: string;
-    requestType?: string;
-    status?: string;
 }
 
 // One request returns both tabs so the "Awaiting my decision" badge stays accurate on either tab

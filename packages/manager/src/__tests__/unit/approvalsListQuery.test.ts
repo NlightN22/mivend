@@ -20,13 +20,13 @@ describe('conditionsToOptions', () => {
                     operator: 'in',
                     value: ['creditTermApproval', 'discountGrantApproval'],
                 },
-                { columnKey: 'status', operator: 'eq', value: 'pending' },
-                { columnKey: 'requestedBy', operator: 'eq', value: '7' },
+                { columnKey: 'status', operator: 'notIn', value: ['pending'] },
+                { columnKey: 'requestedBy', operator: 'in', value: ['7', '<not-specified>'] },
             ]),
         ).toEqual({
             requestTypes: ['creditTermApproval', 'discountGrantApproval'],
-            statuses: ['pending'],
-            requestedByAdministratorId: '7',
+            excludeStatuses: ['pending'],
+            requestedByAdministratorIds: ['7', ''],
         });
     });
 
@@ -41,7 +41,7 @@ describe('conditionsToOptions', () => {
     it('ignores incomplete and unknown conditions', () => {
         expect(
             conditionsToOptions([
-                { columnKey: 'status', operator: 'eq', value: '' },
+                { columnKey: 'createdAt', operator: 'between', value: '' },
                 { columnKey: 'nope', operator: 'eq', value: 'x' },
             ]),
         ).toEqual({});
@@ -67,7 +67,6 @@ describe('fetchApprovalsList', () => {
             { field: 'status', dir: 'ASC' },
             2,
             10,
-            'admin-1',
         );
         const vars = vi.mocked(adminApi).mock.calls[0][1] as Record<
             string,
@@ -80,7 +79,7 @@ describe('fetchApprovalsList', () => {
             skip: 10,
             sortField: 'status',
             sortDir: 'ASC',
-            requestedByAdministratorId: 'admin-1',
+            requestedByMe: true,
         });
         expect(result.counts).toEqual({ awaiting: 3, all: 9, mine: 4 });
     });

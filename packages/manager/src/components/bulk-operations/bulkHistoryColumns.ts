@@ -42,7 +42,7 @@ export function buildHistoryColumns(
             filterConfig: NOT_FILTERED,
             filterType: 'select',
             filterOptions: operations,
-            filterOperators: ['eq'],
+            filterOperators: ['in', 'notIn'],
         },
         {
             field: 'createdBy',
@@ -71,7 +71,7 @@ export function buildHistoryColumns(
             filterType: 'select',
             filterOptions: batchStatusOptions(),
             filterField: 'status',
-            filterOperators: ['eq'],
+            filterOperators: ['in', 'notIn'],
             mobile: { badge: true },
         },
     ];

@@ -58,8 +58,11 @@ export const adminApiSchema: DocumentNode = gql`
     }
 
     input BulkBatchFilter {
-        operationType: String
+        operationTypes: [String!]
+        excludeOperationTypes: [String!]
         status: String
+        statuses: [String!]
+        excludeStatuses: [String!]
         createdById: String
         numberPrefix: String
         createdFrom: DateTime

@@ -31,8 +31,20 @@ export const HISTORY_SORT_FIELDS = ['createdAt', 'number', 'operationType', 'sta
 
 export const HISTORY_FILTER_COLUMNS: FilterColumn[] = [
     { key: 'date', label: 'Date', type: 'date', operators: ['before', 'after', 'between'] },
-    { key: 'operation', label: 'Operation', type: 'select', operators: ['eq'], options: [] },
-    { key: 'result', label: 'Result', type: 'select', operators: ['eq'], serverField: 'status' },
+    {
+        key: 'operation',
+        label: 'Operation',
+        type: 'select',
+        operators: ['in', 'notIn'],
+        options: [],
+    },
+    {
+        key: 'result',
+        label: 'Result',
+        type: 'select',
+        operators: ['in', 'notIn'],
+        serverField: 'status',
+    },
 ];
 
 function nextDay(date: string): string {
@@ -49,10 +61,16 @@ export function toBatchFilter(filters: BulkHistoryFilters): BulkBatchFilter {
     const digits = filters.search.replace(/\D/g, '');
     if (digits) filter.numberPrefix = digits;
     for (const c of filters.conditions) {
-        if (c.columnKey === 'result' && typeof c.value === 'string') filter.status = c.value;
-        else if (c.columnKey === 'operation' && typeof c.value === 'string')
-            filter.operationType = c.value;
-        else if (c.columnKey === 'date') {
+        const picked = Array.isArray(c.value) ? c.value : [c.value];
+        const exclude = c.operator === 'notIn';
+        if (c.columnKey === 'result' && picked.length) {
+            delete filter.status;
+            if (exclude) filter.excludeStatuses = picked;
+            else filter.statuses = picked;
+        } else if (c.columnKey === 'operation' && picked.length) {
+            if (exclude) filter.excludeOperationTypes = picked;
+            else filter.operationTypes = picked;
+        } else if (c.columnKey === 'date') {
             if (c.operator === 'after' && typeof c.value === 'string')
                 filter.createdFrom = nextDay(c.value);
             else if (c.operator === 'before' && typeof c.value === 'string')

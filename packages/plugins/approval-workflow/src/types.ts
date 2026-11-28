@@ -13,13 +13,15 @@ export interface ApprovalListOptions {
     take?: number;
     skip?: number;
     search?: string;
-    requestType?: string;
-    status?: string;
-    // IN-filter alternative to `status` — e.g. the Discounts registry wants "pending OR
-    // rejected" in one query. If both are set, `statuses` wins.
-    statuses?: string[];
     requestTypes?: string[];
-    requestedByAdministratorId?: string;
+    excludeRequestTypes?: string[];
+    statuses?: string[];
+    excludeStatuses?: string[];
+    // The empty string is the "Not specified" member (no requester).
+    requestedByAdministratorIds?: string[];
+    excludeRequestedByAdministratorIds?: string[];
+    // Resolved against the viewer in the service, never a client-supplied id.
+    requestedByMe?: boolean;
     // createdFrom is inclusive, createdTo exclusive.
     createdFrom?: Date;
     createdTo?: Date;

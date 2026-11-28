@@ -8,7 +8,7 @@ import {
     RequestContext,
     TransactionalConnection,
 } from '@vendure/core';
-import { getManyBounded, getRawManyBounded } from 'shared';
+import { applyMemberFilter, getManyBounded, getRawManyBounded } from 'shared';
 import { Brackets, SelectQueryBuilder } from 'typeorm';
 
 import { ApprovalRequest } from './entities/approval-request.entity';
@@ -167,23 +167,28 @@ export class ApprovalRequestQueryService {
     private applyListFilters(
         qb: SelectQueryBuilder<ApprovalRequest>,
         options: ApprovalListOptions,
+        viewerAdminId: string | null = null,
     ): void {
+        if (options.requestedByMe) {
+            if (viewerAdminId) {
+                qb.andWhere('request.requestedByAdministratorId = :filterMe', {
+                    filterMe: viewerAdminId,
+                });
+            } else qb.andWhere('1 = 0');
+        }
         if (options.allowedPriceTypeCodes) applyPriceTypeGate(qb, options.allowedPriceTypeCodes);
-        if (options.requestType) {
-            qb.andWhere('request.requestType = :filterRequestType', {
-                filterRequestType: options.requestType,
-            });
-        }
-        if (options.requestTypes && options.requestTypes.length > 0) {
-            qb.andWhere('request.requestType IN (:...filterRequestTypes)', {
-                filterRequestTypes: options.requestTypes,
-            });
-        }
-        if (options.requestedByAdministratorId) {
-            qb.andWhere('request.requestedByAdministratorId = :filterRequestedBy', {
-                filterRequestedBy: options.requestedByAdministratorId,
-            });
-        }
+        applyMemberFilter(qb, 'request.requestType', 'filterType', {
+            in: options.requestTypes,
+            notIn: options.excludeRequestTypes,
+        });
+        applyMemberFilter(qb, 'request.status', 'filterStatus', {
+            in: options.statuses,
+            notIn: options.excludeStatuses,
+        });
+        applyMemberFilter(qb, 'request.requestedByAdministratorId', 'filterBy', {
+            in: options.requestedByAdministratorIds,
+            notIn: options.excludeRequestedByAdministratorIds,
+        });
         if (options.createdFrom) {
             qb.andWhere('request.createdAt >= :filterCreatedFrom', {
                 filterCreatedFrom: options.createdFrom,
@@ -193,13 +198,6 @@ export class ApprovalRequestQueryService {
             qb.andWhere('request.createdAt < :filterCreatedTo', {
                 filterCreatedTo: options.createdTo,
             });
-        }
-        if (options.statuses && options.statuses.length > 0) {
-            qb.andWhere('request.status IN (:...filterStatuses)', {
-                filterStatuses: options.statuses,
-            });
-        } else if (options.status) {
-            qb.andWhere('request.status = :filterStatus', { filterStatus: options.status });
         }
         if (options.search) {
             qb.andWhere('CAST(request.id AS TEXT) ILIKE :filterSearch', {
@@ -220,7 +218,7 @@ export class ApprovalRequestQueryService {
             .getRepository(ctx, ApprovalRequest)
             .createQueryBuilder('request');
         qb.where(this.buildAwaitingDecisionBracket(ctx, pairs, adminId));
-        this.applyListFilters(qb, options);
+        this.applyListFilters(qb, options, adminId);
         await this.scope.apply(ctx, qb);
         applyListSort(qb, options);
 
@@ -268,7 +266,7 @@ export class ApprovalRequestQueryService {
                 outer.orWhere(this.buildAwaitingDecisionBracket(ctx, pairs, adminId));
             }),
         );
-        this.applyListFilters(qb, options);
+        this.applyListFilters(qb, options, adminId);
         await this.scope.apply(ctx, qb);
         applyListSort(qb, options);
 

@@ -15,9 +15,9 @@ describe('toBatchFilter', () => {
             toBatchFilter({
                 search: ' #12a',
                 view: 'partial',
-                conditions: [{ columnKey: 'operation', operator: 'eq', value: 'op' }],
+                conditions: [{ columnKey: 'operation', operator: 'in', value: ['op'] }],
             }),
-        ).toEqual({ status: 'partial', numberPrefix: '12', operationType: 'op' });
+        ).toEqual({ status: 'partial', numberPrefix: '12', operationTypes: ['op'] });
     });
 
     it('lets a result condition override the chip', () => {
@@ -25,9 +25,16 @@ describe('toBatchFilter', () => {
             toBatchFilter({
                 ...base,
                 view: 'done',
-                conditions: [{ columnKey: 'result', operator: 'eq', value: 'failed' }],
-            }).status,
-        ).toBe('failed');
+                conditions: [{ columnKey: 'result', operator: 'in', value: ['failed'] }],
+            }),
+        ).toEqual({ statuses: ['failed'] });
+        expect(
+            toBatchFilter({
+                ...base,
+                view: 'done',
+                conditions: [{ columnKey: 'result', operator: 'notIn', value: ['failed'] }],
+            }),
+        ).toEqual({ excludeStatuses: ['failed'] });
     });
 
     it('turns date conditions into an inclusive-day range', () => {

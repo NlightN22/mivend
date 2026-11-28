@@ -8,6 +8,7 @@ export * from './testing/search-key-triggers';
 // carve-out as sync.ts above, see that comment.
 export * from './vendure-events';
 export * from './list-filter-engine';
+export * from './member-filter';
 export * from './list-suggest';
 export { SearchKeyColumn } from './search-key-column';
 export {

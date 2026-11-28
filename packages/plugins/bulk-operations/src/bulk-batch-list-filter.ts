@@ -3,8 +3,12 @@ export interface BatchListOptions {
     skip?: number | null;
     sort?: { field: string; direction: string } | null;
     filter?: {
-        operationType?: string | null;
+        operationTypes?: string[] | null;
+        excludeOperationTypes?: string[] | null;
+        // Pinned by the history view chip; the picker uses the lists below.
         status?: string | null;
+        statuses?: string[] | null;
+        excludeStatuses?: string[] | null;
         createdById?: string | null;
         numberPrefix?: string | null;
         createdFrom?: Date | null;
@@ -31,7 +35,11 @@ export function buildBatchWhere(
         clauses.push(sql.split('?').join(`$${params.length}`));
     };
     const f = options.filter ?? {};
-    if (f.operationType) add(`b."operationType" = ?`, f.operationType);
+    if (f.operationTypes?.length) add(`b."operationType" = ANY(?::text[])`, f.operationTypes);
+    if (f.excludeOperationTypes?.length)
+        add(`NOT (b."operationType" = ANY(?::text[]))`, f.excludeOperationTypes);
+    if (f.statuses?.length) add(`b.status = ANY(?::text[])`, f.statuses);
+    if (f.excludeStatuses?.length) add(`NOT (b.status = ANY(?::text[]))`, f.excludeStatuses);
     if (f.status) add(`b.status = ?`, f.status);
     if (f.createdById) add(`b."createdById" = ?`, f.createdById);
     if (f.createdFrom) add(`b."createdAt" >= ?`, f.createdFrom);

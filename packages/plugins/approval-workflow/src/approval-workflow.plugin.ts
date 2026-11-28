@@ -63,11 +63,15 @@ const adminApiSchema = gql`
         take: Int
         skip: Int
         search: String
-        requestType: String
-        status: String
-        statuses: [String!]
         requestTypes: [String!]
-        requestedByAdministratorId: String
+        excludeRequestTypes: [String!]
+        statuses: [String!]
+        excludeStatuses: [String!]
+        "An empty string stands for requests without a requester."
+        requestedByAdministratorIds: [String!]
+        excludeRequestedByAdministratorIds: [String!]
+        "Only the viewer's own requests; combines with the requester lists."
+        requestedByMe: Boolean
         createdFrom: DateTime
         createdTo: DateTime
         sortField: String

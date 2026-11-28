@@ -181,9 +181,21 @@ describe('ApprovalRequestQueryService list filters and sort (integration, real P
         expect(byType.totalItems).toBe(1);
 
         const mine = await queryService.findAllInvolving(approver, {
-            requestedByAdministratorId: 'admin-1',
+            requestedByAdministratorIds: ['admin-1'],
         });
         expect(ids(mine)).toEqual([a.id]);
+        const viewerOwn = await queryService.findAllInvolving(approver, { requestedByMe: true });
+        expect(ids(viewerOwn)).toEqual([a.id]);
+        const notMine = await queryService.findAllInvolving(approver, {
+            excludeRequestedByAdministratorIds: ['admin-1'],
+            excludeStatuses: ['rejected'],
+        });
+        expect(ids(notMine)).toEqual([b.id]);
+        const notSpecified = await queryService.findAllInvolving(approver, {
+            requestedByAdministratorIds: [''],
+            excludeRequestTypes: ['discountGrantApproval'],
+        });
+        expect(notSpecified.totalItems).toBe(1);
 
         const recent = await queryService.findAllInvolving(approver, {
             createdFrom: new Date('2021-01-01T00:00:00Z'),

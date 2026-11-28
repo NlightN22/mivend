@@ -57,7 +57,7 @@ async function resolveReferences(
 }
 
 // Filters, sort, page and page size live in the URL, so a filtered list is a shareable link.
-export function useApprovalsList(administratorId: () => string): ApprovalsListState {
+export function useApprovalsList(): ApprovalsListState {
     const { fromQuery, toQuery } = useUrlSyncedState(APPROVALS_URL_DEFAULTS);
     const { formatMinorExact } = useCurrency();
 
@@ -89,7 +89,6 @@ export function useApprovalsList(administratorId: () => string): ApprovalsListSt
                     sort.value,
                     page.value,
                     pageSize.value,
-                    administratorId(),
                 );
                 const references = await resolveReferences(result.page.items);
                 return { result, references };

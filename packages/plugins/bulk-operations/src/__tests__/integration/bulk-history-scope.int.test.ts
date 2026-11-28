@@ -104,6 +104,14 @@ describe('history list', () => {
         expect(all.totalItems).toBe(2);
         const done = await stack.queries.list(actor, { filter: { status: 'done' } });
         expect(done.items.map(b => b.uuid)).toEqual([first.uuid]);
+        const oneOf = await stack.queries.list(actor, { filter: { statuses: ['done', 'failed'] } });
+        expect(oneOf.items.map(b => b.uuid)).toEqual([first.uuid]);
+        const notOneOf = await stack.queries.list(actor, { filter: { excludeStatuses: ['done'] } });
+        expect(notOneOf.items.map(b => b.uuid)).toEqual([second.uuid]);
+        const noType = await stack.queries.list(actor, {
+            filter: { excludeOperationTypes: [FAKE_TYPE] },
+        });
+        expect(noType.totalItems).toBe(0);
         const sorted = await stack.queries.list(actor, {
             sort: { field: 'number', direction: 'ASC' },
         });
