@@ -12,7 +12,7 @@ import {
 } from 'shared';
 
 import type { SettlementDocumentEntry } from './entities/settlement-document-entry.entity';
-import { SUGGEST_CUSTOMER, SUGGEST_NUMBER } from './settlement-suggest.sql';
+import { SUGGEST_CONTRACT, SUGGEST_CUSTOMER, SUGGEST_NUMBER } from './settlement-suggest.sql';
 
 export type SettlementListFilter = ListFilter;
 export type SettlementListSort = ListSort;
@@ -39,7 +39,7 @@ const FIELDS: Record<string, FieldSpec> = {
     customer: { kind: 'string', sql: '"counterparty"."shortName"', suggest: SUGGEST_CUSTOMER },
     customerInn: { kind: 'string', sql: '"counterparty"."inn"' },
     counterpartyId: { kind: 'id', sql: '"counterparty"."id"' },
-    contract: { kind: 'string', sql: '"contract"."name"' },
+    contract: { kind: 'string', sql: '"contract"."name"', suggest: SUGGEST_CONTRACT },
     contractId: { kind: 'string', sql: `${E}."contractId"` },
     organization: { kind: 'string', sql: '"org"."legalName"' },
     organizationId: { kind: 'string', sql: `${E}."organizationErpId"` },

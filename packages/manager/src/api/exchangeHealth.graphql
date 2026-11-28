@@ -227,3 +227,7 @@ query ExchangeHealthSnapshot {
         }
     }
 }
+
+query IntegrationEventFilterSuggestions($list: String!, $prefix: String!) {
+    integrationEventFilterSuggestions(list: $list, prefix: $prefix, limit: 10)
+}

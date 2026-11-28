@@ -1,4 +1,6 @@
 import type { AdvancedDataTableColumn } from '@mivend/ui-kit';
+import { customerSuggest } from '../../api/customersSuggest';
+import { powerOfAttorneySuggest } from '../../api/erpDocumentsSuggest';
 import { tr } from '../../utils/lazyLabels';
 
 const col = (field: string): string => tr(`erpDocuments.powerOfAttorney.columns.${field}`);
@@ -33,8 +35,10 @@ export const POWER_OF_ATTORNEY_COLUMNS: AdvancedDataTableColumn[] = [
         priority: 9,
         minWidth: 140,
         filterConfig: NOT_FILTERED,
-        filterType: 'string',
-        filterOperators: [...TEXT_OPERATORS],
+        filterType: 'reference',
+        filterSuggest: powerOfAttorneySuggest('holder'),
+        filterOperators: ['in', 'notIn', 'contains'],
+        filterNullable: true,
     },
     {
         field: 'validFrom',
@@ -84,7 +88,6 @@ export const POWER_OF_ATTORNEY_COLUMNS: AdvancedDataTableColumn[] = [
                 },
             },
         ],
-        filterOperators: ['eq', 'notEq'],
         mobile: { badge: true },
     },
     {
@@ -97,8 +100,9 @@ export const POWER_OF_ATTORNEY_COLUMNS: AdvancedDataTableColumn[] = [
         priority: 5,
         minWidth: 150,
         filterConfig: NOT_FILTERED,
-        filterType: 'string',
-        filterOperators: [...TEXT_OPERATORS],
+        filterType: 'reference',
+        filterSuggest: customerSuggest('shortName'),
+        filterOperators: ['in', 'notIn', 'contains'],
     },
     {
         field: 'contract',
@@ -109,8 +113,10 @@ export const POWER_OF_ATTORNEY_COLUMNS: AdvancedDataTableColumn[] = [
         priority: 4,
         minWidth: 120,
         filterConfig: NOT_FILTERED,
-        filterType: 'string',
-        filterOperators: [...TEXT_OPERATORS],
+        filterType: 'reference',
+        filterSuggest: powerOfAttorneySuggest('contract'),
+        filterOperators: ['in', 'notIn', 'contains'],
+        filterNullable: true,
         mobile: { hidden: true },
     },
     {

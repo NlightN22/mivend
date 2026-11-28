@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DataSource } from 'typeorm';
 import type { RequestContext, TransactionalConnection } from '@vendure/core';
 import {
+    FOLD_KEY_FUNCTION_SQL,
     createTestSchema,
     dropTestSchema,
     testDataSourceConnectionOptions,
@@ -38,8 +39,9 @@ beforeAll(async () => {
         `CREATE TABLE counterparty (id serial primary key, "shortName" varchar, "legalName" varchar, inn varchar)`,
     );
     await dataSource.query(
-        `CREATE TABLE contract (id serial primary key, "erpId" varchar, name varchar, "counterpartyId" varchar)`,
+        `CREATE TABLE contract (id serial primary key, "erpId" varchar, name varchar, "counterpartyId" varchar, "searchKey" text)`,
     );
+    await dataSource.query(FOLD_KEY_FUNCTION_SQL);
     const connection = {
         getRepository: (_ctx: unknown, target: unknown) =>
             dataSource.getRepository(target as never),
@@ -73,7 +75,7 @@ beforeEach(async () => {
         `INSERT INTO counterparty ("shortName","legalName",inn) VALUES ('Customer A','Customer A LLC','111'),('Customer B','Customer B LLC','222')`,
     );
     await dataSource.query(
-        `INSERT INTO contract ("erpId",name,"counterpartyId") VALUES ('ct-a','Contract A','1'),('ct-b','Contract B','2'),('ct-gone','Contract Gone','1')`,
+        `INSERT INTO contract ("erpId",name,"counterpartyId","searchKey") VALUES ('ct-a','Contract A','1','contract a'),('ct-b','Contract B','2','contract b'),('ct-gone','Contract Gone','1','contract gone')`,
     );
     const row = (
         number: string,
@@ -182,5 +184,52 @@ describe('power of attorney list (real Postgres)', () => {
         expect(
             await numbers({ filter: { status: { eq: 'active' }, number: { eq: 'today' } } }),
         ).toEqual(['today']);
+    });
+
+    it('filters by several holders, contracts and statuses, with exclusion', async () => {
+        expect(await numbers({ filter: { holder: { in: ['Holder 1', 'Holder 3'] } } })).toEqual([
+            '1',
+            '3',
+        ]);
+        expect(await numbers({ filter: { holder: { notIn: ['Holder 1', 'Holder 3'] } } })).toEqual([
+            '2',
+            '5',
+        ]);
+        expect(
+            await numbers({ filter: { contract: { in: ['Contract A', 'Contract B'] } } }),
+        ).toEqual(['1', '2', '3']);
+        expect(await numbers({ filter: { contract: { in: ['Contract B', ''] } } })).toEqual([
+            '3',
+            '5',
+        ]);
+        expect(await numbers({ filter: { customer: { notIn: ['Customer A'] } } })).toEqual([
+            '3',
+            '5',
+        ]);
+        expect(await numbers({ filter: { status: { in: ['expired'] } } })).toEqual(['2']);
+        expect(await numbers({ filter: { status: { notIn: ['expired'] } } })).toEqual([
+            '1',
+            '3',
+            '5',
+        ]);
+    });
+
+    it('suggests holders and contracts of the visible rows, best match first', async () => {
+        expect(await service.suggest(ctx, 'holder', '')).toEqual([
+            'Holder 1',
+            'Holder 2',
+            'Holder 3',
+            'Holder 5',
+        ]);
+        expect(await service.suggest(ctx, 'holder', 'holder 3')).toEqual(['Holder 3']);
+        expect(await service.suggest(ctx, 'contract', 'contract')).toEqual([
+            'Contract A',
+            'Contract B',
+        ]);
+        visibleIds = ['1'];
+        expect(await service.suggest(ctx, 'contract', '')).toEqual(['Contract A']);
+        visibleIds = [];
+        expect(await service.suggest(ctx, 'holder', '')).toEqual([]);
+        await expect(service.suggest(ctx, 'customer', '')).rejects.toThrow();
     });
 });

@@ -1,7 +1,7 @@
 import { conditionsToQuery } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
 
 function link(path: string, view: string, columnKey: string, value: string): string {
-    const filters = conditionsToQuery([{ columnKey, operator: 'eq', value }]);
+    const filters = conditionsToQuery([{ columnKey, operator: 'in', value: [value] }]);
     return `${path}?${new URLSearchParams({ view, filters }).toString()}`;
 }
 

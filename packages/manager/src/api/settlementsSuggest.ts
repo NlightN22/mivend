@@ -1,7 +1,7 @@
 import { adminApi } from './client';
 import { SettlementFilterSuggestionsDocument } from './generated/graphql';
 
-export type SettlementSuggestField = 'customer' | 'number';
+export type SettlementSuggestField = 'customer' | 'number' | 'contract';
 
 // The server answers only from documents the caller may list; abort drops the stale keystroke's request.
 export function settlementSuggest(

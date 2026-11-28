@@ -41,13 +41,20 @@ beforeAll(async () => {
     h = await createHarness('settlement_suggest');
     await h.dataSource.query(
         `CREATE TABLE contract (id serial primary key, "erpId" varchar, name varchar,
-            "counterpartyId" varchar, "isCustomerContract" boolean)`,
+            "counterpartyId" varchar, "isCustomerContract" boolean, "searchKey" text)`,
     );
     await h.dataSource.query(
         `CREATE TABLE counterparty (id int primary key, "erpId" varchar, "shortName" varchar)`,
     );
     service = new SettlementSuggestService(h.connection, {
         visibleErpIdsSql: async () => scope,
+        visibleIdsSql: async () =>
+            scope
+                ? {
+                      sql: `SELECT CAST(id AS text) FROM counterparty WHERE "erpId" IN (${scope.sql})`,
+                      params: scope.params,
+                  }
+                : null,
     } as never);
 });
 
@@ -97,9 +104,10 @@ beforeEach(async () => {
          (4, 'cp-4', 'Algae no customer contract'), (5, 'cp-5', 'Alfa pending')`,
     );
     await h.dataSource.query(
-        `INSERT INTO contract ("erpId", name, "counterpartyId", "isCustomerContract") VALUES
-         ('ct-1', 'Main', '1', true), ('ct-2', 'Second', '2', true),
-         ('ct-3', 'Third', '3', true), ('ct-4', 'Fourth', '4', NULL), ('ct-5', 'Fifth', '5', true)`,
+        `INSERT INTO contract ("erpId", name, "counterpartyId", "isCustomerContract", "searchKey") VALUES
+         ('ct-1', 'Main', '1', true, 'main'), ('ct-2', 'Second', '2', true, 'second'),
+         ('ct-3', 'Third', '3', true, 'third'), ('ct-4', 'Fourth', '4', NULL, 'fourth'),
+         ('ct-5', 'Fifth', '5', true, 'fifth')`,
     );
     await doc('d1', '101', 'Sale');
     await doc('d2', '201', 'Sale', [entry({ counterpartyErpId: 'cp-2', contractErpId: 'ct-2' })]);
@@ -156,6 +164,18 @@ describe('settlement filter suggestions (real Postgres)', () => {
         expect(await service.suggest(ctx, field, prefix)).toEqual(expected);
     });
 
+    it('suggests customer contracts only, inside the caller scope, best match first', async () => {
+        expect(await service.suggest(ctx, 'contract', '')).toEqual([
+            'Fifth',
+            'Main',
+            'Second',
+            'Third',
+        ]);
+        expect(await service.suggest(ctx, 'contract', 'SECON')).toEqual(['Second']);
+        scope = { sql: `SELECT "erpId" FROM counterparty WHERE id = 2`, params: {} };
+        expect(await service.suggest(ctx, 'contract', '')).toEqual(['Second']);
+    });
+
     it('treats a LIKE wildcard in the prefix as a literal character', async () => {
         expect(await service.suggest(ctx, 'customer', '%%')).toEqual([]);
         expect(await service.suggest(ctx, 'customer', 'a_')).toEqual([]);
@@ -170,7 +190,7 @@ describe('settlement filter suggestions (real Postgres)', () => {
     });
 
     it('rejects a field that has no suggestions', async () => {
-        for (const field of ['contract', 'organization', 'counterpartyId', 'nope'])
+        for (const field of ['organization', 'counterpartyId', 'nope'])
             await expect(service.suggest(ctx, field, 'ab')).rejects.toThrow('No suggestions');
     });
 

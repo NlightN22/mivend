@@ -9,7 +9,11 @@ import { InvalidListOptionsError } from '../../list-options';
 describe('IntegrationEventListResolver', () => {
     const prototype = IntegrationEventListResolver.prototype;
 
-    it.each(['integrationInboxIssues', 'integrationOutboxProblems'])(
+    it.each([
+        'integrationInboxIssues',
+        'integrationOutboxProblems',
+        'integrationEventFilterSuggestions',
+    ])(
         '%s is read-only: ManageErpIntegration or ReadExchangeHealth, not the recovery permission',
         methodName => {
             const permissions = Reflect.getMetadata(
@@ -44,5 +48,38 @@ describe('IntegrationEventListResolver', () => {
         await expect(resolver.integrationOutboxProblems(testRequestContext, {})).rejects.toThrow(
             'db down',
         );
+    });
+
+    describe('integrationEventFilterSuggestions', () => {
+        const resolver = new IntegrationEventListResolver({} as never);
+
+        it('offers the registered inbox streams and outbox event types, best match first', () => {
+            expect(
+                resolver.integrationEventFilterSuggestions({ list: 'inbox', prefix: 'order' }),
+            ).toContain('order-state');
+            expect(
+                resolver.integrationEventFilterSuggestions({ list: 'outbox', prefix: '' }),
+            ).toEqual([
+                'counterparty.changed',
+                'order.cancel-requested',
+                'order.confirmed',
+                'trading-point.changed',
+            ]);
+            expect(
+                resolver.integrationEventFilterSuggestions({ list: 'inbox', prefix: '', limit: 3 }),
+            ).toHaveLength(3);
+        });
+
+        it('rejects an unknown list and an over-long prefix', () => {
+            expect(() =>
+                resolver.integrationEventFilterSuggestions({ list: 'payload', prefix: '' }),
+            ).toThrow(UserInputError);
+            expect(() =>
+                resolver.integrationEventFilterSuggestions({
+                    list: 'inbox',
+                    prefix: 'x'.repeat(65),
+                }),
+            ).toThrow(UserInputError);
+        });
     });
 });

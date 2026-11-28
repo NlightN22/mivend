@@ -63,6 +63,12 @@ export const operations = `
         integrationOutboxProblems(
             options: IntegrationOutboxProblemListOptions
         ): IntegrationOutboxProblemList!
+        "Typeahead for the inbox stream and the outbox event type filters: registered values, best match first. list is inbox or outbox."
+        integrationEventFilterSuggestions(
+            list: String!
+            prefix: String!
+            limit: Int
+        ): [String!]!
     }
 
     extend type Mutation {

@@ -1,4 +1,5 @@
 import type { AdvancedDataTableColumn, FilterOption, StatusBadgeVariant } from '@mivend/ui-kit';
+import { exchangeSuggest } from '../../api/exchangeSuggest';
 import { i18n } from '../../i18n';
 import {
     INBOX_STATUS_VARIANT,
@@ -42,7 +43,7 @@ function col(
 const statusOptions = (list: string, values: string[]): FilterOption[] =>
     values.map(value => ({ value, label: t(`exchangeHealth.status.${list}.${value}`) }));
 
-const TEXT_OPERATORS = ['eq', 'notEq', 'contains', 'notContains'] as const;
+const PICK_OPERATORS = ['in', 'notIn', 'contains'] as const;
 
 export function inboxDefinition(): ExchangeListDefinition {
     const l = 'inbox';
@@ -58,8 +59,9 @@ export function inboxDefinition(): ExchangeListDefinition {
             col(l, 'stream', 120, {
                 priority: 9,
                 sortField: 'stream',
-                filterType: 'string',
-                filterOperators: [...TEXT_OPERATORS],
+                filterType: 'reference',
+                filterSuggest: exchangeSuggest('inbox'),
+                filterOperators: [...PICK_OPERATORS],
             }),
             col(l, 'status', 110, {
                 priority: 9,
@@ -100,8 +102,9 @@ export function outboxDefinition(): ExchangeListDefinition {
             col(l, 'eventType', 130, {
                 priority: 9,
                 sortField: 'eventType',
-                filterType: 'string',
-                filterOperators: [...TEXT_OPERATORS],
+                filterType: 'reference',
+                filterSuggest: exchangeSuggest('outbox'),
+                filterOperators: [...PICK_OPERATORS],
             }),
             col(l, 'status', 110, {
                 priority: 9,

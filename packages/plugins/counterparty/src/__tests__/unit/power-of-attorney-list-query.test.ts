@@ -4,6 +4,7 @@ import type { SelectQueryBuilder } from 'typeorm';
 import {
     applyPowerOfAttorneyFilter,
     applyPowerOfAttorneySort,
+    powerOfAttorneySuggestSpec,
 } from '../../power-of-attorney-list/power-of-attorney-list-query';
 import { toItem } from '../../power-of-attorney-list/power-of-attorney-list.service';
 
@@ -33,10 +34,14 @@ describe('power of attorney list query', () => {
         );
     });
 
-    it('filters by the computed status with equality only', () => {
-        expect(() =>
-            applyPowerOfAttorneyFilter(fakeQb().qb, { status: { eq: 'expired' } }),
-        ).not.toThrow();
+    it('filters by the computed status with equality or lists, not by text', () => {
+        for (const filter of [
+            { status: { eq: 'expired' } },
+            { status: { in: ['expired'] } },
+            { status: { notIn: ['active'] } },
+        ]) {
+            expect(() => applyPowerOfAttorneyFilter(fakeQb().qb, filter)).not.toThrow();
+        }
         expect(() =>
             applyPowerOfAttorneyFilter(fakeQb().qb, { status: { contains: 'exp' } }),
         ).toThrow();
@@ -71,5 +76,16 @@ describe('power of attorney list query', () => {
         expect(toItem({ id: 4, number: '8', holderName: '', status: 'active' }).hasScan).toBe(
             false,
         );
+    });
+
+    it('takes in/notIn on holder, contract and customer and suggests holder and contract only', () => {
+        for (const field of ['holder', 'contract', 'customer']) {
+            const { qb, where } = fakeQb();
+            applyPowerOfAttorneyFilter(qb, { [field]: { in: ['a', ''] } });
+            expect(where[0].sql).toContain('= ANY(');
+        }
+        expect(powerOfAttorneySuggestSpec('holder').valueSql).toBe('"t"."holderName"');
+        expect(powerOfAttorneySuggestSpec('contract').searchKeySql).toBe('"ct"."searchKey"');
+        expect(() => powerOfAttorneySuggestSpec('customer')).toThrow('No suggestions');
     });
 });

@@ -18,4 +18,13 @@ export class PowerOfAttorneyListResolver {
     ): Promise<PowerOfAttorneyPage> {
         return this.service.findVisible(ctx, args.list);
     }
+
+    @Query()
+    @Allow(CustomPermission.ReadCounterparty.Permission)
+    powerOfAttorneyFilterSuggestions(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { field: string; prefix: string; limit?: number },
+    ): Promise<string[]> {
+        return this.service.suggest(ctx, args.field, args.prefix, args.limit);
+    }
 }

@@ -22,3 +22,7 @@ query PowersOfAttorneyPage($list: PowerOfAttorneyListInput) {
         }
     }
 }
+
+query PowerOfAttorneyFilterSuggestions($field: String!, $prefix: String!) {
+    powerOfAttorneyFilterSuggestions(field: $field, prefix: $prefix, limit: 10)
+}

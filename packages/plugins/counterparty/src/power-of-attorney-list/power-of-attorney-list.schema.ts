@@ -60,5 +60,7 @@ export const powerOfAttorneyListSchema = gql`
 
     extend type Query {
         visiblePowersOfAttorney(list: PowerOfAttorneyListInput): PowerOfAttorneyPage!
+        "Typeahead for the holder and contract filters, inside the rows the caller's own list shows."
+        powerOfAttorneyFilterSuggestions(field: String!, prefix: String!, limit: Int): [String!]!
     }
 `;

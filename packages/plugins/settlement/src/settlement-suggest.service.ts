@@ -1,7 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import type { ObjectLiteral, SelectQueryBuilder } from 'typeorm';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
-import { applySuggest, clampSuggestLimit, dedupeSuggestions, suggestFetchLimit } from 'shared';
+import {
+    applySuggest,
+    clampSuggestLimit,
+    dedupeSuggestions,
+    suggestFetchLimit,
+    type SuggestSpec,
+} from 'shared';
 import { CounterpartyService } from '@mivend/plugin-counterparty';
 
 import { SettlementDocumentEntry } from './entities/settlement-document-entry.entity';
@@ -28,8 +34,29 @@ export class SettlementSuggestService {
         const spec = settlementSuggestSpec(field);
         const text = settlementSuggestPrefix(prefix);
         const take = clampSuggestLimit(limit);
+        if (field === 'contract') return this.suggestContracts(ctx, spec, text, take);
         const visible = await this.counterparties.visibleErpIdsSql(ctx);
         const qb = this.sourceQuery(ctx, field, visible);
+        applySuggest(qb, spec, text);
+        const rows = await qb
+            .limit(suggestFetchLimit(spec, take))
+            .getRawMany<{ value: string | null }>();
+        return dedupeSuggestions(rows, take);
+    }
+
+    // Contracts are keyed by the local counterparty id, not the ERP id the documents use.
+    private async suggestContracts(
+        ctx: RequestContext,
+        spec: SuggestSpec,
+        text: string,
+        take: number,
+    ): Promise<string[]> {
+        const qb = this.connection
+            .getRepository(ctx, SettlementDocument)
+            .manager.createQueryBuilder()
+            .from('contract', 'k');
+        const visible = await this.counterparties.visibleIdsSql(ctx);
+        if (visible) qb.andWhere(`"k"."counterpartyId" IN (${visible.sql})`, visible.params);
         applySuggest(qb, spec, text);
         const rows = await qb
             .limit(suggestFetchLimit(spec, take))

@@ -83,8 +83,10 @@ export const SETTLEMENTS_COLUMNS: AdvancedDataTableColumn[] = [
         priority: 3,
         minWidth: 110,
         filterConfig: NOT_FILTERED,
-        filterType: 'string',
-        filterOperators: [...TEXT_OPERATORS],
+        filterType: 'reference',
+        filterSuggest: settlementSuggest('contract'),
+        filterOperators: ['in', 'notIn', 'contains'],
+        filterNullable: true,
         mobile: { hidden: true },
     },
     {

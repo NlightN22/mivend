@@ -1,4 +1,6 @@
 import type { AdvancedDataTableColumn } from '@mivend/ui-kit';
+import { customerSuggest } from '../../api/customersSuggest';
+import { erpDocumentSuggest } from '../../api/erpDocumentsSuggest';
 import { tr } from '../../utils/lazyLabels';
 import type { ErpDocumentKind } from '../../api/erpDocumentKinds';
 
@@ -47,8 +49,9 @@ export const ERP_DOCUMENT_COLUMNS: AdvancedDataTableColumn[] = [
         priority: 9,
         minWidth: 150,
         filterConfig: NOT_FILTERED,
-        filterType: 'string',
-        filterOperators: [...TEXT_OPERATORS],
+        filterType: 'reference',
+        filterSuggest: customerSuggest('shortName'),
+        filterOperators: ['in', 'notIn', 'contains'],
     },
     {
         field: 'order',
@@ -83,8 +86,10 @@ export const ERP_DOCUMENT_COLUMNS: AdvancedDataTableColumn[] = [
         priority: 3,
         minWidth: 110,
         filterConfig: NOT_FILTERED,
-        filterType: 'string',
-        filterOperators: [...TEXT_OPERATORS],
+        filterType: 'reference',
+        filterSuggest: erpDocumentSuggest('contract'),
+        filterOperators: ['in', 'notIn', 'contains'],
+        filterNullable: true,
         mobile: { hidden: true },
     },
     {
@@ -96,8 +101,9 @@ export const ERP_DOCUMENT_COLUMNS: AdvancedDataTableColumn[] = [
         priority: 2,
         minWidth: 150,
         filterConfig: NOT_FILTERED,
-        filterType: 'string',
-        filterOperators: [...TEXT_OPERATORS],
+        filterType: 'reference',
+        filterSuggest: erpDocumentSuggest('organization'),
+        filterOperators: ['in', 'notIn', 'contains'],
         mobile: { hidden: true },
     },
     {

@@ -87,6 +87,7 @@ import { erpDocumentListSchema } from './erp-document-list/erp-document-list.sch
 import { ErpDocumentLineSummaryService } from './erp-document-list/erp-document-line-summary.service';
 import { ErpDocumentListResolver } from './erp-document-list/erp-document-list.resolver';
 import { ErpDocumentListService } from './erp-document-list/erp-document-list.service';
+import { ErpDocumentSuggestService } from './erp-document-list/erp-document-suggest.service';
 
 @VendurePlugin({
     imports: [
@@ -110,6 +111,7 @@ import { ErpDocumentListService } from './erp-document-list/erp-document-list.se
         OrderVisibilityService,
         OrderListService,
         ErpDocumentListService,
+        ErpDocumentSuggestService,
         ErpDocumentLineSummaryService,
         OrderVisibilityAggregatesService,
         OrderCounterpartyLoader,

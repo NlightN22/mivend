@@ -50,3 +50,7 @@ query RelatedErpDocumentCounts($orderId: ID, $counterpartyId: ID) {
         powersOfAttorney
     }
 }
+
+query ErpDocumentFilterSuggestions($field: String!, $prefix: String!) {
+    erpDocumentFilterSuggestions(field: $field, prefix: $prefix, limit: 10)
+}

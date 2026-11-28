@@ -13,7 +13,7 @@ function setup(
     qb: Record<string, Mock>;
     where: [string, unknown?][];
     connection: { getRepository: Mock };
-    counterparties: { visibleErpIdsSql: Mock };
+    counterparties: { visibleErpIdsSql: Mock; visibleIdsSql: Mock };
 } {
     const where: [string, unknown?][] = [];
     const qb: Record<string, Mock> = {
@@ -33,7 +33,10 @@ function setup(
             manager: { createQueryBuilder: () => ({ from: () => qb }) },
         })),
     };
-    const counterparties = { visibleErpIdsSql: vi.fn(async () => visible) };
+    const counterparties = {
+        visibleErpIdsSql: vi.fn(async () => visible),
+        visibleIdsSql: vi.fn(async () => visible),
+    };
     const service = new SettlementSuggestService(connection as never, counterparties as never);
     return { service, qb, where, connection, counterparties };
 }
@@ -67,6 +70,15 @@ describe('settlement filter suggestions', () => {
             expect(scope?.[1]).toEqual({ scopeBranch: 'b-1' });
         },
     );
+
+    it('scopes contract suggestions by the local counterparty ids', async () => {
+        const { service, where, counterparties } = setup({ sql: 'SELECT 1', params: { s: 1 } }, []);
+        await service.suggest(ctx, 'contract', 'ab');
+        expect(counterparties.visibleIdsSql).toHaveBeenCalled();
+        expect(where.some(([sql]) => sql.includes('"k"."counterpartyId" IN (SELECT 1)'))).toBe(
+            true,
+        );
+    });
 
     it('adds no scope clause for a caller who sees every counterparty', async () => {
         const { service, where } = setup(null, []);

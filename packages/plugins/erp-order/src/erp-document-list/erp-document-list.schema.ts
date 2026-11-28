@@ -72,5 +72,7 @@ export const erpDocumentListSchema = gql`
         visibleOrderCorrections(list: ErpDocumentListInput): ErpDocumentPage!
         "Visible documents of all three types tied to an order and/or a counterparty (local ids)."
         relatedErpDocumentCounts(orderId: ID, counterpartyId: ID): ErpDocumentCounts!
+        "Typeahead for the contract and organization filters of the ERP document lists."
+        erpDocumentFilterSuggestions(field: String!, prefix: String!, limit: Int): [String!]!
     }
 `;

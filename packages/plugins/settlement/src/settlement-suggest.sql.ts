@@ -21,6 +21,14 @@ export const SUGGEST_CUSTOMER: SuggestSpec = {
         AND ${CUSTOMER_CONTRACT_OF('"se"')}`),
 };
 
+// Outer alias "k": contract. The caller's counterparty scope is added by the service.
+export const SUGGEST_CONTRACT: SuggestSpec = {
+    valueSql: '"k"."name"',
+    repeats: true,
+    searchKeySql: '"k"."searchKey"',
+    whereSql: '"k"."name" IS NOT NULL AND "k"."isCustomerContract" IS TRUE',
+};
+
 export const SUGGEST_NUMBER: SuggestSpec = {
     valueSql: '"d"."number"',
     repeats: true,

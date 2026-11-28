@@ -4,6 +4,7 @@ import type { SelectQueryBuilder } from 'typeorm';
 import {
     applyErpDocumentFilter,
     applyErpDocumentSort,
+    erpDocumentSuggestSpec,
 } from '../../erp-document-list/erp-document-list-query';
 
 function fakeQb(): {
@@ -55,5 +56,25 @@ describe('ERP document list query', () => {
         expect(() =>
             applyErpDocumentSort('orderCorrection', fakeQb().qb, { comment: 'ASC' }),
         ).toThrow('Cannot sort by');
+    });
+
+    it('accepts in/notIn with the empty member on customer, contract and organization only', () => {
+        for (const field of ['customer', 'contract', 'organization']) {
+            const { qb, where } = fakeQb();
+            applyErpDocumentFilter('customerClaim', qb, { [field]: { in: ['a', ''] } });
+            expect(where[0].sql).toContain('= ANY(');
+            expect(() =>
+                applyErpDocumentFilter('customerClaim', fakeQb().qb, { [field]: { notIn: ['a'] } }),
+            ).not.toThrow();
+        }
+        expect(() =>
+            applyErpDocumentFilter('customerClaim', fakeQb().qb, { comment: { in: ['a'] } }),
+        ).toThrow('Unsupported filter operator');
+    });
+
+    it('offers suggestions for contract and organization, not for the customer', () => {
+        expect(erpDocumentSuggestSpec('contract').searchKeySql).toBe('"ct"."searchKey"');
+        expect(erpDocumentSuggestSpec('organization').valueSql).toBe('"org"."legalName"');
+        expect(() => erpDocumentSuggestSpec('customer')).toThrow('No suggestions');
     });
 });

@@ -1,7 +1,16 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection, UserInputError } from '@vendure/core';
 import { Brackets, type SelectQueryBuilder } from 'typeorm';
-import { clampSkip, clampTake, likeTerm, type ListFilter } from 'shared';
+import {
+    applySuggest,
+    clampSkip,
+    clampSuggestLimit,
+    clampTake,
+    dedupeSuggestions,
+    likeTerm,
+    suggestFetchLimit,
+    type ListFilter,
+} from 'shared';
 import { CustomPermission } from '@mivend/plugin-access-control';
 
 import { CounterpartyService } from '../counterparty.service';
@@ -9,6 +18,8 @@ import { ContractPowerOfAttorneyErp } from '../entities/contract-power-of-attorn
 import {
     applyPowerOfAttorneyFilter,
     applyPowerOfAttorneySort,
+    powerOfAttorneySuggestPrefix,
+    powerOfAttorneySuggestSpec,
     STATUS_SQL,
     type PowerOfAttorneyListInput,
 } from './power-of-attorney-list-query';
@@ -58,6 +69,24 @@ export class PowerOfAttorneyListService {
             .limit(take)
             .getRawMany<Raw>();
         return { items: rows.map(toItem), totalItems };
+    }
+
+    // Values of the rows the caller's own list can show (same scope, deleted-contract rule included).
+    async suggest(
+        ctx: RequestContext,
+        field: string,
+        prefix: string,
+        limit?: number | null,
+    ): Promise<string[]> {
+        const spec = powerOfAttorneySuggestSpec(field);
+        const text = powerOfAttorneySuggestPrefix(prefix);
+        const take = clampSuggestLimit(limit);
+        const qb = await this.baseQuery(ctx, null, null);
+        applySuggest(qb, spec, text);
+        const rows = await qb
+            .limit(suggestFetchLimit(spec, take))
+            .getRawMany<{ value: string | null }>();
+        return dedupeSuggestions(rows, take);
     }
 
     async countForCounterparty(ctx: RequestContext, counterpartyId: string): Promise<number> {

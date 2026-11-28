@@ -14,7 +14,7 @@ import ruErp from '../../i18n/ru/erpDocuments';
 
 describe('powers of attorney list', () => {
     it('round-trips filters, sort, customer preset and page size through the URL', () => {
-        const conditions = [{ columnKey: 'status', operator: 'eq' as const, value: 'expired' }];
+        const conditions = [{ columnKey: 'status', operator: 'in' as const, value: ['expired'] }];
         const sort = { field: 'number' as const, dir: 'ASC' as const };
         const url = toPowersOfAttorneyUrlState(
             { search: '7', view: 'all', conditions },
