@@ -71,12 +71,33 @@ export const healthTypes = `
         open: [ExchangeResyncSignal!]!
     }
 
+    type ExchangeScope {
+        "onec-exchange | publication | parity | database; unknown codes are possible"
+        scope: String!
+        "OK | DEGRADED | DOWN | UNKNOWN"
+        status: String!
+        channels: [String!]!
+        summary: String
+    }
+
+    type ExchangeDegradedBy {
+        channel: String!
+        scope: String!
+        entity: String
+        status: String!
+        reasonCode: String!
+        since: String
+    }
+
     type ExchangeHealth {
         generatedAt: String!
         status: String!
         channels: [ExchangeChannel!]!
         "Null when the Integration Service does not report the publish channel (older version)."
         publish: ExchangePublishChannel
+        "Per-scope status; empty when the Integration Service does not report scopes."
+        scopes: [ExchangeScope!]!
+        degradedBy: [ExchangeDegradedBy!]!
         "Active mapping errors, read only while the publish channel is not OK."
         mappingErrors: [ExchangeMappingError!]!
         failures: ExchangeFailures!

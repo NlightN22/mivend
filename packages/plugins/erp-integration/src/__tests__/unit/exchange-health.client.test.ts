@@ -115,6 +115,26 @@ describe('ExchangeHealthClient', () => {
         expect(health.resync.open[0].id).toBe('s-1');
     });
 
+    it('carries scopes and degradedBy, and reads an older body without them as empty', async () => {
+        vi.stubGlobal(
+            'fetch',
+            respond(200, {
+                ...body(),
+                scopes: [
+                    { scope: 'parity', status: 'DEGRADED', channels: ['parity'], summary: 's' },
+                ],
+                degradedBy: [{ scope: 'parity', status: 'DEGRADED', reasonCode: 'parity-stale' }],
+            }),
+        );
+        const withScopes = await client.fetchHealth();
+        expect(withScopes.scopes[0].scope).toBe('parity');
+        expect(withScopes.degradedBy[0].reasonCode).toBe('parity-stale');
+        vi.stubGlobal('fetch', respond(200, body()));
+        const old = await client.fetchHealth();
+        expect(old.scopes).toEqual([]);
+        expect(old.degradedBy).toEqual([]);
+    });
+
     it('ignores unknown fields the service adds', async () => {
         vi.stubGlobal(
             'fetch',

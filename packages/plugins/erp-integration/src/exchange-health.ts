@@ -1,4 +1,6 @@
 import { parsePublishChannel } from './exchange-publish';
+import { parseDegradedBy, parseScopes } from './exchange-health-scopes';
+import type { ExchangeDegradedBy, ExchangeScope } from './exchange-health-scopes';
 import type { ExchangeMappingError, ExchangePublishChannel } from './exchange-publish';
 
 export type ExchangeStatus = 'OK' | 'DEGRADED' | 'DOWN';
@@ -45,6 +47,8 @@ export interface ExchangeHealth {
     status: ExchangeStatus;
     channels: ExchangeChannel[];
     publish: ExchangePublishChannel | null;
+    scopes: ExchangeScope[];
+    degradedBy: ExchangeDegradedBy[];
     mappingErrors: ExchangeMappingError[];
     failures: {
         status: ExchangeStatus;
@@ -143,6 +147,8 @@ export function parseExchangeHealth(raw: unknown): ExchangeHealth {
         status: status(body.status, 'overall'),
         channels: CHANNELS.map(name => channel(name, channels[name])),
         publish: parsePublishChannel(channels.publish),
+        scopes: parseScopes(body.scopes),
+        degradedBy: parseDegradedBy(body.degradedBy),
         mappingErrors: [],
         failures: {
             status: status(failures.status, 'failures24h'),
@@ -197,6 +203,8 @@ export function viewSnapshot(
         health: stored.health && {
             ...stored.health,
             publish: stored.health.publish ?? null,
+            scopes: stored.health.scopes ?? [],
+            degradedBy: stored.health.degradedBy ?? [],
             mappingErrors: stored.health.mappingErrors ?? [],
         },
     };
