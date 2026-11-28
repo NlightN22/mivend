@@ -1,0 +1,13 @@
+export { SalesPlanningPlugin } from './src/sales-planning.plugin';
+export { SalesPlanService, type CreatePlanInput } from './src/sales-plan.service';
+export {
+    SalesPlanLifecycleService,
+    type DecisionResult,
+    type SubmitSnapshot,
+} from './src/sales-plan-lifecycle.service';
+export { SalesPlan } from './src/entities/sales-plan.entity';
+export { SalesPlanVersion } from './src/entities/sales-plan-version.entity';
+export { SalesPlanLine } from './src/entities/sales-plan-line.entity';
+export { SalesPlanMetric } from './src/entities/sales-plan-metric.entity';
+export type { LineAllocation, LineDraft } from './src/line-tree';
+export * from './src/types';

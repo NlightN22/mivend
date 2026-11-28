@@ -231,6 +231,10 @@ export const JOURNALED_ENTITIES: readonly string[] = [
     'ErpOrderReserve',
     'OrderLineShortfall',
     'SavedTableView',
+    'SalesPlan',
+    'SalesPlanVersion',
+    'SalesPlanLine',
+    'SalesPlanMetric',
     'LegalNameAbbreviation',
     'NotificationRetentionRule',
 ];

@@ -40,6 +40,7 @@
         { "path": "./numbering" },
         { "path": "./change-journal" },
         { "path": "./site-language" },
-        { "path": "./legal-documents" }
+        { "path": "./legal-documents" },
+        { "path": "./sales-planning" }
     ]
 }

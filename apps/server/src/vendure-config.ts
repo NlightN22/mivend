@@ -67,6 +67,7 @@ import {
     cashPaymentHandler,
     offlineTermsPaymentHandler,
 } from '@mivend/plugin-acquiring';
+import { SalesPlanningPlugin } from '@mivend/plugin-sales-planning';
 import { SavedViewsPlugin } from '@mivend/plugin-saved-views';
 import { StaffSearchPlugin } from '@mivend/plugin-staff-search';
 import { AnalyticsPlugin } from '@mivend/plugin-analytics';
@@ -976,6 +977,7 @@ export const config: VendureConfig = {
         NotificationPlugin,
         MoqPlugin,
         SavedViewsPlugin,
+        SalesPlanningPlugin,
         StaffSearchPlugin,
         BulkOperationsPlugin,
         AnalyticsPlugin.init({

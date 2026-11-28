@@ -3,7 +3,8 @@ export type NumberingDocumentType =
     | 'proforma-invoice'
     | 'payment'
     | 'refund'
-    | 'discount-grant';
+    | 'discount-grant'
+    | 'sales-plan';
 
 // Fixed, hardcoded names — never built from caller input (see NumberingService.next).
 export const NUMBERING_SEQUENCE_NAMES: Record<NumberingDocumentType, string> = {
@@ -12,6 +13,7 @@ export const NUMBERING_SEQUENCE_NAMES: Record<NumberingDocumentType, string> = {
     payment: 'mivend_number_seq_payment',
     refund: 'mivend_number_seq_refund',
     'discount-grant': 'mivend_number_seq_discount_grant',
+    'sales-plan': 'mivend_number_seq_sales_plan',
 };
 
 export const NUMBERING_PLUGIN_OPTIONS = Symbol('NUMBERING_PLUGIN_OPTIONS');
