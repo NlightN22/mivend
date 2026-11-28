@@ -26,6 +26,7 @@ query ExternalApprovalHealth {
             orderCode
             requestNumber
             httpStatus
+            reasonCode
             detail
             since
         }

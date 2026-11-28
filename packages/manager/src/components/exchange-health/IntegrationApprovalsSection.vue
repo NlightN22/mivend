@@ -5,8 +5,13 @@ import { MvNotice, MvStatusBadge, type AdvancedDataTableColumn } from '@mivend/u
 import {
     fetchExternalApprovalHealth,
     type ExternalApprovalHealth,
+    type ExternalApprovalProblem,
 } from '../../api/externalApprovals';
-import { approvalProblemLabelKey, approvalProblemVariant } from '../../api/externalApprovalView';
+import {
+    approvalProblemDetailView,
+    approvalProblemLabelKey,
+    approvalProblemVariant,
+} from '../../api/externalApprovalView';
 import { formatDateTime } from '../../i18n/format';
 import { formatAgeSeconds } from '../../api/exchangeHealthView';
 import { ageUnits } from '../../api/exchangeHealthLabels';
@@ -60,14 +65,17 @@ const counts = computed(() => {
         ] as const
     ).map(key => ({ key, value: r[key] }));
 });
+function problemDetail(p: ExternalApprovalProblem): string {
+    const v = approvalProblemDetailView(p);
+    const reason = v.reasonKey ? t(v.reasonKey) : v.reasonText;
+    return [reason, v.rest].filter(Boolean).join(' · ');
+}
 const problemRows = computed(() =>
     (health.value?.problems ?? []).map(p => ({
         id: `${p.kind}-${p.orderId}-${p.requestNumber ?? ''}`,
         order: p.orderCode,
         kind: p.kind,
-        detail: [p.httpStatus ? `HTTP ${p.httpStatus}` : '', p.detail ?? '']
-            .filter(Boolean)
-            .join(' · '),
+        detail: problemDetail(p),
         since: formatDateTime(p.since),
     })),
 );

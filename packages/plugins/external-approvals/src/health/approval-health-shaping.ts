@@ -22,6 +22,7 @@ export interface ApprovalProblemRow {
     orderCode: string;
     requestNumber: string | null;
     httpStatus: number | null;
+    reasonCode: string | null;
     detail: string | null;
     since: Date;
 }

@@ -98,13 +98,13 @@ describe('ApprovalHealthService on Postgres', () => {
         await request(old, 'accepted', { sentAt: new Date(Date.now() - 3 * 86400_000) });
         const fresh = await order('4', 'AWAITING_APPROVAL');
         await request(fresh, 'accepted', { sentAt: new Date() });
-        await order('5', 'NEEDS_MANAGER_DECISION', 'returned for rework');
+        await order('5', 'NEEDS_MANAGER_DECISION', 'APPROVAL_RETURNED');
         const health = await service.getHealth(ctx);
-        expect(health.problems.map(p => [p.kind, p.orderCode, p.detail])).toEqual(
+        expect(health.problems.map(p => [p.kind, p.orderCode, p.reasonCode, p.detail])).toEqual(
             expect.arrayContaining([
-                ['FAILED_REQUEST', '2', 'timeout'],
-                ['WAITING_TOO_LONG', '3', null],
-                ['NEEDS_MANAGER_DECISION', '5', 'returned for rework'],
+                ['FAILED_REQUEST', '2', null, 'timeout'],
+                ['WAITING_TOO_LONG', '3', null, null],
+                ['NEEDS_MANAGER_DECISION', '5', 'APPROVAL_RETURNED', null],
             ]),
         );
         expect(health.problems.some(p => p.orderCode === '4')).toBe(false);

@@ -132,7 +132,8 @@ exchange health reads) compares requests sent with results received, and the man
   error; `ERROR_RESULT_STATUSES` in the result entity is the single list of error statuses (`errors`).
 - A problem list, oldest first, capped at 50 rows with `problemsTruncated` as the explicit signal that more exist:
   failed requests (last error and HTTP status), requests waiting longer than 24 hours, and orders in
-  `NEEDS_MANAGER_DECISION` with the reason.
+  `NEEDS_MANAGER_DECISION` with the reason. The reason code (`reasonCode`) and the detail (`detail`) are returned
+  separately; the portal translates the code and shows the detail as data.
 - Reads are SQL aggregates; migration `ExternalApprovalHealthIndexes1791615200000` (non-transactional, `CONCURRENTLY`, validity checked) adds two partial indexes (open
   requests by status and send time, and orders whose approval state is not `NOT_REQUIRED`).
 

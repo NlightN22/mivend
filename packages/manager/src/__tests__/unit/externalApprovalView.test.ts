@@ -5,6 +5,7 @@ import ru from '../../i18n/ru/externalApprovals';
 import {
     approvalHintKey,
     approvalReasonView,
+    approvalProblemDetailView,
     approvalProblemLabelKey,
     approvalProblemVariant,
     approvalStateLabelKey,
@@ -51,6 +52,26 @@ describe('external approval view', () => {
             expect(ru.order.reasonCode[code]).toBeTruthy();
         }
         expect(approvalReasonView('SOMETHING_NEW')).toEqual({ key: null, text: 'SOMETHING_NEW' });
+    });
+
+    it('splits a problem row into a translated reason and the detail as data', () => {
+        for (const code of APPROVAL_REASON_CODES) {
+            const v = approvalProblemDetailView({ reasonCode: code, detail: 'HTTP 403' });
+            expect(v).toEqual({
+                reasonKey: `externalApprovals.order.reasonCode.${code}`,
+                reasonText: code,
+                rest: 'HTTP 403',
+            });
+        }
+        expect(approvalProblemDetailView({ reasonCode: 'NEW_CODE' }).reasonKey).toBeNull();
+        expect(approvalProblemDetailView({ reasonCode: 'NEW_CODE' }).reasonText).toBe('NEW_CODE');
+        expect(
+            approvalProblemDetailView({ reasonCode: null, httpStatus: 503, detail: 'timeout' }),
+        ).toEqual({
+            reasonKey: null,
+            reasonText: null,
+            rest: 'HTTP 503 · timeout',
+        });
     });
 
     it('shows a different hint for an approval that is a manager override', () => {

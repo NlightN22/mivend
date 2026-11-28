@@ -37,7 +37,9 @@ export const approvalHealthSchema = gql`
         orderCode: String!
         requestNumber: String
         httpStatus: Int
-        "Last send error or the decision reason, as received."
+        "Stable approval reason code of an order awaiting a manager decision; null for other kinds."
+        reasonCode: String
+        "Last send error or the decision detail, as received, without the code."
         detail: String
         since: DateTime!
     }

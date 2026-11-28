@@ -19,17 +19,17 @@ import type {
 const PROBLEMS_SQL = `
     SELECT * FROM (
         (SELECT 'FAILED_REQUEST' AS kind, r."orderId", o.code AS "orderCode", r.number AS "requestNumber",
-                r."httpStatus", r."lastError" AS detail, COALESCE(r."firstFailedAt", r."updatedAt") AS since
+                r."httpStatus", NULL::text AS "reasonCode", r."lastError" AS detail, COALESCE(r."firstFailedAt", r."updatedAt") AS since
            FROM external_approval_request r JOIN "order" o ON o.id = r."orderId"
           WHERE r.status = 'failed' ORDER BY since LIMIT $1)
         UNION ALL
-        (SELECT 'WAITING_TOO_LONG', r."orderId", o.code, r.number, NULL::int, NULL::text,
+        (SELECT 'WAITING_TOO_LONG', r."orderId", o.code, r.number, NULL::int, NULL::text, NULL::text,
                 COALESCE(r."sentAt", r."createdAt")
            FROM external_approval_request r JOIN "order" o ON o.id = r."orderId"
           WHERE r.status = 'accepted' AND COALESCE(r."sentAt", r."createdAt") < now() - make_interval(secs => $2)
           ORDER BY 7 LIMIT $1)
         UNION ALL
-        (SELECT 'NEEDS_MANAGER_DECISION', o.id, o.code, NULL, NULL::int, concat_ws(': ', o."customFieldsApprovalreason", o."customFieldsApprovaldetail"), o."updatedAt"
+        (SELECT 'NEEDS_MANAGER_DECISION', o.id, o.code, NULL, NULL::int, o."customFieldsApprovalreason", o."customFieldsApprovaldetail", o."updatedAt"
            FROM "order" o WHERE o."customFieldsApprovalstate" = 'NEEDS_MANAGER_DECISION' ORDER BY o."updatedAt" LIMIT $1)
     ) p ORDER BY since LIMIT $1
 `;

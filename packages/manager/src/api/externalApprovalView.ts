@@ -53,6 +53,27 @@ export function approvalReasonView(reason: string): ApprovalReasonView {
         : { key: null, text: reason };
 }
 
+export interface ApprovalProblemDetailView {
+    reasonKey: string | null;
+    reasonText: string | null;
+    rest: string;
+}
+
+export function approvalProblemDetailView(p: {
+    reasonCode?: string | null;
+    httpStatus?: number | null;
+    detail?: string | null;
+}): ApprovalProblemDetailView {
+    const reason = p.reasonCode ? approvalReasonView(p.reasonCode) : null;
+    return {
+        reasonKey: reason?.key ?? null,
+        reasonText: reason?.text ?? null,
+        rest: [p.httpStatus ? `HTTP ${p.httpStatus}` : '', p.detail ?? '']
+            .filter(Boolean)
+            .join(' · '),
+    };
+}
+
 export function approvalHintKey(state: string, reason: string | null): string {
     return state === 'APPROVED' && reason === MANAGER_OVERRIDE_APPROVAL_CODE
         ? 'externalApprovals.order.hint.APPROVED_OVERRIDE'

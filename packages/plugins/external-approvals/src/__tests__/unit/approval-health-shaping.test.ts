@@ -9,6 +9,7 @@ const problem = (orderId: number): ApprovalProblemRow => ({
     orderCode: `o-${orderId}`,
     requestNumber: null,
     httpStatus: 500,
+    reasonCode: null,
     detail: null,
     since: new Date(0),
 });
