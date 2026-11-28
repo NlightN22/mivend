@@ -151,8 +151,14 @@ describe('orderAnalyticsSuggest scope', () => {
         expect(names).not.toContain(counterpartyName('b-own'));
     });
 
-    it('suggests nothing for a prefix shorter than two characters', async () => {
-        expect(await suggest('manager-a', 'A')).toEqual([]);
+    it('answers a short or empty prefix like any other and keeps it inside the viewer scope', async () => {
+        for (const prefix of ['A', '']) {
+            const names = await suggest('manager-a', prefix);
+
+            expect(names.length).toBeGreaterThan(0);
+            expect(names).toContain(counterpartyName('a-own'));
+            expect(names).not.toContain(counterpartyName('b-own'));
+        }
     });
 
     it('is denied to a role without the analytics right', async () => {
