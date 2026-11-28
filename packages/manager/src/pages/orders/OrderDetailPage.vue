@@ -18,6 +18,7 @@ import { contractBlockedSkus } from '../../utils/orderLineChecks';
 import { toDocFlag } from '../../utils/orderDocFlags';
 import { orderLevelProblem } from '../../utils/orderLineProblems';
 import { orderNotes, type PanelNotes } from '../../utils/orderPanelNotes';
+import OrderExternalApproval from '../../components/order-detail/OrderExternalApproval.vue';
 import OrderApprovalsPanel from '../../components/order-detail/OrderApprovalsPanel.vue';
 import OrderCustomerSummary from '../../components/order-detail/OrderCustomerSummary.vue';
 import OrderHeader from '../../components/order-detail/OrderHeader.vue';
@@ -145,6 +146,11 @@ watch([orderId, reservations], () => {
             :credit="data.credit.value"
             :outstanding="kpiData.outstanding.value"
             :overdue="kpiData.overdue.value"
+        />
+
+        <OrderExternalApproval
+            :state="order.customFields.approvalState"
+            :reason="order.customFields.approvalReason"
         />
 
         <MvPanel>

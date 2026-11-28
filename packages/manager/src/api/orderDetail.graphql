@@ -27,6 +27,8 @@ query OrderDetail($code: String!) {
                 reservationFailureReason
                 reservationFailureDetail
                 reservationFailedAt
+                approvalState
+                approvalReason
                 erpStatus
                 erpOrderId
                 erpPaidAmount

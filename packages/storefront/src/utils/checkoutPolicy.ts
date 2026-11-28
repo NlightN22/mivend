@@ -1,3 +1,4 @@
+import { NO_ASSIGNED_MANAGER_CODE } from 'shared';
 import type { PaymentForm } from 'shared';
 
 export const PAYMENT_FORM_ORDER: PaymentForm[] = ['bank-transfer', 'card', 'cash'];
@@ -96,8 +97,6 @@ export function cardPaymentMetadata(
         ? { status }
         : { status, [EXPECTED_AMOUNT_KEY]: Math.round(payableCardAmount * 100) };
 }
-
-export const NO_ASSIGNED_MANAGER_CODE = 'NO_ASSIGNED_MANAGER';
 
 export function isNoAssignedManager(message: string | null | undefined): boolean {
     return message?.startsWith(NO_ASSIGNED_MANAGER_CODE) === true;
