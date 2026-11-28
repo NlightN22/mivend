@@ -64,6 +64,9 @@ one split of its customer line and the split sums to the parent.
 | `approved` | Immutable; the one effective version of the plan. | `superseded` by a newer approved version |
 | `rejected`, `cancelled`, `superseded` | Closed. | none |
 
+- A revision is a new draft copied from the latest version, whatever closed it (approved, returned, rejected or withdrawn),
+  so a period is never left without a plan; only revising an approved version needs a justification. A user may withdraw
+  a draft; a submitted version is closed only by a decision of the approvals service.
 - An approved version never changes. A revision needs a justification and approval again; the previous approved version
   stays effective until the new one is approved. Exactly one approved effective version exists per plan.
 - A result for a version that is no longer `submitted`, or for an older `entityVersion`, is ignored and logged.
@@ -73,7 +76,8 @@ one split of its customer line and the split sums to the parent.
 
 ## Access
 
-Rights follow `docs/access-control.md`: a manager sees and edits his or her own lines, a department head the subtree of
+Until stage 2 no read or edit path is open outside the services, and the scope below is required before the first one is
+opened (allocation sums and copies included). Rights follow `docs/access-control.md`: a manager sees and edits his or her own lines, a department head the subtree of
 the department, the general director everything; reads are scoped before any aggregate, as for the manager card. Separate
 rights read, edit and submit a plan. Deciding belongs to the approvals service, not to a mivend right.
 
