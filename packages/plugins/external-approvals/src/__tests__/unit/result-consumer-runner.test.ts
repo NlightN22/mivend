@@ -96,7 +96,7 @@ describe('resolveConsumerConfig', () => {
         const result = await resolveConsumerConfig({ brokers: ['b:1'], topic: 't' });
         expect(result).toEqual({
             ok: true,
-            config: { brokers: ['b:1'], topic: 't', groupId: 'mivend-approvals', ssl: false },
+            config: { brokers: ['b:1'], topic: 't', groupId: 'mivend-hub-approvals', ssl: false },
         });
     });
 

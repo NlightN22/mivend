@@ -12,7 +12,7 @@ export interface ResultConsumerOptions {
     saslPasswordFile?: string;
 }
 
-export const DEFAULT_RESULT_GROUP_ID = 'mivend-approvals';
+export const DEFAULT_RESULT_GROUP_ID = 'mivend-hub-approvals';
 const MECHANISMS = ['plain', 'scram-sha-256', 'scram-sha-512'] as const;
 
 export interface ResolvedConsumerConfig {

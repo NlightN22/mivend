@@ -101,11 +101,15 @@ requests are kept.
 
 Consumer configuration (central worker only; names only, values come from env or secret files):
 `EXTERNAL_APPROVALS_KAFKA_BROKERS` (comma list), `EXTERNAL_APPROVALS_KAFKA_TOPIC`, `EXTERNAL_APPROVALS_KAFKA_GROUP_ID`
-(default `mivend-approvals`), `EXTERNAL_APPROVALS_KAFKA_SSL` (`true` or `false`), `EXTERNAL_APPROVALS_KAFKA_CA_FILE`,
+(default `mivend-hub-approvals`), `EXTERNAL_APPROVALS_KAFKA_SSL` (`true` or `false`), `EXTERNAL_APPROVALS_KAFKA_CA_FILE`,
 `EXTERNAL_APPROVALS_KAFKA_SASL_MECHANISM`, `EXTERNAL_APPROVALS_KAFKA_SASL_USERNAME`,
 `EXTERNAL_APPROVALS_KAFKA_SASL_PASSWORD_FILE` (or `EXTERNAL_APPROVALS_KAFKA_SASL_PASSWORD`). A local stand uses a plain
 connection without SSL or SASL. There is no on/off switch: when the setup is missing or the broker is unreachable the
 consumer logs an error and retries with backoff (5 s doubling to 5 min) without affecting other consumers or the worker.
+
+In production compose the variables are passed to the server and worker services; secret and CA files are mounted from
+`EXTERNAL_APPROVALS_KEY_DIR` at `/run/external-approvals` (see `docs/deployment.md`). The Kafka account and its password file
+are the same values erp-integration already uses.
 
 When the consumer cannot start (missing setup or an unreachable broker) the first failure is logged as an error and the
 repeats as warnings.
