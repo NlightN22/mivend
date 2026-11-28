@@ -38,6 +38,7 @@
         "@mivend/plugin-moq": "workspace:*",
         "@mivend/plugin-notification": "workspace:*",
         "@mivend/plugin-checks": "workspace:*",
+        "@mivend/plugin-external-approvals": "workspace:*",
         "@mivend/plugin-numbering": "workspace:*",
         "@mivend/plugin-online-payment": "workspace:*",
         "@mivend/plugin-freight-shipping": "workspace:*",

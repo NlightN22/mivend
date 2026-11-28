@@ -37,6 +37,7 @@
         { "path": "./saved-views" },
         { "path": "./staff-search" },
         { "path": "./checks" },
+        { "path": "./external-approvals" },
         { "path": "./numbering" },
         { "path": "./change-journal" },
         { "path": "./site-language" },

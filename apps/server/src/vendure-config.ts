@@ -73,6 +73,7 @@ import { StaffSearchPlugin } from '@mivend/plugin-staff-search';
 import { AnalyticsPlugin } from '@mivend/plugin-analytics';
 import { BulkOperationsPlugin } from '@mivend/plugin-bulk-operations';
 import { ChecksPlugin } from '@mivend/plugin-checks';
+import { ExternalApprovalsPlugin } from '@mivend/plugin-external-approvals';
 import { ChangeJournalPlugin } from '@mivend/plugin-change-journal';
 import { SystemHealthDashboardPlugin } from './system-health-dashboard.plugin';
 import { DefaultSuperadminAlertDashboardPlugin } from './default-superadmin-alert-dashboard.plugin';
@@ -974,6 +975,7 @@ export const config: VendureConfig = {
         // Before ReservationPlugin: its schema extension references CheckResult, and extensions apply in list order.
         ChecksPlugin,
         ReservationPlugin.init({}),
+        ExternalApprovalsPlugin,
         NotificationPlugin,
         MoqPlugin,
         SavedViewsPlugin,
