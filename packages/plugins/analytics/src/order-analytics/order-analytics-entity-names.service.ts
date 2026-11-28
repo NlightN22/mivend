@@ -198,7 +198,7 @@ export class OrderAnalyticsEntityNamesService {
             .createQueryBuilder('p')
             .innerJoin('p.translations', 't')
             .select('t."name"', 'name')
-            .addSelect('p."customFieldsExternalid"', 'erpId')
+            .addSelect('p.customFields.externalId', 'erpId')
             .where('p.deletedAt IS NULL')
             .andWhere("p.customFields.externalId IS NOT NULL AND p.customFields.externalId <> ''");
         const rows = await narrowByName(qb, PRODUCT, term, exact)
