@@ -10,6 +10,8 @@ export interface BatchListOptions {
         statuses?: string[] | null;
         excludeStatuses?: string[] | null;
         createdById?: string | null;
+        createdByIds?: string[] | null;
+        excludeCreatedByIds?: string[] | null;
         numberPrefix?: string | null;
         createdFrom?: Date | null;
         createdTo?: Date | null;
@@ -42,6 +44,9 @@ export function buildBatchWhere(
     if (f.excludeStatuses?.length) add(`NOT (b.status = ANY(?::text[]))`, f.excludeStatuses);
     if (f.status) add(`b.status = ?`, f.status);
     if (f.createdById) add(`b."createdById" = ?`, f.createdById);
+    if (f.createdByIds?.length) add(`b."createdById" = ANY(?::text[])`, f.createdByIds);
+    if (f.excludeCreatedByIds?.length)
+        add(`NOT (b."createdById" = ANY(?::text[]))`, f.excludeCreatedByIds);
     if (f.createdFrom) add(`b."createdAt" >= ?`, f.createdFrom);
     if (f.createdTo) add(`b."createdAt" < ?`, f.createdTo);
     if (f.numberPrefix) {

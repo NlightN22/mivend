@@ -64,6 +64,8 @@ export const adminApiSchema: DocumentNode = gql`
         statuses: [String!]
         excludeStatuses: [String!]
         createdById: String
+        createdByIds: [String!]
+        excludeCreatedByIds: [String!]
         numberPrefix: String
         createdFrom: DateTime
         createdTo: DateTime

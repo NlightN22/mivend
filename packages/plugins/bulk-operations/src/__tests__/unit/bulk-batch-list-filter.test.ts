@@ -21,4 +21,14 @@ describe('buildBatchWhere', () => {
         expect(sql).toContain('NOT (b.status = ANY($3::text[]))');
         expect(params).toEqual([['a'], ['a'], ["x' OR '1'='1"]]);
     });
+
+    it('author lists are bound arrays and keep the operation-type scope', () => {
+        const { sql, params } = buildBatchWhere(['a'], {
+            filter: { createdByIds: ['1'], excludeCreatedByIds: ['2'] },
+        });
+        expect(sql).toContain('b."createdById" = ANY($2::text[])');
+        expect(sql).toContain('NOT (b."createdById" = ANY($3::text[]))');
+        expect(sql).toContain('b."operationType" = ANY($1::text[])');
+        expect(params).toEqual([['a'], ['1'], ['2']]);
+    });
 });
