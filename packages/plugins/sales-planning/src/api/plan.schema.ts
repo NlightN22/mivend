@@ -115,6 +115,7 @@ export const planSdl = `
         number: StringOperators
         department: StringOperators
         departmentErpId: StringOperators
+        departmentManagerId: StringOperators
         status: StringOperators
         basis: StringOperators
         periodStart: DateOperators

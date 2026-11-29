@@ -72,6 +72,11 @@ export const SALES_PLANS_COLUMNS: AdvancedDataTableColumn[] = [
         priority: 5,
         minWidth: 140,
         filterConfig: NOT_FILTERED,
+        ...entityFilter('customerManager', {
+            options: [],
+            serverField: 'departmentManagerId',
+            nullable: false,
+        }),
         mobile: { hidden: true },
     },
     {
