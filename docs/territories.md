@@ -69,3 +69,9 @@ the request.
 
 Queries `territories` (list, shared list filter engine), `territory`, `territoryMembers`, `counterpartiesWithoutTerritory`; mutations `createTerritory`,
 `addTerritoryMembers`, `closeTerritoryMembers`, `setTerritoryAssignee`. Lists are paginated on the server.
+
+## Known follow-ups
+
+- The channel is a free validated code for now; it becomes a table if more channels appear.
+- `counterpartiesWithoutTerritory` uses the counterparty visibility scope; the notification stage must widen it to the department scope.
+- Release grants for the new rights use the placeholder release 1.1.69, confirmed by the release owner.

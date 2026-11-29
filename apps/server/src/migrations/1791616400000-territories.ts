@@ -1,8 +1,8 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
 // Sales territories with dated members and assignees (#433).
-export class Territories1791616300000 implements MigrationInterface {
-    name = 'Territories1791616300000';
+export class Territories1791616400000 implements MigrationInterface {
+    name = 'Territories1791616400000';
 
     public async up(queryRunner: QueryRunner): Promise<void> {
         const base = `"createdAt" TIMESTAMP NOT NULL DEFAULT now(), "updatedAt" TIMESTAMP NOT NULL DEFAULT now(), "uuid" uuid NOT NULL, "id" SERIAL NOT NULL`;
