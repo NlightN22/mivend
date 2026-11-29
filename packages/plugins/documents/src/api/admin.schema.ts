@@ -29,6 +29,11 @@ export const adminApiExtensions = gql`
         types: [String!]
         statuses: [String!]
         excludeStatuses: [String!]
+        "The empty string stands for no customer or no group."
+        counterpartyIds: [String!]
+        excludeCounterpartyIds: [String!]
+        customerGroups: [String!]
+        excludeCustomerGroups: [String!]
         "Substring match against the document's own number (ILIKE)."
         search: String
     }

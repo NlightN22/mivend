@@ -17,6 +17,7 @@ class TestCounterparty {
     @Column({ type: 'varchar' }) erpId!: string;
     @Column({ type: 'varchar' }) shortName!: string;
     @Column({ type: 'varchar', nullable: true }) branchId!: string | null;
+    @Column({ type: 'varchar', nullable: true }) erpGroupLabel!: string | null;
 }
 
 @Entity('document')
@@ -76,9 +77,9 @@ beforeEach(async () => {
     scope.mockResolvedValue({ kind: 'all' });
     await dataSource.query('TRUNCATE document, counterparty RESTART IDENTITY');
     const cps = await dataSource.getRepository(TestCounterparty).save([
-        { erpId: 'a1', shortName: 'Alpha 1', branchId: 'branch-a' },
+        { erpId: 'a1', shortName: 'Alpha 1', branchId: 'branch-a', erpGroupLabel: 'group-x' },
         { erpId: 'a2', shortName: 'Alpha 2', branchId: 'branch-a' },
-        { erpId: 'b1', shortName: 'Beta 1', branchId: 'branch-b' },
+        { erpId: 'b1', shortName: 'Beta 1', branchId: 'branch-b', erpGroupLabel: 'group-y' },
     ]);
     ids = { a1: String(cps[0].id), a2: String(cps[1].id), b1: String(cps[2].id) };
     interface DocResult {
@@ -127,6 +128,19 @@ describe('DocumentsService visibility via counterparty subquery (real Postgres)'
             totalItems: 0,
         });
         expect(numbers(await service.findVisible(mockCtx, undefined, ids.a2))).toEqual(['A2-1']);
+    });
+
+    it('customer and customer group lists take in, notIn and Not specified inside the scope', async () => {
+        const find = async (o: object): Promise<string[]> =>
+            numbers(await service.findVisible(mockCtx, o));
+        expect(await find({ counterpartyIds: [ids.a1] })).toEqual(['A1-1']);
+        expect(await find({ excludeCounterpartyIds: [ids.a1] })).toEqual(['B1-1', 'A2-1']);
+        expect(await find({ customerGroups: ['group-x'] })).toEqual(['A1-1']);
+        expect(await find({ customerGroups: [''] })).toEqual(['A2-1']);
+        expect(await find({ excludeCustomerGroups: ['group-x', ''] })).toEqual(['B1-1']);
+        asBranchA();
+        expect(await find({ excludeCustomerGroups: ['group-x'] })).toEqual(['A2-1']);
+        expect(await find({ customerGroups: ['group-y'] })).toEqual([]);
     });
 
     it('a non-numeric counterpartyId is bound as a parameter and matches nothing', async () => {

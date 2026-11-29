@@ -28,6 +28,8 @@ import {
 import { missingRequiredRequisites } from './requisites-completeness';
 import { DocumentRecord, OrganizationRequisitesRecord } from './types';
 
+const CUSTOMER_GROUP_SQL = `(SELECT c."erpGroupLabel" FROM counterparty c WHERE CAST(c.id AS TEXT) = CAST("document"."counterpartyId" AS TEXT))`;
+
 export interface DocumentListOptions {
     take?: number;
     skip?: number;
@@ -37,6 +39,10 @@ export interface DocumentListOptions {
     types?: string[];
     statuses?: string[];
     excludeStatuses?: string[];
+    counterpartyIds?: string[];
+    excludeCounterpartyIds?: string[];
+    customerGroups?: string[];
+    excludeCustomerGroups?: string[];
     search?: string;
 }
 
@@ -118,6 +124,14 @@ export class DocumentsService {
         applyMemberFilter(qb, 'document.status', 'status', {
             in: options?.statuses,
             notIn: options?.excludeStatuses,
+        });
+        applyMemberFilter(qb, 'document.counterpartyId', 'counterparty', {
+            in: options?.counterpartyIds,
+            notIn: options?.excludeCounterpartyIds,
+        });
+        applyMemberFilter(qb, CUSTOMER_GROUP_SQL, 'customerGroup', {
+            in: options?.customerGroups,
+            notIn: options?.excludeCustomerGroups,
         });
         if (options?.search) {
             qb.andWhere('document.number ILIKE :term', {
