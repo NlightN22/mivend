@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { TransactionalConnection } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
-import { SalesPlanLifecycleService, planLockKey } from '@mivend/plugin-sales-planning';
+import { SalesPlanPartService, planLockKey } from '@mivend/plugin-sales-planning';
 import { randomUUID } from 'crypto';
 import { ctxQuery, withAggregateLock } from 'shared';
 
@@ -15,26 +15,27 @@ import { loggerCtx } from '../types';
 interface PlanRequestRow {
     id: number;
     uuid: string;
-    versionId: number;
+    partId: number;
     versionUuid: string;
     versionNumber: number;
     status: string;
 }
 
-const FIND = `SELECT r.id, r.uuid, r."versionId", r."versionUuid", r."versionNumber", r.status,
-        v."planId" AS "planId"
-    FROM external_plan_approval_request r JOIN sales_plan_version v ON v.id = r."versionId"
-    WHERE r."approvalId" = $1 OR ($2::text IS NOT NULL AND r."idempotencyKey"::text = $2)
-    ORDER BY COALESCE(r."approvalId" = $1, false) DESC LIMIT 1`;
+const FIND = `SELECT r.id, r.uuid, r."partId", r."versionUuid", r."versionNumber", r.status,
+        pt."planId" AS "planId"
+    FROM external_plan_approval_request r JOIN sales_plan_part pt ON pt.id = r."partId"
+    WHERE r."partId" IS NOT NULL
+      AND (r."approvalId" = $1 OR ($2::text IS NOT NULL AND r."idempotencyKey"::text = $2))
+    ORDER BY COALESCE(r."approvalId" = $1, false) DESC, r."partRevision" DESC LIMIT 1`;
 
 export type PlanResultOutcome = 'applied' | 'stale' | 'rejected' | 'duplicate';
 
-// The result of a sales plan approval; null when the approval is not a plan one, so the order path takes it.
+// The result of a sales plan part approval; null when the approval is not a plan one, so the order path takes it.
 @Injectable()
 export class PlanResultHandler {
     constructor(
         private readonly connection: TransactionalConnection,
-        private readonly lifecycle: SalesPlanLifecycleService,
+        private readonly parts: SalesPlanPartService,
     ) {}
 
     async tryHandle(ctx: RequestContext, value: string | null): Promise<PlanResultOutcome | null> {
@@ -47,22 +48,21 @@ export class PlanResultHandler {
             const [request] = await ctxQuery<PlanRequestRow[]>(
                 this.connection,
                 txCtx,
-                `SELECT id, uuid, "versionId", "versionUuid", "versionNumber", status
+                `SELECT id, uuid, "partId", "versionUuid", "versionNumber", status
                    FROM external_plan_approval_request WHERE id = $1`,
                 [found.id],
             );
             const problem = this.problemOf(event, request);
             if (problem) {
                 if (problem.status === 'stale') Logger.warn(problem.reason, loggerCtx);
-                return (await this.insert(txCtx, event, request, problem.status, problem.reason))
-                    ? problem.status
-                    : 'duplicate';
+                return this.stored(txCtx, event, request, problem.status, problem.reason);
             }
-            const comment = lastDecisionComment(event.payload.decisions);
-            const decision = await this.lifecycle.applyDecision(txCtx, {
-                versionId: request.versionId,
-                entityVersion: request.versionNumber,
+            const comment = lastDecisionComment(event.payload.decisions) ?? null;
+            const decision = await this.parts.applyDecision(txCtx, {
+                partId: request.partId,
+                revision: request.versionNumber,
                 outcome: event.payload.outcome,
+                comment,
                 decidedBy: comment
                     ? `external approvals: ${comment}`.slice(0, 250)
                     : 'external approvals',
@@ -76,9 +76,7 @@ export class PlanResultHandler {
                         SET "approvalId" = $2, "lastError" = $3, "updatedAt" = now() WHERE id = $1`,
                     [request.id, event.payload.approvalId, reason],
                 );
-                return (await this.insert(txCtx, event, request, 'stale', reason))
-                    ? 'stale'
-                    : 'duplicate';
+                return this.stored(txCtx, event, request, 'stale', reason);
             }
             if (!(await this.insert(txCtx, event, request, 'applied', null))) return 'duplicate';
             await ctxQuery(
@@ -93,6 +91,16 @@ export class PlanResultHandler {
         });
     }
 
+    private async stored(
+        ctx: RequestContext,
+        event: ApprovalEvent,
+        request: PlanRequestRow,
+        status: 'stale' | 'rejected',
+        reason: string,
+    ): Promise<PlanResultOutcome> {
+        return (await this.insert(ctx, event, request, status, reason)) ? status : 'duplicate';
+    }
+
     private problemOf(
         event: ApprovalEvent,
         request: PlanRequestRow,
@@ -103,7 +111,7 @@ export class PlanResultHandler {
         ) {
             return {
                 status: 'stale',
-                reason: `Result for another version of plan version ${request.versionId}`,
+                reason: `Result for another revision of plan part ${request.partId}`,
             };
         }
         if (request.status === 'completed') {

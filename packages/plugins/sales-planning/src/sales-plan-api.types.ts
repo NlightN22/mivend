@@ -1,4 +1,10 @@
-import type { PlanBasis, PlanLineKind, PlanVersionStatus } from './types';
+import type {
+    PlanBasis,
+    PlanLineKind,
+    PlanPartKind,
+    PlanPartStatus,
+    PlanVersionStatus,
+} from './types';
 
 export interface SalesPlanVersionDto {
     id: string;
@@ -60,4 +66,22 @@ export interface SalesPlanListOptions {
 export interface SalesPlanListPage {
     items: SalesPlanDto[];
     totalItems: number;
+}
+
+export interface SalesPlanPartDto {
+    id: string | null;
+    uuid: string | null;
+    number: string | null;
+    versionId: string;
+    anchorLineId: string;
+    kind: PlanPartKind;
+    anchorSubjectId: string;
+    anchorName: string | null;
+    revision: number;
+    status: PlanPartStatus;
+    submittedAt: Date | null;
+    decidedAt: Date | null;
+    returnComment: string | null;
+    canSubmit: boolean;
+    blockedReason: string | null;
 }

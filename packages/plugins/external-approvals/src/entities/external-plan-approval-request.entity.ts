@@ -9,8 +9,12 @@ export type ExternalPlanApprovalRequestStatus =
     | 'completed'
     | 'failed';
 
-// Outbox row of one submitted sales plan version; the version, not the plan, is the approved document.
+// Outbox row of one submitted sales plan part revision; versionUuid and versionNumber hold the part uuid and revision.
 @Entity()
+@Index('IDX_external_plan_approval_request_part', ['partId', 'partRevision'], {
+    unique: true,
+    where: '"partId" IS NOT NULL',
+})
 @Index('IDX_external_plan_approval_request_sweep', ['nextRetryAt'], {
     where: `"status" IN ('queued', 'sent')`,
 })
@@ -19,9 +23,15 @@ export class ExternalPlanApprovalRequest extends UuidEntity {
         super(input);
     }
 
-    @Index('IDX_external_plan_approval_request_version', { unique: true })
+    @Index('IDX_external_plan_approval_request_version')
     @Column({ type: 'int' })
     versionId!: number;
+
+    @Column({ type: 'int', nullable: true })
+    partId!: number | null;
+
+    @Column({ type: 'int', nullable: true })
+    partRevision!: number | null;
 
     @Column({ type: 'uuid' })
     versionUuid!: string;

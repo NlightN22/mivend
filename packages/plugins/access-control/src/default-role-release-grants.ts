@@ -52,6 +52,7 @@ export const PERMISSIONS_ADDED_BY_RELEASE: ReleasePermissionGrant[] = [
         roleCode,
         permission: 'SubmitSalesPlans',
     })),
+    { release: '1.1.67', roleCode: 'manager', permission: 'SubmitSalesPlans' },
 ];
 
 export const SCOPE_KEYS_ADDED_BY_RELEASE: ReleaseScopeKeyGrant[] = [

@@ -117,26 +117,33 @@ repeats as warnings.
 
 ## Sales plan approvals (`sales-plan.approval`)
 
-A submitted sales plan version (`docs/sales-planning.md`) is approved by the same service. The flow mirrors the order flow:
+Every level of a sales plan submits its own part (`docs/sales-planning.md`, "Parts"); mivend keeps no sign-off step of its own. A part
+is the anchor line (a manager, head or department line) with everything below it, and each part revision is its own request.
 
-1. `SalesPlanSubmittedEvent` (central only) or the sender task's sweep (versions `submitted` for over a minute with no row)
-   writes one `external_plan_approval_request` row per version (unique `versionId`), with the exact body and a stable
-   `Idempotency-Key`; no HTTP happens there. A version whose owner has no ERP id is returned to its author at once.
-2. The sender task (every 15 s, central only) claims due rows, posts outside any transaction and records the answer with
-   the order flow's mapping and retry policy. A terminal answer or an exhausted budget marks the row `failed` and returns
-   the version to its author (`returned`); `not-required` approves it.
-3. A result whose approval or `causationId` belongs to a plan request is applied under the plan lock (`sales-plan:<id>`):
-   the result row is inserted first (`ON CONFLICT (eventId) DO NOTHING`), a result for another version number is stored
-   as `stale`, a repeat on a completed request as `rejected`, and otherwise `SalesPlanLifecycleService.applyDecision`
-   moves the version (approval supersedes the previous approved one and sets the effective version).
+1. Submitting a part (`SalesPlanPartService.submit`, under the plan lock) writes the part status and, in the same transaction, one
+   `external_plan_approval_request` row through `PlanPartRequestPort`, which the approvals plugin fills at startup on the central
+   instance (unique `(partId, partRevision)`: sending twice is one request; a branch instance answers that the service is not connected).
+   No HTTP happens in the user's transaction. The row keeps the exact body and a stable `Idempotency-Key`; `versionUuid` holds the
+   part uuid and `versionNumber` the revision.
+2. The sender task (every 15 s, central only) claims due rows, posts outside any transaction and records the answer with the order
+   flow's mapping and retry policy. A terminal answer or an exhausted budget marks the row `failed` and returns the part to its
+   author (`returned`, the reason as the comment); `not-required` approves it. An unreachable service is a delay.
+3. A result whose approval or `causationId` belongs to a part request is applied under the plan lock (`sales-plan:<id>`): the result row
+   is inserted first (`ON CONFLICT (eventId) DO NOTHING`); a result for another uuid or revision is stored as `stale`; a repeat on a
+   completed request as `rejected`; otherwise `SalesPlanPartService.applyDecision` moves the part: approved locks its lines,
+   rejected and returned go back to the author with the approver's last comment, cancelled is ignored (stored `stale`). A decision for a part
+   that is no longer waiting is stored `stale`, never `applied`. When every top line has an approved department part the plan version
+   becomes approved (the previous approved version is superseded).
+4. A revision of a returned or rejected part sends a request with the next `documentVersion` for the same `documentId`; the service
+   cancels the open one. Withdrawing a submitted part is not offered until the service ships cancellation.
 
-Request body (documented here, not yet in the published contract): `approvalType` `sales-plan.approval`, `documentId` the
-version `uuid`, `documentVersion` the revision number, `initiator` and `participants.manager` the plan owner's ERP id,
-`currency` the default channel currency, optional https `documentUrl` (`<MANAGER_PUBLIC_URL>/sales-plans/<plan id>`),
-and `salesPlan`: `number` (`<plan number>-NN`), `period.from`/`to`, `basis`, optional `justification`,
-`department.id`/`name`, and `totals` (per metric, decimal amounts of the top lines). The published contract lists only
-`price.below-floor` and `credit.limit-exceeded`, so until the service accepts this type every request is answered with an
-error and the version goes back to its author; the type and its fields have to be agreed with the service team.
+Request body (documented here and in the approvals skill; the published contract lists only `price.below-floor` and
+`credit.limit-exceeded`): `approvalType` `sales-plan.approval`, `documentId` the part `uuid`, `documentVersion` the part revision,
+`initiator` and `participants.manager` the ERP user id of the submitter, `currency` the default channel currency, optional https
+`documentUrl` (`<MANAGER_PUBLIC_URL>/sales-plans/<plan id>`), and `salesPlan`: `number` (the part number), `period.from`/`to`, `basis`,
+optional `justification`, `scope` `{kind, subjectName}` (kind `department`, `head` or `manager`), `department.id`/`name`, and `totals`
+(`metric`, `amount` as an exact decimal string of the part's top line). Until the service accepts the type every request is answered
+with an error and the part goes back to its author with that reason.
 
 ## Order mechanics
 

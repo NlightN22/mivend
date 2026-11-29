@@ -1,39 +1,62 @@
 import { describe, expect, it } from 'vitest';
 
-import { PLAN_APPROVAL_TYPE, buildPlanRequestBody } from '../../plan/plan-request-body';
-import type { PlanFacts } from '../../plan/plan-request-body';
+import {
+    PLAN_APPROVAL_TYPE,
+    buildPlanRequestBody,
+    minorToDecimal,
+    type PartFacts,
+} from '../../plan/plan-request-body';
 import { planPlanOutcome } from '../../plan/plan-request-sender.service';
 
-const facts: PlanFacts = {
-    versionUuid: '6f1c2b9e-1d2a-4c3b-9e8f-0a1b2c3d4e5f',
-    versionNumber: 2,
+const facts: PartFacts = {
+    partId: 3,
+    partUuid: '6f1c2b9e-1d2a-4c3b-9e8f-0a1b2c3d4e5f',
+    partRevision: 2,
+    partNumber: '0010000007-01-4',
+    partKind: 'head',
+    versionId: 5,
     planId: 14,
-    planNumber: '0010000007',
     periodStart: '2026-12-01',
     periodEnd: '2026-12-31',
     basis: 'sales',
     justification: null,
     departmentErpId: 'department-1',
     departmentName: 'Department 1',
-    ownerErpId: 'manager-1',
+    subjectName: 'Ann Head',
+    submitterErpId: 'head-1',
     currency: 'RUB',
-    totals: [{ metric: 'turnover', amountMinor: 123_456_789 }],
+    metric: 'turnover',
+    amountMinor: 123_456_789,
 };
 const options = { sourceId: 'mivend', managerPublicUrl: 'https://manager.example.com' };
 
+describe('minorToDecimal', () => {
+    it('writes exact decimal strings', () => {
+        expect(minorToDecimal(123_456_789)).toBe('1234567.89');
+        expect(minorToDecimal(5)).toBe('0.05');
+        expect(minorToDecimal(0)).toBe('0.00');
+        expect(minorToDecimal(-250)).toBe('-2.50');
+    });
+});
+
 describe('buildPlanRequestBody', () => {
-    it('keys the approval by the version uuid and its number, with decimal amounts', () => {
+    it('keys the approval by the part uuid and its revision, initiated by the submitter', () => {
         const body = buildPlanRequestBody(facts, options);
         expect(body).toMatchObject({
             source: 'mivend',
             approvalType: PLAN_APPROVAL_TYPE,
-            documentId: facts.versionUuid,
+            documentId: facts.partUuid,
             documentVersion: 2,
-            initiator: { system: 'erp', id: 'manager-1' },
+            initiator: { system: 'erp', id: 'head-1' },
+            participants: { manager: { system: 'erp', id: 'head-1' } },
             documentUrl: 'https://manager.example.com/sales-plans/14',
         });
-        expect(body.salesPlan.number).toBe('0010000007-02');
-        expect(body.salesPlan.totals).toEqual([{ metric: 'turnover', amount: 1_234_567.89 }]);
+        expect(body.salesPlan).toMatchObject({
+            number: '0010000007-01-4',
+            scope: { kind: 'head', subjectName: 'Ann Head' },
+            department: { id: 'department-1', name: 'Department 1' },
+            totals: [{ metric: 'turnover', amount: '1234567.89' }],
+        });
     });
 
     it('leaves out the document link unless the portal address is https, and an empty justification', () => {
@@ -65,7 +88,7 @@ describe('planPlanOutcome', () => {
         expect(plan).toMatchObject({ status: 'completed', decision: 'approved' });
     });
 
-    it('returns the version to its author on a terminal answer', () => {
+    it('returns the part to its author on a terminal answer, which is what an unknown kind gets', () => {
         const plan = planPlanOutcome(
             row,
             { kind: 'terminal', httpStatus: 400, error: 'HTTP 400' },

@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import {
     EntityNotFoundError,
-    EventBus,
     ForbiddenError,
     RequestContext,
     TransactionalConnection,
@@ -16,7 +15,7 @@ import type { LineDraft } from './line-tree';
 import type { SalesPlanVersionDto } from './sales-plan-api.types';
 import { toVersionDto } from './sales-plan-mapping';
 import { SalesPlanCustomerGuardService } from './sales-plan-customer-guard.service';
-import { SalesPlanSubmittedEvent } from './sales-plan-submitted.event';
+import { SalesPlanPartService } from './sales-plan-part.service';
 import { SalesPlanLifecycleService } from './sales-plan-lifecycle.service';
 import { SalesPlanReadService } from './sales-plan-read.service';
 import { SalesPlanScopeService, accessOf, type PlanScope } from './sales-plan-scope.service';
@@ -50,9 +49,9 @@ export class SalesPlanWriteService {
         private readonly lifecycle: SalesPlanLifecycleService,
         private readonly scopes: SalesPlanScopeService,
         private readonly read: SalesPlanReadService,
-        private readonly eventBus: EventBus,
         private readonly accessScope: AccessScopeService,
         private readonly customers: SalesPlanCustomerGuardService,
+        private readonly parts: SalesPlanPartService,
     ) {}
 
     // A department head plans for the own department and below, the company-wide scope for any; a manager creates none.
@@ -102,6 +101,9 @@ export class SalesPlanWriteService {
         >,
     ): Promise<SalesPlanVersionDto> {
         await this.ownedVersion(ctx, versionId);
+        if (await this.parts.hasParts(ctx, versionId)) {
+            throw new UserInputError('Parts were submitted: change the lines one by one');
+        }
         await this.customers.assertVisible(
             ctx,
             lines.filter(line => line.kind === 'customer').map(line => line.subjectId),
@@ -135,18 +137,16 @@ export class SalesPlanWriteService {
 
     async cancelDraft(ctx: RequestContext, versionId: number): Promise<SalesPlanVersionDto> {
         await this.ownedVersion(ctx, versionId);
+        if (await this.parts.hasParts(ctx, versionId, ['submitted'])) {
+            throw new UserInputError('A part of the plan is under approval');
+        }
         await this.lifecycle.cancelDraft(ctx, versionId);
         return this.versionDto(ctx, versionId);
     }
 
+    // The whole-plan submit is the department package of every top line; the parts below go up on their own.
     async submit(ctx: RequestContext, versionId: number): Promise<SalesPlanVersionDto> {
-        await this.ownedVersion(ctx, versionId);
-        await this.lifecycle.submit(ctx, versionId, {
-            method: 'manual',
-            filters: {},
-            baseline: null,
-        });
-        await this.eventBus.publish(new SalesPlanSubmittedEvent(ctx, versionId));
+        await this.parts.submitVersion(ctx, versionId);
         return this.versionDto(ctx, versionId);
     }
 

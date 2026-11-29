@@ -15,10 +15,13 @@ import {
 import { SalesPlan } from '../../entities/sales-plan.entity';
 import { SalesPlanLine } from '../../entities/sales-plan-line.entity';
 import { SalesPlanMetric } from '../../entities/sales-plan-metric.entity';
+import { SalesPlanPart } from '../../entities/sales-plan-part.entity';
 import { SalesPlanVersion } from '../../entities/sales-plan-version.entity';
 import type { LineDraft } from '../../line-tree';
 import { SalesPlanCustomerGuardService } from '../../sales-plan-customer-guard.service';
 import { SalesPlanSubjectsService } from '../../sales-plan-subjects.service';
+import { PlanPartRequestPort } from '../../plan-part-request.port';
+import { SalesPlanPartService } from '../../sales-plan-part.service';
 import { SalesPlanDepartmentsService } from '../../sales-plan-departments.service';
 import { SalesPlanLifecycleService } from '../../sales-plan-lifecycle.service';
 import { SalesPlanLineWriterService } from '../../sales-plan-line-writer.service';
@@ -38,14 +41,22 @@ let writer: SalesPlanLineWriterService;
 let write: SalesPlanWriteService;
 let departments: SalesPlanDepartmentsService;
 let subjects: SalesPlanSubjectsService;
+let parts: SalesPlanPartService;
 let scope: PlanScope;
 let sequence = 0;
 let visibleCustomers: string[] = [];
-const published: unknown[] = [];
+const enqueued: number[] = [];
 
 const { schema, extra } = testSchemaOptions('sales_plan_access');
 const ctx = testRequestContext;
-const ENTITIES = [SalesPlan, SalesPlanVersion, SalesPlanLine, SalesPlanMetric, Department];
+const ENTITIES = [
+    SalesPlan,
+    SalesPlanVersion,
+    SalesPlanLine,
+    SalesPlanMetric,
+    SalesPlanPart,
+    Department,
+];
 
 const OWNER = '7';
 const scopes = {
@@ -70,6 +81,22 @@ const scopes = {
         administratorId: OWNER,
         callerErpId: 'boss',
         readErpIds: new Set(['boss']),
+        departmentErpIds: ['dept-1', 'dept-sub'],
+        rootDepartmentErpId: 'dept-1',
+    }),
+    manager2: (): PlanScope => ({
+        kind: 'own',
+        administratorId: '11',
+        callerErpId: 'mgr-2',
+        readErpIds: new Set(['mgr-2']),
+        departmentErpIds: null,
+        rootDepartmentErpId: null,
+    }),
+    head2: (): PlanScope => ({
+        kind: 'department',
+        administratorId: '12',
+        callerErpId: 'head-2',
+        readErpIds: new Set(['head-2']),
         departmentErpIds: ['dept-1', 'dept-sub'],
         rootDepartmentErpId: 'dept-1',
     }),
@@ -155,16 +182,28 @@ beforeAll(async () => {
         },
     } as never;
     const guard = new SalesPlanCustomerGuardService(counterparties);
-    writer = new SalesPlanLineWriterService(connection, scopeService, read, guard);
+    const port = new PlanPartRequestPort();
+    port.register(async (_ctx, partId) => {
+        enqueued.push(partId);
+    });
+    parts = new SalesPlanPartService(
+        connection,
+        scopeService,
+        linesService,
+        names,
+        lifecycle,
+        port,
+    );
+    writer = new SalesPlanLineWriterService(connection, scopeService, read, guard, parts);
     write = new SalesPlanWriteService(
         connection,
         plans,
         lifecycle,
         scopeService,
         read,
-        { publish: async (event: unknown) => published.push(event) } as never,
         { getOwnDepartmentId: async () => 'dept-1' } as never,
         guard,
+        parts,
     );
     subjects = new SalesPlanSubjectsService(connection, counterparties);
     departments = new SalesPlanDepartmentsService(connection, scopeService, read);
@@ -176,11 +215,11 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
-    published.length = 0;
+    enqueued.length = 0;
     visibleCustomers = ['customer-1', 'customer-2', 'customer-3', 'customer-9'];
     scope = scopes.owner();
     await dataSource.query(
-        'TRUNCATE sales_plan, sales_plan_version, sales_plan_line, sales_plan_metric, department RESTART IDENTITY',
+        'TRUNCATE sales_plan, sales_plan_version, sales_plan_line, sales_plan_metric, sales_plan_part, department RESTART IDENTITY',
     );
     await dataSource.query(
         `CREATE TABLE IF NOT EXISTS manufacturer ("externalId" varchar, name varchar, "isActive" boolean)`,
@@ -508,21 +547,19 @@ describe('what a manager may change', () => {
         expect(await exists('customer-2')).toBe(true);
     });
 
-    it('refuses an edit of a submitted version and an unknown line', async () => {
+    it('refuses an edit of a part that went up and an unknown line', async () => {
         const { versionId } = await draft();
         scope = scopes.manager();
         await expect(
             writer.updateLines(ctx, versionId, [{ lineId: '99999', amount: 1 }]),
         ).rejects.toThrow();
-        scope = scopes.owner();
-        await write.submit(ctx, versionId);
-        scope = scopes.manager();
+        await parts.submit(ctx, Number(await idOf('mgr-1')));
         await expect(
             writer.updateLines(ctx, versionId, [{ lineId: await idOf('customer-1'), amount: 1 }]),
-        ).rejects.toThrow(/draft/);
+        ).rejects.toThrow(/submitted or approved/);
         await expect(
             changeUnder(versionId, 'mgr-1', [up('customer-9', 'customer', 1)]),
-        ).rejects.toThrow(/draft/);
+        ).rejects.toThrow(/submitted or approved/);
     });
 });
 
@@ -569,8 +606,7 @@ describe('what the owner and the director may change', () => {
         scope = scopes.owner();
         await writer.updateLines(ctx, versionId, [{ lineId: await idOf('dept-1'), amount: 1100 }]);
         await write.saveLines(ctx, versionId, tree);
-        await write.submit(ctx, versionId);
-        expect(published).toHaveLength(1);
+        await expect(write.submit(ctx, versionId)).rejects.toThrow(/approved first/);
     });
 
     it('the head of the parent department reads but changes nothing', async () => {
@@ -586,7 +622,7 @@ describe('what the owner and the director may change', () => {
         const { versionId } = await draft();
         scope = scopes.director();
         await writer.updateLines(ctx, versionId, [{ lineId: await idOf('mgr-3'), amount: 410 }]);
-        await write.submit(ctx, versionId);
+        await expect(write.submit(ctx, versionId)).rejects.toThrow(/approved first/);
         expect(await amountOf('mgr-3')).toBe(410);
     });
 });
@@ -886,6 +922,195 @@ describe('pickers for customer and brand lines', () => {
     it('refuses the other kinds', async () => {
         for (const kind of ['department', 'head', 'manager'] as const) {
             await expect(subjects.options(ctx, kind, null, 5)).rejects.toThrow();
+        }
+    });
+});
+
+const versionStatus = async (id: number): Promise<string> =>
+    (await dataSource.query('SELECT status FROM sales_plan_version WHERE id = $1', [id]))[0].status;
+const partRow = async (subject: string): Promise<Record<string, unknown> | undefined> =>
+    (
+        await dataSource.query(
+            `SELECT p.* FROM sales_plan_part p JOIN sales_plan_line l ON l.id = p."anchorLineId" WHERE l."subjectId" = $1`,
+            [subject],
+        )
+    )[0];
+const submitAs = async (s: () => PlanScope, subject: string): Promise<number> => {
+    const anchor = Number(await idOf(subject));
+    scope = s();
+    return parts.submit(ctx, anchor);
+};
+const decide = async (
+    subject: string,
+    outcome: 'approved' | 'returned' | 'rejected' | 'cancelled',
+    revision = 1,
+    comment: string | null = null,
+): ReturnType<SalesPlanPartService['applyDecision']> =>
+    parts.applyDecision(ctx, {
+        partId: Number((await partRow(subject))?.id),
+        revision,
+        outcome,
+        comment,
+        decidedBy: 'approver',
+    });
+
+describe('submitting a part', () => {
+    it('lets a manager submit the own part once: one row, one request, a number from the plan', async () => {
+        await draft();
+        const id = await submitAs(scopes.manager, 'mgr-1');
+        await submitAs(scopes.manager, 'mgr-1');
+        expect(enqueued).toEqual([id]);
+        expect(await partRow('mgr-1')).toMatchObject({
+            kind: 'manager',
+            revision: 1,
+            status: 'submitted',
+            number: '0010000001-01-1',
+            submittedByAdministratorId: '9',
+        });
+    });
+
+    it('refuses a manager the head package, a colleague and the department, and a head the department', async () => {
+        const { versionId } = await draft();
+        for (const subject of ['head-1', 'mgr-2', 'dept-1']) {
+            await expect(submitAs(scopes.manager, subject)).rejects.toThrow();
+        }
+        await expect(submitAs(scopes.head, 'dept-1')).rejects.toThrow();
+        await expect(submitAs(scopes.head, 'head-2')).rejects.toThrow();
+        expect(enqueued).toEqual([]);
+        expect(await parts.hasParts(ctx, versionId)).toBe(false);
+    });
+
+    it('holds the head package until every manager with content is approved', async () => {
+        await draft();
+        await expect(submitAs(scopes.head, 'head-1')).rejects.toThrow(/approved first/);
+        await submitAs(scopes.manager, 'mgr-1');
+        await submitAs(scopes.manager2, 'mgr-2');
+        await expect(submitAs(scopes.head, 'head-1')).rejects.toThrow(/approved first/);
+        await decide('mgr-1', 'approved');
+        await decide('mgr-2', 'approved');
+        await submitAs(scopes.head, 'head-1');
+        expect(await partRow('head-1')).toMatchObject({ kind: 'head', status: 'submitted' });
+    });
+
+    it('refuses a part with nothing below its line and a part that already went up as approved', async () => {
+        await draft();
+        await expect(submitAs(scopes.head2, 'head-2')).rejects.toThrow(/approved first/);
+        await submitAs(scopes.manager3, 'mgr-3');
+        await decide('mgr-3', 'approved');
+        await expect(submitAs(scopes.manager3, 'mgr-3')).rejects.toThrow(/already approved/);
+        await expect(submitAs(scopes.manager, 'customer-1')).rejects.toThrow();
+    });
+
+    it('refuses a whole-plan save and a withdrawal once parts exist', async () => {
+        const { versionId } = await draft();
+        await submitAs(scopes.manager, 'mgr-1');
+        scope = scopes.owner();
+        await expect(write.saveLines(ctx, versionId, tree)).rejects.toThrow(/one by one/);
+        await expect(write.cancelDraft(ctx, versionId)).rejects.toThrow(/under approval/);
+    });
+});
+
+describe('locking by a part', () => {
+    it('locks the part lines while it is submitted or approved and unlocks them when it is returned', async () => {
+        const { versionId } = await draft();
+        await submitAs(scopes.manager, 'mgr-1');
+        scope = scopes.head();
+        await expect(
+            writer.updateLines(ctx, versionId, [{ lineId: await idOf('mgr-1'), amount: 1 }]),
+        ).rejects.toThrow(/submitted or approved/);
+        await decide('mgr-1', 'returned', 1, 'Fix the brands');
+        await writer.updateLines(ctx, versionId, [{ lineId: await idOf('mgr-1'), amount: 310 }]);
+        scope = scopes.manager();
+        const own = (await parts.list(ctx, versionId, true)).find(
+            p => p.anchorSubjectId === 'mgr-1',
+        );
+        expect(own).toMatchObject({
+            status: 'returned',
+            returnComment: 'Fix the brands',
+            revision: 1,
+        });
+    });
+
+    it('goes up again as the next revision after a return, and keeps the approved parts inside locked', async () => {
+        const { versionId } = await draft();
+        await submitAs(scopes.manager, 'mgr-1');
+        await decide('mgr-1', 'returned', 1, 'Again');
+        await submitAs(scopes.manager, 'mgr-1');
+        expect(await partRow('mgr-1')).toMatchObject({ revision: 2, status: 'submitted' });
+        expect(enqueued).toHaveLength(2);
+        await decide('mgr-1', 'approved', 2);
+        scope = scopes.head();
+        await expect(
+            writer.updateLines(ctx, versionId, [{ lineId: await idOf('customer-1'), amount: 1 }]),
+        ).rejects.toThrow(/submitted or approved/);
+    });
+});
+
+describe('results of the approvals service', () => {
+    it('ignores a result for another revision, for a part that is not waiting and a cancellation', async () => {
+        await draft();
+        await submitAs(scopes.manager, 'mgr-1');
+        expect(await decide('mgr-1', 'approved', 7)).toEqual({
+            applied: false,
+            reason: 'stale-revision',
+        });
+        expect(await decide('mgr-1', 'cancelled')).toEqual({ applied: false, reason: 'cancelled' });
+        expect((await partRow('mgr-1'))?.status).toBe('submitted');
+        expect(await decide('mgr-1', 'rejected', 1, 'No')).toEqual({ applied: true });
+        expect(await decide('mgr-1', 'approved')).toEqual({
+            applied: false,
+            reason: 'not-submitted',
+        });
+        expect(await partRow('mgr-1')).toMatchObject({ status: 'rejected', returnComment: 'No' });
+    });
+
+    it('approves the plan version when the department package is approved', async () => {
+        const { planId, versionId } = await draft();
+        await submitAs(scopes.manager, 'mgr-1');
+        await submitAs(scopes.manager2, 'mgr-2');
+        await submitAs(scopes.manager3, 'mgr-3');
+        for (const subject of ['mgr-1', 'mgr-2', 'mgr-3']) await decide(subject, 'approved');
+        await submitAs(scopes.head, 'head-1');
+        await submitAs(scopes.head2, 'head-2');
+        await decide('head-1', 'approved');
+        await decide('head-2', 'approved');
+        await submitAs(scopes.owner, 'dept-1');
+        expect(await versionStatus(versionId)).toBe('draft');
+        await decide('dept-1', 'approved');
+        expect(await versionStatus(versionId)).toBe('approved');
+        const [plan] = await dataSource.query(
+            'SELECT "effectiveVersionId" FROM sales_plan WHERE id = $1',
+            [planId],
+        );
+        expect(plan.effectiveVersionId).toBe(versionId);
+    });
+
+    it('applies a result and a resubmit of the same part in either order to a consistent state', async () => {
+        await draft();
+        await submitAs(scopes.manager, 'mgr-1');
+        await decide('mgr-1', 'returned', 1, 'Redo');
+        const anchor = Number(await idOf('mgr-1'));
+        scope = scopes.manager();
+        const resubmit = parts.submit(ctx, anchor);
+        const late = decide('mgr-1', 'approved', 1);
+        await Promise.all([resubmit, late]);
+        expect(await partRow('mgr-1')).toMatchObject({ status: 'submitted', revision: 2 });
+    });
+
+    it('lets a submit and an edit of the same line run together: the edit lands before the lock or is refused', async () => {
+        const { versionId } = await draft();
+        const anchor = Number(await idOf('mgr-1'));
+        const customer = await idOf('customer-1');
+        scope = scopes.manager();
+        const submit = parts.submit(ctx, anchor);
+        const edit = writer.updateLines(ctx, versionId, [{ lineId: customer, amount: 222 }]);
+        const [sent, edited] = await Promise.allSettled([submit, edit]);
+        expect(sent.status).toBe('fulfilled');
+        if (edited.status === 'rejected') {
+            expect(String(edited.reason)).toMatch(/submitted or approved/);
+            expect(await amountOf('customer-1')).toBe(200);
+        } else {
+            expect(await amountOf('customer-1')).toBe(222);
         }
     });
 });

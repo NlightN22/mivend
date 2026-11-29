@@ -5,20 +5,25 @@ import type { UserRef } from '../types';
 
 export const PLAN_APPROVAL_TYPE = 'sales-plan.approval';
 
-export interface PlanFacts {
-    versionUuid: string;
-    versionNumber: number;
+export interface PartFacts {
+    partId: number;
+    partUuid: string;
+    partRevision: number;
+    partNumber: string;
+    partKind: string;
+    versionId: number;
     planId: number;
-    planNumber: string;
     periodStart: string;
     periodEnd: string;
     basis: string;
     justification: string | null;
     departmentErpId: string;
     departmentName: string | null;
-    ownerErpId: string;
+    subjectName: string | null;
+    submitterErpId: string;
     currency: string;
-    totals: Array<{ metric: string; amountMinor: number }>;
+    metric: string;
+    amountMinor: number;
 }
 
 export interface PlanRequestBody {
@@ -27,7 +32,6 @@ export interface PlanRequestBody {
     documentId: string;
     documentVersion: number;
     initiator: UserRef;
-    counterparty?: never;
     currency: string;
     documentUrl?: string;
     participants: { manager: UserRef };
@@ -36,9 +40,17 @@ export interface PlanRequestBody {
         period: { from: string; to: string };
         basis: string;
         justification?: string;
+        scope: { kind: string; subjectName?: string };
         department: { id: string; name?: string };
-        totals: Array<{ metric: string; amount: number }>;
+        totals: Array<{ metric: string; amount: string }>;
     };
+}
+
+// Minor units to an exact decimal string; a float would round a large plan.
+export function minorToDecimal(minor: number): string {
+    const sign = minor < 0 ? '-' : '';
+    const abs = Math.abs(minor);
+    return `${sign}${Math.trunc(abs / 100)}.${String(abs % 100).padStart(2, '0')}`;
 }
 
 function documentUrlFor(base: string | undefined, planId: number): string | undefined {
@@ -49,31 +61,36 @@ function documentUrlFor(base: string | undefined, planId: number): string | unde
     return undefined;
 }
 
+// The initiator is the person who submits the part; the service resolves the approver from them.
 export function buildPlanRequestBody(
-    facts: PlanFacts,
+    facts: PartFacts,
     options: { sourceId: string; managerPublicUrl?: string },
 ): PlanRequestBody {
-    const owner: UserRef = { system: 'erp', id: facts.ownerErpId };
+    const submitter: UserRef = { system: 'erp', id: facts.submitterErpId };
     const documentUrl = documentUrlFor(options.managerPublicUrl, facts.planId);
     return {
         source: options.sourceId,
         approvalType: PLAN_APPROVAL_TYPE,
-        documentId: facts.versionUuid,
-        documentVersion: facts.versionNumber,
-        initiator: owner,
+        documentId: facts.partUuid,
+        documentVersion: facts.partRevision,
+        initiator: submitter,
         currency: facts.currency,
         ...(documentUrl && { documentUrl }),
-        participants: { manager: owner },
+        participants: { manager: submitter },
         salesPlan: {
-            number: `${facts.planNumber}-${String(facts.versionNumber).padStart(2, '0')}`,
+            number: facts.partNumber,
             period: { from: facts.periodStart, to: facts.periodEnd },
             basis: facts.basis,
             ...(facts.justification && { justification: facts.justification }),
+            scope: {
+                kind: facts.partKind,
+                ...(facts.subjectName && { subjectName: facts.subjectName }),
+            },
             department: {
                 id: facts.departmentErpId,
                 ...(facts.departmentName && { name: facts.departmentName }),
             },
-            totals: facts.totals.map(t => ({ metric: t.metric, amount: t.amountMinor / 100 })),
+            totals: [{ metric: facts.metric, amount: minorToDecimal(facts.amountMinor) }],
         },
     };
 }

@@ -153,6 +153,45 @@ export const adminApiExtensions: DocumentNode = gql`
         amount: Money
     }
 
+    enum SalesPlanPartKind {
+        department
+        head
+        manager
+    }
+
+    enum SalesPlanPartStatus {
+        draft
+        submitted
+        approved
+        returned
+        rejected
+        cancelled
+        superseded
+    }
+
+    "One submittable unit: the anchor line and everything below it. A part nobody submitted yet is a draft with no id."
+    type SalesPlanPart {
+        id: ID
+        uuid: String
+        "Human number, <plan number>-<revision of the plan>-<ordinal>; null until the first submit."
+        number: String
+        versionId: ID!
+        anchorLineId: ID!
+        kind: SalesPlanPartKind!
+        anchorSubjectId: String!
+        anchorName: String
+        "How many times the part went up; 0 for a draft nobody submitted."
+        revision: Int!
+        status: SalesPlanPartStatus!
+        submittedAt: DateTime
+        decidedAt: DateTime
+        "The approver's comment of a returned or rejected part."
+        returnComment: String
+        canSubmit: Boolean!
+        "Why canSubmit is false: NOT_ANCHOR, NOT_OWNER, NOT_DRAFT, APPROVED, EMPTY or CHILDREN_NOT_APPROVED."
+        blockedReason: String
+    }
+
     type SalesPlanSubjectOption {
         subjectId: String!
         name: String!
@@ -235,6 +274,8 @@ export const adminApiExtensions: DocumentNode = gql`
             take: Int
         ): [SalesPlanLine!]!
         salesPlanMetrics: [SalesPlanMetric!]!
+        "The parts of a version the caller sees: one per visible department, head or manager line."
+        salesPlanParts(versionId: ID!): [SalesPlanPart!]!
         "Pick values for customer and brand lines (at most 20): the customers the caller sees, or manufacturers by name; other kinds are refused. subjectId is what the line stores."
         salesPlanSubjectOptions(
             kind: SalesPlanLineKind!
@@ -271,6 +312,9 @@ export const adminApiExtensions: DocumentNode = gql`
             proposals: [SalesPlanLineProposalInput!]!
         ): SalesPlanVersion!
         reviseSalesPlan(planId: ID!, justification: String): SalesPlanVersion!
+        "Submits the part of a line the caller answers for; the parts below must be approved first. Sending it twice is one request."
+        submitSalesPlanPart(anchorLineId: ID!): SalesPlanPart!
+        "Submits the department package of every top line the caller owns."
         submitSalesPlanVersion(versionId: ID!): SalesPlanVersion!
         cancelSalesPlanDraft(versionId: ID!): SalesPlanVersion!
     }

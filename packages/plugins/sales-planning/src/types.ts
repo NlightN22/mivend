@@ -33,3 +33,23 @@ export function planVersionNumber(planNumber: string, versionNumber: number): st
 
 // A plan tree larger than this is a defect to fix, not a partial read.
 export const PLAN_LINE_CEILING = 20_000;
+
+// A part is the unit one person submits for approval: the line they answer for and everything below it.
+export const PART_KINDS = ['department', 'head', 'manager'] as const;
+export type PlanPartKind = (typeof PART_KINDS)[number];
+
+// A part has no row (implicit draft) until it is submitted for the first time.
+export const PART_STATUSES = [
+    'draft',
+    'submitted',
+    'approved',
+    'returned',
+    'rejected',
+    'cancelled',
+    'superseded',
+] as const;
+export type PlanPartStatus = (typeof PART_STATUSES)[number];
+
+export function planPartNumber(planNumber: string, versionNumber: number, ordinal: number): string {
+    return `${planVersionNumber(planNumber, versionNumber)}-${ordinal}`;
+}

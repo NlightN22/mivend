@@ -18,6 +18,7 @@ import { insertLevels } from './line-writer';
 import type { SalesPlanVersionDto } from './sales-plan-api.types';
 import { toVersionDto } from './sales-plan-mapping';
 import { SalesPlanCustomerGuardService } from './sales-plan-customer-guard.service';
+import { SalesPlanPartService } from './sales-plan-part.service';
 import { SalesPlanReadService } from './sales-plan-read.service';
 import { SalesPlanScopeService, accessOf } from './sales-plan-scope.service';
 import { planLockKey } from './sales-plan.service';
@@ -51,7 +52,15 @@ interface Locked {
     version: SalesPlanVersion;
     lines: SalesPlanLine[];
     access: LineAccess;
+    // Lines of a submitted or an approved part, the anchor included.
+    locked: Set<number>;
     repo: Repository<SalesPlanLine>;
+}
+
+function assertOpen(locked: ReadonlySet<number>, ids: readonly number[]): void {
+    if (ids.some(id => locked.has(id))) {
+        throw new UserInputError('The line belongs to a part that is submitted or approved');
+    }
 }
 
 function subtreeOf(
@@ -98,6 +107,7 @@ export class SalesPlanLineWriterService {
         private readonly scopes: SalesPlanScopeService,
         private readonly read: SalesPlanReadService,
         private readonly customers: SalesPlanCustomerGuardService,
+        private readonly parts: SalesPlanPartService,
     ) {}
 
     // Amounts and targets of single lines: strictly below a line the caller owns, or any line for the plan owner.
@@ -112,11 +122,12 @@ export class SalesPlanLineWriterService {
                     throw new UserInputError('Invalid amount');
             }
         }
-        return this.inDraft(ctx, versionId, async ({ lines, access, repo }) => {
+        return this.inDraft(ctx, versionId, async ({ lines, access, locked, repo }) => {
             const byId = new Map(lines.map(line => [String(line.id), line]));
             const touched = changes.map(change => {
                 const line = this.visibleLine(byId, access, change.lineId);
                 if (!access.writable.has(line.id as number)) throw new ForbiddenError();
+                assertOpen(locked, [line.id as number]);
                 if (change.targetAmount != null) line.targetAmount = change.targetAmount;
                 if (change.amount != null) line.amount = change.amount;
                 return line;
@@ -136,11 +147,12 @@ export class SalesPlanLineWriterService {
             if (!isMinorUnits(proposal.proposalAmount))
                 throw new UserInputError('Invalid proposal');
         }
-        return this.inDraft(ctx, versionId, async ({ lines, access, repo }) => {
+        return this.inDraft(ctx, versionId, async ({ lines, access, locked, repo }) => {
             const byId = new Map(lines.map(line => [String(line.id), line]));
             const touched = proposals.map(proposal => {
                 const line = this.visibleLine(byId, access, proposal.lineId);
                 if (!access.proposable.has(line.id as number)) throw new ForbiddenError();
+                assertOpen(locked, [line.id as number]);
                 line.proposalAmount = proposal.proposalAmount;
                 return line;
             });
@@ -162,7 +174,7 @@ export class SalesPlanLineWriterService {
                     throw new UserInputError('Invalid amount');
             }
         }
-        return this.inDraft(ctx, versionId, async ({ lines, access, repo }) => {
+        return this.inDraft(ctx, versionId, async ({ lines, access, locked, repo }) => {
             if (!lines.some(l => l.id === targetLineId) || !access.visible.has(targetLineId)) {
                 throw new EntityNotFoundError('SalesPlanLine', String(targetLineId));
             }
@@ -177,6 +189,7 @@ export class SalesPlanLineWriterService {
                 removed.map(line => line.id as number),
                 true,
             );
+            assertOpen(locked, [targetLineId, ...doomed]);
             const fresh: LineDraft[] = [];
             const existingParents = new Map<string, number>();
             const edited: SalesPlanLine[] = [];
@@ -188,6 +201,7 @@ export class SalesPlanLineWriterService {
                     if (!below.has(id) || doomed.has(id) || !access.writable.has(id)) {
                         throw new ForbiddenError();
                     }
+                    assertOpen(locked, [id]);
                     if (line.kind !== upsert.kind || line.subjectId !== upsert.subjectId) {
                         throw new UserInputError(
                             'The kind and the subject of a line do not change',
@@ -214,6 +228,7 @@ export class SalesPlanLineWriterService {
                     below,
                     doomed,
                     newKeys,
+                    locked,
                 );
                 if (!newKeys.has(parentKey)) existingParents.set(parentKey, Number(parentKey));
                 fresh.push({
@@ -250,6 +265,7 @@ export class SalesPlanLineWriterService {
         below: ReadonlySet<number>,
         doomed: ReadonlySet<number>,
         newKeys: ReadonlySet<string>,
+        locked: ReadonlySet<number>,
     ): string {
         if (upsert.parentKey) {
             const key = `new:${upsert.parentKey}`;
@@ -264,6 +280,7 @@ export class SalesPlanLineWriterService {
             throw new ForbiddenError();
         }
         if (!access.attachable.has(id)) throw new ForbiddenError();
+        assertOpen(locked, [id]);
         return String(id);
     }
 
@@ -312,7 +329,8 @@ export class SalesPlanLineWriterService {
                 })),
                 accessOf(scope, plan),
             );
-            await work({ version, lines, access, repo });
+            const locked = await this.parts.lockedLineIds(txCtx, versionId, lines);
+            await work({ version, lines, access, locked, repo });
         });
         const plan = await this.connection
             .getRepository(ctx, SalesPlan)

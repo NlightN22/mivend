@@ -4,7 +4,6 @@ import { cronEveryMs } from 'shared';
 import { OrderApprovalFlowService } from './order-approval-flow.service';
 import { ResultRetentionService } from './result-retention';
 import { RequestSenderService } from './request-sender.service';
-import { PlanApprovalRequestService } from './plan/plan-approval-request.service';
 import { PlanRequestSenderService } from './plan/plan-request-sender.service';
 import { RequestSweepService } from './request-sweep.service';
 import type { ExternalApprovalsOptions } from './types';
@@ -72,14 +71,11 @@ export function createApprovedReleaseSweepTask(options: ExternalApprovalsOptions
 export function createPlanApprovalSenderTask(options: ExternalApprovalsOptions): ScheduledTask {
     return new ScheduledTask({
         id: 'external-approvals-plan-sender',
-        description:
-            'Sends queued sales plan approval requests and queues the ones whose event was lost (central only).',
+        description: 'Sends queued sales plan part approval requests (central only).',
         schedule: cronEveryMs(SEND_EVERY_MS),
         execute: async ({ injector }) => {
             if (options.instanceType !== 'central') return { skipped: true };
-            const ctx = await injector.get(RequestContextService).create({ apiType: 'admin' });
-            const queued = await injector.get(PlanApprovalRequestService).sweep(ctx);
-            return { queued, ...(await injector.get(PlanRequestSenderService).processDue()) };
+            return injector.get(PlanRequestSenderService).processDue();
         },
     });
 }

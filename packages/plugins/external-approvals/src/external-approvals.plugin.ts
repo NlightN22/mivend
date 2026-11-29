@@ -18,7 +18,6 @@ import { PlanApprovalRequestService } from './plan/plan-approval-request.service
 import { PlanFactsService } from './plan/plan-facts.service';
 import { PlanRequestSenderService } from './plan/plan-request-sender.service';
 import { PlanResultHandler } from './plan/plan-result.handler';
-import { PlanSubmittedListener } from './plan/plan-submitted.listener';
 import { ApprovalsClient } from './approvals.client';
 import { CreditFactsService } from './credit-facts.service';
 import { ExternalApprovalRequestService } from './external-approval-request.service';
@@ -87,7 +86,6 @@ declare module '@vendure/core' {
         ApprovalHealthService,
         PlanFactsService,
         PlanApprovalRequestService,
-        PlanSubmittedListener,
         PlanRequestSenderService,
         PlanResultHandler,
     ],

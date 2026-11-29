@@ -67,6 +67,7 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
             'ManageContractFiles',
             'ReadSalesPlans',
             'EditSalesPlans',
+            'SubmitSalesPlans',
         ],
         accessScopeConfig: {
             counterparty: 'own',

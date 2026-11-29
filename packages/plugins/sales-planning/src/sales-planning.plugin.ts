@@ -8,7 +8,10 @@ import { adminApiExtensions } from './api/admin.schema';
 import { SalesPlan } from './entities/sales-plan.entity';
 import { SalesPlanLine } from './entities/sales-plan-line.entity';
 import { SalesPlanMetric } from './entities/sales-plan-metric.entity';
+import { SalesPlanPart } from './entities/sales-plan-part.entity';
 import { SalesPlanVersion } from './entities/sales-plan-version.entity';
+import { PlanPartRequestPort } from './plan-part-request.port';
+import { SalesPlanPartService } from './sales-plan-part.service';
 import { SalesPlanCustomerGuardService } from './sales-plan-customer-guard.service';
 import { SalesPlanSubjectsService } from './sales-plan-subjects.service';
 import { SalesPlanDepartmentsService } from './sales-plan-departments.service';
@@ -31,7 +34,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         AnalyticsPlugin,
         CounterpartyPlugin,
     ],
-    entities: [SalesPlan, SalesPlanVersion, SalesPlanLine, SalesPlanMetric],
+    entities: [SalesPlan, SalesPlanVersion, SalesPlanLine, SalesPlanMetric, SalesPlanPart],
     providers: [
         SalesPlanService,
         SalesPlanLifecycleService,
@@ -44,9 +47,17 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         SalesPlanLineWriterService,
         SalesPlanDepartmentsService,
         SalesPlanSubjectsService,
+        SalesPlanPartService,
+        PlanPartRequestPort,
         SalesPlanCustomerGuardService,
     ],
-    exports: [SalesPlanService, SalesPlanLifecycleService, SalesPlanReadService],
+    exports: [
+        SalesPlanService,
+        SalesPlanLifecycleService,
+        SalesPlanReadService,
+        SalesPlanPartService,
+        PlanPartRequestPort,
+    ],
     adminApiExtensions: { schema: adminApiExtensions, resolvers: [SalesPlanningResolver] },
     compatibility: '>0.0.0',
 })

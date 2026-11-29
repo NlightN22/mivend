@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { RequestContextService, TransactionalConnection } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
-import { SalesPlanLifecycleService, planLockKey } from '@mivend/plugin-sales-planning';
+import { SalesPlanPartService, planLockKey } from '@mivend/plugin-sales-planning';
 import { ctxQuery, withAggregateLock } from 'shared';
 
 import { ApprovalsClient } from '../approvals.client';
@@ -17,8 +17,8 @@ const LEASE_MS = 5 * 60_000;
 
 interface ClaimedPlanRequest {
     id: number;
-    versionId: number;
-    versionNumber: number;
+    partId: number;
+    partRevision: number;
     idempotencyKey: string;
     requestBody: Record<string, unknown>;
     retryCount: number;
@@ -94,7 +94,7 @@ export class PlanRequestSenderService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly client: ApprovalsClient,
-        private readonly lifecycle: SalesPlanLifecycleService,
+        private readonly parts: SalesPlanPartService,
         private readonly requestContextService: RequestContextService,
     ) {}
 
@@ -121,7 +121,7 @@ export class PlanRequestSenderService {
                  UPDATE external_plan_approval_request r
                     SET status = 'sent', "nextRetryAt" = $2, "updatedAt" = now()
                    FROM due WHERE r.id = due.id
-                 RETURNING r.id, r."versionId", r."versionNumber", r."idempotencyKey",
+                 RETURNING r.id, r."partId", r."partRevision", r."idempotencyKey",
                            r."requestBody", r."retryCount", r."firstFailedAt")
                  SELECT * FROM claimed`,
                 [now, new Date(now.getTime() + LEASE_MS)],
@@ -150,8 +150,8 @@ export class PlanRequestSenderService {
         const [version] = await ctxQuery<Array<{ planId: number }>>(
             this.connection,
             ctx,
-            `SELECT "planId" FROM sales_plan_version WHERE id = $1`,
-            [row.versionId],
+            `SELECT "planId" FROM sales_plan_part WHERE id = $1`,
+            [row.partId],
         );
         await withAggregateLock(this.connection, ctx, planLockKey(version.planId), async txCtx => {
             const updated = await ctxQuery<Array<{ id: number }>>(
@@ -179,16 +179,15 @@ export class PlanRequestSenderService {
                 ],
             );
             if (updated.length === 0 || !plan.decision) return;
+            const reason = failureDetail(plan.httpStatus, plan.lastError ?? '');
             if (plan.status === 'failed') {
-                Logger.warn(
-                    `Plan version ${row.versionId} returned: ${failureDetail(plan.httpStatus, plan.lastError ?? '')}`,
-                    loggerCtx,
-                );
+                Logger.warn(`Plan part ${row.partId} returned: ${reason}`, loggerCtx);
             }
-            await this.lifecycle.applyDecision(txCtx, {
-                versionId: row.versionId,
-                entityVersion: row.versionNumber,
+            await this.parts.applyDecision(txCtx, {
+                partId: row.partId,
+                revision: row.partRevision,
                 outcome: plan.decision,
+                comment: plan.status === 'failed' ? reason : null,
                 decidedBy:
                     plan.status === 'failed'
                         ? 'external-approvals: request failed'

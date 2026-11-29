@@ -7,6 +7,7 @@ import type {
     SalesPlanLineDto,
     SalesPlanListOptions,
     SalesPlanListPage,
+    SalesPlanPartDto,
     SalesPlanVersionDto,
 } from './sales-plan-api.types';
 import type { DiffRow } from './sales-plan-diff';
@@ -16,6 +17,7 @@ import {
     SalesPlanDepartmentsService,
     type CreatableDepartment,
 } from './sales-plan-departments.service';
+import { SalesPlanPartService } from './sales-plan-part.service';
 import { SalesPlanSubjectsService, type SubjectOption } from './sales-plan-subjects.service';
 import { SalesPlanLinesService } from './sales-plan-lines.service';
 import { SalesPlanReadService } from './sales-plan-read.service';
@@ -42,6 +44,7 @@ export class SalesPlanningResolver {
         private readonly lineWriter: SalesPlanLineWriterService,
         private readonly departments: SalesPlanDepartmentsService,
         private readonly subjects: SalesPlanSubjectsService,
+        private readonly parts: SalesPlanPartService,
     ) {}
 
     @Query()
@@ -147,6 +150,27 @@ export class SalesPlanningResolver {
         @Args() args: { fromVersionId: ID; toVersionId: ID },
     ): Promise<DiffRow[]> {
         return this.lines.versionDiff(ctx, Number(args.fromVersionId), Number(args.toVersionId));
+    }
+
+    @Query()
+    @Allow(READ)
+    salesPlanParts(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { versionId: ID },
+    ): Promise<SalesPlanPartDto[]> {
+        return this.parts.list(ctx, Number(args.versionId), ctx.userHasPermissions([SUBMIT]));
+    }
+
+    @Mutation()
+    @Transaction()
+    @Allow(SUBMIT)
+    async submitSalesPlanPart(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { anchorLineId: ID },
+    ): Promise<SalesPlanPartDto> {
+        const anchor = Number(args.anchorLineId);
+        await this.parts.submit(ctx, anchor);
+        return this.parts.partOf(ctx, anchor);
     }
 
     @Mutation()

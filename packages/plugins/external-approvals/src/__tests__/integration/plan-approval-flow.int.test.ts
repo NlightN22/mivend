@@ -4,10 +4,13 @@ import { DataSource } from 'typeorm';
 import { AutoIncrementIdStrategy } from '@vendure/core';
 import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-strategy';
 import {
+    PlanPartRequestPort,
     SalesPlan,
     SalesPlanLifecycleService,
     SalesPlanLine,
     SalesPlanMetric,
+    SalesPlanPart,
+    SalesPlanPartService,
     SalesPlanVersion,
 } from '@mivend/plugin-sales-planning';
 import {
@@ -26,10 +29,11 @@ import { PlanFactsService } from '../../plan/plan-facts.service';
 import { PlanResultHandler } from '../../plan/plan-result.handler';
 import { approvalEvent } from '../fixtures/approval-event';
 
-// Real Postgres: the unique version row and the plan lock decide who wins when requests or results race.
+// Real Postgres: the unique part revision and the plan lock decide who wins when requests or results race.
 let dataSource: DataSource;
 let requests: PlanApprovalRequestService;
 let results: PlanResultHandler;
+let port: PlanPartRequestPort;
 
 const { schema, extra } = testSchemaOptions('external_plan_approvals');
 const ctx = testRequestContext;
@@ -38,6 +42,7 @@ const ENTITIES = [
     SalesPlanVersion,
     SalesPlanLine,
     SalesPlanMetric,
+    SalesPlanPart,
     ExternalPlanApprovalRequest,
     ExternalApprovalResult,
 ];
@@ -58,20 +63,27 @@ beforeAll(async () => {
         `CREATE TABLE department (id serial PRIMARY KEY, "erpId" varchar, name varchar)`,
     );
     await dataSource.query(
-        `CREATE TABLE administrator (id serial PRIMARY KEY, "customFieldsErpid" varchar)`,
+        `CREATE TABLE administrator (id serial PRIMARY KEY, "firstName" varchar, "lastName" varchar, "customFieldsErpid" varchar)`,
     );
     await dataSource.query(
         `CREATE TABLE channel (id serial PRIMARY KEY, "defaultCurrencyCode" varchar)`,
     );
     const connection = createTestConnection(dataSource);
-    const lifecycle = new SalesPlanLifecycleService(connection);
-    requests = new PlanApprovalRequestService(
+    port = new PlanPartRequestPort();
+    const parts = new SalesPlanPartService(
         connection,
-        new PlanFactsService(connection),
-        lifecycle,
-        { instanceType: 'central', sourceId: 'mivend' },
+        {} as never,
+        {} as never,
+        {} as never,
+        new SalesPlanLifecycleService(connection),
+        port,
     );
-    results = new PlanResultHandler(connection, lifecycle);
+    requests = new PlanApprovalRequestService(connection, new PlanFactsService(connection), port, {
+        instanceType: 'central',
+        sourceId: 'mivend',
+    });
+    requests.onApplicationBootstrap();
+    results = new PlanResultHandler(connection, parts);
 });
 
 afterAll(async () => {
@@ -81,87 +93,116 @@ afterAll(async () => {
 
 beforeEach(async () => {
     await dataSource.query(
-        `TRUNCATE sales_plan, sales_plan_version, sales_plan_line, external_plan_approval_request,
+        `TRUNCATE sales_plan, sales_plan_version, sales_plan_line, sales_plan_part, external_plan_approval_request,
          external_approval_result, department, administrator, channel RESTART IDENTITY`,
     );
     await dataSource.query(`INSERT INTO channel ("defaultCurrencyCode") VALUES ('RUB')`);
     await dataSource.query(
         `INSERT INTO department ("erpId", name) VALUES ('dept-1', 'Department 1')`,
     );
-    await dataSource.query(`INSERT INTO administrator ("customFieldsErpid") VALUES ('manager-1')`);
+    await dataSource.query(
+        `INSERT INTO administrator ("firstName", "lastName", "customFieldsErpid") VALUES ('Ann', 'Manager', 'manager-1'), ('No', 'Erp', NULL)`,
+    );
 });
 
 interface Seed {
+    partId: number;
+    partUuid: string;
     versionId: number;
-    versionUuid: string;
 }
 
-async function submittedVersion(owner = '1'): Promise<Seed> {
-    const versionUuid = randomUUID();
+async function submittedPart(submitter = '1', revision = 1): Promise<Seed> {
     const [{ id: planId }] = await dataSource.query(
         `INSERT INTO sales_plan (uuid, number, "periodStart", "periodEnd", "departmentErpId", "ownerAdministratorId")
-         VALUES ($1, '0010000001', '2026-12-01', '2026-12-31', 'dept-1', $2) RETURNING id`,
-        [randomUUID(), owner],
+         VALUES ($1, '0010000001', '2026-12-01', '2026-12-31', 'dept-1', '1') RETURNING id`,
+        [randomUUID()],
     );
     const [{ id: versionId }] = await dataSource.query(
-        `INSERT INTO sales_plan_version (uuid, "planId", "versionNumber", status, basis, "createdByAdministratorId", "submittedAt")
-         VALUES ($1, $2, 1, 'submitted', 'orders', '1', now() - interval '5 minutes') RETURNING id`,
-        [versionUuid, planId],
+        `INSERT INTO sales_plan_version (uuid, "planId", "versionNumber", status, basis, "createdByAdministratorId", justification)
+         VALUES ($1, $2, 1, 'draft', 'orders', '1', 'Why') RETURNING id`,
+        [randomUUID(), planId],
     );
-    await dataSource.query(
+    const [{ id: lineId }] = await dataSource.query(
         `INSERT INTO sales_plan_line ("versionId", kind, "subjectId", metric, "targetAmount", amount)
-         VALUES ($1, 'department', 'dept-1', 'turnover', 100000, 100000)`,
+         VALUES ($1, 'department', 'dept-1', 'turnover', 123456789, 123456789) RETURNING id`,
         [versionId],
     );
-    return { versionId, versionUuid };
+    const partUuid = randomUUID();
+    const [{ id: partId }] = await dataSource.query(
+        `INSERT INTO sales_plan_part (uuid, "planId", "versionId", "anchorLineId", ordinal, number, kind, revision, status, "submittedByAdministratorId")
+         VALUES ($1, $2, $3, $4, 1, '0010000001-01-1', 'department', $5, 'submitted', $6) RETURNING id`,
+        [partUuid, planId, versionId, lineId, revision, submitter],
+    );
+    return { partId, partUuid, versionId };
 }
 
-const requestRows = (): Promise<Array<{ status: string; versionNumber: number }>> =>
-    dataSource.query(`SELECT status, "versionNumber" FROM external_plan_approval_request`);
+const requestRows = (): Promise<Array<{ status: string; partRevision: number }>> =>
+    dataSource.query(
+        `SELECT status, "partRevision" FROM external_plan_approval_request ORDER BY id`,
+    );
+const partState = async (id: number): Promise<{ status: string; returnComment: string | null }> =>
+    (
+        await dataSource.query(
+            `SELECT status, "returnComment" FROM sales_plan_part WHERE id = $1`,
+            [id],
+        )
+    )[0];
 const versionStatus = async (id: number): Promise<string> =>
     (await dataSource.query(`SELECT status FROM sales_plan_version WHERE id = $1`, [id]))[0].status;
 
-describe('requesting an approval', () => {
-    it('queues one request with the totals of the top lines and does nothing the second time', async () => {
-        const { versionId } = await submittedVersion();
-        await expect(requests.ensureRequested(ctx, versionId)).resolves.toBe('created');
-        await expect(requests.ensureRequested(ctx, versionId)).resolves.toBe('unchanged');
-        expect(await requestRows()).toEqual([{ status: 'queued', versionNumber: 1 }]);
+describe('requesting an approval for a part', () => {
+    it('queues one request keyed by the part uuid and its revision, with decimal totals', async () => {
+        const seed = await submittedPart();
+        await requests.enqueue(ctx, seed.partId);
+        await requests.enqueue(ctx, seed.partId);
+        expect(await requestRows()).toEqual([{ status: 'queued', partRevision: 1 }]);
         const [{ requestBody }] = await dataSource.query(
             `SELECT "requestBody" FROM external_plan_approval_request`,
         );
-        expect(requestBody.salesPlan.totals).toEqual([{ metric: 'turnover', amount: 1000 }]);
+        expect(requestBody).toMatchObject({
+            approvalType: 'sales-plan.approval',
+            documentId: seed.partUuid,
+            documentVersion: 1,
+            initiator: { system: 'erp', id: 'manager-1' },
+        });
+        expect(requestBody.salesPlan).toMatchObject({
+            number: '0010000001-01-1',
+            scope: { kind: 'department', subjectName: 'Department 1' },
+            totals: [{ metric: 'turnover', amount: '1234567.89' }],
+        });
     });
 
-    it('creates exactly one request when the event and the sweep race', async () => {
-        const { versionId } = await submittedVersion();
-        await Promise.all([
-            requests.ensureRequested(ctx, versionId),
-            requests.ensureRequested(ctx, versionId),
-            requests.sweep(ctx),
+    it('queues a second request for the next revision and creates exactly one when enqueued twice at once', async () => {
+        const seed = await submittedPart();
+        await Promise.all([requests.enqueue(ctx, seed.partId), requests.enqueue(ctx, seed.partId)]);
+        await dataSource.query(`UPDATE sales_plan_part SET revision = 2 WHERE id = $1`, [
+            seed.partId,
         ]);
-        expect(await requestRows()).toHaveLength(1);
+        await requests.enqueue(ctx, seed.partId);
+        expect(await requestRows()).toHaveLength(2);
     });
 
-    it('queues the version a lost event left without a request', async () => {
-        const { versionId } = await submittedVersion();
-        await expect(requests.sweep(ctx)).resolves.toBe(1);
-        expect(await requestRows()).toHaveLength(1);
-        expect(await versionStatus(versionId)).toBe('submitted');
-    });
-
-    it('returns a version whose owner has no ERP id to its author instead of waiting for ever', async () => {
-        const { versionId } = await submittedVersion('999');
-        await expect(requests.ensureRequested(ctx, versionId)).resolves.toBe('returned');
+    it('refuses a submitter without an ERP user id and writes nothing for a part that is not waiting', async () => {
+        const seed = await submittedPart('2');
+        await expect(requests.enqueue(ctx, seed.partId)).rejects.toThrow(/ERP user id/);
+        await dataSource.query(
+            `UPDATE sales_plan_part SET status = 'approved', "submittedByAdministratorId" = '1'`,
+        );
+        await requests.enqueue(ctx, seed.partId);
         expect(await requestRows()).toHaveLength(0);
-        expect(await versionStatus(versionId)).toBe('returned');
+    });
+
+    it('is reached through the port the sales planning plugin calls inside its transaction', async () => {
+        const seed = await submittedPart();
+        await port.enqueue(ctx, seed.partId);
+        expect(await requestRows()).toHaveLength(1);
     });
 });
 
 describe('applying the result', () => {
     async function accepted(): Promise<Seed & { approvalId: string; key: string }> {
-        const seed = await submittedVersion();
-        await requests.ensureRequested(ctx, seed.versionId);
+        const seed = await submittedPart();
+        await requests.enqueue(ctx, seed.partId);
         const approvalId = randomUUID();
         await dataSource.query(
             `UPDATE external_plan_approval_request SET status = 'accepted', "approvalId" = $1`,
@@ -174,25 +215,46 @@ describe('applying the result', () => {
     }
 
     const message = (
-        s: { versionUuid: string; approvalId: string; key: string },
-        over = {},
+        s: { partUuid: string; approvalId: string; key: string },
+        over: Parameters<typeof approvalEvent>[0] = {},
     ): string =>
         JSON.stringify(
             approvalEvent({
-                entityId: s.versionUuid,
+                entityId: s.partUuid,
                 causationId: s.key,
                 payload: { approvalId: s.approvalId },
                 ...over,
             }),
         );
 
-    it('approves the version, completes the request and sets the effective version', async () => {
+    it('approves the part, completes the request and approves the plan version with the root part', async () => {
         const s = await accepted();
         await expect(results.tryHandle(ctx, message(s))).resolves.toBe('applied');
-        expect(await versionStatus(s.versionId)).toBe('approved');
+        expect((await partState(s.partId)).status).toBe('approved');
         expect((await requestRows())[0].status).toBe('completed');
-        const [plan] = await dataSource.query(`SELECT "effectiveVersionId" FROM sales_plan`);
-        expect(plan.effectiveVersionId).toBe(s.versionId);
+        expect(await versionStatus(s.versionId)).toBe('approved');
+    });
+
+    it('returns the part to its author with the approver comment and leaves the version a draft', async () => {
+        const s = await accepted();
+        const event = {
+            payload: {
+                approvalId: s.approvalId,
+                outcome: 'returned' as const,
+                decisions: [
+                    {
+                        step: 's1',
+                        userId: 'u',
+                        action: 'return' as const,
+                        comment: 'Fix it',
+                        decidedAt: '2026-01-01T10:00:00Z',
+                    },
+                ],
+            },
+        };
+        await expect(results.tryHandle(ctx, message(s, event))).resolves.toBe('applied');
+        expect(await partState(s.partId)).toEqual({ status: 'returned', returnComment: 'Fix it' });
+        expect(await versionStatus(s.versionId)).toBe('draft');
     });
 
     it('ignores a redelivery of the same event', async () => {
@@ -200,33 +262,32 @@ describe('applying the result', () => {
         const value = message(s);
         await results.tryHandle(ctx, value);
         await expect(results.tryHandle(ctx, value)).resolves.not.toBe('applied');
-        expect(await versionStatus(s.versionId)).toBe('approved');
+        expect((await partState(s.partId)).status).toBe('approved');
     });
 
-    it('stores a result for another version as stale and changes nothing', async () => {
+    it('stores a result for another revision as stale and changes nothing', async () => {
         const s = await accepted();
         await expect(results.tryHandle(ctx, message(s, { entityVersion: 7 }))).resolves.toBe(
             'stale',
         );
-        expect(await versionStatus(s.versionId)).toBe('submitted');
+        expect((await partState(s.partId)).status).toBe('submitted');
+    });
+
+    it('stores a decision for a part that is no longer waiting as stale, not as applied', async () => {
+        const s = await accepted();
+        await dataSource.query(`UPDATE sales_plan_part SET status = 'returned' WHERE id = $1`, [
+            s.partId,
+        ]);
+        await expect(results.tryHandle(ctx, message(s))).resolves.toBe('stale');
+        expect((await requestRows())[0].status).toBe('accepted');
+        const [row] = await dataSource.query(`SELECT status FROM external_approval_result`);
+        expect(row.status).toBe('stale');
     });
 
     it('leaves an approval that is not a plan one to the order path', async () => {
         await accepted();
         const value = JSON.stringify(approvalEvent({ payload: { approvalId: randomUUID() } }));
         await expect(results.tryHandle(ctx, value)).resolves.toBeNull();
-    });
-
-    it('stores a decision the plan can no longer take as stale, not as applied', async () => {
-        const s = await accepted();
-        await dataSource.query(`UPDATE sales_plan_version SET status = 'cancelled' WHERE id = $1`, [
-            s.versionId,
-        ]);
-        await expect(results.tryHandle(ctx, message(s))).resolves.toBe('stale');
-        expect(await versionStatus(s.versionId)).toBe('cancelled');
-        expect((await requestRows())[0].status).toBe('accepted');
-        const [row] = await dataSource.query(`SELECT status FROM external_approval_result`);
-        expect(row.status).toBe('stale');
     });
 
     it('applies two racing results once', async () => {
@@ -239,6 +300,6 @@ describe('applying the result', () => {
             ),
         ]);
         expect(outcomes.filter(o => o === 'applied')).toHaveLength(1);
-        expect(['approved', 'rejected']).toContain(await versionStatus(s.versionId));
+        expect(['approved', 'rejected']).toContain((await partState(s.partId)).status);
     });
 });

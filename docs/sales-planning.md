@@ -60,6 +60,30 @@ one split of its customer line and the split sums to the parent.
 - Under- or over-allocation is allowed only where the approval rule says so; it is always shown.
 - A line the owner proposed differently from the target keeps both values; the gap is data.
 
+## Parts
+
+Approval goes level by level, each through the common approvals service (`docs/external-approvals.md`); no sign-off step lives in mivend.
+A **part** is the unit one person submits: the anchor line (a `manager`, `head` or `department` line) and everything below it.
+
+- The owner of the anchor submits it: a manager the own manager line, a head the own head line, the plan owner or the director the
+  top department line (the department package), the head of a sub-department the own department line. A manager cannot submit a head package.
+- **Order:** a part goes up only when every part below it that has content is approved. Content means the line has lines below it;
+  a manager with no customers does not hold the head up. A part with nothing below its line cannot be submitted. A part that is already
+  submitted is a no-op (one request), one already approved is refused.
+- **Statuses** (the row is created at the first submit, before it a part is an implicit draft): `submitted` -> `approved`, `returned`,
+  `rejected` (all moved only by the service's results); a returned or rejected part is edited and submitted again as the next
+  `revision`. A result for another revision, or for a part that is not waiting, is ignored.
+- **Locks:** the anchor line and everything below it cannot be edited (amounts, proposals, new or removed lines) while the part is
+  submitted or approved; a returned part unlocks its lines, but the approved parts inside it stay locked. A whole-plan save and a withdrawal of
+  the draft are refused once parts exist or are under approval.
+- **Number:** `<plan number>-<NN of the plan revision>-<ordinal of the part in the revision>`, digits and dashes only (docs/identifiers.md:
+  documents of a document are `<number>-NN`); the part keeps its number across revisions, the revision is `documentVersion`.
+- **Plan version:** it stays a draft while parts go up; when every top line has an approved department part it becomes approved at once
+  and supersedes the previous approved version. `submitSalesPlanVersion` submits the department package of every top line the caller owns.
+- **One metric tree per part:** a part is anchored on one line, so each metric tree of a plan goes up as its own part.
+- GraphQL: `salesPlanParts(versionId)` (visible parts, with `canSubmit` and `blockedReason`), `submitSalesPlanPart(anchorLineId)`;
+  submitting needs `SubmitSalesPlans`, which managers now have too.
+
 ## Lifecycle
 
 | Status | Meaning | Next |
@@ -145,7 +169,7 @@ caller's visible lines get a row. `gap` is fact minus plan.
 | 1 | Skeleton | Done (1.1.63): plan, version, line model, allocation arithmetic with remainder, statuses and transitions, numbering, audit. |
 | 2 | Editor | Done: scoped admin API and rights, manager portal registry and editor, revision compare. |
 | 3 | Fact | Done for turnover: plan against fact from the analytics service for both bases. |
-| 4 | Approval | Wired: submit queues a request, the result is applied; waits for the approvals service to accept the `sales-plan.approval` type (docs/external-approvals.md). |
+| 4 | Approval | Wired per part: every level submits its own part, the result is applied; waits for the approvals service to accept the `sales-plan.approval` type (docs/external-approvals.md). |
 | 5 | Bottom-up | Done: managers propose amounts on the own lines; the gap to the target is shown. |
 | 6 | Gross profit | Waits for the analytics service to fix the cost per sold line; the metric exists, its fact is unavailable. |
 | 7 | ERP plans | Waits for the Integration Service to export the sales-plan register; nothing is invented on this side. |
@@ -159,5 +183,5 @@ stage 3.
 - Definition of "active", "new" and "lost" customer and the rules for attributing a customer when the manager changes.
 - Which fact basis is the default for a plan; how returns not linked to an order are counted in `sales`.
 - Planning periods, approval deadlines and the rule for closing a period.
-- Approval routes in the approvals service and its acceptance of the `sales-plan.approval` type; until then a request is answered with an error and the version goes back to its author.
+- Approval routes in the approvals service and its acceptance of the `sales-plan.approval` type; until then a request is answered with an error and the part goes back to its author.
 - Whether the customer dimension is mandatory or each department head decides the detail of his or her plan.
