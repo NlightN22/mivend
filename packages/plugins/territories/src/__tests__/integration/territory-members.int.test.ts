@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { ForbiddenError } from '@vendure/core';
 import { dropTestSchema } from 'shared';
 
 import { TerritoryAssignee } from '../../entities/territory-assignee.entity';
@@ -106,13 +107,34 @@ describe('territory members', () => {
         expect(await rowsOf(foreign, 'b2b')).toHaveLength(1);
     });
 
-    it('a head of another department and a manager cannot change the territory', async () => {
+    it('a head of another department gets the not-found answer for the territory', async () => {
         const cp = Number((await f.counterparty(true)).id);
         f.state.scope = { kind: 'department', administratorId: '2', departmentId: 'dept-9' };
-        await expect(f.members.add(f.ctx, b2bA, [cp], '2026-01-01')).rejects.toThrow(/Territory/);
+        await expect(f.members.add(f.ctx, b2bA, [cp], '2026-01-01')).rejects.toThrow(
+            'error.entity-with-id-not-found',
+        );
+        await expect(f.members.close(f.ctx, b2bA, [cp], '2026-02-01')).rejects.toThrow(
+            'error.entity-with-id-not-found',
+        );
+    });
+
+    it('a manager who serves the territory reads it but is Forbidden to change it', async () => {
+        const cp = Number((await f.counterparty(true)).id);
+        await f.dataSource.getRepository(TerritoryAssignee).save(
+            new TerritoryAssignee({
+                territoryId: b2bA,
+                administratorId: '3',
+                validFrom: '2020-01-01',
+                validTo: null,
+            }),
+        );
         f.state.scope = { kind: 'own', administratorId: '3' };
-        await expect(f.members.add(f.ctx, b2bA, [cp], '2026-01-01')).rejects.toThrow();
-        await expect(f.members.close(f.ctx, b2bA, [cp], '2026-02-01')).rejects.toThrow();
+        await expect(f.members.add(f.ctx, b2bA, [cp], '2026-01-01')).rejects.toThrow(
+            ForbiddenError,
+        );
+        await expect(f.members.close(f.ctx, b2bA, [cp], '2026-02-01')).rejects.toThrow(
+            ForbiddenError,
+        );
     });
 });
 
