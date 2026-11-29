@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { diffLines } from '../../sales-plan-diff';
+import { diffLines, type DiffLine } from '../../sales-plan-diff';
 
 const line = (
     id: number,
     parentLineId: number | null,
-    kind: 'department' | 'manager',
+    kind: DiffLine['kind'],
     subjectId: string,
     amount: number,
-) => ({
+): DiffLine => ({
     id,
     parentLineId,
     kind,

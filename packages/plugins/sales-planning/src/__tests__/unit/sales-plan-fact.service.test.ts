@@ -8,7 +8,7 @@ const line = (
     kind: string,
     subjectId: string,
     amount: number,
-) => ({
+): Record<string, unknown> => ({
     id,
     parentLineId,
     kind,
@@ -17,7 +17,10 @@ const line = (
     amount,
 });
 
-function make(inScope: number[], limited: boolean) {
+function make(
+    inScope: number[],
+    limited: boolean,
+): { service: SalesPlanFactService; orders: { query: ReturnType<typeof vi.fn> } } {
     const shown = [
         line(1, null, 'department', 'dept', 1000),
         line(2, 1, 'manager', 'mgr-1', 500),
