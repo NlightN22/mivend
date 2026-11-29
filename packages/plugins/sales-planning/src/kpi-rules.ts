@@ -1,6 +1,6 @@
 import { UserInputError } from '@vendure/core';
 
-import type { FrozenKpi, SliceDimension } from './types';
+import type { FrozenKpi, FrozenSet, SliceDimension } from './types';
 
 // Fact sources the analytics calls can serve; the KPI list itself is data.
 export const SUPPORTED_FACT_SOURCES = ['turnover'] as const;
@@ -73,27 +73,49 @@ export function monthBounds(month: string): { from: string; to: string } {
     return { from: `${month}-01`, to: `${month}-${String(last).padStart(2, '0')}` };
 }
 
-// What one fact call covers: a whole month, cut by the plan period at its ends; a KPI without filters is one call.
+// The members of a frozen set in one calendar month (YYYY-MM).
+export function membersInMonth(set: FrozenSet | undefined, month: string): string[] {
+    return set?.runs.find(run => run.from <= month && month <= run.to)?.members ?? [];
+}
+
+// What one fact call covers: a run of months with the same members in every set of the KPI, cut by the plan period at
+// its ends; a KPI without filters is one call over the whole period.
 export interface FactSegment {
-    month: string | null;
     from: string;
     to: string;
+    members: Record<string, string[]>;
 }
 
 export function factSegments(
     kpi: FrozenKpi,
+    sets: Readonly<Record<string, FrozenSet>>,
     periodStart: string,
     periodEnd: string,
 ): FactSegment[] {
-    if (kpi.filters.length === 0) return [{ month: null, from: periodStart, to: periodEnd }];
-    return kpi.filters[0].months.map(({ month }) => {
+    if (kpi.filters.length === 0) return [{ from: periodStart, to: periodEnd, members: {} }];
+    const segments: Array<FactSegment & { key: string; lastMonth: string }> = [];
+    for (const month of monthsOf(periodStart, periodEnd)) {
+        const members = Object.fromEntries(
+            kpi.filters.map(({ setCode }) => [setCode, membersInMonth(sets[setCode], month)]),
+        );
+        const key = JSON.stringify(members);
         const bounds = monthBounds(month);
-        return {
-            month,
-            from: bounds.from < periodStart ? periodStart : bounds.from,
-            to: bounds.to > periodEnd ? periodEnd : bounds.to,
-        };
-    });
+        const last = segments[segments.length - 1];
+        const to = bounds.to > periodEnd ? periodEnd : bounds.to;
+        if (last && last.key === key) {
+            last.to = to;
+            last.lastMonth = month;
+        } else {
+            segments.push({
+                from: bounds.from < periodStart ? periodStart : bounds.from,
+                to,
+                members,
+                key,
+                lastMonth: month,
+            });
+        }
+    }
+    return segments.map(({ from, to, members }) => ({ from, to, members }));
 }
 
 // A fact request evaluates KPIs x levels (manager, customer) x months calls; above this it answers nothing, never part of it.
@@ -123,8 +145,9 @@ const SALES_DIMENSIONS: readonly SliceDimension[] = ['customerGroup'];
 // A dimension or a basis the analytics service cannot filter by gives no figure at all, never zero.
 export function planFactFilters(
     kpi: FrozenKpi,
+    sets: Readonly<Record<string, FrozenSet>>,
     basis: 'orders' | 'sales',
-    month: string | null,
+    segment: FactSegment,
 ): FactFilterVerdict {
     if (kpi.factSource === null) return { ok: false, reason: 'no fact source' };
     const supported = basis === 'orders' ? ORDER_DIMENSIONS : SALES_DIMENSIONS;
@@ -135,17 +158,21 @@ export function planFactFilters(
         lineMode: false,
     };
     for (const filter of kpi.filters) {
-        if (!supported.includes(filter.dimension))
+        const dimension = sets[filter.setCode]?.dimension;
+        if (!dimension || !supported.includes(dimension)) {
             return { ok: false, reason: 'unsupported filter' };
-        const members = filter.months.find(entry => entry.month === month)?.members ?? [];
+        }
+        const members = segment.members[filter.setCode] ?? [];
         if (members.length === 0) return { ok: false, reason: 'empty slice set' };
-        if (filter.dimension === 'brand') plan.manufacturerIds.push(...members);
-        else if (filter.dimension === 'organization') plan.organizationIds.push(...members);
-        else if (filter.dimension === 'customerGroup') {
+        if (dimension === 'brand') plan.manufacturerIds.push(...members);
+        else if (dimension === 'organization') plan.organizationIds.push(...members);
+        else if (dimension === 'customerGroup') {
             plan.groupFilters.push({ kind: 'CUSTOMER_GROUP', ids: members });
         } else plan.groupFilters.push({ kind: 'PRODUCT_CATEGORY', ids: members });
-        if (filter.dimension === 'brand' || filter.dimension === 'productGroup')
-            plan.lineMode = true;
+        if (dimension === 'brand' || dimension === 'productGroup') plan.lineMode = true;
     }
     return { ok: true, plan };
 }
+
+// Member ids one plan may store in its snapshot, over all its sets and runs; more is refused before anything is stored.
+export const MAX_FROZEN_MEMBER_IDS = 50_000;

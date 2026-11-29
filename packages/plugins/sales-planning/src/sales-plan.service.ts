@@ -71,7 +71,7 @@ export class SalesPlanService {
                 justification: null,
                 previousVersionId: null,
                 createdByAdministratorId: input.createdByAdministratorId,
-                snapshot: { method: 'manual', filters: {}, baseline: null, kpis: frozen },
+                snapshot: { method: 'manual', filters: {}, baseline: null, ...frozen },
             });
             return { plan, version };
         });

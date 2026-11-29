@@ -21,15 +21,19 @@ export function decimalToMinor(value: string): number | null {
     return Number.isSafeInteger(minor) ? minor : null;
 }
 
-// One currency only: the one with the largest total; plans are stored in minor units of a single currency.
-export function minorByDimension(rows: readonly FactAmountRow[]): Map<string, number> {
+// The currency with the largest total; plans are stored in minor units of a single currency.
+export function dominantCurrency(rows: readonly FactAmountRow[]): string | null {
     const totals = new Map<string, number>();
     for (const row of rows) {
         const minor = decimalToMinor(row.amount);
         if (minor !== null)
             totals.set(row.currency, (totals.get(row.currency) ?? 0) + Math.abs(minor));
     }
-    const [dominant] = [...totals.entries()].sort((a, b) => b[1] - a[1])[0] ?? [null];
+    return [...totals.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+}
+
+export function minorByDimension(rows: readonly FactAmountRow[]): Map<string, number> {
+    const dominant = dominantCurrency(rows);
     const result = new Map<string, number>();
     for (const row of rows) {
         if (row.currency !== dominant) continue;
@@ -43,6 +47,8 @@ export function minorByDimension(rows: readonly FactAmountRow[]): Map<string, nu
 export interface FactTable {
     values: ReadonlyMap<string, number>;
     complete: boolean;
+    // The currency the figures are in (the dominant one of the answer); null when the answer held no figure.
+    currency?: string | null;
 }
 
 const figure = (table: FactTable | null, id: string): number | null =>
@@ -85,5 +91,9 @@ export function sumTables(tables: readonly FactTable[]): FactTable {
     for (const table of tables) {
         for (const [key, value] of table.values) values.set(key, (values.get(key) ?? 0) + value);
     }
-    return { values, complete: tables.every(table => table.complete) };
+    return {
+        values,
+        complete: tables.every(table => table.complete),
+        currency: tables.find(table => table.currency)?.currency ?? null,
+    };
 }

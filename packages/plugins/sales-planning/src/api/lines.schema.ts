@@ -26,7 +26,7 @@ export const linesSdl = `
         plan: Money!
         fact: Money
         gap: Money
-        "Why fact is null: unsupported filter, empty slice set, no fact source, no analytics right or analytics unavailable."
+        "Why fact is null: unsupported filter, empty slice set, no fact source, no analytics right, mixed currencies, fact request too large or analytics unavailable."
         unavailableReason: String
         computedAt: DateTime!
     }

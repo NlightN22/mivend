@@ -29,22 +29,22 @@ export type SliceDimension = (typeof SLICE_DIMENSIONS)[number];
 
 export type DecisionOutcome = 'approved' | 'rejected' | 'returned' | 'cancelled';
 
-// The slice sets of a KPI as they stood when the plan was created: the members valid in each month of the plan period.
-export interface FrozenKpiFilter {
+// A slice set as the plan froze it: the members valid in the plan period, once per set, in runs of months with the same members.
+export interface FrozenSet {
     dimension: SliceDimension;
-    setCode: string;
-    setName: string;
-    months: Array<{ month: string; members: string[] }>;
+    name: string;
+    runs: Array<{ from: string; to: string; members: string[] }>;
 }
 
 // The KPI definition frozen into the version, so a later edit of the KPI or its sets never changes the plan or its fact.
+// A filter names a set by code; the members live in snapshot.sets.
 export interface FrozenKpi {
     name: string;
     unit: string;
     additive: boolean;
     factSource: string | null;
     definitionVersion: number;
-    filters: FrozenKpiFilter[];
+    filters: Array<{ setCode: string }>;
 }
 
 export interface PlanSnapshot {
@@ -52,6 +52,7 @@ export interface PlanSnapshot {
     filters: Record<string, unknown>;
     baseline: Record<string, unknown> | null;
     kpis: Record<string, FrozenKpi>;
+    sets: Record<string, FrozenSet>;
 }
 
 export const OPEN_VERSION_STATUSES: readonly PlanVersionStatus[] = ['draft', 'submitted'];

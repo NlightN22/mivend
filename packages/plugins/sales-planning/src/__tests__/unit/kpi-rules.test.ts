@@ -3,33 +3,41 @@ import { describe, expect, it } from 'vitest';
 import {
     MAX_PLAN_MONTHS,
     assertCode,
-    factSegments,
-    monthBounds,
-    monthsOf,
     assertWindow,
+    factSegments,
     isMonthEnd,
     isMonthStart,
+    membersInMonth,
+    monthBounds,
+    monthsOf,
     overlaps,
     planFactFilters,
+    type FactSegment,
 } from '../../kpi-rules';
-import type { FrozenKpi } from '../../types';
+import type { FrozenKpi, FrozenSet, SliceDimension } from '../../types';
 
-const kpi = (filters: FrozenKpi['filters'], factSource: string | null = 'turnover'): FrozenKpi => ({
+const kpi = (setCodes: string[], factSource: string | null = 'turnover'): FrozenKpi => ({
     name: 'KPI',
     unit: 'money',
     additive: true,
     factSource,
     definitionVersion: 1,
-    filters,
+    filters: setCodes.map(setCode => ({ setCode })),
 });
-const set = (
-    dimension: FrozenKpi['filters'][number]['dimension'],
-    members: string[],
-): FrozenKpi['filters'][number] => ({
+const frozen = (dimension: SliceDimension, runs: FrozenSet['runs']): FrozenSet => ({
     dimension,
-    setCode: `${dimension}-set`,
-    setName: 'Set',
-    months: [{ month: '2026-12', members }],
+    name: 'Set',
+    runs,
+});
+const run = (from: string, to: string, members: string[]): FrozenSet['runs'][number] => ({
+    from,
+    to,
+    members,
+});
+const segment = (members: Record<string, string[]>): FactSegment => ({
+    from: '2026-12-01',
+    to: '2026-12-31',
+    members,
 });
 
 describe('month rules', () => {
@@ -56,19 +64,67 @@ describe('month rules', () => {
         expect(() => assertCode('Focus Brands', 'KPI')).toThrow();
         expect(() => assertCode('focus-brands', 'KPI')).not.toThrow();
     });
+
+    it('lists the calendar months a period touches and their bounds', () => {
+        expect(monthsOf('2026-12-01', '2026-12-31')).toEqual(['2026-12']);
+        expect(monthsOf('2026-11-15', '2027-02-10')).toEqual([
+            '2026-11',
+            '2026-12',
+            '2027-01',
+            '2027-02',
+        ]);
+        expect(monthsOf('2026-01-01', '2026-12-31')).toHaveLength(12);
+        expect(monthsOf('2020-01-01', '2030-12-31').length).toBeGreaterThan(MAX_PLAN_MONTHS);
+        expect(monthBounds('2024-02')).toEqual({ from: '2024-02-01', to: '2024-02-29' });
+    });
+});
+
+describe('frozen sets and fact segments', () => {
+    const sets = {
+        a: frozen('brand', [
+            run('2026-11', '2026-12', ['x']),
+            run('2027-01', '2027-01', ['y']),
+            run('2027-02', '2027-03', ['x']),
+        ]),
+        b: frozen('customerGroup', [run('2026-11', '2027-03', ['7'])]),
+    };
+
+    it('finds the members of a month in the run that holds it', () => {
+        expect(membersInMonth(sets.a, '2026-12')).toEqual(['x']);
+        expect(membersInMonth(sets.a, '2027-01')).toEqual(['y']);
+        expect(membersInMonth(sets.a, '2028-01')).toEqual([]);
+        expect(membersInMonth(undefined, '2026-12')).toEqual([]);
+    });
+
+    it('makes one call per run of months with the same members, cut by the plan period at its ends', () => {
+        expect(factSegments(kpi(['a']), sets, '2026-11-15', '2027-03-31')).toEqual([
+            { from: '2026-11-15', to: '2026-12-31', members: { a: ['x'] } },
+            { from: '2027-01-01', to: '2027-01-31', members: { a: ['y'] } },
+            { from: '2027-02-01', to: '2027-03-31', members: { a: ['x'] } },
+        ]);
+    });
+
+    it('splits where any set of the KPI changes and uses one call for a KPI without filters', () => {
+        expect(factSegments(kpi(['a', 'b']), sets, '2026-12-01', '2027-01-31')).toHaveLength(2);
+        expect(factSegments(kpi([]), sets, '2026-11-15', '2026-12-31')).toEqual([
+            { from: '2026-11-15', to: '2026-12-31', members: {} },
+        ]);
+    });
 });
 
 describe('planFactFilters', () => {
     it('sends brands, organizations and groups of an order KPI, in line mode when a product slice is set', () => {
+        const all = {
+            b: frozen('brand', []),
+            o: frozen('organization', []),
+            c: frozen('customerGroup', []),
+            p: frozen('productGroup', []),
+        };
         const verdict = planFactFilters(
-            kpi([
-                set('brand', ['m1']),
-                set('organization', ['o1']),
-                set('customerGroup', ['7']),
-                set('productGroup', ['3']),
-            ]),
+            kpi(['b', 'o', 'c', 'p']),
+            all,
             'orders',
-            '2026-12',
+            segment({ b: ['m1'], o: ['o1'], c: ['7'], p: ['3'] }),
         );
         expect(verdict).toEqual({
             ok: true,
@@ -85,98 +141,56 @@ describe('planFactFilters', () => {
     });
 
     it('keeps the plain turnover when only customer or organization slices are set', () => {
-        const verdict = planFactFilters(kpi([set('customerGroup', ['7'])]), 'orders', '2026-12');
-        expect(verdict).toMatchObject({ ok: true, plan: { lineMode: false } });
-        expect(planFactFilters(kpi([]), 'sales', '2026-12')).toMatchObject({ ok: true });
+        const sets = { c: frozen('customerGroup', []) };
+        expect(planFactFilters(kpi(['c']), sets, 'orders', segment({ c: ['7'] }))).toMatchObject({
+            ok: true,
+            plan: { lineMode: false },
+        });
+        expect(planFactFilters(kpi([]), {}, 'sales', segment({}))).toMatchObject({ ok: true });
     });
 
     it('supports only the customer group on the sales basis and no price types at all', () => {
         expect(
-            planFactFilters(kpi([set('customerGroup', ['7'])]), 'sales', '2026-12'),
-        ).toMatchObject({
-            ok: true,
-        });
+            planFactFilters(
+                kpi(['c']),
+                { c: frozen('customerGroup', []) },
+                'sales',
+                segment({ c: ['7'] }),
+            ),
+        ).toMatchObject({ ok: true });
         for (const dimension of ['brand', 'productGroup', 'organization'] as const) {
-            expect(planFactFilters(kpi([set(dimension, ['x'])]), 'sales', '2026-12')).toEqual({
-                ok: false,
-                reason: 'unsupported filter',
-            });
+            expect(
+                planFactFilters(
+                    kpi(['s']),
+                    { s: frozen(dimension, []) },
+                    'sales',
+                    segment({ s: ['x'] }),
+                ),
+            ).toEqual({ ok: false, reason: 'unsupported filter' });
         }
         expect(
-            planFactFilters(kpi([set('priceType', ['wholesale'])]), 'orders', '2026-12'),
-        ).toEqual({
+            planFactFilters(
+                kpi(['s']),
+                { s: frozen('priceType', []) },
+                'orders',
+                segment({ s: ['w'] }),
+            ),
+        ).toEqual({ ok: false, reason: 'unsupported filter' });
+    });
+
+    it('has no figure for an empty set, a set the snapshot lost or a KPI without a source, never zero', () => {
+        const sets = { b: frozen('brand', []) };
+        expect(planFactFilters(kpi(['b']), sets, 'orders', segment({ b: [] }))).toEqual({
+            ok: false,
+            reason: 'empty slice set',
+        });
+        expect(planFactFilters(kpi(['gone']), sets, 'orders', segment({}))).toEqual({
             ok: false,
             reason: 'unsupported filter',
         });
-    });
-
-    it('has no figure for an empty set or a KPI without a source, never zero', () => {
-        expect(planFactFilters(kpi([set('brand', [])]), 'orders', '2026-12')).toEqual({
-            ok: false,
-            reason: 'empty slice set',
-        });
-        expect(planFactFilters(kpi([], null), 'orders', '2026-12')).toEqual({
+        expect(planFactFilters(kpi([], null), {}, 'orders', segment({}))).toEqual({
             ok: false,
             reason: 'no fact source',
-        });
-    });
-});
-
-describe('months of a plan', () => {
-    it('lists the calendar months a period touches and their bounds', () => {
-        expect(monthsOf('2026-12-01', '2026-12-31')).toEqual(['2026-12']);
-        expect(monthsOf('2026-11-15', '2027-02-10')).toEqual([
-            '2026-11',
-            '2026-12',
-            '2027-01',
-            '2027-02',
-        ]);
-        expect(monthsOf('2026-01-01', '2026-12-31')).toHaveLength(12);
-        expect(monthsOf('2020-01-01', '2030-12-31').length).toBeGreaterThan(MAX_PLAN_MONTHS);
-        expect(monthBounds('2024-02')).toEqual({ from: '2024-02-01', to: '2024-02-29' });
-    });
-
-    it('cuts the fact calls by month, with the plan period at the ends, and uses one call for a KPI without filters', () => {
-        const filter = {
-            dimension: 'brand' as const,
-            setCode: 's',
-            setName: 'S',
-            months: [
-                { month: '2026-11', members: ['a'] },
-                { month: '2026-12', members: ['b'] },
-            ],
-        };
-        expect(factSegments(kpi([filter]), '2026-11-15', '2026-12-31')).toEqual([
-            { month: '2026-11', from: '2026-11-15', to: '2026-11-30' },
-            { month: '2026-12', from: '2026-12-01', to: '2026-12-31' },
-        ]);
-        expect(factSegments(kpi([]), '2026-11-15', '2026-12-31')).toEqual([
-            { month: null, from: '2026-11-15', to: '2026-12-31' },
-        ]);
-    });
-
-    it('asks a month with the members of that month only', () => {
-        const filter = {
-            dimension: 'brand' as const,
-            setCode: 's',
-            setName: 'S',
-            months: [
-                { month: '2026-12', members: ['a'] },
-                { month: '2027-01', members: ['b'] },
-                { month: '2027-02', members: [] },
-            ],
-        };
-        expect(planFactFilters(kpi([filter]), 'orders', '2026-12')).toMatchObject({
-            ok: true,
-            plan: { manufacturerIds: ['a'] },
-        });
-        expect(planFactFilters(kpi([filter]), 'orders', '2027-01')).toMatchObject({
-            ok: true,
-            plan: { manufacturerIds: ['b'] },
-        });
-        expect(planFactFilters(kpi([filter]), 'orders', '2027-02')).toEqual({
-            ok: false,
-            reason: 'empty slice set',
         });
     });
 });

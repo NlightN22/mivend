@@ -45,8 +45,9 @@ manager line carries the manager's.
   that kind, `metric` (the KPI code, e.g. `turnover`), `unit`, `currency`, and three amounts: `target` (from above),
   `proposal` (from the line owner, bottom-up), `amount` (the value that counts; defaults to `target`).
 - **Snapshot**: written when the plan is created and kept through revisions: `kpis`, the KPI definitions the plan picked
-  (name, unit, additive flag, fact source, definition version, and for each filter the slice set with the members valid in
-  the plan period), plus the allocation method and the baseline. An approved plan and its fact never change when a KPI or a set is edited later.
+  (name, unit, additive flag, fact source, definition version, and for each filter the code of its slice set), `sets`, each slice set the
+  plan uses stored once (dimension, name, and the members valid in the plan period as runs of months with the same members), plus the
+  allocation method and the baseline. An approved plan and its fact never change when a KPI or a set is edited later.
 
 Org units come from `Department.parentErpId`, managers from the customer's assigned manager, customers from the
 counterparty. Slices that overlap (brand and product group) are never summed as independent volumes: each KPI is its own measure with its own lines.
@@ -63,17 +64,20 @@ only read KPI names and never choose brands or groups).
 - **KPI definition**: code, name, unit (`money`, the only one so far), additive flag, fact source (`turnover`: orders or sales net of returns by the plan basis,
   null = no fact yet), at most one slice set per dimension as filters, a validity window, an active flag and a definition version that every edit bumps.
   `turnover` and `gross-profit` are KPIs like any other (gross profit has no fact source yet).
-- **Plan creation** takes `kpiCodes` (1 to 20 active KPIs whose window overlaps the period; a plan covers at most 36 months) and freezes them: the definition
-  and, per filter, the members of the set **for each month** of the period (`months: [{month, members}]`), not their union. The sets of a KPI are locked in id order
+- **Plan creation** takes `kpiCodes` (1 to 20 active KPIs whose window overlaps the period; a plan covers at most 36 months) and freezes them: the definitions
+  and, once per set (however many KPIs share it), the members of the set **for each month** of the period, stored as runs `{from, to, members}` of consecutive
+  months with identical members, not as their union (a year with an unchanged set is one run). One plan stores at most 50,000 member ids in all its
+  sets and runs; above that the creation is refused with "The slice sets are too large for this period" before anything is stored. The sets of a KPI are locked in id order
   while freezing, so a KPI with several sets freezes one consistent state. A revision keeps the frozen KPIs of the
   version it copies. Lines are accepted only for a frozen KPI.
 - **Year and month**: a yearly plan is a plan whose period is the year and carries the annual target per KPI; monthly plans (own period, own department
   and KPI picks) break it down by manager and customer. The link between them is by period; no automatic split is made yet.
 - **Fact of a plan over several months** is computed per month over that month's frozen members and added up, so a brand that is in the set for three months
-  of a year is counted for three; a monthly plan is the one-month case. A month at the ends of the plan period asks only for the days of the period. The calls of
-  one request (KPIs x levels x months) run at most four at a time; a request that would need more than 200 calls answers nothing (`fact request too large`).
+  of a year is counted for three; a monthly plan is the one-month case. A month at the ends of the plan period asks only for the days of the period. One call covers a run of months in which every set of the KPI has the same members (so a year of unchanged sets is one call), cut by the plan period at its
+  ends. The calls of one request (KPIs x levels x runs) run at most four at a time; a request that would need more than 200 calls answers nothing (`fact request too large`).
   If one month cannot be answered, is unsupported or has an empty set, the whole figure is `null` with the reason, never a partial sum; a KPI whose set has a
-  gap month therefore has no figure for a period that includes it.
+  gap month therefore has no figure for a period that includes it. A fact over several runs needs one currency per KPI: the dominant currency of every
+  answer must be the same, otherwise the figure is `null` with `mixed currencies`.
 - **Fact filters** (checked against the real analytics requests): on the orders basis a brand set goes to `manufacturer_ids`, a product group set to the
   product category group filter, a customer group set to the customer group filter, an organization set to `organization_ids`; brand and product group put
   the call in line mode (the amount is the sum of the matching lines). On the sales basis only the customer group filter exists. A price type, and any

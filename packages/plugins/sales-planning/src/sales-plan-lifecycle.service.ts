@@ -40,7 +40,11 @@ export class SalesPlanLifecycleService {
             if (lines.length === 0) throw new Error('An empty plan cannot be submitted');
             version.status = 'submitted';
             version.submittedAt = new Date();
-            version.snapshot = { ...snapshot, kpis: version.snapshot?.kpis ?? {} };
+            version.snapshot = {
+                ...snapshot,
+                kpis: version.snapshot?.kpis ?? {},
+                sets: version.snapshot?.sets ?? {},
+            };
             return versions.save(version);
         });
     }

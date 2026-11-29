@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
     decimalToMinor,
+    dominantCurrency,
     factOfLines,
     minorByDimension,
     sumTables,
@@ -121,5 +122,18 @@ describe('sumTables', () => {
         expect(total.values.get('m')).toBe(150);
         expect(total.values.get('n')).toBe(1);
         expect(total.complete).toBe(false);
+    });
+});
+
+describe('dominantCurrency', () => {
+    it('is the currency with the largest total, null when there is no figure', () => {
+        expect(
+            dominantCurrency([
+                { dimensionId: 'm', currency: 'RUB', amount: '10.00' },
+                { dimensionId: 'm', currency: 'USD', amount: '99.00' },
+            ]),
+        ).toBe('USD');
+        expect(dominantCurrency([{ dimensionId: 'm', currency: 'RUB', amount: 'n/a' }])).toBeNull();
+        expect(dominantCurrency([])).toBeNull();
     });
 });

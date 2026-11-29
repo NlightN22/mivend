@@ -43,12 +43,19 @@ export class SalesPlanVersionKpisService {
             additive: kpi.additive,
             factSource: kpi.factSource,
             definitionVersion: kpi.definitionVersion,
-            filters: kpi.filters.map(filter => ({
-                dimension: filter.dimension,
-                setCode: filter.setCode,
-                setName: filter.setName,
-                memberCount: new Set(filter.months.flatMap(entry => entry.members)).size,
-            })),
+            filters: kpi.filters.flatMap(({ setCode }) => {
+                const set = version.snapshot?.sets?.[setCode];
+                return set
+                    ? [
+                          {
+                              dimension: set.dimension,
+                              setCode,
+                              setName: set.name,
+                              memberCount: new Set(set.runs.flatMap(run => run.members)).size,
+                          },
+                      ]
+                    : [];
+            }),
         }));
     }
 }

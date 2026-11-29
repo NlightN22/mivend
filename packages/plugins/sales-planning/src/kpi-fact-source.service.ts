@@ -3,7 +3,7 @@ import { RequestContext } from '@vendure/core';
 import { OrderAnalyticsService, SalesAnalyticsService } from '@mivend/plugin-analytics';
 
 import type { FactAmountRow, FactTable } from './sales-plan-fact-calc';
-import { minorByDimension } from './sales-plan-fact-calc';
+import { dominantCurrency, minorByDimension } from './sales-plan-fact-calc';
 import type { FactFilterPlan } from './kpi-rules';
 import { businessTimeZone } from './sales-plan-period';
 import type { PlanBasis } from './types';
@@ -39,7 +39,11 @@ export class KpiFactSourceService {
                 currency: row.currency,
                 amount: filters.lineMode ? row.productAmount : row.turnover,
             }));
-            return { values: minorByDimension(rows), complete: !result.limitedToVisibleCustomers };
+            return {
+                values: minorByDimension(rows),
+                complete: !result.limitedToVisibleCustomers,
+                currency: dominantCurrency(rows),
+            };
         }
         const result = await this.sales.query(ctx, {
             ...common,
@@ -52,6 +56,10 @@ export class KpiFactSourceService {
             currency: row.currency,
             amount: row.netSales.amount,
         }));
-        return { values: minorByDimension(rows), complete: !result.limitedToVisibleCustomers };
+        return {
+            values: minorByDimension(rows),
+            complete: !result.limitedToVisibleCustomers,
+            currency: dominantCurrency(rows),
+        };
     }
 }

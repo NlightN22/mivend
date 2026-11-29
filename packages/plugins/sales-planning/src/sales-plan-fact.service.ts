@@ -64,10 +64,10 @@ export class SalesPlanFactService {
             const levels = new Set(
                 shown.filter(l => l.metric === code).map(l => (l.kind === 'customer' ? 1 : 0)),
             ).size;
-            return (
-                total +
-                (kpi ? factSegments(kpi, plan.periodStart, plan.periodEnd).length * levels : 0)
-            );
+            const segments = kpi
+                ? factSegments(kpi, version.snapshot?.sets ?? {}, plan.periodStart, plan.periodEnd)
+                : [];
+            return total + segments.length * levels;
         }, 0);
         const outcomes = new Map<number, FactOutcome>();
         for (const code of kpiCodes) {
@@ -118,13 +118,14 @@ export class SalesPlanFactService {
         const kpi = version.snapshot?.kpis[code];
         if (!kpi) return none('no fact source');
         if (!mayReadFact) return none('no analytics right');
-        const segments = factSegments(kpi, plan.periodStart, plan.periodEnd);
+        const sets = version.snapshot?.sets ?? {};
         const plans: Array<{ segment: FactSegment; filters: FactFilterPlan }> = [];
-        for (const segment of segments) {
-            const verdict = planFactFilters(kpi, version.basis, segment.month);
+        for (const segment of factSegments(kpi, sets, plan.periodStart, plan.periodEnd)) {
+            const verdict = planFactFilters(kpi, sets, version.basis, segment);
             if (!verdict.ok) return none(verdict.reason);
             plans.push({ segment, filters: verdict.plan });
         }
+        const currencies = new Set<string>();
         const table = async (by: 'manager' | 'customer'): Promise<FactTable | null> => {
             const tables = await mapLimit(
                 plans.map(
@@ -140,12 +141,15 @@ export class SalesPlanFactService {
                 ),
                 FACT_CONCURRENCY,
             );
+            for (const entry of tables) if (entry?.currency) currencies.add(entry.currency);
             return tables.every((t): t is FactTable => t !== null) ? sumTables(tables) : null;
         };
         const [managers, customers] = await Promise.all([
             kpiLines.some(line => line.kind !== 'customer') ? table('manager') : null,
             kpiLines.some(line => line.kind === 'customer') ? table('customer') : null,
         ]);
+        // Months answered in different currencies are never added up.
+        if (currencies.size > 1) return none('mixed currencies');
         const fact = factOfLines(
             kpiLines.map(line => ({
                 id: line.id as number,

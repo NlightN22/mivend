@@ -250,10 +250,10 @@ describe('freezing KPIs into a plan', () => {
         ]);
         const frozen = async (from: string, to: string, dept: string): Promise<string[][]> =>
             (
-                (await createPlan(['focus-turnover'], from, to, dept)).version.snapshot?.kpis[
-                    'focus-turnover'
-                ].filters[0].months ?? []
-            ).map(entry => entry.members);
+                (await createPlan(['focus-turnover'], from, to, dept)).version.snapshot?.sets[
+                    'focus'
+                ].runs ?? []
+            ).map(run => run.members);
         expect(await frozen('2026-12-01', '2026-12-31', 'd-dec')).toEqual([['brand-a']]);
         expect(await frozen('2027-01-01', '2027-01-31', 'd-jan')).toEqual([['brand-b']]);
         expect(await frozen('2027-02-01', '2027-02-28', 'd-feb')).toEqual([['brand-a']]);
@@ -262,6 +262,48 @@ describe('freezing KPIs into a plan', () => {
             ['brand-b'],
             ['brand-a'],
         ]);
+    });
+
+    it('stores each set once under the snapshot, whatever number of KPIs share it', async () => {
+        const { setId } = await focusKpi();
+        await members.addMembers(ctx, setId, [
+            { subjectId: 'brand-a', validFrom: d('2026-01-01') },
+        ]);
+        await kpis.create(ctx, {
+            code: 'twin',
+            name: 'Twin',
+            additive: true,
+            factSource: 'turnover',
+            filters: [{ setCode: 'focus' }],
+        });
+        const { version } = await createPlan(
+            ['focus-turnover', 'twin'],
+            '2026-01-01',
+            '2026-12-31',
+        );
+        expect(Object.keys(version.snapshot?.sets ?? {})).toEqual(['focus']);
+        expect(version.snapshot?.sets['focus'].runs).toEqual([
+            { from: '2026-01', to: '2026-12', members: ['brand-a'] },
+        ]);
+        expect(version.snapshot?.kpis['twin'].filters).toEqual([{ setCode: 'focus' }]);
+    });
+
+    it('refuses a plan whose slice sets are too large for the period before storing anything', async () => {
+        const { setId } = await focusKpi();
+        for (let month = 1; month <= 6; month += 1) {
+            const mm = String(month).padStart(2, '0');
+            await dataSource.query(
+                `INSERT INTO sales_slice_set_member (uuid, "setId", "subjectId", "validFrom", "validTo")
+                 SELECT gen_random_uuid(), $1, 'm' || $2 || '-' || g, $3::date, ($3::date + interval '1 month - 1 day')::date
+                   FROM generate_series(1, 9000) g`,
+                [setId, mm, `2027-${mm}-01`],
+            );
+        }
+        await expect(createPlan(['focus-turnover'], '2027-01-01', '2027-06-30')).rejects.toThrow(
+            /too large for this period/,
+        );
+        expect(await dataSource.query('SELECT 1 FROM sales_plan')).toHaveLength(0);
+        expect(await dataSource.query('SELECT 1 FROM sales_plan_version')).toHaveLength(0);
     });
 
     it('refuses a plan longer than three years and freezes two plans of one KPI at the same time without deadlock', async () => {
@@ -319,8 +361,8 @@ describe('freezing KPIs into a plan', () => {
             definitionVersion: 1,
             additive: true,
         });
-        expect(after.kpis['focus-turnover'].filters[0].months).toEqual([
-            { month: '2026-12', members: ['brand-a'] },
+        expect(after.sets['focus'].runs).toEqual([
+            { from: '2026-12', to: '2026-12', members: ['brand-a'] },
         ]);
     });
 

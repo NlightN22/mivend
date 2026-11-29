@@ -6,9 +6,20 @@ import { In } from 'typeorm';
 import { SalesPlanMetric } from './entities/sales-plan-metric.entity';
 import { SalesSliceSet } from './entities/sales-slice-set.entity';
 import { SalesSliceSetMember } from './entities/sales-slice-set-member.entity';
-import { MAX_PLAN_MONTHS, monthBounds, monthsOf, overlaps } from './kpi-rules';
+import {
+    MAX_FROZEN_MEMBER_IDS,
+    MAX_PLAN_MONTHS,
+    monthBounds,
+    monthsOf,
+    overlaps,
+} from './kpi-rules';
 import { setLockKey } from './slice-set.service';
-import type { FrozenKpi } from './types';
+import type { FrozenKpi, FrozenSet } from './types';
+
+export interface FrozenPlanKpis {
+    kpis: Record<string, FrozenKpi>;
+    sets: Record<string, FrozenSet>;
+}
 
 const MEMBER_CEILING = 10_000;
 const MAX_PLAN_KPIS = 20;
@@ -25,7 +36,7 @@ export class SalesPlanKpiFreezeService {
         codes: readonly string[],
         periodStart: string,
         periodEnd: string,
-    ): Promise<Record<string, FrozenKpi>> {
+    ): Promise<FrozenPlanKpis> {
         const wanted = [...new Set(codes)];
         if (wanted.length === 0 || wanted.length > MAX_PLAN_KPIS) {
             throw new UserInputError(`Pick 1 to ${MAX_PLAN_KPIS} KPIs`);
@@ -62,7 +73,6 @@ export class SalesPlanKpiFreezeService {
                 : [];
             if (sets.length !== setCodes.length)
                 throw new UserInputError('A slice set of the KPI no longer exists');
-            const byCode = new Map(sets.map(set => [set.code, set]));
             for (const set of [...sets].sort((a, b) => (a.id as number) - (b.id as number))) {
                 await withAggregateLock(
                     this.connection,
@@ -78,31 +88,35 @@ export class SalesPlanKpiFreezeService {
                     await this.members(txCtx, set.id as number, periodStart, periodEnd),
                 );
             }
-            const frozen: Record<string, FrozenKpi> = {};
+            const frozenSets: Record<string, FrozenSet> = {};
+            for (const set of sets) {
+                frozenSets[set.code] = {
+                    dimension: set.dimension,
+                    name: set.name,
+                    runs: runsOf(membersOf.get(set.code) ?? [], months),
+                };
+            }
+            const stored = Object.values(frozenSets).reduce(
+                (total, set) => total + set.runs.reduce((sum, run) => sum + run.members.length, 0),
+                0,
+            );
+            if (stored > MAX_FROZEN_MEMBER_IDS) {
+                throw new UserInputError('The slice sets are too large for this period');
+            }
+            const kpis: Record<string, FrozenKpi> = {};
             for (const kpi of wanted.map(
                 code => rows.find(row => row.code === code) as SalesPlanMetric,
             )) {
-                frozen[kpi.code] = {
+                kpis[kpi.code] = {
                     name: kpi.name,
                     unit: kpi.unit,
                     additive: kpi.additive,
                     factSource: kpi.factSource,
                     definitionVersion: kpi.definitionVersion,
-                    filters: kpi.factFilters.map(({ setCode }) => {
-                        const set = byCode.get(setCode) as SalesSliceSet;
-                        return {
-                            dimension: set.dimension,
-                            setCode: set.code,
-                            setName: set.name,
-                            months: months.map(month => ({
-                                month,
-                                members: membersInMonth(membersOf.get(setCode) ?? [], month),
-                            })),
-                        };
-                    }),
+                    filters: kpi.factFilters.map(({ setCode }) => ({ setCode })),
                 };
             }
-            return frozen;
+            return { kpis, sets: frozenSets };
         });
     }
 
@@ -127,14 +141,24 @@ export class SalesPlanKpiFreezeService {
     }
 }
 
-// Members are month-aligned, so a member overlapping a month is valid in all of it.
-function membersInMonth(rows: readonly SalesSliceSetMember[], month: string): string[] {
-    const bounds = monthBounds(month);
-    return [
-        ...new Set(
-            rows
-                .filter(row => overlaps(row.validFrom, row.validTo, bounds.from, bounds.to))
-                .map(row => row.subjectId),
-        ),
-    ].sort();
+// Members are month-aligned, so a member overlapping a month is valid in all of it; months with the same members form one run.
+export function runsOf(
+    rows: readonly SalesSliceSetMember[],
+    months: readonly string[],
+): FrozenSet['runs'] {
+    const runs: FrozenSet['runs'] = [];
+    for (const month of months) {
+        const bounds = monthBounds(month);
+        const members = [
+            ...new Set(
+                rows
+                    .filter(row => overlaps(row.validFrom, row.validTo, bounds.from, bounds.to))
+                    .map(row => row.subjectId),
+            ),
+        ].sort();
+        const last = runs[runs.length - 1];
+        if (last && last.members.join('\u0000') === members.join('\u0000')) last.to = month;
+        else runs.push({ from: month, to: month, members });
+    }
+    return runs;
 }
