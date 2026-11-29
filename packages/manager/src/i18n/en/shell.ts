@@ -7,6 +7,7 @@ export default {
         proformaInvoices: 'Proforma invoices',
         discounts: 'Discounts',
         settlements: 'Settlements',
+        salesPlans: 'Sales plans',
         approvals: 'Approvals',
         team: 'Team',
         bulkOperations: 'Bulk operations',

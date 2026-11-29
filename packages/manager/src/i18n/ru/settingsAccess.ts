@@ -6,6 +6,7 @@ const settingsAccess: typeof en = {
     scopeKinds: { own: 'Свои', department: 'Подразделение', all: 'Все' },
     scopeResources: {
         counterparty: 'Видимость контрагентов',
+        salesPlan: 'Видимость планов продаж',
         order: 'Видимость заказов',
         teamVisibility: 'Видимость имён в справочнике команды',
     },
@@ -13,6 +14,7 @@ const settingsAccess: typeof en = {
         orders: 'Заказы',
         catalog: 'Каталог',
         settlements: 'Взаиморасчёты',
+        salesPlans: 'Планы продаж',
         customers: 'Клиенты и контрагенты',
         pricing: 'Цены и скидки',
         analytics: 'Аналитика',

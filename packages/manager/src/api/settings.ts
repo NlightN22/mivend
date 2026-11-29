@@ -71,6 +71,10 @@ export const PERMISSION_CATEGORIES: { key: string; permissionNames: string[] }[]
     { key: 'catalog', permissionNames: ['ReadCatalog'] },
     { key: 'settlements', permissionNames: ['ReadSettlementDocument'] },
     {
+        key: 'salesPlans',
+        permissionNames: ['ReadSalesPlans', 'EditSalesPlans', 'SubmitSalesPlans'],
+    },
+    {
         key: 'customers',
         permissionNames: [
             'ReadCustomer',

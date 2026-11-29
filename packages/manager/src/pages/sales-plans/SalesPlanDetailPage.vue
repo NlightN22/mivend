@@ -1,0 +1,122 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useRoute } from 'vue-router';
+import { MvErrorState, MvFilterChips, MvNotice, MvPanel, MvSkeleton } from '@mivend/ui-kit';
+import { useAuthStore } from '../../stores/auth';
+import { useSalesPlanCard } from '../../composables/useSalesPlanCard';
+import { useSalesPlanDiff } from '../../composables/useSalesPlanDiff';
+import { useSalesPlanEditing } from '../../composables/useSalesPlanEditing';
+import type { SalesPlanLine } from '../../api/salesPlans';
+import SalesPlanDiffPanel from '../../components/sales-plans/SalesPlanDiffPanel.vue';
+import SalesPlanFactPanel from '../../components/sales-plans/SalesPlanFactPanel.vue';
+import SalesPlanHeader from '../../components/sales-plans/SalesPlanHeader.vue';
+import SalesPlanLineTree from '../../components/sales-plans/SalesPlanLineTree.vue';
+import SalesPlanVersions from '../../components/sales-plans/SalesPlanVersions.vue';
+
+const { t } = useI18n();
+const route = useRoute();
+const authStore = useAuthStore();
+const id = computed(() => String(route.params.id));
+const state = useSalesPlanCard(id);
+const diff = useSalesPlanDiff();
+
+const tree = ref<{ reload: () => Promise<void> } | null>(null);
+const editing = useSalesPlanEditing(
+    () => state.version.value?.id ?? null,
+    () => tree.value?.reload(),
+);
+
+const canWrite = computed(
+    () =>
+        state.card.value?.plan.canEdit === true &&
+        authStore.hasPermission('EditSalesPlans') &&
+        state.version.value?.status === 'draft',
+);
+const metricChips = computed(() =>
+    (state.card.value?.metrics ?? []).map(m => ({ key: m.code, label: m.name })),
+);
+const activeMetric = computed(
+    () => state.card.value?.metrics.find(m => m.code === state.metric.value) ?? null,
+);
+const topLines = ref<SalesPlanLine[]>([]);
+</script>
+
+<template>
+    <MvErrorState
+        v-if="state.failed.value"
+        :title="t('salesPlans.card.loadFailedTitle')"
+        :message="t('salesPlans.card.loadFailedMessage')"
+        @retry="state.reload"
+    />
+    <MvSkeleton v-else-if="state.loading.value && !state.card.value" />
+    <div v-else-if="!state.card.value" class="sales-plan-page__not-found">
+        <h1>{{ t('salesPlans.card.notFound') }}</h1>
+        <RouterLink to="/sales-plans">{{ t('salesPlans.card.backToPlans') }}</RouterLink>
+    </div>
+    <div v-else class="sales-plan-page">
+        <SalesPlanHeader
+            :card="state.card.value"
+            :version="state.version.value"
+            :busy="state.busy.value"
+            :action-error="state.actionError.value"
+            @revise="state.revise"
+            @submit="state.submit"
+            @withdraw="state.withdraw"
+        />
+
+        <MvPanel :title="t('salesPlans.lines.title')">
+            <template #header-actions>
+                <MvFilterChips
+                    :chips="metricChips"
+                    :active="state.metric.value ?? ''"
+                    @select="state.selectMetric"
+                />
+            </template>
+            <MvNotice v-if="editing.failed.value" variant="warning">{{
+                t('salesPlans.lines.saveFailed')
+            }}</MvNotice>
+            <SalesPlanLineTree
+                v-if="state.version.value && state.metric.value"
+                ref="tree"
+                :version-id="state.version.value.id"
+                :metric="state.metric.value"
+                :editing="canWrite && !editing.saving.value"
+                @edit-amount="editing.editAmount"
+                @edit-proposal="editing.editProposal"
+                @roots="topLines = $event"
+            />
+        </MvPanel>
+
+        <SalesPlanFactPanel
+            v-if="state.version.value && activeMetric"
+            :version-id="state.version.value.id"
+            :metric="activeMetric"
+            :lines="topLines"
+        />
+
+        <SalesPlanDiffPanel
+            v-if="diff.rows.value !== null"
+            :rows="diff.rows.value"
+            :loading="diff.loading.value"
+            :failed="diff.failed.value"
+            @close="diff.close"
+            @retry="state.reload"
+        />
+
+        <SalesPlanVersions
+            :versions="state.card.value.versions"
+            :selected-id="state.version.value?.id ?? null"
+            @select="state.selectVersion"
+            @compare="diff.open"
+        />
+    </div>
+</template>
+
+<style scoped>
+.sales-plan-page {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+</style>

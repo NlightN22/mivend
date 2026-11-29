@@ -48,6 +48,9 @@ export function useNavItems(approvalsBadgeCount: Ref<number>): UseNavItems {
         const settlements: AppSidebarItem[] = authStore.hasPermission('ReadSettlementDocument')
             ? [{ label: t('shell.nav.settlements'), path: '/settlements' }]
             : [];
+        const salesPlans: AppSidebarItem[] = authStore.hasPermission('ReadSalesPlans')
+            ? [{ label: t('shell.nav.salesPlans'), path: '/sales-plans' }]
+            : [];
         const items: AppSidebarItem[] = [
             { label: t('shell.nav.dashboard'), path: '/' },
             ...(authStore.hasPermission('ReadCustomer')
@@ -55,6 +58,7 @@ export function useNavItems(approvalsBadgeCount: Ref<number>): UseNavItems {
                 : []),
             ...(documents.length ? [{ label: t('shell.nav.documents'), children: documents }] : []),
             ...settlements,
+            ...salesPlans,
             ...(sales
                 ? [
                       {
@@ -139,6 +143,12 @@ export function useNavItems(approvalsBadgeCount: Ref<number>): UseNavItems {
                 key: 'settlements',
                 label: t('shell.nav.settlements'),
                 path: '/settlements',
+            });
+        if (authStore.hasPermission('ReadSalesPlans'))
+            items.push({
+                key: 'salesPlans',
+                label: t('shell.nav.salesPlans'),
+                path: '/sales-plans',
             });
         if (authStore.hasPermission('ReadOrder'))
             items.push({ key: 'team', label: t('shell.nav.team'), path: '/team' });

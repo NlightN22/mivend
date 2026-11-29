@@ -1,0 +1,210 @@
+<script setup lang="ts">
+import { computed, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { MvButton, MvErrorState, MvInput, MvNotice, MvSkeleton, MvStatusBadge } from '@mivend/ui-kit';
+import { useCurrency } from '../../composables/useCurrency';
+import { useSalesPlanTree } from '../../composables/useSalesPlanTree';
+import { parseMajorToMinor, minorToInputText, proposalGap, remainderVariant } from '../../utils/salesPlanAmounts';
+import type { SalesPlanLine } from '../../api/salesPlans';
+
+const props = defineProps<{
+    versionId: string;
+    metric: string;
+    // The version is a draft and the caller may change it; each line still says if it is editable.
+    editing: boolean;
+}>();
+const emit = defineEmits<{
+    'edit-amount': [line: SalesPlanLine, minor: number];
+    'edit-proposal': [line: SalesPlanLine, minor: number];
+    roots: [lines: SalesPlanLine[]];
+}>();
+
+const { t } = useI18n();
+const { formatMinorExact } = useCurrency();
+const tree = useSalesPlanTree(
+    () => props.versionId,
+    () => props.metric,
+);
+defineExpose({ reload: tree.reload });
+
+const money = (value: unknown): string => formatMinorExact(Number(value));
+const gapOf = (line: SalesPlanLine): number | null =>
+    proposalGap(line.proposalAmount === null ? null : Number(line.proposalAmount), Number(line.amount));
+
+const drafts = ref<Record<string, string>>({});
+const invalid = ref<Record<string, boolean>>({});
+const key = (line: SalesPlanLine, field: 'amount' | 'proposal'): string => `${line.id}:${field}`;
+const shown = (line: SalesPlanLine, field: 'amount' | 'proposal'): string =>
+    drafts.value[key(line, field)] ??
+    minorToInputText(Number(field === 'amount' ? line.amount : line.proposalAmount ?? 0));
+
+function commit(line: SalesPlanLine, field: 'amount' | 'proposal'): void {
+    const k = key(line, field);
+    const text = drafts.value[k];
+    if (text === undefined) return;
+    const minor = parseMajorToMinor(text);
+    invalid.value = { ...invalid.value, [k]: minor === null };
+    if (minor === null) return;
+    delete drafts.value[k];
+    emit(field === 'amount' ? 'edit-amount' : 'edit-proposal', line, minor);
+}
+
+watch(
+    () => rowsOf().map(l => l.id).join(','),
+    () => emit('roots', rowsOf()),
+);
+
+const canExpand = (line: SalesPlanLine): boolean => line.kind !== 'brand';
+const rows = computed(() => tree.rows.value);
+const rowsOf = (): SalesPlanLine[] =>
+    rows.value.filter(r => r.node.depth === 0 && !r.more).map(r => r.node.line);
+watch(
+    () => [props.versionId, props.metric],
+    () => void tree.reload(),
+    { immediate: true },
+);
+</script>
+
+<template>
+    <MvErrorState
+        v-if="tree.failed.value"
+        :title="t('salesPlans.lines.loadFailedTitle')"
+        :message="t('salesPlans.lines.loadFailedMessage')"
+        @retry="tree.reload"
+    />
+    <MvSkeleton v-else-if="tree.loading.value && !rows.length" />
+    <MvNotice v-else-if="!rows.length" variant="info">{{ t('salesPlans.lines.empty') }}</MvNotice>
+    <div v-else class="sales-plan-tree__scroll">
+        <table class="sales-plan-tree">
+            <thead>
+                <tr>
+                    <th>{{ t('salesPlans.lines.subject') }}</th>
+                    <th class="sales-plan-tree__num">{{ t('salesPlans.lines.target') }}</th>
+                    <th class="sales-plan-tree__num">{{ t('salesPlans.lines.proposal') }}</th>
+                    <th class="sales-plan-tree__num">{{ t('salesPlans.lines.gap') }}</th>
+                    <th class="sales-plan-tree__num">{{ t('salesPlans.lines.amount') }}</th>
+                    <th class="sales-plan-tree__num">{{ t('salesPlans.lines.allocated') }}</th>
+                    <th class="sales-plan-tree__num">{{ t('salesPlans.lines.remainder') }}</th>
+                </tr>
+            </thead>
+            <tbody>
+                <template v-for="row in rows" :key="`${row.node.line.id}:${row.more}`">
+                    <tr v-if="row.more">
+                        <td colspan="7" :style="{ paddingLeft: `${row.node.depth * 20 + 10}px` }">
+                            <MvButton
+                                variant="ghost"
+                                :loading="row.node.loading"
+                                @click="tree.loadMore(row.node.line.id || null)"
+                                >{{ t('salesPlans.lines.loadMore') }}</MvButton
+                            >
+                        </td>
+                    </tr>
+                    <tr v-else>
+                        <td :style="{ paddingLeft: `${row.node.depth * 20 + 10}px` }">
+                            <button
+                                v-if="canExpand(row.node.line)"
+                                type="button"
+                                class="sales-plan-tree__toggle"
+                                :aria-expanded="row.node.expanded"
+                                :aria-label="t('salesPlans.lines.toggle')"
+                                @click="tree.toggle(row.node.line.id)"
+                            >
+                                {{ row.node.expanded ? '−' : '+' }}
+                            </button>
+                            <span class="sales-plan-tree__kind">{{
+                                t(`salesPlans.lines.kind.${row.node.line.kind}`)
+                            }}</span>
+                            {{ row.node.line.subjectName ?? row.node.line.subjectId }}
+                        </td>
+                        <td class="sales-plan-tree__num">{{ money(row.node.line.targetAmount) }}</td>
+                        <td class="sales-plan-tree__num">
+                            <MvInput
+                                v-if="editing && row.node.line.editable && row.node.line.kind !== 'department'"
+                                :model-value="shown(row.node.line, 'proposal')"
+                                :error="invalid[key(row.node.line, 'proposal')]"
+                                size="sm"
+                                inputmode="numeric"
+                                @update:model-value="drafts[key(row.node.line, 'proposal')] = $event"
+                                @change="commit(row.node.line, 'proposal')"
+                            />
+                            <template v-else-if="row.node.line.proposalAmount !== null">{{
+                                money(row.node.line.proposalAmount)
+                            }}</template>
+                            <template v-else>—</template>
+                        </td>
+                        <td class="sales-plan-tree__num">
+                            <template v-if="gapOf(row.node.line) !== null">{{
+                                money(gapOf(row.node.line))
+                            }}</template>
+                            <template v-else>—</template>
+                        </td>
+                        <td class="sales-plan-tree__num">
+                            <MvInput
+                                v-if="editing && row.node.line.editable"
+                                :model-value="shown(row.node.line, 'amount')"
+                                :error="invalid[key(row.node.line, 'amount')]"
+                                size="sm"
+                                inputmode="numeric"
+                                @update:model-value="drafts[key(row.node.line, 'amount')] = $event"
+                                @change="commit(row.node.line, 'amount')"
+                            />
+                            <template v-else>{{ money(row.node.line.amount) }}</template>
+                        </td>
+                        <td class="sales-plan-tree__num">{{ money(row.node.line.allocated) }}</td>
+                        <td class="sales-plan-tree__num">
+                            <MvStatusBadge
+                                v-if="canExpand(row.node.line)"
+                                :variant="remainderVariant(Number(row.node.line.remainder))"
+                                >{{ money(row.node.line.remainder) }}</MvStatusBadge
+                            >
+                            <template v-else>—</template>
+                        </td>
+                    </tr>
+                </template>
+            </tbody>
+        </table>
+    </div>
+</template>
+
+<style scoped>
+.sales-plan-tree__scroll {
+    overflow-x: auto;
+}
+.sales-plan-tree {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+    color: var(--app-text-body2);
+}
+.sales-plan-tree th {
+    padding: 8px 10px;
+    text-align: left;
+    color: var(--app-text-grey);
+    font-size: 12px;
+    font-weight: 600;
+    border-bottom: 1px solid var(--app-nav-border);
+}
+.sales-plan-tree td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--app-nav-border);
+}
+.sales-plan-tree__num {
+    text-align: right !important;
+    white-space: nowrap;
+}
+.sales-plan-tree__toggle {
+    width: 24px;
+    height: 24px;
+    margin-right: 6px;
+    border: 1px solid var(--app-nav-border-strong);
+    border-radius: 6px;
+    background: var(--app-surface);
+    color: var(--app-text-body2);
+    cursor: pointer;
+}
+.sales-plan-tree__kind {
+    margin-right: 6px;
+    color: var(--app-text-grey);
+    font-size: 12px;
+}
+</style>

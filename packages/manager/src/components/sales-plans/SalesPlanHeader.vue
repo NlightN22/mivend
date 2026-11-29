@@ -1,0 +1,190 @@
+<script setup lang="ts">
+import { computed, ref } from 'vue';
+import { useI18n } from 'vue-i18n';
+import {
+    MvButton,
+    MvCopyButton,
+    MvFormField,
+    MvInput,
+    MvModal,
+    MvNotice,
+    MvStatusBadge,
+    formatDocumentNumber,
+} from '@mivend/ui-kit';
+import { useAuthStore } from '../../stores/auth';
+import {
+    SALES_PLAN_STATUS_VARIANT,
+    type SalesPlanCard,
+    type SalesPlanStatus,
+    type SalesPlanVersion,
+} from '../../api/salesPlans';
+import { formatPeriod } from './salesPlansRows';
+
+const props = defineProps<{
+    card: SalesPlanCard;
+    version: SalesPlanVersion | null;
+    busy: boolean;
+    actionError: boolean;
+}>();
+const emit = defineEmits<{
+    revise: [justification: string];
+    submit: [];
+    withdraw: [];
+}>();
+
+const { t } = useI18n();
+const pageUrl = (): string => window.location.href;
+const authStore = useAuthStore();
+const plan = computed(() => props.card.plan);
+const latest = computed(() => plan.value.latestVersion);
+const status = computed(() => latest.value.status as SalesPlanStatus);
+
+const mayEdit = computed(() => plan.value.canEdit && authStore.hasPermission('EditSalesPlans'));
+const maySubmit = computed(() => plan.value.canEdit && authStore.hasPermission('SubmitSalesPlans'));
+const isDraft = computed(() => status.value === 'draft');
+const canRevise = computed(
+    () => mayEdit.value && ['approved', 'returned', 'rejected', 'cancelled'].includes(status.value),
+);
+// Only changing an approved version needs a reason; the others carry the earlier one over.
+const needsJustification = computed(() => status.value === 'approved');
+
+const reviseOpen = ref(false);
+const justification = ref('');
+const justificationMissing = computed(
+    () => needsJustification.value && justification.value.trim() === '',
+);
+function confirmRevise(): void {
+    if (justificationMissing.value) return;
+    emit('revise', justification.value.trim());
+    reviseOpen.value = false;
+    justification.value = '';
+}
+</script>
+
+<template>
+    <header class="sales-plan-header">
+        <div class="sales-plan-header__breadcrumb">
+            <RouterLink to="/sales-plans">{{ t('salesPlans.card.breadcrumb') }}</RouterLink> /
+            {{ formatDocumentNumber(plan.number) }}
+        </div>
+        <div class="sales-plan-header__row">
+            <h1 class="sales-plan-header__title">
+                {{ formatDocumentNumber(plan.number) }}
+                <MvStatusBadge :variant="SALES_PLAN_STATUS_VARIANT[status]">{{
+                    t(`salesPlans.status.${status}`)
+                }}</MvStatusBadge>
+            </h1>
+            <div class="sales-plan-header__actions">
+                <MvCopyButton :value="plan.number" :label="t('salesPlans.card.copyNumber')" />
+                <MvCopyButton
+                    icon="share"
+                    :value="pageUrl"
+                    :label="t('salesPlans.card.copyLink')"
+                />
+                <MvButton
+                    v-if="isDraft && mayEdit"
+                    variant="secondary"
+                    :disabled="busy"
+                    @click="emit('withdraw')"
+                    >{{ t('salesPlans.card.withdraw') }}</MvButton
+                >
+                <MvButton
+                    v-if="isDraft && maySubmit"
+                    :loading="busy"
+                    @click="emit('submit')"
+                    >{{ t('salesPlans.card.submit') }}</MvButton
+                >
+                <MvButton v-if="canRevise" :disabled="busy" @click="reviseOpen = true">{{
+                    t('salesPlans.card.revise')
+                }}</MvButton>
+            </div>
+        </div>
+        <p class="sales-plan-header__subtitle">
+            {{ plan.departmentName ?? plan.departmentErpId }} ·
+            {{ formatPeriod(plan.periodStart, plan.periodEnd) }} ·
+            {{ t(`salesPlans.basis.${latest.basis}`) }}
+            <template v-if="plan.ownerName"> · {{ plan.ownerName }}</template>
+        </p>
+        <MvNotice v-if="status === 'submitted'" variant="info">{{
+            t('salesPlans.card.submittedNote')
+        }}</MvNotice>
+        <MvNotice v-if="actionError" variant="warning">{{ t('salesPlans.card.actionFailed') }}</MvNotice>
+    </header>
+
+    <MvModal
+        v-if="reviseOpen"
+        :title="t('salesPlans.card.reviseTitle')"
+        @close="reviseOpen = false"
+    >
+        <MvFormField
+            :label="t('salesPlans.card.justification')"
+            :required="needsJustification"
+            :error="justificationMissing ? t('salesPlans.card.justificationRequired') : undefined"
+        >
+            <MvInput v-model="justification" :error="justificationMissing" />
+        </MvFormField>
+        <div class="sales-plan-header__modal-actions">
+            <MvButton variant="secondary" @click="reviseOpen = false">{{ t('common.cancel') }}</MvButton>
+            <MvButton :disabled="justificationMissing" @click="confirmRevise">{{
+                t('salesPlans.card.reviseConfirm')
+            }}</MvButton>
+        </div>
+    </MvModal>
+</template>
+
+<style scoped>
+.sales-plan-header__breadcrumb {
+    color: var(--app-text-grey);
+    font-size: 13px;
+    margin-bottom: 6px;
+}
+
+.sales-plan-header__breadcrumb a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.sales-plan-header__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.sales-plan-header__title {
+    margin: 0;
+    font-size: 28px;
+    letter-spacing: -0.03em;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.sales-plan-header__actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.sales-plan-header__subtitle {
+    margin: 8px 0 0;
+    color: var(--app-text-body2);
+    font-size: 14px;
+}
+
+.sales-plan-header__modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+@media (max-width: 800px) {
+    .sales-plan-header__title {
+        font-size: 22px;
+    }
+}
+</style>

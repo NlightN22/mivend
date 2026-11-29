@@ -4,6 +4,7 @@ export default {
     scopeKinds: { own: 'Own', department: 'Department', all: 'All' },
     scopeResources: {
         counterparty: 'Counterparty visibility',
+        salesPlan: 'Sales plan visibility',
         order: 'Order visibility',
         teamVisibility: 'Team directory name visibility',
     },
@@ -11,6 +12,7 @@ export default {
         orders: 'Orders',
         catalog: 'Catalog',
         settlements: 'Settlements',
+        salesPlans: 'Sales plans',
         customers: 'Customers & Counterparties',
         pricing: 'Pricing & Discounts',
         analytics: 'Analytics',

@@ -1,0 +1,150 @@
+fragment SalesPlanListFields on SalesPlan {
+    id
+    number
+    periodStart
+    periodEnd
+    departmentErpId
+    departmentName
+    ownerName
+    effectiveVersionId
+    canEdit
+    createdAt
+    latestVersion {
+        id
+        versionNumber
+        number
+        status
+        basis
+    }
+}
+
+fragment SalesPlanVersionFields on SalesPlanVersion {
+    id
+    planId
+    versionNumber
+    number
+    status
+    basis
+    justification
+    submittedAt
+    decidedAt
+    createdAt
+}
+
+fragment SalesPlanLineFields on SalesPlanLine {
+    id
+    parentLineId
+    kind
+    subjectId
+    subjectName
+    metric
+    targetAmount
+    proposalAmount
+    amount
+    allocated
+    remainder
+    editable
+}
+
+query SalesPlansPage($options: SalesPlanListOptions) {
+    salesPlans(options: $options) {
+        totalItems
+        items {
+            ...SalesPlanListFields
+        }
+    }
+}
+
+
+query SalesPlanStatusCounts($options: SalesPlanListOptions) {
+    counts: salesPlanStatusCounts(options: $options) {
+        status
+        count
+    }
+}
+
+query SalesPlanCard($id: ID!) {
+    salesPlan(id: $id) {
+        ...SalesPlanListFields
+        uuid
+        ownerAdministratorId
+        parentPlanId
+    }
+    salesPlanVersions(planId: $id) {
+        ...SalesPlanVersionFields
+    }
+    salesPlanMetrics {
+        code
+        name
+        additive
+        factAvailable
+    }
+}
+
+query SalesPlanLines($versionId: ID!, $metric: String!, $parentLineId: ID, $skip: Int, $take: Int) {
+    salesPlanLines(
+        versionId: $versionId
+        metric: $metric
+        parentLineId: $parentLineId
+        skip: $skip
+        take: $take
+    ) {
+        ...SalesPlanLineFields
+    }
+}
+
+query SalesPlanFact($versionId: ID!) {
+    salesPlanFact(versionId: $versionId) {
+        versionId
+        basis
+        rows {
+            lineId
+            metric
+            plan
+            fact
+            gap
+            computedAt
+        }
+    }
+}
+
+query SalesPlanVersionDiff($fromVersionId: ID!, $toVersionId: ID!) {
+    salesPlanVersionDiff(fromVersionId: $fromVersionId, toVersionId: $toVersionId) {
+        lineId
+        kind
+        subjectId
+        metric
+        before
+        after
+    }
+}
+
+mutation ReviseSalesPlan($planId: ID!, $justification: String) {
+    reviseSalesPlan(planId: $planId, justification: $justification) {
+        ...SalesPlanVersionFields
+    }
+}
+
+mutation SubmitSalesPlanVersion($versionId: ID!) {
+    submitSalesPlanVersion(versionId: $versionId) {
+        ...SalesPlanVersionFields
+    }
+}
+
+mutation CancelSalesPlanDraft($versionId: ID!) {
+    cancelSalesPlanDraft(versionId: $versionId) {
+        ...SalesPlanVersionFields
+    }
+}
+
+mutation ProposeSalesPlanLines($versionId: ID!, $proposals: [SalesPlanLineProposalInput!]!) {
+    proposeSalesPlanLines(versionId: $versionId, proposals: $proposals) {
+        ...SalesPlanVersionFields
+    }
+}
+
+mutation UpdateSalesPlanLines($versionId: ID!, $changes: [SalesPlanLineChangeInput!]!) {
+    updateSalesPlanLines(versionId: $versionId, changes: $changes) {
+        ...SalesPlanVersionFields
+    }
+}
