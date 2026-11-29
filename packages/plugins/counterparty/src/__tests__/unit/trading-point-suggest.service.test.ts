@@ -34,9 +34,12 @@ describe('TradingPointSuggestService', () => {
     it('restricts to the visible counterparties unless the scope is all', async () => {
         const scoped = build({ sql: 'SELECT 1', params: { p: 1 } });
         await scoped.service.suggest(ctx, 'a');
-        expect(scoped.qb.andWhere).toHaveBeenCalledWith('tp."counterpartyId" IN (SELECT 1)', {
-            p: 1,
-        });
+        expect(scoped.qb.andWhere).toHaveBeenCalledWith(
+            'CAST(tp."counterpartyId" AS text) IN (SELECT 1)',
+            {
+                p: 1,
+            },
+        );
         const open = build(null);
         await open.service.suggest(ctx, '');
         expect(open.qb.andWhere).not.toHaveBeenCalledWith(

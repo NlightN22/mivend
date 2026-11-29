@@ -30,7 +30,8 @@ export class TradingPointSuggestService {
         const text = normalizeSuggestPrefix(PREFIX_CONFIG, prefix);
         const qb = this.connection.getRepository(ctx, TradingPoint).createQueryBuilder('tp');
         const visible = await this.counterparties.visibleIdsSql(ctx);
-        if (visible) qb.andWhere(`tp."counterpartyId" IN (${visible.sql})`, visible.params);
+        if (visible)
+            qb.andWhere(`CAST(tp."counterpartyId" AS text) IN (${visible.sql})`, visible.params);
         applySuggest(qb, SPEC, text);
         qb.addSelect('CAST(tp.id AS text)', 'id');
         const rows = await qb
