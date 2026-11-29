@@ -2,6 +2,7 @@ import type { AdvancedDataTableColumn } from '@mivend/ui-kit';
 import { tr } from '../../utils/lazyLabels';
 import { ORDER_STATE_OPTIONS, ORDER_RESERVATION_STATE_OPTIONS } from '../../api/orders';
 import { entityFilter } from '../../api/entityFilters';
+import { customerGroupSuggest, customerSuggest } from '../../api/customersSuggest';
 
 const NON_BLANK_STATES = ORDER_STATE_OPTIONS.filter(o => o.value);
 const NON_BLANK_RESERVATIONS = ORDER_RESERVATION_STATE_OPTIONS.filter(o => o.value);
@@ -38,6 +39,10 @@ const COLUMNS: Omit<AdvancedDataTableColumn, 'header'>[] = [
         priority: 9,
         minWidth: 170,
         filterConfig: NOT_FILTERED,
+        ...entityFilter('customer', {
+            lookup: customerSuggest('shortName'),
+            groupsLookup: customerGroupSuggest(),
+        }),
     },
     {
         field: 'manager',
@@ -94,6 +99,7 @@ const COLUMNS: Omit<AdvancedDataTableColumn, 'header'>[] = [
         width: 140,
         priority: 2,
         filterConfig: NOT_FILTERED,
+        ...entityFilter('branch', { options: [], serverField: 'branchId' }),
         mobile: { hidden: true },
     },
     {

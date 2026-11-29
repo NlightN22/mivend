@@ -1,5 +1,5 @@
 import type { AdvancedDataTableColumn } from '@mivend/ui-kit';
-import { customerSuggest } from '../../api/customersSuggest';
+import { customerGroupSuggest, customerSuggest } from '../../api/customersSuggest';
 import { erpDocumentSuggest } from '../../api/erpDocumentsSuggest';
 import { tr } from '../../utils/lazyLabels';
 import type { ErpDocumentKind } from '../../api/erpDocumentKinds';
@@ -50,7 +50,10 @@ export const ERP_DOCUMENT_COLUMNS: AdvancedDataTableColumn[] = [
         priority: 9,
         minWidth: 150,
         filterConfig: NOT_FILTERED,
-        ...entityFilter('customer', { lookup: customerSuggest('shortName') }),
+        ...entityFilter('customer', {
+            lookup: customerSuggest('shortName'),
+            groupsLookup: customerGroupSuggest(),
+        }),
     },
     {
         field: 'order',

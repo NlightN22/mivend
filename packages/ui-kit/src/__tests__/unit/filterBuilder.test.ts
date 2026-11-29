@@ -297,6 +297,30 @@ describe('reference group operators', () => {
         expect(toVendureFilter([picked], [customer])).toEqual({});
     });
 
+    it('sends the group ids of picked tokens as the server inGroup/notInGroup lists', () => {
+        const inGroup: FilterCondition = {
+            columnKey: 'product',
+            operator: 'inGroup',
+            value: [groupToken('Retail: south', 'Retail: south'), groupToken('2', 'Tools')],
+        };
+        const notInGroup: FilterCondition = {
+            columnKey: 'other',
+            operator: 'notInGroup',
+            value: [groupToken('3', 'Saws')],
+        };
+        const other = referenceColumn({
+            key: 'other',
+            label: 'Other',
+            lookup,
+            exclude: true,
+            groups,
+        });
+        expect(toVendureFilter([inGroup, notInGroup], [product, other])).toEqual({
+            product: { inGroup: ['Retail: south', '2'] },
+            other: { notInGroup: ['3'] },
+        });
+    });
+
     it('labels the operators through the app translation', () => {
         const ru = (key: string, fallback: string): string =>
             ({ operatorReference_inGroup: 'в группе' })[key] ?? fallback;

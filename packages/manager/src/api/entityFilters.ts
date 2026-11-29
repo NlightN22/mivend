@@ -31,6 +31,7 @@ export type EntityTableFilter = Pick<
     | 'filterType'
     | 'filterOperators'
     | 'filterSuggest'
+    | 'filterGroupSuggest'
     | 'filterOptions'
     | 'filterField'
     | 'filterNullable'
@@ -57,6 +58,7 @@ export function entityFilter(entity: EntityKey, source: EntityFilterSource): Ent
         filterType: source.lookup ? 'reference' : 'select',
         filterOperators: entityOperators(entity, Boolean(source.groupsLookup)),
         filterSuggest: source.lookup,
+        filterGroupSuggest: source.lookup ? source.groupsLookup : undefined,
         filterOptions: source.lookup ? undefined : (source.options ?? []),
         filterField: source.serverField,
         filterNullable: isNullable(entity, source) || undefined,

@@ -5,6 +5,7 @@ import {
     type FilterOperator,
 } from './filterBuilderTypes';
 import { isValueComplete, operatorsFor } from './filterOperators';
+import { groupTokenId } from './filterReference';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -66,6 +67,11 @@ function stringOperators(c: FilterCondition): Record<string, unknown> {
         case 'in':
         case 'notIn':
             return listOperators(c.operator, Array.isArray(c.value) ? c.value : [c.value]);
+        case 'inGroup':
+        case 'notInGroup':
+            return {
+                [c.operator]: (Array.isArray(c.value) ? c.value : [c.value]).map(groupTokenId),
+            };
         default:
             return { [c.operator]: text };
     }

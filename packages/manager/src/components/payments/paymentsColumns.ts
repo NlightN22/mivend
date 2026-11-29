@@ -1,4 +1,4 @@
-import { customerSuggest } from '../../api/customersSuggest';
+import { customerGroupSuggest, customerSuggest } from '../../api/customersSuggest';
 import { i18n } from '../../i18n';
 import type { AdvancedDataTableColumn } from '@mivend/ui-kit';
 import { PAYMENT_CHANNEL_OPTIONS, PAYMENT_STATUS_OPTIONS } from '../../api/payments';
@@ -45,7 +45,10 @@ export function buildPaymentsColumns(): AdvancedDataTableColumn[] {
             priority: 9,
             minWidth: 150,
             filterConfig: NOT_FILTERED,
-            ...entityFilter('customer', { lookup: customerSuggest('shortName') }),
+            ...entityFilter('customer', {
+                lookup: customerSuggest('shortName'),
+                groupsLookup: customerGroupSuggest(),
+            }),
         },
         {
             field: 'proformaInvoice',
