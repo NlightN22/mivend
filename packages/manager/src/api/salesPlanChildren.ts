@@ -2,7 +2,7 @@ import { adminApi } from './client';
 import {
     ChangeSalesPlanLinesUnderDocument,
     SalesPlanSubjectOptionsDocument,
-    type SalesPlanLineInput,
+    type SalesPlanLineUpsertInput,
 } from './generated/graphql';
 
 export interface SubjectOption {
@@ -22,7 +22,7 @@ export async function searchSubjects(
 export async function changeLinesUnder(
     versionId: string,
     parentLineId: string,
-    upserts: SalesPlanLineInput[],
+    upserts: SalesPlanLineUpsertInput[],
     removeLineIds: string[],
 ): Promise<void> {
     await adminApi(ChangeSalesPlanLinesUnderDocument, {

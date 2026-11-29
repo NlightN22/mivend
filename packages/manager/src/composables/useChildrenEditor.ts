@@ -145,23 +145,20 @@ export function useChildrenEditor(
             ...stored.value
                 .filter(line => edited.value.has(line.id) && !removed.value.has(line.id))
                 .map(line => ({
-                    key: line.id,
-                    parentKey: null,
+                    lineId: line.id,
                     kind: line.kind,
                     subjectId: line.subjectId,
                     metric: line.metric,
                     targetAmount: edited.value.get(line.id) as number,
-                    proposalAmount: line.proposalAmount === null ? null : num(line.proposalAmount),
                     amount: edited.value.get(line.id) as number,
                 })),
             ...added.value.map(row => ({
                 key: row.key,
-                parentKey: null,
+                parentLineId: parent.id,
                 kind: childKind,
                 subjectId: row.subjectId,
                 metric,
                 targetAmount: row.amount,
-                proposalAmount: null,
                 amount: row.amount,
             })),
         ];

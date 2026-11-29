@@ -158,7 +158,7 @@ query SalesPlanSubjectOptions($kind: SalesPlanLineKind!, $search: String) {
 mutation ChangeSalesPlanLinesUnder(
     $versionId: ID!
     $parentLineId: ID!
-    $upserts: [SalesPlanLineInput!]!
+    $upserts: [SalesPlanLineUpsertInput!]!
     $removeLineIds: [ID!]!
 ) {
     changeSalesPlanLinesUnder(
