@@ -242,6 +242,9 @@ export const JOURNALED_ENTITIES: readonly string[] = [
     'SalesPlanMetric',
     'SalesSliceSet',
     'SalesSliceSetMember',
+    'Territory',
+    'TerritoryMember',
+    'TerritoryAssignee',
     'LegalNameAbbreviation',
     'NotificationRetentionRule',
 ];
