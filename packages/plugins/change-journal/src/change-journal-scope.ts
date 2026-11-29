@@ -228,6 +228,7 @@ export const JOURNALED_ENTITIES: readonly string[] = [
     'CurrencyRecord',
     'CheckPolicy',
     'ExternalApprovalRequest',
+    'ExternalPlanApprovalRequest',
     'Reservation',
     'ReservationExtensionLimit',
     'ReservationReconciliationIssue',

@@ -4,6 +4,7 @@ import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
 import { DeferredPaymentPlugin } from '@mivend/plugin-deferred-payment';
 import { NumberingPlugin } from '@mivend/plugin-numbering';
 import { ReservationPlugin } from '@mivend/plugin-reservation';
+import { SalesPlanningPlugin } from '@mivend/plugin-sales-planning';
 import { SettlementPlugin } from '@mivend/plugin-settlement';
 
 import { ApprovalHealthResolver } from './health/approval-health.resolver';
@@ -12,6 +13,12 @@ import { ApprovalHealthService } from './health/approval-health.service';
 import { DEFAULT_APPROVAL_STATE } from './approval-state';
 import { ExternalApprovalRequest } from './entities/external-approval-request.entity';
 import { ExternalApprovalResult } from './entities/external-approval-result.entity';
+import { ExternalPlanApprovalRequest } from './entities/external-plan-approval-request.entity';
+import { PlanApprovalRequestService } from './plan/plan-approval-request.service';
+import { PlanFactsService } from './plan/plan-facts.service';
+import { PlanRequestSenderService } from './plan/plan-request-sender.service';
+import { PlanResultHandler } from './plan/plan-result.handler';
+import { PlanSubmittedListener } from './plan/plan-submitted.listener';
 import { ApprovalsClient } from './approvals.client';
 import { CreditFactsService } from './credit-facts.service';
 import { ExternalApprovalRequestService } from './external-approval-request.service';
@@ -32,6 +39,7 @@ import {
     createApprovalSenderTask,
     createApprovedReleaseSweepTask,
     createApprovalSweepTask,
+    createPlanApprovalSenderTask,
     createResultRetentionTask,
 } from './scheduled-tasks';
 import { EXTERNAL_APPROVALS_OPTIONS } from './types';
@@ -52,9 +60,10 @@ declare module '@vendure/core' {
         DeferredPaymentPlugin,
         NumberingPlugin,
         ReservationPlugin,
+        SalesPlanningPlugin,
         SettlementPlugin,
     ],
-    entities: [ExternalApprovalRequest, ExternalApprovalResult],
+    entities: [ExternalApprovalRequest, ExternalApprovalResult, ExternalPlanApprovalRequest],
     providers: [
         { provide: EXTERNAL_APPROVALS_OPTIONS, useFactory: () => ExternalApprovalsPlugin.options },
         ApprovalsClient,
@@ -76,6 +85,11 @@ declare module '@vendure/core' {
         ResultConsumerBootstrapService,
         ResultRetentionService,
         ApprovalHealthService,
+        PlanFactsService,
+        PlanApprovalRequestService,
+        PlanSubmittedListener,
+        PlanRequestSenderService,
+        PlanResultHandler,
     ],
     adminApiExtensions: { schema: approvalHealthSchema, resolvers: [ApprovalHealthResolver] },
     configuration: (config: RuntimeVendureConfig) => {
@@ -84,6 +98,7 @@ declare module '@vendure/core' {
             createApprovalSenderTask(ExternalApprovalsPlugin.options),
             createApprovalSweepTask(ExternalApprovalsPlugin.options),
             createResultRetentionTask(ExternalApprovalsPlugin.options),
+            createPlanApprovalSenderTask(ExternalApprovalsPlugin.options),
             createApprovedReleaseSweepTask(ExternalApprovalsPlugin.options),
         ];
         config.customFields.Order = [

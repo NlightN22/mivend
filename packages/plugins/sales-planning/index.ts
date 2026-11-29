@@ -1,5 +1,6 @@
 export { SalesPlanningPlugin } from './src/sales-planning.plugin';
-export { SalesPlanService, type CreatePlanInput } from './src/sales-plan.service';
+export { SalesPlanService, planLockKey, type CreatePlanInput } from './src/sales-plan.service';
+export { SalesPlanSubmittedEvent } from './src/sales-plan-submitted.event';
 export {
     SalesPlanLifecycleService,
     type DecisionResult,

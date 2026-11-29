@@ -1320,6 +1320,9 @@ importers:
       '@mivend/plugin-reservation':
         specifier: workspace:*
         version: link:../reservation
+      '@mivend/plugin-sales-planning':
+        specifier: workspace:*
+        version: link:../sales-planning
       '@mivend/plugin-settlement':
         specifier: workspace:*
         version: link:../settlement

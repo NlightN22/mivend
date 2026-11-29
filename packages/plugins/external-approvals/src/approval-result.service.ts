@@ -13,6 +13,7 @@ import {
     orderReasonFor,
     outcomeMachineEvent,
 } from './result-decision';
+import { PlanResultHandler } from './plan/plan-result.handler';
 import { SqlResultStore } from './sql-result-store';
 import type { NewResultRow, RequestRow, ResultStore } from './result-store';
 import { loggerCtx } from './types';
@@ -40,10 +41,13 @@ export class ApprovalResultService {
         private readonly store: SqlResultStore,
         private readonly eventBus: EventBus,
         private readonly requestContextService: RequestContextService,
+        private readonly planResults: PlanResultHandler,
     ) {}
 
     async handle(message: ResultMessage): Promise<HandleOutcome> {
         const ctx = await this.requestContextService.create({ apiType: 'admin' });
+        const plan = await this.planResults.tryHandle(ctx, message.value);
+        if (plan) return plan;
         return handleResultMessage(this.store, this.eventBus, ctx, message);
     }
 }

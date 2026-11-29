@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { EntityNotFoundError, ForbiddenError, RequestContext, TransactionalConnection, UserInputError } from '@vendure/core';
+import { EntityNotFoundError, EventBus, ForbiddenError, RequestContext, TransactionalConnection, UserInputError } from '@vendure/core';
 import { findBounded, withAggregateLock } from 'shared';
 
 import { SalesPlan } from './entities/sales-plan.entity';
@@ -9,6 +9,7 @@ import { lineVisibility } from './line-scope';
 import { validateLineTree, type LineDraft } from './line-tree';
 import type { SalesPlanVersionDto } from './sales-plan-api.types';
 import { toVersionDto } from './sales-plan-mapping';
+import { SalesPlanSubmittedEvent } from './sales-plan-submitted.event';
 import { SalesPlanLifecycleService } from './sales-plan-lifecycle.service';
 import { SalesPlanReadService } from './sales-plan-read.service';
 import { SalesPlanScopeService, type PlanScope } from './sales-plan-scope.service';
@@ -53,6 +54,7 @@ export class SalesPlanWriteService {
         private readonly lifecycle: SalesPlanLifecycleService,
         private readonly scopes: SalesPlanScopeService,
         private readonly read: SalesPlanReadService,
+        private readonly eventBus: EventBus,
     ) {}
 
     async create(ctx: RequestContext, args: CreateSalesPlanArgs): Promise<number> {
@@ -198,6 +200,7 @@ export class SalesPlanWriteService {
     async submit(ctx: RequestContext, versionId: number): Promise<SalesPlanVersionDto> {
         await this.wholePlanVersion(ctx, versionId);
         await this.lifecycle.submit(ctx, versionId, { method: 'manual', filters: {}, baseline: null });
+        await this.eventBus.publish(new SalesPlanSubmittedEvent(ctx, versionId));
         return this.versionDto(ctx, versionId);
     }
 
