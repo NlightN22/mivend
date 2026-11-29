@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection, UserInputError } from '@vendure/core';
-import { findBounded, getManyBounded, withAggregateLock } from 'shared';
+import { QueryTooLargeError, findBounded, getManyBounded, withAggregateLock } from 'shared';
 import { In } from 'typeorm';
 
 import { SalesPlanMetric } from './entities/sales-plan-metric.entity';
@@ -21,7 +21,7 @@ export interface FrozenPlanKpis {
     sets: Record<string, FrozenSet>;
 }
 
-const MEMBER_CEILING = 10_000;
+const TOO_LARGE_MESSAGE = 'The slice sets are too large for this period';
 const MAX_PLAN_KPIS = 20;
 
 // Freezes the KPIs a plan picks, with the members of their slice sets for each month of the period.
@@ -101,7 +101,7 @@ export class SalesPlanKpiFreezeService {
                 0,
             );
             if (stored > MAX_FROZEN_MEMBER_IDS) {
-                throw new UserInputError('The slice sets are too large for this period');
+                throw new UserInputError(TOO_LARGE_MESSAGE);
             }
             const kpis: Record<string, FrozenKpi> = {};
             for (const kpi of wanted.map(
@@ -120,24 +120,32 @@ export class SalesPlanKpiFreezeService {
         });
     }
 
-    private members(
+    // A set with more member rows in the period than a plan may store is a domain error, not the generic bound.
+    private async members(
         ctx: RequestContext,
         setId: number,
         periodStart: string,
         periodEnd: string,
     ): Promise<SalesSliceSetMember[]> {
-        return getManyBounded(
-            this.connection
-                .getRepository(ctx, SalesSliceSetMember)
-                .createQueryBuilder('m')
-                .where('m.setId = :setId', { setId })
-                .andWhere('m.validFrom <= :end AND (m.validTo IS NULL OR m.validTo >= :start)', {
-                    start: periodStart,
-                    end: periodEnd,
-                })
-                .orderBy('m.subjectId', 'ASC'),
-            MEMBER_CEILING,
-        );
+        try {
+            return await getManyBounded(
+                this.connection
+                    .getRepository(ctx, SalesSliceSetMember)
+                    .createQueryBuilder('m')
+                    .where('m.setId = :setId', { setId })
+                    .andWhere(
+                        'm.validFrom <= :end AND (m.validTo IS NULL OR m.validTo >= :start)',
+                        { start: periodStart, end: periodEnd },
+                    )
+                    .orderBy('m.subjectId', 'ASC'),
+                MAX_FROZEN_MEMBER_IDS,
+            );
+        } catch (error) {
+            if (error instanceof QueryTooLargeError) {
+                throw new UserInputError(TOO_LARGE_MESSAGE);
+            }
+            throw error;
+        }
     }
 }
 
