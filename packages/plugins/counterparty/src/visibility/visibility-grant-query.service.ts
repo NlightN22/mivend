@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { assertKnownMembers, getPageAndCount, getRawManyBounded } from 'shared';
+import { applyMemberFilter, assertKnownMembers, getPageAndCount, getRawManyBounded } from 'shared';
 import { ID } from '@vendure/common/lib/shared-types';
 import {
     Administrator,
@@ -38,6 +38,10 @@ export interface VisibilityGrantRow {
 
 export interface VisibilityGrantListArgs {
     granteeAdministratorId?: string;
+    granteeIds?: string[];
+    excludeGranteeIds?: string[];
+    managerIds?: string[];
+    excludeManagerIds?: string[];
     statuses?: VisibilityGrantStatus[];
     excludeStatuses?: VisibilityGrantStatus[];
     // Matches the grantee or the manager by name or email.
@@ -98,6 +102,14 @@ export class VisibilityGrantQueryService {
                 grantee: String(args.granteeAdministratorId),
             });
         }
+        applyMemberFilter(qb, 'g.granteeAdministratorId', 'grantee', {
+            in: args.granteeIds,
+            notIn: args.excludeGranteeIds,
+        });
+        applyMemberFilter(qb, 'g.subjectRef', 'manager', {
+            in: args.managerIds,
+            notIn: args.excludeManagerIds,
+        });
         if (args.search?.trim()) {
             qb.andWhere(
                 `(g.granteeAdministratorId IN (SELECT a.id::text FROM administrator a WHERE ${ADMIN_MATCH})

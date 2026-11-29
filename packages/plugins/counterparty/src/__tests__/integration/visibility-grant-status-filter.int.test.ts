@@ -119,4 +119,15 @@ describe('VisibilityGrantQueryService status lists (real Postgres)', () => {
     it('rejects an unknown status with a user error, not a database error', async () => {
         await expect(ids({ statuses: ['constructor'] })).rejects.toThrow(/Unknown filter value/);
     });
+
+    it('grantee and manager take in / notIn lists', async () => {
+        const repo = dataSource.getRepository(TestGrant);
+        const other = String(
+            (await repo.save(repo.create({ granteeAdministratorId: '3', subjectRef: '4' }))).id,
+        );
+        expect(await ids({ granteeIds: ['3'] })).toEqual([other]);
+        expect(await ids({ excludeGranteeIds: ['3'] })).toHaveLength(4);
+        expect(await ids({ managerIds: ['4'] })).toEqual([other]);
+        expect(await ids({ excludeManagerIds: ['2'] })).toEqual([other]);
+    });
 });
