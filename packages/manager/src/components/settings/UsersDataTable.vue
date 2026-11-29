@@ -36,9 +36,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-    'update:filters': [
-        filters: { statuses: string[]; excludeStatuses: string[]; search: string },
-    ];
+    'update:filters': [filters: { statuses: string[]; excludeStatuses: string[]; search: string }];
     'update:page': [page: number];
     'update:page-size': [size: number];
     'toggle-active': [user: PortalUser, isActive: boolean];

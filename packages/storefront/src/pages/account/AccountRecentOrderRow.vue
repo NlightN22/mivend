@@ -16,10 +16,7 @@ const statusKey = computed(() => props.order.customFields?.erpStatus);
 const statusLabel = useStatusGroupLabel(() => statusKey.value);
 const isExternal = computed(() => props.order.customFields?.isExternal === true);
 const meta = computed(() =>
-    [
-        formatDateTime(props.order.createdAt),
-        props.order.shippingAddress?.streetLine1,
-    ]
+    [formatDateTime(props.order.createdAt), props.order.shippingAddress?.streetLine1]
         .filter(Boolean)
         .join(' · '),
 );

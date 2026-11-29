@@ -97,7 +97,9 @@ onMounted(() => {
             :administrator-id="authStore.administrator?.id ?? 'anonymous'"
             @update:filters="
                 f => (
-                    (status = f.statuses), (excludeStatus = f.excludeStatuses), (search = f.search)
+                    (status = f.statuses),
+                    (excludeStatus = f.excludeStatuses),
+                    (search = f.search)
                 )
             "
             @update:page="page = $event"

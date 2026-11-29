@@ -90,24 +90,13 @@ function onFilters(next: typeof DEFAULT_TEAM_FILTERS): void {
 }
 
 watch(
-    () => [
-        filters.search,
-        filters.conditions,
-        filters.status,
-        pageSize.value,
-    ],
+    () => [filters.search, filters.conditions, filters.status, pageSize.value],
     () => {
         page.value = 1;
     },
 );
 watch(
-    () => [
-        filters.search,
-        filters.conditions,
-        filters.status,
-        pageSize.value,
-        page.value,
-    ],
+    () => [filters.search, filters.conditions, filters.status, pageSize.value, page.value],
     () => {
         void refresh();
         syncUrl();

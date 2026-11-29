@@ -15,10 +15,7 @@ import ChangeJournalFilters from '../../components/change-journal/ChangeJournalF
 import ChangeJournalList from '../../components/change-journal/ChangeJournalList.vue';
 import { CHANGE_JOURNAL_LABELS as L } from '../../components/change-journal/changeJournalLabels';
 import { journalPageColumns } from '../../components/change-journal/journalPageColumns';
-import {
-    legacyEntityTypeCondition,
-    toChangeJournalFilter,
-} from '../../utils/changeJournalFilter';
+import { legacyEntityTypeCondition, toChangeJournalFilter } from '../../utils/changeJournalFilter';
 
 const URL_DEFAULTS = { conditions: '' };
 
