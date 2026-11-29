@@ -234,7 +234,7 @@ describe('indexes and ranking on the ASCII key (real Postgres)', () => {
 describe('"Not specified" in list filters (real Postgres)', () => {
     const config: ListQueryConfig = {
         fields: {
-            manager: { kind: 'string', sql: 'x."manager"' },
+            manager: { kind: 'string', sql: 'x."manager"', group: { sql: 'x."manager"' } },
             branch: { kind: 'id', sql: 'x."branch"' },
         },
         sortable: [],
@@ -277,5 +277,12 @@ describe('"Not specified" in list filters (real Postgres)', () => {
         expect(await pick({ branch: { notIn: [1] } })).toEqual(['r2', 'r3', 'r4']);
         expect(await pick({ branch: { notIn: [1, null] } })).toEqual(['r2', 'r4']);
         expect(await pick({ branch: { notEq: 1 } })).toEqual(['r2', 'r3', 'r4']);
+    });
+
+    it('inGroup and notInGroup follow the group id, with the empty member for rows without a group', async () => {
+        expect(await pick({ manager: { inGroup: ['a'] } })).toEqual(['r1']);
+        expect(await pick({ manager: { inGroup: ['a', ''] } })).toEqual(['r1', 'r3', 'r4']);
+        expect(await pick({ manager: { notInGroup: ['a'] } })).toEqual(['r2', 'r3', 'r4']);
+        expect(await pick({ manager: { notInGroup: ['a', ''] } })).toEqual(['r2']);
     });
 });

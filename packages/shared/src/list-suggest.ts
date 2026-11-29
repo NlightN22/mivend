@@ -22,6 +22,14 @@ export function suggestSpecFor(config: ListQueryConfig, field: string): SuggestS
     return spec;
 }
 
+export function groupSuggestSpecFor(config: ListQueryConfig, field: string): SuggestSpec {
+    const spec = Object.prototype.hasOwnProperty.call(config.fields, field)
+        ? config.fields[field].group?.suggest
+        : undefined;
+    if (!spec) throw new UserInputError(`No group suggestions for "${field}"`);
+    return spec;
+}
+
 // An empty prefix is valid: the picker shows the first values on open.
 export function normalizeSuggestPrefix(config: ListQueryConfig, prefix: string): string {
     const max = Math.min(config.limits?.maxTextLength ?? SUGGEST_MAX_PREFIX, SUGGEST_MAX_PREFIX);

@@ -166,3 +166,42 @@ describe('"Not specified" members of in/notIn lists', () => {
         expect(() => sqlOf({ branch: { in: ['x'] } })).toThrow(/Invalid number/);
     });
 });
+
+describe('inGroup / notInGroup', () => {
+    const grouped: ListQueryConfig = {
+        fields: {
+            customer: { kind: 'string', sql: 'x.customer', group: { sql: 'x.grp' } },
+            plain: { kind: 'string', sql: 'x.plain' },
+        },
+        sortable: [],
+        paramPrefix: 'g',
+        defaultSql: 'x.id',
+        tiebreakerSql: 'x.id',
+    };
+    function sqlOf(filter: unknown): { sql: string; params: Record<string, unknown> } {
+        let sql = '';
+        let params: Record<string, unknown> = {};
+        const qb = {
+            andWhere: (s: string, p: Record<string, unknown>) => {
+                sql = s;
+                params = p;
+            },
+        };
+        applyListFilter(grouped, qb as never, filter as ListFilter);
+        return { sql, params };
+    }
+
+    it('matches the group sql, not the column, and keeps the empty member', () => {
+        const hit = sqlOf({ customer: { inGroup: ['a:b', ''] } });
+        expect(hit.sql).toBe("(x.grp = ANY(:g0) OR x.grp IS NULL OR (x.grp)::text = '')");
+        expect(hit.params.g0).toEqual(['a:b']);
+        expect(sqlOf({ customer: { notInGroup: ['a'] } }).sql).toBe(
+            '(x.grp IS NULL OR NOT (x.grp = ANY(:g0)))',
+        );
+    });
+
+    it('rejects the operators on a field without a group declaration', () => {
+        expect(() => sqlOf({ plain: { inGroup: ['a'] } })).toThrow('Unsupported filter operator');
+        expect(() => sqlOf({ plain: { notInGroup: ['a'] } })).toThrow('Unsupported');
+    });
+});

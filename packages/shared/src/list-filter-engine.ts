@@ -34,6 +34,8 @@ export interface FieldSpec {
     array?: boolean;
     // Typeahead whitelist: absent means the field offers no suggestions.
     suggest?: SuggestSpec;
+    // Enables inGroup/notInGroup: `sql` is the row's group id (NULL or empty means no group); `suggest` looks groups up.
+    group?: { sql: string; suggest?: SuggestSpec };
 }
 
 // Fixed SQL for one suggestable value; the caller supplies the FROM, joins and scope.
@@ -141,6 +143,11 @@ function arrayClause(sql: string, op: 'in' | 'notIn', param: string, missing: bo
 }
 
 function clauseFor(spec: FieldSpec, op: string, value: unknown, b: ClauseBuilder): string {
+    if (op === 'inGroup' || op === 'notInGroup') {
+        if (!spec.group) throw new UserInputError(`Unsupported filter operator "${op}"`);
+        const groupSpec: FieldSpec = { kind: 'string', sql: spec.group.sql };
+        return clauseFor(groupSpec, op === 'inGroup' ? 'in' : 'notIn', value, b);
+    }
     const { sql } = spec;
     b.countCondition();
     if (op !== 'isNull' && spec.operators && !spec.operators.includes(op)) {
