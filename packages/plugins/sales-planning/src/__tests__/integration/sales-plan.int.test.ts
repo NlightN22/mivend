@@ -256,7 +256,7 @@ describe('lifecycle', () => {
         expect(next).toMatchObject({ versionNumber: 2, status: 'draft', previousVersionId: v.id });
         expect(
             await dataSource.getRepository(SalesPlanLine).countBy({ versionId: next.id as number }),
-        ).toBe(3);
+        ).toBe(tree.length);
     });
 
     it('revises an approved plan only with a justification and keeps the old one effective', async () => {
