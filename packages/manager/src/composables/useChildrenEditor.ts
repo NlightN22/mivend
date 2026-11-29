@@ -149,7 +149,6 @@ export function useChildrenEditor(
                     kind: line.kind,
                     subjectId: line.subjectId,
                     metric: line.metric,
-                    targetAmount: edited.value.get(line.id) as number,
                     amount: edited.value.get(line.id) as number,
                 })),
             ...added.value.map(row => ({

@@ -64,7 +64,6 @@ describe('children editor', () => {
                     kind: 'customer',
                     subjectId: 'sc1',
                     metric: 'turnover',
-                    targetAmount: 120,
                     amount: 120,
                 },
                 {
