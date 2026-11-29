@@ -1,0 +1,126 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createApp, defineComponent, h, nextTick } from 'vue';
+import { periodError, presetPeriod } from '../../utils/salesPlanPeriod';
+
+const api = vi.hoisted(() => ({
+    fetchCreatableDepartments: vi.fn(),
+    findPlanForPeriod: vi.fn(),
+    createSalesPlan: vi.fn(),
+}));
+const push = vi.hoisted(() => vi.fn());
+vi.mock('../../api/salesPlanCreate', () => api);
+vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }));
+
+import { useCreateSalesPlan, type CreateSalesPlanForm } from '../../composables/useCreateSalesPlan';
+
+function mountForm(now = new Date(2026, 10, 29)): CreateSalesPlanForm {
+    let form!: CreateSalesPlanForm;
+    createApp(
+        defineComponent({
+            setup() {
+                form = useCreateSalesPlan(now);
+                return () => h('div');
+            },
+        }),
+    ).mount(document.createElement('div'));
+    return form;
+}
+const settle = async (): Promise<void> => {
+    for (let i = 0; i < 5; i += 1) await nextTick();
+    await new Promise(resolve => setTimeout(resolve, 0));
+};
+
+describe('plan periods', () => {
+    it('builds month, quarter and year periods in whole calendar days', () => {
+        expect(presetPeriod('month', 2028, 2)).toEqual({ start: '2028-02-01', end: '2028-02-29' });
+        expect(presetPeriod('quarter', 2026, 4)).toEqual({
+            start: '2026-10-01',
+            end: '2026-12-31',
+        });
+        expect(presetPeriod('year', 2026, 1)).toEqual({ start: '2026-01-01', end: '2026-12-31' });
+        expect(presetPeriod('custom', 2026, 1)).toBeNull();
+    });
+
+    it('names the first problem of a period', () => {
+        expect(periodError(null)).toBe('required');
+        expect(periodError({ start: '2026-01-01', end: '' })).toBe('required');
+        expect(periodError({ start: '2026-02-01', end: '2026-01-01' })).toBe('endBeforeStart');
+        expect(periodError({ start: '2026-01-01', end: '2027-06-01' })).toBe('tooLong');
+        expect(periodError({ start: '2026-01-01', end: '2026-12-31' }, 1999)).toBe('badYear');
+        expect(periodError({ start: '2026-01-01', end: '2026-12-31' }, 2026)).toBeNull();
+    });
+});
+
+describe('create sales plan form', () => {
+    beforeEach(() => {
+        push.mockReset();
+        api.fetchCreatableDepartments
+            .mockReset()
+            .mockResolvedValue([{ erpId: 'd1', name: 'Sales' }]);
+        api.findPlanForPeriod.mockReset().mockResolvedValue(null);
+        api.createSalesPlan.mockReset().mockResolvedValue({ id: '7', number: '1000000007' });
+    });
+
+    it('starts on the current month with the order basis and loads the departments', async () => {
+        const form = mountForm();
+        await settle();
+        expect(form.period.value).toEqual({ start: '2026-11-01', end: '2026-11-30' });
+        expect(form.basis.value).toBe('orders');
+        expect(form.departments.value).toEqual([{ erpId: 'd1', name: 'Sales' }]);
+    });
+
+    it('does not send without a department and asks for it on the control', async () => {
+        const form = mountForm();
+        await settle();
+        await form.submit();
+        expect(api.createSalesPlan).not.toHaveBeenCalled();
+        expect(form.departmentError.value).toBe(true);
+    });
+
+    it('blocks a department that already has a plan for the period and shows it', async () => {
+        api.findPlanForPeriod.mockResolvedValue({ id: '3', number: '1000000003' });
+        const form = mountForm();
+        await settle();
+        form.departmentId.value = 'd1';
+        await settle();
+        expect(form.existing.value).toEqual({ id: '3', number: '1000000003' });
+        await form.submit();
+        expect(api.createSalesPlan).not.toHaveBeenCalled();
+    });
+
+    it('validates custom dates and sends the plan, then opens its card', async () => {
+        const form = mountForm();
+        await settle();
+        form.departmentId.value = 'd1';
+        form.preset.value = 'custom';
+        form.from.value = '2026-12-31';
+        form.to.value = '2026-12-01';
+        await settle();
+        expect(form.periodProblem.value).toBe('endBeforeStart');
+        await form.submit();
+        expect(api.createSalesPlan).not.toHaveBeenCalled();
+
+        form.to.value = '2027-01-31';
+        await settle();
+        await form.submit();
+        expect(api.createSalesPlan).toHaveBeenCalledWith(
+            'd1',
+            { start: '2026-12-31', end: '2027-01-31' },
+            'orders',
+        );
+        expect(push).toHaveBeenCalledWith('/sales-plans/7');
+    });
+
+    it('keeps the form and says so when the server refuses', async () => {
+        api.createSalesPlan.mockRejectedValue(new Error('no'));
+        const form = mountForm();
+        await settle();
+        form.departmentId.value = 'd1';
+        await settle();
+        await form.submit();
+        expect(form.submitFailed.value).toBe(true);
+        expect(form.submitting.value).toBe(false);
+        expect(push).not.toHaveBeenCalled();
+    });
+});

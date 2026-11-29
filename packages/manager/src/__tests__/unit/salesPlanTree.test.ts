@@ -28,25 +28,27 @@ describe('sales plan tree', () => {
             () => 'turnover',
         );
         await tree.reload();
-        expect(tree.rows.value.map(r => [r.node.line.id, r.node.depth])).toEqual([['d', 0]]);
-        await tree.toggle('d');
         expect(tree.rows.value.map(r => [r.node.line.id, r.node.depth, r.node.expanded])).toEqual([
             ['d', 0, true],
             ['h', 1, false],
         ]);
         await tree.toggle('d');
         expect(tree.rows.value.map(r => r.node.line.id)).toEqual(['d']);
+        await tree.toggle('d');
+        expect(tree.rows.value.map(r => r.node.line.id)).toEqual(['d', 'h']);
     });
 
-    it('keeps the open parents open after a reload', async () => {
+    it('keeps the open parents open and the closed ones closed after a reload', async () => {
         const tree = useSalesPlanTree(
             () => 'v1',
             () => 'turnover',
         );
         await tree.reload();
-        await tree.toggle('d');
         await tree.reload();
         expect(tree.rows.value.map(r => r.node.line.id)).toEqual(['d', 'h']);
+        await tree.toggle('d');
+        await tree.reload();
+        expect(tree.rows.value.map(r => r.node.line.id)).toEqual(['d']);
     });
 
     it('marks a failed load-more on its parent so the row can offer a retry, and clears it on success', async () => {
@@ -62,7 +64,6 @@ describe('sales plan tree', () => {
             () => 'turnover',
         );
         await tree.reload();
-        await tree.toggle('d');
         const parent = tree.rows.value[0].node;
         expect(tree.rows.value.at(-1)?.more).toBe(true);
 
@@ -75,5 +76,28 @@ describe('sales plan tree', () => {
         await tree.loadMore('d');
         expect(parent.moreFailed).toBe(false);
         expect(tree.rows.value.some(r => r.node.line.id === 'last')).toBe(true);
+    });
+});
+
+describe('sales plan tree roots', () => {
+    it('opens the top lines one level on the first load, whatever kind they are', async () => {
+        fetchLines.mockReset();
+        fetchLines.mockImplementation(async (_v, _m, parent: string | null) => {
+            if (parent === null) return [line('m', 'manager')];
+            if (parent === 'm') return [line('c', 'customer', 'm')];
+            return [];
+        });
+        const tree = useSalesPlanTree(
+            () => 'v1',
+            () => 'turnover',
+        );
+        await tree.reload();
+        expect(tree.rows.value.map(r => [r.node.line.id, r.node.depth])).toEqual([
+            ['m', 0],
+            ['c', 1],
+        ]);
+        await tree.toggle('m');
+        await tree.reload();
+        expect(tree.rows.value.map(r => r.node.line.id)).toEqual(['m']);
     });
 });

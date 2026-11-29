@@ -1,0 +1,139 @@
+import { computed, onMounted, ref, watch, type ComputedRef, type Ref } from 'vue';
+import { useRouter } from 'vue-router';
+import { useLatestRequest } from '@mivend/ui-kit';
+import {
+    createSalesPlan,
+    fetchCreatableDepartments,
+    findPlanForPeriod,
+    type CreatableDepartment,
+    type ExistingPlan,
+} from '../api/salesPlanCreate';
+import type { SalesPlanBasis } from '../api/generated/graphql';
+import {
+    periodError,
+    presetPeriod,
+    type PeriodError,
+    type PeriodPreset,
+    type PlanPeriod,
+} from '../utils/salesPlanPeriod';
+
+export interface CreateSalesPlanForm {
+    departments: Ref<CreatableDepartment[]>;
+    departmentsFailed: Ref<boolean>;
+    departmentId: Ref<string>;
+    preset: Ref<PeriodPreset>;
+    year: Ref<string>;
+    index: Ref<string>;
+    from: Ref<string>;
+    to: Ref<string>;
+    basis: Ref<SalesPlanBasis>;
+    period: ComputedRef<PlanPeriod | null>;
+    departmentError: ComputedRef<boolean>;
+    periodProblem: ComputedRef<PeriodError | null>;
+    existing: Ref<ExistingPlan | null>;
+    submitting: Ref<boolean>;
+    submitFailed: Ref<boolean>;
+    submit: () => Promise<void>;
+}
+
+// Errors show once the person has tried to send, or for the duplicate as soon as it is found.
+export function useCreateSalesPlan(now: Date = new Date()): CreateSalesPlanForm {
+    const router = useRouter();
+    const departments = ref<CreatableDepartment[]>([]);
+    const departmentsFailed = ref(false);
+    const departmentId = ref('');
+    const preset = ref<PeriodPreset>('month');
+    const year = ref(String(now.getFullYear()));
+    const index = ref(String(now.getMonth() + 1));
+    const from = ref('');
+    const to = ref('');
+    const basis = ref<SalesPlanBasis>('orders');
+    const existing = ref<ExistingPlan | null>(null);
+    const submitting = ref(false);
+    const submitFailed = ref(false);
+    const attempted = ref(false);
+
+    // Switching the unit keeps the index inside its range.
+    watch(preset, value => {
+        const max = value === 'quarter' ? 4 : 12;
+        if (Number(index.value) > max) index.value = '1';
+    });
+
+    const yearNumber = computed(() => Number(year.value));
+    const period = computed<PlanPeriod | null>(() =>
+        preset.value === 'custom'
+            ? { start: from.value, end: to.value }
+            : presetPeriod(preset.value, yearNumber.value, Number(index.value)),
+    );
+    const rawProblem = computed(() =>
+        periodError(period.value, preset.value === 'custom' ? undefined : yearNumber.value),
+    );
+    const periodProblem = computed(() =>
+        rawProblem.value && (attempted.value || preset.value !== 'custom' || from.value || to.value)
+            ? rawProblem.value
+            : null,
+    );
+    const departmentError = computed(() => attempted.value && departmentId.value === '');
+
+    const { run: lookUp } = useLatestRequest(
+        async () => {
+            if (!departmentId.value || !period.value || rawProblem.value) return null;
+            try {
+                return await findPlanForPeriod(departmentId.value, period.value);
+            } catch (e) {
+                console.warn('[sales-plans] could not check the period for an existing plan:', e);
+                return null;
+            }
+        },
+        found => {
+            existing.value = found;
+        },
+    );
+    watch([departmentId, period], () => void lookUp(), { deep: true });
+
+    onMounted(() => {
+        fetchCreatableDepartments()
+            .then(list => {
+                departments.value = list;
+            })
+            .catch(e => {
+                console.warn('[sales-plans] could not load the departments:', e);
+                departmentsFailed.value = true;
+            });
+    });
+
+    async function submit(): Promise<void> {
+        attempted.value = true;
+        submitFailed.value = false;
+        if (!departmentId.value || !period.value || rawProblem.value || existing.value) return;
+        submitting.value = true;
+        try {
+            const plan = await createSalesPlan(departmentId.value, period.value, basis.value);
+            await router.push(`/sales-plans/${plan.id}`);
+        } catch (e) {
+            console.warn('[sales-plans] could not create the plan:', e);
+            submitFailed.value = true;
+        } finally {
+            submitting.value = false;
+        }
+    }
+
+    return {
+        departments,
+        departmentsFailed,
+        departmentId,
+        preset,
+        year,
+        index,
+        from,
+        to,
+        basis,
+        period,
+        departmentError,
+        periodProblem,
+        existing,
+        submitting,
+        submitFailed,
+        submit,
+    };
+}

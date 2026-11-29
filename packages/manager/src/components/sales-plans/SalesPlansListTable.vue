@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import {
     MvAdvancedDataTable,
+    MvButton,
     type AdvancedDataTableRowClickPayload,
     MvDateTimeCell,
     MvErrorState,
@@ -18,6 +19,7 @@ import {
 } from '../../api/salesPlansList';
 import { SALES_PLANS_URL_DEFAULTS } from '../../composables/salesPlansListUrl';
 import type { TableViewState } from '../../composables/tableViewState';
+import { useAuthStore } from '../../stores/auth';
 import TableViewsMenu from '../TableViewsMenu.vue';
 import { SALES_PLANS_COLUMNS, SALES_PLANS_DEFAULT_HIDDEN } from './salesPlansColumns';
 import { sortFromState, sortToState } from './salesPlansSort';
@@ -99,6 +101,7 @@ watch(
 const openedWithLink = Object.keys(SALES_PLANS_URL_DEFAULTS).some(k => k in useRoute().query);
 
 const router = useRouter();
+const canCreate = useAuthStore().hasPermission('EditSalesPlans');
 function onRowClick(event: AdvancedDataTableRowClickPayload<SalesPlanRow>): void {
     const target = event.originalEvent.target;
     if (target instanceof Element && target.closest('a, button')) return;
@@ -174,6 +177,9 @@ function applyView(state: TableViewState): void {
         </template>
 
         <template #toolbar-end>
+            <MvButton v-if="canCreate" @click="router.push('/sales-plans/new')">{{
+                t('salesPlans.list.create')
+            }}</MvButton>
             <TableViewsMenu
                 views-key="sales-plans"
                 :owner-key="administratorId"

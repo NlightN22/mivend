@@ -98,6 +98,12 @@ export const router = createRouter({
                     meta: { requiresAuth: true },
                 },
                 {
+                    path: 'sales-plans/new',
+                    name: 'sales-plan-create',
+                    component: () => import('../pages/sales-plans/SalesPlanCreatePage.vue'),
+                    meta: { requiresAuth: true },
+                },
+                {
                     path: 'sales-plans/:id',
                     name: 'sales-plan-detail',
                     component: () => import('../pages/sales-plans/SalesPlanDetailPage.vue'),

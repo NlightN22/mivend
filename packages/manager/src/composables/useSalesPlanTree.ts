@@ -1,6 +1,8 @@
 import { computed, reactive, ref, type ComputedRef, type Ref } from 'vue';
 import { SALES_PLAN_LINES_PAGE, fetchSalesPlanLines, type SalesPlanLine } from '../api/salesPlans';
 
+const AUTO_OPEN_ROOTS = 3;
+
 interface TreeNode {
     line: SalesPlanLine;
     depth: number;
@@ -53,6 +55,8 @@ export function useSalesPlanTree(
     const loading = ref(false);
     const failed = ref(false);
     let generation = 0;
+    // The first load of a version and metric opens the top lines one level, so a person lands on their own part.
+    let seeded = '';
 
     async function fetchPage(
         parentId: string | null,
@@ -111,7 +115,15 @@ export function useSalesPlanTree(
             nodes.clear();
             rootIds.value = [];
             attach(null, lines ?? [], 0, (lines?.length ?? 0) === SALES_PLAN_LINES_PAGE);
-            for (const id of open) await reopen(id, mine);
+            const seedKey = `${versionId()}:${metric()}`;
+            const fresh = seeded !== seedKey;
+            seeded = seedKey;
+            const wanted = fresh
+                ? rootIds.value
+                      .filter(id => nodes.get(id)?.line.kind !== 'brand')
+                      .slice(0, AUTO_OPEN_ROOTS)
+                : open;
+            for (const id of wanted) await reopen(id, mine);
         } catch (e) {
             console.warn('[sales-plans] could not load the lines:', e);
             if (mine === generation) failed.value = true;

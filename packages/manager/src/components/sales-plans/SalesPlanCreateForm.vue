@@ -1,0 +1,154 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useRouter } from 'vue-router';
+import {
+    MvButton,
+    MvDateRangeField,
+    MvFormField,
+    MvInput,
+    MvNotice,
+    MvPanel,
+    MvSelect,
+} from '@mivend/ui-kit';
+import { useCreateSalesPlan } from '../../composables/useCreateSalesPlan';
+import { PERIOD_PRESETS } from '../../utils/salesPlanPeriod';
+import { formatPeriod } from './salesPlansRows';
+
+const { t } = useI18n();
+const router = useRouter();
+const form = useCreateSalesPlan();
+
+const departmentOptions = computed(() =>
+    form.departments.value.map(d => ({ value: d.erpId, label: d.name })),
+);
+const presetOptions = computed(() =>
+    PERIOD_PRESETS.map(value => ({ value, label: t(`salesPlans.create.preset.${value}`) })),
+);
+const indexOptions = computed(() => {
+    const count = form.preset.value === 'quarter' ? 4 : 12;
+    return Array.from({ length: count }, (_, i) => ({
+        value: String(i + 1),
+        label:
+            form.preset.value === 'quarter'
+                ? t('salesPlans.create.quarterN', { n: i + 1 })
+                : t(`salesPlans.create.month.${i + 1}`),
+    }));
+});
+const basisOptions = computed(() =>
+    (['orders', 'sales'] as const).map(value => ({ value, label: t(`salesPlans.basis.${value}`) })),
+);
+const periodMessage = computed(() =>
+    form.periodProblem.value
+        ? t(`salesPlans.create.periodError.${form.periodProblem.value}`)
+        : undefined,
+);
+const showIndex = computed(() => form.preset.value === 'month' || form.preset.value === 'quarter');
+const showYear = computed(() => form.preset.value !== 'custom');
+</script>
+
+<template>
+    <MvPanel :title="t('salesPlans.create.title')">
+        <form class="sales-plan-create" novalidate @submit.prevent="form.submit">
+            <MvNotice v-if="form.departmentsFailed.value" variant="warning">{{
+                t('salesPlans.create.departmentsFailed')
+            }}</MvNotice>
+            <MvFormField
+                :label="t('salesPlans.create.department')"
+                required
+                :error="
+                    form.departmentError.value
+                        ? t('salesPlans.create.departmentRequired')
+                        : undefined
+                "
+            >
+                <MvSelect
+                    v-model="form.departmentId.value"
+                    :options="[
+                        { value: '', label: t('salesPlans.create.departmentPlaceholder') },
+                        ...departmentOptions,
+                    ]"
+                />
+            </MvFormField>
+
+            <MvFormField :label="t('salesPlans.create.period')" required :error="periodMessage">
+                <div class="sales-plan-create__period">
+                    <MvSelect v-model="form.preset.value" :options="presetOptions" />
+                    <MvSelect v-if="showIndex" v-model="form.index.value" :options="indexOptions" />
+                    <MvInput
+                        v-if="showYear"
+                        v-model="form.year.value"
+                        inputmode="numeric"
+                        :maxlength="4"
+                        :error="form.periodProblem.value === 'badYear'"
+                        :placeholder="t('salesPlans.create.year')"
+                    />
+                    <MvDateRangeField
+                        v-else
+                        v-model:from="form.from.value"
+                        v-model:to="form.to.value"
+                    />
+                </div>
+            </MvFormField>
+            <p
+                v-if="form.period.value && !form.periodProblem.value"
+                class="sales-plan-create__hint"
+            >
+                {{ formatPeriod(form.period.value.start, form.period.value.end) }}
+            </p>
+
+            <MvFormField :label="t('salesPlans.create.basis')">
+                <MvSelect v-model="form.basis.value" :options="basisOptions" />
+            </MvFormField>
+
+            <MvNotice v-if="form.existing.value" variant="warning">
+                {{ t('salesPlans.create.exists') }}
+                <RouterLink :to="`/sales-plans/${form.existing.value.id}`">{{
+                    form.existing.value.number
+                }}</RouterLink>
+            </MvNotice>
+            <MvNotice v-if="form.submitFailed.value" variant="warning">{{
+                t('salesPlans.create.submitFailed')
+            }}</MvNotice>
+
+            <div class="sales-plan-create__actions">
+                <MvButton
+                    variant="secondary"
+                    native-type="button"
+                    @click="router.push('/sales-plans')"
+                    >{{ t('common.cancel') }}</MvButton
+                >
+                <MvButton
+                    native-type="submit"
+                    :loading="form.submitting.value"
+                    :disabled="!!form.existing.value"
+                    >{{ t('salesPlans.create.submit') }}</MvButton
+                >
+            </div>
+        </form>
+    </MvPanel>
+</template>
+
+<style scoped>
+.sales-plan-create {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-width: 640px;
+}
+.sales-plan-create__period {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+.sales-plan-create__hint {
+    margin: -8px 0 0;
+    color: var(--app-text-grey);
+    font-size: 13px;
+}
+.sales-plan-create__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+</style>
