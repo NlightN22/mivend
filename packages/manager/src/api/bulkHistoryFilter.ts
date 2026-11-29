@@ -4,6 +4,7 @@ import {
     type FilterColumn,
     type FilterCondition,
 } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
+import { entityColumn } from './entityFilters';
 import type { BulkBatchFilter } from './generated/graphql';
 
 export interface BulkHistoryFilters {
@@ -45,6 +46,7 @@ export const HISTORY_FILTER_COLUMNS: FilterColumn[] = [
         operators: ['in', 'notIn'],
         serverField: 'status',
     },
+    entityColumn('orderManager', { key: 'createdBy', options: [], nullable: false }),
 ];
 
 function nextDay(date: string): string {
@@ -70,6 +72,9 @@ export function toBatchFilter(filters: BulkHistoryFilters): BulkBatchFilter {
         } else if (c.columnKey === 'operation' && picked.length) {
             if (exclude) filter.excludeOperationTypes = picked;
             else filter.operationTypes = picked;
+        } else if (c.columnKey === 'createdBy' && picked.length) {
+            if (exclude) filter.excludeCreatedByIds = picked;
+            else filter.createdByIds = picked;
         } else if (c.columnKey === 'date') {
             if (c.operator === 'after' && typeof c.value === 'string')
                 filter.createdFrom = nextDay(c.value);

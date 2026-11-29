@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { toBatchFilter, type BulkHistoryFilters } from '../../api/bulkHistoryFilter';
+import type { FilterCondition } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
+import {
+    conditionsFromUrl,
+    conditionsToUrl,
+    toBatchFilter,
+    type BulkHistoryFilters,
+} from '../../api/bulkHistoryFilter';
 import { batchReportCsv, reasonLabel } from '../../api/bulkOperationsReport';
 import type { BulkBatch, BulkBatchItem } from '../../api/bulkOperations';
 
@@ -35,6 +41,18 @@ describe('toBatchFilter', () => {
                 conditions: [{ columnKey: 'result', operator: 'notIn', value: ['failed'] }],
             }),
         ).toEqual({ excludeStatuses: ['failed'] });
+    });
+
+    it('maps the author column to the author id lists and restores it from the URL', () => {
+        const picked: FilterCondition[] = [
+            { columnKey: 'createdBy', operator: 'in', value: ['7', '8'] },
+            { columnKey: 'createdBy', operator: 'notIn', value: ['9'] },
+        ];
+        expect(toBatchFilter({ ...base, conditions: picked })).toEqual({
+            createdByIds: ['7', '8'],
+            excludeCreatedByIds: ['9'],
+        });
+        expect(conditionsFromUrl(conditionsToUrl(picked))).toEqual(picked);
     });
 
     it('turns date conditions into an inclusive-day range', () => {

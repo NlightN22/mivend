@@ -1,6 +1,7 @@
 import type { AdvancedDataTableColumn } from '@mivend/ui-kit';
 import { REQUEST_TYPE_LABEL } from '../../api/approvals';
 import { lazyLabels, tr } from '../../utils/lazyLabels';
+import { entityFilter } from '../../api/entityFilters';
 
 const NOT_FILTERED = { type: 'none' } as const;
 
@@ -54,10 +55,7 @@ const COLUMNS: Omit<AdvancedDataTableColumn, 'header'>[] = [
         minWidth: 120,
         priority: 6,
         filterConfig: NOT_FILTERED,
-        filterType: 'select',
-        filterOptions: [],
-        filterOperators: ['in', 'notIn'],
-        filterNullable: true,
+        ...entityFilter('orderManager', { options: [] }),
     },
     {
         field: 'step',

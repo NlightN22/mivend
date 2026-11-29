@@ -36,10 +36,14 @@ const spec = (
 export const ENTITY_FILTERS: Record<EntityKey, EntityFilterSpec> = {
     customer: spec('customer', ['customer', 'shortName'], false, true),
     tradingPoint: spec('tradingPoint', ['tradingPoint', 'pointOfSale'], true),
-    orderManager: spec('orderManager', ['orderManager', 'placedBy'], true),
+    orderManager: spec(
+        'orderManager',
+        ['orderManager', 'placedBy', 'createdBy', 'requestedBy', 'changedBy', 'granteeName'],
+        true,
+    ),
     customerManager: spec(
         'customerManager',
-        ['manager', 'counterpartyManager', 'customerManager'],
+        ['manager', 'counterpartyManager', 'customerManager', 'managerName'],
         true,
     ),
     organization: spec('organization', ['organization'], false),

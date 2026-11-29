@@ -1,6 +1,7 @@
 import type { FilterColumn } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
 import type { ManagerOption } from '../../api/orders';
 import { journalUserSuggest } from '../../api/changeJournal';
+import { entityColumn } from '../../api/entityFilters';
 import {
     ACTOR_TYPE_LABELS,
     CHANGE_JOURNAL_LABELS as L,
@@ -40,13 +41,10 @@ export function journalPageColumns(managers: ManagerOption[]): FilterColumn[] {
             suggest: journalUserSuggest,
             nullable: true,
         },
-        {
+        entityColumn('orderManager', {
             key: 'administrator',
             label: L.filterAdministrator,
-            type: 'select',
-            operators: [...PICK],
             options: managers.map(m => ({ value: m.id, label: m.name })),
-            nullable: true,
-        },
+        }),
     ];
 }

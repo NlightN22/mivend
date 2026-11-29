@@ -1,6 +1,7 @@
 import type { AdvancedDataTableColumn } from '@mivend/ui-kit';
 import { lazyOptions, tr } from '../../utils/lazyLabels';
 import { SALES_PLAN_STATUSES } from '../../api/salesPlans';
+import { entityFilter } from '../../api/entityFilters';
 
 const col = (field: string): string => tr(`salesPlans.list.columns.${field}`);
 
@@ -60,8 +61,7 @@ export const SALES_PLANS_COLUMNS: AdvancedDataTableColumn[] = [
         priority: 8,
         minWidth: 160,
         filterConfig: NOT_FILTERED,
-        filterType: 'string',
-        filterOperators: [...TEXT_OPERATORS],
+        ...entityFilter('department', { options: [], serverField: 'departmentErpId' }),
     },
     {
         field: 'owner',

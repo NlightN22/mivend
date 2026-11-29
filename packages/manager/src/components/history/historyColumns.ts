@@ -1,6 +1,7 @@
 import type { AdvancedDataTableColumn } from '@mivend/ui-kit';
 import type { FilterOption } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterBuilderTypes';
 import { tr } from '../../utils/lazyLabels';
+import { entityFilter } from '../../api/entityFilters';
 
 const NOT_FILTERED = { type: 'none' } as const;
 const col = (field: string): string => tr(`changeJournal.history.columns.${field}`);
@@ -68,10 +69,7 @@ export function buildHistoryColumns(options: HistoryColumnOptions): AdvancedData
             priority: 5,
             minWidth: 140,
             filterConfig: NOT_FILTERED,
-            filterType: 'select',
-            filterOptions: options.changedBy,
-            filterOperators: ['in', 'notIn'],
-            filterNullable: true,
+            ...entityFilter('orderManager', { options: options.changedBy }),
         },
     ];
 }

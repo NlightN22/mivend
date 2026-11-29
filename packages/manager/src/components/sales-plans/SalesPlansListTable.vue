@@ -19,6 +19,7 @@ import {
 } from '../../api/salesPlansList';
 import { SALES_PLANS_URL_DEFAULTS } from '../../composables/salesPlansListUrl';
 import type { TableViewState } from '../../composables/tableViewState';
+import { useDepartmentFilterOptions } from '../../composables/useDepartmentFilterOptions';
 import { useSalesPlanCapabilities } from '../../composables/useSalesPlanCapabilities';
 import TableViewsMenu from '../TableViewsMenu.vue';
 import { SALES_PLANS_COLUMNS, SALES_PLANS_DEFAULT_HIDDEN } from './salesPlansColumns';
@@ -50,10 +51,16 @@ const emit = defineEmits<{
 
 // Callers who do not read whole plans get no owner at all, so the column would be an empty strip.
 const COLUMNS = SALES_PLANS_COLUMNS;
+const departmentOptions = useDepartmentFilterOptions();
 const shownColumns = computed(() =>
-    props.rows.length && !props.rows.some(row => row.owner)
+    (props.rows.length && !props.rows.some(row => row.owner)
         ? COLUMNS.filter(column => column.field !== 'owner')
-        : COLUMNS,
+        : COLUMNS
+    ).map(column =>
+        column.field === 'department'
+            ? { ...column, filterOptions: departmentOptions.value }
+            : column,
+    ),
 );
 
 const { state: tableState } = useDataTableState<{ [key: string]: unknown; search: string }>(
