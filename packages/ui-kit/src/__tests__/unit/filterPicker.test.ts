@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount, type VueWrapper } from '@vue/test-utils';
 import { nextTick } from 'vue';
 import MvFilterPicker from '../../components/MvFilterBuilder/MvFilterPicker.vue';
+import MvFilterEditor from '../../components/MvFilterBuilder/MvFilterEditor.vue';
+import { referenceColumn } from '../../components/MvFilterBuilder/filterReference';
 import {
     NOT_SPECIFIED_VALUE,
     type FilterSuggest,
@@ -122,5 +124,26 @@ describe('MvFilterPicker', () => {
         await vi.advanceTimersByTimeAsync(0);
         await nextTick();
         expect(w.find('[data-testid="filter-picker-capped"]').exists()).toBe(true);
+    });
+
+    it('loads the group lookup when the operator switches to in group', async () => {
+        const lookup = vi.fn<FilterSuggest>(async () => ['Customers']);
+        const groups = vi.fn<FilterSuggest>(async () => ['Group A']);
+        const column = referenceColumn({
+            key: 'customer',
+            label: 'Customer',
+            lookup,
+            exclude: true,
+            contains: false,
+            groups: { lookup: groups },
+        });
+        const w = mount(MvFilterEditor, { props: { column }, attachTo: document.body });
+        await vi.advanceTimersByTimeAsync(0);
+        expect(lookup).toHaveBeenCalled();
+        await w.find('select').setValue('inGroup');
+        await vi.advanceTimersByTimeAsync(0);
+        await nextTick();
+        expect(groups).toHaveBeenCalledWith('', expect.any(AbortSignal));
+        expect(rows(w)).toEqual(['Group A']);
     });
 });
