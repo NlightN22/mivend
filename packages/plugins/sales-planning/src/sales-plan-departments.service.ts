@@ -26,6 +26,14 @@ export class SalesPlanDepartmentsService {
         private readonly read: SalesPlanReadService,
     ) {}
 
+    // Cheap and bounded: by right and scope only, no department is read.
+    async canCreate(ctx: RequestContext, mayEdit: boolean): Promise<boolean> {
+        if (!mayEdit) return false;
+        const scope = await this.scopes.resolve(ctx);
+        if (scope.kind === 'all') return true;
+        return scope.kind === 'department' && (scope.departmentErpIds?.length ?? 0) > 0;
+    }
+
     async creatable(
         ctx: RequestContext,
         periodStart: Date,

@@ -31,7 +31,8 @@ export function toPlanDto(
     latest: SalesPlanVersion,
     departments: ReadonlyMap<string, string>,
     owners: ReadonlyMap<string, string>,
-    may: { whole: boolean; lines: boolean; justification: boolean },
+    // wholeRead: the caller reads the whole plan, so the owner and the justification are shown.
+    may: { whole: boolean; lines: boolean; wholeRead: boolean },
 ): SalesPlanDto {
     return {
         id: String(plan.id),
@@ -41,12 +42,12 @@ export function toPlanDto(
         periodEnd: asDate(plan.periodEnd),
         departmentErpId: plan.departmentErpId,
         departmentName: departments.get(plan.departmentErpId) ?? null,
-        ownerAdministratorId: plan.ownerAdministratorId,
-        ownerName: owners.get(plan.ownerAdministratorId) ?? null,
+        ownerAdministratorId: may.wholeRead ? plan.ownerAdministratorId : null,
+        ownerName: may.wholeRead ? (owners.get(plan.ownerAdministratorId) ?? null) : null,
         parentPlanId: plan.parentPlanId === null ? null : String(plan.parentPlanId),
         effectiveVersionId:
             plan.effectiveVersionId === null ? null : String(plan.effectiveVersionId),
-        latestVersion: toVersionDto(plan, latest, may.justification),
+        latestVersion: toVersionDto(plan, latest, may.wholeRead),
         canEdit: may.whole && latest.status === 'draft',
         canEditLines: may.lines && latest.status === 'draft',
         createdAt: plan.createdAt,

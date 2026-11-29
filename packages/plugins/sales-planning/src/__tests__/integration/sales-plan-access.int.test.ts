@@ -157,7 +157,7 @@ beforeAll(async () => {
     const names = {
         subjects: async () => new Map(),
         departments: async () => new Map(),
-        administratorsById: async () => new Map(),
+        administratorsById: async () => new Map([['7', 'Boss Owner']]),
     } as never;
     plans = new SalesPlanService(connection, numbering as never);
     lifecycle = new SalesPlanLifecycleService(connection);
@@ -359,6 +359,37 @@ describe('who sees the plan', () => {
         await expect(
             writer.propose(ctx, versionId, [{ lineId: '1', proposalAmount: 1 }]),
         ).rejects.toThrow();
+    });
+});
+
+describe('who sees the owner of the plan', () => {
+    it('shows the owner only to readers of the whole plan', async () => {
+        const { planId } = await draft();
+        for (const [s, whole] of [
+            [scopes.owner, true],
+            [scopes.parentHead, true],
+            [scopes.director, true],
+            [scopes.head, false],
+            [scopes.manager, false],
+        ] as const) {
+            scope = s();
+            const plan = await read.plan(ctx, planId, true);
+            expect(plan?.ownerName, String(whole)).toBe(whole ? 'Boss Owner' : null);
+            expect(plan?.ownerAdministratorId).toBe(whole ? OWNER : null);
+        }
+    });
+
+    it('says whether the registry may offer to create a plan', async () => {
+        for (const [s, expected] of [
+            [scopes.owner, true],
+            [scopes.director, true],
+            [scopes.manager, false],
+        ] as const) {
+            scope = s();
+            expect(await departments.canCreate(ctx, true)).toBe(expected);
+        }
+        scope = scopes.owner();
+        expect(await departments.canCreate(ctx, false)).toBe(false);
     });
 });
 

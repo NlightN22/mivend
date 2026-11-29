@@ -1,6 +1,13 @@
 // SDL fragment composed in admin.schema.ts.
 export const operationsSdl = `
+    "What the caller may do in the plan registry, for hiding controls."
+    type SalesPlanCapabilities {
+        "True for a department head with a department, the general director and a superadmin; false for a manager."
+        canCreate: Boolean!
+    }
+
     extend type Query {
+        salesPlanCapabilities: SalesPlanCapabilities!
         "Plans visible to the caller (own lines for a manager, the department subtree for a head, all for a director)."
         salesPlans(options: SalesPlanListOptions): SalesPlanList!
         "Plan counts per status of the latest version for the same search and filter (the status itself is ignored), for the chips."

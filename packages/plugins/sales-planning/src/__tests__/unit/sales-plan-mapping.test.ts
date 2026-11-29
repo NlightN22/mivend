@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest';
+
+import type { SalesPlan } from '../../entities/sales-plan.entity';
+import type { SalesPlanVersion } from '../../entities/sales-plan-version.entity';
+import { toPlanDto } from '../../sales-plan-mapping';
+
+const plan = {
+    id: 1,
+    uuid: 'u',
+    number: '0010000001',
+    periodStart: '2026-12-01',
+    periodEnd: '2026-12-31',
+    departmentErpId: 'dept-1',
+    ownerAdministratorId: '7',
+    parentPlanId: null,
+    effectiveVersionId: null,
+    createdAt: new Date(),
+} as unknown as SalesPlan;
+const version = {
+    id: 2,
+    planId: 1,
+    versionNumber: 1,
+    status: 'draft',
+    basis: 'orders',
+    justification: 'Why',
+    submittedAt: null,
+    decidedAt: null,
+    createdAt: new Date(),
+} as unknown as SalesPlanVersion;
+const departments = new Map([['dept-1', 'Sales']]);
+const owners = new Map([['7', 'Boss Owner']]);
+
+describe('toPlanDto', () => {
+    it('shows the owner and the justification to a reader of the whole plan', () => {
+        const dto = toPlanDto(plan, version, departments, owners, {
+            whole: true,
+            lines: true,
+            wholeRead: true,
+        });
+        expect(dto).toMatchObject({
+            ownerAdministratorId: '7',
+            ownerName: 'Boss Owner',
+            departmentName: 'Sales',
+        });
+        expect(dto.latestVersion.justification).toBe('Why');
+    });
+
+    it('hides the owner and the justification from a person who sees a part, keeps the department name', () => {
+        const dto = toPlanDto(plan, version, departments, owners, {
+            whole: false,
+            lines: true,
+            wholeRead: false,
+        });
+        expect(dto).toMatchObject({
+            ownerAdministratorId: null,
+            ownerName: null,
+            departmentName: 'Sales',
+        });
+        expect(dto.latestVersion.justification).toBeNull();
+    });
+});

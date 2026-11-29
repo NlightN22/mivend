@@ -98,6 +98,12 @@ export class SalesPlanningResolver {
     }
 
     @Query()
+    @Allow(READ)
+    async salesPlanCapabilities(@Ctx() ctx: RequestContext): Promise<{ canCreate: boolean }> {
+        return { canCreate: await this.departments.canCreate(ctx, ctx.userHasPermissions([EDIT])) };
+    }
+
+    @Query()
     @Allow(EDIT)
     salesPlanCreatableDepartments(
         @Ctx() ctx: RequestContext,

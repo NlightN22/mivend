@@ -54,7 +54,8 @@ export const planSdl = `
         periodEnd: DateTime!
         departmentErpId: String!
         departmentName: String
-        ownerAdministratorId: String!
+        "The owner is shown to readers of the whole plan only; null for a person who sees a part of it."
+        ownerAdministratorId: String
         ownerName: String
         parentPlanId: ID
         effectiveVersionId: ID

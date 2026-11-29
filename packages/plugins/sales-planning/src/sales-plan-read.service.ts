@@ -265,7 +265,7 @@ export class SalesPlanReadService {
                 toPlanDto(plan, version, departments, owners, {
                     whole: writesWholePlan(access) && canEditRight,
                     lines: canEditRight,
-                    justification: readsWholePlan(access),
+                    wholeRead: readsWholePlan(access),
                 }),
             ];
         });

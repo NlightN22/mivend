@@ -131,7 +131,8 @@ below it) and by plan ownership (`ownerAdministratorId`).
   department above it, or has a line of the own in the latest revision; a revision made without the person drops it from
   their list. A revision list shows a person only the revisions that carry a line of their own (readers of the whole plan see all),
   and lines, diff and fact follow the revision that is read. For anyone else everything answers as if the plan did not exist.
-- The justification of a revision is shown only to readers of the whole plan (owner, parent-department head, general director).
+- The justification of a revision and the plan owner (`ownerName`, `ownerAdministratorId`) are shown only to readers of the whole plan (owner, parent-department head, general director); a manager or a head sees `null`. The department name stays visible: it is the context the person is planning in, like the period, not a figure or a person they have no line with.
+- `salesPlanCapabilities { canCreate }` tells the registry whether to offer the create button: true for a department head with a department, the general director and a superadmin who hold `EditSalesPlans`, false for a manager; it reads the right and the scope only.
 - Allocation sums, the remainder, the fact and the revision diff are computed over the visible lines only.
 - Creating a plan: a department head for the own department and the ones below it (department taken from the caller when not
   named), the general director for any; a manager none. The creator owns the plan (only the general director may name another owner).

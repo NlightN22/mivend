@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { PlanScope } from '../../sales-plan-scope.service';
+import { SalesPlanDepartmentsService } from '../../sales-plan-departments.service';
 import { SalesPlanWriteService } from '../../sales-plan-write.service';
 
 const scopeOf = (over: Partial<PlanScope>): PlanScope => ({
@@ -47,5 +48,34 @@ describe('create', () => {
     it('asks to choose a department when the caller has none and names none', async () => {
         const write = make(scopeOf({ kind: 'all', departmentErpIds: null }), null);
         await expect(write.create(ctx, args)).rejects.toThrow(/Choose the department/);
+    });
+});
+
+describe('canCreate', () => {
+    const departments = (scope: PlanScope): SalesPlanDepartmentsService =>
+        new SalesPlanDepartmentsService(
+            {} as never,
+            { resolve: async () => scope } as never,
+            {} as never,
+        );
+
+    it('is true for a department head with a department and for the company-wide scope, false for a manager or without the right', async () => {
+        expect(await departments(scopeOf({})).canCreate(ctx, true)).toBe(true);
+        expect(
+            await departments(scopeOf({ kind: 'all', departmentErpIds: null })).canCreate(
+                ctx,
+                true,
+            ),
+        ).toBe(true);
+        expect(
+            await departments(scopeOf({ kind: 'own', departmentErpIds: null })).canCreate(
+                ctx,
+                true,
+            ),
+        ).toBe(false);
+        expect(await departments(scopeOf({ departmentErpIds: [] })).canCreate(ctx, true)).toBe(
+            false,
+        );
+        expect(await departments(scopeOf({})).canCreate(ctx, false)).toBe(false);
     });
 });
