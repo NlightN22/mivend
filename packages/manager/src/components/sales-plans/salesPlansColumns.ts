@@ -31,9 +31,9 @@ export const SALES_PLANS_COLUMNS: AdvancedDataTableColumn[] = [
             return col('createdAt');
         },
         sortField: 'createdAt',
-        width: 110,
+        width: 130,
         priority: 4,
-        minWidth: 100,
+        minWidth: 120,
         filterConfig: NOT_FILTERED,
         filterType: 'date',
     },

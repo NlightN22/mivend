@@ -49,14 +49,18 @@ const gapOf = (line: SalesPlanLine): number | null =>
 const drafts = ref<Record<string, string>>({});
 const invalid = ref<Record<string, boolean>>({});
 const key = (line: SalesPlanLine, field: 'amount' | 'proposal'): string => `${line.id}:${field}`;
-const shown = (line: SalesPlanLine, field: 'amount' | 'proposal'): string =>
-    drafts.value[key(line, field)] ??
-    minorToInputText(Number(field === 'amount' ? line.amount : (line.proposalAmount ?? 0)));
+// A line nobody proposed for shows an empty box, never a 0 that reads as a real proposal.
+const shown = (line: SalesPlanLine, field: 'amount' | 'proposal'): string => {
+    const typed = drafts.value[key(line, field)];
+    if (typed !== undefined) return typed;
+    const stored = field === 'amount' ? line.amount : line.proposalAmount;
+    return stored === null ? '' : minorToInputText(Number(stored));
+};
 
 function commit(line: SalesPlanLine, field: 'amount' | 'proposal'): void {
     const k = key(line, field);
     const text = drafts.value[k];
-    if (text === undefined) return;
+    if (text === undefined || text.trim() === '') return;
     const minor = parseMajorToMinor(text);
     invalid.value = { ...invalid.value, [k]: minor === null };
     if (minor === null) return;
@@ -65,6 +69,10 @@ function commit(line: SalesPlanLine, field: 'amount' | 'proposal'): void {
     else emit('edit-proposal', line, minor);
 }
 
+const canExpand = (line: SalesPlanLine): boolean => line.kind !== 'brand';
+const rows = computed(() => tree.rows.value);
+const rowsOf = (): SalesPlanLine[] =>
+    rows.value.filter(r => r.node.depth === 0 && !r.more).map(r => r.node.line);
 watch(
     () =>
         rowsOf()
@@ -73,10 +81,6 @@ watch(
     () => emit('roots', rowsOf()),
 );
 
-const canExpand = (line: SalesPlanLine): boolean => line.kind !== 'brand';
-const rows = computed(() => tree.rows.value);
-const rowsOf = (): SalesPlanLine[] =>
-    rows.value.filter(r => r.node.depth === 0 && !r.more).map(r => r.node.line);
 watch(
     () => [props.versionId, props.metric],
     () => void tree.reload(),
@@ -140,6 +144,7 @@ watch(
                         </td>
                         <td class="sales-plan-tree__num">
                             <MvInput
+                                class="sales-plan-tree__field"
                                 v-if="
                                     editing &&
                                     row.node.line.editable &&
@@ -167,6 +172,7 @@ watch(
                         </td>
                         <td class="sales-plan-tree__num">
                             <MvInput
+                                class="sales-plan-tree__field"
                                 v-if="editing && row.node.line.editable"
                                 :model-value="shown(row.node.line, 'amount')"
                                 :error="invalid[key(row.node.line, 'amount')]"
@@ -204,15 +210,21 @@ watch(
     color: var(--app-text-body2);
 }
 .sales-plan-tree th {
-    padding: 8px 10px;
+    padding: 8px 6px;
     text-align: left;
     color: var(--app-text-grey);
     font-size: 12px;
     font-weight: 600;
     border-bottom: 1px solid var(--app-nav-border);
 }
+.sales-plan-tree__field {
+    min-width: 104px;
+}
+.sales-plan-tree td:first-child {
+    min-width: 210px;
+}
 .sales-plan-tree td {
-    padding: 8px 10px;
+    padding: 8px 6px;
     border-bottom: 1px solid var(--app-nav-border);
 }
 .sales-plan-tree__num {
