@@ -1,0 +1,165 @@
+// SDL fragment composed in admin.schema.ts: slice sets, KPI definitions and the KPIs a plan version froze.
+export const kpisSdl = `
+    enum SalesSliceDimension {
+        brand
+        productGroup
+        customerGroup
+        priceType
+        organization
+    }
+
+    "A named list of members of one dimension, defined centrally; its members carry dates (rotation by month)."
+    type SalesSliceSet {
+        id: ID!
+        uuid: String!
+        code: String!
+        name: String!
+        dimension: SalesSliceDimension!
+        "Members valid today."
+        activeMemberCount: Int!
+        createdAt: DateTime!
+    }
+
+    type SalesSliceSetPage {
+        items: [SalesSliceSet!]!
+        totalItems: Int!
+    }
+
+    "A member starts on the first day of a month and ends on the last day of one; validTo null = open."
+    type SalesSliceMember {
+        id: ID!
+        setId: ID!
+        subjectId: String!
+        "Name from the master (brand, product group, customer group, price type, organization); null when the master has no name."
+        subjectName: String
+        validFrom: DateTime!
+        validTo: DateTime
+    }
+
+    type SalesSliceMemberPage {
+        items: [SalesSliceMember!]!
+        totalItems: Int!
+    }
+
+    type SalesSliceSubjectOption {
+        subjectId: String!
+        name: String!
+    }
+
+    input SalesSliceSetListOptions {
+        take: Int
+        skip: Int
+        "Substring of the name or the code."
+        search: String
+        dimension: SalesSliceDimension
+    }
+
+    input SalesSliceMemberListOptions {
+        take: Int
+        skip: Int
+        "Substring of the member's name, or its exact id."
+        search: String
+        "Only members valid on this day."
+        asOf: DateTime
+    }
+
+    input CreateSalesSliceSetInput {
+        code: String!
+        name: String!
+        dimension: SalesSliceDimension!
+    }
+
+    input SalesSliceMemberInput {
+        subjectId: String!
+        validFrom: DateTime!
+        validTo: DateTime
+    }
+
+    type SalesPlanKpiFilter {
+        dimension: SalesSliceDimension!
+        setCode: String!
+        setName: String!
+    }
+
+    "A plannable measure; data, defined by the owner in settings. Every edit bumps definitionVersion."
+    type SalesPlanKpi {
+        code: String!
+        name: String!
+        "money (the only unit so far)."
+        unit: String!
+        additive: Boolean!
+        "The analytics measure of the fact (turnover: orders or sales net of returns by the plan basis); null = no fact yet."
+        factSource: String
+        factAvailable: Boolean!
+        filters: [SalesPlanKpiFilter!]!
+        validFrom: DateTime
+        validTo: DateTime
+        active: Boolean!
+        definitionVersion: Int!
+    }
+
+    input SalesPlanKpiFilterInput {
+        setCode: String!
+    }
+
+    input SalesPlanKpiInput {
+        code: String!
+        name: String!
+        unit: String
+        additive: Boolean!
+        factSource: String
+        "At most one set per dimension."
+        filters: [SalesPlanKpiFilterInput!]
+        validFrom: DateTime
+        validTo: DateTime
+    }
+
+    type SalesPlanVersionKpiFilter {
+        dimension: SalesSliceDimension!
+        setCode: String!
+        setName: String!
+        "How many members were valid in the plan period when the plan froze the set."
+        memberCount: Int!
+    }
+
+    "A KPI as the plan version froze it; later edits of the KPI or its sets do not change it."
+    type SalesPlanVersionKpi {
+        code: String!
+        name: String!
+        unit: String!
+        additive: Boolean!
+        factSource: String
+        definitionVersion: Int!
+        filters: [SalesPlanVersionKpiFilter!]!
+    }
+
+    extend type Query {
+        "KPI definitions; inactive ones only for a caller who manages KPIs."
+        salesPlanKpis(includeInactive: Boolean, search: String): [SalesPlanKpi!]!
+        "The KPIs a version froze, with the size of their sets."
+        salesPlanVersionKpis(versionId: ID!): [SalesPlanVersionKpi!]!
+        salesSliceSets(options: SalesSliceSetListOptions): SalesSliceSetPage!
+        salesSliceSetMembers(setId: ID!, options: SalesSliceMemberListOptions): SalesSliceMemberPage!
+        "Picker for the members of a set: names from the real masters, at most 20."
+        salesSliceSubjectOptions(
+            dimension: SalesSliceDimension!
+            search: String
+            take: Int
+        ): [SalesSliceSubjectOption!]!
+    }
+
+    extend type Mutation {
+        createSalesSliceSet(input: CreateSalesSliceSetInput!): SalesSliceSet!
+        renameSalesSliceSet(id: ID!, name: String!): SalesSliceSet!
+        "Adds up to 500 members; whole months, no overlap with the same member."
+        addSalesSliceMembers(setId: ID!, members: [SalesSliceMemberInput!]!): [SalesSliceMember!]!
+        "Ends a member on the last day of a month, earlier than before."
+        endSalesSliceMember(memberId: ID!, validTo: DateTime!): SalesSliceMember!
+        "Removes a member that has not started yet."
+        removeSalesSliceMember(memberId: ID!): Boolean!
+        createSalesPlanKpi(input: SalesPlanKpiInput!): SalesPlanKpi!
+        "An edit bumps the definition version; plans already created keep what they froze."
+        updateSalesPlanKpi(code: String!, input: SalesPlanKpiInput!): SalesPlanKpi!
+        setSalesPlanKpiActive(code: String!, active: Boolean!): SalesPlanKpi!
+    }
+`;

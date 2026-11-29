@@ -12,7 +12,8 @@ import { diffLines, type DiffLine, type DiffRow } from './sales-plan-diff';
 import { SalesPlanNamesService, subjectKey } from './sales-plan-names.service';
 import { SalesPlanReadService } from './sales-plan-read.service';
 import { SalesPlanScopeService, accessOf } from './sales-plan-scope.service';
-import { PLAN_LINE_CEILING } from './types';
+import { additiveKpis } from './sales-plan.service';
+import { PLAN_LINE_CEILING, type PlanSnapshot } from './types';
 
 export interface VisibleLines {
     version: SalesPlanVersion;
@@ -125,15 +126,20 @@ export class SalesPlanLinesService {
             accessOf(scope, plan),
         );
         const shown = all.filter(line => access.visible.has(line.id as number));
-        return { version, plan, shown, access, allocation: await this.allocation(ctx, shown) };
+        return {
+            version,
+            plan,
+            shown,
+            access,
+            allocation: this.allocation(shown, version.snapshot),
+        };
     }
 
-    private async allocation(
-        ctx: RequestContext,
+    private allocation(
         lines: readonly SalesPlanLine[],
-    ): Promise<Map<number, LineAllocation>> {
-        const metrics = await this.read.metrics(ctx);
-        const additive = new Set(metrics.filter(m => m.additive).map(m => m.code));
+        snapshot: PlanSnapshot | null,
+    ): Map<number, LineAllocation> {
+        const additive = additiveKpis(snapshot);
         const inScope = new Set(lines.map(line => line.id as number));
         return new Map(
             [

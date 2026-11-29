@@ -30,6 +30,7 @@ export interface CreateSalesPlanArgs {
     ownerAdministratorId?: string | null;
     parentPlanId?: string | null;
     basis: PlanBasis;
+    kpiCodes: string[];
 }
 
 export type {
@@ -78,6 +79,7 @@ export class SalesPlanWriteService {
             ownerAdministratorId: owner,
             parentPlanId,
             basis: args.basis,
+            kpiCodes: args.kpiCodes,
             createdByAdministratorId: actor,
         };
         try {

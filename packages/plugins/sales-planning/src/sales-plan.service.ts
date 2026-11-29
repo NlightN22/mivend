@@ -2,15 +2,20 @@ import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { NumberingService } from '@mivend/plugin-numbering';
 import { findBounded, withAggregateLock } from 'shared';
-import { In } from 'typeorm';
 
 import { SalesPlan } from './entities/sales-plan.entity';
 import { SalesPlanLine } from './entities/sales-plan-line.entity';
-import { SalesPlanMetric } from './entities/sales-plan-metric.entity';
 import { SalesPlanVersion } from './entities/sales-plan-version.entity';
 import { allocateLines, validateLineTree, type LineAllocation, type LineDraft } from './line-tree';
 import { insertLevels } from './line-writer';
-import { OPEN_VERSION_STATUSES, PLAN_LINE_CEILING, type PlanBasis } from './types';
+import { SalesPlanKpiService } from './sales-plan-kpi.service';
+import {
+    OPEN_VERSION_STATUSES,
+    PLAN_LINE_CEILING,
+    type FrozenKpi,
+    type PlanBasis,
+    type PlanSnapshot,
+} from './types';
 
 export interface CreatePlanInput {
     periodStart: string;
@@ -19,6 +24,8 @@ export interface CreatePlanInput {
     ownerAdministratorId: string;
     parentPlanId?: number | null;
     basis: PlanBasis;
+    // The KPIs the plan is measured by; their definitions and slice members are frozen into the first version.
+    kpiCodes: string[];
     createdByAdministratorId: string;
 }
 
@@ -29,6 +36,7 @@ export class SalesPlanService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly numbering: NumberingService,
+        private readonly kpis: SalesPlanKpiService,
     ) {}
 
     async createPlan(
@@ -38,6 +46,12 @@ export class SalesPlanService {
         if (input.periodStart > input.periodEnd)
             throw new Error('The period ends before it starts');
         return this.connection.withTransaction(ctx, async txCtx => {
+            const frozen = await this.kpis.freeze(
+                txCtx,
+                input.kpiCodes,
+                input.periodStart,
+                input.periodEnd,
+            );
             const number = await this.numbering.next(txCtx, 'sales-plan');
             const plan = await this.connection.getRepository(txCtx, SalesPlan).save(
                 new SalesPlan({
@@ -57,6 +71,7 @@ export class SalesPlanService {
                 justification: null,
                 previousVersionId: null,
                 createdByAdministratorId: input.createdByAdministratorId,
+                snapshot: { method: 'manual', filters: {}, baseline: null, kpis: frozen },
             });
             return { plan, version };
         });
@@ -75,7 +90,7 @@ export class SalesPlanService {
                 .findOneByOrFail({ id: versionId });
             if (version.status !== 'draft') throw new Error('Only a draft version can be edited');
             validateLineTree(lines);
-            await this.assertKnownMetrics(txCtx, lines);
+            assertKnownKpis(version.snapshot, lines);
             const repo = this.connection.getRepository(txCtx, SalesPlanLine);
             await repo.delete({ versionId });
             await insertLevels(repo, versionId, lines);
@@ -92,7 +107,10 @@ export class SalesPlanService {
             { where: { versionId } },
             PLAN_LINE_CEILING,
         );
-        const additive = await this.additiveMetrics(ctx);
+        const version = await this.connection
+            .getRepository(ctx, SalesPlanVersion)
+            .findOneByOrFail({ id: versionId });
+        const additive = additiveKpis(version.snapshot);
         const result = new Map<number, LineAllocation>();
         const summable = lines.filter(line => additive.has(line.metric));
         const allocation = allocateLines(
@@ -133,6 +151,7 @@ export class SalesPlanService {
                 justification: justification?.trim() ? justification : source.justification,
                 previousVersionId: source.id as number,
                 createdByAdministratorId,
+                snapshot: source.snapshot,
             });
             await this.copyLines(txCtx, source.id as number, next.id as number);
             return next;
@@ -171,18 +190,19 @@ export class SalesPlanService {
             justification: string | null;
             previousVersionId: number | null;
             createdByAdministratorId: string;
+            snapshot: PlanSnapshot | null;
         },
     ): Promise<SalesPlanVersion> {
-        return this.connection.getRepository(ctx, SalesPlanVersion).save(
-            new SalesPlanVersion({
-                ...input,
-                status: 'draft',
-                snapshot: null,
-                submittedAt: null,
-                decidedBy: null,
-                decidedAt: null,
-            }),
-        );
+        const { snapshot, ...columns } = input;
+        const version = new SalesPlanVersion({
+            ...columns,
+            status: 'draft',
+            submittedAt: null,
+            decidedBy: null,
+            decidedAt: null,
+        });
+        version.snapshot = snapshot;
+        return this.connection.getRepository(ctx, SalesPlanVersion).save(version);
     }
 
     private async planIdOf(ctx: RequestContext, versionId: number): Promise<number> {
@@ -191,21 +211,20 @@ export class SalesPlanService {
             .findOneByOrFail({ id: versionId });
         return version.planId;
     }
-
-    private async additiveMetrics(ctx: RequestContext): Promise<Set<string>> {
-        const metrics = await findBounded(this.connection.getRepository(ctx, SalesPlanMetric));
-        return new Set(metrics.filter(m => m.additive).map(m => m.code));
-    }
-
-    private async assertKnownMetrics(
-        ctx: RequestContext,
-        lines: readonly LineDraft[],
-    ): Promise<void> {
-        const wanted = [...new Set(lines.map(line => line.metric))];
-        const known = await findBounded(this.connection.getRepository(ctx, SalesPlanMetric), {
-            where: { code: In(wanted) },
-        });
-        const missing = wanted.filter(code => !known.some(m => m.code === code));
-        if (missing.length) throw new Error(`Unknown plan metric ${missing.join(', ')}`);
-    }
 }
+
+export const additiveKpis = (snapshot: PlanSnapshot | null): Set<string> =>
+    new Set(
+        Object.entries(snapshot?.kpis ?? {})
+            .filter(([, kpi]) => kpi.additive)
+            .map(([code]) => code),
+    );
+
+// A line belongs to a KPI the plan froze; anything else is a typo or a KPI the plan did not pick.
+export function assertKnownKpis(snapshot: PlanSnapshot | null, lines: readonly LineDraft[]): void {
+    const known = snapshot?.kpis ?? {};
+    const missing = [...new Set(lines.map(line => line.metric))].filter(code => !(code in known));
+    if (missing.length) throw new Error(`Unknown plan metric ${missing.join(', ')}`);
+}
+
+export type { FrozenKpi };

@@ -127,12 +127,14 @@ export class SalesPlanningResolver {
         @Ctx() ctx: RequestContext,
     ): Promise<Array<{ code: string; name: string; additive: boolean; factAvailable: boolean }>> {
         const metrics = await this.read.metrics(ctx);
-        return metrics.map(metric => ({
-            code: metric.code,
-            name: metric.name,
-            additive: metric.additive,
-            factAvailable: metric.factSource !== null,
-        }));
+        return metrics
+            .filter(metric => metric.active)
+            .map(metric => ({
+                code: metric.code,
+                name: metric.name,
+                additive: metric.additive,
+                factAvailable: metric.factSource !== null,
+            }));
     }
 
     @Query()

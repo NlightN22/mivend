@@ -20,7 +20,6 @@ export const planSdl = `
         head
         manager
         customer
-        brand
     }
 
     "Amounts are minor units of the plan currency."
@@ -91,6 +90,8 @@ export const planSdl = `
         ownerAdministratorId: String
         parentPlanId: ID
         basis: SalesPlanBasis!
+        "The KPIs the plan is measured by; their definitions and slice members for the plan period are frozen into the plan."
+        kpiCodes: [String!]!
     }
 
     type SalesPlanStatusCount {

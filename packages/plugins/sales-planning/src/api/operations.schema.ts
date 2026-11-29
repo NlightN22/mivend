@@ -25,7 +25,7 @@ export const operationsSdl = `
         salesPlanMetrics: [SalesPlanMetric!]!
         "The parts of a version the caller sees: one per visible department, head or manager line."
         salesPlanParts(versionId: ID!): [SalesPlanPart!]!
-        "Pick values for customer and brand lines (at most 20): the customers the caller sees, or manufacturers by name; other kinds are refused. subjectId is what the line stores."
+        "Pick values for customer lines (at most 20): the customers the caller sees; other kinds are refused. subjectId is what the line stores."
         salesPlanSubjectOptions(
             kind: SalesPlanLineKind!
             search: String

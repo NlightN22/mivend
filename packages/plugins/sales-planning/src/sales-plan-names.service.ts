@@ -83,7 +83,6 @@ export class SalesPlanNamesService {
         }
         for (const [id, name] of await this.customers(ctx, by('customer')))
             put('customer', id, name);
-        for (const [id, name] of await this.brands(ctx, by('brand'))) put('brand', id, name);
         return names;
     }
 
@@ -121,22 +120,6 @@ export class SalesPlanNamesService {
             for (const row of await getManyBounded(qb, NAME_CHUNK)) {
                 result.set(row.erpId, row.shortName);
             }
-        }
-        return result;
-    }
-
-    private async brands(
-        ctx: RequestContext,
-        ids: readonly string[],
-    ): Promise<Map<string, string>> {
-        const result = new Map<string, string>();
-        const repo = this.connection.getRepository(ctx, SalesPlan);
-        for (const part of chunks([...new Set(ids)])) {
-            const rows: Array<{ externalId: string; name: string | null }> = await repo.query(
-                'SELECT "externalId", "name" FROM "manufacturer" WHERE "externalId" = ANY($1) LIMIT $2',
-                [part, NAME_CHUNK],
-            );
-            for (const row of rows) if (row.name) result.set(row.externalId, row.name);
         }
         return result;
     }

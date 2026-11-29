@@ -1,6 +1,7 @@
 import type { DocumentNode } from 'graphql';
 import { gql } from 'graphql-tag';
 
+import { kpisSdl } from './kpis.schema';
 import { linesSdl } from './lines.schema';
 import { operationsSdl } from './operations.schema';
 import { partsSdl } from './parts.schema';
@@ -9,6 +10,7 @@ import { planSdl } from './plan.schema';
 export const adminApiExtensions: DocumentNode = gql`
     ${planSdl}
     ${linesSdl}
+    ${kpisSdl}
     ${partsSdl}
     ${operationsSdl}
 `;

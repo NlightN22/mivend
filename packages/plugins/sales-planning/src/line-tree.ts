@@ -21,8 +21,7 @@ const ALLOWED_CHILD_KINDS: Record<PlanLineKind, readonly PlanLineKind[]> = {
     department: ['department', 'head'],
     head: ['manager'],
     manager: ['customer'],
-    customer: ['brand'],
-    brand: [],
+    customer: [],
 };
 
 const isMinorUnits = (value: number): boolean => Number.isSafeInteger(value) && value >= 0;

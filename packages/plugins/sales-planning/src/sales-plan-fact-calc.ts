@@ -48,7 +48,7 @@ export interface FactTable {
 const figure = (table: FactTable | null, id: string): number | null =>
     table === null ? null : (table.values.get(id) ?? (table.complete ? 0 : null));
 
-// Manager and customer lines read their own figure; a department sums its manager lines; a brand has none.
+// Manager and customer lines read their own figure; a department sums its manager lines; a customer is the lowest level.
 export function factOfLines(
     lines: readonly FactLine[],
     managers: FactTable | null,

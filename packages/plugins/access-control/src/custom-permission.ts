@@ -189,6 +189,11 @@ export const CustomPermission = {
         description:
             'Change a draft sales plan inside the caller scope: targets for department heads and above, own proposals for a manager',
     }),
+    ManageSalesPlanKpis: new PermissionDefinition({
+        name: 'ManageSalesPlanKpis',
+        description:
+            'Define the sales plan KPIs and the slice sets (focus brands, product groups, customer groups) with their dated members; managers only read the KPI names (#432)',
+    }),
     SubmitSalesPlans: new PermissionDefinition({
         name: 'SubmitSalesPlans',
         description:

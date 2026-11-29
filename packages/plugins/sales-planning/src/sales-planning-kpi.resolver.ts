@@ -1,0 +1,168 @@
+import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
+import { Allow, Ctx, ID, RequestContext, Transaction } from '@vendure/core';
+import { CustomPermission } from '@mivend/plugin-access-control';
+
+import {
+    SalesPlanKpiService,
+    type SalesPlanKpiDto,
+    type SalesPlanKpiInput,
+} from './sales-plan-kpi.service';
+import { SalesPlanVersionKpisService, type VersionKpiDto } from './sales-plan-version-kpis.service';
+import {
+    SliceSetService,
+    type SliceMemberDto,
+    type SliceMemberInput,
+    type SliceSetDto,
+} from './slice-set.service';
+import { SliceSubjectSourcesService, type SubjectOption } from './slice-subject-sources.service';
+import type { SliceDimension } from './types';
+
+const READ = CustomPermission.ReadSalesPlans.Permission;
+const MANAGE = CustomPermission.ManageSalesPlanKpis.Permission;
+
+// KPI definitions and slice sets: read by every plan reader (the KPI names), changed by the KPI owner only.
+@Resolver()
+export class SalesPlanningKpiResolver {
+    constructor(
+        private readonly kpis: SalesPlanKpiService,
+        private readonly sets: SliceSetService,
+        private readonly sources: SliceSubjectSourcesService,
+        private readonly versionKpis: SalesPlanVersionKpisService,
+    ) {}
+
+    @Query()
+    @Allow(READ)
+    salesPlanKpis(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { includeInactive?: boolean; search?: string },
+    ): Promise<SalesPlanKpiDto[]> {
+        const mayManage = ctx.userHasPermissions([MANAGE]);
+        return this.kpis.list(ctx, {
+            includeInactive: !!args.includeInactive && mayManage,
+            search: args.search,
+        });
+    }
+
+    @Query()
+    @Allow(READ)
+    salesPlanVersionKpis(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { versionId: ID },
+    ): Promise<VersionKpiDto[]> {
+        return this.versionKpis.list(ctx, Number(args.versionId));
+    }
+
+    @Query()
+    @Allow(MANAGE)
+    salesSliceSets(
+        @Ctx() ctx: RequestContext,
+        @Args()
+        args: {
+            options?: { take?: number; skip?: number; search?: string; dimension?: SliceDimension };
+        },
+    ): Promise<{ items: SliceSetDto[]; totalItems: number }> {
+        return this.sets.list(ctx, args.options ?? {});
+    }
+
+    @Query()
+    @Allow(MANAGE)
+    salesSliceSetMembers(
+        @Ctx() ctx: RequestContext,
+        @Args()
+        args: {
+            setId: ID;
+            options?: { take?: number; skip?: number; search?: string; asOf?: Date };
+        },
+    ): Promise<{ items: SliceMemberDto[]; totalItems: number }> {
+        return this.sets.members(ctx, Number(args.setId), args.options ?? {});
+    }
+
+    @Query()
+    @Allow(MANAGE)
+    salesSliceSubjectOptions(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { dimension: SliceDimension; search?: string; take?: number },
+    ): Promise<SubjectOption[]> {
+        return this.sources.search(ctx, args.dimension, args.search, args.take);
+    }
+
+    @Mutation()
+    @Transaction()
+    @Allow(MANAGE)
+    createSalesSliceSet(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { input: { code: string; name: string; dimension: SliceDimension } },
+    ): Promise<SliceSetDto> {
+        return this.sets.create(ctx, args.input);
+    }
+
+    @Mutation()
+    @Transaction()
+    @Allow(MANAGE)
+    renameSalesSliceSet(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { id: ID; name: string },
+    ): Promise<SliceSetDto> {
+        return this.sets.rename(ctx, Number(args.id), args.name);
+    }
+
+    @Mutation()
+    @Transaction()
+    @Allow(MANAGE)
+    addSalesSliceMembers(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { setId: ID; members: SliceMemberInput[] },
+    ): Promise<SliceMemberDto[]> {
+        return this.sets.addMembers(ctx, Number(args.setId), args.members);
+    }
+
+    @Mutation()
+    @Transaction()
+    @Allow(MANAGE)
+    endSalesSliceMember(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { memberId: ID; validTo: Date },
+    ): Promise<SliceMemberDto> {
+        return this.sets.endMember(ctx, Number(args.memberId), args.validTo);
+    }
+
+    @Mutation()
+    @Transaction()
+    @Allow(MANAGE)
+    removeSalesSliceMember(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { memberId: ID },
+    ): Promise<boolean> {
+        return this.sets.removeMember(ctx, Number(args.memberId));
+    }
+
+    @Mutation()
+    @Transaction()
+    @Allow(MANAGE)
+    createSalesPlanKpi(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { input: SalesPlanKpiInput },
+    ): Promise<SalesPlanKpiDto> {
+        return this.kpis.create(ctx, args.input);
+    }
+
+    @Mutation()
+    @Transaction()
+    @Allow(MANAGE)
+    updateSalesPlanKpi(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { code: string; input: SalesPlanKpiInput },
+    ): Promise<SalesPlanKpiDto> {
+        return this.kpis.update(ctx, args.code, args.input);
+    }
+
+    @Mutation()
+    @Transaction()
+    @Allow(MANAGE)
+    setSalesPlanKpiActive(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { code: string; active: boolean },
+    ): Promise<SalesPlanKpiDto> {
+        return this.kpis.setActive(ctx, args.code, args.active);
+    }
+}

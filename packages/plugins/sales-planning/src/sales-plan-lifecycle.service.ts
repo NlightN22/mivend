@@ -1,11 +1,9 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { findBounded, withAggregateLock } from 'shared';
-import { In } from 'typeorm';
 
 import { SalesPlan } from './entities/sales-plan.entity';
 import { SalesPlanLine } from './entities/sales-plan-line.entity';
-import { SalesPlanMetric } from './entities/sales-plan-metric.entity';
 import { SalesPlanVersion } from './entities/sales-plan-version.entity';
 import { assertTransition, statusOfOutcome } from './plan-version-machine';
 import { planLockKey } from './sales-plan.service';
@@ -42,10 +40,7 @@ export class SalesPlanLifecycleService {
             if (lines.length === 0) throw new Error('An empty plan cannot be submitted');
             version.status = 'submitted';
             version.submittedAt = new Date();
-            version.snapshot = {
-                ...snapshot,
-                metricDefinitions: await this.definitionsOf(txCtx, lines),
-            };
+            version.snapshot = { ...snapshot, kpis: version.snapshot?.kpis ?? {} };
             return versions.save(version);
         });
     }
@@ -109,17 +104,6 @@ export class SalesPlanLifecycleService {
     private ignored(versionId: number, reason: 'not-submitted' | 'stale-version'): DecisionResult {
         Logger.warn(`Decision for plan version ${versionId} ignored: ${reason}`, loggerCtx);
         return { applied: false, reason };
-    }
-
-    private async definitionsOf(
-        ctx: RequestContext,
-        lines: readonly SalesPlanLine[],
-    ): Promise<Record<string, number>> {
-        const codes = [...new Set(lines.map(line => line.metric))];
-        const metrics = await findBounded(this.connection.getRepository(ctx, SalesPlanMetric), {
-            where: { code: In(codes) },
-        });
-        return Object.fromEntries(metrics.map(m => [m.code, m.definitionVersion]));
     }
 
     private async planIdOf(ctx: RequestContext, versionId: number): Promise<number> {

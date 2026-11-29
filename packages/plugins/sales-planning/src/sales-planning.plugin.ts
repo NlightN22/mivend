@@ -10,6 +10,8 @@ import { SalesPlanLine } from './entities/sales-plan-line.entity';
 import { SalesPlanMetric } from './entities/sales-plan-metric.entity';
 import { SalesPlanPart } from './entities/sales-plan-part.entity';
 import { SalesPlanVersion } from './entities/sales-plan-version.entity';
+import { SalesSliceSet } from './entities/sales-slice-set.entity';
+import { SalesSliceSetMember } from './entities/sales-slice-set-member.entity';
 import { PlanPartRequestPort } from './plan-part-request.port';
 import { SalesPlanPartDecisionService } from './sales-plan-part-decision.service';
 import { SalesPlanPartService } from './sales-plan-part.service';
@@ -17,6 +19,11 @@ import { SalesPlanCustomerGuardService } from './sales-plan-customer-guard.servi
 import { SalesPlanSubjectsService } from './sales-plan-subjects.service';
 import { SalesPlanDepartmentsService } from './sales-plan-departments.service';
 import { SalesPlanLineWriterService } from './sales-plan-line-writer.service';
+import { KpiFactSourceService } from './kpi-fact-source.service';
+import { SalesPlanVersionKpisService } from './sales-plan-version-kpis.service';
+import { SalesPlanKpiService } from './sales-plan-kpi.service';
+import { SliceSetService } from './slice-set.service';
+import { SliceSubjectSourcesService } from './slice-subject-sources.service';
 import { SalesPlanFactService } from './sales-plan-fact.service';
 import { SalesPlanLifecycleService } from './sales-plan-lifecycle.service';
 import { SalesPlanLinesService } from './sales-plan-lines.service';
@@ -25,6 +32,7 @@ import { SalesPlanReadService } from './sales-plan-read.service';
 import { SalesPlanScopeService } from './sales-plan-scope.service';
 import { SalesPlanWriteService } from './sales-plan-write.service';
 import { SalesPlanService } from './sales-plan.service';
+import { SalesPlanningKpiResolver } from './sales-planning-kpi.resolver';
 import { SalesPlanningResolver } from './sales-planning.resolver';
 
 @VendurePlugin({
@@ -35,7 +43,15 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         AnalyticsPlugin,
         CounterpartyPlugin,
     ],
-    entities: [SalesPlan, SalesPlanVersion, SalesPlanLine, SalesPlanMetric, SalesPlanPart],
+    entities: [
+        SalesPlan,
+        SalesPlanVersion,
+        SalesPlanLine,
+        SalesPlanMetric,
+        SalesPlanPart,
+        SalesSliceSet,
+        SalesSliceSetMember,
+    ],
     providers: [
         SalesPlanService,
         SalesPlanLifecycleService,
@@ -45,6 +61,11 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         SalesPlanLinesService,
         SalesPlanWriteService,
         SalesPlanFactService,
+        KpiFactSourceService,
+        SalesPlanKpiService,
+        SalesPlanVersionKpisService,
+        SliceSetService,
+        SliceSubjectSourcesService,
         SalesPlanLineWriterService,
         SalesPlanDepartmentsService,
         SalesPlanSubjectsService,
@@ -61,7 +82,10 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         SalesPlanPartDecisionService,
         PlanPartRequestPort,
     ],
-    adminApiExtensions: { schema: adminApiExtensions, resolvers: [SalesPlanningResolver] },
+    adminApiExtensions: {
+        schema: adminApiExtensions,
+        resolvers: [SalesPlanningResolver, SalesPlanningKpiResolver],
+    },
     compatibility: '>0.0.0',
 })
 export class SalesPlanningPlugin {}

@@ -12,17 +12,46 @@ export type PlanVersionStatus = (typeof PLAN_VERSION_STATUSES)[number];
 export const PLAN_BASES = ['orders', 'sales'] as const;
 export type PlanBasis = (typeof PLAN_BASES)[number];
 
-// The depth of the planning tree: a department splits into departments and heads, a head into managers, a manager into customers.
-export const LINE_KINDS = ['department', 'head', 'manager', 'customer', 'brand'] as const;
+// The depth of the planning tree: a department splits into departments and heads, a head into managers, a manager into customers; every line is per KPI.
+export const LINE_KINDS = ['department', 'head', 'manager', 'customer'] as const;
 export type PlanLineKind = (typeof LINE_KINDS)[number];
 
+// What a slice set holds: the entity ids of one master. Product groups and customer groups are our own ids (the analytics
+// service expands them), brands, organizations and price types are the ERP ids.
+export const SLICE_DIMENSIONS = [
+    'brand',
+    'productGroup',
+    'customerGroup',
+    'priceType',
+    'organization',
+] as const;
+export type SliceDimension = (typeof SLICE_DIMENSIONS)[number];
+
 export type DecisionOutcome = 'approved' | 'rejected' | 'returned' | 'cancelled';
+
+// The slice sets of a KPI as they stood when the plan was created: only the members valid in the plan period.
+export interface FrozenKpiFilter {
+    dimension: SliceDimension;
+    setCode: string;
+    setName: string;
+    members: string[];
+}
+
+// The KPI definition frozen into the version, so a later edit of the KPI or its sets never changes the plan or its fact.
+export interface FrozenKpi {
+    name: string;
+    unit: string;
+    additive: boolean;
+    factSource: string | null;
+    definitionVersion: number;
+    filters: FrozenKpiFilter[];
+}
 
 export interface PlanSnapshot {
     method: 'manual' | 'proportional';
     filters: Record<string, unknown>;
     baseline: Record<string, unknown> | null;
-    metricDefinitions: Record<string, number>;
+    kpis: Record<string, FrozenKpi>;
 }
 
 export const OPEN_VERSION_STATUSES: readonly PlanVersionStatus[] = ['draft', 'submitted'];
