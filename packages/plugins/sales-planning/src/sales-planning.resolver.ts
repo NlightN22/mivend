@@ -9,6 +9,9 @@ import type {
     SalesPlanListPage,
     SalesPlanVersionDto,
 } from './sales-plan-api.types';
+import type { DiffRow } from './sales-plan-diff';
+import { SalesPlanFactService, type SalesPlanFactDto } from './sales-plan-fact.service';
+import { SalesPlanLinesService } from './sales-plan-lines.service';
 import { SalesPlanReadService } from './sales-plan-read.service';
 import {
     SalesPlanWriteService,
@@ -26,7 +29,9 @@ const SUBMIT = CustomPermission.SubmitSalesPlans.Permission;
 export class SalesPlanningResolver {
     constructor(
         private readonly read: SalesPlanReadService,
+        private readonly lines: SalesPlanLinesService,
         private readonly write: SalesPlanWriteService,
+        private readonly fact: SalesPlanFactService,
     ) {}
 
     @Query()
@@ -68,7 +73,7 @@ export class SalesPlanningResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { versionId: ID; metric: string; parentLineId?: ID; skip?: number; take?: number },
     ): Promise<SalesPlanLineDto[]> {
-        return this.read.lines(
+        return this.lines.lines(
             ctx,
             Number(args.versionId),
             args.metric,
@@ -90,6 +95,24 @@ export class SalesPlanningResolver {
             additive: metric.additive,
             factAvailable: metric.code !== 'gross-profit',
         }));
+    }
+
+    @Query()
+    @Allow(READ)
+    salesPlanFact(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { versionId: ID; parentLineId?: ID },
+    ): Promise<SalesPlanFactDto> {
+        return this.fact.fact(ctx, Number(args.versionId), args.parentLineId ? Number(args.parentLineId) : null);
+    }
+
+    @Query()
+    @Allow(READ)
+    salesPlanVersionDiff(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { fromVersionId: ID; toVersionId: ID },
+    ): Promise<DiffRow[]> {
+        return this.lines.versionDiff(ctx, Number(args.fromVersionId), Number(args.toVersionId));
     }
 
     @Mutation()

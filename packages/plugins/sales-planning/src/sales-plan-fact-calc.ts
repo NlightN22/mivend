@@ -1,0 +1,65 @@
+export interface FactAmountRow {
+    dimensionId: string;
+    currency: string;
+    amount: string;
+}
+
+export interface FactLine {
+    id: number;
+    parentLineId: number | null;
+    kind: 'department' | 'manager' | 'customer' | 'brand';
+    subjectId: string;
+}
+
+// Decimal text of major units to minor units; a malformed figure is no figure.
+export function decimalToMinor(value: string): number | null {
+    const trimmed = value.trim();
+    if (!/^-?\d+(\.\d+)?$/.test(trimmed)) return null;
+    const minor = Math.round(Number(trimmed) * 100);
+    return Number.isSafeInteger(minor) ? minor : null;
+}
+
+// One currency only: the one with the largest total; plans are stored in minor units of a single currency.
+export function minorByDimension(rows: readonly FactAmountRow[]): Map<string, number> {
+    const totals = new Map<string, number>();
+    for (const row of rows) {
+        const minor = decimalToMinor(row.amount);
+        if (minor !== null) totals.set(row.currency, (totals.get(row.currency) ?? 0) + Math.abs(minor));
+    }
+    const [dominant] = [...totals.entries()].sort((a, b) => b[1] - a[1])[0] ?? [null];
+    const result = new Map<string, number>();
+    for (const row of rows) {
+        if (row.currency !== dominant) continue;
+        const minor = decimalToMinor(row.amount);
+        if (minor !== null) result.set(row.dimensionId, (result.get(row.dimensionId) ?? 0) + minor);
+    }
+    return result;
+}
+
+// Manager and customer lines read their own figure; a department sums its manager lines; a brand has none.
+export function factOfLines(
+    lines: readonly FactLine[],
+    managers: ReadonlyMap<string, number> | null,
+    customers: ReadonlyMap<string, number> | null,
+): Map<number, number | null> {
+    const children = new Map<number, FactLine[]>();
+    for (const line of lines) {
+        if (line.parentLineId === null) continue;
+        children.set(line.parentLineId, [...(children.get(line.parentLineId) ?? []), line]);
+    }
+    const result = new Map<number, number | null>();
+    const compute = (line: FactLine): number | null => {
+        if (result.has(line.id)) return result.get(line.id) ?? null;
+        let value: number | null = null;
+        if (line.kind === 'manager') value = managers ? (managers.get(line.subjectId) ?? 0) : null;
+        else if (line.kind === 'customer') value = customers ? (customers.get(line.subjectId) ?? 0) : null;
+        else if (line.kind === 'department') {
+            const below = (children.get(line.id) ?? []).map(compute);
+            value = below.length > 0 && below.every(v => v !== null) ? below.reduce<number>((a, v) => a + (v as number), 0) : null;
+        }
+        result.set(line.id, value);
+        return value;
+    };
+    for (const line of lines) compute(line);
+    return result;
+}

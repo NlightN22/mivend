@@ -4,3 +4,7 @@ export type { AnalyticsReport, ReportStatus } from './src/analytics-report';
 export type { AnalyticsPluginOptions } from './src/types';
 export { startEchoOrderMetricsServer } from './src/testing/echo-order-metrics-server';
 export type { EchoOrderMetricsServer } from './src/testing/echo-order-metrics-server';
+export { OrderAnalyticsService } from './src/order-analytics/order-analytics.service';
+export type { OrderAnalyticsResult } from './src/order-analytics/order-analytics.service';
+export { SalesAnalyticsService } from './src/sales-analytics/sales-analytics.service';
+export type { SalesAnalyticsResult } from './src/sales-analytics/sales-analytics.service';

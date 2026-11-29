@@ -1,0 +1,51 @@
+import { describe, expect, it } from 'vitest';
+
+import { departmentSubtree, lineVisibility } from '../../line-scope';
+
+const lines = [
+    { id: 1, parentLineId: null, kind: 'department' as const, subjectId: 'dep-a' },
+    { id: 2, parentLineId: 1, kind: 'manager' as const, subjectId: 'mgr-1' },
+    { id: 3, parentLineId: 1, kind: 'manager' as const, subjectId: 'mgr-2' },
+    { id: 4, parentLineId: 2, kind: 'customer' as const, subjectId: 'customer-1' },
+    { id: 5, parentLineId: 3, kind: 'customer' as const, subjectId: 'customer-2' },
+];
+
+describe('lineVisibility', () => {
+    it('shows every line to a department head and above', () => {
+        const view = lineVisibility(lines, { kind: 'department', managerErpIds: new Set() });
+        expect([...view.inScope].sort()).toEqual([1, 2, 3, 4, 5]);
+        expect(view.ancestors.size).toBe(0);
+    });
+
+    it('limits a manager to the own subtree and shows the department line as a total only', () => {
+        const view = lineVisibility(lines, { kind: 'own', managerErpIds: new Set(['mgr-1']) });
+        expect([...view.inScope].sort()).toEqual([2, 4]);
+        expect([...view.ancestors]).toEqual([1]);
+    });
+
+    it('shows nothing to a manager with no line in the plan', () => {
+        const view = lineVisibility(lines, { kind: 'own', managerErpIds: new Set(['mgr-9']) });
+        expect(view.inScope.size).toBe(0);
+        expect(view.ancestors.size).toBe(0);
+    });
+});
+
+describe('departmentSubtree', () => {
+    it('collects the department and every department below it, once', () => {
+        const departments = [
+            { erpId: 'a', parentErpId: null },
+            { erpId: 'b', parentErpId: 'a' },
+            { erpId: 'c', parentErpId: 'b' },
+            { erpId: 'd', parentErpId: 'x' },
+        ];
+        expect(departmentSubtree('b', departments).sort()).toEqual(['b', 'c']);
+    });
+
+    it('survives a cycle in the ERP data', () => {
+        const departments = [
+            { erpId: 'a', parentErpId: 'b' },
+            { erpId: 'b', parentErpId: 'a' },
+        ];
+        expect(departmentSubtree('a', departments).sort()).toEqual(['a', 'b']);
+    });
+});

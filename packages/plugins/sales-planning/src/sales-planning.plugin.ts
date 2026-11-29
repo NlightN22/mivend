@@ -1,4 +1,5 @@
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
+import { AnalyticsPlugin } from '@mivend/plugin-analytics';
 import { AccessControlPlugin } from '@mivend/plugin-access-control';
 import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
 import { NumberingPlugin } from '@mivend/plugin-numbering';
@@ -8,7 +9,9 @@ import { SalesPlan } from './entities/sales-plan.entity';
 import { SalesPlanLine } from './entities/sales-plan-line.entity';
 import { SalesPlanMetric } from './entities/sales-plan-metric.entity';
 import { SalesPlanVersion } from './entities/sales-plan-version.entity';
+import { SalesPlanFactService } from './sales-plan-fact.service';
 import { SalesPlanLifecycleService } from './sales-plan-lifecycle.service';
+import { SalesPlanLinesService } from './sales-plan-lines.service';
 import { SalesPlanNamesService } from './sales-plan-names.service';
 import { SalesPlanReadService } from './sales-plan-read.service';
 import { SalesPlanScopeService } from './sales-plan-scope.service';
@@ -17,7 +20,7 @@ import { SalesPlanService } from './sales-plan.service';
 import { SalesPlanningResolver } from './sales-planning.resolver';
 
 @VendurePlugin({
-    imports: [PluginCommonModule, NumberingPlugin, AccessControlPlugin, CounterpartyPlugin],
+    imports: [PluginCommonModule, NumberingPlugin, AccessControlPlugin, AnalyticsPlugin, CounterpartyPlugin],
     entities: [SalesPlan, SalesPlanVersion, SalesPlanLine, SalesPlanMetric],
     providers: [
         SalesPlanService,
@@ -25,7 +28,9 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         SalesPlanScopeService,
         SalesPlanNamesService,
         SalesPlanReadService,
+        SalesPlanLinesService,
         SalesPlanWriteService,
+        SalesPlanFactService,
     ],
     exports: [SalesPlanService, SalesPlanLifecycleService, SalesPlanReadService],
     adminApiExtensions: { schema: adminApiExtensions, resolvers: [SalesPlanningResolver] },

@@ -35,6 +35,7 @@ import type { AnalyticsPluginOptions } from './types';
         SalesMetricsClient,
         SalesAnalyticsService,
     ],
+    exports: [OrderAnalyticsService, SalesAnalyticsService],
     adminApiExtensions: {
         schema: adminApiSchema,
         resolvers: [
