@@ -312,14 +312,18 @@ export type ApplyCouponCodeResult =
 export type ApprovalListOptions = {
     createdFrom?: InputMaybe<Scalars['DateTime']['input']>;
     createdTo?: InputMaybe<Scalars['DateTime']['input']>;
-    requestType?: InputMaybe<Scalars['String']['input']>;
+    excludeRequestTypes?: InputMaybe<Array<Scalars['String']['input']>>;
+    excludeRequestedByAdministratorIds?: InputMaybe<Array<Scalars['String']['input']>>;
+    excludeStatuses?: InputMaybe<Array<Scalars['String']['input']>>;
     requestTypes?: InputMaybe<Array<Scalars['String']['input']>>;
-    requestedByAdministratorId?: InputMaybe<Scalars['String']['input']>;
+    /** An empty string stands for requests without a requester. */
+    requestedByAdministratorIds?: InputMaybe<Array<Scalars['String']['input']>>;
+    /** Only the viewer's own requests; combines with the requester lists. */
+    requestedByMe?: InputMaybe<Scalars['Boolean']['input']>;
     search?: InputMaybe<Scalars['String']['input']>;
     skip?: InputMaybe<Scalars['Int']['input']>;
     sortDir?: InputMaybe<Scalars['String']['input']>;
     sortField?: InputMaybe<Scalars['String']['input']>;
-    status?: InputMaybe<Scalars['String']['input']>;
     statuses?: InputMaybe<Array<Scalars['String']['input']>>;
     take?: InputMaybe<Scalars['Int']['input']>;
 };
@@ -641,9 +645,12 @@ export type BulkBatchFilter = {
     createdById?: InputMaybe<Scalars['String']['input']>;
     createdFrom?: InputMaybe<Scalars['DateTime']['input']>;
     createdTo?: InputMaybe<Scalars['DateTime']['input']>;
+    excludeOperationTypes?: InputMaybe<Array<Scalars['String']['input']>>;
+    excludeStatuses?: InputMaybe<Array<Scalars['String']['input']>>;
     numberPrefix?: InputMaybe<Scalars['String']['input']>;
-    operationType?: InputMaybe<Scalars['String']['input']>;
+    operationTypes?: InputMaybe<Array<Scalars['String']['input']>>;
     status?: InputMaybe<Scalars['String']['input']>;
+    statuses?: InputMaybe<Array<Scalars['String']['input']>>;
 };
 
 export type BulkBatchItem = {
@@ -767,15 +774,21 @@ export type ChangeJournalEntry = {
 };
 
 export type ChangeJournalFilter = {
-    action?: InputMaybe<Scalars['String']['input']>;
-    actorType?: InputMaybe<Scalars['String']['input']>;
-    administratorId?: InputMaybe<Scalars['ID']['input']>;
-    entityType?: InputMaybe<Scalars['String']['input']>;
+    actions?: InputMaybe<Array<Scalars['String']['input']>>;
+    actorTypes?: InputMaybe<Array<Scalars['String']['input']>>;
+    administratorIds?: InputMaybe<Array<Scalars['ID']['input']>>;
+    entityTypes?: InputMaybe<Array<Scalars['String']['input']>>;
+    excludeActions?: InputMaybe<Array<Scalars['String']['input']>>;
+    excludeActorTypes?: InputMaybe<Array<Scalars['String']['input']>>;
+    excludeAdministratorIds?: InputMaybe<Array<Scalars['ID']['input']>>;
+    excludeEntityTypes?: InputMaybe<Array<Scalars['String']['input']>>;
+    excludeUserIds?: InputMaybe<Array<Scalars['ID']['input']>>;
     occurredAfter?: InputMaybe<Scalars['DateTime']['input']>;
     occurredBefore?: InputMaybe<Scalars['DateTime']['input']>;
     /** Case-insensitive match on the changed fields and their values */
     search?: InputMaybe<Scalars['String']['input']>;
-    userId?: InputMaybe<Scalars['ID']['input']>;
+    /** The empty string stands for entries without a user. */
+    userIds?: InputMaybe<Array<Scalars['ID']['input']>>;
 };
 
 export type ChangeJournalPage = {
@@ -1114,19 +1127,24 @@ export type ConsistencyReportList = PaginatedList & {
 };
 
 export type ConsistencyReportListOptions = {
-    entityType?: InputMaybe<Scalars['String']['input']>;
+    entityTypes?: InputMaybe<Array<Scalars['String']['input']>>;
+    excludeEntityTypes?: InputMaybe<Array<Scalars['String']['input']>>;
+    excludeSeverities?: InputMaybe<Array<Scalars['String']['input']>>;
+    excludeSources?: InputMaybe<Array<Scalars['String']['input']>>;
+    excludeTypes?: InputMaybe<Array<Scalars['String']['input']>>;
     /** Allows the results to be filtered */
     filter?: InputMaybe<ConsistencyReportFilterParameter>;
     /** Specifies whether multiple top-level "filter" fields should be combined with a logical AND or OR operation. Defaults to AND. */
     filterOperator?: InputMaybe<LogicalOperator>;
-    severity?: InputMaybe<Scalars['String']['input']>;
+    severities?: InputMaybe<Array<Scalars['String']['input']>>;
     skip?: InputMaybe<Scalars['Int']['input']>;
     /** Specifies which properties to sort the results by */
     sort?: InputMaybe<ConsistencyReportSortParameter>;
-    source?: InputMaybe<Scalars['String']['input']>;
+    sources?: InputMaybe<Array<Scalars['String']['input']>>;
+    /** Pinned by the open/resolved view chip. */
     status?: InputMaybe<Scalars['String']['input']>;
     take?: InputMaybe<Scalars['Int']['input']>;
-    type?: InputMaybe<Scalars['String']['input']>;
+    types?: InputMaybe<Array<Scalars['String']['input']>>;
 };
 
 export type ConsistencyReportSortParameter = {
@@ -2864,10 +2882,11 @@ export type DocumentList = {
 };
 
 export type DocumentListOptions = {
+    excludeStatuses?: InputMaybe<Array<Scalars['String']['input']>>;
     /** Substring match against the document's own number (ILIKE). */
     search?: InputMaybe<Scalars['String']['input']>;
     skip?: InputMaybe<Scalars['Int']['input']>;
-    status?: InputMaybe<Scalars['String']['input']>;
+    statuses?: InputMaybe<Array<Scalars['String']['input']>>;
     take?: InputMaybe<Scalars['Int']['input']>;
     type?: InputMaybe<Scalars['String']['input']>;
     /** Exact-match multi-select, populated from documentTypes — see that query's doc comment. */
@@ -2939,16 +2958,18 @@ export type EntityVersionList = {
 };
 
 export type EntityVersionListOptions = {
-    action?: InputMaybe<Scalars['String']['input']>;
-    administratorId?: InputMaybe<Scalars['ID']['input']>;
+    actions?: InputMaybe<Array<Scalars['String']['input']>>;
+    /** The empty string stands for system-initiated changes (no administrator). */
+    administratorIds?: InputMaybe<Array<Scalars['ID']['input']>>;
     createdAfter?: InputMaybe<Scalars['DateTime']['input']>;
     createdBefore?: InputMaybe<Scalars['DateTime']['input']>;
-    entityName?: InputMaybe<Scalars['String']['input']>;
+    entityNames?: InputMaybe<Array<Scalars['String']['input']>>;
+    excludeActions?: InputMaybe<Array<Scalars['String']['input']>>;
+    excludeAdministratorIds?: InputMaybe<Array<Scalars['ID']['input']>>;
+    excludeEntityNames?: InputMaybe<Array<Scalars['String']['input']>>;
     /** Case-insensitive match on the changed fields or the comment */
     search?: InputMaybe<Scalars['String']['input']>;
     skip?: InputMaybe<Scalars['Int']['input']>;
-    /** True to filter to system-initiated changes only (administratorId IS NULL) — mutually exclusive with administratorId. */
-    system?: InputMaybe<Scalars['Boolean']['input']>;
     take?: InputMaybe<Scalars['Int']['input']>;
 };
 
@@ -7481,6 +7502,8 @@ export type OrderList = PaginatedList & {
 
 export type OrderListFilter = {
     _and?: InputMaybe<Array<OrderListFilter>>;
+    /** The customer's assigned manager (administrator id); the empty value matches none assigned. */
+    assignedManagerId?: InputMaybe<StringOperators>;
     code?: InputMaybe<StringOperators>;
     createdAt?: InputMaybe<DateOperators>;
     erpStatus?: InputMaybe<StringOperators>;
@@ -9273,6 +9296,8 @@ export type Query = {
     capturedOnlinePayments: Array<PaymentAttempt>;
     changeJournal: ChangeJournalPage;
     changeJournalForEntity: ChangeJournalPage;
+    /** Typeahead for the page's user filter: distinct user ids by prefix, counterparty scope 'all' only. */
+    changeJournalUserSuggestions: Array<Scalars['String']['output']>;
     channel: Maybe<Channel>;
     channels: ChannelList;
     checkDefinitions: Array<CheckDefinition>;
@@ -9282,6 +9307,8 @@ export type Query = {
     collection: Maybe<Collection>;
     collectionFilters: Array<ConfigurableOperationDefinition>;
     collections: CollectionList;
+    /** Typeahead for the report filters: distinct source, type or entityType values, language-forgiving prefix. */
+    consistencyReportFilterSuggestions: Array<Scalars['String']['output']>;
     /** Collected data-drift reports from external systems, newest detection first (issue #303). */
     consistencyReports: ConsistencyReportList;
     /** Per-source health, last provider summary and local open counts (issue #303); empty when no source is configured. */
@@ -9334,6 +9361,8 @@ export type Query = {
     entityDuplicators: Array<EntityDuplicatorDefinition>;
     entityVersions: Array<EntityVersion>;
     entityVersionsForEntities: EntityVersionList;
+    /** Typeahead for the contract and organization filters of the ERP document lists. */
+    erpDocumentFilterSuggestions: Array<Scalars['String']['output']>;
     /** Per compared aggregate: comparison state (in-sync, seeding, converging, stalled), the filter both sides count with, counts, gap, explained gap and the last healing outcome (issue #410). */
     erpReconciliationStates: Array<ErpReconciliationKindState>;
     /** ERP exchange health read from the Integration Service on a schedule (issue #386); UNKNOWN with a reason when it cannot be read. */
@@ -9360,6 +9389,8 @@ export type Query = {
     globalSettings: GlobalSettings;
     grantedRetroBonuses: GrantedRetroBonusList;
     highUsageCounterparties: Array<Counterparty>;
+    /** Typeahead for the inbox stream and the outbox event type filters: registered values, best match first. list is inbox or outbox. */
+    integrationEventFilterSuggestions: Array<Scalars['String']['output']>;
     /** Live count of not-yet-fully-processed IntegrationInboxEvent rows per stream (pending/processing/failed) — a different number from Kafka lag: these rows were already consumed and committed, this is Postgres-side processing backlog. */
     integrationInboxBacklog: Array<IntegrationInboxBacklogByStream>;
     /** Failed and no-op inbox rows, newest first, server-side filtered/sorted/paginated (issue #200). */
@@ -9440,6 +9471,8 @@ export type Query = {
     pendingTradingPointChanges: Array<TradingPointChange>;
     portalUsers: AdministratorList;
     positions: Array<ErpPosition>;
+    /** Typeahead for the holder and contract filters, inside the rows the caller's own list shows. */
+    powerOfAttorneyFilterSuggestions: Array<Scalars['String']['output']>;
     /** Used for real-time previews of the contents of a Collection */
     previewCollectionVariants: ProductVariantList;
     priceAdjustmentRequestsForOrder: Array<ApprovalRequest>;
@@ -9675,6 +9708,11 @@ export type QueryChangeJournalForEntityArgs = {
     take?: InputMaybe<Scalars['Int']['input']>;
 };
 
+export type QueryChangeJournalUserSuggestionsArgs = {
+    limit?: InputMaybe<Scalars['Int']['input']>;
+    prefix: Scalars['String']['input'];
+};
+
 export type QueryChannelArgs = {
     id: Scalars['ID']['input'];
 };
@@ -9703,6 +9741,12 @@ export type QueryCollectionArgs = {
 
 export type QueryCollectionsArgs = {
     options?: InputMaybe<CollectionListOptions>;
+};
+
+export type QueryConsistencyReportFilterSuggestionsArgs = {
+    field: Scalars['String']['input'];
+    limit?: InputMaybe<Scalars['Int']['input']>;
+    prefix: Scalars['String']['input'];
 };
 
 export type QueryConsistencyReportsArgs = {
@@ -9849,6 +9893,12 @@ export type QueryEntityVersionsForEntitiesArgs = {
     refs: Array<EntityRefInput>;
 };
 
+export type QueryErpDocumentFilterSuggestionsArgs = {
+    field: Scalars['String']['input'];
+    limit?: InputMaybe<Scalars['Int']['input']>;
+    prefix: Scalars['String']['input'];
+};
+
 export type QueryExpiringDiscountGrantsArgs = {
     withinDays: Scalars['Int']['input'];
 };
@@ -9901,6 +9951,12 @@ export type QueryGrantedRetroBonusesArgs = {
 
 export type QueryHighUsageCounterpartiesArgs = {
     limit: Scalars['Int']['input'];
+};
+
+export type QueryIntegrationEventFilterSuggestionsArgs = {
+    limit?: InputMaybe<Scalars['Int']['input']>;
+    list: Scalars['String']['input'];
+    prefix: Scalars['String']['input'];
 };
 
 export type QueryIntegrationInboxIssuesArgs = {
@@ -10065,8 +10121,15 @@ export type QueryPendingErpUsersArgs = {
 };
 
 export type QueryPortalUsersArgs = {
+    excludeStatuses?: InputMaybe<Array<PortalUserStatus>>;
     options?: InputMaybe<AdministratorListOptions>;
-    status?: InputMaybe<PortalUserStatus>;
+    statuses?: InputMaybe<Array<PortalUserStatus>>;
+};
+
+export type QueryPowerOfAttorneyFilterSuggestionsArgs = {
+    field: Scalars['String']['input'];
+    limit?: InputMaybe<Scalars['Int']['input']>;
+    prefix: Scalars['String']['input'];
 };
 
 export type QueryPreviewCollectionVariantsArgs = {
@@ -10398,10 +10461,11 @@ export type QueryVariantReservationHoldersArgs = {
 };
 
 export type QueryVisibilityGrantsArgs = {
+    excludeStatuses?: InputMaybe<Array<Scalars['String']['input']>>;
     granteeAdministratorId?: InputMaybe<Scalars['ID']['input']>;
     search?: InputMaybe<Scalars['String']['input']>;
     skip?: InputMaybe<Scalars['Int']['input']>;
-    status?: InputMaybe<Scalars['String']['input']>;
+    statuses?: InputMaybe<Array<Scalars['String']['input']>>;
     take?: InputMaybe<Scalars['Int']['input']>;
 };
 
@@ -12045,10 +12109,15 @@ export type TaxRateSortParameter = {
 };
 
 export type TeamDirectoryFilter = {
-    branchId?: InputMaybe<Scalars['String']['input']>;
-    departmentId?: InputMaybe<Scalars['String']['input']>;
-    roleCode?: InputMaybe<Scalars['String']['input']>;
-    status?: InputMaybe<TeamDirectoryStatus>;
+    branchIds?: InputMaybe<Array<Scalars['String']['input']>>;
+    /** The empty string stands for members without a department, branch or role. */
+    departmentIds?: InputMaybe<Array<Scalars['String']['input']>>;
+    excludeBranchIds?: InputMaybe<Array<Scalars['String']['input']>>;
+    excludeDepartmentIds?: InputMaybe<Array<Scalars['String']['input']>>;
+    excludeRoleCodes?: InputMaybe<Array<Scalars['String']['input']>>;
+    excludeStatuses?: InputMaybe<Array<TeamDirectoryStatus>>;
+    roleCodes?: InputMaybe<Array<Scalars['String']['input']>>;
+    statuses?: InputMaybe<Array<TeamDirectoryStatus>>;
 };
 
 export type TeamDirectoryListOptions = {
@@ -13541,6 +13610,12 @@ export type ChangeJournalQuery = {
     };
 };
 
+export type ChangeJournalUserSuggestionsQueryVariables = Exact<{
+    prefix: Scalars['String']['input'];
+}>;
+
+export type ChangeJournalUserSuggestionsQuery = { changeJournalUserSuggestions: Array<string> };
+
 export type DefaultCurrencyQueryVariables = Exact<{ [key: string]: never }>;
 
 export type DefaultCurrencyQuery = { activeChannel: { defaultCurrencyCode: CurrencyCode } };
@@ -14577,6 +14652,13 @@ export type RelatedErpDocumentCountsQuery = {
     };
 };
 
+export type ErpDocumentFilterSuggestionsQueryVariables = Exact<{
+    field: Scalars['String']['input'];
+    prefix: Scalars['String']['input'];
+}>;
+
+export type ErpDocumentFilterSuggestionsQuery = { erpDocumentFilterSuggestions: Array<string> };
+
 export type ExchangeConsistencyReportsQueryVariables = Exact<{
     options?: InputMaybe<ConsistencyReportListOptions>;
 }>;
@@ -14811,6 +14893,24 @@ export type ExchangeHealthSnapshotQuery = {
             };
         } | null;
     };
+};
+
+export type IntegrationEventFilterSuggestionsQueryVariables = Exact<{
+    list: Scalars['String']['input'];
+    prefix: Scalars['String']['input'];
+}>;
+
+export type IntegrationEventFilterSuggestionsQuery = {
+    integrationEventFilterSuggestions: Array<string>;
+};
+
+export type ExchangeConsistencyReportSuggestionsQueryVariables = Exact<{
+    field: Scalars['String']['input'];
+    prefix: Scalars['String']['input'];
+}>;
+
+export type ExchangeConsistencyReportSuggestionsQuery = {
+    consistencyReportFilterSuggestions: Array<string>;
 };
 
 export type ExternalApprovalHealthQueryVariables = Exact<{ [key: string]: never }>;
@@ -15962,6 +16062,15 @@ export type PowersOfAttorneyPageQuery = {
             contractDeleted: boolean;
         }>;
     };
+};
+
+export type PowerOfAttorneyFilterSuggestionsQueryVariables = Exact<{
+    field: Scalars['String']['input'];
+    prefix: Scalars['String']['input'];
+}>;
+
+export type PowerOfAttorneyFilterSuggestionsQuery = {
+    powerOfAttorneyFilterSuggestions: Array<string>;
 };
 
 export type RequestPriceAdjustmentMutationVariables = Exact<{
@@ -17366,7 +17475,8 @@ export type CompleteTwoFactorRecoveryMutation = {
 
 export type PortalUsersQueryVariables = Exact<{
     options?: InputMaybe<AdministratorListOptions>;
-    status?: InputMaybe<PortalUserStatus>;
+    statuses?: InputMaybe<Array<PortalUserStatus> | PortalUserStatus>;
+    excludeStatuses?: InputMaybe<Array<PortalUserStatus> | PortalUserStatus>;
 }>;
 
 export type PortalUsersQuery = {
@@ -17483,7 +17593,8 @@ export type VisibilityGrantFieldsFragment = {
 };
 
 export type VisibilityGrantsQueryVariables = Exact<{
-    status?: InputMaybe<Scalars['String']['input']>;
+    statuses?: InputMaybe<Array<Scalars['String']['input']> | Scalars['String']['input']>;
+    excludeStatuses?: InputMaybe<Array<Scalars['String']['input']> | Scalars['String']['input']>;
     search?: InputMaybe<Scalars['String']['input']>;
     take?: InputMaybe<Scalars['Int']['input']>;
     skip?: InputMaybe<Scalars['Int']['input']>;
@@ -19067,6 +19178,14 @@ export const ChangeJournalDocument = new TypedDocumentString(`
   action
   changes
 }`) as unknown as TypedDocumentString<ChangeJournalQuery, ChangeJournalQueryVariables>;
+export const ChangeJournalUserSuggestionsDocument = new TypedDocumentString(`
+    query ChangeJournalUserSuggestions($prefix: String!) {
+  changeJournalUserSuggestions(prefix: $prefix, limit: 10)
+}
+    `) as unknown as TypedDocumentString<
+    ChangeJournalUserSuggestionsQuery,
+    ChangeJournalUserSuggestionsQueryVariables
+>;
 export const DefaultCurrencyDocument = new TypedDocumentString(`
     query DefaultCurrency {
   activeChannel {
@@ -20135,6 +20254,14 @@ export const RelatedErpDocumentCountsDocument = new TypedDocumentString(`
     RelatedErpDocumentCountsQuery,
     RelatedErpDocumentCountsQueryVariables
 >;
+export const ErpDocumentFilterSuggestionsDocument = new TypedDocumentString(`
+    query ErpDocumentFilterSuggestions($field: String!, $prefix: String!) {
+  erpDocumentFilterSuggestions(field: $field, prefix: $prefix, limit: 10)
+}
+    `) as unknown as TypedDocumentString<
+    ErpDocumentFilterSuggestionsQuery,
+    ErpDocumentFilterSuggestionsQueryVariables
+>;
 export const ExchangeConsistencyReportsDocument = new TypedDocumentString(`
     query ExchangeConsistencyReports($options: ConsistencyReportListOptions) {
   consistencyReports(options: $options) {
@@ -20400,6 +20527,22 @@ export const ExchangeHealthSnapshotDocument = new TypedDocumentString(`
     `) as unknown as TypedDocumentString<
     ExchangeHealthSnapshotQuery,
     ExchangeHealthSnapshotQueryVariables
+>;
+export const IntegrationEventFilterSuggestionsDocument = new TypedDocumentString(`
+    query IntegrationEventFilterSuggestions($list: String!, $prefix: String!) {
+  integrationEventFilterSuggestions(list: $list, prefix: $prefix, limit: 10)
+}
+    `) as unknown as TypedDocumentString<
+    IntegrationEventFilterSuggestionsQuery,
+    IntegrationEventFilterSuggestionsQueryVariables
+>;
+export const ExchangeConsistencyReportSuggestionsDocument = new TypedDocumentString(`
+    query ExchangeConsistencyReportSuggestions($field: String!, $prefix: String!) {
+  consistencyReportFilterSuggestions(field: $field, prefix: $prefix, limit: 10)
+}
+    `) as unknown as TypedDocumentString<
+    ExchangeConsistencyReportSuggestionsQuery,
+    ExchangeConsistencyReportSuggestionsQueryVariables
 >;
 export const ExternalApprovalHealthDocument = new TypedDocumentString(`
     query ExternalApprovalHealth {
@@ -21617,6 +21760,14 @@ export const PowersOfAttorneyPageDocument = new TypedDocumentString(`
 }`) as unknown as TypedDocumentString<
     PowersOfAttorneyPageQuery,
     PowersOfAttorneyPageQueryVariables
+>;
+export const PowerOfAttorneyFilterSuggestionsDocument = new TypedDocumentString(`
+    query PowerOfAttorneyFilterSuggestions($field: String!, $prefix: String!) {
+  powerOfAttorneyFilterSuggestions(field: $field, prefix: $prefix, limit: 10)
+}
+    `) as unknown as TypedDocumentString<
+    PowerOfAttorneyFilterSuggestionsQuery,
+    PowerOfAttorneyFilterSuggestionsQueryVariables
 >;
 export const RequestPriceAdjustmentDocument = new TypedDocumentString(`
     mutation RequestPriceAdjustment($orderId: ID!, $orderLineId: ID!, $requestedPrice: Int!, $justification: String) {
@@ -23013,8 +23164,12 @@ export const CompleteTwoFactorRecoveryDocument = new TypedDocumentString(`
     CompleteTwoFactorRecoveryMutationVariables
 >;
 export const PortalUsersDocument = new TypedDocumentString(`
-    query PortalUsers($options: AdministratorListOptions, $status: PortalUserStatus) {
-  portalUsers(options: $options, status: $status) {
+    query PortalUsers($options: AdministratorListOptions, $statuses: [PortalUserStatus!], $excludeStatuses: [PortalUserStatus!]) {
+  portalUsers(
+    options: $options
+    statuses: $statuses
+    excludeStatuses: $excludeStatuses
+  ) {
     items {
       id
       firstName
@@ -23131,8 +23286,14 @@ export const AdministratorForPasswordResetTokenDocument = new TypedDocumentStrin
     AdministratorForPasswordResetTokenQueryVariables
 >;
 export const VisibilityGrantsDocument = new TypedDocumentString(`
-    query VisibilityGrants($status: String, $search: String, $take: Int, $skip: Int) {
-  visibilityGrants(status: $status, search: $search, take: $take, skip: $skip) {
+    query VisibilityGrants($statuses: [String!], $excludeStatuses: [String!], $search: String, $take: Int, $skip: Int) {
+  visibilityGrants(
+    statuses: $statuses
+    excludeStatuses: $excludeStatuses
+    search: $search
+    take: $take
+    skip: $skip
+  ) {
     totalItems
     items {
       ...VisibilityGrantFields
