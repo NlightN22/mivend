@@ -17,6 +17,7 @@ import { ALL_COLUMNS, DEFAULT_HIDDEN_COLUMNS } from './ordersColumns';
 import { restoreOrdersFilters, type OrdersListFilters } from '../../api/orders-list';
 import { ORDERS_URL_DEFAULTS, type OrdersSort } from '../../composables/ordersListUrl';
 import type { TableViewState } from '../../composables/tableViewState';
+import { useBranchFilterOptions } from '../../composables/useBranchFilterOptions';
 import { usePriceTypeNames } from '../../composables/usePriceTypeNames';
 import { customerMetaText } from './orderCustomerMeta';
 import TableViewsMenu from '../TableViewsMenu.vue';
@@ -58,6 +59,7 @@ const { t } = useI18n();
 const priceTypes = usePriceTypeNames();
 onMounted(() => void priceTypes.load());
 
+const branchOptions = useBranchFilterOptions();
 const managerOptions = computed(() => props.managers.map(m => ({ value: m.id, label: m.name })));
 
 const resolvedColumns = computed<AdvancedDataTableColumn[]>(() =>
@@ -68,6 +70,7 @@ const resolvedColumns = computed<AdvancedDataTableColumn[]>(() =>
     ).map(col => {
         if (col.field === 'manager') return { ...col, filterOptions: managerOptions.value };
         if (col.field === 'placedBy') return { ...col, filterOptions: managerOptions.value };
+        if (col.field === 'branch') return { ...col, filterOptions: branchOptions.value };
         return col;
     }),
 );

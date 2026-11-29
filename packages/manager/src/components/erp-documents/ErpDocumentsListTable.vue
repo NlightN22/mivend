@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { watch } from 'vue';
+import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import {
@@ -20,6 +20,8 @@ import { ERP_DOCUMENTS_URL_DEFAULTS } from '../../composables/erpDocumentsListUr
 import type { TableViewState } from '../../composables/tableViewState';
 import TableViewsMenu from '../TableViewsMenu.vue';
 import { erpDocumentColumns, ERP_DOCUMENT_DEFAULT_HIDDEN } from './erpDocumentsColumns';
+import { documentExtraFilterColumns } from '../../api/documentFilterExtras';
+import { useBranchFilterOptions } from '../../composables/useBranchFilterOptions';
 import { sortFromState, sortToState } from './erpDocumentsSort';
 import type { ErpDocumentTableRow } from './erpDocumentsRows';
 
@@ -48,6 +50,10 @@ const emit = defineEmits<{
 }>();
 
 const COLUMNS = erpDocumentColumns(props.kind);
+const branchOptions = useBranchFilterOptions();
+const extraFilterColumns = computed(() =>
+    documentExtraFilterColumns({ branches: branchOptions.value, organizations: [] }, false),
+);
 
 const { state: tableState } = useDataTableState<{ [key: string]: unknown; search: string }>(
     `erp-documents-${props.kind}-v1:${props.administratorId}`,
@@ -133,6 +139,7 @@ function applyView(state: TableViewState): void {
     <MvAdvancedDataTable
         v-model:table-state="tableState"
         :columns="COLUMNS"
+        :extra-filter-columns="extraFilterColumns"
         :rows="rows"
         :loading="loading"
         :total-items="totalItems"
