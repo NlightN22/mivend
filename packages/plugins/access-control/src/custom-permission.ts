@@ -179,4 +179,19 @@ export const CustomPermission = {
         description:
             "Upload, replace and delete the scan files of a visible counterparty's contracts (#405); reading them needs ReadCounterparty",
     }),
+    ReadSalesPlans: new PermissionDefinition({
+        name: 'ReadSalesPlans',
+        description:
+            'Open the sales plans inside the caller scope (own lines, department subtree or all, resource salesPlan); plan against fact needs ReadAnalytics too',
+    }),
+    EditSalesPlans: new PermissionDefinition({
+        name: 'EditSalesPlans',
+        description:
+            'Change a draft sales plan inside the caller scope: targets for department heads and above, own proposals for a manager',
+    }),
+    SubmitSalesPlans: new PermissionDefinition({
+        name: 'SubmitSalesPlans',
+        description:
+            'Send a draft sales plan to the external approvals service; the decision itself belongs to that service, not to a mivend right',
+    }),
 } as const;
