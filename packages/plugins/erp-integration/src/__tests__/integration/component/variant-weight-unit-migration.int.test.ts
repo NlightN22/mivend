@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { resolve } from 'node:path';
 import { DataSource } from 'typeorm';
 import {
     createTestSchema,
@@ -8,8 +9,10 @@ import {
 } from 'shared';
 
 // Variable path: the migration lives outside this package's tsconfig root.
-const MIGRATION_PATH =
-    '../../../../../../../apps/server/src/migrations/1791616300000-variant-weight-unit';
+const MIGRATION_PATH = resolve(
+    __dirname,
+    '../../../../../../../apps/server/src/migrations/1791616300000-variant-weight-unit',
+);
 
 let dataSource: DataSource;
 const { schema, extra } = testSchemaOptions('variant_weight_unit_migration');
