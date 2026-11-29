@@ -1,0 +1,189 @@
+import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
+import { Column, DataSource, Entity, PrimaryGeneratedColumn } from 'typeorm';
+import type { TransactionalConnection } from '@vendure/core';
+import {
+    createTestConnection,
+    createTestSchema,
+    dropTestSchema,
+    testDataSourceConnectionOptions,
+    testSchemaOptions,
+    withOrderCancelLocks,
+} from 'shared';
+
+import { HeldOrderExpiryService } from '../../held-order-expiry.service';
+
+// Real Postgres: due held orders are cancelled once; excluded ones are untouched; a confirmation wins a race.
+@Entity('order')
+class TestOrder {
+    @PrimaryGeneratedColumn() id!: number;
+    @Column({ type: 'varchar', default: 'ArrangingPayment' }) state!: string;
+    @Column({ name: 'orderPlacedAt', type: 'timestamp', nullable: true }) placedAt!: Date | null;
+    @Column({ name: 'customFieldsReservationdays', type: 'int', nullable: true })
+    days!: number | null;
+    @Column({ name: 'customFieldsReservationstate', type: 'varchar' })
+    reservationState!: string;
+    @Column({ name: 'customFieldsApprovalstate', type: 'varchar', nullable: true })
+    approvalState!: string | null;
+    @Column({ name: 'customFieldsIsexternal', type: 'boolean', nullable: true })
+    isExternal!: boolean | null;
+    @Column({ name: 'customFieldsErporderid', type: 'varchar', nullable: true })
+    erpOrderId!: string | null;
+}
+
+@Entity('reservation')
+class TestReservation {
+    @PrimaryGeneratedColumn() id!: number;
+    @Column({ type: 'varchar' }) orderId!: string;
+}
+
+@Entity('payment')
+class TestPayment {
+    @PrimaryGeneratedColumn() id!: number;
+    @Column({ type: 'int' }) orderId!: number;
+    @Column({ type: 'varchar' }) state!: string;
+}
+
+const { schema, extra } = testSchemaOptions('held_order_expiry');
+let dataSource: DataSource;
+let connection: TransactionalConnection;
+let service: HeldOrderExpiryService;
+const ctx = {} as never;
+let cancelCalls = 0;
+let beforeLockedCheck: ((id: string) => Promise<void>) | undefined;
+
+// Same shape as the real cancel: the cancel locks, the caller's stillDue under them, then the state write.
+const cancellation = {
+    cancel: async (
+        _ctx: unknown,
+        orderId: string,
+        _reason: string,
+        options: { stillDue: (c: never, o: never) => Promise<boolean> },
+    ) => {
+        cancelCalls += 1;
+        await beforeLockedCheck?.(orderId);
+        return withOrderCancelLocks(connection, ctx, orderId, async txCtx => {
+            const order = await dataSource
+                .getRepository(TestOrder)
+                .findOneByOrFail({ id: Number(orderId) });
+            if (order.state === 'Cancelled') return { kind: 'already-cancelled' };
+            if (!(await options.stillDue(txCtx as never, order as never))) {
+                return { kind: 'reserve-not-due' };
+            }
+            await (txCtx as unknown as { em: DataSource['manager'] }).em
+                .getRepository(TestOrder)
+                .update(Number(orderId), { state: 'Cancelled' });
+            return { kind: 'cancelled', eventSent: false };
+        });
+    },
+};
+
+const held = async (daysAgo: number, fields: Partial<TestOrder> = {}): Promise<TestOrder> =>
+    dataSource.getRepository(TestOrder).save({
+        placedAt: new Date(Date.now() - daysAgo * 86_400_000),
+        reservationState: 'AWAITING_CONFIRMATION',
+        ...fields,
+    } as TestOrder);
+
+const stateOf = async (id: number): Promise<string> =>
+    (await dataSource.getRepository(TestOrder).findOneByOrFail({ id })).state;
+
+beforeAll(async () => {
+    await createTestSchema(schema);
+    dataSource = new DataSource({
+        type: 'postgres',
+        ...testDataSourceConnectionOptions(),
+        schema,
+        extra,
+        entities: [TestOrder, TestReservation, TestPayment],
+        synchronize: true,
+    });
+    await dataSource.initialize();
+    connection = createTestConnection(dataSource);
+    service = new HeldOrderExpiryService(
+        connection,
+        { create: async () => ctx } as never,
+        cancellation as never,
+        { defaultReservationDays: () => 3 } as never,
+    );
+});
+
+afterEach(async () => {
+    cancelCalls = 0;
+    beforeLockedCheck = undefined;
+    await dataSource.query('TRUNCATE "order", reservation, payment RESTART IDENTITY');
+});
+
+afterAll(async () => {
+    await dataSource.destroy();
+    await dropTestSchema(schema);
+});
+
+describe('held order expiry', () => {
+    it('cancels a past-deadline held order once; own days win over the default; a repeat sweep is a no-op', async () => {
+        const late = await held(4);
+        const fresh = await held(2);
+        const longer = await held(4, { days: 10 });
+        const shorter = await held(2, { days: 1 });
+
+        expect(await service.expireDue()).toBe(2);
+        expect(await service.expireDue()).toBe(0);
+
+        expect(await stateOf(late.id)).toBe('Cancelled');
+        expect(await stateOf(shorter.id)).toBe('Cancelled');
+        expect(await stateOf(fresh.id)).toBe('ArrangingPayment');
+        expect(await stateOf(longer.id)).toBe('ArrangingPayment');
+    });
+
+    it('leaves excluded orders alone', async () => {
+        const reserved = await held(9, { reservationState: 'RESERVED' });
+        const withReservation = await held(9);
+        await dataSource
+            .getRepository(TestReservation)
+            .save({ orderId: String(withReservation.id) });
+        const approval = await held(9, { approvalState: 'AWAITING_APPROVAL' });
+        const external = await held(9, { isExternal: true });
+        const registered = await held(9, { erpOrderId: 'erp-1' });
+        const paid = await held(9);
+        await dataSource.getRepository(TestPayment).save({ orderId: paid.id, state: 'Settled' });
+        const cart = await held(0, { placedAt: null });
+
+        expect(await service.expireDue()).toBe(0);
+
+        expect(cancelCalls).toBe(0);
+        for (const o of [reserved, withReservation, approval, external, registered, paid, cart]) {
+            expect(await stateOf(o.id)).toBe('ArrangingPayment');
+        }
+    });
+
+    it('cancels an order whose approval is decided (not awaiting)', async () => {
+        const order = await held(9, { approvalState: 'APPROVED' });
+
+        expect(await service.expireDue()).toBe(1);
+
+        expect(await stateOf(order.id)).toBe('Cancelled');
+    });
+
+    it('two sweeps at once cancel the order once', async () => {
+        const order = await held(5);
+
+        const counts = await Promise.all([service.expireDue(), service.expireDue()]);
+
+        expect(counts.reduce((a, b) => a + b, 0)).toBe(1);
+        expect(await stateOf(order.id)).toBe('Cancelled');
+    });
+
+    it('a manager confirmation landing between the sweep read and the locked check is not lost', async () => {
+        const order = await held(5);
+        beforeLockedCheck = async id => {
+            await withOrderCancelLocks(connection, ctx, id, async txCtx => {
+                await (txCtx as unknown as { em: DataSource['manager'] }).em
+                    .getRepository(TestOrder)
+                    .update(Number(id), { reservationState: 'RESERVED' });
+            });
+        };
+
+        expect(await service.expireDue()).toBe(0);
+
+        expect(await stateOf(order.id)).toBe('ArrangingPayment');
+    });
+});

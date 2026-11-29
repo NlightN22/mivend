@@ -326,6 +326,19 @@ end, cancelled or shipped; posting it never refuses and silently does nothing fo
   through the same decision function; both portals show the cancel button from it alone.
 - No partial cancellation is modelled.
 
+### Held order without a reserve (#428)
+
+An order held at placement in the confirmation queue (`reservationState` `AWAITING_CONFIRMATION`, no reservation row ever)
+would wait for staff indefinitely. `HeldOrderExpiryService` (plugin-reservation, a step of the `reservation-expiry`
+task, no new setting) gives it the reserve validity period counted from placement (`orderPlacedAt` plus the order's
+`reservationDays`, default `defaultReservationDays`) and cancels it through `OrderCancellationService` with the reason
+`held-order-expired` and `requestRegistered: false`. The sweep skips orders with any reservation, a settled payment, an
+ERP id, an ERP-owned order and `approvalState` `AWAITING_APPROVAL` (any other approval state does not protect the
+order). The due condition is re-checked under the cancel locks (`CancelOptions.stillDue`), so a staff confirmation that
+wins the lock first is never overwritten and a repeat sweep is a no-op. A refusal of the cancel flow leaves the order alone
+without a notification. `orderPlacedAt` is a timestamp without time zone compared against the database `now()`, so the
+Node process and the database session time zone must both be UTC. The first sweep cancels the whole existing backlog at once.
+
 ### Who may cancel (owner-decided)
 
 | Actor | Rule |

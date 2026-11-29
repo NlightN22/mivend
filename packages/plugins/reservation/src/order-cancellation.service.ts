@@ -26,6 +26,7 @@ import { ReservationService } from './reservation.service';
 export type CancelReason =
     | 'reserve-expired'
     | 'point-confirmation-expired'
+    | 'held-order-expired'
     | 'customer-request'
     | 'staff-request';
 

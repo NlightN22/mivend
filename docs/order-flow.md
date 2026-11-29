@@ -283,6 +283,11 @@ Per-channel/per-customer-segment overrides are not needed for stage 1.
 - A courier order waiting for its customer-added delivery point to be confirmed has no reserve to expire; it gets the
   same validity period from placement and is then cancelled (`point-confirmation-expired`) or, if it cannot be,
   flagged to staff once (`docs/order-contracts.md`, "Delivery point of an order").
+- An over-limit order held in the confirmation queue at placement (`AWAITING_CONFIRMATION`, never reserved) has no
+  reserve to expire either; it gets the same validity period from placement and is then cancelled
+  (`held-order-expired`, `docs/order-contracts.md`, "Reserve and order cancellation"). Not touched: an order with any
+  reservation, a settled payment, an ERP id, an ERP-owned order, or `approvalState` `AWAITING_APPROVAL` (the external
+  approval request is open).
 - Prepaid: do **not** silently release a paid customer's stock. Use a longer TTL for this
   path, and on expiry move to a distinct "needs intervention" state with a task/notification
   for staff, rather than auto-releasing.

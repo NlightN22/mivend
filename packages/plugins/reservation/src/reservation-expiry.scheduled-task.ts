@@ -1,6 +1,7 @@
 import { Logger, ScheduledTask } from '@vendure/core';
 import { cronEveryMs } from 'shared';
 
+import { HeldOrderExpiryService } from './held-order-expiry.service';
 import { ReservationExpiryService } from './reservation-expiry.service';
 import { EXPIRY_POLL_INTERVAL_DEFAULT, loggerCtx } from './types';
 import type { ReservationPluginOptions } from './types';
@@ -11,10 +12,13 @@ export function createReservationExpiryTask(options: ReservationPluginOptions): 
     const everyMs = options.expiryPollIntervalMs ?? EXPIRY_POLL_INTERVAL_DEFAULT;
     return new ScheduledTask({
         id: 'reservation-expiry',
-        description: 'Expires reservations past their expiresAt and releases their stock.',
+        description:
+            'Expires reservations past their expiresAt and cancels held orders past their validity period.',
         schedule: cronEveryMs(everyMs),
         execute: async ({ injector }) => {
-            const expired = await injector.get(ReservationExpiryService).expireDueReservations();
+            const expired =
+                (await injector.get(ReservationExpiryService).expireDueReservations()) +
+                (await injector.get(HeldOrderExpiryService).expireDue());
             if (expired > 0) {
                 Logger.verbose(`Expired ${expired} due reservation(s)`, loggerCtx);
             }

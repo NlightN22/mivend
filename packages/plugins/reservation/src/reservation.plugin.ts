@@ -54,6 +54,7 @@ import {
 import { OrderCancellableResolver } from './order-cancellable.resolver';
 import { ReservationErpSyncService } from './reservation-erp-sync.service';
 import { ReservationExpiryService } from './reservation-expiry.service';
+import { HeldOrderExpiryService } from './held-order-expiry.service';
 import { RejectedOrderReleaseService } from './rejected-order-release.service';
 import { createReservationExpiryTask } from './reservation-expiry.scheduled-task';
 import { createOrderCheckFailurePruneTask } from './order-check-failure-prune.scheduled-task';
@@ -137,6 +138,7 @@ import type { ReservationPluginOptions } from './types';
         ReservationWriteOffSyncService,
         ReservationOrderStateSyncService,
         ReservationExpiryService,
+        HeldOrderExpiryService,
         RejectedOrderReleaseService,
         OrderCancellationPortRegistry,
         OrderCancellationService,
