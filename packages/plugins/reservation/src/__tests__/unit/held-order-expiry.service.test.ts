@@ -2,9 +2,14 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { HeldOrderExpiryService } from '../../held-order-expiry.service';
 
+const row = (id: string): { id: string; placedAt: string } => ({
+    id,
+    placedAt: '2026-01-01 00:00:00',
+});
+
 const build = (cancel: ReturnType<typeof vi.fn>, ids: string[]): HeldOrderExpiryService =>
     new HeldOrderExpiryService(
-        { getRepository: () => ({ query: async () => ids.map(id => ({ id })) }) } as never,
+        { getRepository: () => ({ query: async () => ids.map(row) }) } as never,
         { create: async () => ({}) } as never,
         { cancel } as never,
         { defaultReservationDays: () => 3 } as never,
@@ -18,7 +23,10 @@ describe('HeldOrderExpiryService.expireDue', () => {
             .mockResolvedValueOnce({ kind: 'not-cancellable', reason: 'paid' })
             .mockResolvedValueOnce({ kind: 'reserve-not-due' });
 
-        expect(await build(cancel, ['1', '2', '3']).expireDue()).toBe(1);
+        expect(await build(cancel, ['1', '2', '3']).expireDue()).toEqual({
+            cancelled: 1,
+            refused: 1,
+        });
 
         expect(cancel).toHaveBeenCalledWith(
             expect.anything(),
@@ -42,8 +50,37 @@ describe('HeldOrderExpiryService.expireDue', () => {
     it('does nothing when nothing is due', async () => {
         const cancel = vi.fn();
 
-        expect(await build(cancel, []).expireDue()).toBe(0);
+        expect(await build(cancel, []).expireDue()).toEqual({ cancelled: 0, refused: 0 });
 
         expect(cancel).not.toHaveBeenCalled();
+    });
+
+    it('200 refused orders at the head do not stop a later due order from being cancelled', async () => {
+        const refused = Array.from({ length: 200 }, (_, i) => `r${i}`);
+        const pages = [refused.map(row), [row('late')], []];
+        const params: unknown[][] = [];
+        const connection = {
+            getRepository: () => ({
+                query: async (_sql: string, p: unknown[]) => {
+                    params.push(p);
+                    return pages.shift() ?? [];
+                },
+            }),
+        };
+        const cancel = vi.fn(async (_c: unknown, id: string) =>
+            id === 'late'
+                ? { kind: 'cancelled', eventSent: false }
+                : { kind: 'not-cancellable', reason: 'paid' },
+        );
+        const service = new HeldOrderExpiryService(
+            connection as never,
+            { create: async () => ({}) } as never,
+            { cancel } as never,
+            { defaultReservationDays: () => 3 } as never,
+        );
+
+        expect(await service.expireDue()).toEqual({ cancelled: 1, refused: 200 });
+
+        expect(params[1]).toEqual([3, '2026-01-01 00:00:00', 'r199']);
     });
 });

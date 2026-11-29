@@ -11,7 +11,19 @@ import { OrderCancellationService } from './order-cancellation.service';
 import { ReservationSettings } from './reservation-settings';
 import { loggerCtx } from './types';
 
-const SWEEP_LIMIT = 200;
+const PAGE_SIZE = 200;
+
+export interface HeldExpiryResult {
+    cancelled: number;
+    refused: number;
+}
+
+interface DueRow {
+    id: string;
+    placedAt: string;
+}
+
+type Cursor = { placedAt: string; id: string };
 // Never reserved, placed, not with the ERP, not paid, and no open external approval request.
 const DUE_FROM = `FROM "order" o
               WHERE o.state <> 'Cancelled' AND o."orderPlacedAt" IS NOT NULL
@@ -33,33 +45,53 @@ export class HeldOrderExpiryService {
         private readonly settings: ReservationSettings,
     ) {}
 
-    async expireDue(): Promise<number> {
+    // Keyset by (orderPlacedAt, id): an order the cancel flow refuses stays due but is never re-read within a run.
+    async expireDue(): Promise<HeldExpiryResult> {
         const ctx = await this.requestContextService.create({ apiType: 'admin' });
-        const due = await ctxQuery<{ id: string }[]>(
-            this.connection,
-            ctx,
-            `SELECT o.id::text AS id ${DUE_FROM} ORDER BY o."orderPlacedAt" LIMIT ${SWEEP_LIMIT}`,
-            [this.settings.defaultReservationDays()],
-        );
-        let cancelled = 0;
+        const result: HeldExpiryResult = { cancelled: 0, refused: 0 };
         let firstError: unknown;
-        for (const { id } of due) {
-            try {
-                const outcome = await this.cancellation.cancel(ctx, id, 'held-order-expired', {
-                    requestRegistered: false,
-                    stillDue: (txCtx, locked) => this.isStillDue(txCtx, locked),
-                });
-                if (outcome.kind === 'cancelled') cancelled += 1;
-            } catch (error) {
-                Logger.error(
-                    `Held-order expiry of order ${id} failed: ${String(error)}`,
-                    loggerCtx,
-                );
-                firstError ??= error;
+        let cursor: Cursor | null = null;
+        for (;;) {
+            const page: DueRow[] = await this.findPage(ctx, cursor);
+            for (const { id } of page) {
+                try {
+                    const outcome = await this.cancellation.cancel(ctx, id, 'held-order-expired', {
+                        requestRegistered: false,
+                        stillDue: (txCtx, locked) => this.isStillDue(txCtx, locked),
+                    });
+                    if (outcome.kind === 'cancelled') result.cancelled += 1;
+                    else if (outcome.kind === 'left-to-erp' || outcome.kind === 'not-cancellable') {
+                        result.refused += 1;
+                        const why = outcome.kind === 'left-to-erp' ? 'left-to-erp' : outcome.reason;
+                        Logger.warn(`Held order ${id} was not expired: ${why}`, loggerCtx);
+                    }
+                } catch (error) {
+                    Logger.error(
+                        `Held-order expiry of order ${id} failed: ${String(error)}`,
+                        loggerCtx,
+                    );
+                    firstError ??= error;
+                }
             }
+            if (page.length < PAGE_SIZE) break;
+            const last: DueRow = page[page.length - 1]!;
+            cursor = { placedAt: last.placedAt, id: last.id };
         }
         if (firstError !== undefined) throw firstError;
-        return cancelled;
+        return result;
+    }
+
+    private findPage(ctx: RequestContext, cursor: Cursor | null): Promise<DueRow[]> {
+        return ctxQuery<DueRow[]>(
+            this.connection,
+            ctx,
+            `SELECT o.id::text AS id, o."orderPlacedAt"::text AS "placedAt" ${DUE_FROM}
+                ${cursor ? 'AND (o."orderPlacedAt", o.id) > ($2::timestamp, $3::int)' : ''}
+              ORDER BY o."orderPlacedAt", o.id LIMIT ${PAGE_SIZE}`,
+            cursor
+                ? [this.settings.defaultReservationDays(), cursor.placedAt, cursor.id]
+                : [this.settings.defaultReservationDays()],
+        );
     }
 
     private async isStillDue(ctx: RequestContext, order: Order): Promise<boolean> {

@@ -336,8 +336,10 @@ task, no new setting) gives it the reserve validity period counted from placemen
 ERP id, an ERP-owned order and `approvalState` `AWAITING_APPROVAL` (any other approval state does not protect the
 order). The due condition is re-checked under the cancel locks (`CancelOptions.stillDue`), so a staff confirmation that
 wins the lock first is never overwritten and a repeat sweep is a no-op. A refusal of the cancel flow leaves the order alone
-without a notification. `orderPlacedAt` is a timestamp without time zone compared against the database `now()`, so the
-Node process and the database session time zone must both be UTC. The first sweep cancels the whole existing backlog at once.
+without a notification. `orderPlacedAt` is stored in UTC and compared against the database `now()`, so only the database session time zone must
+be UTC; the server container time zone does not matter and must not be changed for this. The sweep pages by
+(`orderPlacedAt`, id), so refused orders stay due but never block later ones; each refusal is logged once per run and the
+count is reported as `heldRefused` in the task result. The first sweep cancels the whole existing backlog at once.
 
 ### Who may cancel (owner-decided)
 

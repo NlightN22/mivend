@@ -288,6 +288,8 @@ Per-channel/per-customer-segment overrides are not needed for stage 1.
   (`held-order-expired`, `docs/order-contracts.md`, "Reserve and order cancellation"). Not touched: an order with any
   reservation, a settled payment, an ERP id, an ERP-owned order, or `approvalState` `AWAITING_APPROVAL` (the external
   approval request is open).
+  An order in `NEEDS_MANAGER_DECISION` is cancelled at the deadline too: only `AWAITING_APPROVAL` with an open request is
+  protected, so nothing waits for staff forever.
 - Prepaid: do **not** silently release a paid customer's stock. Use a longer TTL for this
   path, and on expiry move to a distinct "needs intervention" state with a task/notification
   for staff, rather than auto-releasing.

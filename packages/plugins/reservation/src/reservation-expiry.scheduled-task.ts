@@ -16,13 +16,13 @@ export function createReservationExpiryTask(options: ReservationPluginOptions): 
             'Expires reservations past their expiresAt and cancels held orders past their validity period.',
         schedule: cronEveryMs(everyMs),
         execute: async ({ injector }) => {
-            const expired =
-                (await injector.get(ReservationExpiryService).expireDueReservations()) +
-                (await injector.get(HeldOrderExpiryService).expireDue());
+            const reserves = await injector.get(ReservationExpiryService).expireDueReservations();
+            const held = await injector.get(HeldOrderExpiryService).expireDue();
+            const expired = reserves + held.cancelled;
             if (expired > 0) {
                 Logger.verbose(`Expired ${expired} due reservation(s)`, loggerCtx);
             }
-            return { expired };
+            return { expired, heldRefused: held.refused };
         },
     });
 }

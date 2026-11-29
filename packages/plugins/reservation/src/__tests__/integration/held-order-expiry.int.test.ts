@@ -125,8 +125,8 @@ describe('held order expiry', () => {
         const longer = await held(4, { days: 10 });
         const shorter = await held(2, { days: 1 });
 
-        expect(await service.expireDue()).toBe(2);
-        expect(await service.expireDue()).toBe(0);
+        expect((await service.expireDue()).cancelled).toBe(2);
+        expect((await service.expireDue()).cancelled).toBe(0);
 
         expect(await stateOf(late.id)).toBe('Cancelled');
         expect(await stateOf(shorter.id)).toBe('Cancelled');
@@ -147,7 +147,7 @@ describe('held order expiry', () => {
         await dataSource.getRepository(TestPayment).save({ orderId: paid.id, state: 'Settled' });
         const cart = await held(0, { placedAt: null });
 
-        expect(await service.expireDue()).toBe(0);
+        expect((await service.expireDue()).cancelled).toBe(0);
 
         expect(cancelCalls).toBe(0);
         for (const o of [reserved, withReservation, approval, external, registered, paid, cart]) {
@@ -158,7 +158,7 @@ describe('held order expiry', () => {
     it('cancels an order whose approval is decided (not awaiting)', async () => {
         const order = await held(9, { approvalState: 'APPROVED' });
 
-        expect(await service.expireDue()).toBe(1);
+        expect((await service.expireDue()).cancelled).toBe(1);
 
         expect(await stateOf(order.id)).toBe('Cancelled');
     });
@@ -168,7 +168,7 @@ describe('held order expiry', () => {
 
         const counts = await Promise.all([service.expireDue(), service.expireDue()]);
 
-        expect(counts.reduce((a, b) => a + b, 0)).toBe(1);
+        expect(counts.reduce((a, b) => a + b.cancelled, 0)).toBe(1);
         expect(await stateOf(order.id)).toBe('Cancelled');
     });
 
@@ -182,8 +182,18 @@ describe('held order expiry', () => {
             });
         };
 
-        expect(await service.expireDue()).toBe(0);
+        expect((await service.expireDue()).cancelled).toBe(0);
 
         expect(await stateOf(order.id)).toBe('ArrangingPayment');
+    });
+
+    it('pages past 200 due orders with the keyset cursor', async () => {
+        await dataSource.query(
+            `INSERT INTO "order" (state, "orderPlacedAt", "customFieldsReservationstate")
+             SELECT 'ArrangingPayment', now() - interval '5 days', 'AWAITING_CONFIRMATION' FROM generate_series(1, 205)`,
+        );
+
+        expect((await service.expireDue()).cancelled).toBe(205);
+        expect(await dataSource.getRepository(TestOrder).countBy({ state: 'Cancelled' })).toBe(205);
     });
 });
