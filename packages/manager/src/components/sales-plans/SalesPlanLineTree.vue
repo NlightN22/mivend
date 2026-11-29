@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { IconChevronDown, IconChevronRight } from '@tabler/icons-vue';
 import {
     MvButton,
     MvErrorState,
@@ -239,7 +240,7 @@ watch(
     border-bottom: 1px solid var(--app-nav-border);
 }
 .sales-plan-tree__field {
-    min-width: 104px;
+    min-width: 128px;
 }
 .sales-plan-tree td {
     padding: 8px 6px;

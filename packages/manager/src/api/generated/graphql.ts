@@ -10805,7 +10805,7 @@ export type SalesPlanLineInput = {
     targetAmount: Scalars['Money']['input'];
 };
 
-export type SalesPlanLineKind = 'brand' | 'customer' | 'department' | 'manager';
+export type SalesPlanLineKind = 'brand' | 'customer' | 'department' | 'head' | 'manager';
 
 export type SalesPlanLineProposalInput = {
     lineId: Scalars['ID']['input'];
