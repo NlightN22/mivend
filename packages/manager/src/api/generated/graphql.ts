@@ -5076,7 +5076,7 @@ export type Mutation = {
     duplicateEntity: DuplicateEntityResult;
     endAllSessions: Scalars['Boolean']['output'];
     endOtherSessions: Scalars['Boolean']['output'];
-    /** Ends a member on the last day of a month, earlier than before. */
+    /** Ends a member on the last day of a month: earlier than before and not before the end of the current month (history is not rewritten). */
     endSalesSliceMember: SalesSliceMember;
     endSession: Scalars['Boolean']['output'];
     escalateApprovalRequest: ApprovalRequest;
@@ -10902,7 +10902,7 @@ export type SalesPlanFactRow = {
     lineId: Scalars['ID']['output'];
     metric: Scalars['String']['output'];
     plan: Scalars['Money']['output'];
-    /** Why fact is null: unsupported filter, empty slice set, no fact source, no analytics right or analytics unavailable. */
+    /** Why fact is null: unsupported filter, empty slice set, no fact source, no analytics right, mixed currencies, fact request too large or analytics unavailable. */
     unavailableReason: Maybe<Scalars['String']['output']>;
 };
 
@@ -11132,7 +11132,7 @@ export type SalesPlanVersionKpi = {
 
 export type SalesPlanVersionKpiFilter = {
     dimension: SalesSliceDimension;
-    /** How many members were valid in the plan period when the plan froze the set. */
+    /** How many distinct members were valid in the plan period when the plan froze the set (they are frozen per month). */
     memberCount: Scalars['Int']['output'];
     setCode: Scalars['String']['output'];
     setName: Scalars['String']['output'];

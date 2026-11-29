@@ -4,6 +4,8 @@ const KEYS: Record<string, string> = {
     'empty slice set': 'emptySliceSet',
     'no fact source': 'noFactSource',
     'no analytics right': 'noAnalyticsRight',
+    'mixed currencies': 'mixedCurrencies',
+    'fact request too large': 'requestTooLarge',
     'analytics unavailable': 'analyticsUnavailable',
 };
 

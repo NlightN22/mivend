@@ -160,6 +160,10 @@ export default {
             emptySliceSet: 'No fact: a slice set of this KPI has no members in the plan period.',
             noFactSource: 'No fact: this KPI has no fact source yet.',
             noAnalyticsRight: 'No fact: you have no right to read the analytics.',
+            mixedCurrencies:
+                'No fact: the lines of this KPI are in different currencies, so they are not added.',
+            requestTooLarge:
+                'No fact: the request is too large for the analytics service. Narrow the KPI slices.',
             analyticsUnavailable: 'No fact: the analytics service did not answer. Try again later.',
             unknown: 'No fact for this line.',
         },

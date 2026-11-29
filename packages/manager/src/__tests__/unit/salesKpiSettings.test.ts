@@ -95,11 +95,12 @@ describe('slice members', () => {
 
     it('ends a member by a month not before its start and earlier than its end', () => {
         const m = member('2026-03', '2026-09');
-        expect(endMonthError(m, '')).toBe('required');
-        expect(endMonthError(m, '2026-02')).toBe('beforeStart');
-        expect(endMonthError(m, '2026-09')).toBe('notEarlier');
-        expect(endMonthError(m, '2026-06')).toBeNull();
-        expect(endMonthError(member('2026-03', null), '2026-12')).toBeNull();
+        expect(endMonthError(m, '', '2026-04-10')).toBe('required');
+        expect(endMonthError(m, '2026-03', '2026-04-10')).toBe('inThePast');
+        expect(endMonthError(m, '2026-02', '2026-01-10')).toBe('beforeStart');
+        expect(endMonthError(m, '2026-09', '2026-04-10')).toBe('notEarlier');
+        expect(endMonthError(m, '2026-06', '2026-04-10')).toBeNull();
+        expect(endMonthError(member('2026-03', null), '2026-12', '2026-04-10')).toBeNull();
     });
 });
 
@@ -111,6 +112,8 @@ describe('fact reasons and catalogues', () => {
             'no fact source',
             'no analytics right',
             'analytics unavailable',
+            'mixed currencies',
+            'fact request too large',
             null,
             'something new',
         ]) {

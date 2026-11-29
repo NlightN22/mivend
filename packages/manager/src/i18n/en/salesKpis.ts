@@ -73,6 +73,7 @@ export default {
             errors: {
                 required: 'Choose a month.',
                 beforeStart: 'The month is before the member starts.',
+                inThePast: 'The month is in the past. A member can end this month or later.',
                 notEarlier: 'The member already ends in this month or earlier.',
             },
         },
