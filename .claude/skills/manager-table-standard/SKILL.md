@@ -77,6 +77,12 @@ tab or a top-level `*Page.vue`.
    fixed in ui-kit (`docs/ui-standards.md`, "Filter builder"); never build a second filter mechanism. A
    list still on header funnels is migrated when it is next touched. Reference: the orders list
    (`ordersColumns.ts`, `api/orders-filter.ts`).
+   **Entity columns** (customer, trading point, order manager, customer manager, organization, product,
+   manufacturer, warehouse, branch, department, order status; registry `api/entityFilterRegistry.ts`): the
+   filter is built only by spreading `...entityFilter(entity, { lookup | options, serverField?, nullableLabelKey? })`
+   (`entityColumn` for builder columns outside a table). A hand-made filter for a registered entity is a
+   defect (`entityFilters.test.ts` scans `*Columns.ts`). The service behind the list must accept the whole
+   operator set (`in`, `notIn`, `Not specified`, groups where the entity has them), or the list is not done.
 
 3. **Every filter shown in the UI must be backed by a real server-side (or, for a justified
    bounded/exempt list, real client-side) filter — never a funnel icon with nothing behind it.**

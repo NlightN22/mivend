@@ -10,6 +10,12 @@ Read the **`frontend-rules`** skill first (common ui-kit conventions shared with
 building or restyling a table, **`manager-table-standard`** is the authority and takes precedence
 over anything below that overlaps with it.
 
+0. **Entity filter columns come from the registry.** A table column that is a registered entity
+   (`packages/manager/src/api/entityFilterRegistry.ts`) gets its filter only through `entityFilter(...)` /
+   `entityColumn(...)`; the list passes its own lookup, the operator set is the same everywhere. A hand-made
+   filter for a registered entity is a defect, and the service behind the list must accept the whole operator set.
+   A new entity is added to the registry (with ru and en labels), not declared in a table.
+
 1. **URL query-string sync for filters/sort/page is mandatory** - see "URL state for list pages" in
    `frontend-rules` (shared with the storefront). Manager-only: existing pages are retrofitted
    page by page; a one-way mount-time read of a single param is not compliant. A list nested in a
