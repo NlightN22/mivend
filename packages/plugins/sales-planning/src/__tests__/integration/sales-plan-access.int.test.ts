@@ -17,6 +17,8 @@ import { SalesPlanLine } from '../../entities/sales-plan-line.entity';
 import { SalesPlanMetric } from '../../entities/sales-plan-metric.entity';
 import { SalesPlanVersion } from '../../entities/sales-plan-version.entity';
 import type { LineDraft } from '../../line-tree';
+import { SalesPlanCustomerGuardService } from '../../sales-plan-customer-guard.service';
+import { SalesPlanSubjectsService } from '../../sales-plan-subjects.service';
 import { SalesPlanDepartmentsService } from '../../sales-plan-departments.service';
 import { SalesPlanLifecycleService } from '../../sales-plan-lifecycle.service';
 import { SalesPlanLineWriterService } from '../../sales-plan-line-writer.service';
@@ -35,6 +37,7 @@ let linesService: SalesPlanLinesService;
 let writer: SalesPlanLineWriterService;
 let write: SalesPlanWriteService;
 let departments: SalesPlanDepartmentsService;
+let subjects: SalesPlanSubjectsService;
 let scope: PlanScope;
 let sequence = 0;
 let visibleCustomers: string[] = [];
@@ -69,6 +72,14 @@ const scopes = {
         readErpIds: new Set(['boss']),
         departmentErpIds: ['dept-1', 'dept-sub'],
         rootDepartmentErpId: 'dept-1',
+    }),
+    manager3: (): PlanScope => ({
+        kind: 'own',
+        administratorId: '10',
+        callerErpId: 'mgr-3',
+        readErpIds: new Set(['mgr-3']),
+        departmentErpIds: null,
+        rootDepartmentErpId: null,
     }),
     parentHead: (): PlanScope => ({
         kind: 'department',
@@ -122,20 +133,24 @@ beforeAll(async () => {
     linesService = new SalesPlanLinesService(connection, scopeService, names, read);
     const counterparties = {
         visibleFilteredQb: async () => {
-            let wanted: string[] = [];
+            let wanted: string[] | null = null;
             const qb = {
-                andWhere: (_sql: string, params: { wanted: string[] }) => {
-                    wanted = params.wanted;
+                andWhere: (_sql: string, params?: { wanted?: string[] }) => {
+                    if (params?.wanted) wanted = params.wanted;
                     return qb;
                 },
+                orderBy: () => qb,
                 limit: () => qb,
                 getMany: async () =>
-                    wanted.filter(id => visibleCustomers.includes(id)).map(erpId => ({ erpId })),
+                    (wanted ?? visibleCustomers)
+                        .filter(id => visibleCustomers.includes(id))
+                        .map(erpId => ({ erpId, shortName: `Name ${erpId}` })),
             };
             return qb;
         },
     } as never;
-    writer = new SalesPlanLineWriterService(connection, scopeService, read, counterparties);
+    const guard = new SalesPlanCustomerGuardService(counterparties);
+    writer = new SalesPlanLineWriterService(connection, scopeService, read, guard);
     write = new SalesPlanWriteService(
         connection,
         plans,
@@ -144,7 +159,9 @@ beforeAll(async () => {
         read,
         { publish: async (event: unknown) => published.push(event) } as never,
         { getOwnDepartmentId: async () => 'dept-1' } as never,
+        guard,
     );
+    subjects = new SalesPlanSubjectsService(connection, counterparties);
     departments = new SalesPlanDepartmentsService(connection, scopeService, read);
 });
 
@@ -160,6 +177,10 @@ beforeEach(async () => {
     await dataSource.query(
         'TRUNCATE sales_plan, sales_plan_version, sales_plan_line, sales_plan_metric, department RESTART IDENTITY',
     );
+    await dataSource.query(
+        `CREATE TABLE IF NOT EXISTS manufacturer ("externalId" varchar, name varchar, "isActive" boolean)`,
+    );
+    await dataSource.query('TRUNCATE manufacturer');
     await dataSource.query(
         `INSERT INTO sales_plan_metric (code, name, additive, "definitionVersion") VALUES ('turnover', 'Turnover', true, 1)`,
     );
@@ -229,6 +250,43 @@ const amountOf = async (subject: string): Promise<number> =>
             ])
         )[0].amount,
     );
+const up = (
+    key: string,
+    kind: LineDraft['kind'],
+    amount: number,
+    extra: Record<string, unknown> = {},
+): Record<string, unknown> & {
+    kind: LineDraft['kind'];
+    subjectId: string;
+    metric: string;
+    targetAmount: number;
+    amount: number;
+    key: string;
+} => ({
+    key,
+    kind,
+    subjectId: key,
+    metric: 'turnover',
+    targetAmount: amount,
+    amount,
+    ...extra,
+});
+const changeUnder = async (
+    versionId: number,
+    parentSubject: string,
+    upserts: Array<ReturnType<typeof up>>,
+    removeSubjects: string[] = [],
+): Promise<unknown> =>
+    writer.changeUnder(
+        ctx,
+        versionId,
+        Number(await idOf(parentSubject)),
+        upserts as never,
+        await Promise.all(removeSubjects.map(idOf)),
+    );
+const exists = async (subject: string): Promise<boolean> =>
+    (await dataSource.query(`SELECT 1 FROM sales_plan_line WHERE "subjectId" = $1`, [subject]))
+        .length > 0;
 const seen = async (versionId: number, parent: number | null = null): Promise<string[]> =>
     (await linesService.lines(ctx, versionId, 'turnover', parent, {}, true)).map(l => l.subjectId);
 
@@ -374,50 +432,64 @@ describe('what a manager may change', () => {
         expect(await amountOf('mgr-1')).toBe(300);
     });
 
-    it('creates, edits and deletes the own customer and brand lines in one step', async () => {
+    it('adds a customer without losing the brands and customers already there', async () => {
         const { versionId } = await draft();
         scope = scopes.manager();
-        await writer.replaceUnder(ctx, versionId, Number(await idOf('mgr-1')), [
-            { ...row('customer-9', null, 'customer', 150), parentKey: null },
-            { ...row('brand-9', 'customer-9', 'brand', 50) },
+        await changeUnder(versionId, 'mgr-1', [
+            up('customer-9', 'customer', 150),
+            up('brand-9', 'brand', 50, { parentKey: 'customer-9' }),
         ]);
-        expect(
-            await seen(
-                (await dataSource.query('SELECT id FROM sales_plan_version'))[0].id,
-                Number(await idOf('mgr-1')),
-            ),
-        ).toEqual(['customer-9']);
+        expect(await exists('customer-1')).toBe(true);
+        expect(await exists('brand-1')).toBe(true);
+        expect(await exists('customer-9')).toBe(true);
         expect(await amountOf('brand-9')).toBe(50);
-        expect(
-            (
-                await dataSource.query(
-                    `SELECT 1 FROM sales_plan_line WHERE "subjectId" = 'customer-1'`,
-                )
-            ).length,
-        ).toBe(0);
+    });
+
+    it('edits an existing line by id and removes a line with what is below it, by id', async () => {
+        const { versionId } = await draft();
+        scope = scopes.manager();
+        await changeUnder(versionId, 'mgr-1', [
+            { ...up('customer-1', 'customer', 230), lineId: await idOf('customer-1') },
+        ]);
+        expect(await amountOf('customer-1')).toBe(230);
+        await changeUnder(versionId, 'mgr-1', [], ['customer-1']);
+        expect(await exists('customer-1')).toBe(false);
+        expect(await exists('brand-1')).toBe(false);
+        expect(await exists('mgr-1')).toBe(true);
     });
 
     it('cannot plan for a customer the caller does not see, or put a wrong kind under the own line', async () => {
         const { versionId } = await draft();
         scope = scopes.manager();
-        const under = Number(await idOf('mgr-1'));
         await expect(
-            writer.replaceUnder(ctx, versionId, under, [row('customer-77', null, 'customer', 1)]),
+            changeUnder(versionId, 'mgr-1', [up('customer-77', 'customer', 1)]),
         ).rejects.toThrow();
+        await expect(changeUnder(versionId, 'mgr-1', [up('mgr-8', 'manager', 1)])).rejects.toThrow(
+            /cannot sit under/,
+        );
         await expect(
-            writer.replaceUnder(ctx, versionId, under, [row('mgr-8', null, 'manager', 1)]),
-        ).rejects.toThrow(/cannot sit under/);
+            changeUnder(versionId, 'mgr-1', [
+                { ...up('customer-1', 'brand', 5), lineId: await idOf('customer-1') },
+            ]),
+        ).rejects.toThrow();
         expect(await amountOf('customer-1')).toBe(200);
     });
 
-    it('cannot replace lines under a colleague, the head or the department, nor save or submit the plan', async () => {
+    it('cannot change lines under a colleague, the head or the department, nor remove its own line, nor save or submit the plan', async () => {
         const { versionId } = await draft();
         scope = scopes.manager();
         for (const subject of ['mgr-2', 'head-1', 'dept-1']) {
             await expect(
-                writer.replaceUnder(ctx, versionId, Number(await idOf(subject)), []),
+                changeUnder(versionId, subject, [up('customer-9', 'customer', 1)]),
             ).rejects.toThrow();
         }
+        await expect(changeUnder(versionId, 'mgr-1', [], ['mgr-1'])).rejects.toThrow();
+        await expect(changeUnder(versionId, 'mgr-1', [], ['customer-2'])).rejects.toThrow();
+        await expect(
+            changeUnder(versionId, 'mgr-1', [
+                { ...up('customer-2', 'customer', 1), lineId: await idOf('customer-2') },
+            ]),
+        ).rejects.toThrow();
         await expect(write.saveLines(ctx, versionId, tree)).rejects.toThrow();
         await expect(write.submit(ctx, versionId)).rejects.toThrow();
         await expect(write.cancelDraft(ctx, versionId)).rejects.toThrow();
@@ -428,6 +500,24 @@ describe('what a manager may change', () => {
                 basis: 'orders',
             }),
         ).rejects.toThrow();
+        expect(await exists('customer-2')).toBe(true);
+    });
+
+    it('refuses an edit of a submitted version and an unknown line', async () => {
+        const { versionId } = await draft();
+        scope = scopes.manager();
+        await expect(
+            writer.updateLines(ctx, versionId, [{ lineId: '99999', amount: 1 }]),
+        ).rejects.toThrow();
+        scope = scopes.owner();
+        await write.submit(ctx, versionId);
+        scope = scopes.manager();
+        await expect(
+            writer.updateLines(ctx, versionId, [{ lineId: await idOf('customer-1'), amount: 1 }]),
+        ).rejects.toThrow(/draft/);
+        await expect(
+            changeUnder(versionId, 'mgr-1', [up('customer-9', 'customer', 1)]),
+        ).rejects.toThrow(/draft/);
     });
 });
 
@@ -445,10 +535,11 @@ describe('what a head may change', () => {
         await writer.propose(ctx, versionId, [
             { lineId: await idOf('head-1'), proposalAmount: 650 },
         ]);
-        await writer.replaceUnder(ctx, versionId, Number(await idOf('head-1')), [
-            row('mgr-1', null, 'manager', 500),
-        ]);
-        expect(await amountOf('mgr-1')).toBe(500);
+        await changeUnder(versionId, 'head-1', [up('mgr-5', 'manager', 90)], ['mgr-2']);
+        expect(await exists('mgr-5')).toBe(true);
+        expect(await exists('mgr-2')).toBe(false);
+        expect(await exists('customer-2')).toBe(false);
+        expect(await amountOf('mgr-1')).toBe(280);
     });
 
     it('cannot touch a peer head, the department or the plan as a whole', async () => {
@@ -460,7 +551,7 @@ describe('what a head may change', () => {
             ).rejects.toThrow();
         }
         await expect(
-            writer.replaceUnder(ctx, versionId, Number(await idOf('head-2')), []),
+            changeUnder(versionId, 'head-2', [up('mgr-6', 'manager', 1)]),
         ).rejects.toThrow();
         await expect(write.saveLines(ctx, versionId, tree)).rejects.toThrow();
         await expect(write.submit(ctx, versionId)).rejects.toThrow();
@@ -572,5 +663,186 @@ describe('concurrent writers', () => {
         await Promise.all([byManager, byHead]);
         expect(await amountOf('customer-1')).toBe(111);
         expect(await amountOf('mgr-2')).toBe(222);
+    });
+});
+
+describe('more concurrent writers', () => {
+    it('keeps a proposal and an edit of the same version when they run together', async () => {
+        const { versionId } = await draft();
+        scope = scopes.manager();
+        const proposal = writer.propose(ctx, versionId, [
+            { lineId: await idOf('mgr-1'), proposalAmount: 700 },
+        ]);
+        scope = scopes.head();
+        const edit = writer.updateLines(ctx, versionId, [
+            { lineId: await idOf('mgr-2'), amount: 333 },
+        ]);
+        await Promise.all([proposal, edit]);
+        expect(await amountOf('mgr-2')).toBe(333);
+        const [{ proposalAmount }] = await dataSource.query(
+            `SELECT "proposalAmount" FROM sales_plan_line WHERE "subjectId" = 'mgr-1'`,
+        );
+        expect(Number(proposalAmount)).toBe(700);
+    });
+
+    it('keeps the customers two managers under different heads add at the same time', async () => {
+        const { versionId } = await draft();
+        const under1 = Number(await idOf('mgr-1'));
+        const under3 = Number(await idOf('mgr-3'));
+        scope = scopes.manager();
+        const first = writer.changeUnder(
+            ctx,
+            versionId,
+            under1,
+            [up('customer-9', 'customer', 10)] as never,
+            [],
+        );
+        scope = scopes.manager3();
+        const second = writer.changeUnder(
+            ctx,
+            versionId,
+            under3,
+            [up('customer-2', 'customer', 20)] as never,
+            [],
+        );
+        await Promise.all([first, second]);
+        expect(await exists('customer-9')).toBe(true);
+        expect(
+            (
+                await dataSource.query(
+                    `SELECT 1 FROM sales_plan_line WHERE "subjectId" = 'customer-2'`,
+                )
+            ).length,
+        ).toBe(2);
+    });
+
+    it('keeps both when a manager adds a customer while the head edits another line', async () => {
+        const { versionId } = await draft();
+        scope = scopes.manager();
+        const add = changeUnder(versionId, 'mgr-1', [up('customer-9', 'customer', 10)]);
+        scope = scopes.head();
+        const edit = writer.updateLines(ctx, versionId, [
+            { lineId: await idOf('mgr-2'), amount: 222 },
+        ]);
+        await Promise.all([add, edit]);
+        expect(await exists('customer-9')).toBe(true);
+        expect(await amountOf('mgr-2')).toBe(222);
+    });
+
+    it('keeps both customers when two writers add under the same line at once', async () => {
+        const { versionId } = await draft();
+        scope = scopes.owner();
+        const a = changeUnder(versionId, 'mgr-1', [up('customer-9', 'customer', 10)]);
+        const b = changeUnder(versionId, 'mgr-1', [up('customer-3', 'customer', 10)]);
+        await Promise.all([a, b]);
+        expect(await exists('customer-9')).toBe(true);
+        expect(await exists('brand-1')).toBe(true);
+    });
+});
+
+describe('visibility follows the revision that is read', () => {
+    async function revisedWithoutManager(): Promise<{
+        planId: number;
+        first: number;
+        second: number;
+    }> {
+        const { planId, versionId } = await draft();
+        await lifecycle.cancelDraft(ctx, versionId);
+        const second = await plans.revise(ctx, planId, 'Why the plan changed', OWNER);
+        scope = scopes.owner();
+        await write.saveLines(
+            ctx,
+            second.id as number,
+            tree.filter(line => !['mgr-1', 'customer-1', 'brand-1'].includes(line.key)),
+        );
+        return { planId, first: versionId, second: second.id as number };
+    }
+
+    it('drops a plan whose latest revision no longer has a line of the caller from the list, the card and the counts', async () => {
+        const { planId, first, second } = await revisedWithoutManager();
+        scope = scopes.manager();
+        expect((await read.list(ctx, {}, true)).totalItems).toBe(0);
+        expect(await read.plan(ctx, planId, true)).toBeNull();
+        expect((await read.statusCounts(ctx, {})).every(c => c.count === 0)).toBe(true);
+        expect(await seen(second)).toEqual([]);
+        expect(await seen(first)).toEqual(['mgr-1']);
+    });
+
+    it('lists only the revisions that carry a line of the caller, all of them for the owner', async () => {
+        const { planId, first } = await revisedWithoutManager();
+        scope = scopes.manager();
+        expect((await read.versions(ctx, planId)).map(v => v.id)).toEqual([String(first)]);
+        scope = scopes.owner();
+        expect(await read.versions(ctx, planId)).toHaveLength(2);
+    });
+
+    it('shows the justification only to readers of the whole plan', async () => {
+        const { planId } = await revisedWithoutManager();
+        scope = scopes.head();
+        expect((await read.versions(ctx, planId)).every(v => v.justification === null)).toBe(true);
+        for (const s of [scopes.owner(), scopes.parentHead(), scopes.director()]) {
+            scope = s;
+            expect((await read.versions(ctx, planId)).map(v => v.justification)).toContain(
+                'Why the plan changed',
+            );
+        }
+    });
+});
+
+describe('who proposes on which line', () => {
+    it('the plan owner proposes only on the own lines, the director on any line', async () => {
+        const { versionId } = await draft();
+        scope = scopes.owner();
+        await expect(
+            writer.propose(ctx, versionId, [{ lineId: await idOf('mgr-2'), proposalAmount: 1 }]),
+        ).rejects.toThrow();
+        scope = scopes.director();
+        await writer.propose(ctx, versionId, [{ lineId: await idOf('mgr-2'), proposalAmount: 1 }]);
+    });
+});
+
+describe('customer lines in a whole-plan save', () => {
+    it('refuses a customer the caller does not see, also for the owner', async () => {
+        const { versionId } = await draft();
+        scope = scopes.owner();
+        await expect(
+            write.saveLines(ctx, versionId, [...tree, row('customer-77', 'mgr-3', 'customer', 1)]),
+        ).rejects.toThrow();
+        expect(await exists('customer-77')).toBe(false);
+    });
+});
+
+describe('pickers for customer and brand lines', () => {
+    beforeEach(async () => {
+        const rows = Array.from({ length: 25 }, (_, i) => `('brand-${i}', 'Acme ${i}', true)`).join(
+            ', ',
+        );
+        await dataSource.query(
+            `INSERT INTO manufacturer ("externalId", name, "isActive") VALUES ${rows}, ('off', 'Acme off', false), ('percent', '100% Pure', true)`,
+        );
+    });
+
+    it('returns the customers the caller sees, with the id a line stores, and caps the take', async () => {
+        const options = await subjects.options(ctx, 'customer', null, 100);
+        expect(options.map(o => o.subjectId)).toEqual(visibleCustomers);
+        expect(options[0]).toEqual({ subjectId: 'customer-1', name: 'Name customer-1' });
+    });
+
+    it('searches manufacturers by name, skips inactive ones and escapes the wildcard', async () => {
+        expect((await subjects.options(ctx, 'brand', 'acme', 100)).length).toBe(20);
+        expect((await subjects.options(ctx, 'brand', 'acme 1', 5)).map(o => o.subjectId)).toContain(
+            'brand-1',
+        );
+        expect(await subjects.options(ctx, 'brand', 'off', 5)).toEqual([]);
+        expect((await subjects.options(ctx, 'brand', '%', 5)).map(o => o.subjectId)).toEqual([
+            'percent',
+        ]);
+        expect(await subjects.options(ctx, 'brand', null, 3)).toHaveLength(3);
+    });
+
+    it('refuses the other kinds', async () => {
+        for (const kind of ['department', 'head', 'manager'] as const) {
+            await expect(subjects.options(ctx, kind, null, 5)).rejects.toThrow();
+        }
     });
 });

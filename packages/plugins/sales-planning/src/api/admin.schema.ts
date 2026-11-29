@@ -138,6 +138,25 @@ export const adminApiExtensions: DocumentNode = gql`
         existingPlanId: ID
     }
 
+    "One line of changeSalesPlanLinesUnder. lineId set: edit that line (kind and subject stay). lineId omitted: create it; a new line carries no proposal."
+    input SalesPlanLineUpsertInput {
+        lineId: ID
+        key: String
+        parentLineId: ID
+        parentKey: String
+        kind: SalesPlanLineKind!
+        subjectId: String!
+        metric: String!
+        targetAmount: Money!
+        proposalAmount: Money
+        amount: Money!
+    }
+
+    type SalesPlanSubjectOption {
+        subjectId: String!
+        name: String!
+    }
+
     input SalesPlanLineProposalInput {
         lineId: ID!
         proposalAmount: Money!
@@ -215,6 +234,12 @@ export const adminApiExtensions: DocumentNode = gql`
             take: Int
         ): [SalesPlanLine!]!
         salesPlanMetrics: [SalesPlanMetric!]!
+        "Pick values for customer and brand lines (at most 20): the customers the caller sees, or manufacturers by name; other kinds are refused. subjectId is what the line stores."
+        salesPlanSubjectOptions(
+            kind: SalesPlanLineKind!
+            search: String
+            take: Int
+        ): [SalesPlanSubjectOption!]!
         "Departments the caller may create a plan for, with the plan of the period when one exists; empty for a manager."
         salesPlanCreatableDepartments(
             periodStart: DateTime!
@@ -228,11 +253,12 @@ export const adminApiExtensions: DocumentNode = gql`
     extend type Mutation {
         createSalesPlan(input: CreateSalesPlanInput!): SalesPlan!
         saveSalesPlanLines(versionId: ID!, lines: [SalesPlanLineInput!]!): SalesPlanVersion!
-        "Creates, edits and deletes the lines below one line in a single step; parentKey null means a direct child of parentLineId."
-        replaceSalesPlanLinesUnder(
+        "Touches only the named lines below one line: upserts edit an existing line (lineId) or create a new one (key, parentLineId or parentKey, default the target), removeLineIds delete a line with what is below it."
+        changeSalesPlanLinesUnder(
             versionId: ID!
             parentLineId: ID!
-            lines: [SalesPlanLineInput!]!
+            upserts: [SalesPlanLineUpsertInput!]!
+            removeLineIds: [ID!]!
         ): SalesPlanVersion!
         updateSalesPlanLines(
             versionId: ID!

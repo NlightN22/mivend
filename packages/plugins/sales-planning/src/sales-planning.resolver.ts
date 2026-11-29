@@ -16,6 +16,7 @@ import {
     SalesPlanDepartmentsService,
     type CreatableDepartment,
 } from './sales-plan-departments.service';
+import { SalesPlanSubjectsService, type SubjectOption } from './sales-plan-subjects.service';
 import { SalesPlanLinesService } from './sales-plan-lines.service';
 import { SalesPlanReadService } from './sales-plan-read.service';
 import {
@@ -23,8 +24,9 @@ import {
     type CreateSalesPlanArgs,
     type LineChangeArgs,
     type LineInputArgs,
+    type LineUpsertArgs,
 } from './sales-plan-write.service';
-import type { PlanVersionStatus } from './types';
+import type { PlanLineKind, PlanVersionStatus } from './types';
 
 const READ = CustomPermission.ReadSalesPlans.Permission;
 const EDIT = CustomPermission.EditSalesPlans.Permission;
@@ -39,6 +41,7 @@ export class SalesPlanningResolver {
         private readonly fact: SalesPlanFactService,
         private readonly lineWriter: SalesPlanLineWriterService,
         private readonly departments: SalesPlanDepartmentsService,
+        private readonly subjects: SalesPlanSubjectsService,
     ) {}
 
     @Query()
@@ -102,6 +105,15 @@ export class SalesPlanningResolver {
 
     @Query()
     @Allow(READ)
+    salesPlanSubjectOptions(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { kind: PlanLineKind; search?: string; take?: number },
+    ): Promise<SubjectOption[]> {
+        return this.subjects.options(ctx, args.kind, args.search, args.take);
+    }
+
+    @Query()
+    @Allow(READ)
     async salesPlanMetrics(
         @Ctx() ctx: RequestContext,
     ): Promise<Array<{ code: string; name: string; additive: boolean; factAvailable: boolean }>> {
@@ -161,15 +173,22 @@ export class SalesPlanningResolver {
     @Mutation()
     @Transaction()
     @Allow(EDIT)
-    replaceSalesPlanLinesUnder(
+    changeSalesPlanLinesUnder(
         @Ctx() ctx: RequestContext,
-        @Args() args: { versionId: ID; parentLineId: ID; lines: LineInputArgs[] },
+        @Args()
+        args: {
+            versionId: ID;
+            parentLineId: ID;
+            upserts: LineUpsertArgs[];
+            removeLineIds: ID[];
+        },
     ): Promise<SalesPlanVersionDto> {
-        return this.lineWriter.replaceUnder(
+        return this.lineWriter.changeUnder(
             ctx,
             Number(args.versionId),
             Number(args.parentLineId),
-            args.lines,
+            args.upserts,
+            args.removeLineIds.map(String),
         );
     }
 

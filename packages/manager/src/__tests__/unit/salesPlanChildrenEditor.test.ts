@@ -9,7 +9,7 @@ vi.mock('../../api/salesPlans', async importOriginal => ({
     fetchSalesPlanLines: fetchLines,
 }));
 
-import { useChildrenEditor } from '../../composables/useChildrenEditor';
+import { useChildrenEditor, type ChildrenEditor } from '../../composables/useChildrenEditor';
 
 const line = (id: string, amount: number, proposal: number | null = null): SalesPlanLine =>
     ({
@@ -26,7 +26,7 @@ const line = (id: string, amount: number, proposal: number | null = null): Sales
 
 const parent = { id: 'm', kind: 'manager' } as unknown as SalesPlanLine;
 
-async function loaded() {
+async function loaded(): Promise<ChildrenEditor> {
     const editor = useChildrenEditor('v1', 'turnover', parent, 'customer');
     await editor.load();
     return editor;

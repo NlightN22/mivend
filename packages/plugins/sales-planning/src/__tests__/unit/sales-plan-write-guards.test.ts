@@ -22,6 +22,7 @@ const make = (scope: PlanScope, ownDepartment: string | null = 'dept-1'): SalesP
         { isVisible: async () => true } as never,
         {} as never,
         { getOwnDepartmentId: async () => ownDepartment } as never,
+        {} as never,
     );
 
 const args = {

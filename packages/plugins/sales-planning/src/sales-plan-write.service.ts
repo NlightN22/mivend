@@ -15,6 +15,7 @@ import { writesWholePlan } from './line-scope';
 import type { LineDraft } from './line-tree';
 import type { SalesPlanVersionDto } from './sales-plan-api.types';
 import { toVersionDto } from './sales-plan-mapping';
+import { SalesPlanCustomerGuardService } from './sales-plan-customer-guard.service';
 import { SalesPlanSubmittedEvent } from './sales-plan-submitted.event';
 import { SalesPlanLifecycleService } from './sales-plan-lifecycle.service';
 import { SalesPlanReadService } from './sales-plan-read.service';
@@ -31,7 +32,11 @@ export interface CreateSalesPlanArgs {
     basis: PlanBasis;
 }
 
-export type { LineChangeArgs, LineInputArgs } from './sales-plan-line-writer.service';
+export type {
+    LineChangeArgs,
+    LineInputArgs,
+    LineUpsertArgs,
+} from './sales-plan-line-writer.service';
 
 const isDay = (value: Date): string => value.toISOString().slice(0, 10);
 const UNIQUE_VIOLATION = '23505';
@@ -47,6 +52,7 @@ export class SalesPlanWriteService {
         private readonly read: SalesPlanReadService,
         private readonly eventBus: EventBus,
         private readonly accessScope: AccessScopeService,
+        private readonly customers: SalesPlanCustomerGuardService,
     ) {}
 
     // A department head plans for the own department and below, the company-wide scope for any; a manager creates none.
@@ -96,6 +102,10 @@ export class SalesPlanWriteService {
         >,
     ): Promise<SalesPlanVersionDto> {
         await this.ownedVersion(ctx, versionId);
+        await this.customers.assertVisible(
+            ctx,
+            lines.filter(line => line.kind === 'customer').map(line => line.subjectId),
+        );
         await this.plans.saveLines(
             ctx,
             versionId,
@@ -172,7 +182,7 @@ export class SalesPlanWriteService {
         const plan = await this.connection
             .getRepository(ctx, SalesPlan)
             .findOneByOrFail({ id: version.planId });
-        return toVersionDto(plan, version);
+        return toVersionDto(plan, version, true);
     }
 }
 

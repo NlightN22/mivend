@@ -94,9 +94,12 @@ describe('plan owner and the company-wide scope', () => {
         expect(ids(owner.visible)).toHaveLength(12);
         expect(owner.writable.has(1)).toBe(true);
         expect(owner.wholePlanWrite).toBe(true);
+        expect(owner.proposable.size).toBe(0);
+        expect(ids(owner.attachable)).toHaveLength(12);
         const director = lineAccess(tree, access({ kind: 'all' }));
         expect(ids(director.visible)).toHaveLength(12);
         expect(ids(director.writable)).toHaveLength(12);
+        expect(ids(director.proposable)).toHaveLength(12);
     });
 });
 

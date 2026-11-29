@@ -69,7 +69,7 @@ export class SalesPlanLinesService {
                 remainder: sums?.remainder ?? 0,
                 editable: draft && canEditRight && access.writable.has(id),
                 proposable: draft && canEditRight && access.proposable.has(id),
-                canAddChildren: draft && canEditRight && access.proposable.has(id),
+                canAddChildren: draft && canEditRight && access.attachable.has(id),
             };
         });
     }

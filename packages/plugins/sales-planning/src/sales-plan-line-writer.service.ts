@@ -6,18 +6,18 @@ import {
     TransactionalConnection,
     UserInputError,
 } from '@vendure/core';
-import { CounterpartyService } from '@mivend/plugin-counterparty';
-import { findBounded, getManyBounded, withAggregateLock } from 'shared';
+import { findBounded, withAggregateLock } from 'shared';
 import type { Repository } from 'typeorm';
 
 import { SalesPlan } from './entities/sales-plan.entity';
 import { SalesPlanLine } from './entities/sales-plan-line.entity';
 import { SalesPlanVersion } from './entities/sales-plan-version.entity';
-import { lineAccess, type LineAccess } from './line-scope';
+import { lineAccess, readsWholePlan, type LineAccess } from './line-scope';
 import { validateLineTree, type LineDraft } from './line-tree';
 import { insertLevels } from './line-writer';
 import type { SalesPlanVersionDto } from './sales-plan-api.types';
 import { toVersionDto } from './sales-plan-mapping';
+import { SalesPlanCustomerGuardService } from './sales-plan-customer-guard.service';
 import { SalesPlanReadService } from './sales-plan-read.service';
 import { SalesPlanScopeService, accessOf } from './sales-plan-scope.service';
 import { planLockKey } from './sales-plan.service';
@@ -27,6 +27,19 @@ export interface LineChangeArgs {
     lineId: string;
     targetAmount?: number | null;
     amount?: number | null;
+}
+
+export interface LineUpsertArgs {
+    lineId?: string | null;
+    key?: string | null;
+    parentLineId?: string | null;
+    parentKey?: string | null;
+    kind: LineDraft['kind'];
+    subjectId: string;
+    metric: string;
+    targetAmount: number;
+    proposalAmount?: number | null;
+    amount: number;
 }
 
 export type LineInputArgs = Omit<LineDraft, 'parentKey' | 'proposalAmount'> & {
@@ -39,6 +52,30 @@ interface Locked {
     lines: SalesPlanLine[];
     access: LineAccess;
     repo: Repository<SalesPlanLine>;
+}
+
+function subtreeOf(
+    lines: readonly SalesPlanLine[],
+    from: readonly number[],
+    withSelf: boolean,
+): Set<number> {
+    const children = new Map<number, number[]>();
+    for (const line of lines) {
+        if (line.parentLineId === null) continue;
+        children.set(line.parentLineId, [
+            ...(children.get(line.parentLineId) ?? []),
+            line.id as number,
+        ]);
+    }
+    const seen = new Set<number>();
+    const stack = withSelf ? [...from] : from.flatMap(id => children.get(id) ?? []);
+    while (stack.length > 0) {
+        const id = stack.pop() as number;
+        if (seen.has(id)) continue;
+        seen.add(id);
+        stack.push(...(children.get(id) ?? []));
+    }
+    return seen;
 }
 
 const isMinorUnits = (value: number): boolean => Number.isSafeInteger(value) && value >= 0;
@@ -60,7 +97,7 @@ export class SalesPlanLineWriterService {
         private readonly connection: TransactionalConnection,
         private readonly scopes: SalesPlanScopeService,
         private readonly read: SalesPlanReadService,
-        private readonly counterparties: CounterpartyService,
+        private readonly customers: SalesPlanCustomerGuardService,
     ) {}
 
     // Amounts and targets of single lines: strictly below a line the caller owns, or any line for the plan owner.
@@ -111,70 +148,120 @@ export class SalesPlanLineWriterService {
         });
     }
 
-    // Creates, edits and deletes everything below one line in a single step; the whole tree is validated again.
-    replaceUnder(
+    // Touches only the lines it names: edits existing ones, adds new ones, removes ones with what is below them.
+    changeUnder(
         ctx: RequestContext,
         versionId: number,
-        parentLineId: number,
-        input: readonly LineInputArgs[],
+        targetLineId: number,
+        upserts: readonly LineUpsertArgs[],
+        removeLineIds: readonly string[],
     ): Promise<SalesPlanVersionDto> {
+        for (const upsert of upserts) {
+            for (const value of [upsert.targetAmount, upsert.amount, upsert.proposalAmount]) {
+                if (value != null && !isMinorUnits(value))
+                    throw new UserInputError('Invalid amount');
+            }
+        }
         return this.inDraft(ctx, versionId, async ({ lines, access, repo }) => {
-            const parent = lines.find(line => line.id === parentLineId);
-            if (!parent || !access.visible.has(parentLineId)) {
-                throw new EntityNotFoundError('SalesPlanLine', String(parentLineId));
+            if (!lines.some(l => l.id === targetLineId) || !access.visible.has(targetLineId)) {
+                throw new EntityNotFoundError('SalesPlanLine', String(targetLineId));
             }
-            if (!access.proposable.has(parentLineId)) throw new ForbiddenError();
-            const doomed = new Set<number>();
-            const stack = [parentLineId];
-            while (stack.length > 0) {
-                const id = stack.pop() as number;
-                for (const line of lines) {
-                    if (line.parentLineId === id && !doomed.has(line.id as number)) {
-                        doomed.add(line.id as number);
-                        stack.push(line.id as number);
+            if (!access.attachable.has(targetLineId)) throw new ForbiddenError();
+            const byId = new Map(lines.map(line => [String(line.id), line]));
+            const below = subtreeOf(lines, [targetLineId], false);
+            const removed = removeLineIds.map(id => this.visibleLine(byId, access, id));
+            for (const line of removed)
+                if (!below.has(line.id as number)) throw new ForbiddenError();
+            const doomed = subtreeOf(
+                lines,
+                removed.map(line => line.id as number),
+                true,
+            );
+            const fresh: LineDraft[] = [];
+            const existingParents = new Map<string, number>();
+            const edited: SalesPlanLine[] = [];
+            const newKeys = new Set(upserts.filter(u => !u.lineId).map(u => `new:${u.key}`));
+            for (const upsert of upserts) {
+                if (upsert.lineId) {
+                    const line = this.visibleLine(byId, access, upsert.lineId);
+                    const id = line.id as number;
+                    if (!below.has(id) || doomed.has(id) || !access.writable.has(id)) {
+                        throw new ForbiddenError();
                     }
+                    if (line.kind !== upsert.kind || line.subjectId !== upsert.subjectId) {
+                        throw new UserInputError(
+                            'The kind and the subject of a line do not change',
+                        );
+                    }
+                    line.targetAmount = upsert.targetAmount;
+                    line.amount = upsert.amount;
+                    if (upsert.proposalAmount != null) {
+                        if (!access.proposable.has(id)) throw new ForbiddenError();
+                        line.proposalAmount = upsert.proposalAmount;
+                    }
+                    edited.push(line);
+                    continue;
                 }
+                if (!upsert.key) throw new UserInputError('A new line needs a key');
+                const parentKey = this.parentKeyOf(
+                    upsert,
+                    targetLineId,
+                    byId,
+                    access,
+                    below,
+                    doomed,
+                    newKeys,
+                );
+                if (!newKeys.has(parentKey)) existingParents.set(parentKey, Number(parentKey));
+                fresh.push({
+                    key: `new:${upsert.key}`,
+                    parentKey,
+                    kind: upsert.kind,
+                    subjectId: upsert.subjectId,
+                    metric: upsert.metric,
+                    targetAmount: upsert.targetAmount,
+                    proposalAmount: null,
+                    amount: upsert.amount,
+                });
             }
-            const fresh: LineDraft[] = input.map(line => ({
-                ...line,
-                key: `new:${line.key}`,
-                parentKey: line.parentKey ? `new:${line.parentKey}` : String(parentLineId),
-                proposalAmount: line.proposalAmount ?? null,
-            }));
             validateLineTree([
                 ...lines.filter(line => !doomed.has(line.id as number)).map(draftOf),
                 ...fresh,
             ]);
-            await this.assertCustomersVisible(
+            await this.customers.assertVisible(
                 ctx,
                 fresh.filter(line => line.kind === 'customer').map(line => line.subjectId),
             );
             if (doomed.size > 0) await repo.delete([...doomed]);
-            await insertLevels(
-                repo,
-                versionId,
-                fresh.map(line => ({
-                    ...line,
-                    parentKey: line.parentKey === String(parentLineId) ? null : line.parentKey,
-                })),
-                parentLineId,
-            );
+            if (edited.length > 0) await repo.save(edited, { chunk: 1000 });
+            await insertLevels(repo, versionId, fresh, null, existingParents);
         });
     }
 
-    // A customer line goes only on a customer the caller may see, so a manager plans for the own customers.
-    private async assertCustomersVisible(
-        ctx: RequestContext,
-        erpIds: readonly string[],
-    ): Promise<void> {
-        const wanted = [...new Set(erpIds)];
-        if (wanted.length === 0) return;
-        const qb = (await this.counterparties.visibleFilteredQb(ctx, {})).andWhere(
-            'c.erpId IN (:...wanted)',
-            { wanted },
-        );
-        const found = await getManyBounded(qb, wanted.length);
-        if (found.length !== wanted.length) throw new ForbiddenError();
+    // A new line hangs under another new line (parentKey), an existing line below the target (parentLineId), or the target.
+    private parentKeyOf(
+        upsert: LineUpsertArgs,
+        targetLineId: number,
+        byId: ReadonlyMap<string, SalesPlanLine>,
+        access: LineAccess,
+        below: ReadonlySet<number>,
+        doomed: ReadonlySet<number>,
+        newKeys: ReadonlySet<string>,
+    ): string {
+        if (upsert.parentKey) {
+            const key = `new:${upsert.parentKey}`;
+            if (!newKeys.has(key)) throw new UserInputError('Unknown parent key');
+            return key;
+        }
+        const parent = upsert.parentLineId
+            ? this.visibleLine(byId, access, upsert.parentLineId)
+            : byId.get(String(targetLineId));
+        const id = parent?.id as number;
+        if (!parent || (id !== targetLineId && !below.has(id)) || doomed.has(id)) {
+            throw new ForbiddenError();
+        }
+        if (!access.attachable.has(id)) throw new ForbiddenError();
+        return String(id);
     }
 
     private visibleLine(
@@ -230,6 +317,6 @@ export class SalesPlanLineWriterService {
         const fresh = await this.connection
             .getRepository(ctx, SalesPlanVersion)
             .findOneByOrFail({ id: versionId });
-        return toVersionDto(plan, fresh);
+        return toVersionDto(plan, fresh, readsWholePlan(accessOf(scope, plan)));
     }
 }

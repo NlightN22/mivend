@@ -14,10 +14,13 @@ export async function insertLevels(
     versionId: number,
     lines: readonly Writable[],
     rootParentId: number | null = null,
+    existing: ReadonlyMap<string, number> = new Map(),
 ): Promise<Map<string, number>> {
-    const idByKey = new Map<string, number>();
-    let level = lines.filter(line => line.parentKey === null);
-    let pending = lines.filter(line => line.parentKey !== null);
+    const idByKey = new Map<string, number>(existing);
+    const isRoot = (line: Writable): boolean =>
+        line.parentKey === null || existing.has(line.parentKey);
+    let level = lines.filter(isRoot);
+    let pending = lines.filter(line => !isRoot(line));
     while (level.length > 0) {
         const entities = level.map(
             line =>

@@ -6,7 +6,12 @@ import { planVersionNumber } from './types';
 const asDate = (day: string | Date): Date =>
     day instanceof Date ? day : new Date(`${day}T00:00:00.000Z`);
 
-export function toVersionDto(plan: SalesPlan, version: SalesPlanVersion): SalesPlanVersionDto {
+// The justification is shown to readers of the whole plan only; a person with a line of the own never reads it.
+export function toVersionDto(
+    plan: SalesPlan,
+    version: SalesPlanVersion,
+    withJustification: boolean,
+): SalesPlanVersionDto {
     return {
         id: String(version.id),
         planId: String(version.planId),
@@ -14,7 +19,7 @@ export function toVersionDto(plan: SalesPlan, version: SalesPlanVersion): SalesP
         number: planVersionNumber(plan.number, version.versionNumber),
         status: version.status,
         basis: version.basis,
-        justification: version.justification,
+        justification: withJustification ? version.justification : null,
         submittedAt: version.submittedAt,
         decidedAt: version.decidedAt,
         createdAt: version.createdAt,
@@ -26,7 +31,7 @@ export function toPlanDto(
     latest: SalesPlanVersion,
     departments: ReadonlyMap<string, string>,
     owners: ReadonlyMap<string, string>,
-    may: { whole: boolean; lines: boolean },
+    may: { whole: boolean; lines: boolean; justification: boolean },
 ): SalesPlanDto {
     return {
         id: String(plan.id),
@@ -41,7 +46,7 @@ export function toPlanDto(
         parentPlanId: plan.parentPlanId === null ? null : String(plan.parentPlanId),
         effectiveVersionId:
             plan.effectiveVersionId === null ? null : String(plan.effectiveVersionId),
-        latestVersion: toVersionDto(plan, latest),
+        latestVersion: toVersionDto(plan, latest, may.justification),
         canEdit: may.whole && latest.status === 'draft',
         canEditLines: may.lines && latest.status === 'draft',
         createdAt: plan.createdAt,

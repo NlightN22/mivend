@@ -100,17 +100,24 @@ below it) and by plan ownership (`ownerAdministratorId`).
 | Head of a parent department | the whole plan of a department below the own one | nothing | nothing | none |
 | General director (`all`), superadmin | every plan | every line | every line | everything; may name another owner |
 
+- Proposals (`proposalAmount`): a person proposes on the own line and below. The plan owner proposes only on the own lines (not on a
+  line they merely set from above); the general director (`all`) may propose on any line.
 - A target is set from above: the own line's target is never changed by its holder, only proposed on (`proposalAmount`).
-- A plan is listed when the caller owns it, heads a department above it, or has a line of the own in any of its versions;
-  for anyone else the plan, its versions, lines, fact, diff and status counts answer as if it did not exist.
+- The list, the plan card and the status counts follow the latest revision: a plan is listed when the caller owns it, heads a
+  department above it, or has a line of the own in the latest revision; a revision made without the person drops it from
+  their list. A revision list shows a person only the revisions that carry a line of their own (readers of the whole plan see all),
+  and lines, diff and fact follow the revision that is read. For anyone else everything answers as if the plan did not exist.
+- The justification of a revision is shown only to readers of the whole plan (owner, parent-department head, general director).
 - Allocation sums, the remainder, the fact and the revision diff are computed over the visible lines only.
 - Creating a plan: a department head for the own department and the ones below it (department taken from the caller when not
   named), the general director for any; a manager none. The creator owns the plan (only the general director may name another owner).
   A department that already has a plan for the period is refused with a clear error. `salesPlanCreatableDepartments` lists the
   departments the form may offer, with the existing plan of the period.
-- Line-level writes (`updateSalesPlanLines`, `proposeSalesPlanLines`, `replaceSalesPlanLinesUnder`) check every line against
-  the table under the plan lock and validate the whole tree again; a customer line may be placed only on a customer the
-  caller sees. `saveSalesPlanLines`, revise, withdraw and submit are for the plan owner and the company-wide scope.
+- Line-level writes (`updateSalesPlanLines`, `proposeSalesPlanLines`, `changeSalesPlanLinesUnder`) check every line against
+  the table under the plan lock and validate the whole tree again. `changeSalesPlanLinesUnder` touches only the named lines
+  (edit by `lineId`, create with a `key`, remove by id with what is below), so a client with a stale view cannot delete rows
+  it did not name. A customer line may be placed only on a customer the caller sees, in every write path, whole-plan save included;
+  `salesPlanSubjectOptions` offers exactly those customers (and manufacturers for brand lines, at most 20, by name). `saveSalesPlanLines`, revise, withdraw and submit are for the plan owner and the company-wide scope.
 
 Subjects are ERP ids: a department line carries the department ERP id, a head and a manager line the person's ERP user id,
 a customer line the counterparty ERP id and a brand line the manufacturer id, so the same keys serve the analytics service

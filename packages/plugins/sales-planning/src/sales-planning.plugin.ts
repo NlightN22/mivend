@@ -9,6 +9,8 @@ import { SalesPlan } from './entities/sales-plan.entity';
 import { SalesPlanLine } from './entities/sales-plan-line.entity';
 import { SalesPlanMetric } from './entities/sales-plan-metric.entity';
 import { SalesPlanVersion } from './entities/sales-plan-version.entity';
+import { SalesPlanCustomerGuardService } from './sales-plan-customer-guard.service';
+import { SalesPlanSubjectsService } from './sales-plan-subjects.service';
 import { SalesPlanDepartmentsService } from './sales-plan-departments.service';
 import { SalesPlanLineWriterService } from './sales-plan-line-writer.service';
 import { SalesPlanFactService } from './sales-plan-fact.service';
@@ -41,6 +43,8 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         SalesPlanFactService,
         SalesPlanLineWriterService,
         SalesPlanDepartmentsService,
+        SalesPlanSubjectsService,
+        SalesPlanCustomerGuardService,
     ],
     exports: [SalesPlanService, SalesPlanLifecycleService, SalesPlanReadService],
     adminApiExtensions: { schema: adminApiExtensions, resolvers: [SalesPlanningResolver] },

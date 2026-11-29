@@ -28,8 +28,10 @@ export interface LineAccess {
     owned: Set<number>;
     // Lines whose amounts the caller may change: strictly below an owned line, the top line for the plan owner.
     writable: Set<number>;
-    // Lines the caller may propose on or add children to: owned lines and everything below.
+    // Lines the caller may propose an amount on: the lines of the own and everything below; the company-wide scope: any.
     proposable: Set<number>;
+    // Lines the caller may add children under or remove below: owned lines and everything below.
+    attachable: Set<number>;
     wholePlanWrite: boolean;
 }
 
@@ -87,11 +89,17 @@ export function lineAccess(lines: readonly ScopeLine[], access: PlanAccess): Lin
         ? tops
         : lines.filter(line => mine(line) || headed(line)).map(line => line.id);
     const below = descendants(owned, children, false);
+    const own = lines.filter(line => mine(line) || headed(line)).map(line => line.id);
+    const ownBelow = descendants(own, children, false);
     return {
         visible: descendants(anchors, children, true),
         owned: new Set(owned),
         writable: new Set([...below, ...(wholeWrite ? tops : [])]),
-        proposable: new Set([...owned, ...below]),
+        proposable:
+            access.kind === 'all'
+                ? new Set(lines.map(line => line.id))
+                : new Set([...own, ...ownBelow]),
+        attachable: new Set([...owned, ...below]),
         wholePlanWrite: wholeWrite,
     };
 }

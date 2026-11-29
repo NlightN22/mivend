@@ -274,7 +274,7 @@ the approvals service. Visibility and writes follow the plan tree, not only the 
 below it, the plan owner and the `all` scope see the whole plan, and the head of a parent department reads the plan of a
 department below. Nothing above the own line is shown. The `salesPlan` scope (manager `own`, department head `department`,
 general director `all`) decides who may create plans (department scope for the own subtree, `all` for any, `own` none) and
-who reads whole plans. Plan against fact also needs `ReadAnalytics`. Details and the role x level table: `docs/sales-planning.md`.
+who reads whole plans. Plan against fact also needs `ReadAnalytics`. The list follows the latest revision, a revision list only the revisions with a line of the caller, and the justification is shown to readers of the whole plan only. Details and the role x level table: `docs/sales-planning.md`.
 
 ### Bulk operations (#337)
 

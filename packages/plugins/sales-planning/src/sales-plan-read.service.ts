@@ -9,7 +9,7 @@ import { SalesPlanMetric } from './entities/sales-plan-metric.entity';
 import { SalesPlanVersion } from './entities/sales-plan-version.entity';
 import { applyPlanFilter, applyPlanSort } from './sales-plan-list-query';
 import { SalesPlanNamesService } from './sales-plan-names.service';
-import { writesWholePlan } from './line-scope';
+import { readsWholePlan, writesWholePlan } from './line-scope';
 import { SalesPlanScopeService, accessOf, type PlanScope } from './sales-plan-scope.service';
 import { toPlanDto, toVersionDto } from './sales-plan-mapping';
 import type {
@@ -93,6 +93,7 @@ export class SalesPlanReadService {
         return (await this.hydrate(ctx, [id], scope, canEditRight))[0] ?? null;
     }
 
+    // Readers of the whole plan see every revision; anyone else only the revisions that carry a line of the own.
     async versions(ctx: RequestContext, planId: number): Promise<SalesPlanVersionDto[]> {
         const scope = await this.scopes.resolve(ctx);
         if (!(await this.isVisible(ctx, scope, planId))) return [];
@@ -104,15 +105,55 @@ export class SalesPlanReadService {
             { where: { planId }, order: { versionNumber: 'DESC' } },
             PLAN_VERSIONS_CEILING,
         );
-        return rows.map(row => toVersionDto(plan, row));
+        const whole = readsWholePlan(accessOf(scope, plan));
+        const own = whole
+            ? null
+            : await this.versionsWithOwnLines(
+                  ctx,
+                  scope,
+                  rows.map(r => r.id as number),
+              );
+        return rows
+            .filter(row => own === null || own.has(row.id as number))
+            .map(row => toVersionDto(plan, row, whole));
+    }
+
+    private async versionsWithOwnLines(
+        ctx: RequestContext,
+        scope: PlanScope,
+        versionIds: number[],
+    ): Promise<Set<number>> {
+        const parts: string[] = [];
+        const params: unknown[] = [versionIds];
+        if (scope.readErpIds.size > 0) {
+            params.push([...scope.readErpIds]);
+            parts.push(`("kind" IN ('head', 'manager') AND "subjectId" = ANY($${params.length}))`);
+        }
+        if (scope.kind === 'department' && scope.departmentErpIds?.length) {
+            params.push(scope.departmentErpIds);
+            parts.push(
+                `("kind" = 'department' AND "parentLineId" IS NOT NULL AND "subjectId" = ANY($${params.length}))`,
+            );
+        }
+        if (parts.length === 0) return new Set();
+        const rows = await ctxQueryBounded<{ versionId: number }>(
+            this.connection,
+            ctx,
+            `SELECT DISTINCT "versionId" FROM "sales_plan_line"
+              WHERE "versionId" = ANY($1) AND (${parts.join(' OR ')})`,
+            params,
+            PLAN_VERSIONS_CEILING,
+        );
+        return new Set(rows.map(row => row.versionId));
     }
 
     async metrics(ctx: RequestContext): Promise<SalesPlanMetric[]> {
         return findBounded(this.connection.getRepository(ctx, SalesPlanMetric));
     }
 
+    // The plan is readable when the caller has a line of the own in any revision of it.
     async isVisible(ctx: RequestContext, scope: PlanScope, planId: number): Promise<boolean> {
-        const row = await this.baseQuery(ctx, scope, undefined)
+        const row = await this.baseQuery(ctx, scope, undefined, 'any')
             .andWhere('"p"."id" = :planId', { planId })
             .select('"p"."id"', 'planId')
             .getRawOne();
@@ -123,13 +164,14 @@ export class SalesPlanReadService {
         ctx: RequestContext,
         scope: PlanScope,
         options: SalesPlanListOptions | null | undefined,
+        mode: 'latest' | 'any' = 'latest',
     ): SelectQueryBuilder<SalesPlan> {
         const qb = this.connection
             .getRepository(ctx, SalesPlan)
             .createQueryBuilder('p')
             .leftJoin(SalesPlanVersion, 'v', VERSION_JOIN)
             .leftJoin(Department, 'd', '"d"."erpId" = "p"."departmentErpId"');
-        this.applyVisibility(qb, scope);
+        this.applyVisibility(qb, scope, mode);
         const term = options?.search?.trim();
         if (term) {
             qb.andWhere('("p"."number" ILIKE :planSearch OR "d"."name" ILIKE :planSearch)', {
@@ -141,7 +183,11 @@ export class SalesPlanReadService {
     }
 
     // A plan is listed when the caller owns it, heads a department above it, or has a line of their own in it.
-    private applyVisibility(qb: SelectQueryBuilder<SalesPlan>, scope: PlanScope): void {
+    private applyVisibility(
+        qb: SelectQueryBuilder<SalesPlan>,
+        scope: PlanScope,
+        mode: 'latest' | 'any',
+    ): void {
         if (scope.kind === 'all') return;
         const conditions: string[] = [];
         const params: Record<string, unknown> = {};
@@ -154,9 +200,13 @@ export class SalesPlanReadService {
             conditions.push('"p"."departmentErpId" IN (:...scopeAbove)');
             params.scopeAbove = above;
         }
-        const lineIn = (where: string): string => `EXISTS (SELECT 1 FROM "sales_plan_version" "sv"
-            JOIN "sales_plan_line" "sl" ON "sl"."versionId" = "sv"."id"
-            WHERE "sv"."planId" = "p"."id" AND ${where})`;
+        const lineIn = (where: string): string =>
+            mode === 'latest'
+                ? `EXISTS (SELECT 1 FROM "sales_plan_line" "sl"
+                    WHERE "sl"."versionId" = "v"."id" AND ${where})`
+                : `EXISTS (SELECT 1 FROM "sales_plan_version" "sv"
+                    JOIN "sales_plan_line" "sl" ON "sl"."versionId" = "sv"."id"
+                    WHERE "sv"."planId" = "p"."id" AND ${where})`;
         if (scope.readErpIds.size > 0) {
             conditions.push(
                 lineIn(
@@ -210,11 +260,12 @@ export class SalesPlanReadService {
             const plan = byId.get(id);
             const version = latest.get(id);
             if (!plan || !version) return [];
-            const wholeWrite = writesWholePlan(accessOf(scope, plan));
+            const access = accessOf(scope, plan);
             return [
                 toPlanDto(plan, version, departments, owners, {
-                    whole: wholeWrite && canEditRight,
+                    whole: writesWholePlan(access) && canEditRight,
                     lines: canEditRight,
+                    justification: readsWholePlan(access),
                 }),
             ];
         });
