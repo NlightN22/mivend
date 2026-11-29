@@ -74,3 +74,8 @@ request, which the service ends as `cancelled`.
   answered with an error and the version returns to its author with that reason (the implemented behaviour).
 - Questions from the service team are answered in this skill's "Decisions on record" after the owner decides, so one
   place keeps the contract agreements.
+- Sales plan parts (#420): the part (a line and everything below it) is the approved document; `documentId` is the part uuid and
+  `documentVersion` its revision. The part number is `<plan number>-<NN of the plan revision>-<ordinal>`. The request row is written in
+  the submit transaction through a port the approvals plugin fills, not by an event. The plan version becomes approved when every top
+  line has an approved department part. A result of `cancelled` is ignored; a part returned by a terminal service error carries the
+  reason as its comment.
