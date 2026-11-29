@@ -77,3 +77,13 @@ export function departmentSubtree(
     }
     return [...seen];
 }
+
+// One level of the shown lines: the roots (no parent, or a parent the caller cannot see) or the children of one line.
+export function levelOf<T extends { id: number | string; parentLineId: number | null }>(
+    shown: readonly T[],
+    parentLineId: number | null,
+): T[] {
+    if (parentLineId !== null) return shown.filter(line => line.parentLineId === parentLineId);
+    const ids = new Set(shown.map(line => Number(line.id)));
+    return shown.filter(line => line.parentLineId === null || !ids.has(line.parentLineId));
+}

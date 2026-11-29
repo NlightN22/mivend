@@ -6,7 +6,7 @@ import { SalesPlanLine } from './entities/sales-plan-line.entity';
 import { SalesPlanMetric } from './entities/sales-plan-metric.entity';
 import { SalesPlanVersion } from './entities/sales-plan-version.entity';
 import { allocateLines, type LineAllocation } from './line-tree';
-import { lineVisibility, type LineVisibility } from './line-scope';
+import { levelOf, lineVisibility, type LineVisibility } from './line-scope';
 import type { SalesPlanLineDto } from './sales-plan-api.types';
 import { diffLines, type DiffLine, type DiffRow } from './sales-plan-diff';
 import { SalesPlanNamesService, subjectKey } from './sales-plan-names.service';
@@ -46,12 +46,10 @@ export class SalesPlanLinesService {
         if (!view) return [];
         const { version, shown, visibility, allocation } = view;
         const draft = version.status === 'draft';
-        const page = shown
-            .filter(line => parentLineId === null || line.parentLineId === parentLineId)
-            .slice(
-                clampSkip(window.skip ?? undefined),
-                clampSkip(window.skip ?? undefined) + takeOf(window.take),
-            );
+        const page = levelOf(shown, parentLineId).slice(
+            clampSkip(window.skip ?? undefined),
+            clampSkip(window.skip ?? undefined) + takeOf(window.take),
+        );
         const names = await this.names.subjects(ctx, page);
         return page.map(line => {
             const sums = allocation.get(line.id as number);

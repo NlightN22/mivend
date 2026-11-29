@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { departmentSubtree, lineVisibility } from '../../line-scope';
+import { departmentSubtree, levelOf, lineVisibility } from '../../line-scope';
 
 const lines = [
     { id: 1, parentLineId: null, kind: 'department' as const, subjectId: 'dep-a' },
@@ -69,5 +69,24 @@ describe('lineVisibility with a head level', () => {
         const view = lineVisibility(tree, { kind: 'department', managerErpIds: new Set() });
         expect(view.inScope.has(2)).toBe(true);
         expect(view.ancestors.size).toBe(0);
+    });
+});
+
+describe('levelOf', () => {
+    const shown = [
+        { id: 1, parentLineId: null },
+        { id: 2, parentLineId: 1 },
+        { id: 3, parentLineId: 1 },
+        { id: 4, parentLineId: 2 },
+        { id: 9, parentLineId: 8 },
+    ];
+
+    it('returns the roots: no parent, or a parent the caller cannot see', () => {
+        expect(levelOf(shown, null).map(l => l.id)).toEqual([1, 9]);
+    });
+
+    it('returns only the direct children of the given line', () => {
+        expect(levelOf(shown, 1).map(l => l.id)).toEqual([2, 3]);
+        expect(levelOf(shown, 4)).toEqual([]);
     });
 });

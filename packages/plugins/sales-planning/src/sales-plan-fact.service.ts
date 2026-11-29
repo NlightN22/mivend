@@ -9,6 +9,7 @@ import {
     type FactAmountRow,
     type FactTable,
 } from './sales-plan-fact-calc';
+import { levelOf } from './line-scope';
 import { businessTimeZone, periodBounds } from './sales-plan-period';
 import { SalesPlanReadService } from './sales-plan-read.service';
 import { SalesPlanLinesService } from './sales-plan-lines.service';
@@ -55,12 +56,7 @@ export class SalesPlanFactService {
         const plan = await this.connection
             .getRepository(ctx, SalesPlan)
             .findOneByOrFail({ id: version.planId });
-        const shownIds = new Set(shown.map(line => line.id as number));
-        const reported = shown.filter(line =>
-            parentLineId === null
-                ? line.parentLineId === null || !shownIds.has(line.parentLineId)
-                : line.parentLineId === parentLineId,
-        );
+        const reported = levelOf(shown, parentLineId);
         const sources = new Map(
             (await this.read.metrics(ctx)).map(metric => [metric.code, metric.factSource]),
         );
