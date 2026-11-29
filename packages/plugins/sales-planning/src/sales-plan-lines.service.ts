@@ -3,7 +3,6 @@ import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { clampSkip, findBounded } from 'shared';
 
 import { SalesPlanLine } from './entities/sales-plan-line.entity';
-import { SalesPlanMetric } from './entities/sales-plan-metric.entity';
 import { SalesPlanVersion } from './entities/sales-plan-version.entity';
 import { allocateLines, type LineAllocation } from './line-tree';
 import { levelOf, lineVisibility, type LineVisibility } from './line-scope';

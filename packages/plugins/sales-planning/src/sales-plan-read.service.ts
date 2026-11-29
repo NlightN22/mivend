@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { Department } from '@mivend/plugin-access-control';
-import { clampSkip, clampTake, findBounded } from 'shared';
+import { clampSkip, clampTake, ctxQueryBounded, findBounded, getRawManyBounded } from 'shared';
 import type { SelectQueryBuilder } from 'typeorm';
 
 import { SalesPlan } from './entities/sales-plan.entity';
@@ -22,6 +22,7 @@ import { PLAN_VERSION_STATUSES, type PlanVersionStatus } from './types';
 const VERSION_JOIN = `"v"."id" = (SELECT "lv"."id" FROM "sales_plan_version" "lv"
     WHERE "lv"."planId" = "p"."id" ORDER BY "lv"."versionNumber" DESC LIMIT 1)`;
 const PLAN_VERSIONS_CEILING = 1_000;
+const STATUS_GROUP_CEILING = 50;
 
 // Reads inside the caller's salesPlan scope; an invisible plan answers like a missing one.
 @Injectable()
@@ -65,12 +66,14 @@ export class SalesPlanReadService {
         options: SalesPlanListOptions | null | undefined,
     ): Promise<Array<{ status: PlanVersionStatus; count: number }>> {
         const scope = await this.scopes.resolve(ctx);
-        const rows = await this.baseQuery(ctx, scope, options)
-            .select('"v"."status"', 'status')
-            .addSelect('COUNT(*)', 'count')
-            .orderBy()
-            .groupBy('"v"."status"')
-            .getRawMany<{ status: PlanVersionStatus; count: string }>();
+        const rows = await getRawManyBounded<{ status: PlanVersionStatus; count: string }>(
+            this.baseQuery(ctx, scope, options)
+                .select('"v"."status"', 'status')
+                .addSelect('COUNT(*)', 'count')
+                .orderBy()
+                .groupBy('"v"."status"'),
+            STATUS_GROUP_CEILING,
+        );
         const counts = new Map(rows.map(row => [row.status, Number(row.count)]));
         return PLAN_VERSION_STATUSES.map(status => ({ status, count: counts.get(status) ?? 0 }));
     }
@@ -164,14 +167,15 @@ export class SalesPlanReadService {
             { where: planIds.map(id => ({ id })) },
             planIds.length,
         );
-        const versions = await this.connection.getRepository(ctx, SalesPlanVersion).query(
+        const versions = await ctxQueryBounded<SalesPlanVersion>(
+            this.connection,
+            ctx,
             `SELECT DISTINCT ON ("planId") * FROM "sales_plan_version"
              WHERE "planId" = ANY($1) ORDER BY "planId", "versionNumber" DESC`,
             [planIds],
+            planIds.length,
         );
-        const latest = new Map<number, SalesPlanVersion>(
-            versions.map((row: SalesPlanVersion) => [row.planId, row]),
-        );
+        const latest = new Map<number, SalesPlanVersion>(versions.map(row => [row.planId, row]));
         const departments = await this.names.departments(
             ctx,
             plans.map(p => p.departmentErpId),
