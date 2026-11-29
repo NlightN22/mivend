@@ -1,22 +1,23 @@
 import { Injectable } from '@nestjs/common';
 import {
-    Administrator,
     ForbiddenError,
     RequestContext,
     TransactionalConnection,
     UserInputError,
 } from '@vendure/core';
 import { Department } from '@mivend/plugin-access-control';
-import { withAggregateLock } from 'shared';
+import { findBounded, withAggregateLock } from 'shared';
 import { IsNull } from 'typeorm';
 
 import { assertCloseDate, assertIsoDay, todayIso } from './date-rules';
 import { Territory } from './entities/territory.entity';
 import { TerritoryAssignee } from './entities/territory-assignee.entity';
-import { canWriteTerritory } from './scope-rules';
+import { AdministratorDirectory } from './administrator-directory';
+import { canWriteTerritory, departmentSubtree } from './scope-rules';
 import { TerritoryScopeService } from './territory-scope.service';
 import type { CreateTerritoryInput } from './types';
 
+const DEPARTMENT_CEILING = 5_000;
 const CODE = /^[a-z0-9][a-z0-9-]{0,63}$/;
 export const assigneeLockKey = (territoryId: number): string => `territory:${territoryId}`;
 
@@ -25,6 +26,7 @@ export class TerritoryWriteService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly scopes: TerritoryScopeService,
+        private readonly directory: AdministratorDirectory,
     ) {}
 
     async create(ctx: RequestContext, input: CreateTerritoryInput): Promise<Territory> {
@@ -65,6 +67,7 @@ export class TerritoryWriteService {
                     Number(territory.id),
                     input.assigneeAdministratorId,
                     validFrom,
+                    territory.departmentErpId,
                 );
             }
             return territory;
@@ -77,9 +80,30 @@ export class TerritoryWriteService {
         administratorId: string,
         validFromInput?: string | null,
     ): Promise<TerritoryAssignee> {
-        await this.scopes.loadWritable(ctx, territoryId);
+        const territory = await this.scopes.loadWritable(ctx, territoryId);
         const validFrom = assertIsoDay(validFromInput ?? todayIso(), 'validFrom');
-        return this.assign(ctx, territoryId, administratorId, validFrom);
+        return this.assign(ctx, territoryId, administratorId, validFrom, territory.departmentErpId);
+    }
+
+    // The manager must belong to the territory's department or one below it.
+    private async assertManagerInSubtree(
+        ctx: RequestContext,
+        administratorId: string,
+        departmentErpId: string,
+    ): Promise<void> {
+        const departmentOf = await this.directory.departmentOf(ctx, administratorId);
+        if (departmentOf === undefined) throw new UserInputError('Unknown manager');
+        const departments = await findBounded(
+            this.connection.getRepository(ctx, Department),
+            {},
+            DEPARTMENT_CEILING,
+        );
+        if (
+            !departmentOf ||
+            !departmentSubtree(departmentErpId, departments).includes(departmentOf)
+        ) {
+            throw new UserInputError('The manager is not in the department of the territory');
+        }
     }
 
     // Closes the open record at the date and opens the new one from it: no gap, no overlap.
@@ -88,6 +112,7 @@ export class TerritoryWriteService {
         territoryId: number,
         administratorId: string,
         validFrom: string,
+        departmentErpId: string,
     ): Promise<TerritoryAssignee> {
         return withAggregateLock(
             this.connection,
@@ -95,10 +120,7 @@ export class TerritoryWriteService {
             assigneeLockKey(territoryId),
             async txCtx => {
                 const repo = this.connection.getRepository(txCtx, TerritoryAssignee);
-                const person = await this.connection
-                    .getRepository(txCtx, Administrator)
-                    .findOneBy({ id: administratorId });
-                if (!person) throw new UserInputError('Unknown manager');
+                await this.assertManagerInSubtree(txCtx, administratorId, departmentErpId);
                 const open = await repo.findOneBy({ territoryId, validTo: IsNull() });
                 if (open) {
                     if (open.administratorId === administratorId) return open;

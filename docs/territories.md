@@ -31,6 +31,13 @@ come later. Plugin: `packages/plugins/territories`.
   channel, inside the caller's counterparty scope. A later stage notifies the head from it; nothing is notified in stage 1.
 - Closed client: when the source marks a counterparty inactive its record is closed with `closeTerritoryMembers`.
 
+## Rules added by the audit
+
+- Adding members looks counterparties up through the caller's counterparty visibility; an invisible id answers exactly like an unknown one.
+- Inactive counterparties cannot be added (they are only closed). Until the transfer stage exists an active member cannot be removed, so a move needs that stage.
+- The current assignee, the manager scope and the `assigneeId` filter use the date predicate `validFrom <= today AND (validTo IS NULL OR today < validTo)`.
+- `setTerritoryAssignee` accepts only administrators whose department is the territory department or one below it.
+
 ## Concurrency
 
 Every write takes the advisory lock `territory-channel:<channel>` (adding members, which must see the counterparties of

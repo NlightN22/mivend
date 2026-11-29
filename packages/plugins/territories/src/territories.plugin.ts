@@ -2,6 +2,7 @@ import { PluginCommonModule, VendurePlugin } from '@vendure/core';
 import { AccessControlPlugin } from '@mivend/plugin-access-control';
 import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
 
+import { AdministratorDirectory } from './administrator-directory';
 import { territoriesApiExtensions } from './api/territories.schema';
 import { Territory } from './entities/territory.entity';
 import { TerritoryAssignee } from './entities/territory-assignee.entity';
@@ -16,6 +17,7 @@ import { TerritoryWriteService } from './territory-write.service';
     imports: [PluginCommonModule, AccessControlPlugin, CounterpartyPlugin],
     entities: [Territory, TerritoryMember, TerritoryAssignee],
     providers: [
+        AdministratorDirectory,
         TerritoryScopeService,
         TerritoryReadService,
         TerritoryWriteService,

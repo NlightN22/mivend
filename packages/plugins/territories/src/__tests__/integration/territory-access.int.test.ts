@@ -1,0 +1,109 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { ForbiddenError } from '@vendure/core';
+import { dropTestSchema } from 'shared';
+
+import { TerritoryAssignee } from '../../entities/territory-assignee.entity';
+import { createFixture, type Fixture } from './fixture';
+
+// Real Postgres: visibility is SQL over the territory and its assignee on the day.
+let f: Fixture;
+let own: number;
+let foreign: number;
+
+const assign = (
+    territoryId: number,
+    administratorId: string,
+    validFrom: string,
+    validTo: string | null,
+): Promise<TerritoryAssignee> =>
+    f.dataSource
+        .getRepository(TerritoryAssignee)
+        .save(new TerritoryAssignee({ territoryId, administratorId, validFrom, validTo }));
+const manager = (): void => {
+    f.state.scope = { kind: 'own', administratorId: '3' };
+};
+
+beforeAll(async () => {
+    f = await createFixture('territories_access');
+});
+
+beforeEach(async () => {
+    await f.reset();
+    own = Number((await f.territory('own', 'dept-1', 'b2b')).id);
+    foreign = Number((await f.territory('foreign', 'dept-1', 'b2c')).id);
+    await assign(own, '3', '2020-01-01', null);
+    await assign(foreign, '4', '2020-01-01', null);
+});
+
+afterAll(async () => {
+    await f.dataSource.destroy();
+    await dropTestSchema(f.schema);
+});
+
+describe('territory visibility', () => {
+    it('a manager sees only the territory served now and the others answer as missing', async () => {
+        manager();
+        expect((await f.read.get(f.ctx, own))?.currentAssigneeId).toBe('3');
+        expect(await f.read.get(f.ctx, foreign)).toBeNull();
+        expect(await f.read.members(f.ctx, foreign, undefined)).toEqual({
+            items: [],
+            totalItems: 0,
+        });
+        expect(await f.read.assignees(f.ctx, foreign)).toEqual([]);
+        expect((await f.read.list(f.ctx, undefined)).items.map(t => t.code)).toEqual(['own']);
+    });
+
+    it('a manager keeps the territory until a future end date and loses it after the end', async () => {
+        manager();
+        await f.dataSource.query(
+            `UPDATE "territory_assignee" SET "validTo" = '2999-01-01' WHERE "territoryId" = $1`,
+            [own],
+        );
+        expect(await f.read.get(f.ctx, own)).not.toBeNull();
+        await f.dataSource.query(
+            `UPDATE "territory_assignee" SET "validTo" = '2021-01-01' WHERE "territoryId" = $1`,
+            [own],
+        );
+        expect(await f.read.get(f.ctx, own)).toBeNull();
+    });
+
+    it('a future-dated record is not current: the old one still counts, the filter follows it', async () => {
+        await f.dataSource.query(
+            `UPDATE "territory_assignee" SET "validTo" = '2999-01-01' WHERE "territoryId" = $1`,
+            [own],
+        );
+        await assign(own, '5', '2999-01-01', null);
+        expect((await f.read.get(f.ctx, own))?.currentAssigneeId).toBe('3');
+        const byOld = await f.read.list(f.ctx, { filter: { assigneeId: { eq: '3' } } });
+        const byNew = await f.read.list(f.ctx, { filter: { assigneeId: { eq: '5' } } });
+        expect(byOld.items.map(t => t.code)).toEqual(['own']);
+        expect(byNew.items).toEqual([]);
+    });
+
+    it('a head sees the department subtree only', async () => {
+        f.state.scope = { kind: 'department', administratorId: '2', departmentId: 'dept-9' };
+        expect((await f.read.list(f.ctx, undefined)).totalItems).toBe(0);
+        f.state.scope = { kind: 'department', administratorId: '2', departmentId: 'dept-1' };
+        expect((await f.read.list(f.ctx, undefined)).totalItems).toBe(2);
+    });
+
+    it('a manager is Forbidden on every mutation of a territory the manager can see', async () => {
+        manager();
+        const cp = Number((await f.counterparty(true)).id);
+        await expect(f.members.add(f.ctx, own, [cp], '2026-01-01')).rejects.toThrow(ForbiddenError);
+        await expect(f.members.close(f.ctx, own, [cp], '2026-01-01')).rejects.toThrow(
+            ForbiddenError,
+        );
+        await expect(f.write.setAssignee(f.ctx, own, '3', '2026-01-01')).rejects.toThrow(
+            ForbiddenError,
+        );
+        await expect(
+            f.write.create(f.ctx, {
+                code: 'x',
+                name: 'x',
+                departmentErpId: 'dept-1',
+                channel: 'b2b',
+            }),
+        ).rejects.toThrow(ForbiddenError);
+    });
+});

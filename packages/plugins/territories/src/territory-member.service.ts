@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection, UserInputError } from '@vendure/core';
-import { Counterparty } from '@mivend/plugin-counterparty';
-import { findBounded, withAggregateLock } from 'shared';
+import { Counterparty, CounterpartyService } from '@mivend/plugin-counterparty';
+import { findBounded, getManyBounded, withAggregateLock } from 'shared';
 import { In } from 'typeorm';
 
 import { assertCloseDate, assertIsoDay, findOverlap, todayIso } from './date-rules';
@@ -29,6 +29,7 @@ export class TerritoryMemberService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly scopes: TerritoryScopeService,
+        private readonly counterparties: CounterpartyService,
     ) {}
 
     async add(
@@ -42,12 +43,18 @@ export class TerritoryMemberService {
         const channel = await this.writableChannel(ctx, territoryId);
         return withAggregateLock(this.connection, ctx, channelLockKey(channel), async txCtx => {
             const territory = await this.reloadActive(txCtx, territoryId);
-            const found = await findBounded(
-                this.connection.getRepository(txCtx, Counterparty),
-                { where: { id: In(ids) }, select: { id: true } },
+            const qb = await this.counterparties.visibleFilteredQb(txCtx, {});
+            const visible = await getManyBounded(
+                qb.andWhere('c.id IN (:...memberIds)', { memberIds: ids }),
                 MEMBER_BATCH_LIMIT,
             );
-            if (found.length !== ids.length) throw new UserInputError('Unknown counterparty');
+            if (visible.length !== ids.length) throw new UserInputError('Unknown counterparty');
+            const inactive = visible.filter(c => !c.isActive);
+            if (inactive.length > 0) {
+                throw new UserInputError(
+                    `Inactive counterparties cannot be added: ${inactive.map(c => c.id).join(', ')}`,
+                );
+            }
             const existing = await findBounded(
                 this.connection.getRepository(txCtx, TerritoryMember),
                 { where: { counterpartyId: In(ids), channel: territory.channel } },

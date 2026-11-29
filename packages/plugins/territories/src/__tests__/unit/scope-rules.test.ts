@@ -48,6 +48,16 @@ describe('territory scope rules', () => {
         expect(visibilityClause({ ...head, departmentErpIds: [] })?.sql).toBe('1 = 0');
         expect(visibilityClause({ ...manager, administratorId: null })?.sql).toBe('1 = 0');
         expect(visibilityClause(head)?.params).toEqual({ scopeDepartments: ['d1', 'd1-sub'] });
-        expect(visibilityClause(manager)?.params).toEqual({ scopeAdministrator: '3' });
+        expect(visibilityClause(manager, '2026-05-01')?.params).toEqual({
+            scopeAdministrator: '3',
+            scopeToday: '2026-05-01',
+        });
+    });
+
+    it('the manager clause uses the date predicate, so a future-dated end still counts', () => {
+        const sql = visibilityClause(manager, '2026-05-01')?.sql ?? '';
+        expect(sql).toContain('"sa"."validFrom" <= :scopeToday');
+        expect(sql).toContain('"sa"."validTo" > :scopeToday');
+        expect(sql).not.toMatch(/"validTo" IS NULL AND/);
     });
 });

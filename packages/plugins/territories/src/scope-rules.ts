@@ -1,3 +1,4 @@
+import { todayIso } from './date-rules';
 import type { TerritoryScope } from './types';
 
 // Pure and cycle safe: the department itself plus every department below it.
@@ -49,7 +50,10 @@ export function canWriteTerritory(
 }
 
 // Fixed SQL over the alias "t" (territory) and the open assignee record.
-export function visibilityClause(scope: TerritoryScope): {
+export function visibilityClause(
+    scope: TerritoryScope,
+    today: string = todayIso(),
+): {
     sql: string;
     params: Record<string, unknown>;
 } | null {
@@ -66,7 +70,8 @@ export function visibilityClause(scope: TerritoryScope): {
     if (scope.administratorId === null) return { sql: '1 = 0', params: {} };
     return {
         sql: `EXISTS (SELECT 1 FROM "territory_assignee" "sa" WHERE "sa"."territoryId" = "t"."id"
-            AND "sa"."validTo" IS NULL AND "sa"."administratorId" = :scopeAdministrator)`,
-        params: { scopeAdministrator: scope.administratorId },
+            AND "sa"."validFrom" <= :scopeToday AND ("sa"."validTo" IS NULL OR "sa"."validTo" > :scopeToday)
+            AND "sa"."administratorId" = :scopeAdministrator)`,
+        params: { scopeAdministrator: scope.administratorId, scopeToday: today },
     };
 }

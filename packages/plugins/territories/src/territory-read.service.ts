@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { Counterparty, CounterpartyService } from '@mivend/plugin-counterparty';
-import { clampSkip, clampTake, ctxQueryBounded, findBounded } from 'shared';
-import { In, IsNull, type SelectQueryBuilder } from 'typeorm';
+import { clampSkip, clampTake, ctxQueryBounded, findBounded, getManyBounded } from 'shared';
+import type { SelectQueryBuilder } from 'typeorm';
 
 import { todayIso } from './date-rules';
 import { Territory } from './entities/territory.entity';
@@ -181,9 +181,15 @@ export class TerritoryReadService {
         if (rows.length === 0) return [];
         const ids = rows.map(row => Number(row.id));
         const day = todayIso();
-        const assignees = await findBounded(
-            this.connection.getRepository(ctx, TerritoryAssignee),
-            { where: { territoryId: In(ids), validTo: IsNull() } },
+        const assignees = await getManyBounded(
+            this.connection
+                .getRepository(ctx, TerritoryAssignee)
+                .createQueryBuilder('a')
+                .where('"a"."territoryId" IN (:...ids)', { ids })
+                .andWhere(
+                    '"a"."validFrom" <= :day AND ("a"."validTo" IS NULL OR "a"."validTo" > :day)',
+                    { day },
+                ),
             ids.length,
         );
         const counts = await ctxQueryBounded<{ territoryId: number; count: string }>(
