@@ -20,9 +20,17 @@ export class ErpUserResolver {
     @Allow(CustomPermission.ManageAdministratorLifecycle.Permission)
     async pendingErpUsers(
         @Ctx() ctx: RequestContext,
-        @Args() args: { options?: ListQueryOptions<ErpUser> },
+        @Args()
+        args: {
+            options?: ListQueryOptions<ErpUser>;
+            departmentIds?: string[];
+            excludeDepartmentIds?: string[];
+        },
     ): Promise<PaginatedList<ErpUser & { position: string | null }>> {
-        const page = await this.erpUserService.findAllPaginated(ctx, args.options);
+        const page = await this.erpUserService.findAllPaginated(ctx, args.options, {
+            in: args.departmentIds,
+            notIn: args.excludeDepartmentIds,
+        });
         const names = await this.positionService.findNamesByErpIds(
             ctx,
             page.items.flatMap(u => (u.positionErpId ? [u.positionErpId] : [])),

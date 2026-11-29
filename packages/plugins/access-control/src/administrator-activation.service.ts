@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { getPageAndCount } from 'shared';
+import { applyMemberFilter, getPageAndCount } from 'shared';
 import type { AdministratorListOptions } from '@vendure/common/lib/generated-types';
 import { SUPER_ADMIN_ROLE_CODE } from '@vendure/common/lib/shared-constants';
 import { ID } from '@vendure/common/lib/shared-types';
@@ -22,6 +22,13 @@ import { loggerCtx } from './types';
 
 // Uses Vendure's native soft-delete (deletedAt) so deactivation is a real login block,
 // not a custom flag; ERP is master for this state, applied without human confirmation.
+export interface PortalUserMemberFilter {
+    departmentIds?: string[] | null;
+    excludeDepartmentIds?: string[] | null;
+    branchIds?: string[] | null;
+    excludeBranchIds?: string[] | null;
+}
+
 export type PortalUserStatus = 'active' | 'inactive';
 const ALL_STATUSES: PortalUserStatus[] = ['active', 'inactive'];
 
@@ -53,12 +60,21 @@ export class AdministratorActivationService {
         options: AdministratorListOptions | undefined,
         statuses?: PortalUserStatus[] | null,
         excludeStatuses?: PortalUserStatus[] | null,
+        members: PortalUserMemberFilter = {},
     ): Promise<PaginatedList<Administrator>> {
         const qb = this.listQueryBuilder.build(Administrator, options, {
             ctx,
             relations: ['user', 'user.roles'],
         });
         qb.withDeleted();
+        applyMemberFilter(qb, `${qb.alias}.customFields.departmentId`, 'department', {
+            in: members.departmentIds,
+            notIn: members.excludeDepartmentIds,
+        });
+        applyMemberFilter(qb, `${qb.alias}.customFields.branchId`, 'branch', {
+            in: members.branchIds,
+            notIn: members.excludeBranchIds,
+        });
         const allowed = (statuses?.length ? statuses : ALL_STATUSES).filter(
             s => !excludeStatuses?.includes(s),
         );

@@ -243,6 +243,23 @@ describe('AdministratorActivationService', () => {
             expect(qb.andWhere).toHaveBeenCalledWith('administrator.deletedAt IS NOT NULL');
         });
 
+        it('applies department and branch in / notIn lists, the empty string is Not specified', async () => {
+            const qb = mockQb();
+            listQueryBuilder.build.mockReturnValue(qb);
+
+            await service.findAllWithStatus(ctx, undefined, undefined, undefined, {
+                departmentIds: ['d1', ''],
+                excludeBranchIds: ['b1'],
+            });
+
+            const sql = qb.andWhere.mock.calls.map(c => String(c[0])).join('\n');
+            expect(sql).toContain('administrator.customFields.departmentId');
+            expect(sql).toContain('administrator.customFields.branchId');
+            expect(qb.andWhere).toHaveBeenCalledWith(expect.any(String), {
+                departmentIn: ['d1'],
+            });
+        });
+
         it('matches nothing when every status is excluded and keeps both as no predicate', async () => {
             const qb = mockQb();
             listQueryBuilder.build.mockReturnValue(qb);

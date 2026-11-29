@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { getPageAndCount } from 'shared';
+import { applyMemberFilter, getPageAndCount, type MemberFilterInput } from 'shared';
 import { ID } from '@vendure/common/lib/shared-types';
 import {
     ListQueryBuilder,
@@ -105,6 +105,7 @@ export class ErpUserService {
     async findAllPaginated(
         ctx: RequestContext,
         options?: ListQueryOptions<ErpUser>,
+        department: MemberFilterInput = {},
     ): Promise<PaginatedList<ErpUser>> {
         const qb = this.listQueryBuilder.build(ErpUser, options, {
             ctx,
@@ -113,6 +114,7 @@ export class ErpUserService {
         qb.andWhere(`${qb.alias}.status = :status`, { status: 'unlinked' }).andWhere(
             `(${qb.alias}.active IS NULL OR ${qb.alias}.active = true)`,
         );
+        applyMemberFilter(qb, `${qb.alias}.departmentId`, 'department', department);
         return getPageAndCount(qb, options?.take, options?.skip);
     }
 

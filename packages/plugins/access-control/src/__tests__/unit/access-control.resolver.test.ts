@@ -97,6 +97,7 @@ describe('AccessControlResolver.portalUsers', () => {
             { take: 20 },
             ['active'],
             undefined,
+            expect.objectContaining({ statuses: ['active'] }),
         );
     });
 });

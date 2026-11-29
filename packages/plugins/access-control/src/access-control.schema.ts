@@ -181,7 +181,12 @@ export const adminApiSchema: DocumentNode = gql`
         roleAccessScopeProvisioningStatus: [RoleAccessScopeProvisioningStatusItem!]!
         # Issue #119 Phase 1: both real server-side pagination, backing the Dashboard "ERP
         # users" screens' ListPage components — see access-control.resolver.ts's own comments.
-        pendingErpUsers(options: ErpUserListOptions): ErpUserList!
+        pendingErpUsers(
+            options: ErpUserListOptions
+            "The empty string stands for users without a department."
+            departmentIds: [String!]
+            excludeDepartmentIds: [String!]
+        ): ErpUserList!
         deactivatedAdministrators(options: AdministratorListOptions): AdministratorList!
         # Issue #119 Phase 2: backs the manager-portal Settings > Users screen — every
         # Administrator, filterable by status lists (omit both for "All").
@@ -189,6 +194,11 @@ export const adminApiSchema: DocumentNode = gql`
             options: AdministratorListOptions
             statuses: [PortalUserStatus!]
             excludeStatuses: [PortalUserStatus!]
+            "The empty string stands for users without a department or branch."
+            departmentIds: [String!]
+            excludeDepartmentIds: [String!]
+            branchIds: [String!]
+            excludeBranchIds: [String!]
         ): AdministratorList!
         # Issue #119 Phase 2: lets /set-password show whose account it's about to change — public,
         # same reasoning as resetAdministratorPassword's own schema comment below.

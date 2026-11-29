@@ -10,7 +10,10 @@ import {
     Transaction,
 } from '@vendure/core';
 
-import { AdministratorActivationService } from './administrator-activation.service';
+import {
+    AdministratorActivationService,
+    type PortalUserMemberFilter,
+} from './administrator-activation.service';
 import { AdministratorProvisioningService } from './administrator-provisioning.service';
 import { CustomPermission } from './custom-permission';
 import { TeamAdministratorService } from './team-administrator.service';
@@ -298,13 +301,14 @@ export class AccessControlResolver {
             options?: AdministratorListOptions;
             statuses?: ('active' | 'inactive')[];
             excludeStatuses?: ('active' | 'inactive')[];
-        },
+        } & PortalUserMemberFilter,
     ): Promise<PaginatedList<Administrator>> {
         return this.administratorActivationService.findAllWithStatus(
             ctx,
             args.options,
             args.statuses,
             args.excludeStatuses,
+            args,
         );
     }
 

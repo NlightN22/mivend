@@ -186,6 +186,26 @@ describe('ErpUserService', () => {
             expect(result).toEqual({ items: [{ erpId: 'user-1' }], totalItems: 1 });
         });
 
+        it('narrows by department in / notIn', async () => {
+            const qb = mockQb([], 0);
+            listQueryBuilder.build.mockReturnValue(qb);
+
+            await service.findAllPaginated(ctx, undefined, { in: ['d1'], notIn: ['d2'] });
+
+            expect(qb.andWhere).toHaveBeenCalledWith(
+                expect.stringContaining('erpuser.departmentId'),
+                {
+                    departmentIn: ['d1'],
+                },
+            );
+            expect(qb.andWhere).toHaveBeenCalledWith(
+                expect.stringContaining('erpuser.departmentId'),
+                {
+                    departmentNotIn: ['d2'],
+                },
+            );
+        });
+
         it('returns null when no row matches erpId', async () => {
             repo.findOne.mockResolvedValue(null);
             const result = await service.findByErpId(ctx, 'user-unknown');
