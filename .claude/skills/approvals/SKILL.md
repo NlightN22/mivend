@@ -1,0 +1,71 @@
+---
+name: approvals
+description: Every approval in mivend (new kinds included) goes through the common external approvals and tasks service; use before adding, changing or discussing any approval, sign-off, confirmation or "agreed by" step.
+---
+
+# Approvals go through the common service
+
+**Rule (owner decision).** Every approval, including each new kind, is requested from the common external approvals
+and tasks service. Mivend never keeps its own approval, sign-off or "agreed by the manager" step, not even an
+intermediate one inside a plugin. Mivend computes the facts, stores the document and its status, and applies the
+service's result; the service decides who approves and shows the task.
+
+The legacy `approval-workflow` plugin is not a model for new work and is not used for new kinds.
+
+## What mivend owns and what the service owns
+
+| Mivend | The service |
+| --- | --- |
+| The document, its facts and totals, hard limits | Who approves (route, approver resolution from the organization structure) |
+| One request row per submitted document version (outbox) | The task, the card, reminders, SLA |
+| Applying the result to the document status | The decision, the mandatory comment on reject/return, cancellation of a superseded request |
+| Showing the state and the reason in the portal | Identity of approvers |
+
+Mivend does not resolve approvers, does not decide who may approve, and has no "approve" button or right.
+
+## Procedure for a new approval kind
+
+1. Read `docs/external-approvals.md` (request flow, responses and retry, result consumer) and the existing kinds.
+2. Define the kind with the service team before coding: `approvalType`, one step or several, how the approver is
+   resolved (default: the initiator's direct manager from the org structure, the general director when none), the
+   body fields, outcomes (`approved`, `rejected`, `returned`, `cancelled`), what a new version of the same document does.
+3. Request body (all kinds): `approvalType`, `documentId` (the document uuid), `documentVersion` (its revision),
+   `initiator` and `participants.manager` as the 1C user id (the id space of the integration streams), `currency`,
+   optional https `documentUrl`, and the kind's own block (for a sales plan: `salesPlan` with number, period, basis,
+   scope `{kind, subjectName}` and decimal-string totals). Idempotency is keyed by the document uuid plus the version.
+4. Writing path: an outbox row in the same transaction as the status change, a stable `Idempotency-Key`, no HTTP in
+   the user's transaction, retry with backoff, a terminal error returns the document to its author with a reason,
+   an unreachable service is a delay and never an error for the user.
+5. Result path: the result consumer applies `approval.completed.v1` under the document's lock, ignores a result for
+   another version or a document no longer waiting (stored and logged as stale), and is idempotent by the event id.
+6. The document status moves only from results. A submit that the service rejects as unknown returns the document to
+   its author with the error, so a missing kind on the service side breaks nothing.
+7. Update `docs/external-approvals.md` and the document's own doc in the same change.
+
+## Several levels (for example a plan built bottom-up)
+
+Each level submits its own part as its own request with its own `documentId` and version; the service resolves the
+approver as the initiator's direct manager, so the chain is formed by who submits what, not by a mivend route.
+Statuses of the parts are driven by results only. An approved part is locked in mivend; a returned part goes back to
+its author with the approver's comment. A revision of a part with a higher `documentVersion` supersedes the open
+request, which the service ends as `cancelled`.
+
+## Tests (see `test-design`)
+
+- Idempotency: publishing the same submit twice gives one request and one external effect.
+- Outbox atomicity: the request row and the status change commit together; a crash between send and record retries
+  with byte-identical body and the same key.
+- Result races: stale version, repeat of a completed request, result before the request is recorded, concurrent
+  result and revise under the document lock (concurrent-writer test on real Postgres).
+- Service errors: 4xx terminal returns the document with a reason, 5xx/timeouts retry, 401 is visible and retried.
+- Never call a real approvals service from automated tests; use the contract fixtures and the mocked client.
+
+## Decisions on record
+
+- One step per submitted part; the approver is the initiator's direct manager, the general director when the
+  initiator has none above (the service raises an alert).
+- When several direct managers exist, the task goes to the first available one in the stream order.
+- No cancel/supersede is available on the service until it ships it; until then a revision cannot be sent safely and
+  submit stays blocked or returns the document to its author (the owner is told the date by the service team).
+- Questions from the service team are answered in this skill's "Decisions on record" after the owner decides, so one
+  place keeps the contract agreements.
