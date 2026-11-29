@@ -142,6 +142,13 @@ describe('levelOf', () => {
         expect(levelOf(visible, 3).map(l => l.id)).toEqual([4]);
         expect(levelOf(visible, 5)).toEqual([]);
     });
+
+    it('answers a parent the caller cannot see as a missing line, though its children are visible', () => {
+        const visible = tree.filter(l => lineAccess(tree, manager).visible.has(l.id));
+        expect(levelOf(visible, 2)).toEqual([]);
+        expect(levelOf(visible, 1)).toEqual([]);
+        expect(levelOf(visible, 99)).toEqual([]);
+    });
 });
 
 describe('departmentSubtree', () => {

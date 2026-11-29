@@ -133,7 +133,12 @@ export function levelOf<T extends { id: number | string; parentLineId: number | 
     shown: readonly T[],
     parentLineId: number | null,
 ): T[] {
-    if (parentLineId !== null) return shown.filter(line => line.parentLineId === parentLineId);
     const ids = new Set(shown.map(line => Number(line.id)));
+    // A parent the caller cannot see answers like a missing line: nothing, not even its visible children.
+    if (parentLineId !== null) {
+        return ids.has(parentLineId)
+            ? shown.filter(line => line.parentLineId === parentLineId)
+            : [];
+    }
     return shown.filter(line => line.parentLineId === null || !ids.has(line.parentLineId));
 }
