@@ -19,9 +19,12 @@ export interface ReferenceColumnDeclaration {
 const TOKEN_SEPARATOR = ':';
 
 // A picked group travels as `id:path`: the id goes to the server, the path is what people read.
-export const groupToken = (id: string, path: string): string => `${id}${TOKEN_SEPARATOR}${path}`;
+// The id is escaped so an id holding a colon (a label used as id) never moves the separator.
+export const groupToken = (id: string, path: string): string =>
+    `${id.replace(/%/g, '%25').replace(/:/g, '%3A')}${TOKEN_SEPARATOR}${path}`;
 
-export const groupTokenId = (token: string): string => token.split(TOKEN_SEPARATOR, 1)[0] ?? '';
+export const groupTokenId = (token: string): string =>
+    (token.split(TOKEN_SEPARATOR, 1)[0] ?? '').replace(/%3A/g, ':').replace(/%25/g, '%');
 
 export function groupTokenName(token: string): string {
     const at = token.indexOf(TOKEN_SEPARATOR);

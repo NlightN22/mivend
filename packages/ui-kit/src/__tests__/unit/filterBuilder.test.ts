@@ -269,6 +269,12 @@ describe('reference group operators', () => {
         expect(groupTokenName('plain')).toBe('plain');
     });
 
+    it('keeps an id that holds a colon or a percent sign intact', () => {
+        const token = groupToken('Retail: south 100%', 'Retail: south 100%');
+        expect(groupTokenId(token)).toBe('Retail: south 100%');
+        expect(groupTokenName(token)).toBe('Retail: south 100%');
+    });
+
     it('round-trips group tokens through the URL and drops group operators of a plain column', () => {
         const picked: FilterCondition = {
             columnKey: 'product',
