@@ -1897,6 +1897,15 @@ export type CreateTaxRateInput = {
     zoneId: Scalars['ID']['input'];
 };
 
+export type CreateTerritoryInput = {
+    assigneeAdministratorId?: InputMaybe<Scalars['ID']['input']>;
+    channel: Scalars['String']['input'];
+    code: Scalars['String']['input'];
+    departmentErpId: Scalars['String']['input'];
+    name: Scalars['String']['input'];
+    validFrom?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type CreateZoneInput = {
     customFields?: InputMaybe<Scalars['JSON']['input']>;
     memberIds?: InputMaybe<Array<Scalars['ID']['input']>>;
@@ -4902,6 +4911,7 @@ export type Mutation = {
     addOrderLineBySku: Scalars['Boolean']['output'];
     /** Adds up to 500 members; whole months, no overlap with the same member. */
     addSalesSliceMembers: Array<SalesSliceMember>;
+    addTerritoryMembers: Array<TerritoryMember>;
     /** Adjusts a draft OrderLine. If custom fields are defined on the OrderLine entity, a third argument 'customFields' of type `OrderLineCustomFieldsInput` will be available. */
     adjustDraftOrderLine: UpdateOrderItemsResult;
     applyCounterpartyPortalAccessChanges: Array<CounterpartyPortalAccessChangeResult>;
@@ -4946,6 +4956,7 @@ export type Mutation = {
     /** Touches only the named lines below one line: upserts edit an existing line (lineId) or create a new one (key, parentLineId or parentKey, default the target), removeLineIds delete a line with what is below it. */
     changeSalesPlanLinesUnder: SalesPlanVersion;
     clearDepartmentBranch: Scalars['Boolean']['output'];
+    closeTerritoryMembers: Array<TerritoryMember>;
     completeOidcSignIn: OidcSignInResult;
     completeTwoFactorRecovery: CompleteTwoFactorRecoveryResult;
     confirmOrder: Array<Reservation>;
@@ -5017,6 +5028,7 @@ export type Mutation = {
     createTaxCategory: TaxCategory;
     /** Create a new TaxRate */
     createTaxRate: TaxRate;
+    createTerritory: Territory;
     /** Create a new Zone */
     createZone: Zone;
     deactivateCounterpartyPortalAccess: Customer;
@@ -5289,6 +5301,7 @@ export type Mutation = {
     /** Set multiple key-value pairs in a transaction (each automatically scoped) */
     setSettingsStoreValues: Array<SetSettingsStoreValueResult>;
     setTableViewDefault: Maybe<SavedTableView>;
+    setTerritoryAssignee: TerritoryAssignee;
     setTradingPointActive: TradingPoint;
     settlePayment: SettlePaymentResult;
     settleRefund: SettleRefundResult;
@@ -5459,6 +5472,12 @@ export type MutationAddSalesSliceMembersArgs = {
     setId: Scalars['ID']['input'];
 };
 
+export type MutationAddTerritoryMembersArgs = {
+    counterpartyIds: Array<Scalars['ID']['input']>;
+    territoryId: Scalars['ID']['input'];
+    validFrom?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type MutationAdjustDraftOrderLineArgs = {
     input: AdjustDraftOrderLineInput;
     orderId: Scalars['ID']['input'];
@@ -5572,6 +5591,12 @@ export type MutationChangeSalesPlanLinesUnderArgs = {
 
 export type MutationClearDepartmentBranchArgs = {
     departmentErpId: Scalars['String']['input'];
+};
+
+export type MutationCloseTerritoryMembersArgs = {
+    counterpartyIds: Array<Scalars['ID']['input']>;
+    territoryId: Scalars['ID']['input'];
+    validTo?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type MutationCompleteOidcSignInArgs = {
@@ -5735,6 +5760,10 @@ export type MutationCreateTaxCategoryArgs = {
 
 export type MutationCreateTaxRateArgs = {
     input: CreateTaxRateInput;
+};
+
+export type MutationCreateTerritoryArgs = {
+    input: CreateTerritoryInput;
 };
 
 export type MutationCreateZoneArgs = {
@@ -6457,6 +6486,12 @@ export type MutationSetSettingsStoreValuesArgs = {
 export type MutationSetTableViewDefaultArgs = {
     id: Scalars['ID']['input'];
     isDefault: Scalars['Boolean']['input'];
+};
+
+export type MutationSetTerritoryAssigneeArgs = {
+    administratorId: Scalars['ID']['input'];
+    territoryId: Scalars['ID']['input'];
+    validFrom?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type MutationSetTradingPointActiveArgs = {
@@ -8232,6 +8267,8 @@ export type Permission =
     | 'DeleteZone'
     /** Change a draft sales plan inside the caller scope: targets for department heads and above, own proposals for a manager */
     | 'EditSalesPlans'
+    /** Create territories, add and close their members and set the assignee inside the caller scope; a manager only reads (#433) */
+    | 'EditTerritories'
     /** Manage role scope configuration (departmentId/branchId, max scope per resource) */
     | 'ManageAccessControl'
     /** Decide who has an Administrator login at all — review ErpUser candidates, create an Administrator anchored on erpId, and manually activate/deactivate one (issue #119); distinct from ManageAccessControl, which is RBAC role/scope configuration once a login already exists */
@@ -8336,6 +8373,8 @@ export type Permission =
     | 'ReadTaxCategory'
     /** Grants permission to read TaxRate */
     | 'ReadTaxRate'
+    /** Open the sales territories inside the caller scope (assigned to the caller, the department subtree or all, resource territory) (#433) */
+    | 'ReadTerritories'
     /** Grants permission to read Zone */
     | 'ReadZone'
     /** Change a counterparty's assignedManagerId — department-head only within their own department, portal-admin unrestricted (see manager-portal-concept.md §3.3) */
@@ -8929,6 +8968,7 @@ export type ProductVariantCustomFields = {
     unitVolumeM3: Maybe<Scalars['Float']['output']>;
     unitWeightKg: Maybe<Scalars['Float']['output']>;
     weight: Maybe<Scalars['Float']['output']>;
+    weightUnitId: Maybe<Scalars['String']['output']>;
 };
 
 export type ProductVariantFilterParameter = {
@@ -8962,6 +9002,7 @@ export type ProductVariantFilterParameter = {
     updatedAt?: InputMaybe<DateOperators>;
     useGlobalOutOfStockThreshold?: InputMaybe<BooleanOperators>;
     weight?: InputMaybe<NumberOperators>;
+    weightUnitId?: InputMaybe<StringOperators>;
 };
 
 export type ProductVariantList = PaginatedList & {
@@ -9011,6 +9052,7 @@ export type ProductVariantSortParameter = {
     unitWeightKg?: InputMaybe<SortOrder>;
     updatedAt?: InputMaybe<SortOrder>;
     weight?: InputMaybe<SortOrder>;
+    weightUnitId?: InputMaybe<SortOrder>;
 };
 
 export type ProductVariantTranslation = {
@@ -9365,6 +9407,7 @@ export type Query = {
     counterpartiesNotConfirmedByErp: CounterpartyList;
     /** Counterparties with an owner or team member whose Administrator has no ERP user link; that manager is left out of what is sent to the ERP (issue #368). */
     counterpartiesWithUnlinkedManagers: CounterpartyList;
+    counterpartiesWithoutTerritory: UnassignedCounterpartyList;
     counterparty: Maybe<Counterparty>;
     /** search matches the contract name or ERP id; withoutScan keeps active contracts lacking a scan. */
     counterpartyContracts: CounterpartyContractPage;
@@ -9625,6 +9668,10 @@ export type Query = {
     taxRates: TaxRateList;
     teamDirectory: TeamDirectoryMemberList;
     teamMembers: Array<TeamMember>;
+    territories: TerritoryList;
+    territory: Maybe<Territory>;
+    territoryAssignees: Array<TerritoryAssignee>;
+    territoryMembers: TerritoryMemberList;
     testEligibleShippingMethods: Array<ShippingMethodQuote>;
     testShippingMethod: TestShippingMethodResult;
     tradingPoint: Maybe<TradingPoint>;
@@ -9814,6 +9861,12 @@ export type QueryCounterpartiesNotConfirmedByErpArgs = {
 
 export type QueryCounterpartiesWithUnlinkedManagersArgs = {
     options?: InputMaybe<CounterpartyListOptions>;
+};
+
+export type QueryCounterpartiesWithoutTerritoryArgs = {
+    channel: Scalars['String']['input'];
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    take?: InputMaybe<Scalars['Int']['input']>;
 };
 
 export type QueryCounterpartyArgs = {
@@ -10473,6 +10526,23 @@ export type QueryTaxRatesArgs = {
 
 export type QueryTeamDirectoryArgs = {
     options?: InputMaybe<TeamDirectoryListOptions>;
+};
+
+export type QueryTerritoriesArgs = {
+    options?: InputMaybe<TerritoryListOptions>;
+};
+
+export type QueryTerritoryArgs = {
+    id: Scalars['ID']['input'];
+};
+
+export type QueryTerritoryAssigneesArgs = {
+    territoryId: Scalars['ID']['input'];
+};
+
+export type QueryTerritoryMembersArgs = {
+    options?: InputMaybe<TerritoryMemberListOptions>;
+    territoryId: Scalars['ID']['input'];
 };
 
 export type QueryTestEligibleShippingMethodsArgs = {
@@ -12220,6 +12290,86 @@ export type TeamMember = {
     roleCodes: Array<Scalars['String']['output']>;
 };
 
+/** Dates are calendar days YYYY-MM-DD; a record is valid from validFrom up to, not including, validTo. */
+export type Territory = {
+    canEdit: Scalars['Boolean']['output'];
+    channel: Scalars['String']['output'];
+    code: Scalars['String']['output'];
+    currentAssigneeId: Maybe<Scalars['ID']['output']>;
+    currentMemberCount: Scalars['Int']['output'];
+    departmentErpId: Scalars['String']['output'];
+    id: Scalars['ID']['output'];
+    name: Scalars['String']['output'];
+    status: Scalars['String']['output'];
+    uuid: Scalars['String']['output'];
+};
+
+export type TerritoryAssignee = {
+    administratorId: Scalars['ID']['output'];
+    id: Scalars['ID']['output'];
+    territoryId: Scalars['ID']['output'];
+    uuid: Scalars['String']['output'];
+    validFrom: Scalars['String']['output'];
+    validTo: Maybe<Scalars['String']['output']>;
+};
+
+export type TerritoryFilterParameter = {
+    _and?: InputMaybe<Array<TerritoryFilterParameter>>;
+    _or?: InputMaybe<Array<TerritoryFilterParameter>>;
+    assigneeId?: InputMaybe<StringOperators>;
+    channel?: InputMaybe<StringOperators>;
+    code?: InputMaybe<StringOperators>;
+    createdAt?: InputMaybe<DateOperators>;
+    departmentErpId?: InputMaybe<StringOperators>;
+    name?: InputMaybe<StringOperators>;
+    status?: InputMaybe<StringOperators>;
+};
+
+export type TerritoryList = {
+    items: Array<Territory>;
+    totalItems: Scalars['Int']['output'];
+};
+
+export type TerritoryListOptions = {
+    filter?: InputMaybe<TerritoryFilterParameter>;
+    search?: InputMaybe<Scalars['String']['input']>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    sort?: InputMaybe<TerritorySortParameter>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type TerritoryMember = {
+    counterpartyErpId: Scalars['String']['output'];
+    counterpartyId: Scalars['ID']['output'];
+    counterpartyName: Scalars['String']['output'];
+    id: Scalars['ID']['output'];
+    territoryId: Scalars['ID']['output'];
+    uuid: Scalars['String']['output'];
+    validFrom: Scalars['String']['output'];
+    validTo: Maybe<Scalars['String']['output']>;
+};
+
+export type TerritoryMemberList = {
+    items: Array<TerritoryMember>;
+    totalItems: Scalars['Int']['output'];
+};
+
+export type TerritoryMemberListOptions = {
+    /** Members valid on this day; without it the current ones. */
+    asOf?: InputMaybe<Scalars['String']['input']>;
+    includeClosed?: InputMaybe<Scalars['Boolean']['input']>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type TerritorySortParameter = {
+    channel?: InputMaybe<SortOrder>;
+    code?: InputMaybe<SortOrder>;
+    createdAt?: InputMaybe<SortOrder>;
+    name?: InputMaybe<SortOrder>;
+    status?: InputMaybe<SortOrder>;
+};
+
 export type TestEligibleShippingMethodsInput = {
     lines: Array<TestShippingMethodOrderLineInput>;
     shippingAddress: CreateAddressInput;
@@ -12378,6 +12528,17 @@ export type TwoFactorStatus = {
     method: Maybe<Scalars['String']['output']>;
     pendingEnrolment: Scalars['Boolean']['output'];
     required: Scalars['Boolean']['output'];
+};
+
+export type UnassignedCounterparty = {
+    erpId: Scalars['String']['output'];
+    id: Scalars['ID']['output'];
+    name: Scalars['String']['output'];
+};
+
+export type UnassignedCounterpartyList = {
+    items: Array<UnassignedCounterparty>;
+    totalItems: Scalars['Int']['output'];
 };
 
 export type UnsortedAdministrator = {
