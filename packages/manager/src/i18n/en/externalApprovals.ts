@@ -62,7 +62,7 @@ export default {
             type: 'Type',
             subject: 'Customer / department',
             state: 'State',
-            link: 'Approvals service',
+            link: 'Service',
         },
         views: {
             all: 'All',

@@ -62,7 +62,7 @@ export default {
             type: 'Тип',
             subject: 'Контрагент / отдел',
             state: 'Состояние',
-            link: 'Сервис согласований',
+            link: 'Сервис',
         },
         views: {
             all: 'Все',
