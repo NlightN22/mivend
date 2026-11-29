@@ -85,13 +85,23 @@ async function save(): Promise<void> {
             <MvNotice v-if="editor.saveFailed.value" variant="warning">{{
                 t('salesPlans.editor.saveFailed')
             }}</MvNotice>
+            <MvButton
+                v-if="editor.hasMore.value"
+                variant="ghost"
+                :loading="editor.loading.value"
+                @click="editor.loadMore"
+                >{{ t('salesPlans.lines.loadMore') }}</MvButton
+            >
             <div class="sales-plan-editor__actions">
                 <MvButton variant="secondary" @click="emit('close')">{{
                     t('common.cancel')
                 }}</MvButton>
-                <MvButton :loading="editor.saving.value" @click="save">{{
-                    t('common.save')
-                }}</MvButton>
+                <MvButton
+                    :loading="editor.saving.value"
+                    :disabled="!editor.dirty.value"
+                    @click="save"
+                    >{{ t('common.save') }}</MvButton
+                >
             </div>
         </div>
     </MvModal>

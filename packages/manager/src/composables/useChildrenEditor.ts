@@ -1,54 +1,87 @@
-import { ref, type Ref } from 'vue';
+import { computed, ref, type ComputedRef, type Ref } from 'vue';
 import { useDebouncedSearch } from './useDebouncedSearch';
-import {
-    fetchSalesPlanSubtree,
-    replaceLinesUnder,
-    searchSubjects,
-    type SubjectOption,
-} from '../api/salesPlanSubtree';
-import type { SalesPlanLine } from '../api/salesPlans';
-import { childRows, replacementLines, type ChildRow } from '../utils/salesPlanSubtree';
+import { changeLinesUnder, searchSubjects, type SubjectOption } from '../api/salesPlanChildren';
+import { fetchSalesPlanLines, SALES_PLAN_LINES_PAGE, type SalesPlanLine } from '../api/salesPlans';
+
+export interface ChildRow {
+    // The line id of a stored child, a generated key for one added in the editor.
+    key: string;
+    stored: boolean;
+    subjectId: string;
+    name: string;
+    amount: number;
+}
 
 export interface ChildrenEditor {
-    rows: Ref<ChildRow[]>;
+    rows: ComputedRef<ChildRow[]>;
     loading: Ref<boolean>;
     loadFailed: Ref<boolean>;
+    hasMore: Ref<boolean>;
     saving: Ref<boolean>;
     saveFailed: Ref<boolean>;
+    dirty: ComputedRef<boolean>;
     term: Ref<string>;
     matches: Ref<SubjectOption[]>;
     load: () => Promise<void>;
+    loadMore: () => Promise<void>;
     add: (option: SubjectOption) => void;
     remove: (key: string) => void;
     setAmount: (key: string, minor: number) => void;
     save: () => Promise<boolean>;
 }
 
-// Edits the customers under a manager line or the brands under a customer line in one step; the
-// subtree below the children is read first and sent back unchanged, so nothing under a kept child is lost.
+const num = (value: unknown): number => Number(value);
+
+// Edits the customers under a manager line or the brands under a customer line. Only what changed is
+// sent: added and re-priced rows as upserts, removed ones by id, so lines never shown stay untouched.
 export function useChildrenEditor(
     versionId: string,
     metric: string,
     parent: SalesPlanLine,
     childKind: 'customer' | 'brand',
 ): ChildrenEditor {
-    const rows = ref<ChildRow[]>([]);
+    const stored = ref<SalesPlanLine[]>([]);
+    const added = ref<ChildRow[]>([]);
+    const edited = ref(new Map<string, number>());
+    const removed = ref(new Set<string>());
     const loading = ref(false);
     const loadFailed = ref(false);
+    const hasMore = ref(false);
     const saving = ref(false);
     const saveFailed = ref(false);
-    let subtree: SalesPlanLine[] = [];
     const { term, results: matches } = useDebouncedSearch(
         (value: string) => searchSubjects(childKind, value),
         [] as SubjectOption[],
     );
 
+    const rows = computed<ChildRow[]>(() => [
+        ...stored.value
+            .filter(line => !removed.value.has(line.id))
+            .map(line => ({
+                key: line.id,
+                stored: true,
+                subjectId: line.subjectId,
+                name: line.subjectName ?? line.subjectId,
+                amount: edited.value.get(line.id) ?? num(line.amount),
+            })),
+        ...added.value,
+    ]);
+    const dirty = computed(
+        () => added.value.length > 0 || edited.value.size > 0 || removed.value.size > 0,
+    );
+
+    async function loadPage(skip: number): Promise<void> {
+        const page = await fetchSalesPlanLines(versionId, metric, parent.id, skip);
+        stored.value = [...stored.value, ...page];
+        hasMore.value = page.length === SALES_PLAN_LINES_PAGE;
+    }
+
     async function load(): Promise<void> {
         loading.value = true;
         loadFailed.value = false;
         try {
-            subtree = await fetchSalesPlanSubtree(versionId, metric, parent.id);
-            rows.value = childRows(subtree, parent.id);
+            stored.value = [];
+            await loadPage(0);
         } catch (e) {
             console.warn('[sales-plans] could not load the lines to edit:', e);
             loadFailed.value = true;
@@ -57,38 +90,83 @@ export function useChildrenEditor(
         }
     }
 
+    async function loadMore(): Promise<void> {
+        loading.value = true;
+        try {
+            await loadPage(stored.value.length);
+        } catch (e) {
+            console.warn('[sales-plans] could not load more lines:', e);
+            loadFailed.value = true;
+        } finally {
+            loading.value = false;
+        }
+    }
+
     function add(option: SubjectOption): void {
-        if (rows.value.some(row => row.subjectId === option.subjectId)) return;
-        rows.value = [
-            ...rows.value,
-            {
-                key: `new:${option.subjectId}`,
-                stored: false,
-                subjectId: option.subjectId,
-                name: option.name,
-                amount: 0,
-            },
-        ];
+        const known = rows.value.some(row => row.subjectId === option.subjectId);
+        if (!known) {
+            added.value = [
+                ...added.value,
+                {
+                    key: `new:${option.subjectId}`,
+                    stored: false,
+                    subjectId: option.subjectId,
+                    name: option.name,
+                    amount: 0,
+                },
+            ];
+        }
         term.value = '';
     }
 
     function remove(key: string): void {
-        rows.value = rows.value.filter(row => row.key !== key);
+        if (key.startsWith('new:')) {
+            added.value = added.value.filter(row => row.key !== key);
+            return;
+        }
+        edited.value.delete(key);
+        removed.value = new Set([...removed.value, key]);
     }
 
     function setAmount(key: string, minor: number): void {
-        rows.value = rows.value.map(row => (row.key === key ? { ...row, amount: minor } : row));
+        if (key.startsWith('new:')) {
+            added.value = added.value.map(row =>
+                row.key === key ? { ...row, amount: minor } : row,
+            );
+            return;
+        }
+        edited.value = new Map(edited.value).set(key, minor);
     }
 
     async function save(): Promise<boolean> {
         saving.value = true;
         saveFailed.value = false;
+        const upserts = [
+            ...stored.value
+                .filter(line => edited.value.has(line.id) && !removed.value.has(line.id))
+                .map(line => ({
+                    key: line.id,
+                    parentKey: null,
+                    kind: line.kind,
+                    subjectId: line.subjectId,
+                    metric: line.metric,
+                    targetAmount: edited.value.get(line.id) as number,
+                    proposalAmount: line.proposalAmount === null ? null : num(line.proposalAmount),
+                    amount: edited.value.get(line.id) as number,
+                })),
+            ...added.value.map(row => ({
+                key: row.key,
+                parentKey: null,
+                kind: childKind,
+                subjectId: row.subjectId,
+                metric,
+                targetAmount: row.amount,
+                proposalAmount: null,
+                amount: row.amount,
+            })),
+        ];
         try {
-            await replaceLinesUnder(
-                versionId,
-                parent.id,
-                replacementLines(subtree, parent.id, rows.value, childKind, metric),
-            );
+            await changeLinesUnder(versionId, parent.id, upserts, [...removed.value]);
             return true;
         } catch (e) {
             console.warn('[sales-plans] could not save the lines:', e);
@@ -103,11 +181,14 @@ export function useChildrenEditor(
         rows,
         loading,
         loadFailed,
+        hasMore,
         saving,
         saveFailed,
+        dirty,
         term,
         matches,
         load,
+        loadMore,
         add,
         remove,
         setAmount,
