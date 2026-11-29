@@ -10,7 +10,7 @@ import {
 } from '../../exchange-health-view';
 
 describe('exchange health view', () => {
-    it('names the scopes in the wanted state and ignores the overall state when scopes exist', () => {
+    it('names the scopes in the wanted state; the overall state alone adds nothing when a scope already names it', () => {
         const scopes = [
             { scope: 'publication', status: 'DOWN' },
             { scope: 'parity', status: 'DEGRADED' },
@@ -18,10 +18,19 @@ describe('exchange health view', () => {
         ];
         expect(affectedScopes('DOWN', scopes, 'DOWN')).toEqual(['publication']);
         expect(affectedScopes('DOWN', scopes, 'DEGRADED')).toEqual(['parity']);
-        expect(affectedScopes('DOWN', [{ scope: 'database', status: 'OK' }], 'DOWN')).toEqual([]);
+        expect(affectedScopes('DOWN', scopes, 'DOWN')).not.toContain('overall');
     });
 
-    it('falls back to the overall state only when no scopes are reported', () => {
+    it('still alerts on the overall state when it is the wanted one and no listed scope is', () => {
+        const clean = [{ scope: 'database', status: 'OK' }];
+        expect(affectedScopes('DOWN', clean, 'DOWN')).toEqual(['overall']);
+        expect(
+            affectedScopes('DEGRADED', [{ scope: 'parity', status: 'UNKNOWN' }], 'DEGRADED'),
+        ).toEqual(['overall']);
+        expect(affectedScopes('OK', clean, 'DOWN')).toEqual([]);
+    });
+
+    it('falls back to the overall state when no scopes are reported', () => {
         expect(affectedScopes('DOWN', [], 'DOWN')).toEqual(['overall']);
         expect(affectedScopes('DEGRADED', undefined, 'DEGRADED')).toEqual(['overall']);
         for (const state of ['OK', 'UNKNOWN', null, undefined]) {

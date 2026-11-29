@@ -20,14 +20,14 @@ export interface ScopeStatus {
     status: string;
 }
 
-// Per-scope first; the overall state is the fallback only when the service reports no scopes.
+// The scopes in the wanted state, plus 'overall' when the overall state is the wanted one and no listed scope is.
 export function affectedScopes(
     state: string | null | undefined,
     scopes: readonly ScopeStatus[] | null | undefined,
     wanted: 'DOWN' | 'DEGRADED',
 ): string[] {
-    if (!scopes?.length) return state === wanted ? ['overall'] : [];
-    return scopes.filter(s => s.status === wanted).map(s => s.scope);
+    const named = (scopes ?? []).filter(s => s.status === wanted).map(s => s.scope);
+    return named.length === 0 && state === wanted ? ['overall'] : named;
 }
 
 export function stateBadgeVariant(
