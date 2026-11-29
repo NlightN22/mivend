@@ -30,6 +30,12 @@ describe('approvalCardUrl', () => {
         );
     });
 
+    it('builds the card on the UI host from the API base URL', () => {
+        expect(approvalCardUrl('https://work.komponent-m.ru/api/v1', 'ap-1')).toBe(
+            'https://work.komponent-m.ru/approvals/ap-1',
+        );
+    });
+
     it('encodes the id and gives no link without an id, a base URL or a valid base URL', () => {
         expect(approvalCardUrl('https://a.example.com', 'a/b')).toBe(
             'https://a.example.com/approvals/a%2Fb',
@@ -52,7 +58,11 @@ describe('external approval list query', () => {
     });
 });
 
-function service(permissions: string[], plans: number[] | null, orders: unknown) {
+function service(
+    permissions: string[],
+    plans: { wholePlanIds: number[] | null; anchorLineIds: number[] },
+    orders: unknown,
+) {
     const where: Array<[string, Record<string, unknown>]> = [];
     const qb = {
         from: () => qb,
@@ -64,7 +74,7 @@ function service(permissions: string[], plans: number[] | null, orders: unknown)
     const svc = new ExternalApprovalListService(
         { getRepository: () => ({ manager: { createQueryBuilder: () => qb } }) } as never,
         { visibleIdsSql: async () => orders } as never,
-        { visiblePlanIds: async () => plans } as never,
+        { visibleParts: async () => plans } as never,
         { instanceType: 'central' },
     );
     const ctx = {
@@ -75,27 +85,60 @@ function service(permissions: string[], plans: number[] | null, orders: unknown)
 
 describe('ExternalApprovalListService scope', () => {
     it('limits order rows to the visible order ids and plan rows to the visible plans', async () => {
-        const { svc, ctx, where } = service(['ReadOrder', 'ReadSalesPlans'], [7], {
-            sql: 'SELECT 1',
-            params: { ownScopeAdminId: '5' },
-        });
+        const { svc, ctx, where } = service(
+            ['ReadOrder', 'ReadSalesPlans'],
+            { wholePlanIds: [7], anchorLineIds: [31] },
+            {
+                sql: 'SELECT 1',
+                params: { ownScopeAdminId: '5' },
+            },
+        );
         await svc.list(ctx, { take: 0 });
         expect(where[0][0]).toContain('IN (SELECT 1)');
         expect(where[0][0]).toContain('scopePlanIds');
-        expect(where[0][1]).toMatchObject({ ownScopeAdminId: '5', scopePlanIds: ['7'] });
+        expect(where[0][0]).toContain('scopeAnchorIds');
+        expect(where[0][1]).toMatchObject({
+            ownScopeAdminId: '5',
+            scopePlanIds: ['7'],
+            scopeAnchorIds: [31],
+        });
     });
 
     it('shows every row of a kind to the company-wide scope and none without a read right', async () => {
-        const all = service(['ReadOrder', 'ReadSalesPlans'], null, null);
+        const all = service(
+            ['ReadOrder', 'ReadSalesPlans'],
+            { wholePlanIds: null, anchorLineIds: [] },
+            null,
+        );
         await all.svc.list(all.ctx, { take: 0 });
         expect(all.where[0][0]).toBe(`("r"."type" = 'order' OR "r"."type" = 'plan')`);
-        const none = service([], [1], { sql: 'SELECT 1', params: {} });
+        const none = service(
+            [],
+            { wholePlanIds: [1], anchorLineIds: [] },
+            { sql: 'SELECT 1', params: {} },
+        );
         await none.svc.list(none.ctx, { take: 0 });
         expect(none.where[0][0]).toBe('1 = 0');
     });
 
+    it('shows only the plan parts whose anchor line is visible when no whole plan is', async () => {
+        const { svc, ctx, where } = service(
+            ['ReadSalesPlans'],
+            { wholePlanIds: [], anchorLineIds: [31] },
+            null,
+        );
+        await svc.list(ctx, { take: 0 });
+        expect(where[0][0]).toBe(
+            `(("r"."type" = 'plan' AND ("r"."anchorLineId" IN (:...scopeAnchorIds))))`,
+        );
+    });
+
     it('shows no plan rows when no plan is visible', async () => {
-        const { svc, ctx, where } = service(['ReadSalesPlans'], [], null);
+        const { svc, ctx, where } = service(
+            ['ReadSalesPlans'],
+            { wholePlanIds: [], anchorLineIds: [] },
+            null,
+        );
         await svc.list(ctx, { take: 0 });
         expect(where[0][0]).toBe('1 = 0');
     });

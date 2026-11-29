@@ -2,7 +2,7 @@ import { Inject, Injectable } from '@nestjs/common';
 import { Permission, RequestContext, TransactionalConnection } from '@vendure/core';
 import { CustomPermission } from '@mivend/plugin-access-control';
 import { OrderVisibilityService } from '@mivend/plugin-erp-order';
-import { SalesPlanReadService } from '@mivend/plugin-sales-planning';
+import { SalesPlanPartVisibilityService } from '@mivend/plugin-sales-planning';
 import { clampSkip, clampTake } from 'shared';
 import type { SelectQueryBuilder } from 'typeorm';
 
@@ -44,13 +44,13 @@ type Row = Omit<ExternalApprovalListItem, 'id' | 'approvalUrl'> & {
     approvalId: string | null;
 };
 
-// Order rows follow the caller's order scope, plan rows their sales plan scope; each kind also needs its read right.
+// Order rows follow the caller's order scope, plan rows their anchor line's sales plan scope; each kind also needs its read right.
 @Injectable()
 export class ExternalApprovalListService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly orders: OrderVisibilityService,
-        private readonly plans: SalesPlanReadService,
+        private readonly plans: SalesPlanPartVisibilityService,
         @Inject(EXTERNAL_APPROVALS_OPTIONS) private readonly options: ExternalApprovalsOptions,
     ) {}
 
@@ -109,11 +109,19 @@ export class ExternalApprovalListService {
             Object.assign(params, visible?.params);
         }
         if (ctx.userHasPermissions([CustomPermission.ReadSalesPlans.Permission])) {
-            const ids = await this.plans.visiblePlanIds(ctx);
-            if (ids === null) parts.push(`"r"."type" = 'plan'`);
-            else if (ids.length > 0) {
-                parts.push(`("r"."type" = 'plan' AND "r"."documentId" IN (:...scopePlanIds))`);
-                params.scopePlanIds = ids.map(String);
+            const visible = await this.plans.visibleParts(ctx);
+            if (visible.wholePlanIds === null) parts.push(`"r"."type" = 'plan'`);
+            else {
+                const ors: string[] = [];
+                if (visible.wholePlanIds.length > 0) {
+                    ors.push('"r"."documentId" IN (:...scopePlanIds)');
+                    params.scopePlanIds = visible.wholePlanIds.map(String);
+                }
+                if (visible.anchorLineIds.length > 0) {
+                    ors.push('"r"."anchorLineId" IN (:...scopeAnchorIds)');
+                    params.scopeAnchorIds = visible.anchorLineIds;
+                }
+                if (ors.length > 0) parts.push(`("r"."type" = 'plan' AND (${ors.join(' OR ')}))`);
             }
         }
         qb.andWhere(parts.length ? `(${parts.join(' OR ')})` : '1 = 0', params);

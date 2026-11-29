@@ -14,14 +14,17 @@ import { ExternalApprovalListService } from '../../list/external-approval-list.s
 const { schema, extra } = testSchemaOptions('external_approvals_list');
 let dataSource: DataSource;
 let visibleOrders: { sql: string; params: Record<string, unknown> } | null = null;
-let visiblePlans: number[] | null = null;
+let visibleParts: { wholePlanIds: number[] | null; anchorLineIds: number[] } = {
+    wholePlanIds: null,
+    anchorLineIds: [],
+};
 const ctx = { userHasPermissions: () => true } as unknown as RequestContext;
 
 function service(): ExternalApprovalListService {
     return new ExternalApprovalListService(
         { getRepository: () => ({ manager: dataSource.manager }) } as never,
         { visibleIdsSql: async () => visibleOrders } as never,
-        { visiblePlanIds: async () => visiblePlans } as never,
+        { visibleParts: async () => visibleParts } as never,
         { instanceType: 'central', baseUrl: 'https://approvals.example.com' },
     );
 }
@@ -39,13 +42,21 @@ async function orderRequest(code: string, status: string, over: Record<string, u
     return id as number;
 }
 
-async function planRequest(planNumber: string, status: string, approvalId: string | null = null) {
-    const [{ id: planId }] = await dataSource.query(
-        `INSERT INTO sales_plan ("departmentErpId") VALUES ('dep-1') RETURNING id`,
-    );
+async function planRequest(
+    planNumber: string,
+    status: string,
+    approvalId: string | null = null,
+    planId?: number,
+    anchorLineId = 0,
+) {
+    if (!planId) {
+        [{ id: planId }] = await dataSource.query(
+            `INSERT INTO sales_plan ("departmentErpId") VALUES ('dep-1') RETURNING id`,
+        );
+    }
     const [{ id: partId }] = await dataSource.query(
-        `INSERT INTO sales_plan_part ("planId", number) VALUES ($1, $2) RETURNING id`,
-        [planId, planNumber],
+        `INSERT INTO sales_plan_part ("planId", number, "anchorLineId") VALUES ($1, $2, $3) RETURNING id`,
+        [planId, planNumber, anchorLineId],
     );
     await dataSource.query(
         `INSERT INTO external_plan_approval_request (uuid, "partId", status, "approvalId") VALUES ($1, $2, $3, $4)`,
@@ -79,7 +90,7 @@ beforeAll(async () => {
         `CREATE TABLE sales_plan (id SERIAL PRIMARY KEY, "departmentErpId" varchar)`,
     );
     await dataSource.query(
-        `CREATE TABLE sales_plan_part (id SERIAL PRIMARY KEY, "planId" int, number varchar)`,
+        `CREATE TABLE sales_plan_part (id SERIAL PRIMARY KEY, "planId" int, number varchar, "anchorLineId" int)`,
     );
     await dataSource.query(`CREATE TABLE external_approval_request (
         id SERIAL PRIMARY KEY, uuid uuid NOT NULL, "orderId" int NOT NULL, number varchar NOT NULL,
@@ -92,7 +103,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
     visibleOrders = null;
-    visiblePlans = null;
+    visibleParts = { wholePlanIds: null, anchorLineIds: [] };
     await dataSource.query(
         `TRUNCATE "order", customer, counterparty, department, sales_plan, sales_plan_part, external_approval_request, external_plan_approval_request RESTART IDENTITY`,
     );
@@ -142,12 +153,21 @@ describe('ExternalApprovalListService on Postgres', () => {
             sql: 'SELECT CAST(:ownerOrderId AS TEXT)',
             params: { ownerOrderId: mine },
         };
-        visiblePlans = [plan];
+        visibleParts = { wholePlanIds: [plan], anchorLineIds: [] };
         const page = await service().list(ctx, { sort: { documentNumber: 'ASC' } });
         expect(page.items.map(i => i.documentNumber)).toEqual(['10', '20']);
         expect(page.totalItems).toBe(2);
-        visiblePlans = [];
+        visibleParts = { wholePlanIds: [], anchorLineIds: [] };
         expect((await service().list(ctx, {})).items.map(i => i.documentNumber)).toEqual(['10']);
+    });
+
+    it('shows a part request by its anchor line, the own one and not the head one', async () => {
+        const plan = await planRequest('30', 'accepted', null, undefined, 101);
+        await planRequest('31', 'accepted', null, plan, 100);
+        visibleParts = { wholePlanIds: [], anchorLineIds: [101] };
+        const page = await service().list(ctx, {});
+        expect(page.items.map(i => i.documentNumber)).toEqual(['30']);
+        expect(page.totalItems).toBe(1);
     });
 
     it('answers hostile filter input as a bound value and rejects unknown fields', async () => {

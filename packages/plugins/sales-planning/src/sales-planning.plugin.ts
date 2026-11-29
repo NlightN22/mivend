@@ -30,6 +30,7 @@ import { SalesPlanFactService } from './sales-plan-fact.service';
 import { SalesPlanLifecycleService } from './sales-plan-lifecycle.service';
 import { SalesPlanLinesService } from './sales-plan-lines.service';
 import { SalesPlanNamesService } from './sales-plan-names.service';
+import { SalesPlanPartVisibilityService } from './sales-plan-part-visibility.service';
 import { SalesPlanReadService } from './sales-plan-read.service';
 import { SalesPlanScopeService } from './sales-plan-scope.service';
 import { SalesPlanWriteService } from './sales-plan-write.service';
@@ -60,6 +61,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         SalesPlanScopeService,
         SalesPlanNamesService,
         SalesPlanReadService,
+        SalesPlanPartVisibilityService,
         SalesPlanLinesService,
         SalesPlanWriteService,
         SalesPlanFactService,
@@ -82,6 +84,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         SalesPlanService,
         SalesPlanLifecycleService,
         SalesPlanReadService,
+        SalesPlanPartVisibilityService,
         SalesPlanPartService,
         SalesPlanPartDecisionService,
         PlanPartRequestPort,
