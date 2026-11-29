@@ -81,7 +81,7 @@ export function lineAccess(lines: readonly ScopeLine[], access: PlanAccess): Lin
         access.kind === 'department' &&
         line.kind === 'department' &&
         line.parentLineId !== null &&
-        access.departmentErpIds?.has(line.subjectId) === true;
+        line.subjectId === access.rootDepartmentErpId;
     const anchors = readsWholePlan(access)
         ? tops
         : lines.filter(line => reads(line) || headed(line)).map(line => line.id);

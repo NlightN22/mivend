@@ -129,8 +129,8 @@ export class SalesPlanReadService {
             params.push([...scope.readErpIds]);
             parts.push(`("kind" IN ('head', 'manager') AND "subjectId" = ANY($${params.length}))`);
         }
-        if (scope.kind === 'department' && scope.departmentErpIds?.length) {
-            params.push(scope.departmentErpIds);
+        if (scope.kind === 'department' && scope.rootDepartmentErpId) {
+            params.push([scope.rootDepartmentErpId]);
             parts.push(
                 `("kind" = 'department' AND "parentLineId" IS NOT NULL AND "subjectId" = ANY($${params.length}))`,
             );
@@ -215,13 +215,13 @@ export class SalesPlanReadService {
             );
             params.scopePeople = [...scope.readErpIds];
         }
-        if (scope.kind === 'department' && scope.departmentErpIds?.length) {
+        if (scope.kind === 'department' && scope.rootDepartmentErpId) {
             conditions.push(
                 lineIn(
                     `"sl"."kind" = 'department' AND "sl"."parentLineId" IS NOT NULL AND "sl"."subjectId" IN (:...scopeSub)`,
                 ),
             );
-            params.scopeSub = scope.departmentErpIds;
+            params.scopeSub = [scope.rootDepartmentErpId];
         }
         qb.andWhere(conditions.length ? `(${conditions.join(' OR ')})` : '1 = 0', params);
     }
