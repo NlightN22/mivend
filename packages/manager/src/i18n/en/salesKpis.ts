@@ -126,7 +126,7 @@ export default {
         columns: {
             code: 'Code',
             name: 'Name',
-            factSource: 'Fact source',
+            factSource: 'Fact',
             filters: 'Slices',
             validity: 'Valid',
             version: 'Version',

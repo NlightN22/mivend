@@ -126,7 +126,7 @@ export default {
         columns: {
             code: 'Код',
             name: 'Название',
-            factSource: 'Источник факта',
+            factSource: 'Факт',
             filters: 'Срезы',
             validity: 'Действует',
             version: 'Версия',

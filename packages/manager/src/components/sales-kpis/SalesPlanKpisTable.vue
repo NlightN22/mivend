@@ -43,7 +43,7 @@ const COLUMNS: AdvancedDataTableColumn[] = [
         get header() {
             return col('name');
         },
-        width: 130,
+        width: 140,
         priority: 9,
         minWidth: 100,
         filterConfig: NOT_FILTERED,
@@ -53,7 +53,7 @@ const COLUMNS: AdvancedDataTableColumn[] = [
         get header() {
             return col('factSource');
         },
-        width: 100,
+        width: 110,
         priority: 6,
         minWidth: 90,
         filterConfig: NOT_FILTERED,
@@ -63,7 +63,7 @@ const COLUMNS: AdvancedDataTableColumn[] = [
         get header() {
             return col('filters');
         },
-        width: 160,
+        width: 170,
         priority: 5,
         minWidth: 120,
         filterConfig: NOT_FILTERED,
@@ -95,18 +95,18 @@ const COLUMNS: AdvancedDataTableColumn[] = [
         get header() {
             return col('status');
         },
-        width: 100,
+        width: 110,
         priority: 8,
-        minWidth: 90,
+        minWidth: 100,
         filterConfig: NOT_FILTERED,
         mobile: { badge: true },
     },
     {
         field: 'actions',
         header: '',
-        width: 190,
+        width: 130,
         priority: 7,
-        minWidth: 180,
+        minWidth: 120,
         align: 'end',
         filterConfig: NOT_FILTERED,
     },
@@ -229,12 +229,14 @@ function saved(): void {
             }}</MvStatusBadge>
         </template>
         <template #cell-actions="{ data }">
-            <MvButton variant="secondary" size="sm" @click="openForm((data as Row).kpi)">{{
-                t('salesKpis.kpis.edit')
-            }}</MvButton>
-            <MvButton variant="ghost" size="sm" @click="list.toggleActive((data as Row).kpi)">{{
-                t(`salesKpis.kpis.${(data as Row).active ? 'deactivate' : 'activate'}`)
-            }}</MvButton>
+            <div class="kpi-actions">
+                <MvButton variant="secondary" size="sm" @click="openForm((data as Row).kpi)">{{
+                    t('salesKpis.kpis.edit')
+                }}</MvButton>
+                <MvButton variant="ghost" size="sm" @click="list.toggleActive((data as Row).kpi)">{{
+                    t(`salesKpis.kpis.${(data as Row).active ? 'deactivate' : 'activate'}`)
+                }}</MvButton>
+            </div>
         </template>
     </MvAdvancedDataTable>
     <SalesPlanKpiFormModal
@@ -244,3 +246,12 @@ function saved(): void {
         @saved="saved"
     />
 </template>
+
+<style scoped>
+.kpi-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+}
+</style>
