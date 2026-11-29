@@ -3,13 +3,20 @@ import type en from '../en/settingsSystem';
 const settingsSystem: typeof en = {
     nav: {
         ariaLabel: 'Разделы настроек',
-        groups: { access: 'Доступ', organization: 'Организация', system: 'Система' },
+        groups: {
+            access: 'Доступ',
+            organization: 'Организация',
+            planning: 'Планирование',
+            system: 'Система',
+        },
         roles: 'Роли и доступ',
         users: 'Пользователи',
         unsorted: 'Нераспределённые',
         visibilityGrants: 'Права видимости',
         branches: 'Филиалы',
         departmentBranch: 'Подразделения по филиалам',
+        planKpis: 'KPI планов',
+        sliceSets: 'Наборы срезов',
         organizations: 'Организации',
         categoryVisibility: 'Видимость категорий',
         priceTypeGaps: 'Пробелы типов цен',

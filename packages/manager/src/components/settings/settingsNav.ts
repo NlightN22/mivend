@@ -91,6 +91,21 @@ const GROUPS: Array<{ label: string; entries: SettingsNavEntry[] }> = [
         ],
     },
     {
+        label: 'planning',
+        entries: [
+            {
+                label: 'planKpis',
+                to: '/settings/plan-kpis',
+                visible: has => has('ManageSalesPlanKpis'),
+            },
+            {
+                label: 'sliceSets',
+                to: '/settings/slice-sets',
+                visible: has => has('ManageSalesPlanKpis'),
+            },
+        ],
+    },
+    {
         label: 'system',
         entries: [
             {

@@ -1822,11 +1822,19 @@ export type CreateSalesPlanInput = {
     basis: SalesPlanBasis;
     /** Optional: the caller's own department; a department head may name only departments of the own subtree. */
     departmentErpId?: InputMaybe<Scalars['String']['input']>;
+    /** The KPIs the plan is measured by; their definitions and slice members for the plan period are frozen into the plan. */
+    kpiCodes: Array<Scalars['String']['input']>;
     /** Only the company-wide scope may name another owner; everyone else owns what they create. */
     ownerAdministratorId?: InputMaybe<Scalars['String']['input']>;
     parentPlanId?: InputMaybe<Scalars['ID']['input']>;
     periodEnd: Scalars['DateTime']['input'];
     periodStart: Scalars['DateTime']['input'];
+};
+
+export type CreateSalesSliceSetInput = {
+    code: Scalars['String']['input'];
+    dimension: SalesSliceDimension;
+    name: Scalars['String']['input'];
 };
 
 export type CreateSellerInput = {
@@ -4840,6 +4848,8 @@ export type Mutation = {
     addOptionGroupToProduct: Product;
     /** Adds a position by its exact article (SKU); an existing line of the same product grows. */
     addOrderLineBySku: Scalars['Boolean']['output'];
+    /** Adds up to 500 members; whole months, no overlap with the same member. */
+    addSalesSliceMembers: Array<SalesSliceMember>;
     /** Adjusts a draft OrderLine. If custom fields are defined on the OrderLine entity, a third argument 'customFields' of type `OrderLineCustomFieldsInput` will be available. */
     adjustDraftOrderLine: UpdateOrderItemsResult;
     applyCounterpartyPortalAccessChanges: Array<CounterpartyPortalAccessChangeResult>;
@@ -4942,6 +4952,8 @@ export type Mutation = {
     /** Create a new Role */
     createRole: Role;
     createSalesPlan: SalesPlan;
+    createSalesPlanKpi: SalesPlanKpi;
+    createSalesSliceSet: SalesSliceSet;
     /** Create a new Seller */
     createSeller: Seller;
     /** Create a new ShippingMethod */
@@ -5064,6 +5076,8 @@ export type Mutation = {
     duplicateEntity: DuplicateEntityResult;
     endAllSessions: Scalars['Boolean']['output'];
     endOtherSessions: Scalars['Boolean']['output'];
+    /** Ends a member on the last day of a month, earlier than before. */
+    endSalesSliceMember: SalesSliceMember;
     endSession: Scalars['Boolean']['output'];
     escalateApprovalRequest: ApprovalRequest;
     extendOrderReservation: Array<Reservation>;
@@ -5139,6 +5153,8 @@ export type Mutation = {
     removeProductsFromChannel: Array<Product>;
     /** Removes Promotions from the specified Channel */
     removePromotionsFromChannel: Array<Promotion>;
+    /** Removes a member that has not started yet. */
+    removeSalesSliceMember: Scalars['Boolean']['output'];
     /** Remove all settled jobs in the given queues older than the given date. Returns the number of jobs deleted. */
     removeSettledJobs: Scalars['Int']['output'];
     /** Removes ShippingMethods from the specified Channel */
@@ -5146,6 +5162,7 @@ export type Mutation = {
     /** Removes StockLocations from the specified Channel */
     removeStockLocationsFromChannel: Array<StockLocation>;
     renameBranch: Branch;
+    renameSalesSliceSet: SalesSliceSet;
     /** Asks Integration Service to re-publish dead-lettered inbox entities (1 to 100 row ids); replayed rows become resolved. Needs RecoverIntegrationEvents. */
     replayFailedIntegrationInbox: Array<IntegrationInboxReplayResult>;
     /** Asks Integration Service to re-publish one photo (fresh download link) and resets its attempt counter (issue #181). */
@@ -5214,6 +5231,7 @@ export type Mutation = {
     setPreferredTradingPoint: Scalars['Boolean']['output'];
     setReservationExtensionLimit: ReservationExtensionLimit;
     setRoleAccessScopeConfig: Scalars['Boolean']['output'];
+    setSalesPlanKpiActive: SalesPlanKpi;
     /** Set a single key-value pair (automatically scoped based on field configuration) */
     setSettingsStoreValue: SetSettingsStoreValueResult;
     /** Set multiple key-value pairs in a transaction (each automatically scoped) */
@@ -5293,6 +5311,8 @@ export type Mutation = {
     updateProvince: Province;
     /** Update an existing Role */
     updateRole: Role;
+    /** An edit bumps the definition version; plans already created keep what they froze. */
+    updateSalesPlanKpi: SalesPlanKpi;
     updateSalesPlanLines: SalesPlanVersion;
     updateScheduledTask: ScheduledTask;
     /** Update an existing Seller */
@@ -5380,6 +5400,11 @@ export type MutationAddOrderLineBySkuArgs = {
     orderId: Scalars['ID']['input'];
     quantity: Scalars['Int']['input'];
     sku: Scalars['String']['input'];
+};
+
+export type MutationAddSalesSliceMembersArgs = {
+    members: Array<SalesSliceMemberInput>;
+    setId: Scalars['ID']['input'];
 };
 
 export type MutationAdjustDraftOrderLineArgs = {
@@ -5626,6 +5651,14 @@ export type MutationCreateRoleArgs = {
 
 export type MutationCreateSalesPlanArgs = {
     input: CreateSalesPlanInput;
+};
+
+export type MutationCreateSalesPlanKpiArgs = {
+    input: SalesPlanKpiInput;
+};
+
+export type MutationCreateSalesSliceSetArgs = {
+    input: CreateSalesSliceSetInput;
 };
 
 export type MutationCreateSellerArgs = {
@@ -5908,6 +5941,11 @@ export type MutationDuplicateEntityArgs = {
     input: DuplicateEntityInput;
 };
 
+export type MutationEndSalesSliceMemberArgs = {
+    memberId: Scalars['ID']['input'];
+    validTo: Scalars['DateTime']['input'];
+};
+
 export type MutationEndSessionArgs = {
     id: Scalars['ID']['input'];
 };
@@ -6099,6 +6137,10 @@ export type MutationRemovePromotionsFromChannelArgs = {
     input: RemovePromotionsFromChannelInput;
 };
 
+export type MutationRemoveSalesSliceMemberArgs = {
+    memberId: Scalars['ID']['input'];
+};
+
 export type MutationRemoveSettledJobsArgs = {
     olderThan?: InputMaybe<Scalars['DateTime']['input']>;
     queueNames?: InputMaybe<Array<Scalars['String']['input']>>;
@@ -6114,6 +6156,11 @@ export type MutationRemoveStockLocationsFromChannelArgs = {
 
 export type MutationRenameBranchArgs = {
     branchId: Scalars['ID']['input'];
+    name: Scalars['String']['input'];
+};
+
+export type MutationRenameSalesSliceSetArgs = {
+    id: Scalars['ID']['input'];
     name: Scalars['String']['input'];
 };
 
@@ -6342,6 +6389,11 @@ export type MutationSetRoleAccessScopeConfigArgs = {
     roleCode: Scalars['String']['input'];
 };
 
+export type MutationSetSalesPlanKpiActiveArgs = {
+    active: Scalars['Boolean']['input'];
+    code: Scalars['String']['input'];
+};
+
 export type MutationSetSettingsStoreValueArgs = {
     input: SettingsStoreInput;
 };
@@ -6539,6 +6591,11 @@ export type MutationUpdateProvinceArgs = {
 
 export type MutationUpdateRoleArgs = {
     input: UpdateRoleInput;
+};
+
+export type MutationUpdateSalesPlanKpiArgs = {
+    code: Scalars['String']['input'];
+    input: SalesPlanKpiInput;
 };
 
 export type MutationUpdateSalesPlanLinesArgs = {
@@ -8130,6 +8187,8 @@ export type Permission =
     | 'ManageDiscountLimits'
     /** Read reconciliation discrepancies against Integration Service and manually trigger a re-check (issue #84) */
     | 'ManageErpIntegration'
+    /** Define the sales plan KPIs and the slice sets (focus brands, product groups, customer groups) with their dated members; managers only read the KPI names (#432) */
+    | 'ManageSalesPlanKpis'
     /** Create, edit, delete team-wide table views and assign the team default view of a list */
     | 'ManageSharedTableViews'
     /** Grant/revoke visibility of other managers' clients and read the unsorted list (issue #123); a holder without ManageAccessControl can grant only managers they see themselves */
@@ -9435,6 +9494,8 @@ export type Query = {
     salesPlanCreatableDepartments: Array<SalesPlanCreatableDepartment>;
     /** Fact of the plan basis from the analytics service; rows of the top-level lines, or of the children of parentLineId. */
     salesPlanFact: SalesPlanFact;
+    /** KPI definitions; inactive ones only for a caller who manages KPIs. */
+    salesPlanKpis: Array<SalesPlanKpi>;
     /** Lines of one version and one metric, only those inside the caller's scope; a parent outside the scope is shown as a read-only total. */
     salesPlanLines: Array<SalesPlanLine>;
     salesPlanMetrics: Array<SalesPlanMetric>;
@@ -9442,12 +9503,18 @@ export type Query = {
     salesPlanParts: Array<SalesPlanPart>;
     /** Plan counts per status of the latest version for the same search and filter (the status itself is ignored), for the chips. */
     salesPlanStatusCounts: Array<SalesPlanStatusCount>;
-    /** Pick values for customer and brand lines (at most 20): the customers the caller sees, or manufacturers by name; other kinds are refused. subjectId is what the line stores. */
+    /** Pick values for customer lines (at most 20): the customers the caller sees; other kinds are refused. subjectId is what the line stores. */
     salesPlanSubjectOptions: Array<SalesPlanSubjectOption>;
     salesPlanVersionDiff: Array<SalesPlanVersionDiffRow>;
+    /** The KPIs a version froze, with the size of their sets. */
+    salesPlanVersionKpis: Array<SalesPlanVersionKpi>;
     salesPlanVersions: Array<SalesPlanVersion>;
     /** Plans visible to the caller (own lines for a manager, the department subtree for a head, all for a director). */
     salesPlans: SalesPlanList;
+    salesSliceSetMembers: SalesSliceMemberPage;
+    salesSliceSets: SalesSliceSetPage;
+    /** Picker for the members of a set: names from the real masters, at most 20. */
+    salesSliceSubjectOptions: Array<SalesSliceSubjectOption>;
     scheduledTasks: Array<ScheduledTask>;
     search: SearchResponse;
     searchAddress: Array<AddressSuggestion>;
@@ -10147,6 +10214,11 @@ export type QuerySalesPlanFactArgs = {
     versionId: Scalars['ID']['input'];
 };
 
+export type QuerySalesPlanKpisArgs = {
+    includeInactive?: InputMaybe<Scalars['Boolean']['input']>;
+    search?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type QuerySalesPlanLinesArgs = {
     metric: Scalars['String']['input'];
     parentLineId?: InputMaybe<Scalars['ID']['input']>;
@@ -10174,12 +10246,31 @@ export type QuerySalesPlanVersionDiffArgs = {
     toVersionId: Scalars['ID']['input'];
 };
 
+export type QuerySalesPlanVersionKpisArgs = {
+    versionId: Scalars['ID']['input'];
+};
+
 export type QuerySalesPlanVersionsArgs = {
     planId: Scalars['ID']['input'];
 };
 
 export type QuerySalesPlansArgs = {
     options?: InputMaybe<SalesPlanListOptions>;
+};
+
+export type QuerySalesSliceSetMembersArgs = {
+    options?: InputMaybe<SalesSliceMemberListOptions>;
+    setId: Scalars['ID']['input'];
+};
+
+export type QuerySalesSliceSetsArgs = {
+    options?: InputMaybe<SalesSliceSetListOptions>;
+};
+
+export type QuerySalesSliceSubjectOptionsArgs = {
+    dimension: SalesSliceDimension;
+    search?: InputMaybe<Scalars['String']['input']>;
+    take?: InputMaybe<Scalars['Int']['input']>;
 };
 
 export type QuerySearchArgs = {
@@ -10811,6 +10902,8 @@ export type SalesPlanFactRow = {
     lineId: Scalars['ID']['output'];
     metric: Scalars['String']['output'];
     plan: Scalars['Money']['output'];
+    /** Why fact is null: unsupported filter, empty slice set, no fact source, no analytics right or analytics unavailable. */
+    unavailableReason: Maybe<Scalars['String']['output']>;
 };
 
 /** Filtered on the server inside the caller's visible plans; field names are a fixed whitelist. */
@@ -10825,6 +10918,45 @@ export type SalesPlanFilterParameter = {
     periodEnd?: InputMaybe<DateOperators>;
     periodStart?: InputMaybe<DateOperators>;
     status?: InputMaybe<StringOperators>;
+};
+
+/** A plannable measure; data, defined by the owner in settings. Every edit bumps definitionVersion. */
+export type SalesPlanKpi = {
+    active: Scalars['Boolean']['output'];
+    additive: Scalars['Boolean']['output'];
+    code: Scalars['String']['output'];
+    definitionVersion: Scalars['Int']['output'];
+    factAvailable: Scalars['Boolean']['output'];
+    /** The analytics measure of the fact (turnover: orders or sales net of returns by the plan basis); null = no fact yet. */
+    factSource: Maybe<Scalars['String']['output']>;
+    filters: Array<SalesPlanKpiFilter>;
+    name: Scalars['String']['output'];
+    /** money (the only unit so far). */
+    unit: Scalars['String']['output'];
+    validFrom: Maybe<Scalars['DateTime']['output']>;
+    validTo: Maybe<Scalars['DateTime']['output']>;
+};
+
+export type SalesPlanKpiFilter = {
+    dimension: SalesSliceDimension;
+    setCode: Scalars['String']['output'];
+    setName: Scalars['String']['output'];
+};
+
+export type SalesPlanKpiFilterInput = {
+    setCode: Scalars['String']['input'];
+};
+
+export type SalesPlanKpiInput = {
+    additive: Scalars['Boolean']['input'];
+    code: Scalars['String']['input'];
+    factSource?: InputMaybe<Scalars['String']['input']>;
+    /** At most one set per dimension. */
+    filters?: InputMaybe<Array<SalesPlanKpiFilterInput>>;
+    name: Scalars['String']['input'];
+    unit?: InputMaybe<Scalars['String']['input']>;
+    validFrom?: InputMaybe<Scalars['DateTime']['input']>;
+    validTo?: InputMaybe<Scalars['DateTime']['input']>;
 };
 
 export type SalesPlanLine = {
@@ -10866,7 +10998,7 @@ export type SalesPlanLineInput = {
     targetAmount: Scalars['Money']['input'];
 };
 
-export type SalesPlanLineKind = 'brand' | 'customer' | 'department' | 'head' | 'manager';
+export type SalesPlanLineKind = 'customer' | 'department' | 'head' | 'manager';
 
 export type SalesPlanLineProposalInput = {
     lineId: Scalars['ID']['input'];
@@ -10987,6 +11119,25 @@ export type SalesPlanVersionDiffRow = {
     subjectId: Scalars['String']['output'];
 };
 
+/** A KPI as the plan version froze it; later edits of the KPI or its sets do not change it. */
+export type SalesPlanVersionKpi = {
+    additive: Scalars['Boolean']['output'];
+    code: Scalars['String']['output'];
+    definitionVersion: Scalars['Int']['output'];
+    factSource: Maybe<Scalars['String']['output']>;
+    filters: Array<SalesPlanVersionKpiFilter>;
+    name: Scalars['String']['output'];
+    unit: Scalars['String']['output'];
+};
+
+export type SalesPlanVersionKpiFilter = {
+    dimension: SalesSliceDimension;
+    /** How many members were valid in the plan period when the plan froze the set. */
+    memberCount: Scalars['Int']['output'];
+    setCode: Scalars['String']['output'];
+    setName: Scalars['String']['output'];
+};
+
 export type SalesPlanVersionStatus =
     | 'approved'
     | 'cancelled'
@@ -10995,6 +11146,74 @@ export type SalesPlanVersionStatus =
     | 'returned'
     | 'submitted'
     | 'superseded';
+
+export type SalesSliceDimension =
+    | 'brand'
+    | 'customerGroup'
+    | 'organization'
+    | 'priceType'
+    | 'productGroup';
+
+/** A member starts on the first day of a month and ends on the last day of one; validTo null = open. */
+export type SalesSliceMember = {
+    id: Scalars['ID']['output'];
+    setId: Scalars['ID']['output'];
+    subjectId: Scalars['String']['output'];
+    /** Name from the master (brand, product group, customer group, price type, organization); null when the master has no name. */
+    subjectName: Maybe<Scalars['String']['output']>;
+    validFrom: Scalars['DateTime']['output'];
+    validTo: Maybe<Scalars['DateTime']['output']>;
+};
+
+export type SalesSliceMemberInput = {
+    subjectId: Scalars['String']['input'];
+    validFrom: Scalars['DateTime']['input'];
+    validTo?: InputMaybe<Scalars['DateTime']['input']>;
+};
+
+export type SalesSliceMemberListOptions = {
+    /** Only members valid on this day. */
+    asOf?: InputMaybe<Scalars['DateTime']['input']>;
+    /** Substring of the member's name, or its exact id. */
+    search?: InputMaybe<Scalars['String']['input']>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type SalesSliceMemberPage = {
+    items: Array<SalesSliceMember>;
+    totalItems: Scalars['Int']['output'];
+};
+
+/** A named list of members of one dimension, defined centrally; its members carry dates (rotation by month). */
+export type SalesSliceSet = {
+    /** Members valid today. */
+    activeMemberCount: Scalars['Int']['output'];
+    code: Scalars['String']['output'];
+    createdAt: Scalars['DateTime']['output'];
+    dimension: SalesSliceDimension;
+    id: Scalars['ID']['output'];
+    name: Scalars['String']['output'];
+    uuid: Scalars['String']['output'];
+};
+
+export type SalesSliceSetListOptions = {
+    dimension?: InputMaybe<SalesSliceDimension>;
+    /** Substring of the name or the code. */
+    search?: InputMaybe<Scalars['String']['input']>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type SalesSliceSetPage = {
+    items: Array<SalesSliceSet>;
+    totalItems: Scalars['Int']['output'];
+};
+
+export type SalesSliceSubjectOption = {
+    name: Scalars['String']['output'];
+    subjectId: Scalars['String']['output'];
+};
 
 export type SavedTableView = {
     createdAt: Scalars['DateTime']['output'];
@@ -16130,6 +16349,124 @@ export type CreateSalesPlanMutationVariables = Exact<{
 
 export type CreateSalesPlanMutation = { createSalesPlan: { id: string; number: string } };
 
+export type SalesPlanKpiFieldsFragment = {
+    code: string;
+    name: string;
+    unit: string;
+    additive: boolean;
+    factSource: string | null;
+    factAvailable: boolean;
+    validFrom: any | null;
+    validTo: any | null;
+    active: boolean;
+    definitionVersion: number;
+    filters: Array<{ dimension: SalesSliceDimension; setCode: string; setName: string }>;
+};
+
+export type SalesPlanKpisQueryVariables = Exact<{
+    includeInactive?: InputMaybe<Scalars['Boolean']['input']>;
+    search?: InputMaybe<Scalars['String']['input']>;
+}>;
+
+export type SalesPlanKpisQuery = {
+    salesPlanKpis: Array<{
+        code: string;
+        name: string;
+        unit: string;
+        additive: boolean;
+        factSource: string | null;
+        factAvailable: boolean;
+        validFrom: any | null;
+        validTo: any | null;
+        active: boolean;
+        definitionVersion: number;
+        filters: Array<{ dimension: SalesSliceDimension; setCode: string; setName: string }>;
+    }>;
+};
+
+export type CreateSalesPlanKpiMutationVariables = Exact<{
+    input: SalesPlanKpiInput;
+}>;
+
+export type CreateSalesPlanKpiMutation = {
+    createSalesPlanKpi: {
+        code: string;
+        name: string;
+        unit: string;
+        additive: boolean;
+        factSource: string | null;
+        factAvailable: boolean;
+        validFrom: any | null;
+        validTo: any | null;
+        active: boolean;
+        definitionVersion: number;
+        filters: Array<{ dimension: SalesSliceDimension; setCode: string; setName: string }>;
+    };
+};
+
+export type UpdateSalesPlanKpiMutationVariables = Exact<{
+    code: Scalars['String']['input'];
+    input: SalesPlanKpiInput;
+}>;
+
+export type UpdateSalesPlanKpiMutation = {
+    updateSalesPlanKpi: {
+        code: string;
+        name: string;
+        unit: string;
+        additive: boolean;
+        factSource: string | null;
+        factAvailable: boolean;
+        validFrom: any | null;
+        validTo: any | null;
+        active: boolean;
+        definitionVersion: number;
+        filters: Array<{ dimension: SalesSliceDimension; setCode: string; setName: string }>;
+    };
+};
+
+export type SetSalesPlanKpiActiveMutationVariables = Exact<{
+    code: Scalars['String']['input'];
+    active: Scalars['Boolean']['input'];
+}>;
+
+export type SetSalesPlanKpiActiveMutation = {
+    setSalesPlanKpiActive: {
+        code: string;
+        name: string;
+        unit: string;
+        additive: boolean;
+        factSource: string | null;
+        factAvailable: boolean;
+        validFrom: any | null;
+        validTo: any | null;
+        active: boolean;
+        definitionVersion: number;
+        filters: Array<{ dimension: SalesSliceDimension; setCode: string; setName: string }>;
+    };
+};
+
+export type SalesPlanVersionKpisQueryVariables = Exact<{
+    versionId: Scalars['ID']['input'];
+}>;
+
+export type SalesPlanVersionKpisQuery = {
+    salesPlanVersionKpis: Array<{
+        code: string;
+        name: string;
+        unit: string;
+        additive: boolean;
+        factSource: string | null;
+        definitionVersion: number;
+        filters: Array<{
+            dimension: SalesSliceDimension;
+            setCode: string;
+            setName: string;
+            memberCount: number;
+        }>;
+    }>;
+};
+
 export type SalesPlanListFieldsFragment = {
     id: string;
     number: string;
@@ -16259,12 +16596,6 @@ export type SalesPlanCardQuery = {
         decidedAt: any | null;
         createdAt: any;
     }>;
-    salesPlanMetrics: Array<{
-        code: string;
-        name: string;
-        additive: boolean;
-        factAvailable: boolean;
-    }>;
 };
 
 export type SalesPlanLinesQueryVariables = Exact<{
@@ -16308,6 +16639,7 @@ export type SalesPlanFactQuery = {
             plan: any;
             fact: any | null;
             gap: any | null;
+            unavailableReason: string | null;
             computedAt: any;
         }>;
     };
@@ -16461,6 +16793,164 @@ export type ChangeSalesPlanLinesUnderMutation = {
 export type SalesPlanCapabilitiesQueryVariables = Exact<{ [key: string]: never }>;
 
 export type SalesPlanCapabilitiesQuery = { salesPlanCapabilities: { canCreate: boolean } };
+
+export type SalesSliceSetFieldsFragment = {
+    id: string;
+    code: string;
+    name: string;
+    dimension: SalesSliceDimension;
+    activeMemberCount: number;
+    createdAt: any;
+};
+
+export type SalesSliceMemberFieldsFragment = {
+    id: string;
+    setId: string;
+    subjectId: string;
+    subjectName: string | null;
+    validFrom: any;
+    validTo: any | null;
+};
+
+export type SalesSliceSetsPageQueryVariables = Exact<{
+    options?: InputMaybe<SalesSliceSetListOptions>;
+}>;
+
+export type SalesSliceSetsPageQuery = {
+    salesSliceSets: {
+        totalItems: number;
+        items: Array<{
+            id: string;
+            code: string;
+            name: string;
+            dimension: SalesSliceDimension;
+            activeMemberCount: number;
+            createdAt: any;
+        }>;
+    };
+};
+
+export type SalesSliceSetOptionsQueryVariables = Exact<{ [key: string]: never }>;
+
+export type SalesSliceSetOptionsQuery = {
+    salesSliceSets: {
+        items: Array<{ code: string; name: string; dimension: SalesSliceDimension }>;
+    };
+};
+
+export type SalesSliceSetCardQueryVariables = Exact<{
+    code: Scalars['String']['input'];
+}>;
+
+export type SalesSliceSetCardQuery = {
+    salesSliceSets: {
+        items: Array<{
+            id: string;
+            code: string;
+            name: string;
+            dimension: SalesSliceDimension;
+            activeMemberCount: number;
+            createdAt: any;
+        }>;
+    };
+};
+
+export type SalesSliceSetMembersQueryVariables = Exact<{
+    setId: Scalars['ID']['input'];
+    options?: InputMaybe<SalesSliceMemberListOptions>;
+}>;
+
+export type SalesSliceSetMembersQuery = {
+    salesSliceSetMembers: {
+        totalItems: number;
+        items: Array<{
+            id: string;
+            setId: string;
+            subjectId: string;
+            subjectName: string | null;
+            validFrom: any;
+            validTo: any | null;
+        }>;
+    };
+};
+
+export type SalesSliceSubjectOptionsQueryVariables = Exact<{
+    dimension: SalesSliceDimension;
+    search?: InputMaybe<Scalars['String']['input']>;
+}>;
+
+export type SalesSliceSubjectOptionsQuery = {
+    salesSliceSubjectOptions: Array<{ subjectId: string; name: string }>;
+};
+
+export type CreateSalesSliceSetMutationVariables = Exact<{
+    input: CreateSalesSliceSetInput;
+}>;
+
+export type CreateSalesSliceSetMutation = {
+    createSalesSliceSet: {
+        id: string;
+        code: string;
+        name: string;
+        dimension: SalesSliceDimension;
+        activeMemberCount: number;
+        createdAt: any;
+    };
+};
+
+export type RenameSalesSliceSetMutationVariables = Exact<{
+    id: Scalars['ID']['input'];
+    name: Scalars['String']['input'];
+}>;
+
+export type RenameSalesSliceSetMutation = {
+    renameSalesSliceSet: {
+        id: string;
+        code: string;
+        name: string;
+        dimension: SalesSliceDimension;
+        activeMemberCount: number;
+        createdAt: any;
+    };
+};
+
+export type AddSalesSliceMembersMutationVariables = Exact<{
+    setId: Scalars['ID']['input'];
+    members: Array<SalesSliceMemberInput> | SalesSliceMemberInput;
+}>;
+
+export type AddSalesSliceMembersMutation = {
+    addSalesSliceMembers: Array<{
+        id: string;
+        setId: string;
+        subjectId: string;
+        subjectName: string | null;
+        validFrom: any;
+        validTo: any | null;
+    }>;
+};
+
+export type EndSalesSliceMemberMutationVariables = Exact<{
+    memberId: Scalars['ID']['input'];
+    validTo: Scalars['DateTime']['input'];
+}>;
+
+export type EndSalesSliceMemberMutation = {
+    endSalesSliceMember: {
+        id: string;
+        setId: string;
+        subjectId: string;
+        subjectName: string | null;
+        validFrom: any;
+        validTo: any | null;
+    };
+};
+
+export type RemoveSalesSliceMemberMutationVariables = Exact<{
+    memberId: Scalars['ID']['input'];
+}>;
+
+export type RemoveSalesSliceMemberMutation = { removeSalesSliceMember: boolean };
 
 export type MySessionsQueryVariables = Exact<{ [key: string]: never }>;
 
@@ -17765,6 +18255,28 @@ export const SalesAmountFieldsFragmentDoc = new TypedDocumentString(
     `,
     { fragmentName: 'SalesAmountFields' },
 ) as unknown as TypedDocumentString<SalesAmountFieldsFragment, unknown>;
+export const SalesPlanKpiFieldsFragmentDoc = new TypedDocumentString(
+    `
+    fragment SalesPlanKpiFields on SalesPlanKpi {
+  code
+  name
+  unit
+  additive
+  factSource
+  factAvailable
+  validFrom
+  validTo
+  active
+  definitionVersion
+  filters {
+    dimension
+    setCode
+    setName
+  }
+}
+    `,
+    { fragmentName: 'SalesPlanKpiFields' },
+) as unknown as TypedDocumentString<SalesPlanKpiFieldsFragment, unknown>;
 export const SalesPlanListFieldsFragmentDoc = new TypedDocumentString(
     `
     fragment SalesPlanListFields on SalesPlan {
@@ -17828,6 +18340,32 @@ export const SalesPlanLineFieldsFragmentDoc = new TypedDocumentString(
     `,
     { fragmentName: 'SalesPlanLineFields' },
 ) as unknown as TypedDocumentString<SalesPlanLineFieldsFragment, unknown>;
+export const SalesSliceSetFieldsFragmentDoc = new TypedDocumentString(
+    `
+    fragment SalesSliceSetFields on SalesSliceSet {
+  id
+  code
+  name
+  dimension
+  activeMemberCount
+  createdAt
+}
+    `,
+    { fragmentName: 'SalesSliceSetFields' },
+) as unknown as TypedDocumentString<SalesSliceSetFieldsFragment, unknown>;
+export const SalesSliceMemberFieldsFragmentDoc = new TypedDocumentString(
+    `
+    fragment SalesSliceMemberFields on SalesSliceMember {
+  id
+  setId
+  subjectId
+  subjectName
+  validFrom
+  validTo
+}
+    `,
+    { fragmentName: 'SalesSliceMemberFields' },
+) as unknown as TypedDocumentString<SalesSliceMemberFieldsFragment, unknown>;
 export const SettlementListItemFieldsFragmentDoc = new TypedDocumentString(
     `
     fragment SettlementListItemFields on SettlementListItem {
@@ -21424,6 +21962,128 @@ export const CreateSalesPlanDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<CreateSalesPlanMutation, CreateSalesPlanMutationVariables>;
+export const SalesPlanKpisDocument = new TypedDocumentString(`
+    query SalesPlanKpis($includeInactive: Boolean, $search: String) {
+  salesPlanKpis(includeInactive: $includeInactive, search: $search) {
+    ...SalesPlanKpiFields
+  }
+}
+    fragment SalesPlanKpiFields on SalesPlanKpi {
+  code
+  name
+  unit
+  additive
+  factSource
+  factAvailable
+  validFrom
+  validTo
+  active
+  definitionVersion
+  filters {
+    dimension
+    setCode
+    setName
+  }
+}`) as unknown as TypedDocumentString<SalesPlanKpisQuery, SalesPlanKpisQueryVariables>;
+export const CreateSalesPlanKpiDocument = new TypedDocumentString(`
+    mutation CreateSalesPlanKpi($input: SalesPlanKpiInput!) {
+  createSalesPlanKpi(input: $input) {
+    ...SalesPlanKpiFields
+  }
+}
+    fragment SalesPlanKpiFields on SalesPlanKpi {
+  code
+  name
+  unit
+  additive
+  factSource
+  factAvailable
+  validFrom
+  validTo
+  active
+  definitionVersion
+  filters {
+    dimension
+    setCode
+    setName
+  }
+}`) as unknown as TypedDocumentString<
+    CreateSalesPlanKpiMutation,
+    CreateSalesPlanKpiMutationVariables
+>;
+export const UpdateSalesPlanKpiDocument = new TypedDocumentString(`
+    mutation UpdateSalesPlanKpi($code: String!, $input: SalesPlanKpiInput!) {
+  updateSalesPlanKpi(code: $code, input: $input) {
+    ...SalesPlanKpiFields
+  }
+}
+    fragment SalesPlanKpiFields on SalesPlanKpi {
+  code
+  name
+  unit
+  additive
+  factSource
+  factAvailable
+  validFrom
+  validTo
+  active
+  definitionVersion
+  filters {
+    dimension
+    setCode
+    setName
+  }
+}`) as unknown as TypedDocumentString<
+    UpdateSalesPlanKpiMutation,
+    UpdateSalesPlanKpiMutationVariables
+>;
+export const SetSalesPlanKpiActiveDocument = new TypedDocumentString(`
+    mutation SetSalesPlanKpiActive($code: String!, $active: Boolean!) {
+  setSalesPlanKpiActive(code: $code, active: $active) {
+    ...SalesPlanKpiFields
+  }
+}
+    fragment SalesPlanKpiFields on SalesPlanKpi {
+  code
+  name
+  unit
+  additive
+  factSource
+  factAvailable
+  validFrom
+  validTo
+  active
+  definitionVersion
+  filters {
+    dimension
+    setCode
+    setName
+  }
+}`) as unknown as TypedDocumentString<
+    SetSalesPlanKpiActiveMutation,
+    SetSalesPlanKpiActiveMutationVariables
+>;
+export const SalesPlanVersionKpisDocument = new TypedDocumentString(`
+    query SalesPlanVersionKpis($versionId: ID!) {
+  salesPlanVersionKpis(versionId: $versionId) {
+    code
+    name
+    unit
+    additive
+    factSource
+    definitionVersion
+    filters {
+      dimension
+      setCode
+      setName
+      memberCount
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<
+    SalesPlanVersionKpisQuery,
+    SalesPlanVersionKpisQueryVariables
+>;
 export const SalesPlansPageDocument = new TypedDocumentString(`
     query SalesPlansPage($options: SalesPlanListOptions) {
   salesPlans(options: $options) {
@@ -21474,12 +22134,6 @@ export const SalesPlanCardDocument = new TypedDocumentString(`
   }
   salesPlanVersions(planId: $id) {
     ...SalesPlanVersionFields
-  }
-  salesPlanMetrics {
-    code
-    name
-    additive
-    factAvailable
   }
 }
     fragment SalesPlanListFields on SalesPlan {
@@ -21553,6 +22207,7 @@ export const SalesPlanFactDocument = new TypedDocumentString(`
       plan
       fact
       gap
+      unavailableReason
       computedAt
     }
   }
@@ -21721,6 +22376,160 @@ export const SalesPlanCapabilitiesDocument = new TypedDocumentString(`
     `) as unknown as TypedDocumentString<
     SalesPlanCapabilitiesQuery,
     SalesPlanCapabilitiesQueryVariables
+>;
+export const SalesSliceSetsPageDocument = new TypedDocumentString(`
+    query SalesSliceSetsPage($options: SalesSliceSetListOptions) {
+  salesSliceSets(options: $options) {
+    totalItems
+    items {
+      ...SalesSliceSetFields
+    }
+  }
+}
+    fragment SalesSliceSetFields on SalesSliceSet {
+  id
+  code
+  name
+  dimension
+  activeMemberCount
+  createdAt
+}`) as unknown as TypedDocumentString<SalesSliceSetsPageQuery, SalesSliceSetsPageQueryVariables>;
+export const SalesSliceSetOptionsDocument = new TypedDocumentString(`
+    query SalesSliceSetOptions {
+  salesSliceSets(options: {take: 200}) {
+    items {
+      code
+      name
+      dimension
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<
+    SalesSliceSetOptionsQuery,
+    SalesSliceSetOptionsQueryVariables
+>;
+export const SalesSliceSetCardDocument = new TypedDocumentString(`
+    query SalesSliceSetCard($code: String!) {
+  salesSliceSets(options: {take: 50, search: $code}) {
+    items {
+      ...SalesSliceSetFields
+    }
+  }
+}
+    fragment SalesSliceSetFields on SalesSliceSet {
+  id
+  code
+  name
+  dimension
+  activeMemberCount
+  createdAt
+}`) as unknown as TypedDocumentString<SalesSliceSetCardQuery, SalesSliceSetCardQueryVariables>;
+export const SalesSliceSetMembersDocument = new TypedDocumentString(`
+    query SalesSliceSetMembers($setId: ID!, $options: SalesSliceMemberListOptions) {
+  salesSliceSetMembers(setId: $setId, options: $options) {
+    totalItems
+    items {
+      ...SalesSliceMemberFields
+    }
+  }
+}
+    fragment SalesSliceMemberFields on SalesSliceMember {
+  id
+  setId
+  subjectId
+  subjectName
+  validFrom
+  validTo
+}`) as unknown as TypedDocumentString<
+    SalesSliceSetMembersQuery,
+    SalesSliceSetMembersQueryVariables
+>;
+export const SalesSliceSubjectOptionsDocument = new TypedDocumentString(`
+    query SalesSliceSubjectOptions($dimension: SalesSliceDimension!, $search: String) {
+  salesSliceSubjectOptions(dimension: $dimension, search: $search, take: 20) {
+    subjectId
+    name
+  }
+}
+    `) as unknown as TypedDocumentString<
+    SalesSliceSubjectOptionsQuery,
+    SalesSliceSubjectOptionsQueryVariables
+>;
+export const CreateSalesSliceSetDocument = new TypedDocumentString(`
+    mutation CreateSalesSliceSet($input: CreateSalesSliceSetInput!) {
+  createSalesSliceSet(input: $input) {
+    ...SalesSliceSetFields
+  }
+}
+    fragment SalesSliceSetFields on SalesSliceSet {
+  id
+  code
+  name
+  dimension
+  activeMemberCount
+  createdAt
+}`) as unknown as TypedDocumentString<
+    CreateSalesSliceSetMutation,
+    CreateSalesSliceSetMutationVariables
+>;
+export const RenameSalesSliceSetDocument = new TypedDocumentString(`
+    mutation RenameSalesSliceSet($id: ID!, $name: String!) {
+  renameSalesSliceSet(id: $id, name: $name) {
+    ...SalesSliceSetFields
+  }
+}
+    fragment SalesSliceSetFields on SalesSliceSet {
+  id
+  code
+  name
+  dimension
+  activeMemberCount
+  createdAt
+}`) as unknown as TypedDocumentString<
+    RenameSalesSliceSetMutation,
+    RenameSalesSliceSetMutationVariables
+>;
+export const AddSalesSliceMembersDocument = new TypedDocumentString(`
+    mutation AddSalesSliceMembers($setId: ID!, $members: [SalesSliceMemberInput!]!) {
+  addSalesSliceMembers(setId: $setId, members: $members) {
+    ...SalesSliceMemberFields
+  }
+}
+    fragment SalesSliceMemberFields on SalesSliceMember {
+  id
+  setId
+  subjectId
+  subjectName
+  validFrom
+  validTo
+}`) as unknown as TypedDocumentString<
+    AddSalesSliceMembersMutation,
+    AddSalesSliceMembersMutationVariables
+>;
+export const EndSalesSliceMemberDocument = new TypedDocumentString(`
+    mutation EndSalesSliceMember($memberId: ID!, $validTo: DateTime!) {
+  endSalesSliceMember(memberId: $memberId, validTo: $validTo) {
+    ...SalesSliceMemberFields
+  }
+}
+    fragment SalesSliceMemberFields on SalesSliceMember {
+  id
+  setId
+  subjectId
+  subjectName
+  validFrom
+  validTo
+}`) as unknown as TypedDocumentString<
+    EndSalesSliceMemberMutation,
+    EndSalesSliceMemberMutationVariables
+>;
+export const RemoveSalesSliceMemberDocument = new TypedDocumentString(`
+    mutation RemoveSalesSliceMember($memberId: ID!) {
+  removeSalesSliceMember(memberId: $memberId)
+}
+    `) as unknown as TypedDocumentString<
+    RemoveSalesSliceMemberMutation,
+    RemoveSalesSliceMemberMutationVariables
 >;
 export const MySessionsDocument = new TypedDocumentString(`
     query MySessions {

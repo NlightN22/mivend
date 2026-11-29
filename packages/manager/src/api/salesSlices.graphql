@@ -1,0 +1,90 @@
+fragment SalesSliceSetFields on SalesSliceSet {
+    id
+    code
+    name
+    dimension
+    activeMemberCount
+    createdAt
+}
+
+fragment SalesSliceMemberFields on SalesSliceMember {
+    id
+    setId
+    subjectId
+    subjectName
+    validFrom
+    validTo
+}
+
+query SalesSliceSetsPage($options: SalesSliceSetListOptions) {
+    salesSliceSets(options: $options) {
+        totalItems
+        items {
+            ...SalesSliceSetFields
+        }
+    }
+}
+
+query SalesSliceSetOptions {
+    salesSliceSets(options: { take: 200 }) {
+        # bounded: the sets of one owner, a small dictionary
+        items {
+            code
+            name
+            dimension
+        }
+    }
+}
+
+# bounded: a code search, the exact code is picked on the client from at most 50 hits
+query SalesSliceSetCard($code: String!) {
+    salesSliceSets(options: { take: 50, search: $code }) {
+        items {
+            ...SalesSliceSetFields
+        }
+    }
+}
+
+query SalesSliceSetMembers($setId: ID!, $options: SalesSliceMemberListOptions) {
+    salesSliceSetMembers(setId: $setId, options: $options) {
+        totalItems
+        items {
+            ...SalesSliceMemberFields
+        }
+    }
+}
+
+query SalesSliceSubjectOptions($dimension: SalesSliceDimension!, $search: String) {
+    salesSliceSubjectOptions(dimension: $dimension, search: $search, take: 20) {
+        subjectId
+        name
+    }
+}
+
+mutation CreateSalesSliceSet($input: CreateSalesSliceSetInput!) {
+    createSalesSliceSet(input: $input) {
+        ...SalesSliceSetFields
+    }
+}
+
+mutation RenameSalesSliceSet($id: ID!, $name: String!) {
+    renameSalesSliceSet(id: $id, name: $name) {
+        ...SalesSliceSetFields
+    }
+}
+
+mutation AddSalesSliceMembers($setId: ID!, $members: [SalesSliceMemberInput!]!) {
+    addSalesSliceMembers(setId: $setId, members: $members) {
+        ...SalesSliceMemberFields
+    }
+}
+
+mutation EndSalesSliceMember($memberId: ID!, $validTo: DateTime!) {
+    endSalesSliceMember(memberId: $memberId, validTo: $validTo) {
+        ...SalesSliceMemberFields
+    }
+}
+
+mutation RemoveSalesSliceMember($memberId: ID!) {
+    removeSalesSliceMember(memberId: $memberId)
+}

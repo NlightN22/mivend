@@ -1,13 +1,20 @@
 export default {
     nav: {
         ariaLabel: 'Settings sections',
-        groups: { access: 'Access', organization: 'Organization', system: 'System' },
+        groups: {
+            access: 'Access',
+            organization: 'Organization',
+            planning: 'Planning',
+            system: 'System',
+        },
         roles: 'Roles & access',
         users: 'Users',
         unsorted: 'Unsorted',
         visibilityGrants: 'Visibility grants',
         branches: 'Branches',
         departmentBranch: 'Departments to branch',
+        planKpis: 'Plan KPIs',
+        sliceSets: 'Slice sets',
         organizations: 'Organizations',
         categoryVisibility: 'Category visibility',
         priceTypeGaps: 'Price type gaps',

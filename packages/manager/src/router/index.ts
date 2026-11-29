@@ -220,6 +220,24 @@ export const router = createRouter({
                             },
                         },
                         {
+                            path: 'plan-kpis',
+                            name: 'settings-plan-kpis',
+                            component: () => import('../pages/settings/PlanKpisPage.vue'),
+                            meta: { requiresAuth: true },
+                        },
+                        {
+                            path: 'slice-sets',
+                            name: 'settings-slice-sets',
+                            component: () => import('../pages/settings/SliceSetsPage.vue'),
+                            meta: { requiresAuth: true },
+                        },
+                        {
+                            path: 'slice-sets/:code',
+                            name: 'settings-slice-set-detail',
+                            component: () => import('../pages/settings/SliceSetDetailPage.vue'),
+                            meta: { requiresAuth: true },
+                        },
+                        {
                             path: 'organizations',
                             name: 'settings-organizations',
                             component: () => import('../pages/settings/OrganizationsPage.vue'),

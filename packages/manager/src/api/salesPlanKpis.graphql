@@ -1,0 +1,60 @@
+fragment SalesPlanKpiFields on SalesPlanKpi {
+    code
+    name
+    unit
+    additive
+    factSource
+    factAvailable
+    validFrom
+    validTo
+    active
+    definitionVersion
+    filters {
+        dimension
+        setCode
+        setName
+    }
+}
+
+# bounded: KPI definitions are a small dictionary kept by the owner
+query SalesPlanKpis($includeInactive: Boolean, $search: String) {
+    salesPlanKpis(includeInactive: $includeInactive, search: $search) {
+        ...SalesPlanKpiFields
+    }
+}
+
+mutation CreateSalesPlanKpi($input: SalesPlanKpiInput!) {
+    createSalesPlanKpi(input: $input) {
+        ...SalesPlanKpiFields
+    }
+}
+
+mutation UpdateSalesPlanKpi($code: String!, $input: SalesPlanKpiInput!) {
+    updateSalesPlanKpi(code: $code, input: $input) {
+        ...SalesPlanKpiFields
+    }
+}
+
+mutation SetSalesPlanKpiActive($code: String!, $active: Boolean!) {
+    setSalesPlanKpiActive(code: $code, active: $active) {
+        ...SalesPlanKpiFields
+    }
+}
+
+# bounded: the KPIs one version froze, at most 20
+query SalesPlanVersionKpis($versionId: ID!) {
+    salesPlanVersionKpis(versionId: $versionId) {
+        code
+        name
+        unit
+        additive
+        factSource
+        definitionVersion
+        filters {
+            dimension
+            setCode
+            setName
+            memberCount
+        }
+    }
+}

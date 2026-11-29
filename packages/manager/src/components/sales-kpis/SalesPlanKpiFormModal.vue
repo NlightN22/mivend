@@ -1,0 +1,164 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+import {
+    MvButton,
+    MvCheckbox,
+    MvFormField,
+    MvInput,
+    MvModal,
+    MvNotice,
+    MvSelect,
+} from '@mivend/ui-kit';
+import { useSalesPlanKpiForm } from '../../composables/useSalesPlanKpiForm';
+import { FACT_SOURCES, type SalesPlanKpi } from '../../api/salesPlanKpis';
+import { SLICE_DIMENSIONS } from '../../api/salesSlices';
+
+const props = defineProps<{ kpi: SalesPlanKpi | null }>();
+const emit = defineEmits<{ close: []; saved: [kpi: SalesPlanKpi] }>();
+
+const { t } = useI18n();
+const form = useSalesPlanKpiForm(props.kpi);
+
+const factOptions = computed(() => [
+    { value: '', label: t('salesKpis.kpis.form.noFactSource') },
+    ...FACT_SOURCES.map(value => ({ value, label: t(`salesKpis.kpis.factSource.${value}`) })),
+]);
+const setOptions = (
+    dimension: (typeof SLICE_DIMENSIONS)[number],
+): { value: string; label: string }[] => [
+    { value: '', label: t('salesKpis.kpis.form.noSet') },
+    ...form.setsByDimension.value[dimension].map(s => ({ value: s.code, label: s.name })),
+];
+const message = (key: string | null): string | undefined =>
+    key ? t(`salesKpis.kpis.form.errors.${key}`) : undefined;
+
+async function submit(): Promise<void> {
+    const saved = await form.submit();
+    if (saved) emit('saved', saved);
+}
+</script>
+
+<template>
+    <MvModal
+        :title="
+            t(form.editing ? 'salesKpis.kpis.form.editTitle' : 'salesKpis.kpis.form.createTitle')
+        "
+        @close="emit('close')"
+    >
+        <form class="kpi-form" novalidate @submit.prevent="submit">
+            <MvNotice v-if="form.editing" variant="info">{{
+                t('salesKpis.kpis.form.editHint')
+            }}</MvNotice>
+            <MvFormField
+                :label="t('salesKpis.kpis.form.code')"
+                required
+                :error="message(form.errors.value.code)"
+            >
+                <MvInput
+                    v-model="form.draft.value.code"
+                    :disabled="form.editing"
+                    :error="!!form.errors.value.code"
+                    :maxlength="40"
+                />
+            </MvFormField>
+            <MvFormField
+                :label="t('salesKpis.kpis.form.name')"
+                required
+                :error="message(form.errors.value.name)"
+            >
+                <MvInput v-model="form.draft.value.name" :error="!!form.errors.value.name" />
+            </MvFormField>
+            <MvCheckbox
+                v-model="form.draft.value.additive"
+                :label="t('salesKpis.kpis.form.additive')"
+            />
+            <MvFormField :label="t('salesKpis.kpis.form.factSource')">
+                <MvSelect v-model="form.draft.value.factSource" :options="factOptions" />
+            </MvFormField>
+            <fieldset class="kpi-form__sets">
+                <legend>{{ t('salesKpis.kpis.form.filters') }}</legend>
+                <MvNotice v-if="form.setsFailed.value" class="kpi-form__wide" variant="warning">{{
+                    t('salesKpis.kpis.form.setsFailed')
+                }}</MvNotice>
+                <MvFormField
+                    v-for="dimension in SLICE_DIMENSIONS"
+                    :key="dimension"
+                    :label="t(`salesKpis.dimension.${dimension}`)"
+                >
+                    <MvSelect
+                        :model-value="form.chosen(dimension)"
+                        :options="setOptions(dimension)"
+                        @update:model-value="form.choose(dimension, $event)"
+                    />
+                </MvFormField>
+            </fieldset>
+            <div class="kpi-form__months">
+                <MvFormField
+                    :label="t('salesKpis.kpis.form.validFrom')"
+                    :error="
+                        form.errors.value.range
+                            ? t(`salesKpis.members.errors.${form.errors.value.range}`)
+                            : undefined
+                    "
+                >
+                    <MvInput
+                        v-model="form.draft.value.validFromMonth"
+                        type="month"
+                        :error="!!form.errors.value.range"
+                    />
+                </MvFormField>
+                <MvFormField :label="t('salesKpis.kpis.form.validTo')">
+                    <MvInput v-model="form.draft.value.validToMonth" type="month" />
+                </MvFormField>
+            </div>
+            <MvNotice v-if="form.failed.value" variant="warning">{{
+                t('salesKpis.kpis.form.failed')
+            }}</MvNotice>
+            <div class="kpi-form__actions">
+                <MvButton variant="secondary" native-type="button" @click="emit('close')">{{
+                    t('common.cancel')
+                }}</MvButton>
+                <MvButton native-type="submit" :loading="form.submitting.value">{{
+                    t('common.save')
+                }}</MvButton>
+            </div>
+        </form>
+    </MvModal>
+</template>
+
+<style scoped>
+.kpi-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    width: 100%;
+}
+.kpi-form__sets {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 10px;
+    margin: 0;
+    padding: 12px;
+    border: 1px solid var(--app-nav-border);
+    border-radius: 10px;
+}
+.kpi-form__wide {
+    grid-column: 1 / -1;
+}
+.kpi-form__sets legend {
+    padding: 0 6px;
+    color: var(--app-text-grey);
+    font-size: 13px;
+}
+.kpi-form__months {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+}
+.kpi-form__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+</style>
