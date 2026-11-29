@@ -1,7 +1,14 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { MvErrorState, MvNotice, MvPanel, MvSkeleton } from '@mivend/ui-kit';
+import {
+    MvErrorState,
+    MvNotice,
+    MvPanel,
+    MvScrollFadeOverlay,
+    MvSkeleton,
+    useHorizontalScrollFade,
+} from '@mivend/ui-kit';
 import { formatDateTime } from '../../i18n/format';
 import { useCurrency } from '../../composables/useCurrency';
 import { useSalesPlanFact } from '../../composables/useSalesPlanFact';
@@ -20,6 +27,8 @@ const props = defineProps<{
 const { t } = useI18n();
 const { formatMinorExact } = useCurrency();
 const fact = useSalesPlanFact(() => props.versionId);
+const scrollEl = ref<HTMLElement | null>(null);
+const fade = useHorizontalScrollFade(() => scrollEl.value);
 
 const rows = computed(() =>
     fact.rows.value
@@ -55,27 +64,39 @@ const factText = (row: { fact: number | null; unavailableReason: string | null }
             t('salesPlans.fact.empty')
         }}</MvNotice>
         <template v-else>
-            <div class="sales-plan-fact__scroll">
-                <table class="sales-plan-fact">
-                    <thead>
-                        <tr>
-                            <th>{{ t('salesPlans.fact.line') }}</th>
-                            <th class="sales-plan-fact__num">{{ t('salesPlans.fact.plan') }}</th>
-                            <th class="sales-plan-fact__num">{{ t('salesPlans.fact.fact') }}</th>
-                            <th class="sales-plan-fact__num">{{ t('salesPlans.fact.gap') }}</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr v-for="row in rows" :key="row.lineId">
-                            <td>{{ row.name }}</td>
-                            <td class="sales-plan-fact__num">{{ money(row.plan) }}</td>
-                            <td class="sales-plan-fact__num sales-plan-fact__fact">
-                                {{ factText(row) }}
-                            </td>
-                            <td class="sales-plan-fact__num">{{ money(row.gap) }}</td>
-                        </tr>
-                    </tbody>
-                </table>
+            <div class="sales-plan-fact__host">
+                <div ref="scrollEl" class="sales-plan-fact__scroll">
+                    <table class="sales-plan-fact">
+                        <thead>
+                            <tr>
+                                <th>{{ t('salesPlans.fact.line') }}</th>
+                                <th class="sales-plan-fact__num">
+                                    {{ t('salesPlans.fact.plan') }}
+                                </th>
+                                <th class="sales-plan-fact__num">
+                                    {{ t('salesPlans.fact.fact') }}
+                                </th>
+                                <th class="sales-plan-fact__num">{{ t('salesPlans.fact.gap') }}</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr v-for="row in rows" :key="row.lineId">
+                                <td>{{ row.name }}</td>
+                                <td class="sales-plan-fact__num">{{ money(row.plan) }}</td>
+                                <td class="sales-plan-fact__num sales-plan-fact__fact">
+                                    {{ factText(row) }}
+                                </td>
+                                <td class="sales-plan-fact__num">{{ money(row.gap) }}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <MvScrollFadeOverlay
+                    :can-scroll-left="fade.canScrollLeft.value"
+                    :can-scroll-right="fade.canScrollRight.value"
+                    @scroll-left="fade.scrollBy(-1)"
+                    @scroll-right="fade.scrollBy(1)"
+                />
             </div>
             <p v-if="computedAt" class="sales-plan-fact__time">
                 {{ t('salesPlans.fact.computedAt', { time: formatDateTime(computedAt) }) }}
@@ -85,6 +106,9 @@ const factText = (row: { fact: number | null; unavailableReason: string | null }
 </template>
 
 <style scoped>
+.sales-plan-fact__host {
+    position: relative;
+}
 .sales-plan-fact__scroll {
     overflow-x: auto;
 }
@@ -117,7 +141,8 @@ const factText = (row: { fact: number | null; unavailableReason: string | null }
 }
 .sales-plan-fact__fact {
     white-space: normal !important;
-    max-width: 260px;
+    min-width: 220px;
+    max-width: 320px;
     color: var(--app-text-grey);
 }
 </style>

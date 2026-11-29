@@ -126,7 +126,7 @@ export default {
             code: 'Код',
             name: 'Название',
             factSource: 'Источник факта',
-            filters: 'Какие срезы считает',
+            filters: 'Срезы',
             validity: 'Действует',
             version: 'Версия',
             status: 'Статус',

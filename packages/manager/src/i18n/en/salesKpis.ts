@@ -126,7 +126,7 @@ export default {
             code: 'Code',
             name: 'Name',
             factSource: 'Fact source',
-            filters: 'Slices counted',
+            filters: 'Slices',
             validity: 'Valid',
             version: 'Version',
             status: 'Status',
