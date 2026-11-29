@@ -39,15 +39,11 @@ function readPinnedVersion() {
 
 function fetchLatestVersion() {
     try {
-        const latest = execFileSync(
-            'pnpm',
-            ['view', PACKAGE_NAME, 'version'],
-            {
-                cwd: PLUGIN_DIR,
-                encoding: 'utf-8',
-                stdio: ['ignore', 'pipe', 'pipe'],
-            },
-        ).trim();
+        const latest = execFileSync('pnpm', ['view', PACKAGE_NAME, 'version'], {
+            cwd: PLUGIN_DIR,
+            encoding: 'utf-8',
+            stdio: ['ignore', 'pipe', 'pipe'],
+        }).trim();
         return { latest: latest || null, registryError: latest ? null : 'empty answer' };
     } catch (err) {
         return {
