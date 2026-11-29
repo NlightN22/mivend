@@ -2,8 +2,8 @@
 // Fails when the pinned @nlightn22/event-contracts lags behind the registry or exports a stream
 // that is neither handled nor ignored; the comparison itself lives in erp-integration's contract-drift-check.ts.
 
-import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { homedir } from 'node:os';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -40,14 +40,15 @@ function readPinnedVersion() {
 const REGISTRY_URL = 'https://npm.pkg.github.com';
 const AUTH_KEY = '//npm.pkg.github.com/:_authToken';
 
-// Same credential pnpm install uses, read from pnpm's own config rather than through npm.
+// pnpm 10 refuses to print auth settings, so read the user-level .npmrc that `pnpm config set` writes.
 function registryToken() {
     try {
-        const token = execFileSync('pnpm', ['config', 'get', AUTH_KEY], {
-            encoding: 'utf-8',
-            stdio: ['ignore', 'pipe', 'ignore'],
-        }).trim();
-        return token && token !== 'undefined' ? token : null;
+        const file = process.env.NPM_CONFIG_USERCONFIG || path.join(homedir(), '.npmrc');
+        const line = readFileSync(file, 'utf-8')
+            .split('\n')
+            .find(row => row.startsWith(`${AUTH_KEY}=`));
+        const token = line?.slice(AUTH_KEY.length + 1).trim();
+        return token && !token.startsWith('$') ? token : null;
     } catch {
         return null;
     }
