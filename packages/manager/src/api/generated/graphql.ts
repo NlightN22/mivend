@@ -643,8 +643,10 @@ export type BulkBatch = {
 
 export type BulkBatchFilter = {
     createdById?: InputMaybe<Scalars['String']['input']>;
+    createdByIds?: InputMaybe<Array<Scalars['String']['input']>>;
     createdFrom?: InputMaybe<Scalars['DateTime']['input']>;
     createdTo?: InputMaybe<Scalars['DateTime']['input']>;
+    excludeCreatedByIds?: InputMaybe<Array<Scalars['String']['input']>>;
     excludeOperationTypes?: InputMaybe<Array<Scalars['String']['input']>>;
     excludeStatuses?: InputMaybe<Array<Scalars['String']['input']>>;
     numberPrefix?: InputMaybe<Scalars['String']['input']>;
@@ -2717,7 +2719,7 @@ export type DiscountRegistryFilterParameter = {
     _and?: InputMaybe<Array<DiscountRegistryFilterParameter>>;
     _or?: InputMaybe<Array<DiscountRegistryFilterParameter>>;
     createdAt?: InputMaybe<DateOperators>;
-    customer?: InputMaybe<StringOperators>;
+    customer?: InputMaybe<GroupStringOperators>;
     number?: InputMaybe<StringOperators>;
     percent?: InputMaybe<NumberOperators>;
     priceType?: InputMaybe<StringOperators>;
@@ -2882,6 +2884,11 @@ export type DocumentList = {
 };
 
 export type DocumentListOptions = {
+    /** The empty string stands for no customer or no group. */
+    counterpartyIds?: InputMaybe<Array<Scalars['String']['input']>>;
+    customerGroups?: InputMaybe<Array<Scalars['String']['input']>>;
+    excludeCounterpartyIds?: InputMaybe<Array<Scalars['String']['input']>>;
+    excludeCustomerGroups?: InputMaybe<Array<Scalars['String']['input']>>;
     excludeStatuses?: InputMaybe<Array<Scalars['String']['input']>>;
     /** Substring match against the document's own number (ILIKE). */
     search?: InputMaybe<Scalars['String']['input']>;
@@ -2984,17 +2991,19 @@ export type ErpDocumentCounts = {
 export type ErpDocumentFilter = {
     _and?: InputMaybe<Array<ErpDocumentFilter>>;
     amount?: InputMaybe<NumberOperators>;
+    branchId?: InputMaybe<StringOperators>;
     comment?: InputMaybe<StringOperators>;
     /** Not available on order corrections. */
     contract?: InputMaybe<StringOperators>;
     counterpartyId?: InputMaybe<IdOperators>;
-    customer?: InputMaybe<StringOperators>;
+    customer?: InputMaybe<GroupStringOperators>;
     customerInn?: InputMaybe<StringOperators>;
     date?: InputMaybe<DateOperators>;
     number?: InputMaybe<StringOperators>;
     orderCode?: InputMaybe<StringOperators>;
     orderId?: InputMaybe<IdOperators>;
     organization?: InputMaybe<StringOperators>;
+    tradingPointId?: InputMaybe<StringOperators>;
 };
 
 /** Paging, search, filter and sort of an ERP document list; field names are a fixed whitelist. */
@@ -3764,6 +3773,20 @@ export type GrantedRetroBonusSortParameter = {
     sourceCounterpartyErpId?: InputMaybe<SortOrder>;
     sourceDocumentErpId?: InputMaybe<SortOrder>;
     updatedAt?: InputMaybe<SortOrder>;
+};
+
+/** String operators plus the customer-group pair: inGroup and notInGroup take group labels. */
+export type GroupStringOperators = {
+    contains?: InputMaybe<Scalars['String']['input']>;
+    eq?: InputMaybe<Scalars['String']['input']>;
+    in?: InputMaybe<Array<Scalars['String']['input']>>;
+    inGroup?: InputMaybe<Array<Scalars['String']['input']>>;
+    isNull?: InputMaybe<Scalars['Boolean']['input']>;
+    notContains?: InputMaybe<Scalars['String']['input']>;
+    notEq?: InputMaybe<Scalars['String']['input']>;
+    notIn?: InputMaybe<Array<Scalars['String']['input']>>;
+    notInGroup?: InputMaybe<Array<Scalars['String']['input']>>;
+    regex?: InputMaybe<Scalars['String']['input']>;
 };
 
 /** Returned when attempting to set the Customer on a guest checkout when the configured GuestCheckoutStrategy does not allow it. */
@@ -7504,8 +7527,11 @@ export type OrderListFilter = {
     _and?: InputMaybe<Array<OrderListFilter>>;
     /** The customer's assigned manager (administrator id); the empty value matches none assigned. */
     assignedManagerId?: InputMaybe<StringOperators>;
+    branchId?: InputMaybe<StringOperators>;
     code?: InputMaybe<StringOperators>;
+    counterpartyId?: InputMaybe<IdOperators>;
     createdAt?: InputMaybe<DateOperators>;
+    customer?: InputMaybe<GroupStringOperators>;
     erpStatus?: InputMaybe<StringOperators>;
     hasCheckFindings?: InputMaybe<BooleanOperators>;
     orderPlacedAt?: InputMaybe<DateOperators>;
@@ -7514,6 +7540,7 @@ export type OrderListFilter = {
     reservationState?: InputMaybe<StringOperators>;
     state?: InputMaybe<StringOperators>;
     totalWithTax?: InputMaybe<NumberOperators>;
+    tradingPointId?: InputMaybe<StringOperators>;
 };
 
 /** Paging, filter and sort for visibleOrders; field names are a fixed whitelist, at most 20 conditions. */
@@ -7880,16 +7907,21 @@ export type PaymentFilterParameter = {
     _and?: InputMaybe<Array<PaymentFilterParameter>>;
     _or?: InputMaybe<Array<PaymentFilterParameter>>;
     amount?: InputMaybe<NumberOperators>;
+    branchId?: InputMaybe<StringOperators>;
     channel?: InputMaybe<StringOperators>;
     counterpartyId?: InputMaybe<IdOperators>;
     createdAt?: InputMaybe<DateOperators>;
-    customer?: InputMaybe<StringOperators>;
+    customer?: InputMaybe<GroupStringOperators>;
     customerInn?: InputMaybe<StringOperators>;
     number?: InputMaybe<StringOperators>;
     orderCode?: InputMaybe<StringOperators>;
+    organization?: InputMaybe<StringOperators>;
+    organizationErpId?: InputMaybe<StringOperators>;
+    organizationId?: InputMaybe<IdOperators>;
     proformaInvoiceNumber?: InputMaybe<StringOperators>;
     /** Payment status. */
     status?: InputMaybe<StringOperators>;
+    tradingPointId?: InputMaybe<StringOperators>;
 };
 
 export type PaymentInboxSweepResult = {
@@ -8379,7 +8411,7 @@ export type PowerOfAttorneyFilter = {
     contractDeleted?: InputMaybe<BooleanOperators>;
     contractId?: InputMaybe<IdOperators>;
     counterpartyId?: InputMaybe<IdOperators>;
-    customer?: InputMaybe<StringOperators>;
+    customer?: InputMaybe<GroupStringOperators>;
     hasScan?: InputMaybe<BooleanOperators>;
     holder?: InputMaybe<StringOperators>;
     number?: InputMaybe<StringOperators>;
@@ -9038,15 +9070,20 @@ export type ProformaInvoiceFilterParameter = {
     _and?: InputMaybe<Array<ProformaInvoiceFilterParameter>>;
     _or?: InputMaybe<Array<ProformaInvoiceFilterParameter>>;
     amount?: InputMaybe<NumberOperators>;
+    branchId?: InputMaybe<StringOperators>;
     counterpartyId?: InputMaybe<IdOperators>;
     createdAt?: InputMaybe<DateOperators>;
-    customer?: InputMaybe<StringOperators>;
+    customer?: InputMaybe<GroupStringOperators>;
     customerInn?: InputMaybe<StringOperators>;
     dueDate?: InputMaybe<DateOperators>;
     number?: InputMaybe<StringOperators>;
     orderCode?: InputMaybe<StringOperators>;
+    organization?: InputMaybe<StringOperators>;
+    organizationErpId?: InputMaybe<StringOperators>;
+    organizationId?: InputMaybe<IdOperators>;
     /** Display status: current | superseded | cancelled. */
     status?: InputMaybe<StringOperators>;
+    tradingPointId?: InputMaybe<StringOperators>;
 };
 
 /** A line of the immutable snapshot taken when the proforma invoice was issued. */
@@ -9783,6 +9820,7 @@ export type QueryCounterpartyContractsArgs = {
 
 export type QueryCounterpartyFilterSuggestionsArgs = {
     field: Scalars['String']['input'];
+    group?: InputMaybe<Scalars['Boolean']['input']>;
     limit?: InputMaybe<Scalars['Int']['input']>;
     prefix: Scalars['String']['input'];
 };
@@ -10117,10 +10155,16 @@ export type QueryPaymentRefundExistsArgs = {
 };
 
 export type QueryPendingErpUsersArgs = {
+    departmentIds?: InputMaybe<Array<Scalars['String']['input']>>;
+    excludeDepartmentIds?: InputMaybe<Array<Scalars['String']['input']>>;
     options?: InputMaybe<ErpUserListOptions>;
 };
 
 export type QueryPortalUsersArgs = {
+    branchIds?: InputMaybe<Array<Scalars['String']['input']>>;
+    departmentIds?: InputMaybe<Array<Scalars['String']['input']>>;
+    excludeBranchIds?: InputMaybe<Array<Scalars['String']['input']>>;
+    excludeDepartmentIds?: InputMaybe<Array<Scalars['String']['input']>>;
     excludeStatuses?: InputMaybe<Array<PortalUserStatus>>;
     options?: InputMaybe<AdministratorListOptions>;
     statuses?: InputMaybe<Array<PortalUserStatus>>;
@@ -10461,8 +10505,12 @@ export type QueryVariantReservationHoldersArgs = {
 };
 
 export type QueryVisibilityGrantsArgs = {
+    excludeGranteeIds?: InputMaybe<Array<Scalars['ID']['input']>>;
+    excludeManagerIds?: InputMaybe<Array<Scalars['ID']['input']>>;
     excludeStatuses?: InputMaybe<Array<Scalars['String']['input']>>;
     granteeAdministratorId?: InputMaybe<Scalars['ID']['input']>;
+    granteeIds?: InputMaybe<Array<Scalars['ID']['input']>>;
+    managerIds?: InputMaybe<Array<Scalars['ID']['input']>>;
     search?: InputMaybe<Scalars['String']['input']>;
     skip?: InputMaybe<Scalars['Int']['input']>;
     statuses?: InputMaybe<Array<Scalars['String']['input']>>;
@@ -11529,7 +11577,7 @@ export type SettlementFilterParameter = {
     contract?: InputMaybe<StringOperators>;
     contractId?: InputMaybe<StringOperators>;
     counterpartyId?: InputMaybe<IdOperators>;
-    customer?: InputMaybe<StringOperators>;
+    customer?: InputMaybe<GroupStringOperators>;
     customerInn?: InputMaybe<StringOperators>;
     date?: InputMaybe<DateOperators>;
     documentType?: InputMaybe<StringOperators>;
