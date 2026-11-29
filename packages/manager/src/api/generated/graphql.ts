@@ -1348,7 +1348,7 @@ export type CounterpartyFilterParameter = {
     priceType?: InputMaybe<StringOperators>;
     /** ready | missing-data | inn-duplicate | erp-inactive | activated, the same value as Counterparty.portalReadiness */
     readiness?: InputMaybe<StringOperators>;
-    shortName?: InputMaybe<StringOperators>;
+    shortName?: InputMaybe<GroupStringOperators>;
 };
 
 export type CounterpartyLastOrder = {
@@ -2808,6 +2808,13 @@ export type DiscountSetupCounts = {
     upcoming: Scalars['Int']['output'];
 };
 
+/** Filtered inside the caller's scope; customer matches the visible recipients, in/notIn by name, inGroup/notInGroup by group label. */
+export type DiscountSetupFilterParameter = {
+    _and?: InputMaybe<Array<DiscountSetupFilterParameter>>;
+    customer?: InputMaybe<GroupStringOperators>;
+    status?: InputMaybe<StringOperators>;
+};
+
 export type DiscountSetupList = {
     items: Array<DiscountSetupRow>;
     totalItems: Scalars['Int']['output'];
@@ -2816,6 +2823,7 @@ export type DiscountSetupList = {
 export type DiscountSetupListOptions = {
     /** Only setups naming this counterparty, plus the ones that apply to everyone. */
     counterpartyId?: InputMaybe<Scalars['ID']['input']>;
+    filter?: InputMaybe<DiscountSetupFilterParameter>;
     /** Document number (displayed or stored form) or a visible recipient's legal or short name. */
     search?: InputMaybe<Scalars['String']['input']>;
     skip?: InputMaybe<Scalars['Int']['input']>;
@@ -9620,6 +9628,8 @@ export type Query = {
     testEligibleShippingMethods: Array<ShippingMethodQuote>;
     testShippingMethod: TestShippingMethodResult;
     tradingPoint: Maybe<TradingPoint>;
+    /** Typeahead for trading point list filters: id and name among points of counterparties the caller may list */
+    tradingPointFilterSuggestions: Array<TradingPointSuggestion>;
     /** Trading points whose mivend record differs from the last state the ERP sent (people edited them; issue #328). */
     tradingPointsDifferingFromErp: TradingPointList;
     /** Trading points the ERP never sent: customer-created and not yet confirmed by the ERP (issue #328). A customer-added point does not leave this list on its own, because the ERP assigns its own id; the list is informational, not an alarm. */
@@ -10477,6 +10487,11 @@ export type QueryTradingPointArgs = {
     id: Scalars['ID']['input'];
 };
 
+export type QueryTradingPointFilterSuggestionsArgs = {
+    limit?: InputMaybe<Scalars['Int']['input']>;
+    prefix: Scalars['String']['input'];
+};
+
 export type QueryTradingPointsDifferingFromErpArgs = {
     options?: InputMaybe<OpenErpReconciliationIssueListOptions>;
 };
@@ -11026,6 +11041,7 @@ export type SalesPlanFilterParameter = {
     createdAt?: InputMaybe<DateOperators>;
     department?: InputMaybe<StringOperators>;
     departmentErpId?: InputMaybe<StringOperators>;
+    departmentManagerId?: InputMaybe<StringOperators>;
     number?: InputMaybe<StringOperators>;
     periodEnd?: InputMaybe<DateOperators>;
     periodStart?: InputMaybe<DateOperators>;
@@ -12303,6 +12319,11 @@ export type TradingPointDetailsInput = {
 export type TradingPointList = {
     items: Array<TradingPoint>;
     totalItems: Scalars['Int']['output'];
+};
+
+export type TradingPointSuggestion = {
+    id: Scalars['ID']['output'];
+    name: Scalars['String']['output'];
 };
 
 export type TransitionFulfillmentToStateResult = Fulfillment | FulfillmentStateTransitionError;
@@ -14286,6 +14307,14 @@ export type ActiveDiscountCountsQueryVariables = Exact<{
 
 export type ActiveDiscountCountsQuery = {
     activeDiscountCounts: Array<{ counterpartyId: string; count: number }>;
+};
+
+export type TradingPointFilterSuggestionsQueryVariables = Exact<{
+    prefix: Scalars['String']['input'];
+}>;
+
+export type TradingPointFilterSuggestionsQuery = {
+    tradingPointFilterSuggestions: Array<{ id: string; name: string }>;
 };
 
 export type DashboardOrdersQueryVariables = Exact<{
@@ -19900,6 +19929,17 @@ export const ActiveDiscountCountsDocument = new TypedDocumentString(`
     `) as unknown as TypedDocumentString<
     ActiveDiscountCountsQuery,
     ActiveDiscountCountsQueryVariables
+>;
+export const TradingPointFilterSuggestionsDocument = new TypedDocumentString(`
+    query TradingPointFilterSuggestions($prefix: String!) {
+  tradingPointFilterSuggestions(prefix: $prefix, limit: 10) {
+    id
+    name
+  }
+}
+    `) as unknown as TypedDocumentString<
+    TradingPointFilterSuggestionsQuery,
+    TradingPointFilterSuggestionsQueryVariables
 >;
 export const DashboardOrdersDocument = new TypedDocumentString(`
     query DashboardOrders($excludedStates: [String!]!, $since24h: DateTime!, $overdueBefore: DateTime!) {
