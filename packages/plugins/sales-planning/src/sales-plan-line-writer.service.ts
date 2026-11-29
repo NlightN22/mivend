@@ -37,9 +37,9 @@ export interface LineUpsertArgs {
     kind: LineDraft['kind'];
     subjectId: string;
     metric: string;
-    targetAmount: number;
+    targetAmount?: number | null;
     proposalAmount?: number | null;
-    amount: number;
+    amount?: number | null;
 }
 
 export type LineInputArgs = Omit<LineDraft, 'parentKey' | 'proposalAmount'> & {
@@ -193,8 +193,8 @@ export class SalesPlanLineWriterService {
                             'The kind and the subject of a line do not change',
                         );
                     }
-                    line.targetAmount = upsert.targetAmount;
-                    line.amount = upsert.amount;
+                    if (upsert.targetAmount != null) line.targetAmount = upsert.targetAmount;
+                    if (upsert.amount != null) line.amount = upsert.amount;
                     if (upsert.proposalAmount != null) {
                         if (!access.proposable.has(id)) throw new ForbiddenError();
                         line.proposalAmount = upsert.proposalAmount;
@@ -203,6 +203,9 @@ export class SalesPlanLineWriterService {
                     continue;
                 }
                 if (!upsert.key) throw new UserInputError('A new line needs a key');
+                if (upsert.targetAmount == null || upsert.amount == null) {
+                    throw new UserInputError('A new line needs a target and an amount');
+                }
                 const parentKey = this.parentKeyOf(
                     upsert,
                     targetLineId,

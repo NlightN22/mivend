@@ -147,9 +147,10 @@ export const adminApiExtensions: DocumentNode = gql`
         kind: SalesPlanLineKind!
         subjectId: String!
         metric: String!
-        targetAmount: Money!
+        "Required for a new line; an edit changes only the amounts that are sent."
+        targetAmount: Money
         proposalAmount: Money
-        amount: Money!
+        amount: Money
     }
 
     type SalesPlanSubjectOption {

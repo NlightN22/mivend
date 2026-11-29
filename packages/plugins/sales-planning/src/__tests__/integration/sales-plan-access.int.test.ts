@@ -134,16 +134,21 @@ beforeAll(async () => {
     const counterparties = {
         visibleFilteredQb: async () => {
             let wanted: string[] | null = null;
+            let take = Infinity;
             const qb = {
                 andWhere: (_sql: string, params?: { wanted?: string[] }) => {
                     if (params?.wanted) wanted = params.wanted;
                     return qb;
                 },
                 orderBy: () => qb,
-                limit: () => qb,
+                take: (n: number) => {
+                    take = n;
+                    return qb;
+                },
                 getMany: async () =>
                     (wanted ?? visibleCustomers)
                         .filter(id => visibleCustomers.includes(id))
+                        .slice(0, take)
                         .map(erpId => ({ erpId, shortName: `Name ${erpId}` })),
             };
             return qb;
@@ -666,6 +671,38 @@ describe('concurrent writers', () => {
     });
 });
 
+describe('partial upserts', () => {
+    it('changes only the amounts that are sent and refuses a new line without both', async () => {
+        const { versionId } = await draft();
+        scope = scopes.manager();
+        await changeUnder(versionId, 'mgr-1', [
+            {
+                key: 'customer-1',
+                kind: 'customer',
+                subjectId: 'customer-1',
+                metric: 'turnover',
+                amount: 260,
+                lineId: await idOf('customer-1'),
+            } as never,
+        ]);
+        const [row] = await dataSource.query(
+            `SELECT "targetAmount", amount FROM sales_plan_line WHERE "subjectId" = 'customer-1'`,
+        );
+        expect([Number(row.targetAmount), Number(row.amount)]).toEqual([200, 260]);
+        await expect(
+            changeUnder(versionId, 'mgr-1', [
+                {
+                    key: 'customer-9',
+                    kind: 'customer',
+                    subjectId: 'customer-9',
+                    metric: 'turnover',
+                    amount: 5,
+                } as never,
+            ]),
+        ).rejects.toThrow(/target and an amount/);
+    });
+});
+
 describe('more concurrent writers', () => {
     it('keeps a proposal and an edit of the same version when they run together', async () => {
         const { versionId } = await draft();
@@ -820,6 +857,12 @@ describe('pickers for customer and brand lines', () => {
         await dataSource.query(
             `INSERT INTO manufacturer ("externalId", name, "isActive") VALUES ${rows}, ('off', 'Acme off', false), ('percent', '100% Pure', true)`,
         );
+    });
+
+    it('returns a page of 20 when more customers match, instead of failing', async () => {
+        visibleCustomers = Array.from({ length: 30 }, (_, i) => `customer-${i}`);
+        expect(await subjects.options(ctx, 'customer', null, 100)).toHaveLength(20);
+        expect(await subjects.options(ctx, 'customer', null, 5)).toHaveLength(5);
     });
 
     it('returns the customers the caller sees, with the id a line stores, and caps the take', async () => {

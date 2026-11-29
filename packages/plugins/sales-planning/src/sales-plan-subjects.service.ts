@@ -1,11 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection, UserInputError } from '@vendure/core';
 import { CounterpartyService } from '@mivend/plugin-counterparty';
-import { ctxQueryBounded, getManyBounded } from 'shared';
+import { ctxQueryBounded } from 'shared';
 
 import type { PlanLineKind } from './types';
 
 const MAX_TAKE = 20;
+// The page is cut inside the SQL; the helper's ceiling only guards the helper itself.
+const PAGE_CEILING = 100;
 
 export interface SubjectOption {
     subjectId: string;
@@ -47,7 +49,7 @@ export class SalesPlanSubjectsService {
             qb.andWhere("c.shortName ILIKE :planSubjectTerm ESCAPE '\\'", {
                 planSubjectTerm: likeTerm(term),
             });
-        const rows = await getManyBounded(qb.limit(limit), limit);
+        const rows = await qb.take(limit).getMany();
         return rows.map(row => ({ subjectId: row.erpId, name: row.shortName }));
     }
 
@@ -59,11 +61,13 @@ export class SalesPlanSubjectsService {
         const rows = await ctxQueryBounded<{ externalId: string; name: string }>(
             this.connection,
             ctx,
-            `SELECT "externalId", "name" FROM "manufacturer"
-              WHERE "isActive" AND "name" IS NOT NULL AND "name" ILIKE $1 ESCAPE '\\'
+            `SELECT "externalId", "name" FROM (
+                SELECT "externalId", "name" FROM "manufacturer"
+                 WHERE "isActive" AND "name" IS NOT NULL AND "name" ILIKE $1 ESCAPE '\\'
+                 ORDER BY "name" ASC LIMIT $2) AS page
               ORDER BY "name" ASC`,
-            [likeTerm(term)],
-            limit,
+            [likeTerm(term), limit],
+            PAGE_CEILING,
         );
         return rows.map(row => ({ subjectId: row.externalId, name: row.name }));
     }
