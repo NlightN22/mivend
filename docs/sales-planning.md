@@ -71,7 +71,7 @@ A **part** is the unit one person submits: the anchor line (a `manager`, `head` 
   a manager with no customers does not hold the head up. A part with nothing below its line cannot be submitted. A part that is already
   submitted is a no-op (one request), one already approved is refused.
 - **Statuses** (the row is created at the first submit, before it a part is an implicit draft): `submitted` -> `approved`, `returned`,
-  `rejected` (all moved only by the service's results); a returned or rejected part is edited and submitted again as the next
+  `rejected` (all moved only by the service's results; a request the service ends as `cancelled` returns the part to its author with the comment "cancelled by the approvals service"); a returned or rejected part is edited and submitted again as the next
   `revision`. A result for another revision, or for a part that is not waiting, is ignored.
 - **Locks:** the anchor line and everything below it cannot be edited (amounts, proposals, new or removed lines) while the part is
   submitted or approved; a returned part unlocks its lines, but the approved parts inside it stay locked. A whole-plan save and a withdrawal of
@@ -80,7 +80,7 @@ A **part** is the unit one person submits: the anchor line (a `manager`, `head` 
   documents of a document are `<number>-NN`); the part keeps its number across revisions, the revision is `documentVersion`.
 - **Plan version:** it stays a draft while parts go up; when every top line has an approved department part it becomes approved at once
   and supersedes the previous approved version. `submitSalesPlanVersion` submits the department package of every top line the caller owns.
-- **One metric tree per part:** a part is anchored on one line, so each metric tree of a plan goes up as its own part.
+- **One metric tree per part:** a part is anchored on one line, so a department with two metrics (two top lines) needs two approvals, one per metric tree, and the plan version is approved only when both department parts are.
 - GraphQL: `salesPlanParts(versionId)` (visible parts, with `canSubmit` and `blockedReason`), `submitSalesPlanPart(anchorLineId)`;
   submitting needs `SubmitSalesPlans`, which managers now have too.
 

@@ -47,8 +47,8 @@ export class PlanApprovalRequestService implements OnApplicationBootstrap {
             .values({
                 uuid: randomUUID(),
                 versionId: facts.versionId,
-                versionUuid: facts.partUuid,
-                versionNumber: facts.partRevision,
+                documentUuid: facts.partUuid,
+                documentVersion: facts.partRevision,
                 partId: facts.partId,
                 partRevision: facts.partRevision,
                 requestBody: body as never,

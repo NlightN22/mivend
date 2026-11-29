@@ -7,6 +7,7 @@ import {
     UserInputError,
 } from '@vendure/core';
 import { AccessScopeService } from '@mivend/plugin-access-control';
+import { withAggregateLock } from 'shared';
 
 import { SalesPlan } from './entities/sales-plan.entity';
 import { SalesPlanVersion } from './entities/sales-plan-version.entity';
@@ -19,7 +20,7 @@ import { SalesPlanPartService } from './sales-plan-part.service';
 import { SalesPlanLifecycleService } from './sales-plan-lifecycle.service';
 import { SalesPlanReadService } from './sales-plan-read.service';
 import { SalesPlanScopeService, accessOf, type PlanScope } from './sales-plan-scope.service';
-import { SalesPlanService, type CreatePlanInput } from './sales-plan.service';
+import { SalesPlanService, planLockKey, type CreatePlanInput } from './sales-plan.service';
 import type { PlanBasis } from './types';
 
 export interface CreateSalesPlanArgs {
@@ -100,23 +101,26 @@ export class SalesPlanWriteService {
             }
         >,
     ): Promise<SalesPlanVersionDto> {
-        await this.ownedVersion(ctx, versionId);
-        if (await this.parts.hasParts(ctx, versionId)) {
-            throw new UserInputError('Parts were submitted: change the lines one by one');
-        }
+        const version = await this.ownedVersion(ctx, versionId);
         await this.customers.assertVisible(
             ctx,
             lines.filter(line => line.kind === 'customer').map(line => line.subjectId),
         );
-        await this.plans.saveLines(
-            ctx,
-            versionId,
-            lines.map(line => ({
-                ...line,
-                parentKey: line.parentKey ?? null,
-                proposalAmount: line.proposalAmount ?? null,
-            })),
-        );
+        // The check and the write share the plan lock, so a part cannot go up in between.
+        await withAggregateLock(this.connection, ctx, planLockKey(version.planId), async txCtx => {
+            if (await this.parts.hasParts(txCtx, versionId)) {
+                throw new UserInputError('Parts were submitted: change the lines one by one');
+            }
+            await this.plans.saveLines(
+                txCtx,
+                versionId,
+                lines.map(line => ({
+                    ...line,
+                    parentKey: line.parentKey ?? null,
+                    proposalAmount: line.proposalAmount ?? null,
+                })),
+            );
+        });
         return this.versionDto(ctx, versionId);
     }
 
@@ -136,11 +140,13 @@ export class SalesPlanWriteService {
     }
 
     async cancelDraft(ctx: RequestContext, versionId: number): Promise<SalesPlanVersionDto> {
-        await this.ownedVersion(ctx, versionId);
-        if (await this.parts.hasParts(ctx, versionId, ['submitted'])) {
-            throw new UserInputError('A part of the plan is under approval');
-        }
-        await this.lifecycle.cancelDraft(ctx, versionId);
+        const version = await this.ownedVersion(ctx, versionId);
+        await withAggregateLock(this.connection, ctx, planLockKey(version.planId), async txCtx => {
+            if (await this.parts.hasParts(txCtx, versionId, ['submitted'])) {
+                throw new UserInputError('A part of the plan is under approval');
+            }
+            await this.lifecycle.cancelDraft(txCtx, versionId);
+        });
         return this.versionDto(ctx, versionId);
     }
 

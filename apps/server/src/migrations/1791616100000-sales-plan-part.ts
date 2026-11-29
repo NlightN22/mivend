@@ -45,6 +45,12 @@ export class SalesPlanPart1791616100000 implements MigrationInterface {
         await queryRunner.query(
             `ALTER TABLE "external_plan_approval_request" ADD "partId" integer, ADD "partRevision" integer`,
         );
+        await queryRunner.query(
+            `ALTER TABLE "external_plan_approval_request" RENAME COLUMN "versionUuid" TO "documentUuid"`,
+        );
+        await queryRunner.query(
+            `ALTER TABLE "external_plan_approval_request" RENAME COLUMN "versionNumber" TO "documentVersion"`,
+        );
         await queryRunner.query(`DROP INDEX "IDX_external_plan_approval_request_version"`);
         await queryRunner.query(
             `CREATE INDEX "IDX_external_plan_approval_request_version" ON "external_plan_approval_request" ("versionId")`,
@@ -56,6 +62,12 @@ export class SalesPlanPart1791616100000 implements MigrationInterface {
 
     public async down(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(`DROP INDEX "IDX_external_plan_approval_request_part"`);
+        await queryRunner.query(
+            `ALTER TABLE "external_plan_approval_request" RENAME COLUMN "documentVersion" TO "versionNumber"`,
+        );
+        await queryRunner.query(
+            `ALTER TABLE "external_plan_approval_request" RENAME COLUMN "documentUuid" TO "versionUuid"`,
+        );
         await queryRunner.query(`DROP INDEX "IDX_external_plan_approval_request_version"`);
         await queryRunner.query(
             `CREATE UNIQUE INDEX "IDX_external_plan_approval_request_version" ON "external_plan_approval_request" ("versionId")`,

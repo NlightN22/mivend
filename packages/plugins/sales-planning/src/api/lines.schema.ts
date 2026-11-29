@@ -1,0 +1,86 @@
+// SDL fragment composed in admin.schema.ts.
+export const linesSdl = `
+    type SalesPlanLine {
+        id: ID!
+        parentLineId: ID
+        kind: SalesPlanLineKind!
+        subjectId: String!
+        subjectName: String
+        metric: String!
+        targetAmount: Money!
+        proposalAmount: Money
+        amount: Money!
+        "Sum of the child lines; remainder = amount - allocated, negative when over allocated."
+        allocated: Money!
+        remainder: Money!
+        "True when the caller may change the amounts of the line: strictly below a line they own (the plan owner: the top line too)."
+        editable: Boolean!
+        "True when the caller may propose an amount on the line (own line or below)."
+        proposable: Boolean!
+        "True when the caller may create lines under it with replaceSalesPlanLinesUnder."
+        canAddChildren: Boolean!
+    }
+    type SalesPlanFactRow {
+        lineId: ID!
+        metric: String!
+        plan: Money!
+        fact: Money
+        gap: Money
+        computedAt: DateTime!
+    }
+
+    type SalesPlanFact {
+        versionId: ID!
+        basis: SalesPlanBasis!
+        rows: [SalesPlanFactRow!]!
+    }
+
+    type SalesPlanVersionDiffRow {
+        lineId: ID!
+        kind: SalesPlanLineKind!
+        subjectId: String!
+        metric: String!
+        before: Money
+        after: Money
+    }
+
+    input SalesPlanLineInput {
+        key: String!
+        parentKey: String
+        kind: SalesPlanLineKind!
+        subjectId: String!
+        metric: String!
+        targetAmount: Money!
+        proposalAmount: Money
+        amount: Money!
+    }
+    input SalesPlanLineUpsertInput {
+        lineId: ID
+        key: String
+        parentLineId: ID
+        parentKey: String
+        kind: SalesPlanLineKind!
+        subjectId: String!
+        metric: String!
+        "Required for a new line; an edit changes only the amounts that are sent."
+        targetAmount: Money
+        proposalAmount: Money
+        amount: Money
+    }
+    type SalesPlanSubjectOption {
+        subjectId: String!
+        name: String!
+    }
+
+    input SalesPlanLineProposalInput {
+        lineId: ID!
+        proposalAmount: Money!
+    }
+
+    "A single-cell edit of a draft line; omitted amounts stay as they are."
+    input SalesPlanLineChangeInput {
+        lineId: ID!
+        targetAmount: Money
+        amount: Money
+    }
+`;

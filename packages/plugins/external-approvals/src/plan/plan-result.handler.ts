@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { TransactionalConnection } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
-import { SalesPlanPartService, planLockKey } from '@mivend/plugin-sales-planning';
+import { SalesPlanPartDecisionService, planLockKey } from '@mivend/plugin-sales-planning';
 import { randomUUID } from 'crypto';
 import { ctxQuery, withAggregateLock } from 'shared';
 
@@ -16,12 +16,12 @@ interface PlanRequestRow {
     id: number;
     uuid: string;
     partId: number;
-    versionUuid: string;
-    versionNumber: number;
+    documentUuid: string;
+    documentVersion: number;
     status: string;
 }
 
-const FIND = `SELECT r.id, r.uuid, r."partId", r."versionUuid", r."versionNumber", r.status,
+const FIND = `SELECT r.id, r.uuid, r."partId", r."documentUuid", r."documentVersion", r.status,
         pt."planId" AS "planId"
     FROM external_plan_approval_request r JOIN sales_plan_part pt ON pt.id = r."partId"
     WHERE r."partId" IS NOT NULL
@@ -35,7 +35,7 @@ export type PlanResultOutcome = 'applied' | 'stale' | 'rejected' | 'duplicate';
 export class PlanResultHandler {
     constructor(
         private readonly connection: TransactionalConnection,
-        private readonly parts: SalesPlanPartService,
+        private readonly parts: SalesPlanPartDecisionService,
     ) {}
 
     async tryHandle(ctx: RequestContext, value: string | null): Promise<PlanResultOutcome | null> {
@@ -48,7 +48,7 @@ export class PlanResultHandler {
             const [request] = await ctxQuery<PlanRequestRow[]>(
                 this.connection,
                 txCtx,
-                `SELECT id, uuid, "partId", "versionUuid", "versionNumber", status
+                `SELECT id, uuid, "partId", "documentUuid", "documentVersion", status
                    FROM external_plan_approval_request WHERE id = $1`,
                 [found.id],
             );
@@ -60,7 +60,7 @@ export class PlanResultHandler {
             const comment = lastDecisionComment(event.payload.decisions) ?? null;
             const decision = await this.parts.applyDecision(txCtx, {
                 partId: request.partId,
-                revision: request.versionNumber,
+                revision: request.documentVersion,
                 outcome: event.payload.outcome,
                 comment,
                 decidedBy: comment
@@ -106,8 +106,8 @@ export class PlanResultHandler {
         request: PlanRequestRow,
     ): { status: 'stale' | 'rejected'; reason: string } | null {
         if (
-            event.entityId !== request.versionUuid ||
-            event.entityVersion !== request.versionNumber
+            event.entityId !== request.documentUuid ||
+            event.entityVersion !== request.documentVersion
         ) {
             return {
                 status: 'stale',

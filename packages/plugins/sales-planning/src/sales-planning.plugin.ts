@@ -11,6 +11,7 @@ import { SalesPlanMetric } from './entities/sales-plan-metric.entity';
 import { SalesPlanPart } from './entities/sales-plan-part.entity';
 import { SalesPlanVersion } from './entities/sales-plan-version.entity';
 import { PlanPartRequestPort } from './plan-part-request.port';
+import { SalesPlanPartDecisionService } from './sales-plan-part-decision.service';
 import { SalesPlanPartService } from './sales-plan-part.service';
 import { SalesPlanCustomerGuardService } from './sales-plan-customer-guard.service';
 import { SalesPlanSubjectsService } from './sales-plan-subjects.service';
@@ -48,6 +49,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         SalesPlanDepartmentsService,
         SalesPlanSubjectsService,
         SalesPlanPartService,
+        SalesPlanPartDecisionService,
         PlanPartRequestPort,
         SalesPlanCustomerGuardService,
     ],
@@ -56,6 +58,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         SalesPlanLifecycleService,
         SalesPlanReadService,
         SalesPlanPartService,
+        SalesPlanPartDecisionService,
         PlanPartRequestPort,
     ],
     adminApiExtensions: { schema: adminApiExtensions, resolvers: [SalesPlanningResolver] },

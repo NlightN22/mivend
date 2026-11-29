@@ -22,24 +22,13 @@ import {
 } from './part-rules';
 import { PlanPartRequestPort } from './plan-part-request.port';
 import type { SalesPlanPartDto } from './sales-plan-api.types';
-import { SalesPlanLifecycleService } from './sales-plan-lifecycle.service';
 import { SalesPlanLinesService } from './sales-plan-lines.service';
 import { SalesPlanNamesService, subjectKey } from './sales-plan-names.service';
 import { SalesPlanScopeService, accessOf, type PlanScope } from './sales-plan-scope.service';
 import { planLockKey } from './sales-plan.service';
-import {
-    PLAN_LINE_CEILING,
-    planPartNumber,
-    type DecisionOutcome,
-    type PlanPartStatus,
-} from './types';
+import { PLAN_LINE_CEILING, planPartNumber, type PlanPartStatus } from './types';
 
 const PARTS_CEILING = 20_000;
-const MAX_COMMENT = 2_000;
-
-export type PartDecisionResult =
-    | { applied: true }
-    | { applied: false; reason: 'not-submitted' | 'stale-revision' | 'cancelled' };
 
 const toPartLine = (line: SalesPlanLine): PartLine => ({
     id: line.id as number,
@@ -55,7 +44,6 @@ export class SalesPlanPartService {
         private readonly scopes: SalesPlanScopeService,
         private readonly lines: SalesPlanLinesService,
         private readonly names: SalesPlanNamesService,
-        private readonly lifecycle: SalesPlanLifecycleService,
         private readonly port: PlanPartRequestPort,
     ) {}
 
@@ -154,11 +142,11 @@ export class SalesPlanPartService {
 
     // Submits the part of the caller's own anchor line; sending it twice is one request, not two.
     async submit(ctx: RequestContext, anchorLineId: number): Promise<number> {
+        const scope = await this.scopes.resolve(ctx);
         const anchor = await this.connection
             .getRepository(ctx, SalesPlanLine)
             .findOneBy({ id: anchorLineId });
         if (!anchor) throw new EntityNotFoundError('SalesPlanLine', String(anchorLineId));
-        const scope = await this.scopes.resolve(ctx);
         const version = await this.connection
             .getRepository(ctx, SalesPlanVersion)
             .findOneByOrFail({ id: anchor.versionId });
@@ -250,74 +238,6 @@ export class SalesPlanPartService {
         const saved = await repo.save(part);
         await this.port.enqueue(ctx, saved.id as number);
         return saved.id as number;
-    }
-
-    // A result of the approvals service: only a part that is waiting, in the revision that was sent, takes it.
-    async applyDecision(
-        ctx: RequestContext,
-        input: {
-            partId: number;
-            revision: number;
-            outcome: DecisionOutcome;
-            comment: string | null;
-            decidedBy: string;
-        },
-    ): Promise<PartDecisionResult> {
-        const found = await this.connection
-            .getRepository(ctx, SalesPlanPart)
-            .findOneBy({ id: input.partId });
-        if (!found) throw new EntityNotFoundError('SalesPlanPart', String(input.partId));
-        return withAggregateLock(this.connection, ctx, planLockKey(found.planId), async txCtx => {
-            const repo = this.connection.getRepository(txCtx, SalesPlanPart);
-            const part = await repo.findOneByOrFail({ id: input.partId });
-            if (part.status !== 'submitted') return { applied: false, reason: 'not-submitted' };
-            if (part.revision !== input.revision)
-                return { applied: false, reason: 'stale-revision' };
-            if (input.outcome === 'cancelled') return { applied: false, reason: 'cancelled' };
-            part.status = input.outcome;
-            part.decidedAt = new Date();
-            part.decidedBy = input.decidedBy.slice(0, 250);
-            part.returnComment = input.comment ? input.comment.slice(0, MAX_COMMENT) : null;
-            await repo.save(part);
-            if (input.outcome === 'approved') await this.approveVersionIfComplete(txCtx, part);
-            return { applied: true };
-        });
-    }
-
-    // The plan version is approved when every top line has an approved department part.
-    private async approveVersionIfComplete(
-        ctx: RequestContext,
-        part: SalesPlanPart,
-    ): Promise<void> {
-        const lines = await findBounded(
-            this.connection.getRepository(ctx, SalesPlanLine),
-            { where: { versionId: part.versionId } },
-            PLAN_LINE_CEILING,
-        );
-        const rows = await findBounded(
-            this.connection.getRepository(ctx, SalesPlanPart),
-            { where: { versionId: part.versionId } },
-            PARTS_CEILING,
-        );
-        const approved = new Set(
-            rows.filter(r => r.status === 'approved').map(r => r.anchorLineId),
-        );
-        const tops = lines.filter(line => line.parentLineId === null);
-        if (!tops.every(top => approved.has(top.id as number))) return;
-        const version = await this.connection
-            .getRepository(ctx, SalesPlanVersion)
-            .findOneByOrFail({ id: part.versionId });
-        await this.lifecycle.submit(ctx, part.versionId, {
-            method: 'manual',
-            filters: {},
-            baseline: null,
-        });
-        await this.lifecycle.applyDecision(ctx, {
-            versionId: part.versionId,
-            entityVersion: version.versionNumber,
-            outcome: 'approved',
-            decidedBy: 'external approvals',
-        });
     }
 }
 

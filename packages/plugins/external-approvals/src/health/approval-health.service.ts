@@ -15,6 +15,7 @@ import type {
     ResultStatusRow,
 } from './approval-health-shaping';
 
+// The counts and the oldest waiting request include the sales plan part requests; the problem list stays about orders.
 // One bounded branch per problem kind; the outer query keeps the oldest rows and one extra as the truncation signal.
 const PROBLEMS_SQL = `
     SELECT * FROM (
@@ -46,7 +47,10 @@ export class ApprovalHealthService {
             ctxQueryBounded<RequestStatusRow>(
                 this.connection,
                 ctx,
-                `SELECT status, outcome, COUNT(*)::int AS count FROM external_approval_request GROUP BY status, outcome`,
+                `SELECT status, outcome, COUNT(*)::int AS count FROM (
+                    SELECT status, outcome FROM external_approval_request
+                    UNION ALL SELECT status, outcome FROM external_plan_approval_request) r
+                  GROUP BY status, outcome`,
             ),
             ctxQueryBounded<ResultStatusRow>(
                 this.connection,
@@ -57,7 +61,9 @@ export class ApprovalHealthService {
                 this.connection,
                 ctx,
                 `SELECT EXTRACT(EPOCH FROM now() - MIN(COALESCE("sentAt", "createdAt")))::int AS seconds
-                   FROM external_approval_request WHERE status = 'accepted'`,
+                   FROM (SELECT status, "sentAt", "createdAt" FROM external_approval_request
+                         UNION ALL SELECT status, "sentAt", "createdAt" FROM external_plan_approval_request) r
+                  WHERE status = 'accepted'`,
             ),
             ctxQueryBounded<ApprovalProblemRow>(
                 this.connection,

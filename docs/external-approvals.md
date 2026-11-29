@@ -123,15 +123,15 @@ is the anchor line (a manager, head or department line) with everything below it
 1. Submitting a part (`SalesPlanPartService.submit`, under the plan lock) writes the part status and, in the same transaction, one
    `external_plan_approval_request` row through `PlanPartRequestPort`, which the approvals plugin fills at startup on the central
    instance (unique `(partId, partRevision)`: sending twice is one request; a branch instance answers that the service is not connected).
-   No HTTP happens in the user's transaction. The row keeps the exact body and a stable `Idempotency-Key`; `versionUuid` holds the
-   part uuid and `versionNumber` the revision.
+   No HTTP happens in the user's transaction. The row keeps the exact body and a stable `Idempotency-Key`; `documentUuid` and `documentVersion` are the
+   `documentId` (the part uuid) and `documentVersion` (the revision) the service sees.
 2. The sender task (every 15 s, central only) claims due rows, posts outside any transaction and records the answer with the order
    flow's mapping and retry policy. A terminal answer or an exhausted budget marks the row `failed` and returns the part to its
    author (`returned`, the reason as the comment); `not-required` approves it. An unreachable service is a delay.
 3. A result whose approval or `causationId` belongs to a part request is applied under the plan lock (`sales-plan:<id>`): the result row
    is inserted first (`ON CONFLICT (eventId) DO NOTHING`); a result for another uuid or revision is stored as `stale`; a repeat on a
    completed request as `rejected`; otherwise `SalesPlanPartService.applyDecision` moves the part: approved locks its lines,
-   rejected and returned go back to the author with the approver's last comment, cancelled is ignored (stored `stale`). A decision for a part
+   rejected and returned go back to the author with the approver's last comment, and a `cancelled` result for the current revision means the service ended the request, so the part goes back to its author (`returned`, "cancelled by the approvals service"); a cancelled result for another revision is stale. A decision for a part
    that is no longer waiting is stored `stale`, never `applied`. When every top line has an approved department part the plan version
    becomes approved (the previous approved version is superseded).
 4. A revision of a returned or rejected part sends a request with the next `documentVersion` for the same `documentId`; the service
@@ -144,6 +144,10 @@ Request body (documented here and in the approvals skill; the published contract
 optional `justification`, `scope` `{kind, subjectName}` (kind `department`, `head` or `manager`), `department.id`/`name`, and `totals`
 (`metric`, `amount` as an exact decimal string of the part's top line). Until the service accepts the type every request is answered
 with an error and the part goes back to its author with that reason.
+
+The health view (`externalApprovalHealth`) counts the plan part requests with the order ones in the request counts and the oldest waiting
+age; its problem list stays about orders (it carries an order id and code), so a failed part request is visible to its author as a returned part
+with the reason and not in that list.
 
 ## Order mechanics
 

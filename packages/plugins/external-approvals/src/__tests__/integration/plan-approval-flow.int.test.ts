@@ -10,7 +10,7 @@ import {
     SalesPlanLine,
     SalesPlanMetric,
     SalesPlanPart,
-    SalesPlanPartService,
+    SalesPlanPartDecisionService,
     SalesPlanVersion,
 } from '@mivend/plugin-sales-planning';
 import {
@@ -70,13 +70,9 @@ beforeAll(async () => {
     );
     const connection = createTestConnection(dataSource);
     port = new PlanPartRequestPort();
-    const parts = new SalesPlanPartService(
+    const parts = new SalesPlanPartDecisionService(
         connection,
-        {} as never,
-        {} as never,
-        {} as never,
         new SalesPlanLifecycleService(connection),
-        port,
     );
     requests = new PlanApprovalRequestService(connection, new PlanFactsService(connection), port, {
         instanceType: 'central',
@@ -255,6 +251,16 @@ describe('applying the result', () => {
         await expect(results.tryHandle(ctx, message(s, event))).resolves.toBe('applied');
         expect(await partState(s.partId)).toEqual({ status: 'returned', returnComment: 'Fix it' });
         expect(await versionStatus(s.versionId)).toBe('draft');
+    });
+
+    it('returns the part to its author when the service ends the request as cancelled', async () => {
+        const s = await accepted();
+        const event = { payload: { approvalId: s.approvalId, outcome: 'cancelled' as const } };
+        await expect(results.tryHandle(ctx, message(s, event))).resolves.toBe('applied');
+        expect(await partState(s.partId)).toEqual({
+            status: 'returned',
+            returnComment: 'cancelled by the approvals service',
+        });
     });
 
     it('ignores a redelivery of the same event', async () => {

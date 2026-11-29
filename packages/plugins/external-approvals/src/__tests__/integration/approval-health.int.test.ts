@@ -60,6 +60,9 @@ beforeAll(async () => {
         id SERIAL PRIMARY KEY, "orderId" int NOT NULL, number varchar NOT NULL, status varchar NOT NULL,
         outcome varchar, "lastError" text, "httpStatus" int, "firstFailedAt" timestamptz, "sentAt" timestamptz,
         "createdAt" timestamp NOT NULL DEFAULT now(), "updatedAt" timestamp NOT NULL DEFAULT now())`);
+    await dataSource.query(`CREATE TABLE external_plan_approval_request (
+        id SERIAL PRIMARY KEY, status varchar NOT NULL, outcome varchar, "sentAt" timestamptz,
+        "createdAt" timestamp NOT NULL DEFAULT now())`);
     await dataSource.query(
         `CREATE TABLE external_approval_result (id SERIAL PRIMARY KEY, status varchar NOT NULL)`,
     );
@@ -69,7 +72,9 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-    await dataSource.query(`TRUNCATE "order", external_approval_request, external_approval_result`);
+    await dataSource.query(
+        `TRUNCATE "order", external_approval_request, external_plan_approval_request, external_approval_result`,
+    );
 });
 
 afterAll(async () => {
@@ -78,6 +83,16 @@ afterAll(async () => {
 });
 
 describe('ApprovalHealthService on Postgres', () => {
+    it('counts sales plan part requests as waiting and approved next to the order ones', async () => {
+        await dataSource.query(
+            `INSERT INTO external_plan_approval_request (status, outcome, "sentAt") VALUES
+             ('accepted', NULL, now() - interval '2 hours'), ('completed', 'approved', NULL), ('failed', NULL, NULL)`,
+        );
+        const health = await service.getHealth(ctx);
+        expect(health.requests).toMatchObject({ waiting: 1, approved: 1, failed: 1 });
+        expect(health.oldestWaitingSeconds).toBeGreaterThanOrEqual(7000);
+    });
+
     it('counts requests and results and keeps foreign results out of the errors', async () => {
         const o = await order('1', 'AWAITING_APPROVAL');
         await request(o, 'accepted', { sentAt: new Date(Date.now() - 3600_000) });

@@ -21,6 +21,10 @@ import type { LineDraft } from '../../line-tree';
 import { SalesPlanCustomerGuardService } from '../../sales-plan-customer-guard.service';
 import { SalesPlanSubjectsService } from '../../sales-plan-subjects.service';
 import { PlanPartRequestPort } from '../../plan-part-request.port';
+import {
+    SalesPlanPartDecisionService,
+    type PartDecisionResult,
+} from '../../sales-plan-part-decision.service';
 import { SalesPlanPartService } from '../../sales-plan-part.service';
 import { SalesPlanDepartmentsService } from '../../sales-plan-departments.service';
 import { SalesPlanLifecycleService } from '../../sales-plan-lifecycle.service';
@@ -42,6 +46,7 @@ let write: SalesPlanWriteService;
 let departments: SalesPlanDepartmentsService;
 let subjects: SalesPlanSubjectsService;
 let parts: SalesPlanPartService;
+let decisions: SalesPlanPartDecisionService;
 let scope: PlanScope;
 let sequence = 0;
 let visibleCustomers: string[] = [];
@@ -186,14 +191,8 @@ beforeAll(async () => {
     port.register(async (_ctx, partId) => {
         enqueued.push(partId);
     });
-    parts = new SalesPlanPartService(
-        connection,
-        scopeService,
-        linesService,
-        names,
-        lifecycle,
-        port,
-    );
+    parts = new SalesPlanPartService(connection, scopeService, linesService, names, port);
+    decisions = new SalesPlanPartDecisionService(connection, lifecycle);
     writer = new SalesPlanLineWriterService(connection, scopeService, read, guard, parts);
     write = new SalesPlanWriteService(
         connection,
@@ -945,8 +944,8 @@ const decide = async (
     outcome: 'approved' | 'returned' | 'rejected' | 'cancelled',
     revision = 1,
     comment: string | null = null,
-): ReturnType<SalesPlanPartService['applyDecision']> =>
-    parts.applyDecision(ctx, {
+): Promise<PartDecisionResult> =>
+    decisions.applyDecision(ctx, {
         partId: Number((await partRow(subject))?.id),
         revision,
         outcome,
@@ -1047,14 +1046,17 @@ describe('locking by a part', () => {
 });
 
 describe('results of the approvals service', () => {
-    it('ignores a result for another revision, for a part that is not waiting and a cancellation', async () => {
+    it('ignores a result for another revision and for a part that is not waiting', async () => {
         await draft();
         await submitAs(scopes.manager, 'mgr-1');
         expect(await decide('mgr-1', 'approved', 7)).toEqual({
             applied: false,
             reason: 'stale-revision',
         });
-        expect(await decide('mgr-1', 'cancelled')).toEqual({ applied: false, reason: 'cancelled' });
+        expect(await decide('mgr-1', 'cancelled', 7)).toEqual({
+            applied: false,
+            reason: 'stale-revision',
+        });
         expect((await partRow('mgr-1'))?.status).toBe('submitted');
         expect(await decide('mgr-1', 'rejected', 1, 'No')).toEqual({ applied: true });
         expect(await decide('mgr-1', 'approved')).toEqual({
@@ -1062,6 +1064,22 @@ describe('results of the approvals service', () => {
             reason: 'not-submitted',
         });
         expect(await partRow('mgr-1')).toMatchObject({ status: 'rejected', returnComment: 'No' });
+    });
+
+    it('returns the part to its author when the service ends the current request as cancelled', async () => {
+        const { versionId } = await draft();
+        await submitAs(scopes.manager, 'mgr-1');
+        expect(await decide('mgr-1', 'cancelled')).toEqual({ applied: true });
+        expect(await partRow('mgr-1')).toMatchObject({
+            status: 'returned',
+            returnComment: 'cancelled by the approvals service',
+        });
+        scope = scopes.manager();
+        await writer.updateLines(ctx, versionId, [
+            { lineId: await idOf('customer-1'), amount: 201 },
+        ]);
+        await submitAs(scopes.manager, 'mgr-1');
+        expect(await partRow('mgr-1')).toMatchObject({ status: 'submitted', revision: 2 });
     });
 
     it('approves the plan version when the department package is approved', async () => {
@@ -1111,6 +1129,51 @@ describe('results of the approvals service', () => {
             expect(await amountOf('customer-1')).toBe(200);
         } else {
             expect(await amountOf('customer-1')).toBe(222);
+        }
+    });
+});
+
+describe('guards that share the plan lock', () => {
+    it('either saves the whole plan or submits a part, never both: no part is left without its line', async () => {
+        const { versionId } = await draft();
+        const anchor = Number(await idOf('mgr-1'));
+        scope = scopes.manager();
+        const submit = parts.submit(ctx, anchor);
+        scope = scopes.owner();
+        const save = write.saveLines(ctx, versionId, tree);
+        const [sent, saved] = await Promise.allSettled([submit, save]);
+        expect([sent.status, saved.status].filter(status => status === 'fulfilled')).toHaveLength(
+            1,
+        );
+        const part = await partRow('mgr-1');
+        if (sent.status === 'fulfilled') {
+            expect(String((saved as PromiseRejectedResult).reason)).toMatch(/one by one/);
+            expect(part).toBeDefined();
+        } else {
+            expect(part).toBeUndefined();
+        }
+        expect(await exists('mgr-1')).toBe(true);
+    });
+
+    it('either withdraws the draft or submits a part, never both', async () => {
+        const { versionId } = await draft();
+        const anchor = Number(await idOf('mgr-1'));
+        scope = scopes.manager();
+        const submit = parts.submit(ctx, anchor);
+        scope = scopes.owner();
+        const cancel = write.cancelDraft(ctx, versionId);
+        const [sent, cancelled] = await Promise.allSettled([submit, cancel]);
+        expect(
+            [sent.status, cancelled.status].filter(status => status === 'fulfilled'),
+        ).toHaveLength(1);
+        const part = await partRow('mgr-1');
+        const status = await versionStatus(versionId);
+        if (sent.status === 'fulfilled') {
+            expect(status).toBe('draft');
+            expect(part).toMatchObject({ status: 'submitted' });
+        } else {
+            expect(status).toBe('cancelled');
+            expect(part).toBeUndefined();
         }
     });
 });

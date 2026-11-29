@@ -1,0 +1,132 @@
+// SDL fragment composed in admin.schema.ts.
+export const planSdl = `
+    enum SalesPlanBasis {
+        orders
+        sales
+    }
+
+    enum SalesPlanVersionStatus {
+        draft
+        submitted
+        approved
+        returned
+        rejected
+        cancelled
+        superseded
+    }
+
+    enum SalesPlanLineKind {
+        department
+        head
+        manager
+        customer
+        brand
+    }
+
+    "Amounts are minor units of the plan currency."
+    type SalesPlanVersion {
+        id: ID!
+        planId: ID!
+        versionNumber: Int!
+        "Human number of the revision, <plan number>-NN."
+        number: String!
+        status: SalesPlanVersionStatus!
+        basis: SalesPlanBasis!
+        justification: String
+        submittedAt: DateTime
+        decidedAt: DateTime
+        createdAt: DateTime!
+    }
+
+    type SalesPlanMetric {
+        code: String!
+        name: String!
+        additive: Boolean!
+        "False while the analytics service cannot return the fact of this metric (gross profit)."
+        factAvailable: Boolean!
+    }
+
+    type SalesPlan {
+        id: ID!
+        uuid: String!
+        number: String!
+        periodStart: DateTime!
+        periodEnd: DateTime!
+        departmentErpId: String!
+        departmentName: String
+        ownerAdministratorId: String!
+        ownerName: String
+        parentPlanId: ID
+        effectiveVersionId: ID
+        latestVersion: SalesPlanVersion!
+        "True when the caller may edit lines or submit a version of this plan."
+        canEdit: Boolean!
+        "True when the caller may change lines of this draft, each line says which (editable, proposable, canAddChildren)."
+        canEditLines: Boolean!
+        createdAt: DateTime!
+    }
+
+    type SalesPlanList {
+        items: [SalesPlan!]!
+        totalItems: Int!
+    }
+
+    "Plan against fact of one line and metric; amount is null when the service has no figure (never zero)."
+    type SalesPlanCreatableDepartment {
+        erpId: String!
+        name: String!
+        planExists: Boolean!
+        "Set only when the caller may see that plan."
+        existingPlanId: ID
+    }
+
+    "One line of changeSalesPlanLinesUnder. lineId set: edit that line (kind and subject stay). lineId omitted: create it; a new line carries no proposal."
+    input CreateSalesPlanInput {
+        periodStart: DateTime!
+        periodEnd: DateTime!
+        "Optional: the caller's own department; a department head may name only departments of the own subtree."
+        departmentErpId: String
+        "Only the company-wide scope may name another owner; everyone else owns what they create."
+        ownerAdministratorId: String
+        parentPlanId: ID
+        basis: SalesPlanBasis!
+    }
+
+    type SalesPlanStatusCount {
+        status: SalesPlanVersionStatus!
+        count: Int!
+    }
+
+    input SalesPlanListOptions {
+        take: Int
+        skip: Int
+        "Substring match against the plan number and the department name."
+        search: String
+        "Exact status of the latest version (the chips); the filter below narrows further."
+        status: SalesPlanVersionStatus
+        filter: SalesPlanFilterParameter
+        sort: SalesPlanSortParameter
+    }
+
+    "Filtered on the server inside the caller's visible plans; field names are a fixed whitelist."
+    input SalesPlanFilterParameter {
+        number: StringOperators
+        department: StringOperators
+        departmentErpId: StringOperators
+        status: StringOperators
+        basis: StringOperators
+        periodStart: DateOperators
+        periodEnd: DateOperators
+        createdAt: DateOperators
+        _and: [SalesPlanFilterParameter!]
+        _or: [SalesPlanFilterParameter!]
+    }
+
+    input SalesPlanSortParameter {
+        number: SortOrder
+        department: SortOrder
+        status: SortOrder
+        periodStart: SortOrder
+        createdAt: SortOrder
+    }
+`;

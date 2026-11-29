@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { RequestContextService, TransactionalConnection } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
-import { SalesPlanPartService, planLockKey } from '@mivend/plugin-sales-planning';
+import { SalesPlanPartDecisionService, planLockKey } from '@mivend/plugin-sales-planning';
 import { ctxQuery, withAggregateLock } from 'shared';
 
 import { ApprovalsClient } from '../approvals.client';
@@ -94,7 +94,7 @@ export class PlanRequestSenderService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly client: ApprovalsClient,
-        private readonly parts: SalesPlanPartService,
+        private readonly parts: SalesPlanPartDecisionService,
         private readonly requestContextService: RequestContextService,
     ) {}
 
