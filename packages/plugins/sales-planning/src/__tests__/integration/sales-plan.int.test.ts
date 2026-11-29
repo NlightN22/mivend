@@ -15,6 +15,9 @@ import { SalesPlan } from '../../entities/sales-plan.entity';
 import { SalesPlanLine } from '../../entities/sales-plan-line.entity';
 import { SalesPlanMetric } from '../../entities/sales-plan-metric.entity';
 import { SalesPlanVersion } from '../../entities/sales-plan-version.entity';
+import { SalesSliceSet } from '../../entities/sales-slice-set.entity';
+import { SalesSliceSetMember } from '../../entities/sales-slice-set-member.entity';
+import { SalesPlanKpiService } from '../../sales-plan-kpi.service';
 import type { LineDraft } from '../../line-tree';
 import type { DecisionOutcome } from '../../types';
 import { SalesPlanLifecycleService, type DecisionResult } from '../../sales-plan-lifecycle.service';
@@ -28,7 +31,14 @@ let sequence = 0;
 
 const { schema, extra } = testSchemaOptions('sales_plan');
 const ctx = testRequestContext;
-const ENTITIES = [SalesPlan, SalesPlanVersion, SalesPlanLine, SalesPlanMetric];
+const ENTITIES = [
+    SalesPlan,
+    SalesPlanVersion,
+    SalesPlanLine,
+    SalesPlanMetric,
+    SalesSliceSet,
+    SalesSliceSetMember,
+];
 
 beforeAll(async () => {
     setEntityIdStrategy(new AutoIncrementIdStrategy(), ENTITIES);
@@ -44,7 +54,11 @@ beforeAll(async () => {
     await dataSource.initialize();
     const connection = createTestConnection(dataSource);
     const numbering = { next: async () => `001${String(++sequence).padStart(7, '0')}` };
-    plans = new SalesPlanService(connection, numbering as never);
+    plans = new SalesPlanService(
+        connection,
+        numbering as never,
+        new SalesPlanKpiService(connection),
+    );
     lifecycle = new SalesPlanLifecycleService(connection);
 });
 
@@ -55,7 +69,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
     await dataSource.query(
-        'TRUNCATE sales_plan, sales_plan_version, sales_plan_line, sales_plan_metric RESTART IDENTITY',
+        'TRUNCATE sales_plan, sales_plan_version, sales_plan_line, sales_plan_metric, sales_slice_set, sales_slice_set_member RESTART IDENTITY',
     );
     await dataSource.query(
         `INSERT INTO sales_plan_metric (code, name, additive, "definitionVersion")
@@ -69,6 +83,7 @@ const input = (department = 'dept-1'): CreatePlanInput => ({
     departmentErpId: department,
     ownerAdministratorId: '7',
     basis: 'sales' as const,
+    kpiCodes: ['turnover', 'margin'],
     createdByAdministratorId: '7',
 });
 
@@ -208,10 +223,30 @@ describe('plan creation and lines', () => {
 });
 
 describe('lifecycle', () => {
-    it('freezes the snapshot with the measure definition versions and locks the draft', async () => {
+    it('freezes the snapshot with the KPI definitions picked at creation and locks the draft', async () => {
         const { v } = await submitted();
         expect(v.status).toBe('submitted');
-        expect(v.snapshot).toEqual({ ...snapshot, metricDefinitions: { turnover: 2 } });
+        expect(v.snapshot).toEqual({
+            ...snapshot,
+            kpis: {
+                turnover: {
+                    name: 'Turnover',
+                    unit: 'money',
+                    additive: true,
+                    factSource: null,
+                    definitionVersion: 2,
+                    filters: [],
+                },
+                margin: {
+                    name: 'Margin',
+                    unit: 'money',
+                    additive: false,
+                    factSource: null,
+                    definitionVersion: 1,
+                    filters: [],
+                },
+            },
+        });
         await expect(plans.saveLines(ctx, v.id as number, tree)).rejects.toThrow(/draft/);
     });
 

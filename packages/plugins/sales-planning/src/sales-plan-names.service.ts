@@ -5,7 +5,6 @@ import { CounterpartyService } from '@mivend/plugin-counterparty';
 import { getManyBounded } from 'shared';
 import { In } from 'typeorm';
 
-import { SalesPlan } from './entities/sales-plan.entity';
 import type { PlanLineKind } from './types';
 
 const NAME_CHUNK = 1_000;

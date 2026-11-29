@@ -16,9 +16,12 @@ import { SalesPlan } from '../../entities/sales-plan.entity';
 import { SalesPlanLine } from '../../entities/sales-plan-line.entity';
 import { SalesPlanMetric } from '../../entities/sales-plan-metric.entity';
 import { SalesPlanPart } from '../../entities/sales-plan-part.entity';
+import { SalesSliceSet } from '../../entities/sales-slice-set.entity';
+import { SalesSliceSetMember } from '../../entities/sales-slice-set-member.entity';
 import { SalesPlanVersion } from '../../entities/sales-plan-version.entity';
 import type { LineDraft } from '../../line-tree';
 import { SalesPlanCustomerGuardService } from '../../sales-plan-customer-guard.service';
+import { SalesPlanKpiService } from '../../sales-plan-kpi.service';
 import { SalesPlanSubjectsService } from '../../sales-plan-subjects.service';
 import { PlanPartRequestPort } from '../../plan-part-request.port';
 import {
@@ -60,6 +63,8 @@ const ENTITIES = [
     SalesPlanLine,
     SalesPlanMetric,
     SalesPlanPart,
+    SalesSliceSet,
+    SalesSliceSetMember,
     Department,
 ];
 
@@ -159,7 +164,11 @@ beforeAll(async () => {
         departments: async () => new Map(),
         administratorsById: async () => new Map([['7', 'Boss Owner']]),
     } as never;
-    plans = new SalesPlanService(connection, numbering as never);
+    plans = new SalesPlanService(
+        connection,
+        numbering as never,
+        new SalesPlanKpiService(connection),
+    );
     lifecycle = new SalesPlanLifecycleService(connection);
     read = new SalesPlanReadService(connection, scopeService, names);
     linesService = new SalesPlanLinesService(connection, scopeService, names, read);
@@ -204,7 +213,7 @@ beforeAll(async () => {
         guard,
         parts,
     );
-    subjects = new SalesPlanSubjectsService(connection, counterparties);
+    subjects = new SalesPlanSubjectsService(counterparties);
     departments = new SalesPlanDepartmentsService(connection, scopeService, read);
 });
 
@@ -215,15 +224,11 @@ afterAll(async () => {
 
 beforeEach(async () => {
     enqueued.length = 0;
-    visibleCustomers = ['customer-1', 'customer-2', 'customer-3', 'customer-9'];
+    visibleCustomers = ['customer-1', 'customer-2', 'customer-3', 'customer-8', 'customer-9'];
     scope = scopes.owner();
     await dataSource.query(
-        'TRUNCATE sales_plan, sales_plan_version, sales_plan_line, sales_plan_metric, sales_plan_part, department RESTART IDENTITY',
+        'TRUNCATE sales_plan, sales_plan_version, sales_plan_line, sales_plan_metric, sales_plan_part, sales_slice_set, sales_slice_set_member, department RESTART IDENTITY',
     );
-    await dataSource.query(
-        `CREATE TABLE IF NOT EXISTS manufacturer ("externalId" varchar, name varchar, "isActive" boolean)`,
-    );
-    await dataSource.query('TRUNCATE manufacturer');
     await dataSource.query(
         `INSERT INTO sales_plan_metric (code, name, additive, "definitionVersion") VALUES ('turnover', 'Turnover', true, 1)`,
     );
@@ -250,13 +255,13 @@ const row = (
     amount,
 });
 
-// dept-1 > head-1 > mgr-1 > customer-1 > brand-1, mgr-1's colleague mgr-2 > customer-2; dept-1 > head-2 > mgr-3 > customer-3
+// dept-1 > head-1 > mgr-1 > customer-1 and customer-8, mgr-1's colleague mgr-2 > customer-2; dept-1 > head-2 > mgr-3 > customer-3
 const tree = [
     row('dept-1', null, 'department', 1000),
     row('head-1', 'dept-1', 'head', 600),
     row('mgr-1', 'head-1', 'manager', 300),
     row('customer-1', 'mgr-1', 'customer', 200),
-    row('brand-1', 'customer-1', 'brand', 100),
+    row('customer-8', 'mgr-1', 'customer', 100),
     row('mgr-2', 'head-1', 'manager', 300),
     row('customer-2', 'mgr-2', 'customer', 100),
     row('head-2', 'dept-1', 'head', 400),
@@ -269,6 +274,7 @@ async function draft(department = 'dept-1'): Promise<{ planId: number; versionId
         periodStart: '2026-12-01',
         periodEnd: '2026-12-31',
         departmentErpId: department,
+        kpiCodes: ['turnover'],
         ownerAdministratorId: OWNER,
         basis: 'orders',
         createdByAdministratorId: OWNER,
@@ -394,23 +400,12 @@ describe('who sees the owner of the plan', () => {
 });
 
 describe('which lines each person sees', () => {
-    it('a manager sees the own line as the root with customers and brands, not head, department or colleagues', async () => {
+    it('a manager sees the own line as the root with the customers, not head, department or colleagues', async () => {
         const { versionId } = await draft();
         scope = scopes.manager();
         expect(await seen(versionId)).toEqual(['mgr-1']);
         expect(await seen(versionId, Number(await idOf('mgr-1')))).toEqual(['customer-1']);
         expect(await seen(versionId, Number(await idOf('head-1')))).toEqual([]);
-        const all = (
-            await linesService.lines(
-                ctx,
-                versionId,
-                'turnover',
-                Number(await idOf('customer-1')),
-                {},
-                true,
-            )
-        ).map(l => l.subjectId);
-        expect(all).toEqual(['brand-1']);
     });
 
     it('a head sees the own head line and below, not a peer head or the department', async () => {
@@ -475,7 +470,7 @@ describe('which lines each person sees', () => {
 });
 
 describe('what a manager may change', () => {
-    it('edits customers and brands under the own line and proposes on the own line', async () => {
+    it('edits customers under the own line and proposes on the own line', async () => {
         const { versionId } = await draft();
         scope = scopes.manager();
         await writer.updateLines(ctx, versionId, [
@@ -506,17 +501,13 @@ describe('what a manager may change', () => {
         expect(await amountOf('mgr-1')).toBe(300);
     });
 
-    it('adds a customer without losing the brands and customers already there', async () => {
+    it('adds a customer without losing the customers already there', async () => {
         const { versionId } = await draft();
         scope = scopes.manager();
-        await changeUnder(versionId, 'mgr-1', [
-            up('customer-9', 'customer', 150),
-            up('brand-9', 'brand', 50, { parentKey: 'customer-9' }),
-        ]);
+        await changeUnder(versionId, 'mgr-1', [up('customer-9', 'customer', 150)]);
         expect(await exists('customer-1')).toBe(true);
-        expect(await exists('brand-1')).toBe(true);
+        expect(await exists('customer-8')).toBe(true);
         expect(await exists('customer-9')).toBe(true);
-        expect(await amountOf('brand-9')).toBe(50);
     });
 
     it('edits an existing line by id and removes a line with what is below it, by id', async () => {
@@ -528,7 +519,7 @@ describe('what a manager may change', () => {
         expect(await amountOf('customer-1')).toBe(230);
         await changeUnder(versionId, 'mgr-1', [], ['customer-1']);
         expect(await exists('customer-1')).toBe(false);
-        expect(await exists('brand-1')).toBe(false);
+        expect(await exists('customer-8')).toBe(true);
         expect(await exists('mgr-1')).toBe(true);
     });
 
@@ -543,7 +534,7 @@ describe('what a manager may change', () => {
         );
         await expect(
             changeUnder(versionId, 'mgr-1', [
-                { ...up('customer-1', 'brand', 5), lineId: await idOf('customer-1') },
+                { ...up('customer-1', 'manager', 5), lineId: await idOf('customer-1') },
             ]),
         ).rejects.toThrow();
         expect(await amountOf('customer-1')).toBe(200);
@@ -572,6 +563,7 @@ describe('what a manager may change', () => {
                 periodStart: new Date('2027-01-01'),
                 periodEnd: new Date('2027-01-31'),
                 basis: 'orders',
+                kpiCodes: ['turnover'],
             }),
         ).rejects.toThrow();
         expect(await exists('customer-2')).toBe(true);
@@ -662,6 +654,7 @@ describe('creating a plan', () => {
         periodStart: new Date('2027-01-01'),
         periodEnd: new Date('2027-01-31'),
         basis: 'orders' as const,
+        kpiCodes: ['turnover'],
     };
 
     it('is open to a department head for the own department and below, in their name', async () => {
@@ -839,7 +832,7 @@ describe('more concurrent writers', () => {
         const b = changeUnder(versionId, 'mgr-1', [up('customer-3', 'customer', 10)]);
         await Promise.all([a, b]);
         expect(await exists('customer-9')).toBe(true);
-        expect(await exists('brand-1')).toBe(true);
+        expect(await exists('customer-8')).toBe(true);
     });
 });
 
@@ -856,7 +849,7 @@ describe('visibility follows the revision that is read', () => {
         await write.saveLines(
             ctx,
             second.id as number,
-            tree.filter(line => !['mgr-1', 'customer-1', 'brand-1'].includes(line.key)),
+            tree.filter(line => !['mgr-1', 'customer-1', 'customer-8'].includes(line.key)),
         );
         return { planId, first: versionId, second: second.id as number };
     }
@@ -915,16 +908,7 @@ describe('customer lines in a whole-plan save', () => {
     });
 });
 
-describe('pickers for customer and brand lines', () => {
-    beforeEach(async () => {
-        const rows = Array.from({ length: 25 }, (_, i) => `('brand-${i}', 'Acme ${i}', true)`).join(
-            ', ',
-        );
-        await dataSource.query(
-            `INSERT INTO manufacturer ("externalId", name, "isActive") VALUES ${rows}, ('off', 'Acme off', false), ('percent', '100% Pure', true)`,
-        );
-    });
-
+describe('pickers for customer lines', () => {
     it('returns a page of 20 when more customers match, instead of failing', async () => {
         visibleCustomers = Array.from({ length: 30 }, (_, i) => `customer-${i}`);
         expect(await subjects.options(ctx, 'customer', null, 100)).toHaveLength(20);
@@ -935,18 +919,6 @@ describe('pickers for customer and brand lines', () => {
         const options = await subjects.options(ctx, 'customer', null, 100);
         expect(options.map(o => o.subjectId)).toEqual(visibleCustomers);
         expect(options[0]).toEqual({ subjectId: 'customer-1', name: 'Name customer-1' });
-    });
-
-    it('searches manufacturers by name, skips inactive ones and escapes the wildcard', async () => {
-        expect((await subjects.options(ctx, 'brand', 'acme', 100)).length).toBe(20);
-        expect((await subjects.options(ctx, 'brand', 'acme 1', 5)).map(o => o.subjectId)).toContain(
-            'brand-1',
-        );
-        expect(await subjects.options(ctx, 'brand', 'off', 5)).toEqual([]);
-        expect((await subjects.options(ctx, 'brand', '%', 5)).map(o => o.subjectId)).toEqual([
-            'percent',
-        ]);
-        expect(await subjects.options(ctx, 'brand', null, 3)).toHaveLength(3);
     });
 
     it('refuses the other kinds', async () => {

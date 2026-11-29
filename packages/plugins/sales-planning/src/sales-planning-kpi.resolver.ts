@@ -14,6 +14,7 @@ import {
     type SliceMemberInput,
     type SliceSetDto,
 } from './slice-set.service';
+import { SliceMemberService } from './slice-member.service';
 import { SliceSubjectSourcesService, type SubjectOption } from './slice-subject-sources.service';
 import type { SliceDimension } from './types';
 
@@ -26,6 +27,7 @@ export class SalesPlanningKpiResolver {
     constructor(
         private readonly kpis: SalesPlanKpiService,
         private readonly sets: SliceSetService,
+        private readonly members: SliceMemberService,
         private readonly sources: SliceSubjectSourcesService,
         private readonly versionKpis: SalesPlanVersionKpisService,
     ) {}
@@ -74,7 +76,7 @@ export class SalesPlanningKpiResolver {
             options?: { take?: number; skip?: number; search?: string; asOf?: Date };
         },
     ): Promise<{ items: SliceMemberDto[]; totalItems: number }> {
-        return this.sets.members(ctx, Number(args.setId), args.options ?? {});
+        return this.members.members(ctx, Number(args.setId), args.options ?? {});
     }
 
     @Query()
@@ -113,7 +115,7 @@ export class SalesPlanningKpiResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { setId: ID; members: SliceMemberInput[] },
     ): Promise<SliceMemberDto[]> {
-        return this.sets.addMembers(ctx, Number(args.setId), args.members);
+        return this.members.addMembers(ctx, Number(args.setId), args.members);
     }
 
     @Mutation()
@@ -123,7 +125,7 @@ export class SalesPlanningKpiResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { memberId: ID; validTo: Date },
     ): Promise<SliceMemberDto> {
-        return this.sets.endMember(ctx, Number(args.memberId), args.validTo);
+        return this.members.endMember(ctx, Number(args.memberId), args.validTo);
     }
 
     @Mutation()
@@ -133,7 +135,7 @@ export class SalesPlanningKpiResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { memberId: ID },
     ): Promise<boolean> {
-        return this.sets.removeMember(ctx, Number(args.memberId));
+        return this.members.removeMember(ctx, Number(args.memberId));
     }
 
     @Mutation()

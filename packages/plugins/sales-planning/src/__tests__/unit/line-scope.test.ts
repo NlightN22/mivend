@@ -9,7 +9,7 @@ import {
     type ScopeLine,
 } from '../../line-scope';
 
-// dept-1 > head-1 > mgr-1 > customer-1 > brand-1, mgr-2 > customer-2; head-2 > mgr-3; dept-sub > head-3 > mgr-4
+// dept-1 > head-1 > mgr-1 > customer-1 and customer-9, mgr-2 > customer-2; head-2 > mgr-3; dept-sub > head-3 > mgr-4
 const line = (
     id: number,
     parentLineId: number | null,
@@ -21,7 +21,7 @@ const tree: ScopeLine[] = [
     line(2, 1, 'head', 'head-1'),
     line(3, 2, 'manager', 'mgr-1'),
     line(4, 3, 'customer', 'customer-1'),
-    line(5, 4, 'brand', 'brand-1'),
+    line(5, 3, 'customer', 'customer-9'),
     line(6, 2, 'manager', 'mgr-2'),
     line(7, 6, 'customer', 'customer-2'),
     line(8, 1, 'head', 'head-2'),
@@ -55,11 +55,11 @@ const head = access({
 describe('manager', () => {
     const view = lineAccess(tree, manager);
 
-    it('sees the own manager line and the customers and brands below, nothing above or beside', () => {
+    it('sees the own manager line and the customers below, nothing above or beside', () => {
         expect(ids(view.visible)).toEqual([3, 4, 5]);
     });
 
-    it('changes customers and brands under the own line, not the target of the own line', () => {
+    it('changes customers under the own line, not the target of the own line', () => {
         expect(ids(view.writable)).toEqual([4, 5]);
         expect(ids(view.proposable)).toEqual([3, 4, 5]);
         expect(view.wholePlanWrite).toBe(false);
@@ -78,7 +78,7 @@ describe('manager', () => {
 describe('head of a group', () => {
     const view = lineAccess(tree, head);
 
-    it('sees the own head line and the managers, customers and brands below, not a peer head or the department', () => {
+    it('sees the own head line and the managers, customers below, not a peer head or the department', () => {
         expect(ids(view.visible)).toEqual([2, 3, 4, 5, 6, 7]);
     });
 
@@ -139,8 +139,8 @@ describe('levelOf', () => {
     it('roots at the own top visible line and lists the direct children of a line', () => {
         const visible = tree.filter(l => lineAccess(tree, manager).visible.has(l.id));
         expect(levelOf(visible, null).map(l => l.id)).toEqual([3]);
-        expect(levelOf(visible, 3).map(l => l.id)).toEqual([4]);
-        expect(levelOf(visible, 5)).toEqual([]);
+        expect(levelOf(visible, 3).map(l => l.id)).toEqual([4, 5]);
+        expect(levelOf(visible, 4)).toEqual([]);
     });
 
     it('answers a parent the caller cannot see as a missing line, though its children are visible', () => {

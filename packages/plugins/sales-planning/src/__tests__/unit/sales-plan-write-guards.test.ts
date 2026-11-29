@@ -30,6 +30,7 @@ const args = {
     periodStart: new Date('2026-12-01'),
     periodEnd: new Date('2026-12-31'),
     basis: 'orders' as const,
+    kpiCodes: ['turnover'],
 };
 const ctx = {} as never;
 

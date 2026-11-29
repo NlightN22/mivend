@@ -19,11 +19,10 @@ const tree: LineDraft[] = [
     line({ key: 'mgr-a', parentKey: 'head-1', kind: 'manager', amount: 600 }),
     line({ key: 'mgr-b', parentKey: 'head-1', kind: 'manager', amount: 300 }),
     line({ key: 'cust-1', parentKey: 'mgr-a', kind: 'customer', amount: 350 }),
-    line({ key: 'brand-x', parentKey: 'cust-1', kind: 'brand', amount: 100 }),
 ];
 
 describe('validateLineTree', () => {
-    it('accepts department, head, manager, customer, brand in depth', () => {
+    it('accepts department, head, manager, customer in depth', () => {
         expect(() => validateLineTree(tree)).not.toThrow();
     });
 
@@ -97,7 +96,7 @@ describe('allocateLines', () => {
         expect(result.get('dept')).toEqual({ allocated: 900, remainder: 100 });
         expect(result.get('head-1')).toEqual({ allocated: 900, remainder: 0 });
         expect(result.get('mgr-a')).toEqual({ allocated: 350, remainder: 250 });
-        expect(result.get('brand-x')).toEqual({ allocated: 0, remainder: 100 });
+        expect(result.get('cust-1')).toEqual({ allocated: 0, remainder: 350 });
     });
 
     it('reports a negative remainder when the children exceed the line', () => {

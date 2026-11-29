@@ -27,10 +27,9 @@ describe('factOfLines', () => {
         { id: 2, parentLineId: 1, kind: 'manager' as const, subjectId: 'mgr-1' },
         { id: 3, parentLineId: 1, kind: 'manager' as const, subjectId: 'mgr-2' },
         { id: 4, parentLineId: 2, kind: 'customer' as const, subjectId: 'customer-1' },
-        { id: 5, parentLineId: 4, kind: 'brand' as const, subjectId: 'brand-1' },
     ];
 
-    it('sums the managers into the department and leaves a brand without a fact', () => {
+    it('sums the managers into the department and gives a customer its own figure', () => {
         const fact = factOfLines(
             lines,
             { values: new Map([['mgr-1', 100]]), complete: true },
@@ -40,7 +39,6 @@ describe('factOfLines', () => {
         expect(fact.get(3)).toBe(0);
         expect(fact.get(1)).toBe(100);
         expect(fact.get(4)).toBe(40);
-        expect(fact.get(5)).toBeNull();
     });
 
     it('has no fact at all when the analytics service did not answer', () => {

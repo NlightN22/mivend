@@ -7,8 +7,8 @@ drivers, opportunities, KPI pay); those are later stages and are only placed her
 ## Decisions (owner, 2026-11-28)
 
 1. **Plans are hierarchical and reach the customer.** The first planned measures are turnover (sales amount) and gross
-   profit. A department head sets targets down the org tree; each manager plans his or her own customers; the brand
-   is a split inside a customer line. Planning is top-down and bottom-up with a visible gap.
+   profit. A department head sets targets down the org tree; each manager plans his or her own customers; a brand is not
+   a level of the tree: it is expressed by a KPI whose filter is a set of brands (decision of #432). Planning is top-down and bottom-up with a visible gap.
 2. **Fact comes from the analytics service, never from mivend.** Both bases exist and a plan picks one: order
    turnover (`GetOrderTurnover`) or sales documents net of returns (`GetSalesTurnover`). Mivend does not aggregate or
    edit facts.
@@ -31,9 +31,9 @@ Plan, forecast, fact and potential are independent entities. A change of forecas
 
 ## Model
 
-The tree is fixed: department, then the department head (`head`), then the manager, the customer and the brand. A department
-splits into departments and heads, a head into managers, a manager into customers, a customer into brands; the top is
-always a department line and every child keeps the metric of its parent. A head line carries the ERP id of the head, like a
+The tree is fixed: department, then the department head (`head`), then the manager and the customer. A department
+splits into departments and heads, a head into managers, a manager into customers; the top is
+always a department line and every child keeps the KPI of its parent (every line is per KPI, the KPI code is in `metric`). A head line carries the ERP id of the head, like a
 manager line carries the manager's.
 
 - **Plan**: logical plan of one org unit and one period. `uuid`, a numeric human `number` from a sequence (documents
@@ -41,16 +41,38 @@ manager line carries the manager's.
   `parentPlanId` (the plan of the parent department; null at the top).
 - **PlanVersion**: one revision. `versionNumber`, `status`, `basis` (`orders` or `sales`), `justification`,
   `createdBy`, `approvedBy`, `approvedAt`, `previousVersionId`, and a **snapshot**.
-- **PlanLine**: `versionId`, `parentLineId`, `kind` (`department`, `head`, `manager`, `customer`, `brand`), the subject id of
-  that kind, `metric` (`turnover`, `grossProfit`), `unit`, `currency`, and three amounts: `target` (from above),
+- **PlanLine**: `versionId`, `parentLineId`, `kind` (`department`, `head`, `manager`, `customer`), the subject id of
+  that kind, `metric` (the KPI code, e.g. `turnover`), `unit`, `currency`, and three amounts: `target` (from above),
   `proposal` (from the line owner, bottom-up), `amount` (the value that counts; defaults to `target`).
-- **Snapshot** (immutable once submitted): the baseline fact of the previous periods for the same slices, the filters
-  and slices applied, the version of the measure definitions (formula, source, returns and discount rules), and the
-  allocation method (manual, proportional to history). This is the "history and filters at the time of planning".
+- **Snapshot**: written when the plan is created and kept through revisions: `kpis`, the KPI definitions the plan picked
+  (name, unit, additive flag, fact source, definition version, and for each filter the slice set with the members valid in
+  the plan period), plus the allocation method and the baseline. An approved plan and its fact never change when a KPI or a set is edited later.
 
 Org units come from `Department.parentErpId`, managers from the customer's assigned manager, customers from the
-counterparty. Slices that overlap (brand and product group) are never summed as independent volumes; a brand line is
-one split of its customer line and the split sums to the parent.
+counterparty. Slices that overlap (brand and product group) are never summed as independent volumes: each KPI is its own measure with its own lines.
+
+## KPIs and slice sets (#432)
+
+KPIs are data, not fixed measures; the owner defines them in settings (right `ManageSalesPlanKpis`: general director and superadmin; managers and heads
+only read KPI names and never choose brands or groups).
+
+- **Slice set**: a named list of members of one dimension (`brand` = manufacturer, `productGroup` = category collection, `customerGroup`
+  = counterparty group, `priceType`, `organization`). A member has `validFrom`/`validTo`; both are whole months (first and last day), so a month has one
+  set of members and rotation is just dated rows (a member can leave and return, never overlapping itself). A member that has started is ended, not removed.
+  Names are resolved from the real masters. A set is edited by the owner only; every change is journaled.
+- **KPI definition**: code, name, unit (`money`, the only one so far), additive flag, fact source (`turnover`: orders or sales net of returns by the plan basis,
+  null = no fact yet), at most one slice set per dimension as filters, a validity window, an active flag and a definition version that every edit bumps.
+  `turnover` and `gross-profit` are KPIs like any other (gross profit has no fact source yet).
+- **Plan creation** takes `kpiCodes` (1 to 20 active KPIs whose window overlaps the period) and freezes them: the definition and, per filter, the
+  members of the set valid at any day of the period (a monthly plan gets exactly its month, a yearly plan the union). A revision keeps the frozen KPIs of the
+  version it copies. Lines are accepted only for a frozen KPI.
+- **Year and month**: a yearly plan is a plan whose period is the year and carries the annual target per KPI; monthly plans (own period, own department
+  and KPI picks) break it down by manager and customer. The link between them is by period; no automatic split is made yet.
+- **Fact filters** (checked against the real analytics requests): on the orders basis a brand set goes to `manufacturer_ids`, a product group set to the
+  product category group filter, a customer group set to the customer group filter, an organization set to `organization_ids`; brand and product group put
+  the call in line mode (the amount is the sum of the matching lines). On the sales basis only the customer group filter exists. A price type, and any
+  dimension the basis cannot take, gives no figure and the row says `unsupported filter`; a set with no members in the period says `empty slice set`; a KPI
+  without a source `no fact source`. Never zero.
 
 ### Allocation rules
 
@@ -117,7 +139,7 @@ below it) and by plan ownership (`ownerAdministratorId`).
 
 | Who | Sees | Changes amounts of | Proposes / adds lines under | Plan as a whole |
 | --- | --- | --- | --- | --- |
-| Manager (`own`) | own manager line, its customers and brands | customer and brand lines below the own line | own line and below | none; creates no plan |
+| Manager (`own`) | own manager line and its customers | customer lines below the own line | own line and below | none; creates no plan |
 | Head of a group (department scope, own `head` line) | own head line and everything below, not a peer head, not the department | manager lines below the own head line and what is below them | own head line and below | none |
 | Head of a sub-department (department scope) | the department line of the own department inside the parent plan and below | everything below that line | that line and below | none |
 | Plan owner (department scope) | the whole plan | every line, the top line included | every line | save, revise, withdraw, submit |
@@ -142,10 +164,10 @@ below it) and by plan ownership (`ownerAdministratorId`).
   the table under the plan lock and validate the whole tree again. `changeSalesPlanLinesUnder` touches only the named lines
   (edit by `lineId`, create with a `key`, remove by id with what is below), so a client with a stale view cannot delete rows
   it did not name. A customer line may be placed only on a customer the caller sees, in every write path, whole-plan save included;
-  `salesPlanSubjectOptions` offers exactly those customers (and manufacturers for brand lines, at most 20, by name). `saveSalesPlanLines`, revise, withdraw and submit are for the plan owner and the company-wide scope.
+  `salesPlanSubjectOptions` offers exactly those customers (at most 20). `saveSalesPlanLines`, revise, withdraw and submit are for the plan owner and the company-wide scope.
 
 Subjects are ERP ids: a department line carries the department ERP id, a head and a manager line the person's ERP user id,
-a customer line the counterparty ERP id and a brand line the manufacturer id, so the same keys serve the analytics service
+a customer line the counterparty ERP id, so the same keys serve the analytics service
 and a later seed from the ERP. Deciding belongs to the approvals service, not to a mivend right.
 
 ## Fact and plan against fact
@@ -156,7 +178,7 @@ cannot return yet (gross profit) is shown as unavailable, not as zero.
 
 `salesPlanFact` returns the rows of the top-level lines (or the children of a given line). Manager and customer lines
 read their own figure from the analytics service (dimension counterparty manager or customer, for the plan basis); a
-department and head lines are the sum of the lines below them (managers, heads); a brand line has no fact yet. Amounts of one currency only (the one
+department and head lines are the sum of the lines below them (managers, heads); a customer is the lowest level. Amounts of one currency only (the one
 with the largest total) are converted to minor units. Which metrics have a fact is data: `sales_plan_metric.factSource`
 names the analytics measure (`turnover`), null means none (gross profit). The period is counted in whole days of the
 business time zone. A figure is `null`, never zero, when the service does not answer, when the caller lacks

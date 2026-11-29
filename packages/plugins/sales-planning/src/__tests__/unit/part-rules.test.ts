@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { lockedLines, partKindOf, submitBlock, type PartLine } from '../../part-rules';
 import type { PlanPartStatus } from '../../types';
 
-// 1 dept > 2 head-1 > 3 mgr-1 > 4 customer > 5 brand; 2 > 6 mgr-2 (no customers); 1 > 7 head-2 (nothing below)
+// 1 dept > 2 head-1 > 3 mgr-1 > 4 and 5 customers; 2 > 6 mgr-2 (no customers); 1 > 7 head-2 (nothing below)
 const line = (id: number, parentLineId: number | null, kind: PartLine['kind']): PartLine => ({
     id,
     parentLineId,
@@ -14,7 +14,7 @@ const lines = [
     line(2, 1, 'head'),
     line(3, 2, 'manager'),
     line(4, 3, 'customer'),
-    line(5, 4, 'brand'),
+    line(5, 3, 'customer'),
     line(6, 2, 'manager'),
     line(7, 1, 'head'),
 ];
@@ -28,7 +28,6 @@ describe('partKindOf', () => {
     it('only a department, a head and a manager line can anchor a part', () => {
         expect(partKindOf('head')).toBe('head');
         expect(partKindOf('customer')).toBeNull();
-        expect(partKindOf('brand')).toBeNull();
     });
 });
 
