@@ -37,10 +37,7 @@ export class PlanResultHandler {
         private readonly lifecycle: SalesPlanLifecycleService,
     ) {}
 
-    async tryHandle(
-        ctx: RequestContext,
-        value: string | null,
-    ): Promise<PlanResultOutcome | null> {
+    async tryHandle(ctx: RequestContext, value: string | null): Promise<PlanResultOutcome | null> {
         const parsed = parseApprovalMessage(value);
         if (!parsed.ok) return null;
         const { event } = parsed;
@@ -75,7 +72,10 @@ export class PlanResultHandler {
                 entityVersion: request.versionNumber,
                 outcome: event.payload.outcome,
                 decidedBy: lastDecisionComment(event.payload.decisions)
-                    ? `external approvals: ${lastDecisionComment(event.payload.decisions)}`.slice(0, 250)
+                    ? `external approvals: ${lastDecisionComment(event.payload.decisions)}`.slice(
+                          0,
+                          250,
+                      )
                     : 'external approvals',
             });
             return 'applied';
@@ -86,8 +86,14 @@ export class PlanResultHandler {
         event: ApprovalEvent,
         request: PlanRequestRow,
     ): { status: 'stale' | 'rejected'; reason: string } | null {
-        if (event.entityId !== request.versionUuid || event.entityVersion !== request.versionNumber) {
-            return { status: 'stale', reason: `Result for another version of plan version ${request.versionId}` };
+        if (
+            event.entityId !== request.versionUuid ||
+            event.entityVersion !== request.versionNumber
+        ) {
+            return {
+                status: 'stale',
+                reason: `Result for another version of plan version ${request.versionId}`,
+            };
         }
         if (request.status === 'completed') {
             return { status: 'rejected', reason: 'The plan request is already completed' };
@@ -95,7 +101,10 @@ export class PlanResultHandler {
         return null;
     }
 
-    private async find(ctx: RequestContext, event: ApprovalEvent): Promise<(PlanRequestRow & { planId: number }) | null> {
+    private async find(
+        ctx: RequestContext,
+        event: ApprovalEvent,
+    ): Promise<(PlanRequestRow & { planId: number }) | null> {
         const [row] = await ctxQuery<Array<PlanRequestRow & { planId: number }>>(
             this.connection,
             ctx,

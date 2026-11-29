@@ -20,7 +20,13 @@ import { SalesPlanService } from './sales-plan.service';
 import { SalesPlanningResolver } from './sales-planning.resolver';
 
 @VendurePlugin({
-    imports: [PluginCommonModule, NumberingPlugin, AccessControlPlugin, AnalyticsPlugin, CounterpartyPlugin],
+    imports: [
+        PluginCommonModule,
+        NumberingPlugin,
+        AccessControlPlugin,
+        AnalyticsPlugin,
+        CounterpartyPlugin,
+    ],
     entities: [SalesPlan, SalesPlanVersion, SalesPlanLine, SalesPlanMetric],
     providers: [
         SalesPlanService,

@@ -48,7 +48,10 @@ export class SalesPlanLinesService {
         const draft = version.status === 'draft';
         const page = shown
             .filter(line => parentLineId === null || line.parentLineId === parentLineId)
-            .slice(clampSkip(window.skip ?? undefined), clampSkip(window.skip ?? undefined) + takeOf(window.take));
+            .slice(
+                clampSkip(window.skip ?? undefined),
+                clampSkip(window.skip ?? undefined) + takeOf(window.take),
+            );
         const names = await this.names.subjects(ctx, page);
         return page.map(line => {
             const sums = allocation.get(line.id as number);
@@ -101,7 +104,9 @@ export class SalesPlanLinesService {
         metric?: string,
     ): Promise<VisibleLines | null> {
         const scope = await this.scopes.resolve(ctx);
-        const version = await this.connection.getRepository(ctx, SalesPlanVersion).findOneBy({ id: versionId });
+        const version = await this.connection
+            .getRepository(ctx, SalesPlanVersion)
+            .findOneBy({ id: versionId });
         if (!version || !(await this.read.isVisible(ctx, scope, version.planId))) return null;
         const all = await findBounded(
             this.connection.getRepository(ctx, SalesPlanLine),
@@ -118,7 +123,9 @@ export class SalesPlanLinesService {
             scope,
         );
         const shown = all.filter(
-            line => visibility.inScope.has(line.id as number) || visibility.ancestors.has(line.id as number),
+            line =>
+                visibility.inScope.has(line.id as number) ||
+                visibility.ancestors.has(line.id as number),
         );
         const allocation = await this.allocation(
             ctx,

@@ -37,7 +37,10 @@ describe('buildPlanRequestBody', () => {
     });
 
     it('leaves out the document link unless the portal address is https, and an empty justification', () => {
-        const body = buildPlanRequestBody(facts, { sourceId: 'mivend', managerPublicUrl: 'http://x.example.com' });
+        const body = buildPlanRequestBody(facts, {
+            sourceId: 'mivend',
+            managerPublicUrl: 'http://x.example.com',
+        });
         expect(body.documentUrl).toBeUndefined();
         expect(body.salesPlan.justification).toBeUndefined();
     });
@@ -49,7 +52,12 @@ describe('planPlanOutcome', () => {
 
     it('waits for the decision after an accepted request', () => {
         const plan = planPlanOutcome(row, { kind: 'accepted', approvalId: 'a-1' }, now);
-        expect(plan).toMatchObject({ status: 'accepted', approvalId: 'a-1', sent: true, decision: null });
+        expect(plan).toMatchObject({
+            status: 'accepted',
+            approvalId: 'a-1',
+            sent: true,
+            decision: null,
+        });
     });
 
     it('approves at once when the service says no approval is required', () => {
@@ -58,16 +66,29 @@ describe('planPlanOutcome', () => {
     });
 
     it('returns the version to its author on a terminal answer', () => {
-        const plan = planPlanOutcome(row, { kind: 'terminal', httpStatus: 400, error: 'HTTP 400' }, now);
+        const plan = planPlanOutcome(
+            row,
+            { kind: 'terminal', httpStatus: 400, error: 'HTTP 400' },
+            now,
+        );
         expect(plan).toMatchObject({ status: 'failed', decision: 'returned', httpStatus: 400 });
     });
 
     it('queues a retry on a server error and gives up after the wall-clock budget', () => {
-        const retry = planPlanOutcome(row, { kind: 'retry', httpStatus: 503, error: 'HTTP 503' }, now, () => 0.5);
+        const retry = planPlanOutcome(
+            row,
+            { kind: 'retry', httpStatus: 503, error: 'HTTP 503' },
+            now,
+            () => 0.5,
+        );
         expect(retry).toMatchObject({ status: 'queued', retryCount: 1, decision: null });
         expect(retry.nextRetryAt?.getTime()).toBeGreaterThan(now.getTime());
         const old = { retryCount: 9, firstFailedAt: new Date(now.getTime() - 25 * 3_600_000) };
-        const gaveUp = planPlanOutcome(old, { kind: 'retry', httpStatus: 503, error: 'HTTP 503' }, now);
+        const gaveUp = planPlanOutcome(
+            old,
+            { kind: 'retry', httpStatus: 503, error: 'HTTP 503' },
+            now,
+        );
         expect(gaveUp).toMatchObject({ status: 'failed', decision: 'returned' });
     });
 });

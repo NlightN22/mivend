@@ -23,7 +23,6 @@ const VERSION_JOIN = `"v"."id" = (SELECT "lv"."id" FROM "sales_plan_version" "lv
     WHERE "lv"."planId" = "p"."id" ORDER BY "lv"."versionNumber" DESC LIMIT 1)`;
 const PLAN_VERSIONS_CEILING = 1_000;
 
-
 // Reads inside the caller's salesPlan scope; an invisible plan answers like a missing one.
 @Injectable()
 export class SalesPlanReadService {
@@ -40,7 +39,8 @@ export class SalesPlanReadService {
     ): Promise<SalesPlanListPage> {
         const scope = await this.scopes.resolve(ctx);
         const qb = this.baseQuery(ctx, scope, options);
-        if (options?.status) qb.andWhere('"v"."status" = :chipStatus', { chipStatus: options.status });
+        if (options?.status)
+            qb.andWhere('"v"."status" = :chipStatus', { chipStatus: options.status });
         const totalItems = await qb.getCount();
         const take = clampTake(options?.take ?? undefined);
         if (take === 0) return { items: [], totalItems };
@@ -75,7 +75,11 @@ export class SalesPlanReadService {
         return PLAN_VERSION_STATUSES.map(status => ({ status, count: counts.get(status) ?? 0 }));
     }
 
-    async plan(ctx: RequestContext, id: number, canEditRight: boolean): Promise<SalesPlanDto | null> {
+    async plan(
+        ctx: RequestContext,
+        id: number,
+        canEditRight: boolean,
+    ): Promise<SalesPlanDto | null> {
         const scope = await this.scopes.resolve(ctx);
         const visible = await this.baseQuery(ctx, scope, undefined)
             .andWhere('"p"."id" = :planId', { planId: id })
@@ -88,7 +92,9 @@ export class SalesPlanReadService {
     async versions(ctx: RequestContext, planId: number): Promise<SalesPlanVersionDto[]> {
         const scope = await this.scopes.resolve(ctx);
         if (!(await this.isVisible(ctx, scope, planId))) return [];
-        const plan = await this.connection.getRepository(ctx, SalesPlan).findOneByOrFail({ id: planId });
+        const plan = await this.connection
+            .getRepository(ctx, SalesPlan)
+            .findOneByOrFail({ id: planId });
         const rows = await findBounded(
             this.connection.getRepository(ctx, SalesPlanVersion),
             { where: { planId }, order: { versionNumber: 'DESC' } },
@@ -166,14 +172,22 @@ export class SalesPlanReadService {
         const latest = new Map<number, SalesPlanVersion>(
             versions.map((row: SalesPlanVersion) => [row.planId, row]),
         );
-        const departments = await this.names.departments(ctx, plans.map(p => p.departmentErpId));
-        const owners = await this.names.administratorsById(ctx, plans.map(p => p.ownerAdministratorId));
+        const departments = await this.names.departments(
+            ctx,
+            plans.map(p => p.departmentErpId),
+        );
+        const owners = await this.names.administratorsById(
+            ctx,
+            plans.map(p => p.ownerAdministratorId),
+        );
         const byId = new Map(plans.map(plan => [plan.id as number, plan]));
         return planIds.flatMap(id => {
             const plan = byId.get(id);
             const version = latest.get(id);
             if (!plan || !version) return [];
-            return [toPlanDto(plan, version, departments, owners, scope.kind !== 'own' && canEditRight)];
+            return [
+                toPlanDto(plan, version, departments, owners, scope.kind !== 'own' && canEditRight),
+            ];
         });
     }
 }

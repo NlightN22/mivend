@@ -44,7 +44,9 @@ export class SalesPlanFactService {
         const view = await this.lines.visibleLines(ctx, versionId);
         if (!view) throw new EntityNotFoundError('SalesPlanVersion', String(versionId));
         const { version, shown } = view;
-        const plan = await this.connection.getRepository(ctx, SalesPlan).findOneByOrFail({ id: version.planId });
+        const plan = await this.connection
+            .getRepository(ctx, SalesPlan)
+            .findOneByOrFail({ id: version.planId });
         const shownIds = new Set(shown.map(line => line.id as number));
         const reported = shown.filter(line =>
             parentLineId === null
@@ -56,8 +58,12 @@ export class SalesPlanFactService {
         const to = new Date(new Date(`${plan.periodEnd}T00:00:00.000Z`).getTime() + DAY_MS);
         const needsCustomers = turnoverLines.some(line => line.kind === 'customer');
         const needsManagers = turnoverLines.some(line => line.kind !== 'customer');
-        const managers = needsManagers ? await this.byDimension(ctx, version.basis, 'manager', from, to) : null;
-        const customers = needsCustomers ? await this.byDimension(ctx, version.basis, 'customer', from, to) : null;
+        const managers = needsManagers
+            ? await this.byDimension(ctx, version.basis, 'manager', from, to)
+            : null;
+        const customers = needsCustomers
+            ? await this.byDimension(ctx, version.basis, 'customer', from, to)
+            : null;
         const fact = factOfLines(
             turnoverLines.map(line => ({
                 id: line.id as number,
@@ -73,7 +79,8 @@ export class SalesPlanFactService {
             versionId: String(versionId),
             basis: version.basis,
             rows: reported.map(line => {
-                const value = line.metric === FACT_METRIC ? (fact.get(line.id as number) ?? null) : null;
+                const value =
+                    line.metric === FACT_METRIC ? (fact.get(line.id as number) ?? null) : null;
                 return {
                     lineId: String(line.id),
                     metric: line.metric,
@@ -101,7 +108,13 @@ export class SalesPlanFactService {
                 dimension: by === 'manager' ? 'COUNTERPARTY_MANAGER' : 'CUSTOMER',
             });
             if (result.state !== 'OK') return null;
-            return minorByDimension(result.rows.map(row => ({ dimensionId: row.dimensionId, currency: row.currency, amount: row.turnover })));
+            return minorByDimension(
+                result.rows.map(row => ({
+                    dimensionId: row.dimensionId,
+                    currency: row.currency,
+                    amount: row.turnover,
+                })),
+            );
         }
         const result = await this.sales.query(ctx, {
             ...common,

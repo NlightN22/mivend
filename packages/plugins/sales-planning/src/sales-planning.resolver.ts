@@ -71,7 +71,8 @@ export class SalesPlanningResolver {
     @Allow(READ)
     salesPlanLines(
         @Ctx() ctx: RequestContext,
-        @Args() args: { versionId: ID; metric: string; parentLineId?: ID; skip?: number; take?: number },
+        @Args()
+        args: { versionId: ID; metric: string; parentLineId?: ID; skip?: number; take?: number },
     ): Promise<SalesPlanLineDto[]> {
         return this.lines.lines(
             ctx,
@@ -103,7 +104,11 @@ export class SalesPlanningResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { versionId: ID; parentLineId?: ID },
     ): Promise<SalesPlanFactDto> {
-        return this.fact.fact(ctx, Number(args.versionId), args.parentLineId ? Number(args.parentLineId) : null);
+        return this.fact.fact(
+            ctx,
+            Number(args.versionId),
+            args.parentLineId ? Number(args.parentLineId) : null,
+        );
     }
 
     @Query()
@@ -156,7 +161,10 @@ export class SalesPlanningResolver {
         return this.write.propose(
             ctx,
             Number(args.versionId),
-            args.proposals.map(p => ({ lineId: String(p.lineId), proposalAmount: p.proposalAmount })),
+            args.proposals.map(p => ({
+                lineId: String(p.lineId),
+                proposalAmount: p.proposalAmount,
+            })),
         );
     }
 

@@ -39,7 +39,8 @@ export function toPlanDto(
         ownerAdministratorId: plan.ownerAdministratorId,
         ownerName: owners.get(plan.ownerAdministratorId) ?? null,
         parentPlanId: plan.parentPlanId === null ? null : String(plan.parentPlanId),
-        effectiveVersionId: plan.effectiveVersionId === null ? null : String(plan.effectiveVersionId),
+        effectiveVersionId:
+            plan.effectiveVersionId === null ? null : String(plan.effectiveVersionId),
         latestVersion: toVersionDto(plan, latest),
         canEdit: mayEdit && latest.status === 'draft',
         createdAt: plan.createdAt,

@@ -29,7 +29,10 @@ export class SalesPlanNamesService {
         private readonly counterparties: CounterpartyService,
     ) {}
 
-    async departments(ctx: RequestContext, erpIds: readonly string[]): Promise<Map<string, string>> {
+    async departments(
+        ctx: RequestContext,
+        erpIds: readonly string[],
+    ): Promise<Map<string, string>> {
         const result = new Map<string, string>();
         for (const part of chunks([...new Set(erpIds)])) {
             const rows = await getManyBounded(
@@ -74,12 +77,16 @@ export class SalesPlanNamesService {
             put('department', id, name);
         }
         for (const [id, name] of await this.managers(ctx, by('manager'))) put('manager', id, name);
-        for (const [id, name] of await this.customers(ctx, by('customer'))) put('customer', id, name);
+        for (const [id, name] of await this.customers(ctx, by('customer')))
+            put('customer', id, name);
         for (const [id, name] of await this.brands(ctx, by('brand'))) put('brand', id, name);
         return names;
     }
 
-    private async managers(ctx: RequestContext, erpIds: readonly string[]): Promise<Map<string, string>> {
+    private async managers(
+        ctx: RequestContext,
+        erpIds: readonly string[],
+    ): Promise<Map<string, string>> {
         const result = new Map<string, string>();
         for (const part of chunks([...new Set(erpIds)])) {
             const rows = await getManyBounded(
@@ -97,7 +104,10 @@ export class SalesPlanNamesService {
         return result;
     }
 
-    private async customers(ctx: RequestContext, erpIds: readonly string[]): Promise<Map<string, string>> {
+    private async customers(
+        ctx: RequestContext,
+        erpIds: readonly string[],
+    ): Promise<Map<string, string>> {
         const result = new Map<string, string>();
         for (const part of chunks([...new Set(erpIds)])) {
             const qb = (await this.counterparties.visibleFilteredQb(ctx, {})).andWhere(
@@ -111,7 +121,10 @@ export class SalesPlanNamesService {
         return result;
     }
 
-    private async brands(ctx: RequestContext, ids: readonly string[]): Promise<Map<string, string>> {
+    private async brands(
+        ctx: RequestContext,
+        ids: readonly string[],
+    ): Promise<Map<string, string>> {
         const result = new Map<string, string>();
         const repo = this.connection.getRepository(ctx, SalesPlan);
         for (const part of chunks([...new Set(ids)])) {

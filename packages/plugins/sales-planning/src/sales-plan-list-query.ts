@@ -19,7 +19,11 @@ const FIELDS: Record<string, FieldSpec> = {
     number: { kind: 'string', sql: `${PLAN}."number"` },
     department: { kind: 'string', sql: `${DEPARTMENT}."name"` },
     departmentErpId: { kind: 'string', sql: `${PLAN}."departmentErpId"` },
-    status: { kind: 'string', sql: `${VERSION}."status"`, operators: ['eq', 'notEq', 'in', 'notIn'] },
+    status: {
+        kind: 'string',
+        sql: `${VERSION}."status"`,
+        operators: ['eq', 'notEq', 'in', 'notIn'],
+    },
     basis: { kind: 'string', sql: `${VERSION}."basis"`, operators: ['eq', 'notEq'] },
     periodStart: { kind: 'date', sql: `${PLAN}."periodStart"` },
     periodEnd: { kind: 'date', sql: `${PLAN}."periodEnd"` },

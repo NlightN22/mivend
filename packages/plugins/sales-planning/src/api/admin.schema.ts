@@ -190,7 +190,13 @@ export const adminApiExtensions: DocumentNode = gql`
         salesPlan(id: ID!): SalesPlan
         salesPlanVersions(planId: ID!): [SalesPlanVersion!]!
         "Lines of one version and one metric, only those inside the caller's scope; a parent outside the scope is shown as a read-only total."
-        salesPlanLines(versionId: ID!, metric: String!, parentLineId: ID, skip: Int, take: Int): [SalesPlanLine!]!
+        salesPlanLines(
+            versionId: ID!
+            metric: String!
+            parentLineId: ID
+            skip: Int
+            take: Int
+        ): [SalesPlanLine!]!
         salesPlanMetrics: [SalesPlanMetric!]!
         "Fact of the plan basis from the analytics service; rows of the top-level lines, or of the children of parentLineId."
         salesPlanFact(versionId: ID!, parentLineId: ID): SalesPlanFact!
@@ -200,9 +206,15 @@ export const adminApiExtensions: DocumentNode = gql`
     extend type Mutation {
         createSalesPlan(input: CreateSalesPlanInput!): SalesPlan!
         saveSalesPlanLines(versionId: ID!, lines: [SalesPlanLineInput!]!): SalesPlanVersion!
-        updateSalesPlanLines(versionId: ID!, changes: [SalesPlanLineChangeInput!]!): SalesPlanVersion!
+        updateSalesPlanLines(
+            versionId: ID!
+            changes: [SalesPlanLineChangeInput!]!
+        ): SalesPlanVersion!
         "Bottom-up: a line owner proposes an amount for an own line of a draft version."
-        proposeSalesPlanLines(versionId: ID!, proposals: [SalesPlanLineProposalInput!]!): SalesPlanVersion!
+        proposeSalesPlanLines(
+            versionId: ID!
+            proposals: [SalesPlanLineProposalInput!]!
+        ): SalesPlanVersion!
         reviseSalesPlan(planId: ID!, justification: String): SalesPlanVersion!
         submitSalesPlanVersion(versionId: ID!): SalesPlanVersion!
         cancelSalesPlanDraft(versionId: ID!): SalesPlanVersion!

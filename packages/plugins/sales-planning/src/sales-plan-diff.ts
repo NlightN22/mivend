@@ -39,11 +39,25 @@ export function diffLines(from: readonly DiffLine[], to: readonly DiffLine[]): D
     for (const [path, line] of after) {
         const previous = before.get(path);
         if (previous?.amount === line.amount) continue;
-        rows.push({ lineId: line.id, kind: line.kind, subjectId: line.subjectId, metric: line.metric, before: previous?.amount ?? null, after: line.amount });
+        rows.push({
+            lineId: line.id,
+            kind: line.kind,
+            subjectId: line.subjectId,
+            metric: line.metric,
+            before: previous?.amount ?? null,
+            after: line.amount,
+        });
     }
     for (const [path, line] of before) {
         if (after.has(path)) continue;
-        rows.push({ lineId: line.id, kind: line.kind, subjectId: line.subjectId, metric: line.metric, before: line.amount, after: null });
+        rows.push({
+            lineId: line.id,
+            kind: line.kind,
+            subjectId: line.subjectId,
+            metric: line.metric,
+            before: line.amount,
+            after: null,
+        });
     }
     return rows;
 }

@@ -1,5 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import { EntityNotFoundError, EventBus, ForbiddenError, RequestContext, TransactionalConnection, UserInputError } from '@vendure/core';
+import {
+    EntityNotFoundError,
+    EventBus,
+    ForbiddenError,
+    RequestContext,
+    TransactionalConnection,
+    UserInputError,
+} from '@vendure/core';
 import { findBounded, withAggregateLock } from 'shared';
 
 import { SalesPlan } from './entities/sales-plan.entity';
@@ -115,7 +122,8 @@ export class SalesPlanWriteService {
             const locked = await this.connection
                 .getRepository(txCtx, SalesPlanVersion)
                 .findOneByOrFail({ id: versionId });
-            if (locked.status !== 'draft') throw new UserInputError('Only a draft version can be edited');
+            if (locked.status !== 'draft')
+                throw new UserInputError('Only a draft version can be edited');
             const repo = this.connection.getRepository(txCtx, SalesPlanLine);
             const lines = await findBounded(repo, { where: { versionId } }, PLAN_LINE_CEILING);
             const byId = new Map(lines.map(line => [String(line.id), line]));
@@ -137,7 +145,10 @@ export class SalesPlanWriteService {
                     amount: line.amount,
                 })),
             );
-            await repo.save(changes.map(c => byId.get(c.lineId) as SalesPlanLine), { chunk: 1000 });
+            await repo.save(
+                changes.map(c => byId.get(c.lineId) as SalesPlanLine),
+                { chunk: 1000 },
+            );
         });
         return this.versionDto(ctx, versionId);
     }
@@ -151,12 +162,14 @@ export class SalesPlanWriteService {
         const scope = await this.scopes.resolve(ctx);
         const version = await this.visibleVersion(ctx, scope, versionId);
         for (const proposal of proposals) {
-            if (!isMinorUnits(proposal.proposalAmount)) throw new UserInputError('Invalid proposal');
+            if (!isMinorUnits(proposal.proposalAmount))
+                throw new UserInputError('Invalid proposal');
         }
         await withAggregateLock(this.connection, ctx, planLockKey(version.planId), async txCtx => {
             const repo = this.connection.getRepository(txCtx, SalesPlanVersion);
             const locked = await repo.findOneByOrFail({ id: versionId });
-            if (locked.status !== 'draft') throw new UserInputError('Only a draft can take proposals');
+            if (locked.status !== 'draft')
+                throw new UserInputError('Only a draft can take proposals');
             const lineRepo = this.connection.getRepository(txCtx, SalesPlanLine);
             const lines = await findBounded(lineRepo, { where: { versionId } }, PLAN_LINE_CEILING);
             const { inScope } = lineVisibility(
@@ -174,7 +187,10 @@ export class SalesPlanWriteService {
                 if (!line || !inScope.has(line.id as number)) throw new ForbiddenError();
                 line.proposalAmount = proposal.proposalAmount;
             }
-            await lineRepo.save(proposals.map(p => byId.get(p.lineId) as SalesPlanLine), { chunk: 1000 });
+            await lineRepo.save(
+                proposals.map(p => byId.get(p.lineId) as SalesPlanLine),
+                { chunk: 1000 },
+            );
         });
         return this.versionDto(ctx, versionId);
     }
@@ -199,7 +215,11 @@ export class SalesPlanWriteService {
 
     async submit(ctx: RequestContext, versionId: number): Promise<SalesPlanVersionDto> {
         await this.wholePlanVersion(ctx, versionId);
-        await this.lifecycle.submit(ctx, versionId, { method: 'manual', filters: {}, baseline: null });
+        await this.lifecycle.submit(ctx, versionId, {
+            method: 'manual',
+            filters: {},
+            baseline: null,
+        });
         await this.eventBus.publish(new SalesPlanSubmittedEvent(ctx, versionId));
         return this.versionDto(ctx, versionId);
     }
@@ -224,7 +244,11 @@ export class SalesPlanWriteService {
         return version;
     }
 
-    private async assertVisiblePlan(ctx: RequestContext, scope: PlanScope, planId: number): Promise<void> {
+    private async assertVisiblePlan(
+        ctx: RequestContext,
+        scope: PlanScope,
+        planId: number,
+    ): Promise<void> {
         if (!(await this.read.isVisible(ctx, scope, planId))) {
             throw new EntityNotFoundError('SalesPlan', String(planId));
         }
@@ -241,8 +265,12 @@ export class SalesPlanWriteService {
     }
 
     async versionDto(ctx: RequestContext, versionId: number): Promise<SalesPlanVersionDto> {
-        const version = await this.connection.getRepository(ctx, SalesPlanVersion).findOneByOrFail({ id: versionId });
-        const plan = await this.connection.getRepository(ctx, SalesPlan).findOneByOrFail({ id: version.planId });
+        const version = await this.connection
+            .getRepository(ctx, SalesPlanVersion)
+            .findOneByOrFail({ id: versionId });
+        const plan = await this.connection
+            .getRepository(ctx, SalesPlan)
+            .findOneByOrFail({ id: version.planId });
         return toVersionDto(plan, version);
     }
 }

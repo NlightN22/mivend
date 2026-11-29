@@ -26,7 +26,10 @@ export class PlanApprovalRequestService {
         @Inject(EXTERNAL_APPROVALS_OPTIONS) private readonly options: ExternalApprovalsOptions,
     ) {}
 
-    async ensureRequested(ctx: RequestContext, versionId: number): Promise<EnsurePlanRequestResult> {
+    async ensureRequested(
+        ctx: RequestContext,
+        versionId: number,
+    ): Promise<EnsurePlanRequestResult> {
         const planId = await this.planIdOf(ctx, versionId);
         if (planId === null) return 'skipped';
         return withAggregateLock(this.connection, ctx, planLockKey(planId), async txCtx => {

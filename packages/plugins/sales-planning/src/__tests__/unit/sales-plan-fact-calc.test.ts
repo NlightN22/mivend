@@ -15,7 +15,9 @@ describe('minorByDimension', () => {
 
     it('drops a malformed figure instead of counting it as zero', () => {
         expect(decimalToMinor('12,5')).toBeNull();
-        expect(minorByDimension([{ dimensionId: 'm', currency: 'RUB', amount: 'n/a' }]).size).toBe(0);
+        expect(minorByDimension([{ dimensionId: 'm', currency: 'RUB', amount: 'n/a' }]).size).toBe(
+            0,
+        );
     });
 });
 

@@ -2,7 +2,12 @@ import { DeepPartial } from '@vendure/common/lib/shared-types';
 import { UuidEntity } from 'shared';
 import { Column, Entity, Index } from 'typeorm';
 
-export type ExternalPlanApprovalRequestStatus = 'queued' | 'sent' | 'accepted' | 'completed' | 'failed';
+export type ExternalPlanApprovalRequestStatus =
+    | 'queued'
+    | 'sent'
+    | 'accepted'
+    | 'completed'
+    | 'failed';
 
 // Outbox row of one submitted sales plan version; the version, not the plan, is the approved document.
 @Entity()

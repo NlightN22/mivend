@@ -29,9 +29,15 @@ export class SalesPlanScopeService {
 
     async resolve(ctx: RequestContext): Promise<PlanScope> {
         const scope = await this.accessScope.resolveSalesPlanScope(ctx);
-        const administratorId = scope.administratorId != null ? String(scope.administratorId) : null;
+        const administratorId =
+            scope.administratorId != null ? String(scope.administratorId) : null;
         if (scope.kind === 'all') {
-            return { kind: 'all', managerErpIds: new Set(), departmentErpIds: null, administratorId };
+            return {
+                kind: 'all',
+                managerErpIds: new Set(),
+                departmentErpIds: null,
+                administratorId,
+            };
         }
         if (scope.kind === 'department') {
             const departments = await findBounded(
@@ -60,6 +66,11 @@ export class SalesPlanScopeService {
         const erpIds = managers
             .map(manager => (manager.customFields as ErpIdFields).erpId)
             .filter((erpId): erpId is string => !!erpId);
-        return { kind: 'own', managerErpIds: new Set(erpIds), departmentErpIds: null, administratorId };
+        return {
+            kind: 'own',
+            managerErpIds: new Set(erpIds),
+            departmentErpIds: null,
+            administratorId,
+        };
     }
 }

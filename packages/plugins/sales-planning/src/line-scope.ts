@@ -21,10 +21,7 @@ export interface LineVisibility {
 }
 
 // A department head or above sees the whole plan the plan list already admitted; a manager only the own subtree.
-export function lineVisibility(
-    lines: readonly ScopeLine[],
-    scope: LinePlanScope,
-): LineVisibility {
+export function lineVisibility(lines: readonly ScopeLine[], scope: LinePlanScope): LineVisibility {
     const inScope = new Set<number>();
     const ancestors = new Set<number>();
     if (scope.kind !== 'own') {

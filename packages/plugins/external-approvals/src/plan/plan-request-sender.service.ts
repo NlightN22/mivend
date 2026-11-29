@@ -56,10 +56,23 @@ export function planPlanOutcome(
     };
     if (outcome.kind === 'accepted') return { ...base, approvalId: outcome.approvalId, sent: true };
     if (outcome.kind === 'not-required') {
-        return { ...base, status: 'completed', approvalId: outcome.approvalId, sent: true, decision: 'approved' };
+        return {
+            ...base,
+            status: 'completed',
+            approvalId: outcome.approvalId,
+            sent: true,
+            decision: 'approved',
+        };
     }
-    const httpStatus = outcome.kind === 'terminal' || outcome.kind === 'retry' ? outcome.httpStatus : null;
-    const failed: Plan = { ...base, status: 'failed', httpStatus, lastError: outcome.error, decision: 'returned' };
+    const httpStatus =
+        outcome.kind === 'terminal' || outcome.kind === 'retry' ? outcome.httpStatus : null;
+    const failed: Plan = {
+        ...base,
+        status: 'failed',
+        httpStatus,
+        lastError: outcome.error,
+        decision: 'returned',
+    };
     if (outcome.kind === 'terminal') return failed;
     const firstFailedAt = row.firstFailedAt ?? now;
     const decision = decideRetry(now, firstFailedAt, row.retryCount + 1, random);
@@ -125,7 +138,10 @@ export class PlanRequestSenderService {
                 error instanceof ApprovalsClientError
                     ? `${error.kind}: ${error.message}`
                     : 'unexpected error while sending';
-            Logger.warn(`Plan approval request ${row.idempotencyKey} not delivered: ${text}`, loggerCtx);
+            Logger.warn(
+                `Plan approval request ${row.idempotencyKey} not delivered: ${text}`,
+                loggerCtx,
+            );
             return { kind: 'retry', httpStatus: null, error: text };
         }
     }
@@ -149,19 +165,34 @@ export class PlanRequestSenderService {
                         "completedAt" = CASE WHEN $10::text IS NULL THEN "completedAt" ELSE now() END,
                         "updatedAt" = now()
                   WHERE id = $1 AND status = 'sent' RETURNING id) SELECT id FROM upd`,
-                [row.id, plan.status, plan.approvalId, plan.httpStatus, plan.lastError, plan.retryCount,
-                    plan.nextRetryAt, plan.firstFailedAt, plan.sent,
-                    plan.status === 'completed' ? plan.decision : null],
+                [
+                    row.id,
+                    plan.status,
+                    plan.approvalId,
+                    plan.httpStatus,
+                    plan.lastError,
+                    plan.retryCount,
+                    plan.nextRetryAt,
+                    plan.firstFailedAt,
+                    plan.sent,
+                    plan.status === 'completed' ? plan.decision : null,
+                ],
             );
             if (updated.length === 0 || !plan.decision) return;
             if (plan.status === 'failed') {
-                Logger.warn(`Plan version ${row.versionId} returned: ${failureDetail(plan.httpStatus, plan.lastError ?? '')}`, loggerCtx);
+                Logger.warn(
+                    `Plan version ${row.versionId} returned: ${failureDetail(plan.httpStatus, plan.lastError ?? '')}`,
+                    loggerCtx,
+                );
             }
             await this.lifecycle.applyDecision(txCtx, {
                 versionId: row.versionId,
                 entityVersion: row.versionNumber,
                 outcome: plan.decision,
-                decidedBy: plan.status === 'failed' ? 'external-approvals: request failed' : 'external-approvals: not required',
+                decidedBy:
+                    plan.status === 'failed'
+                        ? 'external-approvals: request failed'
+                        : 'external-approvals: not required',
             });
         });
     }
