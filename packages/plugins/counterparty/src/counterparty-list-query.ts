@@ -1,6 +1,7 @@
 import type { SelectQueryBuilder } from 'typeorm';
 import {
     applyListFilter,
+    groupSuggestSpecFor,
     normalizeSuggestPrefix,
     suggestSpecFor,
     type FieldSpec,
@@ -43,11 +44,19 @@ const INN_STATUS_SQL = `CASE WHEN ${INN_DIGITS_SQL} = '' THEN 'missing'
         AND d."isActive" AND regexp_replace(coalesce(d.inn, ''), '\\D', '', 'g') = ${INN_DIGITS_SQL})
     THEN 'duplicate' ELSE 'ok' END`;
 
+const GROUP_SUGGEST: SuggestSpec = {
+    valueSql: 'c."erpGroupLabel"',
+    whereSql: `c."erpGroupLabel" <> ''`,
+    searchKeySql: 'c."groupSearchKey"',
+    distinct: true,
+};
+
 // The only fields a client may filter by; the key is the GraphQL field name.
 const FIELDS: Record<string, FieldSpec> = {
     shortName: {
         ...text('c."shortName"'),
         suggest: { valueSql: 'c."shortName"', searchKeySql: 'c."searchKey"' },
+        group: { sql: `NULLIF(c."erpGroupLabel", '')`, suggest: GROUP_SUGGEST },
     },
     inn: { ...text('c.inn'), suggest: { valueSql: 'c.inn', whereSql: "c.inn <> ''" } },
     phone: text('c.phone'),
@@ -63,15 +72,7 @@ const FIELDS: Record<string, FieldSpec> = {
         sql: `NULLIF(c."branchId", '')`,
         operators: ['eq', 'notEq', 'in', 'notIn'],
     },
-    erpGroupLabel: {
-        ...text('c."erpGroupLabel"'),
-        suggest: {
-            valueSql: 'c."erpGroupLabel"',
-            whereSql: `c."erpGroupLabel" <> ''`,
-            searchKeySql: 'c."groupSearchKey"',
-            distinct: true,
-        },
-    },
+    erpGroupLabel: { ...text('c."erpGroupLabel"'), suggest: GROUP_SUGGEST },
     innStatus: {
         kind: 'string',
         sql: INN_STATUS_SQL,
@@ -124,6 +125,10 @@ export function applyCounterpartyFilterParameter(
 
 export function counterpartySuggestSpec(field: string): SuggestSpec {
     return suggestSpecFor(CONFIG, field);
+}
+
+export function counterpartyGroupSuggestSpec(field: string): SuggestSpec {
+    return groupSuggestSpecFor(CONFIG, field);
 }
 
 export function counterpartySuggestPrefix(prefix: string): string {

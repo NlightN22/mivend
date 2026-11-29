@@ -29,7 +29,12 @@ const FIELDS: Record<string, FieldSpec> = {
     number: { kind: 'string', sql: '"t"."number"', operators: TEXT },
     date: { kind: 'date', sql: '"t"."date"' },
     amount: { kind: 'number', sql: '"t"."totalAmountMinor"' },
-    customer: { kind: 'string', sql: '"cp"."shortName"', operators: PICK },
+    customer: {
+        kind: 'string',
+        sql: '"cp"."shortName"',
+        operators: PICK,
+        group: { sql: `NULLIF("cp"."erpGroupLabel", '')` },
+    },
     customerInn: { kind: 'string', sql: '"cp"."inn"', operators: TEXT },
     counterpartyId: { kind: 'id', sql: '"cp"."id"' },
     orderCode: {

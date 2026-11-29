@@ -77,5 +77,6 @@ export const counterpartySchema = new EntitySchema({
         inn: { type: String, nullable: true },
         assignedManagerId: { type: String, nullable: true },
         branchId: { type: String, nullable: true },
+        erpGroupLabel: { type: String, default: '' },
     },
 });

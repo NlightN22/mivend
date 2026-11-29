@@ -173,7 +173,12 @@ export const adminApiSchema = gql`
     extend type Query {
         suggestAddress(query: String!): [String!]!
         "Typeahead for the list filter: shortName | inn values among the counterparties the caller may list"
-        counterpartyFilterSuggestions(field: String!, prefix: String!, limit: Int): [String!]!
+        counterpartyFilterSuggestions(
+            field: String!
+            prefix: String!
+            limit: Int
+            group: Boolean
+        ): [String!]!
         counterparties(options: CounterpartyListOptions): CounterpartyList!
         counterparty(id: ID!): Counterparty
         counterpartySummary: CounterpartySummary!

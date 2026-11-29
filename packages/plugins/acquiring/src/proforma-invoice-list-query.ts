@@ -27,7 +27,11 @@ const FIELDS: Record<string, FieldSpec> = {
     dueDate: { kind: 'date', sql: `${PI}."dueDate"` },
     amount: { kind: 'number', sql: `${PI}."amount"` },
     status: { kind: 'string', sql: DISPLAY_STATUS },
-    customer: { kind: 'string', sql: '"counterparty"."shortName"' },
+    customer: {
+        kind: 'string',
+        sql: '"counterparty"."shortName"',
+        group: { sql: `NULLIF("counterparty"."erpGroupLabel", '')` },
+    },
     customerInn: { kind: 'string', sql: '"counterparty"."inn"' },
     counterpartyId: { kind: 'id', sql: `${PI}."counterpartyId"` },
     orderCode: {

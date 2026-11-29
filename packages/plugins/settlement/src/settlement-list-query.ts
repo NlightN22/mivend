@@ -36,7 +36,12 @@ const FIELDS: Record<string, FieldSpec> = {
     number: { kind: 'string', sql: `${D}."number"`, suggest: SUGGEST_NUMBER },
     date: { kind: 'date', sql: `${D}."date"` },
     amount: { kind: 'number', sql: `${E}."amountMinor"` },
-    customer: { kind: 'string', sql: '"counterparty"."shortName"', suggest: SUGGEST_CUSTOMER },
+    customer: {
+        kind: 'string',
+        sql: '"counterparty"."shortName"',
+        suggest: SUGGEST_CUSTOMER,
+        group: { sql: `NULLIF("counterparty"."erpGroupLabel", '')` },
+    },
     customerInn: { kind: 'string', sql: '"counterparty"."inn"' },
     counterpartyId: { kind: 'id', sql: '"counterparty"."id"' },
     contract: { kind: 'string', sql: '"contract"."name"', suggest: SUGGEST_CONTRACT },

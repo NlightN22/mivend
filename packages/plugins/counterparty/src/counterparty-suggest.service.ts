@@ -2,7 +2,11 @@ import { Injectable } from '@nestjs/common';
 import { RequestContext } from '@vendure/core';
 import { applySuggest, clampSuggestLimit, dedupeSuggestions, suggestFetchLimit } from 'shared';
 
-import { counterpartySuggestPrefix, counterpartySuggestSpec } from './counterparty-list-query';
+import {
+    counterpartyGroupSuggestSpec,
+    counterpartySuggestPrefix,
+    counterpartySuggestSpec,
+} from './counterparty-list-query';
 import { CounterpartyService } from './counterparty.service';
 
 // Typeahead for the list filter: only values of counterparties the caller's own list can show.
@@ -15,8 +19,9 @@ export class CounterpartySuggestService {
         field: string,
         prefix: string,
         limit?: number | null,
+        group?: boolean | null,
     ): Promise<string[]> {
-        const spec = counterpartySuggestSpec(field);
+        const spec = group ? counterpartyGroupSuggestSpec(field) : counterpartySuggestSpec(field);
         const text = counterpartySuggestPrefix(prefix);
         const take = clampSuggestLimit(limit);
         const qb = await this.counterparties.visibleFilteredQb(ctx, {});

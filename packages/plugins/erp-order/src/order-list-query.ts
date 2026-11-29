@@ -10,6 +10,8 @@ import {
     type ListSort,
 } from 'shared';
 
+import { readTimeBranchSql } from './order-branch-clause';
+
 export type OrderListFilter = ListFilter;
 export type OrderListSort = ListSort;
 
@@ -47,6 +49,18 @@ const FIELDS: Record<string, FieldSpec> = {
     assignedManagerId: {
         kind: 'string',
         sql: `NULLIF("counterparty"."assignedManagerId", '')`,
+        operators: SELECT_OPERATORS,
+    },
+    customer: {
+        kind: 'string',
+        sql: '"counterparty"."shortName"',
+        group: { sql: `NULLIF("counterparty"."erpGroupLabel", '')` },
+    },
+    counterpartyId: { kind: 'id', sql: '"counterparty"."id"' },
+    tradingPointId: select('customFieldsTradingpointid'),
+    branchId: {
+        kind: 'string',
+        sql: readTimeBranchSql(`${O}."customFieldsTradingpointid"`, '"counterparty"'),
         operators: SELECT_OPERATORS,
     },
     placedByAdministratorId: select('customFieldsPlacedbyadministratorid'),

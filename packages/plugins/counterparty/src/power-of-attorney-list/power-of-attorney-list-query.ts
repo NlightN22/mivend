@@ -53,7 +53,12 @@ const FIELDS: Record<string, FieldSpec> = {
         },
     },
     contractId: { kind: 'id', sql: '"ct"."id"' },
-    customer: { kind: 'string', sql: '"cp"."shortName"', operators: PICK },
+    customer: {
+        kind: 'string',
+        sql: '"cp"."shortName"',
+        operators: PICK,
+        group: { sql: `NULLIF("cp"."erpGroupLabel", '')` },
+    },
     counterpartyId: { kind: 'id', sql: '"cp"."id"' },
     hasScan: { kind: 'boolean', sql: '("t"."scanId" IS NOT NULL)', operators: ['eq'] },
     contractDeleted: { kind: 'boolean', sql: '"t"."isDeleted"', operators: ['eq'] },

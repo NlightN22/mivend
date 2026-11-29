@@ -5,13 +5,17 @@ const POINT_ID_PATTERN = "'^[1-9][0-9]{0,8}$'";
 type BranchClause = { sql: string; params: Record<string, string | null> };
 
 // Read-time branch (#263): the trading point's servicing branch, else the counterparty's; none means hidden (#286).
+export function readTimeBranchSql(tradingPointIdSql: string, counterpartyAlias: string): string {
+    return `COALESCE((SELECT tp."servicingBranchId" FROM trading_point tp WHERE tp.id = CASE WHEN ${tradingPointIdSql} ~ ${POINT_ID_PATTERN} THEN ${tradingPointIdSql}::int END), ${counterpartyAlias}."branchId")`;
+}
+
 export function readTimeBranchClause(
     tradingPointIdSql: string,
     counterpartyAlias: string,
     branchId: string | null,
 ): BranchClause {
     return {
-        sql: `COALESCE((SELECT tp."servicingBranchId" FROM trading_point tp WHERE tp.id = CASE WHEN ${tradingPointIdSql} ~ ${POINT_ID_PATTERN} THEN ${tradingPointIdSql}::int END), ${counterpartyAlias}."branchId") = :branchId`,
+        sql: `${readTimeBranchSql(tradingPointIdSql, counterpartyAlias)} = :branchId`,
         params: { branchId },
     };
 }

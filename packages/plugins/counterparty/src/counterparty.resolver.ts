@@ -167,9 +167,9 @@ export class CounterpartyResolver {
     @Allow(Permission.ReadCustomer, CustomPermission.ReadCounterparty.Permission)
     counterpartyFilterSuggestions(
         @Ctx() ctx: RequestContext,
-        @Args() args: { field: string; prefix: string; limit?: number },
+        @Args() args: { field: string; prefix: string; limit?: number; group?: boolean },
     ): Promise<string[]> {
-        return this.suggestions.suggest(ctx, args.field, args.prefix, args.limit);
+        return this.suggestions.suggest(ctx, args.field, args.prefix, args.limit, args.group);
     }
 
     @Query()

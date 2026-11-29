@@ -26,7 +26,11 @@ const FIELDS: Record<string, FieldSpec> = {
     amount: { kind: 'number', sql: `${P}."amount"` },
     status: { kind: 'string', sql: `${P}."paymentStatus"` },
     channel: { kind: 'string', sql: `${P}."channel"` },
-    customer: { kind: 'string', sql: '"counterparty"."shortName"' },
+    customer: {
+        kind: 'string',
+        sql: '"counterparty"."shortName"',
+        group: { sql: `NULLIF("counterparty"."erpGroupLabel", '')` },
+    },
     customerInn: { kind: 'string', sql: '"counterparty"."inn"' },
     counterpartyId: { kind: 'id', sql: `${PI}."counterpartyId"` },
     proformaInvoiceNumber: {

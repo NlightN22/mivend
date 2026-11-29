@@ -220,6 +220,32 @@ describe('visibleOrders on the shared list engine (real Postgres)', () => {
         }
     });
 
+    it('takes the standard entity operators on customer, trading point and branch (#416)', async () => {
+        await dataSource.query(
+            `UPDATE counterparty SET "erpGroupLabel" = 'Retail: south' WHERE id = $1`,
+            [cps.mine],
+        );
+        await dataSource.query(`INSERT INTO trading_point ("servicingBranchId") VALUES ('b2')`);
+        await dataSource.query(
+            `UPDATE "order" SET "customFieldsTradingpointid" = '1' WHERE code = 'A1'`,
+        );
+        const cases: Array<[string, OrderListInput['filter'], string[]]> = [
+            ['customer in', { customer: { in: ['Company other'] } }, ['Z9']],
+            ['customer notIn', { customer: { notIn: ['Company other'] } }, ['B1', 'A2', 'A1']],
+            ['group in', { customer: { inGroup: ['Retail: south'] } }, ['B1', 'A2', 'A1']],
+            ['group notIn', { customer: { notInGroup: ['Retail: south'] } }, ['Z9']],
+            ['group not specified', { customer: { inGroup: [''] } }, ['Z9']],
+            ['trading point in', { tradingPointId: { in: ['1'] } }, ['A1']],
+            ['trading point not specified', { tradingPointId: { in: [''] } }, ['Z9', 'B1', 'A2']],
+            ['branch from the point', { branchId: { in: ['b2'] } }, ['A1']],
+            ['branch notIn', { branchId: { notIn: ['b2'] } }, ['Z9', 'B1', 'A2']],
+            ['branch not specified', { branchId: { in: [''] } }, ['Z9', 'B1', 'A2']],
+        ];
+        for (const [name, filter, expected] of cases) {
+            expect(await codes({ filter }), name).toEqual(expected);
+        }
+    });
+
     it('keeps search, managerId and customerId working with the filter', async () => {
         expect(
             await codes({ filter: { state: { eq: 'PaymentSettled' } } }, 'Company mine'),
