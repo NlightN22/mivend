@@ -1,0 +1,169 @@
+import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
+import { Allow, Ctx, ID, RequestContext, Transaction } from '@vendure/core';
+import { CustomPermission } from '@mivend/plugin-access-control';
+
+import type {
+    SalesPlanDto,
+    SalesPlanLineDto,
+    SalesPlanListOptions,
+    SalesPlanListPage,
+    SalesPlanVersionDto,
+} from './sales-plan-api.types';
+import { SalesPlanReadService } from './sales-plan-read.service';
+import {
+    SalesPlanWriteService,
+    type CreateSalesPlanArgs,
+    type LineChangeArgs,
+    type LineInputArgs,
+} from './sales-plan-write.service';
+import type { PlanVersionStatus } from './types';
+
+const READ = CustomPermission.ReadSalesPlans.Permission;
+const EDIT = CustomPermission.EditSalesPlans.Permission;
+const SUBMIT = CustomPermission.SubmitSalesPlans.Permission;
+
+@Resolver()
+export class SalesPlanningResolver {
+    constructor(
+        private readonly read: SalesPlanReadService,
+        private readonly write: SalesPlanWriteService,
+    ) {}
+
+    @Query()
+    @Allow(READ)
+    salesPlans(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { options?: SalesPlanListOptions },
+    ): Promise<SalesPlanListPage> {
+        return this.read.list(ctx, args.options, ctx.userHasPermissions([EDIT]));
+    }
+
+    @Query()
+    @Allow(READ)
+    salesPlanStatusCounts(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { options?: SalesPlanListOptions },
+    ): Promise<Array<{ status: PlanVersionStatus; count: number }>> {
+        return this.read.statusCounts(ctx, args.options);
+    }
+
+    @Query()
+    @Allow(READ)
+    salesPlan(@Ctx() ctx: RequestContext, @Args() args: { id: ID }): Promise<SalesPlanDto | null> {
+        return this.read.plan(ctx, Number(args.id), ctx.userHasPermissions([EDIT]));
+    }
+
+    @Query()
+    @Allow(READ)
+    salesPlanVersions(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { planId: ID },
+    ): Promise<SalesPlanVersionDto[]> {
+        return this.read.versions(ctx, Number(args.planId));
+    }
+
+    @Query()
+    @Allow(READ)
+    salesPlanLines(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { versionId: ID; metric: string; parentLineId?: ID; skip?: number; take?: number },
+    ): Promise<SalesPlanLineDto[]> {
+        return this.read.lines(
+            ctx,
+            Number(args.versionId),
+            args.metric,
+            args.parentLineId ? Number(args.parentLineId) : null,
+            args,
+            ctx.userHasPermissions([EDIT]),
+        );
+    }
+
+    @Query()
+    @Allow(READ)
+    async salesPlanMetrics(
+        @Ctx() ctx: RequestContext,
+    ): Promise<Array<{ code: string; name: string; additive: boolean; factAvailable: boolean }>> {
+        const metrics = await this.read.metrics(ctx);
+        return metrics.map(metric => ({
+            code: metric.code,
+            name: metric.name,
+            additive: metric.additive,
+            factAvailable: metric.code !== 'gross-profit',
+        }));
+    }
+
+    @Mutation()
+    @Transaction()
+    @Allow(EDIT)
+    async createSalesPlan(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { input: CreateSalesPlanArgs },
+    ): Promise<SalesPlanDto | null> {
+        const id = await this.write.create(ctx, args.input);
+        return this.read.plan(ctx, id, true);
+    }
+
+    @Mutation()
+    @Transaction()
+    @Allow(EDIT)
+    saveSalesPlanLines(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { versionId: ID; lines: LineInputArgs[] },
+    ): Promise<SalesPlanVersionDto> {
+        return this.write.saveLines(ctx, Number(args.versionId), args.lines);
+    }
+
+    @Mutation()
+    @Transaction()
+    @Allow(EDIT)
+    updateSalesPlanLines(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { versionId: ID; changes: LineChangeArgs[] },
+    ): Promise<SalesPlanVersionDto> {
+        return this.write.updateLines(ctx, Number(args.versionId), args.changes);
+    }
+
+    @Mutation()
+    @Transaction()
+    @Allow(EDIT)
+    proposeSalesPlanLines(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { versionId: ID; proposals: Array<{ lineId: ID; proposalAmount: number }> },
+    ): Promise<SalesPlanVersionDto> {
+        return this.write.propose(
+            ctx,
+            Number(args.versionId),
+            args.proposals.map(p => ({ lineId: String(p.lineId), proposalAmount: p.proposalAmount })),
+        );
+    }
+
+    @Mutation()
+    @Transaction()
+    @Allow(EDIT)
+    reviseSalesPlan(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { planId: ID; justification?: string },
+    ): Promise<SalesPlanVersionDto> {
+        return this.write.revise(ctx, Number(args.planId), args.justification ?? null);
+    }
+
+    @Mutation()
+    @Transaction()
+    @Allow(SUBMIT)
+    submitSalesPlanVersion(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { versionId: ID },
+    ): Promise<SalesPlanVersionDto> {
+        return this.write.submit(ctx, Number(args.versionId));
+    }
+
+    @Mutation()
+    @Transaction()
+    @Allow(EDIT)
+    cancelSalesPlanDraft(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { versionId: ID },
+    ): Promise<SalesPlanVersionDto> {
+        return this.write.cancelDraft(ctx, Number(args.versionId));
+    }
+}

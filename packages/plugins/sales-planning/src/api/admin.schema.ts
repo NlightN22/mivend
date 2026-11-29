@@ -1,6 +1,7 @@
+import type { DocumentNode } from 'graphql';
 import { gql } from 'graphql-tag';
 
-export const adminApiExtensions = gql`
+export const adminApiExtensions: DocumentNode = gql`
     enum SalesPlanBasis {
         orders
         sales
@@ -34,7 +35,7 @@ export const adminApiExtensions = gql`
         targetAmount: Money!
         proposalAmount: Money
         amount: Money!
-        "Sum of the child lines of the same metric; remainder = amount - allocated, negative when over allocated."
+        "Sum of the child lines in the caller's scope; remainder = amount - allocated, negative when over allocated."
         allocated: Money!
         remainder: Money!
         "False when the caller may read the line but not change it (a manager edits only own customers)."
@@ -127,6 +128,13 @@ export const adminApiExtensions = gql`
         proposalAmount: Money!
     }
 
+    "A single-cell edit of a draft line; omitted amounts stay as they are."
+    input SalesPlanLineChangeInput {
+        lineId: ID!
+        targetAmount: Money
+        amount: Money
+    }
+
     input CreateSalesPlanInput {
         periodStart: DateTime!
         periodEnd: DateTime!
@@ -136,22 +144,63 @@ export const adminApiExtensions = gql`
         basis: SalesPlanBasis!
     }
 
+    type SalesPlanStatusCount {
+        status: SalesPlanVersionStatus!
+        count: Int!
+    }
+
+    input SalesPlanListOptions {
+        take: Int
+        skip: Int
+        "Substring match against the plan number and the department name."
+        search: String
+        "Exact status of the latest version (the chips); the filter below narrows further."
+        status: SalesPlanVersionStatus
+        filter: SalesPlanFilterParameter
+        sort: SalesPlanSortParameter
+    }
+
+    "Filtered on the server inside the caller's visible plans; field names are a fixed whitelist."
+    input SalesPlanFilterParameter {
+        number: StringOperators
+        department: StringOperators
+        departmentErpId: StringOperators
+        status: StringOperators
+        basis: StringOperators
+        periodStart: DateOperators
+        periodEnd: DateOperators
+        createdAt: DateOperators
+        _and: [SalesPlanFilterParameter!]
+        _or: [SalesPlanFilterParameter!]
+    }
+
+    input SalesPlanSortParameter {
+        number: SortOrder
+        department: SortOrder
+        status: SortOrder
+        periodStart: SortOrder
+        createdAt: SortOrder
+    }
+
     extend type Query {
         "Plans visible to the caller (own lines for a manager, the department subtree for a head, all for a director)."
-        salesPlans(options: ListQueryOptions): SalesPlanList!
+        salesPlans(options: SalesPlanListOptions): SalesPlanList!
+        "Plan counts per status of the latest version for the same search and filter (the status itself is ignored), for the chips."
+        salesPlanStatusCounts(options: SalesPlanListOptions): [SalesPlanStatusCount!]!
         salesPlan(id: ID!): SalesPlan
         salesPlanVersions(planId: ID!): [SalesPlanVersion!]!
-        "Lines of one version, only those inside the caller's scope; a parent outside the scope is shown as a read-only total."
-        salesPlanLines(versionId: ID!, parentLineId: ID, skip: Int, take: Int): [SalesPlanLine!]!
+        "Lines of one version and one metric, only those inside the caller's scope; a parent outside the scope is shown as a read-only total."
+        salesPlanLines(versionId: ID!, metric: String!, parentLineId: ID, skip: Int, take: Int): [SalesPlanLine!]!
         salesPlanMetrics: [SalesPlanMetric!]!
-        "Fact of the plan basis from the analytics service over the plan's period and the lines in scope."
-        salesPlanFact(versionId: ID!): SalesPlanFact!
+        "Fact of the plan basis from the analytics service; rows of the top-level lines, or of the children of parentLineId."
+        salesPlanFact(versionId: ID!, parentLineId: ID): SalesPlanFact!
         salesPlanVersionDiff(fromVersionId: ID!, toVersionId: ID!): [SalesPlanVersionDiffRow!]!
     }
 
     extend type Mutation {
         createSalesPlan(input: CreateSalesPlanInput!): SalesPlan!
         saveSalesPlanLines(versionId: ID!, lines: [SalesPlanLineInput!]!): SalesPlanVersion!
+        updateSalesPlanLines(versionId: ID!, changes: [SalesPlanLineChangeInput!]!): SalesPlanVersion!
         "Bottom-up: a line owner proposes an amount for an own line of a draft version."
         proposeSalesPlanLines(versionId: ID!, proposals: [SalesPlanLineProposalInput!]!): SalesPlanVersion!
         reviseSalesPlan(planId: ID!, justification: String): SalesPlanVersion!

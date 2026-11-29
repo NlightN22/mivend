@@ -1,0 +1,47 @@
+import type { SalesPlan } from './entities/sales-plan.entity';
+import type { SalesPlanVersion } from './entities/sales-plan-version.entity';
+import type { SalesPlanDto, SalesPlanVersionDto } from './sales-plan-api.types';
+import { planVersionNumber } from './types';
+
+const asDate = (day: string | Date): Date =>
+    day instanceof Date ? day : new Date(`${day}T00:00:00.000Z`);
+
+export function toVersionDto(plan: SalesPlan, version: SalesPlanVersion): SalesPlanVersionDto {
+    return {
+        id: String(version.id),
+        planId: String(version.planId),
+        versionNumber: version.versionNumber,
+        number: planVersionNumber(plan.number, version.versionNumber),
+        status: version.status,
+        basis: version.basis,
+        justification: version.justification,
+        submittedAt: version.submittedAt,
+        decidedAt: version.decidedAt,
+        createdAt: version.createdAt,
+    };
+}
+
+export function toPlanDto(
+    plan: SalesPlan,
+    latest: SalesPlanVersion,
+    departments: ReadonlyMap<string, string>,
+    owners: ReadonlyMap<string, string>,
+    mayEdit: boolean,
+): SalesPlanDto {
+    return {
+        id: String(plan.id),
+        uuid: plan.uuid,
+        number: plan.number,
+        periodStart: asDate(plan.periodStart),
+        periodEnd: asDate(plan.periodEnd),
+        departmentErpId: plan.departmentErpId,
+        departmentName: departments.get(plan.departmentErpId) ?? null,
+        ownerAdministratorId: plan.ownerAdministratorId,
+        ownerName: owners.get(plan.ownerAdministratorId) ?? null,
+        parentPlanId: plan.parentPlanId === null ? null : String(plan.parentPlanId),
+        effectiveVersionId: plan.effectiveVersionId === null ? null : String(plan.effectiveVersionId),
+        latestVersion: toVersionDto(plan, latest),
+        canEdit: mayEdit && latest.status === 'draft',
+        createdAt: plan.createdAt,
+    };
+}
