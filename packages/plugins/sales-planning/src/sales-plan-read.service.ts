@@ -9,7 +9,8 @@ import { SalesPlanMetric } from './entities/sales-plan-metric.entity';
 import { SalesPlanVersion } from './entities/sales-plan-version.entity';
 import { applyPlanFilter, applyPlanSort } from './sales-plan-list-query';
 import { SalesPlanNamesService } from './sales-plan-names.service';
-import { SalesPlanScopeService, type PlanScope } from './sales-plan-scope.service';
+import { writesWholePlan } from './line-scope';
+import { SalesPlanScopeService, accessOf, type PlanScope } from './sales-plan-scope.service';
 import { toPlanDto, toVersionDto } from './sales-plan-mapping';
 import type {
     SalesPlanDto,
@@ -128,23 +129,7 @@ export class SalesPlanReadService {
             .createQueryBuilder('p')
             .leftJoin(SalesPlanVersion, 'v', VERSION_JOIN)
             .leftJoin(Department, 'd', '"d"."erpId" = "p"."departmentErpId"');
-        if (scope.kind === 'department') {
-            if (scope.departmentErpIds?.length) {
-                qb.andWhere('"p"."departmentErpId" IN (:...scopeDepartments)', {
-                    scopeDepartments: scope.departmentErpIds,
-                });
-            } else qb.andWhere('1 = 0');
-        } else if (scope.kind === 'own') {
-            if (scope.managerErpIds.size > 0) {
-                qb.andWhere(
-                    `EXISTS (SELECT 1 FROM "sales_plan_version" "sv"
-                        JOIN "sales_plan_line" "sl" ON "sl"."versionId" = "sv"."id"
-                        WHERE "sv"."planId" = "p"."id" AND "sl"."kind" = 'manager'
-                        AND "sl"."subjectId" IN (:...scopeManagers))`,
-                    { scopeManagers: [...scope.managerErpIds] },
-                );
-            } else qb.andWhere('1 = 0');
-        }
+        this.applyVisibility(qb, scope);
         const term = options?.search?.trim();
         if (term) {
             qb.andWhere('("p"."number" ILIKE :planSearch OR "d"."name" ILIKE :planSearch)', {
@@ -153,6 +138,42 @@ export class SalesPlanReadService {
         }
         applyPlanFilter(qb, options?.filter ?? undefined);
         return qb;
+    }
+
+    // A plan is listed when the caller owns it, heads a department above it, or has a line of their own in it.
+    private applyVisibility(qb: SelectQueryBuilder<SalesPlan>, scope: PlanScope): void {
+        if (scope.kind === 'all') return;
+        const conditions: string[] = [];
+        const params: Record<string, unknown> = {};
+        if (scope.administratorId !== null) {
+            conditions.push('"p"."ownerAdministratorId" = :scopeAdmin');
+            params.scopeAdmin = scope.administratorId;
+        }
+        const above = (scope.departmentErpIds ?? []).filter(id => id !== scope.rootDepartmentErpId);
+        if (scope.kind === 'department' && above.length > 0) {
+            conditions.push('"p"."departmentErpId" IN (:...scopeAbove)');
+            params.scopeAbove = above;
+        }
+        const lineIn = (where: string): string => `EXISTS (SELECT 1 FROM "sales_plan_version" "sv"
+            JOIN "sales_plan_line" "sl" ON "sl"."versionId" = "sv"."id"
+            WHERE "sv"."planId" = "p"."id" AND ${where})`;
+        if (scope.readErpIds.size > 0) {
+            conditions.push(
+                lineIn(
+                    `"sl"."kind" IN ('head', 'manager') AND "sl"."subjectId" IN (:...scopePeople)`,
+                ),
+            );
+            params.scopePeople = [...scope.readErpIds];
+        }
+        if (scope.kind === 'department' && scope.departmentErpIds?.length) {
+            conditions.push(
+                lineIn(
+                    `"sl"."kind" = 'department' AND "sl"."parentLineId" IS NOT NULL AND "sl"."subjectId" IN (:...scopeSub)`,
+                ),
+            );
+            params.scopeSub = scope.departmentErpIds;
+        }
+        qb.andWhere(conditions.length ? `(${conditions.join(' OR ')})` : '1 = 0', params);
     }
 
     private async hydrate(
@@ -189,8 +210,12 @@ export class SalesPlanReadService {
             const plan = byId.get(id);
             const version = latest.get(id);
             if (!plan || !version) return [];
+            const wholeWrite = writesWholePlan(accessOf(scope, plan));
             return [
-                toPlanDto(plan, version, departments, owners, scope.kind !== 'own' && canEditRight),
+                toPlanDto(plan, version, departments, owners, {
+                    whole: wholeWrite && canEditRight,
+                    lines: canEditRight,
+                }),
             ];
         });
     }

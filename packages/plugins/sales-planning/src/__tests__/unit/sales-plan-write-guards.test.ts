@@ -3,7 +3,17 @@ import { describe, expect, it } from 'vitest';
 import type { PlanScope } from '../../sales-plan-scope.service';
 import { SalesPlanWriteService } from '../../sales-plan-write.service';
 
-const make = (scope: PlanScope): SalesPlanWriteService =>
+const scopeOf = (over: Partial<PlanScope>): PlanScope => ({
+    kind: 'department',
+    administratorId: '1',
+    callerErpId: 'head-1',
+    readErpIds: new Set(['head-1']),
+    departmentErpIds: ['dept-1'],
+    rootDepartmentErpId: 'dept-1',
+    ...over,
+});
+
+const make = (scope: PlanScope, ownDepartment: string | null = 'dept-1'): SalesPlanWriteService =>
     new SalesPlanWriteService(
         {} as never,
         {} as never,
@@ -11,34 +21,30 @@ const make = (scope: PlanScope): SalesPlanWriteService =>
         { resolve: async () => scope } as never,
         { isVisible: async () => true } as never,
         {} as never,
+        { getOwnDepartmentId: async () => ownDepartment } as never,
     );
 
 const args = {
     periodStart: new Date('2026-12-01'),
     periodEnd: new Date('2026-12-31'),
-    departmentErpId: 'dept-9',
     basis: 'orders' as const,
 };
 const ctx = {} as never;
 
 describe('create', () => {
-    it('is closed to a manager, who only proposes', async () => {
-        const write = make({
-            kind: 'own',
-            managerErpIds: new Set(['m']),
-            departmentErpIds: null,
-            administratorId: '1',
-        });
-        await expect(write.create(ctx, args)).rejects.toThrow();
+    it('is closed to a manager', async () => {
+        const write = make(scopeOf({ kind: 'own', departmentErpIds: null }));
+        await expect(write.create(ctx, { ...args, departmentErpId: 'dept-1' })).rejects.toThrow();
     });
 
     it('is closed to a department head outside the own subtree', async () => {
-        const write = make({
-            kind: 'department',
-            managerErpIds: new Set(),
-            departmentErpIds: ['dept-1'],
-            administratorId: '1',
-        });
-        await expect(write.create(ctx, args)).rejects.toThrow();
+        await expect(
+            make(scopeOf({})).create(ctx, { ...args, departmentErpId: 'dept-9' }),
+        ).rejects.toThrow();
+    });
+
+    it('asks to choose a department when the caller has none and names none', async () => {
+        const write = make(scopeOf({ kind: 'all', departmentErpIds: null }), null);
+        await expect(write.create(ctx, args)).rejects.toThrow(/Choose the department/);
     });
 });

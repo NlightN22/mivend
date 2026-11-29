@@ -7,51 +7,93 @@ export interface ScopeLine {
     subjectId: string;
 }
 
-export interface LinePlanScope {
+// Who is asking and how they stand to one plan: the salesPlan scope resolved against the plan row.
+export interface PlanAccess {
     kind: 'own' | 'department' | 'all';
-    // ERP ids of the managers whose lines the caller owns; only used by the own scope.
-    managerErpIds: ReadonlySet<string>;
+    // ERP ids whose head and manager lines the caller may read: the caller plus granted managers.
+    readErpIds: ReadonlySet<string>;
+    // The caller's own ERP id; only lines carrying it are the caller's to change.
+    writeErpId: string | null;
+    // The caller's department and the ones below it, ERP ids; null for the whole company.
+    departmentErpIds: ReadonlySet<string> | null;
+    rootDepartmentErpId: string | null;
+    planDepartmentErpId: string;
+    isOwner: boolean;
 }
 
-export interface LineVisibility {
-    // The caller may read these lines and change what the rights allow.
-    inScope: Set<number>;
-    // Ancestors of the lines in scope, readable as totals only.
-    ancestors: Set<number>;
+export interface LineAccess {
+    // Own lines and everything below them; nothing above is ever shown.
+    visible: Set<number>;
+    // Lines the caller answers for: proposals and new child lines go under these and below.
+    owned: Set<number>;
+    // Lines whose amounts the caller may change: strictly below an owned line, the top line for the plan owner.
+    writable: Set<number>;
+    // Lines the caller may propose on or add children to: owned lines and everything below.
+    proposable: Set<number>;
+    wholePlanWrite: boolean;
 }
 
-// A department head or above sees the whole plan the plan list already admitted; a manager only the own subtree.
-export function lineVisibility(lines: readonly ScopeLine[], scope: LinePlanScope): LineVisibility {
-    const inScope = new Set<number>();
-    const ancestors = new Set<number>();
-    if (scope.kind !== 'own') {
-        for (const line of lines) inScope.add(line.id);
-        return { inScope, ancestors };
+// The owner and the company-wide scope see the whole plan, and so does the head of a parent department.
+export function readsWholePlan(access: PlanAccess): boolean {
+    if (access.kind === 'all' || access.isOwner) return true;
+    return (
+        access.kind === 'department' &&
+        access.departmentErpIds?.has(access.planDepartmentErpId) === true &&
+        access.planDepartmentErpId !== access.rootDepartmentErpId
+    );
+}
+
+export function writesWholePlan(access: PlanAccess): boolean {
+    return access.kind === 'all' || access.isOwner;
+}
+
+function descendants(
+    from: readonly number[],
+    children: ReadonlyMap<number, number[]>,
+    withSelf: boolean,
+): Set<number> {
+    const seen = new Set<number>();
+    const stack = withSelf ? [...from] : from.flatMap(id => children.get(id) ?? []);
+    while (stack.length > 0) {
+        const id = stack.pop() as number;
+        if (seen.has(id)) continue;
+        seen.add(id);
+        stack.push(...(children.get(id) ?? []));
     }
-    const byId = new Map(lines.map(line => [line.id, line]));
+    return seen;
+}
+
+export function lineAccess(lines: readonly ScopeLine[], access: PlanAccess): LineAccess {
     const children = new Map<number, number[]>();
     for (const line of lines) {
         if (line.parentLineId === null) continue;
         children.set(line.parentLineId, [...(children.get(line.parentLineId) ?? []), line.id]);
     }
-    const roots = lines.filter(
-        line => line.kind === 'manager' && scope.managerErpIds.has(line.subjectId),
-    );
-    const stack = roots.map(line => line.id);
-    while (stack.length > 0) {
-        const id = stack.pop() as number;
-        if (inScope.has(id)) continue;
-        inScope.add(id);
-        stack.push(...(children.get(id) ?? []));
-    }
-    for (const root of roots) {
-        let parent = root.parentLineId;
-        while (parent !== null && !ancestors.has(parent)) {
-            ancestors.add(parent);
-            parent = byId.get(parent)?.parentLineId ?? null;
-        }
-    }
-    return { inScope, ancestors };
+    const tops = lines.filter(line => line.parentLineId === null).map(line => line.id);
+    const wholeWrite = writesWholePlan(access);
+    const reads = (line: ScopeLine): boolean =>
+        (line.kind === 'head' || line.kind === 'manager') && access.readErpIds.has(line.subjectId);
+    const mine = (line: ScopeLine): boolean =>
+        (line.kind === 'head' || line.kind === 'manager') && line.subjectId === access.writeErpId;
+    const headed = (line: ScopeLine): boolean =>
+        access.kind === 'department' &&
+        line.kind === 'department' &&
+        line.parentLineId !== null &&
+        access.departmentErpIds?.has(line.subjectId) === true;
+    const anchors = readsWholePlan(access)
+        ? tops
+        : lines.filter(line => reads(line) || headed(line)).map(line => line.id);
+    const owned = wholeWrite
+        ? tops
+        : lines.filter(line => mine(line) || headed(line)).map(line => line.id);
+    const below = descendants(owned, children, false);
+    return {
+        visible: descendants(anchors, children, true),
+        owned: new Set(owned),
+        writable: new Set([...below, ...(wholeWrite ? tops : [])]),
+        proposable: new Set([...owned, ...below]),
+        wholePlanWrite: wholeWrite,
+    };
 }
 
 // Pure and cycle safe: the department itself plus every department below it.
@@ -78,7 +120,7 @@ export function departmentSubtree(
     return [...seen];
 }
 
-// One level of the shown lines: the roots (no parent, or a parent the caller cannot see) or the children of one line.
+// One level of the visible lines: the roots (no parent, or a parent the caller cannot see) or the children of one line.
 export function levelOf<T extends { id: number | string; parentLineId: number | null }>(
     shown: readonly T[],
     parentLineId: number | null,

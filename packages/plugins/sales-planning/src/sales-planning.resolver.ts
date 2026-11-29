@@ -11,6 +11,11 @@ import type {
 } from './sales-plan-api.types';
 import type { DiffRow } from './sales-plan-diff';
 import { SalesPlanFactService, type SalesPlanFactDto } from './sales-plan-fact.service';
+import { SalesPlanLineWriterService } from './sales-plan-line-writer.service';
+import {
+    SalesPlanDepartmentsService,
+    type CreatableDepartment,
+} from './sales-plan-departments.service';
 import { SalesPlanLinesService } from './sales-plan-lines.service';
 import { SalesPlanReadService } from './sales-plan-read.service';
 import {
@@ -32,6 +37,8 @@ export class SalesPlanningResolver {
         private readonly lines: SalesPlanLinesService,
         private readonly write: SalesPlanWriteService,
         private readonly fact: SalesPlanFactService,
+        private readonly lineWriter: SalesPlanLineWriterService,
+        private readonly departments: SalesPlanDepartmentsService,
     ) {}
 
     @Query()
@@ -82,6 +89,15 @@ export class SalesPlanningResolver {
             args,
             ctx.userHasPermissions([EDIT]),
         );
+    }
+
+    @Query()
+    @Allow(EDIT)
+    salesPlanCreatableDepartments(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { periodStart: Date; periodEnd: Date },
+    ): Promise<CreatableDepartment[]> {
+        return this.departments.creatable(ctx, args.periodStart, args.periodEnd);
     }
 
     @Query()
@@ -145,11 +161,26 @@ export class SalesPlanningResolver {
     @Mutation()
     @Transaction()
     @Allow(EDIT)
+    replaceSalesPlanLinesUnder(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { versionId: ID; parentLineId: ID; lines: LineInputArgs[] },
+    ): Promise<SalesPlanVersionDto> {
+        return this.lineWriter.replaceUnder(
+            ctx,
+            Number(args.versionId),
+            Number(args.parentLineId),
+            args.lines,
+        );
+    }
+
+    @Mutation()
+    @Transaction()
+    @Allow(EDIT)
     updateSalesPlanLines(
         @Ctx() ctx: RequestContext,
         @Args() args: { versionId: ID; changes: LineChangeArgs[] },
     ): Promise<SalesPlanVersionDto> {
-        return this.write.updateLines(ctx, Number(args.versionId), args.changes);
+        return this.lineWriter.updateLines(ctx, Number(args.versionId), args.changes);
     }
 
     @Mutation()
@@ -159,7 +190,7 @@ export class SalesPlanningResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { versionId: ID; proposals: Array<{ lineId: ID; proposalAmount: number }> },
     ): Promise<SalesPlanVersionDto> {
-        return this.write.propose(
+        return this.lineWriter.propose(
             ctx,
             Number(args.versionId),
             args.proposals.map(p => ({

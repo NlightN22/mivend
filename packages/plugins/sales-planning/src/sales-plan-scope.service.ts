@@ -9,16 +9,35 @@ import { AccessScopeService, Department } from '@mivend/plugin-access-control';
 import { findBounded } from 'shared';
 import { In } from 'typeorm';
 
-import { departmentSubtree, type LinePlanScope } from './line-scope';
+import { departmentSubtree, type PlanAccess } from './line-scope';
 
 const DEPARTMENT_CEILING = 5_000;
 const GRANT_CEILING = 1_000;
 
-export interface PlanScope extends LinePlanScope {
-    // Departments whose plans the caller may see in full; null for the whole company.
-    departmentErpIds: string[] | null;
+export interface PlanScope {
+    kind: 'own' | 'department' | 'all';
     administratorId: string | null;
+    // The caller's own ERP id; the ERP user the head and manager lines are tied to.
+    callerErpId: string | null;
+    // The caller plus granted managers: head and manager lines readable on their own account.
+    readErpIds: Set<string>;
+    // The caller's department and the ones below it; null for the whole company.
+    departmentErpIds: string[] | null;
+    rootDepartmentErpId: string | null;
 }
+
+export const accessOf = (
+    scope: PlanScope,
+    plan: { departmentErpId: string; ownerAdministratorId: string },
+): PlanAccess => ({
+    kind: scope.kind,
+    readErpIds: scope.readErpIds,
+    writeErpId: scope.callerErpId,
+    departmentErpIds: scope.departmentErpIds ? new Set(scope.departmentErpIds) : null,
+    rootDepartmentErpId: scope.rootDepartmentErpId,
+    planDepartmentErpId: plan.departmentErpId,
+    isOwner: scope.administratorId !== null && plan.ownerAdministratorId === scope.administratorId,
+});
 
 interface ErpIdFields {
     erpId?: string | null;
@@ -36,13 +55,26 @@ export class SalesPlanScopeService {
     async resolve(ctx: RequestContext): Promise<PlanScope> {
         const scope = await this.accessScope.resolveSalesPlanScope(ctx);
         const administratorId = await this.administratorIdOf(ctx, scope.administratorId);
+        const ids = [administratorId, ...(scope.grantedManagerIds ?? [])].filter(
+            (id): id is string => id !== null,
+        );
+        const people = ids.length
+            ? await findBounded(
+                  this.connection.getRepository(ctx, Administrator),
+                  { where: { id: In(ids) } },
+                  GRANT_CEILING,
+              )
+            : [];
+        const erpIdOf = (id: string): string | null =>
+            (people.find(p => String(p.id) === id)?.customFields as ErpIdFields | undefined)
+                ?.erpId ?? null;
+        const base = {
+            administratorId,
+            callerErpId: administratorId ? erpIdOf(administratorId) : null,
+            readErpIds: new Set(ids.map(erpIdOf).filter((erpId): erpId is string => !!erpId)),
+        };
         if (scope.kind === 'all') {
-            return {
-                kind: 'all',
-                managerErpIds: new Set(),
-                departmentErpIds: null,
-                administratorId,
-            };
+            return { ...base, kind: 'all', departmentErpIds: null, rootDepartmentErpId: null };
         }
         if (scope.kind === 'department') {
             const departments = await findBounded(
@@ -50,33 +82,15 @@ export class SalesPlanScopeService {
                 {},
                 DEPARTMENT_CEILING,
             );
-            const root = scope.departmentId;
+            const root = scope.departmentId ?? null;
             return {
+                ...base,
                 kind: 'department',
-                managerErpIds: new Set(),
                 departmentErpIds: root ? departmentSubtree(root, departments) : [],
-                administratorId,
+                rootDepartmentErpId: root,
             };
         }
-        const ids = [administratorId, ...(scope.grantedManagerIds ?? [])].filter(
-            (id): id is string => id !== null,
-        );
-        const managers = ids.length
-            ? await findBounded(
-                  this.connection.getRepository(ctx, Administrator),
-                  { where: { id: In(ids) } },
-                  GRANT_CEILING,
-              )
-            : [];
-        const erpIds = managers
-            .map(manager => (manager.customFields as ErpIdFields).erpId)
-            .filter((erpId): erpId is string => !!erpId);
-        return {
-            kind: 'own',
-            managerErpIds: new Set(erpIds),
-            departmentErpIds: null,
-            administratorId,
-        };
+        return { ...base, kind: 'own', departmentErpIds: null, rootDepartmentErpId: null };
     }
 
     // The scope of a superadmin carries no administrator id, so it is read from the signed-in user.

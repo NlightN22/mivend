@@ -3,20 +3,22 @@ import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { clampSkip, findBounded } from 'shared';
 
 import { SalesPlanLine } from './entities/sales-plan-line.entity';
+import { SalesPlan } from './entities/sales-plan.entity';
 import { SalesPlanVersion } from './entities/sales-plan-version.entity';
 import { allocateLines, type LineAllocation } from './line-tree';
-import { levelOf, lineVisibility, type LineVisibility } from './line-scope';
+import { levelOf, lineAccess, type LineAccess } from './line-scope';
 import type { SalesPlanLineDto } from './sales-plan-api.types';
 import { diffLines, type DiffLine, type DiffRow } from './sales-plan-diff';
 import { SalesPlanNamesService, subjectKey } from './sales-plan-names.service';
 import { SalesPlanReadService } from './sales-plan-read.service';
-import { SalesPlanScopeService } from './sales-plan-scope.service';
+import { SalesPlanScopeService, accessOf } from './sales-plan-scope.service';
 import { PLAN_LINE_CEILING } from './types';
 
 export interface VisibleLines {
     version: SalesPlanVersion;
+    plan: SalesPlan;
     shown: SalesPlanLine[];
-    visibility: LineVisibility;
+    access: LineAccess;
     allocation: Map<number, LineAllocation>;
 }
 
@@ -43,7 +45,7 @@ export class SalesPlanLinesService {
     ): Promise<SalesPlanLineDto[]> {
         const view = await this.visibleLines(ctx, versionId, metric);
         if (!view) return [];
-        const { version, shown, visibility, allocation } = view;
+        const { version, shown, access, allocation } = view;
         const draft = version.status === 'draft';
         const page = levelOf(shown, parentLineId).slice(
             clampSkip(window.skip ?? undefined),
@@ -52,7 +54,7 @@ export class SalesPlanLinesService {
         const names = await this.names.subjects(ctx, page);
         return page.map(line => {
             const sums = allocation.get(line.id as number);
-            const inScope = visibility.inScope.has(line.id as number);
+            const id = line.id as number;
             return {
                 id: String(line.id),
                 parentLineId: line.parentLineId === null ? null : String(line.parentLineId),
@@ -65,7 +67,9 @@ export class SalesPlanLinesService {
                 amount: line.amount,
                 allocated: sums?.allocated ?? 0,
                 remainder: sums?.remainder ?? 0,
-                editable: draft && canEditRight && inScope,
+                editable: draft && canEditRight && access.writable.has(id),
+                proposable: draft && canEditRight && access.proposable.has(id),
+                canAddChildren: draft && canEditRight && access.proposable.has(id),
             };
         });
     }
@@ -81,20 +85,18 @@ export class SalesPlanLinesService {
         ]);
         if (!from || !to || from.version.planId !== to.version.planId) return [];
         const plain = (view: VisibleLines): DiffLine[] =>
-            view.shown
-                .filter(line => view.visibility.inScope.has(line.id as number))
-                .map(line => ({
-                    id: line.id as number,
-                    parentLineId: line.parentLineId,
-                    kind: line.kind,
-                    subjectId: line.subjectId,
-                    metric: line.metric,
-                    amount: line.amount,
-                }));
+            view.shown.map(line => ({
+                id: line.id as number,
+                parentLineId: line.parentLineId,
+                kind: line.kind,
+                subjectId: line.subjectId,
+                metric: line.metric,
+                amount: line.amount,
+            }));
         return diffLines(plain(from), plain(to));
     }
 
-    // Lines of one version inside the caller's scope (ancestors included as totals); null when the plan is not visible.
+    // Only the caller's own lines and everything below them; null when the plan is not visible to the caller.
     async visibleLines(
         ctx: RequestContext,
         versionId: number,
@@ -110,25 +112,20 @@ export class SalesPlanLinesService {
             { where: metric ? { versionId, metric } : { versionId }, order: { id: 'ASC' } },
             PLAN_LINE_CEILING,
         );
-        const visibility = lineVisibility(
+        const plan = await this.connection
+            .getRepository(ctx, SalesPlan)
+            .findOneByOrFail({ id: version.planId });
+        const access = lineAccess(
             all.map(line => ({
                 id: line.id as number,
                 parentLineId: line.parentLineId,
                 kind: line.kind,
                 subjectId: line.subjectId,
             })),
-            scope,
+            accessOf(scope, plan),
         );
-        const shown = all.filter(
-            line =>
-                visibility.inScope.has(line.id as number) ||
-                visibility.ancestors.has(line.id as number),
-        );
-        const allocation = await this.allocation(
-            ctx,
-            shown.filter(line => visibility.inScope.has(line.id as number)),
-        );
-        return { version, shown, visibility, allocation };
+        const shown = all.filter(line => access.visible.has(line.id as number));
+        return { version, plan, shown, access, allocation: await this.allocation(ctx, shown) };
     }
 
     private async allocation(

@@ -13,6 +13,7 @@ export async function insertLevels(
     repo: Repository<SalesPlanLine>,
     versionId: number,
     lines: readonly Writable[],
+    rootParentId: number | null = null,
 ): Promise<Map<string, number>> {
     const idByKey = new Map<string, number>();
     let level = lines.filter(line => line.parentKey === null);
@@ -22,7 +23,8 @@ export async function insertLevels(
             line =>
                 new SalesPlanLine({
                     versionId,
-                    parentLineId: line.parentKey === null ? null : idByKey.get(line.parentKey)!,
+                    parentLineId:
+                        line.parentKey === null ? rootParentId : idByKey.get(line.parentKey)!,
                     kind: line.kind,
                     subjectId: line.subjectId,
                     metric: line.metric,

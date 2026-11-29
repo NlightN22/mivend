@@ -36,11 +36,15 @@ export const adminApiExtensions: DocumentNode = gql`
         targetAmount: Money!
         proposalAmount: Money
         amount: Money!
-        "Sum of the child lines in the caller's scope; remainder = amount - allocated, negative when over allocated."
+        "Sum of the child lines; remainder = amount - allocated, negative when over allocated."
         allocated: Money!
         remainder: Money!
-        "False when the caller may read the line but not change it (a manager edits only own customers)."
+        "True when the caller may change the amounts of the line: strictly below a line they own (the plan owner: the top line too)."
         editable: Boolean!
+        "True when the caller may propose an amount on the line (own line or below)."
+        proposable: Boolean!
+        "True when the caller may create lines under it with replaceSalesPlanLinesUnder."
+        canAddChildren: Boolean!
     }
 
     type SalesPlanVersion {
@@ -80,6 +84,8 @@ export const adminApiExtensions: DocumentNode = gql`
         latestVersion: SalesPlanVersion!
         "True when the caller may edit lines or submit a version of this plan."
         canEdit: Boolean!
+        "True when the caller may change lines of this draft, each line says which (editable, proposable, canAddChildren)."
+        canEditLines: Boolean!
         createdAt: DateTime!
     }
 
@@ -124,6 +130,14 @@ export const adminApiExtensions: DocumentNode = gql`
         amount: Money!
     }
 
+    type SalesPlanCreatableDepartment {
+        erpId: String!
+        name: String!
+        planExists: Boolean!
+        "Set only when the caller may see that plan."
+        existingPlanId: ID
+    }
+
     input SalesPlanLineProposalInput {
         lineId: ID!
         proposalAmount: Money!
@@ -139,7 +153,9 @@ export const adminApiExtensions: DocumentNode = gql`
     input CreateSalesPlanInput {
         periodStart: DateTime!
         periodEnd: DateTime!
-        departmentErpId: String!
+        "Optional: the caller's own department; a department head may name only departments of the own subtree."
+        departmentErpId: String
+        "Only the company-wide scope may name another owner; everyone else owns what they create."
         ownerAdministratorId: String
         parentPlanId: ID
         basis: SalesPlanBasis!
@@ -199,6 +215,11 @@ export const adminApiExtensions: DocumentNode = gql`
             take: Int
         ): [SalesPlanLine!]!
         salesPlanMetrics: [SalesPlanMetric!]!
+        "Departments the caller may create a plan for, with the plan of the period when one exists; empty for a manager."
+        salesPlanCreatableDepartments(
+            periodStart: DateTime!
+            periodEnd: DateTime!
+        ): [SalesPlanCreatableDepartment!]!
         "Fact of the plan basis from the analytics service; rows of the top-level lines, or of the children of parentLineId."
         salesPlanFact(versionId: ID!, parentLineId: ID): SalesPlanFact!
         salesPlanVersionDiff(fromVersionId: ID!, toVersionId: ID!): [SalesPlanVersionDiffRow!]!
@@ -207,6 +228,12 @@ export const adminApiExtensions: DocumentNode = gql`
     extend type Mutation {
         createSalesPlan(input: CreateSalesPlanInput!): SalesPlan!
         saveSalesPlanLines(versionId: ID!, lines: [SalesPlanLineInput!]!): SalesPlanVersion!
+        "Creates, edits and deletes the lines below one line in a single step; parentKey null means a direct child of parentLineId."
+        replaceSalesPlanLinesUnder(
+            versionId: ID!
+            parentLineId: ID!
+            lines: [SalesPlanLineInput!]!
+        ): SalesPlanVersion!
         updateSalesPlanLines(
             versionId: ID!
             changes: [SalesPlanLineChangeInput!]!

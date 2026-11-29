@@ -1,32 +1,143 @@
 import { describe, expect, it } from 'vitest';
 
-import { departmentSubtree, levelOf, lineVisibility } from '../../line-scope';
+import {
+    departmentSubtree,
+    levelOf,
+    lineAccess,
+    readsWholePlan,
+    type PlanAccess,
+    type ScopeLine,
+} from '../../line-scope';
 
-const lines = [
-    { id: 1, parentLineId: null, kind: 'department' as const, subjectId: 'dep-a' },
-    { id: 2, parentLineId: 1, kind: 'manager' as const, subjectId: 'mgr-1' },
-    { id: 3, parentLineId: 1, kind: 'manager' as const, subjectId: 'mgr-2' },
-    { id: 4, parentLineId: 2, kind: 'customer' as const, subjectId: 'customer-1' },
-    { id: 5, parentLineId: 3, kind: 'customer' as const, subjectId: 'customer-2' },
+// dept-1 > head-1 > mgr-1 > customer-1 > brand-1, mgr-2 > customer-2; head-2 > mgr-3; dept-sub > head-3 > mgr-4
+const line = (
+    id: number,
+    parentLineId: number | null,
+    kind: ScopeLine['kind'],
+    subjectId: string,
+): ScopeLine => ({ id, parentLineId, kind, subjectId });
+const tree: ScopeLine[] = [
+    line(1, null, 'department', 'dept-1'),
+    line(2, 1, 'head', 'head-1'),
+    line(3, 2, 'manager', 'mgr-1'),
+    line(4, 3, 'customer', 'customer-1'),
+    line(5, 4, 'brand', 'brand-1'),
+    line(6, 2, 'manager', 'mgr-2'),
+    line(7, 6, 'customer', 'customer-2'),
+    line(8, 1, 'head', 'head-2'),
+    line(9, 8, 'manager', 'mgr-3'),
+    line(10, 1, 'department', 'dept-sub'),
+    line(11, 10, 'head', 'head-3'),
+    line(12, 11, 'manager', 'mgr-4'),
 ];
 
-describe('lineVisibility', () => {
-    it('shows every line to a department head and above', () => {
-        const view = lineVisibility(lines, { kind: 'department', managerErpIds: new Set() });
-        expect([...view.inScope].sort()).toEqual([1, 2, 3, 4, 5]);
-        expect(view.ancestors.size).toBe(0);
+const access = (over: Partial<PlanAccess>): PlanAccess => ({
+    kind: 'own',
+    readErpIds: new Set(),
+    writeErpId: null,
+    departmentErpIds: null,
+    rootDepartmentErpId: null,
+    planDepartmentErpId: 'dept-1',
+    isOwner: false,
+    ...over,
+});
+const ids = (set: Set<number>): number[] => [...set].sort((a, b) => a - b);
+
+const manager = access({ readErpIds: new Set(['mgr-1']), writeErpId: 'mgr-1' });
+const head = access({
+    kind: 'department',
+    readErpIds: new Set(['head-1']),
+    writeErpId: 'head-1',
+    departmentErpIds: new Set(['dept-1', 'dept-sub']),
+    rootDepartmentErpId: 'dept-1',
+});
+
+describe('manager', () => {
+    const view = lineAccess(tree, manager);
+
+    it('sees the own manager line and the customers and brands below, nothing above or beside', () => {
+        expect(ids(view.visible)).toEqual([3, 4, 5]);
     });
 
-    it('limits a manager to the own subtree and shows the department line as a total only', () => {
-        const view = lineVisibility(lines, { kind: 'own', managerErpIds: new Set(['mgr-1']) });
-        expect([...view.inScope].sort()).toEqual([2, 4]);
-        expect([...view.ancestors]).toEqual([1]);
+    it('changes customers and brands under the own line, not the target of the own line', () => {
+        expect(ids(view.writable)).toEqual([4, 5]);
+        expect(ids(view.proposable)).toEqual([3, 4, 5]);
+        expect(view.wholePlanWrite).toBe(false);
     });
 
-    it('shows nothing to a manager with no line in the plan', () => {
-        const view = lineVisibility(lines, { kind: 'own', managerErpIds: new Set(['mgr-9']) });
-        expect(view.inScope.size).toBe(0);
-        expect(view.ancestors.size).toBe(0);
+    it('is a stranger to a plan with no line of the own', () => {
+        const stranger = lineAccess(
+            tree,
+            access({ readErpIds: new Set(['mgr-9']), writeErpId: 'mgr-9' }),
+        );
+        expect(stranger.visible.size).toBe(0);
+        expect(stranger.writable.size).toBe(0);
+    });
+});
+
+describe('head of a group', () => {
+    const view = lineAccess(tree, head);
+
+    it('sees the own head line and the managers, customers and brands below, not a peer head or the department', () => {
+        expect(ids(view.visible)).toEqual([2, 3, 4, 5, 6, 7]);
+    });
+
+    it('sets the targets of the managers below, not the own head target, and not a peer subtree', () => {
+        expect(ids(view.writable)).toEqual([3, 4, 5, 6, 7]);
+        expect(ids(view.proposable)).toEqual([2, 3, 4, 5, 6, 7]);
+    });
+});
+
+describe('plan owner and the company-wide scope', () => {
+    it('see and change the whole plan, the top line included', () => {
+        const owner = lineAccess(tree, { ...head, isOwner: true, writeErpId: 'boss' });
+        expect(ids(owner.visible)).toHaveLength(12);
+        expect(owner.writable.has(1)).toBe(true);
+        expect(owner.wholePlanWrite).toBe(true);
+        const director = lineAccess(tree, access({ kind: 'all' }));
+        expect(ids(director.visible)).toHaveLength(12);
+        expect(ids(director.writable)).toHaveLength(12);
+    });
+});
+
+describe('head of a parent or a sub-department', () => {
+    it('a head of a parent department reads the whole plan below, and changes nothing', () => {
+        const parent = access({
+            kind: 'department',
+            departmentErpIds: new Set(['dept-0', 'dept-1', 'dept-sub']),
+            rootDepartmentErpId: 'dept-0',
+            writeErpId: 'boss-0',
+        });
+        expect(readsWholePlan(parent)).toBe(true);
+        const view = lineAccess(tree, parent);
+        expect(ids(view.visible)).toHaveLength(12);
+        expect(view.writable.size).toBe(0);
+    });
+
+    it('a head of a sub-department sees that department line and below, and sets what is below it', () => {
+        const sub = access({
+            kind: 'department',
+            departmentErpIds: new Set(['dept-sub']),
+            rootDepartmentErpId: 'dept-sub',
+            writeErpId: 'boss-sub',
+        });
+        const view = lineAccess(tree, sub);
+        expect(ids(view.visible)).toEqual([10, 11, 12]);
+        expect(ids(view.writable)).toEqual([11, 12]);
+        expect(ids(view.proposable)).toEqual([10, 11, 12]);
+    });
+
+    it('a non-owner head of the plan department does not read the whole plan', () => {
+        expect(readsWholePlan(head)).toBe(false);
+    });
+});
+
+describe('levelOf', () => {
+    it('roots at the own top visible line and lists the direct children of a line', () => {
+        const visible = tree.filter(l => lineAccess(tree, manager).visible.has(l.id));
+        expect(levelOf(visible, null).map(l => l.id)).toEqual([3]);
+        expect(levelOf(visible, 3).map(l => l.id)).toEqual([4]);
+        expect(levelOf(visible, 5)).toEqual([]);
     });
 });
 
@@ -47,46 +158,5 @@ describe('departmentSubtree', () => {
             { erpId: 'b', parentErpId: 'a' },
         ];
         expect(departmentSubtree('a', departments).sort()).toEqual(['a', 'b']);
-    });
-});
-
-describe('lineVisibility with a head level', () => {
-    const tree = [
-        { id: 1, parentLineId: null, kind: 'department' as const, subjectId: 'dep-a' },
-        { id: 2, parentLineId: 1, kind: 'head' as const, subjectId: 'head-1' },
-        { id: 3, parentLineId: 2, kind: 'manager' as const, subjectId: 'mgr-1' },
-        { id: 4, parentLineId: 2, kind: 'manager' as const, subjectId: 'mgr-2' },
-        { id: 5, parentLineId: 3, kind: 'customer' as const, subjectId: 'customer-1' },
-    ];
-
-    it('shows the head and the department above a manager as read-only totals', () => {
-        const view = lineVisibility(tree, { kind: 'own', managerErpIds: new Set(['mgr-1']) });
-        expect([...view.inScope].sort()).toEqual([3, 5]);
-        expect([...view.ancestors].sort()).toEqual([1, 2]);
-    });
-
-    it('lets a department head see and edit the head line with everything below', () => {
-        const view = lineVisibility(tree, { kind: 'department', managerErpIds: new Set() });
-        expect(view.inScope.has(2)).toBe(true);
-        expect(view.ancestors.size).toBe(0);
-    });
-});
-
-describe('levelOf', () => {
-    const shown = [
-        { id: 1, parentLineId: null },
-        { id: 2, parentLineId: 1 },
-        { id: 3, parentLineId: 1 },
-        { id: 4, parentLineId: 2 },
-        { id: 9, parentLineId: 8 },
-    ];
-
-    it('returns the roots: no parent, or a parent the caller cannot see', () => {
-        expect(levelOf(shown, null).map(l => l.id)).toEqual([1, 9]);
-    });
-
-    it('returns only the direct children of the given line', () => {
-        expect(levelOf(shown, 1).map(l => l.id)).toEqual([2, 3]);
-        expect(levelOf(shown, 4)).toEqual([]);
     });
 });

@@ -268,11 +268,13 @@ Saved views are capped (name 80, pageKey 64 of `[A-Za-z0-9._-]`, filters 16 KB J
 
 ### Sales plans (#418)
 
-`ReadSalesPlans` opens the plans inside the `salesPlan` scope (manager `own`: the own manager line and below; department head
-`department`: the subtree of the own department; general director `all`); `EditSalesPlans` changes a draft inside that
-scope (targets for `department` and `all`, only `proposalAmount` of own lines for `own`); `SubmitSalesPlans` (department head,
-general director) sends a draft to the approvals service. Plan against fact also needs the analytics scope of the caller.
-Delivered to existing roles by the 1.1.66 release grants. Details: `docs/sales-planning.md`.
+`ReadSalesPlans` opens plans, `EditSalesPlans` changes a draft, `SubmitSalesPlans` (department head, general director) sends it to
+the approvals service. Visibility and writes follow the plan tree, not only the role: a person sees the own line (a `head` or
+`manager` line carrying their ERP user id, or the department line of their own department inside a parent plan) and everything
+below it, the plan owner and the `all` scope see the whole plan, and the head of a parent department reads the plan of a
+department below. Nothing above the own line is shown. The `salesPlan` scope (manager `own`, department head `department`,
+general director `all`) decides who may create plans (department scope for the own subtree, `all` for any, `own` none) and
+who reads whole plans. Plan against fact also needs `ReadAnalytics`. Details and the role x level table: `docs/sales-planning.md`.
 
 ### Bulk operations (#337)
 

@@ -83,19 +83,38 @@ one split of its customer line and the split sums to the parent.
 
 ## Access
 
-Rights `ReadSalesPlans`, `EditSalesPlans` and `SubmitSalesPlans` (docs/access-control.md) gate the admin API; the
-`salesPlan` scope decides what each role sees, and it is applied before any aggregate, allocation sums included.
+Rights `ReadSalesPlans`, `EditSalesPlans` and `SubmitSalesPlans` (docs/access-control.md) gate the admin API; the `salesPlan`
+scope and the plan tree decide the rest. The model is a classic hierarchy: everyone answers for the own part and sees
+only the own line and everything below it. Nothing above the own line is shown, not even as a total.
 
-- **Manager (own):** plans that carry a line of the caller's manager id (or of a manager who granted visibility); inside
-  them only that manager line and everything below it. The head and department lines above are shown as read-only totals whose
-  sums cover the lines in scope only. A manager may change `proposalAmount` of the own lines in a draft, nothing else.
-- **Department head (department):** plans of the own department and the departments below it, whole (the head lines included); may edit lines,
-  create plans for the subtree, revise, withdraw and submit.
-- **General director (all):** every plan.
+The caller is tied to a line by the administrator's ERP id (`customFields.erpId`, the ERP user): a `head` or `manager`
+line carries it as `subjectId`. A department line is tied by the caller's department (the scope's department and the ones
+below it) and by plan ownership (`ownerAdministratorId`).
 
-Subjects are ERP ids: a department line carries the department ERP id, a manager line the administrator's ERP id, a
-customer line the counterparty ERP id and a brand line the manufacturer id, so the same keys serve the analytics
-service and a later seed from the ERP. Deciding belongs to the approvals service, not to a mivend right.
+| Who | Sees | Changes amounts of | Proposes / adds lines under | Plan as a whole |
+| --- | --- | --- | --- | --- |
+| Manager (`own`) | own manager line, its customers and brands | customer and brand lines below the own line | own line and below | none; creates no plan |
+| Head of a group (department scope, own `head` line) | own head line and everything below, not a peer head, not the department | manager lines below the own head line and what is below them | own head line and below | none |
+| Head of a sub-department (department scope) | the department line of the own department inside the parent plan and below | everything below that line | that line and below | none |
+| Plan owner (department scope) | the whole plan | every line, the top line included | every line | save, revise, withdraw, submit |
+| Head of a parent department | the whole plan of a department below the own one | nothing | nothing | none |
+| General director (`all`), superadmin | every plan | every line | every line | everything; may name another owner |
+
+- A target is set from above: the own line's target is never changed by its holder, only proposed on (`proposalAmount`).
+- A plan is listed when the caller owns it, heads a department above it, or has a line of the own in any of its versions;
+  for anyone else the plan, its versions, lines, fact, diff and status counts answer as if it did not exist.
+- Allocation sums, the remainder, the fact and the revision diff are computed over the visible lines only.
+- Creating a plan: a department head for the own department and the ones below it (department taken from the caller when not
+  named), the general director for any; a manager none. The creator owns the plan (only the general director may name another owner).
+  A department that already has a plan for the period is refused with a clear error. `salesPlanCreatableDepartments` lists the
+  departments the form may offer, with the existing plan of the period.
+- Line-level writes (`updateSalesPlanLines`, `proposeSalesPlanLines`, `replaceSalesPlanLinesUnder`) check every line against
+  the table under the plan lock and validate the whole tree again; a customer line may be placed only on a customer the
+  caller sees. `saveSalesPlanLines`, revise, withdraw and submit are for the plan owner and the company-wide scope.
+
+Subjects are ERP ids: a department line carries the department ERP id, a head and a manager line the person's ERP user id,
+a customer line the counterparty ERP id and a brand line the manufacturer id, so the same keys serve the analytics service
+and a later seed from the ERP. Deciding belongs to the approvals service, not to a mivend right.
 
 ## Fact and plan against fact
 
@@ -109,8 +128,8 @@ department and head lines are the sum of the lines below them (managers, heads);
 with the largest total) are converted to minor units. Which metrics have a fact is data: `sales_plan_metric.factSource`
 names the analytics measure (`turnover`), null means none (gross profit). The period is counted in whole days of the
 business time zone. A figure is `null`, never zero, when the service does not answer, when the caller lacks
-`ReadAnalytics`, when the answer is limited to the caller's analytics scope and does not contain the key, and for a
-line shown only as a total outside the caller's plan scope. `gap` is fact minus plan.
+`ReadAnalytics`, and when the answer is limited to the caller's analytics scope and does not contain the key. Only the
+caller's visible lines get a row. `gap` is fact minus plan.
 
 ## Stages
 

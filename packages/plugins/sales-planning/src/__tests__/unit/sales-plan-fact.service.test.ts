@@ -18,14 +18,14 @@ const line = (
 });
 
 function make(
-    inScope: number[],
+    visible: number[],
     limited: boolean,
 ): { service: SalesPlanFactService; orders: { query: ReturnType<typeof vi.fn> } } {
     const shown = [
         line(1, null, 'department', 'dept', 1000),
         line(2, 1, 'manager', 'mgr-1', 500),
         line(3, 1, 'manager', 'mgr-2', 400),
-    ];
+    ].filter(l => visible.includes(l.id as number));
     const orders = {
         query: vi.fn(async () => ({
             state: 'OK',
@@ -47,7 +47,6 @@ function make(
             visibleLines: async () => ({
                 version: { planId: 1, basis: 'orders' },
                 shown,
-                visibility: { inScope: new Set(inScope), ancestors: new Set([1]) },
             }),
         } as never,
         orders as never,
@@ -59,18 +58,18 @@ function make(
 const ctx = {} as never;
 
 describe('salesPlanFact', () => {
-    it('gives a department line shown only as a total no fact and no gap', async () => {
+    it('answers for the own line only: a manager gets no row for the department or a colleague', async () => {
         const { service } = make([2], true);
         const { rows } = await service.fact(ctx, 1, null, true);
         expect(rows).toEqual([
-            expect.objectContaining({ lineId: '1', plan: 1000, fact: null, gap: null }),
+            expect.objectContaining({ lineId: '2', plan: 500, fact: 12_345, gap: 12_345 - 500 }),
         ]);
     });
 
     it('has no fact for a manager the limited analytics answer left out, never zero', async () => {
         const { service } = make([1, 2, 3], true);
         const { rows } = await service.fact(ctx, 1, 1, true);
-        expect(rows.find(r => r.lineId === '2')).toMatchObject({ fact: 12_345, gap: 12_345 - 500 });
+        expect(rows.find(r => r.lineId === '2')).toMatchObject({ fact: 12_345 });
         expect(rows.find(r => r.lineId === '3')).toMatchObject({ fact: null, gap: null });
     });
 

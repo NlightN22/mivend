@@ -52,7 +52,7 @@ export class SalesPlanFactService {
     ): Promise<SalesPlanFactDto> {
         const view = await this.lines.visibleLines(ctx, versionId);
         if (!view) throw new EntityNotFoundError('SalesPlanVersion', String(versionId));
-        const { version, shown, visibility } = view;
+        const { version, shown } = view;
         const plan = await this.connection
             .getRepository(ctx, SalesPlan)
             .findOneByOrFail({ id: version.planId });
@@ -61,9 +61,7 @@ export class SalesPlanFactService {
             (await this.read.metrics(ctx)).map(metric => [metric.code, metric.factSource]),
         );
         const withFact = (line: { metric: string; id: number | string }): boolean =>
-            mayReadFact &&
-            sources.get(line.metric) === TURNOVER_SOURCE &&
-            visibility.inScope.has(line.id as number);
+            mayReadFact && sources.get(line.metric) === TURNOVER_SOURCE;
         const turnoverLines = shown.filter(line => withFact(line));
         const { from, to } = periodBounds(plan.periodStart, plan.periodEnd, businessTimeZone());
         const managers = turnoverLines.some(line => line.kind !== 'customer')

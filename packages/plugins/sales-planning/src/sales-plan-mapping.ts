@@ -26,7 +26,7 @@ export function toPlanDto(
     latest: SalesPlanVersion,
     departments: ReadonlyMap<string, string>,
     owners: ReadonlyMap<string, string>,
-    mayEdit: boolean,
+    may: { whole: boolean; lines: boolean },
 ): SalesPlanDto {
     return {
         id: String(plan.id),
@@ -42,7 +42,8 @@ export function toPlanDto(
         effectiveVersionId:
             plan.effectiveVersionId === null ? null : String(plan.effectiveVersionId),
         latestVersion: toVersionDto(plan, latest),
-        canEdit: mayEdit && latest.status === 'draft',
+        canEdit: may.whole && latest.status === 'draft',
+        canEditLines: may.lines && latest.status === 'draft',
         createdAt: plan.createdAt,
     };
 }

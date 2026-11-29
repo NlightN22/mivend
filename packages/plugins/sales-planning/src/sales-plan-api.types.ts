@@ -27,6 +27,7 @@ export interface SalesPlanDto {
     effectiveVersionId: string | null;
     latestVersion: SalesPlanVersionDto;
     canEdit: boolean;
+    canEditLines: boolean;
     createdAt: Date;
 }
 
@@ -43,6 +44,8 @@ export interface SalesPlanLineDto {
     allocated: number;
     remainder: number;
     editable: boolean;
+    proposable: boolean;
+    canAddChildren: boolean;
 }
 
 export interface SalesPlanListOptions {
