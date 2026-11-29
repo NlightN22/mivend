@@ -1,5 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { Administrator, RequestContext, TransactionalConnection } from '@vendure/core';
+import {
+    Administrator,
+    AdministratorService,
+    RequestContext,
+    TransactionalConnection,
+} from '@vendure/core';
 import { AccessScopeService, Department } from '@mivend/plugin-access-control';
 import { findBounded } from 'shared';
 import { In } from 'typeorm';
@@ -25,12 +30,12 @@ export class SalesPlanScopeService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly accessScope: AccessScopeService,
+        private readonly administrators: AdministratorService,
     ) {}
 
     async resolve(ctx: RequestContext): Promise<PlanScope> {
         const scope = await this.accessScope.resolveSalesPlanScope(ctx);
-        const administratorId =
-            scope.administratorId != null ? String(scope.administratorId) : null;
+        const administratorId = await this.administratorIdOf(ctx, scope.administratorId);
         if (scope.kind === 'all') {
             return {
                 kind: 'all',
@@ -72,5 +77,16 @@ export class SalesPlanScopeService {
             departmentErpIds: null,
             administratorId,
         };
+    }
+
+    // The scope of a superadmin carries no administrator id, so it is read from the signed-in user.
+    private async administratorIdOf(
+        ctx: RequestContext,
+        fromScope: string | number | undefined,
+    ): Promise<string | null> {
+        if (fromScope != null) return String(fromScope);
+        if (!ctx.activeUserId) return null;
+        const administrator = await this.administrators.findOneByUserId(ctx, ctx.activeUserId);
+        return administrator ? String(administrator.id) : null;
     }
 }
