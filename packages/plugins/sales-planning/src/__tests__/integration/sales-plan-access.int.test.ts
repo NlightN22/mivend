@@ -354,6 +354,20 @@ describe('who sees the plan', () => {
         expect(await total({ departmentManagerId: { in: [''] } })).toBe(0);
     });
 
+    it('matches the owner filter only on plans the caller reads whole (#416)', async () => {
+        await draft();
+        const total = async (s: PlanScope, filter: Record<string, unknown>): Promise<number> => {
+            scope = s;
+            return (await read.list(ctx, { filter }, true)).totalItems;
+        };
+        const byOwner = { departmentManagerId: { in: [OWNER] } };
+        expect(await total(scopes.owner(), byOwner)).toBe(1);
+        expect(await total(scopes.parentHead(), byOwner)).toBe(1);
+        expect(await total(scopes.head(), byOwner)).toBe(0);
+        expect(await total(scopes.manager(), byOwner)).toBe(0);
+        expect(await total(scopes.manager(), { departmentManagerId: { notIn: [OWNER] } })).toBe(1);
+    });
+
     it('lists it for its owner, the head and manager inside it and the head above, never for a stranger', async () => {
         await draft();
         const count = async (s: PlanScope): Promise<number> => {

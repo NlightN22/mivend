@@ -150,6 +150,10 @@ list (the shared list filter engine, or any future one) must accept all of these
 entity registry, never by hand; a hand-made filter for a registered entity is a defect. A list that cannot take an
 operator of its entity is not done.
 
+Not every entity column is plain: a column whose value the response hides from some callers (the sales plan manager,
+shown only to readers of the whole plan) is visibility-gated. Its server filter matches the value only on rows the
+caller may see it on (other rows read as "Not specified"), never the stored value, or the filter becomes an oracle.
+
 ## Home widgets
 
 "New arrivals", "On sale" and "Popular" take ids from `newArrivalProductIds`, `saleProductIds` and `popularProductIds`

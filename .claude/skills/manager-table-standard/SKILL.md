@@ -83,6 +83,8 @@ tab or a top-level `*Page.vue`.
    (`entityColumn` for builder columns outside a table). A hand-made filter for a registered entity is a
    defect (`entityFilters.test.ts` scans `*Columns.ts`). The service behind the list must accept the whole
    operator set (`in`, `notIn`, `Not specified`, groups where the entity has them), or the list is not done.
+   A column whose value the DTO hides from some callers (sales plan manager) is visibility-gated, not plain: its
+   server filter matches only rows the caller may see the value on, else the filter leaks the hidden value.
 
 3. **Every filter shown in the UI must be backed by a real server-side (or, for a justified
    bounded/exempt list, real client-side) filter — never a funnel icon with nothing behind it.**

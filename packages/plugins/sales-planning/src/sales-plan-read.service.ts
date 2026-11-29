@@ -178,7 +178,7 @@ export class SalesPlanReadService {
                 planSearch: `%${term.replace(/[\\%_]/g, '\\$&')}%`,
             });
         }
-        applyPlanFilter(qb, options?.filter ?? undefined);
+        applyPlanFilter(qb, options?.filter ?? undefined, scope);
         return qb;
     }
 
