@@ -12,8 +12,8 @@ import {
     SetAdministratorRolesDocument,
     type AdministratorListOptions,
     type ErpUserListOptions,
-    type PortalUserStatus,
 } from './generated/graphql';
+import type { PortalUserLists } from './usersFilter';
 
 // Issue #119 Phase 2 — manager-portal Settings > Users (see access-control.plugin.ts's own
 // PortalUserStatus/portalUsers doc comments for the backend side).
@@ -29,14 +29,9 @@ export interface PortalUser {
 
 export async function fetchPortalUsers(
     options: AdministratorListOptions,
-    statuses: PortalUserStatus[] = [],
-    excludeStatuses: PortalUserStatus[] = [],
+    lists: PortalUserLists = {},
 ): Promise<{ items: PortalUser[]; totalItems: number }> {
-    const result = await adminApi(PortalUsersDocument, {
-        options,
-        statuses: statuses.length ? statuses : undefined,
-        excludeStatuses: excludeStatuses.length ? excludeStatuses : undefined,
-    });
+    const result = await adminApi(PortalUsersDocument, { options, ...lists });
     return {
         items: result.portalUsers.items.map(a => ({
             id: a.id,
@@ -90,8 +85,13 @@ export interface PendingErpUserRow {
 
 export async function fetchPendingErpUsers(
     options: ErpUserListOptions,
+    departments: { in?: string[]; notIn?: string[] } = {},
 ): Promise<{ items: PendingErpUserRow[]; totalItems: number }> {
-    const result = await adminApi(PendingErpUsersPageDocument, { options });
+    const result = await adminApi(PendingErpUsersPageDocument, {
+        options,
+        departmentIds: departments.in,
+        excludeDepartmentIds: departments.notIn,
+    });
     return result.pendingErpUsers;
 }
 

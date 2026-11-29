@@ -77,7 +77,7 @@ function columnFiles(dir: string): string[] {
     return readdirSync(dir).flatMap(name => {
         const path = join(dir, name);
         if (statSync(path).isDirectory()) return name === '__tests__' ? [] : columnFiles(path);
-        return /Columns\.ts$/.test(name) ? [path] : [];
+        return /Columns\.ts$|\.vue$/.test(name) ? [path] : [];
     });
 }
 
@@ -87,6 +87,15 @@ describe('guard: registered entities are filtered only through the registry', ()
 
     it('finds the column files', () => {
         expect(files.length).toBeGreaterThan(10);
+        for (const name of [
+            'TeamDirectoryTable',
+            'UsersDataTable',
+            'VisibilityGrantsDataTable',
+            'PendingErpUsersDataTable',
+            'CustomerDocumentsDataTable',
+        ]) {
+            expect(files.some(f => f.endsWith(`/${name}.vue`))).toBe(true);
+        }
     });
 
     it('a column of a registered entity with a picker filter spreads entityFilter', () => {

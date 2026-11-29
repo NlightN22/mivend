@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { FilterCondition } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
+import type {
+    FilterCondition,
+    FilterOption,
+} from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
+import { entityColumn, entityFilter } from '../../api/entityFilters';
 import { useRoleLabels } from '../../composables/useRoleLabels';
 import {
     MvButton,
@@ -26,8 +30,9 @@ const props = defineProps<{
     totalItems: number;
     page: number;
     pageSize: number;
-    statusFilter: string[];
-    excludeStatusFilter: string[];
+    conditions: FilterCondition[];
+    departmentOptions: FilterOption[];
+    branchOptions: FilterOption[];
     searchFilter: string;
     roles: RoleSummary[];
     savingRoleId: string | null;
@@ -36,7 +41,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-    'update:filters': [filters: { statuses: string[]; excludeStatuses: string[]; search: string }];
+    'update:filters': [filters: { conditions: FilterCondition[]; search: string }];
     'update:page': [page: number];
     'update:page-size': [size: number];
     'toggle-active': [user: PortalUser, isActive: boolean];
@@ -73,6 +78,10 @@ const ALL_COLUMNS = computed<AdvancedDataTableColumn[]>(() => [
         priority: 5,
         minWidth: 110,
         filterConfig: { type: 'none' },
+        ...entityFilter('department', {
+            options: props.departmentOptions,
+            serverField: 'departmentId',
+        }),
     },
     {
         field: 'role',
@@ -122,29 +131,13 @@ interface UserFilterState {
 }
 const BLANK_FILTERS: UserFilterState = { emailAddress: '' };
 
-const conditions = computed<FilterCondition[]>(() => [
-    ...(props.statusFilter.length
-        ? [{ columnKey: 'status', operator: 'in' as const, value: props.statusFilter }]
-        : []),
-    ...(props.excludeStatusFilter.length
-        ? [{ columnKey: 'status', operator: 'notIn' as const, value: props.excludeStatusFilter }]
-        : []),
+// The branch has no column of its own: the rows do not show it.
+const extraFilterColumns = computed(() => [
+    entityColumn('branch', { options: props.branchOptions, serverField: 'branchId' }),
 ]);
 
-// Several "is one of" conditions narrow each other; "is not one of" conditions add up.
 function onConditions(next: FilterCondition[]): void {
-    const lists = (op: string): string[][] =>
-        next
-            .filter(c => c.columnKey === 'status' && c.operator === op && Array.isArray(c.value))
-            .map(c => c.value as string[]);
-    const included = lists('in');
-    emit('update:filters', {
-        statuses: included.length
-            ? included.reduce((all, list) => all.filter(v => list.includes(v)))
-            : [],
-        excludeStatuses: [...new Set(lists('notIn').flat())],
-        search: tableState.value.filters.emailAddress,
-    });
+    emit('update:filters', { conditions: next, search: tableState.value.filters.emailAddress });
 }
 
 const { state: tableState } = useDataTableState<UserFilterState>(
@@ -167,12 +160,7 @@ const { state: tableState } = useDataTableState<UserFilterState>(
 
 watch(
     () => tableState.value.filters,
-    f =>
-        emit('update:filters', {
-            statuses: props.statusFilter,
-            excludeStatuses: props.excludeStatusFilter,
-            search: f.emailAddress,
-        }),
+    f => emit('update:filters', { conditions: props.conditions, search: f.emailAddress }),
     { deep: true },
 );
 watch(
@@ -246,7 +234,8 @@ function confirmDeactivate(): void {
         data-key="id"
         :row-height-px="49"
         :header-height-px="65"
-        :conditions="conditions"
+        :conditions="props.conditions"
+        :extra-filter-columns="extraFilterColumns"
         :default-filters="BLANK_FILTERS"
         :search="{ filterKey: 'emailAddress', placeholder: t('settingsAccess.users.search') }"
         :empty-message="t('settingsAccess.users.empty')"

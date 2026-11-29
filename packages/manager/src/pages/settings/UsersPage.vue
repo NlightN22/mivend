@@ -3,10 +3,16 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useLatestRequest, MvFilterChips, MvNotice, type FilterChip } from '@mivend/ui-kit';
 import {
+    conditionsFromQuery,
+    conditionsToQuery,
     toVendureFilter,
     type FilterCondition,
 } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
 import type { FilterColumn } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterBuilderTypes';
+import { entityColumn } from '../../api/entityFilters';
+import { conditionsToPortalUserLists, USERS_FILTER_COLUMNS } from '../../api/usersFilter';
+import { useBranchFilterOptions } from '../../composables/useBranchFilterOptions';
+import { listConditionValues } from '../../utils/dateConditionRange';
 import { useAuthStore } from '../../stores/auth';
 import UsersDataTable from '../../components/settings/UsersDataTable.vue';
 import DiscountLimitsDialog from '../../components/settings/DiscountLimitsDialog.vue';
@@ -35,6 +41,7 @@ const authStore = useAuthStore();
 type ViewKey = 'users' | 'pending';
 const PENDING_FILTER_COLUMNS: FilterColumn[] = [
     { key: 'position', label: 'position', type: 'select', serverField: 'positionErpId' },
+    entityColumn('department', { options: [], serverField: 'departmentId' }),
 ];
 const view = ref<ViewKey>('users');
 const counts = ref({ users: 0, pending: 0 });
@@ -47,6 +54,10 @@ const viewChips = computed<FilterChip[]>(() => [
 ]);
 
 const departments = ref<DepartmentOption[]>([]);
+const branchOptions = useBranchFilterOptions();
+const departmentOptions = computed(() =>
+    departments.value.map(d => ({ value: d.erpId, label: d.name })),
+);
 function departmentName(departmentId: string | null): string {
     if (!departmentId) return '—';
     return departments.value.find(d => d.erpId === departmentId)?.name ?? departmentId;
@@ -64,8 +75,7 @@ const pageSize = ref(20);
 const page = ref(1);
 const totalItems = ref(0);
 const users = ref<PortalUser[]>([]);
-const statusFilter = ref<string[]>([]);
-const excludeStatusFilter = ref<string[]>([]);
+const conditions = ref<FilterCondition[]>([]);
 const searchFilter = ref('');
 
 // Pending dataset state
@@ -81,15 +91,13 @@ const creatingErpId = ref<string | null>(null);
 interface UrlFilters {
     [key: string]: string;
     view: string;
-    status: string;
-    notStatus: string;
+    filters: string;
     search: string;
     pageSize: string;
 }
 const URL_FILTER_DEFAULTS: UrlFilters = {
     view: 'users',
-    status: '',
-    notStatus: '',
+    filters: '',
     search: '',
     pageSize: '20',
 };
@@ -99,8 +107,7 @@ const { fromQuery, toQuery } = useUrlSyncedState(URL_FILTER_DEFAULTS);
     const parsed = { ...URL_FILTER_DEFAULTS };
     fromQuery(parsed, page);
     if (parsed.view === 'pending') view.value = 'pending';
-    if (parsed.status) statusFilter.value = parsed.status.split(',').filter(Boolean);
-    if (parsed.notStatus) excludeStatusFilter.value = parsed.notStatus.split(',').filter(Boolean);
+    conditions.value = conditionsFromQuery(parsed.filters, USERS_FILTER_COLUMNS);
     if (parsed.search) searchFilter.value = parsed.search;
     if (parsed.pageSize) pageSize.value = Number(parsed.pageSize);
 }
@@ -108,8 +115,7 @@ const { fromQuery, toQuery } = useUrlSyncedState(URL_FILTER_DEFAULTS);
 function buildUrlFilters(): UrlFilters {
     return {
         view: view.value,
-        status: statusFilter.value.join(','),
-        notStatus: excludeStatusFilter.value.join(','),
+        filters: conditionsToQuery(conditions.value),
         search: searchFilter.value,
         pageSize: String(pageSize.value),
     };
@@ -125,8 +131,7 @@ const { loading: usersLoading, run: loadUsers } = useLatestRequest(
                     ? { emailAddress: { contains: searchFilter.value } }
                     : undefined,
             },
-            statusFilter.value as ('active' | 'inactive')[],
-            excludeStatusFilter.value as ('active' | 'inactive')[],
+            conditionsToPortalUserLists(conditions.value),
         ),
     result => {
         users.value = result.items;
@@ -136,16 +141,22 @@ const { loading: usersLoading, run: loadUsers } = useLatestRequest(
 
 const { loading: pendingLoading, run: loadPending } = useLatestRequest(
     () =>
-        fetchPendingErpUsers({
-            skip: (pendingPage.value - 1) * pendingPageSize.value,
-            take: pendingPageSize.value,
-            filter: {
-                ...(pendingSearchFilter.value
-                    ? { fullName: { contains: pendingSearchFilter.value } }
-                    : {}),
-                ...toVendureFilter(pendingConditions.value, PENDING_FILTER_COLUMNS),
+        fetchPendingErpUsers(
+            {
+                skip: (pendingPage.value - 1) * pendingPageSize.value,
+                take: pendingPageSize.value,
+                filter: {
+                    ...(pendingSearchFilter.value
+                        ? { fullName: { contains: pendingSearchFilter.value } }
+                        : {}),
+                    ...toVendureFilter(
+                        pendingConditions.value.filter(c => c.columnKey !== 'department'),
+                        PENDING_FILTER_COLUMNS,
+                    ),
+                },
             },
-        }),
+            listConditionValues(pendingConditions.value, 'department'),
+        ),
     result => {
         pendingUsers.value = result.items;
         pendingTotalItems.value = result.totalItems;
@@ -156,7 +167,7 @@ async function loadCounts(): Promise<void> {
     counts.value = await fetchPortalUserCounts();
 }
 
-watch([statusFilter, excludeStatusFilter, searchFilter, pageSize], () => {
+watch([conditions, searchFilter, pageSize], () => {
     page.value = 1;
 });
 // useLatestRequest has no error channel, so a failed fetch is surfaced here instead of leaving stale rows.
@@ -176,7 +187,7 @@ async function safeLoadPending(): Promise<void> {
     }
 }
 
-watch([page, statusFilter, excludeStatusFilter, searchFilter, pageSize], () => {
+watch([page, conditions, searchFilter, pageSize], () => {
     if (view.value === 'users') void safeLoadUsers();
     toQuery(buildUrlFilters(), page);
 });
@@ -193,13 +204,8 @@ watch(
     () => void safeLoadPending(),
 );
 
-function onUsersFilters(filters: {
-    statuses: string[];
-    excludeStatuses: string[];
-    search: string;
-}): void {
-    statusFilter.value = filters.statuses;
-    excludeStatusFilter.value = filters.excludeStatuses;
+function onUsersFilters(filters: { conditions: FilterCondition[]; search: string }): void {
+    conditions.value = filters.conditions;
     searchFilter.value = filters.search;
 }
 
@@ -293,8 +299,9 @@ onMounted(async () => {
             :total-items="totalItems"
             :page="page"
             :page-size="pageSize"
-            :status-filter="statusFilter"
-            :exclude-status-filter="excludeStatusFilter"
+            :conditions="conditions"
+            :department-options="departmentOptions"
+            :branch-options="branchOptions"
             :search-filter="searchFilter"
             :roles="roles"
             :saving-role-id="savingRoleId"
@@ -328,6 +335,7 @@ onMounted(async () => {
             :creating-erp-id="creatingErpId"
             :department-name="departmentName"
             :position-options="positionOptions"
+            :department-options="departmentOptions"
             @update:search="pendingSearchFilter = $event"
             :conditions="pendingConditions"
             @update:conditions="pendingConditions = $event"

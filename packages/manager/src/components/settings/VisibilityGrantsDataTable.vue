@@ -2,7 +2,11 @@
 import { formatDate } from '../../i18n/format';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type { FilterCondition } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
+import type {
+    FilterCondition,
+    FilterOption,
+} from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
+import { entityFilter } from '../../api/entityFilters';
 import {
     MvAdvancedDataTable,
     MvButton,
@@ -33,13 +37,13 @@ const props = defineProps<{
     totalItems: number;
     page: number;
     pageSize: number;
-    statusFilter: string[];
-    excludeStatusFilter: string[];
+    conditions: FilterCondition[];
+    administratorOptions: FilterOption[];
     searchFilter: string;
     administratorId: string;
 }>();
 const emit = defineEmits<{
-    'update:filters': [filters: { statuses: string[]; excludeStatuses: string[]; search: string }];
+    'update:filters': [filters: { conditions: FilterCondition[]; search: string }];
     'update:page': [page: number];
     'update:page-size': [size: number];
     revoke: [grant: VisibilityGrantRow, reason: string];
@@ -52,6 +56,7 @@ const ALL_COLUMNS = computed<AdvancedDataTableColumn[]>(() => [
         width: 200,
         required: true,
         filterConfig: { type: 'text', placeholder: t('settingsAccess.grants.filters.grantee') },
+        ...entityFilter('orderManager', { options: props.administratorOptions, nullable: false }),
         mobile: { primary: true },
     },
     {
@@ -65,6 +70,10 @@ const ALL_COLUMNS = computed<AdvancedDataTableColumn[]>(() => [
         header: t('settingsAccess.grants.columns.manager'),
         width: 200,
         filterConfig: { type: 'none' },
+        ...entityFilter('customerManager', {
+            options: props.administratorOptions,
+            nullable: false,
+        }),
     },
     {
         field: 'period',
@@ -109,29 +118,8 @@ interface Filters {
 }
 const BLANK_FILTERS: Filters = { granteeName: '' };
 
-const conditions = computed<FilterCondition[]>(() => [
-    ...(props.statusFilter.length
-        ? [{ columnKey: 'status', operator: 'in' as const, value: props.statusFilter }]
-        : []),
-    ...(props.excludeStatusFilter.length
-        ? [{ columnKey: 'status', operator: 'notIn' as const, value: props.excludeStatusFilter }]
-        : []),
-]);
-
-// Several "is one of" conditions narrow each other; "is not one of" conditions add up.
 function onConditions(next: FilterCondition[]): void {
-    const lists = (op: string): string[][] =>
-        next
-            .filter(c => c.columnKey === 'status' && c.operator === op && Array.isArray(c.value))
-            .map(c => c.value as string[]);
-    const included = lists('in');
-    emit('update:filters', {
-        statuses: included.length
-            ? included.reduce((all, list) => all.filter(v => list.includes(v)))
-            : [],
-        excludeStatuses: [...new Set(lists('notIn').flat())],
-        search: tableState.value.filters.granteeName,
-    });
+    emit('update:filters', { conditions: next, search: tableState.value.filters.granteeName });
 }
 
 const { state: tableState } = useDataTableState<Filters>(
@@ -153,12 +141,7 @@ const { state: tableState } = useDataTableState<Filters>(
 
 watch(
     () => tableState.value.filters,
-    f =>
-        emit('update:filters', {
-            statuses: props.statusFilter,
-            excludeStatuses: props.excludeStatusFilter,
-            search: f.granteeName,
-        }),
+    f => emit('update:filters', { conditions: props.conditions, search: f.granteeName }),
     { deep: true },
 );
 watch(
@@ -195,7 +178,7 @@ const revocable = (row: Row): boolean => row.status === 'active' || row.status =
         data-key="id"
         :row-height-px="49"
         :header-height-px="65"
-        :conditions="conditions"
+        :conditions="props.conditions"
         :default-filters="BLANK_FILTERS"
         :search="{ filterKey: 'granteeName', placeholder: t('settingsAccess.grants.search') }"
         :empty-message="t('settingsAccess.grants.empty')"

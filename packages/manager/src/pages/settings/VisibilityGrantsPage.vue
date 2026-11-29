@@ -2,6 +2,11 @@
 import { onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvNotice } from '@mivend/ui-kit';
+import {
+    conditionsFromQuery,
+    conditionsToQuery,
+} from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
+import { GRANTS_FILTER_COLUMNS } from '../../api/visibilityGrantsFilter';
 import { useAuthStore } from '../../stores/auth';
 import { useUrlSyncedState } from '../../composables/useUrlSyncedState';
 import { useVisibilityGrants } from '../../composables/useVisibilityGrants';
@@ -15,39 +20,27 @@ const allowed =
     authStore.hasPermission('ManageVisibilityGrants') ||
     authStore.hasPermission('ManageAccessControl');
 const state = useVisibilityGrants();
-const {
-    rows,
-    totalItems,
-    page,
-    pageSize,
-    status,
-    excludeStatus,
-    search,
-    error,
-    loading,
-    administrators,
-} = state;
+const { rows, totalItems, page, pageSize, conditions, search, error, loading, administrators } =
+    state;
 
-const URL_DEFAULTS = { status: '', notStatus: '', search: '', pageSize: '20' };
+const URL_DEFAULTS = { filters: '', search: '', pageSize: '20' };
 const { fromQuery, toQuery } = useUrlSyncedState(URL_DEFAULTS);
 {
     const parsed = { ...URL_DEFAULTS };
     fromQuery(parsed, page);
-    status.value = parsed.status.split(',').filter(Boolean);
-    excludeStatus.value = parsed.notStatus.split(',').filter(Boolean);
+    conditions.value = conditionsFromQuery(parsed.filters, GRANTS_FILTER_COLUMNS);
     search.value = parsed.search;
     pageSize.value = Number(parsed.pageSize);
 }
 
-watch([status, excludeStatus, search, pageSize], () => {
+watch([conditions, search, pageSize], () => {
     page.value = 1;
 });
-watch([page, status, excludeStatus, search, pageSize], () => {
+watch([page, conditions, search, pageSize], () => {
     void state.load();
     toQuery(
         {
-            status: status.value.join(','),
-            notStatus: excludeStatus.value.join(','),
+            filters: conditionsToQuery(conditions.value),
             search: search.value,
             pageSize: String(pageSize.value),
         },
@@ -91,17 +84,11 @@ onMounted(() => {
             :total-items="totalItems"
             :page="page"
             :page-size="pageSize"
-            :status-filter="status"
-            :exclude-status-filter="excludeStatus"
+            :conditions="conditions"
+            :administrator-options="administrators"
             :search-filter="search"
             :administrator-id="authStore.administrator?.id ?? 'anonymous'"
-            @update:filters="
-                f => (
-                    (status = f.statuses),
-                    (excludeStatus = f.excludeStatuses),
-                    (search = f.search)
-                )
-            "
+            @update:filters="f => ((conditions = f.conditions), (search = f.search))"
             @update:page="page = $event"
             @update:page-size="pageSize = $event"
             @revoke="(g, reason) => state.revoke(g.id, reason)"

@@ -1,5 +1,7 @@
 import { Ref, ref } from 'vue';
 import { useLatestRequest } from '@mivend/ui-kit';
+import type { FilterCondition } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
+import { conditionsToGrantLists } from '../api/visibilityGrantsFilter';
 import { tr } from '../utils/lazyLabels';
 import {
     fetchAdministratorOptions,
@@ -17,8 +19,7 @@ export interface UseVisibilityGrants {
     totalItems: Ref<number>;
     page: Ref<number>;
     pageSize: Ref<number>;
-    status: Ref<string[]>;
-    excludeStatus: Ref<string[]>;
+    conditions: Ref<FilterCondition[]>;
     search: Ref<string>;
     error: Ref<string>;
     loading: Ref<boolean>;
@@ -34,8 +35,7 @@ export function useVisibilityGrants(): UseVisibilityGrants {
     const totalItems = ref(0);
     const page = ref(1);
     const pageSize = ref(20);
-    const status = ref<string[]>([]);
-    const excludeStatus = ref<string[]>([]);
+    const conditions = ref<FilterCondition[]>([]);
     const search = ref('');
     const error = ref('');
     const administrators = ref<AdministratorOption[]>([]);
@@ -45,8 +45,7 @@ export function useVisibilityGrants(): UseVisibilityGrants {
             fetchVisibilityGrants({
                 skip: (page.value - 1) * pageSize.value,
                 take: pageSize.value,
-                statuses: status.value,
-                excludeStatuses: excludeStatus.value,
+                ...conditionsToGrantLists(conditions.value),
                 search: search.value,
             }),
         result => {
@@ -95,8 +94,7 @@ export function useVisibilityGrants(): UseVisibilityGrants {
         totalItems,
         page,
         pageSize,
-        status,
-        excludeStatus,
+        conditions,
         search,
         error,
         loading,
