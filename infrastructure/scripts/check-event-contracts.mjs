@@ -1,26 +1,31 @@
 #!/usr/bin/env node
-// Guards against silently drifting from Integration Service's real @nlightn22/event-contracts
-// contract (packages/plugins/erp-integration consumes it) — see docs/ai/erp-integration-service-
-// decision.md's "Audit 2026-09-04" section for the real incident this exists to prevent: our
-// pinned 0.5.0 was 8 versions behind upstream's 0.13.0, missing whole streams and carrying fields
-// upstream had already removed, and nothing caught it until a manual audit.
-//
-// Compares the version pinned in packages/plugins/erp-integration/package.json against the
-// latest version actually published on GitHub Packages. A patch/minor gap warns; a gap that
-// crosses upstream's own breaking-change markers (checked via `pnpm view ... versions`, treating
-// any release as potentially breaking since the package has no documented semver policy yet)
-// beyond MAX_MINOR_DRIFT fails the check — this package's schemas are actively evolving and a
-// large gap has already caused real field-shape bugs, not just a hypothetical staleness risk.
+// Fails when the pinned @nlightn22/event-contracts lags behind the registry or exports a stream
+// that is neither handled nor ignored; the comparison itself lives in erp-integration's contract-drift-check.ts.
 
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PLUGIN_DIR = path.resolve(__dirname, '../../packages/plugins/erp-integration');
 const PACKAGE_NAME = '@nlightn22/event-contracts';
-const MAX_MINOR_DRIFT = 2;
+
+const require = createRequire(path.join(PLUGIN_DIR, 'package.json'));
+const ts = require('typescript');
+require.extensions['.ts'] = (module, filename) =>
+    module._compile(
+        ts.transpileModule(readFileSync(filename, 'utf-8'), {
+            compilerOptions: {
+                module: ts.ModuleKind.CommonJS,
+                target: ts.ScriptTarget.ES2022,
+                esModuleInterop: true,
+            },
+        }).outputText,
+        filename,
+    );
+const load = file => require(path.join(PLUGIN_DIR, 'src', file));
 
 function readPinnedVersion() {
     const pkg = JSON.parse(readFileSync(path.join(PLUGIN_DIR, 'package.json'), 'utf-8'));
@@ -34,53 +39,40 @@ function readPinnedVersion() {
 
 function fetchLatestVersion() {
     try {
-        return execFileSync('pnpm', ['view', PACKAGE_NAME, 'version'], {
+        const latest = execFileSync('pnpm', ['view', PACKAGE_NAME, 'version'], {
             cwd: PLUGIN_DIR,
             encoding: 'utf-8',
+            stdio: ['ignore', 'pipe', 'pipe'],
         }).trim();
+        return { latest: latest || null, registryError: latest ? null : 'empty answer' };
     } catch (err) {
-        console.warn(
-            `WARN: could not reach GitHub Packages to check ${PACKAGE_NAME}'s latest version ` +
-                `(no network, or //npm.pkg.github.com/:_authToken not configured on this machine — ` +
-                `see .npmrc's own comment). Skipping the check, not failing the build.`,
-        );
-        console.warn(err.message);
-        process.exit(0);
+        return {
+            latest: null,
+            registryError: String(err.stderr || err.message)
+                .trim()
+                .split('\n')[0],
+        };
     }
 }
 
-function parseMinor(version) {
-    const [major, minor] = version.split('.').map(Number);
-    return { major, minor };
-}
+const { evaluateContractDrift } = load('contract-drift-check.ts');
+const { CONTRACT_VERSION, listContractStreams } = load('contract-streams.ts');
+const { IGNORED_CONTRACT_STREAMS } = load('ignored-contract-streams.ts');
+const { ALL_INBOUND_STREAMS } = load('types.ts');
 
 const pinned = readPinnedVersion();
-const latest = fetchLatestVersion();
+const result = evaluateContractDrift({
+    pinned,
+    installed: CONTRACT_VERSION,
+    ...fetchLatestVersion(),
+    ci: process.env.CI === 'true',
+    contractStreams: listContractStreams(),
+    handledStreams: ALL_INBOUND_STREAMS,
+    ignoredStreams: Object.keys(IGNORED_CONTRACT_STREAMS),
+});
 
-if (pinned === latest) {
-    console.log(`${PACKAGE_NAME}@${pinned} is up to date with GitHub Packages.`);
-    process.exit(0);
-}
-
-const p = parseMinor(pinned);
-const l = parseMinor(latest);
-const minorDrift = p.major === l.major ? l.minor - p.minor : Infinity;
-
-if (minorDrift > MAX_MINOR_DRIFT) {
-    console.error(
-        `FAIL: ${PACKAGE_NAME} is pinned at ${pinned} but GitHub Packages has ${latest} — ` +
-            `${minorDrift === Infinity ? 'a major-version' : `a ${minorDrift}-minor-version`} gap, ` +
-            `over the ${MAX_MINOR_DRIFT}-minor threshold. Field shapes and streams likely changed ` +
-            `(see docs/ai/erp-integration-service-decision.md's "Audit 2026-09-04"). Bump the ` +
-            `dependency in packages/plugins/erp-integration/package.json, re-check every inbound/` +
-            `outbound handler's field names against the new .proto, and re-run test-design before ` +
-            `merging.`,
-    );
-    process.exit(1);
-}
-
-console.warn(
-    `WARN: ${PACKAGE_NAME} is pinned at ${pinned}, GitHub Packages has ${latest}. Still within ` +
-        `the ${MAX_MINOR_DRIFT}-minor drift threshold, not failing — but worth bumping soon.`,
-);
-process.exit(0);
+result.warnings.forEach(message => console.warn(`WARN: ${message}`));
+result.errors.forEach(message => console.error(`FAIL: ${message}`));
+if (result.exitCode === 0)
+    console.log(`${PACKAGE_NAME}@${pinned} is current and every stream is classified.`);
+process.exit(result.exitCode);
