@@ -184,6 +184,11 @@ export const adminApiSchema = gql`
         highUsageCount: Int
     }
 
+    type TradingPointSuggestion {
+        id: ID!
+        name: String!
+    }
+
     extend type Query {
         suggestAddress(query: String!): [String!]!
         "Typeahead for the list filter: shortName | inn values among the counterparties the caller may list"
@@ -193,6 +198,8 @@ export const adminApiSchema = gql`
             limit: Int
             group: Boolean
         ): [String!]!
+        "Typeahead for trading point list filters: id and name among points of counterparties the caller may list"
+        tradingPointFilterSuggestions(prefix: String!, limit: Int): [TradingPointSuggestion!]!
         counterparties(options: CounterpartyListOptions): CounterpartyList!
         counterparty(id: ID!): Counterparty
         counterpartySummary: CounterpartySummary!

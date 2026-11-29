@@ -3,6 +3,15 @@ import type {
     FilterOption,
 } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
 import { entityColumn } from './entityFilters';
+import { tradingPointSuggest } from './tradingPointSuggest';
+
+// The point is filtered by its id; the picked value carries the id and the name.
+export const tradingPointFilterColumn = (): FilterColumn =>
+    entityColumn('tradingPoint', {
+        lookup: tradingPointSuggest(),
+        tokenValues: true,
+        serverField: 'tradingPointId',
+    });
 
 export interface DocumentExtraOptions {
     branches: FilterOption[];
@@ -25,6 +34,7 @@ export function documentExtraFilterColumns(
                   }),
               ]
             : []),
+        tradingPointFilterColumn(),
         entityColumn('branch', { options: options.branches, serverField: 'branchId' }),
     ];
 }

@@ -5,7 +5,12 @@ import { TradingPointAdminResolver } from '../../trading-point.resolver';
 
 describe('upsertTradingPoint location', () => {
     const upsert = vi.fn();
-    const resolver = new TradingPointAdminResolver({ upsert } as never, {} as never, {} as never);
+    const resolver = new TradingPointAdminResolver(
+        { upsert } as never,
+        {} as never,
+        {} as never,
+        {} as never,
+    );
     const args = {
         erpId: 'tp-1',
         counterpartyErpId: 'cp-1',

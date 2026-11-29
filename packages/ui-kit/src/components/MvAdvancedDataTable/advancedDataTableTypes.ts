@@ -36,6 +36,8 @@ export interface AdvancedDataTableColumn {
     filterSuggest?: FilterSuggest;
     // Reference columns: lookup of group tokens for the in group / not in group operators.
     filterGroupSuggest?: FilterSuggest;
+    // Reference columns: the lookup returns `id:name` tokens for every operator.
+    filterTokenValues?: boolean;
     // Select/reference columns: the picker offers "Not specified".
     filterNullable?: boolean;
     // UI label key replacing "Not specified" for the null member (e.g. placed by the customer).
@@ -77,6 +79,7 @@ export function toFilterColumns(columns: AdvancedDataTableColumn[]): FilterColum
                       scale: c.filterScale,
                       suggest: c.filterSuggest,
                       groupSuggest: c.filterGroupSuggest,
+                      tokenValues: c.filterTokenValues,
                       nullable: c.filterNullable,
                       nullableLabelKey: c.filterNullableLabelKey,
                   },

@@ -13,6 +13,7 @@ import {
     type AdvancedDataTableRowClickPayload,
 } from '@mivend/ui-kit';
 import type { ManagerOption } from '../../api/orders';
+import { ORDERS_EXTRA_FILTER_COLUMNS } from '../../api/orders-filter';
 import { ALL_COLUMNS, DEFAULT_HIDDEN_COLUMNS } from './ordersColumns';
 import { restoreOrdersFilters, type OrdersListFilters } from '../../api/orders-list';
 import { ORDERS_URL_DEFAULTS, type OrdersSort } from '../../composables/ordersListUrl';
@@ -186,6 +187,7 @@ function onRowClick(event: AdvancedDataTableRowClickPayload<OrderListRow>): void
         :header-height-px="65"
         :search="{ filterKey: 'code', placeholder: t('orders.list.search') }"
         :conditions="filters.conditions"
+        :extra-filter-columns="ORDERS_EXTRA_FILTER_COLUMNS"
         :default-filters="BLANK_TABLE_FILTERS"
         :empty-message="t('orders.list.empty')"
         @update:conditions="onConditions"

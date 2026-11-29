@@ -28,7 +28,8 @@ function displayOne(
         if (key) return uiLabel?.(key, key) ?? key;
         return uiLabel?.('notSpecified', 'Not specified') ?? 'Not specified';
     }
-    if (column.type === 'reference' && isGroupOperator(operator)) return groupTokenName(value);
+    if (column.type === 'reference' && (isGroupOperator(operator) || column.tokenValues))
+        return groupTokenName(value);
     if (column.type === 'date') return displayDate(value);
     return column.options?.find(o => o.value === value)?.label ?? value;
 }

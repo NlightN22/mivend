@@ -65,4 +65,6 @@ export interface FilterColumn {
     suggest?: FilterSuggest;
     // Reference columns: lookup of hierarchical groups; picked values are group tokens (`id:path`).
     groupSuggest?: FilterSuggest;
+    // Reference columns whose lookup returns `id:name` tokens for every operator: the id is sent, the name is shown.
+    tokenValues?: boolean;
 }

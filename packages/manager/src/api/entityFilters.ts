@@ -15,6 +15,8 @@ export interface EntityFilterSource {
     options?: FilterOption[];
     serverField?: string;
     groupsLookup?: FilterSuggest;
+    // The lookup returns `id:name` tokens for every operator (the filter is by id, people read the name).
+    tokenValues?: boolean;
     // A key of the `ui` messages for the null member; it implies a nullable column.
     nullableLabelKey?: string;
     // The list cannot express "Not specified" for this column.
@@ -32,6 +34,7 @@ export type EntityTableFilter = Pick<
     | 'filterOperators'
     | 'filterSuggest'
     | 'filterGroupSuggest'
+    | 'filterTokenValues'
     | 'filterOptions'
     | 'filterField'
     | 'filterNullable'
@@ -59,6 +62,7 @@ export function entityFilter(entity: EntityKey, source: EntityFilterSource): Ent
         filterOperators: entityOperators(entity, Boolean(source.groupsLookup)),
         filterSuggest: source.lookup,
         filterGroupSuggest: source.lookup ? source.groupsLookup : undefined,
+        filterTokenValues: source.lookup ? source.tokenValues : undefined,
         filterOptions: source.lookup ? undefined : (source.options ?? []),
         filterField: source.serverField,
         filterNullable: isNullable(entity, source) || undefined,
@@ -80,6 +84,7 @@ export function entityColumn(entity: EntityKey, source: EntityColumnOptions): Fi
             contains: false,
             nullable: isNullable(entity, source) || undefined,
             exclude: spec.exclude,
+            tokenValues: source.tokenValues,
             groups:
                 spec.groups && source.groupsLookup ? { lookup: source.groupsLookup } : undefined,
         });

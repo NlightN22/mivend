@@ -116,6 +116,7 @@ describe('TradingPointAdminResolver.tradingPoint for a hidden client (real Postg
             } as never,
             { findOneVisible: async () => null } as never,
             headOf(branchId) as never,
+            {} as never,
         ).tradingPoint(ctx, { id: '1' });
 
     it('the default branch reads the point of a branch-less client, another branch does not', async () => {

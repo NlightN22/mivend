@@ -80,6 +80,7 @@ import {
 import { CreditTermResolver } from './credit-term.resolver';
 import { CounterpartyService } from './counterparty.service';
 import { CounterpartySuggestService } from './counterparty-suggest.service';
+import { TradingPointSuggestService } from './trading-point-suggest.service';
 import { TradingPointService } from './trading-point.service';
 import { TradingPointContactFactsService } from './trading-point-contact-facts.service';
 import { TradingPointChangeAdminResolver } from './trading-point-change.resolver';
@@ -259,6 +260,7 @@ const adminResolvers = [
         TradingPointLocationReportService,
         AddressSuggestService,
         CounterpartySuggestService,
+        TradingPointSuggestService,
         GeoService,
         TradingPointConsumer,
         CreditTermExtensionCheck,

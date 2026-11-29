@@ -4,8 +4,13 @@ import {
 } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
 import { toFilterColumns } from '@mivend/ui-kit/src/components/MvAdvancedDataTable/advancedDataTableTypes';
 import { ALL_COLUMNS } from '../components/orders/ordersColumns';
+import { tradingPointFilterColumn } from './documentFilterExtras';
 
-export const ORDERS_FILTER_COLUMNS = toFilterColumns(ALL_COLUMNS);
+export const ORDERS_EXTRA_FILTER_COLUMNS = [tradingPointFilterColumn()];
+export const ORDERS_FILTER_COLUMNS = [
+    ...toFilterColumns(ALL_COLUMNS),
+    ...ORDERS_EXTRA_FILTER_COLUMNS,
+];
 
 // Both filters hold at once: disjoint fields merge, a clash goes through `_and`.
 export function mergeFilters(

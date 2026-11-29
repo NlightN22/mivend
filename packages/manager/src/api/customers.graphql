@@ -239,3 +239,10 @@ query ActiveDiscountCounts($counterpartyIds: [ID!]!) {
         count
     }
 }
+
+query TradingPointFilterSuggestions($prefix: String!) {
+    tradingPointFilterSuggestions(prefix: $prefix, limit: 10) {
+        id
+        name
+    }
+}

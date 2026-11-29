@@ -14,6 +14,7 @@ export interface ReferenceColumnDeclaration {
     exclude?: boolean;
     // Offer "in group" / "not in group" over a hierarchical catalog; the lookup returns group tokens.
     groups?: { lookup: FilterSuggest };
+    tokenValues?: boolean;
 }
 
 const TOKEN_SEPARATOR = ':';
@@ -46,5 +47,6 @@ export function referenceColumn(decl: ReferenceColumnDeclaration): FilterColumn 
         nullable: decl.nullable,
         suggest: decl.lookup,
         groupSuggest: decl.groups?.lookup,
+        tokenValues: decl.tokenValues,
     };
 }

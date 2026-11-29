@@ -177,7 +177,7 @@ function apply(): void {
             "
             :nullable="column.nullable && !isGroupOperator(operator)"
             :nullable-label-key="column.nullableLabelKey"
-            :group="isGroupOperator(operator)"
+            :group="isGroupOperator(operator) || !!column.tokenValues"
             testid="filter-value"
             @update:model-value="value = $event"
         />

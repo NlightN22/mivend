@@ -76,6 +76,7 @@ describe('TradingPointAdminResolver.tradingPoint (Admin API)', () => {
         { findById, resolveServicingBranchId } as unknown as TradingPointService,
         { findOneVisible } as unknown as CounterpartyService,
         { resolveCounterpartyScope } as never,
+        {} as never,
     );
 
     beforeEach(() => vi.clearAllMocks());

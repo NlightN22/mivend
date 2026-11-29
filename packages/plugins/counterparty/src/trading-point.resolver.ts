@@ -12,6 +12,10 @@ import {
     TradingPointCustomerService,
     CustomerTradingPointInput,
 } from './trading-point-customer.service';
+import {
+    TradingPointSuggestService,
+    type TradingPointSuggestion,
+} from './trading-point-suggest.service';
 import { CounterpartyService } from './counterparty.service';
 import { CounterpartyBatchLoaders } from './counterparty-batch-loaders.service';
 import { hiddenOnAdmin } from './hidden-on-admin';
@@ -193,6 +197,7 @@ export class TradingPointAdminResolver {
         private tradingPointService: TradingPointService,
         private counterpartyService: CounterpartyService,
         private accessScopeService: AccessScopeService,
+        private suggestions: TradingPointSuggestService,
     ) {}
 
     // Read-time branch (#263): a branch scope also reads points serviced by its branch, so the
@@ -210,6 +215,15 @@ export class TradingPointAdminResolver {
         if (scope.kind !== 'department' || !scope.branchId) return null;
         const branchId = await this.tradingPointService.resolveServicingBranchId(ctx, point);
         return branchId === scope.branchId ? point : null;
+    }
+
+    @Query()
+    @Allow(Permission.ReadCustomer, CustomPermission.ReadCounterparty.Permission)
+    tradingPointFilterSuggestions(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { prefix: string; limit?: number },
+    ): Promise<TradingPointSuggestion[]> {
+        return this.suggestions.suggest(ctx, args.prefix, args.limit);
     }
 
     @Transaction()

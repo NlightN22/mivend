@@ -53,7 +53,7 @@ export function listOperators(operator: 'in' | 'notIn', values: string[]): Recor
     return { [operator]: values.map(v => (v === NOT_SPECIFIED_VALUE ? '' : v)) };
 }
 
-function stringOperators(c: FilterCondition): Record<string, unknown> {
+function stringOperators(c: FilterCondition, column?: FilterColumn): Record<string, unknown> {
     const text = singleValue(c);
     switch (c.operator) {
         case 'startsWith':
@@ -66,7 +66,12 @@ function stringOperators(c: FilterCondition): Record<string, unknown> {
             return { isNull: false };
         case 'in':
         case 'notIn':
-            return listOperators(c.operator, Array.isArray(c.value) ? c.value : [c.value]);
+            return listOperators(
+                c.operator,
+                (Array.isArray(c.value) ? c.value : [c.value]).map(v =>
+                    column?.tokenValues && v !== NOT_SPECIFIED_VALUE ? groupTokenId(v) : v,
+                ),
+            );
         case 'inGroup':
         case 'notInGroup':
             return {
@@ -84,7 +89,7 @@ function operatorsOf(c: FilterCondition, column: FilterColumn): Record<string, u
     if (column.type === 'date' && c.operator !== 'isNull') return dateOperators(c);
     if (column.type === 'number' && (c.operator === 'eq' || NUMERIC_OPERATORS.includes(c.operator)))
         return numberOperators(c, column);
-    return stringOperators(c);
+    return stringOperators(c, column);
 }
 
 // The first condition on a field is flat; further ones on the same field go to `_and`.
