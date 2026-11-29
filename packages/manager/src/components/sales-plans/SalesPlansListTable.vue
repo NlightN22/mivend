@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { watch } from 'vue';
+import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
 import {
@@ -19,7 +19,7 @@ import {
 } from '../../api/salesPlansList';
 import { SALES_PLANS_URL_DEFAULTS } from '../../composables/salesPlansListUrl';
 import type { TableViewState } from '../../composables/tableViewState';
-import { useAuthStore } from '../../stores/auth';
+import { useSalesPlanCapabilities } from '../../composables/useSalesPlanCapabilities';
 import TableViewsMenu from '../TableViewsMenu.vue';
 import { SALES_PLANS_COLUMNS, SALES_PLANS_DEFAULT_HIDDEN } from './salesPlansColumns';
 import { sortFromState, sortToState } from './salesPlansSort';
@@ -48,7 +48,13 @@ const emit = defineEmits<{
     retry: [];
 }>();
 
+// Callers who do not read whole plans get no owner at all, so the column would be an empty strip.
 const COLUMNS = SALES_PLANS_COLUMNS;
+const shownColumns = computed(() =>
+    props.rows.length && !props.rows.some(row => row.owner)
+        ? COLUMNS.filter(column => column.field !== 'owner')
+        : COLUMNS,
+);
 
 const { state: tableState } = useDataTableState<{ [key: string]: unknown; search: string }>(
     `sales-plans-list-v1:${props.administratorId}`,
@@ -101,7 +107,7 @@ watch(
 const openedWithLink = Object.keys(SALES_PLANS_URL_DEFAULTS).some(k => k in useRoute().query);
 
 const router = useRouter();
-const canCreate = useAuthStore().hasPermission('EditSalesPlans');
+const { canCreate } = useSalesPlanCapabilities();
 function onRowClick(event: AdvancedDataTableRowClickPayload<SalesPlanRow>): void {
     const target = event.originalEvent.target;
     if (target instanceof Element && target.closest('a, button')) return;
@@ -144,7 +150,7 @@ function applyView(state: TableViewState): void {
 <template>
     <MvAdvancedDataTable
         v-model:table-state="tableState"
-        :columns="COLUMNS"
+        :columns="shownColumns"
         :rows="rows"
         :loading="loading"
         :total-items="totalItems"

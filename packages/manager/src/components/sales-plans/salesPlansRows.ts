@@ -29,7 +29,7 @@ export function toSalesPlanRows(items: SalesPlanListItem[]): SalesPlanRow[] {
         createdAt: item.createdAt,
         period: formatPeriod(item.periodStart, item.periodEnd),
         department: item.departmentName ?? item.departmentErpId,
-        owner: item.ownerName ?? '—',
+        owner: item.ownerName ?? '',
         basis: tr(`salesPlans.basis.${item.latestVersion.basis}`),
         status: tr(`salesPlans.status.${item.latestVersion.status}`),
         statusVariant: SALES_PLAN_STATUS_VARIANT[item.latestVersion.status as SalesPlanStatus],

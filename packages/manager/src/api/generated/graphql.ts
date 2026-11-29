@@ -1817,6 +1817,7 @@ export type CreateRoleInput = {
     permissions: Array<Permission>;
 };
 
+/** One line of changeSalesPlanLinesUnder. lineId set: edit that line (kind and subject stay). lineId omitted: create it; a new line carries no proposal. */
 export type CreateSalesPlanInput = {
     basis: SalesPlanBasis;
     /** Optional: the caller's own department; a department head may name only departments of the own subtree. */
@@ -5227,6 +5228,9 @@ export type Mutation = {
     startOidcSignIn: OidcSignInStart;
     startTwoFactorEnrolment: StartTwoFactorEnrolmentResult;
     startTwoFactorSignIn: StartTwoFactorSignInResult;
+    /** Submits the part of a line the caller answers for; the parts below must be approved first. Sending it twice is one request. */
+    submitSalesPlanPart: SalesPlanPart;
+    /** Submits the department package of every top line the caller owns. */
     submitSalesPlanVersion: SalesPlanVersion;
     transitionFulfillmentToState: TransitionFulfillmentToStateResult;
     transitionOrderToState: Maybe<TransitionOrderToStateResult>;
@@ -6382,6 +6386,10 @@ export type MutationStartTwoFactorEnrolmentArgs = {
 export type MutationStartTwoFactorSignInArgs = {
     password: Scalars['String']['input'];
     username: Scalars['String']['input'];
+};
+
+export type MutationSubmitSalesPlanPartArgs = {
+    anchorLineId: Scalars['ID']['input'];
 };
 
 export type MutationSubmitSalesPlanVersionArgs = {
@@ -9422,6 +9430,7 @@ export type Query = {
     roles: RoleList;
     salesAnalytics: SalesAnalytics;
     salesPlan: Maybe<SalesPlan>;
+    salesPlanCapabilities: SalesPlanCapabilities;
     /** Departments the caller may create a plan for, with the plan of the period when one exists; empty for a manager. */
     salesPlanCreatableDepartments: Array<SalesPlanCreatableDepartment>;
     /** Fact of the plan basis from the analytics service; rows of the top-level lines, or of the children of parentLineId. */
@@ -9429,6 +9438,8 @@ export type Query = {
     /** Lines of one version and one metric, only those inside the caller's scope; a parent outside the scope is shown as a read-only total. */
     salesPlanLines: Array<SalesPlanLine>;
     salesPlanMetrics: Array<SalesPlanMetric>;
+    /** The parts of a version the caller sees: one per visible department, head or manager line. */
+    salesPlanParts: Array<SalesPlanPart>;
     /** Plan counts per status of the latest version for the same search and filter (the status itself is ignored), for the chips. */
     salesPlanStatusCounts: Array<SalesPlanStatusCount>;
     /** Pick values for customer and brand lines (at most 20): the customers the caller sees, or manufacturers by name; other kinds are refused. subjectId is what the line stores. */
@@ -10144,6 +10155,10 @@ export type QuerySalesPlanLinesArgs = {
     versionId: Scalars['ID']['input'];
 };
 
+export type QuerySalesPlanPartsArgs = {
+    versionId: Scalars['ID']['input'];
+};
+
 export type QuerySalesPlanStatusCountsArgs = {
     options?: InputMaybe<SalesPlanListOptions>;
 };
@@ -10757,7 +10772,8 @@ export type SalesPlan = {
     id: Scalars['ID']['output'];
     latestVersion: SalesPlanVersion;
     number: Scalars['String']['output'];
-    ownerAdministratorId: Scalars['String']['output'];
+    /** The owner is shown to readers of the whole plan only; null for a person who sees a part of it. */
+    ownerAdministratorId: Maybe<Scalars['String']['output']>;
     ownerName: Maybe<Scalars['String']['output']>;
     parentPlanId: Maybe<Scalars['ID']['output']>;
     periodEnd: Scalars['DateTime']['output'];
@@ -10767,6 +10783,13 @@ export type SalesPlan = {
 
 export type SalesPlanBasis = 'orders' | 'sales';
 
+/** What the caller may do in the plan registry, for hiding controls. */
+export type SalesPlanCapabilities = {
+    /** True for a department head with a department, the general director and a superadmin; false for a manager. */
+    canCreate: Scalars['Boolean']['output'];
+};
+
+/** Plan against fact of one line and metric; amount is null when the service has no figure (never zero). */
 export type SalesPlanCreatableDepartment = {
     erpId: Scalars['String']['output'];
     /** Set only when the caller may see that plan. */
@@ -10781,7 +10804,6 @@ export type SalesPlanFact = {
     versionId: Scalars['ID']['output'];
 };
 
-/** Plan against fact of one line and metric; amount is null when the service has no figure (never zero). */
 export type SalesPlanFactRow = {
     computedAt: Scalars['DateTime']['output'];
     fact: Maybe<Scalars['Money']['output']>;
@@ -10805,7 +10827,6 @@ export type SalesPlanFilterParameter = {
     status?: InputMaybe<StringOperators>;
 };
 
-/** Amounts are minor units of the plan currency. */
 export type SalesPlanLine = {
     /** Sum of the child lines; remainder = amount - allocated, negative when over allocated. */
     allocated: Scalars['Money']['output'];
@@ -10852,7 +10873,6 @@ export type SalesPlanLineProposalInput = {
     proposalAmount: Scalars['Money']['input'];
 };
 
-/** One line of changeSalesPlanLinesUnder. lineId set: edit that line (kind and subject stay). lineId omitted: create it; a new line carries no proposal. */
 export type SalesPlanLineUpsertInput = {
     amount?: InputMaybe<Scalars['Money']['input']>;
     key?: InputMaybe<Scalars['String']['input']>;
@@ -10891,6 +10911,40 @@ export type SalesPlanMetric = {
     name: Scalars['String']['output'];
 };
 
+/** One submittable unit: the anchor line and everything below it. A part nobody submitted yet is a draft with no id. */
+export type SalesPlanPart = {
+    anchorLineId: Scalars['ID']['output'];
+    anchorName: Maybe<Scalars['String']['output']>;
+    anchorSubjectId: Scalars['String']['output'];
+    /** Why canSubmit is false: NOT_ANCHOR, NOT_OWNER, NOT_DRAFT, APPROVED, EMPTY or CHILDREN_NOT_APPROVED. */
+    blockedReason: Maybe<Scalars['String']['output']>;
+    canSubmit: Scalars['Boolean']['output'];
+    decidedAt: Maybe<Scalars['DateTime']['output']>;
+    id: Maybe<Scalars['ID']['output']>;
+    kind: SalesPlanPartKind;
+    /** Human number, <plan number>-<revision of the plan>-<ordinal>; null until the first submit. */
+    number: Maybe<Scalars['String']['output']>;
+    /** The approver's comment of a returned or rejected part. */
+    returnComment: Maybe<Scalars['String']['output']>;
+    /** How many times the part went up; 0 for a draft nobody submitted. */
+    revision: Scalars['Int']['output'];
+    status: SalesPlanPartStatus;
+    submittedAt: Maybe<Scalars['DateTime']['output']>;
+    uuid: Maybe<Scalars['String']['output']>;
+    versionId: Scalars['ID']['output'];
+};
+
+export type SalesPlanPartKind = 'department' | 'head' | 'manager';
+
+export type SalesPlanPartStatus =
+    | 'approved'
+    | 'cancelled'
+    | 'draft'
+    | 'rejected'
+    | 'returned'
+    | 'submitted'
+    | 'superseded';
+
 export type SalesPlanSortParameter = {
     createdAt?: InputMaybe<SortOrder>;
     department?: InputMaybe<SortOrder>;
@@ -10909,6 +10963,7 @@ export type SalesPlanSubjectOption = {
     subjectId: Scalars['String']['output'];
 };
 
+/** Amounts are minor units of the plan currency. */
 export type SalesPlanVersion = {
     basis: SalesPlanBasis;
     createdAt: Scalars['DateTime']['output'];
@@ -16171,7 +16226,7 @@ export type SalesPlanCardQueryVariables = Exact<{
 export type SalesPlanCardQuery = {
     salesPlan: {
         uuid: string;
-        ownerAdministratorId: string;
+        ownerAdministratorId: string | null;
         parentPlanId: string | null;
         id: string;
         number: string;
@@ -16402,6 +16457,10 @@ export type ChangeSalesPlanLinesUnderMutation = {
         createdAt: any;
     };
 };
+
+export type SalesPlanCapabilitiesQueryVariables = Exact<{ [key: string]: never }>;
+
+export type SalesPlanCapabilitiesQuery = { salesPlanCapabilities: { canCreate: boolean } };
 
 export type MySessionsQueryVariables = Exact<{ [key: string]: never }>;
 
@@ -21652,6 +21711,16 @@ export const ChangeSalesPlanLinesUnderDocument = new TypedDocumentString(`
 }`) as unknown as TypedDocumentString<
     ChangeSalesPlanLinesUnderMutation,
     ChangeSalesPlanLinesUnderMutationVariables
+>;
+export const SalesPlanCapabilitiesDocument = new TypedDocumentString(`
+    query SalesPlanCapabilities {
+  salesPlanCapabilities {
+    canCreate
+  }
+}
+    `) as unknown as TypedDocumentString<
+    SalesPlanCapabilitiesQuery,
+    SalesPlanCapabilitiesQueryVariables
 >;
 export const MySessionsDocument = new TypedDocumentString(`
     query MySessions {
