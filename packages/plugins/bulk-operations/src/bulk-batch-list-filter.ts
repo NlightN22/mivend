@@ -1,3 +1,5 @@
+import { assertFilterValues } from 'shared';
+
 export interface BatchListOptions {
     take?: number | null;
     skip?: number | null;
@@ -37,6 +39,14 @@ export function buildBatchWhere(
         clauses.push(sql.split('?').join(`$${params.length}`));
     };
     const f = options.filter ?? {};
+    assertFilterValues(
+        f.operationTypes,
+        f.excludeOperationTypes,
+        f.statuses,
+        f.excludeStatuses,
+        f.createdByIds,
+        f.excludeCreatedByIds,
+    );
     if (f.operationTypes?.length) add(`b."operationType" = ANY(?::text[])`, f.operationTypes);
     if (f.excludeOperationTypes?.length)
         add(`NOT (b."operationType" = ANY(?::text[]))`, f.excludeOperationTypes);
@@ -46,7 +56,10 @@ export function buildBatchWhere(
     if (f.createdById) add(`b."createdById" = ?`, f.createdById);
     if (f.createdByIds?.length) add(`b."createdById" = ANY(?::text[])`, f.createdByIds);
     if (f.excludeCreatedByIds?.length)
-        add(`NOT (b."createdById" = ANY(?::text[]))`, f.excludeCreatedByIds);
+        add(
+            `(b."createdById" IS NULL OR NOT (b."createdById" = ANY(?::text[])))`,
+            f.excludeCreatedByIds,
+        );
     if (f.createdFrom) add(`b."createdAt" >= ?`, f.createdFrom);
     if (f.createdTo) add(`b."createdAt" < ?`, f.createdTo);
     if (f.numberPrefix) {
