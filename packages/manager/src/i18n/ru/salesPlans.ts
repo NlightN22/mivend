@@ -4,7 +4,7 @@ export default {
         title: 'Планы продаж',
     },
     list: {
-        searchPlaceholder: 'Номер плана или подразделение…',
+        searchPlaceholder: 'Номер или подразделение…',
         empty: 'Нет планов продаж, подходящих под фильтры',
         loadFailedTitle: 'Не удалось загрузить планы продаж',
         loadFailedMessage: 'Проверьте соединение и повторите.',
@@ -64,6 +64,8 @@ export default {
         allocated: 'Распределено',
         remainder: 'Остаток',
         toggle: 'Показать или скрыть строки ниже',
+        loadMoreFailed: 'Не удалось загрузить строки.',
+        retry: 'Повторить',
         loadMore: 'Показать ещё',
         empty: 'В этой ревизии пока нет строк.',
         loadFailedTitle: 'Не удалось загрузить строки',

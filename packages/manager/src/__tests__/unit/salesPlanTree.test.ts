@@ -48,4 +48,32 @@ describe('sales plan tree', () => {
         await tree.reload();
         expect(tree.rows.value.map(r => r.node.line.id)).toEqual(['d', 'h']);
     });
+
+    it('marks a failed load-more on its parent so the row can offer a retry, and clears it on success', async () => {
+        const full = Array.from({ length: 100 }, (_, i) => line(`c${i}`, 'head', 'd'));
+        let failNext = false;
+        fetchLines.mockImplementation(async (_v, _m, parent: string | null, skip: number) => {
+            if (parent === null) return [line('d', 'department')];
+            if (skip > 0 && failNext) throw new Error('boom');
+            return skip === 0 ? full : [line('last', 'head', 'd')];
+        });
+        const tree = useSalesPlanTree(
+            () => 'v1',
+            () => 'turnover',
+        );
+        await tree.reload();
+        await tree.toggle('d');
+        const parent = tree.rows.value[0].node;
+        expect(tree.rows.value.at(-1)?.more).toBe(true);
+
+        failNext = true;
+        await expect(tree.loadMore('d')).resolves.toBeUndefined();
+        expect(parent.moreFailed).toBe(true);
+        expect(parent.loading).toBe(false);
+
+        failNext = false;
+        await tree.loadMore('d');
+        expect(parent.moreFailed).toBe(false);
+        expect(tree.rows.value.some(r => r.node.line.id === 'last')).toBe(true);
+    });
 });

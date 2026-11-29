@@ -4,7 +4,7 @@ export default {
         title: 'Sales plans',
     },
     list: {
-        searchPlaceholder: 'Plan number or department…',
+        searchPlaceholder: 'Number or department…',
         empty: 'No sales plans match your filters',
         loadFailedTitle: 'Could not load sales plans',
         loadFailedMessage: 'Check the connection and try again.',
@@ -65,6 +65,8 @@ export default {
         allocated: 'Allocated',
         remainder: 'Remainder',
         toggle: 'Show or hide the lines below',
+        loadMoreFailed: 'Could not load more lines.',
+        retry: 'Try again',
         loadMore: 'Load more',
         empty: 'This revision has no lines yet.',
         loadFailedTitle: 'Could not load the lines',

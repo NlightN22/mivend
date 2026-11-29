@@ -9,6 +9,8 @@ interface TreeNode {
     hasMore: boolean;
     childIds: string[];
     childrenLoaded: boolean;
+    // The last "load more" under this parent failed; the row offers a retry.
+    moreFailed: boolean;
 }
 
 export interface TreeRow {
@@ -34,6 +36,7 @@ const newNode = (line: SalesPlanLine, depth: number): TreeNode => ({
     hasMore: false,
     childIds: [],
     childrenLoaded: false,
+    moreFailed: false,
 });
 
 // Children load a page at a time on expand; a reload refetches only what the user has open.
@@ -45,6 +48,8 @@ export function useSalesPlanTree(
     const nodes = reactive(new Map<string, TreeNode>());
     const rootIds = ref<string[]>([]);
     const rootHasMore = ref(false);
+    // Stands for the top of the tree on its own "load more" row; depth -1 so its children indent as level 0.
+    const rootNode = reactive(newNode(rootPlaceholder, -1));
     const loading = ref(false);
     const failed = ref(false);
     let generation = 0;
@@ -145,13 +150,18 @@ export function useSalesPlanTree(
     }
 
     async function loadMore(lineId: string | null): Promise<void> {
-        const node = lineId === null ? null : nodes.get(lineId);
-        const loaded = node ? node.childIds.length : rootIds.value.length;
-        if (node) node.loading = true;
+        const node = lineId === null ? rootNode : nodes.get(lineId);
+        if (!node) return;
+        const loaded = lineId === null ? rootIds.value.length : node.childIds.length;
+        node.loading = true;
+        node.moreFailed = false;
         try {
-            await loadChildren(lineId, loaded, node ? node.depth + 1 : 0);
+            await loadChildren(lineId, loaded, lineId === null ? 0 : node.depth + 1);
+        } catch (e) {
+            console.warn('[sales-plans] could not load more lines:', e);
+            node.moreFailed = true;
         } finally {
-            if (node) node.loading = false;
+            node.loading = false;
         }
     }
 
@@ -167,7 +177,7 @@ export function useSalesPlanTree(
             if (parent?.hasMore) out.push({ node: parent, more: true });
         };
         walk(rootIds.value, null);
-        if (rootHasMore.value) out.push({ node: newNode(rootPlaceholder, 0), more: true });
+        if (rootHasMore.value) out.push({ node: rootNode, more: true });
         return out;
     });
 
