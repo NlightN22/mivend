@@ -1,12 +1,24 @@
 import type { AdvancedDataTableColumn } from '@mivend/ui-kit';
+import { customerGroupSuggest, customerSuggest } from '../../api/customersSuggest';
+import { entityFilter } from '../../api/entityFilters';
 import { i18n } from '../../i18n';
 
 const col = (field: string): string => i18n.global.t(`discounts.columns.${field}`);
 
 const NOT_FILTERED = { type: 'none' } as const;
 
-// The server list takes only search and the status chip (no builder conditions), so no column has a filterType;
-// the search box matches the document number and customer names. Sortable only where the server sorts.
+const STATUS_KEYS = ['running', 'expiring-soon', 'upcoming', 'expired', 'inactive'] as const;
+const STATUS_OPTIONS = STATUS_KEYS.map(value => ({
+    value,
+    get label(): string {
+        return i18n.global.t(
+            `discounts.erp.views.${value === 'expiring-soon' ? 'expiringSoon' : value}`,
+        );
+    },
+}));
+
+// Filtering is the toolbar Filter builder (customer, status); the search box matches the document number and
+// customer names. Sortable only where the server sorts.
 export function buildErpDiscountsColumns(): AdvancedDataTableColumn[] {
     return [
         {
@@ -36,6 +48,10 @@ export function buildErpDiscountsColumns(): AdvancedDataTableColumn[] {
             priority: 9,
             minWidth: 160,
             filterConfig: NOT_FILTERED,
+            ...entityFilter('customer', {
+                lookup: customerSuggest('shortName'),
+                groupsLookup: customerGroupSuggest(),
+            }),
         },
         {
             field: 'percent',
@@ -79,6 +95,9 @@ export function buildErpDiscountsColumns(): AdvancedDataTableColumn[] {
             priority: 9,
             minWidth: 130,
             filterConfig: NOT_FILTERED,
+            filterType: 'select',
+            filterOptions: STATUS_OPTIONS,
+            filterOperators: ['in', 'notIn'],
             mobile: { badge: true },
         },
     ];

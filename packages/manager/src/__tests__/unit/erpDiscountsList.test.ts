@@ -131,10 +131,16 @@ describe('ERP discount chips', () => {
 describe('ERP discounts list options', () => {
     it('maps filters, paging and sort to the server options', () => {
         expect(
-            toErpDiscountsOptions({ search: '91', view: 'running' }, 'cp-1', 3, 20, {
-                field: 'percent',
-                dir: 'ASC',
-            }),
+            toErpDiscountsOptions(
+                { search: '91', view: 'running', conditions: [] },
+                'cp-1',
+                3,
+                20,
+                {
+                    field: 'percent',
+                    dir: 'ASC',
+                },
+            ),
         ).toEqual({
             skip: 40,
             take: 20,
@@ -146,7 +152,7 @@ describe('ERP discounts list options', () => {
     });
 
     it('omits the empty search, the All chip and the fixed customer', () => {
-        const o = toErpDiscountsOptions({ search: '', view: 'all' }, '', 1, 10, {
+        const o = toErpDiscountsOptions({ search: '', view: 'all', conditions: [] }, '', 1, 10, {
             field: 'validFrom',
             dir: 'DESC',
         });
@@ -158,7 +164,11 @@ describe('ERP discounts list options', () => {
 
 describe('ERP discounts URL state', () => {
     it('round-trips search, chip, sort and page size', () => {
-        const filters = { search: '9101', view: 'expiring-soon' as const };
+        const filters = {
+            search: '9101',
+            view: 'expiring-soon' as const,
+            conditions: [{ columnKey: 'customer', operator: 'in' as const, value: ['Acme'] }],
+        };
         const sort = { field: 'validTo' as const, dir: 'ASC' as const };
         expect(fromErpDiscountsUrlState(toErpDiscountsUrlState(filters, sort, 20))).toEqual({
             filters,
@@ -183,10 +193,12 @@ describe('ERP discounts URL state', () => {
         expect(restoreErpDiscountsFilters({ search: 'a', view: 'upcoming' })).toEqual({
             search: 'a',
             view: 'upcoming',
+            conditions: [],
         });
         expect(restoreErpDiscountsFilters({ search: 5, view: 'x' })).toEqual({
             search: '',
             view: 'all',
+            conditions: [],
         });
     });
 });

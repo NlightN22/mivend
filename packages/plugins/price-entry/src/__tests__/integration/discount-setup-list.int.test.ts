@@ -25,6 +25,7 @@ class TestCounterparty {
     @Column({ type: 'varchar' }) erpId!: string;
     @Column({ type: 'varchar', default: '' }) legalName!: string;
     @Column({ type: 'varchar', default: '' }) shortName!: string;
+    @Column({ type: 'varchar', default: '' }) erpGroupLabel!: string;
 }
 
 const byName: Record<string, unknown> = {
@@ -136,9 +137,24 @@ beforeEach(async () => {
         { code: 'hidden', externalId: 'pt-hidden' },
     ]);
     await dataSource.getRepository(TestCounterparty).save([
-        { erpId: 'cp-visible', legalName: 'Visible Legal', shortName: 'Visible Co' },
-        { erpId: 'cp-other-visible', legalName: 'Other Visible Legal', shortName: 'Other Visible' },
-        { erpId: 'cp-hidden', legalName: 'Hidden Legal', shortName: 'Hidden Co' },
+        {
+            erpId: 'cp-visible',
+            legalName: 'Visible Legal',
+            shortName: 'Visible Co',
+            erpGroupLabel: 'group-a',
+        },
+        {
+            erpId: 'cp-other-visible',
+            legalName: 'Other Visible Legal',
+            shortName: 'Other Visible',
+            erpGroupLabel: 'group-b',
+        },
+        {
+            erpId: 'cp-hidden',
+            legalName: 'Hidden Legal',
+            shortName: 'Hidden Co',
+            erpGroupLabel: 'group-a',
+        },
     ]);
     await setup({ number: '100', recipients: ['cp-visible'] });
     await setup({ number: '200', recipients: ['cp-hidden'] });
@@ -276,5 +292,51 @@ describe('discountSetups status, counts, sort, paging', () => {
     it('counts under a counterparty filter use the same scope rules', async () => {
         // The two inactive setups keep no recipients, so they are not "for everyone" under a counterparty filter.
         expect((await service.counts(ctx, '1')).all).toBe(4);
+    });
+});
+
+describe('discountSetups builder filter (integration, real Postgres)', () => {
+    const find = async (filter: Record<string, unknown>): Promise<string[]> =>
+        (await numbers({ filter })).sort();
+
+    it('customer in matches when any recipient matches, notIn when none does', async () => {
+        expect(await find({ customer: { in: ['Visible Co'] } })).toEqual(['100', '500']);
+        expect(await find({ customer: { in: ['Visible Co', 'Hidden Co'] } })).toEqual([
+            '100',
+            '200',
+            '500',
+        ]);
+        expect(await find({ customer: { notIn: ['Visible Co'] } })).toEqual(['200', '300', '400']);
+    });
+
+    it('customer inGroup / notInGroup go by the recipients group label', async () => {
+        expect(await find({ customer: { inGroup: ['group-a'] } })).toEqual(['100', '200', '500']);
+        expect(await find({ customer: { notInGroup: ['group-a'] } })).toEqual(['300', '400']);
+        expect(await find({ customer: { inGroup: ['group-b'] } })).toEqual([]);
+    });
+
+    it('a recipient outside the viewer scope never matches, in or notIn', async () => {
+        visibleErpIds = ['cp-visible'];
+        expect(await find({ customer: { in: ['Hidden Co'] } })).toEqual([]);
+        expect(await find({ customer: { inGroup: ['group-a'] } })).toEqual(['100', '500']);
+        expect(await find({ customer: { notIn: ['Hidden Co'] } })).toEqual([
+            '100',
+            '300',
+            '400',
+            '500',
+        ]);
+    });
+
+    it('status in / notIn use the derived status and combine with the customer', async () => {
+        await setup({ number: '900', recipients: ['cp-visible'], validTo: at(-1) });
+        expect(await find({ status: { in: ['expired'] } })).toEqual(['900']);
+        expect(
+            await find({ status: { notIn: ['expired'] }, customer: { in: ['Visible Co'] } }),
+        ).toEqual(['100', '500']);
+    });
+
+    it('rejects an operator the field does not take', async () => {
+        await expect(find({ status: { contains: 'run' } })).rejects.toThrow();
+        await expect(find({ customer: { contains: 'Vis' } })).rejects.toThrow();
     });
 });

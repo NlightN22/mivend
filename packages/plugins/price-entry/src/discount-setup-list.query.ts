@@ -1,5 +1,11 @@
 import { Brackets, type SelectQueryBuilder } from 'typeorm';
-import { documentNumberSearchTerm } from 'shared';
+import {
+    applyListFilter,
+    documentNumberSearchTerm,
+    type FieldSpec,
+    type ListFilter,
+    type ListQueryConfig,
+} from 'shared';
 
 import { STATUS_SQL, soonThreshold, type DiscountSetupStatus } from './discount-setup-list.types';
 import type { DiscountSetup } from './discount-setup.entity';
@@ -17,6 +23,7 @@ export interface SetupScope {
     counterpartyId?: string | null;
     search?: string | null;
     status?: DiscountSetupStatus | null;
+    filter?: ListFilter | null;
 }
 
 const escapeLike = (term: string): string => term.replace(/[\\%_]/g, '\\$&');
@@ -34,6 +41,39 @@ function seenRecipient(visible: VisibleCounterparties | null, extra = ''): strin
     return `EXISTS (SELECT 1 FROM discount_setup_recipient r
         JOIN counterparty cp ON cp."erpId" = r."counterpartyErpId"
         WHERE r."setupId" = s."id"${scoped}${extra})`;
+}
+
+// The visible recipients as text[]: a recipient outside the caller's scope never matches a filter.
+function recipientValues(visible: VisibleCounterparties | null, column: string): string {
+    const scoped = visible ? ` AND r."counterpartyErpId" IN (${visible.sql})` : '';
+    return `ARRAY(SELECT CAST(cp.${column} AS text) FROM discount_setup_recipient r
+        JOIN counterparty cp ON cp."erpId" = r."counterpartyErpId"
+        WHERE r."setupId" = s."id" AND cp.${column} <> ''${scoped})`;
+}
+
+const STATUS_CASE_SQL = `(CASE WHEN ${STATUS_SQL.inactive} THEN 'inactive' WHEN ${STATUS_SQL.expired} THEN 'expired'
+    WHEN ${STATUS_SQL.upcoming} THEN 'upcoming' WHEN ${STATUS_SQL['expiring-soon']} THEN 'expiring-soon' ELSE 'running' END)`;
+
+function filterConfig(visible: VisibleCounterparties | null): ListQueryConfig {
+    const fields: Record<string, FieldSpec> = {
+        customer: {
+            kind: 'string',
+            sql: recipientValues(visible, '"shortName"'),
+            array: true,
+            operators: ['in', 'notIn'],
+            group: { sql: recipientValues(visible, '"erpGroupLabel"'), array: true },
+        },
+        status: { kind: 'string', sql: STATUS_CASE_SQL, operators: ['in', 'notIn'] },
+    };
+    return {
+        fields,
+        sortable: [],
+        paramPrefix: 'dsFilter',
+        defaultSql: 's."validFrom"',
+        tiebreakerSql: 's."id"',
+        allowOr: false,
+        limits: { maxConditions: 20, maxValues: 100, maxTextLength: 200 },
+    };
 }
 
 // The scoped, filtered set shared by the list and the counts; status is applied by the list only.
@@ -72,6 +112,7 @@ export function scopedSetups(
             }),
         );
     }
+    if (scope.filter) applyListFilter(filterConfig(visible), qb, scope.filter);
     return qb;
 }
 

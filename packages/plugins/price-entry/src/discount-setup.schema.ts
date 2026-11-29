@@ -13,6 +13,13 @@ export const discountSetupSchema = gql`
         direction: SortOrder!
     }
 
+    "Filtered inside the caller's scope; customer matches the visible recipients, in/notIn by name, inGroup/notInGroup by group label."
+    input DiscountSetupFilterParameter {
+        customer: GroupStringOperators
+        status: StringOperators
+        _and: [DiscountSetupFilterParameter!]
+    }
+
     input DiscountSetupListOptions {
         skip: Int
         take: Int
@@ -22,6 +29,7 @@ export const discountSetupSchema = gql`
         status: String
         "Only setups naming this counterparty, plus the ones that apply to everyone."
         counterpartyId: ID
+        filter: DiscountSetupFilterParameter
         "Default: validFrom descending, then id descending."
         sort: DiscountSetupSort
     }

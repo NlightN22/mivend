@@ -107,9 +107,11 @@ describe('document lists organization and branch columns', () => {
     it('offers organization only where the list has no column of its own', () => {
         expect(documentExtraFilterColumns(NO_EXTRA_OPTIONS, true).map(c => c.key)).toEqual([
             'organization',
+            'tradingPoint',
             'branch',
         ]);
         expect(documentExtraFilterColumns(NO_EXTRA_OPTIONS, false).map(c => c.key)).toEqual([
+            'tradingPoint',
             'branch',
         ]);
     });

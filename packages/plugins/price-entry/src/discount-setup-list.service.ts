@@ -65,6 +65,7 @@ export class DiscountSetupListService {
         const scope = await this.scope(ctx, {
             counterpartyId: options.counterpartyId,
             search: options.search,
+            filter: options.filter,
         });
         const base = withStatus(scopedSetups(this.setups(ctx), scope), status);
         const totalItems = await base.clone().getCount();
@@ -153,7 +154,7 @@ export class DiscountSetupListService {
 
     private async scope(
         ctx: RequestContext,
-        extra: Pick<SetupScope, 'counterpartyId' | 'search'>,
+        extra: Pick<SetupScope, 'counterpartyId' | 'search' | 'filter'>,
     ): Promise<SetupScope> {
         return {
             ...extra,

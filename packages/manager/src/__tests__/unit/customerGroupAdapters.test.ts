@@ -23,6 +23,10 @@ import {
 } from '../../api/erpDocumentsFilter';
 import { POWER_OF_ATTORNEY_FILTER_COLUMNS } from '../../api/powersOfAttorneyList';
 import { conditionsToDiscountsFilter, DISCOUNTS_FILTER_COLUMNS } from '../../api/discountsFilter';
+import {
+    conditionsToErpDiscountsFilter,
+    ERP_DISCOUNTS_FILTER_COLUMNS,
+} from '../../api/erpDiscountsFilter';
 import { conditionsToOrdersFilter, ORDERS_FILTER_COLUMNS } from '../../api/orders-filter';
 
 const inGroup: FilterCondition = {
@@ -50,6 +54,7 @@ const ADAPTERS: [string, FilterColumn[], Adapter][] = [
     ],
     ['discount registry', DISCOUNTS_FILTER_COLUMNS, conditionsToDiscountsFilter],
     ['orders', ORDERS_FILTER_COLUMNS, conditionsToOrdersFilter],
+    ['ERP discounts', ERP_DISCOUNTS_FILTER_COLUMNS, conditionsToErpDiscountsFilter],
 ];
 
 describe.each(ADAPTERS)('customer groups in the %s list', (_name, columns, adapter) => {

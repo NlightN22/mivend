@@ -1,3 +1,5 @@
+import type { ListFilter } from 'shared';
+
 import { EXPIRING_SOON_DAYS } from './discount-registry.service';
 
 export type DiscountSetupStatus = 'running' | 'expiring-soon' | 'upcoming' | 'expired' | 'inactive';
@@ -18,6 +20,7 @@ export interface DiscountSetupListOptions {
     search?: string | null;
     status?: string | null;
     counterpartyId?: string | null;
+    filter?: ListFilter | null;
     sort?: { field: DiscountSetupSortField; direction: 'ASC' | 'DESC' } | null;
 }
 

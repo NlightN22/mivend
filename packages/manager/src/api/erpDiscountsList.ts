@@ -1,11 +1,17 @@
 import type { StatusBadgeVariant } from '@mivend/ui-kit';
+import {
+    sanitizeConditions,
+    type FilterCondition,
+} from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
 import { i18n } from '../i18n';
 import { adminApi } from './client';
 import { camelKey } from './discounts';
+import { conditionsToErpDiscountsFilter, ERP_DISCOUNTS_FILTER_COLUMNS } from './erpDiscountsFilter';
 import {
     DiscountSetupCountsDocument,
     DiscountSetupsPageDocument,
     type DiscountSetupRowFieldsFragment,
+    type DiscountSetupFilterParameter,
     type DiscountSetupSortField,
 } from './generated/graphql';
 
@@ -43,6 +49,7 @@ export interface ErpDiscountsListFilters {
     // The server matches the document number and the visible customer names.
     search: string;
     view: ErpDiscountsView;
+    conditions: FilterCondition[];
 }
 
 export interface ErpDiscountsSort {
@@ -57,7 +64,11 @@ export const ERP_DISCOUNTS_SORT_FIELDS: DiscountSetupSortField[] = [
     'percent',
 ];
 
-export const BLANK_ERP_DISCOUNTS_FILTERS: ErpDiscountsListFilters = { search: '', view: 'all' };
+export const BLANK_ERP_DISCOUNTS_FILTERS: ErpDiscountsListFilters = {
+    search: '',
+    view: 'all',
+    conditions: [],
+};
 
 export function isErpDiscountsView(value: unknown): value is ErpDiscountsView {
     return ERP_DISCOUNTS_VIEWS.some(v => v.key === value);
@@ -69,6 +80,7 @@ export function restoreErpDiscountsFilters(raw: unknown): ErpDiscountsListFilter
     return {
         search: typeof r.search === 'string' ? r.search : '',
         view: isErpDiscountsView(r.view) ? r.view : 'all',
+        conditions: sanitizeConditions(r.conditions, ERP_DISCOUNTS_FILTER_COLUMNS),
     };
 }
 
@@ -89,6 +101,7 @@ export function toErpDiscountsOptions(
     status?: string;
     search?: string;
     counterpartyId?: string;
+    filter?: DiscountSetupFilterParameter;
     sort: { field: DiscountSetupSortField; direction: 'ASC' | 'DESC' };
 } {
     return {
@@ -97,6 +110,7 @@ export function toErpDiscountsOptions(
         status: filters.view === 'all' ? undefined : filters.view,
         search: filters.search || undefined,
         counterpartyId: counterpartyId || undefined,
+        filter: conditionsToErpDiscountsFilter(filters.conditions),
         sort: { field: sort.field, direction: sort.dir },
     };
 }

@@ -106,7 +106,11 @@ const openedWithLink = Object.keys(ERP_DISCOUNTS_URL_DEFAULTS).some(
 
 function captureView(): TableViewState {
     return {
-        filters: { search: props.filters.search, view: props.filters.view, conditions: [] },
+        filters: {
+            search: props.filters.search,
+            view: props.filters.view,
+            conditions: props.filters.conditions,
+        },
         sort: { ...props.sort },
         columnOrder: [...tableState.value.columnOrder],
         hiddenColumns: [...tableState.value.hiddenColumns],
@@ -140,12 +144,14 @@ const dateLabel = (value: string): string => formatDate(value);
         :loading="loading"
         :total-items="totalItems"
         :page="page"
+        :conditions="filters.conditions"
         data-key="id"
         :row-height-px="64"
         :header-height-px="65"
         :search="{ filterKey: 'search', placeholder: t('discounts.list.searchPlaceholder') }"
         :default-filters="{ search: BLANK_ERP_DISCOUNTS_FILTERS.search }"
         :empty-message="t('discounts.erp.list.empty')"
+        @update:conditions="emit('update:filters', { ...filters, conditions: $event })"
         @update:page="emit('update:page', $event)"
         @reset-page="emit('update:page', 1)"
         @clear-filters="emit('clear-filters')"
