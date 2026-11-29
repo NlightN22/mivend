@@ -956,6 +956,8 @@ describe('pickers for customer and brand lines', () => {
     });
 });
 
+const planNumber = async (): Promise<string> =>
+    (await dataSource.query('SELECT number FROM sales_plan ORDER BY id LIMIT 1'))[0].number;
 const versionStatus = async (id: number): Promise<string> =>
     (await dataSource.query('SELECT status FROM sales_plan_version WHERE id = $1', [id]))[0].status;
 const partRow = async (subject: string): Promise<Record<string, unknown> | undefined> =>
@@ -994,7 +996,7 @@ describe('submitting a part', () => {
             kind: 'manager',
             revision: 1,
             status: 'submitted',
-            number: '0010000001-01-1',
+            number: `${await planNumber()}-01-1`,
             submittedByAdministratorId: '9',
         });
     });
