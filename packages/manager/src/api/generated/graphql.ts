@@ -13998,6 +13998,7 @@ export type CustomersPageQuery = {
 export type CustomerFilterSuggestionsQueryVariables = Exact<{
     field: Scalars['String']['input'];
     prefix: Scalars['String']['input'];
+    group?: InputMaybe<Scalars['Boolean']['input']>;
 }>;
 
 export type CustomerFilterSuggestionsQuery = { counterpartyFilterSuggestions: Array<string> };
@@ -17525,6 +17526,12 @@ export type PortalUsersQueryVariables = Exact<{
     options?: InputMaybe<AdministratorListOptions>;
     statuses?: InputMaybe<Array<PortalUserStatus> | PortalUserStatus>;
     excludeStatuses?: InputMaybe<Array<PortalUserStatus> | PortalUserStatus>;
+    departmentIds?: InputMaybe<Array<Scalars['String']['input']> | Scalars['String']['input']>;
+    excludeDepartmentIds?: InputMaybe<
+        Array<Scalars['String']['input']> | Scalars['String']['input']
+    >;
+    branchIds?: InputMaybe<Array<Scalars['String']['input']> | Scalars['String']['input']>;
+    excludeBranchIds?: InputMaybe<Array<Scalars['String']['input']> | Scalars['String']['input']>;
 }>;
 
 export type PortalUsersQuery = {
@@ -17572,6 +17579,10 @@ export type ResendAdministratorPasswordResetMutation = {
 
 export type PendingErpUsersPageQueryVariables = Exact<{
     options?: InputMaybe<ErpUserListOptions>;
+    departmentIds?: InputMaybe<Array<Scalars['String']['input']> | Scalars['String']['input']>;
+    excludeDepartmentIds?: InputMaybe<
+        Array<Scalars['String']['input']> | Scalars['String']['input']
+    >;
 }>;
 
 export type PendingErpUsersPageQuery = {
@@ -17643,6 +17654,10 @@ export type VisibilityGrantFieldsFragment = {
 export type VisibilityGrantsQueryVariables = Exact<{
     statuses?: InputMaybe<Array<Scalars['String']['input']> | Scalars['String']['input']>;
     excludeStatuses?: InputMaybe<Array<Scalars['String']['input']> | Scalars['String']['input']>;
+    granteeIds?: InputMaybe<Array<Scalars['ID']['input']> | Scalars['ID']['input']>;
+    excludeGranteeIds?: InputMaybe<Array<Scalars['ID']['input']> | Scalars['ID']['input']>;
+    managerIds?: InputMaybe<Array<Scalars['ID']['input']> | Scalars['ID']['input']>;
+    excludeManagerIds?: InputMaybe<Array<Scalars['ID']['input']> | Scalars['ID']['input']>;
     search?: InputMaybe<Scalars['String']['input']>;
     take?: InputMaybe<Scalars['Int']['input']>;
     skip?: InputMaybe<Scalars['Int']['input']>;
@@ -19562,8 +19577,13 @@ export const CustomersPageDocument = new TypedDocumentString(`
   }
 }`) as unknown as TypedDocumentString<CustomersPageQuery, CustomersPageQueryVariables>;
 export const CustomerFilterSuggestionsDocument = new TypedDocumentString(`
-    query CustomerFilterSuggestions($field: String!, $prefix: String!) {
-  counterpartyFilterSuggestions(field: $field, prefix: $prefix, limit: 10)
+    query CustomerFilterSuggestions($field: String!, $prefix: String!, $group: Boolean) {
+  counterpartyFilterSuggestions(
+    field: $field
+    prefix: $prefix
+    limit: 10
+    group: $group
+  )
 }
     `) as unknown as TypedDocumentString<
     CustomerFilterSuggestionsQuery,
@@ -23212,11 +23232,15 @@ export const CompleteTwoFactorRecoveryDocument = new TypedDocumentString(`
     CompleteTwoFactorRecoveryMutationVariables
 >;
 export const PortalUsersDocument = new TypedDocumentString(`
-    query PortalUsers($options: AdministratorListOptions, $statuses: [PortalUserStatus!], $excludeStatuses: [PortalUserStatus!]) {
+    query PortalUsers($options: AdministratorListOptions, $statuses: [PortalUserStatus!], $excludeStatuses: [PortalUserStatus!], $departmentIds: [String!], $excludeDepartmentIds: [String!], $branchIds: [String!], $excludeBranchIds: [String!]) {
   portalUsers(
-    options: $options
     statuses: $statuses
     excludeStatuses: $excludeStatuses
+    departmentIds: $departmentIds
+    excludeDepartmentIds: $excludeDepartmentIds
+    branchIds: $branchIds
+    excludeBranchIds: $excludeBranchIds
+    options: $options
   ) {
     items {
       id
@@ -23272,8 +23296,12 @@ export const ResendAdministratorPasswordResetDocument = new TypedDocumentString(
     ResendAdministratorPasswordResetMutationVariables
 >;
 export const PendingErpUsersPageDocument = new TypedDocumentString(`
-    query PendingErpUsersPage($options: ErpUserListOptions) {
-  pendingErpUsers(options: $options) {
+    query PendingErpUsersPage($options: ErpUserListOptions, $departmentIds: [String!], $excludeDepartmentIds: [String!]) {
+  pendingErpUsers(
+    departmentIds: $departmentIds
+    excludeDepartmentIds: $excludeDepartmentIds
+    options: $options
+  ) {
     items {
       id
       erpId
@@ -23334,10 +23362,14 @@ export const AdministratorForPasswordResetTokenDocument = new TypedDocumentStrin
     AdministratorForPasswordResetTokenQueryVariables
 >;
 export const VisibilityGrantsDocument = new TypedDocumentString(`
-    query VisibilityGrants($statuses: [String!], $excludeStatuses: [String!], $search: String, $take: Int, $skip: Int) {
+    query VisibilityGrants($statuses: [String!], $excludeStatuses: [String!], $granteeIds: [ID!], $excludeGranteeIds: [ID!], $managerIds: [ID!], $excludeManagerIds: [ID!], $search: String, $take: Int, $skip: Int) {
   visibilityGrants(
     statuses: $statuses
     excludeStatuses: $excludeStatuses
+    granteeIds: $granteeIds
+    excludeGranteeIds: $excludeGranteeIds
+    managerIds: $managerIds
+    excludeManagerIds: $excludeManagerIds
     search: $search
     take: $take
     skip: $skip

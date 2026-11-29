@@ -16,6 +16,10 @@ fragment VisibilityGrantFields on VisibilityGrant {
 query VisibilityGrants(
     $statuses: [String!]
     $excludeStatuses: [String!]
+    $granteeIds: [ID!]
+    $excludeGranteeIds: [ID!]
+    $managerIds: [ID!]
+    $excludeManagerIds: [ID!]
     $search: String
     $take: Int
     $skip: Int
@@ -23,6 +27,10 @@ query VisibilityGrants(
     visibilityGrants(
         statuses: $statuses
         excludeStatuses: $excludeStatuses
+        granteeIds: $granteeIds
+        excludeGranteeIds: $excludeGranteeIds
+        managerIds: $managerIds
+        excludeManagerIds: $excludeManagerIds
         search: $search
         take: $take
         skip: $skip

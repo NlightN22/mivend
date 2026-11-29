@@ -42,8 +42,8 @@ query CustomersPage($options: CounterpartyListOptions) {
     }
 }
 
-query CustomerFilterSuggestions($field: String!, $prefix: String!) {
-    counterpartyFilterSuggestions(field: $field, prefix: $prefix, limit: 10)
+query CustomerFilterSuggestions($field: String!, $prefix: String!, $group: Boolean) {
+    counterpartyFilterSuggestions(field: $field, prefix: $prefix, limit: 10, group: $group)
 }
 
 query CustomersViewCounts(

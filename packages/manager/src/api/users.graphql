@@ -2,8 +2,20 @@ query PortalUsers(
     $options: AdministratorListOptions
     $statuses: [PortalUserStatus!]
     $excludeStatuses: [PortalUserStatus!]
+    $departmentIds: [String!]
+    $excludeDepartmentIds: [String!]
+    $branchIds: [String!]
+    $excludeBranchIds: [String!]
 ) {
-    portalUsers(options: $options, statuses: $statuses, excludeStatuses: $excludeStatuses) {
+    portalUsers(
+        statuses: $statuses
+        excludeStatuses: $excludeStatuses
+        departmentIds: $departmentIds
+        excludeDepartmentIds: $excludeDepartmentIds
+        branchIds: $branchIds
+        excludeBranchIds: $excludeBranchIds
+        options: $options
+    ) {
         items {
             id
             firstName
@@ -41,8 +53,16 @@ mutation ResendAdministratorPasswordReset($id: ID!) {
     resendAdministratorPasswordReset(administratorId: $id)
 }
 
-query PendingErpUsersPage($options: ErpUserListOptions) {
-    pendingErpUsers(options: $options) {
+query PendingErpUsersPage(
+    $options: ErpUserListOptions
+    $departmentIds: [String!]
+    $excludeDepartmentIds: [String!]
+) {
+    pendingErpUsers(
+        departmentIds: $departmentIds
+        excludeDepartmentIds: $excludeDepartmentIds
+        options: $options
+    ) {
         items {
             id
             erpId
