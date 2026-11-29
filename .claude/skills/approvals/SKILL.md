@@ -10,7 +10,9 @@ and tasks service. Mivend never keeps its own approval, sign-off or "agreed by t
 intermediate one inside a plugin. Mivend computes the facts, stores the document and its status, and applies the
 service's result; the service decides who approves and shows the task.
 
-The legacy `approval-workflow` plugin is not a model for new work and is not used for new kinds.
+The legacy `approval-workflow` plugin is not a model for new work and is not used for new kinds. The rule is for new
+kinds: the existing order path stays as documented in `docs/external-approvals.md` (`NEEDS_MANAGER_DECISION` and the
+manager override with its own right when the service rejects or fails) and is not a model to copy; do not "fix" it.
 
 ## What mivend owns and what the service owns
 
@@ -21,7 +23,7 @@ The legacy `approval-workflow` plugin is not a model for new work and is not use
 | Applying the result to the document status | The decision, the mandatory comment on reject/return, cancellation of a superseded request |
 | Showing the state and the reason in the portal | Identity of approvers |
 
-Mivend does not resolve approvers, does not decide who may approve, and has no "approve" button or right.
+For new kinds mivend does not resolve approvers, does not decide who may approve, and has no "approve" button or right.
 
 ## Procedure for a new approval kind
 
@@ -30,9 +32,12 @@ Mivend does not resolve approvers, does not decide who may approve, and has no "
    resolved (default: the initiator's direct manager from the org structure, the general director when none), the
    body fields, outcomes (`approved`, `rejected`, `returned`, `cancelled`), what a new version of the same document does.
 3. Request body (all kinds): `approvalType`, `documentId` (the document uuid), `documentVersion` (its revision),
-   `initiator` and `participants.manager` as the 1C user id (the id space of the integration streams), `currency`,
-   optional https `documentUrl`, and the kind's own block (for a sales plan: `salesPlan` with number, period, basis,
-   scope `{kind, subjectName}` and decimal-string totals). Idempotency is keyed by the document uuid plus the version.
+   `initiator` and `participants.manager` as the ERP user id (the id space of the integration streams), `currency`,
+   optional https `documentUrl`, and the kind's own block. This skill describes the agreed target; the shipped sales
+   plan body (`docs/external-approvals.md`, "Sales plan approvals") sends `salesPlan` with number, period, basis,
+   `department {id, name}` and numeric totals, and moves to `scope {kind, subjectName}` and decimal-string totals of the
+   submitted part when per-part submission is built (the doc is updated in that change). Idempotency is keyed by the
+   document uuid plus the version.
 4. Writing path: an outbox row in the same transaction as the status change, a stable `Idempotency-Key`, no HTTP in
    the user's transaction, retry with backoff, a terminal error returns the document to its author with a reason,
    an unreachable service is a delay and never an error for the user.
@@ -65,7 +70,7 @@ request, which the service ends as `cancelled`.
 - One step per submitted part; the approver is the initiator's direct manager, the general director when the
   initiator has none above (the service raises an alert).
 - When several direct managers exist, the task goes to the first available one in the stream order.
-- No cancel/supersede is available on the service until it ships it; until then a revision cannot be sent safely and
-  submit stays blocked or returns the document to its author (the owner is told the date by the service team).
+- Cancel/supersede is built by the service team with the new kind; until it ships, a request of an unknown kind is
+  answered with an error and the version returns to its author with that reason (the implemented behaviour).
 - Questions from the service team are answered in this skill's "Decisions on record" after the owner decides, so one
   place keeps the contract agreements.
