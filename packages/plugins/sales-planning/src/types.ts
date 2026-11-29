@@ -29,12 +29,12 @@ export type SliceDimension = (typeof SLICE_DIMENSIONS)[number];
 
 export type DecisionOutcome = 'approved' | 'rejected' | 'returned' | 'cancelled';
 
-// The slice sets of a KPI as they stood when the plan was created: only the members valid in the plan period.
+// The slice sets of a KPI as they stood when the plan was created: the members valid in each month of the plan period.
 export interface FrozenKpiFilter {
     dimension: SliceDimension;
     setCode: string;
     setName: string;
-    members: string[];
+    months: Array<{ month: string; members: string[] }>;
 }
 
 // The KPI definition frozen into the version, so a later edit of the KPI or its sets never changes the plan or its fact.

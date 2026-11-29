@@ -5,9 +5,16 @@ import { SalesPlan } from './entities/sales-plan.entity';
 import type { SalesPlanLine } from './entities/sales-plan-line.entity';
 import type { SalesPlanVersion } from './entities/sales-plan-version.entity';
 import { KpiFactSourceService } from './kpi-fact-source.service';
-import { planFactFilters } from './kpi-rules';
+import {
+    MAX_FACT_CALLS,
+    factSegments,
+    planFactFilters,
+    type FactFilterPlan,
+    type FactSegment,
+} from './kpi-rules';
+import { mapLimit } from './map-limit';
 import { levelOf } from './line-scope';
-import { factOfLines } from './sales-plan-fact-calc';
+import { factOfLines, sumTables, type FactTable } from './sales-plan-fact-calc';
 import { SalesPlanLinesService } from './sales-plan-lines.service';
 import { businessTimeZone, periodBounds } from './sales-plan-period';
 import type { PlanBasis } from './types';
@@ -50,11 +57,25 @@ export class SalesPlanFactService {
         const plan = await this.connection
             .getRepository(ctx, SalesPlan)
             .findOneByOrFail({ id: version.planId });
-        const period = periodBounds(plan.periodStart, plan.periodEnd, businessTimeZone());
+        const timeZone = businessTimeZone();
+        const kpiCodes = [...new Set(shown.map(line => line.metric))];
+        const calls = kpiCodes.reduce((total, code) => {
+            const kpi = version.snapshot?.kpis[code];
+            const levels = new Set(
+                shown.filter(l => l.metric === code).map(l => (l.kind === 'customer' ? 1 : 0)),
+            ).size;
+            return (
+                total +
+                (kpi ? factSegments(kpi, plan.periodStart, plan.periodEnd).length * levels : 0)
+            );
+        }, 0);
         const outcomes = new Map<number, FactOutcome>();
-        for (const code of new Set(shown.map(line => line.metric))) {
+        for (const code of kpiCodes) {
             const kpiLines = shown.filter(line => line.metric === code);
-            const outcome = await this.forKpi(ctx, version, code, kpiLines, period, mayReadFact);
+            const outcome =
+                calls > MAX_FACT_CALLS
+                    ? () => ({ fact: null, reason: 'fact request too large' })
+                    : await this.forKpi(ctx, version, code, kpiLines, plan, timeZone, mayReadFact);
             for (const line of kpiLines)
                 outcomes.set(line.id as number, outcome(line.id as number));
         }
@@ -80,13 +101,15 @@ export class SalesPlanFactService {
         };
     }
 
-    // The figures of one KPI's lines: the frozen filters decide the call, and a filter the call cannot take gives no figure.
+    // The figures of one KPI's lines: every month is asked with its own frozen members, then added up; one month
+    // that cannot be answered gives no figure at all, never a partial sum.
     private async forKpi(
         ctx: RequestContext,
         version: SalesPlanVersion,
         code: string,
         kpiLines: readonly SalesPlanLine[],
-        period: { from: Date; to: Date },
+        plan: SalesPlan,
+        timeZone: string,
         mayReadFact: boolean,
     ): Promise<(lineId: number) => FactOutcome> {
         const none =
@@ -95,14 +118,34 @@ export class SalesPlanFactService {
         const kpi = version.snapshot?.kpis[code];
         if (!kpi) return none('no fact source');
         if (!mayReadFact) return none('no analytics right');
-        const verdict = planFactFilters(kpi, version.basis);
-        if (!verdict.ok) return none(verdict.reason);
-        const managers = kpiLines.some(line => line.kind !== 'customer')
-            ? await this.source.fetch(ctx, version.basis, 'manager', period, verdict.plan)
-            : null;
-        const customers = kpiLines.some(line => line.kind === 'customer')
-            ? await this.source.fetch(ctx, version.basis, 'customer', period, verdict.plan)
-            : null;
+        const segments = factSegments(kpi, plan.periodStart, plan.periodEnd);
+        const plans: Array<{ segment: FactSegment; filters: FactFilterPlan }> = [];
+        for (const segment of segments) {
+            const verdict = planFactFilters(kpi, version.basis, segment.month);
+            if (!verdict.ok) return none(verdict.reason);
+            plans.push({ segment, filters: verdict.plan });
+        }
+        const table = async (by: 'manager' | 'customer'): Promise<FactTable | null> => {
+            const tables = await mapLimit(
+                plans.map(
+                    ({ segment, filters }) =>
+                        () =>
+                            this.source.fetch(
+                                ctx,
+                                version.basis,
+                                by,
+                                periodBounds(segment.from, segment.to, timeZone),
+                                filters,
+                            ),
+                ),
+                FACT_CONCURRENCY,
+            );
+            return tables.every((t): t is FactTable => t !== null) ? sumTables(tables) : null;
+        };
+        const [managers, customers] = await Promise.all([
+            kpiLines.some(line => line.kind !== 'customer') ? table('manager') : null,
+            kpiLines.some(line => line.kind === 'customer') ? table('customer') : null,
+        ]);
         const fact = factOfLines(
             kpiLines.map(line => ({
                 id: line.id as number,
@@ -119,6 +162,8 @@ export class SalesPlanFactService {
         };
     }
 }
+
+const FACT_CONCURRENCY = 4;
 
 interface FactOutcome {
     fact: number | null;

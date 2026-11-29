@@ -118,7 +118,7 @@ export const kpisSdl = `
         dimension: SalesSliceDimension!
         setCode: String!
         setName: String!
-        "How many members were valid in the plan period when the plan froze the set."
+        "How many distinct members were valid in the plan period when the plan froze the set (they are frozen per month)."
         memberCount: Int!
     }
 
@@ -153,7 +153,7 @@ export const kpisSdl = `
         renameSalesSliceSet(id: ID!, name: String!): SalesSliceSet!
         "Adds up to 500 members; whole months, no overlap with the same member."
         addSalesSliceMembers(setId: ID!, members: [SalesSliceMemberInput!]!): [SalesSliceMember!]!
-        "Ends a member on the last day of a month, earlier than before."
+        "Ends a member on the last day of a month: earlier than before and not before the end of the current month (history is not rewritten)."
         endSalesSliceMember(memberId: ID!, validTo: DateTime!): SalesSliceMember!
         "Removes a member that has not started yet."
         removeSalesSliceMember(memberId: ID!): Boolean!

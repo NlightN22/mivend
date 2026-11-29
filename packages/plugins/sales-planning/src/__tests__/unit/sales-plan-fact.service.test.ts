@@ -28,6 +28,8 @@ interface Setup {
     kpis?: Record<string, FrozenKpi>;
     basis?: 'orders' | 'sales';
     table?: 'unavailable' | 'ok';
+    period?: [string, string];
+    fetchImpl?: (...args: unknown[]) => Promise<unknown>;
 }
 
 function make(setup: Setup = {}): {
@@ -40,10 +42,12 @@ function make(setup: Setup = {}): {
         line(3, 1, 'manager', 'mgr-2', 400),
         line(4, 1, 'manager', 'mgr-1', 90, 'focus'),
     ].filter(l => (setup.visible ?? [1, 2, 3]).includes(l.id as number));
-    const fetch = vi.fn(async () =>
-        setup.table === 'unavailable'
-            ? null
-            : { values: new Map([['mgr-1', 12_345]]), complete: setup.complete ?? true },
+    const fetch = vi.fn(
+        setup.fetchImpl ??
+            (async () =>
+                setup.table === 'unavailable'
+                    ? null
+                    : { values: new Map([['mgr-1', 12_345]]), complete: setup.complete ?? true }),
     );
     const service = new SalesPlanFactService(
         {
@@ -110,7 +114,7 @@ describe('salesPlanFact', () => {
                 dimension: 'brand' as const,
                 setCode: 'focus',
                 setName: 'Focus',
-                members: ['m-1', 'm-2'],
+                months: [{ month: '2026-12', members: ['m-1', 'm-2'] }],
             },
         ];
         const { service, fetch } = make({ kpis: { turnover: kpi({ filters }) } });
@@ -126,7 +130,12 @@ describe('salesPlanFact', () => {
 
     it('gives no figure, with a reason, for a filter analytics cannot take on that basis', async () => {
         const brand = [
-            { dimension: 'brand' as const, setCode: 'focus', setName: 'Focus', members: ['m-1'] },
+            {
+                dimension: 'brand' as const,
+                setCode: 'focus',
+                setName: 'Focus',
+                months: [{ month: '2026-12', members: ['m-1'] }],
+            },
         ];
         const { service, fetch } = make({
             basis: 'sales',
@@ -141,7 +150,12 @@ describe('salesPlanFact', () => {
 
     it('gives no figure for a set that had no members in the plan period, nor for a KPI without a source', async () => {
         const empty = [
-            { dimension: 'customerGroup' as const, setCode: 'g', setName: 'G', members: [] },
+            {
+                dimension: 'customerGroup' as const,
+                setCode: 'g',
+                setName: 'G',
+                months: [{ month: '2026-12', members: [] }],
+            },
         ];
         const { service } = make({ kpis: { turnover: kpi({ filters: empty }) } });
         expect((await service.fact(ctx, 1, 1, true)).rows[0]).toMatchObject({
@@ -171,5 +185,89 @@ describe('salesPlanFact', () => {
             fact: null,
             unavailableReason: 'analytics unavailable',
         });
+    });
+
+    it('asks every month of a yearly plan with the members of that month and adds the months up', async () => {
+        const brand = [
+            {
+                dimension: 'brand' as const,
+                setCode: 'focus',
+                setName: 'Focus',
+                months: [
+                    { month: '2026-12', members: ['a'] },
+                    { month: '2027-01', members: ['b'] },
+                    { month: '2027-02', members: ['a'] },
+                ],
+            },
+        ];
+        const asked: string[][] = [];
+        const { service, fetch } = make({
+            period: ['2026-12-01', '2027-02-28'],
+            kpis: { turnover: kpi({ filters: brand }) },
+            fetchImpl: async (...args: unknown[]) => {
+                const filters = args[4] as { manufacturerIds: string[] };
+                asked.push(filters.manufacturerIds);
+                return {
+                    values: new Map([['mgr-1', filters.manufacturerIds[0] === 'a' ? 100 : 50]]),
+                    complete: true,
+                };
+            },
+        });
+        const { rows } = await service.fact(ctx, 1, 1, true);
+        expect(fetch).toHaveBeenCalledTimes(3);
+        expect(asked.sort()).toEqual([['a'], ['a'], ['b']]);
+        expect(row(rows, '2')).toMatchObject({ fact: 250, unavailableReason: null });
+    });
+
+    it('gives no figure when one month fails, is empty or cannot be asked: never a partial sum', async () => {
+        const months = (members: string[]): Array<{ month: string; members: string[] }> => [
+            { month: '2026-12', members: ['a'] },
+            { month: '2027-01', members },
+        ];
+        const filter = (members: string[]): FrozenKpi['filters'] => [
+            { dimension: 'brand' as const, setCode: 'f', setName: 'F', months: months(members) },
+        ];
+        const failing = make({
+            period: ['2026-12-01', '2027-01-31'],
+            kpis: { turnover: kpi({ filters: filter(['b']) }) },
+            fetchImpl: async (...args: unknown[]) =>
+                (args[4] as { manufacturerIds: string[] }).manufacturerIds[0] === 'b'
+                    ? null
+                    : { values: new Map([['mgr-1', 100]]), complete: true },
+        });
+        expect((await failing.service.fact(ctx, 1, 1, true)).rows[0]).toMatchObject({
+            fact: null,
+            unavailableReason: 'analytics unavailable',
+        });
+        const empty = make({
+            period: ['2026-12-01', '2027-01-31'],
+            kpis: { turnover: kpi({ filters: filter([]) }) },
+        });
+        expect((await empty.service.fact(ctx, 1, 1, true)).rows[0]).toMatchObject({
+            fact: null,
+            unavailableReason: 'empty slice set',
+        });
+    });
+
+    it('refuses a request that would evaluate too many calls instead of answering part of it', async () => {
+        const many = Array.from({ length: 210 }, (_, i) => ({
+            month: `${2000 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, '0')}`,
+            members: ['a'],
+        }));
+        const { service, fetch } = make({
+            period: ['2000-01-01', '2017-12-31'],
+            kpis: {
+                turnover: kpi({
+                    filters: [
+                        { dimension: 'brand' as const, setCode: 'f', setName: 'F', months: many },
+                    ],
+                }),
+            },
+        });
+        const { rows } = await service.fact(ctx, 1, 1, true);
+        expect(fetch).not.toHaveBeenCalled();
+        expect(
+            rows.every(r => r.fact === null && r.unavailableReason === 'fact request too large'),
+        ).toBe(true);
     });
 });

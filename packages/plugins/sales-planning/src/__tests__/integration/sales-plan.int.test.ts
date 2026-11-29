@@ -17,7 +17,7 @@ import { SalesPlanMetric } from '../../entities/sales-plan-metric.entity';
 import { SalesPlanVersion } from '../../entities/sales-plan-version.entity';
 import { SalesSliceSet } from '../../entities/sales-slice-set.entity';
 import { SalesSliceSetMember } from '../../entities/sales-slice-set-member.entity';
-import { SalesPlanKpiService } from '../../sales-plan-kpi.service';
+import { SalesPlanKpiFreezeService } from '../../sales-plan-kpi-freeze.service';
 import type { LineDraft } from '../../line-tree';
 import type { DecisionOutcome } from '../../types';
 import { SalesPlanLifecycleService, type DecisionResult } from '../../sales-plan-lifecycle.service';
@@ -57,7 +57,7 @@ beforeAll(async () => {
     plans = new SalesPlanService(
         connection,
         numbering as never,
-        new SalesPlanKpiService(connection),
+        new SalesPlanKpiFreezeService(connection),
     );
     lifecycle = new SalesPlanLifecycleService(connection);
 });

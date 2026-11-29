@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
-import { decimalToMinor, factOfLines, minorByDimension } from '../../sales-plan-fact-calc';
+import {
+    decimalToMinor,
+    factOfLines,
+    minorByDimension,
+    sumTables,
+} from '../../sales-plan-fact-calc';
 
 describe('minorByDimension', () => {
     it('keeps the currency with the largest total and converts to minor units', () => {
@@ -98,5 +103,23 @@ describe('factOfLines with a head level', () => {
         );
         expect(fact.get(2)).toBeNull();
         expect(fact.get(1)).toBeNull();
+    });
+});
+
+describe('sumTables', () => {
+    it('adds the months of a key and is complete only when every month is', () => {
+        const total = sumTables([
+            {
+                values: new Map([
+                    ['m', 100],
+                    ['n', 1],
+                ]),
+                complete: true,
+            },
+            { values: new Map([['m', 50]]), complete: false },
+        ]);
+        expect(total.values.get('m')).toBe(150);
+        expect(total.values.get('n')).toBe(1);
+        expect(total.complete).toBe(false);
     });
 });

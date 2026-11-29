@@ -48,6 +48,57 @@ export function assertWindow(from: string | null, to: string | null): void {
         throw new UserInputError('The window ends before it starts');
 }
 
+export const MAX_PLAN_MONTHS = 36;
+
+// The calendar months (YYYY-MM) a period touches, in order.
+export function monthsOf(periodStart: string, periodEnd: string): string[] {
+    const months: string[] = [];
+    let [year, month] = periodStart.slice(0, 7).split('-').map(Number);
+    const last = periodEnd.slice(0, 7);
+    for (;;) {
+        const key = `${year}-${String(month).padStart(2, '0')}`;
+        months.push(key);
+        if (key >= last || months.length > MAX_PLAN_MONTHS) return months;
+        month += 1;
+        if (month > 12) {
+            month = 1;
+            year += 1;
+        }
+    }
+}
+
+export function monthBounds(month: string): { from: string; to: string } {
+    const [year, mon] = month.split('-').map(Number);
+    const last = new Date(Date.UTC(year, mon, 0)).getUTCDate();
+    return { from: `${month}-01`, to: `${month}-${String(last).padStart(2, '0')}` };
+}
+
+// What one fact call covers: a whole month, cut by the plan period at its ends; a KPI without filters is one call.
+export interface FactSegment {
+    month: string | null;
+    from: string;
+    to: string;
+}
+
+export function factSegments(
+    kpi: FrozenKpi,
+    periodStart: string,
+    periodEnd: string,
+): FactSegment[] {
+    if (kpi.filters.length === 0) return [{ month: null, from: periodStart, to: periodEnd }];
+    return kpi.filters[0].months.map(({ month }) => {
+        const bounds = monthBounds(month);
+        return {
+            month,
+            from: bounds.from < periodStart ? periodStart : bounds.from,
+            to: bounds.to > periodEnd ? periodEnd : bounds.to,
+        };
+    });
+}
+
+// A fact request evaluates KPIs x levels (manager, customer) x months calls; above this it answers nothing, never part of it.
+export const MAX_FACT_CALLS = 200;
+
 // How a frozen filter reaches the analytics calls; null when the call cannot take that slice yet.
 export interface FactFilterPlan {
     manufacturerIds: string[];
@@ -70,7 +121,11 @@ const ORDER_DIMENSIONS: readonly SliceDimension[] = [
 const SALES_DIMENSIONS: readonly SliceDimension[] = ['customerGroup'];
 
 // A dimension or a basis the analytics service cannot filter by gives no figure at all, never zero.
-export function planFactFilters(kpi: FrozenKpi, basis: 'orders' | 'sales'): FactFilterVerdict {
+export function planFactFilters(
+    kpi: FrozenKpi,
+    basis: 'orders' | 'sales',
+    month: string | null,
+): FactFilterVerdict {
     if (kpi.factSource === null) return { ok: false, reason: 'no fact source' };
     const supported = basis === 'orders' ? ORDER_DIMENSIONS : SALES_DIMENSIONS;
     const plan: FactFilterPlan = {
@@ -82,12 +137,13 @@ export function planFactFilters(kpi: FrozenKpi, basis: 'orders' | 'sales'): Fact
     for (const filter of kpi.filters) {
         if (!supported.includes(filter.dimension))
             return { ok: false, reason: 'unsupported filter' };
-        if (filter.members.length === 0) return { ok: false, reason: 'empty slice set' };
-        if (filter.dimension === 'brand') plan.manufacturerIds.push(...filter.members);
-        else if (filter.dimension === 'organization') plan.organizationIds.push(...filter.members);
+        const members = filter.months.find(entry => entry.month === month)?.members ?? [];
+        if (members.length === 0) return { ok: false, reason: 'empty slice set' };
+        if (filter.dimension === 'brand') plan.manufacturerIds.push(...members);
+        else if (filter.dimension === 'organization') plan.organizationIds.push(...members);
         else if (filter.dimension === 'customerGroup') {
-            plan.groupFilters.push({ kind: 'CUSTOMER_GROUP', ids: filter.members });
-        } else plan.groupFilters.push({ kind: 'PRODUCT_CATEGORY', ids: filter.members });
+            plan.groupFilters.push({ kind: 'CUSTOMER_GROUP', ids: members });
+        } else plan.groupFilters.push({ kind: 'PRODUCT_CATEGORY', ids: members });
         if (filter.dimension === 'brand' || filter.dimension === 'productGroup')
             plan.lineMode = true;
     }

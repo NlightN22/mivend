@@ -47,7 +47,7 @@ export class SalesPlanVersionKpisService {
                 dimension: filter.dimension,
                 setCode: filter.setCode,
                 setName: filter.setName,
-                memberCount: filter.members.length,
+                memberCount: new Set(filter.months.flatMap(entry => entry.members)).size,
             })),
         }));
     }

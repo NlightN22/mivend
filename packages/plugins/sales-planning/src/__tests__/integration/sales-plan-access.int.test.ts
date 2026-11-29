@@ -21,7 +21,7 @@ import { SalesSliceSetMember } from '../../entities/sales-slice-set-member.entit
 import { SalesPlanVersion } from '../../entities/sales-plan-version.entity';
 import type { LineDraft } from '../../line-tree';
 import { SalesPlanCustomerGuardService } from '../../sales-plan-customer-guard.service';
-import { SalesPlanKpiService } from '../../sales-plan-kpi.service';
+import { SalesPlanKpiFreezeService } from '../../sales-plan-kpi-freeze.service';
 import { SalesPlanSubjectsService } from '../../sales-plan-subjects.service';
 import { PlanPartRequestPort } from '../../plan-part-request.port';
 import {
@@ -167,7 +167,7 @@ beforeAll(async () => {
     plans = new SalesPlanService(
         connection,
         numbering as never,
-        new SalesPlanKpiService(connection),
+        new SalesPlanKpiFreezeService(connection),
     );
     lifecycle = new SalesPlanLifecycleService(connection);
     read = new SalesPlanReadService(connection, scopeService, names);

@@ -17,6 +17,7 @@ import { SalesPlanMetric } from '../../entities/sales-plan-metric.entity';
 import { SalesPlanVersion } from '../../entities/sales-plan-version.entity';
 import { SalesSliceSet } from '../../entities/sales-slice-set.entity';
 import { SalesSliceSetMember } from '../../entities/sales-slice-set-member.entity';
+import { SalesPlanKpiFreezeService } from '../../sales-plan-kpi-freeze.service';
 import { SalesPlanKpiService } from '../../sales-plan-kpi.service';
 import { SalesPlanService } from '../../sales-plan.service';
 import { SliceMemberService } from '../../slice-member.service';
@@ -64,7 +65,11 @@ beforeAll(async () => {
     members = new SliceMemberService(connection, sources);
     kpis = new SalesPlanKpiService(connection);
     const numbering = { next: async () => `001${String(++sequence).padStart(7, '0')}` };
-    plans = new SalesPlanService(connection, numbering as never, kpis);
+    plans = new SalesPlanService(
+        connection,
+        numbering as never,
+        new SalesPlanKpiFreezeService(connection),
+    );
 });
 
 afterAll(async () => {
@@ -152,22 +157,41 @@ describe('slice sets', () => {
         ]);
     });
 
-    it('ends a member earlier on a month end and removes only a member that has not started', async () => {
+    it('never rewrites history: an end in a past month is refused, the end of the current month is allowed', async () => {
         const { setId } = await focusKpi();
         const [a] = await members.addMembers(ctx, setId, [
-            { subjectId: 'brand-a', validFrom: d('2026-01-01') },
+            { subjectId: 'brand-a', validFrom: d('2020-01-01') },
         ]);
+        await expect(members.endMember(ctx, Number(a.id), d('2020-06-30'))).rejects.toThrow(
+            /before the end of the current month/,
+        );
         await expect(members.endMember(ctx, Number(a.id), d('2026-06-15'))).rejects.toThrow(
             /last day of a month/,
         );
-        await members.endMember(ctx, Number(a.id), d('2026-06-30'));
-        await expect(members.endMember(ctx, Number(a.id), d('2026-09-30'))).rejects.toThrow(
+        const now = new Date();
+        const endOfThisMonth = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0));
+        const ended = await members.endMember(ctx, Number(a.id), endOfThisMonth);
+        expect(ended.validTo?.toISOString().slice(0, 10)).toBe(
+            endOfThisMonth.toISOString().slice(0, 10),
+        );
+        await expect(members.endMember(ctx, Number(a.id), endOfThisMonth)).rejects.toThrow(
             /earlier/,
         );
-        await expect(members.removeMember(ctx, Number(a.id))).rejects.toThrow(/ended, not removed/);
+    });
+
+    it('ends a member that starts in the future at a month end, and removes only a member that has not started', async () => {
+        const { setId } = await focusKpi();
+        const [started] = await members.addMembers(ctx, setId, [
+            { subjectId: 'brand-a', validFrom: d('2020-01-01') },
+        ]);
+        await expect(members.removeMember(ctx, Number(started.id))).rejects.toThrow(
+            /ended, not removed/,
+        );
         const [future] = await members.addMembers(ctx, setId, [
             { subjectId: 'brand-b', validFrom: d('2099-01-01') },
         ]);
+        const ended = await members.endMember(ctx, Number(future.id), d('2099-03-31'));
+        expect(ended.validTo?.toISOString().slice(0, 10)).toBe('2099-03-31');
         await expect(members.removeMember(ctx, Number(future.id))).resolves.toBe(true);
     });
 
@@ -217,21 +241,49 @@ describe('KPI definitions', () => {
 });
 
 describe('freezing KPIs into a plan', () => {
-    it('freezes the members valid in the plan period: a month sees its own rotation, a year sees the union', async () => {
+    it('freezes the members of each month of the plan period: a month sees its own rotation, a year keeps them apart', async () => {
         const { setId } = await focusKpi();
         await members.addMembers(ctx, setId, [
             { subjectId: 'brand-a', validFrom: d('2026-12-01'), validTo: d('2026-12-31') },
             { subjectId: 'brand-b', validFrom: d('2027-01-01'), validTo: d('2027-01-31') },
             { subjectId: 'brand-a', validFrom: d('2027-02-01') },
         ]);
-        const frozen = async (from: string, to: string, dept: string): Promise<string[]> =>
-            (await createPlan(['focus-turnover'], from, to, dept)).version.snapshot?.kpis[
-                'focus-turnover'
-            ].filters[0].members ?? [];
-        expect(await frozen('2026-12-01', '2026-12-31', 'd-dec')).toEqual(['brand-a']);
-        expect(await frozen('2027-01-01', '2027-01-31', 'd-jan')).toEqual(['brand-b']);
-        expect(await frozen('2027-02-01', '2027-02-28', 'd-feb')).toEqual(['brand-a']);
-        expect(await frozen('2026-12-01', '2027-02-28', 'd-year')).toEqual(['brand-a', 'brand-b']);
+        const frozen = async (from: string, to: string, dept: string): Promise<string[][]> =>
+            (
+                (await createPlan(['focus-turnover'], from, to, dept)).version.snapshot?.kpis[
+                    'focus-turnover'
+                ].filters[0].months ?? []
+            ).map(entry => entry.members);
+        expect(await frozen('2026-12-01', '2026-12-31', 'd-dec')).toEqual([['brand-a']]);
+        expect(await frozen('2027-01-01', '2027-01-31', 'd-jan')).toEqual([['brand-b']]);
+        expect(await frozen('2027-02-01', '2027-02-28', 'd-feb')).toEqual([['brand-a']]);
+        expect(await frozen('2026-12-01', '2027-02-28', 'd-year')).toEqual([
+            ['brand-a'],
+            ['brand-b'],
+            ['brand-a'],
+        ]);
+    });
+
+    it('refuses a plan longer than three years and freezes two plans of one KPI at the same time without deadlock', async () => {
+        const { setId } = await focusKpi();
+        await members.addMembers(ctx, setId, [
+            { subjectId: 'brand-a', validFrom: d('2026-12-01') },
+        ]);
+        await expect(
+            createPlan(['focus-turnover'], '2026-01-01', '2029-12-31', 'd-long'),
+        ).rejects.toThrow(/at most 36 months/);
+        await kpis.create(ctx, {
+            code: 'second-kpi',
+            name: 'Second',
+            additive: true,
+            factSource: 'turnover',
+            filters: [{ setCode: 'focus' }],
+        });
+        await Promise.all([
+            createPlan(['focus-turnover', 'second-kpi'], '2026-12-01', '2026-12-31', 'd-1'),
+            createPlan(['second-kpi', 'focus-turnover'], '2026-12-01', '2026-12-31', 'd-2'),
+        ]);
+        expect(await dataSource.query('SELECT 1 FROM sales_plan')).toHaveLength(2);
     });
 
     it('does not change an existing plan when the set or the KPI is edited afterwards', async () => {
@@ -267,7 +319,9 @@ describe('freezing KPIs into a plan', () => {
             definitionVersion: 1,
             additive: true,
         });
-        expect(after.kpis['focus-turnover'].filters[0].members).toEqual(['brand-a']);
+        expect(after.kpis['focus-turnover'].filters[0].months).toEqual([
+            { month: '2026-12', members: ['brand-a'] },
+        ]);
     });
 
     it('keeps the frozen KPIs through a revision and refuses a lines save for a KPI the plan did not pick', async () => {

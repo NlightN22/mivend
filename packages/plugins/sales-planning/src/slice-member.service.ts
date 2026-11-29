@@ -9,7 +9,7 @@ import { clampSkip, clampTake, findBounded, getPageAndCount, withAggregateLock }
 
 import { SalesSliceSet } from './entities/sales-slice-set.entity';
 import { SalesSliceSetMember } from './entities/sales-slice-set-member.entity';
-import { assertWindow, isMonthEnd, isMonthStart, overlaps } from './kpi-rules';
+import { assertWindow, isMonthEnd, isMonthStart, monthBounds, overlaps } from './kpi-rules';
 import { setLockKey, type SliceMemberDto, type SliceMemberInput } from './slice-set.service';
 import { SliceSubjectSourcesService } from './slice-subject-sources.service';
 import type { SliceDimension } from './types';
@@ -146,7 +146,8 @@ export class SliceMemberService {
         });
     }
 
-    // Ends a member on the last day of a month, earlier than it ended before; history is never rewritten.
+    // Ends a member on the last day of a month, earlier than it ended before and not before the end of the current
+    // month: the months that already started keep their members, history is never rewritten.
     async endMember(ctx: RequestContext, memberId: number, validTo: Date): Promise<SliceMemberDto> {
         const member = await this.memberRow(ctx, memberId);
         return withAggregateLock(this.connection, ctx, setLockKey(member.setId), async txCtx => {
@@ -157,6 +158,11 @@ export class SliceMemberService {
                 throw new UserInputError(
                     'End on the last day of a month, not before the member starts',
                 );
+            if (to < monthBounds(new Date().toISOString().slice(0, 7)).to) {
+                throw new UserInputError(
+                    'A member cannot be ended before the end of the current month',
+                );
+            }
             if (row.validTo !== null && to >= row.validTo)
                 throw new UserInputError('A member can only be ended earlier');
             row.validTo = to;

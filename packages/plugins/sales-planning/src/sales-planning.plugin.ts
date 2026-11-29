@@ -21,6 +21,7 @@ import { SalesPlanDepartmentsService } from './sales-plan-departments.service';
 import { SalesPlanLineWriterService } from './sales-plan-line-writer.service';
 import { KpiFactSourceService } from './kpi-fact-source.service';
 import { SalesPlanVersionKpisService } from './sales-plan-version-kpis.service';
+import { SalesPlanKpiFreezeService } from './sales-plan-kpi-freeze.service';
 import { SalesPlanKpiService } from './sales-plan-kpi.service';
 import { SliceMemberService } from './slice-member.service';
 import { SliceSetService } from './slice-set.service';
@@ -64,6 +65,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         SalesPlanFactService,
         KpiFactSourceService,
         SalesPlanKpiService,
+        SalesPlanKpiFreezeService,
         SalesPlanVersionKpisService,
         SliceSetService,
         SliceMemberService,

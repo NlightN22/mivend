@@ -8,7 +8,7 @@ import { SalesPlanLine } from './entities/sales-plan-line.entity';
 import { SalesPlanVersion } from './entities/sales-plan-version.entity';
 import { allocateLines, validateLineTree, type LineAllocation, type LineDraft } from './line-tree';
 import { insertLevels } from './line-writer';
-import { SalesPlanKpiService } from './sales-plan-kpi.service';
+import { SalesPlanKpiFreezeService } from './sales-plan-kpi-freeze.service';
 import {
     OPEN_VERSION_STATUSES,
     PLAN_LINE_CEILING,
@@ -36,7 +36,7 @@ export class SalesPlanService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly numbering: NumberingService,
-        private readonly kpis: SalesPlanKpiService,
+        private readonly kpis: SalesPlanKpiFreezeService,
     ) {}
 
     async createPlan(

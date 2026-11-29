@@ -78,3 +78,12 @@ export function factOfLines(
     for (const line of lines) compute(line);
     return result;
 }
+
+// The months of one KPI and level added up: a key is summed over the months, and the answer is complete only when every month was.
+export function sumTables(tables: readonly FactTable[]): FactTable {
+    const values = new Map<string, number>();
+    for (const table of tables) {
+        for (const [key, value] of table.values) values.set(key, (values.get(key) ?? 0) + value);
+    }
+    return { values, complete: tables.every(table => table.complete) };
+}

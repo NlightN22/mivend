@@ -58,16 +58,22 @@ only read KPI names and never choose brands or groups).
 
 - **Slice set**: a named list of members of one dimension (`brand` = manufacturer, `productGroup` = category collection, `customerGroup`
   = counterparty group, `priceType`, `organization`). A member has `validFrom`/`validTo`; both are whole months (first and last day), so a month has one
-  set of members and rotation is just dated rows (a member can leave and return, never overlapping itself). A member that has started is ended, not removed.
+  set of members and rotation is just dated rows (a member can leave and return, never overlapping itself). A member that has started is ended, not removed, and an end cannot lie before the end of the current month (a past month is never rewritten).
   Names are resolved from the real masters. A set is edited by the owner only; every change is journaled.
 - **KPI definition**: code, name, unit (`money`, the only one so far), additive flag, fact source (`turnover`: orders or sales net of returns by the plan basis,
   null = no fact yet), at most one slice set per dimension as filters, a validity window, an active flag and a definition version that every edit bumps.
   `turnover` and `gross-profit` are KPIs like any other (gross profit has no fact source yet).
-- **Plan creation** takes `kpiCodes` (1 to 20 active KPIs whose window overlaps the period) and freezes them: the definition and, per filter, the
-  members of the set valid at any day of the period (a monthly plan gets exactly its month, a yearly plan the union). A revision keeps the frozen KPIs of the
+- **Plan creation** takes `kpiCodes` (1 to 20 active KPIs whose window overlaps the period; a plan covers at most 36 months) and freezes them: the definition
+  and, per filter, the members of the set **for each month** of the period (`months: [{month, members}]`), not their union. The sets of a KPI are locked in id order
+  while freezing, so a KPI with several sets freezes one consistent state. A revision keeps the frozen KPIs of the
   version it copies. Lines are accepted only for a frozen KPI.
 - **Year and month**: a yearly plan is a plan whose period is the year and carries the annual target per KPI; monthly plans (own period, own department
   and KPI picks) break it down by manager and customer. The link between them is by period; no automatic split is made yet.
+- **Fact of a plan over several months** is computed per month over that month's frozen members and added up, so a brand that is in the set for three months
+  of a year is counted for three; a monthly plan is the one-month case. A month at the ends of the plan period asks only for the days of the period. The calls of
+  one request (KPIs x levels x months) run at most four at a time; a request that would need more than 200 calls answers nothing (`fact request too large`).
+  If one month cannot be answered, is unsupported or has an empty set, the whole figure is `null` with the reason, never a partial sum; a KPI whose set has a
+  gap month therefore has no figure for a period that includes it.
 - **Fact filters** (checked against the real analytics requests): on the orders basis a brand set goes to `manufacturer_ids`, a product group set to the
   product category group filter, a customer group set to the customer group filter, an organization set to `organization_ids`; brand and product group put
   the call in line mode (the amount is the sum of the matching lines). On the sales basis only the customer group filter exists. A price type, and any
