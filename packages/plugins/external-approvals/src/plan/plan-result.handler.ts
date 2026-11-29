@@ -58,6 +58,28 @@ export class PlanResultHandler {
                     ? problem.status
                     : 'duplicate';
             }
+            const comment = lastDecisionComment(event.payload.decisions);
+            const decision = await this.lifecycle.applyDecision(txCtx, {
+                versionId: request.versionId,
+                entityVersion: request.versionNumber,
+                outcome: event.payload.outcome,
+                decidedBy: comment
+                    ? `external approvals: ${comment}`.slice(0, 250)
+                    : 'external approvals',
+            });
+            if (!decision.applied) {
+                const reason = `Decision ignored: ${decision.reason}`;
+                await ctxQuery(
+                    this.connection,
+                    txCtx,
+                    `UPDATE external_plan_approval_request
+                        SET "approvalId" = $2, "lastError" = $3, "updatedAt" = now() WHERE id = $1`,
+                    [request.id, event.payload.approvalId, reason],
+                );
+                return (await this.insert(txCtx, event, request, 'stale', reason))
+                    ? 'stale'
+                    : 'duplicate';
+            }
             if (!(await this.insert(txCtx, event, request, 'applied', null))) return 'duplicate';
             await ctxQuery(
                 this.connection,
@@ -67,17 +89,6 @@ export class PlanResultHandler {
                   WHERE id = $1`,
                 [request.id, event.payload.approvalId, event.payload.outcome],
             );
-            await this.lifecycle.applyDecision(txCtx, {
-                versionId: request.versionId,
-                entityVersion: request.versionNumber,
-                outcome: event.payload.outcome,
-                decidedBy: lastDecisionComment(event.payload.decisions)
-                    ? `external approvals: ${lastDecisionComment(event.payload.decisions)}`.slice(
-                          0,
-                          250,
-                      )
-                    : 'external approvals',
-            });
             return 'applied';
         });
     }

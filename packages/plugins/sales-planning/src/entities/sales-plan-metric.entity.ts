@@ -20,6 +20,10 @@ export class SalesPlanMetric extends VendureEntity {
     @Column({ type: 'boolean' })
     additive!: boolean;
 
+    // The analytics measure that returns the fact of this metric; null while the service has none.
+    @Column({ type: 'varchar', nullable: true })
+    factSource!: string | null;
+
     @Column({ type: 'int', default: 1 })
     definitionVersion!: number;
 }

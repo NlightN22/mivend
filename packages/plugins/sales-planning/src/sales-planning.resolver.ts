@@ -94,7 +94,7 @@ export class SalesPlanningResolver {
             code: metric.code,
             name: metric.name,
             additive: metric.additive,
-            factAvailable: metric.code !== 'gross-profit',
+            factAvailable: metric.factSource !== null,
         }));
     }
 
@@ -108,6 +108,7 @@ export class SalesPlanningResolver {
             ctx,
             Number(args.versionId),
             args.parentLineId ? Number(args.parentLineId) : null,
+            ctx.userHasPermissions([CustomPermission.ReadAnalytics.Permission]),
         );
     }
 

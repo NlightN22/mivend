@@ -31,7 +31,11 @@ describe('factOfLines', () => {
     ];
 
     it('sums the managers into the department and leaves a brand without a fact', () => {
-        const fact = factOfLines(lines, new Map([['mgr-1', 100]]), new Map([['customer-1', 40]]));
+        const fact = factOfLines(
+            lines,
+            { values: new Map([['mgr-1', 100]]), complete: true },
+            { values: new Map([['customer-1', 40]]), complete: true },
+        );
         expect(fact.get(2)).toBe(100);
         expect(fact.get(3)).toBe(0);
         expect(fact.get(1)).toBe(100);
@@ -42,5 +46,24 @@ describe('factOfLines', () => {
     it('has no fact at all when the analytics service did not answer', () => {
         const fact = factOfLines(lines, null, null);
         expect([...fact.values()].every(value => value === null)).toBe(true);
+    });
+});
+
+describe('factOfLines under a narrower analytics scope', () => {
+    const lines = [
+        { id: 1, parentLineId: null, kind: 'department' as const, subjectId: 'dep' },
+        { id: 2, parentLineId: 1, kind: 'manager' as const, subjectId: 'mgr-1' },
+        { id: 3, parentLineId: 1, kind: 'manager' as const, subjectId: 'mgr-2' },
+    ];
+
+    it('has no figure for a manager the limited answer left out, and so none for the department', () => {
+        const fact = factOfLines(
+            lines,
+            { values: new Map([['mgr-1', 100]]), complete: false },
+            null,
+        );
+        expect(fact.get(2)).toBe(100);
+        expect(fact.get(3)).toBeNull();
+        expect(fact.get(1)).toBeNull();
     });
 });

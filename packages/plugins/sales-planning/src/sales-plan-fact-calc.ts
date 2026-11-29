@@ -37,11 +37,20 @@ export function minorByDimension(rows: readonly FactAmountRow[]): Map<string, nu
     return result;
 }
 
+// What the analytics service returned; a key it left out means zero only when the answer covered everything.
+export interface FactTable {
+    values: ReadonlyMap<string, number>;
+    complete: boolean;
+}
+
+const figure = (table: FactTable | null, id: string): number | null =>
+    table === null ? null : (table.values.get(id) ?? (table.complete ? 0 : null));
+
 // Manager and customer lines read their own figure; a department sums its manager lines; a brand has none.
 export function factOfLines(
     lines: readonly FactLine[],
-    managers: ReadonlyMap<string, number> | null,
-    customers: ReadonlyMap<string, number> | null,
+    managers: FactTable | null,
+    customers: FactTable | null,
 ): Map<number, number | null> {
     const children = new Map<number, FactLine[]>();
     for (const line of lines) {
@@ -52,9 +61,8 @@ export function factOfLines(
     const compute = (line: FactLine): number | null => {
         if (result.has(line.id)) return result.get(line.id) ?? null;
         let value: number | null = null;
-        if (line.kind === 'manager') value = managers ? (managers.get(line.subjectId) ?? 0) : null;
-        else if (line.kind === 'customer')
-            value = customers ? (customers.get(line.subjectId) ?? 0) : null;
+        if (line.kind === 'manager') value = figure(managers, line.subjectId);
+        else if (line.kind === 'customer') value = figure(customers, line.subjectId);
         else if (line.kind === 'department') {
             const below = (children.get(line.id) ?? []).map(compute);
             value =

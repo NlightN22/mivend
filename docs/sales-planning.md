@@ -69,6 +69,7 @@ one split of its customer line and the split sums to the parent.
   a draft; a submitted version is closed only by a decision of the approvals service.
 - An approved version never changes. A revision needs a justification and approval again; the previous approved version
   stays effective until the new one is approved. Exactly one approved effective version exists per plan.
+- The submit snapshot keeps `baseline` empty: the fact of the previous period is read live from the analytics service and is not frozen yet, so a revision compares plan with plan, not with a stored fact.
 - A result for a version that is no longer `submitted`, or for an older `entityVersion`, is ignored and logged.
 - If the approvals service is unreachable the version stays `submitted` and the request waits in the outbox; a plan is a delay,
   never an error for the user.
@@ -99,8 +100,11 @@ cannot return yet (gross profit) is shown as unavailable, not as zero.
 `salesPlanFact` returns the rows of the top-level lines (or the children of a given line). Manager and customer lines
 read their own figure from the analytics service (dimension counterparty manager or customer, for the plan basis); a
 department line is the sum of its manager lines; a brand line has no fact yet. Amounts of one currency only (the one
-with the largest total) are converted to minor units. When the service does not answer, every fact is `null`.
-`gap` is fact minus plan.
+with the largest total) are converted to minor units. Which metrics have a fact is data: `sales_plan_metric.factSource`
+names the analytics measure (`turnover`), null means none (gross profit). The period is counted in whole days of the
+business time zone. A figure is `null`, never zero, when the service does not answer, when the caller lacks
+`ReadAnalytics`, when the answer is limited to the caller's analytics scope and does not contain the key, and for a
+line shown only as a total outside the caller's plan scope. `gap` is fact minus plan.
 
 ## Stages
 

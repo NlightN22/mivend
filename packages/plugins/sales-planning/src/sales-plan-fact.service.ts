@@ -3,7 +3,14 @@ import { EntityNotFoundError, RequestContext, TransactionalConnection } from '@v
 import { OrderAnalyticsService, SalesAnalyticsService } from '@mivend/plugin-analytics';
 
 import { SalesPlan } from './entities/sales-plan.entity';
-import { factOfLines, minorByDimension, type FactAmountRow } from './sales-plan-fact-calc';
+import {
+    factOfLines,
+    minorByDimension,
+    type FactAmountRow,
+    type FactTable,
+} from './sales-plan-fact-calc';
+import { businessTimeZone, periodBounds } from './sales-plan-period';
+import { SalesPlanReadService } from './sales-plan-read.service';
 import { SalesPlanLinesService } from './sales-plan-lines.service';
 import type { PlanBasis } from './types';
 
@@ -22,15 +29,15 @@ export interface SalesPlanFactDto {
     rows: SalesPlanFactRowDto[];
 }
 
-const DAY_MS = 86_400_000;
-// Only turnover has a fact today; gross profit waits for the analytics service to fix the cost per sold line.
-const FACT_METRIC = 'turnover';
+// The one analytics measure wired today; a metric whose factSource is anything else has no fact.
+const TURNOVER_SOURCE = 'turnover';
 
 // Plan against fact: nothing is stored, a figure the analytics service cannot return is null, never zero.
 @Injectable()
 export class SalesPlanFactService {
     constructor(
         private readonly connection: TransactionalConnection,
+        private readonly read: SalesPlanReadService,
         private readonly lines: SalesPlanLinesService,
         private readonly orders: OrderAnalyticsService,
         private readonly sales: SalesAnalyticsService,
@@ -40,10 +47,11 @@ export class SalesPlanFactService {
         ctx: RequestContext,
         versionId: number,
         parentLineId: number | null,
+        mayReadFact: boolean,
     ): Promise<SalesPlanFactDto> {
         const view = await this.lines.visibleLines(ctx, versionId);
         if (!view) throw new EntityNotFoundError('SalesPlanVersion', String(versionId));
-        const { version, shown } = view;
+        const { version, shown, visibility } = view;
         const plan = await this.connection
             .getRepository(ctx, SalesPlan)
             .findOneByOrFail({ id: version.planId });
@@ -53,15 +61,19 @@ export class SalesPlanFactService {
                 ? line.parentLineId === null || !shownIds.has(line.parentLineId)
                 : line.parentLineId === parentLineId,
         );
-        const turnoverLines = shown.filter(line => line.metric === FACT_METRIC);
-        const from = new Date(`${plan.periodStart}T00:00:00.000Z`);
-        const to = new Date(new Date(`${plan.periodEnd}T00:00:00.000Z`).getTime() + DAY_MS);
-        const needsCustomers = turnoverLines.some(line => line.kind === 'customer');
-        const needsManagers = turnoverLines.some(line => line.kind !== 'customer');
-        const managers = needsManagers
+        const sources = new Map(
+            (await this.read.metrics(ctx)).map(metric => [metric.code, metric.factSource]),
+        );
+        const withFact = (line: { metric: string; id: number | string }): boolean =>
+            mayReadFact &&
+            sources.get(line.metric) === TURNOVER_SOURCE &&
+            visibility.inScope.has(line.id as number);
+        const turnoverLines = shown.filter(line => withFact(line));
+        const { from, to } = periodBounds(plan.periodStart, plan.periodEnd, businessTimeZone());
+        const managers = turnoverLines.some(line => line.kind !== 'customer')
             ? await this.byDimension(ctx, version.basis, 'manager', from, to)
             : null;
-        const customers = needsCustomers
+        const customers = turnoverLines.some(line => line.kind === 'customer')
             ? await this.byDimension(ctx, version.basis, 'customer', from, to)
             : null;
         const fact = factOfLines(
@@ -79,8 +91,7 @@ export class SalesPlanFactService {
             versionId: String(versionId),
             basis: version.basis,
             rows: reported.map(line => {
-                const value =
-                    line.metric === FACT_METRIC ? (fact.get(line.id as number) ?? null) : null;
+                const value = withFact(line) ? (fact.get(line.id as number) ?? null) : null;
                 return {
                     lineId: String(line.id),
                     metric: line.metric,
@@ -100,21 +111,24 @@ export class SalesPlanFactService {
         by: 'manager' | 'customer',
         from: Date,
         to: Date,
-    ): Promise<Map<string, number> | null> {
-        const common = { from, to, granularity: 'NONE' as const };
+    ): Promise<FactTable | null> {
+        const common = { from, to, granularity: 'NONE' as const, timeZone: businessTimeZone() };
         if (basis === 'orders') {
             const result = await this.orders.query(ctx, {
                 ...common,
                 dimension: by === 'manager' ? 'COUNTERPARTY_MANAGER' : 'CUSTOMER',
             });
             if (result.state !== 'OK') return null;
-            return minorByDimension(
-                result.rows.map(row => ({
-                    dimensionId: row.dimensionId,
-                    currency: row.currency,
-                    amount: row.turnover,
-                })),
-            );
+            return {
+                values: minorByDimension(
+                    result.rows.map(row => ({
+                        dimensionId: row.dimensionId,
+                        currency: row.currency,
+                        amount: row.turnover,
+                    })),
+                ),
+                complete: !result.limitedToVisibleCustomers,
+            };
         }
         const result = await this.sales.query(ctx, {
             ...common,
@@ -126,6 +140,6 @@ export class SalesPlanFactService {
             currency: row.currency,
             amount: row.netSales.amount,
         }));
-        return minorByDimension(rows);
+        return { values: minorByDimension(rows), complete: !result.limitedToVisibleCustomers };
     }
 }

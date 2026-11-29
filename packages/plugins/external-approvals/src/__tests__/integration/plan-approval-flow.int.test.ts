@@ -217,6 +217,18 @@ describe('applying the result', () => {
         await expect(results.tryHandle(ctx, value)).resolves.toBeNull();
     });
 
+    it('stores a decision the plan can no longer take as stale, not as applied', async () => {
+        const s = await accepted();
+        await dataSource.query(`UPDATE sales_plan_version SET status = 'cancelled' WHERE id = $1`, [
+            s.versionId,
+        ]);
+        await expect(results.tryHandle(ctx, message(s))).resolves.toBe('stale');
+        expect(await versionStatus(s.versionId)).toBe('cancelled');
+        expect((await requestRows())[0].status).toBe('accepted');
+        const [row] = await dataSource.query(`SELECT status FROM external_approval_result`);
+        expect(row.status).toBe('stale');
+    });
+
     it('applies two racing results once', async () => {
         const s = await accepted();
         const outcomes = await Promise.all([
