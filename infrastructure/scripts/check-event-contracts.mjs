@@ -37,17 +37,11 @@ function readPinnedVersion() {
     return raw.replace(/^[\^~]/, '');
 }
 
-// EVENT_CONTRACTS_REGISTRY points the scope at another registry, to rehearse an unreachable one.
-function registryOverride() {
-    const url = process.env.EVENT_CONTRACTS_REGISTRY;
-    return url ? [`--${PACKAGE_NAME.split('/')[0]}:registry=${url}`] : [];
-}
-
 function fetchLatestVersion() {
     try {
         const latest = execFileSync(
             'pnpm',
-            ['view', PACKAGE_NAME, 'version', ...registryOverride()],
+            ['view', PACKAGE_NAME, 'version'],
             {
                 cwd: PLUGIN_DIR,
                 encoding: 'utf-8',
