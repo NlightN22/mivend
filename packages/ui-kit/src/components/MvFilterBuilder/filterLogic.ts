@@ -8,6 +8,11 @@ export {
     isValueComplete,
 } from './filterOperators';
 export { toVendureFilter } from './filterToVendure';
-export { conditionsToQuery, conditionsFromQuery, sanitizeConditions } from './filterQuery';
+export {
+    conditionsToQuery,
+    conditionsFromQuery,
+    sanitizeConditions,
+    setConditionsAdjustedHandler,
+} from './filterQuery';
 export { describeCondition } from './filterDescribe';
 export { groupToken, groupTokenId, groupTokenName, referenceColumn } from './filterReference';

@@ -34,15 +34,39 @@ export function conditionsToQuery(conditions: FilterCondition[]): string {
         .join(CONDITION_SEPARATOR);
 }
 
+let onAdjusted: (() => void) | null = null;
+
+// The host tells the person once that a stored condition was converted or removed.
+export function setConditionsAdjustedHandler(handler: (() => void) | null): void {
+    onAdjusted = handler;
+}
+
+// The typed `contains` of an entity column became "is one of" with the typed text as the one member.
+function legacyContains(column: FilterColumn, value: unknown): FilterValue | null {
+    if (column.tokenValues || !operatorsFor(column).includes('in')) return null;
+    return typeof value === 'string' && value.trim() !== '' ? [value] : null;
+}
+
 // Drops anything that does not name a known column, one of its operators and a complete value.
 export function sanitizeConditions(raw: unknown, columns: FilterColumn[]): FilterCondition[] {
     if (!Array.isArray(raw)) return [];
     const result: FilterCondition[] = [];
+    let adjusted = false;
     for (const item of raw) {
         if (typeof item !== 'object' || item === null) continue;
         const { columnKey, operator, value } = item as Record<string, unknown>;
         const column = columns.find(c => c.key === columnKey);
         if (!column || typeof operator !== 'string') continue;
+        if (
+            operator === 'contains' &&
+            column.type === 'reference' &&
+            !operatorsFor(column).includes('contains')
+        ) {
+            adjusted = true;
+            const members = legacyContains(column, value);
+            if (members) result.push({ columnKey: column.key, operator: 'in', value: members });
+            continue;
+        }
         if (!operatorsFor(column).includes(operator as FilterOperator)) continue;
         const kind = operatorValueKind(operator as FilterOperator);
         const shapeOk =
@@ -57,6 +81,7 @@ export function sanitizeConditions(raw: unknown, columns: FilterColumn[]): Filte
             value: kind === 'none' ? '' : (value as FilterValue),
         });
     }
+    if (adjusted) onAdjusted?.();
     return result;
 }
 

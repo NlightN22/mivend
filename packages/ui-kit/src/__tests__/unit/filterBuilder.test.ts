@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
     NOT_SPECIFIED_VALUE,
     OPERATORS_BY_TYPE,
@@ -13,6 +13,7 @@ import {
     operatorLabel,
     operatorsFor,
     sanitizeConditions,
+    setConditionsAdjustedHandler,
     toVendureFilter,
     type FilterColumn,
     type FilterCondition,
@@ -186,6 +187,56 @@ describe('URL round trip', () => {
                 COLUMNS,
             ),
         ).toEqual([c('paid', 'isTrue')]);
+    });
+});
+
+describe('a typed contains kept by an old view or link', () => {
+    const entity = referenceColumn({
+        key: 'customer',
+        label: 'Customer',
+        lookup: async () => [],
+        contains: false,
+    });
+    const tokens = referenceColumn({
+        key: 'org',
+        label: 'Organization',
+        lookup: async () => [],
+        contains: false,
+        tokenValues: true,
+    });
+    let adjusted = 0;
+    beforeEach(() => {
+        adjusted = 0;
+        setConditionsAdjustedHandler(() => (adjusted += 1));
+    });
+    afterEach(() => setConditionsAdjustedHandler(null));
+
+    it('becomes is-one-of with the typed text as the one member, from a saved view', () => {
+        expect(sanitizeConditions([c('customer', 'contains', 'Acme')], [entity])).toEqual([
+            c('customer', 'in', ['Acme']),
+        ]);
+        expect(adjusted).toBe(1);
+    });
+
+    it('becomes is-one-of from a link and survives the round trip', () => {
+        const parsed = conditionsFromQuery('customer:contains:Acme%20Ltd', [entity]);
+        expect(parsed).toEqual([c('customer', 'in', ['Acme Ltd'])]);
+        expect(conditionsFromQuery(conditionsToQuery(parsed), [entity])).toEqual(parsed);
+        expect(adjusted).toBe(1);
+    });
+
+    it('is removed and reported when it cannot be converted', () => {
+        expect(sanitizeConditions([c('org', 'contains', 'Acme')], [tokens])).toEqual([]);
+        expect(sanitizeConditions([c('customer', 'contains', ' ')], [entity])).toEqual([]);
+        expect(adjusted).toBe(2);
+    });
+
+    it('stays silent for a plain text column and for current conditions', () => {
+        sanitizeConditions(
+            [c('code', 'contains', 'x'), c('customer', 'in', ['A'])],
+            [COLUMNS[0]!, entity],
+        );
+        expect(adjusted).toBe(0);
     });
 });
 

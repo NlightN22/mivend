@@ -25,6 +25,8 @@ import {
     initTheme,
     UI_LOCALE_KEY,
     UI_LABELS_KEY,
+    notify,
+    setConditionsAdjustedHandler,
 } from '@mivend/ui-kit';
 
 import App from './App.vue';
@@ -34,6 +36,12 @@ import { activeTag } from './i18n/format';
 import { router } from './router';
 
 reloadOnStaleChunk();
+let adjustedShown = false;
+setConditionsAdjustedHandler(() => {
+    if (adjustedShown) return;
+    adjustedShown = true;
+    notify(i18n.global.t('ui.filterConditionAdjusted'), 'info', { ephemeral: true });
+});
 initTheme();
 syncPrimeDarkClass();
 

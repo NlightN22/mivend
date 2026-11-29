@@ -5,6 +5,7 @@ const ui: typeof en = {
     activeFilters: 'Активные фильтры:',
     clearFilters: 'Сбросить фильтры',
     filterBy: 'Фильтровать по',
+    filterConditionAdjusted: 'Условие удалено из этого вида',
     removeFilter: 'Убрать фильтр «{label}»',
     views: 'Виды',
     unsavedChanges: 'Есть несохранённые изменения',

@@ -3,6 +3,7 @@ export default {
     activeFilters: 'Active filters:',
     clearFilters: 'Clear filters',
     filterBy: 'Filter by',
+    filterConditionAdjusted: 'A condition was removed from this view',
     removeFilter: 'Remove {label} filter',
     views: 'Views',
     unsavedChanges: 'Unsaved changes',
