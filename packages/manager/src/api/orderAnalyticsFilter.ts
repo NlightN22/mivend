@@ -1,10 +1,13 @@
 import {
     groupTokenId,
     referenceColumn,
+    type FilterSuggest,
     type FilterColumn,
     type FilterCondition,
 } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
 import { i18n } from '../i18n';
+import { entityColumn } from './entityFilters';
+import type { EntityKey } from './entityFilterRegistry';
 import { suggestAnalyticsGroups, type OrderAnalyticsGroupFilter } from './analyticsGroups';
 import type { OrderAnalyticsFilterKind, OrderAnalyticsGroupKind } from './generated/graphql';
 import { suggestOrderAnalytics, type OrderAnalyticsEntityFilter } from './orderAnalytics';
@@ -18,6 +21,16 @@ export const ENTITY_FILTER_KEYS: Record<string, OrderAnalyticsFilterKind> = {
     counterpartyManager: 'COUNTERPARTY_MANAGER',
     product: 'PRODUCT',
     manufacturer: 'MANUFACTURER',
+};
+
+const ANALYTICS_ENTITIES: Record<string, EntityKey> = {
+    customer: 'customer',
+    organization: 'organization',
+    pointOfSale: 'tradingPoint',
+    manager: 'orderManager',
+    counterpartyManager: 'customerManager',
+    product: 'product',
+    manufacturer: 'manufacturer',
 };
 
 // Columns whose catalog is a hierarchy: a group pick selects everything below it.
@@ -41,15 +54,19 @@ export function buildEntityFilterColumns(
 ): FilterColumn[] {
     return Object.entries(keys).map(([key, kind]) => {
         const groupKind = groupKeys[key];
-        return referenceColumn({
+        const entity = ANALYTICS_ENTITIES[key];
+        const label = i18n.global.t(`analytics.${report}.filters.${key}`);
+        const lookup: FilterSuggest = prefix => suggestOrderAnalytics(kind, prefix);
+        // Not a registered entity (a contract): the same picker without the registry.
+        if (!entity) return referenceColumn({ key, label, lookup, exclude: true, contains: false });
+        return entityColumn(entity, {
             key,
-            label: i18n.global.t(`analytics.${report}.filters.${key}`),
-            lookup: prefix => suggestOrderAnalytics(kind, prefix),
-            exclude: true,
-            contains: false,
-            groups:
+            label,
+            lookup,
+            nullable: false,
+            groupsLookup:
                 groupKind && offeredGroups.includes(groupKind)
-                    ? { lookup: prefix => suggestAnalyticsGroups(groupKind, prefix) }
+                    ? prefix => suggestAnalyticsGroups(groupKind, prefix)
                     : undefined,
         });
     });
