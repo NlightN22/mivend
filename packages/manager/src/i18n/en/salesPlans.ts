@@ -60,7 +60,7 @@ export default {
         subject: 'Department, head, manager, customer, brand',
         target: 'Target',
         proposal: 'Proposal',
-        gap: 'Proposal vs plan',
+        gapNote: 'vs plan {amount}',
         amount: 'Plan',
         allocated: 'Allocated',
         remainder: 'Remainder',

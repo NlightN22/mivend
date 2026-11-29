@@ -59,7 +59,7 @@ export default {
         subject: 'Подразделение, руководитель, менеджер, клиент, бренд',
         target: 'Цель',
         proposal: 'Предложение',
-        gap: 'Предложение к плану',
+        gapNote: 'к плану {amount}',
         amount: 'План',
         allocated: 'Распределено',
         remainder: 'Остаток',

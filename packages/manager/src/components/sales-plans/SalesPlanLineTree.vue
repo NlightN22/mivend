@@ -45,6 +45,8 @@ defineExpose({ reload: tree.reload });
 const scrollEl = ref<HTMLElement | null>(null);
 const fade = useHorizontalScrollFade(() => scrollEl.value);
 
+const signed = (value: number | null): string =>
+    value === null ? '' : `${value > 0 ? '+' : ''}${formatMinorExact(value)}`;
 const money = (value: unknown): string => formatMinorExact(Number(value));
 const gapOf = (line: SalesPlanLine): number | null =>
     proposalGap(
@@ -114,7 +116,6 @@ watch(
                         <th class="sales-plan-tree__num">
                             {{ t('salesPlans.lines.proposal') }}, {{ currencyCode }}
                         </th>
-                        <th class="sales-plan-tree__num">{{ t('salesPlans.lines.gap') }}</th>
                         <th class="sales-plan-tree__num">
                             {{ t('salesPlans.lines.amount') }}, {{ currencyCode }}
                         </th>
@@ -126,7 +127,7 @@ watch(
                     <template v-for="row in rows" :key="`${row.node.line.id}:${row.more}`">
                         <tr v-if="row.more">
                             <td
-                                colspan="7"
+                                colspan="6"
                                 class="sales-plan-tree__subject"
                                 :style="depthStyle(row.node.depth + 1)"
                             >
@@ -203,12 +204,16 @@ watch(
                                     money(row.node.line.proposalAmount)
                                 }}</template>
                                 <template v-else>—</template>
-                            </td>
-                            <td class="sales-plan-tree__num">
-                                <template v-if="gapOf(row.node.line) !== null">{{
-                                    money(gapOf(row.node.line))
-                                }}</template>
-                                <template v-else>—</template>
+                                <div
+                                    v-if="gapOf(row.node.line) !== null"
+                                    class="sales-plan-tree__gap"
+                                >
+                                    {{
+                                        t('salesPlans.lines.gapNote', {
+                                            amount: signed(gapOf(row.node.line)),
+                                        })
+                                    }}
+                                </div>
                             </td>
                             <td class="sales-plan-tree__num">
                                 <MvInput
@@ -254,6 +259,11 @@ watch(
 .sales-plan-tree__host {
     position: relative;
 }
+.sales-plan-tree__gap {
+    margin-top: 2px;
+    color: var(--app-text-grey);
+    font-size: 11px;
+}
 .sales-plan-tree__more-error {
     margin-right: 8px;
     color: var(--app-text-grey);
@@ -277,7 +287,7 @@ watch(
     border-bottom: 1px solid var(--app-nav-border);
 }
 .sales-plan-tree__field {
-    min-width: 150px;
+    min-width: 130px;
 }
 .sales-plan-tree td {
     padding: 8px 6px;
