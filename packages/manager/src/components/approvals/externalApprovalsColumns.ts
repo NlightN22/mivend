@@ -11,7 +11,7 @@ const NOT_FILTERED = { type: 'none' } as const;
 const options = (values: readonly string[], key: (v: string) => string) =>
     values.map(value => ({ value, label: tr(key(value)) }));
 
-// Widths sum 1120, just under the ~1168px card at 1440px, so there is no horizontal scroll.
+// Widths sum 1100, just under the ~1168px card at 1440px, so there is no horizontal scroll.
 // Filtering is the toolbar Filter builder; the search box matches the document number.
 export function buildExternalColumns(): AdvancedDataTableColumn[] {
     const header = (key: string): string => tr(`externalApprovals.list.columns.${key}`);
@@ -20,8 +20,8 @@ export function buildExternalColumns(): AdvancedDataTableColumn[] {
             field: 'documentNumber',
             header: header('documentNumber'),
             sortField: 'documentNumber',
-            width: 150,
-            minWidth: 130,
+            width: 190,
+            minWidth: 190,
             priority: 10,
             required: true,
             filterConfig: NOT_FILTERED,
@@ -33,7 +33,7 @@ export function buildExternalColumns(): AdvancedDataTableColumn[] {
             field: 'createdAt',
             header: header('createdAt'),
             sortField: 'createdAt',
-            width: 160,
+            width: 150,
             minWidth: 140,
             priority: 8,
             filterConfig: NOT_FILTERED,
@@ -44,8 +44,8 @@ export function buildExternalColumns(): AdvancedDataTableColumn[] {
             field: 'type',
             header: header('type'),
             sortField: 'type',
-            width: 140,
-            minWidth: 120,
+            width: 170,
+            minWidth: 170,
             priority: 7,
             filterConfig: NOT_FILTERED,
             filterType: 'select',
@@ -56,8 +56,8 @@ export function buildExternalColumns(): AdvancedDataTableColumn[] {
             field: 'subject',
             header: header('subject'),
             sortField: 'subject',
-            width: 240,
-            minWidth: 180,
+            width: 210,
+            minWidth: 210,
             priority: 9,
             filterConfig: NOT_FILTERED,
             filterType: 'string',
@@ -67,7 +67,7 @@ export function buildExternalColumns(): AdvancedDataTableColumn[] {
             field: 'state',
             header: header('state'),
             sortField: 'state',
-            width: 220,
+            width: 190,
             minWidth: 160,
             priority: 6,
             filterConfig: NOT_FILTERED,
@@ -79,7 +79,7 @@ export function buildExternalColumns(): AdvancedDataTableColumn[] {
         {
             field: 'link',
             header: header('link'),
-            width: 210,
+            width: 190,
             minWidth: 170,
             priority: 5,
             filterConfig: NOT_FILTERED,
