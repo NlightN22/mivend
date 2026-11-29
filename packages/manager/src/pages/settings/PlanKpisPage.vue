@@ -1,12 +1,18 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useAuthStore } from '../../stores/auth';
 import SalesPlanKpisTable from '../../components/sales-kpis/SalesPlanKpisTable.vue';
 
 const { t } = useI18n();
+const canManage = computed(() => useAuthStore().hasPermission('ManageSalesPlanKpis'));
 </script>
 
 <template>
-    <div class="plan-kpis-page">
+    <div v-if="!canManage" class="plan-kpis-page">
+        <h1>{{ t('settingsSystem.notAuthorized') }}</h1>
+    </div>
+    <div v-else class="plan-kpis-page">
         <h1 class="plan-kpis-page__title">{{ t('salesKpis.kpis.title') }}</h1>
         <p class="plan-kpis-page__hint">{{ t('salesKpis.kpis.hint') }}</p>
         <SalesPlanKpisTable />

@@ -75,6 +75,7 @@ async function submit(): Promise<void> {
             />
             <MvFormField :label="t('salesKpis.kpis.form.factSource')">
                 <MvSelect v-model="form.draft.value.factSource" :options="factOptions" />
+                <p class="kpi-form__hint">{{ t('salesKpis.kpis.form.factSourceHint') }}</p>
             </MvFormField>
             <fieldset class="kpi-form__sets">
                 <legend>{{ t('salesKpis.kpis.form.filters') }}</legend>
@@ -142,6 +143,11 @@ async function submit(): Promise<void> {
     padding: 12px;
     border: 1px solid var(--app-nav-border);
     border-radius: 10px;
+}
+.kpi-form__hint {
+    margin: 6px 0 0;
+    color: var(--app-text-grey);
+    font-size: 12px;
 }
 .kpi-form__wide {
     grid-column: 1 / -1;

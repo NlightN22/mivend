@@ -31,9 +31,9 @@ const COLUMNS: AdvancedDataTableColumn[] = [
         get header() {
             return col('code');
         },
-        width: 150,
+        width: 130,
         priority: 10,
-        minWidth: 140,
+        minWidth: 120,
         required: true,
         filterConfig: NOT_FILTERED,
         mobile: { primary: true },
@@ -43,9 +43,9 @@ const COLUMNS: AdvancedDataTableColumn[] = [
         get header() {
             return col('name');
         },
-        width: 160,
+        width: 140,
         priority: 9,
-        minWidth: 120,
+        minWidth: 110,
         filterConfig: NOT_FILTERED,
     },
     {
@@ -53,9 +53,9 @@ const COLUMNS: AdvancedDataTableColumn[] = [
         get header() {
             return col('factSource');
         },
-        width: 150,
+        width: 110,
         priority: 6,
-        minWidth: 110,
+        minWidth: 90,
         filterConfig: NOT_FILTERED,
     },
     {
@@ -63,9 +63,9 @@ const COLUMNS: AdvancedDataTableColumn[] = [
         get header() {
             return col('filters');
         },
-        width: 210,
+        width: 180,
         priority: 5,
-        minWidth: 140,
+        minWidth: 130,
         filterConfig: NOT_FILTERED,
     },
     {
@@ -95,16 +95,16 @@ const COLUMNS: AdvancedDataTableColumn[] = [
         get header() {
             return col('status');
         },
-        width: 110,
+        width: 100,
         priority: 8,
-        minWidth: 100,
+        minWidth: 90,
         filterConfig: NOT_FILTERED,
         mobile: { badge: true },
     },
     {
         field: 'actions',
         header: '',
-        width: 190,
+        width: 180,
         priority: 7,
         minWidth: 170,
         align: 'end',

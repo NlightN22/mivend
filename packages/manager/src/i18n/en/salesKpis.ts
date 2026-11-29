@@ -121,7 +121,7 @@ export default {
         always: 'Always',
         chips: { all: 'All', active: 'Active', inactive: 'Inactive' },
         status: { active: 'Active', inactive: 'Inactive' },
-        factSource: { turnover: 'Turnover (orders or sales by the plan basis)' },
+        factSource: { turnover: 'Turnover' },
         columns: {
             code: 'Code',
             name: 'Name',
@@ -140,6 +140,7 @@ export default {
             name: 'Name',
             additive: 'Additive: parts sum up to the whole',
             factSource: 'Fact source',
+            factSourceHint: 'Turnover counts orders, or sales net of returns, by the plan basis.',
             noFactSource: 'No fact yet',
             filters: 'Slices the KPI counts (one set per dimension)',
             noSet: 'Not filtered',

@@ -1,12 +1,18 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useAuthStore } from '../../stores/auth';
 import SliceSetsList from '../../components/sales-kpis/SliceSetsList.vue';
 
 const { t } = useI18n();
+const canManage = computed(() => useAuthStore().hasPermission('ManageSalesPlanKpis'));
 </script>
 
 <template>
-    <div class="slice-sets-page">
+    <div v-if="!canManage" class="slice-sets-page">
+        <h1>{{ t('settingsSystem.notAuthorized') }}</h1>
+    </div>
+    <div v-else class="slice-sets-page">
         <h1 class="slice-sets-page__title">{{ t('salesKpis.sets.title') }}</h1>
         <p class="slice-sets-page__hint">{{ t('salesKpis.sets.hint') }}</p>
         <SliceSetsList />

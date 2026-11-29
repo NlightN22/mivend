@@ -121,7 +121,7 @@ export default {
         always: 'Всегда',
         chips: { all: 'Все', active: 'Действующие', inactive: 'Выключенные' },
         status: { active: 'Действует', inactive: 'Выключен' },
-        factSource: { turnover: 'Оборот (заказы или продажи по базе плана)' },
+        factSource: { turnover: 'Оборот' },
         columns: {
             code: 'Код',
             name: 'Название',
@@ -140,6 +140,8 @@ export default {
             name: 'Название',
             additive: 'Аддитивный: части в сумме дают целое',
             factSource: 'Источник факта',
+            factSourceHint:
+                'Оборот считается по заказам или по продажам за вычетом возвратов, по базе плана.',
             noFactSource: 'Факта пока нет',
             filters: 'Какие срезы считает KPI (по одному набору на измерение)',
             noSet: 'Без фильтра',
