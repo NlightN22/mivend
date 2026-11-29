@@ -25,11 +25,21 @@ const lines = [
 ];
 const plan = { id: 1, departmentErpId: 'dept-1', ownerAdministratorId: '99' };
 
-function visibility(scope: Partial<PlanScope>, planIds: number[] | null = [1]) {
+function visibility(
+    scope: Partial<PlanScope>,
+    planIds: number[] | null = [1],
+    extraLines: typeof lines = [],
+) {
     const rows: Array<[unknown, unknown[]]> = [
         [SalesPlan, [plan]],
-        [SalesPlanVersion, [{ id: 1, planId: 1 }]],
-        [SalesPlanLine, lines],
+        [
+            SalesPlanVersion,
+            [
+                { id: 1, planId: 1 },
+                { id: 2, planId: 1 },
+            ],
+        ],
+        [SalesPlanLine, [...lines, ...extraLines]],
     ];
     const connection = {
         getRepository: (_ctx: unknown, entity: unknown) => ({
@@ -54,6 +64,20 @@ function visibility(scope: Partial<PlanScope>, planIds: number[] | null = [1]) {
 const sorted = (ids: number[]): number[] => [...ids].sort((a, b) => a - b);
 
 describe('SalesPlanPartVisibilityService', () => {
+    it('reads every version of the plan with its own lines and never mixes them', async () => {
+        const second = [
+            { id: 11, versionId: 2, parentLineId: null, kind: 'department', subjectId: 'dept-1' },
+            { id: 12, versionId: 2, parentLineId: 11, kind: 'head', subjectId: 'head-2' },
+            { id: 13, versionId: 2, parentLineId: 12, kind: 'manager', subjectId: 'mgr-1' },
+        ];
+        const v = await visibility(
+            { readErpIds: new Set(['mgr-1']), callerErpId: 'mgr-1' },
+            [1],
+            second,
+        );
+        expect(sorted(v.anchorLineIds)).toEqual([3, 4, 13]);
+    });
+
     it('shows a manager the own line and below, never the head above or the peer', async () => {
         const v = await visibility({ readErpIds: new Set(['mgr-1']), callerErpId: 'mgr-1' });
         expect(v.wholePlanIds).toEqual([]);

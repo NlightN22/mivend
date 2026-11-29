@@ -6,7 +6,7 @@ import { In } from 'typeorm';
 import { SalesPlan } from './entities/sales-plan.entity';
 import { SalesPlanLine } from './entities/sales-plan-line.entity';
 import { SalesPlanVersion } from './entities/sales-plan-version.entity';
-import { lineAccess, readsWholePlan } from './line-scope';
+import { lineAccess, readsWholePlan, type ScopeLine } from './line-scope';
 import { SalesPlanReadService } from './sales-plan-read.service';
 import { SalesPlanScopeService, accessOf } from './sales-plan-scope.service';
 
@@ -40,13 +40,14 @@ export class SalesPlanPartVisibilityService {
             PLANS_CEILING,
         );
         const whole = plans.filter(plan => readsWholePlan(accessOf(scope, plan)));
-        const partial = plans.filter(plan => !whole.includes(plan));
-        if (partial.length === 0) {
-            return { wholePlanIds: whole.map(plan => plan.id as number), anchorLineIds: [] };
-        }
+        const wholeIds = new Set(whole.map(plan => plan.id as number));
+        const partial = new Map(
+            plans.filter(plan => !wholeIds.has(plan.id as number)).map(plan => [plan.id, plan]),
+        );
+        if (partial.size === 0) return { wholePlanIds: [...wholeIds], anchorLineIds: [] };
         const versions = await findBounded(
             this.connection.getRepository(ctx, SalesPlanVersion),
-            { where: { planId: In(partial.map(plan => plan.id as number)) } },
+            { where: { planId: In([...partial.keys()] as number[]) } },
             LINES_CEILING,
         );
         const lines = await findBounded(
@@ -54,22 +55,26 @@ export class SalesPlanPartVisibilityService {
             { where: { versionId: In(versions.map(version => version.id as number)) } },
             LINES_CEILING,
         );
+        const byVersion = new Map<number, ScopeLine[]>();
+        for (const line of lines) {
+            const list = byVersion.get(line.versionId) ?? [];
+            list.push({
+                id: Number(line.id),
+                parentLineId: line.parentLineId,
+                kind: line.kind,
+                subjectId: line.subjectId,
+            });
+            byVersion.set(line.versionId, list);
+        }
         const anchorLineIds: number[] = [];
         for (const version of versions) {
-            const plan = partial.find(p => p.id === version.planId) as SalesPlan;
-            const access = lineAccess(
-                lines
-                    .filter(line => line.versionId === version.id)
-                    .map(line => ({
-                        id: Number(line.id),
-                        parentLineId: line.parentLineId,
-                        kind: line.kind,
-                        subjectId: line.subjectId,
-                    })),
+            const plan = partial.get(version.planId) as SalesPlan;
+            const visible = lineAccess(
+                byVersion.get(version.id as number) ?? [],
                 accessOf(scope, plan),
-            );
-            anchorLineIds.push(...access.visible);
+            ).visible;
+            for (const id of visible) anchorLineIds.push(id);
         }
-        return { wholePlanIds: whole.map(plan => plan.id as number), anchorLineIds };
+        return { wholePlanIds: [...wholeIds], anchorLineIds };
     }
 }

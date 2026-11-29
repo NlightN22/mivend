@@ -156,8 +156,15 @@ tables) on the shared list filter engine: whitelisted fields, bound values, `tak
 follow the caller's order scope and need `ReadOrder`; plan rows follow the sales plan scope and need `ReadSalesPlans`; each
 kind is hidden without its right. `state` is derived (`queued`, `waiting`, outcome, `failed`, `not-required`).
 `approvalUrl` is built on the server as `<EXTERNAL_APPROVALS_BASE_URL origin>/approvals/<approvalId>` and is null until the
-service has answered with an approval id. The manager portal shows the list as the "External" tab of Approvals and the
+service has answered with an approval id or when no valid base URL is configured. The service UI lives on the same host as the API, so the card is `<host>/approvals/<approvalId>`. The manager portal shows the list as the "External" tab of Approvals and the
 same link on the order card.
+
+Size and cost: one request row per order approval and one per submitted plan part revision, so the tables stay in the
+low tens of thousands of rows. The union is a derived table recomputed for every page and every count; an index on
+`external_approval_request.createdAt` is not needed until the tables grow well past that. Plan rows are scoped by the part's
+anchor line (`SalesPlanPartVisibilityService`: own line and below, whole plan for the owner, a parent-department head and the
+company-wide scope). That service materialises ids with explicit ceilings (10,000 plans, 100,000 lines for the plans that are
+only partly visible); above a ceiling the read fails with the shared `QUERY_TOO_LARGE` error, never a truncated answer.
 
 ## Order mechanics
 
