@@ -24,8 +24,12 @@ come later. Plugin: `packages/plugins/territories`.
 - Invariants in the database: one open member per counterparty per channel (partial unique index on `validTo IS NULL`);
   one open assignee per territory; one record per counterparty, channel and start date. Overlap of closed ranges is
   checked by the service under the lock.
-- No unassigned pool: a counterparty is in exactly one current territory per channel. `closeTerritoryMembers` is the
-  primitive a transfer is built from; the stage that adds transfer requests composes close and open in one operation.
+- A counterparty is in exactly one current territory per channel. An active counterparty can only be moved (transfer);
+  `closeTerritoryMembers` is refused for it and allowed only for a counterparty the source marks inactive (closed).
+- New client: a counterparty that is new or newly active has no territory yet. That is an exception state, not a pool:
+  the query `counterpartiesWithoutTerritory(channel)` lists active counterparties with no current member record in the
+  channel, inside the caller's counterparty scope. A later stage notifies the head from it; nothing is notified in stage 1.
+- Closed client: when the source marks a counterparty inactive its record is closed with `closeTerritoryMembers`.
 
 ## Concurrency
 
@@ -63,5 +67,5 @@ the request.
 
 ## Admin API
 
-Queries `territories` (list, shared list filter engine), `territory`, `territoryMembers`; mutations `createTerritory`,
+Queries `territories` (list, shared list filter engine), `territory`, `territoryMembers`, `counterpartiesWithoutTerritory`; mutations `createTerritory`,
 `addTerritoryMembers`, `closeTerritoryMembers`, `setTerritoryAssignee`. Lists are paginated on the server.

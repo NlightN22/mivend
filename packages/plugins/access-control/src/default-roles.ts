@@ -68,12 +68,14 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
             'ReadSalesPlans',
             'EditSalesPlans',
             'SubmitSalesPlans',
+            'ReadTerritories',
         ],
         accessScopeConfig: {
             counterparty: 'own',
             order: 'own',
             proformaInvoice: 'own',
             salesPlan: 'own',
+            territory: 'own',
         },
     },
     {
@@ -108,12 +110,15 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
             'ReadSalesPlans',
             'EditSalesPlans',
             'SubmitSalesPlans',
+            'ReadTerritories',
+            'EditTerritories',
         ],
         accessScopeConfig: {
             counterparty: 'department',
             order: 'department',
             proformaInvoice: 'department',
             salesPlan: 'department',
+            territory: 'department',
         },
     },
     {
@@ -165,6 +170,8 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
             'ReadSalesPlans',
             'EditSalesPlans',
             'SubmitSalesPlans',
+            'ReadTerritories',
+            'EditTerritories',
             'ManageSalesPlanKpis',
         ],
         accessScopeConfig: {
@@ -173,6 +180,7 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
             teamVisibility: 'all',
             proformaInvoice: 'all',
             salesPlan: 'all',
+            territory: 'all',
         },
     },
     {

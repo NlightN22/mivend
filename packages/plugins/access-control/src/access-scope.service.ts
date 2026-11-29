@@ -47,6 +47,10 @@ export class AccessScopeService {
         return this.resolveScope(ctx, 'salesPlan');
     }
 
+    async resolveTerritoryScope(ctx: RequestContext): Promise<AccessScope> {
+        return this.resolveScope(ctx, 'territory');
+    }
+
     // Kept separate from resource scope: scope 'all' has no departmentId, but teamMembers()
     // needs it to always show real names for same-department colleagues.
     async getOwnDepartmentId(ctx: RequestContext): Promise<string | null> {

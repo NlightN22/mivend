@@ -194,6 +194,16 @@ export const CustomPermission = {
         description:
             'Define the sales plan KPIs and the slice sets (focus brands, product groups, customer groups) with their dated members; managers only read the KPI names (#432)',
     }),
+    ReadTerritories: new PermissionDefinition({
+        name: 'ReadTerritories',
+        description:
+            'Open the sales territories inside the caller scope (assigned to the caller, the department subtree or all, resource territory) (#433)',
+    }),
+    EditTerritories: new PermissionDefinition({
+        name: 'EditTerritories',
+        description:
+            'Create territories, add and close their members and set the assignee inside the caller scope; a manager only reads (#433)',
+    }),
     SubmitSalesPlans: new PermissionDefinition({
         name: 'SubmitSalesPlans',
         description:

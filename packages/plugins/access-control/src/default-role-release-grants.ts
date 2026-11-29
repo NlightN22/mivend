@@ -54,6 +54,16 @@ export const PERMISSIONS_ADDED_BY_RELEASE: ReleasePermissionGrant[] = [
     })),
     { release: '1.1.67', roleCode: 'manager', permission: 'SubmitSalesPlans' },
     { release: '1.1.68', roleCode: 'general-director', permission: 'ManageSalesPlanKpis' },
+    ...['manager', 'department-head', 'general-director'].map(roleCode => ({
+        release: '1.1.69',
+        roleCode,
+        permission: 'ReadTerritories',
+    })),
+    ...['department-head', 'general-director'].map(roleCode => ({
+        release: '1.1.69',
+        roleCode,
+        permission: 'EditTerritories',
+    })),
 ];
 
 export const SCOPE_KEYS_ADDED_BY_RELEASE: ReleaseScopeKeyGrant[] = [
@@ -61,5 +71,10 @@ export const SCOPE_KEYS_ADDED_BY_RELEASE: ReleaseScopeKeyGrant[] = [
         release: '1.1.66',
         roleCode,
         resource: 'salesPlan',
+    })),
+    ...['manager', 'department-head', 'general-director'].map(roleCode => ({
+        release: '1.1.69',
+        roleCode,
+        resource: 'territory',
     })),
 ];
