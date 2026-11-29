@@ -43,7 +43,6 @@ export const SALES_PLAN_STATUS_VARIANT: Record<SalesPlanStatus, StatusBadgeVaria
 };
 
 export const SALES_PLAN_LINES_PAGE = 100;
-const SALES_PLAN_ROOT_SCAN = 5000;
 
 export interface SalesPlanMetric {
     code: string;
@@ -68,8 +67,7 @@ export async function fetchSalesPlanCard(id: string): Promise<SalesPlanCard | nu
     };
 }
 
-// Children load one page at a time. Without a parent the server lists every line in scope, so the top of
-// the tree is the lines whose parent is missing from the answer (the real roots, or the first visible level).
+// One level at a time: no parent lists the roots of the caller's view, a parent lists its direct children.
 export async function fetchSalesPlanLines(
     versionId: string,
     metric: string,
@@ -81,12 +79,9 @@ export async function fetchSalesPlanLines(
         metric,
         parentLineId,
         skip,
-        take: parentLineId === null ? SALES_PLAN_ROOT_SCAN : SALES_PLAN_LINES_PAGE,
+        take: SALES_PLAN_LINES_PAGE,
     });
-    const lines = data.salesPlanLines;
-    if (parentLineId !== null) return lines;
-    const ids = new Set(lines.map(line => line.id));
-    return lines.filter(line => line.parentLineId === null || !ids.has(line.parentLineId));
+    return data.salesPlanLines;
 }
 
 export interface SalesPlanFactRow {
