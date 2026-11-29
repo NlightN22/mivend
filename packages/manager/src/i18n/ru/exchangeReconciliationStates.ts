@@ -7,7 +7,6 @@ export const reconciliationStates = {
     columns: {
         aggregateType: 'Вид',
         state: 'Состояние',
-        filter: 'Фильтр',
         ourCount: 'mivend',
         theirCount: 'Integration',
         gap: 'Разрыв',
