@@ -6,6 +6,7 @@ import {
     CHANGE_JOURNAL_LABELS as L,
     ENTITY_TYPE_LABELS,
 } from './changeJournalLabels';
+import { JOURNALED_ENTITY_TYPES } from './journaledEntityTypes';
 
 const PICK = ['in', 'notIn'] as const;
 const toOptions = (labels: Record<string, string>): { value: string; label: string }[] =>
@@ -19,7 +20,10 @@ export function journalPageColumns(managers: ManagerOption[]): FilterColumn[] {
             label: L.filterEntityType,
             type: 'select',
             operators: [...PICK],
-            options: toOptions(ENTITY_TYPE_LABELS),
+            options: JOURNALED_ENTITY_TYPES.map(value => ({
+                value,
+                label: ENTITY_TYPE_LABELS[value] ?? value,
+            })),
         },
         {
             key: 'actorType',

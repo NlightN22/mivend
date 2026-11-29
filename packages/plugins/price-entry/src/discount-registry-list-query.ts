@@ -28,7 +28,7 @@ export const REGISTRY_STATUS_SQL = `(CASE WHEN ${E}."status" <> 'materialized' T
 // The grant's customers as names; the ids are text in a json column, so non-numeric ones are skipped.
 const CUSTOMER_NAMES_SQL = `ARRAY(SELECT CAST(cp."shortName" AS text) FROM "counterparty" cp
     WHERE cp."id" = ANY(ARRAY(SELECT CAST(ce AS int)
-        FROM jsonb_array_elements_text(CAST(${E}."counterpartyIds" AS jsonb)) ce WHERE ce ~ '^[0-9]+$')))`;
+        FROM jsonb_array_elements_text(CAST(${E}."counterpartyIds" AS jsonb)) ce WHERE ce ~ '^[0-9]{1,9}$')))`;
 
 // The only fields a client may filter or sort by; the key is the GraphQL field name.
 const FIELDS: Record<string, FieldSpec> = {

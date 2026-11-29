@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
-import { ctxQuery } from 'shared';
+import { assertFilterValues, ctxQuery } from 'shared';
 
 import type { FieldChanges } from './change-journal.types';
 
@@ -58,6 +58,7 @@ export function memberClauses(
     exclude: string[] | null | undefined,
     base: number,
 ): { where: string[]; params: unknown[] } {
+    assertFilterValues(include, exclude);
     const where: string[] = [];
     const params: unknown[] = [];
     const bind = (values: string[]): string => {

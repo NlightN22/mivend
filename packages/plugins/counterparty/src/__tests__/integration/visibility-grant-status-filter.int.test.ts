@@ -115,4 +115,8 @@ describe('VisibilityGrantQueryService status lists (real Postgres)', () => {
         ).toEqual([byStatus.active]);
         expect(await ids({ statuses: [], excludeStatuses: [] })).toHaveLength(4);
     });
+
+    it('rejects an unknown status with a user error, not a database error', async () => {
+        await expect(ids({ statuses: ['constructor'] })).rejects.toThrow(/Unknown filter value/);
+    });
 });

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { getPageAndCount, getRawManyBounded } from 'shared';
+import { assertKnownMembers, getPageAndCount, getRawManyBounded } from 'shared';
 import { ID } from '@vendure/common/lib/shared-types';
 import {
     Administrator,
@@ -69,6 +69,8 @@ function applyStatuses(
     args: Pick<VisibilityGrantListArgs, 'statuses' | 'excludeStatuses'>,
     now: Date,
 ): void {
+    assertKnownMembers(args.statuses, STATUS_SQL);
+    assertKnownMembers(args.excludeStatuses, STATUS_SQL);
     const any = (list: VisibilityGrantStatus[]): string =>
         list.map(s => `COALESCE((${STATUS_SQL[s]}), false)`).join(' OR ');
     if (args.statuses?.length) qb.andWhere(`(${any(args.statuses)})`, { now });

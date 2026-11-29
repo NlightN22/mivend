@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { coreEntitiesMap } from '@vendure/core/dist/entity/entities';
 import { getEntitiesFromPlugins } from '@vendure/core/dist/plugin/plugin-metadata';
@@ -35,5 +37,16 @@ describe('change journal coverage', () => {
             name => !known.has(name),
         );
         expect(stale).toEqual([]);
+    });
+});
+
+describe('change journal object type filter', () => {
+    it('the manager list offers exactly the journaled entities', () => {
+        const file = resolve(
+            __dirname,
+            '../../../../../packages/manager/src/components/change-journal/journaledEntityTypes.ts',
+        );
+        const offered = [...readFileSync(file, 'utf8').matchAll(/^\s+'(\w+)',$/gm)].map(m => m[1]);
+        expect([...offered].sort()).toEqual([...JOURNALED_ENTITIES].sort());
     });
 });

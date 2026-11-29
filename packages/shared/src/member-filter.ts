@@ -1,8 +1,31 @@
+import { UserInputError } from '@vendure/core';
 import type { ObjectLiteral, SelectQueryBuilder } from 'typeorm';
 
 export interface MemberFilterInput {
     in?: readonly string[] | null;
     notIn?: readonly string[] | null;
+}
+
+export const MAX_FILTER_VALUES = 200;
+
+export function assertFilterValues(...lists: (readonly string[] | null | undefined)[]): void {
+    for (const list of lists) {
+        if (list && list.length > MAX_FILTER_VALUES) {
+            throw new UserInputError(`At most ${MAX_FILTER_VALUES} values per filter`);
+        }
+    }
+}
+
+// Rejects a value outside a fixed set, so a client string never selects an SQL fragment by accident.
+export function assertKnownMembers(
+    list: readonly string[] | null | undefined,
+    known: Record<string, unknown>,
+): void {
+    for (const value of list ?? []) {
+        if (!Object.prototype.hasOwnProperty.call(known, value)) {
+            throw new UserInputError(`Unknown filter value: ${value}`);
+        }
+    }
 }
 
 // The empty string is the "Not specified" member and stands for NULL or empty.
@@ -28,6 +51,7 @@ export function applyMemberFilter<E extends ObjectLiteral>(
     key: string,
     filter: MemberFilterInput,
 ): void {
+    assertFilterValues(filter.in, filter.notIn);
     const include = filter.in ?? [];
     const exclude = filter.notIn ?? [];
     if (include.length) {

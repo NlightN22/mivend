@@ -123,4 +123,10 @@ describe('TeamDirectoryService.findPage', () => {
         await service.findPage(ctx, {});
         expect(qb.andWhere).not.toHaveBeenCalledWith('a.deletedAt IS NULL');
     });
+
+    it('rejects an unknown status instead of building SQL from it', async () => {
+        const { service } = build([admin(1, 'dept-sales')], 'all');
+        const bad = { filter: { excludeStatuses: ['constructor'] } } as never;
+        await expect(service.findPage(operatorCtx, bad)).rejects.toThrow(/Unknown filter value/);
+    });
 });

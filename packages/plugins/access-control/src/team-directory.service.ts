@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { applyMemberFilter, getPageAndCount } from 'shared';
+import { applyMemberFilter, assertFilterValues, assertKnownMembers, getPageAndCount } from 'shared';
 import {
     Administrator,
     PaginatedList,
@@ -128,6 +128,8 @@ export class TeamDirectoryService {
             notIn: f.excludeBranchIds,
         });
         this.applyRoles(qb, f.roleCodes, f.excludeRoleCodes);
+        assertKnownMembers(f.statuses, STATUS_SQL);
+        assertKnownMembers(f.excludeStatuses, STATUS_SQL);
         const predicates = (list: TeamDirectoryStatus[]): string =>
             list.map(s => `(${STATUS_SQL[s]})`).join(' OR ');
         if (f.statuses?.length) qb.andWhere(`(${predicates(f.statuses)})`);
@@ -140,6 +142,7 @@ export class TeamDirectoryService {
         include?: string[] | null,
         exclude?: string[] | null,
     ): void {
+        assertFilterValues(include, exclude);
         const hasRole = (cond: string): string =>
             'EXISTS (SELECT 1 FROM user_roles_role ur INNER JOIN role r ON r.id = ur."roleId" ' +
             `WHERE ur."userId" = "a"."userId"${cond})`;

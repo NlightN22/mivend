@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { SelectQueryBuilder } from 'typeorm';
-import { applyMemberFilter } from '../../member-filter';
+import {
+    MAX_FILTER_VALUES,
+    applyMemberFilter,
+    assertFilterValues,
+    assertKnownMembers,
+} from '../../member-filter';
 
 function fakeQb(): { qb: SelectQueryBuilder<object>; calls: [string, object][] } {
     const calls: [string, object][] = [];
@@ -48,5 +53,26 @@ describe('applyMemberFilter', () => {
         applyMemberFilter(b.qb, 'r.by', 'by', { notIn: ['x', ''] });
         expect(b.calls[0][0]).toContain('IS NOT NULL');
         expect(b.calls[0][1]).toEqual({ byNotIn: ['x'] });
+    });
+});
+
+describe('filter value guards', () => {
+    const many = Array.from({ length: MAX_FILTER_VALUES + 1 }, (_, i) => String(i));
+
+    it('rejects a list above the cap in either direction', () => {
+        const { qb } = fakeQb();
+        expect(() => applyMemberFilter(qb, 'r.status', 'status', { in: many })).toThrow(/At most/);
+        expect(() => applyMemberFilter(qb, 'r.status', 'status', { notIn: many })).toThrow(
+            /At most/,
+        );
+        expect(() => assertFilterValues(many.slice(1), null, undefined)).not.toThrow();
+    });
+
+    it('accepts only keys of the fixed set, not inherited ones', () => {
+        const known = { active: 'a', expired: 'b' };
+        expect(() => assertKnownMembers(['active', 'expired'], known)).not.toThrow();
+        expect(() => assertKnownMembers(undefined, known)).not.toThrow();
+        expect(() => assertKnownMembers(['constructor'], known)).toThrow(/Unknown filter value/);
+        expect(() => assertKnownMembers(['nope'], known)).toThrow(/Unknown filter value/);
     });
 });
