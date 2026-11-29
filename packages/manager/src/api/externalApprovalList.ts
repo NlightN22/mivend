@@ -1,0 +1,124 @@
+import type { StatusBadgeVariant } from '@mivend/ui-kit';
+import {
+    conditionsFromQuery,
+    conditionsToQuery,
+    toVendureFilter,
+    type FilterColumn,
+    type FilterCondition,
+} from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
+import { adminApi } from './client';
+import {
+    ExternalApprovalsDocument,
+    type ExternalApprovalListOptions,
+    type ExternalApprovalsQuery,
+} from './generated/graphql';
+
+export type ExternalApprovalItem = ExternalApprovalsQuery['externalApprovals']['items'][number];
+
+export interface ExternalApprovalsFilters {
+    search: string;
+    view: string;
+    conditions: FilterCondition[];
+}
+
+export const BLANK_EXTERNAL_FILTERS: ExternalApprovalsFilters = {
+    search: '',
+    view: 'all',
+    conditions: [],
+};
+
+export const EXTERNAL_STATES = [
+    'queued',
+    'waiting',
+    'approved',
+    'manager-approved',
+    'rejected',
+    'returned',
+    'cancelled',
+    'failed',
+    'not-required',
+] as const;
+export const EXTERNAL_TYPES = ['order', 'plan'] as const;
+
+export const EXTERNAL_VIEWS = [
+    { key: 'all', state: '' },
+    { key: 'waiting', state: 'waiting' },
+    { key: 'approved', state: 'approved' },
+    { key: 'rejected', state: 'rejected' },
+    { key: 'returned', state: 'returned' },
+    { key: 'failed', state: 'failed' },
+] as const;
+
+export const EXTERNAL_SORT_FIELDS = ['createdAt', 'documentNumber', 'subject', 'state', 'type'];
+
+export const EXTERNAL_STATE_VARIANT: Record<string, StatusBadgeVariant> = {
+    queued: 'neutral',
+    waiting: 'warning',
+    approved: 'success',
+    'manager-approved': 'success',
+    rejected: 'danger',
+    returned: 'warning',
+    cancelled: 'neutral',
+    failed: 'danger',
+    'not-required': 'neutral',
+};
+
+export const externalStateLabelKey = (state: string): string =>
+    `externalApprovals.list.state.${(EXTERNAL_STATES as readonly string[]).includes(state) ? state : 'unknown'}`;
+
+export const externalTypeLabelKey = (type: string): string =>
+    `externalApprovals.list.type.${(EXTERNAL_TYPES as readonly string[]).includes(type) ? type : 'unknown'}`;
+
+// The document the request belongs to: an order opens by its code, a plan by its id.
+export function externalDocumentPath(item: ExternalApprovalItem): string | null {
+    if (item.type === 'order' && item.documentNumber) return `/orders/${item.documentNumber}`;
+    if (item.type === 'plan' && item.documentId) return `/sales-plans/${item.documentId}`;
+    return null;
+}
+
+export function toExternalFilter(
+    filters: ExternalApprovalsFilters,
+    columns: FilterColumn[],
+): Record<string, unknown> {
+    const filter = toVendureFilter(filters.conditions, columns);
+    const and: Record<string, unknown>[] = [];
+    const view = EXTERNAL_VIEWS.find(v => v.key === filters.view);
+    if (view?.state) and.push({ state: { eq: view.state } });
+    const search = filters.search.trim();
+    if (search) and.push({ documentNumber: { contains: search } });
+    if (and.length) filter._and = [...((filter._and as unknown[]) ?? []), ...and];
+    return filter;
+}
+
+export function externalConditionsToUrl(conditions: FilterCondition[]): string {
+    return conditionsToQuery(conditions);
+}
+
+export function externalConditionsFromUrl(
+    value: string,
+    columns: FilterColumn[],
+): FilterCondition[] {
+    return conditionsFromQuery(value, columns);
+}
+
+export async function fetchExternalApprovals(
+    options: ExternalApprovalListOptions,
+): Promise<{ items: ExternalApprovalItem[]; totalItems: number }> {
+    return (await adminApi(ExternalApprovalsDocument, { options })).externalApprovals;
+}
+
+// The newest request of one order; null when it has none or the caller cannot read the list.
+export async function fetchOrderApprovalItem(
+    orderId: string,
+): Promise<ExternalApprovalItem | null> {
+    try {
+        const page = await fetchExternalApprovals({
+            take: 1,
+            filter: { type: { eq: 'order' }, documentId: { eq: orderId } },
+            sort: { createdAt: 'DESC' },
+        });
+        return page.items[0] ?? null;
+    } catch {
+        return null;
+    }
+}

@@ -1,8 +1,17 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import { IconChartBar, IconChartLine, IconShoppingBag, IconUsers } from '@tabler/icons-vue';
+import {
+    IconChartBar,
+    IconChartLine,
+    IconChecklist,
+    IconExternalLink,
+    IconShoppingBag,
+    IconUsers,
+} from '@tabler/icons-vue';
 
-defineProps<{ tabs: readonly string[]; active: string }>();
+withDefaults(defineProps<{ tabs: readonly string[]; active: string; labelPrefix?: string }>(), {
+    labelPrefix: 'managerCard.tabs',
+});
 const emit = defineEmits<{ select: [tab: string] }>();
 
 const { t } = useI18n();
@@ -11,6 +20,8 @@ const ICONS: Record<string, typeof IconUsers> = {
     customers: IconUsers,
     orders: IconShoppingBag,
     analytics: IconChartLine,
+    internal: IconChecklist,
+    external: IconExternalLink,
 };
 </script>
 
@@ -26,7 +37,7 @@ const ICONS: Record<string, typeof IconUsers> = {
             @click="emit('select', tab)"
         >
             <component :is="ICONS[tab]" class="manager-tabs__icon" />
-            {{ t(`managerCard.tabs.${tab}`) }}
+            {{ t(`${labelPrefix}.${tab}`) }}
         </button>
     </div>
 </template>

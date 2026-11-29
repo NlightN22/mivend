@@ -24,6 +24,7 @@ const VERSION_JOIN = `"v"."id" = (SELECT "lv"."id" FROM "sales_plan_version" "lv
     WHERE "lv"."planId" = "p"."id" ORDER BY "lv"."versionNumber" DESC LIMIT 1)`;
 const PLAN_VERSIONS_CEILING = 1_000;
 const STATUS_GROUP_CEILING = 50;
+const PLAN_IDS_CEILING = 10_000;
 
 // Reads inside the caller's salesPlan scope; an invisible plan answers like a missing one.
 @Injectable()
@@ -60,6 +61,17 @@ export class SalesPlanReadService {
             canEditRight,
         );
         return { items, totalItems };
+    }
+
+    // Ids of every plan the caller may see (any revision); null for the company-wide scope.
+    async visiblePlanIds(ctx: RequestContext): Promise<number[] | null> {
+        const scope = await this.scopes.resolve(ctx);
+        if (scope.kind === 'all') return null;
+        const rows = await getRawManyBounded<{ planId: number }>(
+            this.baseQuery(ctx, scope, undefined, 'any').select('"p"."id"', 'planId').orderBy(),
+            PLAN_IDS_CEILING,
+        );
+        return rows.map(row => row.planId);
     }
 
     async statusCounts(

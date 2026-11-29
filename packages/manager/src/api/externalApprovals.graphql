@@ -33,3 +33,22 @@ query ExternalApprovalHealth {
         problemsTruncated
     }
 }
+
+query ExternalApprovals($options: ExternalApprovalListOptions) {
+    externalApprovals(options: $options) {
+        totalItems
+        items {
+            id
+            type
+            documentId
+            documentNumber
+            subject
+            requestNumber
+            createdAt
+            state
+            httpStatus
+            lastError
+            approvalUrl
+        }
+    }
+}

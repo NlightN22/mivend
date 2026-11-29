@@ -1,6 +1,7 @@
 import type en from '../en/approvals';
 
 const approvals: typeof en = {
+    tabs: { internal: 'Внутренние', external: 'Внешние' },
     page: { breadcrumb: 'Рабочее пространство / Согласования', title: 'Согласования' },
     notFound: { title: 'Заявка не найдена', back: 'Назад к согласованиям' },
     list: {

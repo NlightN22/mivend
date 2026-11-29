@@ -3350,6 +3350,18 @@ export type ExpiringDiscountGrantList = {
     totalItems: Scalars['Int']['output'];
 };
 
+export type ExternalApprovalFilterParameter = {
+    _and?: InputMaybe<Array<ExternalApprovalFilterParameter>>;
+    _or?: InputMaybe<Array<ExternalApprovalFilterParameter>>;
+    approvalId?: InputMaybe<StringOperators>;
+    createdAt?: InputMaybe<DateOperators>;
+    documentId?: InputMaybe<StringOperators>;
+    documentNumber?: InputMaybe<StringOperators>;
+    state?: InputMaybe<StringOperators>;
+    subject?: InputMaybe<StringOperators>;
+    type?: InputMaybe<StringOperators>;
+};
+
 export type ExternalApprovalHealth = {
     oldestWaitingSeconds: Maybe<Scalars['Int']['output']>;
     problems: Array<ExternalApprovalProblem>;
@@ -3357,6 +3369,39 @@ export type ExternalApprovalHealth = {
     problemsTruncated: Scalars['Boolean']['output'];
     requests: ExternalApprovalRequestCounts;
     results: ExternalApprovalResultCounts;
+};
+
+export type ExternalApprovalList = {
+    items: Array<ExternalApprovalListItem>;
+    totalItems: Scalars['Int']['output'];
+};
+
+export type ExternalApprovalListItem = {
+    /** Card in the approvals service; null until the service has answered with an approval id. */
+    approvalUrl: Maybe<Scalars['String']['output']>;
+    createdAt: Scalars['DateTime']['output'];
+    /** Order id or sales plan id. */
+    documentId: Maybe<Scalars['ID']['output']>;
+    /** Order code or plan part number. */
+    documentNumber: Maybe<Scalars['String']['output']>;
+    httpStatus: Maybe<Scalars['Int']['output']>;
+    /** The request uuid. */
+    id: Scalars['ID']['output'];
+    lastError: Maybe<Scalars['String']['output']>;
+    requestNumber: Maybe<Scalars['String']['output']>;
+    /** queued, waiting, approved, rejected, returned, cancelled, manager-approved, not-required or failed. */
+    state: Scalars['String']['output'];
+    /** Counterparty of an order, department of a plan part. */
+    subject: Maybe<Scalars['String']['output']>;
+    /** order or plan. */
+    type: Scalars['String']['output'];
+};
+
+export type ExternalApprovalListOptions = {
+    filter?: InputMaybe<ExternalApprovalFilterParameter>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    sort?: InputMaybe<ExternalApprovalSortParameter>;
+    take?: InputMaybe<Scalars['Int']['input']>;
 };
 
 export type ExternalApprovalProblem = {
@@ -3399,6 +3444,14 @@ export type ExternalApprovalResultCounts = {
     foreign: Scalars['Int']['output'];
     rejected: Scalars['Int']['output'];
     stale: Scalars['Int']['output'];
+};
+
+export type ExternalApprovalSortParameter = {
+    createdAt?: InputMaybe<SortOrder>;
+    documentNumber?: InputMaybe<SortOrder>;
+    state?: InputMaybe<SortOrder>;
+    subject?: InputMaybe<SortOrder>;
+    type?: InputMaybe<SortOrder>;
 };
 
 export type Facet = Node & {
@@ -9459,6 +9512,8 @@ export type Query = {
     expiringDiscountGrants: ExpiringDiscountGrantList;
     /** Approval requests sent versus results received, with the oldest problems (issue #425). */
     externalApprovalHealth: ExternalApprovalHealth;
+    /** External approval requests of the orders and sales plans the caller can see (issue #435). */
+    externalApprovals: ExternalApprovalList;
     facet: Maybe<Facet>;
     facetValue: Maybe<FacetValue>;
     facetValues: FacetValueList;
@@ -10002,6 +10057,10 @@ export type QueryErpDocumentFilterSuggestionsArgs = {
 
 export type QueryExpiringDiscountGrantsArgs = {
     withinDays: Scalars['Int']['input'];
+};
+
+export type QueryExternalApprovalsArgs = {
+    options?: InputMaybe<ExternalApprovalListOptions>;
 };
 
 export type QueryFacetArgs = {
@@ -15186,6 +15245,29 @@ export type ExternalApprovalHealthQuery = {
             reasonCode: string | null;
             detail: string | null;
             since: any;
+        }>;
+    };
+};
+
+export type ExternalApprovalsQueryVariables = Exact<{
+    options?: InputMaybe<ExternalApprovalListOptions>;
+}>;
+
+export type ExternalApprovalsQuery = {
+    externalApprovals: {
+        totalItems: number;
+        items: Array<{
+            id: string;
+            type: string;
+            documentId: string | null;
+            documentNumber: string | null;
+            subject: string | null;
+            requestNumber: string | null;
+            createdAt: any;
+            state: string;
+            httpStatus: number | null;
+            lastError: string | null;
+            approvalUrl: string | null;
         }>;
     };
 };
@@ -20853,6 +20935,27 @@ export const ExternalApprovalHealthDocument = new TypedDocumentString(`
     ExternalApprovalHealthQuery,
     ExternalApprovalHealthQueryVariables
 >;
+export const ExternalApprovalsDocument = new TypedDocumentString(`
+    query ExternalApprovals($options: ExternalApprovalListOptions) {
+  externalApprovals(options: $options) {
+    totalItems
+    items {
+      id
+      type
+      documentId
+      documentNumber
+      subject
+      requestNumber
+      createdAt
+      state
+      httpStatus
+      lastError
+      approvalUrl
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<ExternalApprovalsQuery, ExternalApprovalsQueryVariables>;
+
 export const GeoConfigDocument = new TypedDocumentString(`
     query GeoConfig {
   geoConfig {

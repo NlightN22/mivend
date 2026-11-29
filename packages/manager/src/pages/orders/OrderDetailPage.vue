@@ -149,6 +149,7 @@ watch([orderId, reservations], () => {
         />
 
         <OrderExternalApproval
+            :order-id="order.id"
             :state="order.customFields.approvalState"
             :reason="order.customFields.approvalReason"
             :detail="order.customFields.approvalDetail"

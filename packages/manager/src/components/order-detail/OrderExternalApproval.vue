@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvPanel, MvStatusBadge } from '@mivend/ui-kit';
 import {
@@ -9,13 +9,26 @@ import {
     approvalStateVariant,
     isApprovalCardVisible,
 } from '../../api/externalApprovalView';
+import { fetchOrderApprovalItem } from '../../api/externalApprovalList';
+import ApprovalServiceLink from '../approvals/ApprovalServiceLink.vue';
 
 const { t } = useI18n();
 const props = defineProps<{
+    orderId: string;
     state: string | null;
     reason: string | null;
     detail: string | null;
 }>();
+const approvalUrl = ref<string | null>(null);
+watch(
+    () => [props.orderId, props.state] as const,
+    async ([orderId, state]) => {
+        approvalUrl.value = isApprovalCardVisible(state)
+            ? ((await fetchOrderApprovalItem(orderId))?.approvalUrl ?? null)
+            : null;
+    },
+    { immediate: true },
+);
 const reasonView = computed(() => (props.reason ? approvalReasonView(props.reason) : null));
 </script>
 
@@ -33,6 +46,9 @@ const reasonView = computed(() => (props.reason ? approvalReasonView(props.reaso
             <span class="external-approval__hint">{{ t('externalApprovals.order.reason') }}</span>
             {{ reasonView.key ? t(reasonView.key) : reasonView.text }}
             <span v-if="detail" class="external-approval__hint">{{ detail }}</span>
+        </p>
+        <p v-if="approvalUrl" class="external-approval__reason">
+            <ApprovalServiceLink :url="approvalUrl" />
         </p>
     </MvPanel>
 </template>

@@ -149,6 +149,16 @@ The health view (`externalApprovalHealth`) counts the plan part requests with th
 age; its problem list stays about orders (it carries an order id and code), so a failed part request is visible to its author as a returned part
 with the reason and not in that list.
 
+## External tab and card link (#435)
+
+The admin query `externalApprovals(options)` lists order and sales plan part requests (one derived table over both request
+tables) on the shared list filter engine: whitelisted fields, bound values, `take` clamped, `take: 0` is a count. Order rows
+follow the caller's order scope and need `ReadOrder`; plan rows follow the sales plan scope and need `ReadSalesPlans`; each
+kind is hidden without its right. `state` is derived (`queued`, `waiting`, outcome, `failed`, `not-required`).
+`approvalUrl` is built on the server as `<EXTERNAL_APPROVALS_BASE_URL origin>/approvals/<approvalId>` and is null until the
+service has answered with an approval id. The manager portal shows the list as the "External" tab of Approvals and the
+same link on the order card.
+
 ## Order mechanics
 
 The reservation gate, release on approval, manager override, cancel rule, edit re-evaluation, export skip and the

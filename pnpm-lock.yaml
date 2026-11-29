@@ -1317,6 +1317,9 @@ importers:
       '@mivend/plugin-deferred-payment':
         specifier: workspace:*
         version: link:../deferred-payment
+      '@mivend/plugin-erp-order':
+        specifier: workspace:*
+        version: link:../erp-order
       '@mivend/plugin-numbering':
         specifier: workspace:*
         version: link:../numbering

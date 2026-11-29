@@ -1,4 +1,5 @@
 export default {
+    tabs: { internal: 'Internal', external: 'External' },
     page: { breadcrumb: 'Workspace / Approvals', title: 'Approvals' },
     notFound: { title: 'Request not found', back: 'Back to approvals' },
     list: {

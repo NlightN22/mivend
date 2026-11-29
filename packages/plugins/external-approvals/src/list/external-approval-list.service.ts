@@ -1,0 +1,121 @@
+import { Inject, Injectable } from '@nestjs/common';
+import { Permission, RequestContext, TransactionalConnection } from '@vendure/core';
+import { CustomPermission } from '@mivend/plugin-access-control';
+import { OrderVisibilityService } from '@mivend/plugin-erp-order';
+import { SalesPlanReadService } from '@mivend/plugin-sales-planning';
+import { clampSkip, clampTake } from 'shared';
+import type { SelectQueryBuilder } from 'typeorm';
+
+import { ExternalApprovalRequest } from '../entities/external-approval-request.entity';
+import { EXTERNAL_APPROVALS_OPTIONS } from '../types';
+import type { ExternalApprovalsOptions } from '../types';
+import { approvalCardUrl } from './approval-card-url';
+import {
+    applyListFilter,
+    applyListSort,
+    type ExternalApprovalFilter,
+    type ExternalApprovalSort,
+} from './external-approval-list-query';
+import { APPROVAL_UNION_SQL } from './external-approval-list.sql';
+
+export interface ExternalApprovalListOptions {
+    take?: number | null;
+    skip?: number | null;
+    filter?: ExternalApprovalFilter | null;
+    sort?: ExternalApprovalSort | null;
+}
+
+export interface ExternalApprovalListItem {
+    id: string;
+    type: string;
+    documentId: string | null;
+    documentNumber: string | null;
+    subject: string | null;
+    requestNumber: string | null;
+    createdAt: Date;
+    state: string;
+    httpStatus: number | null;
+    lastError: string | null;
+    approvalUrl: string | null;
+}
+
+type Row = Omit<ExternalApprovalListItem, 'id' | 'approvalUrl'> & {
+    uuid: string;
+    approvalId: string | null;
+};
+
+// Order rows follow the caller's order scope, plan rows their sales plan scope; each kind also needs its read right.
+@Injectable()
+export class ExternalApprovalListService {
+    constructor(
+        private readonly connection: TransactionalConnection,
+        private readonly orders: OrderVisibilityService,
+        private readonly plans: SalesPlanReadService,
+        @Inject(EXTERNAL_APPROVALS_OPTIONS) private readonly options: ExternalApprovalsOptions,
+    ) {}
+
+    async list(
+        ctx: RequestContext,
+        options: ExternalApprovalListOptions | null | undefined,
+    ): Promise<{ items: ExternalApprovalListItem[]; totalItems: number }> {
+        const qb = this.connection
+            .getRepository(ctx, ExternalApprovalRequest)
+            .manager.createQueryBuilder()
+            .from(APPROVAL_UNION_SQL, 'r');
+        await this.applyScope(ctx, qb);
+        applyListFilter(qb, options?.filter ?? undefined);
+        const take = clampTake(options?.take ?? undefined);
+        const count = await qb.clone().select('COUNT(*)', 'total').getRawOne<{ total: string }>();
+        const totalItems = Number(count?.total ?? 0);
+        if (take === 0) return { items: [], totalItems };
+        applyListSort(qb, options?.sort ?? undefined);
+        const rows = await qb
+            .select([
+                'r."type" AS "type"',
+                'r."uuid" AS "uuid"',
+                'r."documentId" AS "documentId"',
+                'r."documentNumber" AS "documentNumber"',
+                'r."subject" AS "subject"',
+                'r."requestNumber" AS "requestNumber"',
+                'r."createdAt" AS "createdAt"',
+                'r."state" AS "state"',
+                'r."approvalId" AS "approvalId"',
+                'r."httpStatus" AS "httpStatus"',
+                'r."lastError" AS "lastError"',
+            ])
+            .offset(clampSkip(options?.skip ?? undefined))
+            .limit(take)
+            .getRawMany<Row & { approvalId: string | null }>();
+        return {
+            items: rows.map(({ uuid, approvalId, ...row }) => ({
+                ...row,
+                id: uuid,
+                approvalUrl: approvalCardUrl(this.options.baseUrl, approvalId),
+            })),
+            totalItems,
+        };
+    }
+
+    private async applyScope(ctx: RequestContext, qb: SelectQueryBuilder<object>): Promise<void> {
+        const parts: string[] = [];
+        const params: Record<string, unknown> = {};
+        if (ctx.userHasPermissions([Permission.ReadOrder])) {
+            const visible = await this.orders.visibleIdsSql(ctx);
+            parts.push(
+                visible
+                    ? `("r"."type" = 'order' AND "r"."documentId" IN (${visible.sql}))`
+                    : `"r"."type" = 'order'`,
+            );
+            Object.assign(params, visible?.params);
+        }
+        if (ctx.userHasPermissions([CustomPermission.ReadSalesPlans.Permission])) {
+            const ids = await this.plans.visiblePlanIds(ctx);
+            if (ids === null) parts.push(`"r"."type" = 'plan'`);
+            else if (ids.length > 0) {
+                parts.push(`("r"."type" = 'plan' AND "r"."documentId" IN (:...scopePlanIds))`);
+                params.scopePlanIds = ids.map(String);
+            }
+        }
+        qb.andWhere(parts.length ? `(${parts.join(' OR ')})` : '1 = 0', params);
+    }
+}

@@ -1,12 +1,17 @@
+import { concatAST } from 'graphql';
 import { LanguageCode, PluginCommonModule, VendurePlugin } from '@vendure/core';
 import type { RuntimeVendureConfig, Type } from '@vendure/core';
 import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
 import { DeferredPaymentPlugin } from '@mivend/plugin-deferred-payment';
+import { ErpOrderPlugin } from '@mivend/plugin-erp-order';
 import { NumberingPlugin } from '@mivend/plugin-numbering';
 import { ReservationPlugin } from '@mivend/plugin-reservation';
 import { SalesPlanningPlugin } from '@mivend/plugin-sales-planning';
 import { SettlementPlugin } from '@mivend/plugin-settlement';
 
+import { ExternalApprovalListResolver } from './list/external-approval-list.resolver';
+import { externalApprovalListSchema } from './list/external-approval-list.schema';
+import { ExternalApprovalListService } from './list/external-approval-list.service';
 import { ApprovalHealthResolver } from './health/approval-health.resolver';
 import { approvalHealthSchema } from './health/approval-health.schema';
 import { ApprovalHealthService } from './health/approval-health.service';
@@ -57,6 +62,7 @@ declare module '@vendure/core' {
         PluginCommonModule,
         CounterpartyPlugin,
         DeferredPaymentPlugin,
+        ErpOrderPlugin,
         NumberingPlugin,
         ReservationPlugin,
         SalesPlanningPlugin,
@@ -84,12 +90,16 @@ declare module '@vendure/core' {
         ResultConsumerBootstrapService,
         ResultRetentionService,
         ApprovalHealthService,
+        ExternalApprovalListService,
         PlanFactsService,
         PlanApprovalRequestService,
         PlanRequestSenderService,
         PlanResultHandler,
     ],
-    adminApiExtensions: { schema: approvalHealthSchema, resolvers: [ApprovalHealthResolver] },
+    adminApiExtensions: {
+        schema: concatAST([approvalHealthSchema, externalApprovalListSchema]),
+        resolvers: [ApprovalHealthResolver, ExternalApprovalListResolver],
+    },
     configuration: (config: RuntimeVendureConfig) => {
         config.schedulerOptions.tasks = [
             ...(config.schedulerOptions.tasks ?? []),

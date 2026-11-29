@@ -21,6 +21,9 @@
             "path": "../deferred-payment"
         },
         {
+            "path": "../erp-order"
+        },
+        {
             "path": "../numbering"
         },
         {
