@@ -2,7 +2,7 @@ import type { StatusBadgeVariant } from '@mivend/ui-kit';
 
 // Typed amounts are major units with a dot or a comma; the server keeps minor units.
 export function parseMajorToMinor(text: string): number | null {
-    const cleaned = text.replace(/[\s ]/g, '').replace(',', '.');
+    const cleaned = text.replace(/\s/g, '').replace(',', '.');
     if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) return null;
     const minor = Math.round(Number(cleaned) * 100);
     return Number.isSafeInteger(minor) ? minor : null;

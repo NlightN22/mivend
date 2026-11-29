@@ -62,7 +62,10 @@ export async function fetchSalesPlansList(
             skip: (page - 1) * pageSize,
             take: pageSize,
             search: filters.search || undefined,
-            status: filters.view === ALL_SALES_PLANS ? undefined : (filters.view as SalesPlanVersionStatus),
+            status:
+                filters.view === ALL_SALES_PLANS
+                    ? undefined
+                    : (filters.view as SalesPlanVersionStatus),
             filter: conditionsToSalesPlansFilter(filters.conditions),
             sort: { [sort.field]: sort.dir },
         },

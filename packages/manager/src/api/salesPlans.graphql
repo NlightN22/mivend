@@ -55,7 +55,6 @@ query SalesPlansPage($options: SalesPlanListOptions) {
     }
 }
 
-
 query SalesPlanStatusCounts($options: SalesPlanListOptions) {
     counts: salesPlanStatusCounts(options: $options) {
         status

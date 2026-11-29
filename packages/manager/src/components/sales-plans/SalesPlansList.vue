@@ -24,7 +24,12 @@ const chips = computed<FilterChip[]>(() => {
     const loading = list.countsLoading.value;
     const total = counts ? Object.values(counts).reduce((sum, n) => sum + n, 0) : undefined;
     return [
-        { key: ALL_SALES_PLANS, label: t('salesPlans.list.all'), count: total, countLoading: loading },
+        {
+            key: ALL_SALES_PLANS,
+            label: t('salesPlans.list.all'),
+            count: total,
+            countLoading: loading,
+        },
         ...SALES_PLAN_VIEWS.map(view => ({
             key: view,
             label: t(`salesPlans.status.${view}`),

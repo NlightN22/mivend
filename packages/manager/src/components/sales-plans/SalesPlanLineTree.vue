@@ -1,10 +1,22 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { MvButton, MvErrorState, MvInput, MvNotice, MvSkeleton, MvStatusBadge } from '@mivend/ui-kit';
+import {
+    MvButton,
+    MvErrorState,
+    MvInput,
+    MvNotice,
+    MvSkeleton,
+    MvStatusBadge,
+} from '@mivend/ui-kit';
 import { useCurrency } from '../../composables/useCurrency';
 import { useSalesPlanTree } from '../../composables/useSalesPlanTree';
-import { parseMajorToMinor, minorToInputText, proposalGap, remainderVariant } from '../../utils/salesPlanAmounts';
+import {
+    parseMajorToMinor,
+    minorToInputText,
+    proposalGap,
+    remainderVariant,
+} from '../../utils/salesPlanAmounts';
 import type { SalesPlanLine } from '../../api/salesPlans';
 
 const props = defineProps<{
@@ -29,14 +41,17 @@ defineExpose({ reload: tree.reload });
 
 const money = (value: unknown): string => formatMinorExact(Number(value));
 const gapOf = (line: SalesPlanLine): number | null =>
-    proposalGap(line.proposalAmount === null ? null : Number(line.proposalAmount), Number(line.amount));
+    proposalGap(
+        line.proposalAmount === null ? null : Number(line.proposalAmount),
+        Number(line.amount),
+    );
 
 const drafts = ref<Record<string, string>>({});
 const invalid = ref<Record<string, boolean>>({});
 const key = (line: SalesPlanLine, field: 'amount' | 'proposal'): string => `${line.id}:${field}`;
 const shown = (line: SalesPlanLine, field: 'amount' | 'proposal'): string =>
     drafts.value[key(line, field)] ??
-    minorToInputText(Number(field === 'amount' ? line.amount : line.proposalAmount ?? 0));
+    minorToInputText(Number(field === 'amount' ? line.amount : (line.proposalAmount ?? 0)));
 
 function commit(line: SalesPlanLine, field: 'amount' | 'proposal'): void {
     const k = key(line, field);
@@ -46,11 +61,15 @@ function commit(line: SalesPlanLine, field: 'amount' | 'proposal'): void {
     invalid.value = { ...invalid.value, [k]: minor === null };
     if (minor === null) return;
     delete drafts.value[k];
-    emit(field === 'amount' ? 'edit-amount' : 'edit-proposal', line, minor);
+    if (field === 'amount') emit('edit-amount', line, minor);
+    else emit('edit-proposal', line, minor);
 }
 
 watch(
-    () => rowsOf().map(l => l.id).join(','),
+    () =>
+        rowsOf()
+            .map(l => l.id)
+            .join(','),
     () => emit('roots', rowsOf()),
 );
 
@@ -116,15 +135,23 @@ watch(
                             }}</span>
                             {{ row.node.line.subjectName ?? row.node.line.subjectId }}
                         </td>
-                        <td class="sales-plan-tree__num">{{ money(row.node.line.targetAmount) }}</td>
+                        <td class="sales-plan-tree__num">
+                            {{ money(row.node.line.targetAmount) }}
+                        </td>
                         <td class="sales-plan-tree__num">
                             <MvInput
-                                v-if="editing && row.node.line.editable && row.node.line.kind !== 'department'"
+                                v-if="
+                                    editing &&
+                                    row.node.line.editable &&
+                                    row.node.line.kind !== 'department'
+                                "
                                 :model-value="shown(row.node.line, 'proposal')"
                                 :error="invalid[key(row.node.line, 'proposal')]"
                                 size="sm"
                                 inputmode="numeric"
-                                @update:model-value="drafts[key(row.node.line, 'proposal')] = $event"
+                                @update:model-value="
+                                    drafts[key(row.node.line, 'proposal')] = $event
+                                "
                                 @change="commit(row.node.line, 'proposal')"
                             />
                             <template v-else-if="row.node.line.proposalAmount !== null">{{

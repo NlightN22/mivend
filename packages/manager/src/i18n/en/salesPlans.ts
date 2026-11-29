@@ -43,7 +43,8 @@ export default {
         reviseConfirm: 'Create revision',
         justification: 'Reason for the revision',
         justificationRequired: 'An approved plan needs a reason to be revised.',
-        submittedNote: 'The plan is with the approvals service and cannot be changed until it decides.',
+        submittedNote:
+            'The plan is with the approvals service and cannot be changed until it decides.',
         actionFailed: 'The action could not be completed. Check the connection and try again.',
         loadFailedTitle: 'Could not load the plan',
         loadFailedMessage: 'Check the connection and try again.',
@@ -85,7 +86,8 @@ export default {
         fact: 'Fact',
         gap: 'Gap',
         unavailable: 'Unavailable',
-        metricUnavailable: 'The fact of "{metric}" is not available yet, so only the plan is shown.',
+        metricUnavailable:
+            'The fact of "{metric}" is not available yet, so only the plan is shown.',
         empty: 'There is no fact to show for these lines.',
         loadFailedTitle: 'Could not load the fact',
         loadFailedMessage: 'The plan is shown without it. Try again later.',

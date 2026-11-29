@@ -13,7 +13,9 @@ const props = defineProps<{ versions: SalesPlanVersion[]; selectedId: string | n
 const emit = defineEmits<{ select: [id: string]; compare: [fromId: string, toId: string] }>();
 
 const { t } = useI18n();
-const newestFirst = computed(() => [...props.versions].sort((a, b) => b.versionNumber - a.versionNumber));
+const newestFirst = computed(() =>
+    [...props.versions].sort((a, b) => b.versionNumber - a.versionNumber),
+);
 const compareFrom = ref<string | null>(null);
 
 // Compare picks the older revision first, then the one it is shown against.
@@ -39,14 +41,24 @@ function startOrFinishCompare(id: string): void {
             <li
                 v-for="version in newestFirst"
                 :key="version.id"
-                :class="['sales-plan-versions__item', { 'sales-plan-versions__item--on': version.id === selectedId }]"
+                :class="[
+                    'sales-plan-versions__item',
+                    { 'sales-plan-versions__item--on': version.id === selectedId },
+                ]"
             >
-                <button type="button" class="sales-plan-versions__open" @click="emit('select', version.id)">
+                <button
+                    type="button"
+                    class="sales-plan-versions__open"
+                    @click="emit('select', version.id)"
+                >
                     <strong>{{ version.number }}</strong>
-                    <MvStatusBadge :variant="SALES_PLAN_STATUS_VARIANT[version.status as SalesPlanStatus]">{{
-                        t(`salesPlans.status.${version.status}`)
-                    }}</MvStatusBadge>
-                    <span class="sales-plan-versions__date">{{ formatDateTime(version.createdAt) }}</span>
+                    <MvStatusBadge
+                        :variant="SALES_PLAN_STATUS_VARIANT[version.status as SalesPlanStatus]"
+                        >{{ t(`salesPlans.status.${version.status}`) }}</MvStatusBadge
+                    >
+                    <span class="sales-plan-versions__date">{{
+                        formatDateTime(version.createdAt)
+                    }}</span>
                 </button>
                 <p v-if="version.justification" class="sales-plan-versions__reason">
                     {{ version.justification }}

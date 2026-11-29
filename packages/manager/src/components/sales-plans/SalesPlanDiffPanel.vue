@@ -12,7 +12,10 @@ const { formatMinorExact } = useCurrency();
 const money = (value: number | null): string =>
     value === null ? '—' : formatMinorExact(Number(value));
 const delta = (row: SalesPlanDiffRow): string =>
-    money((row.after === null ? 0 : Number(row.after)) - (row.before === null ? 0 : Number(row.before)));
+    money(
+        (row.after === null ? 0 : Number(row.after)) -
+            (row.before === null ? 0 : Number(row.before)),
+    );
 </script>
 
 <template>

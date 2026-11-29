@@ -43,7 +43,9 @@ const money = (value: number | null): string =>
             @retry="fact.reload"
         />
         <MvSkeleton v-else-if="fact.loading.value" />
-        <MvNotice v-else-if="!rows.length" variant="info">{{ t('salesPlans.fact.empty') }}</MvNotice>
+        <MvNotice v-else-if="!rows.length" variant="info">{{
+            t('salesPlans.fact.empty')
+        }}</MvNotice>
         <template v-else>
             <div class="sales-plan-fact__scroll">
                 <table class="sales-plan-fact">

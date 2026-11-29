@@ -88,12 +88,9 @@ function confirmRevise(): void {
                     @click="emit('withdraw')"
                     >{{ t('salesPlans.card.withdraw') }}</MvButton
                 >
-                <MvButton
-                    v-if="isDraft && maySubmit"
-                    :loading="busy"
-                    @click="emit('submit')"
-                    >{{ t('salesPlans.card.submit') }}</MvButton
-                >
+                <MvButton v-if="isDraft && maySubmit" :loading="busy" @click="emit('submit')">{{
+                    t('salesPlans.card.submit')
+                }}</MvButton>
                 <MvButton v-if="canRevise" :disabled="busy" @click="reviseOpen = true">{{
                     t('salesPlans.card.revise')
                 }}</MvButton>
@@ -108,7 +105,9 @@ function confirmRevise(): void {
         <MvNotice v-if="status === 'submitted'" variant="info">{{
             t('salesPlans.card.submittedNote')
         }}</MvNotice>
-        <MvNotice v-if="actionError" variant="warning">{{ t('salesPlans.card.actionFailed') }}</MvNotice>
+        <MvNotice v-if="actionError" variant="warning">{{
+            t('salesPlans.card.actionFailed')
+        }}</MvNotice>
     </header>
 
     <MvModal
@@ -124,7 +123,9 @@ function confirmRevise(): void {
             <MvInput v-model="justification" :error="justificationMissing" />
         </MvFormField>
         <div class="sales-plan-header__modal-actions">
-            <MvButton variant="secondary" @click="reviseOpen = false">{{ t('common.cancel') }}</MvButton>
+            <MvButton variant="secondary" @click="reviseOpen = false">{{
+                t('common.cancel')
+            }}</MvButton>
             <MvButton :disabled="justificationMissing" @click="confirmRevise">{{
                 t('salesPlans.card.reviseConfirm')
             }}</MvButton>

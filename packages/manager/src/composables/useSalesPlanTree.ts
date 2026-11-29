@@ -1,9 +1,5 @@
 import { computed, reactive, ref, type ComputedRef, type Ref } from 'vue';
-import {
-    SALES_PLAN_LINES_PAGE,
-    fetchSalesPlanLines,
-    type SalesPlanLine,
-} from '../api/salesPlans';
+import { SALES_PLAN_LINES_PAGE, fetchSalesPlanLines, type SalesPlanLine } from '../api/salesPlans';
 
 interface TreeNode {
     line: SalesPlanLine;
@@ -53,14 +49,22 @@ export function useSalesPlanTree(
     const failed = ref(false);
     let generation = 0;
 
-    async function fetchPage(parentId: string | null, skip: number): Promise<SalesPlanLine[] | null> {
+    async function fetchPage(
+        parentId: string | null,
+        skip: number,
+    ): Promise<SalesPlanLine[] | null> {
         const version = versionId();
         const code = metric();
         if (!version || !code) return null;
         return fetchSalesPlanLines(version, code, parentId, skip);
     }
 
-    function attach(parentId: string | null, lines: SalesPlanLine[], depth: number, hasMore: boolean): void {
+    function attach(
+        parentId: string | null,
+        lines: SalesPlanLine[],
+        depth: number,
+        hasMore: boolean,
+    ): void {
         const ids = lines.map(l => l.id);
         for (const line of lines) {
             const existing = nodes.get(line.id);
@@ -79,7 +83,11 @@ export function useSalesPlanTree(
         parent.childrenLoaded = true;
     }
 
-    async function loadChildren(parentId: string | null, skip: number, depth: number): Promise<void> {
+    async function loadChildren(
+        parentId: string | null,
+        skip: number,
+        depth: number,
+    ): Promise<void> {
         const mine = generation;
         const lines = await fetchPage(parentId, skip);
         if (lines === null || mine !== generation) return;

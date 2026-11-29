@@ -1,9 +1,5 @@
 import { ref, type Ref } from 'vue';
-import {
-    proposeSalesPlanLine,
-    updateSalesPlanLines,
-    type SalesPlanLine,
-} from '../api/salesPlans';
+import { proposeSalesPlanLine, updateSalesPlanLines, type SalesPlanLine } from '../api/salesPlans';
 
 export interface SalesPlanEditing {
     saving: Ref<boolean>;

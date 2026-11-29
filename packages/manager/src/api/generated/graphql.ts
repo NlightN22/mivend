@@ -1817,6 +1817,15 @@ export type CreateRoleInput = {
     permissions: Array<Permission>;
 };
 
+export type CreateSalesPlanInput = {
+    basis: SalesPlanBasis;
+    departmentErpId: Scalars['String']['input'];
+    ownerAdministratorId?: InputMaybe<Scalars['String']['input']>;
+    parentPlanId?: InputMaybe<Scalars['ID']['input']>;
+    periodEnd: Scalars['DateTime']['input'];
+    periodStart: Scalars['DateTime']['input'];
+};
+
 export type CreateSellerInput = {
     customFields?: InputMaybe<Scalars['JSON']['input']>;
     name: Scalars['String']['input'];
@@ -4866,6 +4875,7 @@ export type Mutation = {
     /** Cancel an order on behalf of staff; same condition as the customer. */
     cancelOrderAsStaff: OrderCancelResult;
     cancelPayment: CancelPaymentResult;
+    cancelSalesPlanDraft: SalesPlanVersion;
     /** Staff edits before confirmation (#233); need ConfirmOrder, refused after a reservation, ERP registration or payment. */
     changeOrderLineQuantity: Scalars['Boolean']['output'];
     clearDepartmentBranch: Scalars['Boolean']['output'];
@@ -4926,6 +4936,7 @@ export type Mutation = {
     createProvince: Province;
     /** Create a new Role */
     createRole: Role;
+    createSalesPlan: SalesPlan;
     /** Create a new Seller */
     createSeller: Seller;
     /** Create a new ShippingMethod */
@@ -5073,6 +5084,8 @@ export type Mutation = {
     moveCollection: Collection;
     prepareOidcSignOut: Maybe<Scalars['String']['output']>;
     previewBulkBatch: BulkBatch;
+    /** Bottom-up: a line owner proposes an amount for an own line of a draft version. */
+    proposeSalesPlanLines: SalesPlanVersion;
     reassignCounterpartyManager: Counterparty;
     /** Rebuilds the event of a skipped outbox row from its source data (issue #200). */
     rebuildSkippedIntegrationOutbox: RebuildSkippedOutcome;
@@ -5149,6 +5162,7 @@ export type Mutation = {
     resolveNotification: Notification;
     /** Drop the manual price and return the line to automatic discounting. Always allowed. */
     revertOrderLineDiscount: Scalars['Boolean']['output'];
+    reviseSalesPlan: SalesPlanVersion;
     revokeVisibilityGrant: VisibilityGrant;
     /**
      * Replaces the old with a new API-Key.
@@ -5161,6 +5175,7 @@ export type Mutation = {
     runErpReconciliation: ErpReconciliationRunResult;
     runPendingSearchIndexUpdates: Success;
     runScheduledTask: Success;
+    saveSalesPlanLines: SalesPlanVersion;
     saveTableView: SavedTableView;
     setAdministratorActive: Scalars['Boolean']['output'];
     setAdministratorRoles: Administrator;
@@ -5208,6 +5223,7 @@ export type Mutation = {
     startOidcSignIn: OidcSignInStart;
     startTwoFactorEnrolment: StartTwoFactorEnrolmentResult;
     startTwoFactorSignIn: StartTwoFactorSignInResult;
+    submitSalesPlanVersion: SalesPlanVersion;
     transitionFulfillmentToState: TransitionFulfillmentToStateResult;
     transitionOrderToState: Maybe<TransitionOrderToStateResult>;
     transitionPaymentToState: TransitionPaymentToStateResult;
@@ -5269,6 +5285,7 @@ export type Mutation = {
     updateProvince: Province;
     /** Update an existing Role */
     updateRole: Role;
+    updateSalesPlanLines: SalesPlanVersion;
     updateScheduledTask: ScheduledTask;
     /** Update an existing Seller */
     updateSeller: Seller;
@@ -5451,6 +5468,10 @@ export type MutationCancelPaymentArgs = {
     id: Scalars['ID']['input'];
 };
 
+export type MutationCancelSalesPlanDraftArgs = {
+    versionId: Scalars['ID']['input'];
+};
+
 export type MutationChangeOrderLineQuantityArgs = {
     orderId: Scalars['ID']['input'];
     orderLineId: Scalars['ID']['input'];
@@ -5586,6 +5607,10 @@ export type MutationCreateProvinceArgs = {
 
 export type MutationCreateRoleArgs = {
     input: CreateRoleInput;
+};
+
+export type MutationCreateSalesPlanArgs = {
+    input: CreateSalesPlanInput;
 };
 
 export type MutationCreateSellerArgs = {
@@ -5926,6 +5951,11 @@ export type MutationPreviewBulkBatchArgs = {
     type: Scalars['String']['input'];
 };
 
+export type MutationProposeSalesPlanLinesArgs = {
+    proposals: Array<SalesPlanLineProposalInput>;
+    versionId: Scalars['ID']['input'];
+};
+
 export type MutationReassignCounterpartyManagerArgs = {
     administratorId: Scalars['ID']['input'];
     counterpartyId: Scalars['ID']['input'];
@@ -6141,6 +6171,11 @@ export type MutationRevertOrderLineDiscountArgs = {
     orderLineId: Scalars['ID']['input'];
 };
 
+export type MutationReviseSalesPlanArgs = {
+    justification?: InputMaybe<Scalars['String']['input']>;
+    planId: Scalars['ID']['input'];
+};
+
 export type MutationRevokeVisibilityGrantArgs = {
     id: Scalars['ID']['input'];
     reason?: InputMaybe<Scalars['String']['input']>;
@@ -6156,6 +6191,11 @@ export type MutationRunBulkBatchArgs = {
 
 export type MutationRunScheduledTaskArgs = {
     id: Scalars['String']['input'];
+};
+
+export type MutationSaveSalesPlanLinesArgs = {
+    lines: Array<SalesPlanLineInput>;
+    versionId: Scalars['ID']['input'];
 };
 
 export type MutationSaveTableViewArgs = {
@@ -6333,6 +6373,10 @@ export type MutationStartTwoFactorSignInArgs = {
     username: Scalars['String']['input'];
 };
 
+export type MutationSubmitSalesPlanVersionArgs = {
+    versionId: Scalars['ID']['input'];
+};
+
 export type MutationTransitionFulfillmentToStateArgs = {
     id: Scalars['ID']['input'];
     state: Scalars['String']['input'];
@@ -6476,6 +6520,11 @@ export type MutationUpdateProvinceArgs = {
 
 export type MutationUpdateRoleArgs = {
     input: UpdateRoleInput;
+};
+
+export type MutationUpdateSalesPlanLinesArgs = {
+    changes: Array<SalesPlanLineChangeInput>;
+    versionId: Scalars['ID']['input'];
 };
 
 export type MutationUpdateScheduledTaskArgs = {
@@ -8042,6 +8091,8 @@ export type Permission =
     | 'DeleteTaxRate'
     /** Grants permission to delete Zone */
     | 'DeleteZone'
+    /** Change a draft sales plan inside the caller scope: targets for department heads and above, own proposals for a manager */
+    | 'EditSalesPlans'
     /** Manage role scope configuration (departmentId/branchId, max scope per resource) */
     | 'ManageAccessControl'
     /** Decide who has an Administrator login at all — review ErpUser candidates, create an Administrator anchored on erpId, and manually activate/deactivate one (issue #119); distinct from ManageAccessControl, which is RBAC role/scope configuration once a login already exists */
@@ -8124,6 +8175,8 @@ export type Permission =
     | 'ReadProformaInvoice'
     /** Grants permission to read Promotion */
     | 'ReadPromotion'
+    /** Open the sales plans inside the caller scope (own lines, department subtree or all, resource salesPlan); plan against fact needs ReadAnalytics too */
+    | 'ReadSalesPlans'
     /** Grants permission to read Seller */
     | 'ReadSeller'
     /** Grants permission to read PaymentMethods, ShippingMethods, TaxCategories, TaxRates, Zones, Countries, System & GlobalSettings */
@@ -8156,6 +8209,8 @@ export type Permission =
     | 'RequestDiscountGrantApproval'
     /** Create a one-off price adjustment approval request (layer 5) */
     | 'RequestPriceAdjustmentApproval'
+    /** Send a draft sales plan to the external approvals service; the decision itself belongs to that service, not to a mivend right */
+    | 'SubmitSalesPlans'
     /** SuperAdmin has unrestricted access to all operations */
     | 'SuperAdmin'
     /** Grants permission to update Administrator */
@@ -9355,6 +9410,18 @@ export type Query = {
     roleAccessScopeProvisioningStatus: Array<RoleAccessScopeProvisioningStatusItem>;
     roles: RoleList;
     salesAnalytics: SalesAnalytics;
+    salesPlan: Maybe<SalesPlan>;
+    /** Fact of the plan basis from the analytics service; rows of the top-level lines, or of the children of parentLineId. */
+    salesPlanFact: SalesPlanFact;
+    /** Lines of one version and one metric, only those inside the caller's scope; a parent outside the scope is shown as a read-only total. */
+    salesPlanLines: Array<SalesPlanLine>;
+    salesPlanMetrics: Array<SalesPlanMetric>;
+    /** Plan counts per status of the latest version for the same search and filter (the status itself is ignored), for the chips. */
+    salesPlanStatusCounts: Array<SalesPlanStatusCount>;
+    salesPlanVersionDiff: Array<SalesPlanVersionDiffRow>;
+    salesPlanVersions: Array<SalesPlanVersion>;
+    /** Plans visible to the caller (own lines for a manager, the department subtree for a head, all for a director). */
+    salesPlans: SalesPlanList;
     scheduledTasks: Array<ScheduledTask>;
     search: SearchResponse;
     searchAddress: Array<AddressSuggestion>;
@@ -10040,6 +10107,40 @@ export type QuerySalesAnalyticsArgs = {
     input: SalesAnalyticsInput;
 };
 
+export type QuerySalesPlanArgs = {
+    id: Scalars['ID']['input'];
+};
+
+export type QuerySalesPlanFactArgs = {
+    parentLineId?: InputMaybe<Scalars['ID']['input']>;
+    versionId: Scalars['ID']['input'];
+};
+
+export type QuerySalesPlanLinesArgs = {
+    metric: Scalars['String']['input'];
+    parentLineId?: InputMaybe<Scalars['ID']['input']>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+    versionId: Scalars['ID']['input'];
+};
+
+export type QuerySalesPlanStatusCountsArgs = {
+    options?: InputMaybe<SalesPlanListOptions>;
+};
+
+export type QuerySalesPlanVersionDiffArgs = {
+    fromVersionId: Scalars['ID']['input'];
+    toVersionId: Scalars['ID']['input'];
+};
+
+export type QuerySalesPlanVersionsArgs = {
+    planId: Scalars['ID']['input'];
+};
+
+export type QuerySalesPlansArgs = {
+    options?: InputMaybe<SalesPlanListOptions>;
+};
+
 export type QuerySearchArgs = {
     input: SearchInput;
 };
@@ -10617,6 +10718,168 @@ export type SalesAnalyticsRow = {
     returns: SalesAnalyticsAmount;
     sales: SalesAnalyticsAmount;
 };
+
+export type SalesPlan = {
+    /** True when the caller may edit lines or submit a version of this plan. */
+    canEdit: Scalars['Boolean']['output'];
+    createdAt: Scalars['DateTime']['output'];
+    departmentErpId: Scalars['String']['output'];
+    departmentName: Maybe<Scalars['String']['output']>;
+    effectiveVersionId: Maybe<Scalars['ID']['output']>;
+    id: Scalars['ID']['output'];
+    latestVersion: SalesPlanVersion;
+    number: Scalars['String']['output'];
+    ownerAdministratorId: Scalars['String']['output'];
+    ownerName: Maybe<Scalars['String']['output']>;
+    parentPlanId: Maybe<Scalars['ID']['output']>;
+    periodEnd: Scalars['DateTime']['output'];
+    periodStart: Scalars['DateTime']['output'];
+    uuid: Scalars['String']['output'];
+};
+
+export type SalesPlanBasis = 'orders' | 'sales';
+
+export type SalesPlanFact = {
+    basis: SalesPlanBasis;
+    rows: Array<SalesPlanFactRow>;
+    versionId: Scalars['ID']['output'];
+};
+
+/** Plan against fact of one line and metric; amount is null when the service has no figure (never zero). */
+export type SalesPlanFactRow = {
+    computedAt: Scalars['DateTime']['output'];
+    fact: Maybe<Scalars['Money']['output']>;
+    gap: Maybe<Scalars['Money']['output']>;
+    lineId: Scalars['ID']['output'];
+    metric: Scalars['String']['output'];
+    plan: Scalars['Money']['output'];
+};
+
+/** Filtered on the server inside the caller's visible plans; field names are a fixed whitelist. */
+export type SalesPlanFilterParameter = {
+    _and?: InputMaybe<Array<SalesPlanFilterParameter>>;
+    _or?: InputMaybe<Array<SalesPlanFilterParameter>>;
+    basis?: InputMaybe<StringOperators>;
+    createdAt?: InputMaybe<DateOperators>;
+    department?: InputMaybe<StringOperators>;
+    departmentErpId?: InputMaybe<StringOperators>;
+    number?: InputMaybe<StringOperators>;
+    periodEnd?: InputMaybe<DateOperators>;
+    periodStart?: InputMaybe<DateOperators>;
+    status?: InputMaybe<StringOperators>;
+};
+
+/** Amounts are minor units of the plan currency. */
+export type SalesPlanLine = {
+    /** Sum of the child lines in the caller's scope; remainder = amount - allocated, negative when over allocated. */
+    allocated: Scalars['Money']['output'];
+    amount: Scalars['Money']['output'];
+    /** False when the caller may read the line but not change it (a manager edits only own customers). */
+    editable: Scalars['Boolean']['output'];
+    id: Scalars['ID']['output'];
+    kind: SalesPlanLineKind;
+    metric: Scalars['String']['output'];
+    parentLineId: Maybe<Scalars['ID']['output']>;
+    proposalAmount: Maybe<Scalars['Money']['output']>;
+    remainder: Scalars['Money']['output'];
+    subjectId: Scalars['String']['output'];
+    subjectName: Maybe<Scalars['String']['output']>;
+    targetAmount: Scalars['Money']['output'];
+};
+
+/** A single-cell edit of a draft line; omitted amounts stay as they are. */
+export type SalesPlanLineChangeInput = {
+    amount?: InputMaybe<Scalars['Money']['input']>;
+    lineId: Scalars['ID']['input'];
+    targetAmount?: InputMaybe<Scalars['Money']['input']>;
+};
+
+export type SalesPlanLineInput = {
+    amount: Scalars['Money']['input'];
+    key: Scalars['String']['input'];
+    kind: SalesPlanLineKind;
+    metric: Scalars['String']['input'];
+    parentKey?: InputMaybe<Scalars['String']['input']>;
+    proposalAmount?: InputMaybe<Scalars['Money']['input']>;
+    subjectId: Scalars['String']['input'];
+    targetAmount: Scalars['Money']['input'];
+};
+
+export type SalesPlanLineKind = 'brand' | 'customer' | 'department' | 'manager';
+
+export type SalesPlanLineProposalInput = {
+    lineId: Scalars['ID']['input'];
+    proposalAmount: Scalars['Money']['input'];
+};
+
+export type SalesPlanList = {
+    items: Array<SalesPlan>;
+    totalItems: Scalars['Int']['output'];
+};
+
+export type SalesPlanListOptions = {
+    filter?: InputMaybe<SalesPlanFilterParameter>;
+    /** Substring match against the plan number and the department name. */
+    search?: InputMaybe<Scalars['String']['input']>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    sort?: InputMaybe<SalesPlanSortParameter>;
+    /** Exact status of the latest version (the chips); the filter below narrows further. */
+    status?: InputMaybe<SalesPlanVersionStatus>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type SalesPlanMetric = {
+    additive: Scalars['Boolean']['output'];
+    code: Scalars['String']['output'];
+    /** False while the analytics service cannot return the fact of this metric (gross profit). */
+    factAvailable: Scalars['Boolean']['output'];
+    name: Scalars['String']['output'];
+};
+
+export type SalesPlanSortParameter = {
+    createdAt?: InputMaybe<SortOrder>;
+    department?: InputMaybe<SortOrder>;
+    number?: InputMaybe<SortOrder>;
+    periodStart?: InputMaybe<SortOrder>;
+    status?: InputMaybe<SortOrder>;
+};
+
+export type SalesPlanStatusCount = {
+    count: Scalars['Int']['output'];
+    status: SalesPlanVersionStatus;
+};
+
+export type SalesPlanVersion = {
+    basis: SalesPlanBasis;
+    createdAt: Scalars['DateTime']['output'];
+    decidedAt: Maybe<Scalars['DateTime']['output']>;
+    id: Scalars['ID']['output'];
+    justification: Maybe<Scalars['String']['output']>;
+    /** Human number of the revision, <plan number>-NN. */
+    number: Scalars['String']['output'];
+    planId: Scalars['ID']['output'];
+    status: SalesPlanVersionStatus;
+    submittedAt: Maybe<Scalars['DateTime']['output']>;
+    versionNumber: Scalars['Int']['output'];
+};
+
+export type SalesPlanVersionDiffRow = {
+    after: Maybe<Scalars['Money']['output']>;
+    before: Maybe<Scalars['Money']['output']>;
+    kind: SalesPlanLineKind;
+    lineId: Scalars['ID']['output'];
+    metric: Scalars['String']['output'];
+    subjectId: Scalars['String']['output'];
+};
+
+export type SalesPlanVersionStatus =
+    | 'approved'
+    | 'cancelled'
+    | 'draft'
+    | 'rejected'
+    | 'returned'
+    | 'submitted'
+    | 'superseded';
 
 export type SavedTableView = {
     createdAt: Scalars['DateTime']['output'];
@@ -15732,6 +15995,296 @@ export type SalesAnalyticsQuery = {
     };
 };
 
+export type SalesPlanListFieldsFragment = {
+    id: string;
+    number: string;
+    periodStart: any;
+    periodEnd: any;
+    departmentErpId: string;
+    departmentName: string | null;
+    ownerName: string | null;
+    effectiveVersionId: string | null;
+    canEdit: boolean;
+    createdAt: any;
+    latestVersion: {
+        id: string;
+        versionNumber: number;
+        number: string;
+        status: SalesPlanVersionStatus;
+        basis: SalesPlanBasis;
+    };
+};
+
+export type SalesPlanVersionFieldsFragment = {
+    id: string;
+    planId: string;
+    versionNumber: number;
+    number: string;
+    status: SalesPlanVersionStatus;
+    basis: SalesPlanBasis;
+    justification: string | null;
+    submittedAt: any | null;
+    decidedAt: any | null;
+    createdAt: any;
+};
+
+export type SalesPlanLineFieldsFragment = {
+    id: string;
+    parentLineId: string | null;
+    kind: SalesPlanLineKind;
+    subjectId: string;
+    subjectName: string | null;
+    metric: string;
+    targetAmount: any;
+    proposalAmount: any | null;
+    amount: any;
+    allocated: any;
+    remainder: any;
+    editable: boolean;
+};
+
+export type SalesPlansPageQueryVariables = Exact<{
+    options?: InputMaybe<SalesPlanListOptions>;
+}>;
+
+export type SalesPlansPageQuery = {
+    salesPlans: {
+        totalItems: number;
+        items: Array<{
+            id: string;
+            number: string;
+            periodStart: any;
+            periodEnd: any;
+            departmentErpId: string;
+            departmentName: string | null;
+            ownerName: string | null;
+            effectiveVersionId: string | null;
+            canEdit: boolean;
+            createdAt: any;
+            latestVersion: {
+                id: string;
+                versionNumber: number;
+                number: string;
+                status: SalesPlanVersionStatus;
+                basis: SalesPlanBasis;
+            };
+        }>;
+    };
+};
+
+export type SalesPlanStatusCountsQueryVariables = Exact<{
+    options?: InputMaybe<SalesPlanListOptions>;
+}>;
+
+export type SalesPlanStatusCountsQuery = {
+    counts: Array<{ status: SalesPlanVersionStatus; count: number }>;
+};
+
+export type SalesPlanCardQueryVariables = Exact<{
+    id: Scalars['ID']['input'];
+}>;
+
+export type SalesPlanCardQuery = {
+    salesPlan: {
+        uuid: string;
+        ownerAdministratorId: string;
+        parentPlanId: string | null;
+        id: string;
+        number: string;
+        periodStart: any;
+        periodEnd: any;
+        departmentErpId: string;
+        departmentName: string | null;
+        ownerName: string | null;
+        effectiveVersionId: string | null;
+        canEdit: boolean;
+        createdAt: any;
+        latestVersion: {
+            id: string;
+            versionNumber: number;
+            number: string;
+            status: SalesPlanVersionStatus;
+            basis: SalesPlanBasis;
+        };
+    } | null;
+    salesPlanVersions: Array<{
+        id: string;
+        planId: string;
+        versionNumber: number;
+        number: string;
+        status: SalesPlanVersionStatus;
+        basis: SalesPlanBasis;
+        justification: string | null;
+        submittedAt: any | null;
+        decidedAt: any | null;
+        createdAt: any;
+    }>;
+    salesPlanMetrics: Array<{
+        code: string;
+        name: string;
+        additive: boolean;
+        factAvailable: boolean;
+    }>;
+};
+
+export type SalesPlanLinesQueryVariables = Exact<{
+    versionId: Scalars['ID']['input'];
+    metric: Scalars['String']['input'];
+    parentLineId?: InputMaybe<Scalars['ID']['input']>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+}>;
+
+export type SalesPlanLinesQuery = {
+    salesPlanLines: Array<{
+        id: string;
+        parentLineId: string | null;
+        kind: SalesPlanLineKind;
+        subjectId: string;
+        subjectName: string | null;
+        metric: string;
+        targetAmount: any;
+        proposalAmount: any | null;
+        amount: any;
+        allocated: any;
+        remainder: any;
+        editable: boolean;
+    }>;
+};
+
+export type SalesPlanFactQueryVariables = Exact<{
+    versionId: Scalars['ID']['input'];
+}>;
+
+export type SalesPlanFactQuery = {
+    salesPlanFact: {
+        versionId: string;
+        basis: SalesPlanBasis;
+        rows: Array<{
+            lineId: string;
+            metric: string;
+            plan: any;
+            fact: any | null;
+            gap: any | null;
+            computedAt: any;
+        }>;
+    };
+};
+
+export type SalesPlanVersionDiffQueryVariables = Exact<{
+    fromVersionId: Scalars['ID']['input'];
+    toVersionId: Scalars['ID']['input'];
+}>;
+
+export type SalesPlanVersionDiffQuery = {
+    salesPlanVersionDiff: Array<{
+        lineId: string;
+        kind: SalesPlanLineKind;
+        subjectId: string;
+        metric: string;
+        before: any | null;
+        after: any | null;
+    }>;
+};
+
+export type ReviseSalesPlanMutationVariables = Exact<{
+    planId: Scalars['ID']['input'];
+    justification?: InputMaybe<Scalars['String']['input']>;
+}>;
+
+export type ReviseSalesPlanMutation = {
+    reviseSalesPlan: {
+        id: string;
+        planId: string;
+        versionNumber: number;
+        number: string;
+        status: SalesPlanVersionStatus;
+        basis: SalesPlanBasis;
+        justification: string | null;
+        submittedAt: any | null;
+        decidedAt: any | null;
+        createdAt: any;
+    };
+};
+
+export type SubmitSalesPlanVersionMutationVariables = Exact<{
+    versionId: Scalars['ID']['input'];
+}>;
+
+export type SubmitSalesPlanVersionMutation = {
+    submitSalesPlanVersion: {
+        id: string;
+        planId: string;
+        versionNumber: number;
+        number: string;
+        status: SalesPlanVersionStatus;
+        basis: SalesPlanBasis;
+        justification: string | null;
+        submittedAt: any | null;
+        decidedAt: any | null;
+        createdAt: any;
+    };
+};
+
+export type CancelSalesPlanDraftMutationVariables = Exact<{
+    versionId: Scalars['ID']['input'];
+}>;
+
+export type CancelSalesPlanDraftMutation = {
+    cancelSalesPlanDraft: {
+        id: string;
+        planId: string;
+        versionNumber: number;
+        number: string;
+        status: SalesPlanVersionStatus;
+        basis: SalesPlanBasis;
+        justification: string | null;
+        submittedAt: any | null;
+        decidedAt: any | null;
+        createdAt: any;
+    };
+};
+
+export type ProposeSalesPlanLinesMutationVariables = Exact<{
+    versionId: Scalars['ID']['input'];
+    proposals: Array<SalesPlanLineProposalInput> | SalesPlanLineProposalInput;
+}>;
+
+export type ProposeSalesPlanLinesMutation = {
+    proposeSalesPlanLines: {
+        id: string;
+        planId: string;
+        versionNumber: number;
+        number: string;
+        status: SalesPlanVersionStatus;
+        basis: SalesPlanBasis;
+        justification: string | null;
+        submittedAt: any | null;
+        decidedAt: any | null;
+        createdAt: any;
+    };
+};
+
+export type UpdateSalesPlanLinesMutationVariables = Exact<{
+    versionId: Scalars['ID']['input'];
+    changes: Array<SalesPlanLineChangeInput> | SalesPlanLineChangeInput;
+}>;
+
+export type UpdateSalesPlanLinesMutation = {
+    updateSalesPlanLines: {
+        id: string;
+        planId: string;
+        versionNumber: number;
+        number: string;
+        status: SalesPlanVersionStatus;
+        basis: SalesPlanBasis;
+        justification: string | null;
+        submittedAt: any | null;
+        decidedAt: any | null;
+        createdAt: any;
+    };
+};
+
 export type MySessionsQueryVariables = Exact<{ [key: string]: never }>;
 
 export type MySessionsQuery = {
@@ -17035,6 +17588,66 @@ export const SalesAmountFieldsFragmentDoc = new TypedDocumentString(
     `,
     { fragmentName: 'SalesAmountFields' },
 ) as unknown as TypedDocumentString<SalesAmountFieldsFragment, unknown>;
+export const SalesPlanListFieldsFragmentDoc = new TypedDocumentString(
+    `
+    fragment SalesPlanListFields on SalesPlan {
+  id
+  number
+  periodStart
+  periodEnd
+  departmentErpId
+  departmentName
+  ownerName
+  effectiveVersionId
+  canEdit
+  createdAt
+  latestVersion {
+    id
+    versionNumber
+    number
+    status
+    basis
+  }
+}
+    `,
+    { fragmentName: 'SalesPlanListFields' },
+) as unknown as TypedDocumentString<SalesPlanListFieldsFragment, unknown>;
+export const SalesPlanVersionFieldsFragmentDoc = new TypedDocumentString(
+    `
+    fragment SalesPlanVersionFields on SalesPlanVersion {
+  id
+  planId
+  versionNumber
+  number
+  status
+  basis
+  justification
+  submittedAt
+  decidedAt
+  createdAt
+}
+    `,
+    { fragmentName: 'SalesPlanVersionFields' },
+) as unknown as TypedDocumentString<SalesPlanVersionFieldsFragment, unknown>;
+export const SalesPlanLineFieldsFragmentDoc = new TypedDocumentString(
+    `
+    fragment SalesPlanLineFields on SalesPlanLine {
+  id
+  parentLineId
+  kind
+  subjectId
+  subjectName
+  metric
+  targetAmount
+  proposalAmount
+  amount
+  allocated
+  remainder
+  editable
+}
+    `,
+    { fragmentName: 'SalesPlanLineFields' },
+) as unknown as TypedDocumentString<SalesPlanLineFieldsFragment, unknown>;
 export const SettlementListItemFieldsFragmentDoc = new TypedDocumentString(
     `
     fragment SettlementListItemFields on SettlementListItem {
@@ -20610,6 +21223,253 @@ export const SalesAnalyticsDocument = new TypedDocumentString(`
   documentCount
   documentsWithoutAmount
 }`) as unknown as TypedDocumentString<SalesAnalyticsQuery, SalesAnalyticsQueryVariables>;
+export const SalesPlansPageDocument = new TypedDocumentString(`
+    query SalesPlansPage($options: SalesPlanListOptions) {
+  salesPlans(options: $options) {
+    totalItems
+    items {
+      ...SalesPlanListFields
+    }
+  }
+}
+    fragment SalesPlanListFields on SalesPlan {
+  id
+  number
+  periodStart
+  periodEnd
+  departmentErpId
+  departmentName
+  ownerName
+  effectiveVersionId
+  canEdit
+  createdAt
+  latestVersion {
+    id
+    versionNumber
+    number
+    status
+    basis
+  }
+}`) as unknown as TypedDocumentString<SalesPlansPageQuery, SalesPlansPageQueryVariables>;
+export const SalesPlanStatusCountsDocument = new TypedDocumentString(`
+    query SalesPlanStatusCounts($options: SalesPlanListOptions) {
+  counts: salesPlanStatusCounts(options: $options) {
+    status
+    count
+  }
+}
+    `) as unknown as TypedDocumentString<
+    SalesPlanStatusCountsQuery,
+    SalesPlanStatusCountsQueryVariables
+>;
+export const SalesPlanCardDocument = new TypedDocumentString(`
+    query SalesPlanCard($id: ID!) {
+  salesPlan(id: $id) {
+    ...SalesPlanListFields
+    uuid
+    ownerAdministratorId
+    parentPlanId
+  }
+  salesPlanVersions(planId: $id) {
+    ...SalesPlanVersionFields
+  }
+  salesPlanMetrics {
+    code
+    name
+    additive
+    factAvailable
+  }
+}
+    fragment SalesPlanListFields on SalesPlan {
+  id
+  number
+  periodStart
+  periodEnd
+  departmentErpId
+  departmentName
+  ownerName
+  effectiveVersionId
+  canEdit
+  createdAt
+  latestVersion {
+    id
+    versionNumber
+    number
+    status
+    basis
+  }
+}
+fragment SalesPlanVersionFields on SalesPlanVersion {
+  id
+  planId
+  versionNumber
+  number
+  status
+  basis
+  justification
+  submittedAt
+  decidedAt
+  createdAt
+}`) as unknown as TypedDocumentString<SalesPlanCardQuery, SalesPlanCardQueryVariables>;
+export const SalesPlanLinesDocument = new TypedDocumentString(`
+    query SalesPlanLines($versionId: ID!, $metric: String!, $parentLineId: ID, $skip: Int, $take: Int) {
+  salesPlanLines(
+    versionId: $versionId
+    metric: $metric
+    parentLineId: $parentLineId
+    skip: $skip
+    take: $take
+  ) {
+    ...SalesPlanLineFields
+  }
+}
+    fragment SalesPlanLineFields on SalesPlanLine {
+  id
+  parentLineId
+  kind
+  subjectId
+  subjectName
+  metric
+  targetAmount
+  proposalAmount
+  amount
+  allocated
+  remainder
+  editable
+}`) as unknown as TypedDocumentString<SalesPlanLinesQuery, SalesPlanLinesQueryVariables>;
+export const SalesPlanFactDocument = new TypedDocumentString(`
+    query SalesPlanFact($versionId: ID!) {
+  salesPlanFact(versionId: $versionId) {
+    versionId
+    basis
+    rows {
+      lineId
+      metric
+      plan
+      fact
+      gap
+      computedAt
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<SalesPlanFactQuery, SalesPlanFactQueryVariables>;
+export const SalesPlanVersionDiffDocument = new TypedDocumentString(`
+    query SalesPlanVersionDiff($fromVersionId: ID!, $toVersionId: ID!) {
+  salesPlanVersionDiff(fromVersionId: $fromVersionId, toVersionId: $toVersionId) {
+    lineId
+    kind
+    subjectId
+    metric
+    before
+    after
+  }
+}
+    `) as unknown as TypedDocumentString<
+    SalesPlanVersionDiffQuery,
+    SalesPlanVersionDiffQueryVariables
+>;
+export const ReviseSalesPlanDocument = new TypedDocumentString(`
+    mutation ReviseSalesPlan($planId: ID!, $justification: String) {
+  reviseSalesPlan(planId: $planId, justification: $justification) {
+    ...SalesPlanVersionFields
+  }
+}
+    fragment SalesPlanVersionFields on SalesPlanVersion {
+  id
+  planId
+  versionNumber
+  number
+  status
+  basis
+  justification
+  submittedAt
+  decidedAt
+  createdAt
+}`) as unknown as TypedDocumentString<ReviseSalesPlanMutation, ReviseSalesPlanMutationVariables>;
+export const SubmitSalesPlanVersionDocument = new TypedDocumentString(`
+    mutation SubmitSalesPlanVersion($versionId: ID!) {
+  submitSalesPlanVersion(versionId: $versionId) {
+    ...SalesPlanVersionFields
+  }
+}
+    fragment SalesPlanVersionFields on SalesPlanVersion {
+  id
+  planId
+  versionNumber
+  number
+  status
+  basis
+  justification
+  submittedAt
+  decidedAt
+  createdAt
+}`) as unknown as TypedDocumentString<
+    SubmitSalesPlanVersionMutation,
+    SubmitSalesPlanVersionMutationVariables
+>;
+export const CancelSalesPlanDraftDocument = new TypedDocumentString(`
+    mutation CancelSalesPlanDraft($versionId: ID!) {
+  cancelSalesPlanDraft(versionId: $versionId) {
+    ...SalesPlanVersionFields
+  }
+}
+    fragment SalesPlanVersionFields on SalesPlanVersion {
+  id
+  planId
+  versionNumber
+  number
+  status
+  basis
+  justification
+  submittedAt
+  decidedAt
+  createdAt
+}`) as unknown as TypedDocumentString<
+    CancelSalesPlanDraftMutation,
+    CancelSalesPlanDraftMutationVariables
+>;
+export const ProposeSalesPlanLinesDocument = new TypedDocumentString(`
+    mutation ProposeSalesPlanLines($versionId: ID!, $proposals: [SalesPlanLineProposalInput!]!) {
+  proposeSalesPlanLines(versionId: $versionId, proposals: $proposals) {
+    ...SalesPlanVersionFields
+  }
+}
+    fragment SalesPlanVersionFields on SalesPlanVersion {
+  id
+  planId
+  versionNumber
+  number
+  status
+  basis
+  justification
+  submittedAt
+  decidedAt
+  createdAt
+}`) as unknown as TypedDocumentString<
+    ProposeSalesPlanLinesMutation,
+    ProposeSalesPlanLinesMutationVariables
+>;
+export const UpdateSalesPlanLinesDocument = new TypedDocumentString(`
+    mutation UpdateSalesPlanLines($versionId: ID!, $changes: [SalesPlanLineChangeInput!]!) {
+  updateSalesPlanLines(versionId: $versionId, changes: $changes) {
+    ...SalesPlanVersionFields
+  }
+}
+    fragment SalesPlanVersionFields on SalesPlanVersion {
+  id
+  planId
+  versionNumber
+  number
+  status
+  basis
+  justification
+  submittedAt
+  decidedAt
+  createdAt
+}`) as unknown as TypedDocumentString<
+    UpdateSalesPlanLinesMutation,
+    UpdateSalesPlanLinesMutationVariables
+>;
 export const MySessionsDocument = new TypedDocumentString(`
     query MySessions {
   mySessions {
