@@ -404,7 +404,10 @@ describe('which lines each person sees', () => {
         const { versionId } = await draft();
         scope = scopes.manager();
         expect(await seen(versionId)).toEqual(['mgr-1']);
-        expect(await seen(versionId, Number(await idOf('mgr-1')))).toEqual(['customer-1']);
+        expect(await seen(versionId, Number(await idOf('mgr-1')))).toEqual([
+            'customer-1',
+            'customer-8',
+        ]);
         expect(await seen(versionId, Number(await idOf('head-1')))).toEqual([]);
     });
 

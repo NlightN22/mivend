@@ -228,6 +228,7 @@ describe('lifecycle', () => {
         expect(v.status).toBe('submitted');
         expect(v.snapshot).toEqual({
             ...snapshot,
+            sets: {},
             kpis: {
                 turnover: {
                     name: 'Turnover',
