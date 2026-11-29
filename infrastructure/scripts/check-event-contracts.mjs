@@ -37,22 +37,34 @@ function readPinnedVersion() {
     return raw.replace(/^[\^~]/, '');
 }
 
-function fetchLatestVersion() {
+const REGISTRY_URL = 'https://npm.pkg.github.com';
+const AUTH_KEY = '//npm.pkg.github.com/:_authToken';
+
+// Same credential pnpm install uses, read from pnpm's own config rather than through npm.
+function registryToken() {
     try {
-        const latest = execFileSync('pnpm', ['view', PACKAGE_NAME, 'version'], {
-            cwd: PLUGIN_DIR,
+        const token = execFileSync('pnpm', ['config', 'get', AUTH_KEY], {
             encoding: 'utf-8',
-            stdio: ['ignore', 'pipe', 'pipe'],
+            stdio: ['ignore', 'pipe', 'ignore'],
         }).trim();
-        return { latest: latest || null, registryError: latest ? null : 'empty answer' };
+        return token && token !== 'undefined' ? token : null;
+    } catch {
+        return null;
+    }
+}
+
+async function fetchLatestVersion() {
+    try {
+        const token = registryToken();
+        const res = await fetch(`${REGISTRY_URL}/${PACKAGE_NAME.replace('/', '%2f')}`, {
+            headers: token ? { authorization: `Bearer ${token}` } : {},
+            signal: AbortSignal.timeout(20000),
+        });
+        if (!res.ok) return { latest: null, registryError: `registry answered HTTP ${res.status}` };
+        const latest = (await res.json())['dist-tags']?.latest ?? null;
+        return { latest, registryError: latest ? null : 'no latest tag' };
     } catch (err) {
-        return {
-            latest: null,
-            registryError:
-                String(err.stderr || err.message)
-                    .split('\n')
-                    .find(line => line.trim() && !line.startsWith('[WARN]')) ?? 'no answer',
-        };
+        return { latest: null, registryError: String(err.message ?? err) };
     }
 }
 
@@ -65,7 +77,7 @@ const pinned = readPinnedVersion();
 const result = evaluateContractDrift({
     pinned,
     installed: CONTRACT_VERSION,
-    ...fetchLatestVersion(),
+    ...(await fetchLatestVersion()),
     ci: process.env.CI === 'true',
     contractStreams: listContractStreams(),
     handledStreams: ALL_INBOUND_STREAMS,
