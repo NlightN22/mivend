@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { formatDocumentNumber } from '@mivend/ui-kit';
-import { formatDate, formatMoney } from '../../i18n/format';
+import { formatDateTime, formatMoney } from '../../i18n/format';
 import { orderDisplayNumber } from '../orders/orderFormat';
 import { useStatusGroupLabel } from '../orders/useStatusGroupLabel';
 import { useRepeatOrderAction } from '../orders/useRepeatOrderAction';
@@ -17,12 +17,7 @@ const statusLabel = useStatusGroupLabel(() => statusKey.value);
 const isExternal = computed(() => props.order.customFields?.isExternal === true);
 const meta = computed(() =>
     [
-        formatDate(props.order.createdAt, {
-            day: 'numeric',
-            month: 'short',
-            hour: '2-digit',
-            minute: '2-digit',
-        }),
+        formatDateTime(props.order.createdAt),
         props.order.shippingAddress?.streetLine1,
     ]
         .filter(Boolean)

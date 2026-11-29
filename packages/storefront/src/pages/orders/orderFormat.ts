@@ -1,15 +1,9 @@
-import { formatDate as formatLocaleDate } from '../../i18n/format';
+import { formatDateTime } from '../../i18n/format';
 
 export { formatMoney as formatAmount } from '../proforma-invoices/formatMoney';
 
 export function formatDate(iso: string): string {
-    return formatLocaleDate(iso, {
-        day: 'numeric',
-        month: 'long',
-        year: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-    });
+    return formatDateTime(iso);
 }
 
 export function orderDisplayNumber(order: {

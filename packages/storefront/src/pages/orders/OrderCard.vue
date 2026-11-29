@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { formatDate, formatMoney } from '../../i18n/format';
+import { formatDateTime, formatMoney } from '../../i18n/format';
 import { useStatusGroupLabel } from './useStatusGroupLabel';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
@@ -26,12 +26,7 @@ const formattedTotal = computed(() => {
 });
 
 const meta = computed(() => {
-    const date = formatDate(props.order.createdAt, {
-        day: 'numeric',
-        month: 'short',
-        hour: '2-digit',
-        minute: '2-digit',
-    });
+    const date = formatDateTime(props.order.createdAt);
     const addr = props.order.shippingAddress?.streetLine1 ?? '';
     const count = props.order.lines.length;
     return [date, addr, t('cart.items', count)].filter(Boolean).join(' · ');

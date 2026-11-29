@@ -38,6 +38,21 @@ export function formatDate(
     return new Intl.DateTimeFormat(locale, options).format(new Date(value));
 }
 
+export const DATE_TIME_OPTIONS: Intl.DateTimeFormatOptions = {
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+};
+
+export function formatDateTime(
+    value: string | number | Date,
+    locale: string = activeTag(),
+): string {
+    return formatDate(value, DATE_TIME_OPTIONS, locale);
+}
+
 export function formatAmount(amount: number, currency: string): string {
     return formatMoney(amount, currency);
 }
