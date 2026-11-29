@@ -5,8 +5,8 @@ import { GRANTS, PRICE_TYPES, grantJustification, type GrantKey } from '../seed/
 
 const REQUEST = `mutation($i: DiscountGrantInput!) { requestDiscountGrant(input: $i) { id status } }`;
 const REGISTRY = `{ discountRegistryPage(options: { take: 100 }) { totalItems items { approvalRequestId priceTypeCode justification } } }`;
-const INBOX = `{ myApprovalsInbox(allInvolvedOptions: { take: 100, requestType: "discountGrantApproval" },
-    awaitingOptions: { take: 100, requestType: "discountGrantApproval" }) {
+const INBOX = `{ myApprovalsInbox(allInvolvedOptions: { take: 100, requestTypes: ["discountGrantApproval"] },
+    awaitingOptions: { take: 100, requestTypes: ["discountGrantApproval"] }) {
     allInvolved { items { id payload } } awaitingMyDecision { items { id payload } } } }`;
 const BY_TYPE = `{ approvalRequestsByType(requestType: "discountGrantApproval", options: { take: 100 }) { items { id payload } } }`;
 const ONE = `query($id: ID!) { approvalRequest(id: $id) { id payload } }`;
