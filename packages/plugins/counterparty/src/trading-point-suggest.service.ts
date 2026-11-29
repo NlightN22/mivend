@@ -33,11 +33,18 @@ export class TradingPointSuggestService {
         if (visible)
             qb.andWhere(`CAST(tp."counterpartyId" AS text) IN (${visible.sql})`, visible.params);
         applySuggest(qb, SPEC, text);
-        qb.addSelect('CAST(tp.id AS text)', 'id');
+        qb.addSelect('CAST(tp.id AS text)', 'id').addSelect(
+            '(SELECT c."shortName" FROM counterparty c WHERE CAST(c.id AS text) = CAST(tp."counterpartyId" AS text))',
+            'customer',
+        );
         const rows = await qb
             .addOrderBy('tp.id')
             .limit(clampSuggestLimit(limit))
-            .getRawMany<{ id: string; value: string }>();
-        return rows.map(r => ({ id: r.id, name: r.value }));
+            .getRawMany<{ id: string; value: string; customer: string | null }>();
+        // Points often share a name; the customer tells them apart in the picker.
+        return rows.map(r => ({
+            id: r.id,
+            name: r.customer ? `${r.value} · ${r.customer}` : r.value,
+        }));
     }
 }

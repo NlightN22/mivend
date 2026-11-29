@@ -31,6 +31,18 @@ describe('TradingPointSuggestService', () => {
         expect(qb.limit).toHaveBeenCalledWith(20);
     });
 
+    it('appends the customer so points with one name can be told apart', async () => {
+        const { qb, service } = build(null);
+        qb.getRawMany.mockResolvedValue([
+            { id: '7', value: 'Pickup point', customer: 'Customer A' },
+            { id: '8', value: 'Pickup point', customer: null },
+        ]);
+        expect(await service.suggest(ctx, '')).toEqual([
+            { id: '7', name: 'Pickup point · Customer A' },
+            { id: '8', name: 'Pickup point' },
+        ]);
+    });
+
     it('restricts to the visible counterparties unless the scope is all', async () => {
         const scoped = build({ sql: 'SELECT 1', params: { p: 1 } });
         await scoped.service.suggest(ctx, 'a');
