@@ -76,7 +76,11 @@ export class SalesPlanNamesService {
         for (const [id, name] of await this.departments(ctx, by('department'))) {
             put('department', id, name);
         }
-        for (const [id, name] of await this.managers(ctx, by('manager'))) put('manager', id, name);
+        const people = await this.managers(ctx, [...by('head'), ...by('manager')]);
+        for (const [id, name] of people) {
+            put('head', id, name);
+            put('manager', id, name);
+        }
         for (const [id, name] of await this.customers(ctx, by('customer')))
             put('customer', id, name);
         for (const [id, name] of await this.brands(ctx, by('brand'))) put('brand', id, name);

@@ -90,8 +90,18 @@ const tree = [
         amount: 1000,
     },
     {
-        key: 'm1',
+        key: 'head',
         parentKey: 'dept',
+        kind: 'head' as const,
+        subjectId: 'head-1',
+        metric: 'turnover',
+        targetAmount: 900,
+        proposalAmount: null,
+        amount: 900,
+    },
+    {
+        key: 'm1',
+        parentKey: 'head',
         kind: 'manager' as const,
         subjectId: 'mgr-1',
         metric: 'turnover',
@@ -101,7 +111,7 @@ const tree = [
     },
     {
         key: 'm2',
-        parentKey: 'dept',
+        parentKey: 'head',
         kind: 'manager' as const,
         subjectId: 'mgr-2',
         metric: 'turnover',

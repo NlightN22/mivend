@@ -19,6 +19,7 @@ export const adminApiExtensions: DocumentNode = gql`
 
     enum SalesPlanLineKind {
         department
+        head
         manager
         customer
         brand

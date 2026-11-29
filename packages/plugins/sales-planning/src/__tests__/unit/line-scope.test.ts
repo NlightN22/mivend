@@ -49,3 +49,25 @@ describe('departmentSubtree', () => {
         expect(departmentSubtree('a', departments).sort()).toEqual(['a', 'b']);
     });
 });
+
+describe('lineVisibility with a head level', () => {
+    const tree = [
+        { id: 1, parentLineId: null, kind: 'department' as const, subjectId: 'dep-a' },
+        { id: 2, parentLineId: 1, kind: 'head' as const, subjectId: 'head-1' },
+        { id: 3, parentLineId: 2, kind: 'manager' as const, subjectId: 'mgr-1' },
+        { id: 4, parentLineId: 2, kind: 'manager' as const, subjectId: 'mgr-2' },
+        { id: 5, parentLineId: 3, kind: 'customer' as const, subjectId: 'customer-1' },
+    ];
+
+    it('shows the head and the department above a manager as read-only totals', () => {
+        const view = lineVisibility(tree, { kind: 'own', managerErpIds: new Set(['mgr-1']) });
+        expect([...view.inScope].sort()).toEqual([3, 5]);
+        expect([...view.ancestors].sort()).toEqual([1, 2]);
+    });
+
+    it('lets a department head see and edit the head line with everything below', () => {
+        const view = lineVisibility(tree, { kind: 'department', managerErpIds: new Set() });
+        expect(view.inScope.has(2)).toBe(true);
+        expect(view.ancestors.size).toBe(0);
+    });
+});

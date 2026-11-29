@@ -1,3 +1,5 @@
+import type { PlanLineKind } from './types';
+
 export interface FactAmountRow {
     dimensionId: string;
     currency: string;
@@ -7,7 +9,7 @@ export interface FactAmountRow {
 export interface FactLine {
     id: number;
     parentLineId: number | null;
-    kind: 'department' | 'manager' | 'customer' | 'brand';
+    kind: PlanLineKind;
     subjectId: string;
 }
 
@@ -63,7 +65,7 @@ export function factOfLines(
         let value: number | null = null;
         if (line.kind === 'manager') value = figure(managers, line.subjectId);
         else if (line.kind === 'customer') value = figure(customers, line.subjectId);
-        else if (line.kind === 'department') {
+        else if (line.kind === 'department' || line.kind === 'head') {
             const below = (children.get(line.id) ?? []).map(compute);
             value =
                 below.length > 0 && below.every(v => v !== null)

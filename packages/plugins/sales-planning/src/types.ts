@@ -12,8 +12,8 @@ export type PlanVersionStatus = (typeof PLAN_VERSION_STATUSES)[number];
 export const PLAN_BASES = ['orders', 'sales'] as const;
 export type PlanBasis = (typeof PLAN_BASES)[number];
 
-// The depth of the planning tree: a department splits into departments and managers, a manager into customers.
-export const LINE_KINDS = ['department', 'manager', 'customer', 'brand'] as const;
+// The depth of the planning tree: a department splits into departments and heads, a head into managers, a manager into customers.
+export const LINE_KINDS = ['department', 'head', 'manager', 'customer', 'brand'] as const;
 export type PlanLineKind = (typeof LINE_KINDS)[number];
 
 export type DecisionOutcome = 'approved' | 'rejected' | 'returned' | 'cancelled';

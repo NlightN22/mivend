@@ -67,3 +67,38 @@ describe('factOfLines under a narrower analytics scope', () => {
         expect(fact.get(1)).toBeNull();
     });
 });
+
+describe('factOfLines with a head level', () => {
+    const lines = [
+        { id: 1, parentLineId: null, kind: 'department' as const, subjectId: 'dep' },
+        { id: 2, parentLineId: 1, kind: 'head' as const, subjectId: 'head-1' },
+        { id: 3, parentLineId: 2, kind: 'manager' as const, subjectId: 'mgr-1' },
+        { id: 4, parentLineId: 2, kind: 'manager' as const, subjectId: 'mgr-2' },
+    ];
+
+    it('sums the managers into the head and the head into the department', () => {
+        const fact = factOfLines(
+            lines,
+            {
+                values: new Map([
+                    ['mgr-1', 100],
+                    ['mgr-2', 50],
+                ]),
+                complete: true,
+            },
+            null,
+        );
+        expect(fact.get(2)).toBe(150);
+        expect(fact.get(1)).toBe(150);
+    });
+
+    it('has no head fact when any manager has none', () => {
+        const fact = factOfLines(
+            lines,
+            { values: new Map([['mgr-1', 100]]), complete: false },
+            null,
+        );
+        expect(fact.get(2)).toBeNull();
+        expect(fact.get(1)).toBeNull();
+    });
+});

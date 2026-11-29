@@ -31,12 +31,17 @@ Plan, forecast, fact and potential are independent entities. A change of forecas
 
 ## Model
 
+The tree is fixed: department, then the department head (`head`), then the manager, the customer and the brand. A department
+splits into departments and heads, a head into managers, a manager into customers, a customer into brands; the top is
+always a department line and every child keeps the metric of its parent. A head line carries the ERP id of the head, like a
+manager line carries the manager's.
+
 - **Plan**: logical plan of one org unit and one period. `uuid`, a numeric human `number` from a sequence (documents
   of one plan are numbered `<number>-NN` by revision), `periodStart`, `periodEnd`, `departmentErpId`, `ownerId`,
   `parentPlanId` (the plan of the parent department; null at the top).
 - **PlanVersion**: one revision. `versionNumber`, `status`, `basis` (`orders` or `sales`), `justification`,
   `createdBy`, `approvedBy`, `approvedAt`, `previousVersionId`, and a **snapshot**.
-- **PlanLine**: `versionId`, `parentLineId`, `kind` (`department`, `manager`, `customer`, `brand`), the subject id of
+- **PlanLine**: `versionId`, `parentLineId`, `kind` (`department`, `head`, `manager`, `customer`, `brand`), the subject id of
   that kind, `metric` (`turnover`, `grossProfit`), `unit`, `currency`, and three amounts: `target` (from above),
   `proposal` (from the line owner, bottom-up), `amount` (the value that counts; defaults to `target`).
 - **Snapshot** (immutable once submitted): the baseline fact of the previous periods for the same slices, the filters
@@ -51,6 +56,7 @@ one split of its customer line and the split sums to the parent.
 
 - Every parent line shows its amount, the sum of its children and the **unallocated remainder** (negative = over
   allocated). Additive measures only; ratios (margin) are recomputed from their parts, never summed.
+- The same holds at every level: the target of a department is split between its sub-departments and heads, the target of a head between its managers, then customers and brands; the remainder is shown at each level.
 - Under- or over-allocation is allowed only where the approval rule says so; it is always shown.
 - A line the owner proposed differently from the target keeps both values; the gap is data.
 
@@ -81,9 +87,9 @@ Rights `ReadSalesPlans`, `EditSalesPlans` and `SubmitSalesPlans` (docs/access-co
 `salesPlan` scope decides what each role sees, and it is applied before any aggregate, allocation sums included.
 
 - **Manager (own):** plans that carry a line of the caller's manager id (or of a manager who granted visibility); inside
-  them only that manager line and everything below it. The department line above is shown as a read-only total whose
+  them only that manager line and everything below it. The head and department lines above are shown as read-only totals whose
   sums cover the lines in scope only. A manager may change `proposalAmount` of the own lines in a draft, nothing else.
-- **Department head (department):** plans of the own department and the departments below it, whole; may edit lines,
+- **Department head (department):** plans of the own department and the departments below it, whole (the head lines included); may edit lines,
   create plans for the subtree, revise, withdraw and submit.
 - **General director (all):** every plan.
 
@@ -99,7 +105,7 @@ cannot return yet (gross profit) is shown as unavailable, not as zero.
 
 `salesPlanFact` returns the rows of the top-level lines (or the children of a given line). Manager and customer lines
 read their own figure from the analytics service (dimension counterparty manager or customer, for the plan basis); a
-department line is the sum of its manager lines; a brand line has no fact yet. Amounts of one currency only (the one
+department and head lines are the sum of the lines below them (managers, heads); a brand line has no fact yet. Amounts of one currency only (the one
 with the largest total) are converted to minor units. Which metrics have a fact is data: `sales_plan_metric.factSource`
 names the analytics measure (`turnover`), null means none (gross profit). The period is counted in whole days of the
 business time zone. A figure is `null`, never zero, when the service does not answer, when the caller lacks

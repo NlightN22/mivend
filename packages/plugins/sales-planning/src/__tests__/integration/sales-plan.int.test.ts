@@ -85,7 +85,8 @@ const line = (over: Partial<LineDraft> & Pick<LineDraft, 'key'>): LineDraft => (
 
 const tree = [
     line({ key: 'dept' }),
-    line({ key: 'mgr', parentKey: 'dept', kind: 'manager', amount: 600, targetAmount: 600 }),
+    line({ key: 'head', parentKey: 'dept', kind: 'head', amount: 600, targetAmount: 600 }),
+    line({ key: 'mgr', parentKey: 'head', kind: 'manager', amount: 600, targetAmount: 600 }),
     line({ key: 'cust', parentKey: 'mgr', kind: 'customer', amount: 250, targetAmount: 250 }),
 ];
 
@@ -146,8 +147,9 @@ describe('plan creation and lines', () => {
         const idOf = (subject: string): number =>
             lines.find(l => l.subjectId === subject)!.id as number;
         expect(allocation.get(idOf('dept'))).toEqual({ allocated: 600, remainder: 400 });
+        expect(allocation.get(idOf('head'))).toEqual({ allocated: 600, remainder: 0 });
         expect(allocation.get(idOf('mgr'))).toEqual({ allocated: 250, remainder: 350 });
-        expect(lines.find(l => l.subjectId === 'mgr')!.parentLineId).toBe(idOf('dept'));
+        expect(lines.find(l => l.subjectId === 'mgr')!.parentLineId).toBe(idOf('head'));
     });
 
     it('stores a level wider than one INSERT can bind in chunks', async () => {
@@ -158,22 +160,29 @@ describe('plan creation and lines', () => {
         await plans.saveLines(ctx, version.id as number, [
             line({ key: 'dept', amount: 9000, targetAmount: 9000 }),
             line({
-                key: 'mgr',
+                key: 'head',
                 parentKey: 'dept',
+                kind: 'head',
+                amount: 9000,
+                targetAmount: 9000,
+            }),
+            line({
+                key: 'mgr',
+                parentKey: 'head',
                 kind: 'manager',
                 amount: 9000,
                 targetAmount: 9000,
             }),
             ...customers,
         ]);
-        expect(await dataSource.getRepository(SalesPlanLine).count()).toBe(9002);
+        expect(await dataSource.getRepository(SalesPlanLine).count()).toBe(9003);
     });
 
     it('does not sum a ratio measure', async () => {
         const { version } = await plans.createPlan(ctx, input());
         await plans.saveLines(ctx, version.id as number, [
             line({ key: 'dept', metric: 'margin' }),
-            line({ key: 'm', parentKey: 'dept', kind: 'manager', metric: 'margin', amount: 5 }),
+            line({ key: 'm', parentKey: 'dept', kind: 'head', metric: 'margin', amount: 5 }),
         ]);
         expect((await plans.getAllocation(ctx, version.id as number)).size).toBe(0);
     });
@@ -194,7 +203,7 @@ describe('plan creation and lines', () => {
         await expect(
             plans.saveLines(ctx, version.id as number, [line({ key: 'a', metric: 'nope' })]),
         ).rejects.toThrow(/Unknown plan metric/);
-        expect(await dataSource.getRepository(SalesPlanLine).count()).toBe(3);
+        expect(await dataSource.getRepository(SalesPlanLine).count()).toBe(4);
     });
 });
 

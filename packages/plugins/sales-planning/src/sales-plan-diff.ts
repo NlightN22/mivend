@@ -1,7 +1,9 @@
+import type { PlanLineKind } from './types';
+
 export interface DiffLine {
     id: number;
     parentLineId: number | null;
-    kind: 'department' | 'manager' | 'customer' | 'brand';
+    kind: PlanLineKind;
     subjectId: string;
     metric: string;
     amount: number;
