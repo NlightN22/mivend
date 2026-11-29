@@ -12,14 +12,14 @@ export const APPROVAL_UNION_SQL = `(
     SELECT 'order' AS "type", q."uuid"::text AS "uuid", o."id"::text AS "documentId",
         o."code" AS "documentNumber", counterparty."shortName" AS "subject",
         q."number" AS "requestNumber", q."createdAt" AS "createdAt", ${STATE_SQL} AS "state",
-        q."approvalId" AS "approvalId", q."httpStatus" AS "httpStatus", q."lastError" AS "lastError", NULL::int AS "anchorLineId"
+        q."approvalId" AS "approvalId", q."httpStatus" AS "httpStatus", NULL::int AS "anchorLineId"
     FROM "external_approval_request" q
     JOIN "order" o ON o."id" = q."orderId"
     LEFT JOIN "customer" customer ON customer."id" = o."customerId"
     LEFT JOIN "counterparty" counterparty ON ${orderCounterpartyJoinSql('o')}
     UNION ALL
     SELECT 'plan', q."uuid"::text, pl."id"::text, pt."number", d."name",
-        NULL, q."createdAt", ${STATE_SQL}, q."approvalId", q."httpStatus", q."lastError", pt."anchorLineId"
+        NULL, q."createdAt", ${STATE_SQL}, q."approvalId", q."httpStatus", pt."anchorLineId"
     FROM "external_plan_approval_request" q
     LEFT JOIN "sales_plan_part" pt ON pt."id" = q."partId"
     LEFT JOIN "sales_plan" pl ON pl."id" = pt."planId"

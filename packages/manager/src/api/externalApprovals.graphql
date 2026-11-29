@@ -47,7 +47,6 @@ query ExternalApprovals($options: ExternalApprovalListOptions) {
             createdAt
             state
             httpStatus
-            lastError
             approvalUrl
         }
     }

@@ -94,11 +94,11 @@ beforeAll(async () => {
     );
     await dataSource.query(`CREATE TABLE external_approval_request (
         id SERIAL PRIMARY KEY, uuid uuid NOT NULL, "orderId" int NOT NULL, number varchar NOT NULL,
-        status varchar NOT NULL, outcome varchar, "approvalId" varchar, "httpStatus" int, "lastError" text,
+        status varchar NOT NULL, outcome varchar, "approvalId" varchar, "httpStatus" int,
         "createdAt" timestamp NOT NULL DEFAULT now())`);
     await dataSource.query(`CREATE TABLE external_plan_approval_request (
         id SERIAL PRIMARY KEY, uuid uuid NOT NULL, "partId" int, status varchar NOT NULL, outcome varchar,
-        "approvalId" varchar, "httpStatus" int, "lastError" text, "createdAt" timestamp NOT NULL DEFAULT now())`);
+        "approvalId" varchar, "httpStatus" int, "createdAt" timestamp NOT NULL DEFAULT now())`);
 });
 
 beforeEach(async () => {
@@ -130,6 +130,7 @@ describe('ExternalApprovalListService on Postgres', () => {
         ]);
         expect(page.items[0].approvalUrl).toBe('https://approvals.example.com/approvals/ap-1');
         expect(page.items[1].approvalUrl).toBeNull();
+        expect(page.items[0]).not.toHaveProperty('lastError');
     });
 
     it('filters by state and counts with take 0', async () => {

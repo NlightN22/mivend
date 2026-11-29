@@ -35,7 +35,6 @@ export interface ExternalApprovalListItem {
     createdAt: Date;
     state: string;
     httpStatus: number | null;
-    lastError: string | null;
     approvalUrl: string | null;
 }
 
@@ -81,7 +80,6 @@ export class ExternalApprovalListService {
                 'r."state" AS "state"',
                 'r."approvalId" AS "approvalId"',
                 'r."httpStatus" AS "httpStatus"',
-                'r."lastError" AS "lastError"',
             ])
             .offset(clampSkip(options?.skip ?? undefined))
             .limit(take)

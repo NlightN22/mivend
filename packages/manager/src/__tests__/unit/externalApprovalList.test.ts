@@ -22,7 +22,6 @@ const item = (over: Partial<ExternalApprovalItem>): ExternalApprovalItem => ({
     createdAt: '2026-01-01T00:00:00Z',
     state: 'waiting',
     httpStatus: null,
-    lastError: null,
     approvalUrl: null,
     ...over,
 });

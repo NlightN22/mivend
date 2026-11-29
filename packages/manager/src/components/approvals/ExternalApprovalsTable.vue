@@ -121,9 +121,7 @@ function applyView(state: TableViewState): void {
 }
 
 const sendError = (item: ExternalApprovalItem): string =>
-    [item.httpStatus ? `HTTP ${item.httpStatus}` : '', item.lastError ?? '']
-        .filter(Boolean)
-        .join(' · ');
+    item.httpStatus ? `HTTP ${item.httpStatus}` : '';
 </script>
 
 <template>

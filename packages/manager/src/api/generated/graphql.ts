@@ -3387,7 +3387,6 @@ export type ExternalApprovalListItem = {
     httpStatus: Maybe<Scalars['Int']['output']>;
     /** The request uuid. */
     id: Scalars['ID']['output'];
-    lastError: Maybe<Scalars['String']['output']>;
     requestNumber: Maybe<Scalars['String']['output']>;
     /** queued, waiting, approved, rejected, returned, cancelled, manager-approved, not-required or failed. */
     state: Scalars['String']['output'];
@@ -15266,7 +15265,6 @@ export type ExternalApprovalsQuery = {
             createdAt: any;
             state: string;
             httpStatus: number | null;
-            lastError: string | null;
             approvalUrl: string | null;
         }>;
     };
@@ -20949,7 +20947,6 @@ export const ExternalApprovalsDocument = new TypedDocumentString(`
       createdAt
       state
       httpStatus
-      lastError
       approvalUrl
     }
   }
