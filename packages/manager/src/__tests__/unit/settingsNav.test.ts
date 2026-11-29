@@ -6,15 +6,19 @@ function labels(has: (permission: string) => boolean): string[] {
 }
 
 describe('buildSettingsNav', () => {
-    it('shows every section to a holder of all permissions, in three groups', () => {
+    it('shows every section to a holder of all permissions, in four groups', () => {
         const groups = buildSettingsNav(() => true);
-        expect(groups.map(g => g.label)).toEqual(['Access', 'Organization', 'System']);
-        expect(groups.flatMap(g => g.items)).toHaveLength(16);
+        expect(groups.map(g => g.label)).toEqual(['Access', 'Organization', 'Planning', 'System']);
+        expect(groups.flatMap(g => g.items)).toHaveLength(18);
     });
 
     it('hides permission-gated sections and drops groups left empty', () => {
         expect(labels(() => false)).not.toContain('System health');
         expect(buildSettingsNav(() => false)).toEqual([]);
+    });
+
+    it('shows the planning pages to a holder of ManageSalesPlanKpis alone', () => {
+        expect(labels(p => p === 'ManageSalesPlanKpis')).toEqual(['Plan KPIs', 'Slice sets']);
     });
 
     it('shows only Users to a holder of ManageAdministratorLifecycle alone', () => {
