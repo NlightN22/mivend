@@ -77,5 +77,6 @@ request, which the service ends as `cancelled`.
 - Sales plan parts (#420): the part (a line and everything below it) is the approved document; `documentId` is the part uuid and
   `documentVersion` its revision. The part number is `<plan number>-<NN of the plan revision>-<ordinal>`. The request row is written in
   the submit transaction through a port the approvals plugin fills, not by an event. The plan version becomes approved when every top
-  line has an approved department part. A result of `cancelled` is ignored; a part returned by a terminal service error carries the
-  reason as its comment.
+  line has an approved department part. A `cancelled` result for the sent revision returns the part to its author (comment "cancelled by the approvals
+  service"); a result for another revision or for a part that is not waiting is ignored; a part returned by a terminal service
+  error carries the reason as its comment.
