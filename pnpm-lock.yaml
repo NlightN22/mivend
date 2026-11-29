@@ -1211,8 +1211,8 @@ importers:
         specifier: ^11.0.0
         version: 11.4.5(@nestjs/common@11.1.27(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@11.1.27)(reflect-metadata@0.2.2)
       '@nlightn22/event-contracts':
-        specifier: ^0.115.1
-        version: 0.115.1
+        specifier: ^0.115.2
+        version: 0.115.2
       dataloader:
         specifier: 2.2.3
         version: 2.2.3
@@ -4751,8 +4751,8 @@ packages:
       rxjs: ^7.2.0
       typeorm: ^0.3.0 || ^1.0.0-dev
 
-  '@nlightn22/event-contracts@0.115.1':
-    resolution: {integrity: sha512-HXMlZgdrcoKRF91+xckwiQ9TIpgWZdacvzqHVEEIz0R6JibvXPZnizs06UceiwggPjKZKk1u+wNrYBMsb/yn7Q==, tarball: https://npm.pkg.github.com/download/@nlightn22/event-contracts/0.115.1/676c8ae7f2f356c194b3bb5bcf6d939a899fc98c}
+  '@nlightn22/event-contracts@0.115.2':
+    resolution: {integrity: sha512-bPo4+5ThRqimfs6SyAaRO1EQV7A+i5C8V+5OhsvnBdNAjp+sV8vF9j0/lXXSUYTl+Vvds4OczWjizF4+VC8Q0g==, tarball: https://npm.pkg.github.com/download/@nlightn22/event-contracts/0.115.2/c295c7226e65e4040e5e12add1778bde1bfa91f5}
 
   '@nodelib/fs.scandir@2.1.5':
     resolution: {integrity: sha512-vq24Bq3ym5HEQm2NKCr3yXDwjc7vTsEThRDnkp2DK9p1uqLR+DHurm/NOTo0KG7HYHU7eppKZj3MyqYuMBf62g==}
@@ -14110,7 +14110,7 @@ snapshots:
       rxjs: 7.8.2
       typeorm: 0.3.30(ioredis@5.10.1(supports-color@8.1.1))(pg@8.22.0)(supports-color@8.1.1)(ts-node@10.9.2(@types/node@22.20.5)(typescript@5.9.3))
 
-  '@nlightn22/event-contracts@0.115.1':
+  '@nlightn22/event-contracts@0.115.2':
     dependencies:
       '@bufbuild/protobuf': 2.13.0
 
