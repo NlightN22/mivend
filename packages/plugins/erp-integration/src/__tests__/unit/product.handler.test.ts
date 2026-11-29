@@ -1031,5 +1031,33 @@ describe('ProductStreamHandler', () => {
                 }),
             ]);
         });
+
+        it('leaves no stale unit fields when a later event has no unit', async () => {
+            const connection = makeConnection('existing-product-1');
+            const productVariantService = {
+                getVariantsByProductId: vi
+                    .fn()
+                    .mockResolvedValue({ items: [{ id: 'variant-1', facetValues: [] }] }),
+                create: vi.fn(),
+                update: vi.fn(),
+                findOne: vi.fn().mockResolvedValue({ facetValues: [] }),
+            };
+            const { handler } = makeHandler({ connection, productVariantService });
+
+            await handler.apply(ctx, 'p-1', { sku: 'SKU-1', name: 'Widget' });
+
+            expect(productVariantService.update).toHaveBeenCalledWith(ctx, [
+                expect.objectContaining({
+                    customFields: {
+                        defaultSalesUnitId: null,
+                        weightUnitId: null,
+                        unitRatioToBase: null,
+                        unitName: null,
+                        unitWeightKg: null,
+                        unitVolumeM3: null,
+                    },
+                }),
+            ]);
+        });
     });
 });

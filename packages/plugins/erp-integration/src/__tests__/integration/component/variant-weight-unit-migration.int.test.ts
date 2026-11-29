@@ -60,14 +60,14 @@ const variants = (): Promise<Array<Record<string, unknown>>> =>
         "customFieldsUnitweightkg" AS w, "customFieldsUnitvolumem3" AS v FROM product_variant ORDER BY id`);
 
 describe('variant weight unit backfill (real Postgres)', () => {
-    it('fills base-unit weight, leaves non-base and unit-less variants, refills sales-unit variants', async () => {
+    it('fills base-unit weight and leaves non-base, unit-less and sales-unit variants alone', async () => {
         await up();
 
         expect(await variants()).toEqual([
             { id: 1, wu: 'u-pcs', r: 1, w: 0.5, v: 0.001 },
             { id: 2, wu: 'u-box', r: null, w: null, v: null },
             { id: 3, wu: null, r: null, w: null, v: null },
-            { id: 4, wu: null, r: 12, w: 7, v: 2 },
+            { id: 4, wu: null, r: null, w: null, v: null },
         ]);
     });
 
@@ -77,5 +77,27 @@ describe('variant weight unit backfill (real Postgres)', () => {
         await up();
 
         expect(await variants()).toEqual(first);
+    });
+
+    it('refresh queries of the unit handler use the partial indexes', async () => {
+        await dataSource.query(`INSERT INTO product_variant ("productId", "customFieldsDefaultsalesunitid")
+            SELECT 1, CASE WHEN g % 2 = 0 THEN 'x' || g ELSE NULL END FROM generate_series(1, 30000) g`);
+        await dataSource.query(`UPDATE product_variant SET "customFieldsWeightunitid" = 'w' || id
+            WHERE "customFieldsDefaultsalesunitid" IS NULL`);
+        await up();
+        await dataSource.query('ANALYZE product_variant');
+        const plan = async (where: string): Promise<string> =>
+            (await dataSource.query(`EXPLAIN SELECT 1 FROM product_variant WHERE ${where}`))
+                .map((r: Record<string, string>) => r['QUERY PLAN'])
+                .join('\n');
+
+        expect(
+            await plan(
+                `"customFieldsWeightunitid" = 'w5' AND "customFieldsDefaultsalesunitid" IS NULL AND "deletedAt" IS NULL`,
+            ),
+        ).toContain('IDX_variant_weight_unit_open');
+        expect(
+            await plan(`"customFieldsDefaultsalesunitid" = 'x4' AND "deletedAt" IS NULL`),
+        ).toContain('IDX_variant_default_sales_unit');
     });
 });

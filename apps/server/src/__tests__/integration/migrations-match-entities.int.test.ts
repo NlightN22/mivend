@@ -34,6 +34,8 @@ const MIGRATION_ONLY_INDEXES = [
     'IDX_order_placed_at_list',
     'IDX_order_created_at_list',
     'IDX_order_approval_state_open',
+    'IDX_variant_weight_unit_open',
+    'IDX_variant_default_sales_unit',
     'IDX_order_code_trgm',
     'IDX_counterparty_short_name_trgm',
     'IDX_counterparty_legal_name_trgm',
