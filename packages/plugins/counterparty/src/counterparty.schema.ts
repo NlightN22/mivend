@@ -133,7 +133,7 @@ export const adminApiSchema = gql`
     }
 
     input CounterpartyFilterParameter {
-        shortName: StringOperators
+        shortName: GroupStringOperators
         inn: StringOperators
         phone: StringOperators
         officialEmail: StringOperators

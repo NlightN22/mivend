@@ -107,6 +107,7 @@ beforeEach(async () => {
             shortName: 'Alpha Trade',
             inn: '7701',
             branchId: 'branch-a',
+            erpGroupLabel: 'group-a',
             creditLimit: 1000,
             creditBalance: 900,
         },
@@ -116,6 +117,7 @@ beforeEach(async () => {
             shortName: 'Alpine 100% Trade',
             inn: '7702',
             branchId: 'branch-b',
+            erpGroupLabel: 'group-b',
             creditLimit: 500,
             creditBalance: 0,
         },
@@ -160,6 +162,23 @@ describe('counterparty list filter and sort by credit', () => {
     it('stays inside the visibility scope', async () => {
         scope.mockResolvedValue({ kind: 'department', branchId: 'branch-a' });
         expect(await erpIds({ creditLimit: { gt: 0 } })).toEqual(['a']);
+    });
+});
+
+describe('counterparty list filter by customer group', () => {
+    it('inGroup keeps the customers of the label, notInGroup the rest including ungrouped ones', async () => {
+        expect(await erpIds({ shortName: { inGroup: ['group-a'] } })).toEqual(['a']);
+        expect(await erpIds({ shortName: { inGroup: ['group-a', 'group-b'] } })).toEqual([
+            'a',
+            'b',
+        ]);
+        expect(await erpIds({ shortName: { notInGroup: ['group-a'] } })).toEqual(['b', 'c']);
+    });
+
+    it('stays inside the visibility scope', async () => {
+        scope.mockResolvedValue({ kind: 'department', branchId: 'branch-a' });
+        expect(await erpIds({ shortName: { inGroup: ['group-b'] } })).toEqual([]);
+        expect(await erpIds({ shortName: { notInGroup: ['group-b'] } })).toEqual(['a']);
     });
 });
 

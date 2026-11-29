@@ -1,6 +1,6 @@
 import { i18n } from '../../i18n';
 import type { AdvancedDataTableColumn } from '@mivend/ui-kit';
-import { customerSuggest } from '../../api/customersSuggest';
+import { customerGroupSuggest, customerSuggest } from '../../api/customersSuggest';
 import type { FilterOption } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterBuilderTypes';
 import { entityFilter } from '../../api/entityFilters';
 
@@ -50,7 +50,10 @@ export function buildCustomersColumns(
             priority: 10,
             required: true,
             filterConfig: NOT_FILTERED,
-            ...entityFilter('customer', { lookup: customerSuggest('shortName') }),
+            ...entityFilter('customer', {
+                lookup: customerSuggest('shortName'),
+                groupsLookup: customerGroupSuggest(),
+            }),
             mobile: { primary: true },
         },
         {
