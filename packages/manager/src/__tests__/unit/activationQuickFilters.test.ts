@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { FilterCondition } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
 import {
     quickValues,
     withQuickValues,
@@ -24,7 +25,7 @@ describe('activation quick filters are views onto builder conditions', () => {
     });
 
     it('keeps an excluding condition of the column when the in-list changes', () => {
-        const notIn = { columnKey: 'branch', operator: 'notIn', value: ['b9'] } as const;
+        const notIn: FilterCondition = { columnKey: 'branch', operator: 'notIn', value: ['b9'] };
         expect(withQuickValues([notIn], 'branch', ['b1'])).toEqual([
             notIn,
             { columnKey: 'branch', operator: 'in', value: ['b1'] },

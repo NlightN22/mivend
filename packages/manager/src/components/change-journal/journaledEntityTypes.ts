@@ -162,6 +162,9 @@ export const JOURNALED_ENTITY_TYPES: readonly string[] = [
     'BankAccountRecord',
     'CurrencyRecord',
     'CheckPolicy',
+    'ExternalApprovalRequest',
+    'ExternalPlanApprovalRequest',
+    'SalesPlanPart',
     'Reservation',
     'ReservationExtensionLimit',
     'ReservationReconciliationIssue',
@@ -172,6 +175,8 @@ export const JOURNALED_ENTITY_TYPES: readonly string[] = [
     'SalesPlanVersion',
     'SalesPlanLine',
     'SalesPlanMetric',
+    'SalesSliceSet',
+    'SalesSliceSetMember',
     'LegalNameAbbreviation',
     'NotificationRetentionRule',
 ];
