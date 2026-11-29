@@ -276,6 +276,7 @@ Phase 1 (done): analytics reports use the picker: entity columns are in/notIn lo
 Rows counted: every table row above, with the 8 text-only header searches as 8 KEEP.
 
 - CONVERT: 29 (C2,C3,C5,C6; O3,O4,O5; PI4; PM6,PM7; D4,D5,D9; S3,S4,S6; AC1,AC3,AC4,AC8,AC9; X2,X4; PU3,PU4; PE2; DC2; AN1,AN2)
+- D3 plan (EXPLAIN on prod, read-only): one primary-key lookup on the counterparty table per grant id per registry row, no seq scan; the registry was empty on prod, so no load number exists yet.
 - NEEDS-SERVER: 41 (C4; O2; A1-A3; PI2; PM3; D3; E3,E5,E6; W2,W5,W6,W7; S5; B3,B4; X1,X3,X5,X6,X7; J1-J4; JT3-JT5; H3-H5; T2-T5; U2; G2; N2; DC3)
 - KEEP-AS-IS: 66 (numbers, dates, booleans, document numbers, free text, view chips excluded from the count)
 - Total filter definitions: 136
