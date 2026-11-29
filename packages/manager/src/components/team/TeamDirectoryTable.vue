@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue';
+import { entityFilter } from '../../api/entityFilters';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import {
@@ -69,10 +70,9 @@ const ALL_COLUMNS = computed<AdvancedDataTableColumn[]>(() => [
         header: t('team.columns.department'),
         width: 200,
         filterConfig: { type: 'none' },
-        filterType: 'select',
-        filterOptions: props.departments.map(d => ({ value: d.erpId, label: d.name })),
-        filterOperators: ['in', 'notIn'],
-        filterNullable: true,
+        ...entityFilter('department', {
+            options: props.departments.map(d => ({ value: d.erpId, label: d.name })),
+        }),
     },
     {
         field: 'position',
@@ -85,10 +85,9 @@ const ALL_COLUMNS = computed<AdvancedDataTableColumn[]>(() => [
         header: t('team.columns.branch'),
         width: 160,
         filterConfig: { type: 'none' },
-        filterType: 'select',
-        filterOptions: props.branches.map(b => ({ value: b.id, label: b.name })),
-        filterOperators: ['in', 'notIn'],
-        filterNullable: true,
+        ...entityFilter('branch', {
+            options: props.branches.map(b => ({ value: b.id, label: b.name })),
+        }),
     },
     {
         field: 'roles',

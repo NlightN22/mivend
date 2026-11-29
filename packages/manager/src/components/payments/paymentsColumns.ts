@@ -2,6 +2,7 @@ import { customerSuggest } from '../../api/customersSuggest';
 import { i18n } from '../../i18n';
 import type { AdvancedDataTableColumn } from '@mivend/ui-kit';
 import { PAYMENT_CHANNEL_OPTIONS, PAYMENT_STATUS_OPTIONS } from '../../api/payments';
+import { entityFilter } from '../../api/entityFilters';
 
 const col = (field: string): string => i18n.global.t(`payments.list.columns.${field}`);
 
@@ -44,9 +45,7 @@ export function buildPaymentsColumns(): AdvancedDataTableColumn[] {
             priority: 9,
             minWidth: 150,
             filterConfig: NOT_FILTERED,
-            filterType: 'reference',
-            filterSuggest: customerSuggest('shortName'),
-            filterOperators: ['in', 'notIn', 'contains'],
+            ...entityFilter('customer', { lookup: customerSuggest('shortName') }),
         },
         {
             field: 'proformaInvoice',

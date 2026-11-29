@@ -7,7 +7,7 @@ describe('customers table reference column', () => {
 
     it('declares the customer name as a reference column with a lookup', () => {
         expect(column.type).toBe('reference');
-        expect(column.operators).toEqual(['in', 'notIn', 'contains']);
+        expect(column.operators).toEqual(['in', 'notIn']);
         expect(column.suggest).toBeTypeOf('function');
     });
 

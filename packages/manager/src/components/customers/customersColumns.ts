@@ -2,6 +2,7 @@ import { i18n } from '../../i18n';
 import type { AdvancedDataTableColumn } from '@mivend/ui-kit';
 import { customerSuggest } from '../../api/customersSuggest';
 import type { FilterOption } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterBuilderTypes';
+import { entityFilter } from '../../api/entityFilters';
 
 const col = (field: string): string => i18n.global.t(`customers.list.columns.${field}`);
 
@@ -49,9 +50,7 @@ export function buildCustomersColumns(
             priority: 10,
             required: true,
             filterConfig: NOT_FILTERED,
-            filterType: 'reference',
-            filterSuggest: customerSuggest('shortName'),
-            filterOperators: ['in', 'notIn', 'contains'],
+            ...entityFilter('customer', { lookup: customerSuggest('shortName') }),
             mobile: { primary: true },
         },
         {
@@ -75,11 +74,12 @@ export function buildCustomersColumns(
             minWidth: 110,
             priority: 6,
             filterConfig: NOT_FILTERED,
-            filterType: options.managers ? 'select' : undefined,
-            filterField: 'managerErpId',
-            filterOperators: [...PICK_OPERATORS],
-            filterOptions: options.managers ?? [],
-            filterNullable: true,
+            ...(options.managers
+                ? entityFilter('customerManager', {
+                      options: options.managers,
+                      serverField: 'managerErpId',
+                  })
+                : {}),
         },
         {
             field: 'branch',
@@ -88,11 +88,10 @@ export function buildCustomersColumns(
             minWidth: 100,
             priority: 4,
             filterConfig: NOT_FILTERED,
-            filterType: 'select',
-            filterField: 'branchId',
-            filterOperators: [...PICK_OPERATORS],
-            filterOptions: options.branches ?? [],
-            filterNullable: true,
+            ...entityFilter('branch', {
+                options: options.branches ?? [],
+                serverField: 'branchId',
+            }),
             mobile: { hidden: true },
         },
         {

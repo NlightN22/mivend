@@ -2,6 +2,7 @@ import type { AdvancedDataTableColumn } from '@mivend/ui-kit';
 import { i18n } from '../../i18n';
 import type { BranchOption } from '../../api/orders';
 import { customerSuggest } from '../../api/customersSuggest';
+import { entityFilter } from '../../api/entityFilters';
 
 const NOT_FILTERED = { type: 'none' } as const;
 const TEXT_OPERATORS = ['contains', 'notContains', 'eq', 'notEq'] as const;
@@ -23,9 +24,7 @@ export function buildActivationColumns(
             required: true,
             sortField: 'shortName',
             filterConfig: NOT_FILTERED,
-            filterType: 'reference',
-            filterSuggest: customerSuggest('shortName'),
-            filterOperators: ['in', 'notIn', 'contains'],
+            ...entityFilter('customer', { lookup: customerSuggest('shortName') }),
             mobile: { primary: true },
         },
         {
@@ -48,10 +47,10 @@ export function buildActivationColumns(
             priority: 6,
             sortField: 'managerErpId',
             filterConfig: NOT_FILTERED,
-            filterType: 'select',
-            filterField: 'managerErpId',
-            filterNullable: true,
-            filterOptions: managers,
+            ...entityFilter('customerManager', {
+                options: managers,
+                serverField: 'managerErpId',
+            }),
         },
         {
             field: 'branch',
@@ -60,10 +59,10 @@ export function buildActivationColumns(
             minWidth: 100,
             priority: 4,
             filterConfig: NOT_FILTERED,
-            filterType: 'select',
-            filterField: 'branchId',
-            filterNullable: true,
-            filterOptions: branches.map(b => ({ value: b.id, label: b.name })),
+            ...entityFilter('branch', {
+                options: branches.map(b => ({ value: b.id, label: b.name })),
+                serverField: 'branchId',
+            }),
         },
         {
             field: 'officialEmail',

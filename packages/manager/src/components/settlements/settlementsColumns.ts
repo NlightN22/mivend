@@ -1,6 +1,7 @@
 import type { AdvancedDataTableColumn } from '@mivend/ui-kit';
 import { tr } from '../../utils/lazyLabels';
 import { settlementSuggest } from '../../api/settlementsSuggest';
+import { entityFilter } from '../../api/entityFilters';
 
 const col = (field: string): string => tr(`settlements.list.columns.${field}`);
 
@@ -70,9 +71,7 @@ export const SETTLEMENTS_COLUMNS: AdvancedDataTableColumn[] = [
         priority: 9,
         minWidth: 150,
         filterConfig: NOT_FILTERED,
-        filterType: 'reference',
-        filterSuggest: settlementSuggest('customer'),
-        filterOperators: ['in', 'notIn', 'contains'],
+        ...entityFilter('customer', { lookup: settlementSuggest('customer') }),
     },
     {
         field: 'contract',
@@ -98,8 +97,7 @@ export const SETTLEMENTS_COLUMNS: AdvancedDataTableColumn[] = [
         priority: 2,
         minWidth: 150,
         filterConfig: NOT_FILTERED,
-        filterType: 'select',
-        filterOptions: [],
+        ...entityFilter('organization', { options: [] }),
         mobile: { hidden: true },
     },
     {

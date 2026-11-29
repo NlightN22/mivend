@@ -2,6 +2,7 @@ import type { AdvancedDataTableColumn } from '@mivend/ui-kit';
 import { customerSuggest } from '../../api/customersSuggest';
 import { i18n } from '../../i18n';
 import { DISCOUNT_STATUS_OPTIONS } from '../../api/discounts';
+import { entityFilter } from '../../api/entityFilters';
 
 const col = (field: string): string => i18n.global.t(`discounts.columns.${field}`);
 
@@ -44,11 +45,10 @@ export function buildDiscountsColumns(): AdvancedDataTableColumn[] {
             priority: 9,
             minWidth: 150,
             filterConfig: NOT_FILTERED,
-            filterType: 'reference',
-            filterSuggest: customerSuggest('shortName'),
-            filterOperators: ['in', 'notIn'],
-            filterNullable: true,
-            filterNullableLabelKey: 'nullableAllCustomers',
+            ...entityFilter('customer', {
+                lookup: customerSuggest('shortName'),
+                nullableLabelKey: 'nullableAllCustomers',
+            }),
         },
         {
             field: 'scope',

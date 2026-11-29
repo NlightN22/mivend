@@ -2,6 +2,7 @@ import type { AdvancedDataTableColumn } from '@mivend/ui-kit';
 import { customerSuggest } from '../../api/customersSuggest';
 import { i18n } from '../../i18n';
 import { PROFORMA_INVOICE_STATUS_OPTIONS } from '../../api/proforma-invoices';
+import { entityFilter } from '../../api/entityFilters';
 
 const col = (field: string): string => i18n.global.t(`proformaInvoices.list.columns.${field}`);
 
@@ -42,9 +43,7 @@ export function buildProformaInvoicesColumns(): AdvancedDataTableColumn[] {
             priority: 9,
             minWidth: 170,
             filterConfig: NOT_FILTERED,
-            filterType: 'reference',
-            filterSuggest: customerSuggest('shortName'),
-            filterOperators: ['in', 'notIn', 'contains'],
+            ...entityFilter('customer', { lookup: customerSuggest('shortName') }),
         },
         {
             field: 'order',

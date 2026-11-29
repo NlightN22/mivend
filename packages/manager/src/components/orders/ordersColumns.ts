@@ -1,6 +1,7 @@
 import type { AdvancedDataTableColumn } from '@mivend/ui-kit';
 import { tr } from '../../utils/lazyLabels';
 import { ORDER_STATE_OPTIONS, ORDER_RESERVATION_STATE_OPTIONS } from '../../api/orders';
+import { entityFilter } from '../../api/entityFilters';
 
 const NON_BLANK_STATES = ORDER_STATE_OPTIONS.filter(o => o.value);
 const NON_BLANK_RESERVATIONS = ORDER_RESERVATION_STATE_OPTIONS.filter(o => o.value);
@@ -44,10 +45,7 @@ const COLUMNS: Omit<AdvancedDataTableColumn, 'header'>[] = [
         minWidth: 100,
         priority: 6,
         filterConfig: NOT_FILTERED,
-        filterType: 'select',
-        filterOptions: [],
-        filterField: 'assignedManagerId',
-        filterNullable: true,
+        ...entityFilter('customerManager', { serverField: 'assignedManagerId' }),
     },
     {
         field: 'state',
@@ -56,8 +54,7 @@ const COLUMNS: Omit<AdvancedDataTableColumn, 'header'>[] = [
         priority: 5,
         minWidth: 180,
         filterConfig: NOT_FILTERED,
-        filterType: 'select',
-        filterOptions: [],
+        ...entityFilter('orderStatus', {}),
         mobile: { badge: true },
     },
     {
@@ -77,11 +74,10 @@ const COLUMNS: Omit<AdvancedDataTableColumn, 'header'>[] = [
         minWidth: 100,
         priority: 4,
         filterConfig: NOT_FILTERED,
-        filterType: 'select',
-        filterOptions: [],
-        filterField: 'placedByAdministratorId',
-        filterNullable: true,
-        filterNullableLabelKey: 'nullablePlacedByCustomer',
+        ...entityFilter('orderManager', {
+            serverField: 'placedByAdministratorId',
+            nullableLabelKey: 'nullablePlacedByCustomer',
+        }),
         mobile: { hidden: true },
     },
     {

@@ -3,6 +3,7 @@ import { customerSuggest } from '../../api/customersSuggest';
 import { erpDocumentSuggest } from '../../api/erpDocumentsSuggest';
 import { tr } from '../../utils/lazyLabels';
 import type { ErpDocumentKind } from '../../api/erpDocumentKinds';
+import { entityFilter } from '../../api/entityFilters';
 
 const col = (field: string): string => tr(`erpDocuments.columns.${field}`);
 
@@ -49,9 +50,7 @@ export const ERP_DOCUMENT_COLUMNS: AdvancedDataTableColumn[] = [
         priority: 9,
         minWidth: 150,
         filterConfig: NOT_FILTERED,
-        filterType: 'reference',
-        filterSuggest: customerSuggest('shortName'),
-        filterOperators: ['in', 'notIn', 'contains'],
+        ...entityFilter('customer', { lookup: customerSuggest('shortName') }),
     },
     {
         field: 'order',
@@ -101,9 +100,7 @@ export const ERP_DOCUMENT_COLUMNS: AdvancedDataTableColumn[] = [
         priority: 2,
         minWidth: 150,
         filterConfig: NOT_FILTERED,
-        filterType: 'reference',
-        filterSuggest: erpDocumentSuggest('organization'),
-        filterOperators: ['in', 'notIn', 'contains'],
+        ...entityFilter('organization', { lookup: erpDocumentSuggest('organization') }),
         mobile: { hidden: true },
     },
     {
