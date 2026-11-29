@@ -8,6 +8,7 @@ fragment SalesPlanListFields on SalesPlan {
     ownerName
     effectiveVersionId
     canEdit
+    canEditLines
     createdAt
     latestVersion {
         id
@@ -44,6 +45,8 @@ fragment SalesPlanLineFields on SalesPlanLine {
     allocated
     remainder
     editable
+    proposable
+    canAddChildren
 }
 
 query SalesPlansPage($options: SalesPlanListOptions) {

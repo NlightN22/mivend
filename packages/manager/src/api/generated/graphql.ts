@@ -16085,6 +16085,7 @@ export type SalesPlanListFieldsFragment = {
     ownerName: string | null;
     effectiveVersionId: string | null;
     canEdit: boolean;
+    canEditLines: boolean;
     createdAt: any;
     latestVersion: {
         id: string;
@@ -16121,6 +16122,8 @@ export type SalesPlanLineFieldsFragment = {
     allocated: any;
     remainder: any;
     editable: boolean;
+    proposable: boolean;
+    canAddChildren: boolean;
 };
 
 export type SalesPlansPageQueryVariables = Exact<{
@@ -16140,6 +16143,7 @@ export type SalesPlansPageQuery = {
             ownerName: string | null;
             effectiveVersionId: string | null;
             canEdit: boolean;
+            canEditLines: boolean;
             createdAt: any;
             latestVersion: {
                 id: string;
@@ -16178,6 +16182,7 @@ export type SalesPlanCardQuery = {
         ownerName: string | null;
         effectiveVersionId: string | null;
         canEdit: boolean;
+        canEditLines: boolean;
         createdAt: any;
         latestVersion: {
             id: string;
@@ -16229,6 +16234,8 @@ export type SalesPlanLinesQuery = {
         allocated: any;
         remainder: any;
         editable: boolean;
+        proposable: boolean;
+        canAddChildren: boolean;
     }>;
 };
 
@@ -17711,6 +17718,7 @@ export const SalesPlanListFieldsFragmentDoc = new TypedDocumentString(
   ownerName
   effectiveVersionId
   canEdit
+  canEditLines
   createdAt
   latestVersion {
     id
@@ -17755,6 +17763,8 @@ export const SalesPlanLineFieldsFragmentDoc = new TypedDocumentString(
   allocated
   remainder
   editable
+  proposable
+  canAddChildren
 }
     `,
     { fragmentName: 'SalesPlanLineFields' },
@@ -21374,6 +21384,7 @@ export const SalesPlansPageDocument = new TypedDocumentString(`
   ownerName
   effectiveVersionId
   canEdit
+  canEditLines
   createdAt
   latestVersion {
     id
@@ -21422,6 +21433,7 @@ export const SalesPlanCardDocument = new TypedDocumentString(`
   ownerName
   effectiveVersionId
   canEdit
+  canEditLines
   createdAt
   latestVersion {
     id
@@ -21468,6 +21480,8 @@ export const SalesPlanLinesDocument = new TypedDocumentString(`
   allocated
   remainder
   editable
+  proposable
+  canAddChildren
 }`) as unknown as TypedDocumentString<SalesPlanLinesQuery, SalesPlanLinesQueryVariables>;
 export const SalesPlanFactDocument = new TypedDocumentString(`
     query SalesPlanFact($versionId: ID!) {

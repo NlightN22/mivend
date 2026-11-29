@@ -22,6 +22,7 @@ export interface ChildrenEditor {
     dirty: ComputedRef<boolean>;
     term: Ref<string>;
     matches: Ref<SubjectOption[]>;
+    searching: Ref<boolean>;
     load: () => Promise<void>;
     loadMore: () => Promise<void>;
     add: (option: SubjectOption) => void;
@@ -49,7 +50,11 @@ export function useChildrenEditor(
     const hasMore = ref(false);
     const saving = ref(false);
     const saveFailed = ref(false);
-    const { term, results: matches } = useDebouncedSearch(
+    const {
+        term,
+        results: matches,
+        loading: searching,
+    } = useDebouncedSearch(
         (value: string) => searchSubjects(childKind, value),
         [] as SubjectOption[],
     );
@@ -183,6 +188,7 @@ export function useChildrenEditor(
         dirty,
         term,
         matches,
+        searching,
         load,
         loadMore,
         add,

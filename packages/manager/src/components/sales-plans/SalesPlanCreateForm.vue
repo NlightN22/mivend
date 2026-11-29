@@ -48,7 +48,7 @@ const showYear = computed(() => form.preset.value !== 'custom');
 </script>
 
 <template>
-    <MvPanel :title="t('salesPlans.create.title')">
+    <MvPanel>
         <form class="sales-plan-create" novalidate @submit.prevent="form.submit">
             <MvNotice v-if="form.departmentsFailed.value" variant="warning">{{
                 t('salesPlans.create.departmentsFailed')
@@ -78,6 +78,7 @@ const showYear = computed(() => form.preset.value !== 'custom');
                     <MvInput
                         v-if="showYear"
                         v-model="form.year.value"
+                        size="sm"
                         inputmode="numeric"
                         :maxlength="4"
                         :error="form.periodProblem.value === 'badYear'"
@@ -105,6 +106,7 @@ const showYear = computed(() => form.preset.value !== 'custom');
                 {{ t('salesPlans.create.exists') }}
                 <RouterLink
                     v-if="form.existing.value.id"
+                    class="sales-plan-create__link"
                     :to="`/sales-plans/${form.existing.value.id}`"
                     >{{ t('salesPlans.create.openExisting') }}</RouterLink
                 >
@@ -144,9 +146,13 @@ const showYear = computed(() => form.preset.value !== 'custom');
     max-width: 640px;
 }
 .sales-plan-create__period {
-    display: flex;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
     gap: 8px;
+}
+.sales-plan-create__link {
+    color: inherit;
+    text-decoration: underline;
 }
 .sales-plan-create__hint {
     margin: -8px 0 0;

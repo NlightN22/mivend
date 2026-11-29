@@ -24,6 +24,8 @@ const props = defineProps<{
     version: SalesPlanVersion | null;
     busy: boolean;
     actionError: boolean;
+    // The caller's own top line when it is not the whole plan (a head or a manager).
+    part?: { kind: string; name: string } | null;
 }>();
 const emit = defineEmits<{
     revise: [justification: string];
@@ -96,10 +98,13 @@ function confirmRevise(): void {
             </div>
         </div>
         <p class="sales-plan-header__subtitle">
+            <template v-if="part"
+                >{{ t(`salesPlans.lines.kind.${part.kind}`) }} {{ part.name }} ·
+            </template>
             {{ plan.departmentName ?? plan.departmentErpId }} ·
             {{ formatPeriod(plan.periodStart, plan.periodEnd) }} ·
             {{ t(`salesPlans.basis.${latest.basis}`) }}
-            <template v-if="plan.ownerName"> · {{ plan.ownerName }}</template>
+            <template v-if="plan.ownerName && !part"> · {{ plan.ownerName }}</template>
         </p>
         <MvNotice v-if="status === 'submitted'" variant="info">{{
             t('salesPlans.card.submittedNote')

@@ -182,9 +182,9 @@ watch(
     white-space: nowrap;
 }
 .sales-plan-tree__subject {
-    --indent: 20px;
+    --indent: 16px;
     --cap: 4;
-    min-width: 210px;
+    min-width: 180px;
 }
 @media (max-width: 800px) {
     .sales-plan-tree__subject {

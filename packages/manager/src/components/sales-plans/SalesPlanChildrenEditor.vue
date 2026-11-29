@@ -57,6 +57,15 @@ async function save(): Promise<void> {
                 v-model="editor.term.value"
                 :placeholder="t(`salesPlans.editor.search.${childKind}`)"
             />
+            <MvNotice
+                v-if="
+                    editor.term.value.trim() &&
+                    !editor.searching.value &&
+                    !editor.matches.value.length
+                "
+                variant="info"
+                >{{ t('salesPlans.editor.noMatches') }}</MvNotice
+            >
             <ul v-if="editor.matches.value.length" class="sales-plan-editor__matches">
                 <li v-for="option in editor.matches.value" :key="option.subjectId">
                     <button type="button" @click="editor.add(option)">{{ option.name }}</button>
@@ -112,7 +121,8 @@ async function save(): Promise<void> {
     display: flex;
     flex-direction: column;
     gap: 12px;
-    min-width: min(480px, 80vw);
+    width: 100%;
+    min-width: 0;
 }
 .sales-plan-editor__matches,
 .sales-plan-editor__rows {
@@ -145,8 +155,17 @@ async function save(): Promise<void> {
     min-width: 0;
     overflow-wrap: anywhere;
 }
+@media (max-width: 480px) {
+    .sales-plan-editor__row {
+        flex-wrap: wrap;
+    }
+    .sales-plan-editor__name {
+        flex-basis: 100%;
+    }
+}
 .sales-plan-editor__amount {
-    width: 140px;
+    flex: none;
+    width: 120px;
 }
 .sales-plan-editor__actions {
     display: flex;

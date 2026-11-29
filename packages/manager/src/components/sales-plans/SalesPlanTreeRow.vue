@@ -145,7 +145,7 @@ function commit(field: Field): void {
 
 <style scoped>
 td {
-    padding: 8px 6px;
+    padding: 8px 4px;
     border-bottom: 1px solid var(--app-nav-border);
 }
 .sales-plan-row__num {
@@ -153,7 +153,7 @@ td {
     white-space: nowrap;
 }
 .sales-plan-row__field {
-    min-width: 130px;
+    min-width: 120px;
 }
 .sales-plan-row__gap {
     margin-top: 2px;
@@ -161,9 +161,9 @@ td {
     font-size: 11px;
 }
 .sales-plan-row__subject {
-    --indent: 20px;
+    --indent: 16px;
     --cap: 4;
-    min-width: 210px;
+    min-width: 180px;
     background-image: repeating-linear-gradient(
         90deg,
         var(--app-nav-border-strong) 0 1px,
@@ -176,7 +176,8 @@ td {
 .sales-plan-row__name {
     display: flex;
     align-items: center;
-    gap: 8px;
+    flex-wrap: wrap;
+    gap: 4px 8px;
     padding-left: calc(min(var(--depth), var(--cap)) * var(--indent));
 }
 .sales-plan-row--parent .sales-plan-row__label {

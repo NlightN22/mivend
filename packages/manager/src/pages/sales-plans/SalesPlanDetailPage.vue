@@ -44,6 +44,12 @@ const activeMetric = computed(
     () => state.card.value?.metrics.find(m => m.code === state.metric.value) ?? null,
 );
 const topLines = ref<SalesPlanLine[]>([]);
+const part = computed(() => {
+    const only = topLines.value.length === 1 ? topLines.value[0] : null;
+    return only && only.kind !== 'department'
+        ? { kind: only.kind, name: only.subjectName ?? only.subjectId }
+        : null;
+});
 </script>
 
 <template>
@@ -64,6 +70,7 @@ const topLines = ref<SalesPlanLine[]>([]);
             :version="state.version.value"
             :busy="state.busy.value"
             :action-error="state.actionError.value"
+            :part="part"
             @revise="state.revise"
             @submit="state.submit"
             @withdraw="state.withdraw"

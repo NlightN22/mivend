@@ -131,6 +131,7 @@ export default {
             brand: 'No brands under this customer yet. Find one above.',
         },
         open: { customer: 'Customers', brand: 'Brands' },
+        noMatches: 'No match. Try another name.',
         remove: 'Remove',
         loadFailedTitle: 'Could not load the lines',
         loadFailedMessage: 'Check the connection and try again.',
