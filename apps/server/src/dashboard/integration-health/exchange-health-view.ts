@@ -15,11 +15,19 @@ export function unknownReasonText(reason: string | null): string {
     return (reason && UNKNOWN_REASON_TEXT[reason]) || 'The exchange health cannot be read.';
 }
 
-export function isExchangeState(
+export interface ScopeStatus {
+    scope: string;
+    status: string;
+}
+
+// Per-scope first; the overall state is the fallback only when the service reports no scopes.
+export function affectedScopes(
     state: string | null | undefined,
+    scopes: readonly ScopeStatus[] | null | undefined,
     wanted: 'DOWN' | 'DEGRADED',
-): boolean {
-    return state === wanted;
+): string[] {
+    if (!scopes?.length) return state === wanted ? ['overall'] : [];
+    return scopes.filter(s => s.status === wanted).map(s => s.scope);
 }
 
 export function stateBadgeVariant(

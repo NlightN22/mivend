@@ -1,12 +1,18 @@
 import { DashboardAlertDefinition, api, graphql } from '@vendure/dashboard';
 
-import { isExchangeState, isExchangeUnreadable } from './exchange-health-view.js';
+import { affectedScopes, isExchangeUnreadable } from './exchange-health-view.js';
 
 const exchangeStateAlertDocument = graphql(`
     query ExchangeHealthForAlert {
         exchangeHealth {
             state
             reason
+            health {
+                scopes {
+                    scope
+                    status
+                }
+            }
         }
     }
 `);
@@ -17,22 +23,23 @@ function exchangeAlert(
     severity: 'error' | 'warning',
     title: string,
     description: string,
-): DashboardAlertDefinition<boolean> {
+): DashboardAlertDefinition<string[]> {
     return {
         id,
         check: async () => {
             try {
                 const data = await api.query(exchangeStateAlertDocument);
-                return isExchangeState(data.exchangeHealth.state, wanted);
+                const { state, health } = data.exchangeHealth;
+                return affectedScopes(state, health?.scopes, wanted);
             } catch {
                 // Fail closed like the other integration checks: never crash the shell for other extensions.
-                return false;
+                return [];
             }
         },
-        shouldShow: show => show === true,
+        shouldShow: scopes => (scopes?.length ?? 0) > 0,
         severity,
         title: () => title,
-        description: () => description,
+        description: scopes => `${description} Affected: ${(scopes ?? []).join(', ')}.`,
         actions: [
             {
                 label: 'View exchange health',

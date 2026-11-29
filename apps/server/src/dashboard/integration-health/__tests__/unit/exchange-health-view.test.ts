@@ -2,21 +2,31 @@ import { describe, expect, it } from 'vitest';
 
 import {
     UNKNOWN_REASON_TEXT,
+    affectedScopes,
     formatAgeSeconds,
-    isExchangeState,
     isExchangeUnreadable,
     stateBadgeVariant,
     unknownReasonText,
 } from '../../exchange-health-view';
 
 describe('exchange health view', () => {
-    it('alerts on exactly the wanted state; UNKNOWN and OK alert on neither', () => {
-        expect(isExchangeState('DOWN', 'DOWN')).toBe(true);
-        expect(isExchangeState('DEGRADED', 'DOWN')).toBe(false);
-        expect(isExchangeState('DEGRADED', 'DEGRADED')).toBe(true);
+    it('names the scopes in the wanted state and ignores the overall state when scopes exist', () => {
+        const scopes = [
+            { scope: 'publication', status: 'DOWN' },
+            { scope: 'parity', status: 'DEGRADED' },
+            { scope: 'database', status: 'OK' },
+        ];
+        expect(affectedScopes('DOWN', scopes, 'DOWN')).toEqual(['publication']);
+        expect(affectedScopes('DOWN', scopes, 'DEGRADED')).toEqual(['parity']);
+        expect(affectedScopes('DOWN', [{ scope: 'database', status: 'OK' }], 'DOWN')).toEqual([]);
+    });
+
+    it('falls back to the overall state only when no scopes are reported', () => {
+        expect(affectedScopes('DOWN', [], 'DOWN')).toEqual(['overall']);
+        expect(affectedScopes('DEGRADED', undefined, 'DEGRADED')).toEqual(['overall']);
         for (const state of ['OK', 'UNKNOWN', null, undefined]) {
-            expect(isExchangeState(state, 'DOWN')).toBe(false);
-            expect(isExchangeState(state, 'DEGRADED')).toBe(false);
+            expect(affectedScopes(state, [], 'DOWN')).toEqual([]);
+            expect(affectedScopes(state, null, 'DEGRADED')).toEqual([]);
         }
     });
 
