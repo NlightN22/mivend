@@ -107,7 +107,7 @@ export const adminApiExtensions = gql`
         number: StringOperators
         date: DateOperators
         amount: NumberOperators
-        customer: StringOperators
+        customer: GroupStringOperators
         customerInn: StringOperators
         counterpartyId: IDOperators
         contract: StringOperators

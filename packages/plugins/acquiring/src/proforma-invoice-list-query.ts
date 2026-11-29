@@ -1,5 +1,6 @@
 import type { SelectQueryBuilder } from 'typeorm';
 
+import { documentColumnFields } from './document-column-sql';
 import type { ProformaInvoice } from './entities/proforma-invoice.entity';
 import {
     applyListFilter as applyFilter,
@@ -22,6 +23,7 @@ const DISPLAY_STATUS = `CASE WHEN ${PI}."status" IN ('cancelled', 'superseded') 
 
 // The only fields a client may filter or sort by; the key is the GraphQL field name.
 const FIELDS: Record<string, FieldSpec> = {
+    ...documentColumnFields(PI, '"counterparty"'),
     number: { kind: 'string', sql: `${PI}."number"`, normalize: normalizeDocumentNumber },
     createdAt: { kind: 'date', sql: `${PI}."createdAt"` },
     dueDate: { kind: 'date', sql: `${PI}."dueDate"` },

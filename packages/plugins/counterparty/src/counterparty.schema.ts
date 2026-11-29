@@ -91,6 +91,20 @@ export const adminApiSchema = gql`
         totalItems: Int!
     }
 
+    "String operators plus the customer-group pair: inGroup and notInGroup take group labels."
+    input GroupStringOperators {
+        eq: String
+        notEq: String
+        contains: String
+        notContains: String
+        in: [String!]
+        notIn: [String!]
+        regex: String
+        isNull: Boolean
+        inGroup: [String!]
+        notInGroup: [String!]
+    }
+
     input CounterpartyListOptions {
         take: Int
         skip: Int

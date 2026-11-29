@@ -43,7 +43,7 @@ export const powerOfAttorneyListSchema = gql`
         status: StringOperators
         contract: StringOperators
         contractId: IDOperators
-        customer: StringOperators
+        customer: GroupStringOperators
         counterpartyId: IDOperators
         hasScan: BooleanOperators
         contractDeleted: BooleanOperators

@@ -12,6 +12,7 @@ import {
     suggestSpecFor,
 } from 'shared';
 
+import { readTimeBranchSql } from '../order-branch-clause';
 import { ERP_DOCUMENT_KINDS, type ErpDocumentKind } from './erp-document-kinds';
 
 export interface ErpDocumentListInput {
@@ -44,6 +45,12 @@ const FIELDS: Record<string, FieldSpec> = {
         operators: TEXT,
     },
     orderId: { kind: 'id', sql: '"o"."id"' },
+    tradingPointId: { kind: 'string', sql: '"o"."customFieldsTradingpointid"', operators: PICK },
+    branchId: {
+        kind: 'string',
+        sql: readTimeBranchSql('"o"."customFieldsTradingpointid"', '"cp"'),
+        operators: PICK,
+    },
     organization: {
         kind: 'string',
         sql: '"org"."legalName"',

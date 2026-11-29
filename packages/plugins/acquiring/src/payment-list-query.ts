@@ -1,5 +1,6 @@
 import type { SelectQueryBuilder } from 'typeorm';
 
+import { documentColumnFields } from './document-column-sql';
 import type { PaymentAttempt } from './entities/payment-attempt.entity';
 import {
     applyListFilter as applyFilter,
@@ -21,6 +22,7 @@ const PI = '"proformaInvoice"';
 
 // The only fields a client may filter or sort by; the key is the GraphQL field name.
 const FIELDS: Record<string, FieldSpec> = {
+    ...documentColumnFields(PI, '"counterparty"'),
     number: { kind: 'string', sql: `${P}."number"`, normalize: normalizeDocumentNumber },
     createdAt: { kind: 'date', sql: `${P}."createdAt"` },
     amount: { kind: 'number', sql: `${P}."amount"` },

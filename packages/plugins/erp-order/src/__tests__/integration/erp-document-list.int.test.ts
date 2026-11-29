@@ -33,13 +33,16 @@ beforeAll(async () => {
     });
     await dataSource.initialize();
     await dataSource.query(
-        `CREATE TABLE counterparty (id serial primary key, "erpId" varchar, "shortName" varchar, "legalName" varchar, inn varchar)`,
+        `CREATE TABLE counterparty (id serial primary key, "erpId" varchar, "shortName" varchar, "legalName" varchar, inn varchar, "branchId" varchar, "erpGroupLabel" varchar)`,
     );
     await dataSource.query(
-        `CREATE TABLE "order" (id serial primary key, code varchar, "customFieldsErporderid" varchar)`,
+        `CREATE TABLE "order" (id serial primary key, code varchar, "customFieldsErporderid" varchar, "customFieldsTradingpointid" varchar)`,
     );
     await dataSource.query(
         `CREATE TABLE organization_requisites ("erpId" varchar, "legalName" varchar)`,
+    );
+    await dataSource.query(
+        `CREATE TABLE trading_point (id serial primary key, "servicingBranchId" varchar)`,
     );
     await dataSource.query(`CREATE TABLE contract ("erpId" varchar, name varchar)`);
     await dataSource.query(
@@ -80,12 +83,13 @@ beforeEach(async () => {
         'TRUNCATE customer_claim_erp, customer_claim_goods_line_erp, order_correction_erp, counterparty, "order", product, product_translation RESTART IDENTITY CASCADE',
     );
     await dataSource.query(
-        `INSERT INTO counterparty ("erpId","shortName","legalName",inn) VALUES
-         ('cp-a','Customer A','Customer A LLC','111'), ('cp-b','Customer B','Customer B LLC','222')`,
+        `INSERT INTO counterparty ("erpId","shortName","legalName",inn,"branchId","erpGroupLabel") VALUES
+         ('cp-a','Customer A','Customer A LLC','111','branch-a','group-x'), ('cp-b','Customer B','Customer B LLC','222','branch-a',NULL)`,
     );
     await dataSource.query(
-        `INSERT INTO "order" (code, "customFieldsErporderid") VALUES ('1001','o-1')`,
+        `INSERT INTO "order" (code, "customFieldsErporderid", "customFieldsTradingpointid") VALUES ('1001','o-1','1')`,
     );
+    await dataSource.query(`INSERT INTO trading_point ("servicingBranchId") VALUES ('branch-b')`);
     await dataSource.query(`INSERT INTO product ("customFieldsExternalid") VALUES ('prod-1')`);
     await dataSource.query(`INSERT INTO product_translation VALUES (1,'en','Widget')`);
     const claims = dataSource.getRepository(CustomerClaimErp);
@@ -163,6 +167,21 @@ describe('ERP document list (real Postgres)', () => {
             totalItems: 2,
         });
         expect(await numbers({ search: "x' OR '1'='1" })).toEqual([]);
+    });
+
+    it('trading point, branch and customer group lists work inside the scope', async () => {
+        visibleErpIds = ['cp-a'];
+        expect(await numbers({ filter: { tradingPointId: { in: ['1'] } } })).toEqual(['1']);
+        expect(await numbers({ filter: { tradingPointId: { in: [''] } } })).toEqual(['2']);
+        expect(await numbers({ filter: { branchId: { in: ['branch-b'] } } })).toEqual(['1']);
+        expect(await numbers({ filter: { branchId: { notIn: ['branch-b'] } } })).toEqual(['2']);
+        expect(await numbers({ filter: { customer: { inGroup: ['group-x'] } } })).toEqual([
+            '2',
+            '1',
+        ]);
+        visibleErpIds = ['cp-b'];
+        expect(await numbers({ filter: { customer: { notInGroup: ['group-x'] } } })).toEqual(['3']);
+        expect(await numbers({ filter: { customer: { inGroup: ['group-x'] } } })).toEqual([]);
     });
 
     it('counts related documents of all three types by order or counterparty', async () => {

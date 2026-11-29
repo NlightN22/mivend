@@ -42,6 +42,7 @@ const invoiceSchema = new EntitySchema({
         number: { type: String },
         counterpartyId: { type: Number },
         orderId: { type: Number, nullable: true },
+        organizationId: { type: Number, nullable: true },
         branchId: { type: String, nullable: true },
         amount: { type: Number, default: 0 },
         status: { type: String, default: 'issued' },
@@ -61,6 +62,7 @@ const counterpartySchema = new EntitySchema({
         inn: { type: String, nullable: true },
         assignedManagerId: { type: String, nullable: true },
         branchId: { type: String, nullable: true },
+        erpGroupLabel: { type: String, nullable: true },
     },
 });
 
@@ -84,6 +86,9 @@ beforeAll(async () => {
     await dataSource.initialize();
     await dataSource.query(
         `CREATE TABLE counterparty_team_member ("counterpartyId" varchar, "administratorId" varchar)`,
+    );
+    await dataSource.query(
+        `CREATE TABLE organization_requisites (id serial PRIMARY KEY, "erpId" varchar, "legalName" varchar)`,
     );
     await dataSource.query(`CREATE TABLE trading_point (id serial, "servicingBranchId" varchar)`);
     await dataSource.query(
@@ -115,16 +120,16 @@ const ROWS: Array<[string, string, string, number, string, string, string]> = [
 
 beforeEach(async () => {
     await dataSource.query(
-        'TRUNCATE payment_attempt, proforma_invoice, counterparty, trading_point, "order", counterparty_team_member RESTART IDENTITY CASCADE',
+        'TRUNCATE payment_attempt, proforma_invoice, organization_requisites, counterparty, trading_point, "order", counterparty_team_member RESTART IDENTITY CASCADE',
     );
-    for (const [key, name, inn, branch] of [
-        ['a', 'Alpha Co', '1111', 'branch-a'],
-        ['b', 'Beta Co', '2222', 'branch-a'],
-        ['hidden', 'Hidden Co', '3333', 'branch-z'],
+    for (const [key, name, inn, branch, group] of [
+        ['a', 'Alpha Co', '1111', 'branch-a', 'group-x'],
+        ['b', 'Beta Co', '2222', 'branch-a', null],
+        ['hidden', 'Hidden Co', '3333', 'branch-z', 'group-x'],
     ] as const) {
         const [row]: Array<{ id: number }> = await dataSource.query(
-            `INSERT INTO counterparty ("erpId", "shortName", inn, "branchId") VALUES ($1, $2, $3, $4) RETURNING id`,
-            [`cp-${key}`, name, inn, branch],
+            `INSERT INTO counterparty ("erpId", "shortName", inn, "branchId", "erpGroupLabel") VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+            [`cp-${key}`, name, inn, branch, group],
         );
         cps[key] = row.id;
     }
@@ -149,6 +154,50 @@ beforeEach(async () => {
 
 const numbers = async (options: PaymentListOptions): Promise<string[]> =>
     (await service.findVisible(ctx, options)).items.map(i => i.number);
+
+describe('payment entity columns (real Postgres)', () => {
+    beforeEach(async () => {
+        await dataSource.query(
+            `INSERT INTO organization_requisites ("erpId", "legalName") VALUES ('org-1', 'Org One')`,
+        );
+        await dataSource.query(
+            `UPDATE proforma_invoice SET "organizationId" = 1 WHERE number = '1000-01-1'`,
+        );
+        await dataSource.query(
+            `INSERT INTO trading_point ("servicingBranchId") VALUES ('branch-b')`,
+        );
+        await dataSource.query(
+            `UPDATE "order" SET "customFieldsTradingpointid" = '1' WHERE code = '1000'`,
+        );
+    });
+
+    it('organization, trading point and branch take in, notIn and Not specified inside the scope', async () => {
+        expect(await numbers({ filter: { organization: { in: ['Org One'] } } })).toEqual(['2000']);
+        expect(await numbers({ filter: { organizationId: { in: [''] } } })).toEqual([
+            '2003',
+            '2002',
+            '2001',
+        ]);
+        expect(await numbers({ filter: { tradingPointId: { in: ['1'] } } })).toEqual(['2000']);
+        expect(await numbers({ filter: { branchId: { in: ['branch-b'] } } })).toEqual(['2000']);
+        expect(await numbers({ filter: { branchId: { notIn: ['branch-b'] } } })).toEqual([
+            '2003',
+            '2002',
+            '2001',
+        ]);
+    });
+
+    it('customer group operators stay inside the scope', async () => {
+        expect(await numbers({ filter: { customer: { inGroup: ['group-x'] } } })).toEqual([
+            '2001',
+            '2000',
+        ]);
+        expect(await numbers({ filter: { customer: { notInGroup: ['group-x'] } } })).toEqual([
+            '2003',
+            '2002',
+        ]);
+    });
+});
 
 describe('payment list filter and sort (real Postgres)', () => {
     it('keeps the scope: a hidden customer never appears, with or without a filter', async () => {

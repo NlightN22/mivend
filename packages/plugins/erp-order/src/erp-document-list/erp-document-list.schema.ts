@@ -47,11 +47,13 @@ export const erpDocumentListSchema = gql`
         number: StringOperators
         date: DateOperators
         amount: NumberOperators
-        customer: StringOperators
+        customer: GroupStringOperators
         customerInn: StringOperators
         counterpartyId: IDOperators
         orderCode: StringOperators
         orderId: IDOperators
+        tradingPointId: StringOperators
+        branchId: StringOperators
         organization: StringOperators
         "Not available on order corrections."
         contract: StringOperators

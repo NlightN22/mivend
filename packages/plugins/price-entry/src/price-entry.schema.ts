@@ -233,7 +233,7 @@ export const adminApiSchema: DocumentNode = gql`
     input DiscountRegistryFilterParameter {
         number: StringOperators
         createdAt: DateOperators
-        customer: StringOperators
+        customer: GroupStringOperators
         priceType: StringOperators
         productGroup: StringOperators
         percent: NumberOperators

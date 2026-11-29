@@ -100,9 +100,14 @@ export const adminApiExtensions: DocumentNode = gql`
         amount: NumberOperators
         "Display status: current | superseded | cancelled."
         status: StringOperators
-        customer: StringOperators
+        customer: GroupStringOperators
         customerInn: StringOperators
         counterpartyId: IDOperators
+        organization: StringOperators
+        organizationId: IDOperators
+        organizationErpId: StringOperators
+        tradingPointId: StringOperators
+        branchId: StringOperators
         orderCode: StringOperators
         _and: [ProformaInvoiceFilterParameter!]
         _or: [ProformaInvoiceFilterParameter!]
@@ -168,9 +173,14 @@ export const adminApiExtensions: DocumentNode = gql`
         "Payment status."
         status: StringOperators
         channel: StringOperators
-        customer: StringOperators
+        customer: GroupStringOperators
         customerInn: StringOperators
         counterpartyId: IDOperators
+        organization: StringOperators
+        organizationId: IDOperators
+        organizationErpId: StringOperators
+        tradingPointId: StringOperators
+        branchId: StringOperators
         proformaInvoiceNumber: StringOperators
         orderCode: StringOperators
         _and: [PaymentFilterParameter!]
