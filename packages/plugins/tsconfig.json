@@ -42,6 +42,7 @@
         { "path": "./change-journal" },
         { "path": "./site-language" },
         { "path": "./legal-documents" },
-        { "path": "./sales-planning" }
+        { "path": "./sales-planning" },
+        { "path": "./territories" }
     ]
 }

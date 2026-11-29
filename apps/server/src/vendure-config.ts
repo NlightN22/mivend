@@ -68,6 +68,7 @@ import {
     offlineTermsPaymentHandler,
 } from '@mivend/plugin-acquiring';
 import { SalesPlanningPlugin } from '@mivend/plugin-sales-planning';
+import { TerritoriesPlugin } from '@mivend/plugin-territories';
 import { SavedViewsPlugin } from '@mivend/plugin-saved-views';
 import { StaffSearchPlugin } from '@mivend/plugin-staff-search';
 import { AnalyticsPlugin } from '@mivend/plugin-analytics';
@@ -1010,6 +1011,7 @@ export const config: VendureConfig = {
         MoqPlugin,
         SavedViewsPlugin,
         SalesPlanningPlugin,
+        TerritoriesPlugin,
         StaffSearchPlugin,
         BulkOperationsPlugin,
         AnalyticsPlugin.init({

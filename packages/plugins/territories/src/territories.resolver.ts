@@ -1,0 +1,153 @@
+import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
+import { Allow, Ctx, ID, RequestContext, Transaction } from '@vendure/core';
+import { CustomPermission } from '@mivend/plugin-access-control';
+
+import { TerritoryMemberService } from './territory-member.service';
+import { TerritoryReadService } from './territory-read.service';
+import { TerritoryWriteService } from './territory-write.service';
+import type {
+    CreateTerritoryInput,
+    TerritoryAssigneeDto,
+    TerritoryDto,
+    TerritoryListOptions,
+    TerritoryMemberDto,
+    TerritoryMemberListOptions,
+} from './types';
+
+const READ = CustomPermission.ReadTerritories.Permission;
+const EDIT = CustomPermission.EditTerritories.Permission;
+
+const toMemberRef = (row: {
+    id: ID;
+    uuid: string;
+    territoryId: number;
+    counterpartyId: number;
+    validFrom: string;
+    validTo: string | null;
+}): TerritoryMemberDto => ({
+    id: String(row.id),
+    uuid: row.uuid,
+    territoryId: String(row.territoryId),
+    counterpartyId: String(row.counterpartyId),
+    counterpartyErpId: '',
+    counterpartyName: '',
+    validFrom: row.validFrom,
+    validTo: row.validTo,
+});
+
+@Resolver()
+export class TerritoriesResolver {
+    constructor(
+        private readonly read: TerritoryReadService,
+        private readonly write: TerritoryWriteService,
+        private readonly members: TerritoryMemberService,
+    ) {}
+
+    @Query()
+    @Allow(READ)
+    territories(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { options?: TerritoryListOptions },
+    ): Promise<{ items: TerritoryDto[]; totalItems: number }> {
+        return this.read.list(ctx, args.options);
+    }
+
+    @Query()
+    @Allow(READ)
+    territory(@Ctx() ctx: RequestContext, @Args() args: { id: ID }): Promise<TerritoryDto | null> {
+        return this.read.get(ctx, Number(args.id));
+    }
+
+    @Query()
+    @Allow(READ)
+    territoryMembers(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { territoryId: ID; options?: TerritoryMemberListOptions },
+    ): Promise<{ items: TerritoryMemberDto[]; totalItems: number }> {
+        return this.read.members(ctx, Number(args.territoryId), args.options);
+    }
+
+    @Query()
+    @Allow(READ)
+    territoryAssignees(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { territoryId: ID },
+    ): Promise<TerritoryAssigneeDto[]> {
+        return this.read.assignees(ctx, Number(args.territoryId));
+    }
+
+    @Query()
+    @Allow(READ)
+    counterpartiesWithoutTerritory(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { channel: string; take?: number; skip?: number },
+    ): ReturnType<TerritoryReadService['counterpartiesWithoutTerritory']> {
+        return this.read.counterpartiesWithoutTerritory(ctx, args.channel, args);
+    }
+
+    @Mutation()
+    @Transaction()
+    @Allow(EDIT)
+    async createTerritory(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { input: CreateTerritoryInput },
+    ): Promise<TerritoryDto | null> {
+        const created = await this.write.create(ctx, args.input);
+        return this.read.get(ctx, Number(created.id));
+    }
+
+    @Mutation()
+    @Transaction()
+    @Allow(EDIT)
+    async addTerritoryMembers(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { territoryId: ID; counterpartyIds: ID[]; validFrom?: string },
+    ): Promise<TerritoryMemberDto[]> {
+        const rows = await this.members.add(
+            ctx,
+            Number(args.territoryId),
+            args.counterpartyIds.map(Number),
+            args.validFrom,
+        );
+        return rows.map(toMemberRef);
+    }
+
+    @Mutation()
+    @Transaction()
+    @Allow(EDIT)
+    async closeTerritoryMembers(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { territoryId: ID; counterpartyIds: ID[]; validTo?: string },
+    ): Promise<TerritoryMemberDto[]> {
+        const rows = await this.members.close(
+            ctx,
+            Number(args.territoryId),
+            args.counterpartyIds.map(Number),
+            args.validTo,
+        );
+        return rows.map(toMemberRef);
+    }
+
+    @Mutation()
+    @Transaction()
+    @Allow(EDIT)
+    async setTerritoryAssignee(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { territoryId: ID; administratorId: ID; validFrom?: string },
+    ): Promise<TerritoryAssigneeDto> {
+        const row = await this.write.setAssignee(
+            ctx,
+            Number(args.territoryId),
+            String(args.administratorId),
+            args.validFrom,
+        );
+        return {
+            id: String(row.id),
+            uuid: row.uuid,
+            territoryId: String(row.territoryId),
+            administratorId: row.administratorId,
+            validFrom: row.validFrom,
+            validTo: row.validTo,
+        };
+    }
+}
