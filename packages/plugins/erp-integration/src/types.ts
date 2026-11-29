@@ -24,6 +24,7 @@ declare module '@vendure/core' {
         // Enforced only by MultiplicityOrderInterceptor, and only when BranchSettings.packagesOnly is true.
         // Null when ProductChanged.defaultSalesUnitId is unset (sold in base/piece unit).
         defaultSalesUnitId?: string | null;
+        weightUnitId?: string | null;
         unitName?: string | null;
         unitRatioToBase?: number | null;
         unitWeightKg?: number | null;

@@ -257,6 +257,7 @@ describe('ProductStreamHandler', () => {
                 taxCategoryId: 'tax-default',
                 customFields: {
                     defaultSalesUnitId: null,
+                    weightUnitId: null,
                     unitRatioToBase: null,
                     unitName: null,
                     unitWeightKg: null,
@@ -854,11 +855,61 @@ describe('ProductStreamHandler', () => {
                 expect.objectContaining({
                     customFields: {
                         defaultSalesUnitId: null,
+                        weightUnitId: null,
                         unitRatioToBase: null,
                         unitName: null,
                         unitWeightKg: null,
                         unitVolumeM3: null,
                     },
+                }),
+            ]);
+        });
+
+        it('takes weight and volume from a base stock unit when no default sales unit is set (#427)', async () => {
+            const unitLookupService = {
+                findByEntityId: vi.fn().mockResolvedValue({
+                    ratioToBase: 1,
+                    name: 'pcs',
+                    weightKg: 0.4,
+                    volumeM3: 0.002,
+                }),
+            };
+            const { handler, productVariantService } = makeHandler({ unitLookupService });
+
+            await handler.apply(ctx, 'p-1', { sku: 'S', name: 'W', storageUnitId: 'unit-pcs' });
+
+            expect(lockKeys).toContain('unit:unit-pcs');
+            expect(productVariantService.create).toHaveBeenCalledWith(ctx, [
+                expect.objectContaining({
+                    customFields: {
+                        defaultSalesUnitId: null,
+                        weightUnitId: 'unit-pcs',
+                        unitRatioToBase: 1,
+                        unitName: null,
+                        unitWeightKg: 0.4,
+                        unitVolumeM3: 0.002,
+                    },
+                }),
+            ]);
+        });
+
+        it('does not turn a non-base stock unit into variant unit fields', async () => {
+            const unitLookupService = {
+                findByEntityId: vi
+                    .fn()
+                    .mockResolvedValue({ ratioToBase: 6, name: 'Box', weightKg: 3, volumeM3: 1 }),
+            };
+            const { handler, productVariantService } = makeHandler({ unitLookupService });
+
+            await handler.apply(ctx, 'p-1', { sku: 'S', name: 'W', storageUnitId: 'unit-box' });
+
+            expect(productVariantService.create).toHaveBeenCalledWith(ctx, [
+                expect.objectContaining({
+                    customFields: expect.objectContaining({
+                        weightUnitId: 'unit-box',
+                        unitRatioToBase: null,
+                        unitWeightKg: null,
+                    }),
                 }),
             ]);
         });
@@ -897,6 +948,7 @@ describe('ProductStreamHandler', () => {
                 expect.objectContaining({
                     customFields: {
                         defaultSalesUnitId: 'unit-box',
+                        weightUnitId: null,
                         unitRatioToBase: 12,
                         unitName: 'Box',
                         unitWeightKg: 5.5,
@@ -921,6 +973,7 @@ describe('ProductStreamHandler', () => {
                 expect.objectContaining({
                     customFields: {
                         defaultSalesUnitId: 'unit-not-yet-synced',
+                        weightUnitId: null,
                         unitRatioToBase: null,
                         unitName: null,
                         unitWeightKg: null,
@@ -969,6 +1022,7 @@ describe('ProductStreamHandler', () => {
                 expect.objectContaining({
                     customFields: {
                         defaultSalesUnitId: 'unit-box',
+                        weightUnitId: null,
                         unitRatioToBase: 6,
                         unitName: 'Box',
                         unitWeightKg: null,

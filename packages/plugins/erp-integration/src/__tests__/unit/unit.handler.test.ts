@@ -159,4 +159,44 @@ describe('UnitStreamHandler', () => {
         );
         expect(updateQueryBuilder.execute).toHaveBeenCalled();
     });
+
+    it('refreshes base-unit weight sources only for variants without a default sales unit (#427)', async () => {
+        const { connection, updateQueryBuilder } = makeConnection(null);
+        const handler = new UnitStreamHandler(connection as never);
+
+        await handler.apply(ctx, 'unit-pcs', {
+            code: 'pcs',
+            name: 'Piece',
+            ratioToBase: 1,
+            weightKg: 0.4,
+            volumeL: 0.002,
+        });
+
+        expect(updateQueryBuilder.where).toHaveBeenCalledWith(
+            '"customFieldsWeightunitid" = :weightUnitId',
+            { weightUnitId: 'unit-pcs' },
+        );
+        expect(updateQueryBuilder.andWhere).toHaveBeenCalledWith(
+            '"customFieldsDefaultsalesunitid" IS NULL',
+        );
+        expect(updateQueryBuilder.set).toHaveBeenCalledWith({
+            customFields: { unitRatioToBase: 1, unitWeightKg: 0.4, unitVolumeM3: 0.002 },
+        });
+    });
+
+    it('clears weight-source variants when the unit stops being a base unit (#427)', async () => {
+        const { connection, updateQueryBuilder } = makeConnection(null);
+        const handler = new UnitStreamHandler(connection as never);
+
+        await handler.apply(ctx, 'unit-box', {
+            code: 'box',
+            name: 'Box',
+            ratioToBase: 6,
+            weightKg: 3,
+        });
+
+        expect(updateQueryBuilder.set).toHaveBeenCalledWith({
+            customFields: { unitRatioToBase: null, unitWeightKg: null, unitVolumeM3: null },
+        });
+    });
 });

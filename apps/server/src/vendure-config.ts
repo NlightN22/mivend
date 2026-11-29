@@ -511,6 +511,15 @@ export const config: VendureConfig = {
                 public: false,
                 label: [{ languageCode: LanguageCode.en, value: 'Default sales unit (ERP id)' }],
             },
+            {
+                // Stock unit that supplies weight/volume while no default sales unit is set (#427).
+                name: 'weightUnitId',
+                type: 'string',
+                nullable: true,
+                readonly: true,
+                public: false,
+                label: [{ languageCode: LanguageCode.en, value: 'Weight source unit (ERP id)' }],
+            },
         ],
         StockLocation: [
             {

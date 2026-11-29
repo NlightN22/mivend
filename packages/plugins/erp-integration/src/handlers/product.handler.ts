@@ -32,6 +32,12 @@ import {
 import { mapProductCharacteristics } from '../product-characteristics-mapper';
 import { MissingDependencyError } from '../types';
 import { UnitLookupService } from '../unit-lookup.service';
+import {
+    extractSourceUnitId,
+    resolveUnitFields,
+    toVariantUnitCustomFields,
+} from '../variant-unit-fields';
+import type { ResolvedUnitFields } from '../variant-unit-fields';
 import { inboundApplied, inboundNoop } from './inbound-stream-handler';
 import type { InboundOutcome, InboundStreamHandler } from './inbound-stream-handler';
 
@@ -48,8 +54,6 @@ const CATEGORY_FACET_CACHE_TTL_MS = 5_000;
 // Same facet code CategoryStreamHandler owns/creates (category.handler.ts) — this handler only
 // reads it, never creates a category facet or facet value itself.
 const CATEGORY_FACET_CODE = 'category';
-
-const EMPTY_ERP_REF = '00000000-0000-0000-0000-000000000000';
 
 // Same customFieldsExternalid lookup as erp-import's ProductHandler (same ERP id, migration window).
 // ProductChanged has no organizationId; customFields.organizationId is set elsewhere, don't touch.
@@ -89,7 +93,7 @@ export class ProductStreamHandler implements InboundStreamHandler {
         entityId: string,
         payload: Record<string, unknown>,
     ): Promise<InboundOutcome> {
-        const unitId = extractDefaultSalesUnitId(payload);
+        const unitId = extractSourceUnitId(payload);
         if (!unitId) return this.applyProduct(ctx, entityId, payload);
         return withAggregateLock(this.connection, ctx, `unit:${unitId}`, txCtx =>
             this.applyProduct(txCtx, entityId, payload),
@@ -138,7 +142,7 @@ export class ProductStreamHandler implements InboundStreamHandler {
 
         // Issue #103: packaging/weight/volume fields, keyed off defaultSalesUnitId — see
         // resolveUnitFields and docs/ai/erp-streams-map.md's `unit` row.
-        const unitFields = await this.resolveUnitFields(ctx, payload);
+        const unitFields = await resolveUnitFields(this.unitLookupService, ctx, payload);
 
         const characteristicRows = mapProductCharacteristics(payload);
         const manufacturerCodeRows = extractManufacturerCodes(payload);
@@ -202,13 +206,7 @@ export class ProductStreamHandler implements InboundStreamHandler {
                         enabled: isActive,
                         ...(taxCategoryId ? { taxCategoryId } : {}),
                         ...(facetValueIds ? { facetValueIds } : {}),
-                        customFields: {
-                            defaultSalesUnitId: unitFields?.defaultSalesUnitId ?? null,
-                            unitRatioToBase: unitFields?.unitRatioToBase ?? null,
-                            unitName: unitFields?.unitName ?? null,
-                            unitWeightKg: unitFields?.unitWeightKg ?? null,
-                            unitVolumeM3: unitFields?.unitVolumeM3 ?? null,
-                        },
+                        customFields: toVariantUnitCustomFields(unitFields),
                     },
                 ]);
             } else {
@@ -255,7 +253,7 @@ export class ProductStreamHandler implements InboundStreamHandler {
             manufacturerCodeRows,
         );
         if (unitFields?.unitMissing) {
-            const reason = `product ${entityId} saved without unit fields: unit ${unitFields.defaultSalesUnitId} not received yet (soft link, filled when the unit arrives)`;
+            const reason = `product ${entityId} saved without unit fields: unit ${unitFields.sourceUnitId} not received yet (soft link, filled when the unit arrives)`;
             Logger.verbose(reason, loggerCtx);
             return inboundNoop(reason);
         }
@@ -476,62 +474,9 @@ export class ProductStreamHandler implements InboundStreamHandler {
                 trackInventory: 'TRUE' as never,
                 ...(taxCategoryId ? { taxCategoryId } : {}),
                 ...(categoryFacetValueId ? { facetValueIds: [categoryFacetValueId] } : {}),
-                customFields: {
-                    defaultSalesUnitId: unitFields?.defaultSalesUnitId ?? null,
-                    unitRatioToBase: unitFields?.unitRatioToBase ?? null,
-                    unitName: unitFields?.unitName ?? null,
-                    unitWeightKg: unitFields?.unitWeightKg ?? null,
-                    unitVolumeM3: unitFields?.unitVolumeM3 ?? null,
-                },
+                customFields: toVariantUnitCustomFields(unitFields),
             },
         ]);
         return String(variant.id);
     }
-
-    // The id is kept as a join key even when the unit has not arrived yet; unit fields stay null.
-    // UnitStreamHandler fills the unit fields later when the unit arrives.
-    private async resolveUnitFields(
-        ctx: RequestContext,
-        payload: Record<string, unknown>,
-    ): Promise<ResolvedUnitFields | null> {
-        const defaultSalesUnitId = extractDefaultSalesUnitId(payload);
-        if (!defaultSalesUnitId) {
-            return null;
-        }
-
-        const unit = await this.unitLookupService.findByEntityId(ctx, defaultSalesUnitId);
-        if (!unit) {
-            return {
-                defaultSalesUnitId,
-                unitRatioToBase: null,
-                unitName: null,
-                unitWeightKg: null,
-                unitVolumeM3: null,
-                unitMissing: true,
-            };
-        }
-
-        return {
-            defaultSalesUnitId,
-            unitRatioToBase: unit.ratioToBase,
-            unitName: unit.name,
-            unitWeightKg: unit.weightKg,
-            unitVolumeM3: unit.volumeM3,
-            unitMissing: false,
-        };
-    }
-}
-
-function extractDefaultSalesUnitId(payload: Record<string, unknown>): string | undefined {
-    const id = payload.defaultSalesUnitId;
-    return typeof id === 'string' && id !== '' && id !== EMPTY_ERP_REF ? id : undefined;
-}
-
-interface ResolvedUnitFields {
-    defaultSalesUnitId: string;
-    unitMissing: boolean;
-    unitRatioToBase: number | null;
-    unitName: string | null;
-    unitWeightKg: number | null;
-    unitVolumeM3: number | null;
 }

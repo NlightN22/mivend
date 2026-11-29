@@ -79,6 +79,7 @@ export class UnitStreamHandler implements InboundStreamHandler {
         );
 
         await this.refreshVariants(ctx, entityId, ratioToBase, name, weightKg, volumeM3);
+        await this.refreshBaseUnitVariants(ctx, entityId, ratioToBase, weightKg, volumeM3);
         return inboundApplied();
     }
 
@@ -122,5 +123,34 @@ export class UnitStreamHandler implements InboundStreamHandler {
                 loggerCtx,
             );
         }
+    }
+
+    // Variants without a default sales unit take weight/volume from the stock unit, only when it is a base unit.
+    private async refreshBaseUnitVariants(
+        ctx: RequestContext,
+        weightUnitId: string,
+        ratioToBase: number,
+        weightKg: number | null,
+        volumeM3: number | null,
+    ): Promise<void> {
+        const isBase = ratioToBase === 1;
+        const unitRatioToBase = isBase ? 1 : null;
+        const unitWeightKg = isBase ? weightKg : null;
+        const unitVolumeM3 = isBase ? volumeM3 : null;
+        await this.connection
+            .getRepository(ctx, ProductVariant)
+            .createQueryBuilder()
+            .update(ProductVariant)
+            .set({ customFields: { unitRatioToBase, unitWeightKg, unitVolumeM3 } })
+            .where('"customFieldsWeightunitid" = :weightUnitId', { weightUnitId })
+            .andWhere('"customFieldsDefaultsalesunitid" IS NULL')
+            .andWhere('"deletedAt" IS NULL')
+            .andWhere(
+                '("customFieldsUnitratiotobase" IS DISTINCT FROM :unitRatioToBase OR ' +
+                    '"customFieldsUnitweightkg" IS DISTINCT FROM :unitWeightKg OR ' +
+                    '"customFieldsUnitvolumem3" IS DISTINCT FROM :unitVolumeM3)',
+                { unitRatioToBase, unitWeightKg, unitVolumeM3 },
+            )
+            .execute();
     }
 }
