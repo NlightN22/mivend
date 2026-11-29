@@ -1,0 +1,67 @@
+# Sales territories (#433)
+
+A territory is the unit a sales plan is set on (`docs/sales-planning.md`); a person is only its current assignee.
+Stage 1 is the model, the rules and the admin API; the portal section, transfer requests and the plan integration
+come later. Plugin: `packages/plugins/territories`.
+
+## Model
+
+- **Territory**: `uuid`, `code` (unique), `name`, `departmentErpId`, `channel`, `status` (`active`, `inactive`). The
+  channel is a code kept as data (B2B and B2C are the first two) and never changes after creation.
+- **Territory member**: `uuid`, territory, `counterpartyId`, `channel` (copied from the territory, immutable),
+  `validFrom`, `validTo` (null = open).
+- **Territory assignee**: `uuid`, territory, `administratorId` (the manager), `validFrom`, `validTo` (null = open).
+- The counterparty is an ERP master and has no `uuid`; the member row points at its primary key, the manager at the
+  administrator's primary key. Nothing leaves mivend yet, so no contract carries them.
+
+## Date semantics
+
+- A record is valid on `[validFrom, validTo)`: `validTo` is the first day it is no longer valid. Dates are whole days (`date`).
+- Records stay open until closed. Add a member = open a record; close = set `validTo`; transfer = close the old record
+  and open the new one from the same date (no gap, no overlap). Nothing happens at the end of a period.
+- `validTo` must be after `validFrom`. A counterparty may not have two records of one channel that overlap in time;
+  a record that is closed with a future `validTo` still blocks a new one that starts before it.
+- Invariants in the database: one open member per counterparty per channel (partial unique index on `validTo IS NULL`);
+  one open assignee per territory; one record per counterparty, channel and start date. Overlap of closed ranges is
+  checked by the service under the lock.
+- No unassigned pool: a counterparty is in exactly one current territory per channel. `closeTerritoryMembers` is the
+  primitive a transfer is built from; the stage that adds transfer requests composes close and open in one operation.
+
+## Concurrency
+
+Every write takes the advisory lock `territory-channel:<channel>` (adding members, which must see the counterparties of
+the whole channel) or `territory:<id>` (assignee) inside a transaction and reads under it
+(`docs/concurrency.md`, rules a and g). Two locks in one operation are taken in alphabetical order.
+A concurrent-writer test on real Postgres adds one counterparty to two territories at once: one succeeds, one fails
+with a clear error.
+
+## Plan interaction (stage after this one)
+
+The manager line of a plan is the territory assignee on the date, the customer lines are the territory members; the
+composition is stored in the plan snapshot at creation or revision. An approved plan never changes: a counterparty
+added later shows as "outside the plan" in the fact until the next revision. The manager of a counterparty is derived
+from its territory; the initial fill comes from the current assignments.
+
+## Access
+
+Rights `ReadTerritories` and `EditTerritories`, scope resource `territory`: a head (`department`) sees and changes the
+territories of the own department and the departments below it, a manager (`own`) sees the territories the manager
+currently serves and changes none, the general director (`all`) everything. A territory out of scope answers as missing.
+
+## Transfers
+
+A transfer request (human number, from and to territory, counterparties, reason, effective date, approval id) goes
+through the external approvals service as type `territory.transfer` (`docs/external-approvals.md`); that type is not
+built yet. The receiving head accepts; a rejection ends the request. Debtors may be transferred, the debt stays with the
+counterparty. No local sign-off step exists.
+
+## Journal
+
+Every entity above is journaled by the change journal subscriber (`docs/change-journal.md`): who, what, before, after,
+when. The territory card reads it by `entityType` and `entityId`. Linking an entry to a transfer request is added with
+the request.
+
+## Admin API
+
+Queries `territories` (list, shared list filter engine), `territory`, `territoryMembers`; mutations `createTerritory`,
+`addTerritoryMembers`, `closeTerritoryMembers`, `setTerritoryAssignee`. Lists are paginated on the server.

@@ -92,6 +92,8 @@ only read KPI names and never choose brands or groups).
 - Under- or over-allocation is allowed only where the approval rule says so; it is always shown.
 - A line the owner proposed differently from the target keeps both values; the gap is data.
 
+Territories (the unit a plan is set on, with dated members and an assignee): `docs/territories.md`.
+
 ## Parts
 
 Approval goes level by level, each through the common approvals service (`docs/external-approvals.md`); no sign-off step lives in mivend.
