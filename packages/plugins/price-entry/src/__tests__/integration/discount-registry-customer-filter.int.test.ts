@@ -56,7 +56,10 @@ beforeAll(async () => {
     );
     await dataSource
         .getRepository(TestCounterparty)
-        .save([{ shortName: 'Customer One' }, { shortName: 'Customer Two' }]);
+        .save([
+            { shortName: 'Customer One', erpGroupLabel: 'Retail: south' },
+            { shortName: 'Customer Two' },
+        ]);
     await seed('1000000001', ['1']);
     await seed('1000000002', ['2']);
     await seed('1000000003', ['1', '2']);
@@ -103,6 +106,20 @@ describe('discount registry customer filter (integration, real Postgres)', () =>
         expect(await numbers({ customer: { notIn: ['Customer One', ''] } })).toEqual([
             '1000000002',
         ]);
+    });
+
+    it('inGroup and notInGroup follow the customers group labels, with Not specified', async () => {
+        expect(await numbers({ customer: { inGroup: ['Retail: south'] } })).toEqual([
+            '1000000001',
+            '1000000003',
+        ]);
+        expect(await numbers({ customer: { notInGroup: ['Retail: south'] } })).toEqual([
+            '1000000002',
+            '1000000004',
+            '1000000005',
+            '1000000006',
+        ]);
+        expect(await numbers({ customer: { inGroup: ['', 'Retail: south'] } })).toHaveLength(6);
     });
 
     it('refuses the typed contains operator', async () => {

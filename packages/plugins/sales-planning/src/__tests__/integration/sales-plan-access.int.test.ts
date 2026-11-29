@@ -340,6 +340,20 @@ const seen = async (versionId: number, parent: number | null = null): Promise<st
     (await linesService.lines(ctx, versionId, 'turnover', parent, {}, true)).map(l => l.subjectId);
 
 describe('who sees the plan', () => {
+    it('filters by department and department manager with in, notIn and Not specified (#416)', async () => {
+        await draft('dept-1');
+        await draft('dept-2');
+        scope = scopes.owner();
+        const total = async (filter: Record<string, unknown>): Promise<number> =>
+            (await read.list(ctx, { filter }, true)).totalItems;
+        expect(await total({ departmentErpId: { in: ['dept-1'] } })).toBe(1);
+        expect(await total({ departmentErpId: { notIn: ['dept-1'] } })).toBe(1);
+        expect(await total({ departmentErpId: { in: [''] } })).toBe(0);
+        expect(await total({ departmentManagerId: { in: [OWNER] } })).toBe(2);
+        expect(await total({ departmentManagerId: { notIn: [OWNER] } })).toBe(0);
+        expect(await total({ departmentManagerId: { in: [''] } })).toBe(0);
+    });
+
     it('lists it for its owner, the head and manager inside it and the head above, never for a stranger', async () => {
         await draft();
         const count = async (s: PlanScope): Promise<number> => {

@@ -204,4 +204,22 @@ describe('inGroup / notInGroup', () => {
         expect(() => sqlOf({ plain: { inGroup: ['a'] } })).toThrow('Unsupported filter operator');
         expect(() => sqlOf({ plain: { notInGroup: ['a'] } })).toThrow('Unsupported');
     });
+
+    it('uses the array overlap for a group that is a text array', () => {
+        const arr: ListQueryConfig = {
+            ...grouped,
+            fields: {
+                customer: {
+                    kind: 'string',
+                    sql: 'x.names',
+                    group: { sql: 'x.groups', array: true },
+                },
+            },
+        };
+        let sql = '';
+        applyListFilter(arr, { andWhere: (s: string) => (sql = s) } as never, {
+            customer: { inGroup: ['a'] },
+        });
+        expect(sql).toBe('coalesce(x.groups && CAST(:g0 AS text[]), false)');
+    });
 });

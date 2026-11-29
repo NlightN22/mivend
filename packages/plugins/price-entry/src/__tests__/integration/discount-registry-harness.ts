@@ -26,6 +26,7 @@ export class TestRegistryEntry {
 export class TestCounterparty {
     @PrimaryGeneratedColumn() id!: number;
     @Column({ type: 'varchar' }) shortName!: string;
+    @Column({ type: 'varchar', default: '' }) erpGroupLabel!: string;
 }
 
 export function mapEntity(base: TransactionalConnection): TransactionalConnection {

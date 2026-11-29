@@ -18,7 +18,8 @@ export const DEPARTMENT = '"d"';
 const FIELDS: Record<string, FieldSpec> = {
     number: { kind: 'string', sql: `${PLAN}."number"` },
     department: { kind: 'string', sql: `${DEPARTMENT}."name"` },
-    departmentErpId: { kind: 'string', sql: `${PLAN}."departmentErpId"` },
+    departmentErpId: { kind: 'string', sql: `NULLIF(${PLAN}."departmentErpId", '')` },
+    departmentManagerId: { kind: 'string', sql: `NULLIF(${PLAN}."ownerAdministratorId", '')` },
     status: {
         kind: 'string',
         sql: `${VERSION}."status"`,
