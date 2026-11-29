@@ -140,6 +140,16 @@ per-list conversion status is tracked in `docs/list-filters-inventory.md`.
 - Keyboard: arrows move, Enter picks, Escape closes. A select column that still declares `operators: ['eq', ...]`
   keeps the single select until its list is converted.
 
+### Standard entity filters
+
+An entity that appears as a column in any list (customer, trading point, order manager, customer manager, organization,
+product, manufacturer, warehouse, branch, department, order status) carries the same filter contract in every table:
+"is one of", "is not one of", "Not specified", and "in group" / "not in group" where the entity has a group. The
+contract is the standard, not the data source: each list supplies its own suggest lookup, and the service behind a
+list (the shared list filter engine, or any future one) must accept all of these operators. Build the column through the
+entity registry, never by hand; a hand-made filter for a registered entity is a defect. A list that cannot take an
+operator of its entity is not done.
+
 ## Home widgets
 
 "New arrivals", "On sale" and "Popular" take ids from `newArrivalProductIds`, `saleProductIds` and `popularProductIds`
