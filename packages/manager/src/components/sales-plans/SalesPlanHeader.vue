@@ -9,7 +9,6 @@ import {
     MvModal,
     MvNotice,
     MvStatusBadge,
-    formatDocumentNumber,
 } from '@mivend/ui-kit';
 import { useAuthStore } from '../../stores/auth';
 import {
@@ -65,11 +64,11 @@ function confirmRevise(): void {
     <header class="sales-plan-header">
         <div class="sales-plan-header__breadcrumb">
             <RouterLink to="/sales-plans">{{ t('salesPlans.card.breadcrumb') }}</RouterLink> /
-            {{ formatDocumentNumber(plan.number) }}
+            {{ plan.number }}
         </div>
         <div class="sales-plan-header__row">
             <h1 class="sales-plan-header__title">
-                {{ formatDocumentNumber(plan.number) }}
+                {{ plan.number }}
                 <MvStatusBadge :variant="SALES_PLAN_STATUS_VARIANT[status]">{{
                     t(`salesPlans.status.${status}`)
                 }}</MvStatusBadge>

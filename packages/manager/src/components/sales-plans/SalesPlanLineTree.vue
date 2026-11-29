@@ -17,7 +17,7 @@ import {
     proposalGap,
     remainderVariant,
 } from '../../utils/salesPlanAmounts';
-import type { SalesPlanLine } from '../../api/salesPlans';
+import { SALES_PLAN_KIND_VARIANT, type SalesPlanLine } from '../../api/salesPlans';
 
 const props = defineProps<{
     versionId: string;
@@ -32,7 +32,7 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
-const { formatMinorExact } = useCurrency();
+const { formatMinorExact, currencyCode } = useCurrency();
 const tree = useSalesPlanTree(
     () => props.versionId,
     () => props.metric,
@@ -69,6 +69,7 @@ function commit(line: SalesPlanLine, field: 'amount' | 'proposal'): void {
     else emit('edit-proposal', line, minor);
 }
 
+const depthStyle = (depth: number): Record<string, number> => ({ '--depth': depth });
 const canExpand = (line: SalesPlanLine): boolean => line.kind !== 'brand';
 const rows = computed(() => tree.rows.value);
 const rowsOf = (): SalesPlanLine[] =>
@@ -103,9 +104,13 @@ watch(
                 <tr>
                     <th>{{ t('salesPlans.lines.subject') }}</th>
                     <th class="sales-plan-tree__num">{{ t('salesPlans.lines.target') }}</th>
-                    <th class="sales-plan-tree__num">{{ t('salesPlans.lines.proposal') }}</th>
+                    <th class="sales-plan-tree__num">
+                        {{ t('salesPlans.lines.proposal') }}, {{ currencyCode }}
+                    </th>
                     <th class="sales-plan-tree__num">{{ t('salesPlans.lines.gap') }}</th>
-                    <th class="sales-plan-tree__num">{{ t('salesPlans.lines.amount') }}</th>
+                    <th class="sales-plan-tree__num">
+                        {{ t('salesPlans.lines.amount') }}, {{ currencyCode }}
+                    </th>
                     <th class="sales-plan-tree__num">{{ t('salesPlans.lines.allocated') }}</th>
                     <th class="sales-plan-tree__num">{{ t('salesPlans.lines.remainder') }}</th>
                 </tr>
@@ -113,7 +118,11 @@ watch(
             <tbody>
                 <template v-for="row in rows" :key="`${row.node.line.id}:${row.more}`">
                     <tr v-if="row.more">
-                        <td colspan="7" :style="{ paddingLeft: `${row.node.depth * 20 + 10}px` }">
+                        <td
+                            colspan="7"
+                            class="sales-plan-tree__subject"
+                            :style="depthStyle(row.node.depth + 1)"
+                        >
                             <MvButton
                                 variant="ghost"
                                 :loading="row.node.loading"
@@ -122,22 +131,34 @@ watch(
                             >
                         </td>
                     </tr>
-                    <tr v-else>
-                        <td :style="{ paddingLeft: `${row.node.depth * 20 + 10}px` }">
-                            <button
-                                v-if="canExpand(row.node.line)"
-                                type="button"
-                                class="sales-plan-tree__toggle"
-                                :aria-expanded="row.node.expanded"
-                                :aria-label="t('salesPlans.lines.toggle')"
-                                @click="tree.toggle(row.node.line.id)"
-                            >
-                                {{ row.node.expanded ? '−' : '+' }}
-                            </button>
-                            <span class="sales-plan-tree__kind">{{
-                                t(`salesPlans.lines.kind.${row.node.line.kind}`)
-                            }}</span>
-                            {{ row.node.line.subjectName ?? row.node.line.subjectId }}
+                    <tr
+                        v-else
+                        :class="{ 'sales-plan-tree__row--parent': canExpand(row.node.line) }"
+                    >
+                        <td class="sales-plan-tree__subject" :style="depthStyle(row.node.depth)">
+                            <div class="sales-plan-tree__name">
+                                <button
+                                    v-if="canExpand(row.node.line)"
+                                    type="button"
+                                    class="sales-plan-tree__toggle"
+                                    :aria-expanded="row.node.expanded"
+                                    :aria-label="t('salesPlans.lines.toggle')"
+                                    @click="tree.toggle(row.node.line.id)"
+                                >
+                                    <IconChevronDown v-if="row.node.expanded" :size="16" />
+                                    <IconChevronRight v-else :size="16" />
+                                </button>
+                                <span v-else class="sales-plan-tree__spacer" />
+                                <MvStatusBadge
+                                    :variant="SALES_PLAN_KIND_VARIANT[row.node.line.kind]"
+                                    >{{
+                                        t(`salesPlans.lines.kind.${row.node.line.kind}`)
+                                    }}</MvStatusBadge
+                                >
+                                <span class="sales-plan-tree__label">{{
+                                    row.node.line.subjectName ?? row.node.line.subjectId
+                                }}</span>
+                            </div>
                         </td>
                         <td class="sales-plan-tree__num">
                             {{ money(row.node.line.targetAmount) }}
@@ -148,7 +169,7 @@ watch(
                                 v-if="
                                     editing &&
                                     row.node.line.editable &&
-                                    row.node.line.kind !== 'department'
+                                    !['department', 'head'].includes(row.node.line.kind)
                                 "
                                 :model-value="shown(row.node.line, 'proposal')"
                                 :error="invalid[key(row.node.line, 'proposal')]"
@@ -220,9 +241,6 @@ watch(
 .sales-plan-tree__field {
     min-width: 104px;
 }
-.sales-plan-tree td:first-child {
-    min-width: 210px;
-}
 .sales-plan-tree td {
     padding: 8px 6px;
     border-bottom: 1px solid var(--app-nav-border);
@@ -231,19 +249,49 @@ watch(
     text-align: right !important;
     white-space: nowrap;
 }
-.sales-plan-tree__toggle {
+.sales-plan-tree__subject {
+    --indent: 20px;
+    --cap: 4;
+    min-width: 210px;
+    background-image: repeating-linear-gradient(
+        90deg,
+        var(--app-nav-border-strong) 0 1px,
+        transparent 1px var(--indent)
+    );
+    background-repeat: no-repeat;
+    background-position: 10px 0;
+    background-size: calc(min(var(--depth), var(--cap)) * var(--indent)) 100%;
+}
+.sales-plan-tree__name {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-left: calc(min(var(--depth), var(--cap)) * var(--indent));
+}
+.sales-plan-tree__row--parent .sales-plan-tree__label {
+    font-weight: 700;
+    color: var(--app-text-deep);
+}
+.sales-plan-tree__toggle,
+.sales-plan-tree__spacer {
+    flex: none;
     width: 24px;
     height: 24px;
-    margin-right: 6px;
+}
+.sales-plan-tree__toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     border: 1px solid var(--app-nav-border-strong);
     border-radius: 6px;
     background: var(--app-surface);
     color: var(--app-text-body2);
     cursor: pointer;
 }
-.sales-plan-tree__kind {
-    margin-right: 6px;
-    color: var(--app-text-grey);
-    font-size: 12px;
+@media (max-width: 800px) {
+    .sales-plan-tree__subject {
+        --indent: 12px;
+        --cap: 2;
+    }
 }
 </style>

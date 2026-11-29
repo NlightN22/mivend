@@ -28,6 +28,10 @@ export default {
         cancelled: 'Отозван',
         superseded: 'Заменён',
     },
+    metrics: {
+        turnover: 'Оборот',
+        'gross-profit': 'Валовая прибыль',
+    },
     basis: {
         orders: 'Оборот по заказам',
         sales: 'Продажи за вычетом возвратов',
@@ -52,7 +56,7 @@ export default {
     },
     lines: {
         title: 'Распределение',
-        subject: 'Подразделение, менеджер, клиент, бренд',
+        subject: 'Подразделение, руководитель, менеджер, клиент, бренд',
         target: 'Цель',
         proposal: 'Предложение',
         gap: 'Предложение к плану',
@@ -66,6 +70,7 @@ export default {
         loadFailedMessage: 'Проверьте соединение и повторите.',
         saveFailed: 'Сумма не сохранена. Проверьте значение и повторите.',
         kind: {
+            head: 'Руководитель',
             department: 'Подразделение',
             manager: 'Менеджер',
             customer: 'Клиент',

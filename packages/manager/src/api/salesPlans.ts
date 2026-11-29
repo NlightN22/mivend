@@ -151,3 +151,12 @@ export async function updateSalesPlanLines(
 ): Promise<void> {
     await adminApi(UpdateSalesPlanLinesDocument, { versionId, changes });
 }
+
+// Kinds are categorical hues, not statuses: the same kind has the same chip on every row.
+export const SALES_PLAN_KIND_VARIANT: Record<string, StatusBadgeVariant> = {
+    department: 'cat-1',
+    head: 'cat-2',
+    manager: 'cat-3',
+    customer: 'cat-4',
+    brand: 'cat-5',
+};

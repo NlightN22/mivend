@@ -1,16 +1,28 @@
 import type { StatusBadgeVariant } from '@mivend/ui-kit';
+import { moneyTag } from '../i18n/format';
 
-// Typed amounts are major units with a dot or a comma; the server keeps minor units.
+// Typed amounts are major units, grouped like the table shows them; the server keeps minor units.
+// With both separators the earlier one groups thousands; a lone comma is a decimal comma.
 export function parseMajorToMinor(text: string): number | null {
-    const cleaned = text.replace(/\s/g, '').replace(',', '.');
+    const compact = text.replace(/\s/g, '');
+    const comma = compact.indexOf(',');
+    const dot = compact.indexOf('.');
+    const cleaned =
+        comma >= 0 && dot >= 0
+            ? comma < dot
+                ? compact.replace(/,/g, '')
+                : compact.replace(/\./g, '').replace(',', '.')
+            : compact.replace(',', '.');
     if (!/^\d+(\.\d{1,2})?$/.test(cleaned)) return null;
     const minor = Math.round(Number(cleaned) * 100);
     return Number.isSafeInteger(minor) ? minor : null;
 }
 
 export function minorToInputText(minor: number): string {
-    const major = minor / 100;
-    return Number.isInteger(major) ? String(major) : major.toFixed(2);
+    return new Intl.NumberFormat(moneyTag(), {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    }).format(minor / 100);
 }
 
 // Over allocated reads as a problem; a free remainder is only information.

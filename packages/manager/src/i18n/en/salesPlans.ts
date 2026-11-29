@@ -28,6 +28,10 @@ export default {
         cancelled: 'Withdrawn',
         superseded: 'Superseded',
     },
+    metrics: {
+        turnover: 'Turnover',
+        'gross-profit': 'Gross profit',
+    },
     basis: {
         orders: 'Order turnover',
         sales: 'Sales net of returns',
@@ -53,7 +57,7 @@ export default {
     },
     lines: {
         title: 'Allocation',
-        subject: 'Department, manager, customer, brand',
+        subject: 'Department, head, manager, customer, brand',
         target: 'Target',
         proposal: 'Proposal',
         gap: 'Proposal vs plan',
@@ -67,6 +71,7 @@ export default {
         loadFailedMessage: 'Check the connection and try again.',
         saveFailed: 'The amount was not saved. Check the value and try again.',
         kind: {
+            head: 'Head',
             department: 'Department',
             manager: 'Manager',
             customer: 'Customer',

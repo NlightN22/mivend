@@ -9,6 +9,7 @@ import {
     fromSalesPlansUrlState,
     toSalesPlansUrlState,
 } from '../../composables/salesPlansListUrl';
+import { metricLabel } from '../../utils/salesPlanMetric';
 import {
     minorToInputText,
     parseMajorToMinor,
@@ -82,9 +83,18 @@ describe('sales plan amounts', () => {
         }
     });
 
-    it('shows minor units as the text a person would type', () => {
-        expect(minorToInputText(125050)).toBe('1250.50');
-        expect(minorToInputText(700)).toBe('7');
+    it('parses grouped amounts of both languages and what it shows back', () => {
+        expect(parseMajorToMinor('12,000,000.50')).toBe(1200000050);
+        expect(parseMajorToMinor('12.000.000,50')).toBe(1200000050);
+        expect(parseMajorToMinor(minorToInputText(125050))).toBe(125050);
+        expect(parseMajorToMinor(minorToInputText(700))).toBe(700);
+    });
+
+    it('labels a metric by its code and falls back to the server name', () => {
+        expect([enSalesPlans.metrics.turnover, ruSalesPlans.metrics.turnover]).toContain(
+            metricLabel('turnover', 'Server name'),
+        );
+        expect(metricLabel('unknown-code', 'Server name')).toBe('Server name');
     });
 
     it('marks over allocation as a problem and an exact split as done', () => {

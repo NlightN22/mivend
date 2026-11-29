@@ -8,6 +8,7 @@ import { useSalesPlanCard } from '../../composables/useSalesPlanCard';
 import { useSalesPlanDiff } from '../../composables/useSalesPlanDiff';
 import { useSalesPlanEditing } from '../../composables/useSalesPlanEditing';
 import type { SalesPlanLine } from '../../api/salesPlans';
+import { metricLabel } from '../../utils/salesPlanMetric';
 import SalesPlanDiffPanel from '../../components/sales-plans/SalesPlanDiffPanel.vue';
 import SalesPlanFactPanel from '../../components/sales-plans/SalesPlanFactPanel.vue';
 import SalesPlanHeader from '../../components/sales-plans/SalesPlanHeader.vue';
@@ -34,7 +35,10 @@ const canWrite = computed(
         state.version.value?.status === 'draft',
 );
 const metricChips = computed(() =>
-    (state.card.value?.metrics ?? []).map(m => ({ key: m.code, label: m.name })),
+    (state.card.value?.metrics ?? []).map(m => ({
+        key: m.code,
+        label: metricLabel(m.code, m.name),
+    })),
 );
 const activeMetric = computed(
     () => state.card.value?.metrics.find(m => m.code === state.metric.value) ?? null,

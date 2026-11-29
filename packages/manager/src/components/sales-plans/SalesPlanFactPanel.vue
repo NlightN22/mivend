@@ -6,6 +6,7 @@ import { formatDateTime } from '../../i18n/format';
 import { useCurrency } from '../../composables/useCurrency';
 import { useSalesPlanFact } from '../../composables/useSalesPlanFact';
 import type { SalesPlanLine, SalesPlanMetric } from '../../api/salesPlans';
+import { metricLabel } from '../../utils/salesPlanMetric';
 
 const props = defineProps<{
     versionId: string;
@@ -34,7 +35,9 @@ const money = (value: number | null): string =>
 <template>
     <MvPanel :title="t('salesPlans.fact.title')">
         <MvNotice v-if="!metric.factAvailable" variant="info">{{
-            t('salesPlans.fact.metricUnavailable', { metric: metric.name })
+            t('salesPlans.fact.metricUnavailable', {
+                metric: metricLabel(metric.code, metric.name),
+            })
         }}</MvNotice>
         <MvErrorState
             v-else-if="fact.failed.value"
