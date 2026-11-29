@@ -21,7 +21,7 @@ below).
 
 **Never trust a status/version in this table (or in an old issue comment) as still current
 without checking `pnpm view @nlightn22/event-contracts version` (or `make check-event-contracts`; `npm view` reads the project `.npmrc` and returns a false 401)
-first — this file is a snapshot from whenever it was last edited, the real package moves faster.**
+first (CI fails on any lag behind the latest publish, so a red `check-event-contracts` after an upstream release means "bump the pin", not a defect; whoever sees it red bumps it in a one-line commit) — this file is a snapshot from whenever it was last edited, the real package moves faster.**
 Real incident, 2026-09-20: this table (and mivend#104's own comments) said `counterparty`'s
 inn/erpGroupLabel/departmentId were still blocked, citing a stale package version — by the time it
 was checked, upstream#92/#118/#129 had already shipped them (and a separate creditBalance

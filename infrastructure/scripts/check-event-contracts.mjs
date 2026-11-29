@@ -37,20 +37,31 @@ function readPinnedVersion() {
     return raw.replace(/^[\^~]/, '');
 }
 
+// EVENT_CONTRACTS_REGISTRY points the scope at another registry, to rehearse an unreachable one.
+function registryOverride() {
+    const url = process.env.EVENT_CONTRACTS_REGISTRY;
+    return url ? [`--${PACKAGE_NAME.split('/')[0]}:registry=${url}`] : [];
+}
+
 function fetchLatestVersion() {
     try {
-        const latest = execFileSync('pnpm', ['view', PACKAGE_NAME, 'version'], {
-            cwd: PLUGIN_DIR,
-            encoding: 'utf-8',
-            stdio: ['ignore', 'pipe', 'pipe'],
-        }).trim();
+        const latest = execFileSync(
+            'pnpm',
+            ['view', PACKAGE_NAME, 'version', ...registryOverride()],
+            {
+                cwd: PLUGIN_DIR,
+                encoding: 'utf-8',
+                stdio: ['ignore', 'pipe', 'pipe'],
+            },
+        ).trim();
         return { latest: latest || null, registryError: latest ? null : 'empty answer' };
     } catch (err) {
         return {
             latest: null,
-            registryError: String(err.stderr || err.message)
-                .trim()
-                .split('\n')[0],
+            registryError:
+                String(err.stderr || err.message)
+                    .split('\n')
+                    .find(line => line.trim() && !line.startsWith('[WARN]')) ?? 'no answer',
         };
     }
 }

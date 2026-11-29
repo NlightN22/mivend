@@ -260,12 +260,9 @@ const CATALOG_STREAMS_0105: readonly string[] = [
 ];
 
 export const IGNORED_CONTRACT_STREAMS: Readonly<Record<string, string>> = {
-    'employee-manager':
-        'Customer-manager link of event-contracts 0.114.0: nothing mivend shows needs it yet (#429)',
-    'product-opening-cost':
-        'Opening cost of event-contracts 0.115.0: nothing mivend shows needs it yet (#429)',
-    'goods-lot-balance-snapshot':
-        'Lot-level stock of event-contracts 0.114.0: nothing mivend shows needs it yet (#429)',
+    'employee-manager': 'Not consumed: owner decision, #423 closed as not planned',
+    'product-opening-cost': 'Not consumed: no owner decision to use it yet',
+    'goods-lot-balance-snapshot': 'Not consumed: no owner decision to use it yet',
     'property-values':
         'Values are ids; their names come from the object-property catalogs of 0.100.0 (#391, docs/ai/event-contracts-099-map.md)',
     'staff-record':

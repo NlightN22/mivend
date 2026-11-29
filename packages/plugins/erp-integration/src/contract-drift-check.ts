@@ -32,7 +32,7 @@ export function evaluateContractDrift(input: ContractDriftInput): ContractDriftR
         (input.ci ? errors : warnings).push(message);
     } else if (compareContractVersions(input.pinned, input.latest).status !== 'UP_TO_DATE') {
         errors.push(
-            `Pinned at ${input.pinned}, the registry has ${input.latest}; bump the pin and re-check handler field names.`,
+            `Pinned at ${input.pinned}, the registry has ${input.latest}; bump the pin and re-check handler field names (a new upstream release always turns this red: whoever sees it bumps the pin in a one-line commit).`,
         );
     }
 
