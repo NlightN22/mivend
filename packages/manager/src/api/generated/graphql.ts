@@ -3350,6 +3350,7 @@ export type ExpiringDiscountGrantList = {
     totalItems: Scalars['Int']['output'];
 };
 
+/** Filtered inside the caller's visible orders and sales plans; field names are a fixed whitelist. */
 export type ExternalApprovalFilterParameter = {
     _and?: InputMaybe<Array<ExternalApprovalFilterParameter>>;
     _or?: InputMaybe<Array<ExternalApprovalFilterParameter>>;
@@ -20952,7 +20953,6 @@ export const ExternalApprovalsDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<ExternalApprovalsQuery, ExternalApprovalsQueryVariables>;
-
 export const GeoConfigDocument = new TypedDocumentString(`
     query GeoConfig {
   geoConfig {
