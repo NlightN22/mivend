@@ -35,12 +35,12 @@ const col = (
 const columns = [
     col('aggregateType', 130, { required: true, priority: 10, mobile: { primary: true } }),
     col('state', 160, { priority: 9, mobile: { badge: true } }),
-    col('filter', 110, { priority: 5 }),
+    col('filter', 300, { priority: 5 }),
     col('ourCount', 100, { align: 'end', priority: 8 }),
     col('theirCount', 130, { align: 'end', priority: 8 }),
     col('gap', 90, { align: 'end', priority: 9 }),
     col('explainedGap', 110, { align: 'end', priority: 6 }),
-    col('heal', 180, { priority: 7 }),
+    col('heal', 380, { priority: 7 }),
 ];
 
 const variantOf: Record<string, Variant> = {
