@@ -42,13 +42,13 @@ export const PERMISSIONS_ADDED_BY_RELEASE: ReleasePermissionGrant[] = [
     })),
     ...['manager', 'department-head', 'general-director'].flatMap(roleCode =>
         ['ReadSalesPlans', 'EditSalesPlans'].map(permission => ({
-            release: '1.1.65',
+            release: '1.1.66',
             roleCode,
             permission,
         })),
     ),
     ...['department-head', 'general-director'].map(roleCode => ({
-        release: '1.1.65',
+        release: '1.1.66',
         roleCode,
         permission: 'SubmitSalesPlans',
     })),
@@ -56,7 +56,7 @@ export const PERMISSIONS_ADDED_BY_RELEASE: ReleasePermissionGrant[] = [
 
 export const SCOPE_KEYS_ADDED_BY_RELEASE: ReleaseScopeKeyGrant[] = [
     ...['manager', 'department-head', 'general-director'].map(roleCode => ({
-        release: '1.1.65',
+        release: '1.1.66',
         roleCode,
         resource: 'salesPlan',
     })),
