@@ -103,10 +103,17 @@ const showYear = computed(() => form.preset.value !== 'custom');
 
             <MvNotice v-if="form.existing.value" variant="warning">
                 {{ t('salesPlans.create.exists') }}
-                <RouterLink :to="`/sales-plans/${form.existing.value.id}`">{{
-                    form.existing.value.number
-                }}</RouterLink>
+                <RouterLink
+                    v-if="form.existing.value.id"
+                    :to="`/sales-plans/${form.existing.value.id}`"
+                    >{{ t('salesPlans.create.openExisting') }}</RouterLink
+                >
             </MvNotice>
+            <MvNotice
+                v-else-if="!form.departments.value.length && !form.departmentsFailed.value"
+                variant="info"
+                >{{ t('salesPlans.create.noDepartments') }}</MvNotice
+            >
             <MvNotice v-if="form.submitFailed.value" variant="warning">{{
                 t('salesPlans.create.submitFailed')
             }}</MvNotice>

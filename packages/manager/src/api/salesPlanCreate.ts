@@ -2,7 +2,6 @@ import { adminApi } from './client';
 import {
     CreateSalesPlanDocument,
     SalesPlanCreatableDepartmentsDocument,
-    SalesPlanForPeriodDocument,
     type SalesPlanBasis,
 } from './generated/graphql';
 import { asDateTime, type PlanPeriod } from '../utils/salesPlanPeriod';
@@ -10,38 +9,32 @@ import { asDateTime, type PlanPeriod } from '../utils/salesPlanPeriod';
 export interface CreatableDepartment {
     erpId: string;
     name: string;
+    planExists: boolean;
+    // Set only when the caller may open that plan.
+    existingPlanId: string | null;
 }
 
-export interface ExistingPlan {
+export interface CreatedPlan {
     id: string;
     number: string;
 }
 
-export async function fetchCreatableDepartments(): Promise<CreatableDepartment[]> {
-    const data = await adminApi(SalesPlanCreatableDepartmentsDocument, {});
-    return data.salesPlanCreatableDepartments;
-}
-
-// A department has one plan per period; the form shows it instead of letting the server refuse.
-export async function findPlanForPeriod(
-    departmentErpId: string,
+// The server marks the departments that already have a plan for the period, so the form never guesses.
+export async function fetchCreatableDepartments(
     period: PlanPeriod,
-): Promise<ExistingPlan | null> {
-    const data = await adminApi(SalesPlanForPeriodDocument, {
-        filter: {
-            departmentErpId: { eq: departmentErpId },
-            periodStart: { eq: asDateTime(period.start) },
-            periodEnd: { eq: asDateTime(period.end) },
-        },
+): Promise<CreatableDepartment[]> {
+    const data = await adminApi(SalesPlanCreatableDepartmentsDocument, {
+        periodStart: asDateTime(period.start),
+        periodEnd: asDateTime(period.end),
     });
-    return data.salesPlans.items[0] ?? null;
+    return data.salesPlanCreatableDepartments;
 }
 
 export async function createSalesPlan(
     departmentErpId: string,
     period: PlanPeriod,
     basis: SalesPlanBasis,
-): Promise<ExistingPlan> {
+): Promise<CreatedPlan> {
     const data = await adminApi(CreateSalesPlanDocument, {
         input: {
             departmentErpId,

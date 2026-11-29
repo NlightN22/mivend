@@ -1,12 +1,10 @@
-import { computed, onMounted, ref, watch, type ComputedRef, type Ref } from 'vue';
+import { computed, ref, watch, type ComputedRef, type Ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useLatestRequest } from '@mivend/ui-kit';
 import {
     createSalesPlan,
     fetchCreatableDepartments,
-    findPlanForPeriod,
     type CreatableDepartment,
-    type ExistingPlan,
 } from '../api/salesPlanCreate';
 import type { SalesPlanBasis } from '../api/generated/graphql';
 import {
@@ -30,7 +28,7 @@ export interface CreateSalesPlanForm {
     period: ComputedRef<PlanPeriod | null>;
     departmentError: ComputedRef<boolean>;
     periodProblem: ComputedRef<PeriodError | null>;
-    existing: Ref<ExistingPlan | null>;
+    existing: ComputedRef<{ id: string | null } | null>;
     submitting: Ref<boolean>;
     submitFailed: Ref<boolean>;
     submit: () => Promise<void>;
@@ -48,7 +46,6 @@ export function useCreateSalesPlan(now: Date = new Date()): CreateSalesPlanForm 
     const from = ref('');
     const to = ref('');
     const basis = ref<SalesPlanBasis>('orders');
-    const existing = ref<ExistingPlan | null>(null);
     const submitting = ref(false);
     const submitFailed = ref(false);
     const attempted = ref(false);
@@ -75,31 +72,31 @@ export function useCreateSalesPlan(now: Date = new Date()): CreateSalesPlanForm 
     );
     const departmentError = computed(() => attempted.value && departmentId.value === '');
 
-    const { run: lookUp } = useLatestRequest(
+    // The list is per period: the server marks the departments that already have a plan for it.
+    const { run: loadDepartments } = useLatestRequest(
         async () => {
-            if (!departmentId.value || !period.value || rawProblem.value) return null;
+            if (!period.value || rawProblem.value) return null;
             try {
-                return await findPlanForPeriod(departmentId.value, period.value);
+                return await fetchCreatableDepartments(period.value);
             } catch (e) {
-                console.warn('[sales-plans] could not check the period for an existing plan:', e);
-                return null;
+                console.warn('[sales-plans] could not load the departments:', e);
+                return undefined;
             }
         },
-        found => {
-            existing.value = found;
+        list => {
+            departmentsFailed.value = list === undefined;
+            if (!list) return;
+            departments.value = list;
+            if (!departments.value.some(d => d.erpId === departmentId.value))
+                departmentId.value = '';
         },
     );
-    watch([departmentId, period], () => void lookUp(), { deep: true });
+    watch(period, () => void loadDepartments(), { deep: true, immediate: true });
 
-    onMounted(() => {
-        fetchCreatableDepartments()
-            .then(list => {
-                departments.value = list;
-            })
-            .catch(e => {
-                console.warn('[sales-plans] could not load the departments:', e);
-                departmentsFailed.value = true;
-            });
+    const existing = computed(() => {
+        const row = departments.value.find(d => d.erpId === departmentId.value);
+        if (!row?.planExists) return null;
+        return { id: row.existingPlanId };
     });
 
     async function submit(): Promise<void> {

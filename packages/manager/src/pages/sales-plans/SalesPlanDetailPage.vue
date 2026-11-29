@@ -30,7 +30,7 @@ const editing = useSalesPlanEditing(
 
 const canWrite = computed(
     () =>
-        state.card.value?.plan.canEdit === true &&
+        state.card.value?.plan.canEditLines === true &&
         authStore.hasPermission('EditSalesPlans') &&
         state.version.value?.status === 'draft',
 );

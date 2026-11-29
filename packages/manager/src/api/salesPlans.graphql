@@ -147,3 +147,39 @@ mutation UpdateSalesPlanLines($versionId: ID!, $changes: [SalesPlanLineChangeInp
         ...SalesPlanVersionFields
     }
 }
+
+query SalesPlanSubtree(
+    $versionId: ID!
+    $metric: String!
+    $parentLineId: ID!
+    $skip: Int
+    $take: Int
+) {
+    salesPlanLines(
+        versionId: $versionId
+        metric: $metric
+        parentLineId: $parentLineId
+        subtree: true
+        skip: $skip
+        take: $take
+    ) {
+        ...SalesPlanLineFields
+    }
+}
+
+query SalesPlanSubjectOptions($kind: SalesPlanLineKind!, $search: String) {
+    salesPlanSubjectOptions(kind: $kind, search: $search, take: 20) {
+        subjectId
+        name
+    }
+}
+
+mutation ReplaceSalesPlanLinesUnder(
+    $versionId: ID!
+    $parentLineId: ID!
+    $lines: [SalesPlanLineInput!]!
+) {
+    replaceSalesPlanLinesUnder(versionId: $versionId, parentLineId: $parentLineId, lines: $lines) {
+        ...SalesPlanVersionFields
+    }
+}

@@ -5,7 +5,6 @@ import { periodError, presetPeriod } from '../../utils/salesPlanPeriod';
 
 const api = vi.hoisted(() => ({
     fetchCreatableDepartments: vi.fn(),
-    findPlanForPeriod: vi.fn(),
     createSalesPlan: vi.fn(),
 }));
 const push = vi.hoisted(() => vi.fn());
@@ -57,8 +56,9 @@ describe('create sales plan form', () => {
         push.mockReset();
         api.fetchCreatableDepartments
             .mockReset()
-            .mockResolvedValue([{ erpId: 'd1', name: 'Sales' }]);
-        api.findPlanForPeriod.mockReset().mockResolvedValue(null);
+            .mockResolvedValue([
+                { erpId: 'd1', name: 'Sales', planExists: false, existingPlanId: null },
+            ]);
         api.createSalesPlan.mockReset().mockResolvedValue({ id: '7', number: '1000000007' });
     });
 
@@ -67,7 +67,13 @@ describe('create sales plan form', () => {
         await settle();
         expect(form.period.value).toEqual({ start: '2026-11-01', end: '2026-11-30' });
         expect(form.basis.value).toBe('orders');
-        expect(form.departments.value).toEqual([{ erpId: 'd1', name: 'Sales' }]);
+        expect(form.departments.value).toEqual([
+            { erpId: 'd1', name: 'Sales', planExists: false, existingPlanId: null },
+        ]);
+        expect(api.fetchCreatableDepartments).toHaveBeenCalledWith({
+            start: '2026-11-01',
+            end: '2026-11-30',
+        });
     });
 
     it('does not send without a department and asks for it on the control', async () => {
@@ -79,14 +85,27 @@ describe('create sales plan form', () => {
     });
 
     it('blocks a department that already has a plan for the period and shows it', async () => {
-        api.findPlanForPeriod.mockResolvedValue({ id: '3', number: '1000000003' });
+        api.fetchCreatableDepartments.mockResolvedValue([
+            { erpId: 'd1', name: 'Sales', planExists: true, existingPlanId: '3' },
+        ]);
         const form = mountForm();
         await settle();
         form.departmentId.value = 'd1';
         await settle();
-        expect(form.existing.value).toEqual({ id: '3', number: '1000000003' });
+        expect(form.existing.value).toEqual({ id: '3' });
         await form.submit();
         expect(api.createSalesPlan).not.toHaveBeenCalled();
+    });
+
+    it('asks the server again for the new period when it changes', async () => {
+        const form = mountForm();
+        await settle();
+        form.index.value = '12';
+        await settle();
+        expect(api.fetchCreatableDepartments).toHaveBeenLastCalledWith({
+            start: '2026-12-01',
+            end: '2026-12-31',
+        });
     });
 
     it('validates custom dates and sends the plan, then opens its card', async () => {

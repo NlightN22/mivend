@@ -1,17 +1,10 @@
 # bounded: the departments the caller may plan for, a small slice of the org tree
-query SalesPlanCreatableDepartments {
-    salesPlanCreatableDepartments {
+query SalesPlanCreatableDepartments($periodStart: DateTime!, $periodEnd: DateTime!) {
+    salesPlanCreatableDepartments(periodStart: $periodStart, periodEnd: $periodEnd) {
         erpId
         name
-    }
-}
-
-query SalesPlanForPeriod($filter: SalesPlanFilterParameter) {
-    salesPlans(options: { take: 1, filter: $filter }) {
-        items {
-            id
-            number
-        }
+        planExists
+        existingPlanId
     }
 }
 

@@ -12,6 +12,7 @@ import {
     MvSkeleton,
     MvStatusBadge,
 } from '@mivend/ui-kit';
+import SalesPlanChildrenEditor from './SalesPlanChildrenEditor.vue';
 import { useCurrency } from '../../composables/useCurrency';
 import { useSalesPlanTree } from '../../composables/useSalesPlanTree';
 import {
@@ -78,6 +79,15 @@ function commit(line: SalesPlanLine, field: 'amount' | 'proposal'): void {
 }
 
 const depthStyle = (depth: number): Record<string, number> => ({ '--depth': depth });
+// Managers add customers under their line, customers get brands; heads and above set amounts only.
+const childKindOf = (line: SalesPlanLine): 'customer' | 'brand' | null =>
+    line.kind === 'manager' ? 'customer' : line.kind === 'customer' ? 'brand' : null;
+const editorLine = ref<SalesPlanLine | null>(null);
+async function onEditorSaved(): Promise<void> {
+    editorLine.value = null;
+    await tree.reload();
+}
+
 const canExpand = (line: SalesPlanLine): boolean => line.kind !== 'brand';
 const rows = computed(() => tree.rows.value);
 const rowsOf = (): SalesPlanLine[] =>
@@ -186,11 +196,7 @@ watch(
                             <td class="sales-plan-tree__num">
                                 <MvInput
                                     class="sales-plan-tree__field"
-                                    v-if="
-                                        editing &&
-                                        row.node.line.editable &&
-                                        !['department', 'head'].includes(row.node.line.kind)
-                                    "
+                                    v-if="editing && row.node.line.proposable"
                                     :model-value="shown(row.node.line, 'proposal')"
                                     :error="invalid[key(row.node.line, 'proposal')]"
                                     size="sm"
@@ -253,6 +259,15 @@ watch(
             @scroll-right="fade.scrollBy(1)"
         />
     </div>
+    <SalesPlanChildrenEditor
+        v-if="editorLine && childKindOf(editorLine)"
+        :version-id="versionId"
+        :metric="metric"
+        :parent="editorLine"
+        :child-kind="childKindOf(editorLine)!"
+        @close="editorLine = null"
+        @saved="onEditorSaved"
+    />
 </template>
 
 <style scoped>

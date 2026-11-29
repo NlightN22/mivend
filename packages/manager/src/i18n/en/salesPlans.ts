@@ -30,7 +30,9 @@ export default {
         year: 'Year',
         quarterN: 'Quarter {n}',
         basis: 'Fact basis',
-        exists: 'This department already has a plan for the period:',
+        exists: 'This department already has a plan for the period.',
+        openExisting: 'Open the plan',
+        noDepartments: 'You cannot create plans for any department in this period.',
         submit: 'Create plan',
         submitFailed: 'The plan was not created. Check the values and try again.',
         preset: {
@@ -120,6 +122,19 @@ export default {
             customer: 'Customer',
             brand: 'Brand',
         },
+    },
+    editor: {
+        title: { customer: 'Customers of {name}', brand: 'Brands of {name}' },
+        search: { customer: 'Find a customer to add…', brand: 'Find a brand to add…' },
+        empty: {
+            customer: 'No customers under this line yet. Find one above.',
+            brand: 'No brands under this customer yet. Find one above.',
+        },
+        open: { customer: 'Customers', brand: 'Brands' },
+        remove: 'Remove',
+        loadFailedTitle: 'Could not load the lines',
+        loadFailedMessage: 'Check the connection and try again.',
+        saveFailed: 'The lines were not saved. Check the amounts and try again.',
     },
     versions: {
         title: 'Revisions',
