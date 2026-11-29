@@ -1,5 +1,6 @@
 import { login } from '../harness/graphql';
 import { seedApprovals } from './approval-seed';
+import { seedExternalApprovals } from './external-approval-seed';
 import { seedCategories } from './category-seed';
 import { seedDiscountSetups } from './discount-setup-seed';
 import { seedDocuments } from './document-seed';
@@ -42,6 +43,7 @@ export async function runAccessSeed(
     await seedSalesDocuments(database, ordering.orders);
     await seedDocuments(target, superadmin, ids.counterparties);
     await seedNotifications(database, ordering.orders);
+    await seedExternalApprovals(database, ordering.orders);
     const approvals = await seedApprovals(baseUrl, superadmin, ordering);
     return { ...ids, ordering, approvals };
 }
