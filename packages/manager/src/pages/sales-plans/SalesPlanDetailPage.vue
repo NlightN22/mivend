@@ -12,6 +12,7 @@ import { metricLabel } from '../../utils/salesPlanMetric';
 import SalesPlanDiffPanel from '../../components/sales-plans/SalesPlanDiffPanel.vue';
 import SalesPlanFactPanel from '../../components/sales-plans/SalesPlanFactPanel.vue';
 import SalesPlanHeader from '../../components/sales-plans/SalesPlanHeader.vue';
+import SalesPlanKpiInfo from '../../components/sales-plans/SalesPlanKpiInfo.vue';
 import SalesPlanLineTree from '../../components/sales-plans/SalesPlanLineTree.vue';
 import SalesPlanVersions from '../../components/sales-plans/SalesPlanVersions.vue';
 
@@ -35,13 +36,13 @@ const canWrite = computed(
         state.version.value?.status === 'draft',
 );
 const metricChips = computed(() =>
-    (state.card.value?.metrics ?? []).map(m => ({
+    state.kpis.value.map(m => ({
         key: m.code,
         label: metricLabel(m.code, m.name),
     })),
 );
 const activeMetric = computed(
-    () => state.card.value?.metrics.find(m => m.code === state.metric.value) ?? null,
+    () => state.kpis.value.find(m => m.code === state.metric.value) ?? null,
 );
 const topLines = ref<SalesPlanLine[]>([]);
 const part = computed(() => {
@@ -87,6 +88,9 @@ const part = computed(() => {
             <MvNotice v-if="editing.failed.value" variant="warning">{{
                 t('salesPlans.lines.saveFailed')
             }}</MvNotice>
+            <MvNotice v-if="state.kpisFailed.value" variant="warning">{{
+                t('salesPlans.lines.kpisFailed')
+            }}</MvNotice>
             <SalesPlanLineTree
                 v-if="state.version.value && state.metric.value"
                 ref="tree"
@@ -98,6 +102,8 @@ const part = computed(() => {
                 @roots="topLines = $event"
             />
         </MvPanel>
+
+        <SalesPlanKpiInfo v-if="activeMetric" :kpi="activeMetric" />
 
         <SalesPlanFactPanel
             v-if="state.version.value && activeMetric"

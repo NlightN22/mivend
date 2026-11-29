@@ -10,10 +10,7 @@ export interface SubjectOption {
     name: string;
 }
 
-export async function searchSubjects(
-    kind: 'customer' | 'brand',
-    search: string,
-): Promise<SubjectOption[]> {
+export async function searchSubjects(kind: 'customer', search: string): Promise<SubjectOption[]> {
     const data = await adminApi(SalesPlanSubjectOptionsDocument, { kind, search: search.trim() });
     return data.salesPlanSubjectOptions;
 }

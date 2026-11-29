@@ -1,0 +1,13 @@
+// The server names why a fact is missing in a few fixed phrases; each has its own text, an unknown one the general one.
+const KEYS: Record<string, string> = {
+    'unsupported filter': 'unsupportedFilter',
+    'empty slice set': 'emptySliceSet',
+    'no fact source': 'noFactSource',
+    'no analytics right': 'noAnalyticsRight',
+    'analytics unavailable': 'analyticsUnavailable',
+};
+
+export const factReasonKey = (reason: string | null): string =>
+    `salesPlans.fact.reason.${(reason && KEYS[reason]) || 'unknown'}`;
+
+export const FACT_REASONS = Object.keys(KEYS);

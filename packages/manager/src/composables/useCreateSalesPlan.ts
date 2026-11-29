@@ -1,4 +1,4 @@
-import { computed, ref, watch, type ComputedRef, type Ref } from 'vue';
+import { computed, onMounted, ref, watch, type ComputedRef, type Ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useLatestRequest } from '@mivend/ui-kit';
 import {
@@ -7,6 +7,7 @@ import {
     type CreatableDepartment,
 } from '../api/salesPlanCreate';
 import type { SalesPlanBasis } from '../api/generated/graphql';
+import { fetchKpis, kpiValidFor, type SalesPlanKpi } from '../api/salesPlanKpis';
 import {
     periodError,
     presetPeriod,
@@ -25,6 +26,10 @@ export interface CreateSalesPlanForm {
     from: Ref<string>;
     to: Ref<string>;
     basis: Ref<SalesPlanBasis>;
+    kpis: ComputedRef<SalesPlanKpi[]>;
+    kpiCodes: Ref<string[]>;
+    kpisFailed: Ref<boolean>;
+    kpiError: ComputedRef<boolean>;
     period: ComputedRef<PlanPeriod | null>;
     departmentError: ComputedRef<boolean>;
     periodProblem: ComputedRef<PeriodError | null>;
@@ -46,6 +51,9 @@ export function useCreateSalesPlan(now: Date = new Date()): CreateSalesPlanForm 
     const from = ref('');
     const to = ref('');
     const basis = ref<SalesPlanBasis>('orders');
+    const allKpis = ref<SalesPlanKpi[]>([]);
+    const kpiCodes = ref<string[]>([]);
+    const kpisFailed = ref(false);
     const submitting = ref(false);
     const submitFailed = ref(false);
     const attempted = ref(false);
@@ -93,6 +101,27 @@ export function useCreateSalesPlan(now: Date = new Date()): CreateSalesPlanForm 
     );
     watch(period, () => void loadDepartments(), { deep: true, immediate: true });
 
+    onMounted(() => {
+        fetchKpis(false)
+            .then(list => {
+                allKpis.value = list;
+            })
+            .catch(e => {
+                console.warn('[sales-plans] could not load the KPIs:', e);
+                kpisFailed.value = true;
+            });
+    });
+    // A plan can be measured only by the KPIs valid in its period; a choice that stops being valid is dropped.
+    const kpis = computed(() =>
+        period.value && !rawProblem.value
+            ? allKpis.value.filter(k => kpiValidFor(k, period.value as PlanPeriod))
+            : [],
+    );
+    watch(kpis, list => {
+        kpiCodes.value = kpiCodes.value.filter(code => list.some(k => k.code === code));
+    });
+    const kpiError = computed(() => attempted.value && kpiCodes.value.length === 0);
+
     const existing = computed(() => {
         const row = departments.value.find(d => d.erpId === departmentId.value);
         if (!row?.planExists) return null;
@@ -102,10 +131,22 @@ export function useCreateSalesPlan(now: Date = new Date()): CreateSalesPlanForm 
     async function submit(): Promise<void> {
         attempted.value = true;
         submitFailed.value = false;
-        if (!departmentId.value || !period.value || rawProblem.value || existing.value) return;
+        if (
+            !departmentId.value ||
+            !period.value ||
+            rawProblem.value ||
+            existing.value ||
+            kpiCodes.value.length === 0
+        )
+            return;
         submitting.value = true;
         try {
-            const plan = await createSalesPlan(departmentId.value, period.value, basis.value);
+            const plan = await createSalesPlan(
+                departmentId.value,
+                period.value,
+                basis.value,
+                kpiCodes.value,
+            );
             await router.push(`/sales-plans/${plan.id}`);
         } catch (e) {
             console.warn('[sales-plans] could not create the plan:', e);
@@ -125,6 +166,10 @@ export function useCreateSalesPlan(now: Date = new Date()): CreateSalesPlanForm 
         from,
         to,
         basis,
+        kpis,
+        kpiCodes,
+        kpisFailed,
+        kpiError,
         period,
         departmentError,
         periodProblem,

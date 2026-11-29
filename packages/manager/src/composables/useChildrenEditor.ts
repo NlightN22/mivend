@@ -33,13 +33,13 @@ export interface ChildrenEditor {
 
 const num = (value: unknown): number => Number(value);
 
-// Edits the customers under a manager line or the brands under a customer line. Only what changed is
+// Edits the customers under a manager line. Only what changed is
 // sent: added and re-priced rows as upserts, removed ones by id, so lines never shown stay untouched.
 export function useChildrenEditor(
     versionId: string,
     metric: string,
     parent: SalesPlanLine,
-    childKind: 'customer' | 'brand',
+    childKind: 'customer',
 ): ChildrenEditor {
     const stored = ref<SalesPlanLine[]>([]);
     const added = ref<ChildRow[]>([]);

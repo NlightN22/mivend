@@ -5,12 +5,14 @@ import { MvErrorState, MvNotice, MvPanel, MvSkeleton } from '@mivend/ui-kit';
 import { formatDateTime } from '../../i18n/format';
 import { useCurrency } from '../../composables/useCurrency';
 import { useSalesPlanFact } from '../../composables/useSalesPlanFact';
-import type { SalesPlanLine, SalesPlanMetric } from '../../api/salesPlans';
+import type { SalesPlanLine } from '../../api/salesPlans';
+import type { VersionKpi } from '../../api/salesPlanKpis';
+import { factReasonKey } from '../../utils/salesPlanFactReason';
 import { metricLabel } from '../../utils/salesPlanMetric';
 
 const props = defineProps<{
     versionId: string;
-    metric: SalesPlanMetric;
+    metric: VersionKpi;
     // The lines shown at the top of the tree; the fact table lists only these.
     lines: SalesPlanLine[];
 }>();
@@ -30,11 +32,14 @@ const rows = computed(() =>
 const computedAt = computed(() => rows.value[0]?.computedAt ?? null);
 const money = (value: number | null): string =>
     value === null ? t('salesPlans.fact.unavailable') : formatMinorExact(Number(value));
+// A missing fact says why in words, never a bare zero or dash.
+const factText = (row: { fact: number | null; unavailableReason: string | null }): string =>
+    row.fact === null ? t(factReasonKey(row.unavailableReason)) : money(row.fact);
 </script>
 
 <template>
     <MvPanel :title="t('salesPlans.fact.title')">
-        <MvNotice v-if="!metric.factAvailable" variant="info">{{
+        <MvNotice v-if="!metric.factSource" variant="info">{{
             t('salesPlans.fact.metricUnavailable', {
                 metric: metricLabel(metric.code, metric.name),
             })
@@ -64,7 +69,9 @@ const money = (value: number | null): string =>
                         <tr v-for="row in rows" :key="row.lineId">
                             <td>{{ row.name }}</td>
                             <td class="sales-plan-fact__num">{{ money(row.plan) }}</td>
-                            <td class="sales-plan-fact__num">{{ money(row.fact) }}</td>
+                            <td class="sales-plan-fact__num sales-plan-fact__fact">
+                                {{ factText(row) }}
+                            </td>
                             <td class="sales-plan-fact__num">{{ money(row.gap) }}</td>
                         </tr>
                     </tbody>
@@ -107,5 +114,10 @@ const money = (value: number | null): string =>
     margin: 10px 0 0;
     color: var(--app-text-grey);
     font-size: 12px;
+}
+.sales-plan-fact__fact {
+    white-space: normal !important;
+    max-width: 260px;
+    color: var(--app-text-grey);
 }
 </style>

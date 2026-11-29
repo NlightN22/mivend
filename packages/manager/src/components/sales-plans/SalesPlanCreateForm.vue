@@ -7,12 +7,14 @@ import {
     MvDateRangeField,
     MvFormField,
     MvInput,
+    MvMultiSelect,
     MvNotice,
     MvPanel,
     MvSelect,
 } from '@mivend/ui-kit';
 import { useCreateSalesPlan } from '../../composables/useCreateSalesPlan';
 import { PERIOD_PRESETS } from '../../utils/salesPlanPeriod';
+import { metricLabel } from '../../utils/salesPlanMetric';
 import { formatPeriod } from './salesPlansRows';
 
 const { t } = useI18n();
@@ -35,6 +37,9 @@ const indexOptions = computed(() => {
                 : t(`salesPlans.create.month.${i + 1}`),
     }));
 });
+const kpiOptions = computed(() =>
+    form.kpis.value.map(k => ({ value: k.code, label: metricLabel(k.code, k.name) })),
+);
 const basisOptions = computed(() =>
     (['orders', 'sales'] as const).map(value => ({ value, label: t(`salesPlans.basis.${value}`) })),
 );
@@ -97,6 +102,20 @@ const showYear = computed(() => form.preset.value !== 'custom');
             >
                 {{ formatPeriod(form.period.value.start, form.period.value.end) }}
             </p>
+
+            <MvFormField
+                :label="t('salesPlans.create.kpis')"
+                required
+                :error="form.kpiError.value ? t('salesPlans.create.kpisRequired') : undefined"
+            >
+                <MvNotice v-if="form.kpisFailed.value" variant="warning">{{
+                    t('salesPlans.create.kpisFailed')
+                }}</MvNotice>
+                <MvNotice v-else-if="!kpiOptions.length" variant="info">{{
+                    t('salesPlans.create.kpisEmpty')
+                }}</MvNotice>
+                <MvMultiSelect v-else v-model="form.kpiCodes.value" :options="kpiOptions" />
+            </MvFormField>
 
             <MvFormField :label="t('salesPlans.create.basis')">
                 <MvSelect v-model="form.basis.value" :options="basisOptions" />

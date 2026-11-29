@@ -37,14 +37,9 @@ const gap = (): number | null =>
     );
 const signed = (value: number): string => `${value > 0 ? '+' : ''}${formatMinorExact(value)}`;
 
-const canExpand = props.node.line.kind !== 'brand';
-// Managers add customers under their line, customers get brands; heads and above set amounts only.
-const childKind =
-    props.node.line.kind === 'manager'
-        ? 'customer'
-        : props.node.line.kind === 'customer'
-          ? 'brand'
-          : null;
+const canExpand = props.node.line.kind !== 'customer';
+// Managers add customers under their line; heads and above set amounts only.
+const childKind = props.node.line.kind === 'manager' ? 'customer' : null;
 
 type Field = 'amount' | 'proposal';
 const typed = ref<Record<Field, string | undefined>>({ amount: undefined, proposal: undefined });

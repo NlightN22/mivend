@@ -1,6 +1,7 @@
 import { computed, ref, watch, type ComputedRef, type Ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useLatestRequest } from '@mivend/ui-kit';
+import { fetchVersionKpis, type VersionKpi } from '../api/salesPlanKpis';
 import {
     cancelSalesPlanDraft,
     fetchSalesPlanCard,
@@ -16,6 +17,8 @@ export interface SalesPlanCardState {
     failed: Ref<boolean>;
     reload: () => void;
     version: ComputedRef<SalesPlanVersion | null>;
+    kpis: Ref<VersionKpi[]>;
+    kpisFailed: Ref<boolean>;
     metric: ComputedRef<string | null>;
     selectVersion: (id: string) => void;
     selectMetric: (code: string) => void;
@@ -65,10 +68,33 @@ export function useSalesPlanCard(planId: Ref<string>): SalesPlanCardState {
             null
         );
     });
+    // The metric tabs are the KPIs the opened revision froze, not today's definitions.
+    const kpis = ref<VersionKpi[]>([]);
+    const kpisFailed = ref(false);
+    const { run: runKpis } = useLatestRequest(
+        async () => {
+            const id = version.value?.id;
+            if (!id) return [];
+            try {
+                return await fetchVersionKpis(id);
+            } catch (e) {
+                console.warn('[sales-plans] could not load the KPIs of the revision:', e);
+                return null;
+            }
+        },
+        result => {
+            kpisFailed.value = result === null;
+            kpis.value = result ?? [];
+        },
+    );
+    watch(
+        () => version.value?.id,
+        () => void runKpis(),
+        { immediate: true },
+    );
     const metric = computed(() => {
-        const metrics = card.value?.metrics ?? [];
         const chosen = queryValue('metric');
-        return metrics.find(m => m.code === chosen)?.code ?? metrics[0]?.code ?? null;
+        return kpis.value.find(m => m.code === chosen)?.code ?? kpis.value[0]?.code ?? null;
     });
     const setQuery = (key: string, value: string): void => {
         void router.replace({ query: { ...route.query, [key]: value } });
@@ -95,6 +121,8 @@ export function useSalesPlanCard(planId: Ref<string>): SalesPlanCardState {
         failed,
         reload,
         version,
+        kpis,
+        kpisFailed,
         metric,
         selectVersion: id => setQuery('version', id),
         selectMetric: code => setQuery('metric', code),

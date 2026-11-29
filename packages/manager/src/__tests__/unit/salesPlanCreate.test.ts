@@ -7,8 +7,13 @@ const api = vi.hoisted(() => ({
     fetchCreatableDepartments: vi.fn(),
     createSalesPlan: vi.fn(),
 }));
+const kpiApi = vi.hoisted(() => ({ fetchKpis: vi.fn() }));
 const push = vi.hoisted(() => vi.fn());
 vi.mock('../../api/salesPlanCreate', () => api);
+vi.mock('../../api/salesPlanKpis', async importOriginal => ({
+    ...(await importOriginal<typeof import('../../api/salesPlanKpis')>()),
+    fetchKpis: kpiApi.fetchKpis,
+}));
 vi.mock('vue-router', () => ({ useRouter: () => ({ push }) }));
 
 import { useCreateSalesPlan, type CreateSalesPlanForm } from '../../composables/useCreateSalesPlan';
@@ -52,7 +57,22 @@ describe('plan periods', () => {
 });
 
 describe('create sales plan form', () => {
+    const kpi = (
+        code: string,
+        validFrom: string | null = null,
+        validTo: string | null = null,
+    ): object => ({
+        code,
+        name: code,
+        validFrom,
+        validTo,
+        active: true,
+    });
+
     beforeEach(() => {
+        kpiApi.fetchKpis
+            .mockReset()
+            .mockResolvedValue([kpi('turnover'), kpi('old', null, '2026-01-31T00:00:00.000Z')]);
         push.mockReset();
         api.fetchCreatableDepartments
             .mockReset()
@@ -121,12 +141,14 @@ describe('create sales plan form', () => {
         expect(api.createSalesPlan).not.toHaveBeenCalled();
 
         form.to.value = '2027-01-31';
+        form.kpiCodes.value = ['turnover'];
         await settle();
         await form.submit();
         expect(api.createSalesPlan).toHaveBeenCalledWith(
             'd1',
             { start: '2026-12-31', end: '2027-01-31' },
             'orders',
+            ['turnover'],
         );
         expect(push).toHaveBeenCalledWith('/sales-plans/7');
     });
@@ -136,10 +158,33 @@ describe('create sales plan form', () => {
         const form = mountForm();
         await settle();
         form.departmentId.value = 'd1';
+        form.kpiCodes.value = ['turnover'];
         await settle();
         await form.submit();
         expect(form.submitFailed.value).toBe(true);
         expect(form.submitting.value).toBe(false);
         expect(push).not.toHaveBeenCalled();
+    });
+
+    it('offers only the KPIs valid in the period, needs at least one, and drops one that stops being valid', async () => {
+        const form = mountForm();
+        await settle();
+        expect(form.kpis.value.map(k => k.code)).toEqual(['turnover']);
+
+        form.departmentId.value = 'd1';
+        await form.submit();
+        expect(api.createSalesPlan).not.toHaveBeenCalled();
+        expect(form.kpiError.value).toBe(true);
+
+        form.kpiCodes.value = ['turnover'];
+        form.preset.value = 'custom';
+        form.from.value = '2025-12-01';
+        form.to.value = '2025-12-31';
+        await settle();
+        expect(form.kpis.value.map(k => k.code)).toEqual(['turnover', 'old']);
+        form.from.value = '2026-12-01';
+        form.to.value = '2026-12-31';
+        await settle();
+        expect(form.kpis.value.map(k => k.code)).toEqual(['turnover']);
     });
 });

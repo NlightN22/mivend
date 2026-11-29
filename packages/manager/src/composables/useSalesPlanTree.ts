@@ -120,7 +120,7 @@ export function useSalesPlanTree(
             seeded = seedKey;
             const wanted = fresh
                 ? rootIds.value
-                      .filter(id => nodes.get(id)?.line.kind !== 'brand')
+                      .filter(id => nodes.get(id)?.line.kind !== 'customer')
                       .slice(0, AUTO_OPEN_ROOTS)
                 : open;
             for (const id of wanted) await reopen(id, mine);

@@ -10,7 +10,7 @@ const props = defineProps<{
     versionId: string;
     metric: string;
     parent: SalesPlanLine;
-    childKind: 'customer' | 'brand';
+    childKind: 'customer';
 }>();
 const emit = defineEmits<{ close: []; saved: [] }>();
 

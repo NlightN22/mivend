@@ -44,17 +44,9 @@ export const SALES_PLAN_STATUS_VARIANT: Record<SalesPlanStatus, StatusBadgeVaria
 
 export const SALES_PLAN_LINES_PAGE = 100;
 
-export interface SalesPlanMetric {
-    code: string;
-    name: string;
-    additive: boolean;
-    factAvailable: boolean;
-}
-
 export interface SalesPlanCard {
     plan: NonNullable<SalesPlanCardQuery['salesPlan']>;
     versions: SalesPlanVersion[];
-    metrics: SalesPlanMetric[];
 }
 
 export async function fetchSalesPlanCard(id: string): Promise<SalesPlanCard | null> {
@@ -63,7 +55,6 @@ export async function fetchSalesPlanCard(id: string): Promise<SalesPlanCard | nu
     return {
         plan: data.salesPlan,
         versions: data.salesPlanVersions,
-        metrics: data.salesPlanMetrics,
     };
 }
 
@@ -90,6 +81,8 @@ export interface SalesPlanFactRow {
     plan: number;
     fact: number | null;
     gap: number | null;
+    // Why the fact is null, as the server words it; shown through utils/salesPlanFactReason.
+    unavailableReason: string | null;
     computedAt: string;
 }
 
@@ -158,5 +151,4 @@ export const SALES_PLAN_KIND_VARIANT: Record<string, StatusBadgeVariant> = {
     head: 'cat-2',
     manager: 'cat-3',
     customer: 'cat-4',
-    brand: 'cat-5',
 };
