@@ -266,6 +266,14 @@ cannot widen data scope; the data a view shows still passes the list's own permi
 stay private to their administrator; a foreign personal view is a silent no-op.
 Saved views are capped (name 80, pageKey 64 of `[A-Za-z0-9._-]`, filters 16 KB JSON, 100 columns, 50 personal per administrator and 50 shared per list). The query is `tableViews` (renamed from `myTableViews`), so the manager and server must ship together.
 
+### Sales plans (#418)
+
+`ReadSalesPlans` opens the plans inside the `salesPlan` scope (manager `own`: the own manager line and below; department head
+`department`: the subtree of the own department; general director `all`); `EditSalesPlans` changes a draft inside that
+scope (targets for `department` and `all`, only `proposalAmount` of own lines for `own`); `SubmitSalesPlans` (department head,
+general director) sends a draft to the approvals service. Plan against fact also needs the analytics scope of the caller.
+Delivered to existing roles by the 1.1.65 release grants. Details: `docs/sales-planning.md`.
+
 ### Bulk operations (#337)
 
 One permission per operation type, never one for the whole menu item; the executor declares it and the catalog,

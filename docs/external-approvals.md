@@ -115,6 +115,29 @@ are the same values erp-integration already uses.
 When the consumer cannot start (missing setup or an unreachable broker) the first failure is logged as an error and the
 repeats as warnings.
 
+## Sales plan approvals (`sales-plan.approval`)
+
+A submitted sales plan version (`docs/sales-planning.md`) is approved by the same service. The flow mirrors the order flow:
+
+1. `SalesPlanSubmittedEvent` (central only) or the sender task's sweep (versions `submitted` for over a minute with no row)
+   writes one `external_plan_approval_request` row per version (unique `versionId`), with the exact body and a stable
+   `Idempotency-Key`; no HTTP happens there. A version whose owner has no ERP id is returned to its author at once.
+2. The sender task (every 15 s, central only) claims due rows, posts outside any transaction and records the answer with
+   the order flow's mapping and retry policy. A terminal answer or an exhausted budget marks the row `failed` and returns
+   the version to its author (`returned`); `not-required` approves it.
+3. A result whose approval or `causationId` belongs to a plan request is applied under the plan lock (`sales-plan:<id>`):
+   the result row is inserted first (`ON CONFLICT (eventId) DO NOTHING`), a result for another version number is stored
+   as `stale`, a repeat on a completed request as `rejected`, and otherwise `SalesPlanLifecycleService.applyDecision`
+   moves the version (approval supersedes the previous approved one and sets the effective version).
+
+Request body (documented here, not yet in the published contract): `approvalType` `sales-plan.approval`, `documentId` the
+version `uuid`, `documentVersion` the revision number, `initiator` and `participants.manager` the plan owner's ERP id,
+`currency` the default channel currency, optional https `documentUrl` (`<MANAGER_PUBLIC_URL>/sales-plans/<plan id>`),
+and `salesPlan`: `number` (`<plan number>-NN`), `period.from`/`to`, `basis`, optional `justification`,
+`department.id`/`name`, and `totals` (per metric, decimal amounts of the top lines). The published contract lists only
+`price.below-floor` and `credit.limit-exceeded`, so until the service accepts this type every request is answered with an
+error and the version goes back to its author; the type and its fields have to be agreed with the service team.
+
 ## Order mechanics
 
 The reservation gate, release on approval, manager override, cancel rule, edit re-evaluation, export skip and the

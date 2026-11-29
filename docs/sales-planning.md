@@ -76,10 +76,19 @@ one split of its customer line and the split sums to the parent.
 
 ## Access
 
-Until stage 2 no read or edit path is open outside the services, and the scope below is required before the first one is
-opened (allocation sums and copies included). Rights follow `docs/access-control.md`: a manager sees and edits his or her own lines, a department head the subtree of
-the department, the general director everything; reads are scoped before any aggregate, as for the manager card. Separate
-rights read, edit and submit a plan. Deciding belongs to the approvals service, not to a mivend right.
+Rights `ReadSalesPlans`, `EditSalesPlans` and `SubmitSalesPlans` (docs/access-control.md) gate the admin API; the
+`salesPlan` scope decides what each role sees, and it is applied before any aggregate, allocation sums included.
+
+- **Manager (own):** plans that carry a line of the caller's manager id (or of a manager who granted visibility); inside
+  them only that manager line and everything below it. The department line above is shown as a read-only total whose
+  sums cover the lines in scope only. A manager may change `proposalAmount` of the own lines in a draft, nothing else.
+- **Department head (department):** plans of the own department and the departments below it, whole; may edit lines,
+  create plans for the subtree, revise, withdraw and submit.
+- **General director (all):** every plan.
+
+Subjects are ERP ids: a department line carries the department ERP id, a manager line the administrator's ERP id, a
+customer line the counterparty ERP id and a brand line the manufacturer id, so the same keys serve the analytics
+service and a later seed from the ERP. Deciding belongs to the approvals service, not to a mivend right.
 
 ## Fact and plan against fact
 
@@ -87,17 +96,23 @@ The portal asks the analytics service for the fact of the plan's basis over the 
 fact and the expected gap next to each other with the computation time. Nothing is stored back. A fact the service
 cannot return yet (gross profit) is shown as unavailable, not as zero.
 
+`salesPlanFact` returns the rows of the top-level lines (or the children of a given line). Manager and customer lines
+read their own figure from the analytics service (dimension counterparty manager or customer, for the plan basis); a
+department line is the sum of its manager lines; a brand line has no fact yet. Amounts of one currency only (the one
+with the largest total) are converted to minor units. When the service does not answer, every fact is `null`.
+`gap` is fact minus plan.
+
 ## Stages
 
 | # | Stage | Result |
 | --- | --- | --- |
-| 1 | Skeleton | Plan, version, line model, allocation arithmetic with remainder, statuses and transitions, numbering, access, audit. Backend only. |
-| 2 | Editor | Manager portal registry and editor: allocation down the tree, remainders, revision compare. |
-| 3 | Fact | Plan against fact from the analytics service for both bases; reconciliation with the source. |
-| 4 | Approval | Submit to the approvals service and apply the result event; the outbox and stale-result rules above. |
-| 5 | Bottom-up | Managers propose amounts for their customers and brands from their own reports; the gap is shown. |
-| 6 | Gross profit | Analytics fixes the cost per sold line; plan against fact for profit. |
-| 7 | ERP plans | The Integration Service exports the sales-plan register; mivend seeds history. |
+| 1 | Skeleton | Done (1.1.63): plan, version, line model, allocation arithmetic with remainder, statuses and transitions, numbering, audit. |
+| 2 | Editor | Done: scoped admin API and rights, manager portal registry and editor, revision compare. |
+| 3 | Fact | Done for turnover: plan against fact from the analytics service for both bases. |
+| 4 | Approval | Wired: submit queues a request, the result is applied; waits for the approvals service to accept the `sales-plan.approval` type (docs/external-approvals.md). |
+| 5 | Bottom-up | Done: managers propose amounts on the own lines; the gap to the target is shown. |
+| 6 | Gross profit | Waits for the analytics service to fix the cost per sold line; the metric exists, its fact is unavailable. |
+| 7 | ERP plans | Waits for the Integration Service to export the sales-plan register; nothing is invented on this side. |
 | 8 | Forecast, potential, opportunities, KPI | Later, after the data is reliable. |
 
 Related: the manager card has placeholders for plan against fact and sales by key brand (#382); they are filled from
@@ -108,5 +123,5 @@ stage 3.
 - Definition of "active", "new" and "lost" customer and the rules for attributing a customer when the manager changes.
 - Which fact basis is the default for a plan; how returns not linked to an order are counted in `sales`.
 - Planning periods, approval deadlines and the rule for closing a period.
-- Approval routes in the approvals service (none exist yet); until then the outcome is approved or not approved.
+- Approval routes in the approvals service and its acceptance of the `sales-plan.approval` type; until then a request is answered with an error and the version goes back to its author.
 - Whether the customer dimension is mandatory or each department head decides the detail of his or her plan.
