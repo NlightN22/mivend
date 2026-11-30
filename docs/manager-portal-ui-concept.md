@@ -124,6 +124,8 @@ One page, no tabs, top to bottom:
    price over lines; a surcharge line subtracts nothing), Retro bonus total in money (only when the column below is
    shown), Delivery, Paid in ERP (a lower bound, only when known) and the emphasised order Total. Financial
    findings belong to the total and keep their mark on the Total row.
+   When free stock cuts the order, the large emphasised total is the potential shipment amount (what can ship now, see
+   `docs/payments.md`) and the ordered total stays beside it in the normal weight; equal amounts show one total.
 
    **Retro bonus column.** When the order's counterparty has at least one active retro-bonus rule,
    the lines table gets a "Retro bonus" column after Discount: the percent that covers the line and,

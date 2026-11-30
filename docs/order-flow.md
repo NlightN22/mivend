@@ -705,6 +705,8 @@ Order mechanics around the state (all central, each step reads the stored state,
   `NOT_REQUIRED` and the order stays held for a manager.
 - Export belt: `order.confirmed` is skipped with a distinct approval reason while the state blocks export; the redrive
   rebuilds it only when the stored state stopped blocking (the manual-send-hold release never releases it).
+- The credit limit is judged on the potential shipment amount (free warehouse stock caps each line), not the ordered
+  total; rule, formula and limits: `docs/payments.md`, "Potential shipment amount".
 - The customer always completes the order: no credit limit, floor price or missing assigned manager refuses it at
   checkout. The hard bans apply to the manager's approval. A no-manager order is placed on the manager route and held
   (`CREDIT_NO_MANAGER` / `FLOOR_NO_MANAGER`) until a manager is assigned or the order is changed or cancelled.

@@ -858,6 +858,27 @@ The checkout list below mixes a form (proforma invoice, online) with terms (defe
 | No limit | bank proforma invoice | proforma invoices generated and opened at once | immediately with a short reserve; a manager marks paid (no automatic tracking yet) | no |
 | No limit | card online | payment page at once | after payment | no |
 
+### Potential shipment amount (#437)
+
+The credit limit is judged on the **potential shipment amount**, not on the ordered total, because a short warehouse
+ships less than was ordered.
+
+- Per line: `lineTotalWithTax * min(quantity, free) / quantity`, rounded to kopecks, within `[0, lineTotalWithTax]`;
+  delivery is added whole while any line ships (a fully covered order equals its ordered total); nothing shippable is 0.
+- `free` is the best single branch warehouse location (a line reserves one location), the same read as the reserve
+  (`ReservationAvailabilityService.getFreeByLocation`) plus the line's own active reservation, so an order that already holds
+  its stock is not cut by its own hold. Read-only: no locks, no writes.
+- Free stock is on hand minus the reserve the stock stream carries; reserves the ERP holds for incoming documents are
+  not in it, so the shippable amount can be overstated. The read is one function (`freeStockByLine`) so a better source can
+  replace it. Organization stock is ignored on purpose: its register is unreliable and only produces warnings.
+- A cancelled or ERP-shipped order shows its ordered total (nothing left to judge against today's stock).
+- Open orders of the same customer in the exposure sum keep their stored amounts (`OpenDeferredExposureService`); they are
+  not recomputed against current stock.
+- The card payment stays on the full order total plus the existing excess: the customer pays what was ordered and the
+  unshipped part is settled by the ERP flow, so the limit amount and the card amount differ by design.
+- API: `Order.shippableAmount` (admin and shop, minor units) and `DeferredCreditPreview.shippableAmount` (rubles) next to
+  the ordered totals. UI: the shippable amount is the large total with the ordered total beside it; one number when equal.
+
 - The customer always completes the order: an over-limit or below-floor order of a customer without an assigned manager is
   placed and held (`CREDIT_NO_MANAGER` / `FLOOR_NO_MANAGER`), never refused; the hard bans apply to the manager's approval, and the order
   waits until a manager is assigned or the order is changed or cancelled.
