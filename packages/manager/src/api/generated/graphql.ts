@@ -1900,7 +1900,6 @@ export type CreateTaxRateInput = {
 export type CreateTerritoryInput = {
     assigneeAdministratorId?: InputMaybe<Scalars['ID']['input']>;
     channel: Scalars['String']['input'];
-    code: Scalars['String']['input'];
     departmentErpId: Scalars['String']['input'];
     name: Scalars['String']['input'];
     validFrom?: InputMaybe<Scalars['String']['input']>;
@@ -12353,7 +12352,6 @@ export type TeamMember = {
 export type Territory = {
     canEdit: Scalars['Boolean']['output'];
     channel: Scalars['String']['output'];
-    code: Scalars['String']['output'];
     currentAssigneeId: Maybe<Scalars['ID']['output']>;
     currentMemberCount: Scalars['Int']['output'];
     departmentErpId: Scalars['String']['output'];
@@ -12377,7 +12375,6 @@ export type TerritoryFilterParameter = {
     _or?: InputMaybe<Array<TerritoryFilterParameter>>;
     assigneeId?: InputMaybe<StringOperators>;
     channel?: InputMaybe<StringOperators>;
-    code?: InputMaybe<StringOperators>;
     createdAt?: InputMaybe<DateOperators>;
     departmentErpId?: InputMaybe<StringOperators>;
     name?: InputMaybe<StringOperators>;
@@ -12423,7 +12420,6 @@ export type TerritoryMemberListOptions = {
 
 export type TerritorySortParameter = {
     channel?: InputMaybe<SortOrder>;
-    code?: InputMaybe<SortOrder>;
     createdAt?: InputMaybe<SortOrder>;
     name?: InputMaybe<SortOrder>;
     status?: InputMaybe<SortOrder>;
@@ -17713,7 +17709,6 @@ export type TeamDirectoryCountsQuery = {
 export type TerritoryFieldsFragment = {
     id: string;
     uuid: string;
-    code: string;
     name: string;
     departmentErpId: string;
     channel: string;
@@ -17733,7 +17728,6 @@ export type TerritoriesPageQuery = {
         items: Array<{
             id: string;
             uuid: string;
-            code: string;
             name: string;
             departmentErpId: string;
             channel: string;
@@ -17753,7 +17747,6 @@ export type TerritoryCardQuery = {
     territory: {
         id: string;
         uuid: string;
-        code: string;
         name: string;
         departmentErpId: string;
         channel: string;
@@ -18966,7 +18959,6 @@ export const TerritoryFieldsFragmentDoc = new TypedDocumentString(
     fragment TerritoryFields on Territory {
   id
   uuid
-  code
   name
   departmentErpId
   channel
@@ -23564,7 +23556,6 @@ export const TerritoriesPageDocument = new TypedDocumentString(`
     fragment TerritoryFields on Territory {
   id
   uuid
-  code
   name
   departmentErpId
   channel
@@ -23582,7 +23573,6 @@ export const TerritoryCardDocument = new TypedDocumentString(`
     fragment TerritoryFields on Territory {
   id
   uuid
-  code
   name
   departmentErpId
   channel
