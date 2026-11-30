@@ -140,6 +140,11 @@ in price-entry: the floor and purchase price are computed server side, ERP-origi
   approval reason when the order would need a floor approval and the latest request of the current body is not approved
   (a manager override passes). The sweep (`FloorApprovalKind.findUnrequested`, orders waiting or reserved, not sent, updated 5 min to 7 days ago,
   scanned in a bounded batch) queues the missing request. A manager confirming before the request exists is covered by this guard.
+- A manager's manual price below the floor (`requestPriceAdjustment`, check `manager.price-adjustment-floor`) opens no internal
+  `priceAdjustmentApproval` request any more: the price is applied to the line at once and `OrderLinesEditedEvent` (kind `discount`)
+  re-evaluates the order, which asks for this kind like any other edit. The employee discount limit
+  (`manager.price-adjustment-discount-limit`) still opens the internal request, and with both reasons only that one is opened.
+  Internal floor requests already open are left to finish.
 - An order over both limits gets two requests; the aggregate order state is described in "Order mechanics".
 
 ## Sales plan approvals (`sales-plan.approval`)

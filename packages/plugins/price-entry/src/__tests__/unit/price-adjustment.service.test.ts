@@ -6,6 +6,15 @@ import type { ApprovalRequestService } from '@mivend/plugin-approval-workflow';
 import { PriceAdjustmentService } from '../../price-adjustment.service';
 import type { AccessScopeService } from '@mivend/plugin-access-control';
 import type { ChecksService } from '@mivend/plugin-checks';
+const floorFinding = {
+    checkCode: 'manager.price-adjustment-floor',
+    consequence: 'require-approval',
+};
+const limitFinding = {
+    checkCode: 'manager.price-adjustment-discount-limit',
+    consequence: 'require-approval',
+};
+
 function mockCtx(permissions: string[]): RequestContext {
     return {
         userHasPermissions: (p: string[]) => p.some(x => permissions.includes(x)),
@@ -20,6 +29,7 @@ describe('PriceAdjustmentService', () => {
         createRequest: ReturnType<typeof vi.fn>;
         decide: ReturnType<typeof vi.fn>;
     };
+    let eventBus: { publish: ReturnType<typeof vi.fn> };
     let service: PriceAdjustmentService;
     let visibleOrders: string[];
 
@@ -34,6 +44,7 @@ describe('PriceAdjustmentService', () => {
         const connection = { getRepository: () => orderLineRepo };
         orderService = { adjustOrderLine: vi.fn(async () => ({ id: 'order-1' })) };
         checks = { evaluate: vi.fn() };
+        eventBus = { publish: vi.fn() };
         approvalRequestService = {
             createRequest: vi.fn(async () => ({ id: 'req-1' })),
             decide: vi.fn(),
@@ -57,13 +68,17 @@ describe('PriceAdjustmentService', () => {
                     { lineId: 'line-1', reference: 100, effective: 80, percent: 20 },
                 ]),
             } as never,
+            eventBus as never,
         );
         visibleOrders = ['order-1'];
     });
 
     describe('requestAdjustment', () => {
         it('answers an order outside the scope like a missing one, applying and requesting nothing (#263)', async () => {
-            checks.evaluate.mockResolvedValue({ strongestConsequence: 'require-approval' });
+            checks.evaluate.mockResolvedValue({
+                findings: [limitFinding],
+                strongestConsequence: 'require-approval',
+            });
             visibleOrders = [];
             await expect(
                 service.requestAdjustment(
@@ -78,7 +93,7 @@ describe('PriceAdjustmentService', () => {
         });
 
         it('reads the line only within the given order', async () => {
-            checks.evaluate.mockResolvedValue({ strongestConsequence: 'warn' });
+            checks.evaluate.mockResolvedValue({ findings: [], strongestConsequence: 'warn' });
             await service.requestAdjustment(
                 mockCtx(['AdjustPriceWithinLimit']),
                 'order-1',
@@ -105,7 +120,7 @@ describe('PriceAdjustmentService', () => {
         });
 
         it('applies directly when the policy is loosened to warn, and checks the variant at the adjust-price stage', async () => {
-            checks.evaluate.mockResolvedValue({ strongestConsequence: 'warn' });
+            checks.evaluate.mockResolvedValue({ findings: [], strongestConsequence: 'warn' });
             const result = await service.requestAdjustment(
                 mockCtx(['AdjustPriceWithinLimit']),
                 'order-1',
@@ -131,7 +146,7 @@ describe('PriceAdjustmentService', () => {
         });
 
         it('applies the price directly and creates no approval request when the policy allows it', async () => {
-            checks.evaluate.mockResolvedValue({ strongestConsequence: null });
+            checks.evaluate.mockResolvedValue({ findings: [], strongestConsequence: null });
             const ctx = mockCtx(['AdjustPriceWithinLimit']);
 
             const result = await service.requestAdjustment(
@@ -151,7 +166,7 @@ describe('PriceAdjustmentService', () => {
         });
 
         it('rejects apply-directly when the caller lacks AdjustPriceWithinLimit, applying nothing', async () => {
-            checks.evaluate.mockResolvedValue({ strongestConsequence: null });
+            checks.evaluate.mockResolvedValue({ findings: [], strongestConsequence: null });
             const ctx = mockCtx([]);
 
             await expect(service.requestAdjustment(ctx, 'order-1', 'line-1', 9000)).rejects.toThrow(
@@ -161,7 +176,10 @@ describe('PriceAdjustmentService', () => {
         });
 
         it('creates an ApprovalRequest instead of applying when the policy requires approval', async () => {
-            checks.evaluate.mockResolvedValue({ strongestConsequence: 'require-approval' });
+            checks.evaluate.mockResolvedValue({
+                findings: [limitFinding],
+                strongestConsequence: 'require-approval',
+            });
             const ctx = mockCtx(['RequestPriceAdjustmentApproval']);
 
             const result = await service.requestAdjustment(
@@ -187,8 +205,56 @@ describe('PriceAdjustmentService', () => {
             expect(result).toEqual({ decision: 'requires-approval', approvalRequestId: 'req-1' });
         });
 
+        it('applies a floor-only finding at once, opens no internal request and publishes the edit event', async () => {
+            checks.evaluate.mockResolvedValue({
+                findings: [floorFinding],
+                strongestConsequence: 'require-approval',
+            });
+            const ctx = mockCtx(['AdjustPriceWithinLimit']);
+
+            const result = await service.requestAdjustment(ctx, 'order-1', 'line-1', 50);
+
+            expect(result).toEqual({ decision: 'apply-directly', approvalRequestId: null });
+            expect(orderService.adjustOrderLine).toHaveBeenCalled();
+            expect(approvalRequestService.createRequest).not.toHaveBeenCalled();
+            expect(eventBus.publish).toHaveBeenCalledWith(
+                expect.objectContaining({ orderId: 'order-1', kind: 'discount' }),
+            );
+        });
+
+        it('opens the internal request for the discount limit alone and applies nothing', async () => {
+            checks.evaluate.mockResolvedValue({
+                findings: [limitFinding],
+                strongestConsequence: 'require-approval',
+            });
+            const ctx = mockCtx(['RequestPriceAdjustmentApproval']);
+
+            const result = await service.requestAdjustment(ctx, 'order-1', 'line-1', 50);
+
+            expect(result.decision).toBe('requires-approval');
+            expect(orderService.adjustOrderLine).not.toHaveBeenCalled();
+            expect(eventBus.publish).not.toHaveBeenCalled();
+        });
+
+        it('with both reasons opens only the discount-limit request', async () => {
+            checks.evaluate.mockResolvedValue({
+                findings: [floorFinding, limitFinding],
+                strongestConsequence: 'require-approval',
+            });
+            const ctx = mockCtx(['RequestPriceAdjustmentApproval']);
+
+            const result = await service.requestAdjustment(ctx, 'order-1', 'line-1', 50);
+
+            expect(result.decision).toBe('requires-approval');
+            expect(approvalRequestService.createRequest).toHaveBeenCalledTimes(1);
+            expect(orderService.adjustOrderLine).not.toHaveBeenCalled();
+        });
+
         it('rejects requesting approval when the caller lacks RequestPriceAdjustmentApproval', async () => {
-            checks.evaluate.mockResolvedValue({ strongestConsequence: 'require-approval' });
+            checks.evaluate.mockResolvedValue({
+                findings: [limitFinding],
+                strongestConsequence: 'require-approval',
+            });
             const ctx = mockCtx([]);
 
             await expect(service.requestAdjustment(ctx, 'order-1', 'line-1', 100)).rejects.toThrow(

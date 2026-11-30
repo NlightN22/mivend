@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { ID } from '@vendure/common/lib/shared-types';
 import {
     EntityNotFoundError,
+    EventBus,
     ForbiddenError,
     InternalServerError,
     Logger,
@@ -19,7 +20,9 @@ import {
 import { ChecksService, MANAGER_STAGES, MANAGER_SUBJECT_TYPE } from '@mivend/plugin-checks';
 import type { ManagerActionSubject } from '@mivend/plugin-checks';
 import { OrderVisibilityService } from '@mivend/plugin-erp-order';
+import { OrderLinesEditedEvent } from '@mivend/plugin-reservation';
 
+import { PRICE_FLOOR_CHECK_CODE } from './price-adjustment-floor.check';
 import type { PriceAdjustmentParams, PriceDirection } from './price-adjustment-floor.check';
 import { LineDiscountService } from './line-discount.service';
 import { PriceAdjustmentDecision, loggerCtx } from './types';
@@ -39,8 +42,8 @@ interface PriceAdjustmentPayload {
     justification: string | null;
 }
 
-// The generic approval engine is requestType-agnostic; this service adds the pricing effect.
-// The order is mutated only after this requestType reaches "approved".
+// The pricing effect applies only after "approved". The floor reason opens no request here: the price is applied
+// and the order-level floor approval (external-approvals) holds the order.
 @Injectable()
 export class PriceAdjustmentService {
     constructor(
@@ -51,6 +54,7 @@ export class PriceAdjustmentService {
         private approvalRequestService: ApprovalRequestService,
         private orderVisibility: OrderVisibilityService,
         private lineDiscounts: LineDiscountService,
+        private eventBus: EventBus,
     ) {}
 
     async requestAdjustment(
@@ -89,7 +93,7 @@ export class PriceAdjustmentService {
                 direction,
             },
         };
-        const { strongestConsequence } = await this.checks.evaluate(
+        const { findings, strongestConsequence } = await this.checks.evaluate(
             ctx,
             MANAGER_SUBJECT_TYPE,
             subject,
@@ -98,8 +102,12 @@ export class PriceAdjustmentService {
         if (strongestConsequence === 'block') {
             throw new ForbiddenError();
         }
-        const decision: PriceAdjustmentDecision =
-            strongestConsequence === 'require-approval' ? 'requires-approval' : 'apply-directly';
+        const needsRequest = findings.some(
+            f => f.checkCode !== PRICE_FLOOR_CHECK_CODE && f.consequence === 'require-approval',
+        );
+        const decision: PriceAdjustmentDecision = needsRequest
+            ? 'requires-approval'
+            : 'apply-directly';
 
         if (decision === 'apply-directly') {
             if (!ctx.userHasPermissions([CustomPermission.AdjustPriceWithinLimit.Permission])) {
@@ -188,5 +196,6 @@ export class PriceAdjustmentService {
             `Applied manual price ${price} to orderLine ${orderLineId} (order ${orderId})`,
             loggerCtx,
         );
+        this.eventBus.publish(new OrderLinesEditedEvent(ctx, orderId, 'discount'));
     }
 }

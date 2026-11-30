@@ -812,7 +812,7 @@ The three manager-action controls (#242), all stage-scoped policies of the `mana
 | --- | --- | --- | --- | --- |
 | `manager.reservation-extension-days` | `extend-reservation` | requested extra days exceed the most permissive limit among all the actor's roles, or none of them has a limit row | `block` | `ReservationExtensionLimit` per role |
 | `manager.credit-term-extension` | `extend-credit-term` | requested days or amount exceed the limit of the policy **recipient** role, or that role has no limit row, or the policy has no recipient | `require-approval` (the escalated chain; no finding uses the single-step chain) | `CreditTermLimit` per role; the recipient (seeded `department-head`) is policy data, not code |
-| `manager.price-adjustment-floor` | `adjust-price` | requested price is below the floor price, or the variant has no floor price | `require-approval` | none |
+| `manager.price-adjustment-floor` | `adjust-price` | requested price is below the floor price, or the variant has no floor price | `require-approval`: the price is applied at once and the order-level floor approval (`docs/external-approvals.md`) holds the order; no internal request | none |
 
 ### Discount limits (#320)
 
@@ -845,8 +845,9 @@ discount above the ceiling is still flagged after a reduction: `revertOrderLineD
 `block` policy on this finding is discouraged.
 
 **The price floor stays a separate boundary.** A request below the floor (or with no known floor) is `require-approval`
-(`manager.price-adjustment-floor`); the employee limit never overrides it and no extra right exists for it: the same
-approver rule below applies.
+(`manager.price-adjustment-floor`) and is decided by the external floor approval on the order, not by an internal request (#436);
+the employee limit never overrides it and no extra right exists for it. Only the discount-limit reason opens the internal
+request below; a manager needs `AdjustPriceWithinLimit` to apply a floor-only price.
 
 | Code | Subject / stage | Finding when | Default |
 | --- | --- | --- | --- |
@@ -856,7 +857,7 @@ approver rule below applies.
 Approver eligibility is decided by `ApprovalEligibilityRegistry` (approval-workflow, asked on every approval, never on a
 rejection) with the rule of `priceAdjustmentApproval` (`mayApprovePrice`): on top of the step's existing permission
 (`ApproveDiscountRequest`), the approver's own limit (no row = 0%) must be at least as deep as the requested discount; a
-deeper-or-equal limit approves a shallower request. It applies to floor requests too. Both the dedicated and the generic
+deeper-or-equal limit approves a shallower request. Internal floor requests opened before #436 follow it too. Both the dedicated and the generic
 decide mutation go through it. `ApprovalRequest.viewerCanApprove` and `viewerCanReject` (single-request fields, not for lists) come from the same `mayDecide` predicate `decide()` uses, so the manager UI never offers what the server refuses.
 
 `reduceOrderLineDiscount(orderId, orderLineId, targetUnitPrice)` raises a manual price: it accepts a unit price from the

@@ -11,6 +11,7 @@ import {
 
 import type { ApprovalKind } from '../../approval-kind';
 import { ExternalApprovalRequestService } from '../../external-approval-request.service';
+import { reevaluateEditedOrder } from '../../order-edit-reevaluation.service';
 import { FloorApprovalKind } from '../../floor-approval-kind';
 import { FLOOR_NO_FLOOR_CODE } from '../../floor-facts';
 import type { FloorLoad } from '../../floor-facts.service';
@@ -207,6 +208,30 @@ describe('floor request flow', () => {
         await requests([floorKind(requestLoad())]).ensureRequested(ctx, id);
         await requests([floorKind(requestLoad(9_000))]).ensureRequested(ctx, id);
         expect((await rowsOf(uuid)).map(r => r.version)).toEqual([1, 2]);
+    });
+
+    it('a manual price edit below the floor re-evaluates the order into one floor request', async () => {
+        const { id, uuid } = await seedOrder();
+        const kind = floorKind(requestLoad(100));
+        const service = requests([kind]);
+        const store = {
+            read: async () => ({
+                state: 'PaymentAuthorized',
+                overLimitPlaced: false,
+                approvalState: 'NOT_REQUIRED',
+            }),
+        };
+        const assessment = {
+            stillExceeded: async () => false,
+            otherKindRequired: async () => true,
+        };
+        for (let i = 0; i < 2; i++) {
+            expect(await reevaluateEditedOrder(store as never, assessment, service, ctx, id)).toBe(
+                'requested',
+            );
+        }
+        expect(await rowsOf(uuid)).toEqual([{ approvalType: FLOOR_APPROVAL_TYPE, version: 1 }]);
+        expect((await stateOf(id)).s).toBe('AWAITING_APPROVAL');
     });
 
     it('an order over both limits gets two requests', async () => {
