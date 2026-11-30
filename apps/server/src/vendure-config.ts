@@ -1011,7 +1011,6 @@ export const config: VendureConfig = {
         MoqPlugin,
         SavedViewsPlugin,
         SalesPlanningPlugin,
-        TerritoriesPlugin,
         StaffSearchPlugin,
         BulkOperationsPlugin,
         AnalyticsPlugin.init({
@@ -1023,6 +1022,8 @@ export const config: VendureConfig = {
         }),
         // After every plugin that registers a scheduled task: it labels their writes in the journal.
         ChangeJournalPlugin.init({}),
+        // After the change journal: its admin schema declares the journal types the territory schema uses.
+        TerritoriesPlugin,
         CustomFieldWritePolicyPlugin,
     ],
 };
