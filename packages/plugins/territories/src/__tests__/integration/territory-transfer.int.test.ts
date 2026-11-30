@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { EntityNotFoundError } from '@vendure/core';
 import { dropTestSchema } from 'shared';
 
 import { TerritoryMember } from '../../entities/territory-member.entity';
@@ -73,7 +74,10 @@ describe('preview and create', () => {
         expect(row.counterparties).toHaveLength(1);
         const stranger = Number((await f.counterparty(true)).id);
         await expect(draft(toOtherHead, [stranger])).rejects.toThrow(/Not current members/);
-        const inactive = await member(from, false);
+        const inactive = await member(from);
+        await f.dataSource.query(
+            `UPDATE "counterparty" SET "isActive" = false WHERE id = ${inactive}`,
+        );
         await expect(draft(toOtherHead, [inactive])).rejects.toThrow(/inactive/);
         const other = Number((await f.territory('c', 'dept-1', 'b2c')).id);
         await expect(draft(other, [cp])).rejects.toThrow(/different sales channels/);
@@ -141,7 +145,8 @@ describe('another head: approval', () => {
         await expect(f.transfers.submit(f.ctx, id)).rejects.toThrow(/no ERP user id/);
         f.state.erpIds.set('2', 'erp-2');
         f.state.scope = { kind: 'all', administratorId: '2' };
-        await expect(f.transfers.submit(f.ctx, id)).rejects.toThrow(/submit the transfer/);
+        const own = await draft(toOtherHead, [cp]);
+        await expect(f.transfers.submit(f.ctx, own)).rejects.toThrow(/submit the transfer/);
         expect(f.port.enqueued).toEqual([]);
     });
 
@@ -293,9 +298,7 @@ describe('cancel and scope', () => {
     it('a head of another department cannot move from a territory outside the scope', async () => {
         const cp = await member(from);
         f.state.scope = { kind: 'department', administratorId: '3', departmentId: 'dept-9' };
-        await expect(draft(toOtherHead, [cp])).rejects.toThrow(
-            /not found|EntityNotFound|Territory/i,
-        );
+        await expect(draft(toOtherHead, [cp])).rejects.toBeInstanceOf(EntityNotFoundError);
     });
 
     it('lists the requests of a territory, as source and as target', async () => {

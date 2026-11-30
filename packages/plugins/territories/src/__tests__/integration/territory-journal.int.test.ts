@@ -28,6 +28,12 @@ beforeAll(async () => {
 beforeEach(async () => {
     await f.reset();
     await f.dataSource.query('TRUNCATE "change_journal_entry"');
+    await f.dataSource.query(`INSERT INTO "department" ("erpId", "name") VALUES ('dept-1', 'D1')`);
+    f.state.departments = new Map([
+        ['1', 'dept-1'],
+        ['2', 'dept-1'],
+        ['3', 'dept-1'],
+    ]);
     own = Number((await f.territory('own', 'dept-1', 'b2b')).id);
     foreign = Number((await f.territory('foreign', 'dept-1', 'b2c')).id);
 });

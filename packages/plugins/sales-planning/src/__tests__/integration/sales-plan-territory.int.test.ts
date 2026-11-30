@@ -30,9 +30,11 @@ let lifecycle: SalesPlanLifecycleService;
 let sequence = 0;
 let composition: Record<number, TerritoryCompositionDto>;
 const erpIdOfAdministrator: Record<string, string | null> = {
+    '2': 'head-2',
     '3': 'mgr-3',
     '4': 'mgr-4',
     '5': null,
+    '6': 'head-6',
 };
 
 const { schema, extra } = testSchemaOptions('sales_plan_territory');

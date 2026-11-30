@@ -72,6 +72,9 @@ describe('territory coverage', () => {
         await f.dataSource.query('UPDATE "counterparty" SET "isActive" = false');
         await f.members.close(f.ctx, territory, [cp], '2026-02-01');
         await f.dataSource.query('UPDATE "counterparty" SET "isActive" = true');
+        await f.dataSource.query(
+            `UPDATE "counterparty" SET "createdAt" = '2025-01-01' WHERE id = ${cp}`,
+        );
         const list = await f.coverage.withoutTerritory(f.ctx, b2b, {});
         expect(list.items.map(i => i.id)).toEqual([String(cp), expect.any(String)]);
         expect(list.items[0].daysWithout).toBeGreaterThan(30);

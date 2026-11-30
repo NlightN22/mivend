@@ -63,6 +63,12 @@ beforeAll(async () => {
     await dataSource.query(`CREATE TABLE external_plan_approval_request (
         id SERIAL PRIMARY KEY, status varchar NOT NULL, outcome varchar, "sentAt" timestamptz,
         "createdAt" timestamp NOT NULL DEFAULT now())`);
+    await dataSource.query(`CREATE TABLE external_transfer_approval_request (
+        id SERIAL PRIMARY KEY, status varchar NOT NULL, outcome varchar, "sentAt" timestamptz,
+        "createdAt" timestamp NOT NULL DEFAULT now())`);
+    await dataSource.query(
+        `CREATE TABLE external_territory_task_episode (id SERIAL PRIMARY KEY, "sendStatus" varchar NOT NULL DEFAULT 'idle')`,
+    );
     await dataSource.query(
         `CREATE TABLE external_approval_result (id SERIAL PRIMARY KEY, status varchar NOT NULL)`,
     );
@@ -73,7 +79,7 @@ beforeAll(async () => {
 
 beforeEach(async () => {
     await dataSource.query(
-        `TRUNCATE "order", external_approval_request, external_plan_approval_request, external_approval_result`,
+        `TRUNCATE "order", external_approval_request, external_plan_approval_request, external_transfer_approval_request, external_territory_task_episode, external_approval_result`,
     );
 });
 
