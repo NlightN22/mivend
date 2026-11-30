@@ -1351,6 +1351,12 @@ export type CounterpartyFilterParameter = {
     shortName?: InputMaybe<GroupStringOperators>;
 };
 
+/** An ERP counterparty group, for the control picker. */
+export type CounterpartyGroup = {
+    erpId: Scalars['String']['output'];
+    name: Scalars['String']['output'];
+};
+
 export type CounterpartyLastOrder = {
     counterpartyId: Scalars['ID']['output'];
     lastOrderAt: Scalars['DateTime']['output'];
@@ -5376,6 +5382,8 @@ export type Mutation = {
     setSettingsStoreValues: Array<SetSettingsStoreValueResult>;
     setTableViewDefault: Maybe<SavedTableView>;
     setTerritoryAssignee: TerritoryAssignee;
+    /** Watch or stop watching a group in a channel; repeating it changes nothing. */
+    setTerritoryControl: Scalars['Boolean']['output'];
     setTerritoryHead: Territory;
     setTradingPointActive: TradingPoint;
     settlePayment: SettlePaymentResult;
@@ -6603,6 +6611,12 @@ export type MutationSetTerritoryAssigneeArgs = {
     administratorId: Scalars['ID']['input'];
     territoryId: Scalars['ID']['input'];
     validFrom?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type MutationSetTerritoryControlArgs = {
+    channelId: Scalars['ID']['input'];
+    controlled: Scalars['Boolean']['input'];
+    groupErpId: Scalars['String']['input'];
 };
 
 export type MutationSetTerritoryHeadArgs = {
@@ -9545,6 +9559,7 @@ export type Query = {
     counterpartyContracts: CounterpartyContractPage;
     /** Typeahead for the list filter: shortName | inn values among the counterparties the caller may list */
     counterpartyFilterSuggestions: Array<Scalars['String']['output']>;
+    counterpartyGroups: Array<CounterpartyGroup>;
     /** Balance, turnover and open orders of one counterparty; null when it is outside the caller's scope; needs the credit right. */
     counterpartyMetrics: Maybe<CounterpartyMetrics>;
     counterpartyOverdue: Maybe<CounterpartyOverdue>;
@@ -9808,6 +9823,7 @@ export type Query = {
     territories: TerritoryList;
     territory: Maybe<Territory>;
     territoryAssignees: Array<TerritoryAssignee>;
+    territoryControls: Array<TerritoryControl>;
     territoryCoverage: Array<TerritoryCoverageCard>;
     /** Journal entries of the territory, its members and its assignees (ReadChangeJournal), newest first. */
     territoryJournal: ChangeJournalPage;
@@ -10030,6 +10046,11 @@ export type QueryCounterpartyFilterSuggestionsArgs = {
     group?: InputMaybe<Scalars['Boolean']['input']>;
     limit?: InputMaybe<Scalars['Int']['input']>;
     prefix: Scalars['String']['input'];
+};
+
+export type QueryCounterpartyGroupsArgs = {
+    search?: InputMaybe<Scalars['String']['input']>;
+    take?: InputMaybe<Scalars['Int']['input']>;
 };
 
 export type QueryCounterpartyMetricsArgs = {
@@ -12527,12 +12548,20 @@ export type TerritoryAssignee = {
     validTo: Maybe<Scalars['String']['output']>;
 };
 
-/** One card of the coverage view: active counterparties of a department in a channel. */
+/** A group and channel the coverage control watches. */
+export type TerritoryControl = {
+    channelId: Scalars['ID']['output'];
+    channelName: Scalars['String']['output'];
+    groupErpId: Scalars['String']['output'];
+    groupName: Scalars['String']['output'];
+};
+
+/** One card of the coverage view: active counterparties of a watched group in a channel. */
 export type TerritoryCoverageCard = {
     channelId: Scalars['ID']['output'];
     channelName: Scalars['String']['output'];
-    departmentErpId: Maybe<Scalars['String']['output']>;
-    departmentName: Maybe<Scalars['String']['output']>;
+    groupErpId: Scalars['String']['output'];
+    groupName: Scalars['String']['output'];
     total: Scalars['Int']['output'];
     withTerritory: Scalars['Int']['output'];
     withoutTerritory: Scalars['Int']['output'];
@@ -12846,9 +12875,9 @@ export type TwoFactorStatus = {
 export type UnassignedCounterparty = {
     /** Days since the counterparty was last in a territory of the channel, or was created. */
     daysWithout: Scalars['Int']['output'];
-    departmentErpId: Maybe<Scalars['String']['output']>;
-    departmentName: Maybe<Scalars['String']['output']>;
     erpId: Scalars['String']['output'];
+    groupErpId: Maybe<Scalars['String']['output']>;
+    groupName: Maybe<Scalars['String']['output']>;
     id: Scalars['ID']['output'];
     name: Scalars['String']['output'];
 };
@@ -12857,7 +12886,7 @@ export type UnassignedCounterpartyFilterParameter = {
     _and?: InputMaybe<Array<UnassignedCounterpartyFilterParameter>>;
     _or?: InputMaybe<Array<UnassignedCounterpartyFilterParameter>>;
     daysWithout?: InputMaybe<NumberOperators>;
-    departmentErpId?: InputMaybe<StringOperators>;
+    groupName?: InputMaybe<StringOperators>;
     name?: InputMaybe<StringOperators>;
 };
 
@@ -18256,12 +18285,39 @@ export type SetTerritoryHeadMutationVariables = Exact<{
 
 export type SetTerritoryHeadMutation = { setTerritoryHead: { id: string } };
 
+export type TerritoryControlsQueryVariables = Exact<{ [key: string]: never }>;
+
+export type TerritoryControlsQuery = {
+    territoryControls: Array<{
+        groupErpId: string;
+        groupName: string;
+        channelId: string;
+        channelName: string;
+    }>;
+};
+
+export type CounterpartyGroupsQueryVariables = Exact<{
+    take?: InputMaybe<Scalars['Int']['input']>;
+}>;
+
+export type CounterpartyGroupsQuery = {
+    counterpartyGroups: Array<{ erpId: string; name: string }>;
+};
+
+export type SetTerritoryControlMutationVariables = Exact<{
+    groupErpId: Scalars['String']['input'];
+    channelId: Scalars['ID']['input'];
+    controlled: Scalars['Boolean']['input'];
+}>;
+
+export type SetTerritoryControlMutation = { setTerritoryControl: boolean };
+
 export type TerritoryCoverageQueryVariables = Exact<{ [key: string]: never }>;
 
 export type TerritoryCoverageQuery = {
     territoryCoverage: Array<{
-        departmentErpId: string | null;
-        departmentName: string | null;
+        groupErpId: string;
+        groupName: string;
         channelId: string;
         channelName: string;
         total: number;
@@ -18282,8 +18338,8 @@ export type CounterpartiesWithoutTerritoryQuery = {
             id: string;
             erpId: string;
             name: string;
-            departmentErpId: string | null;
-            departmentName: string | null;
+            groupErpId: string | null;
+            groupName: string | null;
             daysWithout: number;
         }>;
     };
@@ -24454,11 +24510,41 @@ export const SetTerritoryHeadDocument = new TypedDocumentString(`
     SetTerritoryHeadMutation,
     SetTerritoryHeadMutationVariables
 >;
+export const TerritoryControlsDocument = new TypedDocumentString(`
+    query TerritoryControls {
+  territoryControls {
+    groupErpId
+    groupName
+    channelId
+    channelName
+  }
+}
+    `) as unknown as TypedDocumentString<TerritoryControlsQuery, TerritoryControlsQueryVariables>;
+export const CounterpartyGroupsDocument = new TypedDocumentString(`
+    query CounterpartyGroups($take: Int) {
+  counterpartyGroups(take: $take) {
+    erpId
+    name
+  }
+}
+    `) as unknown as TypedDocumentString<CounterpartyGroupsQuery, CounterpartyGroupsQueryVariables>;
+export const SetTerritoryControlDocument = new TypedDocumentString(`
+    mutation SetTerritoryControl($groupErpId: String!, $channelId: ID!, $controlled: Boolean!) {
+  setTerritoryControl(
+    groupErpId: $groupErpId
+    channelId: $channelId
+    controlled: $controlled
+  )
+}
+    `) as unknown as TypedDocumentString<
+    SetTerritoryControlMutation,
+    SetTerritoryControlMutationVariables
+>;
 export const TerritoryCoverageDocument = new TypedDocumentString(`
     query TerritoryCoverage {
   territoryCoverage {
-    departmentErpId
-    departmentName
+    groupErpId
+    groupName
     channelId
     channelName
     total
@@ -24474,8 +24560,8 @@ export const CounterpartiesWithoutTerritoryDocument = new TypedDocumentString(`
       id
       erpId
       name
-      departmentErpId
-      departmentName
+      groupErpId
+      groupName
       daysWithout
     }
     totalItems
