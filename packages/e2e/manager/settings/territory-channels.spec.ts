@@ -49,7 +49,7 @@ test.describe
         }
     });
 
-    test('a created channel replaces the notice with coverage cards (positive)', async ({
+    test('a created channel replaces the notice with the watched-groups hint, no false full coverage (positive)', async ({
         page,
     }) => {
         await page.goto('/settings/sales-channels');
@@ -60,9 +60,10 @@ test.describe
         await expect(main.getByText(CHANNEL)).toBeVisible({ timeout: 15000 });
 
         await page.goto('/territory-coverage');
-        await expect(page.getByRole('main').getByText(CHANNEL).first()).toBeVisible({
+        await expect(page.getByRole('main').getByText('No group is watched yet.')).toBeVisible({
             timeout: 15000,
         });
         await expect(page.getByText('No sales channel yet')).toHaveCount(0);
+        await expect(page.getByText('Every counterparty has a territory')).toHaveCount(0);
     });
 });
