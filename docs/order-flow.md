@@ -252,6 +252,7 @@ into a real, queryable field" convention (see the `backend-plugin-rules` skill's
 
 ### Reserve what is free (#437)
 
+
 The ERP never rejects an order for short stock: it reserves what is free, splits the line and carries on.
 `reserveOrder` does the same. Per line it takes the location with the most free stock (the one existing
 `freeQuantity`, under the stock-level lock) and reserves `min(ordered, max(free, 0))`; a line with nothing
@@ -271,6 +272,9 @@ Two concurrent reserves of one stock never over-reserve: the second gets only wh
   sweeps work on rows, so an order with no row is not cancelled at its deadline by mivend. Line edits
   happen before the send and do not depend on the reserved quantity. `INSUFFICIENT_STOCK` stays in the
   failure-reason enum for old orders only; no code produces it any more.
+
+- Known: the customer-facing status text of `RESERVED` still reads as stock reserved, though an order that got no stock is also `RESERVED`; the manager card flags such lines, the storefront does not.
+- After a staff line edit the reservation rows are informational: the edit changes Vendure stock allocations, not rows, so a row quantity need not equal the line quantity.
 
 ### TTL (decided)
 

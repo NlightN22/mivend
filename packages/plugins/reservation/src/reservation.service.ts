@@ -114,14 +114,14 @@ export class ReservationService {
                     if (order.customFields?.isExternal === true) {
                         throw new OrderNotEligibleError('Orders from the ERP are managed there');
                     }
-                    // RESERVED without active rows is an order that got no stock: it must not grab stock after its send.
-                    if (order.customFields?.reservationState === 'RESERVED') return [];
                     if (order.lines.length === 0) {
                         throw new OrderNotEligibleError('Order has no lines');
                     }
                     if (order.state === 'Cancelled') {
                         throw new OrderNotEligibleError('Order is cancelled');
                     }
+                    // RESERVED without active rows is an order that got no stock: it must not grab stock after its send.
+                    if (order.customFields?.reservationState === 'RESERVED') return [];
 
                     // Before the gates below: a held order waits, its cause shown as a finding; no trigger waives it.
                     if (await this.orderChecks.isHeld(txCtx, String(order.id))) {
