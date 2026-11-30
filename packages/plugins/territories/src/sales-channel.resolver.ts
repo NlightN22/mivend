@@ -2,6 +2,7 @@ import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { Allow, Ctx, ID, RequestContext, Transaction } from '@vendure/core';
 import { CustomPermission } from '@mivend/plugin-access-control';
 
+import { entityId } from './entity-id';
 import { SalesChannelService } from './sales-channel.service';
 import type { SalesChannelDto, SalesChannelListOptions } from './types';
 
@@ -39,7 +40,7 @@ export class SalesChannelResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { id: ID; name: string },
     ): Promise<SalesChannelDto> {
-        return this.channels.rename(ctx, Number(args.id), args.name);
+        return this.channels.rename(ctx, entityId(args.id), args.name);
     }
 
     @Mutation()
@@ -49,6 +50,6 @@ export class SalesChannelResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { id: ID; active: boolean },
     ): Promise<SalesChannelDto> {
-        return this.channels.setActive(ctx, Number(args.id), args.active);
+        return this.channels.setActive(ctx, entityId(args.id), args.active);
     }
 }

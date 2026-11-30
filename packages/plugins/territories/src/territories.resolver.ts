@@ -2,6 +2,7 @@ import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { Allow, Ctx, ID, RequestContext, Transaction } from '@vendure/core';
 import { CustomPermission } from '@mivend/plugin-access-control';
 
+import { entityId } from './entity-id';
 import { TerritoryMemberService } from './territory-member.service';
 import { TerritoryReadService } from './territory-read.service';
 import { TerritoryWriteService } from './territory-write.service';
@@ -55,7 +56,7 @@ export class TerritoriesResolver {
     @Query()
     @Allow(READ)
     territory(@Ctx() ctx: RequestContext, @Args() args: { id: ID }): Promise<TerritoryDto | null> {
-        return this.read.get(ctx, Number(args.id));
+        return this.read.get(ctx, entityId(args.id));
     }
 
     @Query()
@@ -64,7 +65,7 @@ export class TerritoriesResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { territoryId: ID; options?: TerritoryMemberListOptions },
     ): Promise<{ items: TerritoryMemberDto[]; totalItems: number }> {
-        return this.read.members(ctx, Number(args.territoryId), args.options);
+        return this.read.members(ctx, entityId(args.territoryId), args.options);
     }
 
     @Query()
@@ -73,7 +74,7 @@ export class TerritoriesResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { territoryId: ID },
     ): Promise<TerritoryAssigneeDto[]> {
-        return this.read.assignees(ctx, Number(args.territoryId));
+        return this.read.assignees(ctx, entityId(args.territoryId));
     }
 
     @Query()
@@ -82,7 +83,7 @@ export class TerritoriesResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { channelId: ID; take?: number; skip?: number },
     ): ReturnType<TerritoryReadService['counterpartiesWithoutTerritory']> {
-        return this.read.counterpartiesWithoutTerritory(ctx, Number(args.channelId), args);
+        return this.read.counterpartiesWithoutTerritory(ctx, entityId(args.channelId), args);
     }
 
     @Mutation()
@@ -105,7 +106,7 @@ export class TerritoriesResolver {
     ): Promise<TerritoryMemberDto[]> {
         const rows = await this.members.add(
             ctx,
-            Number(args.territoryId),
+            entityId(args.territoryId),
             args.counterpartyIds.map(Number),
             args.validFrom,
         );
@@ -121,7 +122,7 @@ export class TerritoriesResolver {
     ): Promise<TerritoryMemberDto[]> {
         const rows = await this.members.close(
             ctx,
-            Number(args.territoryId),
+            entityId(args.territoryId),
             args.counterpartyIds.map(Number),
             args.validTo,
         );
@@ -137,7 +138,7 @@ export class TerritoriesResolver {
     ): Promise<TerritoryAssigneeDto> {
         const row = await this.write.setAssignee(
             ctx,
-            Number(args.territoryId),
+            entityId(args.territoryId),
             String(args.administratorId),
             args.validFrom,
         );

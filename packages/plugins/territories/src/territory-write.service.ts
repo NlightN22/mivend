@@ -9,6 +9,7 @@ import { Department } from '@mivend/plugin-access-control';
 import { findBounded, withAggregateLock } from 'shared';
 import { IsNull } from 'typeorm';
 
+import { entityId } from './entity-id';
 import { assertCloseDate, assertIsoDay, todayIso } from './date-rules';
 import { SalesChannel } from './entities/sales-channel.entity';
 import { Territory } from './entities/territory.entity';
@@ -43,7 +44,7 @@ export class TerritoryWriteService {
                 .findOneBy({ erpId: input.departmentErpId });
             if (!department) throw new UserInputError('Unknown department');
             const channel = await this.connection.getRepository(txCtx, SalesChannel).findOne({
-                where: { id: Number(input.channelId) },
+                where: { id: entityId(input.channelId) },
                 lock: { mode: 'pessimistic_read' },
             });
             if (!channel) throw new UserInputError('Unknown sales channel');
