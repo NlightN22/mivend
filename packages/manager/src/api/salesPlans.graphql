@@ -101,6 +101,7 @@ query SalesPlanFact($versionId: ID!) {
             plan
             fact
             gap
+            outsideFact
             unavailableReason
             computedAt
         }

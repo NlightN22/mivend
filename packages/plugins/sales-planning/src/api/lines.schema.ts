@@ -26,6 +26,8 @@ export const linesSdl = `
         plan: Money!
         fact: Money
         gap: Money
+        "Territory plans, manager line: the assignee's turnover outside the territory members (whole turnover minus the members); null when unknown."
+        outsideFact: Money
         "Why fact is null: unsupported filter, empty slice set, no fact source, no analytics right, mixed currencies, fact request too large or analytics unavailable."
         unavailableReason: String
         computedAt: DateTime!

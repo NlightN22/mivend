@@ -5,7 +5,9 @@ import {
     dominantCurrency,
     factOfLines,
     minorByDimension,
+    outsideOfLines,
     sumTables,
+    type FactTable,
 } from '../../sales-plan-fact-calc';
 
 describe('minorByDimension', () => {
@@ -135,5 +137,46 @@ describe('dominantCurrency', () => {
         ).toBe('USD');
         expect(dominantCurrency([{ dimensionId: 'm', currency: 'RUB', amount: 'n/a' }])).toBeNull();
         expect(dominantCurrency([])).toBeNull();
+    });
+});
+
+describe('territory plan fact', () => {
+    const lines = [
+        { id: 1, parentLineId: null, kind: 'department' as const, subjectId: 'dep' },
+        { id: 2, parentLineId: 1, kind: 'manager' as const, subjectId: 'mgr-1' },
+        { id: 3, parentLineId: 2, kind: 'customer' as const, subjectId: 'c1' },
+        { id: 4, parentLineId: 2, kind: 'customer' as const, subjectId: 'c2' },
+    ];
+    const table = (entries: Array<[string, number]>, complete = true): FactTable => ({
+        values: new Map(entries),
+        complete,
+    });
+    const managers = table([['mgr-1', 1000]]);
+    const customers = table([
+        ['c1', 300],
+        ['c2', 200],
+        ['other', 900],
+    ]);
+
+    it('gives the manager the sum of the territory members, not the whole turnover', () => {
+        const fact = factOfLines(lines, managers, customers, true);
+        expect(fact.get(2)).toBe(500);
+        expect(fact.get(1)).toBe(500);
+        expect(factOfLines(lines, managers, customers).get(2)).toBe(1000);
+    });
+
+    it('computes the turnover outside the territory and leaves it unknown without a figure', () => {
+        const fact = factOfLines(lines, managers, customers, true);
+        expect(outsideOfLines(lines, managers, fact).get(2)).toBe(500);
+        expect(outsideOfLines(lines, null, fact).has(2)).toBe(false);
+        const unknown = factOfLines(lines, managers, table([['c1', 1]], false), true);
+        expect(unknown.get(2)).toBeNull();
+        expect(outsideOfLines(lines, managers, unknown).has(2)).toBe(false);
+    });
+
+    it('a manager without members has zero once customers were asked', () => {
+        const alone = lines.slice(0, 2);
+        expect(factOfLines(alone, managers, customers, true).get(2)).toBe(0);
+        expect(factOfLines(alone, managers, null, true).get(2)).toBeNull();
     });
 });

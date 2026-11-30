@@ -98,9 +98,15 @@ A plan can belong to one territory (`docs/territories.md`): `createSalesPlan(ter
 `territoryId, periodStart, periodEnd`; the department index applies to plans without a territory). The department comes from the territory
 (a different `departmentErpId` is refused), the channel is the territory channel.
 
+**Model.** The department head creates the territories and the plan of each territory and is the plan owner and author. The tree of a territory plan is
+department, then manager (the assignee), then customers (the members); the head is not a line of the tree. The manager line is allowed directly under the department
+line only in a plan that has a territory; every other plan keeps the department, head, manager, customer tree. The fact is counted by the territory members: a
+customer line reads its own figure, the manager line is the sum of its customer lines, and the assignee's turnover outside the members is shown separately
+(`SalesPlanFactRow.outsideFact`).
+
 - **Lines are created with the plan**, per frozen KPI, all at zero: the department line, the manager line of the assignee on the **period start** (`subjectId` = the
   assignee's ERP user id), and one customer line per member on that date (counterparty ERP ids). A `manager` line may sit directly under a `department`
-  line: a territory plan has no head layer.
+  line in a territory plan only (it has no head layer).
 - **Snapshot** (`territory {id, name, channel}`, `assignee {administratorId, erpId} | null`, `members` as counterparty ERP ids, `composedOn`) is stored with the KPIs; the
   members count against the 50,000-id limit of the snapshot together with the slice sets, and members times KPIs may not exceed the line ceiling. The composition is
   read under the territory locks (`docs/territories.md`).

@@ -118,7 +118,10 @@ export class SalesPlanService {
                 .getRepository(txCtx, SalesPlanVersion)
                 .findOneByOrFail({ id: versionId });
             if (version.status !== 'draft') throw new Error('Only a draft version can be edited');
-            validateLineTree(lines);
+            const plan = await this.connection
+                .getRepository(txCtx, SalesPlan)
+                .findOneByOrFail({ id: planId });
+            validateLineTree(lines, { territory: plan.territoryId !== null });
             assertKnownKpis(version.snapshot, lines);
             const repo = this.connection.getRepository(txCtx, SalesPlanLine);
             await repo.delete({ versionId });

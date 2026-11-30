@@ -14,7 +14,7 @@ import {
 } from './kpi-rules';
 import { mapLimit } from './map-limit';
 import { levelOf } from './line-scope';
-import { factOfLines, sumTables, type FactTable } from './sales-plan-fact-calc';
+import { factOfLines, outsideOfLines, sumTables, type FactTable } from './sales-plan-fact-calc';
 import { SalesPlanLinesService } from './sales-plan-lines.service';
 import { businessTimeZone, periodBounds } from './sales-plan-period';
 import type { PlanBasis } from './types';
@@ -25,6 +25,8 @@ export interface SalesPlanFactRowDto {
     plan: number;
     fact: number | null;
     gap: number | null;
+    // Territory plans: the assignee's turnover outside the territory members; null elsewhere or when unknown.
+    outsideFact: number | null;
     // Why there is no figure: unsupported filter, empty slice set, no fact source, no analytics right or analytics unavailable.
     unavailableReason: string | null;
     computedAt: Date;
@@ -74,7 +76,7 @@ export class SalesPlanFactService {
             const kpiLines = shown.filter(line => line.metric === code);
             const outcome =
                 calls > MAX_FACT_CALLS
-                    ? () => ({ fact: null, reason: 'fact request too large' })
+                    ? () => ({ fact: null, reason: 'fact request too large', outside: null })
                     : await this.forKpi(ctx, version, code, kpiLines, plan, timeZone, mayReadFact);
             for (const line of kpiLines)
                 outcomes.set(line.id as number, outcome(line.id as number));
@@ -84,9 +86,10 @@ export class SalesPlanFactService {
             versionId: String(versionId),
             basis: version.basis,
             rows: levelOf(shown, parentLineId).map(line => {
-                const { fact, reason } = outcomes.get(line.id as number) ?? {
+                const { fact, reason, outside } = outcomes.get(line.id as number) ?? {
                     fact: null,
                     reason: null,
+                    outside: null,
                 };
                 return {
                     lineId: String(line.id),
@@ -94,6 +97,7 @@ export class SalesPlanFactService {
                     plan: line.amount,
                     fact,
                     gap: fact === null ? null : fact - line.amount,
+                    outsideFact: fact === null ? null : outside,
                     unavailableReason: fact === null ? reason : null,
                     computedAt,
                 };
@@ -114,7 +118,7 @@ export class SalesPlanFactService {
     ): Promise<(lineId: number) => FactOutcome> {
         const none =
             (reason: string): ((lineId: number) => FactOutcome) =>
-            () => ({ fact: null, reason });
+            () => ({ fact: null, reason, outside: null });
         const kpi = version.snapshot?.kpis[code];
         if (!kpi) return none('no fact source');
         if (!mayReadFact) return none('no analytics right');
@@ -125,6 +129,7 @@ export class SalesPlanFactService {
             if (!verdict.ok) return none(verdict.reason);
             plans.push({ segment, filters: verdict.plan });
         }
+        const territory = plan.territoryId !== null;
         const currencies = new Set<string>();
         const table = async (by: 'manager' | 'customer'): Promise<FactTable | null> => {
             const tables = await mapLimit(
@@ -146,7 +151,7 @@ export class SalesPlanFactService {
         };
         const [managers, customers] = await Promise.all([
             kpiLines.some(line => line.kind !== 'customer') ? table('manager') : null,
-            kpiLines.some(line => line.kind === 'customer') ? table('customer') : null,
+            kpiLines.some(line => line.kind === 'customer') || territory ? table('customer') : null,
         ]);
         // Months answered in different currencies are never added up.
         if (currencies.size > 1) return none('mixed currencies');
@@ -159,10 +164,27 @@ export class SalesPlanFactService {
             })),
             managers,
             customers,
+            territory,
         );
+        const outside = territory
+            ? outsideOfLines(
+                  kpiLines.map(line => ({
+                      id: line.id as number,
+                      parentLineId: line.parentLineId,
+                      kind: line.kind,
+                      subjectId: line.subjectId,
+                  })),
+                  managers,
+                  fact,
+              )
+            : new Map<number, number>();
         return lineId => {
             const value = fact.get(lineId) ?? null;
-            return { fact: value, reason: value === null ? 'analytics unavailable' : null };
+            return {
+                fact: value,
+                reason: value === null ? 'analytics unavailable' : null,
+                outside: outside.get(lineId) ?? null,
+            };
         };
     }
 }
@@ -172,4 +194,5 @@ const FACT_CONCURRENCY = 4;
 interface FactOutcome {
     fact: number | null;
     reason: string | null;
+    outside: number | null;
 }

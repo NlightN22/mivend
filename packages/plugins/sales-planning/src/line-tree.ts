@@ -18,16 +18,22 @@ export interface LineAllocation {
 }
 
 const ALLOWED_CHILD_KINDS: Record<PlanLineKind, readonly PlanLineKind[]> = {
-    department: ['department', 'head', 'manager'],
+    department: ['department', 'head'],
     head: ['manager'],
     manager: ['customer'],
     customer: [],
 };
 
+// A territory plan has no head layer: its manager line sits directly under the department line.
+const TERRITORY_DEPARTMENT_CHILDREN: readonly PlanLineKind[] = ['department', 'head', 'manager'];
+
 const isMinorUnits = (value: number): boolean => Number.isSafeInteger(value) && value >= 0;
 
 // Throws on the first structural defect; the tree is checked before anything is written.
-export function validateLineTree(lines: readonly LineDraft[]): void {
+export function validateLineTree(
+    lines: readonly LineDraft[],
+    options: { territory?: boolean } = {},
+): void {
     if (lines.length > PLAN_LINE_CEILING) throw new Error('The plan has too many lines');
     const byKey = new Map<string, LineDraft>();
     for (const line of lines) {
@@ -48,7 +54,11 @@ export function validateLineTree(lines: readonly LineDraft[]): void {
             throw new Error(`Line ${line.key} refers to an unknown parent`);
         }
         if (parent) {
-            if (!ALLOWED_CHILD_KINDS[parent.kind].includes(line.kind)) {
+            const allowed =
+                options.territory && parent.kind === 'department'
+                    ? TERRITORY_DEPARTMENT_CHILDREN
+                    : ALLOWED_CHILD_KINDS[parent.kind];
+            if (!allowed.includes(line.kind)) {
                 throw new Error(`A ${line.kind} line cannot sit under a ${parent.kind} line`);
             }
             if (parent.metric !== line.metric) {

@@ -55,10 +55,12 @@ const figure = (table: FactTable | null, id: string): number | null =>
     table === null ? null : (table.values.get(id) ?? (table.complete ? 0 : null));
 
 // Manager and customer lines read their own figure; a department sums its manager lines; a customer is the lowest level.
+// territory: the manager line of a territory plan is the sum of its customer lines (the territory members), not the manager's whole turnover.
 export function factOfLines(
     lines: readonly FactLine[],
     managers: FactTable | null,
     customers: FactTable | null,
+    territory = false,
 ): Map<number, number | null> {
     const children = new Map<number, FactLine[]>();
     for (const line of lines) {
@@ -69,19 +71,38 @@ export function factOfLines(
     const compute = (line: FactLine): number | null => {
         if (result.has(line.id)) return result.get(line.id) ?? null;
         let value: number | null = null;
-        if (line.kind === 'manager') value = figure(managers, line.subjectId);
+        if (line.kind === 'manager' && !territory) value = figure(managers, line.subjectId);
         else if (line.kind === 'customer') value = figure(customers, line.subjectId);
-        else if (line.kind === 'department' || line.kind === 'head') {
+        else if (line.kind === 'manager' || line.kind === 'department' || line.kind === 'head') {
             const below = (children.get(line.id) ?? []).map(compute);
-            value =
-                below.length > 0 && below.every(v => v !== null)
-                    ? below.reduce<number>((a, v) => a + (v as number), 0)
-                    : null;
+            // A territory manager without members has no turnover of the territory: zero, once customers were asked.
+            if (line.kind === 'manager' && below.length === 0) value = customers ? 0 : null;
+            else
+                value =
+                    below.length > 0 && below.every(v => v !== null)
+                        ? below.reduce<number>((a, v) => a + (v as number), 0)
+                        : null;
         }
         result.set(line.id, value);
         return value;
     };
     for (const line of lines) compute(line);
+    return result;
+}
+
+// The assignee's turnover outside the territory: the whole figure of the manager minus the members' sum; null when either is unknown.
+export function outsideOfLines(
+    lines: readonly FactLine[],
+    managers: FactTable | null,
+    facts: ReadonlyMap<number, number | null>,
+): Map<number, number> {
+    const result = new Map<number, number>();
+    for (const line of lines) {
+        if (line.kind !== 'manager') continue;
+        const whole = figure(managers, line.subjectId);
+        const inside = facts.get(line.id) ?? null;
+        if (whole !== null && inside !== null) result.set(line.id, whole - inside);
+    }
     return result;
 }
 

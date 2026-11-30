@@ -50,6 +50,10 @@ with a clear error.
 
 ## Plan interaction
 
+The department head creates the territories and the plan of each territory and is the plan owner and author. The plan tree of a territory plan is
+department, manager (the assignee), customers (the members); the head is not a tree line. The fact is counted by the territory members, and the assignee's
+turnover outside the members is shown separately.
+
 One plan is one territory (`docs/sales-planning.md`, "Territory plans"): the department and the channel come from the territory, the manager line is the
 assignee on the period start, the customer lines are the members on that date, and the composition is stored in the plan snapshot. An approved plan never
 changes; a revision re-takes the composition on its own date. A plan without an assignee on the date has no manager line and carries a warning. A counterparty

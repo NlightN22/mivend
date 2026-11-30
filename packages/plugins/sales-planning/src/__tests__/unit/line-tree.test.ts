@@ -32,13 +32,23 @@ describe('validateLineTree', () => {
         ).not.toThrow();
     });
 
-    it('accepts a manager directly under a department (a territory plan has no head layer)', () => {
+    it('accepts a manager directly under a department only in a territory plan', () => {
+        const lines = [
+            line({ key: 'a' }),
+            line({ key: 'b', parentKey: 'a', kind: 'manager' }),
+            line({ key: 'c', parentKey: 'b', kind: 'customer' }),
+        ];
+        expect(() => validateLineTree(lines, { territory: true })).not.toThrow();
+        expect(() => validateLineTree(lines)).toThrow(/cannot sit under/);
+    });
+
+    it('keeps the other rules in a territory plan', () => {
         expect(() =>
-            validateLineTree([
-                line({ key: 'a' }),
-                line({ key: 'b', parentKey: 'a', kind: 'manager' }),
-            ]),
-        ).not.toThrow();
+            validateLineTree(
+                [line({ key: 'a' }), line({ key: 'b', parentKey: 'a', kind: 'customer' })],
+                { territory: true },
+            ),
+        ).toThrow(/cannot sit under/);
     });
 
     it.each([
@@ -63,8 +73,8 @@ describe('validateLineTree', () => {
             /another metric/,
         ],
         [
-            'a customer directly under a department',
-            [line({ key: 'a' }), line({ key: 'b', parentKey: 'a', kind: 'customer' })],
+            'a manager directly under a department',
+            [line({ key: 'a' }), line({ key: 'b', parentKey: 'a', kind: 'manager' })],
             /cannot sit under/,
         ],
         [
