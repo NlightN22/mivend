@@ -78,7 +78,7 @@ function planPosting(
             facts: { erpIsPosted: true, erpStatusBeforeUnposted: null },
         };
     }
-    if (cancelledNow && current.erpIsPosted !== false && isPosted !== false && incoming !== null) {
+    if (cancelledNow && current.erpIsPosted !== false && incoming !== null) {
         if (dictionary.has(incoming, 'shipped') || dictionary.has(incoming, 'delivered')) {
             return { status: incoming, facts: isPosted === true ? { erpIsPosted: true } : {} };
         }
