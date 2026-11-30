@@ -1,0 +1,86 @@
+fragment TerritoryFields on Territory {
+    id
+    uuid
+    code
+    name
+    departmentErpId
+    channel
+    status
+    currentAssigneeId
+    currentMemberCount
+    canEdit
+}
+
+query TerritoriesPage($options: TerritoryListOptions) {
+    territories(options: $options) {
+        items {
+            ...TerritoryFields
+        }
+        totalItems
+    }
+}
+
+query TerritoryCard($id: ID!) {
+    territory(id: $id) {
+        ...TerritoryFields
+    }
+}
+
+query TerritoryMembersPage($territoryId: ID!, $options: TerritoryMemberListOptions) {
+    territoryMembers(territoryId: $territoryId, options: $options) {
+        items {
+            id
+            counterpartyId
+            counterpartyErpId
+            counterpartyName
+            validFrom
+            validTo
+        }
+        totalItems
+    }
+}
+
+query TerritoryAssigneeHistory($territoryId: ID!) {
+    territoryAssignees(territoryId: $territoryId) {
+        id
+        administratorId
+        validFrom
+        validTo
+    }
+}
+
+mutation CreateTerritory($input: CreateTerritoryInput!) {
+    createTerritory(input: $input) {
+        id
+    }
+}
+
+mutation AddTerritoryMembers($territoryId: ID!, $counterpartyIds: [ID!]!, $validFrom: String) {
+    addTerritoryMembers(
+        territoryId: $territoryId
+        counterpartyIds: $counterpartyIds
+        validFrom: $validFrom
+    ) {
+        id
+    }
+}
+
+mutation CloseTerritoryMembers($territoryId: ID!, $counterpartyIds: [ID!]!, $validTo: String) {
+    closeTerritoryMembers(
+        territoryId: $territoryId
+        counterpartyIds: $counterpartyIds
+        validTo: $validTo
+    ) {
+        id
+    }
+}
+
+mutation SetTerritoryAssignee($territoryId: ID!, $administratorId: ID!, $validFrom: String) {
+    setTerritoryAssignee(
+        territoryId: $territoryId
+        administratorId: $administratorId
+        validFrom: $validFrom
+    ) {
+        id
+    }
+}

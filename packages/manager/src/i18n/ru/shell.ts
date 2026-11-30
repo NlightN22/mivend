@@ -10,6 +10,7 @@ const shell: typeof en = {
         discounts: 'Скидки',
         settlements: 'Взаиморасчёты',
         salesPlans: 'Планы продаж',
+        territories: 'Территории',
         approvals: 'Согласования',
         team: 'Команда',
         bulkOperations: 'Массовые операции',

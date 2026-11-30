@@ -1,0 +1,89 @@
+import { adminApi } from './client';
+import {
+    AddTerritoryMembersDocument,
+    CloseTerritoryMembersDocument,
+    CreateTerritoryDocument,
+    SetTerritoryAssigneeDocument,
+    TerritoryAssigneeHistoryDocument,
+    TerritoryCardDocument,
+    TerritoryMembersPageDocument,
+    type CreateTerritoryInput,
+    type TerritoryAssigneeHistoryQuery,
+    type TerritoryCardQuery,
+    type TerritoryMembersPageQuery,
+} from './generated/graphql';
+
+export type TerritoryCardData = NonNullable<TerritoryCardQuery['territory']>;
+export type TerritoryMemberItem = TerritoryMembersPageQuery['territoryMembers']['items'][number];
+export type TerritoryAssigneeItem = TerritoryAssigneeHistoryQuery['territoryAssignees'][number];
+
+export const TERRITORY_STATUSES = ['active', 'closed'] as const;
+
+export const TERRITORY_STATUS_VARIANT = { active: 'success', closed: 'neutral' } as const;
+
+// The server stores `active`/`inactive`; the portal shows the second as "closed".
+export const territoryStatusKey = (status: string): 'active' | 'closed' =>
+    status === 'active' ? 'active' : 'closed';
+
+export const CODE_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
+const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+export const isIsoDay = (value: string): boolean => ISO_DAY.test(value);
+
+export async function fetchTerritory(id: string): Promise<TerritoryCardData | null> {
+    return (await adminApi(TerritoryCardDocument, { id })).territory ?? null;
+}
+
+export async function fetchTerritoryMembers(
+    territoryId: string,
+    options: { take: number; skip: number; includeClosed: boolean },
+): Promise<{ items: TerritoryMemberItem[]; totalItems: number }> {
+    return (await adminApi(TerritoryMembersPageDocument, { territoryId, options }))
+        .territoryMembers;
+}
+
+export async function fetchTerritoryAssignees(
+    territoryId: string,
+): Promise<TerritoryAssigneeItem[]> {
+    return (await adminApi(TerritoryAssigneeHistoryDocument, { territoryId })).territoryAssignees;
+}
+
+export async function createTerritory(input: CreateTerritoryInput): Promise<string> {
+    return (await adminApi(CreateTerritoryDocument, { input })).createTerritory.id;
+}
+
+export async function addTerritoryMembers(
+    territoryId: string,
+    counterpartyIds: string[],
+    validFrom?: string,
+): Promise<void> {
+    await adminApi(AddTerritoryMembersDocument, {
+        territoryId,
+        counterpartyIds,
+        validFrom: validFrom || undefined,
+    });
+}
+
+export async function closeTerritoryMembers(
+    territoryId: string,
+    counterpartyIds: string[],
+    validTo?: string,
+): Promise<void> {
+    await adminApi(CloseTerritoryMembersDocument, {
+        territoryId,
+        counterpartyIds,
+        validTo: validTo || undefined,
+    });
+}
+
+export async function setTerritoryAssignee(
+    territoryId: string,
+    administratorId: string,
+    validFrom?: string,
+): Promise<void> {
+    await adminApi(SetTerritoryAssigneeDocument, {
+        territoryId,
+        administratorId,
+        validFrom: validFrom || undefined,
+    });
+}

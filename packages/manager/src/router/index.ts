@@ -110,6 +110,24 @@ export const router = createRouter({
                     meta: { requiresAuth: true },
                 },
                 {
+                    path: 'territories',
+                    name: 'territories',
+                    component: () => import('../pages/territories/TerritoriesPage.vue'),
+                    meta: { requiresAuth: true },
+                },
+                {
+                    path: 'territories/new',
+                    name: 'territory-create',
+                    component: () => import('../pages/territories/TerritoryCreatePage.vue'),
+                    meta: { requiresAuth: true },
+                },
+                {
+                    path: 'territories/:id',
+                    name: 'territory-detail',
+                    component: () => import('../pages/territories/TerritoryPage.vue'),
+                    meta: { requiresAuth: true },
+                },
+                {
                     path: 'payments/:id',
                     name: 'payment-detail',
                     component: () => import('../pages/payments/PaymentDetailPage.vue'),

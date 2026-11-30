@@ -8,6 +8,7 @@ export default {
         discounts: 'Discounts',
         settlements: 'Settlements',
         salesPlans: 'Sales plans',
+        territories: 'Territories',
         approvals: 'Approvals',
         team: 'Team',
         bulkOperations: 'Bulk operations',
