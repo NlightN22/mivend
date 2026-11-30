@@ -39,6 +39,8 @@ export const EXCLUDED_ENTITIES: Readonly<Record<string, string>> = {
     ConsistencySourceState: 'consistency sweep cursor',
     ExternalApprovalResult:
         'inbox bookkeeping of the result consumer; the decision is journaled on ExternalApprovalRequest',
+    ExternalTerritoryTaskEpisode:
+        'sender bookkeeping of the daily territory task, rewritten by the planner and the sender',
     ErpReconciliationIssue: 'computed reconciliation finding, rewritten by sweeps',
     ErpReconciliationState: 'computed comparison state, rewritten by every reconciliation run',
     ErpReconciliationNotFound: 'ids the platform could not replay, bookkeeping of the healing run',

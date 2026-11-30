@@ -185,4 +185,5 @@ export const JOURNALED_ENTITY_TYPES: readonly string[] = [
     'TerritoryTransferRequest',
     'LegalNameAbbreviation',
     'NotificationRetentionRule',
+    'NotificationTypeSetting',
 ];
