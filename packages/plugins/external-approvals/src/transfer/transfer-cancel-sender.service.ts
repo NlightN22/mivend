@@ -46,11 +46,13 @@ export class TransferCancelSenderService {
                     SELECT id FROM external_transfer_approval_request
                      WHERE "cancelRequestedAt" IS NOT NULL AND "cancelSentAt" IS NULL
                        AND "approvalId" IS NOT NULL AND "cancelNextAt" <= $1
-                     ORDER BY "cancelNextAt" ASC LIMIT ${BATCH_SIZE} FOR UPDATE SKIP LOCKED)
+                     ORDER BY "cancelNextAt" ASC LIMIT ${BATCH_SIZE} FOR UPDATE SKIP LOCKED),
+                 claimed AS (
                  UPDATE external_transfer_approval_request r
                     SET "cancelNextAt" = $2, "updatedAt" = now()
                    FROM due WHERE r.id = due.id
-                 RETURNING r.id, r."approvalId", r."cancelKey", r."cancelAttempts"`,
+                 RETURNING r.id, r."approvalId", r."cancelKey", r."cancelAttempts")
+                 SELECT * FROM claimed`,
                 [now, new Date(now.getTime() + LEASE_MS)],
             ),
         );
