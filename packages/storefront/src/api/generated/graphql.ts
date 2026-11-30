@@ -1014,10 +1014,10 @@ export type DeferredCreditPreview = {
     /** Limit control applies: the counterparty has a credit limit and payment delay days. */
     limitControlled: Scalars['Boolean']['output'];
     orderAmount: Scalars['Float']['output'];
-    /** What can ship now from warehouse stock; the credit limit is judged on it. */
-    shippableAmount: Scalars['Float']['output'];
     /** What an online card payment is created for: existing excess over the limit plus the order total. */
     payableCardAmount: Scalars['Float']['output'];
+    /** What can ship now from warehouse stock; the credit limit is judged on it. */
+    shippableAmount: Scalars['Float']['output'];
 };
 
 export type DeletionResponse = {
@@ -2471,6 +2471,8 @@ export type Order = Node & {
     payments?: Maybe<Array<Payment>>;
     /** Promotions applied to the order. Only gets populated after the payment process has completed. */
     promotions: Array<Promotion>;
+    /** What can ship now from warehouse stock; the credit limit is judged on it. */
+    shippableAmount: Scalars['Money']['output'];
     shipping: Scalars['Money']['output'];
     shippingAddress?: Maybe<OrderAddress>;
     shippingLines: Array<ShippingLine>;
@@ -2499,8 +2501,6 @@ export type Order = Node & {
     total: Scalars['Money']['output'];
     totalQuantity: Scalars['Int']['output'];
     /** The final payable amount. Equal to subTotalWithTax plus shippingWithTax */
-    /** What can ship now from warehouse stock; the credit limit is judged on it. */
-    shippableAmount: Scalars['Money']['output'];
     totalWithTax: Scalars['Money']['output'];
     type: OrderType;
     updatedAt: Scalars['DateTime']['output'];
@@ -2601,6 +2601,8 @@ export type OrderFilterParameter = {
      */
     orderPlacedAt?: InputMaybe<DateOperators>;
     paymentStatus?: InputMaybe<StringOperators>;
+    /** What can ship now from warehouse stock; the credit limit is judged on it. */
+    shippableAmount?: InputMaybe<NumberOperators>;
     shipping?: InputMaybe<NumberOperators>;
     shippingWithTax?: InputMaybe<NumberOperators>;
     sourceOrderId?: InputMaybe<StringOperators>;
@@ -2792,6 +2794,8 @@ export type OrderSortParameter = {
      */
     orderPlacedAt?: InputMaybe<SortOrder>;
     paymentStatus?: InputMaybe<SortOrder>;
+    /** What can ship now from warehouse stock; the credit limit is judged on it. */
+    shippableAmount?: InputMaybe<SortOrder>;
     shipping?: InputMaybe<SortOrder>;
     shippingWithTax?: InputMaybe<SortOrder>;
     sourceOrderId?: InputMaybe<SortOrder>;
@@ -3175,6 +3179,10 @@ export enum Permission {
     DeleteTaxRate = 'DeleteTaxRate',
     /** Grants permission to delete Zone */
     DeleteZone = 'DeleteZone',
+    /** Change a draft sales plan inside the caller scope: targets for department heads and above, own proposals for a manager */
+    EditSalesPlans = 'EditSalesPlans',
+    /** Create territories, add and close their members and set the assignee inside the caller scope; a manager only reads (#433) */
+    EditTerritories = 'EditTerritories',
     /** Manage role scope configuration (departmentId/branchId, max scope per resource) */
     ManageAccessControl = 'ManageAccessControl',
     /** Decide who has an Administrator login at all — review ErpUser candidates, create an Administrator anchored on erpId, and manually activate/deactivate one (issue #119); distinct from ManageAccessControl, which is RBAC role/scope configuration once a login already exists */
@@ -3193,6 +3201,10 @@ export enum Permission {
     ManageDiscountLimits = 'ManageDiscountLimits',
     /** Read reconciliation discrepancies against Integration Service and manually trigger a re-check (issue #84) */
     ManageErpIntegration = 'ManageErpIntegration',
+    /** Maintain the directory of sales channels in system settings: create, rename, activate and deactivate (#433) */
+    ManageSalesChannels = 'ManageSalesChannels',
+    /** Define the sales plan KPIs and the slice sets (focus brands, product groups, customer groups) with their dated members; managers only read the KPI names (#432) */
+    ManageSalesPlanKpis = 'ManageSalesPlanKpis',
     /** Create, edit, delete team-wide table views and assign the team default view of a list */
     ManageSharedTableViews = 'ManageSharedTableViews',
     /** Grant/revoke visibility of other managers' clients and read the unsorted list (issue #123); a holder without ManageAccessControl can grant only managers they see themselves */
@@ -3257,6 +3269,8 @@ export enum Permission {
     ReadProformaInvoice = 'ReadProformaInvoice',
     /** Grants permission to read Promotion */
     ReadPromotion = 'ReadPromotion',
+    /** Open the sales plans inside the caller scope (own lines, department subtree or all, resource salesPlan); plan against fact needs ReadAnalytics too */
+    ReadSalesPlans = 'ReadSalesPlans',
     /** Grants permission to read Seller */
     ReadSeller = 'ReadSeller',
     /** Grants permission to read PaymentMethods, ShippingMethods, TaxCategories, TaxRates, Zones, Countries, System & GlobalSettings */
@@ -3275,6 +3289,8 @@ export enum Permission {
     ReadTaxCategory = 'ReadTaxCategory',
     /** Grants permission to read TaxRate */
     ReadTaxRate = 'ReadTaxRate',
+    /** Open the sales territories inside the caller scope (assigned to the caller, the department subtree or all, resource territory) (#433) */
+    ReadTerritories = 'ReadTerritories',
     /** Grants permission to read Zone */
     ReadZone = 'ReadZone',
     /** Change a counterparty's assignedManagerId — department-head only within their own department, portal-admin unrestricted (see manager-portal-concept.md §3.3) */
@@ -3289,6 +3305,8 @@ export enum Permission {
     RequestDiscountGrantApproval = 'RequestDiscountGrantApproval',
     /** Create a one-off price adjustment approval request (layer 5) */
     RequestPriceAdjustmentApproval = 'RequestPriceAdjustmentApproval',
+    /** Send a draft sales plan to the external approvals service; the decision itself belongs to that service, not to a mivend right */
+    SubmitSalesPlans = 'SubmitSalesPlans',
     /** SuperAdmin has unrestricted access to all operations */
     SuperAdmin = 'SuperAdmin',
     /** Grants permission to update Administrator */

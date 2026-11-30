@@ -7154,8 +7154,6 @@ export type Order = Node & {
     couponCodes: Array<Scalars['String']['output']>;
     createdAt: Scalars['DateTime']['output'];
     creditLimitExceeded: Scalars['Boolean']['output'];
-    /** What can ship now from warehouse stock; the credit limit is judged on it. */
-    shippableAmount: Scalars['Money']['output'];
     currencyCode: CurrencyCode;
     customFields: Maybe<OrderCustomFields>;
     customer: Maybe<Customer>;
@@ -7179,6 +7177,8 @@ export type Order = Node & {
     /** Promotions applied to the order. Only gets populated after the payment process has completed. */
     promotions: Array<Promotion>;
     sellerOrders: Maybe<Array<Order>>;
+    /** What can ship now from warehouse stock; the credit limit is judged on it. */
+    shippableAmount: Scalars['Money']['output'];
     shipping: Scalars['Money']['output'];
     shippingAddress: Maybe<OrderAddress>;
     shippingLines: Array<ShippingLine>;
@@ -7483,6 +7483,8 @@ export type OrderFilterParameter = {
     reservationFailureReason?: InputMaybe<StringOperators>;
     reservationState?: InputMaybe<StringOperators>;
     selectedContractId?: InputMaybe<StringOperators>;
+    /** What can ship now from warehouse stock; the credit limit is judged on it. */
+    shippableAmount?: InputMaybe<NumberOperators>;
     shipping?: InputMaybe<NumberOperators>;
     shippingWithTax?: InputMaybe<NumberOperators>;
     /** Order total after corrections and returns; null when the order has no changes */
@@ -7881,6 +7883,8 @@ export type OrderSortParameter = {
     reservationFailureReason?: InputMaybe<SortOrder>;
     reservationState?: InputMaybe<SortOrder>;
     selectedContractId?: InputMaybe<SortOrder>;
+    /** What can ship now from warehouse stock; the credit limit is judged on it. */
+    shippableAmount?: InputMaybe<SortOrder>;
     shipping?: InputMaybe<SortOrder>;
     shippingWithTax?: InputMaybe<SortOrder>;
     /** Order total after corrections and returns; null when the order has no changes */
