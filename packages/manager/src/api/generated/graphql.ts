@@ -1899,7 +1899,8 @@ export type CreateTaxRateInput = {
 
 export type CreateTerritoryInput = {
     assigneeAdministratorId?: InputMaybe<Scalars['ID']['input']>;
-    channel: Scalars['String']['input'];
+    /** An active channel of the directory; it cannot be changed afterwards. */
+    channelId: Scalars['ID']['input'];
     departmentErpId: Scalars['String']['input'];
     name: Scalars['String']['input'];
     validFrom?: InputMaybe<Scalars['String']['input']>;
@@ -5066,6 +5067,7 @@ export type Mutation = {
     createProvince: Province;
     /** Create a new Role */
     createRole: Role;
+    createSalesChannel: SalesChannel;
     createSalesPlan: SalesPlan;
     createSalesPlanKpi: SalesPlanKpi;
     createSalesSliceSet: SalesSliceSet;
@@ -5278,6 +5280,7 @@ export type Mutation = {
     /** Removes StockLocations from the specified Channel */
     removeStockLocationsFromChannel: Array<StockLocation>;
     renameBranch: Branch;
+    renameSalesChannel: SalesChannel;
     renameSalesSliceSet: SalesSliceSet;
     /** Asks Integration Service to re-publish dead-lettered inbox entities (1 to 100 row ids); replayed rows become resolved. Needs RecoverIntegrationEvents. */
     replayFailedIntegrationInbox: Array<IntegrationInboxReplayResult>;
@@ -5347,6 +5350,7 @@ export type Mutation = {
     setPreferredTradingPoint: Scalars['Boolean']['output'];
     setReservationExtensionLimit: ReservationExtensionLimit;
     setRoleAccessScopeConfig: Scalars['Boolean']['output'];
+    setSalesChannelActive: SalesChannel;
     setSalesPlanKpiActive: SalesPlanKpi;
     /** Set a single key-value pair (automatically scoped based on field configuration) */
     setSettingsStoreValue: SetSettingsStoreValueResult;
@@ -5776,6 +5780,10 @@ export type MutationCreateProvinceArgs = {
 
 export type MutationCreateRoleArgs = {
     input: CreateRoleInput;
+};
+
+export type MutationCreateSalesChannelArgs = {
+    name: Scalars['String']['input'];
 };
 
 export type MutationCreateSalesPlanArgs = {
@@ -6292,6 +6300,11 @@ export type MutationRenameBranchArgs = {
     name: Scalars['String']['input'];
 };
 
+export type MutationRenameSalesChannelArgs = {
+    id: Scalars['ID']['input'];
+    name: Scalars['String']['input'];
+};
+
 export type MutationRenameSalesSliceSetArgs = {
     id: Scalars['ID']['input'];
     name: Scalars['String']['input'];
@@ -6520,6 +6533,11 @@ export type MutationSetReservationExtensionLimitArgs = {
 export type MutationSetRoleAccessScopeConfigArgs = {
     accessScopeConfig: Scalars['String']['input'];
     roleCode: Scalars['String']['input'];
+};
+
+export type MutationSetSalesChannelActiveArgs = {
+    active: Scalars['Boolean']['input'];
+    id: Scalars['ID']['input'];
 };
 
 export type MutationSetSalesPlanKpiActiveArgs = {
@@ -8339,6 +8357,8 @@ export type Permission =
     | 'ManageDiscountLimits'
     /** Read reconciliation discrepancies against Integration Service and manually trigger a re-check (issue #84) */
     | 'ManageErpIntegration'
+    /** Maintain the directory of sales channels in system settings: create, rename, activate and deactivate (#433) */
+    | 'ManageSalesChannels'
     /** Define the sales plan KPIs and the slice sets (focus brands, product groups, customer groups) with their dated members; managers only read the KPI names (#432) */
     | 'ManageSalesPlanKpis'
     /** Create, edit, delete team-wide table views and assign the team default view of a list */
@@ -9663,6 +9683,7 @@ export type Query = {
     roleAccessScopeProvisioningStatus: Array<RoleAccessScopeProvisioningStatusItem>;
     roles: RoleList;
     salesAnalytics: SalesAnalytics;
+    salesChannels: SalesChannelList;
     salesPlan: Maybe<SalesPlan>;
     salesPlanCapabilities: SalesPlanCapabilities;
     /** Departments the caller may create a plan for, with the plan of the period when one exists; empty for a manager. */
@@ -9918,7 +9939,7 @@ export type QueryCounterpartiesWithUnlinkedManagersArgs = {
 };
 
 export type QueryCounterpartiesWithoutTerritoryArgs = {
-    channel: Scalars['String']['input'];
+    channelId: Scalars['ID']['input'];
     skip?: InputMaybe<Scalars['Int']['input']>;
     take?: InputMaybe<Scalars['Int']['input']>;
 };
@@ -10426,6 +10447,10 @@ export type QueryRolesArgs = {
 
 export type QuerySalesAnalyticsArgs = {
     input: SalesAnalyticsInput;
+};
+
+export type QuerySalesChannelsArgs = {
+    options?: InputMaybe<SalesChannelListOptions>;
 };
 
 export type QuerySalesPlanArgs = {
@@ -11104,6 +11129,28 @@ export type SalesAnalyticsRow = {
     periodStart: Maybe<Scalars['DateTime']['output']>;
     returns: SalesAnalyticsAmount;
     sales: SalesAnalyticsAmount;
+};
+
+/** An entry of the sales channel directory; a territory takes one at creation and keeps it. */
+export type SalesChannel = {
+    active: Scalars['Boolean']['output'];
+    id: Scalars['ID']['output'];
+    name: Scalars['String']['output'];
+    territoryCount: Scalars['Int']['output'];
+    uuid: Scalars['String']['output'];
+};
+
+export type SalesChannelList = {
+    items: Array<SalesChannel>;
+    totalItems: Scalars['Int']['output'];
+};
+
+export type SalesChannelListOptions = {
+    /** Only the channels a new territory may take. */
+    activeOnly?: InputMaybe<Scalars['Boolean']['input']>;
+    search?: InputMaybe<Scalars['String']['input']>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    take?: InputMaybe<Scalars['Int']['input']>;
 };
 
 export type SalesPlan = {
@@ -12351,7 +12398,8 @@ export type TeamMember = {
 /** Dates are calendar days YYYY-MM-DD; a record is valid from validFrom up to, not including, validTo. */
 export type Territory = {
     canEdit: Scalars['Boolean']['output'];
-    channel: Scalars['String']['output'];
+    channelId: Scalars['ID']['output'];
+    channelName: Scalars['String']['output'];
     currentAssigneeId: Maybe<Scalars['ID']['output']>;
     currentMemberCount: Scalars['Int']['output'];
     departmentErpId: Scalars['String']['output'];
@@ -12374,7 +12422,7 @@ export type TerritoryFilterParameter = {
     _and?: InputMaybe<Array<TerritoryFilterParameter>>;
     _or?: InputMaybe<Array<TerritoryFilterParameter>>;
     assigneeId?: InputMaybe<StringOperators>;
-    channel?: InputMaybe<StringOperators>;
+    channelId?: InputMaybe<StringOperators>;
     createdAt?: InputMaybe<DateOperators>;
     departmentErpId?: InputMaybe<StringOperators>;
     name?: InputMaybe<StringOperators>;
@@ -12419,7 +12467,7 @@ export type TerritoryMemberListOptions = {
 };
 
 export type TerritorySortParameter = {
-    channel?: InputMaybe<SortOrder>;
+    channelName?: InputMaybe<SortOrder>;
     createdAt?: InputMaybe<SortOrder>;
     name?: InputMaybe<SortOrder>;
     status?: InputMaybe<SortOrder>;
@@ -16754,6 +16802,75 @@ export type SalesAnalyticsQuery = {
     };
 };
 
+export type SalesChannelFieldsFragment = {
+    id: string;
+    uuid: string;
+    name: string;
+    active: boolean;
+    territoryCount: number;
+};
+
+export type SalesChannelsQueryVariables = Exact<{
+    options?: InputMaybe<SalesChannelListOptions>;
+}>;
+
+export type SalesChannelsQuery = {
+    salesChannels: {
+        totalItems: number;
+        items: Array<{
+            id: string;
+            uuid: string;
+            name: string;
+            active: boolean;
+            territoryCount: number;
+        }>;
+    };
+};
+
+export type CreateSalesChannelMutationVariables = Exact<{
+    name: Scalars['String']['input'];
+}>;
+
+export type CreateSalesChannelMutation = {
+    createSalesChannel: {
+        id: string;
+        uuid: string;
+        name: string;
+        active: boolean;
+        territoryCount: number;
+    };
+};
+
+export type RenameSalesChannelMutationVariables = Exact<{
+    id: Scalars['ID']['input'];
+    name: Scalars['String']['input'];
+}>;
+
+export type RenameSalesChannelMutation = {
+    renameSalesChannel: {
+        id: string;
+        uuid: string;
+        name: string;
+        active: boolean;
+        territoryCount: number;
+    };
+};
+
+export type SetSalesChannelActiveMutationVariables = Exact<{
+    id: Scalars['ID']['input'];
+    active: Scalars['Boolean']['input'];
+}>;
+
+export type SetSalesChannelActiveMutation = {
+    setSalesChannelActive: {
+        id: string;
+        uuid: string;
+        name: string;
+        active: boolean;
+        territoryCount: number;
+    };
+};
+
 export type SalesPlanCreatableDepartmentsQueryVariables = Exact<{
     periodStart: Scalars['DateTime']['input'];
     periodEnd: Scalars['DateTime']['input'];
@@ -17711,7 +17828,8 @@ export type TerritoryFieldsFragment = {
     uuid: string;
     name: string;
     departmentErpId: string;
-    channel: string;
+    channelId: string;
+    channelName: string;
     status: string;
     currentAssigneeId: string | null;
     currentMemberCount: number;
@@ -17730,7 +17848,8 @@ export type TerritoriesPageQuery = {
             uuid: string;
             name: string;
             departmentErpId: string;
-            channel: string;
+            channelId: string;
+            channelName: string;
             status: string;
             currentAssigneeId: string | null;
             currentMemberCount: number;
@@ -17749,7 +17868,8 @@ export type TerritoryCardQuery = {
         uuid: string;
         name: string;
         departmentErpId: string;
-        channel: string;
+        channelId: string;
+        channelName: string;
         status: string;
         currentAssigneeId: string | null;
         currentMemberCount: number;
@@ -18809,6 +18929,18 @@ export const SalesAmountFieldsFragmentDoc = new TypedDocumentString(
     `,
     { fragmentName: 'SalesAmountFields' },
 ) as unknown as TypedDocumentString<SalesAmountFieldsFragment, unknown>;
+export const SalesChannelFieldsFragmentDoc = new TypedDocumentString(
+    `
+    fragment SalesChannelFields on SalesChannel {
+  id
+  uuid
+  name
+  active
+  territoryCount
+}
+    `,
+    { fragmentName: 'SalesChannelFields' },
+) as unknown as TypedDocumentString<SalesChannelFieldsFragment, unknown>;
 export const SalesPlanKpiFieldsFragmentDoc = new TypedDocumentString(
     `
     fragment SalesPlanKpiFields on SalesPlanKpi {
@@ -18961,7 +19093,8 @@ export const TerritoryFieldsFragmentDoc = new TypedDocumentString(
   uuid
   name
   departmentErpId
-  channel
+  channelId
+  channelName
   status
   currentAssigneeId
   currentMemberCount
@@ -22586,6 +22719,70 @@ export const SalesAnalyticsDocument = new TypedDocumentString(`
   documentCount
   documentsWithoutAmount
 }`) as unknown as TypedDocumentString<SalesAnalyticsQuery, SalesAnalyticsQueryVariables>;
+export const SalesChannelsDocument = new TypedDocumentString(`
+    query SalesChannels($options: SalesChannelListOptions) {
+  salesChannels(options: $options) {
+    items {
+      ...SalesChannelFields
+    }
+    totalItems
+  }
+}
+    fragment SalesChannelFields on SalesChannel {
+  id
+  uuid
+  name
+  active
+  territoryCount
+}`) as unknown as TypedDocumentString<SalesChannelsQuery, SalesChannelsQueryVariables>;
+export const CreateSalesChannelDocument = new TypedDocumentString(`
+    mutation CreateSalesChannel($name: String!) {
+  createSalesChannel(name: $name) {
+    ...SalesChannelFields
+  }
+}
+    fragment SalesChannelFields on SalesChannel {
+  id
+  uuid
+  name
+  active
+  territoryCount
+}`) as unknown as TypedDocumentString<
+    CreateSalesChannelMutation,
+    CreateSalesChannelMutationVariables
+>;
+export const RenameSalesChannelDocument = new TypedDocumentString(`
+    mutation RenameSalesChannel($id: ID!, $name: String!) {
+  renameSalesChannel(id: $id, name: $name) {
+    ...SalesChannelFields
+  }
+}
+    fragment SalesChannelFields on SalesChannel {
+  id
+  uuid
+  name
+  active
+  territoryCount
+}`) as unknown as TypedDocumentString<
+    RenameSalesChannelMutation,
+    RenameSalesChannelMutationVariables
+>;
+export const SetSalesChannelActiveDocument = new TypedDocumentString(`
+    mutation SetSalesChannelActive($id: ID!, $active: Boolean!) {
+  setSalesChannelActive(id: $id, active: $active) {
+    ...SalesChannelFields
+  }
+}
+    fragment SalesChannelFields on SalesChannel {
+  id
+  uuid
+  name
+  active
+  territoryCount
+}`) as unknown as TypedDocumentString<
+    SetSalesChannelActiveMutation,
+    SetSalesChannelActiveMutationVariables
+>;
 export const SalesPlanCreatableDepartmentsDocument = new TypedDocumentString(`
     query SalesPlanCreatableDepartments($periodStart: DateTime!, $periodEnd: DateTime!) {
   salesPlanCreatableDepartments(periodStart: $periodStart, periodEnd: $periodEnd) {
@@ -23558,7 +23755,8 @@ export const TerritoriesPageDocument = new TypedDocumentString(`
   uuid
   name
   departmentErpId
-  channel
+  channelId
+  channelName
   status
   currentAssigneeId
   currentMemberCount
@@ -23575,7 +23773,8 @@ export const TerritoryCardDocument = new TypedDocumentString(`
   uuid
   name
   departmentErpId
-  channel
+  channelId
+  channelName
   status
   currentAssigneeId
   currentMemberCount
