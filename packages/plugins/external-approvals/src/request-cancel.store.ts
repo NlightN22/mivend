@@ -63,11 +63,12 @@ export class SqlRequestCancelStore {
                        AND "approvalId" IS NOT NULL AND status = 'accepted'
                        AND "cancelNextRetryAt" <= $1
                      ORDER BY "cancelNextRetryAt" ASC LIMIT $2 FOR UPDATE SKIP LOCKED)
-                 UPDATE external_approval_request r
+                 , claimed AS (UPDATE external_approval_request r
                     SET "cancelNextRetryAt" = $3, "updatedAt" = now()
                    FROM due WHERE r.id = due.id
                  RETURNING r.id, r."orderId", r."approvalId", r."cancelKey", r."cancelReason",
-                           r."cancelRequestedAt", r."cancelRetryCount"`,
+                           r."cancelRequestedAt", r."cancelRetryCount")
+                 SELECT * FROM claimed`,
                 [now, limit, new Date(now.getTime() + leaseMs)],
             );
         });
