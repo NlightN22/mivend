@@ -1,6 +1,7 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
 // A territory has a head (the owner of its plans); existing rows take the first assignee, else the first administrator (#433).
+// The administrator fallback only fills empty data: a territory without assignees has no better owner.
 export class TerritoryHead1791616800000 implements MigrationInterface {
     name = 'TerritoryHead1791616800000';
 

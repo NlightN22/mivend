@@ -61,7 +61,7 @@ export const planSdl = `
         territoryId: ID
         territoryName: String
         territoryChannelName: String
-        "Codes the client translates: NO_ASSIGNEE (no manager line was created), ASSIGNEE_WITHOUT_ERP_ID."
+        "Codes the client translates: NO_ASSIGNEE (no manager line was created), ASSIGNEE_WITHOUT_ERP_ID, HEAD_WITHOUT_ERP_ID (the territory head has no ERP id)."
         warnings: [String!]!
         effectiveVersionId: ID
         latestVersion: SalesPlanVersion!
