@@ -7,6 +7,7 @@ const ctx = {} as RequestContext;
 import { CREDIT_SKIP_REASON } from '@mivend/plugin-external-approvals';
 import { PAYMENT_SKIP_REASON } from '../../order-checks/payment-send-hold';
 import { APPROVAL_SKIP_REASON } from '../../order-checks/approval-send-hold';
+import { OrderReservationSource } from '../../order-reservation-source';
 import { OrderSubmittedBuilder } from '../../order-submitted.builder';
 import type { OutboundBuildResult } from '../../outbound-gateway';
 import { ORDER_EVENTS_SCHEMA } from '../../schemas/order-events.schema';
@@ -28,6 +29,8 @@ function makeOrder(
         uuid?: string;
         tradingPointId?: string;
         deliveryAddress?: string;
+        branchId?: string;
+        reservationDays?: number | null;
     } = {
         selectedContractId: 'contract-1',
     },
@@ -43,6 +46,8 @@ function makeOrder(
         uuid: string;
         tradingPointId?: string;
         deliveryAddress?: string;
+        branchId?: string;
+        reservationDays?: number | null;
     };
     shippingLines: Array<{ shippingMethod: { code: string } }>;
     lines: TestLine[];
@@ -65,7 +70,9 @@ function makeBuilder(options: {
         stockLocationId: string;
         status: string;
         expiresAt: Date;
+        quantity?: number;
     }>;
+    branchLocationIds?: string[];
     warehouseErpIdByLocationId: Record<string, string>;
     productExternalIds: Record<string, string>;
     counterparty: { erpId: string } | null;
@@ -106,8 +113,24 @@ function makeBuilder(options: {
         getCustomerPriceType: vi.fn().mockResolvedValue(options.priceType),
     };
     const reservationService = {
-        findForOrder: vi.fn().mockResolvedValue(options.reservations),
+        findForOrder: vi.fn().mockResolvedValue(
+            options.reservations.map(r => ({
+                ...r,
+                quantity:
+                    r.quantity ??
+                    options.order?.lines.find(l => l.id === r.orderLineId)?.quantity ??
+                    0,
+            })),
+        ),
     };
+    const reservationSource = new OrderReservationSource(
+        connection as never,
+        reservationService as never,
+        {
+            findBranchStockLocationIds: vi.fn(async () => options.branchLocationIds ?? []),
+        } as never,
+        { defaultReservationDays: () => 3 } as never,
+    );
     const priorEntries = options.priorOutboxEntries ?? [];
     const outboundGateway = {
         hasActiveEntry: vi.fn(async (_ctx: unknown, _eventType: string, orderId: string) =>
@@ -124,7 +147,7 @@ function makeBuilder(options: {
         counterpartyService as never,
         contractService as never,
         customerPricingService as never,
-        reservationService as never,
+        reservationSource,
         outboundGateway as never,
         { isPackagesOnly: vi.fn(async () => options.packagesOnly === true) } as never,
         identityService(options.linesWithoutIdentity ?? []) as never,
@@ -295,40 +318,54 @@ describe('OrderSubmittedBuilder', () => {
         });
     });
 
-    it('skips the whole order, naming the line, when one line has no warehouse', async () => {
-        const goodLine: TestLine = {
-            id: 'line-1',
-            quantity: 2,
-            productVariant: { productId: 'variant-product-1' },
-        };
-        const noWarehouseLine: TestLine = {
-            id: 'line-2',
-            quantity: 1,
-            productVariant: { productId: 'variant-product-2' },
-        };
+    it('sends a line without a reservation row with its full ordered quantity', async () => {
         const builder = makeBuilder({
-            order: makeOrder([goodLine, noWarehouseLine]),
-            reservations: [
-                {
-                    orderLineId: 'line-1',
-                    stockLocationId: 'location-1',
-                    status: 'active',
-                    expiresAt: new Date('2026-10-09T10:00:00.000Z'),
-                },
-            ],
+            order: makeOrder([
+                { id: 'line-1', quantity: 2, productVariant: { productId: 'variant-product-1' } },
+                { id: 'line-2', quantity: 7, productVariant: { productId: 'variant-product-2' } },
+            ]),
+            reservations: [reservation('line-1', 'location-1')],
             warehouseErpIdByLocationId: { 'location-1': 'wh-1' },
             productExternalIds: {
                 'variant-product-1': 'product-1',
                 'variant-product-2': 'product-2',
             },
             counterparty: { erpId: 'counterparty-1' },
-            priceType: { externalId: 'price-type-wholesale' },
+            priceType: null,
         });
 
-        expect(await build(builder)).toEqual({
-            kind: 'skip',
-            reason: expect.stringContaining('line line-2 (warehouseId=undefined'),
+        const result = (await build(builder)) as Extract<OutboundBuildResult, { kind: 'send' }>;
+
+        const payload = result.events[0].payload as {
+            warehouseId: string;
+            lines: Array<{ productId: string; quantity: number }>;
+        };
+        expect(payload.warehouseId).toBe('wh-1');
+        expect(payload.lines.map(l => [l.productId, l.quantity])).toEqual([
+            ['product-1', 2],
+            ['product-2', 7],
+        ]);
+    });
+
+    it('picks the warehouse by reserved quantity, not by ordered quantity', async () => {
+        const builder = makeBuilder({
+            order: makeOrder([
+                { id: 'line-1', quantity: 10, productVariant: { productId: 'variant-1' } },
+                { id: 'line-2', quantity: 4, productVariant: { productId: 'variant-2' } },
+            ]),
+            reservations: [
+                { ...reservation('line-1', 'location-A'), quantity: 1 },
+                reservation('line-2', 'location-B'),
+            ],
+            warehouseErpIdByLocationId: { 'location-A': 'wh-A', 'location-B': 'wh-B' },
+            productExternalIds: { 'variant-1': 'product-1', 'variant-2': 'product-2' },
+            counterparty: { erpId: 'counterparty-1' },
+            priceType: null,
         });
+
+        const result = (await build(builder)) as Extract<OutboundBuildResult, { kind: 'send' }>;
+
+        expect((result.events[0].payload as { warehouseId: string }).warehouseId).toBe('wh-B');
     });
 
     it('builds a send result when every line resolves', async () => {
@@ -384,35 +421,23 @@ describe('OrderSubmittedBuilder', () => {
         ]);
     });
 
-    it('ignores a released/expired reservation — only active ones count', async () => {
-        const line: TestLine = {
-            id: 'line-1',
-            quantity: 2,
-            productVariant: { productId: 'variant-1' },
-        };
-        const order = makeOrder([line]);
+    it('ignores a released/expired reservation: it falls back like an unreserved order', async () => {
         const builder = makeBuilder({
-            order,
-            reservations: [
-                {
-                    orderLineId: 'line-1',
-                    stockLocationId: 'location-1',
-                    status: 'released',
-                    expiresAt: new Date('2026-10-09T10:00:00.000Z'),
-                },
-            ],
-            warehouseErpIdByLocationId: { 'location-1': 'wh-1' },
+            order: makeOrder(
+                [{ id: 'line-1', quantity: 2, productVariant: { productId: 'variant-1' } }],
+                { selectedContractId: 'contract-1', branchId: 'branch-a' },
+            ),
+            reservations: [{ ...reservation('line-1', 'location-1'), status: 'released' }],
+            branchLocationIds: ['location-2'],
+            warehouseErpIdByLocationId: { 'location-1': 'wh-1', 'location-2': 'wh-2' },
             productExternalIds: { 'variant-1': 'product-1' },
             counterparty: { erpId: 'counterparty-1' },
             priceType: null,
         });
 
-        const result = await build(builder);
+        const result = (await build(builder)) as Extract<OutboundBuildResult, { kind: 'send' }>;
 
-        expect(result).toEqual({
-            kind: 'skip',
-            reason: 'order has no active reservation',
-        });
+        expect((result.events[0].payload as { warehouseId: string }).warehouseId).toBe('wh-2');
     });
 
     it('sends ONE payload per order in the warehouse holding the most quantity', async () => {
@@ -698,7 +723,62 @@ describe('OrderSubmittedBuilder', () => {
         expect(result.kind).toBe('send');
     });
 
-    it('skips with a reason when the order has no active reservation (no reserveUntil)', async () => {
+    it('an order with no reservation row is sent from the first branch warehouse, held for its reservation days', async () => {
+        vi.useFakeTimers();
+        vi.setSystemTime(new Date('2026-10-01T00:00:00.000Z'));
+        try {
+            const builder = makeBuilder({
+                order: makeOrder(
+                    [{ id: 'line-1', quantity: 1, productVariant: { productId: 'variant-1' } }],
+                    { selectedContractId: 'contract-1', branchId: 'branch-a', reservationDays: 5 },
+                ),
+                reservations: [],
+                branchLocationIds: ['location-1', 'location-2'],
+                warehouseErpIdByLocationId: { 'location-1': 'wh-1', 'location-2': 'wh-2' },
+                productExternalIds: { 'variant-1': 'product-1' },
+                counterparty: { erpId: 'counterparty-1' },
+                priceType: null,
+            });
+
+            const result = (await build(builder)) as Extract<OutboundBuildResult, { kind: 'send' }>;
+
+            expect(result.events[0].payload).toMatchObject({
+                warehouseId: 'wh-1',
+                reserveUntil: '2026-10-06T00:00:00.000Z',
+            });
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('an unreserved order without a reservation-days value uses the default', async () => {
+        vi.useFakeTimers();
+        vi.setSystemTime(new Date('2026-10-01T00:00:00.000Z'));
+        try {
+            const builder = makeBuilder({
+                order: makeOrder(
+                    [{ id: 'line-1', quantity: 1, productVariant: { productId: 'variant-1' } }],
+                    { selectedContractId: 'contract-1', branchId: 'branch-a' },
+                ),
+                reservations: [],
+                branchLocationIds: ['location-1'],
+                warehouseErpIdByLocationId: { 'location-1': 'wh-1' },
+                productExternalIds: { 'variant-1': 'product-1' },
+                counterparty: { erpId: 'counterparty-1' },
+                priceType: null,
+            });
+
+            const result = (await build(builder)) as Extract<OutboundBuildResult, { kind: 'send' }>;
+
+            expect((result.events[0].payload as { reserveUntil: string }).reserveUntil).toBe(
+                '2026-10-04T00:00:00.000Z',
+            );
+        } finally {
+            vi.useRealTimers();
+        }
+    });
+
+    it('skips with a reason when an unreserved order has no warehouse to fall back to', async () => {
         const builder = makeBuilder({
             order: makeOrder([
                 { id: 'line-1', quantity: 1, productVariant: { productId: 'variant-1' } },
@@ -712,7 +792,7 @@ describe('OrderSubmittedBuilder', () => {
 
         expect(await build(builder)).toEqual({
             kind: 'skip',
-            reason: 'order has no active reservation',
+            reason: 'order has no warehouse for the ERP',
         });
     });
 

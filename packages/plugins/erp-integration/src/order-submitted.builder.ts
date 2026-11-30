@@ -5,7 +5,6 @@ import { Order, RequestContext, TransactionalConnection } from '@vendure/core';
 import type { ID } from '@vendure/common/lib/shared-types';
 import { PackagingPolicyService, wholePacks } from '@mivend/plugin-moq';
 import { OrderLineIdentityService } from '@mivend/plugin-order-identity';
-import { ReservationService } from '@mivend/plugin-reservation';
 import {
     ContractService,
     CounterpartyService,
@@ -23,17 +22,13 @@ import {
 import { APPROVAL_SKIP_REASON, approvalBlocksExport } from './order-checks/approval-send-hold';
 import { PAYMENT_SKIP_REASON } from './order-checks/payment-send-hold';
 import { HELD_SKIP_REASON, OrderSendHoldService } from './order-checks/order-send-hold.service';
+import { OrderReservationSource } from './order-reservation-source';
 import { outboundSend, outboundSkip, OutboundGateway } from './outbound-gateway';
 import type { OutboundBuildResult } from './outbound-gateway';
 import type { OrderSubmittedLine, OrderSubmittedPayload } from './schemas/order-submitted.schema';
 
 export const COURIER_WITHOUT_POINT_SKIP_REASON = 'courier delivery without a trading point';
 export const COURIER_POINT_UNCONFIRMED_SKIP_REASON = 'trading point not confirmed by the ERP yet';
-
-interface ActiveReservations {
-    warehouseIdByLineId: Map<string, string>;
-    reserveUntil: Date | null;
-}
 
 // Builds the single order.confirmed payload for one order, or a skip with the reason. Sent whole
 // or not at all: a partial order cannot be completed in the ERP later, a skipped one can be rebuilt.
@@ -44,7 +39,7 @@ export class OrderSubmittedBuilder {
         private readonly counterpartyService: CounterpartyService,
         private readonly contractService: ContractService,
         private readonly customerPricingService: CustomerPricingService,
-        private readonly reservationService: ReservationService,
+        private readonly reservationSource: OrderReservationSource,
         private readonly outboundGateway: OutboundGateway,
         private readonly packagingPolicyService: PackagingPolicyService,
         private readonly orderLineIdentityService: OrderLineIdentityService,
@@ -112,11 +107,8 @@ export class OrderSubmittedBuilder {
             order.customerId,
         );
         const priceTypeId = priceType?.externalId ?? null;
-        const { warehouseIdByLineId, reserveUntil } = await this.loadActiveReservations(
-            ctx,
-            orderId,
-        );
-        if (!reserveUntil) return outboundSkip('order has no active reservation');
+        const { warehouseId, reserveUntil } = await this.reservationSource.load(ctx, order);
+        if (!warehouseId) return outboundSkip('order has no warehouse for the ERP');
         if (await this.sendHold.isHeld(ctx, String(orderId))) {
             return outboundSkip(HELD_SKIP_REASON);
         }
@@ -138,24 +130,18 @@ export class OrderSubmittedBuilder {
 
         const unbuildable: string[] = [];
         const lines: OrderSubmittedLine[] = [];
-        const quantityByWarehouse = new Map<string, number>();
         for (const line of order.lines) {
-            const warehouseId = warehouseIdByLineId.get(String(line.id));
             const productId = line.productVariant?.productId
                 ? productExternalIdByProductId.get(String(line.productVariant.productId))
                 : undefined;
             const lineUuid = lineUuidById.get(String(line.id));
-            if (!warehouseId || !productId || !lineUuid) {
+            if (!productId || !lineUuid) {
                 unbuildable.push(
-                    `line ${String(line.id)} (warehouseId=${String(warehouseId)}, ` +
-                        `productId=${String(productId)}, lineUuid=${String(lineUuid)})`,
+                    `line ${String(line.id)} (productId=${String(productId)}, ` +
+                        `lineUuid=${String(lineUuid)})`,
                 );
                 continue;
             }
-            quantityByWarehouse.set(
-                warehouseId,
-                (quantityByWarehouse.get(warehouseId) ?? 0) + line.quantity,
-            );
             const unitId = line.productVariant?.customFields?.defaultSalesUnitId;
             const ratio = line.productVariant?.customFields?.unitRatioToBase;
             // A quantity that is not whole packs (flag switched on after the line was added) goes by base unit.
@@ -175,10 +161,6 @@ export class OrderSubmittedBuilder {
             return outboundSkip(`cannot build order lines: ${unbuildable.join('; ')}`);
         }
 
-        // One warehouse per order: the one holding the most quantity, ties broken by id.
-        const [warehouseId] = [...quantityByWarehouse.entries()].sort(
-            ([idA, qtyA], [idB, qtyB]) => qtyB - qtyA || (idA < idB ? -1 : 1),
-        )[0];
         const delivery = await this.resolveDelivery(ctx, order);
         if ('skipReason' in delivery) return outboundSkip(delivery.skipReason);
         const payload: OrderSubmittedPayload = {
@@ -238,39 +220,6 @@ export class OrderSubmittedBuilder {
         const dictionary = await this.statuses.dictionary(ctx);
         if (dictionary.has(order.customFields?.erpStatus, 'rejected')) return false;
         return this.outboundGateway.hasActiveEntry(ctx, 'order.confirmed', String(orderId));
-    }
-
-    // Only active reservations count; a released/expired one no longer reflects where the stock sits.
-    private async loadActiveReservations(
-        ctx: RequestContext,
-        orderId: ID,
-    ): Promise<ActiveReservations> {
-        const reservations = (await this.reservationService.findForOrder(ctx, orderId)).filter(
-            r => r.status === 'active',
-        );
-        const warehouseIdByLineId = new Map<string, string>();
-        if (reservations.length === 0) return { warehouseIdByLineId, reserveUntil: null };
-        // The earliest deadline: the ERP must never keep a reserve past ours.
-        const reserveUntil = new Date(Math.min(...reservations.map(r => r.expiresAt.getTime())));
-
-        const stockLocationIds = [...new Set(reservations.map(r => r.stockLocationId))];
-        const rows = await ctxQuery<Array<{ id: string; warehouseErpId: string | null }>>(
-            this.connection,
-            ctx,
-            `SELECT sl.id, sl."customFieldsWarehouseerpid" AS "warehouseErpId"
-               FROM stock_location sl WHERE sl.id = ANY($1::int[])`,
-            [stockLocationIds],
-        );
-        const warehouseErpIdByLocationId = new Map<string, string>();
-        for (const row of rows) {
-            if (row.warehouseErpId)
-                warehouseErpIdByLocationId.set(String(row.id), row.warehouseErpId);
-        }
-        for (const reservation of reservations) {
-            const warehouseErpId = warehouseErpIdByLocationId.get(reservation.stockLocationId);
-            if (warehouseErpId) warehouseIdByLineId.set(reservation.orderLineId, warehouseErpId);
-        }
-        return { warehouseIdByLineId, reserveUntil };
     }
 
     // Product.customFields.externalId is not visible on the typed entity from this plugin's TS

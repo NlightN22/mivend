@@ -145,6 +145,7 @@ import { OutboundGateway } from './outbound-gateway';
 import { IntegrationOutboxRecoveryService } from './integration-outbox-recovery.service';
 import { IntegrationOutboxRecoveryResolver } from './integration-outbox-recovery.resolver';
 import { OrderSubmittedBuilder } from './order-submitted.builder';
+import { OrderReservationSource } from './order-reservation-source';
 
 // Instance guards are runtime checks: the decorator runs before init() sets options.instanceType.
 // kafkaEnabled gates Kafka even on central: 'central' permits Integration Service, not every run.
@@ -241,6 +242,7 @@ import { OrderSubmittedBuilder } from './order-submitted.builder';
         OutboundGateway,
         IntegrationOutboxRecoveryService,
         OrderSubmittedBuilder,
+        OrderReservationSource,
         ReconciliationLocalCountsService,
         ReconciliationService,
         ConsistencyReportStore,
