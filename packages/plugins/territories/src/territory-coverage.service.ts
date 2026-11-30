@@ -31,8 +31,8 @@ export class TerritoryCoverageService {
         const departments = await this.departmentsOf(ctx);
         if (departments !== null && departments.length === 0) return [];
         const rows = await ctxQueryBounded<{
-            departmentErpId: string | null;
-            departmentName: string | null;
+            groupErpId: string;
+            groupName: string;
             channelId: number;
             channelName: string;
             total: number;
@@ -40,25 +40,25 @@ export class TerritoryCoverageService {
         }>(
             this.connection,
             ctx,
-            `SELECT c."departmentId" AS "departmentErpId", d."name" AS "departmentName",
+            `SELECT tc."groupErpId" AS "groupErpId", COALESCE(g."name", tc."groupErpId") AS "groupName",
                     ch."id" AS "channelId", ch."name" AS "channelName", COUNT(*)::int AS "total",
                     (COUNT(*) FILTER (WHERE o."counterpartyId" IS NOT NULL))::int AS "withTerritory"
-             FROM "counterparty" c
-             CROSS JOIN "sales_channel" ch
-             LEFT JOIN "department" d ON d."erpId" = c."departmentId"
+             FROM "territory_control" tc
+             JOIN "sales_channel" ch ON ch."id" = tc."channelId"
+             JOIN "counterparty" c ON c."erpGroupLabel" = tc."groupErpId"
+             LEFT JOIN "counterparty_group_erp" g ON g."erpId" = tc."groupErpId"
              LEFT JOIN (SELECT DISTINCT "counterpartyId", "channelId" FROM "territory_member"
                         WHERE "validTo" IS NULL OR "validTo" > $1::date) o
                ON o."counterpartyId" = c.id AND o."channelId" = ch.id
              WHERE c."isActive" = true AND ($2::text[] IS NULL OR c."departmentId" = ANY($2))
-               AND (ch."active" = true OR EXISTS (SELECT 1 FROM "territory" t WHERE t."channelId" = ch."id"))
-             GROUP BY c."departmentId", d."name", ch."id", ch."name"
-             ORDER BY d."name" NULLS LAST, c."departmentId" NULLS LAST, ch."name"`,
+             GROUP BY tc."groupErpId", g."name", ch."id", ch."name"
+             ORDER BY "groupName", ch."name"`,
             [todayIso(), departments],
             CARDS_CEILING,
         );
         return rows.map(row => ({
-            departmentErpId: row.departmentErpId,
-            departmentName: row.departmentName,
+            groupErpId: row.groupErpId,
+            groupName: row.groupName,
             channelId: String(row.channelId),
             channelName: row.channelName,
             total: row.total,
@@ -99,11 +99,11 @@ export class TerritoryCoverageService {
                 'c.id AS "id"',
                 'c."erpId" AS "erpId"',
                 'c."shortName" AS "name"',
-                'c."departmentId" AS "departmentErpId"',
+                'c."erpGroupLabel" AS "groupErpId"',
             ])
             .addSelect(
-                `(SELECT d."name" FROM "department" d WHERE d."erpId" = c."departmentId")`,
-                'departmentName',
+                `(SELECT g."name" FROM "counterparty_group_erp" g WHERE g."erpId" = c."erpGroupLabel")`,
+                'groupName',
             )
             .addSelect(daysWithoutSql(today), 'daysWithout')
             .offset(clampSkip(options?.skip ?? undefined))
@@ -112,8 +112,8 @@ export class TerritoryCoverageService {
                 id: number;
                 erpId: string;
                 name: string;
-                departmentErpId: string | null;
-                departmentName: string | null;
+                groupErpId: string | null;
+                groupName: string | null;
                 daysWithout: number;
             }>();
         return {
@@ -121,8 +121,8 @@ export class TerritoryCoverageService {
                 id: String(row.id),
                 erpId: row.erpId,
                 name: row.name,
-                departmentErpId: row.departmentErpId,
-                departmentName: row.departmentName,
+                groupErpId: row.groupErpId,
+                groupName: row.groupName,
                 daysWithout: Number(row.daysWithout),
             })),
             totalItems,

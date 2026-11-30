@@ -116,9 +116,9 @@ export default {
         breadcrumb: 'Territories',
         title: 'Coverage and control',
         withoutTitle: 'Without territory',
-        noDepartment: 'No department',
         cardCaption: 'Counterparties: {total}, with a territory: {covered}',
-        noCards: 'No counterparties to show',
+        noCards:
+            'No group is watched yet. Choose the groups under System settings, Sales channels.',
         cardsFailedTitle: 'The coverage could not load',
         cardsFailedMessage: 'Try again in a moment.',
         searchPlaceholder: 'Search by name or ERP id',
@@ -127,7 +127,7 @@ export default {
         loadFailedMessage: 'Try again in a moment.',
         columns: {
             name: 'Counterparty',
-            department: 'Department',
+            group: 'Group',
             daysWithout: 'Days without territory',
         },
     },

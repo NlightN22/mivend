@@ -18,7 +18,10 @@ export const SINCE_SQL = `GREATEST(c."createdAt"::date, COALESCE("lm"."lastTo", 
 
 const fieldsFor = (today: string): Record<string, FieldSpec> => ({
     name: { kind: 'string', sql: 'c."shortName"', containsAlsoSql: 'c."erpId"' },
-    departmentErpId: { kind: 'string', sql: 'c."departmentId"' },
+    groupName: {
+        kind: 'string',
+        sql: `(SELECT g."name" FROM "counterparty_group_erp" g WHERE g."erpId" = c."erpGroupLabel")`,
+    },
     daysWithout: {
         kind: 'number',
         sql: `('${today}'::date - ${SINCE_SQL})`,
@@ -27,13 +30,17 @@ const fieldsFor = (today: string): Record<string, FieldSpec> => ({
 
 const configFor = (today: string): ListQueryConfig => ({
     fields: fieldsFor(today),
-    sortable: ['name', 'departmentErpId', 'daysWithout'],
+    sortable: ['name', 'groupName', 'daysWithout'],
     paramPrefix: 'unassignedFilter',
     defaultSql: `('${today}'::date - ${SINCE_SQL})`,
     tiebreakerSql: 'c.id',
 });
 
-// Active counterparties with no current record in the channel, limited to the given departments (null = all).
+// A pair is watched when the owner listed its group and channel; counterparty.erpGroupLabel holds the group's ERP id.
+export const CONTROLLED_SQL = (channelExpr: string): string =>
+    `EXISTS (SELECT 1 FROM "territory_control" "tc" WHERE "tc"."groupErpId" = c."erpGroupLabel" AND "tc"."channelId" = ${channelExpr})`;
+
+// Active counterparties of watched groups with no current record in the channel, limited to the given departments (null = all).
 export function unassignedBase(
     qb: SelectQueryBuilder<Counterparty>,
     channelId: number,
@@ -46,10 +53,12 @@ export function unassignedBase(
         'lm',
         '"lm"."counterpartyId" = c.id',
     );
-    qb.where('c.isActive = true').andWhere(
-        `NOT ${OPEN_MEMBER_SQL('om', ':orphanChannel', ':orphanToday')}`,
-        { orphanChannel: channelId, orphanToday: today },
-    );
+    qb.where('c.isActive = true')
+        .andWhere(CONTROLLED_SQL(String(Math.trunc(channelId))))
+        .andWhere(`NOT ${OPEN_MEMBER_SQL('om', ':orphanChannel', ':orphanToday')}`, {
+            orphanChannel: channelId,
+            orphanToday: today,
+        });
     if (departmentErpIds === null) return qb;
     return departmentErpIds.length
         ? qb.andWhere('c."departmentId" IN (:...orphanDepartments)', {

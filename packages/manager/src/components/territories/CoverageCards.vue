@@ -7,8 +7,7 @@ defineProps<{ cards: CoverageCard[]; failed: boolean }>();
 defineEmits<{ retry: [] }>();
 const { t } = useI18n();
 
-const title = (card: CoverageCard): string =>
-    `${card.departmentName ?? card.departmentErpId ?? t('territories.coverage.noDepartment')} · ${card.channelName}`;
+const title = (card: CoverageCard): string => `${card.groupName} · ${card.channelName}`;
 </script>
 
 <template>
@@ -21,7 +20,7 @@ const title = (card: CoverageCard): string =>
     <MvKpiCarousel v-else-if="cards.length">
         <MvKpiCard
             v-for="card in cards"
-            :key="`${card.departmentErpId}:${card.channelId}`"
+            :key="`${card.groupErpId}:${card.channelId}`"
             :label="title(card)"
             :value="card.withoutTerritory"
             :caption="

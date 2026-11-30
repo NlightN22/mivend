@@ -119,7 +119,8 @@ export default {
         withoutTitle: 'Без территории',
         noDepartment: 'Без подразделения',
         cardCaption: 'Контрагентов: {total}, с территорией: {covered}',
-        noCards: 'Нет контрагентов для показа',
+        noCards:
+            'Контролируемых групп пока нет. Выберите их в системных настройках, «Каналы продаж».',
         cardsFailedTitle: 'Не удалось загрузить покрытие',
         cardsFailedMessage: 'Повторите через минуту.',
         searchPlaceholder: 'Поиск по названию или коду ERP',
@@ -128,7 +129,7 @@ export default {
         loadFailedMessage: 'Повторите через минуту.',
         columns: {
             name: 'Контрагент',
-            department: 'Подразделение',
+            group: 'Группа',
             daysWithout: 'Дней без территории',
         },
     },

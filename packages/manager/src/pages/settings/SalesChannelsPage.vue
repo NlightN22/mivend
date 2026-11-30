@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '../../stores/auth';
 import SalesChannelsTable from '../../components/settings/SalesChannelsTable.vue';
+import TerritoryControlPanel from '../../components/settings/TerritoryControlPanel.vue';
 
 const { t } = useI18n();
 const canManage = computed(() => useAuthStore().hasPermission('ManageSalesChannels'));
@@ -16,6 +17,7 @@ const canManage = computed(() => useAuthStore().hasPermission('ManageSalesChanne
         <h1 class="sales-channels-page__title">{{ t('salesChannels.title') }}</h1>
         <p class="sales-channels-page__hint">{{ t('salesChannels.hint') }}</p>
         <SalesChannelsTable />
+        <TerritoryControlPanel />
     </div>
 </template>
 

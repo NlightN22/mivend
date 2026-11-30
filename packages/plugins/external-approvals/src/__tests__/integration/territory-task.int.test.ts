@@ -10,6 +10,7 @@ import { Department } from '@mivend/plugin-access-control';
 import { Counterparty } from '@mivend/plugin-counterparty';
 import {
     SalesChannel,
+    TerritoryControl,
     Territory,
     TerritoryMember,
     TerritoryUnassignedFeedService,
@@ -43,6 +44,7 @@ const ENTITIES = [
     NotificationTypeSetting,
     Department,
     SalesChannel,
+    TerritoryControl,
     Territory,
     TerritoryMember,
     Counterparty,
@@ -88,11 +90,14 @@ afterAll(async () => {
 beforeEach(async () => {
     createActionTask.mockReset();
     await dataSource.query(
-        `TRUNCATE external_territory_task_episode, territory_member, territory, sales_channel, counterparty, department, notification_type_setting RESTART IDENTITY CASCADE`,
+        `TRUNCATE external_territory_task_episode, territory_control, territory_member, territory, sales_channel, counterparty, department, notification_type_setting RESTART IDENTITY CASCADE`,
     );
     await dataSource
         .getRepository(SalesChannel)
         .save(new SalesChannel({ name: 'b2b', active: true }));
+    await dataSource
+        .getRepository(TerritoryControl)
+        .save(new TerritoryControl({ groupErpId: 'grp-1', channelId: 1 }));
     await settings.register(ctx, 'territory.unassigned');
     await settings.setEnabledFrom(ctx, 'territory.unassigned', '2000-01-01');
 });
@@ -109,6 +114,7 @@ async function addCounterparty(
             shortName: erpId,
             isActive,
             departmentId,
+            erpGroupLabel: 'grp-1',
         } as never),
     );
 }

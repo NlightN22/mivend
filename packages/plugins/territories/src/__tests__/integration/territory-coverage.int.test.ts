@@ -21,6 +21,8 @@ beforeEach(async () => {
     territory = Number((await f.territory('a', 'dept-1', 'b2b')).id);
     b2b = Number((await f.channel('b2b')).id);
     b2c = Number((await f.channel('b2c')).id);
+    await f.watch('grp-1', 'b2b');
+    await f.watch('grp-1', 'b2c');
 });
 
 afterAll(async () => {
@@ -29,32 +31,29 @@ afterAll(async () => {
 });
 
 describe('territory coverage', () => {
-    it('returns no card while the directory has no active channel and no territory', async () => {
-        await f.reset();
+    it('shows nothing while no group is watched, and nothing of a group that is not', async () => {
+        await f.dataSource.query('TRUNCATE "territory_control" RESTART IDENTITY');
         await f.counterparty(true, 'dept-1');
         expect(await f.coverage.cards(f.ctx)).toEqual([]);
+        expect((await f.coverage.withoutTerritory(f.ctx, b2b, {})).totalItems).toBe(0);
+        await f.watch('grp-2', 'b2b');
+        await f.counterparty(true, 'dept-1', 'grp-2');
+        expect((await f.coverage.withoutTerritory(f.ctx, b2b, {})).totalItems).toBe(1);
+        expect((await f.coverage.withoutTerritory(f.ctx, b2c, {})).totalItems).toBe(0);
     });
 
-    it('counts active counterparties per department and channel with and without a territory', async () => {
+    it('counts active counterparties of a watched group per channel with and without a territory', async () => {
         const covered = Number((await f.counterparty(true, 'dept-1')).id);
         await f.counterparty(true, 'dept-1');
         await f.counterparty(true, 'dept-2');
         await f.counterparty(false, 'dept-1');
         await f.members.add(f.ctx, territory, [covered], '2026-01-01');
         const cards = await f.coverage.cards(f.ctx);
-        const card = (dept: string, channel: number): (typeof cards)[number] | undefined =>
-            cards.find(c => c.departmentErpId === dept && c.channelId === String(channel));
-        expect(card('dept-1', b2b)).toMatchObject({
-            total: 2,
-            withTerritory: 1,
-            withoutTerritory: 1,
-        });
-        expect(card('dept-1', b2c)).toMatchObject({
-            total: 2,
-            withTerritory: 0,
-            withoutTerritory: 2,
-        });
-        expect(card('dept-2', b2b)).toMatchObject({ total: 1, withoutTerritory: 1 });
+        const card = (channel: number): (typeof cards)[number] | undefined =>
+            cards.find(c => c.groupErpId === 'grp-1' && c.channelId === String(channel));
+        expect(card(b2b)).toMatchObject({ total: 3, withTerritory: 1, withoutTerritory: 2 });
+        expect(card(b2c)).toMatchObject({ total: 3, withTerritory: 0, withoutTerritory: 3 });
+        expect(cards).toHaveLength(2);
     });
 
     it('counts a counterparty once when it has a closed and a future-ending record', async () => {
@@ -66,7 +65,7 @@ describe('territory coverage', () => {
              SELECT gen_random_uuid(), "territoryId", "counterpartyId", "channelId", '2010-01-01', '2011-01-01' FROM "territory_member"`,
         );
         const cards = await f.coverage.cards(f.ctx);
-        const card = cards.find(c => c.departmentErpId === 'dept-1' && c.channelId === String(b2b));
+        const card = cards.find(c => c.groupErpId === 'grp-1' && c.channelId === String(b2b));
         expect(card).toMatchObject({ total: 1, withTerritory: 1, withoutTerritory: 0 });
     });
 
@@ -84,7 +83,7 @@ describe('territory coverage', () => {
         const list = await f.coverage.withoutTerritory(f.ctx, b2b, {});
         expect(list.items.map(i => i.id)).toEqual([String(cp), expect.any(String)]);
         expect(list.items[0].daysWithout).toBeGreaterThan(30);
-        expect(list.items[0].departmentName).toBe('North');
+        expect(list.items[0].groupName).toBe('Group grp-1');
     });
 
     it('filters and sorts by the days without a territory', async () => {
@@ -106,10 +105,8 @@ describe('territory coverage', () => {
         await f.counterparty(true, 'dept-2');
         f.state.scope = { kind: 'department', administratorId: '2', departmentId: 'dept-2' };
         const list = await f.coverage.withoutTerritory(f.ctx, b2b, {});
-        expect(list.items.map(i => i.departmentErpId)).toEqual(['dept-2']);
-        expect((await f.coverage.cards(f.ctx)).every(c => c.departmentErpId === 'dept-2')).toBe(
-            true,
-        );
+        expect(list.items).toHaveLength(1);
+        expect((await f.coverage.cards(f.ctx)).every(c => c.total === 1)).toBe(true);
         f.state.scope = { kind: 'own', administratorId: '2' };
         expect(await f.coverage.cards(f.ctx)).toEqual([]);
         expect((await f.coverage.withoutTerritory(f.ctx, b2b, {})).totalItems).toBe(0);

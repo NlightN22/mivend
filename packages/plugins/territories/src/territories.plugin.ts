@@ -11,6 +11,8 @@ import { territoriesApiExtensions } from './api/territories.schema';
 import { territoryTransferSchema } from './api/transfer.schema';
 import { EntityVersionScopeRegistrar } from './entity-version-scope.registrar';
 import { SalesChannel } from './entities/sales-channel.entity';
+import { TerritoryControl } from './entities/territory-control.entity';
+import { TerritoryControlService } from './territory-control.service';
 import { Territory } from './entities/territory.entity';
 import { TerritoryAssignee } from './entities/territory-assignee.entity';
 import { TerritoryMember } from './entities/territory-member.entity';
@@ -45,6 +47,7 @@ import { TransferRequestPort } from './transfer-request.port';
     ],
     entities: [
         SalesChannel,
+        TerritoryControl,
         Territory,
         TerritoryMember,
         TerritoryAssignee,
@@ -53,6 +56,7 @@ import { TransferRequestPort } from './transfer-request.port';
     providers: [
         AdministratorDirectory,
         SalesChannelService,
+        TerritoryControlService,
         TerritoryScopeService,
         TerritoryReadService,
         TerritoryWriteService,

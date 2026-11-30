@@ -16,7 +16,7 @@ export type CoverageCard = TerritoryCoverageQuery['territoryCoverage'][number];
 export type UnassignedItem =
     CounterpartiesWithoutTerritoryQuery['counterpartiesWithoutTerritory']['items'][number];
 
-export const UNASSIGNED_SORT_FIELDS = ['name', 'departmentErpId', 'daysWithout'];
+export const UNASSIGNED_SORT_FIELDS = ['name', 'groupName', 'daysWithout'];
 
 export async function fetchCoverageCards(): Promise<CoverageCard[]> {
     return (await adminApi(TerritoryCoverageDocument)).territoryCoverage;

@@ -4,7 +4,7 @@ import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-str
 import { Department } from '@mivend/plugin-access-control';
 import { ChangeJournalEntry } from '@mivend/plugin-change-journal';
 import type { AccessScope } from '@mivend/plugin-access-control';
-import { Counterparty } from '@mivend/plugin-counterparty';
+import { Counterparty, CounterpartyGroupErp } from '@mivend/plugin-counterparty';
 import {
     createTestConnection,
     createTestSchema,
@@ -16,10 +16,12 @@ import {
 import { AdministratorDirectory } from '../../administrator-directory';
 import { SalesChannel } from '../../entities/sales-channel.entity';
 import { Territory } from '../../entities/territory.entity';
+import { TerritoryControl } from '../../entities/territory-control.entity';
 import { TerritoryAssignee } from '../../entities/territory-assignee.entity';
 import { TerritoryMember } from '../../entities/territory-member.entity';
 import { TerritoryTransferRequest } from '../../entities/territory-transfer-request.entity';
 import { SalesChannelService } from '../../sales-channel.service';
+import { TerritoryControlService } from '../../territory-control.service';
 import { TerritoryCoverageService } from '../../territory-coverage.service';
 import { TerritoryFillService } from '../../territory-fill.service';
 import { TerritoryMemberService } from '../../territory-member.service';
@@ -35,6 +37,8 @@ import { TransferRequestPort } from '../../transfer-request.port';
 
 const ENTITIES = [
     SalesChannel,
+    TerritoryControl,
+    CounterpartyGroupErp,
     Territory,
     TerritoryMember,
     TerritoryAssignee,
@@ -52,6 +56,7 @@ export interface Fixture {
     fill: TerritoryFillService;
     coverage: TerritoryCoverageService;
     channels: SalesChannelService;
+    controls: TerritoryControlService;
     write: TerritoryWriteService;
     read: TerritoryReadService;
     composition: TerritoryCompositionService;
@@ -69,7 +74,13 @@ export interface Fixture {
         erpIds: Map<string, string>;
     };
     reset: () => Promise<void>;
-    counterparty: (isActive: boolean, departmentId?: string) => Promise<Counterparty>;
+    counterparty: (
+        isActive: boolean,
+        departmentId?: string,
+        groupErpId?: string,
+    ) => Promise<Counterparty>;
+    // Registers the ERP group and watches it in the channel.
+    watch: (groupErpId: string, channelName: string) => Promise<void>;
     channel: (name: string, active?: boolean) => Promise<SalesChannel>;
     territory: (
         name: string,
@@ -144,6 +155,7 @@ export async function createFixture(tag: string): Promise<Fixture> {
         ctx: testRequestContext,
         dataSource,
         channels: new SalesChannelService(connection),
+        controls: new TerritoryControlService(connection),
         members,
         coverage: new TerritoryCoverageService(connection, scopes),
         fill: new TerritoryFillService(connection, scopes, counterparties, members),
@@ -166,7 +178,7 @@ export async function createFixture(tag: string): Promise<Fixture> {
         state,
         reset: async () => {
             await dataSource.query(
-                'TRUNCATE "territory_member", "territory_assignee", "territory_transfer_request", "territory", "sales_channel", "counterparty", "department" RESTART IDENTITY CASCADE',
+                'TRUNCATE "territory_control", "counterparty_group_erp", "territory_member", "territory_assignee", "territory_transfer_request", "territory", "sales_channel", "counterparty", "department" RESTART IDENTITY CASCADE',
             );
             state.scope = { kind: 'all', administratorId: '1' };
             state.visible = null;
@@ -178,7 +190,7 @@ export async function createFixture(tag: string): Promise<Fixture> {
             port.enqueued.length = 0;
             port.cancelled.length = 0;
         },
-        counterparty: (isActive, departmentId) => {
+        counterparty: (isActive, departmentId, groupErpId = 'grp-1') => {
             sequence += 1;
             return dataSource.getRepository(Counterparty).save(
                 new Counterparty({
@@ -187,8 +199,24 @@ export async function createFixture(tag: string): Promise<Fixture> {
                     shortName: `Short ${sequence}`,
                     isActive,
                     departmentId: departmentId ?? null,
+                    erpGroupLabel: groupErpId,
                 } as never),
             );
+        },
+        watch: async (groupErpId, channelName) => {
+            const channel = await channelOf(channelName);
+            const groups = dataSource.getRepository(CounterpartyGroupErp);
+            if (!(await groups.findOneBy({ erpId: groupErpId }))) {
+                await groups.save(
+                    Object.assign(new CounterpartyGroupErp(), {
+                        erpId: groupErpId,
+                        name: `Group ${groupErpId}`,
+                    }),
+                );
+            }
+            await dataSource
+                .getRepository(TerritoryControl)
+                .save(new TerritoryControl({ groupErpId, channelId: Number(channel.id) }));
         },
         channel: async (name, active = true) => {
             const channel = await channelOf(name);

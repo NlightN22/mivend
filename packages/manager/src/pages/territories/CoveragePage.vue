@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvFilterChips } from '@mivend/ui-kit';
 import { useAuthStore } from '../../stores/auth';
@@ -12,6 +13,7 @@ const { t } = useI18n();
 const authStore = useAuthStore();
 const coverage = useTerritoryCoverage();
 const hasChannel = useHasActiveChannel();
+const showList = computed(() => coverage.cards.value.length > 0);
 </script>
 
 <template>
@@ -27,7 +29,9 @@ const hasChannel = useHasActiveChannel();
                 :failed="coverage.cardsFailed.value"
                 @retry="coverage.reloadCards"
             />
-            <h2 class="coverage-page__subtitle">{{ t('territories.coverage.withoutTitle') }}</h2>
+            <h2 v-if="showList" class="coverage-page__subtitle">
+                {{ t('territories.coverage.withoutTitle') }}
+            </h2>
             <MvFilterChips
                 v-if="coverage.channels.value.length > 1"
                 :chips="coverage.channels.value.map(c => ({ key: c.id, label: c.name }))"
@@ -35,6 +39,7 @@ const hasChannel = useHasActiveChannel();
                 @select="coverage.channelId.value = $event"
             />
             <UnassignedTable
+                v-if="showList"
                 :coverage="coverage"
                 :administrator-id="authStore.administrator?.id ?? 'anonymous'"
             />

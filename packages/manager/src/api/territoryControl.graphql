@@ -1,0 +1,19 @@
+query TerritoryControls {
+    territoryControls {
+        groupErpId
+        groupName
+        channelId
+        channelName
+    }
+}
+
+query CounterpartyGroups($take: Int) {
+    counterpartyGroups(take: $take) {
+        erpId
+        name
+    }
+}
+
+mutation SetTerritoryControl($groupErpId: String!, $channelId: ID!, $controlled: Boolean!) {
+    setTerritoryControl(groupErpId: $groupErpId, channelId: $channelId, controlled: $controlled)
+}

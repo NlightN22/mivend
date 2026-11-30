@@ -20,4 +20,12 @@ export default {
         failed: 'The channel could not be saved. The name may already be taken.',
         submit: 'Save',
     },
+    territoryControl: {
+        title: 'Watched groups',
+        hint: 'Counterparties of the groups ticked under a channel need a territory in it. The coverage view, the list without a territory and the tasks to the heads count only these pairs; a group that is not ticked is not watched.',
+        loadFailedTitle: 'The watched groups could not load',
+        loadFailedMessage: 'Check the connection and try again.',
+        actionFailed: 'The change could not be saved. Try again.',
+        noChannels: 'Create an active sales channel first.',
+    },
 };

@@ -24,6 +24,20 @@ export const territoriesApiExtensions: DocumentNode = gql`
         activeOnly: Boolean
     }
 
+    "An ERP counterparty group, for the control picker."
+    type CounterpartyGroup {
+        erpId: String!
+        name: String!
+    }
+
+    "A group and channel the coverage control watches."
+    type TerritoryControl {
+        groupErpId: String!
+        groupName: String!
+        channelId: ID!
+        channelName: String!
+    }
+
     "Dates are calendar days YYYY-MM-DD; a record is valid from validFrom up to, not including, validTo."
     type Territory {
         id: ID!
@@ -73,16 +87,16 @@ export const territoriesApiExtensions: DocumentNode = gql`
         id: ID!
         erpId: String!
         name: String!
-        departmentErpId: String
-        departmentName: String
+        groupErpId: String
+        groupName: String
         "Days since the counterparty was last in a territory of the channel, or was created."
         daysWithout: Int!
     }
 
-    "One card of the coverage view: active counterparties of a department in a channel."
+    "One card of the coverage view: active counterparties of a watched group in a channel."
     type TerritoryCoverageCard {
-        departmentErpId: String
-        departmentName: String
+        groupErpId: String!
+        groupName: String!
         channelId: ID!
         channelName: String!
         total: Int!
@@ -92,7 +106,7 @@ export const territoriesApiExtensions: DocumentNode = gql`
 
     input UnassignedCounterpartyFilterParameter {
         name: StringOperators
-        departmentErpId: StringOperators
+        groupName: StringOperators
         daysWithout: NumberOperators
         _and: [UnassignedCounterpartyFilterParameter!]
         _or: [UnassignedCounterpartyFilterParameter!]
@@ -188,6 +202,8 @@ export const territoriesApiExtensions: DocumentNode = gql`
 
     extend type Query {
         salesChannels(options: SalesChannelListOptions): SalesChannelList!
+        territoryControls: [TerritoryControl!]!
+        counterpartyGroups(search: String, take: Int): [CounterpartyGroup!]!
         territories(options: TerritoryListOptions): TerritoryList!
         territory(id: ID!): Territory
         territoryMembers(
@@ -222,6 +238,8 @@ export const territoriesApiExtensions: DocumentNode = gql`
         createSalesChannel(name: String!): SalesChannel!
         renameSalesChannel(id: ID!, name: String!): SalesChannel!
         setSalesChannelActive(id: ID!, active: Boolean!): SalesChannel!
+        "Watch or stop watching a group in a channel; repeating it changes nothing."
+        setTerritoryControl(groupErpId: String!, channelId: ID!, controlled: Boolean!): Boolean!
         createTerritory(input: CreateTerritoryInput!): Territory!
         addTerritoryMembers(
             territoryId: ID!

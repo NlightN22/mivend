@@ -99,8 +99,8 @@ export interface TerritoryFillPreviewDto {
 }
 
 export interface TerritoryCoverageCardDto {
-    departmentErpId: string | null;
-    departmentName: string | null;
+    groupErpId: string;
+    groupName: string;
     channelId: string;
     channelName: string;
     total: number;
@@ -112,8 +112,8 @@ export interface UnassignedCounterpartyDto {
     id: string;
     erpId: string;
     name: string;
-    departmentErpId: string | null;
-    departmentName: string | null;
+    groupErpId: string | null;
+    groupName: string | null;
     daysWithout: number;
 }
 
@@ -133,4 +133,16 @@ export interface TerritoryCompositionDto {
     headAdministratorId: string;
     assigneeAdministratorId: string | null;
     memberErpIds: string[];
+}
+
+export interface CounterpartyGroupDto {
+    erpId: string;
+    name: string;
+}
+
+export interface TerritoryControlDto {
+    groupErpId: string;
+    groupName: string;
+    channelId: string;
+    channelName: string;
 }

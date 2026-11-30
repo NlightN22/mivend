@@ -16,13 +16,13 @@ export interface UnassignedFeedItem {
 const FEED_CEILING = 50_000;
 
 // Same rows as the coverage "Without territory" list, but for one department across all its channels and without a caller scope.
-const BASE = `FROM "counterparty" c
-    CROSS JOIN "sales_channel" ch
+const BASE = `FROM "territory_control" tc
+    JOIN "sales_channel" ch ON ch."id" = tc."channelId"
+    JOIN "counterparty" c ON c."erpGroupLabel" = tc."groupErpId"
     LEFT JOIN (SELECT "counterpartyId", "channelId", MAX("validTo") AS "lastTo" FROM "territory_member"
                GROUP BY "counterpartyId", "channelId") lm
       ON lm."counterpartyId" = c.id AND lm."channelId" = ch.id
     WHERE c."isActive" = true
-      AND (ch."active" = true OR EXISTS (SELECT 1 FROM "territory" t WHERE t."channelId" = ch."id"))
       AND NOT EXISTS (SELECT 1 FROM "territory_member" om WHERE om."counterpartyId" = c.id
             AND om."channelId" = ch.id AND (om."validTo" IS NULL OR om."validTo" > $1::date))`;
 

@@ -1,7 +1,7 @@
 query TerritoryCoverage {
     territoryCoverage {
-        departmentErpId
-        departmentName
+        groupErpId
+        groupName
         channelId
         channelName
         total
@@ -16,8 +16,8 @@ query CounterpartiesWithoutTerritory($channelId: ID!, $options: UnassignedCounte
             id
             erpId
             name
-            departmentErpId
-            departmentName
+            groupErpId
+            groupName
             daysWithout
         }
         totalItems

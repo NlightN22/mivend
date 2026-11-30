@@ -4,7 +4,6 @@ import { useI18n } from 'vue-i18n';
 import { MvAdvancedDataTable, MvErrorState, useDataTableState } from '@mivend/ui-kit';
 import type { TerritoryCoverageState } from '../../composables/useTerritoryCoverage';
 import { sortFromState, sortToState } from '../../composables/useCardTabTable';
-import { useDepartmentFilterOptions } from '../../composables/useDepartmentFilterOptions';
 import { buildUnassignedColumns } from './unassignedColumns';
 
 const props = defineProps<{
@@ -16,14 +15,7 @@ const { t } = useI18n();
 
 const baseColumns = buildUnassignedColumns();
 const defaultSort = { field: 'daysWithout', dir: 'DESC' as const };
-const departmentOptions = useDepartmentFilterOptions();
-const columns = computed(() =>
-    baseColumns.map(column =>
-        column.field === 'department'
-            ? { ...column, filterOptions: departmentOptions.value }
-            : column,
-    ),
-);
+const columns = baseColumns;
 
 const { state: tableState } = useDataTableState<{ [key: string]: unknown; search: string }>(
     `territory-unassigned-v1:${props.administratorId}`,
@@ -67,7 +59,7 @@ const rows = computed(() =>
     c.items.value.map(item => ({
         id: item.id,
         name: item.name,
-        department: item.departmentName ?? item.departmentErpId ?? '—',
+        group: item.groupName ?? '—',
         daysWithout: item.daysWithout,
     })),
 );

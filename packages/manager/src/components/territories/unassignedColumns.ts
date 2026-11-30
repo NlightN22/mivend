@@ -1,11 +1,10 @@
 import type { AdvancedDataTableColumn } from '@mivend/ui-kit';
 import { tr } from '../../utils/lazyLabels';
-import { entityFilter } from '../../api/entityFilters';
 
 const NOT_FILTERED = { type: 'none' } as const;
 const col = (field: string): string => tr(`territories.coverage.columns.${field}`);
 
-// Widths sum 760; the department picker options are injected by the table.
+// Widths sum 760.
 export function buildUnassignedColumns(): AdvancedDataTableColumn[] {
     return [
         {
@@ -22,18 +21,16 @@ export function buildUnassignedColumns(): AdvancedDataTableColumn[] {
             mobile: { primary: true },
         },
         {
-            field: 'department',
-            header: col('department'),
-            sortField: 'departmentErpId',
+            field: 'group',
+            header: col('group'),
+            sortField: 'groupName',
             width: 260,
             minWidth: 160,
             priority: 8,
             filterConfig: NOT_FILTERED,
-            ...entityFilter('department', {
-                options: [],
-                serverField: 'departmentErpId',
-                nullable: false,
-            }),
+            filterType: 'string',
+            filterField: 'groupName',
+            filterOperators: ['contains', 'notContains', 'eq', 'notEq'],
         },
         {
             field: 'daysWithout',
