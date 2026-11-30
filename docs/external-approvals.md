@@ -213,3 +213,25 @@ translates (an unknown code is shown as it is); `approvalDetail` holds the data 
 `approvalDetail` are not in the shop API (`public: false`) and read-only; staff read them through the admin API.
 Placing an order on behalf of a customer opens the storefront (acting mode), so the storefront's
 `NO_ASSIGNED_MANAGER` message is the only place that code is translated.
+
+## Territory transfer approvals (`territory.transfer`)
+
+A territory transfer request (`docs/territories.md`, "Transfers") needs an approval only when the target territory has another head;
+one head on both sides moves without a call. The pattern is the sales plan one: `TerritoryTransferService.submit` writes the status and,
+in the same transaction, one `external_transfer_approval_request` row through `TransferRequestPort` (unique `(documentUuid, documentVersion)`;
+a branch instance answers that the service is not connected). The sender task (every 15 s, central only) posts outside any transaction with the
+order flow's mapping and retry; a terminal answer or an exhausted budget returns the request (`returned`, the reason as the comment) and
+`not-required` approves it.
+
+Body: `approvalType` `territory.transfer`, `documentId` the request `uuid`, `documentVersion` 1, `initiator` and
+`participants.receivingHead` as ERP user ids (they must differ), optional https `documentUrl`
+(`<MANAGER_PUBLIC_URL>/territories/<source territory id>`), no currency, and `territoryTransfer`: `number`, `fromTerritory` and `toTerritory`
+(`{id: territory uuid, name}`), `counterparties` (`{id: ERP id, name}`, at most 500), `reason`, `effectiveDate`.
+
+The result (`approval.completed`) is found by `approvalId` or `causationId`, applied under the channel lock of the request and stored in
+`external_approval_result` like the other kinds: approved moves the members, rejected, returned and cancelled leave them; another version or a
+request that is no longer submitted is `stale`.
+
+Cancelling a submitted request: a row that was never sent is closed locally; otherwise the sender calls `POST /api/v1/approvals/{approvalId}/cancel`
+with a stable `Idempotency-Key` and repeats until it gets an answer (200, 404 and 409 all mean the approval is off the open list).
+The approval card link in the portal is built from the approval id and `EXTERNAL_APPROVALS_BASE_URL`.

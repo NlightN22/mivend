@@ -1,7 +1,7 @@
 # Sales territories (#433)
 
 A territory is the unit a sales plan is set on (`docs/sales-planning.md`); a person is only its current assignee.
-The model, the rules, the admin API, the portal section and the plan integration are done; transfer requests come later. Plugin: `packages/plugins/territories`.
+The model, the rules, the admin API, the portal section, the plan integration and the transfer requests are done. Plugin: `packages/plugins/territories`.
 
 ## Model
 
@@ -37,7 +37,7 @@ The model, the rules, the admin API, the portal section and the plan integration
 ## Rules added by the audit
 
 - Adding members looks counterparties up through the caller's counterparty visibility; an invisible id answers exactly like an unknown one.
-- Inactive counterparties cannot be added (they are only closed). Until the transfer stage exists an active member cannot be removed, so a move needs that stage.
+- Inactive counterparties cannot be added (they are only closed). An active member leaves a territory only through a transfer request.
 - The current assignee, the manager scope and the `assigneeId` filter use the date predicate `validFrom <= today AND (validTo IS NULL OR today < validTo)`.
 - `setTerritoryAssignee` accepts only administrators whose department is the territory department or one below it.
 
@@ -71,21 +71,44 @@ currently serves and changes none, the general director (`all`) everything. A te
 
 ## Transfers
 
-A transfer request (human number, from and to territory, counterparties, reason, effective date, approval id) goes
-through the external approvals service as type `territory.transfer` (`docs/external-approvals.md`); that type is not
-built yet. The receiving head accepts; a rejection ends the request. Debtors may be transferred, the debt stays with the
-counterparty. No local sign-off step exists.
+A transfer request moves counterparties of one territory to another territory of the same channel. It has a `uuid`, a
+human number (numeric, own sequence), the source and target territory, a snapshot of the counterparties (ERP id and name,
+at most 500), a reason, an effective date, a status and, when it went to the approvals service, the approval id.
+Statuses: `draft`, `submitted`, `approved`, `rejected`, `returned`, `cancelled`, `failed`. Debtors may be transferred:
+the debt stays with the counterparty.
+
+- **Rights and scope.** `EditTerritories`; the author must be able to change the source territory (department scope), the
+  target must be visible to the author. Both territories must be active and in one channel; every counterparty must be an
+  active counterparty and a current member of the source.
+- **One head on both sides.** When the source and the target territory have the same head the move is applied in the
+  submit transaction and the approvals service is not called.
+- **Another head receives.** The request goes to the approvals service as type `territory.transfer` (`docs/external-approvals.md`,
+  "Territory transfer approvals"): the receiving head (head of the target territory) decides, a rejection ends the request,
+  and the members move only on an approved result. A requester who is the head of the target territory but not of the
+  source gets an error: the head of the source moves the counterparties. Both ERP user ids must exist.
+- **The move.** Under the channel lock (`territory-channel:<channelId>`, the same key as adding members) the open record in the source is
+  closed with `validTo` = the move day and a new record opens in the target from the same day (no gap, no overlap). The day is
+  the effective date, or the day of the approval when that is later. The result of an approval is applied once per request
+  (a repeat, another version or a request that is no longer submitted changes nothing); a move that cannot be applied any
+  more (a counterparty left the source or became inactive meanwhile) sets the request to `failed` with the reason and moves
+  nobody. The immediate path reports such a problem to the author and changes nothing.
+- **Withdrawing.** A draft or a submitted request is cancelled by its author; a submitted one also calls the cancel endpoint
+  of the approvals service. A result that arrives afterwards changes nothing.
+- **API.** `createTerritoryTransferRequest`, `submitTerritoryTransferRequest`, `cancelTerritoryTransferRequest`;
+  queries `territoryTransferPreview` (whether an approval is needed) and `territoryTransferRequests(territoryId)` (as source or target).
+- **Portal.** The Members tab has the action "Transfer" for the selected members (target of the same channel, date, reason, a
+  preview of whether an approval is needed); the card has a Transfers tab with the status and the link to the approval.
+  Closing an active member by hand is gone from the portal; `closeTerritoryMembers` stays for the closed counterparties of the source.
 
 ## Journal
 
 Every entity above is journaled by the change journal subscriber (`docs/change-journal.md`): who, what, before, after,
-when. The territory card Journal tab reads the territory, its members and its assignees together (`territoryJournal`, newest first, paginated, searchable, needs `ReadTerritories` and `ReadChangeJournal`); the territory scope decides, and `Territory`, `TerritoryMember`, `TerritoryAssignee` have their scope rule in the versioning registry. Linking an entry to a transfer request is added with
-the request.
+when. The territory card Journal tab reads the territory, its members and its assignees together (`territoryJournal`, newest first, paginated, searchable, needs `ReadTerritories` and `ReadChangeJournal`); the territory scope decides, and `Territory`, `TerritoryMember`, `TerritoryAssignee`, `TerritoryTransferRequest` have their scope rule in the versioning registry (a transfer is visible through its source or its target territory; the card journal gathers it too).
 
 ## Admin API
 
 Queries `salesChannels` (directory, optional `activeOnly`), `territories` (list, shared list filter engine; filter `channelId`, sort `channelName`), `territory`, `territoryMembers` (option `search`: counterparty name, ERP id or tax number), `territoryJournal`, `counterpartiesWithoutTerritory`; mutations `createSalesChannel`, `renameSalesChannel`, `setSalesChannelActive` (names are checked under the lock `sales-channel-names`), `createTerritory(channelId, headAdministratorId)`, `setTerritoryHead`,
-`addTerritoryMembers`, `closeTerritoryMembers`, `setTerritoryAssignee`. Lists are paginated on the server.
+`addTerritoryMembers`, `closeTerritoryMembers`, `setTerritoryAssignee`, the transfer operations above. Lists are paginated on the server.
 
 ## Fill by filters and settings
 
