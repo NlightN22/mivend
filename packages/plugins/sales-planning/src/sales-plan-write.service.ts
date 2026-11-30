@@ -111,13 +111,13 @@ export class SalesPlanWriteService {
         }
     }
 
-    // The territory decides the department and the owner; one the caller does not see answers like a missing one.
+    // The territory decides the department and the owner; the department scope check of the plan, not the territory visibility, gates the caller.
     private async territoryOf(
         ctx: RequestContext,
         territoryId: number,
         named: string | null | undefined,
     ): Promise<{ departmentErpId: string; headAdministratorId: string }> {
-        const territory = await this.territories.get(ctx, territoryId);
+        const territory = await this.territories.getUnscoped(ctx, territoryId);
         if (!territory) throw new EntityNotFoundError('Territory', String(territoryId));
         if (named && named !== territory.departmentErpId) {
             throw new UserInputError(

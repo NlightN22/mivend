@@ -53,6 +53,13 @@ describe('territory visibility', () => {
         expect((await f.read.list(f.ctx, undefined)).items.map(t => t.name)).toEqual(['own']);
     });
 
+    it('the plan composition does not depend on the caller territory visibility', async () => {
+        manager();
+        expect(await f.read.get(f.ctx, foreign)).toBeNull();
+        const composed = await f.composition.on(f.ctx, foreign, '2026-01-01');
+        expect(composed).toMatchObject({ name: 'foreign', assigneeAdministratorId: '4' });
+    });
+
     it('a manager keeps the territory until a future end date and loses it after the end', async () => {
         manager();
         await f.dataSource.query(

@@ -115,6 +115,8 @@ of its heads; the assignee's turnover outside the members is shown separately (`
 - **Nothing follows the territory by itself.** A member or assignee change in mid-period does not touch an existing plan. A **revision** re-takes the composition on the
   revision date: the head line moves to the new head and the manager line to the new assignee, each keeping its amount, members that stay keep their amounts, new members start at zero, members that left
   are removed with their lines; lines the owner added elsewhere stay.
+- **Access.** Creating and revising a territory plan is gated by the plan access (department scope, plan visibility), never by the caller's territory visibility: the composition is read
+  without the territory scope, so a reviser who does not see the territory (for example the plan owner) still gets the same composition as the head.
 - The territory plan list is `salesPlans` filtered by `territoryId`; the territory card has a Plan tab with it.
 
 Territories (the unit a plan is set on, with dated members and an assignee): `docs/territories.md`.

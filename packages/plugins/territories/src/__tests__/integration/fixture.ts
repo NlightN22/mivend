@@ -23,6 +23,7 @@ import { TerritoryCoverageService } from '../../territory-coverage.service';
 import { TerritoryFillService } from '../../territory-fill.service';
 import { TerritoryMemberService } from '../../territory-member.service';
 import { TerritoryReadService } from '../../territory-read.service';
+import { TerritoryCompositionService } from '../../territory-composition.service';
 import { TerritoryScopeService } from '../../territory-scope.service';
 import { TerritoryWriteService } from '../../territory-write.service';
 
@@ -46,6 +47,7 @@ export interface Fixture {
     channels: SalesChannelService;
     write: TerritoryWriteService;
     read: TerritoryReadService;
+    composition: TerritoryCompositionService;
     // Mutable test knobs: the caller's scope, the counterparties it sees (null = all), the administrators' departments.
     state: {
         scope: AccessScope;
@@ -101,6 +103,7 @@ export async function createFixture(tag: string): Promise<Fixture> {
             (await repo.findOneBy({ name })) ?? repo.save(new SalesChannel({ name, active: true }))
         );
     };
+    const read = new TerritoryReadService(connection, scopes);
     const members = new TerritoryMemberService(connection, scopes, counterparties);
     return {
         schema,
@@ -111,7 +114,8 @@ export async function createFixture(tag: string): Promise<Fixture> {
         coverage: new TerritoryCoverageService(connection, scopes),
         fill: new TerritoryFillService(connection, scopes, counterparties, members),
         write: new TerritoryWriteService(connection, scopes, directory),
-        read: new TerritoryReadService(connection, scopes),
+        read,
+        composition: new TerritoryCompositionService(connection, read),
         state,
         reset: async () => {
             await dataSource.query(

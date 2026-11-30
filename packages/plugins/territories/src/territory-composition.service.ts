@@ -17,13 +17,13 @@ export class TerritoryCompositionService {
         private readonly read: TerritoryReadService,
     ) {}
 
-    // The territory must be visible to the caller; an invisible one answers like a missing one.
+    // Not filtered by the caller's territory visibility: the plan access check of the caller decides.
     async on(
         ctx: RequestContext,
         territoryId: number,
         day: string,
     ): Promise<TerritoryCompositionDto> {
-        const territory = await this.read.get(ctx, territoryId);
+        const territory = await this.read.getUnscoped(ctx, territoryId);
         if (!territory) throw new EntityNotFoundError('Territory', territoryId);
         return withAggregateLock(
             this.connection,

@@ -61,6 +61,17 @@ export class TerritoryReadService {
         return row ? (await this.hydrate(ctx, [row], scope))[0] : null;
     }
 
+    // For callers that already passed their own access check (plans): no territory visibility filter.
+    async getUnscoped(ctx: RequestContext, id: number): Promise<TerritoryDto | null> {
+        const scope: TerritoryScope = {
+            kind: 'all',
+            administratorId: null,
+            departmentErpIds: null,
+        };
+        const row = await this.baseQuery(ctx, scope).andWhere('"t"."id" = :id', { id }).getOne();
+        return row ? (await this.hydrate(ctx, [row], scope))[0] : null;
+    }
+
     async members(
         ctx: RequestContext,
         territoryId: number,
