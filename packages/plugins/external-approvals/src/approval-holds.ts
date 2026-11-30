@@ -16,3 +16,10 @@ export async function collectHolds(
     }
     return holds;
 }
+
+// Holds whose cause can disappear without an order edit (a manager assigned, an ERP id received).
+export const RESWEEP_HOLD_CODES: readonly ApprovalReasonCode[] = [
+    'FLOOR_PRODUCT_WITHOUT_ERP_ID',
+    'FLOOR_NO_MANAGER',
+    'CREDIT_NO_MANAGER',
+];

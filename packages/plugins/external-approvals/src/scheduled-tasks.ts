@@ -10,6 +10,7 @@ import { TransferCancelSenderService } from './transfer/transfer-cancel-sender.s
 import { TerritoryTaskPlannerService } from './territory-task/territory-task-planner.service';
 import { TerritoryTaskSenderService } from './territory-task/territory-task-sender.service';
 import { TransferRequestSenderService } from './transfer/transfer-request-sender.service';
+import { RequestResweepService } from './request-resweep.service';
 import { RequestSweepService } from './request-sweep.service';
 import type { ExternalApprovalsOptions } from './types';
 
@@ -119,6 +120,32 @@ export function createTerritoryTaskSenderTask(options: ExternalApprovalsOptions)
         execute: async ({ injector }) => {
             if (options.instanceType !== 'central') return { skipped: true };
             return injector.get(TerritoryTaskSenderService).processDue();
+        },
+    });
+}
+
+export function createFailedRequestResendTask(options: ExternalApprovalsOptions): ScheduledTask {
+    return new ScheduledTask({
+        id: 'external-approvals-failed-resend',
+        description:
+            'Queues a new approval request version for orders whose last request ended failed (central only).',
+        schedule: cronEveryMs(SWEEP_EVERY_MS),
+        execute: async ({ injector }) => {
+            if (options.instanceType !== 'central') return { skipped: true };
+            return { resent: await injector.get(RequestResweepService).resendFailed() };
+        },
+    });
+}
+
+export function createHeldOrderReevaluationTask(options: ExternalApprovalsOptions): ScheduledTask {
+    return new ScheduledTask({
+        id: 'external-approvals-held-reevaluation',
+        description:
+            'Re-evaluates orders held without a manager or an ERP id once the cause is gone (central only).',
+        schedule: cronEveryMs(SWEEP_EVERY_MS),
+        execute: async ({ injector }) => {
+            if (options.instanceType !== 'central') return { skipped: true };
+            return { requested: await injector.get(RequestResweepService).reevaluateHeld() };
         },
     });
 }

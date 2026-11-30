@@ -683,6 +683,9 @@ Order mechanics around the state (all central, each step reads the stored state,
   (`reservationFailureReason`, state `FAILED`) and logged; the approval stays `APPROVED`, staff confirm again.
   A sweep (5 min) releases `APPROVED` orders still `AWAITING_CONFIRMATION` without an active reservation, so a lost
   event is harmless.
+- A request that ended `failed` is resent as a new version on the next evaluation of the order or by a 5-minute sweep
+  (30 min apart, at most 5 failed versions); an order held for a missing manager or ERP id is re-evaluated by a sweep
+  too, so assigning the manager moves it to `AWAITING_APPROVAL` without an edit (docs/external-approvals.md).
 - Cancelling the order (any path into Vendure `Cancelled`) moves `AWAITING_APPROVAL` or `NEEDS_MANAGER_DECISION` to
   `NOT_REQUIRED` (`order-cancelled`); `APPROVED` is left.
 - Edits (`OrderLinesEditedEvent`, `OrderDeliveryEditedEvent`) of an order placed over the limit recompute the

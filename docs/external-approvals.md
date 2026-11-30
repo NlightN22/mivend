@@ -261,6 +261,14 @@ exchange health reads) compares requests sent with results received, and the man
   (cancel intent set) is out of the aggregate and a late result for it is recorded as `stale`, never applied. A request
   that ended locally without an approval id is logged as a warning.
 - The sweep for orders without a request has no age ceiling: a long-held order still gets its request.
+- A request whose newest row of a kind ended `failed` (the service was down past the retry budget) is resent as the next
+  version by the next `ensureRequested` of that order, a rejected or returned result never is. A sweep (5 min,
+  `RequestResweepService.resendFailed`) does it without an edit: orders in `REQUEST_FAILED`, the failed row older than
+  30 min, at most 100 orders per run and 5 failed versions per order and kind (after that only an order edit resends).
+- Holds whose cause can vanish without an edit (`FLOOR_NO_MANAGER`, `CREDIT_NO_MANAGER`,
+  `FLOOR_PRODUCT_WITHOUT_ERP_ID`) are re-evaluated by a sweep (5 min, `reevaluateHeld`, oldest first, at most 100): the
+  normal `ensureRequested` runs under the order lock, creates the request once the hold is gone (state
+  `AWAITING_APPROVAL`, or `NOT_REQUIRED` when nothing is required any more); a hold that still applies writes nothing.
 - Editing lines or delivery is refused once the order is sent to the ERP (`OrderLineEditGuard`: ERP id, or a
   submission already sent), so an edit event never reaches `reevaluateEditedOrder` for an exported order; an edit
   before export releases the reservation, so a held order is re-evaluated, never an exported one.

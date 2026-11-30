@@ -61,6 +61,7 @@ import { ApprovalCancelService } from './approval-cancel.service';
 import { RequestCancelSenderService } from './request-cancel-sender.service';
 import { SqlRequestCancelStore } from './request-cancel.store';
 import { RequestSenderService } from './request-sender.service';
+import { RequestResweepService } from './request-resweep.service';
 import { RequestSweepService } from './request-sweep.service';
 import {
     createApprovalSenderTask,
@@ -68,6 +69,8 @@ import {
     createTerritoryTaskPlanTask,
     createTerritoryTaskSenderTask,
     createApprovalSweepTask,
+    createFailedRequestResendTask,
+    createHeldOrderReevaluationTask,
     createPlanApprovalSenderTask,
     createTransferApprovalSenderTask,
     createResultRetentionTask,
@@ -131,6 +134,7 @@ declare module '@vendure/core' {
         SqlEditAssessment,
         OrderEditReevaluationService,
         RequestSweepService,
+        RequestResweepService,
         SqlRequestOutbox,
         RequestSenderService,
         SqlRequestCancelStore,
@@ -168,6 +172,8 @@ declare module '@vendure/core' {
             ...(config.schedulerOptions.tasks ?? []),
             createApprovalSenderTask(ExternalApprovalsPlugin.options),
             createApprovalSweepTask(ExternalApprovalsPlugin.options),
+            createFailedRequestResendTask(ExternalApprovalsPlugin.options),
+            createHeldOrderReevaluationTask(ExternalApprovalsPlugin.options),
             createResultRetentionTask(ExternalApprovalsPlugin.options),
             createPlanApprovalSenderTask(ExternalApprovalsPlugin.options),
             createTransferApprovalSenderTask(ExternalApprovalsPlugin.options),

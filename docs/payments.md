@@ -1107,3 +1107,7 @@ Two different things, do not mix them up:
   deferred-credit.int.test.ts` covers eligibility, within/over/exact-boundary limits, several open
   orders, confirmed/cancelled/other-method exclusion, counterparty isolation and idempotent re-runs.
   The Shop API layer itself still has no bootstrap harness; it was verified live in a browser.
+
+- The counterparty setting `allowExceedingCreditLimit` and the storefront acknowledgement no longer affect the placement
+  decision (the floor price and the credit limit are decided only by the approvals service); data and setting are kept
+  until the owner decides on removing them.
