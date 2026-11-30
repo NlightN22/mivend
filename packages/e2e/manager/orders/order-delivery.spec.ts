@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { adminGql } from '../../helpers/api';
 import { adminTokenFor } from '../../helpers/api-tokens';
+import { adminToken } from '../../helpers/category-tree';
 import { cancelTestOrder } from '../../helpers/manager-order';
 import { MANAGER_ACCOUNTS } from '../../fixtures/accounts';
 import { E2E_CUSTOMER } from '../../fixtures/seed';
@@ -118,6 +119,7 @@ async function readDelivery(
 
 test.describe('delivery point of a staff-created order @on:manager-operator', () => {
     let token: string;
+    let coreToken: string;
     let ids: Ids;
     const created: string[] = [];
 
@@ -126,6 +128,7 @@ test.describe('delivery point of a staff-created order @on:manager-operator', ()
             MANAGER_ACCOUNTS.operator.username,
             MANAGER_ACCOUNTS.operator.password,
         );
+        coreToken = await adminToken();
         ids = await resolveIds(token);
     });
 
@@ -134,7 +137,7 @@ test.describe('delivery point of a staff-created order @on:manager-operator', ()
     });
 
     test('a chosen point is stored, a point the client cannot use is refused, and null clears it', async () => {
-        const orderId = await draftWithLine(token, ids);
+        const orderId = await draftWithLine(coreToken, ids);
         created.push(orderId);
         const set = (tradingPointId: string | null): Promise<{ data: unknown; token?: string }> =>
             adminGql(
@@ -160,22 +163,22 @@ test.describe('delivery point of a staff-created order @on:manager-operator', ()
     });
 
     test('courier placement snapshots the chosen address; pickup with no choice keeps none', async () => {
-        const courier = await draftWithLine(token, ids);
+        const courier = await draftWithLine(coreToken, ids);
         created.push(courier);
         await adminGql(
             `mutation($o: ID!, $t: ID) { setDraftOrderTradingPoint(orderId: $o, tradingPointId: $t) }`,
             { o: courier, t: ids.points['e2e-tp-003'] },
             token,
         );
-        await place(token, courier, 'freight-delivery');
+        await place(coreToken, courier, 'freight-delivery');
         expect(await readDelivery(token, courier)).toEqual({
             tradingPointId: ids.points['e2e-tp-003'],
             deliveryAddress: 'Warehouse Rd 7',
         });
 
-        const pickup = await draftWithLine(token, ids);
+        const pickup = await draftWithLine(coreToken, ids);
         created.push(pickup);
-        await place(token, pickup, 'pickup');
+        await place(coreToken, pickup, 'pickup');
         expect(await readDelivery(token, pickup)).toEqual({
             tradingPointId: null,
             deliveryAddress: null,
@@ -183,19 +186,19 @@ test.describe('delivery point of a staff-created order @on:manager-operator', ()
     });
 
     test('a courier order with no chosen point is refused at the placement transition', async () => {
-        const orderId = await draftWithLine(token, ids);
+        const orderId = await draftWithLine(coreToken, ids);
         created.push(orderId);
         await adminGql(
             `mutation($o: ID!, $i: CreateAddressInput!) { setDraftOrderShippingAddress(orderId: $o, input: $i) { id } }`,
             { o: orderId, i: { streetLine1: 'E2E Test Street 1', countryCode: 'RU' } },
-            token,
+            coreToken,
         );
         const eligible = await adminGql<{
             eligibleShippingMethodsForDraftOrder: { id: string; code: string }[];
         }>(
             `query($o: ID!) { eligibleShippingMethodsForDraftOrder(orderId: $o) { id code } }`,
             { o: orderId },
-            token,
+            coreToken,
         );
         const freight = eligible.data.eligibleShippingMethodsForDraftOrder.find(
             m => m.code === 'freight-delivery',
@@ -203,14 +206,14 @@ test.describe('delivery point of a staff-created order @on:manager-operator', ()
         await adminGql(
             `mutation($o: ID!, $id: ID!) { setDraftOrderShippingMethod(orderId: $o, shippingMethodId: $id) { __typename } }`,
             { o: orderId, id: freight?.id },
-            token,
+            coreToken,
         );
         const transition = await adminGql<{
             transitionOrderToState: { __typename: string; transitionError?: string };
         }>(
             `mutation($id: ID!) { transitionOrderToState(id: $id, state: "ArrangingPayment") { __typename ... on OrderStateTransitionError { transitionError } } }`,
             { id: orderId },
-            token,
+            coreToken,
         );
         expect(transition.data.transitionOrderToState.__typename).toBe('OrderStateTransitionError');
         expect(transition.data.transitionOrderToState.transitionError).toContain(
@@ -219,9 +222,9 @@ test.describe('delivery point of a staff-created order @on:manager-operator', ()
     });
 
     test('staff switch a placed order to courier and back to self-pickup before it is sent', async () => {
-        const orderId = await draftWithLine(token, ids);
+        const orderId = await draftWithLine(coreToken, ids);
         created.push(orderId);
-        await place(token, orderId, 'pickup');
+        await place(coreToken, orderId, 'pickup');
         const setDelivery = (
             method: string,
             tradingPointId: string | null,

@@ -18,7 +18,7 @@ export interface OrderTarget {
 }
 
 export type CoreOrderOperation =
-    | { targets: OrderTarget[] }
+    | { targets: OrderTarget[]; superAdminOnly?: string }
     | { scopedResolver: true }
     | { exempt: string };
 
@@ -40,6 +40,15 @@ const byInput = (kind: OrderTargetKind, key: string): OrderTarget => ({
 });
 const draft = { targets: [byArg('order', 'orderId')] };
 
+// Core operation that skips a mivend control: SuperAdmin only, the reason names the mivend one to use.
+function superAdminOnly(reason: string, operation: CoreOrderOperation): CoreOrderOperation {
+    return { ...(operation as { targets: OrderTarget[] }), superAdminOnly: reason };
+}
+
+const PAYMENT = 'use confirmPaymentReceived';
+const REFUND = 'use recordPaymentRefund';
+const DRAFT = 'staff place orders by acting as the customer';
+
 // Every core Admin API operation that takes or returns order data (docs/access-control.md).
 export const CORE_ORDER_OPERATIONS: Record<string, CoreOrderOperation> = {
     order: { targets: [byArg('order', 'id')] },
@@ -50,58 +59,65 @@ export const CORE_ORDER_OPERATIONS: Record<string, CoreOrderOperation> = {
     'Cancellation.orderLine': { scopedResolver: true },
     updateCustomerNote: { exempt: 'a customer note, not an order note' },
     eligibleShippingMethodsForDraftOrder: draft,
-    settlePayment: { targets: [byArg('payment', 'id')] },
-    cancelPayment: { targets: [byArg('payment', 'id')] },
-    transitionPaymentToState: { targets: [byArg('payment', 'id')] },
+    settlePayment: superAdminOnly(PAYMENT, { targets: [byArg('payment', 'id')] }),
+    cancelPayment: superAdminOnly(PAYMENT, { targets: [byArg('payment', 'id')] }),
+    transitionPaymentToState: superAdminOnly(PAYMENT, { targets: [byArg('payment', 'id')] }),
     addFulfillmentToOrder: {
         targets: [{ kind: 'orderLine', ids: args => each(input(args).lines, 'orderLineId') }],
     },
     transitionFulfillmentToState: { targets: [byArg('fulfillment', 'id')] },
     cancelOrder: { targets: [byInput('order', 'orderId')] },
-    refundOrder: { targets: [byInput('payment', 'paymentId')] },
-    settleRefund: { targets: [byInput('refund', 'id')] },
+    refundOrder: superAdminOnly(REFUND, { targets: [byInput('payment', 'paymentId')] }),
+    settleRefund: superAdminOnly(REFUND, { targets: [byInput('refund', 'id')] }),
     addNoteToOrder: { targets: [byInput('order', 'id')] },
     updateOrderNote: { targets: [byInput('orderNote', 'noteId')] },
     deleteOrderNote: { targets: [byArg('orderNote', 'id')] },
     transitionOrderToState: { targets: [byArg('order', 'id')] },
-    setOrderCustomFields: { targets: [byInput('order', 'id')] },
-    setOrderCustomer: { targets: [byInput('order', 'orderId'), byInput('customer', 'customerId')] },
-    modifyOrder: {
-        targets: [
-            byInput('order', 'orderId'),
-            {
-                kind: 'payment',
-                ids: args => [
-                    ...each(input(args).refunds, 'paymentId'),
-                    (input(args).refund as OperationArgs | undefined)?.paymentId,
-                ],
-            },
-        ],
-    },
-    addManualPaymentToOrder: { targets: [byInput('order', 'orderId')] },
+    setOrderCustomFields: superAdminOnly('order fields are written by their own mivend mutations', {
+        targets: [byInput('order', 'id')],
+    }),
+    setOrderCustomer: superAdminOnly('the customer of an order is not changed by staff', {
+        targets: [byInput('order', 'orderId'), byInput('customer', 'customerId')],
+    }),
+    modifyOrder: superAdminOnly(
+        'use changeOrderLineQuantity, removeOrderLine, addOrderLineBySku or requestPriceAdjustment',
+        {
+            targets: [
+                byInput('order', 'orderId'),
+                {
+                    kind: 'payment',
+                    ids: args => [
+                        ...each(input(args).refunds, 'paymentId'),
+                        (input(args).refund as OperationArgs | undefined)?.paymentId,
+                    ],
+                },
+            ],
+        },
+    ),
+    addManualPaymentToOrder: superAdminOnly(PAYMENT, { targets: [byInput('order', 'orderId')] }),
     createDraftOrder: { exempt: 'creates a new order without a customer' },
-    deleteDraftOrder: draft,
-    addItemToDraftOrder: draft,
-    adjustDraftOrderLine: draft,
-    removeDraftOrderLine: {
+    deleteDraftOrder: superAdminOnly(DRAFT, draft),
+    addItemToDraftOrder: superAdminOnly(DRAFT, draft),
+    adjustDraftOrderLine: superAdminOnly(DRAFT, draft),
+    removeDraftOrderLine: superAdminOnly(DRAFT, {
         targets: [byArg('order', 'orderId'), byArg('orderLine', 'orderLineId')],
-    },
-    setCustomerForDraftOrder: {
+    }),
+    setCustomerForDraftOrder: superAdminOnly(DRAFT, {
         targets: [
             byArg('order', 'orderId'),
             byArg('customer', 'customerId'),
             // Core attaches an existing customer found by this email instead of creating one.
             byInput('customerEmail', 'emailAddress'),
         ],
-    },
-    setDraftOrderShippingAddress: draft,
-    setDraftOrderBillingAddress: draft,
-    unsetDraftOrderShippingAddress: draft,
-    unsetDraftOrderBillingAddress: draft,
-    setDraftOrderCustomFields: draft,
-    applyCouponCodeToDraftOrder: draft,
-    removeCouponCodeFromDraftOrder: draft,
-    setDraftOrderShippingMethod: draft,
+    }),
+    setDraftOrderShippingAddress: superAdminOnly(DRAFT, draft),
+    setDraftOrderBillingAddress: superAdminOnly(DRAFT, draft),
+    unsetDraftOrderShippingAddress: superAdminOnly(DRAFT, draft),
+    unsetDraftOrderBillingAddress: superAdminOnly(DRAFT, draft),
+    setDraftOrderCustomFields: superAdminOnly(DRAFT, draft),
+    applyCouponCodeToDraftOrder: superAdminOnly(DRAFT, draft),
+    removeCouponCodeFromDraftOrder: superAdminOnly(DRAFT, draft),
+    setDraftOrderShippingMethod: superAdminOnly(DRAFT, draft),
 };
 
 // A customerless draft belongs to no scope yet: only reading it and choosing its customer pass.

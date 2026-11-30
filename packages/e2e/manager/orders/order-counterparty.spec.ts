@@ -221,7 +221,7 @@ test.describe('order counterparty comes from the order itself @on:manager-operat
                 o: draft.data.createDraftOrder.id,
                 c: await customerIdByEmail(operatorToken, E2E_CUSTOMER.email),
             },
-            operatorToken,
+            superadminToken,
         );
         fallback = { code: draft.data.createDraftOrder.code };
     });

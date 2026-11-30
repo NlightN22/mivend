@@ -1,4 +1,5 @@
 import { actingShopGql, adminGql } from './api';
+import { adminToken } from './category-tree';
 
 interface ShopResult {
     __typename: string;
@@ -91,7 +92,7 @@ export async function createConfirmedOrder(
                 )
             ).addPaymentToOrder,
         );
-        await settlePayments(token, placed.id as string);
+        await settlePayments(await adminToken(), placed.id as string);
         return { id: placed.id as string, code: placed.code as string };
     } finally {
         await shop(`mutation { finishActingSession }`).catch(() => undefined);

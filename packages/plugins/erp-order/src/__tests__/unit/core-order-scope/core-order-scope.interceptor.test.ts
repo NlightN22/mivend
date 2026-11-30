@@ -3,7 +3,11 @@ import type { CallHandler, ExecutionContext } from '@nestjs/common';
 import { GqlExecutionContext } from '@nestjs/graphql';
 import * as core from '@vendure/core';
 
-import { CoreOrderScopeInterceptor } from '../../../core-order-scope/core-order-scope.interceptor';
+import { CORE_ORDER_OPERATIONS } from '../../../core-order-scope/core-order-operations';
+import {
+    CoreOrderScopeInterceptor,
+    SuperAdminOnlyError,
+} from '../../../core-order-scope/core-order-scope.interceptor';
 
 vi.mock('@vendure/core', async importOriginal => ({
     ...(await importOriginal<typeof import('@vendure/core')>()),
@@ -52,5 +56,49 @@ describe('CoreOrderScopeInterceptor', () => {
         const { result, scope } = start();
         await expect(result).resolves.toBe('resolved');
         expect(scope.assertInScope).not.toHaveBeenCalled();
+    });
+
+    describe('superadmin-only operations', () => {
+        const restricted = Object.entries(CORE_ORDER_OPERATIONS)
+            .filter(([, op]) => 'superAdminOnly' in op)
+            .map(([name]) => name);
+
+        it('registers the payment, money, order-edit and draft write operations', () => {
+            expect(restricted).toEqual(
+                expect.arrayContaining([
+                    'addManualPaymentToOrder',
+                    'settlePayment',
+                    'cancelPayment',
+                    'transitionPaymentToState',
+                    'modifyOrder',
+                    'setOrderCustomFields',
+                    'setOrderCustomer',
+                    'addItemToDraftOrder',
+                    'setCustomerForDraftOrder',
+                ]),
+            );
+            expect(restricted).not.toContain('transitionOrderToState');
+            expect(restricted).not.toContain('cancelOrder');
+        });
+
+        it.each(['settlePayment', 'modifyOrder', 'addItemToDraftOrder'])(
+            'refuses %s for a staff caller before core runs, naming what to use',
+            async field => {
+                const { result, scope } = run(field);
+                await expect(result).rejects.toThrow(SuperAdminOnlyError);
+                await expect(result).rejects.toThrow(/superadmin only; \S+/);
+                expect(scope.assertInScope).not.toHaveBeenCalled();
+            },
+        );
+
+        it('lets the superadmin through', async () => {
+            const { result } = run('settlePayment', 'Mutation', 'admin', true);
+            await expect(result).resolves.toBe('resolved');
+        });
+
+        it('leaves the Shop API alone', async () => {
+            const { result } = run('settlePayment', 'Mutation', 'shop');
+            await expect(result).resolves.toBe('resolved');
+        });
     });
 });

@@ -324,6 +324,16 @@ crossing a registered field.
 | Notes | `updateOrderNote`, `deleteOrderNote` | history entry id |
 | Exempt | `createDraftOrder` (new order); `updateCustomerNote` (customer note) | — |
 
+Superadmin only (#437): the operations that skip a mivend control are refused for every other caller before core runs
+(`superAdminOnly` in the registry; the reason names the mivend operation to use): `addManualPaymentToOrder`, `settlePayment`,
+`cancelPayment`, `transitionPaymentToState` (use `confirmPaymentReceived`), `refundOrder`, `settleRefund` (use `recordPaymentRefund`),
+`modifyOrder` (use the staff line edit mutations or `requestPriceAdjustment`), `setOrderCustomFields`, `setOrderCustomer`, and the
+draft family (`deleteDraftOrder`, `addItemToDraftOrder`, `adjustDraftOrderLine`, `removeDraftOrderLine`, `setCustomerForDraftOrder`,
+`setDraftOrder*`, `unsetDraftOrder*Address`, `applyCouponCodeToDraftOrder`, `removeCouponCodeFromDraftOrder`; staff place orders by
+acting as the customer). Kept for staff: `transitionOrderToState`, `cancelOrder`, notes, fulfillment operations, `order` and
+`eligibleShippingMethodsForDraftOrder` (reads) and `createDraftOrder` (an empty order that nothing else can fill). The access
+matrix test `order/order-core-operations.test.ts` calls each restricted operation as every staff role.
+
 Root operations go through `CoreOrderScopeInterceptor` (one `APP_INTERCEPTOR`, Admin API only,
 decision in `CoreOrderScopeService`). A target whose row exists but has no order (a refund whose
 payment is gone) is refused; an id that does not exist is left to core. A draft still in `Draft`
