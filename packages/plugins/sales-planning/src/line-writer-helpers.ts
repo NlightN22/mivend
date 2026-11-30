@@ -3,7 +3,6 @@ import type { Repository } from 'typeorm';
 
 import type { SalesPlanLine } from './entities/sales-plan-line.entity';
 import type { SalesPlanVersion } from './entities/sales-plan-version.entity';
-import type { SalesPlan } from './entities/sales-plan.entity';
 import type { LineAccess } from './line-scope';
 import type { LineDraft } from './line-tree';
 
@@ -33,7 +32,6 @@ export type LineInputArgs = Omit<LineDraft, 'parentKey' | 'proposalAmount'> & {
 
 export interface Locked {
     version: SalesPlanVersion;
-    plan: SalesPlan;
     lines: SalesPlanLine[];
     access: LineAccess;
     // Lines of a submitted or an approved part, the anchor included.

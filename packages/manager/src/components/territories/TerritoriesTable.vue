@@ -45,7 +45,7 @@ const columns = computed(() =>
             ? { ...column, filterOptions: departmentOptions.value }
             : column.field === 'salesChannel'
               ? { ...column, filterOptions: channelOptions.value }
-              : column.field === 'assignee'
+              : column.field === 'assignee' || column.field === 'head'
                 ? { ...column, filterOptions: managerOptions.value }
                 : column,
     ),
@@ -110,6 +110,7 @@ const rows = computed(() =>
         department: departmentName(item.departmentErpId),
         salesChannel: item.channelName,
         status: territoryStatusKey(item.status),
+        head: managerName(item.headAdministratorId),
         assignee: managerName(item.currentAssigneeId),
         members: item.currentMemberCount,
     })),
@@ -210,6 +211,7 @@ function applyView(state: TableViewState): void {
             />
         </template>
 
+        <template #cell-head="{ data }">{{ (data as Row).head || '—' }}</template>
         <template #cell-assignee="{ data }">{{ (data as Row).assignee || '—' }}</template>
         <template #cell-status="{ data }">
             <MvStatusBadge :variant="TERRITORY_STATUS_VARIANT[(data as Row).status]">{{

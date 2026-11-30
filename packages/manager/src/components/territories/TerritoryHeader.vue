@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { MvStatusBadge } from '@mivend/ui-kit';
+import { MvButton, MvStatusBadge } from '@mivend/ui-kit';
+import TerritoryHeadDialog from './TerritoryHeadDialog.vue';
 import {
     TERRITORY_STATUS_VARIANT,
     territoryStatusKey,
@@ -11,6 +12,8 @@ import { useDepartmentFilterOptions } from '../../composables/useDepartmentFilte
 import { useManagerFilterOptions } from '../../composables/useManagerFilterOptions';
 
 const props = defineProps<{ territory: TerritoryCardData }>();
+const emit = defineEmits<{ changed: [] }>();
+const changing = ref(false);
 const { t } = useI18n();
 const departments = useDepartmentFilterOptions();
 const managers = useManagerFilterOptions();
@@ -20,6 +23,11 @@ const department = computed(
     () =>
         departments.value.find(o => o.value === props.territory.departmentErpId)?.label ??
         props.territory.departmentErpId,
+);
+const head = computed(
+    () =>
+        managers.value.find(o => o.value === props.territory.headAdministratorId)?.label ??
+        `#${props.territory.headAdministratorId}`,
 );
 const assignee = computed(() => {
     const id = props.territory.currentAssigneeId;
@@ -49,10 +57,33 @@ const assignee = computed(() => {
                 <dd>{{ territory.channelName }}</dd>
             </div>
             <div>
+                <dt>{{ t('territories.list.columns.head') }}</dt>
+                <dd>
+                    {{ head }}
+                    <MvButton
+                        v-if="territory.canEdit"
+                        variant="secondary"
+                        size="sm"
+                        @click="changing = true"
+                        >{{ t('territories.head.change') }}</MvButton
+                    >
+                </dd>
+            </div>
+            <div>
                 <dt>{{ t('territories.list.columns.assignee') }}</dt>
                 <dd>{{ assignee || t('territories.card.noAssignee') }}</dd>
             </div>
         </dl>
+        <TerritoryHeadDialog
+            v-if="changing"
+            :territory-id="territory.id"
+            :current="territory.headAdministratorId"
+            @close="changing = false"
+            @changed="
+                changing = false;
+                emit('changed');
+            "
+        />
     </div>
 </template>
 

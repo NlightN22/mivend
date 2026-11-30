@@ -35,6 +35,11 @@ const fieldsFor = (today: string): Record<string, FieldSpec> => ({
             AND ("fa"."validTo" IS NULL OR "fa"."validTo" > '${today}'::date))`,
         operators: ['eq', 'notEq', 'in', 'notIn'],
     },
+    headId: {
+        kind: 'string',
+        sql: `${T}."headAdministratorId"`,
+        operators: ['eq', 'notEq', 'in', 'notIn'],
+    },
     createdAt: { kind: 'date', sql: `${T}."createdAt"` },
 });
 

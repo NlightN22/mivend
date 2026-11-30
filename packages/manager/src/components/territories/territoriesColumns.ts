@@ -71,6 +71,19 @@ export function buildTerritoryColumns(): AdvancedDataTableColumn[] {
             mobile: { badge: true },
         },
         {
+            field: 'head',
+            header: col('head'),
+            width: 190,
+            minWidth: 160,
+            priority: 6,
+            filterConfig: NOT_FILTERED,
+            ...entityFilter('customerManager', {
+                options: [],
+                serverField: 'headId',
+                nullable: false,
+            }),
+        },
+        {
             field: 'assignee',
             header: col('assignee'),
             width: 190,

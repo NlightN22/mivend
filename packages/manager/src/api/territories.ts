@@ -5,6 +5,7 @@ import {
     CloseTerritoryMembersDocument,
     CreateTerritoryDocument,
     SetTerritoryAssigneeDocument,
+    SetTerritoryHeadDocument,
     TerritoryAssigneeHistoryDocument,
     TerritoryCardDocument,
     TerritoryJournalDocument,
@@ -98,4 +99,11 @@ export async function setTerritoryAssignee(
         administratorId,
         validFrom: validFrom || undefined,
     });
+}
+
+export async function setTerritoryHead(
+    territoryId: string,
+    administratorId: string,
+): Promise<void> {
+    await adminApi(SetTerritoryHeadDocument, { territoryId, administratorId });
 }

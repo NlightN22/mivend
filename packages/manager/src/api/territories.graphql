@@ -6,6 +6,7 @@ fragment TerritoryFields on Territory {
     channelId
     channelName
     status
+    headAdministratorId
     currentAssigneeId
     currentMemberCount
     canEdit
@@ -125,4 +126,10 @@ mutation FillTerritoryFromFilters(
         expectedCount: $expectedCount
         validFrom: $validFrom
     )
+}
+
+mutation SetTerritoryHead($territoryId: ID!, $administratorId: ID!) {
+    setTerritoryHead(territoryId: $territoryId, administratorId: $administratorId) {
+        id
+    }
 }

@@ -64,6 +64,7 @@ export class TerritoryCompositionService {
             name: territory.name,
             channelName: territory.channelName,
             departmentErpId: territory.departmentErpId,
+            headAdministratorId: territory.headAdministratorId,
             assigneeAdministratorId: assignees[0]?.administratorId ?? null,
             memberErpIds: members.map(row => row.erpId),
         };

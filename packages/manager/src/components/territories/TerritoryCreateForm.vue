@@ -31,6 +31,7 @@ const assigneeOptions = computed(() => [
     { value: '', label: t('territories.create.noAssignee') },
     ...managers.value.map(o => ({ value: o.value, label: o.label })),
 ]);
+const headOptions = computed(() => managers.value.map(o => ({ value: o.value, label: o.label })));
 const required = (flag: boolean, key: string): string | undefined =>
     flag ? t(`territories.create.${key}`) : undefined;
 </script>
@@ -58,6 +59,9 @@ const required = (flag: boolean, key: string): string | undefined =>
                 :error="required(form.errors.value.channel, 'channelRequired')"
             >
                 <MvSelect v-model="form.channelId.value" :options="channelOptions" />
+            </MvFormField>
+            <MvFormField :label="t('territories.list.columns.head')">
+                <MvSelect v-model="form.headId.value" :options="headOptions" />
             </MvFormField>
             <MvFormField :label="t('territories.list.columns.assignee')">
                 <MvSelect v-model="form.assigneeId.value" :options="assigneeOptions" />

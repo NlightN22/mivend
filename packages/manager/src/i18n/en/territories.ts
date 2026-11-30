@@ -17,9 +17,17 @@ export default {
             department: 'Department',
             channel: 'Channel',
             status: 'Status',
+            head: 'Head',
             assignee: 'Assignee',
             members: 'Members',
         },
+    },
+    head: {
+        change: 'Change head',
+        title: 'Change the territory head',
+        hint: 'The head owns the plans of the territory and is the head line of each plan.',
+        failed: 'The head could not be changed. The head must belong to the territory department.',
+        confirm: 'Save',
     },
     card: {
         noAssignee: 'Not assigned',
@@ -35,6 +43,8 @@ export default {
         loadFailedMessage: 'Check the connection and try again.',
         columns: { number: 'Number', period: 'Period', status: 'Status', warning: 'Warning' },
         warning: {
+            HEAD_WITHOUT_ERP_ID:
+                'The head has no ERP user: the plan has no head, manager or customer lines',
             NO_ASSIGNEE: 'No assignee on the start date: no manager line was created',
             ASSIGNEE_WITHOUT_ERP_ID: 'The assignee has no ERP user: no manager line was created',
         },

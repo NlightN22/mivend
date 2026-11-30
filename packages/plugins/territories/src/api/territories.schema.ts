@@ -33,6 +33,7 @@ export const territoriesApiExtensions: DocumentNode = gql`
         channelId: ID!
         channelName: String!
         status: String!
+        headAdministratorId: ID!
         currentAssigneeId: ID
         currentMemberCount: Int!
         canEdit: Boolean!
@@ -179,6 +180,8 @@ export const territoriesApiExtensions: DocumentNode = gql`
         departmentErpId: String!
         "An active channel of the directory; it cannot be changed afterwards."
         channelId: ID!
+        "Defaults to the creator."
+        headAdministratorId: ID
         assigneeAdministratorId: ID
         validFrom: String
     }
@@ -235,6 +238,7 @@ export const territoriesApiExtensions: DocumentNode = gql`
             counterpartyIds: [ID!]!
             validTo: String
         ): [TerritoryMember!]!
+        setTerritoryHead(territoryId: ID!, administratorId: ID!): Territory!
         setTerritoryAssignee(
             territoryId: ID!
             administratorId: ID!

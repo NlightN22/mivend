@@ -38,6 +38,8 @@ export class TerritoryWriteService {
             throw new ForbiddenError();
         }
         const validFrom = assertIsoDay(input.validFrom ?? todayIso(), 'validFrom');
+        const headId = input.headAdministratorId ?? scope.administratorId;
+        if (!headId) throw new UserInputError('The head is required');
         return this.connection.withTransaction(ctx, async txCtx => {
             const department = await this.connection
                 .getRepository(txCtx, Department)
@@ -49,11 +51,13 @@ export class TerritoryWriteService {
             });
             if (!channel) throw new UserInputError('Unknown sales channel');
             if (!channel.active) throw new UserInputError('The sales channel is not active');
+            await this.assertManagerInSubtree(txCtx, String(headId), department.erpId);
             const territory = await this.connection.getRepository(txCtx, Territory).save(
                 new Territory({
                     name,
                     channelId: Number(channel.id),
                     departmentErpId: department.erpId,
+                    headAdministratorId: String(headId),
                     status: 'active',
                 }),
             );
@@ -70,6 +74,30 @@ export class TerritoryWriteService {
         });
     }
 
+    async setHead(
+        ctx: RequestContext,
+        territoryId: number,
+        administratorId: string,
+    ): Promise<Territory> {
+        const territory = await this.scopes.loadWritable(ctx, territoryId);
+        return withAggregateLock(
+            this.connection,
+            ctx,
+            assigneeLockKey(territoryId),
+            async txCtx => {
+                await this.assertManagerInSubtree(
+                    txCtx,
+                    administratorId,
+                    territory.departmentErpId,
+                );
+                const repo = this.connection.getRepository(txCtx, Territory);
+                const locked = await repo.findOneByOrFail({ id: territoryId });
+                locked.headAdministratorId = administratorId;
+                return repo.save(locked);
+            },
+        );
+    }
+
     async setAssignee(
         ctx: RequestContext,
         territoryId: number,
@@ -81,14 +109,14 @@ export class TerritoryWriteService {
         return this.assign(ctx, territoryId, administratorId, validFrom, territory.departmentErpId);
     }
 
-    // The manager must belong to the territory's department or one below it.
+    // The head or the manager must belong to the territory's department or one below it.
     private async assertManagerInSubtree(
         ctx: RequestContext,
         administratorId: string,
         departmentErpId: string,
     ): Promise<void> {
         const departmentOf = await this.directory.departmentOf(ctx, administratorId);
-        if (departmentOf === undefined) throw new UserInputError('Unknown manager');
+        if (departmentOf === undefined) throw new UserInputError('Unknown administrator');
         const departments = await findBounded(
             this.connection.getRepository(ctx, Department),
             {},
@@ -98,7 +126,7 @@ export class TerritoryWriteService {
             !departmentOf ||
             !departmentSubtree(departmentErpId, departments).includes(departmentOf)
         ) {
-            throw new UserInputError('The manager is not in the department of the territory');
+            throw new UserInputError('The administrator is not in the department of the territory');
         }
     }
 

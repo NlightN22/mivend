@@ -28,6 +28,10 @@ export class Territory extends UuidEntity {
     @JoinColumn({ name: 'channelId' })
     salesChannel?: SalesChannel;
 
+    // The territory head: the author and owner of its plans, the head line of every plan.
+    @Column({ type: 'varchar' })
+    headAdministratorId!: string;
+
     @Column({ type: 'varchar', default: 'active' })
     status!: TerritoryStatus;
 }

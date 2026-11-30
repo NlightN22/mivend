@@ -25,6 +25,7 @@ beforeEach(async () => {
         `INSERT INTO "department" ("erpId", "name", "parentErpId") VALUES ('dept-1', 'D1', NULL), ('dept-sub', 'D1 sub', 'dept-1'), ('dept-9', 'D9', NULL)`,
     );
     f.state.departments = new Map([
+        ['1', 'dept-1'],
         ['10', 'dept-1'],
         ['11', 'dept-sub'],
         ['12', 'dept-9'],
@@ -53,7 +54,7 @@ describe('setTerritoryAssignee', () => {
         await f.write.setAssignee(f.ctx, territory, '10', '2026-06-01');
         expect(await history()).toHaveLength(1);
         await expect(f.write.setAssignee(f.ctx, territory, '99', '2026-06-01')).rejects.toThrow(
-            /Unknown manager/,
+            /Unknown administrator/,
         );
         await expect(f.write.setAssignee(f.ctx, territory, '12', '2026-06-01')).rejects.toThrow(
             /not in the department/,
@@ -64,6 +65,26 @@ describe('setTerritoryAssignee', () => {
         await expect(f.write.setAssignee(f.ctx, territory, '11', '2026-01-01')).rejects.toThrow(
             /after the start/,
         );
+    });
+});
+
+describe('territory head', () => {
+    it('defaults to the creator, can be named and changed, and must belong to the department subtree', async () => {
+        const channelId = String((await f.channel('b2b')).id);
+        const base = { name: 'H', departmentErpId: 'dept-1', channelId };
+        expect((await f.write.create(f.ctx, base)).headAdministratorId).toBe('1');
+        expect(
+            (await f.write.create(f.ctx, { ...base, headAdministratorId: '11' }))
+                .headAdministratorId,
+        ).toBe('11');
+        await expect(f.write.create(f.ctx, { ...base, headAdministratorId: '12' })).rejects.toThrow(
+            /not in the department/,
+        );
+        expect((await f.write.setHead(f.ctx, territory, '10')).headAdministratorId).toBe('10');
+        await expect(f.write.setHead(f.ctx, territory, '13')).rejects.toThrow(
+            /not in the department/,
+        );
+        expect((await f.read.get(f.ctx, territory))?.headAdministratorId).toBe('10');
     });
 });
 
@@ -99,7 +120,7 @@ describe('createTerritory', () => {
     it('leaves no territory behind when the assignee is refused', async () => {
         await expect(
             f.write.create(f.ctx, { ...input, assigneeAdministratorId: 'nobody' }),
-        ).rejects.toThrow(/Unknown manager/);
+        ).rejects.toThrow(/Unknown administrator/);
         expect(await f.dataSource.getRepository(Territory).countBy({ name: 'New' })).toBe(0);
     });
 

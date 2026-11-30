@@ -58,7 +58,7 @@ export class SalesPlanLineWriterService {
                     throw new UserInputError('Invalid amount');
             }
         }
-        return this.inDraft(ctx, versionId, async ({ plan, lines, access, locked, repo }) => {
+        return this.inDraft(ctx, versionId, async ({ lines, access, locked, repo }) => {
             const byId = new Map(lines.map(line => [String(line.id), line]));
             const touched = changes.map(change => {
                 const line = visibleLine(byId, access, change.lineId);
@@ -68,7 +68,7 @@ export class SalesPlanLineWriterService {
                 if (change.amount != null) line.amount = change.amount;
                 return line;
             });
-            validateLineTree(lines.map(draftOf), { territory: plan.territoryId !== null });
+            validateLineTree(lines.map(draftOf));
             await repo.save(touched, { chunk: 1000 });
         });
     }
@@ -110,7 +110,7 @@ export class SalesPlanLineWriterService {
                     throw new UserInputError('Invalid amount');
             }
         }
-        return this.inDraft(ctx, versionId, async ({ plan, lines, access, locked, repo }) => {
+        return this.inDraft(ctx, versionId, async ({ lines, access, locked, repo }) => {
             if (!lines.some(l => l.id === targetLineId) || !access.visible.has(targetLineId)) {
                 throw new EntityNotFoundError('SalesPlanLine', String(targetLineId));
             }
@@ -178,10 +178,10 @@ export class SalesPlanLineWriterService {
                     amount: upsert.amount,
                 });
             }
-            validateLineTree(
-                [...lines.filter(line => !doomed.has(line.id as number)).map(draftOf), ...fresh],
-                { territory: plan.territoryId !== null },
-            );
+            validateLineTree([
+                ...lines.filter(line => !doomed.has(line.id as number)).map(draftOf),
+                ...fresh,
+            ]);
             await this.customers.assertVisible(
                 ctx,
                 fresh.filter(line => line.kind === 'customer').map(line => line.subjectId),
@@ -226,7 +226,7 @@ export class SalesPlanLineWriterService {
                 accessOf(scope, plan),
             );
             const locked = await this.parts.lockedLineIds(txCtx, versionId, lines);
-            await work({ version, plan, lines, access, locked, repo });
+            await work({ version, lines, access, locked, repo });
         });
         const plan = await this.connection
             .getRepository(ctx, SalesPlan)

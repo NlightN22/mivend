@@ -50,7 +50,7 @@ const { activeTab, selectTab } = useTabSync<Tab>(ALL_TABS, 'members');
         <RouterLink to="/territories">{{ t('territories.card.back') }}</RouterLink>
     </div>
     <div v-else>
-        <TerritoryHeader :territory="card.territory.value" />
+        <TerritoryHeader :territory="card.territory.value" @changed="card.reload" />
         <ManagerCardTabs
             :active="activeTab"
             :tabs="tabs"

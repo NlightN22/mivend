@@ -18,6 +18,7 @@ export interface TerritoryDto {
     channelId: string;
     channelName: string;
     status: TerritoryStatus;
+    headAdministratorId: string;
     currentAssigneeId: string | null;
     currentMemberCount: number;
     canEdit: boolean;
@@ -63,6 +64,8 @@ export interface CreateTerritoryInput {
     name: string;
     departmentErpId: string;
     channelId: string;
+    // Defaults to the creator.
+    headAdministratorId?: string | null;
     assigneeAdministratorId?: string | null;
     validFrom?: string | null;
 }
@@ -127,6 +130,7 @@ export interface TerritoryCompositionDto {
     name: string;
     channelName: string;
     departmentErpId: string;
+    headAdministratorId: string;
     assigneeAdministratorId: string | null;
     memberErpIds: string[];
 }

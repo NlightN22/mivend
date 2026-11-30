@@ -141,9 +141,14 @@ export async function createFixture(tag: string): Promise<Fixture> {
         },
         territory: async (name, departmentErpId, channelName) => {
             const channel = await channelOf(channelName);
-            return dataSource
-                .getRepository(Territory)
-                .save(new Territory({ name, departmentErpId, channelId: Number(channel.id) }));
+            return dataSource.getRepository(Territory).save(
+                new Territory({
+                    name,
+                    departmentErpId,
+                    channelId: Number(channel.id),
+                    headAdministratorId: '1',
+                }),
+            );
         },
     };
 }

@@ -201,6 +201,17 @@ export class TerritoriesResolver {
     @Mutation()
     @Transaction()
     @Allow(EDIT)
+    async setTerritoryHead(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { territoryId: ID; administratorId: ID },
+    ): Promise<TerritoryDto | null> {
+        await this.write.setHead(ctx, entityId(args.territoryId), String(args.administratorId));
+        return this.read.get(ctx, entityId(args.territoryId));
+    }
+
+    @Mutation()
+    @Transaction()
+    @Allow(EDIT)
     async setTerritoryAssignee(
         @Ctx() ctx: RequestContext,
         @Args() args: { territoryId: ID; administratorId: ID; validFrom?: string },

@@ -1,5 +1,6 @@
 import { computed, onMounted, ref, type ComputedRef, type Ref } from 'vue';
 import { useRouter } from 'vue-router';
+import { useAuthStore } from '../stores/auth';
 import { fetchDepartments, type DepartmentOption } from '../api/team';
 import { fetchSalesChannels, type SalesChannel } from '../api/salesChannels';
 import { createTerritory, isIsoDay } from '../api/territories';
@@ -10,6 +11,7 @@ export interface CreateTerritoryForm {
     departmentErpId: Ref<string>;
     channels: Ref<SalesChannel[]>;
     channelId: Ref<string>;
+    headId: Ref<string>;
     assigneeId: Ref<string>;
     validFrom: Ref<string>;
     errors: ComputedRef<Record<'name' | 'department' | 'channel' | 'date', boolean>>;
@@ -26,6 +28,7 @@ export function useCreateTerritory(): CreateTerritoryForm {
     const departmentErpId = ref('');
     const channels = ref<SalesChannel[]>([]);
     const channelId = ref('');
+    const headId = ref(useAuthStore().administrator?.id ?? '');
     const assigneeId = ref('');
     const validFrom = ref('');
     const attempted = ref(false);
@@ -67,6 +70,7 @@ export function useCreateTerritory(): CreateTerritoryForm {
                 name: name.value.trim(),
                 departmentErpId: departmentErpId.value,
                 channelId: channelId.value,
+                headAdministratorId: headId.value || undefined,
                 assigneeAdministratorId: assigneeId.value || undefined,
                 validFrom: assigneeId.value && validFrom.value ? validFrom.value : undefined,
             });
@@ -85,6 +89,7 @@ export function useCreateTerritory(): CreateTerritoryForm {
         departmentErpId,
         channels,
         channelId,
+        headId,
         assigneeId,
         validFrom,
         errors,
