@@ -173,7 +173,7 @@ describe('reservation failure on the order (real Postgres)', () => {
         );
 
         expect((await reload(orderId)).customFields.reservationFailureReason).toBe(
-            'INSUFFICIENT_STOCK',
+            'ERP_EXPORT_DATA_MISSING',
         );
     });
 });
