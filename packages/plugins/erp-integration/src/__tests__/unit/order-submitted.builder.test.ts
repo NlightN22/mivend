@@ -70,6 +70,7 @@ function makeBuilder(options: {
     priceType: { externalId: string | null } | null;
     contract?: { erpId: string; organizationId: string } | null;
     packagesOnly?: boolean;
+    floorBlocked?: boolean;
     priorOutboxEntries?: Array<{ payload: { orderId?: string }; status: string }>;
     linesWithoutIdentity?: string[];
     tradingPoint?: { erpId: string; address: string; customerOwned: boolean } | null;
@@ -126,6 +127,7 @@ function makeBuilder(options: {
         { dictionary: async () => testOrderStatusDictionary() } as never,
         { findById: vi.fn().mockResolvedValue(options.tradingPoint ?? null) } as never,
         { isHeld: vi.fn().mockResolvedValue(false) } as never,
+        { blocksSend: vi.fn().mockResolvedValue(options.floorBlocked === true) } as never,
     );
 }
 
@@ -555,6 +557,32 @@ describe('OrderSubmittedBuilder', () => {
             expect(await build(builder)).toEqual({ kind: 'skip', reason: APPROVAL_SKIP_REASON });
         },
     );
+
+    it('skips an order the floor guard blocks even though its approval state is not blocking', async () => {
+        const line: TestLine = {
+            id: 'line-1',
+            quantity: 2,
+            productVariant: { productId: 'variant-product-1' },
+        };
+        const builder = makeBuilder({
+            order: makeOrder([line]),
+            reservations: [
+                {
+                    orderLineId: 'line-1',
+                    stockLocationId: 'location-1',
+                    status: 'active',
+                    expiresAt: new Date('2026-10-09T10:00:00.000Z'),
+                },
+            ],
+            warehouseErpIdByLocationId: { 'location-1': 'wh-1' },
+            productExternalIds: { 'variant-product-1': 'product-1' },
+            counterparty: { erpId: 'counterparty-1' },
+            priceType: { externalId: 'price-type-wholesale' },
+            floorBlocked: true,
+        });
+
+        expect(await build(builder)).toEqual({ kind: 'skip', reason: APPROVAL_SKIP_REASON });
+    });
 
     it('allows a re-submit once the ERP rejected the previous submission (decision 5)', async () => {
         const line: TestLine = {

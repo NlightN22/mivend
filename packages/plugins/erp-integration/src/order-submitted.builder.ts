@@ -13,6 +13,7 @@ import {
 } from '@mivend/plugin-counterparty';
 import { ctxQuery, hasFreightShippingLine } from 'shared';
 import { CustomerPricingService } from '@mivend/plugin-customer-pricing';
+import { OrderFloorGuardService } from '@mivend/plugin-external-approvals';
 
 import { APPROVAL_SKIP_REASON, approvalBlocksExport } from './order-checks/approval-send-hold';
 import { HELD_SKIP_REASON, OrderSendHoldService } from './order-checks/order-send-hold.service';
@@ -44,6 +45,7 @@ export class OrderSubmittedBuilder {
         private readonly statuses: OrderStatusReferenceService,
         private readonly tradingPointService: TradingPointService,
         private readonly sendHold: OrderSendHoldService,
+        private readonly floorGuard: OrderFloorGuardService,
     ) {}
 
     async build(ctx: RequestContext, orderId: ID, orderCode: string): Promise<OutboundBuildResult> {
@@ -67,6 +69,9 @@ export class OrderSubmittedBuilder {
         const approvalState = (order.customFields as { approvalState?: string } | undefined)
             ?.approvalState;
         if (approvalBlocksExport(approvalState)) return outboundSkip(APPROVAL_SKIP_REASON);
+        if (await this.floorGuard.blocksSend(ctx, orderId)) {
+            return outboundSkip(APPROVAL_SKIP_REASON);
+        }
 
         const alreadySubmitted = await this.wasAlreadySubmitted(ctx, orderId, order);
         if (alreadySubmitted) {

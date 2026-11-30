@@ -1,6 +1,7 @@
 import { PluginCommonModule, RuntimeVendureConfig, Type, VendurePlugin } from '@vendure/core';
 import { ErpOrderPlugin } from '@mivend/plugin-erp-order';
 import { CustomerPricingPlugin } from '@mivend/plugin-customer-pricing';
+import { ExternalApprovalsPlugin } from '@mivend/plugin-external-approvals';
 import { PriceEntryPlugin } from '@mivend/plugin-price-entry';
 import { RetroBonusPlugin } from '@mivend/plugin-retro-bonus';
 import { SettlementPlugin } from '@mivend/plugin-settlement';
@@ -153,6 +154,7 @@ import { OrderSubmittedBuilder } from './order-submitted.builder';
         ErpOrderPlugin,
         CustomerPricingPlugin,
         PriceEntryPlugin,
+        ExternalApprovalsPlugin,
         RetroBonusPlugin,
         SettlementPlugin,
         AccessControlPlugin,
