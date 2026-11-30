@@ -182,18 +182,6 @@ describe('policy as data', () => {
         expect(await w.orderChecks.isHeld(w.ctx, orderId)).toBe(true);
     });
 
-    it('the policy list shows a stored weak row of a hard control as it runs', async () => {
-        await w.orderChecks.isHeld(w.ctx, await w.seedOrder([]));
-        await w.dataSource.query(
-            `UPDATE check_policy SET consequence = 'warn', enabled = false WHERE "checkCode" = 'erp.export-data-missing' AND stage = 'pre-reserve'`,
-        );
-        const rows = await w.policies.list(w.ctx, 'order');
-        const row = rows.find(
-            r => r.checkCode === 'erp.export-data-missing' && r.stage === 'pre-reserve',
-        );
-        expect(row).toMatchObject({ consequence: 'hold', enabled: true });
-    });
-
     it('rejects block for this subject type', async () => {
         await w.orderChecks.isHeld(w.ctx, await w.seedOrder([]));
         await expect(

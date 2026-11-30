@@ -65,6 +65,19 @@ describe('order data controls through runChecks on a real order', () => {
         expect((await policy('on-edit')).consequence).toBe('warn');
     });
 
+    it('the policy list shows a stored weak row of a hard control as it runs', async () => {
+        const orderId = await w.seedOrder([{ sku: 'A', productErpId: 'p-1', quantity: 1 }]);
+        await w.orderChecks.isHeld(w.ctx, orderId);
+        await w.dataSource.query(
+            `UPDATE check_policy SET consequence = 'warn', enabled = false WHERE "checkCode" = 'order.contract-unresolved' AND stage = 'pre-reserve'`,
+        );
+        const rows = await w.policies.list(w.ctx, 'order');
+        const row = rows.find(
+            r => r.checkCode === 'order.contract-unresolved' && r.stage === 'pre-reserve',
+        );
+        expect(row).toMatchObject({ consequence: 'hold', enabled: true });
+    });
+
     it('a hard control cannot be loosened to warn at pre-reserve, the order stays held', async () => {
         const orderId = await w.seedOrder([{ sku: 'A', productErpId: 'p-1', quantity: 1 }]);
         await expect(
