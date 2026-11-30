@@ -1849,6 +1849,8 @@ export type CreateSalesPlanInput = {
     parentPlanId?: InputMaybe<Scalars['ID']['input']>;
     periodEnd: Scalars['DateTime']['input'];
     periodStart: Scalars['DateTime']['input'];
+    /** Plan of one territory: the department, the manager line and the customer lines come from it (composition on the period start, frozen in the plan). */
+    territoryId?: InputMaybe<Scalars['ID']['input']>;
 };
 
 export type CreateSalesSliceSetInput = {
@@ -1902,6 +1904,8 @@ export type CreateTerritoryInput = {
     /** An active channel of the directory; it cannot be changed afterwards. */
     channelId: Scalars['ID']['input'];
     departmentErpId: Scalars['String']['input'];
+    /** Defaults to the creator. */
+    headAdministratorId?: InputMaybe<Scalars['ID']['input']>;
     name: Scalars['String']['input'];
     validFrom?: InputMaybe<Scalars['String']['input']>;
 };
@@ -5360,6 +5364,7 @@ export type Mutation = {
     setSettingsStoreValues: Array<SetSettingsStoreValueResult>;
     setTableViewDefault: Maybe<SavedTableView>;
     setTerritoryAssignee: TerritoryAssignee;
+    setTerritoryHead: Territory;
     setTradingPointActive: TradingPoint;
     settlePayment: SettlePaymentResult;
     settleRefund: SettleRefundResult;
@@ -6571,6 +6576,11 @@ export type MutationSetTerritoryAssigneeArgs = {
     administratorId: Scalars['ID']['input'];
     territoryId: Scalars['ID']['input'];
     validFrom?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type MutationSetTerritoryHeadArgs = {
+    administratorId: Scalars['ID']['input'];
+    territoryId: Scalars['ID']['input'];
 };
 
 export type MutationSetTradingPointActiveArgs = {
@@ -9758,6 +9768,8 @@ export type Query = {
     territory: Maybe<Territory>;
     territoryAssignees: Array<TerritoryAssignee>;
     territoryCoverage: Array<TerritoryCoverageCard>;
+    /** Journal entries of the territory, its members and its assignees (ReadChangeJournal), newest first. */
+    territoryJournal: ChangeJournalPage;
     territoryMembers: TerritoryMemberList;
     testEligibleShippingMethods: Array<ShippingMethodQuote>;
     testShippingMethod: TestShippingMethodResult;
@@ -10641,6 +10653,13 @@ export type QueryTerritoryAssigneesArgs = {
     territoryId: Scalars['ID']['input'];
 };
 
+export type QueryTerritoryJournalArgs = {
+    filter?: InputMaybe<ChangeJournalFilter>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+    territoryId: Scalars['ID']['input'];
+};
+
 export type QueryTerritoryMembersArgs = {
     options?: InputMaybe<TerritoryMemberListOptions>;
     territoryId: Scalars['ID']['input'];
@@ -11189,7 +11208,13 @@ export type SalesPlan = {
     parentPlanId: Maybe<Scalars['ID']['output']>;
     periodEnd: Scalars['DateTime']['output'];
     periodStart: Scalars['DateTime']['output'];
+    territoryChannelName: Maybe<Scalars['String']['output']>;
+    /** Set for a plan of one territory; the department is then the territory department. */
+    territoryId: Maybe<Scalars['ID']['output']>;
+    territoryName: Maybe<Scalars['String']['output']>;
     uuid: Scalars['String']['output'];
+    /** Codes the client translates: NO_ASSIGNEE (no manager line was created), ASSIGNEE_WITHOUT_ERP_ID. */
+    warnings: Array<Scalars['String']['output']>;
 };
 
 export type SalesPlanBasis = 'orders' | 'sales';
@@ -11221,6 +11246,8 @@ export type SalesPlanFactRow = {
     gap: Maybe<Scalars['Money']['output']>;
     lineId: Scalars['ID']['output'];
     metric: Scalars['String']['output'];
+    /** Territory plans, manager line: the assignee's turnover outside the territory members (whole turnover minus the members); null when unknown. */
+    outsideFact: Maybe<Scalars['Money']['output']>;
     plan: Scalars['Money']['output'];
     /** Why fact is null: unsupported filter, empty slice set, no fact source, no analytics right, mixed currencies, fact request too large or analytics unavailable. */
     unavailableReason: Maybe<Scalars['String']['output']>;
@@ -11239,6 +11266,7 @@ export type SalesPlanFilterParameter = {
     periodEnd?: InputMaybe<DateOperators>;
     periodStart?: InputMaybe<DateOperators>;
     status?: InputMaybe<StringOperators>;
+    territoryId?: InputMaybe<IdOperators>;
 };
 
 /** A plannable measure; data, defined by the owner in settings. Every edit bumps definitionVersion. */
@@ -12421,6 +12449,7 @@ export type Territory = {
     currentAssigneeId: Maybe<Scalars['ID']['output']>;
     currentMemberCount: Scalars['Int']['output'];
     departmentErpId: Scalars['String']['output'];
+    headAdministratorId: Scalars['ID']['output'];
     id: Scalars['ID']['output'];
     name: Scalars['String']['output'];
     status: Scalars['String']['output'];
@@ -12513,6 +12542,8 @@ export type TerritoryMemberListOptions = {
     /** Members valid on this day; without it the current ones. */
     asOf?: InputMaybe<Scalars['String']['input']>;
     includeClosed?: InputMaybe<Scalars['Boolean']['input']>;
+    /** Substring of the counterparty name, ERP id or tax number. */
+    search?: InputMaybe<Scalars['String']['input']>;
     skip?: InputMaybe<Scalars['Int']['input']>;
     take?: InputMaybe<Scalars['Int']['input']>;
 };
@@ -17093,6 +17124,8 @@ export type SalesPlanListFieldsFragment = {
     periodEnd: any;
     departmentErpId: string;
     departmentName: string | null;
+    territoryId: string | null;
+    warnings: Array<string>;
     ownerName: string | null;
     effectiveVersionId: string | null;
     canEdit: boolean;
@@ -17151,6 +17184,8 @@ export type SalesPlansPageQuery = {
             periodEnd: any;
             departmentErpId: string;
             departmentName: string | null;
+            territoryId: string | null;
+            warnings: Array<string>;
             ownerName: string | null;
             effectiveVersionId: string | null;
             canEdit: boolean;
@@ -17190,6 +17225,8 @@ export type SalesPlanCardQuery = {
         periodEnd: any;
         departmentErpId: string;
         departmentName: string | null;
+        territoryId: string | null;
+        warnings: Array<string>;
         ownerName: string | null;
         effectiveVersionId: string | null;
         canEdit: boolean;
@@ -17258,6 +17295,7 @@ export type SalesPlanFactQuery = {
             plan: any;
             fact: any | null;
             gap: any | null;
+            outsideFact: any | null;
             unavailableReason: string | null;
             computedAt: any;
         }>;
@@ -17908,6 +17946,7 @@ export type TerritoryFieldsFragment = {
     channelId: string;
     channelName: string;
     status: string;
+    headAdministratorId: string;
     currentAssigneeId: string | null;
     currentMemberCount: number;
     canEdit: boolean;
@@ -17928,6 +17967,7 @@ export type TerritoriesPageQuery = {
             channelId: string;
             channelName: string;
             status: string;
+            headAdministratorId: string;
             currentAssigneeId: string | null;
             currentMemberCount: number;
             canEdit: boolean;
@@ -17948,6 +17988,7 @@ export type TerritoryCardQuery = {
         channelId: string;
         channelName: string;
         status: string;
+        headAdministratorId: string;
         currentAssigneeId: string | null;
         currentMemberCount: number;
         canEdit: boolean;
@@ -17969,6 +18010,31 @@ export type TerritoryMembersPageQuery = {
             counterpartyName: string;
             validFrom: string;
             validTo: string | null;
+        }>;
+    };
+};
+
+export type TerritoryJournalQueryVariables = Exact<{
+    territoryId: Scalars['ID']['input'];
+    filter?: InputMaybe<ChangeJournalFilter>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+}>;
+
+export type TerritoryJournalQuery = {
+    territoryJournal: {
+        totalItems: number;
+        items: Array<{
+            id: string;
+            occurredAt: any;
+            actorType: string;
+            userId: string | null;
+            administratorId: string | null;
+            source: string;
+            entityType: string;
+            entityId: string;
+            action: string;
+            changes: any;
         }>;
     };
 };
@@ -18040,6 +18106,13 @@ export type FillTerritoryFromFiltersMutationVariables = Exact<{
 }>;
 
 export type FillTerritoryFromFiltersMutation = { fillTerritoryFromFilters: number };
+
+export type SetTerritoryHeadMutationVariables = Exact<{
+    territoryId: Scalars['ID']['input'];
+    administratorId: Scalars['ID']['input'];
+}>;
+
+export type SetTerritoryHeadMutation = { setTerritoryHead: { id: string } };
 
 export type TerritoryCoverageQueryVariables = Exact<{ [key: string]: never }>;
 
@@ -19107,6 +19180,8 @@ export const SalesPlanListFieldsFragmentDoc = new TypedDocumentString(
   periodEnd
   departmentErpId
   departmentName
+  territoryId
+  warnings
   ownerName
   effectiveVersionId
   canEdit
@@ -19231,6 +19306,7 @@ export const TerritoryFieldsFragmentDoc = new TypedDocumentString(
   channelId
   channelName
   status
+  headAdministratorId
   currentAssigneeId
   currentMemberCount
   canEdit
@@ -23077,6 +23153,8 @@ export const SalesPlansPageDocument = new TypedDocumentString(`
   periodEnd
   departmentErpId
   departmentName
+  territoryId
+  warnings
   ownerName
   effectiveVersionId
   canEdit
@@ -23120,6 +23198,8 @@ export const SalesPlanCardDocument = new TypedDocumentString(`
   periodEnd
   departmentErpId
   departmentName
+  territoryId
+  warnings
   ownerName
   effectiveVersionId
   canEdit
@@ -23184,6 +23264,7 @@ export const SalesPlanFactDocument = new TypedDocumentString(`
       plan
       fact
       gap
+      outsideFact
       unavailableReason
       computedAt
     }
@@ -23893,6 +23974,7 @@ export const TerritoriesPageDocument = new TypedDocumentString(`
   channelId
   channelName
   status
+  headAdministratorId
   currentAssigneeId
   currentMemberCount
   canEdit
@@ -23911,6 +23993,7 @@ export const TerritoryCardDocument = new TypedDocumentString(`
   channelId
   channelName
   status
+  headAdministratorId
   currentAssigneeId
   currentMemberCount
   canEdit
@@ -23933,6 +24016,32 @@ export const TerritoryMembersPageDocument = new TypedDocumentString(`
     TerritoryMembersPageQuery,
     TerritoryMembersPageQueryVariables
 >;
+export const TerritoryJournalDocument = new TypedDocumentString(`
+    query TerritoryJournal($territoryId: ID!, $filter: ChangeJournalFilter, $skip: Int, $take: Int) {
+  territoryJournal(
+    territoryId: $territoryId
+    filter: $filter
+    skip: $skip
+    take: $take
+  ) {
+    items {
+      ...ChangeJournalEntryFields
+    }
+    totalItems
+  }
+}
+    fragment ChangeJournalEntryFields on ChangeJournalEntry {
+  id
+  occurredAt
+  actorType
+  userId
+  administratorId
+  source
+  entityType
+  entityId
+  action
+  changes
+}`) as unknown as TypedDocumentString<TerritoryJournalQuery, TerritoryJournalQueryVariables>;
 export const TerritoryAssigneeHistoryDocument = new TypedDocumentString(`
     query TerritoryAssigneeHistory($territoryId: ID!) {
   territoryAssignees(territoryId: $territoryId) {
@@ -24030,6 +24139,16 @@ export const FillTerritoryFromFiltersDocument = new TypedDocumentString(`
     `) as unknown as TypedDocumentString<
     FillTerritoryFromFiltersMutation,
     FillTerritoryFromFiltersMutationVariables
+>;
+export const SetTerritoryHeadDocument = new TypedDocumentString(`
+    mutation SetTerritoryHead($territoryId: ID!, $administratorId: ID!) {
+  setTerritoryHead(territoryId: $territoryId, administratorId: $administratorId) {
+    id
+  }
+}
+    `) as unknown as TypedDocumentString<
+    SetTerritoryHeadMutation,
+    SetTerritoryHeadMutationVariables
 >;
 export const TerritoryCoverageDocument = new TypedDocumentString(`
     query TerritoryCoverage {
