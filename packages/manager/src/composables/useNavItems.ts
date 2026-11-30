@@ -65,7 +65,7 @@ export function useNavItems(approvalsBadgeCount: Ref<number>): UseNavItems {
         const territories: AppSidebarItem[] = authStore.hasPermission('ReadTerritories')
             ? [
                   { label: t('shell.nav.territories'), path: '/territories' },
-                  { label: t('shell.nav.territoryCoverage'), path: '/territories/coverage' },
+                  { label: t('shell.nav.territoryCoverage'), path: '/territory-coverage' },
               ]
             : [];
         const items: AppSidebarItem[] = [
@@ -190,14 +190,11 @@ export function useNavItems(approvalsBadgeCount: Ref<number>): UseNavItems {
                 label: t('shell.nav.territories'),
                 path: '/territories',
             });
-        if (
-            authStore.hasPermission('ReadTerritories') &&
-            authStore.hasPermission('EditTerritories')
-        )
+        if (authStore.hasPermission('ReadTerritories'))
             items.push({
                 key: 'territoryCoverage',
                 label: t('shell.nav.territoryCoverage'),
-                path: '/territories/coverage',
+                path: '/territory-coverage',
             });
         if (authStore.hasPermission('ReadOrder'))
             items.push({ key: 'team', label: t('shell.nav.team'), path: '/team' });

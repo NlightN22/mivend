@@ -116,7 +116,7 @@ export const router = createRouter({
                     meta: { requiresAuth: true },
                 },
                 {
-                    path: 'territories/coverage',
+                    path: 'territory-coverage',
                     name: 'territory-coverage',
                     component: () => import('../pages/territories/CoveragePage.vue'),
                     meta: { requiresAuth: true },

@@ -89,7 +89,7 @@ from the previewed one; it adds through the member add path. The create flow ope
 
 ## Coverage and control
 
-Page "Coverage and control" (`/territories/coverage`, menu for holders of `ReadTerritories`): `territoryCoverage` gives
+Page "Coverage and control" (`/territory-coverage`, menu for holders of `ReadTerritories`): `territoryCoverage` gives
 one card per department and channel (active counterparties, with and without a current territory) and
 `counterpartiesWithoutTerritory(channelId, options)` the list with `daysWithout`. Both read inside the department scope
 of `ReadTerritories` (counterparty `departmentId` in the caller's subtree; all for the general director; nothing for a

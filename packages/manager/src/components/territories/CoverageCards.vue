@@ -31,7 +31,7 @@ const title = (card: CoverageCard): string =>
                 })
             "
             :accent="card.withoutTerritory > 0"
-            :to="`/territories/coverage?cchannel=${card.channelId}`"
+            :to="`/territory-coverage?cchannel=${card.channelId}`"
         />
     </MvKpiCarousel>
     <p v-else class="coverage-empty">{{ t('territories.coverage.noCards') }}</p>
