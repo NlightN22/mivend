@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { shippableLineKopecks, shippableOrderKopecks } from '../../shippable-amount';
+import { lineAvailable, shippableLineKopecks, shippableOrderKopecks } from '../../shippable-amount';
 
 const line = (quantity: number, totalWithTax: number, available: number) => ({
     quantity,
@@ -46,5 +46,34 @@ describe('shippableOrderKopecks', () => {
     it('is zero for no lines or nothing shippable, shipping included', () => {
         expect(shippableOrderKopecks([], 500)).toBe(0);
         expect(shippableOrderKopecks([line(2, 700, 0)], 500)).toBe(0);
+    });
+});
+
+describe('lineAvailable', () => {
+    const free = (entries: Array<[string, number]>) => new Map(entries);
+
+    it('takes the best single location, not the sum', () => {
+        expect(
+            lineAvailable(
+                free([
+                    ['a', 3],
+                    ['b', 5],
+                ]),
+                [],
+            ),
+        ).toBe(5);
+    });
+
+    it('counts the line own active hold as available to it', () => {
+        expect(lineAvailable(free([['a', 0]]), [{ stockLocationId: 'a', quantity: 4 }])).toBe(4);
+        expect(lineAvailable(free([['a', 2]]), [{ stockLocationId: 'a', quantity: 4 }])).toBe(6);
+    });
+
+    it('is zero with no stock rows and no hold', () => {
+        expect(lineAvailable(new Map(), [])).toBe(0);
+    });
+
+    it('counts a hold at a location that has no stock row', () => {
+        expect(lineAvailable(new Map(), [{ stockLocationId: 'c', quantity: 2 }])).toBe(2);
     });
 });

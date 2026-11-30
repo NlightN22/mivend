@@ -4,7 +4,7 @@ import { ReservationAvailabilityService, Reservation } from '@mivend/plugin-rese
 import { findBounded } from 'shared';
 
 import { UNCONFIRMED_ERP_STATUSES_SQL } from './open-deferred-exposure.service';
-import { shippableOrderKopecks } from './shippable-amount';
+import { lineAvailable, shippableOrderKopecks } from './shippable-amount';
 
 // Read-only: no locks, no writes. Warehouse stock only; organization stock is deliberately ignored.
 @Injectable()
@@ -64,22 +64,7 @@ export class OrderShippableAmountService {
         return lines.map(line => {
             const byLocation = free.get(String(line.productVariantId)) ?? new Map<string, number>();
             const reserved = own.filter(r => r.orderLineId === String(line.id));
-            const locations = new Set([
-                ...byLocation.keys(),
-                ...reserved.map(r => r.stockLocationId),
-            ]);
-            // A line reserves one location, so the best single location covers it, counting its own hold.
-            const best = Math.max(
-                0,
-                ...[...locations].map(
-                    loc =>
-                        (byLocation.get(loc) ?? 0) +
-                        reserved
-                            .filter(r => r.stockLocationId === loc)
-                            .reduce((sum, r) => sum + r.quantity, 0),
-                ),
-            );
-            return best;
+            return lineAvailable(byLocation, reserved);
         });
     }
 }

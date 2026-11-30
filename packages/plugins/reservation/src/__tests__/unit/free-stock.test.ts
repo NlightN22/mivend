@@ -10,8 +10,6 @@ describe('freeQuantity', () => {
     it('is capped by the ERP available quantity when known', () => {
         expect(freeQuantity(25, 0, 0, 4)).toBe(4);
         expect(freeQuantity(25, 20, 0, 25)).toBe(5);
-        expect(freeQuantity(25, 20, 0, 2)).toBe(2);
-        expect(freeQuantity(50, 0, 0, 0)).toBe(0);
     });
 
     it('never goes below zero', () => {

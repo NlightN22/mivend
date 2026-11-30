@@ -16,3 +16,19 @@ export function shippableOrderKopecks(lines: ShippableLine[], shippingWithTax: n
     const linesKopecks = lines.reduce((sum, line) => sum + shippableLineKopecks(line), 0);
     return linesKopecks > 0 ? linesKopecks + Math.max(0, shippingWithTax) : 0;
 }
+
+export interface OwnHold {
+    stockLocationId: string;
+    quantity: number;
+}
+
+// A line reserves one location: the best location counts its free quantity plus the line's own active hold there.
+export function lineAvailable(free: Map<string, number>, own: OwnHold[]): number {
+    const locations = new Set([...free.keys(), ...own.map(h => h.stockLocationId)]);
+    const totals = [...locations].map(
+        loc =>
+            (free.get(loc) ?? 0) +
+            own.filter(h => h.stockLocationId === loc).reduce((sum, h) => sum + h.quantity, 0),
+    );
+    return Math.max(0, ...totals);
+}
