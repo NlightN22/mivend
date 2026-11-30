@@ -8,6 +8,7 @@ import {
     approvalReasonView,
     approvalStateVariant,
     isApprovalCardVisible,
+    isFloorApprovalReason,
 } from '../../api/externalApprovalView';
 import { fetchOrderApprovalItem } from '../../api/externalApprovalList';
 import ApprovalServiceLink from '../approvals/ApprovalServiceLink.vue';
@@ -41,6 +42,10 @@ const reasonView = computed(() => (props.reason ? approvalReasonView(props.reaso
             <span class="external-approval__hint">{{
                 t(approvalHintKey(state ?? '', reason))
             }}</span>
+        </p>
+        <p v-if="isFloorApprovalReason(reason)" class="external-approval__reason">
+            <span class="external-approval__hint">{{ t('externalApprovals.order.kind') }}</span>
+            {{ t('externalApprovals.order.kindFloor') }}
         </p>
         <p v-if="reasonView" class="external-approval__reason">
             <span class="external-approval__hint">{{ t('externalApprovals.order.reason') }}</span>

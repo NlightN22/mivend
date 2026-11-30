@@ -13,7 +13,16 @@ const APPROVAL_REASON_CODES: readonly string[] = [
     'APPROVAL_REJECTED',
     'APPROVAL_RETURNED',
     'APPROVAL_CANCELLED',
+    'PRICE_BELOW_FLOOR',
+    'FLOOR_NO_FLOOR_LINE',
+    'FLOOR_PRODUCT_WITHOUT_ERP_ID',
     MANAGER_OVERRIDE_APPROVAL_CODE,
+];
+
+const FLOOR_REASON_CODES: readonly string[] = [
+    'PRICE_BELOW_FLOOR',
+    'FLOOR_NO_FLOOR_LINE',
+    'FLOOR_PRODUCT_WITHOUT_ERP_ID',
 ];
 
 const STATES: readonly string[] = [
@@ -86,4 +95,9 @@ export function approvalHintKey(state: string, reason: string | null): string {
     return state === 'APPROVED' && reason === MANAGER_OVERRIDE_APPROVAL_CODE
         ? 'externalApprovals.order.hint.APPROVED_OVERRIDE'
         : `externalApprovals.order.hint.${state}`;
+}
+
+// The order detail carries no approval type; the floor reason codes only occur for the price-below-floor approval.
+export function isFloorApprovalReason(reason: string | null | undefined): boolean {
+    return !!reason && FLOOR_REASON_CODES.includes(reason);
 }

@@ -11,6 +11,7 @@ import {
     approvalStateLabelKey,
     approvalStateVariant,
     isApprovalCardVisible,
+    isFloorApprovalReason,
 } from '../../api/externalApprovalView';
 
 describe('external approval view', () => {
@@ -52,6 +53,22 @@ describe('external approval view', () => {
             expect(ru.order.reasonCode[code]).toBeTruthy();
         }
         expect(approvalReasonView('SOMETHING_NEW')).toEqual({ key: null, text: 'SOMETHING_NEW' });
+    });
+
+    it('translates the floor reason codes in both languages and recognises the floor kind by them', () => {
+        for (const code of [
+            'PRICE_BELOW_FLOOR',
+            'FLOOR_NO_FLOOR_LINE',
+            'FLOOR_PRODUCT_WITHOUT_ERP_ID',
+        ]) {
+            expect(approvalReasonView(code).key).toBe(`externalApprovals.order.reasonCode.${code}`);
+            expect(isFloorApprovalReason(code)).toBe(true);
+        }
+        expect(isFloorApprovalReason('REQUEST_FAILED')).toBe(false);
+        expect(isFloorApprovalReason(null)).toBe(false);
+        expect(Object.keys(en.order.reasonCode).sort()).toEqual(
+            Object.keys(ru.order.reasonCode).sort(),
+        );
     });
 
     it('splits a problem row into a translated reason and the detail as data', () => {
