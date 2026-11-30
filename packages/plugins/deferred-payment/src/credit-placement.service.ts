@@ -53,6 +53,7 @@ const NO_LIMIT: DeferredCreditAssessment = {
     exceeded: false,
     availableCredit: 0,
     orderAmount: 0,
+    shippableAmount: 0,
     allowExceedingCreditLimit: false,
     prepaymentReserveDays: DEFAULT_PREPAYMENT_RESERVE_DAYS,
     limitControlled: false,

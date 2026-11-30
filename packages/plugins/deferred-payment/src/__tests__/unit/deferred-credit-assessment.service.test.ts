@@ -12,6 +12,7 @@ const resolveEffective = vi.fn();
 const getPreferredForCustomer = vi.fn();
 const resolveServicingBranchId = vi.fn();
 const resolvePolicy = vi.fn();
+const shippableKopecks = vi.fn();
 const service = new DeferredCreditAssessmentService(
     { getForCustomer } as never,
     new CreditLimitCheckService(null as never, null as never),
@@ -19,6 +20,7 @@ const service = new DeferredCreditAssessmentService(
     { resolveEffective } as never,
     { getPreferredForCustomer, resolveServicingBranchId } as never,
     { resolve: resolvePolicy } as never,
+    { forOrder: shippableKopecks } as never,
 );
 const ctx = {} as RequestContext;
 const order = (
@@ -41,6 +43,8 @@ beforeEach(() => {
     resolveEffective.mockResolvedValue(null);
     getPreferredForCustomer.mockReset();
     getPreferredForCustomer.mockResolvedValue(null);
+    shippableKopecks.mockReset();
+    shippableKopecks.mockImplementation(async (_c: unknown, o: Order) => o.totalWithTax);
     resolvePolicy.mockReset();
     resolvePolicy.mockResolvedValue({ enabled: true, consequence: 'hold' });
 });
@@ -57,6 +61,7 @@ describe('DeferredCreditAssessmentService.assess', () => {
             exceeded: false,
             availableCredit: 800,
             orderAmount: 500,
+            shippableAmount: 500,
             allowExceedingCreditLimit: false,
             prepaymentReserveDays: 3,
             limitControlled: true,
@@ -98,6 +103,7 @@ describe('DeferredCreditAssessmentService.assess', () => {
             exceeded: true,
             availableCredit: 500,
             orderAmount: 500,
+            shippableAmount: 500,
             allowExceedingCreditLimit: false,
             prepaymentReserveDays: 3,
             limitControlled: true,
@@ -255,4 +261,28 @@ describe('DeferredCreditAssessmentService.assess', () => {
             expect(await service.assess(ctx, order(1000))).toMatchObject({ hasPaymentTerm: term });
         },
     );
+});
+
+describe('DeferredCreditAssessmentService.assess: shippable amount', () => {
+    const buyer = { id: 3, creditLimit: 1000, creditBalance: 200, paymentDelayDays: 14 };
+
+    it('a short order within the limit passes while the same order at full amount would exceed', async () => {
+        getForCustomer.mockResolvedValue(buyer);
+        shippableKopecks.mockResolvedValue(60000);
+        const result = await service.assess(ctx, order(120000));
+        expect(result).toMatchObject({ exceeded: false, orderAmount: 1200, shippableAmount: 600 });
+        shippableKopecks.mockImplementation(async (_c: unknown, o: Order) => o.totalWithTax);
+        expect((await service.assess(ctx, order(120000)))?.exceeded).toBe(true);
+    });
+
+    it('never judges above the ordered total and keeps zero for nothing shippable', async () => {
+        getForCustomer.mockResolvedValue(buyer);
+        shippableKopecks.mockResolvedValue(999999);
+        expect((await service.assess(ctx, order(50000)))?.shippableAmount).toBe(500);
+        shippableKopecks.mockResolvedValue(0);
+        expect(await service.assess(ctx, order(500000))).toMatchObject({
+            exceeded: false,
+            shippableAmount: 0,
+        });
+    });
 });

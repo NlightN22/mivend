@@ -9,19 +9,30 @@ describe('evaluateCreditLimit', () => {
                 exceeded: true,
                 availableCredit: 100,
                 orderAmount: 500,
+                shippableAmount: 500,
                 excessKopecks: 40000,
             }),
         ).toEqual([
             {
                 severity: 'warning',
                 messageKey: 'credit.limit.exceeded',
-                facts: { availableCredit: 100, orderAmount: 500, excessKopecks: 40000 },
+                facts: {
+                    availableCredit: 100,
+                    orderAmount: 500,
+                    shippableAmount: 500,
+                    excessKopecks: 40000,
+                },
             },
         ]);
     });
 
     it('reports nothing within the limit, without a counterparty, or without limit control', () => {
-        const base = { availableCredit: 800, orderAmount: 500, excessKopecks: 0 };
+        const base = {
+            availableCredit: 800,
+            orderAmount: 500,
+            shippableAmount: 500,
+            excessKopecks: 0,
+        };
         expect(evaluateCreditLimit({ ...base, exceeded: false })).toEqual([]);
         expect(evaluateCreditLimit(null)).toEqual([]);
     });

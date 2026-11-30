@@ -5,6 +5,8 @@ export const shopApiExtensions = gql`
         exceeded: Boolean!
         availableCredit: Float!
         orderAmount: Float!
+        "What can ship now from warehouse stock; the credit limit is judged on it."
+        shippableAmount: Float!
         "Limit control applies: the counterparty has a credit limit and payment delay days."
         limitControlled: Boolean!
         "The branch lets an over-limit order go on after the customer acknowledges it."
@@ -15,6 +17,11 @@ export const shopApiExtensions = gql`
         payableCardAmount: Float!
         "Payment forms the customer can choose: cash, bank-transfer, card."
         availableForms: [String!]!
+    }
+
+    extend type Order {
+        "What can ship now from warehouse stock; the credit limit is judged on it."
+        shippableAmount: Money!
     }
 
     extend type Query {

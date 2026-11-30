@@ -19,8 +19,10 @@ import { CreditFlagService } from './credit-flag.service';
 import { PlacementConfirmationCheckRegistrar } from './placement-confirmation-check.registrar';
 import { CreditLimitCheckRegistrar } from './credit-limit-check.registrar';
 import { CreditFlagAdminResolver, OrderCreditFlagResolver } from './api/admin.resolver';
+import { OrderShippableAdminResolver, OrderShippableShopResolver } from './api/shippable.resolver';
 import { adminApiExtensions } from './api/admin.schema';
 import { shopApiExtensions } from './api/shop.schema';
+import { OrderShippableAmountService } from './order-shippable-amount.service';
 import { CreditPlacementService } from './credit-placement.service';
 
 // Credit control is a policy applied by every payment-form handler via CreditPlacementService.
@@ -34,16 +36,20 @@ import { CreditPlacementService } from './credit-placement.service';
         PriceEntryPlugin,
         ReservationPlugin,
     ],
-    shopApiExtensions: { schema: shopApiExtensions, resolvers: [DeferredCreditShopResolver] },
+    shopApiExtensions: {
+        schema: shopApiExtensions,
+        resolvers: [DeferredCreditShopResolver, OrderShippableShopResolver],
+    },
     adminApiExtensions: {
         schema: adminApiExtensions,
-        resolvers: [OrderCreditFlagResolver, CreditFlagAdminResolver],
+        resolvers: [OrderCreditFlagResolver, CreditFlagAdminResolver, OrderShippableAdminResolver],
     },
     providers: [
         CreditFlagService,
         CreditPlacementService,
         OpenDeferredExposureService,
         DeferredCreditAssessmentService,
+        OrderShippableAmountService,
         CreditLimitCheckRegistrar,
         PlacementConfirmationCheckRegistrar,
     ],

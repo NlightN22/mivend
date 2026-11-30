@@ -9,6 +9,7 @@ export function evaluateCreditLimit(
         exceeded: boolean;
         availableCredit: number;
         orderAmount: number;
+        shippableAmount: number;
         excessKopecks: number;
     } | null,
 ): Finding[] {
@@ -20,6 +21,7 @@ export function evaluateCreditLimit(
             facts: {
                 availableCredit: assessment.availableCredit,
                 orderAmount: assessment.orderAmount,
+                shippableAmount: assessment.shippableAmount,
                 excessKopecks: assessment.excessKopecks,
             },
         },

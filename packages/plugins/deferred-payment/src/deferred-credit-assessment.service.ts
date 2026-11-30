@@ -11,11 +11,14 @@ import { DEFAULT_PREPAYMENT_RESERVE_DAYS } from 'shared';
 
 import { CREDIT_LIMIT_CHECK_CODE } from './credit-limit.check';
 import { OpenDeferredExposureService } from './open-deferred-exposure.service';
+import { OrderShippableAmountService } from './order-shippable-amount.service';
 
 export interface DeferredCreditAssessment {
     exceeded: boolean;
     availableCredit: number;
     orderAmount: number;
+    // What can ship now (warehouse stock only), in rubles; the limit is judged on it, not on orderAmount.
+    shippableAmount: number;
     allowExceedingCreditLimit: boolean;
     prepaymentReserveDays: number;
     limitControlled: boolean;
@@ -35,6 +38,7 @@ export class DeferredCreditAssessmentService {
         private readonly branchSettingsService: BranchSettingsService,
         private readonly tradingPointService: TradingPointService,
         private readonly checkPolicies: CheckPolicyService,
+        private readonly shippable: OrderShippableAmountService,
     ) {}
 
     // The order's own branch once placed; before placement, the preferred trading point's servicing branch.
@@ -61,15 +65,19 @@ export class DeferredCreditAssessmentService {
             order.id,
         );
         const orderRubles = order.totalWithTax / 100;
+        const branchId = await this.resolveBranchId(ctx, order, customerId);
+        const shippableRubles = Math.min(
+            orderRubles,
+            (await this.shippable.forOrder(ctx, order, branchId)) / 100,
+        );
         // Terms are derived: a limit and payment delay days together mean limit control, else prepayment.
         const limitControlled =
             Number(counterparty.creditLimit) > 0 && Number(counterparty.paymentDelayDays) > 0;
         const decision = this.creditLimitCheckService.decide(
             counterparty,
             null,
-            open + orderRubles,
+            open + shippableRubles,
         );
-        const branchId = await this.resolveBranchId(ctx, order, customerId);
         const settings = await this.branchSettingsService.resolveEffective(ctx, branchId);
         // The `checkout` policy of `credit.limit`: off = no limit control, hold = manager confirmation,
         // info/warn = the order may go to the ERP now once the customer acknowledges.
@@ -85,6 +93,7 @@ export class DeferredCreditAssessmentService {
             exceeded: policy.enabled && limitControlled && !decision.withinLimit,
             availableCredit: Math.round(available),
             orderAmount: Math.round(orderRubles),
+            shippableAmount: Math.round(shippableRubles),
             allowExceedingCreditLimit: policy.enabled && policy.consequence !== 'hold',
             prepaymentReserveDays:
                 settings?.prepaymentReserveDays ?? DEFAULT_PREPAYMENT_RESERVE_DAYS,

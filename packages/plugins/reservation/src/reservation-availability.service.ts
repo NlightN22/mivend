@@ -179,7 +179,7 @@ export class ReservationAvailabilityService {
     }
 
     // Without a branch (or a resolvable Warehouse) the single default StockLocation is used.
-    private async resolveStockLocationIds(
+    async resolveStockLocationIds(
         ctx: RequestContext,
         branchId?: string | null,
     ): Promise<string[]> {

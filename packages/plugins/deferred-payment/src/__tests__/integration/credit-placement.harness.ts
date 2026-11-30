@@ -169,6 +169,7 @@ export function useCreditPlacementHarness(schemaName: string): UseCreditPlacemen
                 consequence: state.allowExceeding ? 'warn' : 'hold',
             }),
         } as never,
+        { forOrder: async (_ctx: unknown, order: Order) => order.totalWithTax } as never,
     );
     const registry = new CheckRegistry();
     registry.registerSubjectType({
