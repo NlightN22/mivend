@@ -556,15 +556,26 @@ describe('order-changed without orderUuid (component, real Postgres)', () => {
             expect((await orders())[0]).toMatchObject({ state: 'Delivered' });
         });
 
-        it('keeps CANCELLED terminal even when a later event says delivered', async () => {
+        it('keeps CANCELLED for an earlier status and for an event without status facts', async () => {
+            await handler.apply(ctx, ERP_ORDER, payload({ statusCode: 'CANCELLED' }));
+
+            await handler.apply(ctx, ERP_ORDER, payload({ statusCode: 'PICKING' }));
+            await handler.apply(ctx, ERP_ORDER, payload());
+
+            const [order] = await orders();
+            expect(order.state).toBe('Cancelled');
+            expect(order.customFields.erpStatus).toBe('CANCELLED');
+        });
+
+        it('reopens a CANCELLED order when a posted sale arrives as delivered', async () => {
             await handler.apply(ctx, ERP_ORDER, payload({ statusCode: 'CANCELLED' }));
 
             await handler.apply(ctx, ERP_ORDER, payload({ statusCode: 'DELIVERED' }));
             await handler.apply(ctx, ERP_ORDER, payload());
 
             const [order] = await orders();
-            expect(order.state).toBe('Cancelled');
-            expect(order.customFields.erpStatus).toBe('CANCELLED');
+            expect(order.state).toBe('Delivered');
+            expect(order.customFields.erpStatus).toBe('DELIVERED');
         });
 
         it('moves forward and may cancel from any non-cancelled status', async () => {
