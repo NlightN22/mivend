@@ -207,6 +207,8 @@ export const territoriesApiExtensions: DocumentNode = gql`
             criteria: TerritoryFillCriteriaInput
             take: Int
             skip: Int
+            "The day the members would start; the taken rule is evaluated as of it. Default: today."
+            validFrom: String
         ): TerritoryFillPreview!
         territoryCoverage: [TerritoryCoverageCard!]!
         "Active counterparties with no current territory in the channel, inside the department scope of the caller."

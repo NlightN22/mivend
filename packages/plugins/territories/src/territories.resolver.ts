@@ -113,9 +113,16 @@ export class TerritoriesResolver {
             criteria?: TerritoryFillCriteria;
             take?: number;
             skip?: number;
+            validFrom?: string;
         },
     ): Promise<TerritoryFillPreviewDto> {
-        return this.fill.preview(ctx, entityId(args.territoryId), args.criteria, args);
+        return this.fill.preview(
+            ctx,
+            entityId(args.territoryId),
+            args.criteria,
+            args,
+            args.validFrom,
+        );
     }
 
     @Query()

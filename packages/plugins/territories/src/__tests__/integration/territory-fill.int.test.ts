@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { dropTestSchema } from 'shared';
 
 import { TerritoryMember } from '../../entities/territory-member.entity';
+import { MEMBER_BATCH_LIMIT } from '../../territory-member.service';
 import { createFixture, type Fixture } from './fixture';
 
 // Real Postgres: the preview and the confirm share one query, the taken rule is decided in SQL under the channel lock.
@@ -76,6 +77,25 @@ describe('territory fill by filters', () => {
         await expect(f.fill.preview(f.ctx, b2bA, {}, {})).rejects.toThrow();
         f.state.scope = { kind: 'own', administratorId: '2' };
         await expect(f.fill.confirm(f.ctx, b2bA, {}, 0)).rejects.toThrow();
+    });
+
+    it('counts the taken ones as of the chosen start day, like the confirm', async () => {
+        const cp = Number((await f.counterparty(true)).id);
+        await f.members.add(f.ctx, b2bB, [cp], '2026-01-01');
+        await f.dataSource
+            .getRepository(TerritoryMember)
+            .update({ counterpartyId: cp }, { validTo: '2026-03-01' });
+        expect((await f.fill.preview(f.ctx, b2bA, {}, {}, '2026-02-01')).addableCount).toBe(0);
+        expect((await f.fill.preview(f.ctx, b2bA, {}, {}, '2026-03-01')).addableCount).toBe(1);
+        expect(await f.fill.confirm(f.ctx, b2bA, {}, 1, '2026-03-01')).toBe(1);
+    });
+
+    it('refuses an expected count over the batch limit before querying', async () => {
+        await f.counterparty(true);
+        await expect(f.fill.confirm(f.ctx, b2bA, {}, MEMBER_BATCH_LIMIT + 1)).rejects.toThrow(
+            /at most/,
+        );
+        expect(await countIn(b2bA)).toBe(0);
     });
 
     it('lets one of two concurrent fills win and the other fail', async () => {

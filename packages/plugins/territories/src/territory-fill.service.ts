@@ -33,9 +33,10 @@ export class TerritoryFillService {
         territoryId: number,
         criteria: TerritoryFillCriteria | null | undefined,
         page: { take?: number | null; skip?: number | null },
+        validFromInput?: string | null,
     ): Promise<TerritoryFillPreviewDto> {
+        const day = assertIsoDay(validFromInput ?? todayIso(), 'validFrom');
         const territory = await this.scopes.loadWritable(ctx, territoryId);
-        const day = todayIso();
         const qb = await this.matching(ctx, criteria, territory.channelId, day);
         const totalMatching = await qb.clone().getCount();
         const addableCount = await qb.clone().andWhere(`NOT ${TAKEN_SQL}`).getCount();
@@ -73,6 +74,7 @@ export class TerritoryFillService {
     ): Promise<number> {
         const validFrom = assertIsoDay(validFromInput ?? todayIso(), 'validFrom');
         const territory = await this.scopes.loadWritable(ctx, territoryId);
+        assertFillSize(expectedCount);
         return withAggregateLock(
             this.connection,
             ctx,
