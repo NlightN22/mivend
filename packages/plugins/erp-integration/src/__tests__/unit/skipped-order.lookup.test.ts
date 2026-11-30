@@ -12,6 +12,7 @@ const ctx = {} as RequestContext;
 const skip = (entity_id: string, version: string) => ({
     entity_id,
     version,
+    status: 'processed',
     outcome: 'noop',
     outcome_reason: `order-changed ${entity_id}: ${RETENTION_SKIP_REASON}`,
 });
@@ -27,6 +28,22 @@ describe('SkippedOrderLookup', () => {
             skip('a', '2'),
             { entity_id: 'a', version: '3', outcome: 'applied', outcome_reason: null },
             { entity_id: 'b', version: '1', outcome: 'noop', outcome_reason: 'other reason' },
+        ];
+        expect(await lookup.skippedAsExpired(ctx, ['a', 'b'])).toEqual(new Set());
+    });
+
+    it('does not report an order while a newer or equal order-changed row is still waiting', async () => {
+        rows.value = [
+            skip('a', '1'),
+            {
+                entity_id: 'a',
+                version: '2',
+                status: 'pending',
+                outcome: null,
+                outcome_reason: null,
+            },
+            skip('b', '1'),
+            { entity_id: 'b', version: '1', status: 'failed', outcome: null, outcome_reason: null },
         ];
         expect(await lookup.skippedAsExpired(ctx, ['a', 'b'])).toEqual(new Set());
     });

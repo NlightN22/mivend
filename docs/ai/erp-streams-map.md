@@ -262,7 +262,13 @@ documents use a dynamic filter in production (answered by #296: 514 of 518 disco
 
 `BatchInboundStreamHandler.applyBatch` (`integration-inbox-batch.ts`, chunks of `BATCH_TX_MAX_ROWS`) is implemented by the
 handlers below; every other handler stays row-by-row through `apply`. A throw in a batch rolls it back and the rows
-fall back to `apply`, so a missing dependency still retries per row.
+fall back to `apply`, so a missing dependency still retries per row. The fallback replays the whole chunk (up to 200
+rows), so while the status dictionary lacks a code the work doubles for chunks that contain it.
+
+Advisory locks per batch transaction: one inbox-entity lock per row, plus for `order-state` one order-event-version lock per
+distinct order and one external-order lock per applied external order, so up to about 600 per 200-row chunk. Postgres
+holds `max_locks_per_transaction` x `max_connections` entries (64 x 100 by default) for all transactions together; keep
+concurrent batch lanes few and revisit the chunk size if the lock table gets close.
 
 | Stream handler | Batch | Why |
 | --- | --- | --- |

@@ -237,4 +237,19 @@ describe('OrderStateStreamHandler.applyBatch (component, real Postgres)', () => 
             batchHandler.applyBatch(ctx, [{ entityId: 'x', payload: event('1') }]),
         ).rejects.toThrow(/not stored here yet/);
     });
+
+    it('keeps retrying while a newer order-changed event of the skipped order is still pending', async () => {
+        await dataSource.query(
+            `INSERT INTO integration_inbox_event (stream, entity_id, version, status, outcome, outcome_reason)
+             VALUES ('order-changed', 'y', '1', 'processed', 'noop', $1)`,
+            [`order-changed y: ${RETENTION_SKIP_REASON}`],
+        );
+        await dataSource.query(
+            `INSERT INTO integration_inbox_event (stream, entity_id, version, status)
+             VALUES ('order-changed', 'y', '2', 'pending')`,
+        );
+        await expect(
+            batchHandler.applyBatch(ctx, [{ entityId: 'y', payload: event('1') }]),
+        ).rejects.toThrow(/not stored here yet/);
+    });
 });
