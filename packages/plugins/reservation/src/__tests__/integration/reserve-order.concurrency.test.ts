@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 
-import { InsufficientStockError } from '../../reservation-errors';
 import { ReservationReleasedEvent } from '../../reservation.events';
 import {
     mockCtx,
@@ -14,7 +13,7 @@ import {
 const h = useReserveOrderHarness('reserve_order_concurrency');
 
 describe('ReservationService.reserveOrder (integration, real Postgres, concurrency)', () => {
-    it('exactly one of two concurrent reserveOrder() calls succeeds when combined demand exceeds ATP', async () => {
+    it('two concurrent reserveOrder() calls never over-reserve: the second gets only what is left', async () => {
         await h.dataSource.getRepository(TestStockLevel).save({
             productVariantId: 'variant-1',
             stockLocationId: h.location.id,
@@ -47,20 +46,13 @@ describe('ReservationService.reserveOrder (integration, real Postgres, concurren
             h.service.reserveOrder(mockCtx, orderB.id, 7, 'manual'),
         ]);
 
-        const fulfilled = results.filter(r => r.status === 'fulfilled');
-        const rejected = results.filter(r => r.status === 'rejected');
-        expect(fulfilled).toHaveLength(1);
-        expect(rejected).toHaveLength(1);
-        expect((rejected[0] as PromiseRejectedResult).reason).toBeInstanceOf(
-            InsufficientStockError,
-        );
+        expect(results.every(r => r.status === 'fulfilled')).toBe(true);
 
         const allReservations = await h.dataSource.getRepository(TestReservation).find({
             where: { productVariantId: 'variant-1', status: 'active' },
         });
-        // No double-reservation past ATP — only the winner's line got a row.
-        expect(allReservations).toHaveLength(1);
-        expect(allReservations[0].quantity).toBe(3);
+        expect(allReservations.reduce((sum, r) => sum + r.quantity, 0)).toBe(5);
+        expect(allReservations.map(r => r.quantity).sort()).toEqual([2, 3]);
     });
 
     it('is idempotent — repeat calls for an already-reserved order return the same rows without re-locking', async () => {

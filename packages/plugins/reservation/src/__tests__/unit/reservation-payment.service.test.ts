@@ -4,7 +4,7 @@ import type { RequestContext, TransactionalConnection } from '@vendure/core';
 import { ReservationPaymentService } from '../../reservation-payment.service';
 import { ReservationService } from '../../reservation.service';
 import { ReservationFailureService } from '../../reservation-failure.service';
-import { ErpExportDataMissingError, InsufficientStockError } from '../../reservation-errors';
+import { ErpExportDataMissingError } from '../../reservation-errors';
 import { ReservationSettings } from '../../reservation-settings';
 
 function createMockOrderRepo(order: unknown): {
@@ -144,9 +144,11 @@ describe('ReservationPaymentService', () => {
             expect(reservationService.reserveOrder).not.toHaveBeenCalled();
         });
 
-        it('keeps the order awaiting confirmation when stock is short', async () => {
+        it('keeps the order awaiting confirmation when the reserve fails', async () => {
             autoReserveOnPlacement = true;
-            reservationService.reserveOrder.mockRejectedValue(new InsufficientStockError([]));
+            reservationService.reserveOrder.mockRejectedValue(
+                new ErpExportDataMissingError(false, [], true),
+            );
             await expect(
                 service.handleOrderPlaced(ctx, placed() as never),
             ).resolves.toBeUndefined();
@@ -202,9 +204,7 @@ describe('ReservationPaymentService', () => {
 
         it('records why the reserve failed so staff can see it', async () => {
             autoReserveOnPlacement = true;
-            const error = new InsufficientStockError([
-                { orderLineId: '1', productVariantId: '9', required: 2, available: 0 },
-            ]);
+            const error = new ErpExportDataMissingError(false, [], true);
             reservationService.reserveOrder.mockRejectedValue(error);
             await service.handleOrderPlaced(ctx, placed() as never);
             expect(failureService.record).toHaveBeenCalledWith(ctx, 'order-1', error);
@@ -328,7 +328,7 @@ describe('ReservationPaymentService', () => {
 
         it('records an erp-now reserve failure and leaves the order awaiting confirmation', async () => {
             paymentRepo.find.mockResolvedValue([withPlacement('erp-now')]);
-            const error = new InsufficientStockError([]);
+            const error = new ErpExportDataMissingError(false, [], true);
             reservationService.reserveOrder.mockRejectedValue(error);
             await expect(
                 service.handleOrderPlaced(ctx, placedOrder() as never),
@@ -389,7 +389,7 @@ describe('ReservationPaymentService', () => {
 
         it('records the failure for a card order whose reserve fails, without throwing', async () => {
             paymentRepo.find.mockResolvedValue([withPlacement('after-payment', 'Settled')]);
-            const error = new InsufficientStockError([]);
+            const error = new ErpExportDataMissingError(false, [], true);
             reservationService.reserveOrder.mockRejectedValue(error);
             await expect(
                 service.handlePaymentStateReached(ctx, order as never),

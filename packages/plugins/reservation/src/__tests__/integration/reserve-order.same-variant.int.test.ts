@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest';
 
-import { InsufficientStockError } from '../../reservation-errors';
 import {
     mockCtx,
     TestOrder,
     TestOrderLine,
-    TestReservation,
     TestStockLevel,
     useReserveOrderHarness,
 } from './reserve-order.harness';
@@ -34,16 +32,12 @@ describe('ReservationService.reserveOrder two lines of one variant (integration,
         return order.id;
     }
 
-    it('rejects an order whose lines of the same variant together exceed free stock', async () => {
+    it('reserves only what is left when lines of the same variant together exceed free stock', async () => {
         const orderId = await seedOrder(5, [3, 3]);
 
-        await expect(h.service.reserveOrder(mockCtx, orderId, 7, 'manual')).rejects.toBeInstanceOf(
-            InsufficientStockError,
-        );
+        const rows = await h.service.reserveOrder(mockCtx, orderId, 7, 'manual');
 
-        expect(
-            await h.dataSource.getRepository(TestReservation).find({ where: { status: 'active' } }),
-        ).toHaveLength(0);
+        expect(rows.map(r => r.quantity)).toEqual([3, 2]);
     });
 
     it('reserves both lines when together they fit free stock', async () => {

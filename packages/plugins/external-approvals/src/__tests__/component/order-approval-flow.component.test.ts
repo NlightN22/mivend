@@ -5,7 +5,7 @@ import type { ApprovalState } from '../../approval-state';
 import { OrderApprovalFlowService, releaseApproved } from '../../order-approval-flow.service';
 import type { ReserveForApproval } from '../../order-approval-flow.service';
 import type { OrderFlowRow, OrderFlowStore } from '../../order-flow.store';
-import { ApprovalPendingError, InsufficientStockError } from '@mivend/plugin-reservation';
+import { ApprovalPendingError } from '@mivend/plugin-reservation';
 
 const ctx = {} as RequestContext;
 
@@ -81,9 +81,9 @@ describe('release on approval', () => {
         expect(await releaseApproved(store, reserver, ctx, 7)).toBe('skipped');
     });
 
-    it('records a stock shortage on the order instead of throwing', async () => {
+    it('records an expected reserve failure on the order instead of throwing', async () => {
         const { store, reserver } = setup(async () => {
-            throw new InsufficientStockError([]);
+            throw new ApprovalPendingError();
         });
         expect(await releaseApproved(store, reserver, ctx, 7)).toBe('failed');
         expect(reserver.recordFailure).toHaveBeenCalledTimes(1);

@@ -25,7 +25,6 @@ import {
 import {
     ApprovalPendingError,
     ErpExportDataMissingError,
-    InsufficientStockError,
     InvalidMultiplicityError,
     OrderNotEligibleError,
 } from './reservation-errors';
@@ -60,8 +59,8 @@ export class ReservationService {
         );
     }
 
-    // Single transactional stock-check + write path for every trigger; idempotent per order and
-    // full-order-only (docs/order-flow.md "Full-order-only reservation").
+    // Single transactional stock-check + write path for every trigger; idempotent per order;
+    // reserves what is free, a shortfall is not an error (docs/order-flow.md "Reserve what is free").
     async reserveOrder(
         ctx: RequestContext,
         orderId: ID,
@@ -115,6 +114,8 @@ export class ReservationService {
                     if (order.customFields?.isExternal === true) {
                         throw new OrderNotEligibleError('Orders from the ERP are managed there');
                     }
+                    // RESERVED without active rows is an order that got no stock: it must not grab stock after its send.
+                    if (order.customFields?.reservationState === 'RESERVED') return [];
                     if (order.lines.length === 0) {
                         throw new OrderNotEligibleError('Order has no lines');
                     }
@@ -172,17 +173,13 @@ export class ReservationService {
                         candidateLocationIds,
                     );
 
-                    const { rows, shortfalls } = await allocateReservationRows(
+                    const { rows } = await allocateReservationRows(
                         this.connection,
                         txCtx,
                         order,
                         candidateLocationIds,
                         { branchId, reservationDays, trigger, administratorId },
                     );
-
-                    if (shortfalls.length > 0) {
-                        throw new InsufficientStockError(shortfalls);
-                    }
 
                     const saved = await reservationRepo.save(rows);
                     await this.setOrderReservationState(txCtx, order, 'RESERVED');
@@ -197,7 +194,6 @@ export class ReservationService {
             );
         } catch (error) {
             if (
-                error instanceof InsufficientStockError ||
                 error instanceof InvalidMultiplicityError ||
                 error instanceof ErpExportDataMissingError
             ) {

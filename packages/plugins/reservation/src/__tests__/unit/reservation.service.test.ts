@@ -9,7 +9,6 @@ import { lockStockLevelsInOrder } from '../../reservation-location-picker';
 import {
     ApprovalPendingError,
     ErpExportDataMissingError,
-    InsufficientStockError,
     InvalidMultiplicityError,
     OrderNotEligibleError,
 } from '../../reservation-errors';
@@ -81,6 +80,15 @@ function createMockStockLevelRepo(
             getOne: vi.fn(async () => ({ stockOnHand, stockAllocated })),
         })),
     };
+}
+
+function shortStockQuery(stockOnHand: number): ReturnType<typeof vi.fn> {
+    return vi.fn(() => ({
+        setLock: vi.fn().mockReturnThis(),
+        where: vi.fn().mockReturnThis(),
+        andWhere: vi.fn().mockReturnThis(),
+        getOne: vi.fn(async () => ({ stockOnHand, stockAllocated: 0 })),
+    }));
 }
 
 // Stands in for the raw-SQL Product.customFields.externalId lookup the ERP export gate runs;
@@ -422,27 +430,51 @@ describe('ReservationService', () => {
             );
         });
 
-        it('is full-order-only: rolls back and marks the order FAILED when any line is short', async () => {
-            stockLevelRepo.createQueryBuilder = vi.fn(() => ({
-                setLock: vi.fn().mockReturnThis(),
-                where: vi.fn().mockReturnThis(),
-                andWhere: vi.fn().mockReturnThis(),
-                getOne: vi.fn(async () => ({ stockOnHand: 1, stockAllocated: 0 })),
-            }));
+        it('reserves the free part of a short line and still marks the order RESERVED', async () => {
+            stockLevelRepo.createQueryBuilder = shortStockQuery(1);
 
-            const error = await service
-                .confirmOrder(ctx, 'order-1', 3)
-                .catch((e: unknown) => e as InsufficientStockError);
+            await service.confirmOrder(ctx, 'order-1', 3);
 
-            expect(error).toBeInstanceOf(InsufficientStockError);
-            expect((error as InsufficientStockError).lines).toHaveLength(2);
-            expect(reservationRepo.save).not.toHaveBeenCalled();
+            expect(reservationRepo.save).toHaveBeenCalledWith([
+                expect.objectContaining({ orderLineId: 'line-1', quantity: 1 }),
+                expect.objectContaining({ orderLineId: 'line-2', quantity: 1 }),
+            ]);
             expect(orderRepo.update).toHaveBeenCalledWith(
                 order.id,
                 expect.objectContaining({
-                    customFields: { reservationState: 'FAILED' },
+                    customFields: expect.objectContaining({ reservationState: 'RESERVED' }),
                 }),
             );
+            const events = eventBus.publish.mock.calls.map(([event]) => event);
+            expect(events.filter(e => e instanceof ReservationConfirmedEvent)).toHaveLength(2);
+        });
+
+        it('an order with no free stock at all is RESERVED with no rows and no confirmed events', async () => {
+            stockLevelRepo.createQueryBuilder = shortStockQuery(-3);
+
+            await expect(service.confirmOrder(ctx, 'order-1', 3)).resolves.toEqual([]);
+
+            expect(reservationRepo.save).toHaveBeenCalledWith([]);
+            expect(orderRepo.update).not.toHaveBeenCalledWith(
+                order.id,
+                expect.objectContaining({
+                    customFields: expect.objectContaining({ reservationState: 'FAILED' }),
+                }),
+            );
+            const events = eventBus.publish.mock.calls.map(([event]) => event);
+            expect(events).toHaveLength(1);
+            expect(events[0]).toBeInstanceOf(OrderReservedEvent);
+        });
+
+        it('does not reserve again an order that is RESERVED with no rows (it got no stock before)', async () => {
+            orderRepo.findOne.mockResolvedValue({
+                ...order,
+                customFields: { branchId: 'branch-1', reservationState: 'RESERVED' },
+            });
+
+            await expect(service.confirmOrder(ctx, 'order-1', 3)).resolves.toEqual([]);
+
+            expect(reservationRepo.save).not.toHaveBeenCalled();
         });
 
         it('rejects a quantity that is not a multiple of the variant multiplicity, before checking stock', async () => {

@@ -3,7 +3,6 @@ import type { RequestContext, TransactionalConnection } from '@vendure/core';
 
 import {
     ErpExportDataMissingError,
-    InsufficientStockError,
     InvalidMultiplicityError,
     OrderNotEligibleError,
 } from '../../reservation-errors';
@@ -21,24 +20,6 @@ const skus = new Map([
 ]);
 
 describe('describeReservationFailure', () => {
-    it('names every short line with the SKU, the need and what is available', () => {
-        const error = new InsufficientStockError([
-            { orderLineId: '1', productVariantId: '9', required: 1, available: 0 },
-            { orderLineId: '2', productVariantId: '10', required: 4, available: 2 },
-        ]);
-        expect(describeReservationFailure(error, skus)).toEqual({
-            reason: 'INSUFFICIENT_STOCK',
-            detail: 'SKU 574726: need 1, available 0; SKU 322438: need 4, available 2',
-        });
-    });
-
-    it('falls back to the variant id when the SKU is unknown', () => {
-        const error = new InsufficientStockError([
-            { orderLineId: '1', productVariantId: '77', required: 1, available: 0 },
-        ]);
-        expect(describeReservationFailure(error, skus).detail).toBe('SKU 77: need 1, available 0');
-    });
-
     it('lists the missing ERP-export data: counterparty, contract and per-line fields', () => {
         const error = new ErpExportDataMissingError(
             true,
@@ -83,8 +64,7 @@ describe('describeReservationFailure', () => {
 });
 
 describe('isExpectedReservationError / variantIdsOf', () => {
-    it('treats the four domain errors as expected and nothing else', () => {
-        expect(isExpectedReservationError(new InsufficientStockError([]))).toBe(true);
+    it('treats the domain errors as expected and nothing else', () => {
         expect(isExpectedReservationError(new ErpExportDataMissingError(false, []))).toBe(true);
         expect(isExpectedReservationError(new InvalidMultiplicityError([]))).toBe(true);
         expect(isExpectedReservationError(new OrderNotEligibleError('x'))).toBe(true);
@@ -92,8 +72,8 @@ describe('isExpectedReservationError / variantIdsOf', () => {
     });
 
     it('collects the variant ids to look up SKUs for, none for other errors', () => {
-        const error = new InsufficientStockError([
-            { orderLineId: '1', productVariantId: '9', required: 1, available: 0 },
+        const error = new ErpExportDataMissingError(false, [
+            { orderLineId: '1', productVariantId: '9', missing: ['warehouseId'] },
         ]);
         expect(variantIdsOf(error)).toEqual(['9']);
         expect(variantIdsOf(new Error('x'))).toEqual([]);
@@ -107,13 +87,15 @@ describe('ReservationFailureService.toStaffError', () => {
     } as unknown as TransactionalConnection);
 
     it('gives the manager the same reason and SKU lines as the order page', async () => {
-        const error = new InsufficientStockError([
-            { orderLineId: '1', productVariantId: '9', required: 2, available: 0 },
+        const error = new ErpExportDataMissingError(false, [
+            { orderLineId: '1', productVariantId: '9', missing: ['warehouseId'] },
         ]);
 
         const staffError = await service.toStaffError(ctx, error);
 
-        expect(staffError.message).toBe('Not enough stock: SKU 574726: need 2, available 0');
+        expect(staffError.message).toBe(
+            'Missing data for the ERP: SKU 574726: missing warehouseId',
+        );
     });
 
     it.each(['APPROVAL_PENDING', 'APPROVAL_NOT_PASSED'] as const)(

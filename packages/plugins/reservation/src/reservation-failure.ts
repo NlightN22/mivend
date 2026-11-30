@@ -1,6 +1,5 @@
 import {
     ErpExportDataMissingError,
-    InsufficientStockError,
     InvalidMultiplicityError,
     OrderNotEligibleError,
 } from './reservation-errors';
@@ -16,7 +15,6 @@ const MAX_DETAIL_LENGTH = 500;
 // Expected, staff-actionable outcomes of reserveOrder(); anything else is UNEXPECTED and rethrown.
 export function isExpectedReservationError(error: unknown): boolean {
     return (
-        error instanceof InsufficientStockError ||
         error instanceof OrderNotEligibleError ||
         error instanceof ErpExportDataMissingError ||
         error instanceof InvalidMultiplicityError
@@ -24,7 +22,7 @@ export function isExpectedReservationError(error: unknown): boolean {
 }
 
 export function variantIdsOf(error: unknown): string[] {
-    if (error instanceof InsufficientStockError || error instanceof InvalidMultiplicityError) {
+    if (error instanceof InvalidMultiplicityError) {
         return error.lines.map(l => l.productVariantId);
     }
     if (error instanceof ErpExportDataMissingError) {
@@ -39,16 +37,7 @@ export function describeReservationFailure(
 ): ReservationFailure {
     const sku = (id: string): string => `SKU ${skuByVariantId.get(id) ?? id}`;
     let failure: ReservationFailure;
-    if (error instanceof InsufficientStockError) {
-        failure = {
-            reason: 'INSUFFICIENT_STOCK',
-            detail: error.lines
-                .map(
-                    l => `${sku(l.productVariantId)}: need ${l.required}, available ${l.available}`,
-                )
-                .join('; '),
-        };
-    } else if (error instanceof ErpExportDataMissingError) {
+    if (error instanceof ErpExportDataMissingError) {
         const parts: string[] = [];
         if (error.missingCustomerId) parts.push('customer has no ERP counterparty');
         if (error.missingContract)

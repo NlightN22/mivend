@@ -8,7 +8,7 @@ import {
     testSchemaOptions,
 } from 'shared';
 
-import { ErpExportDataMissingError, InsufficientStockError } from '../../../reservation-errors';
+import { ErpExportDataMissingError } from '../../../reservation-errors';
 import { ReservationFailureService } from '../../../reservation-failure.service';
 import { ReservationService } from '../../../reservation.service';
 
@@ -105,22 +105,30 @@ describe('reservation failure on the order (real Postgres)', () => {
     });
 
     it('stores the reason with the real SKU and leaves the rest of the order untouched', async () => {
-        const error = new InsufficientStockError([
-            { orderLineId: '1', productVariantId: String(variantId), required: 1, available: 0 },
-        ]);
+        const error = new ErpExportDataMissingError(
+            false,
+            [
+                {
+                    orderLineId: '1',
+                    productVariantId: String(variantId),
+                    missing: ['warehouseId'],
+                },
+            ],
+            false,
+        );
 
         await failures.record(ctx, orderId, error);
 
         const order = await reload(orderId);
-        expect(order.customFields.reservationFailureReason).toBe('INSUFFICIENT_STOCK');
-        expect(order.customFields.reservationFailureDetail).toBe('SKU 574726: need 1, available 0');
+        expect(order.customFields.reservationFailureReason).toBe('ERP_EXPORT_DATA_MISSING');
+        expect(order.customFields.reservationFailureDetail).toBe('SKU 574726: missing warehouseId');
         expect(order.customFields.reservationFailedAt).toBeInstanceOf(Date);
         expect(order.customFields.reservationState).toBe('AWAITING_CONFIRMATION');
         expect(order.customFields.reservationDays).toBe(7);
     });
 
     it('keeps only the latest failure when it is recorded twice', async () => {
-        await failures.record(ctx, orderId, new InsufficientStockError([]));
+        await failures.record(ctx, orderId, new ErpExportDataMissingError(false, [], true));
         await failures.record(ctx, orderId, new ErpExportDataMissingError(false, [], true));
 
         const order = await reload(orderId);
@@ -139,7 +147,7 @@ describe('reservation failure on the order (real Postgres)', () => {
     });
 
     it('is cleared by a successful reserve (state RESERVED) without touching other fields', async () => {
-        await failures.record(ctx, orderId, new InsufficientStockError([]));
+        await failures.record(ctx, orderId, new ErpExportDataMissingError(false, [], true));
 
         await reservations.setOrderReservationState(
             ctx,
@@ -156,7 +164,7 @@ describe('reservation failure on the order (real Postgres)', () => {
     });
 
     it('survives a non-RESERVED state change (the failure stays until a reserve succeeds)', async () => {
-        await failures.record(ctx, orderId, new InsufficientStockError([]));
+        await failures.record(ctx, orderId, new ErpExportDataMissingError(false, [], true));
 
         await reservations.setOrderReservationState(
             ctx,

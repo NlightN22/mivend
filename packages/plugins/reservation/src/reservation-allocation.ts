@@ -3,7 +3,6 @@ import { ID } from '@vendure/common/lib/shared-types';
 import { Order, RequestContext, TransactionalConnection } from '@vendure/core';
 
 import { Reservation } from './entities/reservation.entity';
-import { InsufficientStockLine } from './reservation-errors';
 import { pickLocationWithMostFreeStock } from './reservation-location-picker';
 import { ReservationCreationMethod } from './types';
 
@@ -30,16 +29,23 @@ async function nextGeneration(
     return (result?.max ?? 0) + 1;
 }
 
-// Picks a location per line (locking stock); lines without enough stock become shortfalls.
+export interface StockShortfall {
+    orderLineId: string;
+    productVariantId: string;
+    required: number;
+    available: number;
+}
+
+// Reserves the free part of each line at its best location (locking stock); a short line is reported, not refused.
 export async function allocateReservationRows(
     connection: TransactionalConnection,
     txCtx: RequestContext,
     order: Order,
     candidateLocationIds: string[],
     params: AllocationParams,
-): Promise<{ rows: Reservation[]; shortfalls: InsufficientStockLine[] }> {
+): Promise<{ rows: Reservation[]; shortfalls: StockShortfall[] }> {
     const reservationRepo = connection.getRepository(txCtx, Reservation);
-    const shortfalls: InsufficientStockLine[] = [];
+    const shortfalls: StockShortfall[] = [];
     const now = new Date();
     const expiresAt = new Date(now.getTime() + params.reservationDays * 24 * 60 * 60 * 1000);
     const rows: Reservation[] = [];
@@ -55,15 +61,16 @@ export async function allocateReservationRows(
             { lock: true, held },
         );
 
-        if (bestAvailable < line.quantity) {
+        const reserved = Math.min(line.quantity, Math.max(bestAvailable, 0));
+        if (reserved < line.quantity) {
             shortfalls.push({
                 orderLineId: String(line.id),
                 productVariantId: String(line.productVariantId),
                 required: line.quantity,
-                available: bestAvailable,
+                available: Math.max(bestAvailable, 0),
             });
-            continue;
         }
+        if (reserved === 0) continue;
 
         const generation = await nextGeneration(
             connection,
@@ -71,7 +78,7 @@ export async function allocateReservationRows(
             String(line.id),
             stockLocationId,
         );
-        held.set(stockLocationId, (held.get(stockLocationId) ?? 0) + line.quantity);
+        held.set(stockLocationId, (held.get(stockLocationId) ?? 0) + reserved);
         heldByVariant.set(String(line.productVariantId), held);
         rows.push(
             reservationRepo.create({
@@ -80,7 +87,7 @@ export async function allocateReservationRows(
                 productVariantId: String(line.productVariantId),
                 stockLocationId,
                 branchId: params.branchId,
-                quantity: line.quantity,
+                quantity: reserved,
                 status: 'active' as const,
                 reservedAt: now,
                 expiresAt,

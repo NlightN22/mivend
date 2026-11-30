@@ -71,4 +71,3 @@ export { LINE_PRICE_CHECK, type LinePriceCheck, type LinePriceQuote } from './sr
 export { ReservationFailureService } from './src/reservation-failure.service';
 export { ApprovalPendingError } from './src/reservation-errors';
 export { isExpectedReservationError } from './src/reservation-failure';
-export { InsufficientStockError } from './src/reservation-errors';

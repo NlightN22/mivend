@@ -1,20 +1,3 @@
-export interface InsufficientStockLine {
-    orderLineId: string;
-    productVariantId: string;
-    required: number;
-    available: number;
-}
-
-// Full-order-only: collects every short line at once so the caller can report all of them,
-// not just the first one found.
-export class InsufficientStockError extends Error {
-    readonly code = 'INSUFFICIENT_STOCK';
-
-    constructor(public readonly lines: InsufficientStockLine[]) {
-        super('Insufficient stock to reserve this order');
-    }
-}
-
 export class OrderNotEligibleError extends Error {
     readonly code = 'ORDER_NOT_ELIGIBLE';
 }
