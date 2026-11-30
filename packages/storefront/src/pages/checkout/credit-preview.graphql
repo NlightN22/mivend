@@ -3,6 +3,7 @@ query CreditPreview {
         exceeded
         availableCredit
         orderAmount
+        shippableAmount
         limitControlled
         allowExceedingCreditLimit
         acknowledgementRequired

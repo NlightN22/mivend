@@ -21,6 +21,7 @@ const make = (over: Partial<CreditPreview> = {}): CreditPreview => ({
     exceeded: false,
     availableCredit: 100,
     orderAmount: 500,
+    shippableAmount: 500,
     limitControlled: true,
     allowExceedingCreditLimit: false,
     acknowledgementRequired: false,

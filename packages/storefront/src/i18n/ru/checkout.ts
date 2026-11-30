@@ -16,6 +16,7 @@ const ru: typeof en = {
             goods: 'Товары',
             availableCredit: 'Доступный кредит',
             overLimit: 'Превышение лимита',
+            shippableAmount: 'Потенциальная сумма отгрузки',
             toPayOnline: 'К оплате онлайн',
             includesDebt:
                 'Включает {amount} задолженности сверх кредитного лимита; онлайн-оплата погасит её вместе с этим заказом.',

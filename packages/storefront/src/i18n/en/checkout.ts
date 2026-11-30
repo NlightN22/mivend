@@ -15,6 +15,7 @@ export default {
             goods: 'Goods',
             availableCredit: 'Available credit',
             overLimit: 'Over the limit by',
+            shippableAmount: 'Potential shipment amount',
             toPayOnline: 'To pay online',
             includesDebt:
                 'Includes {amount} of debt above your credit limit; paying online clears it together with this order.',

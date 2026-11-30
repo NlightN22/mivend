@@ -108,6 +108,7 @@ export default {
             price: 'Price',
             total: 'Total',
             orderTotal: 'Order total',
+            shippableTotal: 'Potential shipment amount',
             summary: 'Order summary',
             subtotal: 'Items',
             shipping: 'Delivery',

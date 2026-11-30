@@ -6,6 +6,7 @@ query OrderDetail($id: ID!) {
         cancellable
         createdAt
         totalWithTax
+        shippableAmount
         subTotalWithTax
         shippingWithTax
         currencyCode

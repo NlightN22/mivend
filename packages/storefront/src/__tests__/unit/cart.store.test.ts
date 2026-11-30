@@ -321,6 +321,7 @@ describe('cart store checkout', () => {
             exceeded: false,
             availableCredit: 0,
             orderAmount: 10,
+            shippableAmount: 10,
             limitControlled: false,
             allowExceedingCreditLimit: false,
             acknowledgementRequired: false,

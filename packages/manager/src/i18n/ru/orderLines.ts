@@ -28,6 +28,8 @@ const orderLines: typeof en = {
         paid: 'Оплачено в ERP',
         atLeast: 'не менее',
         total: 'Итого',
+        shippable: 'Потенциальная сумма отгрузки',
+        ordered: 'Сумма заказа',
     },
     units: {
         kg: '{value} кг',

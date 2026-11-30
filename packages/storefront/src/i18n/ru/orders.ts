@@ -110,6 +110,7 @@ const ru: typeof en = {
             price: 'Цена',
             total: 'Сумма',
             orderTotal: 'Сумма заказа',
+            shippableTotal: 'Потенциальная сумма отгрузки',
             summary: 'Итоги по заказу',
             subtotal: 'Товары',
             shipping: 'Доставка',

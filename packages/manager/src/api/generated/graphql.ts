@@ -7154,6 +7154,8 @@ export type Order = Node & {
     couponCodes: Array<Scalars['String']['output']>;
     createdAt: Scalars['DateTime']['output'];
     creditLimitExceeded: Scalars['Boolean']['output'];
+    /** What can ship now from warehouse stock; the credit limit is judged on it. */
+    shippableAmount: Scalars['Money']['output'];
     currencyCode: CurrencyCode;
     customFields: Maybe<OrderCustomFields>;
     customer: Maybe<Customer>;
@@ -16118,6 +16120,7 @@ export type OrderDetailQuery = {
             orderPlacedAt: any | null;
             createdAt: any;
             creditLimitExceeded: boolean;
+            shippableAmount: any;
             currencyCode: CurrencyCode;
             packagesOnlySales: boolean;
             subTotalWithTax: any;
@@ -22342,6 +22345,7 @@ export const OrderDetailDocument = new TypedDocumentString(`
       orderPlacedAt
       createdAt
       creditLimitExceeded
+      shippableAmount
       payments {
         id
         method

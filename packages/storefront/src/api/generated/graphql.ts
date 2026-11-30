@@ -1014,6 +1014,8 @@ export type DeferredCreditPreview = {
     /** Limit control applies: the counterparty has a credit limit and payment delay days. */
     limitControlled: Scalars['Boolean']['output'];
     orderAmount: Scalars['Float']['output'];
+    /** What can ship now from warehouse stock; the credit limit is judged on it. */
+    shippableAmount: Scalars['Float']['output'];
     /** What an online card payment is created for: existing excess over the limit plus the order total. */
     payableCardAmount: Scalars['Float']['output'];
 };
@@ -2497,6 +2499,8 @@ export type Order = Node & {
     total: Scalars['Money']['output'];
     totalQuantity: Scalars['Int']['output'];
     /** The final payable amount. Equal to subTotalWithTax plus shippingWithTax */
+    /** What can ship now from warehouse stock; the credit limit is judged on it. */
+    shippableAmount: Scalars['Money']['output'];
     totalWithTax: Scalars['Money']['output'];
     type: OrderType;
     updatedAt: Scalars['DateTime']['output'];
@@ -5639,6 +5643,7 @@ export type CreditPreviewQuery = {
         exceeded: boolean;
         availableCredit: number;
         orderAmount: number;
+        shippableAmount: number;
         limitControlled: boolean;
         allowExceedingCreditLimit: boolean;
         acknowledgementRequired: boolean;
@@ -5883,6 +5888,7 @@ export type OrderDetailQuery = {
         cancellable: boolean;
         createdAt: any;
         totalWithTax: any;
+        shippableAmount: any;
         subTotalWithTax: any;
         shippingWithTax: any;
         currencyCode: CurrencyCode;
@@ -7370,6 +7376,7 @@ export const CreditPreviewDocument = new TypedDocumentString(`
     exceeded
     availableCredit
     orderAmount
+    shippableAmount
     limitControlled
     allowExceedingCreditLimit
     acknowledgementRequired
@@ -7633,6 +7640,7 @@ export const OrderDetailDocument = new TypedDocumentString(`
     cancellable
     createdAt
     totalWithTax
+    shippableAmount
     subTotalWithTax
     shippingWithTax
     currencyCode

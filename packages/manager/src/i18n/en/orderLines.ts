@@ -25,6 +25,8 @@ export default {
         paid: 'Paid in ERP',
         atLeast: 'at least',
         total: 'Total',
+        shippable: 'Potential shipment amount',
+        ordered: 'Ordered total',
     },
     units: {
         kg: '{value} kg',

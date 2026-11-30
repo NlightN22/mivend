@@ -80,6 +80,7 @@ describe('useOrderPlacement', () => {
             exceeded: true,
             availableCredit: 0,
             orderAmount: 10,
+            shippableAmount: 10,
             limitControlled: true,
             allowExceedingCreditLimit: true,
             acknowledgementRequired: true,

@@ -16,6 +16,7 @@ import { i18n } from '../i18n';
 export interface CreditPreview extends CreditPolicyPreview {
     availableCredit: number;
     orderAmount: number;
+    shippableAmount: number;
 }
 
 export type { DeliveryType, PaymentForm };
@@ -53,7 +54,8 @@ export const useCheckoutStore = defineStore('checkout', () => {
         const prev = creditPreview.value;
         const changed =
             prev?.availableCredit !== next?.availableCredit ||
-            prev?.orderAmount !== next?.orderAmount;
+            prev?.orderAmount !== next?.orderAmount ||
+            prev?.shippableAmount !== next?.shippableAmount;
         if (!next?.acknowledgementRequired || changed) creditAcknowledged.value = false;
         creditPreview.value = next;
         creditPreviewReady.value = true;

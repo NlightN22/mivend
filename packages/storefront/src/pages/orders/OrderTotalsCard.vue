@@ -1,10 +1,12 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import type { OrderDetail } from './useOrderDetail';
 import { formatAmount } from './orderFormat';
 import OrderPaidRow from './OrderPaidRow.vue';
 
-defineProps<{ order: OrderDetail }>();
+const props = defineProps<{ order: OrderDetail }>();
+const shortage = computed(() => props.order.shippableAmount < props.order.totalWithTax);
 const { t } = useI18n();
 </script>
 
@@ -19,7 +21,11 @@ const { t } = useI18n();
             <span>{{ t('orders.detail.shipping') }}</span>
             <span>{{ formatAmount(order.shippingWithTax, order.currencyCode) }}</span>
         </div>
-        <div class="otc-row otc-total">
+        <div v-if="shortage" class="otc-row otc-total" data-testid="order-shippable-total">
+            <span>{{ t('orders.detail.shippableTotal') }}</span>
+            <span>{{ formatAmount(order.shippableAmount, order.currencyCode) }}</span>
+        </div>
+        <div class="otc-row" :class="{ 'otc-total': !shortage }" data-testid="order-ordered-total">
             <span>{{ t('orders.detail.orderTotal') }}</span>
             <span>{{ formatAmount(order.totalWithTax, order.currencyCode) }}</span>
         </div>

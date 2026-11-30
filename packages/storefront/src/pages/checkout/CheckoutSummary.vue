@@ -34,8 +34,12 @@ const cardPayable = computed(() =>
 const excess = computed(() => cardExcess(cardPayable.value, cartStore.totalPrice));
 const overLimit = computed(() =>
     creditPreview.value
-        ? Math.max(creditPreview.value.orderAmount - creditPreview.value.availableCredit, 0)
+        ? Math.max(creditPreview.value.shippableAmount - creditPreview.value.availableCredit, 0)
         : 0,
+);
+
+const shortage = computed(
+    () => (creditPreview.value?.shippableAmount ?? 0) < (creditPreview.value?.orderAmount ?? 0),
 );
 
 function formatRub(kopecks: number): string {
@@ -109,6 +113,10 @@ async function handlePrimary(): Promise<void> {
             </div>
 
             <template v-if="creditPreview">
+                <div v-if="shortage" class="checkout-summary__line" data-testid="shippable-amount">
+                    <span>{{ $t('checkout.summary.shippableAmount') }}</span>
+                    <strong>{{ formatCurrencyAmount(creditPreview.shippableAmount) }}</strong>
+                </div>
                 <div class="checkout-summary__line">
                     <span>{{ $t('checkout.summary.availableCredit') }}</span>
                     <strong>{{
