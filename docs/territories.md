@@ -119,13 +119,20 @@ from the previewed one; it adds through the member add path. The create flow ope
 
 ## Coverage and control
 
+Which counterparties the control watches is set in System settings, Sales channels, "Watched groups" (`ManageSalesChannels`):
+per active channel the owner ticks ERP counterparty groups (`counterparty.erpGroupLabel` holds the group's ERP id,
+names come from the `counterparty-group` stream). A pair is stored in `territory_control` (unique `groupErpId`,
+`channelId`; `setTerritoryControl` is a single-statement insert or delete, so a repeat changes nothing). No pair, no
+control: no card, no list row and no Work task. A counterparty that leaves a watched group before it has a territory
+leaves the control; once in a territory it stays there whatever its group.
+
 Page "Coverage and control" (`/territory-coverage`, menu for holders of `ReadTerritories`): `territoryCoverage` gives
-one card per department and channel (active counterparties, with and without a current territory) and
-`counterpartiesWithoutTerritory(channelId, options)` the list with `daysWithout`. Both read inside the department scope
-of `ReadTerritories` (counterparty `departmentId` in the caller's subtree; all for the general director; nothing for a
-manager), not the counterparty visibility scope. `daysWithout` counts from the day the counterparty's last record in
-the channel ended, or from its creation. The list uses the shared list filter engine (`name`, `departmentErpId`,
-`daysWithout`).
+one card per watched group and channel (active counterparties, with and without a current territory) and
+`counterpartiesWithoutTerritory(channelId, options)` the list of watched counterparties with `daysWithout`. Both read
+inside the department scope of `ReadTerritories` (counterparty `departmentId` in the caller's subtree; all for the
+general director; nothing for a manager), not the counterparty visibility scope. `daysWithout` counts from the day the
+counterparty's last record in the channel ended, or from its creation. The list uses the shared list filter engine
+(`name`, `groupName`, `daysWithout`). With no active channel the pages say so and link to the directory.
 
 ## Escalation
 
@@ -137,7 +144,7 @@ outbox of the next revision):
 
 - Sending is controlled by the notification type `territory.unassigned` (System settings, Notifications, `docs/external-approvals.md`): no enabling date, nothing is sent and no episode opens; a cleared date stops new sends without closing open tasks.
 - A daily scheduled task (central only) reads, under the lock `territory-task:<department>`, the full list of the
-  department's active counterparties without a current territory in every channel (the data of the coverage page,
+  department's active watched counterparties without a current territory in their watched channels (the data of the coverage page,
   longest wait first, at most 500 rows are sent), and queues the next revision only when the content changed. The send
   runs later through the shared Work client (API key, deterministic `Idempotency-Key` per episode and revision, retry
   with backoff) with no lock held.

@@ -33,4 +33,9 @@ const canManage = useAuthStore().hasPermission('ManageSalesChannels');
     margin: 0;
     color: var(--app-text-grey);
 }
+.no-channels__link {
+    color: var(--el-color-primary-dark-2);
+    text-decoration: underline;
+    width: fit-content;
+}
 </style>
