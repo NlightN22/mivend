@@ -17,7 +17,7 @@ export class OrderShippableAmountService {
     // What can actually ship of the order now, in kopecks (the credit limit is judged on this amount).
     async forOrder(ctx: RequestContext, order: Order, branchId: string | null): Promise<number> {
         const lines = await findBounded(this.connection.getRepository(ctx, OrderLine), {
-            where: { orderId: order.id },
+            where: { order: { id: order.id } },
         });
         const available = await this.freeStockByLine(ctx, order, lines, branchId);
         const shippable = lines.map((line, i) => ({
