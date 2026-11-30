@@ -29,6 +29,7 @@ export function toVersionDto(
 // The composition is frozen in the snapshot; a person without an assignee is a warning, never a silent gap.
 export function planWarnings(snapshot: PlanSnapshot | null): string[] {
     if (!snapshot?.territory) return [];
+    if (snapshot.head && !snapshot.head.erpId) return ['HEAD_WITHOUT_ERP_ID'];
     if (!snapshot.assignee) return ['NO_ASSIGNEE'];
     return snapshot.assignee.erpId ? [] : ['ASSIGNEE_WITHOUT_ERP_ID'];
 }

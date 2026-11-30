@@ -129,7 +129,7 @@ export class SalesPlanFactService {
             if (!verdict.ok) return none(verdict.reason);
             plans.push({ segment, filters: verdict.plan });
         }
-        const territory = plan.territoryId !== null;
+        const territory = (plan.territoryId ?? null) !== null;
         const currencies = new Set<string>();
         const table = async (by: 'manager' | 'customer'): Promise<FactTable | null> => {
             const tables = await mapLimit(

@@ -19,7 +19,9 @@ import { PLAN_LINE_CEILING, type FrozenSet, type PlanSnapshot } from './types';
 
 export interface ComposedTerritory {
     composition: PlanComposition;
-    snapshot: Required<Pick<PlanSnapshot, 'territory' | 'assignee' | 'members' | 'composedOn'>>;
+    snapshot: Required<
+        Pick<PlanSnapshot, 'territory' | 'head' | 'assignee' | 'members' | 'composedOn'>
+    >;
 }
 
 export const todayIso = (): string => new Date().toISOString().slice(0, 10);
@@ -59,14 +61,17 @@ export class SalesPlanTerritoryService {
         const erpId = found.assigneeAdministratorId
             ? await this.erpIdOf(ctx, found.assigneeAdministratorId)
             : null;
+        const headErpId = await this.erpIdOf(ctx, found.headAdministratorId);
         return {
             composition: {
                 departmentErpId: found.departmentErpId,
+                headErpId,
                 assigneeErpId: erpId,
                 memberErpIds: found.memberErpIds,
             },
             snapshot: {
                 territory: { id: found.territoryId, name: found.name, channel: found.channelName },
+                head: { administratorId: found.headAdministratorId, erpId: headErpId },
                 assignee: found.assigneeAdministratorId
                     ? { administratorId: found.assigneeAdministratorId, erpId }
                     : null,

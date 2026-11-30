@@ -143,7 +143,8 @@ describe('dominantCurrency', () => {
 describe('territory plan fact', () => {
     const lines = [
         { id: 1, parentLineId: null, kind: 'department' as const, subjectId: 'dep' },
-        { id: 2, parentLineId: 1, kind: 'manager' as const, subjectId: 'mgr-1' },
+        { id: 5, parentLineId: 1, kind: 'head' as const, subjectId: 'head-1' },
+        { id: 2, parentLineId: 5, kind: 'manager' as const, subjectId: 'mgr-1' },
         { id: 3, parentLineId: 2, kind: 'customer' as const, subjectId: 'c1' },
         { id: 4, parentLineId: 2, kind: 'customer' as const, subjectId: 'c2' },
     ];
@@ -161,6 +162,7 @@ describe('territory plan fact', () => {
     it('gives the manager the sum of the territory members, not the whole turnover', () => {
         const fact = factOfLines(lines, managers, customers, true);
         expect(fact.get(2)).toBe(500);
+        expect(fact.get(5)).toBe(500);
         expect(fact.get(1)).toBe(500);
         expect(factOfLines(lines, managers, customers).get(2)).toBe(1000);
     });
@@ -175,7 +177,7 @@ describe('territory plan fact', () => {
     });
 
     it('a manager without members has zero once customers were asked', () => {
-        const alone = lines.slice(0, 2);
+        const alone = lines.slice(0, 3);
         expect(factOfLines(alone, managers, customers, true).get(2)).toBe(0);
         expect(factOfLines(alone, managers, null, true).get(2)).toBeNull();
     });

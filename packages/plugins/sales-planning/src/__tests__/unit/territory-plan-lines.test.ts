@@ -5,7 +5,12 @@ import { validateLineTree } from '../../line-tree';
 import { planWarnings } from '../../sales-plan-mapping';
 import { reconcileTerritoryLines, territoryLines } from '../../territory-plan-lines';
 
-const base = { departmentErpId: 'dept-1', assigneeErpId: 'mgr-1', memberErpIds: ['c1', 'c2'] };
+const base = {
+    departmentErpId: 'dept-1',
+    headErpId: 'head-1',
+    assigneeErpId: 'mgr-1',
+    memberErpIds: ['c1', 'c2'],
+};
 const subjects = (lines: LineDraft[], kind: string, metric = 'turnover'): string[] =>
     lines
         .filter(l => l.kind === kind && l.metric === metric)
@@ -13,18 +18,23 @@ const subjects = (lines: LineDraft[], kind: string, metric = 'turnover'): string
         .sort();
 
 describe('territoryLines', () => {
-    it('builds department, manager and customer lines per KPI and the tree is valid', () => {
+    it('builds department, head, manager and customer lines per KPI and the tree is valid', () => {
         const lines = territoryLines(['turnover', 'margin'], base);
-        expect(lines).toHaveLength(8);
+        expect(lines).toHaveLength(10);
+        expect(subjects(lines, 'head')).toEqual(['head-1']);
         expect(subjects(lines, 'manager', 'margin')).toEqual(['mgr-1']);
         expect(subjects(lines, 'customer')).toEqual(['c1', 'c2']);
         expect(() => validateLineTree(lines)).not.toThrow();
         expect(lines.every(l => l.amount === 0 && l.targetAmount === 0)).toBe(true);
     });
 
-    it('without an assignee carries the department line only', () => {
-        const lines = territoryLines(['turnover'], { ...base, assigneeErpId: null });
-        expect(lines.map(l => l.kind)).toEqual(['department']);
+    it('without an assignee stops at the head line, without a head ERP id at the department line', () => {
+        expect(
+            territoryLines(['turnover'], { ...base, assigneeErpId: null }).map(l => l.kind),
+        ).toEqual(['department', 'head']);
+        expect(territoryLines(['turnover'], { ...base, headErpId: null }).map(l => l.kind)).toEqual(
+            ['department'],
+        );
     });
 });
 
@@ -69,9 +79,32 @@ describe('reconcileTerritoryLines', () => {
     });
 });
 
+describe('reconcile with a new head', () => {
+    it('moves the head line to the new head and keeps everything below it', () => {
+        const lines = territoryLines(['turnover'], base).map(l =>
+            l.kind === 'head' ? { ...l, amount: 700 } : l,
+        );
+        const next = reconcileTerritoryLines(lines, ['turnover'], { ...base, headErpId: 'head-2' });
+        expect(next.filter(l => l.kind === 'head')).toMatchObject([
+            { subjectId: 'head-2', amount: 700 },
+        ]);
+        expect(subjects(next, 'customer')).toEqual(['c1', 'c2']);
+        expect(() => validateLineTree(next)).not.toThrow();
+    });
+});
+
 describe('planWarnings', () => {
     const snapshot = (assignee: unknown): never =>
         ({ territory: { id: '1', name: 'n', channel: 'c' }, assignee }) as never;
+    it('warns about a head without an ERP id first', () => {
+        const withHead = {
+            territory: { id: '1', name: 'n', channel: 'c' },
+            head: { administratorId: '1', erpId: null },
+            assignee: { administratorId: '2', erpId: 'm' },
+        } as never;
+        expect(planWarnings(withHead)).toEqual(['HEAD_WITHOUT_ERP_ID']);
+    });
+
     it('warns about a missing assignee or a missing ERP id and stays silent for other plans', () => {
         expect(planWarnings(snapshot(null))).toEqual(['NO_ASSIGNEE']);
         expect(planWarnings(snapshot({ administratorId: '1', erpId: null }))).toEqual([

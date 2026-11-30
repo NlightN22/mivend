@@ -10,6 +10,7 @@ The model, the rules, the admin API, the portal section and the plan integration
 - **Sales channel**: `uuid`, `name` (unique ignoring case), `active`. The directory lives in System settings (right
   `ManageSalesChannels`); a channel is never deleted, only deactivated. A deactivated channel stays on its territories
   and cannot be chosen for a new one (the channel row is locked while a territory is created, so the two cannot race).
+- **Head**: `headAdministratorId` on the territory itself (an administrator id, journaled like every other column); it is listed, filterable (`headId`) and shown on the card.
 - **Territory member**: `uuid`, territory, `counterpartyId`, `channelId` (copied from the territory, immutable),
   `validFrom`, `validTo` (null = open).
 - **Territory assignee**: `uuid`, territory, `administratorId` (the manager), `validFrom`, `validTo` (null = open).
@@ -50,12 +51,13 @@ with a clear error.
 
 ## Plan interaction
 
-The department head creates the territories and the plan of each territory and is the plan owner and author. The plan tree of a territory plan is
-department, manager (the assignee), customers (the members); the head is not a tree line. The fact is counted by the territory members, and the assignee's
-turnover outside the members is shown separately.
+The department head creates the territories and the plan of each territory. A territory has a head (`headAdministratorId`, required, the creator by default, changed
+with `setTerritoryHead` under `EditTerritories`, inside the department subtree like the assignee): the head owns and authors the plans of the territory and is
+the head line of every plan. The plan tree is department, head, manager (the assignee), customers (the members). The fact is counted by the territory members,
+and the assignee's turnover outside the members is shown separately.
 
-One plan is one territory (`docs/sales-planning.md`, "Territory plans"): the department and the channel come from the territory, the manager line is the
-assignee on the period start, the customer lines are the members on that date, and the composition is stored in the plan snapshot. An approved plan never
+One plan is one territory (`docs/sales-planning.md`, "Territory plans"): the department and the channel come from the territory, the head line is the
+territory head, the manager line is the assignee on the period start, the customer lines are the members on that date, and the composition is stored in the plan snapshot. An approved plan never
 changes; a revision re-takes the composition on its own date. A plan without an assignee on the date has no manager line and carries a warning. A counterparty
 added later shows as "outside the plan" in the fact until the next revision (fact side not built yet). The manager of a counterparty is derived from its
 territory; the initial fill comes from the current assignments. The plan reads the composition through `TerritoryCompositionService`, which takes
@@ -82,7 +84,7 @@ the request.
 
 ## Admin API
 
-Queries `salesChannels` (directory, optional `activeOnly`), `territories` (list, shared list filter engine; filter `channelId`, sort `channelName`), `territory`, `territoryMembers` (option `search`: counterparty name, ERP id or tax number), `territoryJournal`, `counterpartiesWithoutTerritory`; mutations `createSalesChannel`, `renameSalesChannel`, `setSalesChannelActive` (names are checked under the lock `sales-channel-names`), `createTerritory(channelId)`,
+Queries `salesChannels` (directory, optional `activeOnly`), `territories` (list, shared list filter engine; filter `channelId`, sort `channelName`), `territory`, `territoryMembers` (option `search`: counterparty name, ERP id or tax number), `territoryJournal`, `counterpartiesWithoutTerritory`; mutations `createSalesChannel`, `renameSalesChannel`, `setSalesChannelActive` (names are checked under the lock `sales-channel-names`), `createTerritory(channelId, headAdministratorId)`, `setTerritoryHead`,
 `addTerritoryMembers`, `closeTerritoryMembers`, `setTerritoryAssignee`. Lists are paginated on the server.
 
 ## Fill by filters and settings

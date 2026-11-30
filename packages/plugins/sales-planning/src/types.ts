@@ -67,6 +67,7 @@ export interface PlanSnapshot {
     sets: Record<string, FrozenSet>;
     territory?: PlanTerritorySnapshot;
     // Null: no assignee on the composition day, the plan carries the NO_ASSIGNEE warning.
+    head?: PlanAssigneeSnapshot;
     assignee?: PlanAssigneeSnapshot | null;
     members?: string[];
     composedOn?: string;

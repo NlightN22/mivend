@@ -54,6 +54,7 @@ const territory = (
     name: `Territory ${id}`,
     channelName: 'b2b',
     departmentErpId: 'dept-1',
+    headAdministratorId: '2',
     assigneeAdministratorId: '3',
     memberErpIds: ['c1', 'c2'],
     ...over,
@@ -131,12 +132,14 @@ describe('territory plan creation', () => {
         expect(plan).toMatchObject({ departmentErpId: 'dept-1', territoryId: 1 });
         expect((await linesOf(version.id as number)).map(l => `${l.kind}:${l.subjectId}`)).toEqual([
             'department:dept-1',
+            'head:head-2',
             'manager:mgr-3',
             'customer:c1',
             'customer:c2',
         ]);
         expect(version.snapshot).toMatchObject({
             territory: { id: '1', name: 'Territory 1', channel: 'b2b' },
+            head: { administratorId: '2', erpId: 'head-2' },
             assignee: { administratorId: '3', erpId: 'mgr-3' },
             members: ['c1', 'c2'],
             composedOn: '2026-12-01',
@@ -146,7 +149,10 @@ describe('territory plan creation', () => {
     it('creates no manager line when nobody is assigned on the period start', async () => {
         composition[1] = territory(1, { assigneeAdministratorId: null });
         const { version } = await plans.createPlan(ctx, input(1));
-        expect((await linesOf(version.id as number)).map(l => l.kind)).toEqual(['department']);
+        expect((await linesOf(version.id as number)).map(l => l.kind)).toEqual([
+            'department',
+            'head',
+        ]);
         expect(version.snapshot?.assignee).toBeNull();
     });
 
@@ -166,6 +172,7 @@ describe('territory plan creation', () => {
         });
         expect((await linesOf(version.id as number)).map(l => l.subjectId)).toEqual([
             'dept-1',
+            'head-2',
             'mgr-3',
             'c1',
             'c2',
@@ -181,10 +188,15 @@ describe('territory plan revision', () => {
             [version.id],
         );
         await lifecycle.cancelDraft(ctx, version.id as number);
-        composition[1] = territory(1, { memberErpIds: ['c1', 'c3'], assigneeAdministratorId: '4' });
+        composition[1] = territory(1, {
+            memberErpIds: ['c1', 'c3'],
+            assigneeAdministratorId: '4',
+            headAdministratorId: '6',
+        });
 
         const next = await plans.revise(ctx, plan.id as number, null, '7');
         const lines = await linesOf(next.id as number);
+        expect(lines.find(l => l.kind === 'head')?.subjectId).toBe('head-6');
         expect(lines.find(l => l.kind === 'manager')?.subjectId).toBe('mgr-4');
         expect(lines.filter(l => l.kind === 'customer').map(l => l.subjectId)).toEqual([
             'c1',
@@ -195,10 +207,10 @@ describe('territory plan revision', () => {
         expect((await linesOf(version.id as number)).map(l => l.subjectId)).toContain('c2');
     });
 
-    it('carries a warning snapshot when the assignee has no ERP id', async () => {
-        composition[1] = territory(1, { assigneeAdministratorId: '5' });
+    it('creates only the department line when the head has no ERP id', async () => {
+        composition[1] = territory(1, { headAdministratorId: '5' });
         const { version } = await plans.createPlan(ctx, input(1));
-        expect(version.snapshot?.assignee).toEqual({ administratorId: '5', erpId: null });
+        expect(version.snapshot?.head).toEqual({ administratorId: '5', erpId: null });
         expect((await linesOf(version.id as number)).map(l => l.kind)).toEqual(['department']);
     });
 });

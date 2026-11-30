@@ -98,22 +98,22 @@ A plan can belong to one territory (`docs/territories.md`): `createSalesPlan(ter
 `territoryId, periodStart, periodEnd`; the department index applies to plans without a territory). The department comes from the territory
 (a different `departmentErpId` is refused), the channel is the territory channel.
 
-**Model.** The department head creates the territories and the plan of each territory and is the plan owner and author. The tree of a territory plan is
-department, then manager (the assignee), then customers (the members); the head is not a line of the tree. The manager line is allowed directly under the department
-line only in a plan that has a territory; every other plan keeps the department, head, manager, customer tree. The fact is counted by the territory members: a
-customer line reads its own figure, the manager line is the sum of its customer lines, and the assignee's turnover outside the members is shown separately
-(`SalesPlanFactRow.outsideFact`).
+**Model.** The department head creates the territories and the plan of each territory. The head of the territory (`Territory.headAdministratorId`, chosen at
+creation, the creator by default) is the plan owner and author and the head line of the tree. The tree of a territory plan is the documented one: department,
+then the head, then the manager (the assignee), then customers (the members); every other rule of the tree is unchanged. The fact is counted by the territory
+members: a customer line reads its own figure, the manager line is the sum of its customer lines, the head line the sum of its managers, the department the sum
+of its heads; the assignee's turnover outside the members is shown separately (`SalesPlanFactRow.outsideFact`).
 
-- **Lines are created with the plan**, per frozen KPI, all at zero: the department line, the manager line of the assignee on the **period start** (`subjectId` = the
-  assignee's ERP user id), and one customer line per member on that date (counterparty ERP ids). A `manager` line may sit directly under a `department`
-  line in a territory plan only (it has no head layer).
-- **Snapshot** (`territory {id, name, channel}`, `assignee {administratorId, erpId} | null`, `members` as counterparty ERP ids, `composedOn`) is stored with the KPIs; the
+- **Lines are created with the plan**, per frozen KPI, all at zero: the department line, the head line (the ERP user id of the territory head), the manager line of the assignee on the **period start**
+  (`subjectId` = the assignee's ERP user id), and one customer line per member on that date (counterparty ERP ids).
+- **Snapshot** (`territory {id, name, channel}`, `head {administratorId, erpId}`, `assignee {administratorId, erpId} | null`, `members` as counterparty ERP ids, `composedOn`) is stored with the KPIs; the
   members count against the 50,000-id limit of the snapshot together with the slice sets, and members times KPIs may not exceed the line ceiling. The composition is
   read under the territory locks (`docs/territories.md`).
-- **No assignee** on the date, or an assignee without an ERP user id: no manager line and no customer lines are created; the plan carries the warning
+- **A head without an ERP user id**: no head, manager or customer lines; warning `HEAD_WITHOUT_ERP_ID`.
+- **No assignee** on the date, or an assignee without an ERP user id: no manager line and no customer lines are created (the head line stays); the plan carries the warning
   `NO_ASSIGNEE` or `ASSIGNEE_WITHOUT_ERP_ID` (`SalesPlan.warnings`, translated by the client).
 - **Nothing follows the territory by itself.** A member or assignee change in mid-period does not touch an existing plan. A **revision** re-takes the composition on the
-  revision date: the manager line moves to the new assignee keeping its amount, members that stay keep their amounts, new members start at zero, members that left
+  revision date: the head line moves to the new head and the manager line to the new assignee, each keeping its amount, members that stay keep their amounts, new members start at zero, members that left
   are removed with their lines; lines the owner added elsewhere stay.
 - The territory plan list is `salesPlans` filtered by `territoryId`; the territory card has a Plan tab with it.
 

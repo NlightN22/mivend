@@ -2,7 +2,9 @@ import type { LineDraft } from './line-tree';
 
 export interface PlanComposition {
     departmentErpId: string;
-    // Null: the territory has no assignee on the day, so the plan has no manager line and no customer lines.
+    // Null: the head has no ERP user, so the plan has no head, manager or customer lines.
+    headErpId: string | null;
+    // Null: nobody is assigned on the day, so the plan has no manager and no customer lines.
     assigneeErpId: string | null;
     memberErpIds: readonly string[];
 }
@@ -24,17 +26,28 @@ const line = (
     amount: 0,
 });
 
-// Department line, the assignee's manager line under it, the members as customer lines, per KPI.
+// Department, the territory head, the assignee's manager line and the members as customer lines, per KPI.
 export function territoryLines(metrics: readonly string[], c: PlanComposition): LineDraft[] {
     return metrics.flatMap(metric => [
         line(`d:${metric}`, null, 'department', c.departmentErpId, metric),
-        ...(c.assigneeErpId === null
+        ...(c.headErpId === null
             ? []
             : [
-                  line(`m:${metric}`, `d:${metric}`, 'manager', c.assigneeErpId, metric),
-                  ...c.memberErpIds.map(erpId =>
-                      line(`c:${metric}:${erpId}`, `m:${metric}`, 'customer', erpId, metric),
-                  ),
+                  line(`h:${metric}`, `d:${metric}`, 'head', c.headErpId, metric),
+                  ...(c.assigneeErpId === null
+                      ? []
+                      : [
+                            line(`m:${metric}`, `h:${metric}`, 'manager', c.assigneeErpId, metric),
+                            ...c.memberErpIds.map(erpId =>
+                                line(
+                                    `c:${metric}:${erpId}`,
+                                    `m:${metric}`,
+                                    'customer',
+                                    erpId,
+                                    metric,
+                                ),
+                            ),
+                        ]),
               ]),
     ]);
 }
@@ -52,40 +65,44 @@ export function reconcileTerritoryLines(
             mine.find(l => l.kind === 'department' && l.parentKey === null) ??
             line(`d:${metric}`, null, 'department', c.departmentErpId, metric);
         result.push(department);
-        const manager = mine.find(l => l.kind === 'manager' && l.parentKey === department.key);
-        const managerLine =
-            c.assigneeErpId === null
-                ? null
-                : {
-                      ...(manager ??
-                          line(`m:${metric}`, department.key, 'manager', c.assigneeErpId, metric)),
-                      subjectId: c.assigneeErpId,
-                  };
-        const reconciled = new Set<string>(manager ? [manager.key] : []);
-        if (managerLine) {
-            result.push(managerLine);
-            const kept = new Map(
-                mine
-                    .filter(l => l.kind === 'customer' && l.parentKey === manager?.key)
-                    .map(l => [l.subjectId, l]),
-            );
-            for (const erpId of c.memberErpIds) {
-                result.push(
-                    kept.get(erpId) ??
-                        line(`c:${metric}:${erpId}`, managerLine.key, 'customer', erpId, metric),
-                );
+        const head = mine.find(l => l.kind === 'head' && l.parentKey === department.key);
+        const manager = mine.find(l => l.kind === 'manager' && l.parentKey === head?.key);
+        const members = mine.filter(l => l.kind === 'customer' && l.parentKey === manager?.key);
+        const gone = new Set<string>([head, manager, ...members].flatMap(l => (l ? [l.key] : [])));
+        if (c.headErpId !== null) {
+            const headLine = {
+                ...(head ?? line(`h:${metric}`, department.key, 'head', c.headErpId, metric)),
+                subjectId: c.headErpId,
+            };
+            result.push(headLine);
+            if (c.assigneeErpId !== null) {
+                const managerLine = {
+                    ...(manager ??
+                        line(`m:${metric}`, headLine.key, 'manager', c.assigneeErpId, metric)),
+                    parentKey: headLine.key,
+                    subjectId: c.assigneeErpId,
+                };
+                result.push(managerLine);
+                const kept = new Map(members.map(l => [l.subjectId, l]));
+                for (const erpId of c.memberErpIds) {
+                    result.push(
+                        kept.get(erpId) ??
+                            line(
+                                `c:${metric}:${erpId}`,
+                                managerLine.key,
+                                'customer',
+                                erpId,
+                                metric,
+                            ),
+                    );
+                }
             }
-            for (const l of kept.values()) reconciled.add(l.key);
         }
-        const dropped = new Set(
-            mine.filter(l => l.kind === 'customer' && l.parentKey === manager?.key).map(l => l.key),
-        );
-        if (manager && !managerLine) dropped.add(manager.key);
-        // Anything the owner added by hand elsewhere in the tree stays.
+        // Lines the owner added elsewhere stay unless they hang below a line that left.
         for (const l of mine) {
-            if (l === department || reconciled.has(l.key) || dropped.has(l.key)) continue;
+            if (l === department || gone.has(l.key)) continue;
+            if (l.parentKey !== null && gone.has(l.parentKey)) continue;
             if (l.kind === 'department' && l.parentKey === null) continue;
-            if (l.parentKey !== null && dropped.has(l.parentKey)) continue;
             result.push(l);
         }
     }

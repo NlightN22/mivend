@@ -65,9 +65,14 @@ export class SalesPlanWriteService {
         if (scope.kind === 'own') throw new ForbiddenError();
         const actor = this.actorOf(scope);
         const territoryId = args.territoryId ? Number(args.territoryId) : null;
-        const department = territoryId
-            ? await this.territoryDepartment(ctx, territoryId, args.departmentErpId)
-            : (args.departmentErpId ?? (await this.accessScope.getOwnDepartmentId(ctx)) ?? null);
+        const territory = territoryId
+            ? await this.territoryOf(ctx, territoryId, args.departmentErpId)
+            : null;
+        const department =
+            territory?.departmentErpId ??
+            args.departmentErpId ??
+            (await this.accessScope.getOwnDepartmentId(ctx)) ??
+            null;
         if (!department) throw new UserInputError('Choose the department the plan is for');
         if (scope.departmentErpIds && !scope.departmentErpIds.includes(department)) {
             throw new ForbiddenError();
@@ -76,7 +81,10 @@ export class SalesPlanWriteService {
         if (parentPlanId !== null && !(await this.read.isVisible(ctx, scope, parentPlanId))) {
             throw new EntityNotFoundError('SalesPlan', args.parentPlanId as string);
         }
-        const owner = scope.kind === 'all' ? (args.ownerAdministratorId ?? actor) : actor;
+        // The head of a territory owns and authors its plans.
+        const owner =
+            territory?.headAdministratorId ??
+            (scope.kind === 'all' ? (args.ownerAdministratorId ?? actor) : actor);
         const input: CreatePlanInput = {
             periodStart: isDay(args.periodStart),
             periodEnd: isDay(args.periodEnd),
@@ -103,12 +111,12 @@ export class SalesPlanWriteService {
         }
     }
 
-    // The territory decides the department; one the caller does not see answers like a missing one.
-    private async territoryDepartment(
+    // The territory decides the department and the owner; one the caller does not see answers like a missing one.
+    private async territoryOf(
         ctx: RequestContext,
         territoryId: number,
         named: string | null | undefined,
-    ): Promise<string> {
+    ): Promise<{ departmentErpId: string; headAdministratorId: string }> {
         const territory = await this.territories.get(ctx, territoryId);
         if (!territory) throw new EntityNotFoundError('Territory', String(territoryId));
         if (named && named !== territory.departmentErpId) {
@@ -116,7 +124,7 @@ export class SalesPlanWriteService {
                 'The department of a territory plan is the territory department',
             );
         }
-        return territory.departmentErpId;
+        return territory;
     }
 
     async saveLines(

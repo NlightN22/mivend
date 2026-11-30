@@ -85,6 +85,8 @@ export default {
         sales: 'Sales net of returns',
     },
     warning: {
+        HEAD_WITHOUT_ERP_ID:
+            'The territory head has no ERP user: the plan has no head, manager or customer lines.',
         NO_ASSIGNEE:
             'The territory had no assignee on the start date: the plan has no manager line. Revise the plan once someone is assigned.',
         ASSIGNEE_WITHOUT_ERP_ID:
