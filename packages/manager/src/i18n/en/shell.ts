@@ -15,6 +15,8 @@ export default {
         systemSettings: 'System settings',
         more: 'More',
         workspace: 'Workspace',
+        collapseMenu: 'Collapse menu',
+        expandMenu: 'Expand menu',
     },
     topbar: {
         searchPlaceholder: 'Search customers, orders, documents…',

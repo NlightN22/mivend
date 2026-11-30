@@ -1,6 +1,7 @@
 export interface AppSidebarItem {
     label: string;
     path?: string;
+    icon?: string;
     badgeCount?: number;
     children?: AppSidebarItem[];
 }

@@ -27,36 +27,49 @@ export function useNavItems(approvalsBadgeCount: Ref<number>): UseNavItems {
         // Proforma invoices are gated on the same permissions as their visible* queries.
         const sales = authStore.hasPermission('ReadOrder');
         const documents: AppSidebarItem[] = sales
-            ? [{ label: t('shell.nav.orders'), path: '/orders' }]
+            ? [{ label: t('shell.nav.orders'), path: '/orders', icon: 'orders' }]
             : [];
         if (authStore.hasPermission('ReadProformaInvoice'))
-            documents.push({ label: t('shell.nav.proformaInvoices'), path: '/proforma-invoices' });
-        if (sales) documents.push({ label: t('shell.nav.discounts'), path: '/discounts' });
+            documents.push({
+                label: t('shell.nav.proformaInvoices'),
+                path: '/proforma-invoices',
+                icon: 'proformaInvoices',
+            });
+        if (sales)
+            documents.push({
+                label: t('shell.nav.discounts'),
+                path: '/discounts',
+                icon: 'discounts',
+            });
         // The ERP document lists are gated like their visible* queries (the order right).
         if (authStore.hasPermission('ReadOrder'))
             for (const kind of ERP_DOCUMENT_KINDS)
                 documents.push({
                     label: t(`erpDocuments.${kind}.title`),
                     path: ERP_DOCUMENT_PATHS[kind],
+                    icon: kind,
                 });
         if (authStore.hasPermission('ReadCounterparty'))
             documents.push({
                 label: t('erpDocuments.powerOfAttorney.title'),
                 path: POWER_OF_ATTORNEY_PATH,
+                icon: 'powerOfAttorney',
             });
         // Settlements are gated like their visibleSettlementDocuments query.
         const settlements: AppSidebarItem[] = authStore.hasPermission('ReadSettlementDocument')
-            ? [{ label: t('shell.nav.settlements'), path: '/settlements' }]
+            ? [{ label: t('shell.nav.settlements'), path: '/settlements', icon: 'settlements' }]
             : [];
         const salesPlans: AppSidebarItem[] = authStore.hasPermission('ReadSalesPlans')
-            ? [{ label: t('shell.nav.salesPlans'), path: '/sales-plans' }]
+            ? [{ label: t('shell.nav.salesPlans'), path: '/sales-plans', icon: 'salesPlans' }]
             : [];
         const items: AppSidebarItem[] = [
-            { label: t('shell.nav.dashboard'), path: '/' },
+            { label: t('shell.nav.dashboard'), path: '/', icon: 'dashboard' },
             ...(authStore.hasPermission('ReadCustomer')
-                ? [{ label: t('shell.nav.customers'), path: '/customers' }]
+                ? [{ label: t('shell.nav.customers'), path: '/customers', icon: 'customers' }]
                 : []),
-            ...(documents.length ? [{ label: t('shell.nav.documents'), children: documents }] : []),
+            ...(documents.length
+                ? [{ label: t('shell.nav.documents'), icon: 'documents', children: documents }]
+                : []),
             ...settlements,
             ...salesPlans,
             ...(sales
@@ -64,23 +77,37 @@ export function useNavItems(approvalsBadgeCount: Ref<number>): UseNavItems {
                       {
                           label: t('shell.nav.approvals'),
                           path: '/approvals',
+                          icon: 'approvals',
                           badgeCount: approvalsBadgeCount.value,
                       },
-                      { label: t('shell.nav.team'), path: '/team' },
+                      { label: t('shell.nav.team'), path: '/team', icon: 'team' },
                   ]
                 : []),
         ];
         if (canOpenBulkOperations(authStore.hasPermission)) {
-            items.push({ label: t('shell.nav.bulkOperations'), path: '/bulk-operations' });
+            items.push({
+                label: t('shell.nav.bulkOperations'),
+                path: '/bulk-operations',
+                icon: 'bulkOperations',
+            });
         }
         if (authStore.hasPermission('ReadAnalytics'))
-            items.push({ label: t('shell.nav.analytics'), path: '/analytics' });
+            items.push({ label: t('shell.nav.analytics'), path: '/analytics', icon: 'analytics' });
         if (authStore.hasPermission('ReadChangeJournal'))
-            items.push({ label: CHANGE_JOURNAL_LABELS.pageTitle, path: '/change-journal' });
+            items.push({
+                label: CHANGE_JOURNAL_LABELS.pageTitle,
+                path: '/change-journal',
+                icon: 'changeJournal',
+            });
         // Permission-gated (ManageAccessControl), not a role allowlist: granting it in Vendure admin
         // needs no manager-portal code change.
         const settingsPath = systemSettingsPath(authStore.hasPermission);
-        if (settingsPath) items.push({ label: t('shell.nav.systemSettings'), path: settingsPath });
+        if (settingsPath)
+            items.push({
+                label: t('shell.nav.systemSettings'),
+                path: settingsPath,
+                icon: 'settings',
+            });
         return items;
     });
 

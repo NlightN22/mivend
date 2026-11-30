@@ -17,6 +17,8 @@ const shell: typeof en = {
         systemSettings: 'Системные настройки',
         more: 'Ещё',
         workspace: 'Рабочее пространство',
+        collapseMenu: 'Свернуть меню',
+        expandMenu: 'Развернуть меню',
     },
     topbar: {
         searchPlaceholder: 'Поиск клиентов, заказов, документов…',

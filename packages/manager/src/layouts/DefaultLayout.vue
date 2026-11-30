@@ -31,6 +31,23 @@ const {
 } = storeToRefs(notificationsStore);
 const { markRead, resolve } = notificationsStore;
 const notificationPanelOpen = ref(false);
+const SIDEBAR_KEY = 'mv.sidebarCollapsed';
+function readCollapsed(): boolean {
+    try {
+        return localStorage.getItem(SIDEBAR_KEY) === '1';
+    } catch {
+        return false;
+    }
+}
+const sidebarCollapsed = ref(readCollapsed());
+function setSidebarCollapsed(value: boolean): void {
+    sidebarCollapsed.value = value;
+    try {
+        localStorage.setItem(SIDEBAR_KEY, value ? '1' : '0');
+    } catch {
+        /* storage unavailable: the choice lasts for this page only */
+    }
+}
 
 const authStore = useAuthStore();
 const router = useRouter();
@@ -154,7 +171,14 @@ function handleRelogin(): void {
             />
         </div>
         <div class="layout__body">
-            <MvAppSidebar :items="menuItems" :section-title="t('shell.nav.workspace')" />
+            <MvAppSidebar
+                :items="menuItems"
+                :section-title="t('shell.nav.workspace')"
+                :collapsed="sidebarCollapsed"
+                :collapse-label="t('shell.nav.collapseMenu')"
+                :expand-label="t('shell.nav.expandMenu')"
+                @update:collapsed="setSidebarCollapsed"
+            />
             <main class="layout__content">
                 <MvNotice
                     v-if="authStore.isDefaultSuperadminAccount"
