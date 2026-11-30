@@ -64,7 +64,7 @@ export const PERMISSIONS_ADDED_BY_RELEASE: ReleasePermissionGrant[] = [
         roleCode,
         permission: 'EditTerritories',
     })),
-    { release: '1.1.70', roleCode: 'general-director', permission: 'ManageSalesChannels' },
+    { release: '1.1.73', roleCode: 'general-director', permission: 'ManageSalesChannels' },
 ];
 
 export const SCOPE_KEYS_ADDED_BY_RELEASE: ReleaseScopeKeyGrant[] = [
