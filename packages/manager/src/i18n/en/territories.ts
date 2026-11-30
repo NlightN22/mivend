@@ -1,7 +1,13 @@
 export default {
     page: { breadcrumb: 'Territories', title: 'Territories' },
     status: { active: 'Active', closed: 'Closed' },
-    tabs: { members: 'Members', assignees: 'Assignees', plan: 'Plan', journal: 'Journal' },
+    tabs: {
+        members: 'Members',
+        transfers: 'Transfers',
+        assignees: 'Assignees',
+        plan: 'Plan',
+        journal: 'Journal',
+    },
     closeDialog: 'Close',
     dateInvalid: 'Use a valid date',
     list: {
@@ -57,15 +63,48 @@ export default {
         loadFailedMessage: 'Try again in a moment.',
         showClosed: 'Show closed',
         add: 'Add counterparties',
-        close: 'Close membership',
-        closeTitle: 'Close membership',
-        closeHint:
-            'Counterparties selected: {n}. The record is valid up to, not including, the date.',
-        validTo: 'Valid until (empty: today)',
-        closeConfirm: 'Close',
-        closeFailed:
-            'The membership could not be closed. An active counterparty can only be moved to another territory.',
+        transfer: 'Transfer to another territory',
         columns: { name: 'Counterparty', erpId: 'ERP id', validFrom: 'From', validTo: 'Until' },
+    },
+    transfer: {
+        title: 'Transfer counterparties',
+        hint: 'Counterparties selected: {n}. They move to the chosen territory of the same channel.',
+        target: 'Target territory',
+        effectiveDate: 'Effective date',
+        reason: 'Reason',
+        needsApproval:
+            'The target territory has another head, {head}: the transfer goes for approval and the counterparties move only when it is approved.',
+        immediate:
+            'One head leads both territories: the counterparties move at once, no approval is needed.',
+        confirm: 'Send for approval',
+        confirmNow: 'Transfer',
+        failed: 'The transfer could not be requested. Check the counterparties, the date and that you and the target head have ERP users.',
+    },
+    transfers: {
+        empty: 'No transfers yet',
+        loadFailedTitle: 'The transfers could not load',
+        loadFailedMessage: 'Try again in a moment.',
+        cancel: 'Cancel',
+        cancelFailed: 'The request could not be cancelled. It may already be decided.',
+        openApproval: 'Open approval',
+        columns: {
+            number: 'Number',
+            route: 'From and to',
+            count: 'Counterparties',
+            effectiveDate: 'Effective date',
+            status: 'Status',
+            approval: 'Approval',
+            actions: '',
+        },
+        status: {
+            draft: 'Draft',
+            submitted: 'Awaiting approval',
+            approved: 'Approved',
+            rejected: 'Rejected',
+            returned: 'Returned',
+            cancelled: 'Cancelled',
+            failed: 'Could not be applied',
+        },
     },
     coverage: {
         breadcrumb: 'Territories',

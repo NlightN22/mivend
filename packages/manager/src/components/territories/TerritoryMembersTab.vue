@@ -5,11 +5,7 @@ import { useRoute } from 'vue-router';
 import {
     MvAdvancedDataTable,
     MvButton,
-    MvDateField,
     MvErrorState,
-    MvFormField,
-    MvModal,
-    MvNotice,
     MvSwitch,
     useDataTableState,
 } from '@mivend/ui-kit';
@@ -17,16 +13,14 @@ import { formatDate } from '../../i18n/format';
 import { useTerritoryMembers } from '../../composables/useTerritoryMembers';
 import TerritoryAddMembersDialog from './TerritoryAddMembersDialog.vue';
 import TerritoryFillDialog from './TerritoryFillDialog.vue';
+import TerritoryTransferDialog from './TerritoryTransferDialog.vue';
 import { buildMemberColumns } from './territoryMemberColumns';
 
-const props = defineProps<{ territoryId: string; canEdit: boolean }>();
+const props = defineProps<{ territoryId: string; channelId: string; canEdit: boolean }>();
 const emit = defineEmits<{ changed: [] }>();
 const { t } = useI18n();
 
-const state = useTerritoryMembers(
-    computed(() => props.territoryId),
-    () => emit('changed'),
-);
+const state = useTerritoryMembers(computed(() => props.territoryId));
 const columns = buildMemberColumns();
 const { state: tableState } = useDataTableState<{ [key: string]: unknown }>(
     'territory-members-v1',
@@ -53,6 +47,7 @@ const rows = computed(() =>
 );
 type Row = (typeof rows.value)[number];
 const adding = ref(false);
+const transferring = ref(false);
 const filling = ref(props.canEdit && useRoute().query.fill === '1');
 
 function onSelected(ids: Set<string>): void {
@@ -121,8 +116,8 @@ watch(
             }}</MvButton>
         </template>
         <template #selection-actions>
-            <MvButton variant="secondary" @click="state.closeOpen.value = true">{{
-                t('territories.members.close')
+            <MvButton variant="secondary" @click="transferring = true">{{
+                t('territories.members.transfer')
             }}</MvButton>
         </template>
     </MvAdvancedDataTable>
@@ -149,49 +144,17 @@ watch(
         "
     />
 
-    <MvModal
-        v-if="state.closeOpen.value"
-        :title="t('territories.members.closeTitle')"
-        :close-label="t('territories.closeDialog')"
-        @close="state.closeOpen.value = false"
-    >
-        <form class="territory-dialog" novalidate @submit.prevent="state.confirmClose">
-            <p>{{ t('territories.members.closeHint', { n: state.selected.value.size }) }}</p>
-            <MvFormField
-                :label="t('territories.members.validTo')"
-                :error="state.closeDateInvalid.value ? t('territories.dateInvalid') : undefined"
-            >
-                <MvDateField v-model="state.closeDate.value" />
-            </MvFormField>
-            <MvNotice v-if="state.closeFailed.value" variant="warning">{{
-                t('territories.members.closeFailed')
-            }}</MvNotice>
-            <div class="territory-dialog__actions">
-                <MvButton
-                    variant="secondary"
-                    native-type="button"
-                    @click="state.closeOpen.value = false"
-                    >{{ t('common.cancel') }}</MvButton
-                >
-                <MvButton native-type="submit" :loading="state.closing.value">{{
-                    t('territories.members.closeConfirm')
-                }}</MvButton>
-            </div>
-        </form>
-    </MvModal>
+    <TerritoryTransferDialog
+        v-if="transferring"
+        :territory-id="territoryId"
+        :channel-id="channelId"
+        :counterparty-ids="[...state.selected.value]"
+        @close="transferring = false"
+        @done="
+            transferring = false;
+            state.selected.value = new Set();
+            state.reload();
+            emit('changed');
+        "
+    />
 </template>
-
-<style scoped>
-.territory-dialog {
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-    padding: 16px 20px 20px;
-}
-
-.territory-dialog__actions {
-    display: flex;
-    justify-content: flex-end;
-    gap: 8px;
-}
-</style>

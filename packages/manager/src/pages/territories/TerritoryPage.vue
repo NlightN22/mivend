@@ -10,6 +10,7 @@ import TerritoryAssigneesTab from '../../components/territories/TerritoryAssigne
 import TerritoryHeader from '../../components/territories/TerritoryHeader.vue';
 import { useAuthStore } from '../../stores/auth';
 import TerritoryMembersTab from '../../components/territories/TerritoryMembersTab.vue';
+import TerritoryTransfersTab from '../../components/territories/TerritoryTransfersTab.vue';
 
 const TerritoryJournalTab = defineAsyncComponent(
     () => import('../../components/territories/TerritoryJournalTab.vue'),
@@ -19,7 +20,7 @@ const TerritoryPlanTab = defineAsyncComponent(
     () => import('../../components/territories/TerritoryPlanTab.vue'),
 );
 
-const ALL_TABS = ['members', 'assignees', 'plan', 'journal'] as const;
+const ALL_TABS = ['members', 'transfers', 'assignees', 'plan', 'journal'] as const;
 type Tab = (typeof ALL_TABS)[number];
 
 const { t } = useI18n();
@@ -59,6 +60,13 @@ const { activeTab, selectTab } = useTabSync<Tab>(ALL_TABS, 'members');
         />
         <TerritoryMembersTab
             v-if="activeTab === 'members'"
+            :territory-id="id"
+            :channel-id="card.territory.value.channelId"
+            :can-edit="card.territory.value.canEdit"
+            @changed="card.reload"
+        />
+        <TerritoryTransfersTab
+            v-else-if="activeTab === 'transfers'"
             :territory-id="id"
             :can-edit="card.territory.value.canEdit"
             @changed="card.reload"

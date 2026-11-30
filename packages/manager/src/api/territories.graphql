@@ -75,16 +75,6 @@ mutation AddTerritoryMembers($territoryId: ID!, $counterpartyIds: [ID!]!, $valid
     }
 }
 
-mutation CloseTerritoryMembers($territoryId: ID!, $counterpartyIds: [ID!]!, $validTo: String) {
-    closeTerritoryMembers(
-        territoryId: $territoryId
-        counterpartyIds: $counterpartyIds
-        validTo: $validTo
-    ) {
-        id
-    }
-}
-
 mutation SetTerritoryAssignee($territoryId: ID!, $administratorId: ID!, $validFrom: String) {
     setTerritoryAssignee(
         territoryId: $territoryId

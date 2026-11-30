@@ -1,0 +1,52 @@
+fragment TerritoryTransferFields on TerritoryTransferRequest {
+    id
+    number
+    fromTerritoryId
+    fromTerritoryName
+    toTerritoryId
+    toTerritoryName
+    counterpartyCount
+    reason
+    effectiveDate
+    status
+    requiresApproval
+    statusReason
+    approvalUrl
+    receivingHeadAdministratorId
+    createdAt
+}
+
+query TerritoryTransfersPage($territoryId: ID!, $options: TerritoryTransferListOptions) {
+    territoryTransferRequests(territoryId: $territoryId, options: $options) {
+        items {
+            ...TerritoryTransferFields
+        }
+        totalItems
+    }
+}
+
+query TerritoryTransferPreview($fromTerritoryId: ID!, $toTerritoryId: ID!) {
+    territoryTransferPreview(fromTerritoryId: $fromTerritoryId, toTerritoryId: $toTerritoryId) {
+        requiresApproval
+        receivingHeadAdministratorId
+    }
+}
+
+mutation CreateTerritoryTransferRequest($input: CreateTerritoryTransferInput!) {
+    createTerritoryTransferRequest(input: $input) {
+        id
+    }
+}
+
+mutation SubmitTerritoryTransferRequest($id: ID!) {
+    submitTerritoryTransferRequest(id: $id) {
+        ...TerritoryTransferFields
+    }
+}
+
+mutation CancelTerritoryTransferRequest($id: ID!) {
+    cancelTerritoryTransferRequest(id: $id) {
+        id
+        status
+    }
+}
