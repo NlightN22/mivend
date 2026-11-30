@@ -13,9 +13,11 @@ test.describe('customers list filters @on:manager-general-director @read-only', 
         await value.pressSequentially('E2E');
         const suggestions = page.getByTestId('filter-suggestion');
         await expect(suggestions.first()).toBeVisible({ timeout: 15000 });
-        for (const text of await suggestions.allInnerTexts()) {
-            expect(text.toLowerCase()).toContain('e2e');
-        }
+        await expect
+            .poll(async () =>
+                (await suggestions.allInnerTexts()).every(t => t.toLowerCase().includes('e2e')),
+            )
+            .toBe(true);
         expect(await suggestions.count()).toBeLessThanOrEqual(10);
 
         const chosen = (await suggestions.first().innerText()).trim();
