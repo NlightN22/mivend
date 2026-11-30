@@ -92,6 +92,25 @@ only read KPI names and never choose brands or groups).
 - Under- or over-allocation is allowed only where the approval rule says so; it is always shown.
 - A line the owner proposed differently from the target keeps both values; the gap is data.
 
+## Territory plans (#433)
+
+A plan can belong to one territory (`docs/territories.md`): `createSalesPlan(territoryId)`, one plan per territory and period (unique index
+`territoryId, periodStart, periodEnd`; the department index applies to plans without a territory). The department comes from the territory
+(a different `departmentErpId` is refused), the channel is the territory channel.
+
+- **Lines are created with the plan**, per frozen KPI, all at zero: the department line, the manager line of the assignee on the **period start** (`subjectId` = the
+  assignee's ERP user id), and one customer line per member on that date (counterparty ERP ids). A `manager` line may sit directly under a `department`
+  line: a territory plan has no head layer.
+- **Snapshot** (`territory {id, name, channel}`, `assignee {administratorId, erpId} | null`, `members` as counterparty ERP ids, `composedOn`) is stored with the KPIs; the
+  members count against the 50,000-id limit of the snapshot together with the slice sets, and members times KPIs may not exceed the line ceiling. The composition is
+  read under the territory locks (`docs/territories.md`).
+- **No assignee** on the date, or an assignee without an ERP user id: no manager line and no customer lines are created; the plan carries the warning
+  `NO_ASSIGNEE` or `ASSIGNEE_WITHOUT_ERP_ID` (`SalesPlan.warnings`, translated by the client).
+- **Nothing follows the territory by itself.** A member or assignee change in mid-period does not touch an existing plan. A **revision** re-takes the composition on the
+  revision date: the manager line moves to the new assignee keeping its amount, members that stay keep their amounts, new members start at zero, members that left
+  are removed with their lines; lines the owner added elsewhere stay.
+- The territory plan list is `salesPlans` filtered by `territoryId`; the territory card has a Plan tab with it.
+
 Territories (the unit a plan is set on, with dated members and an assignee): `docs/territories.md`.
 
 ## Parts

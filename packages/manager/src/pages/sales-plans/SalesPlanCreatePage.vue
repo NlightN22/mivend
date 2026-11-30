@@ -1,8 +1,14 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRoute } from 'vue-router';
 import SalesPlanCreateForm from '../../components/sales-plans/SalesPlanCreateForm.vue';
 
 const { t } = useI18n();
+const route = useRoute();
+const territoryId = computed(() =>
+    typeof route.query.territory === 'string' ? route.query.territory : undefined,
+);
 </script>
 
 <template>
@@ -14,7 +20,7 @@ const { t } = useI18n();
             </div>
             <h1 class="sales-plan-create-page__title">{{ t('salesPlans.create.title') }}</h1>
         </div>
-        <SalesPlanCreateForm />
+        <SalesPlanCreateForm :key="territoryId ?? ''" :territory-id="territoryId" />
     </div>
 </template>
 

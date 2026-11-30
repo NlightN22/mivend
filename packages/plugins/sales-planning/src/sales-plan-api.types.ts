@@ -30,6 +30,10 @@ export interface SalesPlanDto {
     ownerAdministratorId: string | null;
     ownerName: string | null;
     parentPlanId: string | null;
+    territoryId: string | null;
+    territoryName: string | null;
+    territoryChannelName: string | null;
+    warnings: string[];
     effectiveVersionId: string | null;
     latestVersion: SalesPlanVersionDto;
     canEdit: boolean;

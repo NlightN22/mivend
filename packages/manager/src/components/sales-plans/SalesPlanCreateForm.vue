@@ -12,6 +12,7 @@ import {
     MvPanel,
     MvSelect,
 } from '@mivend/ui-kit';
+import { useTerritoryCard } from '../../composables/useTerritoryCard';
 import { useCreateSalesPlan } from '../../composables/useCreateSalesPlan';
 import { PERIOD_PRESETS } from '../../utils/salesPlanPeriod';
 import { metricLabel } from '../../utils/salesPlanMetric';
@@ -19,7 +20,12 @@ import { formatPeriod } from './salesPlansRows';
 
 const { t } = useI18n();
 const router = useRouter();
-const form = useCreateSalesPlan();
+const props = defineProps<{ territoryId?: string }>();
+const form = useCreateSalesPlan(new Date(), props.territoryId ?? null);
+const territory = useTerritoryCard(
+    computed(() => props.territoryId ?? ''),
+    !props.territoryId,
+);
 
 const departmentOptions = computed(() =>
     form.departments.value.map(d => ({ value: d.erpId, label: d.name })),
@@ -55,10 +61,19 @@ const showYear = computed(() => form.preset.value !== 'custom');
 <template>
     <MvPanel>
         <form class="sales-plan-create" novalidate @submit.prevent="form.submit">
-            <MvNotice v-if="form.departmentsFailed.value" variant="warning">{{
+            <MvNotice v-if="!territoryId && form.departmentsFailed.value" variant="warning">{{
                 t('salesPlans.create.departmentsFailed')
             }}</MvNotice>
+            <MvFormField v-if="territoryId" :label="t('salesPlans.create.territory')">
+                <p class="sales-plan-create__hint">
+                    {{ territory.territory.value?.name ?? '…' }}
+                    <template v-if="territory.territory.value">
+                        · {{ territory.territory.value.channelName }}
+                    </template>
+                </p>
+            </MvFormField>
             <MvFormField
+                v-else
                 :label="t('salesPlans.create.department')"
                 required
                 :error="
@@ -131,7 +146,9 @@ const showYear = computed(() => form.preset.value !== 'custom');
                 >
             </MvNotice>
             <MvNotice
-                v-else-if="!form.departments.value.length && !form.departmentsFailed.value"
+                v-else-if="
+                    !territoryId && !form.departments.value.length && !form.departmentsFailed.value
+                "
                 variant="info"
                 >{{ t('salesPlans.create.noDepartments') }}</MvNotice
             >

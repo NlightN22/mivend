@@ -18,6 +18,7 @@
         "@mivend/plugin-analytics": "workspace:*",
         "@mivend/plugin-counterparty": "workspace:*",
         "@mivend/plugin-numbering": "workspace:*",
+        "@mivend/plugin-territories": "workspace:*",
         "graphql-tag": "^2.12.6",
         "shared": "workspace:*"
     },

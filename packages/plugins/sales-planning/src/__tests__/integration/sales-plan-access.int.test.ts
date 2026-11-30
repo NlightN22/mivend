@@ -168,6 +168,7 @@ beforeAll(async () => {
         connection,
         numbering as never,
         new SalesPlanKpiFreezeService(connection),
+        {} as never,
     );
     lifecycle = new SalesPlanLifecycleService(connection);
     read = new SalesPlanReadService(connection, scopeService, names);
@@ -212,6 +213,7 @@ beforeAll(async () => {
         { getOwnDepartmentId: async () => 'dept-1' } as never,
         guard,
         parts,
+        {} as never,
     );
     subjects = new SalesPlanSubjectsService(counterparties);
     departments = new SalesPlanDepartmentsService(connection, scopeService, read);

@@ -32,6 +32,15 @@ describe('validateLineTree', () => {
         ).not.toThrow();
     });
 
+    it('accepts a manager directly under a department (a territory plan has no head layer)', () => {
+        expect(() =>
+            validateLineTree([
+                line({ key: 'a' }),
+                line({ key: 'b', parentKey: 'a', kind: 'manager' }),
+            ]),
+        ).not.toThrow();
+    });
+
     it.each([
         ['a duplicate key', [line({ key: 'a' }), line({ key: 'a', subjectId: 'x' })], /Duplicate/],
         ['an unknown parent', [line({ key: 'a', parentKey: 'ghost' })], /unknown parent/],
@@ -54,8 +63,8 @@ describe('validateLineTree', () => {
             /another metric/,
         ],
         [
-            'a manager directly under a department',
-            [line({ key: 'a' }), line({ key: 'b', parentKey: 'a', kind: 'manager' })],
+            'a customer directly under a department',
+            [line({ key: 'a' }), line({ key: 'b', parentKey: 'a', kind: 'customer' })],
             /cannot sit under/,
         ],
         [

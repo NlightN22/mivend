@@ -11,6 +11,7 @@
         { "path": "../access-control" },
         { "path": "../analytics" },
         { "path": "../counterparty" },
-        { "path": "../numbering" }
+        { "path": "../numbering" },
+        { "path": "../territories" }
     ]
 }

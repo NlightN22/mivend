@@ -57,6 +57,12 @@ export const planSdl = `
         ownerAdministratorId: String
         ownerName: String
         parentPlanId: ID
+        "Set for a plan of one territory; the department is then the territory department."
+        territoryId: ID
+        territoryName: String
+        territoryChannelName: String
+        "Codes the client translates: NO_ASSIGNEE (no manager line was created), ASSIGNEE_WITHOUT_ERP_ID."
+        warnings: [String!]!
         effectiveVersionId: ID
         latestVersion: SalesPlanVersion!
         "True when the caller may edit lines or submit a version of this plan."
@@ -89,6 +95,8 @@ export const planSdl = `
         "Only the company-wide scope may name another owner; everyone else owns what they create."
         ownerAdministratorId: String
         parentPlanId: ID
+        "Plan of one territory: the department, the manager line and the customer lines come from it (composition on the period start, frozen in the plan)."
+        territoryId: ID
         basis: SalesPlanBasis!
         "The KPIs the plan is measured by; their definitions and slice members for the plan period are frozen into the plan."
         kpiCodes: [String!]!
@@ -116,6 +124,7 @@ export const planSdl = `
         department: StringOperators
         departmentErpId: StringOperators
         departmentManagerId: StringOperators
+        territoryId: IDOperators
         status: StringOperators
         basis: StringOperators
         periodStart: DateOperators

@@ -9,6 +9,7 @@ import { SalesPlanVersion } from './entities/sales-plan-version.entity';
 import { allocateLines, validateLineTree, type LineAllocation, type LineDraft } from './line-tree';
 import { insertLevels } from './line-writer';
 import { SalesPlanKpiFreezeService } from './sales-plan-kpi-freeze.service';
+import { SalesPlanTerritoryService } from './sales-plan-territory.service';
 import {
     OPEN_VERSION_STATUSES,
     PLAN_LINE_CEILING,
@@ -24,6 +25,8 @@ export interface CreatePlanInput {
     ownerAdministratorId: string;
     parentPlanId?: number | null;
     basis: PlanBasis;
+    // A plan of one territory: the department, manager line and customer lines come from its composition on the period start.
+    territoryId?: number | null;
     // The KPIs the plan is measured by; their definitions and slice members are frozen into the first version.
     kpiCodes: string[];
     createdByAdministratorId: string;
@@ -37,6 +40,7 @@ export class SalesPlanService {
         private readonly connection: TransactionalConnection,
         private readonly numbering: NumberingService,
         private readonly kpis: SalesPlanKpiFreezeService,
+        private readonly territories: SalesPlanTerritoryService,
     ) {}
 
     async createPlan(
@@ -52,13 +56,25 @@ export class SalesPlanService {
                 input.periodStart,
                 input.periodEnd,
             );
+            const territoryId = input.territoryId ?? null;
+            const composed =
+                territoryId === null
+                    ? null
+                    : await this.territories.compose(
+                          txCtx,
+                          territoryId,
+                          input.periodStart,
+                          Object.keys(frozen.kpis),
+                          frozen.sets,
+                      );
             const number = await this.numbering.next(txCtx, 'sales-plan');
             const plan = await this.connection.getRepository(txCtx, SalesPlan).save(
                 new SalesPlan({
                     number,
                     periodStart: input.periodStart,
                     periodEnd: input.periodEnd,
-                    departmentErpId: input.departmentErpId,
+                    departmentErpId: composed?.composition.departmentErpId ?? input.departmentErpId,
+                    territoryId,
                     ownerAdministratorId: input.ownerAdministratorId,
                     parentPlanId: input.parentPlanId ?? null,
                     effectiveVersionId: null,
@@ -71,8 +87,21 @@ export class SalesPlanService {
                 justification: null,
                 previousVersionId: null,
                 createdByAdministratorId: input.createdByAdministratorId,
-                snapshot: { method: 'manual', filters: {}, baseline: null, ...frozen },
+                snapshot: {
+                    method: 'manual',
+                    filters: {},
+                    baseline: null,
+                    ...frozen,
+                    ...composed?.snapshot,
+                },
             });
+            if (composed) {
+                await insertLevels(
+                    this.connection.getRepository(txCtx, SalesPlanLine),
+                    version.id as number,
+                    this.territories.linesFor(Object.keys(frozen.kpis), composed),
+                );
+            }
             return { plan, version };
         });
     }
@@ -144,6 +173,19 @@ export class SalesPlanService {
             if (source.status === 'approved' && !justification?.trim()) {
                 throw new Error('Revising an approved plan needs a justification');
             }
+            const plan = await this.connection
+                .getRepository(txCtx, SalesPlan)
+                .findOneByOrFail({ id: planId });
+            const drafts = await this.loadDrafts(txCtx, source.id as number);
+            const revised =
+                plan.territoryId !== null && source.snapshot
+                    ? await this.territories.revise(
+                          txCtx,
+                          plan.territoryId,
+                          source.snapshot,
+                          drafts,
+                      )
+                    : { snapshot: source.snapshot, lines: drafts };
             const next = await this.insertVersion(txCtx, {
                 planId,
                 versionNumber: source.versionNumber + 1,
@@ -151,34 +193,33 @@ export class SalesPlanService {
                 justification: justification?.trim() ? justification : source.justification,
                 previousVersionId: source.id as number,
                 createdByAdministratorId,
-                snapshot: source.snapshot,
+                snapshot: revised.snapshot,
             });
-            await this.copyLines(txCtx, source.id as number, next.id as number);
+            await insertLevels(
+                this.connection.getRepository(txCtx, SalesPlanLine),
+                next.id as number,
+                revised.lines,
+            );
             return next;
         });
     }
 
-    private async copyLines(ctx: RequestContext, from: number, to: number): Promise<void> {
-        const repo = this.connection.getRepository(ctx, SalesPlanLine);
+    private async loadDrafts(ctx: RequestContext, versionId: number): Promise<LineDraft[]> {
         const lines = await findBounded(
-            repo,
-            { where: { versionId: from }, order: { id: 'ASC' } },
+            this.connection.getRepository(ctx, SalesPlanLine),
+            { where: { versionId }, order: { id: 'ASC' } },
             PLAN_LINE_CEILING,
         );
-        await insertLevels(
-            repo,
-            to,
-            lines.map(line => ({
-                key: String(line.id),
-                parentKey: line.parentLineId === null ? null : String(line.parentLineId),
-                kind: line.kind,
-                subjectId: line.subjectId,
-                metric: line.metric,
-                targetAmount: line.targetAmount,
-                proposalAmount: line.proposalAmount,
-                amount: line.amount,
-            })),
-        );
+        return lines.map(line => ({
+            key: String(line.id),
+            parentKey: line.parentLineId === null ? null : String(line.parentLineId),
+            kind: line.kind,
+            subjectId: line.subjectId,
+            metric: line.metric,
+            targetAmount: line.targetAmount,
+            proposalAmount: line.proposalAmount,
+            amount: line.amount,
+        }));
     }
 
     private insertVersion(

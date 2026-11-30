@@ -40,7 +40,11 @@ export interface CreateSalesPlanForm {
 }
 
 // Errors show once the person has tried to send, or for the duplicate as soon as it is found.
-export function useCreateSalesPlan(now: Date = new Date()): CreateSalesPlanForm {
+// With a territory the department comes from it, so the person picks none.
+export function useCreateSalesPlan(
+    now: Date = new Date(),
+    territoryId: string | null = null,
+): CreateSalesPlanForm {
     const router = useRouter();
     const departments = ref<CreatableDepartment[]>([]);
     const departmentsFailed = ref(false);
@@ -78,7 +82,9 @@ export function useCreateSalesPlan(now: Date = new Date()): CreateSalesPlanForm 
             ? rawProblem.value
             : null,
     );
-    const departmentError = computed(() => attempted.value && departmentId.value === '');
+    const departmentError = computed(
+        () => territoryId === null && attempted.value && departmentId.value === '',
+    );
 
     // The list is per period: the server marks the departments that already have a plan for it.
     const { run: loadDepartments } = useLatestRequest(
@@ -123,6 +129,7 @@ export function useCreateSalesPlan(now: Date = new Date()): CreateSalesPlanForm 
     const kpiError = computed(() => attempted.value && kpiCodes.value.length === 0);
 
     const existing = computed(() => {
+        if (territoryId !== null) return null;
         const row = departments.value.find(d => d.erpId === departmentId.value);
         if (!row?.planExists) return null;
         return { id: row.existingPlanId };
@@ -132,7 +139,7 @@ export function useCreateSalesPlan(now: Date = new Date()): CreateSalesPlanForm 
         attempted.value = true;
         submitFailed.value = false;
         if (
-            !departmentId.value ||
+            (territoryId === null && !departmentId.value) ||
             !period.value ||
             rawProblem.value ||
             existing.value ||
@@ -146,6 +153,7 @@ export function useCreateSalesPlan(now: Date = new Date()): CreateSalesPlanForm 
                 period.value,
                 basis.value,
                 kpiCodes.value,
+                ...(territoryId === null ? [] : [territoryId]),
             );
             await router.push(`/sales-plans/${plan.id}`);
         } catch (e) {

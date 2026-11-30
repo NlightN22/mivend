@@ -68,6 +68,9 @@ function confirmRevise(): void {
             <RouterLink to="/sales-plans">{{ t('salesPlans.card.breadcrumb') }}</RouterLink> /
             {{ plan.number }}
         </div>
+        <MvNotice v-for="code in plan.warnings" :key="code" variant="warning">{{
+            t(`salesPlans.warning.${code}`)
+        }}</MvNotice>
         <div class="sales-plan-header__row">
             <h1 class="sales-plan-header__title">
                 {{ plan.number }}

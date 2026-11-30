@@ -3,6 +3,7 @@ import { AnalyticsPlugin } from '@mivend/plugin-analytics';
 import { AccessControlPlugin } from '@mivend/plugin-access-control';
 import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
 import { NumberingPlugin } from '@mivend/plugin-numbering';
+import { TerritoriesPlugin } from '@mivend/plugin-territories';
 
 import { adminApiExtensions } from './api/admin.schema';
 import { SalesPlan } from './entities/sales-plan.entity';
@@ -22,6 +23,7 @@ import { SalesPlanLineWriterService } from './sales-plan-line-writer.service';
 import { KpiFactSourceService } from './kpi-fact-source.service';
 import { SalesPlanVersionKpisService } from './sales-plan-version-kpis.service';
 import { SalesPlanKpiFreezeService } from './sales-plan-kpi-freeze.service';
+import { SalesPlanTerritoryService } from './sales-plan-territory.service';
 import { SalesPlanKpiService } from './sales-plan-kpi.service';
 import { SliceMemberService } from './slice-member.service';
 import { SliceSetService } from './slice-set.service';
@@ -45,6 +47,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         AccessControlPlugin,
         AnalyticsPlugin,
         CounterpartyPlugin,
+        TerritoriesPlugin,
     ],
     entities: [
         SalesPlan,
@@ -68,6 +71,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         KpiFactSourceService,
         SalesPlanKpiService,
         SalesPlanKpiFreezeService,
+        SalesPlanTerritoryService,
         SalesPlanVersionKpisService,
         SliceSetService,
         SliceMemberService,

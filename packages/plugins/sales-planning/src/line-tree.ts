@@ -18,7 +18,7 @@ export interface LineAllocation {
 }
 
 const ALLOWED_CHILD_KINDS: Record<PlanLineKind, readonly PlanLineKind[]> = {
-    department: ['department', 'head'],
+    department: ['department', 'head', 'manager'],
     head: ['manager'],
     manager: ['customer'],
     customer: [],

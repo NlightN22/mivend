@@ -7,6 +7,7 @@ import {
     UserInputError,
 } from '@vendure/core';
 import { AccessScopeService } from '@mivend/plugin-access-control';
+import { TerritoryReadService } from '@mivend/plugin-territories';
 import { withAggregateLock } from 'shared';
 
 import { SalesPlan } from './entities/sales-plan.entity';
@@ -27,6 +28,7 @@ export interface CreateSalesPlanArgs {
     periodStart: Date;
     periodEnd: Date;
     departmentErpId?: string | null;
+    territoryId?: string | null;
     ownerAdministratorId?: string | null;
     parentPlanId?: string | null;
     basis: PlanBasis;
@@ -54,6 +56,7 @@ export class SalesPlanWriteService {
         private readonly accessScope: AccessScopeService,
         private readonly customers: SalesPlanCustomerGuardService,
         private readonly parts: SalesPlanPartService,
+        private readonly territories: TerritoryReadService,
     ) {}
 
     // A department head plans for the own department and below, the company-wide scope for any; a manager creates none.
@@ -61,8 +64,10 @@ export class SalesPlanWriteService {
         const scope = await this.scopes.resolve(ctx);
         if (scope.kind === 'own') throw new ForbiddenError();
         const actor = this.actorOf(scope);
-        const department =
-            args.departmentErpId ?? (await this.accessScope.getOwnDepartmentId(ctx)) ?? null;
+        const territoryId = args.territoryId ? Number(args.territoryId) : null;
+        const department = territoryId
+            ? await this.territoryDepartment(ctx, territoryId, args.departmentErpId)
+            : (args.departmentErpId ?? (await this.accessScope.getOwnDepartmentId(ctx)) ?? null);
         if (!department) throw new UserInputError('Choose the department the plan is for');
         if (scope.departmentErpIds && !scope.departmentErpIds.includes(department)) {
             throw new ForbiddenError();
@@ -76,6 +81,7 @@ export class SalesPlanWriteService {
             periodStart: isDay(args.periodStart),
             periodEnd: isDay(args.periodEnd),
             departmentErpId: department,
+            territoryId,
             ownerAdministratorId: owner,
             parentPlanId,
             basis: args.basis,
@@ -87,10 +93,30 @@ export class SalesPlanWriteService {
             return plan.id as number;
         } catch (error) {
             if (isUniqueViolation(error)) {
-                throw new UserInputError('The department already has a plan for this period');
+                throw new UserInputError(
+                    territoryId
+                        ? 'The territory already has a plan for this period'
+                        : 'The department already has a plan for this period',
+                );
             }
             throw error;
         }
+    }
+
+    // The territory decides the department; one the caller does not see answers like a missing one.
+    private async territoryDepartment(
+        ctx: RequestContext,
+        territoryId: number,
+        named: string | null | undefined,
+    ): Promise<string> {
+        const territory = await this.territories.get(ctx, territoryId);
+        if (!territory) throw new EntityNotFoundError('Territory', String(territoryId));
+        if (named && named !== territory.departmentErpId) {
+            throw new UserInputError(
+                'The department of a territory plan is the territory department',
+            );
+        }
+        return territory.departmentErpId;
     }
 
     async saveLines(

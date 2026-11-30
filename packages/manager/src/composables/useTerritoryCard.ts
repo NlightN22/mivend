@@ -9,11 +9,12 @@ export interface TerritoryCardState {
     reload: () => void;
 }
 
-export function useTerritoryCard(id: Ref<string>): TerritoryCardState {
+export function useTerritoryCard(id: Ref<string>, skip = false): TerritoryCardState {
     const territory = ref<TerritoryCardData | null>(null);
     const failed = ref(false);
     const { loading, run } = useLatestRequest(
         async () => {
+            if (skip) return { ok: true as const, value: null };
             try {
                 return { ok: true as const, value: await fetchTerritory(id.value) };
             } catch (e) {

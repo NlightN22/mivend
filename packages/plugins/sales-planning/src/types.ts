@@ -47,12 +47,29 @@ export interface FrozenKpi {
     filters: Array<{ setCode: string }>;
 }
 
+// A territory plan freezes the composition it was built from; the assignee and the members are ERP ids.
+export interface PlanTerritorySnapshot {
+    id: string;
+    name: string;
+    channel: string;
+}
+
+export interface PlanAssigneeSnapshot {
+    administratorId: string;
+    erpId: string | null;
+}
+
 export interface PlanSnapshot {
     method: 'manual' | 'proportional';
     filters: Record<string, unknown>;
     baseline: Record<string, unknown> | null;
     kpis: Record<string, FrozenKpi>;
     sets: Record<string, FrozenSet>;
+    territory?: PlanTerritorySnapshot;
+    // Null: no assignee on the composition day, the plan carries the NO_ASSIGNEE warning.
+    assignee?: PlanAssigneeSnapshot | null;
+    members?: string[];
+    composedOn?: string;
 }
 
 export const OPEN_VERSION_STATUSES: readonly PlanVersionStatus[] = ['draft', 'submitted'];

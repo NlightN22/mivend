@@ -1,7 +1,7 @@
 import type { SalesPlan } from './entities/sales-plan.entity';
 import type { SalesPlanVersion } from './entities/sales-plan-version.entity';
 import type { SalesPlanDto, SalesPlanVersionDto } from './sales-plan-api.types';
-import { planVersionNumber } from './types';
+import { planVersionNumber, type PlanSnapshot } from './types';
 
 const asDate = (day: string | Date): Date =>
     day instanceof Date ? day : new Date(`${day}T00:00:00.000Z`);
@@ -26,6 +26,13 @@ export function toVersionDto(
     };
 }
 
+// The composition is frozen in the snapshot; a person without an assignee is a warning, never a silent gap.
+export function planWarnings(snapshot: PlanSnapshot | null): string[] {
+    if (!snapshot?.territory) return [];
+    if (!snapshot.assignee) return ['NO_ASSIGNEE'];
+    return snapshot.assignee.erpId ? [] : ['ASSIGNEE_WITHOUT_ERP_ID'];
+}
+
 export function toPlanDto(
     plan: SalesPlan,
     latest: SalesPlanVersion,
@@ -45,6 +52,10 @@ export function toPlanDto(
         ownerAdministratorId: may.wholeRead ? plan.ownerAdministratorId : null,
         ownerName: may.wholeRead ? (owners.get(plan.ownerAdministratorId) ?? null) : null,
         parentPlanId: plan.parentPlanId === null ? null : String(plan.parentPlanId),
+        territoryId: plan.territoryId === null ? null : String(plan.territoryId),
+        territoryName: latest.snapshot?.territory?.name ?? null,
+        territoryChannelName: latest.snapshot?.territory?.channel ?? null,
+        warnings: planWarnings(latest.snapshot),
         effectiveVersionId:
             plan.effectiveVersionId === null ? null : String(plan.effectiveVersionId),
         latestVersion: toVersionDto(plan, latest, may.wholeRead),

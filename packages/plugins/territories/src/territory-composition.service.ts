@@ -1,13 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { EntityNotFoundError, RequestContext, TransactionalConnection } from '@vendure/core';
-import { ctxQueryBounded } from 'shared';
+import { ctxQueryBounded, withAggregateLock } from 'shared';
 
+import { channelLockKey } from './territory-member.service';
 import { TerritoryReadService } from './territory-read.service';
-import type { TerritoryCompositionDto } from './types';
+import { assigneeLockKey } from './territory-write.service';
+import type { TerritoryCompositionDto, TerritoryDto } from './types';
 
 export const MAX_COMPOSITION_MEMBERS = 50_000;
 
-// The territory as a plan freezes it: the assignee and the members valid on one day.
+// The territory as a plan freezes it: the assignee and the members valid on one day, read under the writers' locks.
 @Injectable()
 export class TerritoryCompositionService {
     constructor(
@@ -23,6 +25,23 @@ export class TerritoryCompositionService {
     ): Promise<TerritoryCompositionDto> {
         const territory = await this.read.get(ctx, territoryId);
         if (!territory) throw new EntityNotFoundError('Territory', territoryId);
+        return withAggregateLock(
+            this.connection,
+            ctx,
+            channelLockKey(Number(territory.channelId)),
+            txCtx =>
+                withAggregateLock(this.connection, txCtx, assigneeLockKey(territoryId), inner =>
+                    this.readOn(inner, territory, day),
+                ),
+        );
+    }
+
+    private async readOn(
+        ctx: RequestContext,
+        territory: TerritoryDto,
+        day: string,
+    ): Promise<TerritoryCompositionDto> {
+        const territoryId = Number(territory.id);
         const assignees = await ctxQueryBounded<{ administratorId: string }>(
             this.connection,
             ctx,

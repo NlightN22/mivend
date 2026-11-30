@@ -69,6 +69,7 @@ beforeAll(async () => {
         connection,
         numbering as never,
         new SalesPlanKpiFreezeService(connection),
+        {} as never,
     );
 });
 

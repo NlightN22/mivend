@@ -35,10 +35,12 @@ export async function createSalesPlan(
     period: PlanPeriod,
     basis: SalesPlanBasis,
     kpiCodes: string[],
+    territoryId?: string,
 ): Promise<CreatedPlan> {
     const data = await adminApi(CreateSalesPlanDocument, {
         input: {
-            departmentErpId,
+            departmentErpId: territoryId ? undefined : departmentErpId,
+            territoryId,
             periodStart: asDateTime(period.start),
             periodEnd: asDateTime(period.end),
             basis,

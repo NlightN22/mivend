@@ -22,6 +22,7 @@ export default {
     },
     create: {
         title: 'Create sales plan',
+        territory: 'Territory',
         department: 'Department',
         departmentPlaceholder: 'Choose a department',
         departmentRequired: 'Choose the department the plan is for.',
@@ -82,6 +83,12 @@ export default {
     basis: {
         orders: 'Order turnover',
         sales: 'Sales net of returns',
+    },
+    warning: {
+        NO_ASSIGNEE:
+            'The territory had no assignee on the start date: the plan has no manager line. Revise the plan once someone is assigned.',
+        ASSIGNEE_WITHOUT_ERP_ID:
+            'The territory assignee has no ERP user: the plan has no manager line.',
     },
     card: {
         breadcrumb: 'Sales plans',

@@ -1,0 +1,204 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { DataSource } from 'typeorm';
+import { AutoIncrementIdStrategy } from '@vendure/core';
+import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-strategy';
+import type { TerritoryCompositionDto } from '@mivend/plugin-territories';
+import {
+    createTestConnection,
+    createTestSchema,
+    dropTestSchema,
+    testDataSourceConnectionOptions,
+    testRequestContext,
+    testSchemaOptions,
+} from 'shared';
+
+import { SalesPlan } from '../../entities/sales-plan.entity';
+import { SalesPlanLine } from '../../entities/sales-plan-line.entity';
+import { SalesPlanMetric } from '../../entities/sales-plan-metric.entity';
+import { SalesPlanVersion } from '../../entities/sales-plan-version.entity';
+import { SalesSliceSet } from '../../entities/sales-slice-set.entity';
+import { SalesSliceSetMember } from '../../entities/sales-slice-set-member.entity';
+import { SalesPlanKpiFreezeService } from '../../sales-plan-kpi-freeze.service';
+import { SalesPlanLifecycleService } from '../../sales-plan-lifecycle.service';
+import { SalesPlanTerritoryService } from '../../sales-plan-territory.service';
+import { SalesPlanService, type CreatePlanInput } from '../../sales-plan.service';
+
+// Real Postgres: the plan of a territory, its frozen composition and the per-territory unique index.
+let dataSource: DataSource;
+let plans: SalesPlanService;
+let lifecycle: SalesPlanLifecycleService;
+let sequence = 0;
+let composition: Record<number, TerritoryCompositionDto>;
+const erpIdOfAdministrator: Record<string, string | null> = {
+    '3': 'mgr-3',
+    '4': 'mgr-4',
+    '5': null,
+};
+
+const { schema, extra } = testSchemaOptions('sales_plan_territory');
+const ctx = testRequestContext;
+const ENTITIES = [
+    SalesPlan,
+    SalesPlanVersion,
+    SalesPlanLine,
+    SalesPlanMetric,
+    SalesSliceSet,
+    SalesSliceSetMember,
+];
+
+const territory = (
+    id: number,
+    over: Partial<TerritoryCompositionDto> = {},
+): TerritoryCompositionDto => ({
+    territoryId: String(id),
+    name: `Territory ${id}`,
+    channelName: 'b2b',
+    departmentErpId: 'dept-1',
+    assigneeAdministratorId: '3',
+    memberErpIds: ['c1', 'c2'],
+    ...over,
+});
+
+beforeAll(async () => {
+    setEntityIdStrategy(new AutoIncrementIdStrategy(), ENTITIES);
+    await createTestSchema(schema);
+    dataSource = new DataSource({
+        type: 'postgres',
+        ...testDataSourceConnectionOptions(),
+        schema,
+        extra,
+        entities: ENTITIES,
+        synchronize: true,
+    });
+    await dataSource.initialize();
+    const connection = createTestConnection(dataSource);
+    const administrators = {
+        getRepository: () => ({
+            findOneBy: async ({ id }: { id: string }) => ({
+                customFields: { erpId: erpIdOfAdministrator[id] },
+            }),
+        }),
+    };
+    const composer = { on: async (_c: unknown, id: number) => composition[id] };
+    const territories = new SalesPlanTerritoryService(administrators as never, composer as never);
+    const numbering = { next: async () => `001${String(++sequence).padStart(7, '0')}` };
+    plans = new SalesPlanService(
+        connection,
+        numbering as never,
+        new SalesPlanKpiFreezeService(connection),
+        territories,
+    );
+    lifecycle = new SalesPlanLifecycleService(connection);
+});
+
+afterAll(async () => {
+    await dataSource.destroy();
+    await dropTestSchema(schema);
+});
+
+beforeEach(async () => {
+    await dataSource.query(
+        'TRUNCATE sales_plan, sales_plan_version, sales_plan_line, sales_plan_metric, sales_slice_set, sales_slice_set_member RESTART IDENTITY',
+    );
+    await dataSource.query(
+        `INSERT INTO sales_plan_metric (code, name, additive, "definitionVersion") VALUES ('turnover', 'Turnover', true, 1)`,
+    );
+    composition = { 1: territory(1), 2: territory(2, { memberErpIds: ['c9'] }) };
+});
+
+const input = (territoryId: number): CreatePlanInput => ({
+    periodStart: '2026-12-01',
+    periodEnd: '2026-12-31',
+    departmentErpId: 'ignored',
+    territoryId,
+    ownerAdministratorId: '7',
+    basis: 'sales',
+    kpiCodes: ['turnover'],
+    createdByAdministratorId: '7',
+});
+
+const linesOf = (
+    versionId: number,
+): Promise<Array<{ kind: string; subjectId: string; amount: number }>> =>
+    dataSource.query(
+        `SELECT kind, "subjectId", amount::int AS amount FROM sales_plan_line WHERE "versionId" = $1 ORDER BY id`,
+        [versionId],
+    );
+
+describe('territory plan creation', () => {
+    it('takes the department from the territory and builds the lines and the snapshot from its composition', async () => {
+        const { plan, version } = await plans.createPlan(ctx, input(1));
+        expect(plan).toMatchObject({ departmentErpId: 'dept-1', territoryId: 1 });
+        expect((await linesOf(version.id as number)).map(l => `${l.kind}:${l.subjectId}`)).toEqual([
+            'department:dept-1',
+            'manager:mgr-3',
+            'customer:c1',
+            'customer:c2',
+        ]);
+        expect(version.snapshot).toMatchObject({
+            territory: { id: '1', name: 'Territory 1', channel: 'b2b' },
+            assignee: { administratorId: '3', erpId: 'mgr-3' },
+            members: ['c1', 'c2'],
+            composedOn: '2026-12-01',
+        });
+    });
+
+    it('creates no manager line when nobody is assigned on the period start', async () => {
+        composition[1] = territory(1, { assigneeAdministratorId: null });
+        const { version } = await plans.createPlan(ctx, input(1));
+        expect((await linesOf(version.id as number)).map(l => l.kind)).toEqual(['department']);
+        expect(version.snapshot?.assignee).toBeNull();
+    });
+
+    it('allows two territories of one department in one period and refuses a second plan of one territory', async () => {
+        await plans.createPlan(ctx, input(1));
+        await plans.createPlan(ctx, input(2));
+        await expect(plans.createPlan(ctx, input(1))).rejects.toMatchObject({
+            driverError: { code: '23505' },
+        });
+    });
+
+    it('does not follow later composition changes until a revision', async () => {
+        const { version } = await plans.createPlan(ctx, input(1));
+        composition[1] = territory(1, {
+            memberErpIds: ['c1', 'c2', 'c3'],
+            assigneeAdministratorId: '4',
+        });
+        expect((await linesOf(version.id as number)).map(l => l.subjectId)).toEqual([
+            'dept-1',
+            'mgr-3',
+            'c1',
+            'c2',
+        ]);
+    });
+});
+
+describe('territory plan revision', () => {
+    it('re-takes the composition on the revision date and keeps the amounts of lines that stay', async () => {
+        const { plan, version } = await plans.createPlan(ctx, input(1));
+        await dataSource.query(
+            `UPDATE sales_plan_line SET amount = 500, "targetAmount" = 500 WHERE "versionId" = $1 AND "subjectId" = 'c1'`,
+            [version.id],
+        );
+        await lifecycle.cancelDraft(ctx, version.id as number);
+        composition[1] = territory(1, { memberErpIds: ['c1', 'c3'], assigneeAdministratorId: '4' });
+
+        const next = await plans.revise(ctx, plan.id as number, null, '7');
+        const lines = await linesOf(next.id as number);
+        expect(lines.find(l => l.kind === 'manager')?.subjectId).toBe('mgr-4');
+        expect(lines.filter(l => l.kind === 'customer').map(l => l.subjectId)).toEqual([
+            'c1',
+            'c3',
+        ]);
+        expect(lines.find(l => l.subjectId === 'c1')?.amount).toBe(500);
+        expect(next.snapshot?.members).toEqual(['c1', 'c3']);
+        expect((await linesOf(version.id as number)).map(l => l.subjectId)).toContain('c2');
+    });
+
+    it('carries a warning snapshot when the assignee has no ERP id', async () => {
+        composition[1] = territory(1, { assigneeAdministratorId: '5' });
+        const { version } = await plans.createPlan(ctx, input(1));
+        expect(version.snapshot?.assignee).toEqual({ administratorId: '5', erpId: null });
+        expect((await linesOf(version.id as number)).map(l => l.kind)).toEqual(['department']);
+    });
+});

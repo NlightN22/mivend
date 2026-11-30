@@ -1,8 +1,7 @@
 # Sales territories (#433)
 
 A territory is the unit a sales plan is set on (`docs/sales-planning.md`); a person is only its current assignee.
-Stage 1 is the model, the rules and the admin API; the portal section, transfer requests and the plan integration
-come later. Plugin: `packages/plugins/territories`.
+The model, the rules, the admin API, the portal section and the plan integration are done; transfer requests come later. Plugin: `packages/plugins/territories`.
 
 ## Model
 
@@ -49,12 +48,14 @@ the whole channel) or `territory:<id>` (assignee) inside a transaction and reads
 A concurrent-writer test on real Postgres adds one counterparty to two territories at once: one succeeds, one fails
 with a clear error.
 
-## Plan interaction (stage after this one)
+## Plan interaction
 
-The manager line of a plan is the territory assignee on the date, the customer lines are the territory members; the
-composition is stored in the plan snapshot at creation or revision. An approved plan never changes: a counterparty
-added later shows as "outside the plan" in the fact until the next revision. The manager of a counterparty is derived
-from its territory; the initial fill comes from the current assignments.
+One plan is one territory (`docs/sales-planning.md`, "Territory plans"): the department and the channel come from the territory, the manager line is the
+assignee on the period start, the customer lines are the members on that date, and the composition is stored in the plan snapshot. An approved plan never
+changes; a revision re-takes the composition on its own date. A plan without an assignee on the date has no manager line and carries a warning. A counterparty
+added later shows as "outside the plan" in the fact until the next revision (fact side not built yet). The manager of a counterparty is derived from its
+territory; the initial fill comes from the current assignments. The plan reads the composition through `TerritoryCompositionService`, which takes
+`territory-channel:<channelId>` then `territory:<id>` (alphabetical order) so the members and the assignee come from one consistent state.
 
 ## Access
 
@@ -72,12 +73,12 @@ counterparty. No local sign-off step exists.
 ## Journal
 
 Every entity above is journaled by the change journal subscriber (`docs/change-journal.md`): who, what, before, after,
-when. The territory card reads it by `entityType` and `entityId`. Linking an entry to a transfer request is added with
+when. The territory card Journal tab reads the territory, its members and its assignees together (`territoryJournal`, newest first, paginated, searchable, needs `ReadTerritories` and `ReadChangeJournal`); the territory scope decides, and `Territory`, `TerritoryMember`, `TerritoryAssignee` have their scope rule in the versioning registry. Linking an entry to a transfer request is added with
 the request.
 
 ## Admin API
 
-Queries `salesChannels` (directory, optional `activeOnly`), `territories` (list, shared list filter engine; filter `channelId`, sort `channelName`), `territory`, `territoryMembers`, `counterpartiesWithoutTerritory`; mutations `createSalesChannel`, `renameSalesChannel`, `setSalesChannelActive` (names are checked under the lock `sales-channel-names`), `createTerritory(channelId)`,
+Queries `salesChannels` (directory, optional `activeOnly`), `territories` (list, shared list filter engine; filter `channelId`, sort `channelName`), `territory`, `territoryMembers` (option `search`: counterparty name, ERP id or tax number), `territoryJournal`, `counterpartiesWithoutTerritory`; mutations `createSalesChannel`, `renameSalesChannel`, `setSalesChannelActive` (names are checked under the lock `sales-channel-names`), `createTerritory(channelId)`,
 `addTerritoryMembers`, `closeTerritoryMembers`, `setTerritoryAssignee`. Lists are paginated on the server.
 
 ## Fill by filters and settings

@@ -20,6 +20,11 @@ const FIELDS: Record<string, FieldSpec> = {
     number: { kind: 'string', sql: `${PLAN}."number"` },
     department: { kind: 'string', sql: `${DEPARTMENT}."name"` },
     departmentErpId: { kind: 'string', sql: `NULLIF(${PLAN}."departmentErpId", '')` },
+    territoryId: {
+        kind: 'string',
+        sql: `${PLAN}."territoryId"::text`,
+        operators: ['eq', 'in'],
+    },
     status: {
         kind: 'string',
         sql: `${VERSION}."status"`,
