@@ -23,8 +23,8 @@ export const NEW_ORDER_POSTING: PostingState = {
     erpStatusBeforeUnposted: null,
 };
 
-// Not posted cancels and remembers the old status; posted restores it. A genuine ERP cancel is terminal
-// (the flag becomes null so a later posted event cannot reopen it).
+// Not posted cancels and remembers the old status; posted restores it. A genuine ERP cancel is reopened only by a
+// shipped or delivered status (a posted sale); any other later event leaves it cancelled.
 export function planExternalStatus(
     current: PostingState,
     incoming: string | null,
@@ -77,6 +77,11 @@ function planPosting(
                 dictionary.codeWith('externalDefault'),
             facts: { erpIsPosted: true, erpStatusBeforeUnposted: null },
         };
+    }
+    if (cancelledNow && current.erpIsPosted !== false && isPosted !== false && incoming !== null) {
+        if (dictionary.has(incoming, 'shipped') || dictionary.has(incoming, 'delivered')) {
+            return { status: incoming, facts: isPosted === true ? { erpIsPosted: true } : {} };
+        }
     }
     return {
         status: nextExternalErpStatus(current.erpStatus, incoming, dictionary),

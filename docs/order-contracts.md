@@ -469,8 +469,8 @@ string validated against the dictionary; `erpOrderStatus` stays the ERP's raw `s
   `externalDefault` (status of an external order whose status cannot be derived).
 - **Attributes decisions read:** `rank` (forward-only progression), `terminal`, `customerVisible`, `customerGroup`
   (storefront filter bucket), `warehouseStarted` (cancel refused), `shipped` (cancel refused, debt is in the ERP
-  balance, an external order becomes `Shipped`), `delivered`, `cancelled` (terminal on our side whatever the ERP later
-  reports, even if ERP unmarks the deletion), plus the pipeline roles above.
+  balance, an external order becomes `Shipped`), `delivered`, `cancelled` (an ERP cancel stays cancelled for every later status except a posted sale, a `shipped` or `delivered`
+  status, which reopens the order; unmarking the deletion alone does not), plus the pipeline roles above.
 - **Forward-only:** `OrderStatusDictionary.canAdvance` moves an order only to a higher rank; a `cancelled` status never
   moves; an unknown current status never blocks, an unknown next one does. The guard is mandatory: unposting a sales
   document drops the ERP facts back.
@@ -599,7 +599,7 @@ Today the consumer drops them as a `noop`. Decision: import them as real `Order`
   with an unknown product are skipped and the order total comes from `totalAmount`; such an order is flagged
   `externalLinesIncomplete` (cleared when a later event resolves every line) and the skipped count is logged.
 - **Status is forward-only.** An existing external order follows the same rule as a mivend order: `erpStatus`
-  and the Vendure state only advance (`canAdvanceErpStatus`), `CANCELLED` is terminal, and an event without
+  and the Vendure state only advance (`canAdvanceErpStatus`), `CANCELLED` is left only by a posted sale (a `shipped` or `delivered` status), and an event without
   status facts leaves both untouched (it still refreshes the raw status, document number and totals). A sparse
   event never clears a known counterparty or document number.
 - **Branch.** The order copies `Counterparty.branchId` (also when the counterparty is attached later); a

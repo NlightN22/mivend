@@ -34,13 +34,14 @@ Handler: `packages/plugins/erp-integration/src/handlers/order-changed.handler.ts
 - `is_posted` (OrderChanged 41, OrderState 17) on an external order is kept in `erpIsPosted`. `false` stores the
   current status in `erpStatusBeforeUnposted` and sets the dictionary's `cancelled` status; a later `true` restores
   that status (the event's status, then the default, when none was saved) and clears the saved one. Repeats change
-  nothing. A genuine ERP cancel (the event itself derives `cancelled`) is terminal: `erpIsPosted` and the saved status
-  become null, so a later `true` cannot reopen it, and a cancelled order with `erpIsPosted` not false is never marked
-  not posted. Absent changes nothing; mivend orders are not affected. An empty `customerId` means no counterparty.
+  nothing. A genuine ERP cancel (the event itself derives `cancelled`) clears `erpIsPosted` and the saved status, so a later
+  `true` alone does not restore it, and a cancelled order with `erpIsPosted` not false is never marked not posted. It is
+  reopened only by a posted sale: a later event whose derived status is `shipped` or `delivered` (and not unposted, not
+  deletion-marked) moves the order to that status; any other status leaves it cancelled. Absent changes nothing; mivend orders are not affected. An empty `customerId` means no counterparty.
 
 - `marked_for_deletion` (OrderChanged 18; the contract has no `is_deletion_marked` here) on an external order acts
   like not posted: the order is cancelled, the status held before is remembered and restored when the mark is
-  removed, a genuine ERP cancel stays terminal. The last received value is kept in `erpMarkedForDeletion`, and while it
+  removed, a genuine ERP cancel is reopened only by a shipped or delivered status. The last received value is kept in `erpMarkedForDeletion`, and while it
   is true a posted event without a mark of its own (order state) does not reopen the order. An unknown marked order is
   created cancelled, unless its order date is already older than the retention window below: then it is not created
   and the event is a no-op with that reason (the cleaner would remove it anyway). These skipped events end with outcome `noop`,
