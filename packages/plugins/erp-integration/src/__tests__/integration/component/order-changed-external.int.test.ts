@@ -221,6 +221,7 @@ beforeAll(async () => {
         resolver,
         statusReference,
         orderVersions,
+        { skippedAsExpired: async () => new Set<string>() } as never,
     );
     // The ERP sends the derived status and paid amount on order-state, the rest on order-changed.
     handler = {

@@ -60,6 +60,7 @@ import { UnitLookupService } from './unit-lookup.service';
 import { CurrencyResolver } from './currency-resolver.service';
 import { OrganizationBankRequisitesService } from './organization-bank-requisites.service';
 import { OrderLineResolver } from './handlers/order-line-resolver';
+import { SkippedOrderLookup } from './handlers/skipped-order.lookup';
 import { SearchResultSalesUnitResolver } from './search-result-sales-unit.resolver';
 import { SearchResultPackagingLevelsResolver } from './search-result-packaging-levels.resolver';
 import { SearchResultPackagingLevelsService } from './search-result-packaging-levels.service';
@@ -189,6 +190,7 @@ import { OrderSubmittedBuilder } from './order-submitted.builder';
         CurrencyResolver,
         OrganizationBankRequisitesService,
         OrderLineResolver,
+        SkippedOrderLookup,
         ProductPackagingLevelsService,
         VariantSalesUnitService,
         SearchResultPackagingLevelsService,

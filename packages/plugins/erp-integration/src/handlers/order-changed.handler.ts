@@ -13,6 +13,7 @@ import { inboundApplied, inboundNoop } from './inbound-stream-handler';
 import type { InboundOutcome, InboundStreamHandler } from './inbound-stream-handler';
 import { decideOrderChangedRoute } from './order-changed-route';
 import { OrderLineResolver } from './order-line-resolver';
+import { RETENTION_SKIP_REASON } from './order-skip-reasons';
 import { parseTimestamp } from './settlement-payload';
 
 // Applies the erp.order.events.v1 `changed` stream (the order document's own data); reserve, derived status and
@@ -87,9 +88,7 @@ export class OrderChangedStreamHandler implements InboundStreamHandler {
             orderDate &&
             (await this.retention.isBeyondWindow(ctx, orderDate))
         ) {
-            return inboundNoop(
-                `order-changed ${entityId}: deletion-marked order older than the retention window, not created`,
-            );
+            return inboundNoop(`order-changed ${entityId}: ${RETENTION_SKIP_REASON}`);
         }
 
         const resolved = await this.lineResolver.resolve(

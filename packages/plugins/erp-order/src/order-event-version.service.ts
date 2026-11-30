@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Order, RequestContext, TransactionalConnection } from '@vendure/core';
-import { isNewerVersion, withAggregateLock } from 'shared';
+import { ctxQueryBounded, isNewerVersion, lockAggregates, withAggregateLock } from 'shared';
 
 export type OrderEventStream = 'order-changed' | 'order-state';
 
@@ -8,6 +8,14 @@ const COLUMN: Record<OrderEventStream, string> = {
     'order-changed': 'customFieldsErpchangedversion',
     'order-state': 'customFieldsErpstateversion',
 };
+
+export interface OrderBatchState {
+    orderId: string;
+    isExternal: boolean;
+    storedVersion: string | null;
+}
+
+const BATCH_IDS_MAX = 1000;
 
 export type OrderEventGuardResult<T> = { stale: true } | { stale: false; value: T };
 
@@ -47,6 +55,64 @@ export class OrderEventVersionService {
                 }
                 return { stale: false, value };
             },
+        );
+    }
+
+    // One query for a batch: the stored order and its stream version per ERP order id (absent id: no order stored).
+    async loadBatch(
+        ctx: RequestContext,
+        stream: OrderEventStream,
+        erpOrderIds: string[],
+    ): Promise<Map<string, OrderBatchState>> {
+        const column = COLUMN[stream];
+        const rows = await ctxQueryBounded<{
+            erpOrderId: string;
+            id: string;
+            isExternal: boolean | null;
+            stored: string | null;
+        }>(
+            this.connection,
+            ctx,
+            `SELECT "customFieldsErporderid" AS "erpOrderId", id,
+                    "customFieldsIsexternal" AS "isExternal", "${column}" AS stored
+               FROM "order" WHERE "customFieldsErporderid" = ANY($1::text[]) ORDER BY id`,
+            [erpOrderIds],
+            BATCH_IDS_MAX,
+        );
+        const found = new Map<string, OrderBatchState>();
+        for (const row of rows) {
+            if (found.has(row.erpOrderId)) continue;
+            found.set(row.erpOrderId, {
+                orderId: String(row.id),
+                isExternal: row.isExternal === true,
+                storedVersion: row.stored,
+            });
+        }
+        return found;
+    }
+
+    // Same lock key as apply(), taken for the whole batch in one statement in a stable order.
+    async lockBatch(ctx: RequestContext, erpOrderIds: string[]): Promise<void> {
+        await lockAggregates(
+            this.connection,
+            ctx,
+            erpOrderIds.map(id => `order-event-version:${id}`),
+        );
+    }
+
+    // Writes the newest applied version per order in one statement; the caller holds the batch locks.
+    async recordBatch(
+        ctx: RequestContext,
+        stream: OrderEventStream,
+        versions: Map<string, string>,
+    ): Promise<void> {
+        if (versions.size === 0) return;
+        const column = COLUMN[stream];
+        await this.connection.getRepository(ctx, Order).query(
+            `UPDATE "order" SET "${column}" = v.version
+               FROM unnest($1::text[], $2::text[]) AS v(erp_id, version)
+              WHERE "customFieldsErporderid" = v.erp_id`,
+            [[...versions.keys()], [...versions.values()]],
         );
     }
 }

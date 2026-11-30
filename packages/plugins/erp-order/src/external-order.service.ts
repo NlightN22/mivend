@@ -25,6 +25,7 @@ import type {
     ExternalOrderResult,
     OrderErpFacts,
 } from './external-order.types';
+import type { OrderStatusDictionary } from './order-status-dictionary';
 import './types';
 
 export const externalOrderLockKey = (erpOrderId: string): string => `external-order:${erpOrderId}`;
@@ -125,6 +126,7 @@ export class ExternalOrderService {
             paidAmountMinor: number | null;
             erpFacts: OrderErpFacts;
         },
+        preloadedDictionary?: OrderStatusDictionary,
     ): Promise<boolean> {
         return withAggregateLock(
             this.connection,
@@ -133,7 +135,8 @@ export class ExternalOrderService {
             async txCtx => {
                 const existing = await this.findByErpOrderId(txCtx, erpOrderId);
                 if (!existing?.isExternal) return false;
-                const dictionary = await this.statusReference.dictionary(txCtx);
+                const dictionary =
+                    preloadedDictionary ?? (await this.statusReference.dictionary(txCtx));
                 const { status: nextStatus, facts } = planExternalStatus(
                     existing,
                     derived.erpStatus,

@@ -29,6 +29,7 @@ function setup(
         applyDerived: vi.fn().mockResolvedValue(true),
     };
     const resolve = vi.fn().mockResolvedValue(resolved);
+    const skipped = vi.fn().mockResolvedValue(new Set<string>());
     const handler = new OrderStateStreamHandler(
         sync as never,
         external as never,
@@ -40,8 +41,9 @@ function setup(
             }),
         } as never,
         passThroughOrderVersions,
+        { skippedAsExpired: skipped } as never,
     );
-    return { handler, sync, external, resolve };
+    return { handler, sync, external, resolve, skipped };
 }
 
 const mivend = { id: '1', isExternal: false };
@@ -156,6 +158,14 @@ describe('OrderStateStreamHandler', () => {
         await expect(handler.apply(ctx, 'o-1', {})).rejects.toBeInstanceOf(UnknownOrderUuidError);
     });
 
+    it('ends an event for an order deliberately not created as a noop instead of retrying', async () => {
+        const { handler, skipped } = setup(null);
+        skipped.mockResolvedValue(new Set(['o-1']));
+        const outcome = await handler.apply(ctx, 'o-1', {});
+        expect(outcome).toMatchObject({ kind: 'noop' });
+        expect((outcome as { reason: string }).reason).toContain('deliberately not created');
+    });
+
     it('applies the derived values to an ERP-created order through the external order service', async () => {
         const { handler, sync, external, resolve } = setup({ id: '2', isExternal: true });
 
@@ -163,13 +173,18 @@ describe('OrderStateStreamHandler', () => {
 
         expect(resolve).not.toHaveBeenCalled();
         expect(sync.handleOrderState).not.toHaveBeenCalled();
-        expect(external.applyDerived).toHaveBeenCalledWith(ctx, 'o-2', {
-            erpStatus: 'DELIVERED',
-            isPosted: null,
-            erpStatusAt: null,
-            paidAmountMinor: 500,
-            erpFacts: {},
-        });
+        expect(external.applyDerived).toHaveBeenCalledWith(
+            ctx,
+            'o-2',
+            {
+                erpStatus: 'DELIVERED',
+                isPosted: null,
+                erpStatusAt: null,
+                paidAmountMinor: 500,
+                erpFacts: {},
+            },
+            undefined,
+        );
     });
 
     it('applies the same event twice to the same arguments (idempotent input)', async () => {
