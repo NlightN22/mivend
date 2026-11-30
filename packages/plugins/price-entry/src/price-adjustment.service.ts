@@ -110,7 +110,14 @@ export class PriceAdjustmentService {
             : 'apply-directly';
 
         if (decision === 'apply-directly') {
-            if (!ctx.userHasPermissions([CustomPermission.AdjustPriceWithinLimit.Permission])) {
+            const floorHeld = findings.some(f => f.checkCode === PRICE_FLOOR_CHECK_CODE);
+            const allowed = floorHeld
+                ? [
+                      CustomPermission.AdjustPriceWithinLimit.Permission,
+                      CustomPermission.RequestPriceAdjustmentApproval.Permission,
+                  ]
+                : [CustomPermission.AdjustPriceWithinLimit.Permission];
+            if (!allowed.some(permission => ctx.userHasPermissions([permission]))) {
                 throw new ForbiddenError();
             }
             await this.applyPrice(

@@ -175,6 +175,19 @@ describe('PriceAdjustmentService', () => {
             expect(orderService.adjustOrderLine).not.toHaveBeenCalled();
         });
 
+        it('lets a caller with only RequestPriceAdjustmentApproval apply a floor-only price held by the order approval', async () => {
+            checks.evaluate.mockResolvedValue({
+                findings: [floorFinding],
+                strongestConsequence: 'require-approval',
+            });
+            const ctx = mockCtx(['RequestPriceAdjustmentApproval']);
+
+            const result = await service.requestAdjustment(ctx, 'order-1', 'line-1', 9000);
+
+            expect(result).toEqual({ decision: 'apply-directly', approvalRequestId: null });
+            expect(orderService.adjustOrderLine).toHaveBeenCalled();
+        });
+
         it('creates an ApprovalRequest instead of applying when the policy requires approval', async () => {
             checks.evaluate.mockResolvedValue({
                 findings: [limitFinding],
