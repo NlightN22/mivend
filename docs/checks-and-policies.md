@@ -154,7 +154,8 @@ and checks are registered by the plugins that own them (the one exception is the
   abort the reserve's transaction. A manual or external-approval reserve of a held order is refused with the reason; the approvals sweep that retries it logs the refusal on every pass while the hold stays, and the held finding stays on the order card.
 - **Hard controls.** A provider with `hard: true` cannot be disabled or weakened below `hold` by a policy row at
   `pre-reserve` and `pre-send-to-erp` (an update is rejected, a stored weaker row is raised at run time and in the policy list). The
-  data and stock controls are hard.
+  order data controls are hard (export data, seller organization, contract, freight trading point); the organization
+  stock and the organization contract controls stay `warn` by policy until the register data is verified against the ERP.
 - **Stale.** `markStale(ctx, subjectType, subjectId)` (under the same lock) flags stored rows; a
   subject with no stored findings has nothing to flag, callers needing freshness re-run. Data
   handlers (stock-organization, storage-location, contract) do not mark in their own transaction:

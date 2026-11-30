@@ -164,32 +164,32 @@ describe('ERP-requirement checks on real order data', () => {
 });
 
 describe('policy as data', () => {
-    it('the organization stock control holds by default and no policy row can loosen it', async () => {
+    it('the organization stock control only warns by default; a policy may set hold and then every trigger is held', async () => {
         const orderId = await w.seedOrder([
             { sku: 'A', productErpId: 'p-1', organizationErpId: 'org-1', quantity: 5 },
         ]);
         await w.seedAssignment('p-1', 'org-1');
 
-        expect(await w.orderChecks.isHeld(w.ctx, orderId)).toBe(true);
-        await expect(
-            w.policies.update(w.ctx, {
-                checkCode: 'erp.organization-stock',
-                stage: 'pre-reserve',
-                consequence: 'warn',
-                enabled: true,
-            }),
-        ).rejects.toThrow(/hard control/);
+        expect(await w.orderChecks.isHeld(w.ctx, orderId)).toBe(false);
+
+        await w.policies.update(w.ctx, {
+            checkCode: 'erp.organization-stock',
+            stage: 'pre-reserve',
+            consequence: 'hold',
+            enabled: true,
+        });
+
         expect(await w.orderChecks.isHeld(w.ctx, orderId)).toBe(true);
     });
 
     it('the policy list shows a stored weak row of a hard control as it runs', async () => {
         await w.orderChecks.isHeld(w.ctx, await w.seedOrder([]));
         await w.dataSource.query(
-            `UPDATE check_policy SET consequence = 'warn', enabled = false WHERE "checkCode" = 'erp.organization-stock' AND stage = 'pre-reserve'`,
+            `UPDATE check_policy SET consequence = 'warn', enabled = false WHERE "checkCode" = 'erp.export-data-missing' AND stage = 'pre-reserve'`,
         );
         const rows = await w.policies.list(w.ctx, 'order');
         const row = rows.find(
-            r => r.checkCode === 'erp.organization-stock' && r.stage === 'pre-reserve',
+            r => r.checkCode === 'erp.export-data-missing' && r.stage === 'pre-reserve',
         );
         expect(row).toMatchObject({ consequence: 'hold', enabled: true });
     });

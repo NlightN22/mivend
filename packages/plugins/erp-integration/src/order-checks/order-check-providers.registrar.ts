@@ -25,7 +25,6 @@ export class OrderCheckProvidersRegistrar implements OnModuleInit {
             code: CONTRACT_WITH_STORAGE_ORGANIZATION,
             subjectType: ORDER_SUBJECT_TYPE,
             stages: STAGES,
-            hard: true,
             description:
                 'ERP requirement: the buyer needs an active customer contract with the organization that sells the order line.',
             evaluate: async (subject, { ctx }) =>
@@ -38,7 +37,6 @@ export class OrderCheckProvidersRegistrar implements OnModuleInit {
             code: ORGANIZATION_STOCK,
             subjectType: ORDER_SUBJECT_TYPE,
             stages: STAGES,
-            hard: true,
             description:
                 'ERP requirement: the organization that sells the order line must hold the ordered quantity.',
             evaluate: async (subject, { ctx }) =>
