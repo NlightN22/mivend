@@ -858,6 +858,8 @@ The checkout list below mixes a form (proforma invoice, online) with terms (defe
 | No limit | bank proforma invoice | proforma invoices generated and opened at once | immediately with a short reserve; a manager marks paid (no automatic tracking yet) | no |
 | No limit | card online | payment page at once | after payment | no |
 
+- A card payment is not held at placement for a floor approval (`floorApproval` is false for card): the customer pays, then the
+  order waits for the external floor approval (`docs/external-approvals.md`); there is no manager override (#436).
 - Prepayment orders go to the ERP at placement with `reserveUntil` = placement + N days (default 3, a business
   setting in the manager portal, not the Vendure admin); expiry follows the standard reserve auto-cancel (#194).
 - Card payment amount = existing excess over the limit (max(0, exposure - limit), before this order) + the full

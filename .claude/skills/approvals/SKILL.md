@@ -11,8 +11,8 @@ intermediate one inside a plugin. Mivend computes the facts, stores the document
 service's result; the service decides who approves and shows the task.
 
 The legacy `approval-workflow` plugin is not a model for new work and is not used for new kinds. The rule is for new
-kinds: the existing order path stays as documented in `docs/external-approvals.md` (`NEEDS_MANAGER_DECISION` and the
-manager override with its own right when the service rejects or fails) and is not a model to copy; do not "fix" it.
+kinds: the existing order path stays as documented in `docs/external-approvals.md` (`NEEDS_MANAGER_DECISION`: the floor price
+and the credit limit are hard bans, there is no manager override, the manager changes or cancels the order) and is not a model to copy; do not "fix" it.
 
 ## What mivend owns and what the service owns
 

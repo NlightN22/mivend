@@ -133,13 +133,13 @@ in price-entry: the floor and purchase price are computed server side, ERP-origi
   and `participants.purchaseResponsible` is omitted because the product master carries no purchase responsible.
 - A product on a flagged line without an ERP id cannot be requested: the order is held (`approvalState`
   `NEEDS_MANAGER_DECISION`, `approvalReason` `FLOOR_PRODUCT_WITHOUT_ERP_ID`, no request).
-- A customer without an assigned manager is refused at placement like an over-limit one (`NO_ASSIGNED_MANAGER`).
+- A customer without an assigned manager is refused at placement like an over-limit one (`NO_ASSIGNED_MANAGER`); an order that still reaches the flow without one is held (`FLOOR_NO_MANAGER`), never passed.
 - Placement: the floor is an input of `decidePlacement` (`floorApproval`); a cash or deferred order with such a line goes to
   `manager-confirmation`, so the automatic reserve does not run, and the placement listener writes the request. A card
-  order is reserved after payment and meets `ApprovalPendingError` as usual.
+  order is not held at placement for a floor approval (`floorApproval` is false for card): the customer pays, the order is reserved after payment and meets `ApprovalPendingError` as usual, so it then waits for the approval.
 - Last guard before the ERP: `order-submitted.builder.ts` asks `OrderFloorGuardService.blocksSend` (read only) and skips with the
   approval reason when the order would need a floor approval and the latest request of the current body is not approved
-  (a manager override passes). The sweep (`FloorApprovalKind.findUnrequested`, orders waiting or reserved, not sent, updated 5 min to 7 days ago,
+  (no override passes; a held order is always blocked). The sweep (`FloorApprovalKind.findUnrequested`, orders waiting or reserved, not sent, updated more than 5 min ago,
   scanned in a bounded batch) queues the missing request. A manager confirming before the request exists is covered by this guard.
 - A manager's manual price below the floor (`requestPriceAdjustment`, check `manager.price-adjustment-floor`) opens no internal
   `priceAdjustmentApproval` request any more: the price is applied to the line at once and `OrderLinesEditedEvent` (kind `discount`)
@@ -224,7 +224,7 @@ only partly visible); above a ceiling the read fails with the shared `QUERY_TOO_
 
 ## Order mechanics
 
-The reservation gate, release on approval, manager override, cancel rule, edit re-evaluation, export skip and the
+The reservation gate, release on approval, cancel rule, edit re-evaluation, export skip and the
 no-manager placement refusal are described in `docs/order-flow.md` ("External approval state").
 
 ## Health and reconciliation
@@ -245,16 +245,22 @@ exchange health reads) compares requests sent with results received, and the man
 - Reads are SQL aggregates; migration `ExternalApprovalHealthIndexes1791615200000` (non-transactional, `CONCURRENTLY`, validity checked) adds two partial indexes (open
   requests by status and send time, and orders whose approval state is not `NOT_REQUIRED`).
 
-## Manager override and edits
+## No manager override, edits and holds
 
-- A staff confirmation of an order in `NEEDS_MANAGER_DECISION` (manual reservation) is the override. It sets
-  `approvalReason` to the stable code `MANAGER_OVERRIDE` (`MANAGER_OVERRIDE_APPROVAL_CODE` in `shared`; the manager
-  portal translates it), completes the order's latest request with outcome
-  `manager-approved` and `outcomeReason` `administrator <id>` (the id stamped on the manual reservation), which also
-  stops the sender and keeps it out of the waiting and failed counts, and adds a non-public order note. A rejected
-  outcome on that request is overwritten; the raw result row stays in the results table.
-- The 5-minute sweep also applies the override from the stored state (`NEEDS_MANAGER_DECISION` plus an active manual
-  reservation), so a lost reservation event does not leave the order blocked.
+- The floor price and the credit limit are hard bans decided only by the external approvals service (#436). A staff
+  confirmation or manual reservation of an order in `AWAITING_APPROVAL` or `NEEDS_MANAGER_DECISION` is refused
+  (`ApprovalPendingError`, codes `APPROVAL_PENDING` / `APPROVAL_NOT_PASSED`; the manager portal shows a translated
+  message). After a rejection, a return or a failed request the manager changes the order (a new request version through
+  the edit path) or cancels it. `NEEDS_MANAGER_DECISION` therefore means: change or cancel the order.
+- A kind that cannot be requested still blocks: no customer, counterparty or assigned manager (`FLOOR_NO_MANAGER`,
+  `CREDIT_NO_MANAGER`) or a product without an ERP id (`FLOOR_PRODUCT_WITHOUT_ERP_ID`) holds the order in
+  `NEEDS_MANAGER_DECISION` with that reason, in every approval state except while another request is open. The
+  aggregate (`computeOrderApproval` with the holds) decides the state; an approved credit never releases an order that
+  has a floor hold, and the floor send guard blocks a held order whatever its state.
+- An edit withdraws the open requests of a kind that is no longer needed while another stays; a withdrawn request
+  (cancel intent set) is out of the aggregate and a late result for it is recorded as `stale`, never applied. A request
+  that ended locally without an approval id is logged as a warning.
+- The sweep for orders without a request has no age ceiling: a long-held order still gets its request.
 - Editing lines or delivery is refused once the order is sent to the ERP (`OrderLineEditGuard`: ERP id, or a
   submission already sent), so an edit event never reaches `reevaluateEditedOrder` for an exported order; an edit
   before export releases the reservation, so a held order is re-evaluated, never an exported one.
@@ -263,7 +269,7 @@ exchange health reads) compares requests sent with results received, and the man
 
 An order whose approval state is not `NOT_REQUIRED` shows an "External approval" block with a status badge
 (translated by the portal) and the reason. `approvalReason` holds a stable code (`REQUEST_FAILED`, `APPROVAL_REJECTED`,
-`APPROVAL_RETURNED`, `APPROVAL_CANCELLED`, `MANAGER_OVERRIDE`; `APPROVAL_REASON_CODES` in `shared`) that the portal
+`APPROVAL_RETURNED`, `APPROVAL_CANCELLED`, `PRICE_BELOW_FLOOR`, `FLOOR_PRODUCT_WITHOUT_ERP_ID`, `FLOOR_NO_MANAGER`, `CREDIT_NO_MANAGER`; `APPROVAL_REASON_CODES` in `shared`) that the portal
 translates (an unknown code is shown as it is); `approvalDetail` holds the data next to it: the approver's last comment, or
 `HTTP <status>` / the short error class of a failed request, shown as data. `approvalState`, `approvalReason` and
 `approvalDetail` are not in the shop API (`public: false`) and read-only; staff read them through the admin API.
