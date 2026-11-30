@@ -65,8 +65,16 @@ export function useNavItems(approvalsBadgeCount: Ref<number>): UseNavItems {
                 : []),
             ...(authStore.hasPermission('ReadTerritories')
                 ? [
-                      { label: t('shell.nav.territories'), path: '/territories', icon: 'territories' },
-                      { label: t('shell.nav.territoryCoverage'), path: '/territory-coverage', icon: 'territoryCoverage' },
+                      {
+                          label: t('shell.nav.territories'),
+                          path: '/territories',
+                          icon: 'territories',
+                      },
+                      {
+                          label: t('shell.nav.territoryCoverage'),
+                          path: '/territory-coverage',
+                          icon: 'territoryCoverage',
+                      },
                   ]
                 : []),
         ];
@@ -79,7 +87,9 @@ export function useNavItems(approvalsBadgeCount: Ref<number>): UseNavItems {
                 ? [{ label: t('shell.nav.documents'), icon: 'documents', children: documents }]
                 : []),
             ...settlements,
-            ...(planning.length ? [{ label: t('shell.nav.planning'), icon: 'planning', children: planning }] : []),
+            ...(planning.length
+                ? [{ label: t('shell.nav.planning'), icon: 'planning', children: planning }]
+                : []),
             ...(sales
                 ? [
                       {

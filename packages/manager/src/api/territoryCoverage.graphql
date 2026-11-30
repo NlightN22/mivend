@@ -10,10 +10,7 @@ query TerritoryCoverage {
     }
 }
 
-query CounterpartiesWithoutTerritory(
-    $channelId: ID!
-    $options: UnassignedCounterpartyListOptions
-) {
+query CounterpartiesWithoutTerritory($channelId: ID!, $options: UnassignedCounterpartyListOptions) {
     counterpartiesWithoutTerritory(channelId: $channelId, options: $options) {
         items {
             id

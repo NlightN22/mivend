@@ -49,7 +49,9 @@ const key = (part: string): string => `notificationSettings.types.${props.type.c
                 >{{ t('notificationSettings.clear') }}</MvButton
             >
         </div>
-        <MvNotice v-if="failed" variant="warning">{{ t('notificationSettings.saveFailed') }}</MvNotice>
+        <MvNotice v-if="failed" variant="warning">{{
+            t('notificationSettings.saveFailed')
+        }}</MvNotice>
     </li>
 </template>
 
