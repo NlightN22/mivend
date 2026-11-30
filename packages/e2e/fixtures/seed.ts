@@ -225,6 +225,39 @@ export const seedRecords = [
         type: 'price' as const,
         data: { productExternalId: 'e2e-prod-005', priceTypeCode: 'WHOLESALE', price: 252 },
     },
+    // Purchase prices give every product a floor; without one an order line is held as no-floor (#436).
+    {
+        type: 'price' as const,
+        data: { productExternalId: 'e2e-prod-001', priceTypeCode: 'PURCHASE', price: 500 },
+    },
+    {
+        type: 'price' as const,
+        data: { productExternalId: 'e2e-prod-002', priceTypeCode: 'PURCHASE', price: 200 },
+    },
+    {
+        type: 'price' as const,
+        data: { productExternalId: 'e2e-prod-003', priceTypeCode: 'PURCHASE', price: 700 },
+    },
+    {
+        type: 'price' as const,
+        data: { productExternalId: 'e2e-prod-004', priceTypeCode: 'PURCHASE', price: 260 },
+    },
+    {
+        type: 'price' as const,
+        data: { productExternalId: 'e2e-prod-008', priceTypeCode: 'PURCHASE', price: 400 },
+    },
+    {
+        type: 'price' as const,
+        data: { productExternalId: 'e2e-prod-006', priceTypeCode: 'PURCHASE', price: 320 },
+    },
+    {
+        type: 'price' as const,
+        data: { productExternalId: 'e2e-prod-007', priceTypeCode: 'PURCHASE', price: 460 },
+    },
+    {
+        type: 'price' as const,
+        data: { productExternalId: 'e2e-prod-005', priceTypeCode: 'PURCHASE', price: 160 },
+    },
     // product.stockOnHand is set only on create, never on update, so repeated e2e runs drain it;
     // stock records update by SKU on every run, keeping global-setup idempotent.
     {
