@@ -48,9 +48,11 @@ const reasonView = computed(() => (props.reason ? approvalReasonView(props.reaso
             {{ t('externalApprovals.order.kindFloor') }}
         </p>
         <p v-if="reasonView" class="external-approval__reason">
-            <span class="external-approval__hint">{{ t('externalApprovals.order.reason') }}</span>
-            {{ reasonView.key ? t(reasonView.key) : reasonView.text }}
-            <span v-if="detail" class="external-approval__hint">{{ detail }}</span>
+            <span>
+                <span class="external-approval__hint">{{ t('externalApprovals.order.reason') }}</span>
+                {{ reasonView.key ? t(reasonView.key) : reasonView.text }}
+                <span v-if="detail" class="external-approval__hint">{{ detail }}</span>
+            </span>
         </p>
         <p v-if="approvalUrl" class="external-approval__reason">
             <ApprovalServiceLink :url="approvalUrl" />
