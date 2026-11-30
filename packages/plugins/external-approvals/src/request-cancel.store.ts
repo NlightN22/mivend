@@ -57,11 +57,11 @@ export class SqlRequestCancelStore {
             const ended = await ctxQuery<Array<{ id: number }>>(
                 this.connection,
                 txCtx,
-                `UPDATE external_approval_request
+                `WITH upd AS (UPDATE external_approval_request
                     SET ${COMPLETE_LOCALLY}, "cancelledAt" = now(), "updatedAt" = now()
                   WHERE "cancelKey" IS NOT NULL AND "cancelledAt" IS NULL AND "approvalId" IS NULL
                     AND status IN ('queued', 'sent') AND "nextRetryAt" <= $1
-                RETURNING id`,
+                RETURNING id) SELECT id FROM upd`,
                 [now],
             );
             if (ended.length > 0) {
