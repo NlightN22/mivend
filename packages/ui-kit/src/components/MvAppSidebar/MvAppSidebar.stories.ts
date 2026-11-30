@@ -23,7 +23,12 @@ const meta: Meta<typeof MvAppSidebar> = {
     argTypes: {
         sectionTitle: { control: 'text' },
     },
-    args: { items: ITEMS, sectionTitle: 'Workspace' },
+    args: {
+        items: ITEMS,
+        sectionTitle: 'Workspace',
+        collapseLabel: 'Collapse menu',
+        expandLabel: 'Expand menu',
+    },
 };
 
 export default meta;
@@ -39,6 +44,15 @@ export const Default: Story = {
 
 export const NoSectionTitle: Story = {
     args: { sectionTitle: '' },
+    render: args => ({
+        components: { MvAppSidebar },
+        setup: () => ({ args }),
+        template: '<div style="height: 480px;"><MvAppSidebar v-bind="args" /></div>',
+    }),
+};
+
+export const Collapsed: Story = {
+    args: { collapsed: true },
     render: args => ({
         components: { MvAppSidebar },
         setup: () => ({ args }),

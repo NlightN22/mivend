@@ -16,15 +16,10 @@ withDefaults(
         items: AppSidebarItem[];
         sectionTitle?: string;
         collapsed?: boolean;
-        collapseLabel?: string;
-        expandLabel?: string;
+        collapseLabel: string;
+        expandLabel: string;
     }>(),
-    {
-        sectionTitle: '',
-        collapsed: false,
-        collapseLabel: 'Collapse menu',
-        expandLabel: 'Expand menu',
-    },
+    { sectionTitle: '', collapsed: false },
 );
 const emit = defineEmits<{ 'update:collapsed': [value: boolean] }>();
 
