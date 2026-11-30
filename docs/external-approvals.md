@@ -238,3 +238,14 @@ The approval card link in the portal is built from the approval id and `EXTERNAL
 
 The task "counterparties without a territory" (`docs/territories.md`) carries at most 500 items in its body to Work, oldest first; the full total stays only in our
 episode row (`external_territory_task_episode`), because Work has no field for it.
+
+## Notification types and the enabling date
+
+Every notification type a plugin sends registers its code with `NotificationTypeSettingService` (plugin `notification`); the
+row holds an enabling date. No date means nothing of that type is sent, a date means sent from that day on (server calendar
+day). Staff set it in System settings, Notifications (`notificationTypeSettings`, `setNotificationTypeEnabledFrom`, native
+`ReadSettings` / `UpdateSettings`, journaled); the screen labels a type by its code from the portal catalogues. The first
+type is `territory.unassigned`, registered by this plugin on a central start; its default is no date, so a fresh
+environment sends nothing. The daily planner reads the date under the department lock: a cleared date stops new
+revisions and new episodes but does not close open tasks and does not drop requests already queued. Other existing
+notification types are not on this scheme yet.

@@ -1,6 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { RequestContextService, TransactionalConnection } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
+import { NotificationTypeSettingService } from '@mivend/plugin-notification';
 import { TerritoryUnassignedFeedService } from '@mivend/plugin-territories';
 import { ctxQuery, ctxQueryBounded, withAggregateLock } from 'shared';
 
@@ -13,6 +14,7 @@ import {
     idempotencyKeyOf,
     toTaskItems,
 } from './territory-task-body';
+import { TERRITORY_TASK_NOTIFICATION_TYPE } from './territory-task-type.registrar';
 import { planDepartment } from './territory-task-plan';
 import type { EpisodeState } from './territory-task-plan';
 
@@ -29,12 +31,16 @@ export class TerritoryTaskPlannerService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly feed: TerritoryUnassignedFeedService,
+        private readonly settings: NotificationTypeSettingService,
         private readonly requestContextService: RequestContextService,
         @Inject(EXTERNAL_APPROVALS_OPTIONS) private readonly options: ExternalApprovalsOptions,
     ) {}
 
     async planAll(): Promise<{ departments: number; queued: number }> {
         const ctx = await this.requestContextService.create({ apiType: 'admin' });
+        if (!(await this.settings.isEnabled(ctx, TERRITORY_TASK_NOTIFICATION_TYPE))) {
+            return { departments: 0, queued: 0 };
+        }
         const open = await ctxQueryBounded<{ departmentErpId: string }>(
             this.connection,
             ctx,
@@ -72,6 +78,9 @@ export class TerritoryTaskPlannerService {
             ctx,
             territoryTaskLockKey(departmentErpId),
             async txCtx => {
+                if (!(await this.settings.isEnabled(txCtx, TERRITORY_TASK_NOTIFICATION_TYPE))) {
+                    return false;
+                }
                 const list = await this.feed.listForDepartment(txCtx, departmentErpId);
                 const items = toTaskItems(list);
                 const hash = contentHash(items);

@@ -19,3 +19,6 @@ export { resolveBroadcastVisibility } from './src/notification-source-permission
 export type { BroadcastVisibility } from './src/notification-source-permissions';
 export { ClientNotificationService } from './src/client-notification.service';
 export { CLIENT_SOURCE_TYPE } from './src/client-notification-rules';
+export { NotificationTypeSettingService } from './src/notification-type-setting.service';
+export { NotificationTypeSetting } from './src/entities/notification-type-setting.entity';
+export { isEnabledOn, todayIso } from './src/notification-type-rules';

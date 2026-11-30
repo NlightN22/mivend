@@ -250,6 +250,7 @@ export const JOURNALED_ENTITIES: readonly string[] = [
     'TerritoryTransferRequest',
     'LegalNameAbbreviation',
     'NotificationRetentionRule',
+    'NotificationTypeSetting',
 ];
 
 const runtimeExclusions = new Set<string>();

@@ -2,6 +2,10 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { DataSource } from 'typeorm';
 import { AutoIncrementIdStrategy } from '@vendure/core';
 import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-strategy';
+import {
+    NotificationTypeSetting,
+    NotificationTypeSettingService,
+} from '@mivend/plugin-notification';
 import { Department } from '@mivend/plugin-access-control';
 import { Counterparty } from '@mivend/plugin-counterparty';
 import {
@@ -30,11 +34,13 @@ let dataSource: DataSource;
 let planner: TerritoryTaskPlannerService;
 let sender: TerritoryTaskSenderService;
 let closer: TerritoryTaskCloseHandler;
+let settings: NotificationTypeSettingService;
 const createActionTask = vi.fn();
 
 const { schema, extra } = testSchemaOptions('external_territory_task');
 const ctx = testRequestContext;
 const ENTITIES = [
+    NotificationTypeSetting,
     Department,
     SalesChannel,
     Territory,
@@ -57,9 +63,11 @@ beforeAll(async () => {
     await dataSource.initialize();
     const connection = createTestConnection(dataSource);
     const requestContextService = { create: async () => ctx };
+    settings = new NotificationTypeSettingService(connection);
     planner = new TerritoryTaskPlannerService(
         connection,
         new TerritoryUnassignedFeedService(connection),
+        settings,
         requestContextService as never,
         { instanceType: 'central', sourceId: 'mivend' },
     );
@@ -80,11 +88,13 @@ afterAll(async () => {
 beforeEach(async () => {
     createActionTask.mockReset();
     await dataSource.query(
-        `TRUNCATE external_territory_task_episode, territory_member, territory, sales_channel, counterparty, department RESTART IDENTITY CASCADE`,
+        `TRUNCATE external_territory_task_episode, territory_member, territory, sales_channel, counterparty, department, notification_type_setting RESTART IDENTITY CASCADE`,
     );
     await dataSource
         .getRepository(SalesChannel)
         .save(new SalesChannel({ name: 'b2b', active: true }));
+    await settings.register(ctx, 'territory.unassigned');
+    await settings.setEnabledFrom(ctx, 'territory.unassigned', '2000-01-01');
 });
 
 async function addCounterparty(
@@ -212,5 +222,21 @@ describe('territory task episodes', () => {
         });
         await planner.planAll();
         expect((await episodes()).map(r => r.businessKey)).toEqual(['dept-1:1', 'dept-1:2']);
+    });
+
+    it('sends nothing while the type has no date or a future date, and a cleared date keeps open tasks', async () => {
+        await addCounterparty('cp-1');
+        await settings.setEnabledFrom(ctx, 'territory.unassigned', null);
+        await planner.planAll();
+        await settings.setEnabledFrom(ctx, 'territory.unassigned', '2999-01-01');
+        await planner.planAll();
+        expect(await episodes()).toHaveLength(0);
+        await settings.setEnabledFrom(ctx, 'territory.unassigned', '2000-01-01');
+        await planner.planAll();
+        expect(await episodes()).toHaveLength(1);
+        await settings.setEnabledFrom(ctx, 'territory.unassigned', null);
+        await dataSource.query(`UPDATE counterparty SET "isActive" = false`);
+        await planner.planAll();
+        expect(await episodes()).toMatchObject([{ status: 'open', revision: 1 }]);
     });
 });

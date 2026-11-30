@@ -18,6 +18,9 @@
             "path": "../counterparty"
         },
         {
+            "path": "../notification"
+        },
+        {
             "path": "../deferred-payment"
         },
         {

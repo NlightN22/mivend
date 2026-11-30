@@ -119,6 +119,11 @@ const GROUPS: Array<{ label: string; entries: SettingsNavEntry[] }> = [
                 visible: has => has('ManageCheckPolicies'),
             },
             {
+                label: 'notifications',
+                to: '/settings/notifications',
+                visible: has => has('ReadSettings'),
+            },
+            {
                 label: 'systemHealth',
                 to: '/settings/system-health',
                 visible: has => has('ManageAccessControl') || has('ManageErpIntegration'),

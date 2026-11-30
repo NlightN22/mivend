@@ -20,6 +20,7 @@ export default {
         categoryVisibility: 'Category visibility',
         priceTypeGaps: 'Price type gaps',
         checkPolicies: 'Controls and policies',
+        notifications: 'Notifications',
         systemHealth: 'System health',
         dataDrift: 'Data drift reports',
         erpReconciliation: 'ERP reconciliation',

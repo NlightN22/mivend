@@ -22,6 +22,7 @@ const settingsSystem: typeof en = {
         categoryVisibility: 'Видимость категорий',
         priceTypeGaps: 'Пробелы типов цен',
         checkPolicies: 'Контроли и политики',
+        notifications: 'Уведомления',
         systemHealth: 'Состояние системы',
         dataDrift: 'Расхождения данных',
         erpReconciliation: 'Сверка с ERP',

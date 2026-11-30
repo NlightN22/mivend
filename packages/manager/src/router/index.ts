@@ -250,6 +250,13 @@ export const router = createRouter({
                             meta: { requiresAuth: true },
                         },
                         {
+                            path: 'notifications',
+                            name: 'settings-notifications',
+                            component: () =>
+                                import('../pages/settings/NotificationSettingsPage.vue'),
+                            meta: { requiresAuth: true },
+                        },
+                        {
                             path: 'sales-channels',
                             name: 'settings-sales-channels',
                             component: () => import('../pages/settings/SalesChannelsPage.vue'),

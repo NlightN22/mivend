@@ -1,0 +1,29 @@
+import { Inject, Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
+import { ProcessContext, RequestContext } from '@vendure/core';
+import { NotificationTypeSettingService } from '@mivend/plugin-notification';
+
+import { EXTERNAL_APPROVALS_OPTIONS, loggerCtx } from '../types';
+import type { ExternalApprovalsOptions } from '../types';
+import { TERRITORY_TASK_KIND } from './territory-task-body';
+
+export const TERRITORY_TASK_NOTIFICATION_TYPE = TERRITORY_TASK_KIND;
+
+// The sender registers its type so the settings screen lists it; the enabling date is set there.
+@Injectable()
+export class TerritoryTaskTypeRegistrar implements OnApplicationBootstrap {
+    constructor(
+        private readonly settings: NotificationTypeSettingService,
+        private readonly processContext: ProcessContext,
+        @Inject(EXTERNAL_APPROVALS_OPTIONS) private readonly options: ExternalApprovalsOptions,
+    ) {}
+
+    async onApplicationBootstrap(): Promise<void> {
+        if (this.processContext.isWorker || this.options.instanceType !== 'central') return;
+        try {
+            await this.settings.register(RequestContext.empty(), TERRITORY_TASK_NOTIFICATION_TYPE);
+        } catch (error) {
+            const text = error instanceof Error ? error.message : String(error);
+            Logger.error(`Could not register the notification type: ${text}`, loggerCtx);
+        }
+    }
+}

@@ -1,4 +1,5 @@
 import { concatAST } from 'graphql';
+import { NotificationPlugin } from '@mivend/plugin-notification';
 import { LanguageCode, PluginCommonModule, VendurePlugin } from '@vendure/core';
 import type { RuntimeVendureConfig, Type } from '@vendure/core';
 import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
@@ -27,6 +28,7 @@ import { TransferRequestSenderService } from './transfer/transfer-request-sender
 import { ExternalTerritoryTaskEpisode } from './entities/external-territory-task-episode.entity';
 import { TerritoryTaskCloseHandler } from './territory-task/territory-task-close.handler';
 import { TerritoryTaskPlannerService } from './territory-task/territory-task-planner.service';
+import { TerritoryTaskTypeRegistrar } from './territory-task/territory-task-type.registrar';
 import { TerritoryTaskSenderService } from './territory-task/territory-task-sender.service';
 import { TransferResultHandler } from './transfer/transfer-result.handler';
 import { TransferApprovalUrlResolver } from './transfer/transfer-approval-url.resolver';
@@ -77,6 +79,7 @@ declare module '@vendure/core' {
         CounterpartyPlugin,
         DeferredPaymentPlugin,
         ErpOrderPlugin,
+        NotificationPlugin,
         NumberingPlugin,
         ReservationPlugin,
         SalesPlanningPlugin,
@@ -123,6 +126,7 @@ declare module '@vendure/core' {
         TerritoryTaskPlannerService,
         TerritoryTaskSenderService,
         TerritoryTaskCloseHandler,
+        TerritoryTaskTypeRegistrar,
     ],
     adminApiExtensions: {
         schema: concatAST([approvalHealthSchema, externalApprovalListSchema]),

@@ -1,8 +1,13 @@
+import { concatAST } from 'graphql';
 import { PluginCommonModule, RuntimeVendureConfig, VendurePlugin } from '@vendure/core';
 import { ErpOrderPlugin } from '@mivend/plugin-erp-order';
 import { SessionManagementPlugin } from '@mivend/plugin-session-management';
 
 import { Notification } from './entities/notification.entity';
+import { NotificationTypeSetting } from './entities/notification-type-setting.entity';
+import { NotificationTypeSettingService } from './notification-type-setting.service';
+import { NotificationTypeSettingResolver } from './notification-type-setting.resolver';
+import { notificationTypeSettingSchema } from './api/notification-type-setting.schema';
 import { NotificationRetentionRule } from './entities/notification-retention-rule.entity';
 import { NotificationRetentionRuleService } from './notification-retention-rule.service';
 import { NotificationRetentionRuleAdminResolver } from './notification-retention-rule.resolver';
@@ -21,22 +26,27 @@ import { shopApiExtensions } from './api/shop.schema';
 // Producers calling NotificationService.create come in follow-up work; none exist yet.
 @VendurePlugin({
     imports: [PluginCommonModule, ErpOrderPlugin, SessionManagementPlugin],
-    entities: [Notification, NotificationRetentionRule],
+    entities: [Notification, NotificationRetentionRule, NotificationTypeSetting],
     providers: [
         NotificationService,
         NotificationRecipientService,
         NotificationRetentionService,
         NotificationRetentionRuleService,
+        NotificationTypeSettingService,
         ClientNotificationService,
         {
             provide: NOTIFICATION_PUB_SUB,
             useFactory: createNotificationPubSub,
         },
     ],
-    exports: [NotificationService],
+    exports: [NotificationService, NotificationTypeSettingService],
     adminApiExtensions: {
-        schema: adminApiExtensions,
-        resolvers: [NotificationAdminResolver, NotificationRetentionRuleAdminResolver],
+        schema: concatAST([adminApiExtensions, notificationTypeSettingSchema]),
+        resolvers: [
+            NotificationAdminResolver,
+            NotificationRetentionRuleAdminResolver,
+            NotificationTypeSettingResolver,
+        ],
     },
     shopApiExtensions: {
         schema: shopApiExtensions,

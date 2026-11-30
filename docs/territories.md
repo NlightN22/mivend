@@ -135,6 +135,7 @@ configured delay); mivend only reports the list. One Work task exists per depart
 `external_territory_task_episode` (episode, last revision, last acknowledged content hash, open or closed, outcome, the
 outbox of the next revision):
 
+- Sending is controlled by the notification type `territory.unassigned` (System settings, Notifications, `docs/external-approvals.md`): no enabling date, nothing is sent and no episode opens; a cleared date stops new sends without closing open tasks.
 - A daily scheduled task (central only) reads, under the lock `territory-task:<department>`, the full list of the
   department's active counterparties without a current territory in every channel (the data of the coverage page,
   longest wait first, at most 500 rows are sent), and queues the next revision only when the content changed. The send

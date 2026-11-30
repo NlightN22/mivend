@@ -1,0 +1,18 @@
+fragment NotificationTypeSettingFields on NotificationTypeSetting {
+    id
+    code
+    enabledFrom
+}
+
+# bounded: the registered notification types are a short list kept by the sending plugins
+query NotificationTypeSettings {
+    notificationTypeSettings {
+        ...NotificationTypeSettingFields
+    }
+}
+
+mutation SetNotificationTypeEnabledFrom($code: String!, $enabledFrom: String) {
+    setNotificationTypeEnabledFrom(code: $code, enabledFrom: $enabledFrom) {
+        ...NotificationTypeSettingFields
+    }
+}
