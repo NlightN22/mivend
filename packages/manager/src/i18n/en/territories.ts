@@ -69,6 +69,7 @@ export default {
     transfer: {
         title: 'Transfer counterparties',
         hint: 'Counterparties selected: {n}. They move to the chosen territory of the same channel.',
+        targetPlaceholder: 'Choose a territory',
         target: 'Target territory',
         effectiveDate: 'Effective date',
         reason: 'Reason',

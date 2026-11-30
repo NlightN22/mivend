@@ -9,17 +9,17 @@ export function buildTransferColumns(): AdvancedDataTableColumn[] {
         field,
         header: col(field),
         width,
-        minWidth: 110,
+        minWidth: 90,
         priority,
         filterConfig: NOT_FILTERED,
     });
     return [
-        { ...plain('number', 150, 10), required: true, mobile: { primary: true } },
-        plain('route', 300, 9),
-        plain('count', 110, 6),
+        { ...plain('number', 130, 10), required: true, mobile: { primary: true } },
+        plain('route', 260, 9),
+        plain('count', 130, 6),
         plain('effectiveDate', 150, 7),
-        plain('status', 150, 8),
-        plain('approval', 170, 5),
+        plain('status', 120, 8),
+        plain('approval', 150, 5),
         plain('actions', 130, 4),
     ];
 }

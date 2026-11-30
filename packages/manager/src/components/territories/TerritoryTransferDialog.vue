@@ -21,6 +21,10 @@ const form = useTerritoryTransferDialog(
     props.counterpartyIds,
 );
 const managers = useManagerFilterOptions();
+const targetOptions = computed(() => [
+    { value: '', label: t('territories.transfer.targetPlaceholder') },
+    ...form.targets.value,
+]);
 const headName = computed(() => {
     const id = form.preview.value?.receivingHeadAdministratorId;
     return managers.value.find(o => o.value === id)?.label ?? `#${id}`;
@@ -40,7 +44,7 @@ async function submit(): Promise<void> {
         <form class="territory-transfer" novalidate @submit.prevent="submit">
             <p>{{ t('territories.transfer.hint', { n: counterpartyIds.length }) }}</p>
             <MvFormField :label="t('territories.transfer.target')">
-                <MvSelect v-model="form.targetId.value" :options="form.targets.value" />
+                <MvSelect v-model="form.targetId.value" :options="targetOptions" />
             </MvFormField>
             <MvFormField
                 :label="t('territories.transfer.effectiveDate')"
