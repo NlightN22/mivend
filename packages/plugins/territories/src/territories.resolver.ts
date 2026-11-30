@@ -3,6 +3,7 @@ import { Allow, Ctx, ID, RequestContext, Transaction } from '@vendure/core';
 import { CustomPermission } from '@mivend/plugin-access-control';
 
 import { entityId } from './entity-id';
+import { TerritoryFillService } from './territory-fill.service';
 import { TerritoryMemberService } from './territory-member.service';
 import { TerritoryReadService } from './territory-read.service';
 import { TerritoryWriteService } from './territory-write.service';
@@ -10,6 +11,8 @@ import type {
     CreateTerritoryInput,
     TerritoryAssigneeDto,
     TerritoryDto,
+    TerritoryFillCriteria,
+    TerritoryFillPreviewDto,
     TerritoryListOptions,
     TerritoryMemberDto,
     TerritoryMemberListOptions,
@@ -42,6 +45,7 @@ export class TerritoriesResolver {
         private readonly read: TerritoryReadService,
         private readonly write: TerritoryWriteService,
         private readonly members: TerritoryMemberService,
+        private readonly fill: TerritoryFillService,
     ) {}
 
     @Query()
@@ -78,6 +82,21 @@ export class TerritoriesResolver {
     }
 
     @Query()
+    @Allow(EDIT)
+    previewTerritoryFill(
+        @Ctx() ctx: RequestContext,
+        @Args()
+        args: {
+            territoryId: ID;
+            criteria?: TerritoryFillCriteria;
+            take?: number;
+            skip?: number;
+        },
+    ): Promise<TerritoryFillPreviewDto> {
+        return this.fill.preview(ctx, entityId(args.territoryId), args.criteria, args);
+    }
+
+    @Query()
     @Allow(READ)
     counterpartiesWithoutTerritory(
         @Ctx() ctx: RequestContext,
@@ -111,6 +130,28 @@ export class TerritoriesResolver {
             args.validFrom,
         );
         return rows.map(toMemberRef);
+    }
+
+    @Mutation()
+    @Transaction()
+    @Allow(EDIT)
+    fillTerritoryFromFilters(
+        @Ctx() ctx: RequestContext,
+        @Args()
+        args: {
+            territoryId: ID;
+            criteria?: TerritoryFillCriteria;
+            expectedCount: number;
+            validFrom?: string;
+        },
+    ): Promise<number> {
+        return this.fill.confirm(
+            ctx,
+            entityId(args.territoryId),
+            args.criteria,
+            args.expectedCount,
+            args.validFrom,
+        );
     }
 
     @Mutation()

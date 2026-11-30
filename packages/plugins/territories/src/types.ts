@@ -1,3 +1,5 @@
+import type { CounterpartyFilterParameter } from '@mivend/plugin-counterparty';
+
 export const TERRITORY_STATUSES = ['active', 'inactive'] as const;
 export type TerritoryStatus = (typeof TERRITORY_STATUSES)[number];
 
@@ -77,4 +79,17 @@ export interface SalesChannelListOptions {
     skip?: number | null;
     search?: string | null;
     activeOnly?: boolean | null;
+}
+
+export interface TerritoryFillCriteria {
+    search?: string | null;
+    readiness?: string | null;
+    filter?: CounterpartyFilterParameter | null;
+}
+
+export interface TerritoryFillPreviewDto {
+    totalMatching: number;
+    addableCount: number;
+    takenCount: number;
+    items: Array<{ id: string; erpId: string; name: string; takenInChannel: boolean }>;
 }

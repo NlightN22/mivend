@@ -70,7 +70,7 @@ export function useCreateTerritory(): CreateTerritoryForm {
                 assigneeAdministratorId: assigneeId.value || undefined,
                 validFrom: assigneeId.value && validFrom.value ? validFrom.value : undefined,
             });
-            await router.push(`/territories/${id}`);
+            await router.push({ path: `/territories/${id}`, query: { fill: '1' } });
         } catch (e) {
             console.warn('[territories] could not create the territory:', e);
             submitFailed.value = true;

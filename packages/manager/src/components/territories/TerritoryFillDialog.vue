@@ -1,0 +1,145 @@
+<script setup lang="ts">
+import { toRef, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import {
+    MvButton,
+    MvDateField,
+    MvFilterBuilder,
+    MvFormField,
+    MvInput,
+    MvModal,
+    MvNotice,
+} from '@mivend/ui-kit';
+import { CUSTOMERS_FILTER_COLUMNS } from '../../api/customersFilter';
+import { useTerritoryFill } from '../../composables/useTerritoryFill';
+
+const props = defineProps<{ territoryId: string }>();
+const emit = defineEmits<{ close: []; filled: [] }>();
+const { t } = useI18n();
+const fill = useTerritoryFill(toRef(props, 'territoryId'));
+
+watch([fill.conditions, fill.search], fill.reset);
+
+async function confirm(): Promise<void> {
+    if (await fill.confirm()) emit('filled');
+}
+</script>
+
+<template>
+    <MvModal
+        :title="t('territories.fill.title')"
+        :close-label="t('territories.closeDialog')"
+        @close="emit('close')"
+    >
+        <form class="territory-fill" novalidate @submit.prevent="fill.runPreview">
+            <p class="territory-fill__hint">{{ t('territories.fill.hint') }}</p>
+            <MvFormField :label="t('territories.add.search')">
+                <MvInput
+                    v-model="fill.search.value"
+                    :placeholder="t('territories.add.searchPlaceholder')"
+                />
+            </MvFormField>
+            <MvFilterBuilder v-model="fill.conditions.value" :columns="CUSTOMERS_FILTER_COLUMNS" />
+            <div class="territory-fill__actions">
+                <MvButton native-type="submit" :loading="fill.previewing.value">{{
+                    t('territories.fill.preview')
+                }}</MvButton>
+            </div>
+            <MvNotice v-if="fill.failed.value === 'preview'" variant="warning">{{
+                t('territories.fill.previewFailed')
+            }}</MvNotice>
+
+            <template v-if="fill.preview.value">
+                <p class="territory-fill__summary">
+                    {{
+                        t('territories.fill.summary', {
+                            addable: fill.preview.value.addableCount,
+                            taken: fill.preview.value.takenCount,
+                        })
+                    }}
+                </p>
+                <ul class="territory-fill__list">
+                    <li
+                        v-for="item in fill.preview.value.items"
+                        :key="item.id"
+                        :class="{ 'territory-fill__taken': item.takenInChannel }"
+                    >
+                        {{ item.name }}
+                        <span v-if="item.takenInChannel">{{ t('territories.fill.taken') }}</span>
+                    </li>
+                </ul>
+                <p
+                    v-if="fill.preview.value.totalMatching > fill.preview.value.items.length"
+                    class="territory-fill__summary"
+                >
+                    {{
+                        t('territories.fill.more', {
+                            n: fill.preview.value.totalMatching - fill.preview.value.items.length,
+                        })
+                    }}
+                </p>
+                <MvFormField
+                    :label="t('territories.add.validFrom')"
+                    :error="fill.dateInvalid.value ? t('territories.dateInvalid') : undefined"
+                >
+                    <MvDateField v-model="fill.validFrom.value" />
+                </MvFormField>
+                <MvNotice v-if="fill.failed.value === 'confirm'" variant="warning">{{
+                    t('territories.fill.confirmFailed')
+                }}</MvNotice>
+                <div class="territory-fill__actions">
+                    <MvButton variant="secondary" native-type="button" @click="emit('close')">{{
+                        t('common.cancel')
+                    }}</MvButton>
+                    <MvButton
+                        native-type="button"
+                        :loading="fill.saving.value"
+                        :disabled="fill.preview.value.addableCount === 0"
+                        @click="confirm"
+                        >{{
+                            t('territories.fill.confirm', { n: fill.preview.value.addableCount })
+                        }}</MvButton
+                    >
+                </div>
+            </template>
+        </form>
+    </MvModal>
+</template>
+
+<style scoped>
+.territory-fill {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding: 16px 20px 20px;
+    overflow-y: auto;
+}
+
+.territory-fill__hint,
+.territory-fill__summary {
+    margin: 0;
+    color: var(--app-text-grey);
+    font-size: 13px;
+}
+
+.territory-fill__list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 240px;
+    overflow-y: auto;
+}
+
+.territory-fill__taken {
+    color: var(--app-text-grey);
+}
+
+.territory-fill__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+</style>

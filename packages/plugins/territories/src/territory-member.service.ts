@@ -41,49 +41,59 @@ export class TerritoryMemberService {
         const ids = uniqueIds(counterpartyIds);
         const validFrom = assertIsoDay(validFromInput ?? todayIso(), 'validFrom');
         const channelId = await this.writableChannel(ctx, territoryId);
-        return withAggregateLock(this.connection, ctx, channelLockKey(channelId), async txCtx => {
-            const territory = await this.reloadActive(txCtx, territoryId);
-            const qb = await this.counterparties.visibleFilteredQb(txCtx, {});
-            const visible = await getManyBounded(
-                qb.andWhere('c.id IN (:...memberIds)', { memberIds: ids }),
-                MEMBER_BATCH_LIMIT,
+        return withAggregateLock(this.connection, ctx, channelLockKey(channelId), txCtx =>
+            this.addLocked(txCtx, territoryId, ids, validFrom),
+        );
+    }
+
+    // The caller holds the channel lock inside a transaction.
+    async addLocked(
+        txCtx: RequestContext,
+        territoryId: number,
+        ids: readonly number[],
+        validFrom: string,
+    ): Promise<TerritoryMember[]> {
+        const territory = await this.reloadActive(txCtx, territoryId);
+        const qb = await this.counterparties.visibleFilteredQb(txCtx, {});
+        const visible = await getManyBounded(
+            qb.andWhere('c.id IN (:...memberIds)', { memberIds: ids }),
+            MEMBER_BATCH_LIMIT,
+        );
+        if (visible.length !== ids.length) throw new UserInputError('Unknown counterparty');
+        const inactive = visible.filter(c => !c.isActive);
+        if (inactive.length > 0) {
+            throw new UserInputError(
+                `Inactive counterparties cannot be added: ${inactive.map(c => c.id).join(', ')}`,
             );
-            if (visible.length !== ids.length) throw new UserInputError('Unknown counterparty');
-            const inactive = visible.filter(c => !c.isActive);
-            if (inactive.length > 0) {
-                throw new UserInputError(
-                    `Inactive counterparties cannot be added: ${inactive.map(c => c.id).join(', ')}`,
-                );
-            }
-            const existing = await findBounded(
-                this.connection.getRepository(txCtx, TerritoryMember),
-                { where: { counterpartyId: In(ids), channelId: territory.channelId } },
-                MEMBER_BATCH_LIMIT * 20,
+        }
+        const existing = await findBounded(
+            this.connection.getRepository(txCtx, TerritoryMember),
+            { where: { counterpartyId: In(ids), channelId: territory.channelId } },
+            MEMBER_BATCH_LIMIT * 20,
+        );
+        const taken = ids.filter(id =>
+            findOverlap(
+                existing.filter(m => m.counterpartyId === id),
+                { validFrom, validTo: null },
+            ),
+        );
+        if (taken.length > 0) {
+            throw new UserInputError(
+                `Counterparties already in a territory of this channel: ${taken.join(', ')}`,
             );
-            const taken = ids.filter(id =>
-                findOverlap(
-                    existing.filter(m => m.counterpartyId === id),
-                    { validFrom, validTo: null },
-                ),
-            );
-            if (taken.length > 0) {
-                throw new UserInputError(
-                    `Counterparties already in a territory of this channel: ${taken.join(', ')}`,
-                );
-            }
-            return this.connection.getRepository(txCtx, TerritoryMember).save(
-                ids.map(
-                    counterpartyId =>
-                        new TerritoryMember({
-                            territoryId,
-                            counterpartyId,
-                            channelId: territory.channelId,
-                            validFrom,
-                            validTo: null,
-                        }),
-                ),
-            );
-        });
+        }
+        return this.connection.getRepository(txCtx, TerritoryMember).save(
+            ids.map(
+                counterpartyId =>
+                    new TerritoryMember({
+                        territoryId,
+                        counterpartyId,
+                        channelId: territory.channelId,
+                        validFrom,
+                        validTo: null,
+                    }),
+            ),
+        );
     }
 
     async close(

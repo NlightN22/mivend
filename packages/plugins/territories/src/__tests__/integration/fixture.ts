@@ -18,6 +18,7 @@ import { Territory } from '../../entities/territory.entity';
 import { TerritoryAssignee } from '../../entities/territory-assignee.entity';
 import { TerritoryMember } from '../../entities/territory-member.entity';
 import { SalesChannelService } from '../../sales-channel.service';
+import { TerritoryFillService } from '../../territory-fill.service';
 import { TerritoryMemberService } from '../../territory-member.service';
 import { TerritoryReadService } from '../../territory-read.service';
 import { TerritoryScopeService } from '../../territory-scope.service';
@@ -37,6 +38,7 @@ export interface Fixture {
     ctx: RequestContext;
     dataSource: DataSource;
     members: TerritoryMemberService;
+    fill: TerritoryFillService;
     channels: SalesChannelService;
     write: TerritoryWriteService;
     read: TerritoryReadService;
@@ -95,12 +97,14 @@ export async function createFixture(tag: string): Promise<Fixture> {
             (await repo.findOneBy({ name })) ?? repo.save(new SalesChannel({ name, active: true }))
         );
     };
+    const members = new TerritoryMemberService(connection, scopes, counterparties);
     return {
         schema,
         ctx: testRequestContext,
         dataSource,
         channels: new SalesChannelService(connection),
-        members: new TerritoryMemberService(connection, scopes, counterparties),
+        members,
+        fill: new TerritoryFillService(connection, scopes, counterparties, members),
         write: new TerritoryWriteService(connection, scopes, directory),
         read: new TerritoryReadService(connection, scopes, counterparties),
         state,

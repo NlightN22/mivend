@@ -1,0 +1,42 @@
+import { adminApi } from './client';
+import {
+    FillTerritoryFromFiltersDocument,
+    TerritoryFillPreviewDocument,
+    type TerritoryFillCriteriaInput,
+    type TerritoryFillPreviewQuery,
+} from './generated/graphql';
+
+export type TerritoryFillPreview = TerritoryFillPreviewQuery['previewTerritoryFill'];
+export type TerritoryFillItem = TerritoryFillPreview['items'][number];
+
+export const FILL_PREVIEW_TAKE = 50;
+
+export async function previewTerritoryFill(
+    territoryId: string,
+    criteria: TerritoryFillCriteriaInput,
+): Promise<TerritoryFillPreview> {
+    return (
+        await adminApi(TerritoryFillPreviewDocument, {
+            territoryId,
+            criteria,
+            take: FILL_PREVIEW_TAKE,
+            skip: 0,
+        })
+    ).previewTerritoryFill;
+}
+
+export async function fillTerritoryFromFilters(
+    territoryId: string,
+    criteria: TerritoryFillCriteriaInput,
+    expectedCount: number,
+    validFrom?: string,
+): Promise<number> {
+    return (
+        await adminApi(FillTerritoryFromFiltersDocument, {
+            territoryId,
+            criteria,
+            expectedCount,
+            validFrom: validFrom || undefined,
+        })
+    ).fillTerritoryFromFilters;
+}

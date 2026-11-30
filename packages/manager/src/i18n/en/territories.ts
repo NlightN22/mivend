@@ -45,6 +45,19 @@ export default {
             'The membership could not be closed. An active counterparty can only be moved to another territory.',
         columns: { name: 'Counterparty', erpId: 'ERP id', validFrom: 'From', validTo: 'Until' },
     },
+    fill: {
+        open: 'Fill by filters',
+        title: 'Fill the territory by filters',
+        hint: 'Set the conditions, check the preview, then confirm. Counterparties already in a territory of this channel are skipped.',
+        preview: 'Preview',
+        previewFailed: 'The preview could not be built. Try again in a moment.',
+        summary: 'Will be added: {addable}. Already in a territory of this channel: {taken}.',
+        taken: 'already in a territory',
+        more: 'And {n} more are not shown.',
+        confirm: 'Add {n}',
+        confirmFailed:
+            'The territory could not be filled. The set may have changed: build the preview again.',
+    },
     add: {
         title: 'Add counterparties',
         search: 'Find a counterparty',

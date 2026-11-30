@@ -113,6 +113,28 @@ export const territoriesApiExtensions: DocumentNode = gql`
         includeClosed: Boolean
     }
 
+    "The standard counterparty list conditions, applied on top of the caller's visibility."
+    input TerritoryFillCriteriaInput {
+        search: String
+        readiness: String
+        filter: CounterpartyFilterParameter
+    }
+
+    type TerritoryFillPreviewItem {
+        id: ID!
+        erpId: String!
+        name: String!
+        "Already in a territory of the channel: skipped on confirm."
+        takenInChannel: Boolean!
+    }
+
+    type TerritoryFillPreview {
+        totalMatching: Int!
+        addableCount: Int!
+        takenCount: Int!
+        items: [TerritoryFillPreviewItem!]!
+    }
+
     input CreateTerritoryInput {
         name: String!
         departmentErpId: String!
@@ -131,6 +153,12 @@ export const territoriesApiExtensions: DocumentNode = gql`
             options: TerritoryMemberListOptions
         ): TerritoryMemberList!
         territoryAssignees(territoryId: ID!): [TerritoryAssignee!]!
+        previewTerritoryFill(
+            territoryId: ID!
+            criteria: TerritoryFillCriteriaInput
+            take: Int
+            skip: Int
+        ): TerritoryFillPreview!
         counterpartiesWithoutTerritory(
             channelId: ID!
             take: Int
@@ -148,6 +176,13 @@ export const territoriesApiExtensions: DocumentNode = gql`
             counterpartyIds: [ID!]!
             validFrom: String
         ): [TerritoryMember!]!
+        "Adds the counterparties the preview showed as addable; refused when their number changed since."
+        fillTerritoryFromFilters(
+            territoryId: ID!
+            criteria: TerritoryFillCriteriaInput
+            expectedCount: Int!
+            validFrom: String
+        ): Int!
         closeTerritoryMembers(
             territoryId: ID!
             counterpartyIds: [ID!]!

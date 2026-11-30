@@ -84,3 +84,36 @@ mutation SetTerritoryAssignee($territoryId: ID!, $administratorId: ID!, $validFr
         id
     }
 }
+
+query TerritoryFillPreview(
+    $territoryId: ID!
+    $criteria: TerritoryFillCriteriaInput
+    $take: Int
+    $skip: Int
+) {
+    previewTerritoryFill(territoryId: $territoryId, criteria: $criteria, take: $take, skip: $skip) {
+        totalMatching
+        addableCount
+        takenCount
+        items {
+            id
+            erpId
+            name
+            takenInChannel
+        }
+    }
+}
+
+mutation FillTerritoryFromFilters(
+    $territoryId: ID!
+    $criteria: TerritoryFillCriteriaInput
+    $expectedCount: Int!
+    $validFrom: String
+) {
+    fillTerritoryFromFilters(
+        territoryId: $territoryId
+        criteria: $criteria
+        expectedCount: $expectedCount
+        validFrom: $validFrom
+    )
+}

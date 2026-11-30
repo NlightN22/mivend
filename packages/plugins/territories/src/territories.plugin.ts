@@ -11,6 +11,7 @@ import { TerritoryMember } from './entities/territory-member.entity';
 import { SalesChannelResolver } from './sales-channel.resolver';
 import { SalesChannelService } from './sales-channel.service';
 import { TerritoriesResolver } from './territories.resolver';
+import { TerritoryFillService } from './territory-fill.service';
 import { TerritoryMemberService } from './territory-member.service';
 import { TerritoryReadService } from './territory-read.service';
 import { TerritoryScopeService } from './territory-scope.service';
@@ -26,6 +27,7 @@ import { TerritoryWriteService } from './territory-write.service';
         TerritoryReadService,
         TerritoryWriteService,
         TerritoryMemberService,
+        TerritoryFillService,
     ],
     exports: [TerritoryReadService],
     adminApiExtensions: {

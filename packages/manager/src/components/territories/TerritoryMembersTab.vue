@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { useRoute } from 'vue-router';
 import {
     MvAdvancedDataTable,
     MvButton,
@@ -15,6 +16,7 @@ import {
 import { formatDate } from '../../i18n/format';
 import { useTerritoryMembers } from '../../composables/useTerritoryMembers';
 import TerritoryAddMembersDialog from './TerritoryAddMembersDialog.vue';
+import TerritoryFillDialog from './TerritoryFillDialog.vue';
 import { buildMemberColumns } from './territoryMemberColumns';
 
 const props = defineProps<{ territoryId: string; canEdit: boolean }>();
@@ -51,6 +53,7 @@ const rows = computed(() =>
 );
 type Row = (typeof rows.value)[number];
 const adding = ref(false);
+const filling = ref(props.canEdit && useRoute().query.fill === '1');
 
 function onSelected(ids: Set<string>): void {
     state.selected.value = ids;
@@ -103,6 +106,9 @@ watch(
             />
         </template>
         <template #toolbar-end>
+            <MvButton v-if="canEdit" variant="secondary" @click="filling = true">{{
+                t('territories.fill.open')
+            }}</MvButton>
             <MvButton v-if="canEdit" @click="adding = true">{{
                 t('territories.members.add')
             }}</MvButton>
@@ -120,6 +126,17 @@ watch(
         @close="adding = false"
         @added="
             adding = false;
+            state.reload();
+            emit('changed');
+        "
+    />
+
+    <TerritoryFillDialog
+        v-if="filling"
+        :territory-id="territoryId"
+        @close="filling = false"
+        @filled="
+            filling = false;
             state.reload();
             emit('changed');
         "

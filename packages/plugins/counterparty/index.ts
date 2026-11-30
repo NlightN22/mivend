@@ -55,3 +55,6 @@ export { CounterpartyErpMirrorService } from './src/counterparty-erp-mirror.serv
 export type { CounterpartyMirrorFields } from './src/counterparty-erp-mirror.service';
 export { CounterpartyStreamStateService } from './src/counterparty-stream-state.service';
 export type { ActiveStateFields } from './src/counterparty-active-state';
+export { applyCounterpartyFilterParameter } from './src/counterparty-list-query';
+export type { CounterpartyFilterParameter } from './src/counterparty-list-query';
+export { assertCreditListAccess } from './src/counterparty-credit-gate';
