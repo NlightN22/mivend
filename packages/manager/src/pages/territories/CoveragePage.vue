@@ -4,11 +4,14 @@ import { MvFilterChips } from '@mivend/ui-kit';
 import { useAuthStore } from '../../stores/auth';
 import { useTerritoryCoverage } from '../../composables/useTerritoryCoverage';
 import CoverageCards from '../../components/territories/CoverageCards.vue';
+import NoChannelsNotice from '../../components/territories/NoChannelsNotice.vue';
+import { useHasActiveChannel } from '../../composables/useHasActiveChannel';
 import UnassignedTable from '../../components/territories/UnassignedTable.vue';
 
 const { t } = useI18n();
 const authStore = useAuthStore();
 const coverage = useTerritoryCoverage();
+const hasChannel = useHasActiveChannel();
 </script>
 
 <template>
@@ -17,22 +20,25 @@ const coverage = useTerritoryCoverage();
             <div class="coverage-page__breadcrumb">{{ t('territories.coverage.breadcrumb') }}</div>
             <h1 class="coverage-page__title">{{ t('territories.coverage.title') }}</h1>
         </div>
-        <CoverageCards
-            :cards="coverage.cards.value"
-            :failed="coverage.cardsFailed.value"
-            @retry="coverage.reloadCards"
-        />
-        <h2 class="coverage-page__subtitle">{{ t('territories.coverage.withoutTitle') }}</h2>
-        <MvFilterChips
-            v-if="coverage.channels.value.length > 1"
-            :chips="coverage.channels.value.map(c => ({ key: c.id, label: c.name }))"
-            :active="coverage.channelId.value"
-            @select="coverage.channelId.value = $event"
-        />
-        <UnassignedTable
-            :coverage="coverage"
-            :administrator-id="authStore.administrator?.id ?? 'anonymous'"
-        />
+        <NoChannelsNotice v-if="hasChannel === false" />
+        <template v-else>
+            <CoverageCards
+                :cards="coverage.cards.value"
+                :failed="coverage.cardsFailed.value"
+                @retry="coverage.reloadCards"
+            />
+            <h2 class="coverage-page__subtitle">{{ t('territories.coverage.withoutTitle') }}</h2>
+            <MvFilterChips
+                v-if="coverage.channels.value.length > 1"
+                :chips="coverage.channels.value.map(c => ({ key: c.id, label: c.name }))"
+                :active="coverage.channelId.value"
+                @select="coverage.channelId.value = $event"
+            />
+            <UnassignedTable
+                :coverage="coverage"
+                :administrator-id="authStore.administrator?.id ?? 'anonymous'"
+            />
+        </template>
     </div>
 </template>
 

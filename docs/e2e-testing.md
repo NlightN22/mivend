@@ -154,7 +154,7 @@ read by `infrastructure/scripts/e2e-group.sh`. Add a row for every new folder or
 | `manager-orders` | dev | manager orders list, detail, delivery | `--project=manager-operator --project=manager-manager --project=manager-department-head --project=manager-portal-admin --project=manager-general-director manager/orders` |
 | `manager-proforma-payments` | dev | proforma invoices and payments smoke | `--project=manager-operator manager/proforma-invoices-payments` |
 | `manager-settlements` | dev | settlements list: type chips, filter, sort, menu entry, phone card | `--project=manager-portal-admin --project=manager-general-director manager/settlements` |
-| `manager-settings` | dev | roles, users, profile and security | `--project=manager-operator --project=manager-manager --project=manager-department-head --project=manager-portal-admin --project=manager-general-director --project=manager-superadmin manager/settings manager/profile` |
+| `manager-settings` | dev | roles, users, profile, security and the territory pages without a sales channel | `--project=manager-operator --project=manager-manager --project=manager-department-head --project=manager-portal-admin --project=manager-general-director --project=manager-superadmin manager/settings manager/profile` |
 | `manager-team` | dev | Team directory: search, department filter, status chips, deactivated administrators (#311) | `--project=manager-operator manager/team` |
 | `manager-resilience` | dev | recovery after transient failure (use make e2e-resilience) | `manager/resilience` |
 | `visibility-storefront` | dev | own-data, price-type, category visibility incl. hidden-category URL empty catalog (storefront) | `--project=visibility-storefront` |

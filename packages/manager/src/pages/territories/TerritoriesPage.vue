@@ -2,11 +2,14 @@
 import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '../../stores/auth';
 import { useTerritoriesList } from '../../composables/useTerritoriesList';
+import NoChannelsNotice from '../../components/territories/NoChannelsNotice.vue';
+import { useHasActiveChannel } from '../../composables/useHasActiveChannel';
 import TerritoriesTable from '../../components/territories/TerritoriesTable.vue';
 
 const { t } = useI18n();
 const authStore = useAuthStore();
 const list = useTerritoriesList();
+const hasChannel = useHasActiveChannel();
 </script>
 
 <template>
@@ -15,6 +18,7 @@ const list = useTerritoriesList();
             <div class="territories-page__breadcrumb">{{ t('territories.page.breadcrumb') }}</div>
             <h1 class="territories-page__title">{{ t('territories.page.title') }}</h1>
         </div>
+        <NoChannelsNotice v-if="hasChannel === false" />
         <TerritoriesTable
             :list="list"
             :administrator-id="authStore.administrator?.id ?? 'anonymous'"

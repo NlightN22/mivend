@@ -29,6 +29,12 @@ afterAll(async () => {
 });
 
 describe('territory coverage', () => {
+    it('returns no card while the directory has no active channel and no territory', async () => {
+        await f.reset();
+        await f.counterparty(true, 'dept-1');
+        expect(await f.coverage.cards(f.ctx)).toEqual([]);
+    });
+
     it('counts active counterparties per department and channel with and without a territory', async () => {
         const covered = Number((await f.counterparty(true, 'dept-1')).id);
         await f.counterparty(true, 'dept-1');

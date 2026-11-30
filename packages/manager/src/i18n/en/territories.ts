@@ -107,6 +107,11 @@ export default {
             failed: 'Could not be applied',
         },
     },
+    noChannels: {
+        title: 'No sales channel yet',
+        hint: 'Territories and coverage are built per sales channel. Create a channel first.',
+        action: 'Open sales channels',
+    },
     coverage: {
         breadcrumb: 'Territories',
         title: 'Coverage and control',
