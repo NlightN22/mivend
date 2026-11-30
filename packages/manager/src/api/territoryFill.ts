@@ -14,6 +14,7 @@ export const FILL_PREVIEW_TAKE = 50;
 export async function previewTerritoryFill(
     territoryId: string,
     criteria: TerritoryFillCriteriaInput,
+    validFrom?: string,
 ): Promise<TerritoryFillPreview> {
     return (
         await adminApi(TerritoryFillPreviewDocument, {
@@ -21,6 +22,7 @@ export async function previewTerritoryFill(
             criteria,
             take: FILL_PREVIEW_TAKE,
             skip: 0,
+            validFrom,
         })
     ).previewTerritoryFill;
 }

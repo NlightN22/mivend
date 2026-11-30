@@ -100,8 +100,15 @@ query TerritoryFillPreview(
     $criteria: TerritoryFillCriteriaInput
     $take: Int
     $skip: Int
+    $validFrom: String
 ) {
-    previewTerritoryFill(territoryId: $territoryId, criteria: $criteria, take: $take, skip: $skip) {
+    previewTerritoryFill(
+        territoryId: $territoryId
+        criteria: $criteria
+        take: $take
+        skip: $skip
+        validFrom: $validFrom
+    ) {
         totalMatching
         addableCount
         takenCount

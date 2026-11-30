@@ -48,7 +48,11 @@ export function useTerritoryFill(territoryId: Ref<string>): TerritoryFillState {
         reset();
         previewing.value = true;
         try {
-            preview.value = await previewTerritoryFill(territoryId.value, criteria());
+            preview.value = await previewTerritoryFill(
+                territoryId.value,
+                criteria(),
+                isIsoDay(validFrom.value) ? validFrom.value : undefined,
+            );
         } catch (e) {
             console.warn('[territories] could not preview the fill:', e);
             failed.value = 'preview';

@@ -10351,6 +10351,7 @@ export type QueryPreviewTerritoryFillArgs = {
     skip?: InputMaybe<Scalars['Int']['input']>;
     take?: InputMaybe<Scalars['Int']['input']>;
     territoryId: Scalars['ID']['input'];
+    validFrom?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type QueryPriceAdjustmentRequestsForOrderArgs = {
@@ -11213,7 +11214,7 @@ export type SalesPlan = {
     territoryId: Maybe<Scalars['ID']['output']>;
     territoryName: Maybe<Scalars['String']['output']>;
     uuid: Scalars['String']['output'];
-    /** Codes the client translates: NO_ASSIGNEE (no manager line was created), ASSIGNEE_WITHOUT_ERP_ID. */
+    /** Codes the client translates: NO_ASSIGNEE (no manager line was created), ASSIGNEE_WITHOUT_ERP_ID, HEAD_WITHOUT_ERP_ID (the territory head has no ERP id). */
     warnings: Array<Scalars['String']['output']>;
 };
 
@@ -18087,6 +18088,7 @@ export type TerritoryFillPreviewQueryVariables = Exact<{
     criteria?: InputMaybe<TerritoryFillCriteriaInput>;
     take?: InputMaybe<Scalars['Int']['input']>;
     skip?: InputMaybe<Scalars['Int']['input']>;
+    validFrom?: InputMaybe<Scalars['String']['input']>;
 }>;
 
 export type TerritoryFillPreviewQuery = {
@@ -24105,12 +24107,13 @@ export const SetTerritoryAssigneeDocument = new TypedDocumentString(`
     SetTerritoryAssigneeMutationVariables
 >;
 export const TerritoryFillPreviewDocument = new TypedDocumentString(`
-    query TerritoryFillPreview($territoryId: ID!, $criteria: TerritoryFillCriteriaInput, $take: Int, $skip: Int) {
+    query TerritoryFillPreview($territoryId: ID!, $criteria: TerritoryFillCriteriaInput, $take: Int, $skip: Int, $validFrom: String) {
   previewTerritoryFill(
     territoryId: $territoryId
     criteria: $criteria
     take: $take
     skip: $skip
+    validFrom: $validFrom
   ) {
     totalMatching
     addableCount
