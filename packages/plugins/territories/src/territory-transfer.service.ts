@@ -16,7 +16,6 @@ import { entityId } from './entity-id';
 import { Territory } from './entities/territory.entity';
 import { TerritoryMember } from './entities/territory-member.entity';
 import { TerritoryTransferRequest } from './entities/territory-transfer-request.entity';
-import { TerritoryReadService } from './territory-read.service';
 import { TerritoryScopeService } from './territory-scope.service';
 import { TerritoryTransferApplyService } from './territory-transfer-apply.service';
 import { MEMBER_BATCH_LIMIT } from './territory-member.service';
@@ -36,7 +35,6 @@ export class TerritoryTransferService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly scopes: TerritoryScopeService,
-        private readonly read: TerritoryReadService,
         private readonly counterparties: CounterpartyService,
         private readonly numbering: NumberingService,
         private readonly directory: AdministratorDirectory,
@@ -144,7 +142,7 @@ export class TerritoryTransferService {
     ): Promise<void> {
         if (to.headAdministratorId === row.initiatorAdministratorId) {
             throw new UserInputError(
-                'You head the receiving territory: ask the head of the source territory to move the counterparties',
+                'You head the receiving territory: ask the head of the source territory to submit the transfer',
             );
         }
         const initiator = await this.directory.erpIdOf(ctx, row.initiatorAdministratorId);
@@ -167,14 +165,13 @@ export class TerritoryTransferService {
         return row;
     }
 
-    // The source must be writable for the caller, the target visible; both active and in one channel.
+    // The source must be writable for the caller, the target any territory of the channel; both active and in one channel.
     private async pair(ctx: RequestContext, fromId: number, toId: number): Promise<Pair> {
         if (fromId === toId) throw new UserInputError('Choose another territory');
         const from = await this.scopes.loadWritable(ctx, fromId);
-        if (!(await this.read.get(ctx, toId))) throw new EntityNotFoundError('Territory', toId);
-        const to = await this.connection
-            .getRepository(ctx, Territory)
-            .findOneByOrFail({ id: toId });
+        // Any territory of the channel is a target, whatever its department.
+        const to = await this.connection.getRepository(ctx, Territory).findOneBy({ id: toId });
+        if (!to) throw new EntityNotFoundError('Territory', toId);
         if (from.status !== 'active' || to.status !== 'active') {
             throw new UserInputError('Both territories must be active');
         }

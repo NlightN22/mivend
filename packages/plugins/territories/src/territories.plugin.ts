@@ -28,6 +28,7 @@ import { TerritoryScopeService } from './territory-scope.service';
 import { TerritoryTransferApplyService } from './territory-transfer-apply.service';
 import { TerritoryTransferReadService } from './territory-transfer-read.service';
 import { TerritoryTransferResolver } from './territory-transfer.resolver';
+import { TerritoryTransferTargetsService } from './territory-transfer-targets.service';
 import { TerritoryTransferService } from './territory-transfer.service';
 import { TerritoryWriteService } from './territory-write.service';
 import { TransferRequestPort } from './transfer-request.port';
@@ -63,6 +64,7 @@ import { TransferRequestPort } from './transfer-request.port';
         TerritoryTransferService,
         TerritoryTransferApplyService,
         TerritoryTransferReadService,
+        TerritoryTransferTargetsService,
         TransferRequestPort,
     ],
     exports: [

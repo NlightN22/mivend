@@ -42,6 +42,25 @@ export const territoryTransferSchema: DocumentNode = gql`
         receivingHeadAdministratorId: ID
     }
 
+    "A territory a transfer may go to: only what the picker shows."
+    type TerritoryTransferTarget {
+        id: ID!
+        name: String!
+        departmentName: String
+        headAdministratorId: ID!
+    }
+
+    type TerritoryTransferTargetList {
+        items: [TerritoryTransferTarget!]!
+        totalItems: Int!
+    }
+
+    input TerritoryTransferTargetOptions {
+        take: Int
+        skip: Int
+        search: String
+    }
+
     input CreateTerritoryTransferInput {
         fromTerritoryId: ID!
         toTerritoryId: ID!
@@ -62,6 +81,11 @@ export const territoryTransferSchema: DocumentNode = gql`
             territoryId: ID!
             options: TerritoryTransferListOptions
         ): TerritoryTransferRequestList!
+        "Active territories of the channel from every department, by name."
+        territoryTransferTargets(
+            channelId: ID!
+            options: TerritoryTransferTargetOptions
+        ): TerritoryTransferTargetList!
         territoryTransferPreview(
             fromTerritoryId: ID!
             toTerritoryId: ID!

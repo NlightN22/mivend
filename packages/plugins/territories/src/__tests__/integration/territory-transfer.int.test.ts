@@ -141,7 +141,7 @@ describe('another head: approval', () => {
         await expect(f.transfers.submit(f.ctx, id)).rejects.toThrow(/no ERP user id/);
         f.state.erpIds.set('2', 'erp-2');
         f.state.scope = { kind: 'all', administratorId: '2' };
-        await expect(f.transfers.submit(f.ctx, id)).rejects.toThrow(/head the receiving/);
+        await expect(f.transfers.submit(f.ctx, id)).rejects.toThrow(/submit the transfer/);
         expect(f.port.enqueued).toEqual([]);
     });
 
@@ -230,6 +230,34 @@ describe('another head: approval', () => {
         expect(statuses).toEqual(['approved', 'failed']);
         expect(await membersOf(cp)).toHaveLength(2);
         expect((await membersOf(cp)).filter(m => m.validTo === null)).toHaveLength(1);
+    });
+});
+
+describe('targets', () => {
+    it('lists active territories of the channel from every department, by name and searchable', async () => {
+        const far = await f.territory('Far', 'dept-9', 'b2b', '5');
+        await f.territory('Other channel', 'dept-1', 'b2c');
+        await f.dataSource.query(`UPDATE territory SET status = 'inactive' WHERE name = 'same'`);
+        f.state.scope = { kind: 'department', administratorId: '1', departmentId: 'dept-1' };
+        const channelId = Number(far.channelId);
+        const all = await f.targets.list(f.ctx, channelId, {});
+        expect(all.items.map(i => i.name)).toEqual(['Far', 'from', 'other']);
+        expect(Object.keys(all.items[0]).sort()).toEqual([
+            'departmentName',
+            'headAdministratorId',
+            'id',
+            'name',
+        ]);
+        expect((await f.targets.list(f.ctx, channelId, { search: 'fa' })).items).toHaveLength(1);
+    });
+
+    it('a transfer to a territory of another department needs the approval of its head', async () => {
+        const far = Number((await f.territory('Far', 'dept-9', 'b2b', '5')).id);
+        f.state.scope = { kind: 'department', administratorId: '1', departmentId: 'dept-1' };
+        expect(await f.transfers.preview(f.ctx, from, far)).toEqual({
+            requiresApproval: true,
+            receivingHeadAdministratorId: '5',
+        });
     });
 });
 

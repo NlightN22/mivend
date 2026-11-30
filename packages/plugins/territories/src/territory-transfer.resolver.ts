@@ -4,12 +4,14 @@ import { CustomPermission } from '@mivend/plugin-access-control';
 
 import { entityId } from './entity-id';
 import { TerritoryTransferReadService } from './territory-transfer-read.service';
+import { TerritoryTransferTargetsService } from './territory-transfer-targets.service';
 import { TerritoryTransferService } from './territory-transfer.service';
 import type {
     CreateTransferInput,
     TransferListOptions,
     TransferPreviewDto,
     TransferRequestDto,
+    TransferTargetDto,
 } from './transfer-types';
 
 const READ = CustomPermission.ReadTerritories.Permission;
@@ -20,6 +22,7 @@ export class TerritoryTransferResolver {
     constructor(
         private readonly transfers: TerritoryTransferService,
         private readonly read: TerritoryTransferReadService,
+        private readonly targets: TerritoryTransferTargetsService,
     ) {}
 
     @Query()
@@ -29,6 +32,16 @@ export class TerritoryTransferResolver {
         @Args() args: { territoryId: ID; options?: TransferListOptions },
     ): Promise<{ items: TransferRequestDto[]; totalItems: number }> {
         return this.read.list(ctx, entityId(args.territoryId), args.options);
+    }
+
+    @Query()
+    @Allow(EDIT)
+    territoryTransferTargets(
+        @Ctx() ctx: RequestContext,
+        @Args()
+        args: { channelId: ID; options?: TransferListOptions & { search?: string | null } },
+    ): Promise<{ items: TransferTargetDto[]; totalItems: number }> {
+        return this.targets.list(ctx, entityId(args.channelId), args.options);
     }
 
     @Query()

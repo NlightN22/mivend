@@ -50,3 +50,15 @@ mutation CancelTerritoryTransferRequest($id: ID!) {
         status
     }
 }
+
+query TerritoryTransferTargets($channelId: ID!, $options: TerritoryTransferTargetOptions) {
+    territoryTransferTargets(channelId: $channelId, options: $options) {
+        items {
+            id
+            name
+            departmentName
+            headAdministratorId
+        }
+        totalItems
+    }
+}

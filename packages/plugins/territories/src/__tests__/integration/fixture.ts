@@ -28,6 +28,7 @@ import { TerritoryCompositionService } from '../../territory-composition.service
 import { TerritoryScopeService } from '../../territory-scope.service';
 import { TerritoryTransferApplyService } from '../../territory-transfer-apply.service';
 import { TerritoryTransferReadService } from '../../territory-transfer-read.service';
+import { TerritoryTransferTargetsService } from '../../territory-transfer-targets.service';
 import { TerritoryTransferService } from '../../territory-transfer.service';
 import { TerritoryWriteService } from '../../territory-write.service';
 import { TransferRequestPort } from '../../transfer-request.port';
@@ -57,6 +58,7 @@ export interface Fixture {
     transfers: TerritoryTransferService;
     transferApply: TerritoryTransferApplyService;
     transferRead: TerritoryTransferReadService;
+    targets: TerritoryTransferTargetsService;
     // Transfer ids the port was asked to send or cancel.
     port: { enqueued: number[]; cancelled: number[] };
     // Mutable test knobs: the caller's scope, the counterparties it sees (null = all), the administrators' departments.
@@ -151,7 +153,6 @@ export async function createFixture(tag: string): Promise<Fixture> {
         transfers: new TerritoryTransferService(
             connection,
             scopes,
-            read,
             counterparties,
             numbering,
             directory,
@@ -160,6 +161,7 @@ export async function createFixture(tag: string): Promise<Fixture> {
         ),
         transferApply,
         transferRead: new TerritoryTransferReadService(connection, read),
+        targets: new TerritoryTransferTargetsService(connection),
         port,
         state,
         reset: async () => {

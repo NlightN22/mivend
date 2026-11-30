@@ -61,3 +61,10 @@ export interface TransferListOptions {
     take?: number | null;
     skip?: number | null;
 }
+
+export interface TransferTargetDto {
+    id: string;
+    name: string;
+    departmentName: string | null;
+    headAdministratorId: string;
+}

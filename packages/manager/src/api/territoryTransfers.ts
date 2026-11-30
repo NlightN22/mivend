@@ -5,6 +5,7 @@ import {
     CreateTerritoryTransferRequestDocument,
     SubmitTerritoryTransferRequestDocument,
     TerritoryTransferPreviewDocument,
+    TerritoryTransferTargetsDocument,
     TerritoryTransfersPageDocument,
     type TerritoryTransferPreviewQuery,
     type TerritoryTransfersPageQuery,
@@ -37,6 +38,14 @@ export async function fetchTerritoryTransfers(
 ): Promise<{ items: TerritoryTransferItem[]; totalItems: number }> {
     return (await adminApi(TerritoryTransfersPageDocument, { territoryId, options }))
         .territoryTransferRequests;
+}
+
+export async function fetchTransferTargets(
+    channelId: string,
+    options: { take: number; search?: string },
+): Promise<Array<{ id: string; name: string; departmentName: string | null }>> {
+    return (await adminApi(TerritoryTransferTargetsDocument, { channelId, options }))
+        .territoryTransferTargets.items;
 }
 
 export async function fetchTransferPreview(

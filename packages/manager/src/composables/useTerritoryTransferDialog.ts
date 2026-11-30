@@ -1,8 +1,8 @@
 import { computed, ref, watch, type ComputedRef, type Ref } from 'vue';
-import { fetchTerritories } from '../api/territoriesList';
 import { isIsoDay } from '../api/territories';
 import {
     fetchTransferPreview,
+    fetchTransferTargets,
     requestTerritoryTransfer,
     type TerritoryTransferPreview,
 } from '../api/territoryTransfers';
@@ -27,7 +27,7 @@ export interface TerritoryTransferDialogState {
     submit: () => Promise<boolean>;
 }
 
-// The server checks scope, channel and membership again; this only offers the active territories of the channel.
+// The picker lists the active territories of the channel from every department; the server checks the rest.
 export function useTerritoryTransferDialog(
     from: { id: string; channelId: string },
     counterpartyIds: string[],
@@ -40,14 +40,14 @@ export function useTerritoryTransferDialog(
     const saving = ref(false);
     const failed = ref(false);
 
-    void fetchTerritories({
-        take: TARGET_LIMIT,
-        filter: { channelId: { eq: from.channelId }, status: { eq: 'active' } },
-    })
-        .then(page => {
-            targets.value = page.items
+    void fetchTransferTargets(from.channelId, { take: TARGET_LIMIT })
+        .then(items => {
+            targets.value = items
                 .filter(t => t.id !== from.id)
-                .map(t => ({ value: t.id, label: t.name }));
+                .map(t => ({
+                    value: t.id,
+                    label: t.departmentName ? `${t.name} (${t.departmentName})` : t.name,
+                }));
         })
         .catch((e: unknown) => console.warn('[territories] could not load the targets:', e));
 
