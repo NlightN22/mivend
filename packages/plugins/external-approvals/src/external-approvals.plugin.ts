@@ -25,10 +25,7 @@ import { TransferApprovalRequestService } from './transfer/transfer-approval-req
 import { TransferCancelSenderService } from './transfer/transfer-cancel-sender.service';
 import { TransferRequestSenderService } from './transfer/transfer-request-sender.service';
 import { TransferResultHandler } from './transfer/transfer-result.handler';
-import {
-    TransferApprovalUrlResolver,
-    transferApprovalUrlSchema,
-} from './transfer/transfer-approval-url.resolver';
+import { TransferApprovalUrlResolver } from './transfer/transfer-approval-url.resolver';
 import { PlanApprovalRequestService } from './plan/plan-approval-request.service';
 import { PlanFactsService } from './plan/plan-facts.service';
 import { PlanRequestSenderService } from './plan/plan-request-sender.service';
@@ -118,11 +115,7 @@ declare module '@vendure/core' {
         TransferResultHandler,
     ],
     adminApiExtensions: {
-        schema: concatAST([
-            approvalHealthSchema,
-            externalApprovalListSchema,
-            transferApprovalUrlSchema,
-        ]),
+        schema: concatAST([approvalHealthSchema, externalApprovalListSchema]),
         resolvers: [
             ApprovalHealthResolver,
             ExternalApprovalListResolver,

@@ -11,6 +11,8 @@ export const territoryTransferSchema: DocumentNode = gql`
     "Moves counterparties between two territories of one channel; the approval id is the external service's id."
     type TerritoryTransferRequest {
         id: ID!
+        "The card of the approval in the approvals service, once it has an approval id."
+        approvalUrl: String
         uuid: String!
         number: String!
         fromTerritoryId: ID!
