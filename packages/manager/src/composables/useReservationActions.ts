@@ -3,9 +3,11 @@ import { computed, onMounted, reactive, ref, watch, type ComputedRef, type Ref }
 import {
     confirmOrder,
     extendOrderReservation,
+    fetchReservationCeiling,
     fetchReservationExtensionLimit,
     releaseOrderReservation,
     type OrderReservation,
+    type ReservationCeiling,
 } from '../api/reservation';
 import { AdminApiError } from '../api/client';
 import { useAuthStore } from '../stores/auth';
@@ -22,6 +24,7 @@ export interface UseReservationActions {
     submitting: Ref<boolean>;
     error: Ref<string>;
     extensionMaxDays: Ref<number | null>;
+    ceiling: Ref<ReservationCeiling | null>;
     reserved: ComputedRef<boolean>;
     expiresAt: ComputedRef<OrderReservation['expiresAt'] | null>;
     canExtend: ComputedRef<boolean>;
@@ -42,6 +45,7 @@ export function useReservationActions(options: {
     const submitting = ref(false);
     const error = ref('');
     const extensionMaxDays = ref<number | null>(null);
+    const ceiling = ref<ReservationCeiling | null>(null);
 
     watch(options.defaultDays, days => {
         form.days = String(days);
@@ -56,6 +60,7 @@ export function useReservationActions(options: {
     const canConfirm = computed(() => authStore.hasPermission('ConfirmOrder'));
 
     onMounted(async () => {
+        ceiling.value = await fetchReservationCeiling(options.orderId()).catch(() => null);
         const roleCode = authStore.roleCode;
         if (!roleCode) return;
         const limit = await fetchReservationExtensionLimit(roleCode);
@@ -113,6 +118,7 @@ export function useReservationActions(options: {
         submitting,
         error,
         extensionMaxDays,
+        ceiling,
         reserved,
         expiresAt,
         canExtend,

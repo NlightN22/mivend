@@ -21,6 +21,7 @@ function buildService(consequence: 'block' | null = null): ReservationExtensionS
         {
             evaluate: async () => ({ findings: [], strongestConsequence: consequence }),
         } as unknown as ChecksService,
+        { assertExtendable: async () => undefined } as never,
     );
 }
 

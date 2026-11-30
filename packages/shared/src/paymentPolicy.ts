@@ -1,5 +1,15 @@
 export const DEFAULT_PREPAYMENT_RESERVE_DAYS = 3;
 export const DEFAULT_PROFORMA_PAYMENT_TERM_DAYS = 3;
+export const DEFAULT_PREPAYMENT_MAX_RESERVATION_DAYS = 180;
+export const DEFAULT_DEFERRED_MAX_RESERVATION_DAYS = 14;
+
+// Terms are derived: a credit limit and payment delay days together mean limit control, else prepayment.
+export function isLimitControlled(counterparty: {
+    creditLimit?: number | string | null;
+    paymentDelayDays?: number | string | null;
+}): boolean {
+    return Number(counterparty.creditLimit) > 0 && Number(counterparty.paymentDelayDays) > 0;
+}
 
 export const PLACEMENT_KEY = 'placement' as const;
 export const CREDIT_ACKNOWLEDGED_KEY = 'creditLimitAcknowledged' as const;

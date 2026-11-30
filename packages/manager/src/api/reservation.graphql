@@ -38,6 +38,13 @@ query ReservationExtensionLimit($roleCode: String!) {
     }
 }
 
+query OrderReservationCeiling($orderId: ID!) {
+    orderReservationCeiling(orderId: $orderId) {
+        terms
+        days
+    }
+}
+
 query AvailableStock($productVariantId: ID!, $orderId: ID) {
     availableStock(productVariantId: $productVariantId, orderId: $orderId)
 }

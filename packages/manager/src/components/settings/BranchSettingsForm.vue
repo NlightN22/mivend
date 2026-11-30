@@ -31,6 +31,8 @@ const emit = defineEmits<{
             visibleWarehouseIds: string[];
             packagesOnly: boolean;
             prepaymentReserveDays: number;
+            prepaymentMaxReservationDays: number;
+            deferredMaxReservationDays: number;
             proformaPaymentTermDays: number;
         },
     ];
@@ -43,6 +45,8 @@ const form = reactive({
     visibleWarehouseIds: [] as string[],
     packagesOnly: false,
     prepaymentReserveDays: 3,
+    prepaymentMaxReservationDays: 180,
+    deferredMaxReservationDays: 14,
     proformaPaymentTermDays: 3,
 });
 
@@ -56,6 +60,8 @@ watch(
         form.visibleWarehouseIds = settings?.visibleWarehouseIds ?? [];
         form.packagesOnly = settings?.packagesOnly ?? false;
         form.prepaymentReserveDays = settings?.prepaymentReserveDays ?? 3;
+        form.prepaymentMaxReservationDays = settings?.prepaymentMaxReservationDays ?? 180;
+        form.deferredMaxReservationDays = settings?.deferredMaxReservationDays ?? 14;
         form.proformaPaymentTermDays = settings?.proformaPaymentTermDays ?? 3;
     },
     { immediate: true },
@@ -88,6 +94,8 @@ function onSave(): void {
         visibleWarehouseIds: form.visibleWarehouseIds,
         packagesOnly: form.packagesOnly,
         prepaymentReserveDays: form.prepaymentReserveDays,
+        prepaymentMaxReservationDays: form.prepaymentMaxReservationDays,
+        deferredMaxReservationDays: form.deferredMaxReservationDays,
         proformaPaymentTermDays: form.proformaPaymentTermDays,
     });
 }
@@ -163,6 +171,32 @@ function onSave(): void {
                 />
                 <p class="branch-settings-form__hint">
                     {{ t('settingsAccess.branches.form.reserveHint') }}
+                </p>
+            </MvFormField>
+
+            <MvFormField :label="t('settingsAccess.branches.form.prepaymentMaxDays')">
+                <MvInput
+                    :model-value="String(form.prepaymentMaxReservationDays)"
+                    type="number"
+                    min="1"
+                    max="365"
+                    @update:model-value="form.prepaymentMaxReservationDays = Number($event)"
+                />
+                <p class="branch-settings-form__hint">
+                    {{ t('settingsAccess.branches.form.maxDaysHint') }}
+                </p>
+            </MvFormField>
+
+            <MvFormField :label="t('settingsAccess.branches.form.deferredMaxDays')">
+                <MvInput
+                    :model-value="String(form.deferredMaxReservationDays)"
+                    type="number"
+                    min="1"
+                    max="365"
+                    @update:model-value="form.deferredMaxReservationDays = Number($event)"
+                />
+                <p class="branch-settings-form__hint">
+                    {{ t('settingsAccess.branches.form.maxDaysHint') }}
                 </p>
             </MvFormField>
 

@@ -7,7 +7,7 @@ import {
     TradingPointService,
 } from '@mivend/plugin-counterparty';
 import { ID, Order, RequestContext } from '@vendure/core';
-import { DEFAULT_PREPAYMENT_RESERVE_DAYS } from 'shared';
+import { DEFAULT_PREPAYMENT_RESERVE_DAYS, isLimitControlled } from 'shared';
 
 import { CREDIT_LIMIT_CHECK_CODE } from './credit-limit.check';
 import { OpenDeferredExposureService } from './open-deferred-exposure.service';
@@ -70,9 +70,7 @@ export class DeferredCreditAssessmentService {
             orderRubles,
             (await this.shippable.forOrder(ctx, order, branchId)) / 100,
         );
-        // Terms are derived: a limit and payment delay days together mean limit control, else prepayment.
-        const limitControlled =
-            Number(counterparty.creditLimit) > 0 && Number(counterparty.paymentDelayDays) > 0;
+        const limitControlled = isLimitControlled(counterparty);
         const decision = this.creditLimitCheckService.decide(
             counterparty,
             null,

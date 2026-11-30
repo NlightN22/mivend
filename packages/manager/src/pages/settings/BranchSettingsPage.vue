@@ -164,6 +164,8 @@ async function onSave(payload: {
     visibleWarehouseIds: string[];
     packagesOnly: boolean;
     prepaymentReserveDays: number;
+    prepaymentMaxReservationDays: number;
+    deferredMaxReservationDays: number;
     proformaPaymentTermDays: number;
 }): Promise<void> {
     if (!selectedBranchId.value) return;
@@ -182,6 +184,8 @@ async function onSave(payload: {
                 : null,
             packagesOnly: payload.packagesOnly,
             prepaymentReserveDays: payload.prepaymentReserveDays,
+            prepaymentMaxReservationDays: payload.prepaymentMaxReservationDays,
+            deferredMaxReservationDays: payload.deferredMaxReservationDays,
             proformaPaymentTermDays: payload.proformaPaymentTermDays,
         });
     } catch (e) {

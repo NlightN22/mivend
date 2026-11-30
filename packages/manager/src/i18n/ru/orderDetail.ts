@@ -37,6 +37,10 @@ const orderDetail: typeof en = {
     },
     confirm: {
         period: 'Срок резерва (дней)',
+        ceilingHint: 'Не более {days} дней для заказа с условием: {terms}',
+        extendCeilingHint:
+            'Весь резерв вместе с продлениями не более {days} дней для заказа с условием: {terms}',
+        terms: { prepayment: 'предоплата', deferred: 'отсрочка платежа' },
     },
     refusal: {
         SHIPPED: 'Заказ уже отгружен, отменить его нельзя.',

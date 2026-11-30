@@ -61,6 +61,7 @@ function onMenu(key: string): void {
             <OrderConfirmForm
                 v-model:days="reservation.form.days"
                 :submitting="reservation.submitting.value"
+                :ceiling="reservation.ceiling.value"
                 @submit="submitConfirm"
             />
         </MvPopover>
@@ -96,6 +97,7 @@ function onMenu(key: string): void {
         <OrderConfirmForm
             v-model:days="reservation.form.days"
             :submitting="reservation.submitting.value"
+            :ceiling="reservation.ceiling.value"
             @submit="submitConfirm"
         />
     </MvModal>
@@ -114,6 +116,18 @@ function onMenu(key: string): void {
                     @update:model-value="reservation.form.extendDays = $event"
                 />
             </label>
+            <p
+                v-if="reservation.ceiling.value"
+                class="header-actions__hint"
+                data-testid="extend-ceiling-hint"
+            >
+                {{
+                    t('orderDetail.confirm.extendCeilingHint', {
+                        days: reservation.ceiling.value.days,
+                        terms: t(`orderDetail.confirm.terms.${reservation.ceiling.value.terms}`),
+                    })
+                }}
+            </p>
             <MvButton :loading="reservation.submitting.value" @click="submitExtend">
                 {{ t('orderDetail.actions.extendReservation') }}
             </MvButton>
@@ -151,6 +165,12 @@ function onMenu(key: string): void {
     display: flex;
     flex-direction: column;
     gap: 10px;
+}
+
+.header-actions__hint {
+    margin: 0;
+    font-size: 12px;
+    color: var(--app-text-grey);
 }
 
 .header-actions__label {

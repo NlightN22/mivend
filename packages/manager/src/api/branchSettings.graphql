@@ -16,6 +16,8 @@ fragment BranchSettingsFields on BranchSettings {
     visibleWarehouseIds
     packagesOnly
     prepaymentReserveDays
+    prepaymentMaxReservationDays
+    deferredMaxReservationDays
     proformaPaymentTermDays
 }
 
@@ -69,6 +71,8 @@ mutation SetBranchSettings(
     $visibleWarehouseIds: [String!]
     $packagesOnly: Boolean!
     $prepaymentReserveDays: Int!
+    $prepaymentMaxReservationDays: Int!
+    $deferredMaxReservationDays: Int!
     $proformaPaymentTermDays: Int!
 ) {
     setBranchSettings(
@@ -79,6 +83,8 @@ mutation SetBranchSettings(
         visibleWarehouseIds: $visibleWarehouseIds
         packagesOnly: $packagesOnly
         prepaymentReserveDays: $prepaymentReserveDays
+        prepaymentMaxReservationDays: $prepaymentMaxReservationDays
+        deferredMaxReservationDays: $deferredMaxReservationDays
         proformaPaymentTermDays: $proformaPaymentTermDays
     ) {
         ...BranchSettingsFields

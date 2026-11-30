@@ -61,6 +61,8 @@ export const adminApiSchema: DocumentNode = gql`
         visibleWarehouseIds: [String!]
         packagesOnly: Boolean!
         prepaymentReserveDays: Int!
+        prepaymentMaxReservationDays: Int!
+        deferredMaxReservationDays: Int!
         proformaPaymentTermDays: Int!
     }
 
@@ -230,6 +232,8 @@ export const adminApiSchema: DocumentNode = gql`
             visibleWarehouseIds: [String!]
             packagesOnly: Boolean
             prepaymentReserveDays: Int
+            prepaymentMaxReservationDays: Int
+            deferredMaxReservationDays: Int
             proformaPaymentTermDays: Int
         ): BranchSettings!
         createBranch(name: String!): Branch!

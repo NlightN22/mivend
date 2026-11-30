@@ -35,6 +35,10 @@ export default {
     },
     confirm: {
         period: 'Reservation period (days)',
+        ceilingHint: 'Up to {days} days for a {terms} order',
+        extendCeilingHint:
+            'The whole reservation, extensions included, is up to {days} days for a {terms} order',
+        terms: { prepayment: 'prepayment', deferred: 'deferred payment' },
     },
     refusal: {
         SHIPPED: 'The order has already shipped and cannot be cancelled.',

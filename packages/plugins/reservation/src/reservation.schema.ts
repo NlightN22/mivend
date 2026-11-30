@@ -20,6 +20,12 @@ export const adminApiSchema = gql`
         erpConfirmedAt: DateTime
     }
 
+    "The longest reservation staff may set on the order: its payment terms (prepayment or deferred) and the ceiling in days."
+    type ReservationCeiling {
+        terms: String!
+        days: Int!
+    }
+
     type ReservationExtensionLimit {
         roleCode: String!
         maxExtraDays: Int!
@@ -63,6 +69,7 @@ export const adminApiSchema = gql`
         orderContracts(orderId: ID!): [OrderContractOption!]!
         orderReservations(orderId: ID!): [Reservation!]!
         availableStock(productVariantId: ID!, orderId: ID): Int!
+        orderReservationCeiling(orderId: ID!): ReservationCeiling!
         reservationExtensionLimit(roleCode: String!): ReservationExtensionLimit
         "Open reservation/ERP drift issues, newest first — for the manager-portal dashboard's integration-health panel (issue #76)."
         openReservationReconciliationIssues(

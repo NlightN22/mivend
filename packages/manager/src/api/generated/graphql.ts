@@ -605,8 +605,10 @@ export type BranchSettings = {
     branchId: Scalars['String']['output'];
     defaultPriceTypeId: Scalars['String']['output'];
     defaultWarehouseId: Maybe<Scalars['String']['output']>;
+    deferredMaxReservationDays: Scalars['Int']['output'];
     id: Scalars['ID']['output'];
     packagesOnly: Scalars['Boolean']['output'];
+    prepaymentMaxReservationDays: Scalars['Int']['output'];
     prepaymentReserveDays: Scalars['Int']['output'];
     proformaPaymentTermDays: Scalars['Int']['output'];
     visiblePriceTypeIds: Maybe<Array<Scalars['String']['output']>>;
@@ -6476,7 +6478,9 @@ export type MutationSetBranchSettingsArgs = {
     branchId: Scalars['String']['input'];
     defaultPriceTypeId: Scalars['String']['input'];
     defaultWarehouseId: Scalars['String']['input'];
+    deferredMaxReservationDays?: InputMaybe<Scalars['Int']['input']>;
     packagesOnly?: InputMaybe<Scalars['Boolean']['input']>;
+    prepaymentMaxReservationDays?: InputMaybe<Scalars['Int']['input']>;
     prepaymentReserveDays?: InputMaybe<Scalars['Int']['input']>;
     proformaPaymentTermDays?: InputMaybe<Scalars['Int']['input']>;
     visiblePriceTypeIds?: InputMaybe<Array<Scalars['String']['input']>>;
@@ -9696,6 +9700,7 @@ export type Query = {
     orderPaymentSummaries: Array<OrderPaymentSummary>;
     /** Every hold behind an order's lines: our own reservation rows and what the ERP reports. */
     orderReservationDetails: Array<OrderReservationDetail>;
+    orderReservationCeiling: ReservationCeiling;
     orderReservations: Array<Reservation>;
     orderRetroBonus: OrderRetroBonus;
     orderStatuses: Array<OrderStatusInfo>;
@@ -10356,6 +10361,10 @@ export type QueryOrderPaymentSummariesArgs = {
 };
 
 export type QueryOrderReservationDetailsArgs = {
+    orderId: Scalars['ID']['input'];
+};
+
+export type QueryOrderReservationCeilingArgs = {
     orderId: Scalars['ID']['input'];
 };
 
@@ -11080,6 +11089,11 @@ export type Reservation = {
     reservedAt: Scalars['DateTime']['output'];
     status: Scalars['String']['output'];
     stockLocationId: Scalars['ID']['output'];
+};
+
+export type ReservationCeiling = {
+    days: Scalars['Int']['output'];
+    terms: Scalars['String']['output'];
 };
 
 export type ReservationExtensionLimit = {
@@ -13821,6 +13835,8 @@ export type BranchSettingsFieldsFragment = {
     visibleWarehouseIds: Array<string> | null;
     packagesOnly: boolean;
     prepaymentReserveDays: number;
+    prepaymentMaxReservationDays: number;
+    deferredMaxReservationDays: number;
     proformaPaymentTermDays: number;
 };
 
@@ -13878,6 +13894,8 @@ export type BranchSettingsForBranchQuery = {
         visibleWarehouseIds: Array<string> | null;
         packagesOnly: boolean;
         prepaymentReserveDays: number;
+        prepaymentMaxReservationDays: number;
+        deferredMaxReservationDays: number;
         proformaPaymentTermDays: number;
     } | null;
 };
@@ -13894,6 +13912,8 @@ export type SetBranchSettingsMutationVariables = Exact<{
     >;
     packagesOnly: Scalars['Boolean']['input'];
     prepaymentReserveDays: Scalars['Int']['input'];
+    prepaymentMaxReservationDays: Scalars['Int']['input'];
+    deferredMaxReservationDays: Scalars['Int']['input'];
     proformaPaymentTermDays: Scalars['Int']['input'];
 }>;
 
@@ -13907,6 +13927,8 @@ export type SetBranchSettingsMutation = {
         visibleWarehouseIds: Array<string> | null;
         packagesOnly: boolean;
         prepaymentReserveDays: number;
+        prepaymentMaxReservationDays: number;
+        deferredMaxReservationDays: number;
         proformaPaymentTermDays: number;
     };
 };
@@ -16983,6 +17005,14 @@ export type ReservationExtensionLimitQuery = {
     reservationExtensionLimit: { roleCode: string; maxExtraDays: number } | null;
 };
 
+export type OrderReservationCeilingQueryVariables = Exact<{
+    orderId: Scalars['ID']['input'];
+}>;
+
+export type OrderReservationCeilingQuery = {
+    orderReservationCeiling: { terms: string; days: number };
+};
+
 export type AvailableStockQueryVariables = Exact<{
     productVariantId: Scalars['ID']['input'];
     orderId?: InputMaybe<Scalars['ID']['input']>;
@@ -18965,6 +18995,8 @@ export const BranchSettingsFieldsFragmentDoc = new TypedDocumentString(
   visibleWarehouseIds
   packagesOnly
   prepaymentReserveDays
+  prepaymentMaxReservationDays
+  deferredMaxReservationDays
   proformaPaymentTermDays
 }
     `,
@@ -20042,13 +20074,15 @@ export const BranchSettingsForBranchDocument = new TypedDocumentString(`
   visibleWarehouseIds
   packagesOnly
   prepaymentReserveDays
+  prepaymentMaxReservationDays
+  deferredMaxReservationDays
   proformaPaymentTermDays
 }`) as unknown as TypedDocumentString<
     BranchSettingsForBranchQuery,
     BranchSettingsForBranchQueryVariables
 >;
 export const SetBranchSettingsDocument = new TypedDocumentString(`
-    mutation SetBranchSettings($branchId: String!, $defaultPriceTypeId: String!, $visiblePriceTypeIds: [String!], $defaultWarehouseId: String!, $visibleWarehouseIds: [String!], $packagesOnly: Boolean!, $prepaymentReserveDays: Int!, $proformaPaymentTermDays: Int!) {
+    mutation SetBranchSettings($branchId: String!, $defaultPriceTypeId: String!, $visiblePriceTypeIds: [String!], $defaultWarehouseId: String!, $visibleWarehouseIds: [String!], $packagesOnly: Boolean!, $prepaymentReserveDays: Int!, $prepaymentMaxReservationDays: Int!, $deferredMaxReservationDays: Int!, $proformaPaymentTermDays: Int!) {
   setBranchSettings(
     branchId: $branchId
     defaultPriceTypeId: $defaultPriceTypeId
@@ -20057,6 +20091,8 @@ export const SetBranchSettingsDocument = new TypedDocumentString(`
     visibleWarehouseIds: $visibleWarehouseIds
     packagesOnly: $packagesOnly
     prepaymentReserveDays: $prepaymentReserveDays
+    prepaymentMaxReservationDays: $prepaymentMaxReservationDays
+    deferredMaxReservationDays: $deferredMaxReservationDays
     proformaPaymentTermDays: $proformaPaymentTermDays
   ) {
     ...BranchSettingsFields
@@ -20071,6 +20107,8 @@ export const SetBranchSettingsDocument = new TypedDocumentString(`
   visibleWarehouseIds
   packagesOnly
   prepaymentReserveDays
+  prepaymentMaxReservationDays
+  deferredMaxReservationDays
   proformaPaymentTermDays
 }`) as unknown as TypedDocumentString<
     SetBranchSettingsMutation,
@@ -23233,6 +23271,17 @@ export const ReservationExtensionLimitDocument = new TypedDocumentString(`
     `) as unknown as TypedDocumentString<
     ReservationExtensionLimitQuery,
     ReservationExtensionLimitQueryVariables
+>;
+export const OrderReservationCeilingDocument = new TypedDocumentString(`
+    query OrderReservationCeiling($orderId: ID!) {
+  orderReservationCeiling(orderId: $orderId) {
+    terms
+    days
+  }
+}
+    `) as unknown as TypedDocumentString<
+    OrderReservationCeilingQuery,
+    OrderReservationCeilingQueryVariables
 >;
 export const AvailableStockDocument = new TypedDocumentString(`
     query AvailableStock($productVariantId: ID!, $orderId: ID) {

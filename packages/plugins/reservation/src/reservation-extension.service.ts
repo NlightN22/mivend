@@ -13,6 +13,7 @@ import type { ManagerActionSubject } from '@mivend/plugin-checks';
 import { withAggregateLock } from 'shared';
 
 import { Reservation } from './entities/reservation.entity';
+import { ReservationDaysCeilingService } from './reservation-days-ceiling.service';
 import type { ReservationExtensionParams } from './reservation-extension.check';
 
 // Split out of ReservationService to keep that file under AGENTS.md's ~300-line guideline —
@@ -23,6 +24,7 @@ export class ReservationExtensionService {
         private connection: TransactionalConnection,
         private accessScope: AccessScopeService,
         private checks: ChecksService,
+        private ceilings: ReservationDaysCeilingService,
     ) {}
 
     // The limit is the `manager.reservation-extension-days` check; its policy decides the consequence.
@@ -51,6 +53,7 @@ export class ReservationExtensionService {
         }
 
         return withAggregateLock(this.connection, ctx, `reserve-order:${orderId}`, async txCtx => {
+            await this.ceilings.assertExtendable(txCtx, orderId, additionalDays);
             // One conditional UPDATE: a row an expiry sweep holds or released meanwhile is not extended.
             const result = await this.connection
                 .getRepository(txCtx, Reservation)

@@ -57,6 +57,43 @@ describe('BranchSettingsService', () => {
         expect(repo.create).toHaveBeenCalledWith(expect.objectContaining({ packagesOnly: false }));
     });
 
+    it('defaults the reservation ceilings to 180 and 14, keeps stored ones when omitted and bounds them', async () => {
+        repo.findOne.mockResolvedValue(null);
+        const base = {
+            branchId: 'branch-1',
+            defaultPriceTypeId: 'pt-1',
+            defaultWarehouseId: 'wh-1',
+        };
+        await service.upsert(ctx, base);
+        expect(repo.create).toHaveBeenLastCalledWith(
+            expect.objectContaining({
+                prepaymentMaxReservationDays: 180,
+                deferredMaxReservationDays: 14,
+            }),
+        );
+        repo.findOne.mockResolvedValue({
+            branchId: 'branch-1',
+            prepaymentMaxReservationDays: 90,
+            deferredMaxReservationDays: 7,
+        });
+        await service.upsert(ctx, base);
+        expect(repo.save).toHaveBeenLastCalledWith(
+            expect.objectContaining({
+                prepaymentMaxReservationDays: 90,
+                deferredMaxReservationDays: 7,
+            }),
+        );
+        await service.upsert(ctx, { ...base, deferredMaxReservationDays: 30 });
+        expect(repo.save).toHaveBeenLastCalledWith(
+            expect.objectContaining({ deferredMaxReservationDays: 30 }),
+        );
+        for (const bad of [0, 366, 1.5]) {
+            await expect(
+                service.upsert(ctx, { ...base, prepaymentMaxReservationDays: bad }),
+            ).rejects.toThrow('from 1 to 365');
+        }
+    });
+
     it('defaults prepaymentReserveDays to 3 and keeps the stored value when an update omits it', async () => {
         repo.findOne.mockResolvedValue(null);
         const base = {

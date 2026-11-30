@@ -20,6 +20,7 @@ describe('ReservationExtensionService', () => {
     >;
     let reservationRepo: { createQueryBuilder: ReturnType<typeof vi.fn> };
     let checks: { evaluate: ReturnType<typeof vi.fn> };
+    let ceilings: { assertExtendable: ReturnType<typeof vi.fn> };
     let service: ReservationExtensionService;
     const ctx = { activeUserId: 'user-1' } as unknown as RequestContext;
 
@@ -33,6 +34,7 @@ describe('ReservationExtensionService', () => {
             execute: vi.fn(async () => ({ raw: [] })),
         };
         reservationRepo = { createQueryBuilder: vi.fn(() => qb) };
+        ceilings = { assertExtendable: vi.fn(async () => undefined) };
         checks = { evaluate: vi.fn(async () => ({ findings: [], strongestConsequence: null })) };
         service = new ReservationExtensionService(
             { getRepository: vi.fn(() => reservationRepo) } as unknown as TransactionalConnection,
@@ -40,6 +42,7 @@ describe('ReservationExtensionService', () => {
                 getActorIdentity: async () => ({ roleCodes: ['manager'], branchId: 'b1' }),
             } as unknown as AccessScopeService,
             checks as unknown as ChecksService,
+            ceilings as never,
         );
     });
 
@@ -88,5 +91,12 @@ describe('ReservationExtensionService', () => {
 
     it('rejects when there is no active reservation to extend', async () => {
         await expect(service.extendReservation(ctx, 'order-1', 1)).rejects.toThrow();
+    });
+
+    it('refuses an extension past the ceiling inside the lock and changes nothing', async () => {
+        ceilings.assertExtendable.mockRejectedValue(new Error('cannot exceed 14 days'));
+        await expect(service.extendReservation(ctx, 'order-1', 10)).rejects.toThrow('14 days');
+        expect(ceilings.assertExtendable).toHaveBeenCalledWith(expect.anything(), 'order-1', 10);
+        expect(qb.execute).not.toHaveBeenCalled();
     });
 });

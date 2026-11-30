@@ -70,6 +70,7 @@ import { OrderDeliveryEditService } from './order-delivery-edit.service';
 import { OrderLineAddService } from './order-line-add.service';
 import { OrderLineQuoteService } from './order-line-quote.service';
 import { OrderLineEditGuard } from './order-line-edit.guard';
+import { ReservationDaysCeilingService } from './reservation-days-ceiling.service';
 import { OrderLineStockSyncService } from './order-line-stock-sync.service';
 import { orderCancelReleaseProcess } from './order-cancel-release.process';
 import { AdminVendureCancelOrderResolver } from './order-cancel-serial.resolver';
@@ -121,6 +122,7 @@ import type { ReservationPluginOptions } from './types';
         OrderLinesEditPortRegistry,
         OrderLineStockSyncService,
         OrderLineEditGuard,
+        ReservationDaysCeilingService,
         OrderLineAvailabilityPortRegistry,
         OrderCheckSubjectLoader,
         OrderCheckSubjectRegistrar,

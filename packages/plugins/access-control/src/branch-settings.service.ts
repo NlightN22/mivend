@@ -1,5 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import { DEFAULT_PREPAYMENT_RESERVE_DAYS, DEFAULT_PROFORMA_PAYMENT_TERM_DAYS } from 'shared';
+import {
+    DEFAULT_DEFERRED_MAX_RESERVATION_DAYS,
+    DEFAULT_PREPAYMENT_MAX_RESERVATION_DAYS,
+    DEFAULT_PREPAYMENT_RESERVE_DAYS,
+    DEFAULT_PROFORMA_PAYMENT_TERM_DAYS,
+} from 'shared';
 import {
     GlobalSettingsService,
     Logger,
@@ -19,6 +24,8 @@ export interface BranchSettingsInput {
     visibleWarehouseIds?: string[] | null;
     packagesOnly?: boolean;
     prepaymentReserveDays?: number;
+    prepaymentMaxReservationDays?: number;
+    deferredMaxReservationDays?: number;
     proformaPaymentTermDays?: number;
 }
 
@@ -40,6 +47,14 @@ export class BranchSettingsService {
         if (term !== undefined && (!Number.isInteger(term) || term < 1 || term > 90)) {
             throw new UserInputError('proformaPaymentTermDays must be an integer from 1 to 90');
         }
+        for (const [name, days] of [
+            ['prepaymentMaxReservationDays', input.prepaymentMaxReservationDays],
+            ['deferredMaxReservationDays', input.deferredMaxReservationDays],
+        ] as const) {
+            if (days !== undefined && (!Number.isInteger(days) || days < 1 || days > 365)) {
+                throw new UserInputError(`${name} must be an integer from 1 to 365`);
+            }
+        }
         const repo = this.connection.getRepository(ctx, BranchSettings);
         let settings = await repo.findOne({ where: { branchId: input.branchId } });
         if (settings) {
@@ -50,6 +65,10 @@ export class BranchSettingsService {
             settings.packagesOnly = input.packagesOnly ?? settings.packagesOnly;
             settings.prepaymentReserveDays =
                 input.prepaymentReserveDays ?? settings.prepaymentReserveDays;
+            settings.prepaymentMaxReservationDays =
+                input.prepaymentMaxReservationDays ?? settings.prepaymentMaxReservationDays;
+            settings.deferredMaxReservationDays =
+                input.deferredMaxReservationDays ?? settings.deferredMaxReservationDays;
             settings.proformaPaymentTermDays =
                 input.proformaPaymentTermDays ?? settings.proformaPaymentTermDays;
         } else {
@@ -62,6 +81,10 @@ export class BranchSettingsService {
                 packagesOnly: input.packagesOnly ?? false,
                 prepaymentReserveDays:
                     input.prepaymentReserveDays ?? DEFAULT_PREPAYMENT_RESERVE_DAYS,
+                prepaymentMaxReservationDays:
+                    input.prepaymentMaxReservationDays ?? DEFAULT_PREPAYMENT_MAX_RESERVATION_DAYS,
+                deferredMaxReservationDays:
+                    input.deferredMaxReservationDays ?? DEFAULT_DEFERRED_MAX_RESERVATION_DAYS,
                 proformaPaymentTermDays:
                     input.proformaPaymentTermDays ?? DEFAULT_PROFORMA_PAYMENT_TERM_DAYS,
             });

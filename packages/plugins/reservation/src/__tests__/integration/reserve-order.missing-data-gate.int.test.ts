@@ -26,6 +26,7 @@ function serviceWith(held: boolean): ReservationService {
         {
             isHeld: async () => held,
         } as never,
+        { assertReservable: async () => undefined } as never,
     );
 }
 

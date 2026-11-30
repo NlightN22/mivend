@@ -4,6 +4,7 @@ import {
     ConfirmOrderDocument,
     ExtendOrderReservationDocument,
     OrderContractsDocument,
+    OrderReservationCeilingDocument,
     OrderReservationDetailsDocument,
     OrderReservationsDocument,
     SetOrderContractDocument,
@@ -67,6 +68,16 @@ export async function fetchReservationExtensionLimit(
 ): Promise<ReservationExtensionLimit | null> {
     const result = await adminApi(ReservationExtensionLimitDocument, { roleCode });
     return result.reservationExtensionLimit ?? null;
+}
+
+export interface ReservationCeiling {
+    terms: 'prepayment' | 'deferred';
+    days: number;
+}
+
+export async function fetchReservationCeiling(orderId: string): Promise<ReservationCeiling> {
+    const result = await adminApi(OrderReservationCeilingDocument, { orderId });
+    return result.orderReservationCeiling as ReservationCeiling;
 }
 
 export async function fetchAvailableStock(

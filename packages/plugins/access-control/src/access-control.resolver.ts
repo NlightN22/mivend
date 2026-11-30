@@ -169,6 +169,8 @@ export class AccessControlResolver {
             visibleWarehouseIds?: string[];
             packagesOnly?: boolean;
             prepaymentReserveDays?: number;
+            prepaymentMaxReservationDays?: number;
+            deferredMaxReservationDays?: number;
             proformaPaymentTermDays?: number;
         },
     ): Promise<BranchSettings> {
@@ -180,6 +182,8 @@ export class AccessControlResolver {
             visibleWarehouseIds: args.visibleWarehouseIds ?? null,
             packagesOnly: args.packagesOnly,
             prepaymentReserveDays: args.prepaymentReserveDays,
+            prepaymentMaxReservationDays: args.prepaymentMaxReservationDays,
+            deferredMaxReservationDays: args.deferredMaxReservationDays,
             proformaPaymentTermDays: args.proformaPaymentTermDays,
         });
     }

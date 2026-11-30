@@ -219,6 +219,10 @@ export default {
             reserveDays: 'Prepayment reserve (days)',
             reserveHint:
                 'How long stock stays reserved for an order that is waiting for payment (no credit terms) before it is cancelled automatically.',
+            prepaymentMaxDays: 'Longest reservation, prepayment (days)',
+            deferredMaxDays: 'Longest reservation, deferred payment (days)',
+            maxDaysHint:
+                'The most staff may reserve an order for, counting extensions, by the order payment terms.',
             termDays: 'Proforma invoice payment term (days)',
             termHint:
                 'Each proforma invoice version is payable until its issue date plus this many days.',

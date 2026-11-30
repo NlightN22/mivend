@@ -35,6 +35,13 @@ export class BranchSettings extends VendureEntity {
     @Column({ type: 'int', default: 3 })
     prepaymentReserveDays!: number;
 
+    // #437: ceilings of the reservation length staff may set, by the order's payment terms.
+    @Column({ type: 'int', default: 180 })
+    prepaymentMaxReservationDays!: number;
+
+    @Column({ type: 'int', default: 14 })
+    deferredMaxReservationDays!: number;
+
     // #206: payment term of each proforma invoice version, in days after its issue date.
     @Column({ type: 'int', default: 3 })
     proformaPaymentTermDays!: number;

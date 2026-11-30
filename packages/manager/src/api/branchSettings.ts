@@ -34,6 +34,8 @@ export interface BranchSettingsInput {
     visibleWarehouseIds: string[] | null;
     packagesOnly: boolean;
     prepaymentReserveDays: number;
+    prepaymentMaxReservationDays: number;
+    deferredMaxReservationDays: number;
     proformaPaymentTermDays: number;
 }
 

@@ -110,6 +110,7 @@ describe('ReservationService', () => {
     let counterpartyService: { getForCustomer: ReturnType<typeof vi.fn> };
     let contractService: { resolveOrderContract: ReturnType<typeof vi.fn> };
     let orderChecks: { isHeld: ReturnType<typeof vi.fn> };
+    let ceilings: { assertReservable: ReturnType<typeof vi.fn> };
     let service: ReservationService;
     const ctx = { activeUserId: 'user-1' } as unknown as RequestContext;
 
@@ -179,6 +180,7 @@ describe('ReservationService', () => {
         };
         productExternalIds = { 'product-1': 'ext-product-1', 'product-2': 'ext-product-2' };
         orderChecks = { isHeld: vi.fn(async () => false) };
+        ceilings = { assertReservable: vi.fn(async () => undefined) };
         service = new ReservationService(
             connection as unknown as TransactionalConnection,
             eventBus as unknown as EventBus,
@@ -196,6 +198,7 @@ describe('ReservationService', () => {
                 } as never,
             ),
             orderChecks as never,
+            ceilings as never,
         );
     });
 
@@ -289,6 +292,25 @@ describe('ReservationService', () => {
             expect(eventBus.publish).toHaveBeenCalledTimes(3);
             expect(eventBus.publish.mock.calls[0][0]).toBeInstanceOf(ReservationConfirmedEvent);
             expect(eventBus.publish.mock.calls[2][0]).toBeInstanceOf(OrderReservedEvent);
+        });
+
+        it('refuses a staff confirmation longer than the ceiling, reserving nothing', async () => {
+            ceilings.assertReservable.mockRejectedValue(new Error('cannot exceed 14 days'));
+            await expect(service.confirmOrder(ctx, 'order-1', 15)).rejects.toThrow('14 days');
+            expect(ceilings.assertReservable).toHaveBeenCalledWith(
+                expect.anything(),
+                expect.objectContaining({ id: order.id }),
+                15,
+            );
+            expect(reservationRepo.save).not.toHaveBeenCalled();
+            expect(eventBus.publish).not.toHaveBeenCalled();
+        });
+
+        it('does not apply the staff ceiling to system TTLs of automatic triggers', async () => {
+            ceilings.assertReservable.mockRejectedValue(new Error('cannot exceed 14 days'));
+            await service.reserveOrder(ctx, 'order-1', 30, 'auto-trust-rule');
+            expect(ceilings.assertReservable).not.toHaveBeenCalled();
+            expect(reservationRepo.save).toHaveBeenCalled();
         });
 
         it('locks the stock levels of all lines in one ordered statement before picking locations', async () => {

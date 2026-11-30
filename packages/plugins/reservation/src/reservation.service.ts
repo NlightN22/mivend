@@ -28,6 +28,7 @@ import {
     InvalidMultiplicityError,
     OrderNotEligibleError,
 } from './reservation-errors';
+import { ReservationDaysCeilingService } from './reservation-days-ceiling.service';
 import { OrderReservationState, ReservationCreationMethod } from './types';
 import { findBounded, withAggregateLock } from 'shared';
 import { findErpExportGaps, findMultiplicityViolations } from './reservation-preflight';
@@ -43,6 +44,7 @@ export class ReservationService {
         private contractService: ContractService,
         private packagingPolicyService: PackagingPolicyService,
         private orderChecks: OrderChecksService,
+        private ceilings: ReservationDaysCeilingService,
     ) {}
 
     async confirmOrder(
@@ -119,6 +121,10 @@ export class ReservationService {
                     }
                     if (order.state === 'Cancelled') {
                         throw new OrderNotEligibleError('Order is cancelled');
+                    }
+                    // Only the days a person types; system TTLs (card paid, defaults) come from settings.
+                    if (trigger === 'manual') {
+                        await this.ceilings.assertReservable(txCtx, order, reservationDays);
                     }
                     // RESERVED without active rows is an order that got no stock: it must not grab stock after its send.
                     if (order.customFields?.reservationState === 'RESERVED') return [];

@@ -8,6 +8,8 @@ import { Reservation } from './entities/reservation.entity';
 import { ReservationReconciliationIssue } from './entities/reservation-reconciliation-issue.entity';
 import { OrderContractOption, OrderContractService } from './order-contract.service';
 import { ReservationAccessService } from './reservation-access.service';
+import type { ReservationCeiling } from './reservation-days-ceiling';
+import { ReservationDaysCeilingService } from './reservation-days-ceiling.service';
 import { ReservationAvailabilityService } from './reservation-availability.service';
 import { ReservationExtensionLimitService } from './reservation-extension-limit.service';
 import { ReservationFailureService } from './reservation-failure.service';
@@ -29,6 +31,7 @@ export class ReservationResolver {
         private orderContractService: OrderContractService,
         private failureService: ReservationFailureService,
         private accessService: ReservationAccessService,
+        private ceilings: ReservationDaysCeilingService,
     ) {}
 
     @Query()
@@ -39,6 +42,16 @@ export class ReservationResolver {
     ): Promise<Reservation[]> {
         await this.accessService.findVisibleOrder(ctx, args.orderId);
         return this.reservationService.findForOrder(ctx, args.orderId);
+    }
+
+    @Query()
+    @Allow(Permission.ReadOrder)
+    async orderReservationCeiling(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { orderId: ID },
+    ): Promise<ReservationCeiling> {
+        const order = await this.accessService.findVisibleOrder(ctx, args.orderId);
+        return this.ceilings.forOrder(ctx, order);
     }
 
     @Query()
