@@ -80,6 +80,17 @@ the request.
 Queries `salesChannels` (directory, optional `activeOnly`), `territories` (list, shared list filter engine; filter `channelId`, sort `channelName`), `territory`, `territoryMembers`, `counterpartiesWithoutTerritory`; mutations `createSalesChannel`, `renameSalesChannel`, `setSalesChannelActive` (names are checked under the lock `sales-channel-names`), `createTerritory(channelId)`,
 `addTerritoryMembers`, `closeTerritoryMembers`, `setTerritoryAssignee`. Lists are paginated on the server.
 
+## Fill by filters and settings
+
+`previewTerritoryFill` takes the standard counterparty conditions (inside the caller's counterparty scope, active only)
+and answers the counts plus a page of the matches, marking those already in a territory of the channel. The confirm
+`fillTerritoryFromFilters` repeats the same query under the channel lock and refuses when the addable count differs
+from the previewed one; it adds through the member add path. The create flow opens the fill dialog on the new territory.
+
+Two GlobalSettings fields (Vendure admin; the manager portal has no numeric system-setting editor yet):
+`territoryUnassignedGraceDays` (default 7) and `territoryUnassignedEscalationDays` (default 7, the period after the
+grace period before the general director is notified).
+
 ## Known follow-ups
 
 - `counterpartiesWithoutTerritory` uses the counterparty visibility scope; the notification stage must widen it to the department scope.

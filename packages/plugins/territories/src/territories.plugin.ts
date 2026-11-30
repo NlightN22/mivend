@@ -1,4 +1,4 @@
-import { PluginCommonModule, VendurePlugin } from '@vendure/core';
+import { LanguageCode, PluginCommonModule, VendurePlugin } from '@vendure/core';
 import { AccessControlPlugin } from '@mivend/plugin-access-control';
 import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
 
@@ -14,6 +14,7 @@ import { TerritoriesResolver } from './territories.resolver';
 import { TerritoryFillService } from './territory-fill.service';
 import { TerritoryMemberService } from './territory-member.service';
 import { TerritoryReadService } from './territory-read.service';
+import { TerritorySettingsService } from './territory-settings.service';
 import { TerritoryScopeService } from './territory-scope.service';
 import { TerritoryWriteService } from './territory-write.service';
 
@@ -28,11 +29,33 @@ import { TerritoryWriteService } from './territory-write.service';
         TerritoryWriteService,
         TerritoryMemberService,
         TerritoryFillService,
+        TerritorySettingsService,
     ],
     exports: [TerritoryReadService],
     adminApiExtensions: {
         schema: territoriesApiExtensions,
         resolvers: [TerritoriesResolver, SalesChannelResolver],
+    },
+    configuration: config => {
+        const days = (name: string, description: string) => ({
+            name,
+            type: 'int' as const,
+            defaultValue: 7,
+            min: 1,
+            label: [{ languageCode: LanguageCode.en, value: description }],
+        });
+        config.customFields.GlobalSettings = [
+            ...(config.customFields.GlobalSettings ?? []),
+            days(
+                'territoryUnassignedGraceDays',
+                'Days a counterparty may stay without a territory',
+            ),
+            days(
+                'territoryUnassignedEscalationDays',
+                'Further days before the general director is notified',
+            ),
+        ];
+        return config;
     },
     compatibility: '>0.0.0',
 })
