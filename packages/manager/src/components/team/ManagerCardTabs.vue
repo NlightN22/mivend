@@ -6,6 +6,7 @@ import {
     IconChecklist,
     IconExternalLink,
     IconShoppingBag,
+    IconUserCheck,
     IconUsers,
 } from '@tabler/icons-vue';
 
@@ -22,6 +23,8 @@ const ICONS: Record<string, typeof IconUsers> = {
     analytics: IconChartLine,
     internal: IconChecklist,
     external: IconExternalLink,
+    members: IconUsers,
+    assignees: IconUserCheck,
 };
 </script>
 

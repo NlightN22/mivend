@@ -1,0 +1,106 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useRouter } from 'vue-router';
+import {
+    MvButton,
+    MvDateField,
+    MvFormField,
+    MvInput,
+    MvNotice,
+    MvPanel,
+    MvSelect,
+} from '@mivend/ui-kit';
+import { useCreateTerritory } from '../../composables/useCreateTerritory';
+import { useManagerFilterOptions } from '../../composables/useManagerFilterOptions';
+
+const { t } = useI18n();
+const router = useRouter();
+const form = useCreateTerritory();
+const managers = useManagerFilterOptions();
+
+const departmentOptions = computed(() => [
+    { value: '', label: t('territories.create.departmentPlaceholder') },
+    ...form.departments.value.map(d => ({ value: d.erpId, label: d.name })),
+]);
+const assigneeOptions = computed(() => [
+    { value: '', label: t('territories.create.noAssignee') },
+    ...managers.value.map(o => ({ value: o.value, label: o.label })),
+]);
+const required = (flag: boolean, key: string): string | undefined =>
+    flag ? t(`territories.create.${key}`) : undefined;
+</script>
+
+<template>
+    <MvPanel>
+        <form class="territory-create" novalidate @submit.prevent="form.submit">
+            <MvFormField
+                :label="t('territories.list.columns.code')"
+                required
+                :error="required(form.errors.value.code, 'codeInvalid')"
+            >
+                <MvInput v-model="form.code.value" :maxlength="64" />
+            </MvFormField>
+            <MvFormField
+                :label="t('territories.list.columns.name')"
+                required
+                :error="required(form.errors.value.name, 'nameRequired')"
+            >
+                <MvInput v-model="form.name.value" />
+            </MvFormField>
+            <MvFormField
+                :label="t('territories.list.columns.department')"
+                required
+                :error="required(form.errors.value.department, 'departmentRequired')"
+            >
+                <MvSelect v-model="form.departmentErpId.value" :options="departmentOptions" />
+            </MvFormField>
+            <MvFormField
+                :label="t('territories.list.columns.channel')"
+                required
+                :error="required(form.errors.value.channel, 'channelInvalid')"
+            >
+                <MvInput v-model="form.channel.value" :maxlength="64" />
+            </MvFormField>
+            <MvFormField :label="t('territories.list.columns.assignee')">
+                <MvSelect v-model="form.assigneeId.value" :options="assigneeOptions" />
+            </MvFormField>
+            <MvFormField
+                v-if="form.assigneeId.value"
+                :label="t('territories.create.validFrom')"
+                :error="form.errors.value.date ? t('territories.dateInvalid') : undefined"
+            >
+                <MvDateField v-model="form.validFrom.value" />
+            </MvFormField>
+            <MvNotice v-if="form.submitFailed.value" variant="warning">{{
+                t('territories.create.submitFailed')
+            }}</MvNotice>
+            <div class="territory-create__actions">
+                <MvButton
+                    variant="secondary"
+                    native-type="button"
+                    @click="router.push('/territories')"
+                    >{{ t('common.cancel') }}</MvButton
+                >
+                <MvButton native-type="submit" :loading="form.submitting.value">{{
+                    t('territories.create.submit')
+                }}</MvButton>
+            </div>
+        </form>
+    </MvPanel>
+</template>
+
+<style scoped>
+.territory-create {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    max-width: 640px;
+}
+
+.territory-create__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+</style>
