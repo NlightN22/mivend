@@ -1000,6 +1000,9 @@ importers:
       '@mivend/plugin-erp-order':
         specifier: workspace:*
         version: link:../erp-order
+      '@mivend/plugin-price-entry':
+        specifier: workspace:*
+        version: link:../price-entry
       '@mivend/plugin-reservation':
         specifier: workspace:*
         version: link:../reservation
@@ -1326,6 +1329,9 @@ importers:
       '@mivend/plugin-numbering':
         specifier: workspace:*
         version: link:../numbering
+      '@mivend/plugin-price-entry':
+        specifier: workspace:*
+        version: link:../price-entry
       '@mivend/plugin-reservation':
         specifier: workspace:*
         version: link:../reservation

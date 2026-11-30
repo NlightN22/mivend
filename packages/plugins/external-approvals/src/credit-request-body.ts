@@ -21,7 +21,7 @@ export function initiatorFor(managerErpId: string): UserRef {
     return { system: 'erp', id: managerErpId };
 }
 
-function documentUrlFor(base: string | undefined, orderCode: string): string | undefined {
+export function documentUrlFor(base: string | undefined, orderCode: string): string | undefined {
     if (!base) return undefined;
     const url = URL.canParse(base)
         ? new URL(`/orders/${encodeURIComponent(orderCode)}`, base)

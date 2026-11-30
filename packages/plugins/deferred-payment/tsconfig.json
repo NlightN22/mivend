@@ -23,6 +23,9 @@
             "path": "../erp-order"
         },
         {
+            "path": "../price-entry"
+        },
+        {
             "path": "../reservation"
         }
     ]

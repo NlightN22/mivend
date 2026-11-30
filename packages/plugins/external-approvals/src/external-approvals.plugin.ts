@@ -6,6 +6,7 @@ import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
 import { DeferredPaymentPlugin } from '@mivend/plugin-deferred-payment';
 import { ErpOrderPlugin } from '@mivend/plugin-erp-order';
 import { NumberingPlugin } from '@mivend/plugin-numbering';
+import { PriceEntryPlugin } from '@mivend/plugin-price-entry';
 import { ReservationPlugin } from '@mivend/plugin-reservation';
 import { SalesPlanningPlugin } from '@mivend/plugin-sales-planning';
 import { SettlementPlugin } from '@mivend/plugin-settlement';
@@ -41,6 +42,9 @@ import { APPROVAL_KINDS } from './approval-kind';
 import type { ApprovalKind } from './approval-kind';
 import { CreditApprovalKind } from './credit-approval-kind';
 import { CreditFactsService } from './credit-facts.service';
+import { FloorApprovalKind } from './floor-approval-kind';
+import { FloorFactsService } from './floor-facts.service';
+import { OrderFloorGuardService } from './order-floor-guard.service';
 import { ExternalApprovalRequestService } from './external-approval-request.service';
 import { OrderApprovalFlowListener } from './order-approval-flow.listener';
 import { OrderApprovalFlowService, SqlReserveForApproval } from './order-approval-flow.service';
@@ -84,6 +88,7 @@ declare module '@vendure/core' {
         ErpOrderPlugin,
         NotificationPlugin,
         NumberingPlugin,
+        PriceEntryPlugin,
         ReservationPlugin,
         SalesPlanningPlugin,
         SettlementPlugin,
@@ -96,16 +101,23 @@ declare module '@vendure/core' {
         ExternalTransferApprovalRequest,
         ExternalTerritoryTaskEpisode,
     ],
+    exports: [OrderFloorGuardService],
     providers: [
         { provide: EXTERNAL_APPROVALS_OPTIONS, useFactory: () => ExternalApprovalsPlugin.options },
         ApprovalsClient,
         OverdueDaysAdapter,
         CreditFactsService,
         CreditApprovalKind,
+        FloorFactsService,
+        FloorApprovalKind,
+        OrderFloorGuardService,
         {
             provide: APPROVAL_KINDS,
-            useFactory: (credit: CreditApprovalKind): ApprovalKind[] => [credit],
-            inject: [CreditApprovalKind],
+            useFactory: (credit: CreditApprovalKind, floor: FloorApprovalKind): ApprovalKind[] => [
+                credit,
+                floor,
+            ],
+            inject: [CreditApprovalKind, FloorApprovalKind],
         },
         ExternalApprovalRequestService,
         OrderPlacedApprovalListener,

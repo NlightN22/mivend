@@ -30,6 +30,9 @@
             "path": "../numbering"
         },
         {
+            "path": "../price-entry"
+        },
+        {
             "path": "../reservation"
         },
         {

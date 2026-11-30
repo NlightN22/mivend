@@ -1,0 +1,140 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { CounterpartyService } from '@mivend/plugin-counterparty';
+import { OrderFloorFactsService } from '@mivend/plugin-price-entry';
+import { TransactionalConnection } from '@vendure/core';
+import type { RequestContext } from '@vendure/core';
+import { ctxQuery, ctxQueryBounded } from 'shared';
+
+import type { ApprovalState } from './approval-state';
+import { planFloorRequest } from './floor-facts';
+import type { FloorFacts } from './floor-facts';
+import { loggerCtx } from './types';
+
+export type FloorLoad =
+    | { outcome: 'none'; reason: string }
+    | {
+          outcome: 'decision';
+          orderId: number;
+          approvalState: ApprovalState;
+          approvalReason: string | null;
+          code: string;
+      }
+    | {
+          outcome: 'request';
+          orderId: number;
+          orderUuid: string;
+          approvalState: ApprovalState;
+          approvalReason: string | null;
+          facts: FloorFacts;
+      };
+
+interface OrderRow {
+    id: number;
+    code: string;
+    state: string;
+    currencyCode: string;
+    customerId: number | null;
+    uuid: string | null;
+    approvalState: ApprovalState;
+    approvalReason: string | null;
+}
+
+interface ProductRow {
+    variantId: string;
+    externalId: string | null;
+    name: string | null;
+}
+
+@Injectable()
+export class FloorFactsService {
+    constructor(
+        private readonly connection: TransactionalConnection,
+        private readonly counterparties: CounterpartyService,
+        private readonly floorFacts: OrderFloorFactsService,
+    ) {}
+
+    async load(ctx: RequestContext, orderId: number | string): Promise<FloorLoad> {
+        const [order] = await ctxQuery<OrderRow[]>(
+            this.connection,
+            ctx,
+            `SELECT o.id, o.code, o.state, o."currencyCode", o."customerId", o."customFieldsUuid" AS uuid,
+                    o."customFieldsApprovalstate" AS "approvalState", o."customFieldsApprovalreason" AS "approvalReason"
+               FROM "order" o WHERE o.id = $1`,
+            [orderId],
+        );
+        if (!order || order.state === 'Cancelled' || !order.customerId || !order.uuid) {
+            return { outcome: 'none', reason: 'order is not eligible' };
+        }
+        const lines = await this.floorFacts.forOrder(ctx, order.id);
+        const products = await this.productsFor(
+            ctx,
+            lines.map(l => l.productVariantId),
+        );
+        const withProduct = lines.map(l => ({
+            ...l,
+            productId: products.get(l.productVariantId)?.externalId ?? null,
+            productName: products.get(l.productVariantId)?.name ?? l.sku,
+        }));
+        const plan = planFloorRequest(withProduct);
+        if (plan.kind === 'none') return { outcome: 'none', reason: 'no line below the floor' };
+        const counterparty = await this.counterparties.getForCustomer(ctx, order.customerId);
+        if (!counterparty) return { outcome: 'none', reason: 'no counterparty' };
+        if (!counterparty.managerErpId) {
+            Logger.warn(
+                `Order ${order.code} needs a floor approval but the customer has no assigned manager: no request`,
+                loggerCtx,
+            );
+            return { outcome: 'none', reason: 'no assigned manager' };
+        }
+        if (plan.kind === 'manager-decision') {
+            return {
+                outcome: 'decision',
+                orderId: order.id,
+                approvalState: order.approvalState,
+                approvalReason: order.approvalReason,
+                code: plan.code,
+            };
+        }
+        return {
+            outcome: 'request',
+            orderId: order.id,
+            orderUuid: order.uuid,
+            approvalState: order.approvalState,
+            approvalReason: order.approvalReason,
+            facts: {
+                orderUuid: order.uuid,
+                orderCode: order.code,
+                currency: order.currencyCode,
+                counterpartyErpId: counterparty.erpId,
+                counterpartyName: counterparty.legalName || counterparty.shortName,
+                managerErpId: counterparty.managerErpId,
+                lines: plan.lines.map(l => ({
+                    productId: l.productId ?? '',
+                    productName: l.productName,
+                    quantity: l.quantity,
+                    unitPrice: l.unitPrice,
+                    floorPrice: l.floorPrice,
+                    purchasePrice: l.purchasePrice,
+                })),
+            },
+        };
+    }
+
+    private async productsFor(
+        ctx: RequestContext,
+        variantIds: string[],
+    ): Promise<Map<string, ProductRow>> {
+        if (variantIds.length === 0) return new Map();
+        const rows = await ctxQueryBounded<ProductRow>(
+            this.connection,
+            ctx,
+            `SELECT pv.id::text AS "variantId", p."customFieldsExternalid" AS "externalId",
+                    (SELECT pt.name FROM product_translation pt WHERE pt."baseId" = p.id
+                      ORDER BY (pt."languageCode" = $2) DESC, pt.id LIMIT 1) AS name
+               FROM product_variant pv INNER JOIN product p ON p.id = pv."productId"
+              WHERE pv.id = ANY($1::int[])`,
+            [variantIds, ctx.languageCode],
+        );
+        return new Map(rows.map(r => [r.variantId, r]));
+    }
+}

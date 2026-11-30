@@ -10,7 +10,12 @@ export interface ApprovalBodyOptions {
 }
 
 export type ApprovalKindLoad =
-    | { required: false; reason: string }
+    | {
+          required: false;
+          reason: string;
+          // The order cannot be requested yet and waits for a manager's decision instead.
+          managerDecision?: { orderId: number; approvalState: ApprovalState; code: string };
+      }
     | {
           required: true;
           orderId: number;

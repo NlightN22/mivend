@@ -44,7 +44,19 @@ export class ExternalApprovalRequestService {
         orderId: number | string,
     ): Promise<EnsureRequestedResult> {
         const loaded = await kind.load(txCtx, orderId);
-        if (!loaded.required) return 'skipped';
+        if (!loaded.required) {
+            const hold = loaded.managerDecision;
+            if (hold?.approvalState === 'NOT_REQUIRED') {
+                await writeOrderApprovalState(
+                    this.connection,
+                    txCtx,
+                    hold.orderId,
+                    'NEEDS_MANAGER_DECISION',
+                    hold.code,
+                );
+            }
+            return 'skipped';
+        }
         const bodyOptions = {
             sourceId: this.options.sourceId ?? DEFAULT_SOURCE_ID,
             managerPublicUrl: this.options.managerPublicUrl,
