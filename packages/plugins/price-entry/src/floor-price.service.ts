@@ -2,10 +2,16 @@ import { Injectable } from '@nestjs/common';
 import { PriceType } from '@mivend/plugin-customer-pricing';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 
+import { floorFromPurchase } from './floor-rule';
 import { PriceEntryService } from './price-entry.service';
 
-// The only place the floor is computed: purchase price x the multiplier stored on the purchase type.
-// A variant without a purchase entry, or no multiplier, has no floor (absent from the map).
+export interface VariantFloorDetails {
+    purchasePrice: number;
+    floorPrice: number | null;
+}
+
+// The only place the floor is computed (see floor-rule.ts). A variant without a purchase entry has
+// no details; one under a type without a multiplier has a purchase price but no floor.
 @Injectable()
 export class FloorPriceService {
     constructor(
@@ -13,19 +19,34 @@ export class FloorPriceService {
         private priceEntryService: PriceEntryService,
     ) {}
 
-    async forVariants(ctx: RequestContext, variantIds: string[]): Promise<Map<string, number>> {
+    async detailsForVariants(
+        ctx: RequestContext,
+        variantIds: string[],
+    ): Promise<Map<string, VariantFloorDetails>> {
         const purchaseType = await this.connection
             .getRepository(ctx, PriceType)
             .findOne({ where: { isPurchase: true, isActive: true } });
-        if (!purchaseType?.ceilingMultiplier) return new Map();
+        if (!purchaseType) return new Map();
         const purchase = await this.priceEntryService.getForVariants(
             ctx,
             variantIds,
             purchaseType.code,
         );
+        const multiplier = purchaseType.ceilingMultiplier;
+        const details = new Map<string, VariantFloorDetails>();
+        for (const [variantId, purchasePrice] of purchase) {
+            details.set(variantId, {
+                purchasePrice,
+                floorPrice: multiplier ? floorFromPurchase(purchasePrice, multiplier) : null,
+            });
+        }
+        return details;
+    }
+
+    async forVariants(ctx: RequestContext, variantIds: string[]): Promise<Map<string, number>> {
         const floor = new Map<string, number>();
-        for (const [variantId, price] of purchase) {
-            floor.set(variantId, price * purchaseType.ceilingMultiplier);
+        for (const [variantId, d] of await this.detailsForVariants(ctx, variantIds)) {
+            if (d.floorPrice !== null) floor.set(variantId, d.floorPrice);
         }
         return floor;
     }

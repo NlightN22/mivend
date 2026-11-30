@@ -120,6 +120,7 @@ const orderLines: typeof en = {
         multiplicityViolated: 'Количество не кратно размеру упаковки',
         creditLimitExceeded: 'Заказ превышает доступный кредит покупателя',
         belowFloor: 'Цена за единицу ниже минимальной',
+        noFloor: 'Для товара не известна минимальная цена',
         discountOverLimit: 'Скидка выше вашего лимита',
     },
     checkDetail: {

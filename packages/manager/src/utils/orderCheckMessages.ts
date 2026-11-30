@@ -50,6 +50,7 @@ const TITLE_KEYS: Record<string, string> = {
     'order.multiplicity.violated': 'multiplicityViolated',
     'credit.limit.exceeded': 'creditLimitExceeded',
     'order.below-floor-price.below-floor': 'belowFloor',
+    'order.below-floor-price.no-floor': 'noFloor',
     'order.discount-over-limit.over-limit': 'discountOverLimit',
 };
 

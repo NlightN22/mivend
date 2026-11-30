@@ -117,6 +117,7 @@ export default {
         multiplicityViolated: 'The quantity is not a multiple of the pack size',
         creditLimitExceeded: "The order exceeds the buyer's available credit",
         belowFloor: 'The unit price is below the floor price',
+        noFloor: 'The product has no known floor price',
         discountOverLimit: 'The discount is above your limit',
     },
     checkDetail: {

@@ -65,25 +65,19 @@ describe('OrderFloorPriceCheck', () => {
         expect(JSON.stringify(findings)).not.toMatch(/\b(99|100)\b/);
     });
 
-    it('does not flag a variant with no known floor', async () => {
-        expect(
-            await run(
-                [],
-                [
-                    [1, 1],
-                    [2, 1],
-                ],
-            ),
-        ).toEqual([]);
-        expect(
-            await run(
-                [['v2', 50]],
-                [
-                    [1, 1],
-                    [2, 60],
-                ],
-            ),
-        ).toEqual([]);
+    it('flags a line with no known floor as no-floor, without price', async () => {
+        const findings = await run(
+            [['v2', 50]],
+            [
+                [1, 7],
+                [2, 60],
+            ],
+        );
+        expect(findings).toHaveLength(1);
+        expect(findings[0].lineRef).toBe('1');
+        expect(findings[0].facts).toEqual({ sku: 'A', reason: 'no-floor' });
+        expect(findings[0].messageKey).toBe('order.below-floor-price.no-floor');
+        expect(await run([], [[1, 1]])).toHaveLength(1);
     });
 
     it('registers at pre-reserve and on-edit with a warn default', () => {
