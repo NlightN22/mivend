@@ -80,9 +80,9 @@ export class TerritoriesResolver {
     @Allow(READ)
     counterpartiesWithoutTerritory(
         @Ctx() ctx: RequestContext,
-        @Args() args: { channel: string; take?: number; skip?: number },
+        @Args() args: { channelId: ID; take?: number; skip?: number },
     ): ReturnType<TerritoryReadService['counterpartiesWithoutTerritory']> {
-        return this.read.counterpartiesWithoutTerritory(ctx, args.channel, args);
+        return this.read.counterpartiesWithoutTerritory(ctx, Number(args.channelId), args);
     }
 
     @Mutation()

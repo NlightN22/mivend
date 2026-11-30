@@ -2,13 +2,36 @@ import type { DocumentNode } from 'graphql';
 import { gql } from 'graphql-tag';
 
 export const territoriesApiExtensions: DocumentNode = gql`
+    "An entry of the sales channel directory; a territory takes one at creation and keeps it."
+    type SalesChannel {
+        id: ID!
+        uuid: String!
+        name: String!
+        active: Boolean!
+        territoryCount: Int!
+    }
+
+    type SalesChannelList {
+        items: [SalesChannel!]!
+        totalItems: Int!
+    }
+
+    input SalesChannelListOptions {
+        take: Int
+        skip: Int
+        search: String
+        "Only the channels a new territory may take."
+        activeOnly: Boolean
+    }
+
     "Dates are calendar days YYYY-MM-DD; a record is valid from validFrom up to, not including, validTo."
     type Territory {
         id: ID!
         uuid: String!
         name: String!
         departmentErpId: String!
-        channel: String!
+        channelId: ID!
+        channelName: String!
         status: String!
         currentAssigneeId: ID
         currentMemberCount: Int!
@@ -59,7 +82,7 @@ export const territoriesApiExtensions: DocumentNode = gql`
     input TerritoryFilterParameter {
         name: StringOperators
         departmentErpId: StringOperators
-        channel: StringOperators
+        channelId: StringOperators
         status: StringOperators
         assigneeId: StringOperators
         createdAt: DateOperators
@@ -69,7 +92,7 @@ export const territoriesApiExtensions: DocumentNode = gql`
 
     input TerritorySortParameter {
         name: SortOrder
-        channel: SortOrder
+        channelName: SortOrder
         status: SortOrder
         createdAt: SortOrder
     }
@@ -93,12 +116,14 @@ export const territoriesApiExtensions: DocumentNode = gql`
     input CreateTerritoryInput {
         name: String!
         departmentErpId: String!
-        channel: String!
+        "An active channel of the directory; it cannot be changed afterwards."
+        channelId: ID!
         assigneeAdministratorId: ID
         validFrom: String
     }
 
     extend type Query {
+        salesChannels(options: SalesChannelListOptions): SalesChannelList!
         territories(options: TerritoryListOptions): TerritoryList!
         territory(id: ID!): Territory
         territoryMembers(
@@ -107,13 +132,16 @@ export const territoriesApiExtensions: DocumentNode = gql`
         ): TerritoryMemberList!
         territoryAssignees(territoryId: ID!): [TerritoryAssignee!]!
         counterpartiesWithoutTerritory(
-            channel: String!
+            channelId: ID!
             take: Int
             skip: Int
         ): UnassignedCounterpartyList!
     }
 
     extend type Mutation {
+        createSalesChannel(name: String!): SalesChannel!
+        renameSalesChannel(id: ID!, name: String!): SalesChannel!
+        setSalesChannelActive(id: ID!, active: Boolean!): SalesChannel!
         createTerritory(input: CreateTerritoryInput!): Territory!
         addTerritoryMembers(
             territoryId: ID!

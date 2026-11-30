@@ -1,10 +1,12 @@
 import { DeepPartial } from '@vendure/common/lib/shared-types';
 import { UuidEntity } from 'shared';
-import { Column, Entity, Index } from 'typeorm';
+import { Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
+
+import { SalesChannel } from './sales-channel.entity';
 
 // Valid on [validFrom, validTo); validTo null = open. The counterparty is an ERP master, so it is referenced by its id.
 @Entity()
-@Index('IDX_territory_member_open', ['counterpartyId', 'channel'], {
+@Index('IDX_territory_member_open', ['counterpartyId', 'channelId'], {
     unique: true,
     where: '"validTo" IS NULL',
 })
@@ -23,8 +25,12 @@ export class TerritoryMember extends UuidEntity {
     @Column({ type: 'int' })
     counterpartyId!: number;
 
-    @Column({ type: 'varchar' })
-    channel!: string;
+    @Column({ type: 'int' })
+    channelId!: number;
+
+    @ManyToOne(() => SalesChannel, { nullable: false })
+    @JoinColumn({ name: 'channelId' })
+    salesChannel?: SalesChannel;
 
     @Column({ type: 'date' })
     validFrom!: string;

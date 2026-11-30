@@ -12,8 +12,10 @@ let b2bA: number;
 let b2bB: number;
 let b2c: number;
 
-const rowsOf = (counterpartyId: number, channel: string): Promise<TerritoryMember[]> =>
-    f.dataSource.getRepository(TerritoryMember).findBy({ counterpartyId, channel });
+const rowsOf = async (counterpartyId: number, channel: string): Promise<TerritoryMember[]> =>
+    f.dataSource
+        .getRepository(TerritoryMember)
+        .findBy({ counterpartyId, channelId: Number((await f.channel(channel)).id) });
 
 beforeAll(async () => {
     f = await createFixture('territories_members');
@@ -142,11 +144,12 @@ describe('database invariants', () => {
     it('allows one open member per counterparty and channel and one open assignee per territory', async () => {
         const cp = Number((await f.counterparty(true)).id);
         const repo = f.dataSource.getRepository(TerritoryMember);
+        const channelId = Number((await f.channel('b2b')).id);
         const row = (territoryId: number): TerritoryMember =>
             new TerritoryMember({
                 territoryId,
                 counterpartyId: cp,
-                channel: 'b2b',
+                channelId,
                 validFrom: '2026-01-01',
                 validTo: null,
             });

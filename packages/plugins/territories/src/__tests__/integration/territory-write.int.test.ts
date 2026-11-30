@@ -1,7 +1,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ForbiddenError } from '@vendure/core';
+import { ILike } from 'typeorm';
 import { dropTestSchema } from 'shared';
 
+import { SalesChannel } from '../../entities/sales-channel.entity';
 import { Territory } from '../../entities/territory.entity';
 import { TerritoryAssignee } from '../../entities/territory-assignee.entity';
 import { createFixture, type Fixture } from './fixture';
@@ -9,6 +11,8 @@ import { createFixture, type Fixture } from './fixture';
 // Real Postgres: assignee history, territory creation and the orphan query.
 let f: Fixture;
 let territory: number;
+
+const channelId = async (name: string): Promise<number> => Number((await f.channel(name)).id);
 
 const history = (): Promise<TerritoryAssignee[]> =>
     f.dataSource.getRepository(TerritoryAssignee).find({ order: { id: 'ASC' } });
@@ -66,7 +70,15 @@ describe('setTerritoryAssignee', () => {
 });
 
 describe('createTerritory', () => {
-    const input = { name: 'New', departmentErpId: 'dept-1', channel: 'b2b' };
+    let input: { name: string; departmentErpId: string; channelId: string };
+
+    beforeEach(async () => {
+        input = {
+            name: 'New',
+            departmentErpId: 'dept-1',
+            channelId: String((await f.channel('b2b')).id),
+        };
+    });
 
     it('two concurrent creates with one name give two territories with their own uuids and assignees', async () => {
         const results = await Promise.all([
@@ -108,18 +120,85 @@ describe('createTerritory', () => {
     });
 });
 
+describe('sales channels', () => {
+    it('refuses a deactivated channel for a new territory and keeps the existing territory', async () => {
+        const closed = await f.channel('closed');
+        await f.channels.setActive(f.ctx, Number(closed.id), false);
+        await expect(
+            f.write.create(f.ctx, {
+                name: 'N',
+                departmentErpId: 'dept-1',
+                channelId: String(closed.id),
+            }),
+        ).rejects.toThrow(/not active/);
+        await f.channels.setActive(f.ctx, Number(closed.id), true);
+        await expect(
+            f.write.create(f.ctx, {
+                name: 'N',
+                departmentErpId: 'dept-1',
+                channelId: String(closed.id),
+            }),
+        ).resolves.toMatchObject({ channelId: Number(closed.id) });
+        await f.channels.setActive(f.ctx, Number(closed.id), false);
+        expect(await f.dataSource.getRepository(Territory).countBy({ name: 'N' })).toBe(1);
+    });
+
+    it('refuses an unknown channel', async () => {
+        await expect(
+            f.write.create(f.ctx, { name: 'N', departmentErpId: 'dept-1', channelId: '99999' }),
+        ).rejects.toThrow(/Unknown sales channel/);
+    });
+
+    it('two concurrent creates of one name (any case) give one channel and one refusal', async () => {
+        const results = await Promise.allSettled([
+            f.channels.create(f.ctx, 'Retail'),
+            f.channels.create(f.ctx, ' retail '),
+        ]);
+        expect(results.map(r => r.status).sort()).toEqual(['fulfilled', 'rejected']);
+        expect(
+            await f.dataSource.getRepository(SalesChannel).countBy({ name: ILike('retail') }),
+        ).toBe(1);
+    });
+
+    it('refuses a rename onto another name ignoring case, allows a case-only rename of itself', async () => {
+        const a = await f.channels.create(f.ctx, 'Alpha');
+        await f.channels.create(f.ctx, 'Beta');
+        await expect(f.channels.rename(f.ctx, Number(a.id), 'BETA')).rejects.toThrow(
+            /already exists/,
+        );
+        await expect(f.channels.rename(f.ctx, Number(a.id), 'ALPHA')).resolves.toMatchObject({
+            name: 'ALPHA',
+        });
+    });
+
+    it('lists only active channels on request and counts territories', async () => {
+        const off = await f.channels.create(f.ctx, 'Off');
+        await f.channels.setActive(f.ctx, Number(off.id), false);
+        const all = await f.channels.list(f.ctx, {});
+        expect(all.items.find(c => c.name === 'b2b')?.territoryCount).toBe(1);
+        const active = await f.channels.list(f.ctx, { activeOnly: true });
+        expect(active.items.map(c => c.name)).toEqual(['b2b']);
+    });
+});
+
 describe('counterpartiesWithoutTerritory', () => {
     it('lists active counterparties with no current member in the channel and drops them after add', async () => {
         const cp = Number((await f.counterparty(true)).id);
         await f.counterparty(false);
-        const before = await f.read.counterpartiesWithoutTerritory(f.ctx, 'b2b', undefined);
+        const before = await f.read.counterpartiesWithoutTerritory(
+            f.ctx,
+            await channelId('b2b'),
+            undefined,
+        );
         expect(before.items.map(i => i.id)).toEqual([String(cp)]);
         await f.members.add(f.ctx, territory, [cp], '2026-01-01');
         expect(
-            (await f.read.counterpartiesWithoutTerritory(f.ctx, 'b2b', undefined)).totalItems,
+            (await f.read.counterpartiesWithoutTerritory(f.ctx, await channelId('b2b'), undefined))
+                .totalItems,
         ).toBe(0);
         expect(
-            (await f.read.counterpartiesWithoutTerritory(f.ctx, 'b2c', undefined)).totalItems,
+            (await f.read.counterpartiesWithoutTerritory(f.ctx, await channelId('b2c'), undefined))
+                .totalItems,
         ).toBe(1);
     });
 });

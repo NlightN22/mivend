@@ -173,6 +173,7 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
             'ReadTerritories',
             'EditTerritories',
             'ManageSalesPlanKpis',
+            'ManageSalesChannels',
         ],
         accessScopeConfig: {
             counterparty: 'all',

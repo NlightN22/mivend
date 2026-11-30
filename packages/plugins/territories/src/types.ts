@@ -13,7 +13,8 @@ export interface TerritoryDto {
     uuid: string;
     name: string;
     departmentErpId: string;
-    channel: string;
+    channelId: string;
+    channelName: string;
     status: TerritoryStatus;
     currentAssigneeId: string | null;
     currentMemberCount: number;
@@ -58,7 +59,22 @@ export interface TerritoryMemberListOptions {
 export interface CreateTerritoryInput {
     name: string;
     departmentErpId: string;
-    channel: string;
+    channelId: string;
     assigneeAdministratorId?: string | null;
     validFrom?: string | null;
+}
+
+export interface SalesChannelDto {
+    id: string;
+    uuid: string;
+    name: string;
+    active: boolean;
+    territoryCount: number;
+}
+
+export interface SalesChannelListOptions {
+    take?: number | null;
+    skip?: number | null;
+    search?: string | null;
+    activeOnly?: boolean | null;
 }

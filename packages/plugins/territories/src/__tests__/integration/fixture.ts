@@ -13,21 +13,31 @@ import {
 } from 'shared';
 
 import { AdministratorDirectory } from '../../administrator-directory';
+import { SalesChannel } from '../../entities/sales-channel.entity';
 import { Territory } from '../../entities/territory.entity';
 import { TerritoryAssignee } from '../../entities/territory-assignee.entity';
 import { TerritoryMember } from '../../entities/territory-member.entity';
+import { SalesChannelService } from '../../sales-channel.service';
 import { TerritoryMemberService } from '../../territory-member.service';
 import { TerritoryReadService } from '../../territory-read.service';
 import { TerritoryScopeService } from '../../territory-scope.service';
 import { TerritoryWriteService } from '../../territory-write.service';
 
-const ENTITIES = [Territory, TerritoryMember, TerritoryAssignee, Counterparty, Department];
+const ENTITIES = [
+    SalesChannel,
+    Territory,
+    TerritoryMember,
+    TerritoryAssignee,
+    Counterparty,
+    Department,
+];
 
 export interface Fixture {
     schema: string;
     ctx: RequestContext;
     dataSource: DataSource;
     members: TerritoryMemberService;
+    channels: SalesChannelService;
     write: TerritoryWriteService;
     read: TerritoryReadService;
     // Mutable test knobs: the caller's scope, the counterparties it sees (null = all), the administrators' departments.
@@ -38,7 +48,8 @@ export interface Fixture {
     };
     reset: () => Promise<void>;
     counterparty: (isActive: boolean) => Promise<Counterparty>;
-    territory: (name: string, departmentErpId: string, channel: string) => Promise<Territory>;
+    channel: (name: string, active?: boolean) => Promise<SalesChannel>;
+    territory: (name: string, departmentErpId: string, channelName: string) => Promise<Territory>;
 }
 
 export async function createFixture(tag: string): Promise<Fixture> {
@@ -78,17 +89,24 @@ export async function createFixture(tag: string): Promise<Fixture> {
     } as unknown as AdministratorDirectory;
     const scopes = new TerritoryScopeService(connection, accessScope, administrators);
     let sequence = 0;
+    const channelOf = async (name: string): Promise<SalesChannel> => {
+        const repo = dataSource.getRepository(SalesChannel);
+        return (
+            (await repo.findOneBy({ name })) ?? repo.save(new SalesChannel({ name, active: true }))
+        );
+    };
     return {
         schema,
         ctx: testRequestContext,
         dataSource,
+        channels: new SalesChannelService(connection),
         members: new TerritoryMemberService(connection, scopes, counterparties),
         write: new TerritoryWriteService(connection, scopes, directory),
         read: new TerritoryReadService(connection, scopes, counterparties),
         state,
         reset: async () => {
             await dataSource.query(
-                'TRUNCATE "territory_member", "territory_assignee", "territory", "counterparty", "department" RESTART IDENTITY CASCADE',
+                'TRUNCATE "territory_member", "territory_assignee", "territory", "sales_channel", "counterparty", "department" RESTART IDENTITY CASCADE',
             );
             state.scope = { kind: 'all', administratorId: '1' };
             state.visible = null;
@@ -105,9 +123,17 @@ export async function createFixture(tag: string): Promise<Fixture> {
                 } as never),
             );
         },
-        territory: (name, departmentErpId, channel) =>
-            dataSource
+        channel: async (name, active = true) => {
+            const channel = await channelOf(name);
+            if (channel.active === active) return channel;
+            channel.active = active;
+            return dataSource.getRepository(SalesChannel).save(channel);
+        },
+        territory: async (name, departmentErpId, channelName) => {
+            const channel = await channelOf(channelName);
+            return dataSource
                 .getRepository(Territory)
-                .save(new Territory({ name, departmentErpId, channel })),
+                .save(new Territory({ name, departmentErpId, channelId: Number(channel.id) }));
+        },
     };
 }

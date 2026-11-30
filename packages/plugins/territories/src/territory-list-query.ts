@@ -18,7 +18,15 @@ const T = '"t"';
 const fieldsFor = (today: string): Record<string, FieldSpec> => ({
     name: { kind: 'string', sql: `${T}."name"` },
     departmentErpId: { kind: 'string', sql: `${T}."departmentErpId"` },
-    channel: { kind: 'string', sql: `${T}."channel"`, operators: ['eq', 'notEq', 'in', 'notIn'] },
+    channelId: {
+        kind: 'string',
+        sql: `${T}."channelId"::text`,
+        operators: ['eq', 'notEq', 'in', 'notIn'],
+    },
+    channelName: {
+        kind: 'string',
+        sql: `(SELECT "sc"."name" FROM "sales_channel" "sc" WHERE "sc"."id" = ${T}."channelId")`,
+    },
     status: { kind: 'string', sql: `${T}."status"`, operators: ['eq', 'notEq', 'in', 'notIn'] },
     assigneeId: {
         kind: 'string',
@@ -32,7 +40,7 @@ const fieldsFor = (today: string): Record<string, FieldSpec> => ({
 
 const configFor = (today: string): ListQueryConfig => ({
     fields: fieldsFor(today),
-    sortable: ['name', 'channel', 'status', 'createdAt'],
+    sortable: ['name', 'channelName', 'status', 'createdAt'],
     paramPrefix: 'territoryFilter',
     defaultSql: `${T}."name"`,
     tiebreakerSql: `${T}."id"`,

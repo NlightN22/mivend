@@ -101,7 +101,7 @@ describe('territory visibility', () => {
             f.write.create(f.ctx, {
                 name: 'x',
                 departmentErpId: 'dept-1',
-                channel: 'b2b',
+                channelId: String((await f.channel('b2b')).id),
             }),
         ).rejects.toThrow(ForbiddenError);
     });

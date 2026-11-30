@@ -6,9 +6,12 @@ come later. Plugin: `packages/plugins/territories`.
 
 ## Model
 
-- **Territory**: `uuid`, `name` (not unique; people never type or see a code, the territory is identified by its `uuid`), `departmentErpId`, `channel`, `status` (`active`, `inactive`). The
-  channel is a code kept as data (B2B and B2C are the first two) and never changes after creation.
-- **Territory member**: `uuid`, territory, `counterpartyId`, `channel` (copied from the territory, immutable),
+- **Territory**: `uuid`, `name` (not unique; people never type or see a code, the territory is identified by its `uuid`), `departmentErpId`, `channelId` (sales channel), `status` (`active`, `inactive`). The
+  channel is picked from the directory at creation and never changes afterwards.
+- **Sales channel**: `uuid`, `name` (unique ignoring case), `active`. The directory lives in System settings (right
+  `ManageSalesChannels`); a channel is never deleted, only deactivated. A deactivated channel stays on its territories
+  and cannot be chosen for a new one (the channel row is locked while a territory is created, so the two cannot race).
+- **Territory member**: `uuid`, territory, `counterpartyId`, `channelId` (copied from the territory, immutable),
   `validFrom`, `validTo` (null = open).
 - **Territory assignee**: `uuid`, territory, `administratorId` (the manager), `validFrom`, `validTo` (null = open).
 - The counterparty is an ERP master and has no `uuid`; the member row points at its primary key, the manager at the
@@ -27,7 +30,7 @@ come later. Plugin: `packages/plugins/territories`.
 - A counterparty is in exactly one current territory per channel. An active counterparty can only be moved (transfer);
   `closeTerritoryMembers` is refused for it and allowed only for a counterparty the source marks inactive (closed).
 - New client: a counterparty that is new or newly active has no territory yet. That is an exception state, not a pool:
-  the query `counterpartiesWithoutTerritory(channel)` lists active counterparties with no current member record in the
+  the query `counterpartiesWithoutTerritory(channelId)` lists active counterparties with no current member record in the
   channel, inside the caller's counterparty scope. A later stage notifies the head from it; nothing is notified in stage 1.
 - Closed client: when the source marks a counterparty inactive its record is closed with `closeTerritoryMembers`.
 
@@ -40,7 +43,7 @@ come later. Plugin: `packages/plugins/territories`.
 
 ## Concurrency
 
-Every write takes the advisory lock `territory-channel:<channel>` (adding members, which must see the counterparties of
+Every write takes the advisory lock `territory-channel:<channelId>` (adding members, which must see the counterparties of
 the whole channel) or `territory:<id>` (assignee) inside a transaction and reads under it
 (`docs/concurrency.md`, rules a and g). Two locks in one operation are taken in alphabetical order.
 A concurrent-writer test on real Postgres adds one counterparty to two territories at once: one succeeds, one fails
@@ -55,7 +58,7 @@ from its territory; the initial fill comes from the current assignments.
 
 ## Access
 
-Rights `ReadTerritories` and `EditTerritories`, scope resource `territory`: a head (`department`) sees and changes the
+Rights `ReadTerritories`, `EditTerritories` and `ManageSalesChannels` (general director and superadmin, release 1.1.70; the directory is company-wide, so it is not tied to the department scope; `ReadTerritories` reads it for the pickers), scope resource `territory`: a head (`department`) sees and changes the
 territories of the own department and the departments below it, a manager (`own`) sees the territories the manager
 currently serves and changes none, the general director (`all`) everything. A territory out of scope answers as missing.
 
@@ -74,11 +77,10 @@ the request.
 
 ## Admin API
 
-Queries `territories` (list, shared list filter engine), `territory`, `territoryMembers`, `counterpartiesWithoutTerritory`; mutations `createTerritory`,
+Queries `salesChannels` (directory, optional `activeOnly`), `territories` (list, shared list filter engine; filter `channelId`, sort `channelName`), `territory`, `territoryMembers`, `counterpartiesWithoutTerritory`; mutations `createSalesChannel`, `renameSalesChannel`, `setSalesChannelActive` (names are checked under the lock `sales-channel-names`), `createTerritory(channelId)`,
 `addTerritoryMembers`, `closeTerritoryMembers`, `setTerritoryAssignee`. Lists are paginated on the server.
 
 ## Known follow-ups
 
-- The channel is a free validated code for now; it becomes a table if more channels appear.
 - `counterpartiesWithoutTerritory` uses the counterparty visibility scope; the notification stage must widen it to the department scope.
 - Release grants for the new rights use release 1.1.70.

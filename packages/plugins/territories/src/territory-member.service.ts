@@ -10,7 +10,7 @@ import { TerritoryMember } from './entities/territory-member.entity';
 import { TerritoryScopeService } from './territory-scope.service';
 
 export const MEMBER_BATCH_LIMIT = 500;
-export const channelLockKey = (channel: string): string => `territory-channel:${channel}`;
+export const channelLockKey = (channelId: number): string => `territory-channel:${channelId}`;
 
 function uniqueIds(ids: readonly number[]): number[] {
     const unique = [...new Set(ids)];
@@ -40,8 +40,8 @@ export class TerritoryMemberService {
     ): Promise<TerritoryMember[]> {
         const ids = uniqueIds(counterpartyIds);
         const validFrom = assertIsoDay(validFromInput ?? todayIso(), 'validFrom');
-        const channel = await this.writableChannel(ctx, territoryId);
-        return withAggregateLock(this.connection, ctx, channelLockKey(channel), async txCtx => {
+        const channelId = await this.writableChannel(ctx, territoryId);
+        return withAggregateLock(this.connection, ctx, channelLockKey(channelId), async txCtx => {
             const territory = await this.reloadActive(txCtx, territoryId);
             const qb = await this.counterparties.visibleFilteredQb(txCtx, {});
             const visible = await getManyBounded(
@@ -57,7 +57,7 @@ export class TerritoryMemberService {
             }
             const existing = await findBounded(
                 this.connection.getRepository(txCtx, TerritoryMember),
-                { where: { counterpartyId: In(ids), channel: territory.channel } },
+                { where: { counterpartyId: In(ids), channelId: territory.channelId } },
                 MEMBER_BATCH_LIMIT * 20,
             );
             const taken = ids.filter(id =>
@@ -77,7 +77,7 @@ export class TerritoryMemberService {
                         new TerritoryMember({
                             territoryId,
                             counterpartyId,
-                            channel: territory.channel,
+                            channelId: territory.channelId,
                             validFrom,
                             validTo: null,
                         }),
@@ -94,8 +94,8 @@ export class TerritoryMemberService {
     ): Promise<TerritoryMember[]> {
         const ids = uniqueIds(counterpartyIds);
         const validTo = assertIsoDay(validToInput ?? todayIso(), 'validTo');
-        const channel = await this.writableChannel(ctx, territoryId);
-        return withAggregateLock(this.connection, ctx, channelLockKey(channel), async txCtx => {
+        const channelId = await this.writableChannel(ctx, territoryId);
+        return withAggregateLock(this.connection, ctx, channelLockKey(channelId), async txCtx => {
             const repo = this.connection.getRepository(txCtx, TerritoryMember);
             const open = await findBounded(
                 repo,
@@ -128,9 +128,9 @@ export class TerritoryMemberService {
         });
     }
 
-    private async writableChannel(ctx: RequestContext, territoryId: number): Promise<string> {
+    private async writableChannel(ctx: RequestContext, territoryId: number): Promise<number> {
         const territory = await this.scopes.loadWritable(ctx, territoryId);
-        return territory.channel;
+        return territory.channelId;
     }
 
     private async reloadActive(ctx: RequestContext, territoryId: number): Promise<Territory> {

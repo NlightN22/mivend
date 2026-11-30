@@ -10,6 +10,7 @@ import { findBounded, withAggregateLock } from 'shared';
 import { IsNull } from 'typeorm';
 
 import { assertCloseDate, assertIsoDay, todayIso } from './date-rules';
+import { SalesChannel } from './entities/sales-channel.entity';
 import { Territory } from './entities/territory.entity';
 import { TerritoryAssignee } from './entities/territory-assignee.entity';
 import { AdministratorDirectory } from './administrator-directory';
@@ -18,7 +19,6 @@ import { TerritoryScopeService } from './territory-scope.service';
 import type { CreateTerritoryInput } from './types';
 
 const DEPARTMENT_CEILING = 5_000;
-const CODE = /^[a-z0-9][a-z0-9-]{0,63}$/;
 export const assigneeLockKey = (territoryId: number): string => `territory:${territoryId}`;
 
 @Injectable()
@@ -31,12 +31,7 @@ export class TerritoryWriteService {
 
     async create(ctx: RequestContext, input: CreateTerritoryInput): Promise<Territory> {
         const name = input.name.trim();
-        const channel = input.channel.trim();
         if (!name) throw new UserInputError('The name is required');
-        if (!CODE.test(channel))
-            throw new UserInputError(
-                'The channel is a code of lower-case letters, digits and dashes',
-            );
         const scope = await this.scopes.resolve(ctx);
         if (!canWriteTerritory(scope, { departmentErpId: input.departmentErpId })) {
             throw new ForbiddenError();
@@ -47,10 +42,16 @@ export class TerritoryWriteService {
                 .getRepository(txCtx, Department)
                 .findOneBy({ erpId: input.departmentErpId });
             if (!department) throw new UserInputError('Unknown department');
+            const channel = await this.connection.getRepository(txCtx, SalesChannel).findOne({
+                where: { id: Number(input.channelId) },
+                lock: { mode: 'pessimistic_read' },
+            });
+            if (!channel) throw new UserInputError('Unknown sales channel');
+            if (!channel.active) throw new UserInputError('The sales channel is not active');
             const territory = await this.connection.getRepository(txCtx, Territory).save(
                 new Territory({
                     name,
-                    channel,
+                    channelId: Number(channel.id),
                     departmentErpId: department.erpId,
                     status: 'active',
                 }),

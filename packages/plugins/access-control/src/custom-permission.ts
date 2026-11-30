@@ -194,6 +194,11 @@ export const CustomPermission = {
         description:
             'Define the sales plan KPIs and the slice sets (focus brands, product groups, customer groups) with their dated members; managers only read the KPI names (#432)',
     }),
+    ManageSalesChannels: new PermissionDefinition({
+        name: 'ManageSalesChannels',
+        description:
+            'Maintain the directory of sales channels in system settings: create, rename, activate and deactivate (#433)',
+    }),
     ReadTerritories: new PermissionDefinition({
         name: 'ReadTerritories',
         description:

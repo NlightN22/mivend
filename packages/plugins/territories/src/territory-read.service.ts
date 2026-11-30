@@ -5,6 +5,7 @@ import { clampSkip, clampTake, ctxQueryBounded, findBounded, getManyBounded } fr
 import type { SelectQueryBuilder } from 'typeorm';
 
 import { todayIso } from './date-rules';
+import { SalesChannel } from './entities/sales-channel.entity';
 import { Territory } from './entities/territory.entity';
 import { TerritoryAssignee } from './entities/territory-assignee.entity';
 import { TerritoryMember } from './entities/territory-member.entity';
@@ -125,14 +126,14 @@ export class TerritoryReadService {
     // Active counterparties with no current member record in the channel (exception state), inside the caller's counterparty scope.
     async counterpartiesWithoutTerritory(
         ctx: RequestContext,
-        channel: string,
+        channelId: number,
         options: { take?: number | null; skip?: number | null } | null | undefined,
     ): Promise<{ items: Array<{ id: string; erpId: string; name: string }>; totalItems: number }> {
         const qb = await this.counterparties.visibleFilteredQb(ctx, {});
         qb.andWhere('c.isActive = true').andWhere(
             `NOT EXISTS (SELECT 1 FROM "territory_member" "om" WHERE "om"."counterpartyId" = c.id
-                AND "om"."channel" = :orphanChannel AND "om"."validTo" IS NULL)`,
-            { orphanChannel: channel },
+                AND "om"."channelId" = :orphanChannel AND "om"."validTo" IS NULL)`,
+            { orphanChannel: channelId },
         );
         const totalItems = await qb.getCount();
         const take = clampTake(options?.take ?? undefined);
@@ -201,13 +202,23 @@ export class TerritoryReadService {
             [ids, day],
             ids.length,
         );
+        const channels = await getManyBounded(
+            this.connection
+                .getRepository(ctx, SalesChannel)
+                .createQueryBuilder('ch')
+                .where('"ch"."id" IN (:...channelIds)', {
+                    channelIds: [...new Set(rows.map(row => row.channelId))],
+                }),
+            ids.length,
+        );
         const countOf = new Map(counts.map(row => [row.territoryId, Number(row.count)]));
         return rows.map(row => ({
             id: String(row.id),
             uuid: row.uuid,
             name: row.name,
             departmentErpId: row.departmentErpId,
-            channel: row.channel,
+            channelId: String(row.channelId),
+            channelName: channels.find(c => Number(c.id) === row.channelId)?.name ?? '',
             status: row.status,
             currentAssigneeId:
                 assignees.find(a => a.territoryId === Number(row.id))?.administratorId ?? null,
