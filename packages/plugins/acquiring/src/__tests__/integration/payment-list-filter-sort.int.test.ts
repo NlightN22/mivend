@@ -163,28 +163,41 @@ describe('payment entity columns (real Postgres)', () => {
         await dataSource.query(
             `UPDATE proforma_invoice SET "organizationId" = 1 WHERE number = '1000-01-1'`,
         );
-        await dataSource.query(
-            `INSERT INTO trading_point ("servicingBranchId") VALUES ('branch-b')`,
-        );
-        await dataSource.query(
-            `UPDATE "order" SET "customFieldsTradingpointid" = '1' WHERE code = '1000'`,
-        );
     });
 
-    it('organization, trading point and branch take in, notIn and Not specified inside the scope', async () => {
+    it('organization takes in and Not specified inside the scope', async () => {
         expect(await numbers({ filter: { organization: { in: ['Org One'] } } })).toEqual(['2000']);
         expect(await numbers({ filter: { organizationId: { in: [''] } } })).toEqual([
             '2003',
             '2002',
             '2001',
         ]);
+    });
+
+    it('trading point and read-time branch take in, notIn and Not specified', async () => {
+        await dataSource.query(
+            `INSERT INTO trading_point ("servicingBranchId") VALUES ('branch-b')`,
+        );
+        await dataSource.query(
+            `UPDATE "order" SET "customFieldsTradingpointid" = '1' WHERE code = '1000'`,
+        );
+        scope = { kind: 'all' } as AccessScope;
         expect(await numbers({ filter: { tradingPointId: { in: ['1'] } } })).toEqual(['2000']);
-        expect(await numbers({ filter: { branchId: { in: ['branch-b'] } } })).toEqual(['2000']);
-        expect(await numbers({ filter: { branchId: { notIn: ['branch-b'] } } })).toEqual([
+        expect(await numbers({ filter: { tradingPointId: { in: [''] } } })).toEqual([
+            '2004',
             '2003',
             '2002',
             '2001',
         ]);
+        expect(await numbers({ filter: { branchId: { in: ['branch-b'] } } })).toEqual(['2000']);
+        expect(await numbers({ filter: { branchId: { notIn: ['branch-b'] } } })).toEqual([
+            '2004',
+            '2003',
+            '2002',
+            '2001',
+        ]);
+        scope = { kind: 'department', branchId: 'branch-a' } as AccessScope;
+        expect(await numbers({ filter: { tradingPointId: { in: ['1'] } } })).toEqual([]);
     });
 
     it('customer group operators stay inside the scope', async () => {

@@ -141,12 +141,6 @@ describe('proforma entity columns (real Postgres)', () => {
         await dataSource.query(
             `UPDATE proforma_invoice SET "organizationId" = 2 WHERE number = '1002-01-1'`,
         );
-        await dataSource.query(
-            `INSERT INTO trading_point ("servicingBranchId") VALUES ('branch-b')`,
-        );
-        await dataSource.query(
-            `UPDATE "order" SET "customFieldsTradingpointid" = '1' WHERE code = '1000'`,
-        );
     });
 
     it('organization takes in, notIn and Not specified, inside the scope', async () => {
@@ -165,8 +159,16 @@ describe('proforma entity columns (real Postgres)', () => {
     });
 
     it('trading point and read-time branch use the order trading point, else the customer', async () => {
+        await dataSource.query(
+            `INSERT INTO trading_point ("servicingBranchId") VALUES ('branch-b')`,
+        );
+        await dataSource.query(
+            `UPDATE "order" SET "customFieldsTradingpointid" = '1' WHERE code = '1000'`,
+        );
+        scope = { kind: 'all' } as AccessScope;
         expect(await numbers({ filter: { tradingPointId: { in: ['1'] } } })).toEqual(['1000-01-1']);
         expect(await numbers({ filter: { tradingPointId: { in: [''] } } })).toEqual([
+            '1004-01-1',
             '1003-01-1',
             '1002-01-1',
             '1001-01-1',
@@ -175,10 +177,13 @@ describe('proforma entity columns (real Postgres)', () => {
             '1000-01-1',
         ]);
         expect(await numbers({ filter: { branchId: { notIn: ['branch-b'] } } })).toEqual([
+            '1004-01-1',
             '1003-01-1',
             '1002-01-1',
             '1001-01-1',
         ]);
+        scope = { kind: 'department', branchId: 'branch-a' } as AccessScope;
+        expect(await numbers({ filter: { tradingPointId: { in: ['1'] } } })).toEqual([]);
     });
 
     it('customer group operators stay inside the scope', async () => {

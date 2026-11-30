@@ -16,6 +16,10 @@ class TestCounterparty {
     @PrimaryGeneratedColumn('increment') id!: number;
     @Column({ type: 'varchar' }) erpId!: string;
     @Column({ type: 'varchar', nullable: true }) branchId!: string | null;
+    @Column({ type: 'varchar', nullable: true }) shortName!: string | null;
+    @Column({ type: 'varchar', nullable: true }) legalName!: string | null;
+    @Column({ type: 'varchar', nullable: true }) inn!: string | null;
+    @Column({ type: 'varchar', nullable: true }) erpGroupLabel!: string | null;
 }
 
 @Entity('trading_point')
@@ -59,8 +63,8 @@ beforeEach(async () => {
     await dataSource.getRepository(TestPoint).clear();
     await dataSource.getRepository(TestCounterparty).clear();
     const owners = await dataSource.getRepository(TestCounterparty).save([
-        { erpId: 'a', branchId: 'branch-a' },
-        { erpId: 'b', branchId: 'branch-b' },
+        { erpId: 'a', branchId: 'branch-a', shortName: 'Customer A' },
+        { erpId: 'b', branchId: 'branch-b', shortName: 'Customer B' },
     ]);
     ids = { a: owners[0].id, b: owners[1].id };
     await dataSource.getRepository(TestPoint).save([
@@ -77,13 +81,19 @@ const names = async (prefix: string): Promise<string[]> =>
 describe('trading point filter suggestions', () => {
     it('returns the internal id with the name, best prefix first', async () => {
         const rows = await service.suggest(ctx, 'cent');
-        expect(rows.map(r => r.name)).toEqual(['Central Depot', 'Central Store']);
+        expect(rows.map(r => r.name)).toEqual([
+            'Central Depot · Customer B',
+            'Central Store · Customer A',
+        ]);
         expect(rows.every(r => /^\d+$/.test(r.id))).toBe(true);
     });
 
     it('forgives the keyboard layout', async () => {
         expect(await names('сентрал')).toEqual([]);
-        expect(await names('сутекфд')).toEqual(['Central Depot', 'Central Store']);
+        expect(await names('сутекфд')).toEqual([
+            'Central Depot · Customer B',
+            'Central Store · Customer A',
+        ]);
     });
 
     it('lists the first names for an empty prefix and honours the limit', async () => {
@@ -96,7 +106,10 @@ describe('trading point filter suggestions', () => {
             sql: `SELECT CAST(c.id AS text) FROM counterparty c WHERE c."branchId" = :scopeBranch`,
             params: { scopeBranch: 'branch-a' },
         });
-        expect(await names('')).toEqual(['Central Store', 'Harbor Store']);
+        expect(await names('')).toEqual([
+            'Central Store · Customer A',
+            'Harbor Store · Customer A',
+        ]);
         expect(await names('depot')).toEqual([]);
     });
 });

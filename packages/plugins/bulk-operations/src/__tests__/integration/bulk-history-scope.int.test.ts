@@ -109,9 +109,11 @@ describe('history list', () => {
         const notOneOf = await stack.queries.list(actor, { filter: { excludeStatuses: ['done'] } });
         expect(notOneOf.items.map(b => b.uuid)).toEqual([second.uuid]);
         const byAuthor = await stack.queries.list(actor, {
-            filter: { excludeCreatedByIds: ['user-7'] },
+            filter: { excludeCreatedByIds: ['7'] },
         });
         expect(byAuthor.totalItems).toBe(0);
+        const ofAuthor = await stack.queries.list(actor, { filter: { createdByIds: ['7'] } });
+        expect(ofAuthor.totalItems).toBe(2);
         const otherAuthor = await stack.queries.list(actor, {
             filter: { excludeCreatedByIds: ['someone-else'] },
         });

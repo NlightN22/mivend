@@ -178,7 +178,7 @@ describe('counterparty list filter by customer group', () => {
     it('stays inside the visibility scope', async () => {
         scope.mockResolvedValue({ kind: 'department', branchId: 'branch-a' });
         expect(await erpIds({ shortName: { inGroup: ['group-b'] } })).toEqual([]);
-        expect(await erpIds({ shortName: { notInGroup: ['group-b'] } })).toEqual(['a']);
+        expect(await erpIds({ shortName: { notInGroup: ['group-b'] } })).toEqual(['a', 'c']);
     });
 });
 
