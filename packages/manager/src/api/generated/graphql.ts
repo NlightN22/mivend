@@ -5356,6 +5356,7 @@ export type Mutation = {
     /** Staff pick one of the order client's trading points on a draft order; null means self-pickup. */
     setDraftOrderTradingPoint: Scalars['Boolean']['output'];
     setNewDeviceEmail: SignInSettings;
+    setNotificationTypeEnabledFrom: NotificationTypeSetting;
     /** Change the contract the order is registered under; only before it is reserved (#205). */
     setOrderContract: Array<OrderContractOption>;
     setOrderCustomFields: Maybe<Order>;
@@ -6532,6 +6533,11 @@ export type MutationSetNewDeviceEmailArgs = {
     enabled: Scalars['Boolean']['input'];
 };
 
+export type MutationSetNotificationTypeEnabledFromArgs = {
+    code: Scalars['String']['input'];
+    enabledFrom?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type MutationSetOrderContractArgs = {
     contractId: Scalars['String']['input'];
     orderId: Scalars['ID']['input'];
@@ -7052,6 +7058,15 @@ export type NotificationRetentionRuleSortParameter = {
 };
 
 export type NotificationStatus = 'read' | 'resolved' | 'unread';
+
+/** A notification type a plugin registered; the client labels it by code. No date means nothing of this type is sent. */
+export type NotificationTypeSetting = {
+    code: Scalars['String']['output'];
+    /** Calendar day YYYY-MM-DD: sent on that day and after. */
+    enabledFrom: Maybe<Scalars['String']['output']>;
+    id: Scalars['ID']['output'];
+    uuid: Scalars['String']['output'];
+};
 
 /** Operators for filtering on a list of Number fields */
 export type NumberListOperators = {
@@ -9626,6 +9641,7 @@ export type Query = {
     mySessions: Array<SessionSummary>;
     mySignInSettings: SignInSettings;
     notificationRetentionRules: NotificationRetentionRuleList;
+    notificationTypeSettings: Array<NotificationTypeSetting>;
     /** The calling administrator's own notifications plus visible broadcast notifications, newest first, server-paginated (issue #87). */
     notifications: NotificationList;
     oidcSignIn: Maybe<OidcSignInInfo>;
@@ -15735,6 +15751,27 @@ export type ManagerCardQuery = {
     } | null;
 };
 
+export type NotificationTypeSettingFieldsFragment = {
+    id: string;
+    code: string;
+    enabledFrom: string | null;
+};
+
+export type NotificationTypeSettingsQueryVariables = Exact<{ [key: string]: never }>;
+
+export type NotificationTypeSettingsQuery = {
+    notificationTypeSettings: Array<{ id: string; code: string; enabledFrom: string | null }>;
+};
+
+export type SetNotificationTypeEnabledFromMutationVariables = Exact<{
+    code: Scalars['String']['input'];
+    enabledFrom?: InputMaybe<Scalars['String']['input']>;
+}>;
+
+export type SetNotificationTypeEnabledFromMutation = {
+    setNotificationTypeEnabledFrom: { id: string; code: string; enabledFrom: string | null };
+};
+
 export type NotificationFieldsFragment = {
     id: string;
     kind: NotificationKind;
@@ -19122,6 +19159,16 @@ export const EntityVersionRowFieldsFragmentDoc = new TypedDocumentString(
     `,
     { fragmentName: 'EntityVersionRowFields' },
 ) as unknown as TypedDocumentString<EntityVersionRowFieldsFragment, unknown>;
+export const NotificationTypeSettingFieldsFragmentDoc = new TypedDocumentString(
+    `
+    fragment NotificationTypeSettingFields on NotificationTypeSetting {
+  id
+  code
+  enabledFrom
+}
+    `,
+    { fragmentName: 'NotificationTypeSettingFields' },
+) as unknown as TypedDocumentString<NotificationTypeSettingFieldsFragment, unknown>;
 export const NotificationFieldsFragmentDoc = new TypedDocumentString(
     `
     fragment NotificationFields on Notification {
@@ -21878,6 +21925,34 @@ export const ManagerCardDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<ManagerCardQuery, ManagerCardQueryVariables>;
+export const NotificationTypeSettingsDocument = new TypedDocumentString(`
+    query NotificationTypeSettings {
+  notificationTypeSettings {
+    ...NotificationTypeSettingFields
+  }
+}
+    fragment NotificationTypeSettingFields on NotificationTypeSetting {
+  id
+  code
+  enabledFrom
+}`) as unknown as TypedDocumentString<
+    NotificationTypeSettingsQuery,
+    NotificationTypeSettingsQueryVariables
+>;
+export const SetNotificationTypeEnabledFromDocument = new TypedDocumentString(`
+    mutation SetNotificationTypeEnabledFrom($code: String!, $enabledFrom: String) {
+  setNotificationTypeEnabledFrom(code: $code, enabledFrom: $enabledFrom) {
+    ...NotificationTypeSettingFields
+  }
+}
+    fragment NotificationTypeSettingFields on NotificationTypeSetting {
+  id
+  code
+  enabledFrom
+}`) as unknown as TypedDocumentString<
+    SetNotificationTypeEnabledFromMutation,
+    SetNotificationTypeEnabledFromMutationVariables
+>;
 export const NotificationsDocument = new TypedDocumentString(`
     query Notifications($options: NotificationListOptions) {
   notifications(options: $options) {
