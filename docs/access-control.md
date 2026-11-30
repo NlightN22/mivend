@@ -846,7 +846,7 @@ discount above the ceiling is still flagged after a reduction: `revertOrderLineD
 
 **The price floor stays a separate boundary.** A request below the floor (or with no known floor) is `require-approval`
 (`manager.price-adjustment-floor`) and is decided by the external floor approval on the order, not by an internal request (#436);
-the employee limit never overrides it and no extra right exists for it; no manager can confirm or reserve an order the floor or credit approval has not passed (hard ban, #436). Only the discount-limit reason opens the internal
+the employee limit never overrides it and no extra right exists for it; no manager can confirm or reserve an order the floor or credit approval has not passed (hard ban, #436); the ban binds the manager, never the customer, who always completes the order (a no-manager order is held until a manager is assigned or the order is changed or cancelled). Only the discount-limit reason opens the internal
 request below; a manager needs `AdjustPriceWithinLimit` or `RequestPriceAdjustmentApproval` to apply a floor-only price, which the order approval then holds.
 
 | Code | Subject / stage | Finding when | Default |

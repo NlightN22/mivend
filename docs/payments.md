@@ -858,6 +858,9 @@ The checkout list below mixes a form (proforma invoice, online) with terms (defe
 | No limit | bank proforma invoice | proforma invoices generated and opened at once | immediately with a short reserve; a manager marks paid (no automatic tracking yet) | no |
 | No limit | card online | payment page at once | after payment | no |
 
+- The customer always completes the order: an over-limit or below-floor order of a customer without an assigned manager is
+  placed and held (`CREDIT_NO_MANAGER` / `FLOOR_NO_MANAGER`), never refused; the hard bans apply to the manager's approval, and the order
+  waits until a manager is assigned or the order is changed or cancelled.
 - A card payment is not held at placement for a floor approval (`floorApproval` is false for card): the customer pays, then the
   order waits for the external floor approval (`docs/external-approvals.md`); there is no manager override (#436).
 - Prepayment orders go to the ERP at placement with `reserveUntil` = placement + N days (default 3, a business

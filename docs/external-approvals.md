@@ -133,7 +133,7 @@ in price-entry: the floor and purchase price are computed server side, ERP-origi
   and `participants.purchaseResponsible` is omitted because the product master carries no purchase responsible.
 - A product on a flagged line without an ERP id cannot be requested: the order is held (`approvalState`
   `NEEDS_MANAGER_DECISION`, `approvalReason` `FLOOR_PRODUCT_WITHOUT_ERP_ID`, no request).
-- A customer without an assigned manager is refused at placement like an over-limit one (`NO_ASSIGNED_MANAGER`); an order that still reaches the flow without one is held (`FLOOR_NO_MANAGER`), never passed.
+- The customer always completes the order: a missing assigned manager never refuses it at checkout. The order is placed and held (`FLOOR_NO_MANAGER`, `NEEDS_MANAGER_DECISION`) until a manager is assigned (the held re-evaluation sweep then requests the approval), or the order is changed or cancelled. The hard bans apply to the manager's approval step, not to the customer.
 - Placement: the floor is an input of `decidePlacement` (`floorApproval`); a cash or deferred order with such a line goes to
   `manager-confirmation`, so the automatic reserve does not run, and the placement listener writes the request. A card
   order is not held at placement for a floor approval (`floorApproval` is false for card): the customer pays, the order is reserved after payment and meets `ApprovalPendingError` as usual, so it then waits for the approval.
@@ -281,8 +281,8 @@ An order whose approval state is not `NOT_REQUIRED` shows an "External approval"
 translates (an unknown code is shown as it is); `approvalDetail` holds the data next to it: the approver's last comment, or
 `HTTP <status>` / the short error class of a failed request, shown as data. `approvalState`, `approvalReason` and
 `approvalDetail` are not in the shop API (`public: false`) and read-only; staff read them through the admin API.
-Placing an order on behalf of a customer opens the storefront (acting mode), so the storefront's
-`NO_ASSIGNED_MANAGER` message is the only place that code is translated.
+Placing an order on behalf of a customer opens the storefront (acting mode). A customer without an assigned manager still
+places the order; it is held with `CREDIT_NO_MANAGER` / `FLOOR_NO_MANAGER` until a manager is assigned or the order is changed or cancelled.
 
 ## Territory transfer approvals (`territory.transfer`)
 

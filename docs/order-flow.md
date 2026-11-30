@@ -694,5 +694,6 @@ Order mechanics around the state (all central, each step reads the stored state,
   `NOT_REQUIRED` and the order stays held for a manager.
 - Export belt: `order.confirmed` is skipped with a distinct approval reason while the state blocks export; the redrive
   rebuilds it only when the stored state stopped blocking (the manual-send-hold release never releases it).
-- Placement refusal: an over-limit order of a customer without an assigned manager is declined at once (cash and
-  bank transfer; card cures the excess) with code `NO_ASSIGNED_MANAGER`; the storefront shows a ru/en message.
+- The customer always completes the order: no credit limit, floor price or missing assigned manager refuses it at
+  checkout. The hard bans apply to the manager's approval. A no-manager order is placed on the manager route and held
+  (`CREDIT_NO_MANAGER` / `FLOOR_NO_MANAGER`) until a manager is assigned or the order is changed or cancelled.
