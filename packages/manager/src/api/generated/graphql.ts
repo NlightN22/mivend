@@ -5199,6 +5199,8 @@ export type Mutation = {
     endSession: Scalars['Boolean']['output'];
     escalateApprovalRequest: ApprovalRequest;
     extendOrderReservation: Array<Reservation>;
+    /** Adds the counterparties the preview showed as addable; refused when their number changed since. */
+    fillTerritoryFromFilters: Scalars['Int']['output'];
     flushBufferedJobs: Success;
     generateContract: Scalars['Boolean']['output'];
     grantManagerVisibility: VisibilityGrant;
@@ -6099,6 +6101,13 @@ export type MutationEscalateApprovalRequestArgs = {
 export type MutationExtendOrderReservationArgs = {
     additionalDays: Scalars['Int']['input'];
     orderId: Scalars['ID']['input'];
+};
+
+export type MutationFillTerritoryFromFiltersArgs = {
+    criteria?: InputMaybe<TerritoryFillCriteriaInput>;
+    expectedCount: Scalars['Int']['input'];
+    territoryId: Scalars['ID']['input'];
+    validFrom?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type MutationFlushBufferedJobsArgs = {
@@ -9479,6 +9488,7 @@ export type Query = {
     counterpartiesNotConfirmedByErp: CounterpartyList;
     /** Counterparties with an owner or team member whose Administrator has no ERP user link; that manager is left out of what is sent to the ERP (issue #368). */
     counterpartiesWithUnlinkedManagers: CounterpartyList;
+    /** Active counterparties with no current territory in the channel, inside the department scope of the caller. */
     counterpartiesWithoutTerritory: UnassignedCounterpartyList;
     counterparty: Maybe<Counterparty>;
     /** search matches the contract name or ERP id; withoutScan keeps active contracts lacking a scan. */
@@ -9637,6 +9647,7 @@ export type Query = {
     powerOfAttorneyFilterSuggestions: Array<Scalars['String']['output']>;
     /** Used for real-time previews of the contents of a Collection */
     previewCollectionVariants: ProductVariantList;
+    previewTerritoryFill: TerritoryFillPreview;
     priceAdjustmentRequestsForOrder: Array<ApprovalRequest>;
     priceEntriesForVariants: Array<VariantPriceEntry>;
     priceTypeCodes: Array<Scalars['String']['output']>;
@@ -9746,6 +9757,7 @@ export type Query = {
     territories: TerritoryList;
     territory: Maybe<Territory>;
     territoryAssignees: Array<TerritoryAssignee>;
+    territoryCoverage: Array<TerritoryCoverageCard>;
     territoryMembers: TerritoryMemberList;
     testEligibleShippingMethods: Array<ShippingMethodQuote>;
     testShippingMethod: TestShippingMethodResult;
@@ -9940,8 +9952,7 @@ export type QueryCounterpartiesWithUnlinkedManagersArgs = {
 
 export type QueryCounterpartiesWithoutTerritoryArgs = {
     channelId: Scalars['ID']['input'];
-    skip?: InputMaybe<Scalars['Int']['input']>;
-    take?: InputMaybe<Scalars['Int']['input']>;
+    options?: InputMaybe<UnassignedCounterpartyListOptions>;
 };
 
 export type QueryCounterpartyArgs = {
@@ -10321,6 +10332,13 @@ export type QueryPowerOfAttorneyFilterSuggestionsArgs = {
 export type QueryPreviewCollectionVariantsArgs = {
     input: PreviewCollectionVariantsInput;
     options?: InputMaybe<ProductVariantListOptions>;
+};
+
+export type QueryPreviewTerritoryFillArgs = {
+    criteria?: InputMaybe<TerritoryFillCriteriaInput>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+    territoryId: Scalars['ID']['input'];
 };
 
 export type QueryPriceAdjustmentRequestsForOrderArgs = {
@@ -12418,6 +12436,39 @@ export type TerritoryAssignee = {
     validTo: Maybe<Scalars['String']['output']>;
 };
 
+/** One card of the coverage view: active counterparties of a department in a channel. */
+export type TerritoryCoverageCard = {
+    channelId: Scalars['ID']['output'];
+    channelName: Scalars['String']['output'];
+    departmentErpId: Maybe<Scalars['String']['output']>;
+    departmentName: Maybe<Scalars['String']['output']>;
+    total: Scalars['Int']['output'];
+    withTerritory: Scalars['Int']['output'];
+    withoutTerritory: Scalars['Int']['output'];
+};
+
+/** The standard counterparty list conditions, applied on top of the caller's visibility. */
+export type TerritoryFillCriteriaInput = {
+    filter?: InputMaybe<CounterpartyFilterParameter>;
+    readiness?: InputMaybe<Scalars['String']['input']>;
+    search?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type TerritoryFillPreview = {
+    addableCount: Scalars['Int']['output'];
+    items: Array<TerritoryFillPreviewItem>;
+    takenCount: Scalars['Int']['output'];
+    totalMatching: Scalars['Int']['output'];
+};
+
+export type TerritoryFillPreviewItem = {
+    erpId: Scalars['String']['output'];
+    id: Scalars['ID']['output'];
+    name: Scalars['String']['output'];
+    /** Already in a territory of the channel: skipped on confirm. */
+    takenInChannel: Scalars['Boolean']['output'];
+};
+
 export type TerritoryFilterParameter = {
     _and?: InputMaybe<Array<TerritoryFilterParameter>>;
     _or?: InputMaybe<Array<TerritoryFilterParameter>>;
@@ -12634,14 +12685,40 @@ export type TwoFactorStatus = {
 };
 
 export type UnassignedCounterparty = {
+    /** Days since the counterparty was last in a territory of the channel, or was created. */
+    daysWithout: Scalars['Int']['output'];
+    departmentErpId: Maybe<Scalars['String']['output']>;
+    departmentName: Maybe<Scalars['String']['output']>;
     erpId: Scalars['String']['output'];
     id: Scalars['ID']['output'];
     name: Scalars['String']['output'];
 };
 
+export type UnassignedCounterpartyFilterParameter = {
+    _and?: InputMaybe<Array<UnassignedCounterpartyFilterParameter>>;
+    _or?: InputMaybe<Array<UnassignedCounterpartyFilterParameter>>;
+    daysWithout?: InputMaybe<NumberOperators>;
+    departmentErpId?: InputMaybe<StringOperators>;
+    name?: InputMaybe<StringOperators>;
+};
+
 export type UnassignedCounterpartyList = {
     items: Array<UnassignedCounterparty>;
     totalItems: Scalars['Int']['output'];
+};
+
+export type UnassignedCounterpartyListOptions = {
+    filter?: InputMaybe<UnassignedCounterpartyFilterParameter>;
+    search?: InputMaybe<Scalars['String']['input']>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    sort?: InputMaybe<UnassignedCounterpartySortParameter>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type UnassignedCounterpartySortParameter = {
+    daysWithout?: InputMaybe<SortOrder>;
+    departmentErpId?: InputMaybe<SortOrder>;
+    name?: InputMaybe<SortOrder>;
 };
 
 export type UnsortedAdministrator = {
@@ -17938,6 +18015,64 @@ export type SetTerritoryAssigneeMutationVariables = Exact<{
 }>;
 
 export type SetTerritoryAssigneeMutation = { setTerritoryAssignee: { id: string } };
+
+export type TerritoryFillPreviewQueryVariables = Exact<{
+    territoryId: Scalars['ID']['input'];
+    criteria?: InputMaybe<TerritoryFillCriteriaInput>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+}>;
+
+export type TerritoryFillPreviewQuery = {
+    previewTerritoryFill: {
+        totalMatching: number;
+        addableCount: number;
+        takenCount: number;
+        items: Array<{ id: string; erpId: string; name: string; takenInChannel: boolean }>;
+    };
+};
+
+export type FillTerritoryFromFiltersMutationVariables = Exact<{
+    territoryId: Scalars['ID']['input'];
+    criteria?: InputMaybe<TerritoryFillCriteriaInput>;
+    expectedCount: Scalars['Int']['input'];
+    validFrom?: InputMaybe<Scalars['String']['input']>;
+}>;
+
+export type FillTerritoryFromFiltersMutation = { fillTerritoryFromFilters: number };
+
+export type TerritoryCoverageQueryVariables = Exact<{ [key: string]: never }>;
+
+export type TerritoryCoverageQuery = {
+    territoryCoverage: Array<{
+        departmentErpId: string | null;
+        departmentName: string | null;
+        channelId: string;
+        channelName: string;
+        total: number;
+        withTerritory: number;
+        withoutTerritory: number;
+    }>;
+};
+
+export type CounterpartiesWithoutTerritoryQueryVariables = Exact<{
+    channelId: Scalars['ID']['input'];
+    options?: InputMaybe<UnassignedCounterpartyListOptions>;
+}>;
+
+export type CounterpartiesWithoutTerritoryQuery = {
+    counterpartiesWithoutTerritory: {
+        totalItems: number;
+        items: Array<{
+            id: string;
+            erpId: string;
+            name: string;
+            departmentErpId: string | null;
+            departmentName: string | null;
+            daysWithout: number;
+        }>;
+    };
+};
 
 export type TwoFactorStatusQueryVariables = Exact<{ [key: string]: never }>;
 
@@ -23859,6 +23994,73 @@ export const SetTerritoryAssigneeDocument = new TypedDocumentString(`
     `) as unknown as TypedDocumentString<
     SetTerritoryAssigneeMutation,
     SetTerritoryAssigneeMutationVariables
+>;
+export const TerritoryFillPreviewDocument = new TypedDocumentString(`
+    query TerritoryFillPreview($territoryId: ID!, $criteria: TerritoryFillCriteriaInput, $take: Int, $skip: Int) {
+  previewTerritoryFill(
+    territoryId: $territoryId
+    criteria: $criteria
+    take: $take
+    skip: $skip
+  ) {
+    totalMatching
+    addableCount
+    takenCount
+    items {
+      id
+      erpId
+      name
+      takenInChannel
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<
+    TerritoryFillPreviewQuery,
+    TerritoryFillPreviewQueryVariables
+>;
+export const FillTerritoryFromFiltersDocument = new TypedDocumentString(`
+    mutation FillTerritoryFromFilters($territoryId: ID!, $criteria: TerritoryFillCriteriaInput, $expectedCount: Int!, $validFrom: String) {
+  fillTerritoryFromFilters(
+    territoryId: $territoryId
+    criteria: $criteria
+    expectedCount: $expectedCount
+    validFrom: $validFrom
+  )
+}
+    `) as unknown as TypedDocumentString<
+    FillTerritoryFromFiltersMutation,
+    FillTerritoryFromFiltersMutationVariables
+>;
+export const TerritoryCoverageDocument = new TypedDocumentString(`
+    query TerritoryCoverage {
+  territoryCoverage {
+    departmentErpId
+    departmentName
+    channelId
+    channelName
+    total
+    withTerritory
+    withoutTerritory
+  }
+}
+    `) as unknown as TypedDocumentString<TerritoryCoverageQuery, TerritoryCoverageQueryVariables>;
+export const CounterpartiesWithoutTerritoryDocument = new TypedDocumentString(`
+    query CounterpartiesWithoutTerritory($channelId: ID!, $options: UnassignedCounterpartyListOptions) {
+  counterpartiesWithoutTerritory(channelId: $channelId, options: $options) {
+    items {
+      id
+      erpId
+      name
+      departmentErpId
+      departmentName
+      daysWithout
+    }
+    totalItems
+  }
+}
+    `) as unknown as TypedDocumentString<
+    CounterpartiesWithoutTerritoryQuery,
+    CounterpartiesWithoutTerritoryQueryVariables
 >;
 export const TwoFactorStatusDocument = new TypedDocumentString(`
     query TwoFactorStatus {
