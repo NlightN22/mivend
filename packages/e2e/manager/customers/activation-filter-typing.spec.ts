@@ -15,7 +15,9 @@ test.describe('bulk activation select step typing @on:manager-general-director',
         page,
     }) => {
         await page.goto('/bulk-operations/counterparty-portal-access');
+        await expect(page.getByRole('row').nth(1)).toBeVisible();
         await page.getByTestId('filter-trigger').click();
+        await expect(page.getByTestId('filter-panel')).toBeVisible();
         await page.getByTestId('filter-column-shortName').click();
         const input = page.getByTestId('filter-value');
         await input.click();
