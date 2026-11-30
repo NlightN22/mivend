@@ -57,10 +57,10 @@ beforeEach(async () => {
 const queueCancel = (): Promise<unknown> =>
     dataSource.query(
         `INSERT INTO external_transfer_approval_request
-           ("transferId", "documentUuid", "documentVersion", "requestBody", "idempotencyKey", status,
+           (uuid, "transferId", "documentUuid", "documentVersion", "requestBody", "idempotencyKey", status,
             "approvalId", "cancelRequestedAt", "cancelKey", "cancelNextAt")
-         VALUES (1, $1, 1, '{}', $2, 'accepted', $3, now(), $4, now() - interval '1 minute')`,
-        [randomUUID(), randomUUID(), randomUUID(), randomUUID()],
+         VALUES ($5, 1, $1, 1, '{}', $2, 'accepted', $3, now(), $4, now() - interval '1 minute')`,
+        [randomUUID(), randomUUID(), randomUUID(), randomUUID(), randomUUID()],
     );
 
 const state = (): Promise<Array<{ cancelAttempts: number; cancelSentAt: Date | null }>> =>
