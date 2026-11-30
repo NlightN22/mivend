@@ -9,7 +9,7 @@ const RETRYABLE_CLIENT_STATUSES = new Set([401, 408, 425, 429]);
 export const isRetryableStatus = (status: number): boolean =>
     status >= 500 || RETRYABLE_CLIENT_STATUSES.has(status);
 
-function describe(body: unknown): string {
+export function describeBody(body: unknown): string {
     if (body && typeof body === 'object') {
         const { message, error, detail } = body as Record<string, unknown>;
         const text = [message, error, detail].find(v => typeof v === 'string');
@@ -28,7 +28,7 @@ export function mapResponse(status: number, body: unknown): ApprovalsOutcome {
         if (status === 200 && json.state === undefined) return { kind: 'accepted', approvalId };
         return { kind: 'terminal', httpStatus: status, error: 'unexpected success response' };
     }
-    const error = status === 401 ? 'HTTP 401' : `HTTP ${status} ${describe(body)}`.trim();
+    const error = status === 401 ? 'HTTP 401' : `HTTP ${status} ${describeBody(body)}`.trim();
     if (isRetryableStatus(status)) {
         return { kind: 'retry', httpStatus: status, error };
     }
