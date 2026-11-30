@@ -20,6 +20,7 @@ describe('entity filter registry', () => {
                 'orderStatus',
                 'organization',
                 'product',
+                'salesChannel',
                 'tradingPoint',
                 'warehouse',
             ].sort(),

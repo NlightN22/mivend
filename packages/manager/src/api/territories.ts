@@ -25,7 +25,6 @@ export const TERRITORY_STATUS_VARIANT = { active: 'success', closed: 'neutral' }
 export const territoryStatusKey = (status: string): 'active' | 'closed' =>
     status === 'active' ? 'active' : 'closed';
 
-export const CODE_PATTERN = /^[a-z0-9][a-z0-9-]{0,63}$/;
 const ISO_DAY = /^\d{4}-\d{2}-\d{2}$/;
 
 export const isIsoDay = (value: string): boolean => ISO_DAY.test(value);

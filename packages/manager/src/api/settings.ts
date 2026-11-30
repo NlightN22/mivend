@@ -77,6 +77,7 @@ export const PERMISSION_CATEGORIES: { key: string; permissionNames: string[] }[]
             'EditSalesPlans',
             'SubmitSalesPlans',
             'ManageSalesPlanKpis',
+            'ManageSalesChannels',
         ],
     },
     {

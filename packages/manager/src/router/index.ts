@@ -244,6 +244,12 @@ export const router = createRouter({
                             meta: { requiresAuth: true },
                         },
                         {
+                            path: 'sales-channels',
+                            name: 'settings-sales-channels',
+                            component: () => import('../pages/settings/SalesChannelsPage.vue'),
+                            meta: { requiresAuth: true },
+                        },
+                        {
                             path: 'slice-sets',
                             name: 'settings-slice-sets',
                             component: () => import('../pages/settings/SliceSetsPage.vue'),

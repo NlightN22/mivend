@@ -9,7 +9,8 @@ export type EntityKey =
     | 'warehouse'
     | 'branch'
     | 'department'
-    | 'orderStatus';
+    | 'orderStatus'
+    | 'salesChannel';
 
 export interface EntityFilterSpec {
     labelKey: string;
@@ -52,5 +53,6 @@ export const ENTITY_FILTERS: Record<EntityKey, EntityFilterSpec> = {
     warehouse: spec('warehouse', ['warehouse'], true),
     branch: spec('branch', ['branch'], true),
     department: spec('department', ['department'], true),
+    salesChannel: spec('salesChannel', ['salesChannel'], false),
     orderStatus: spec('orderStatus', ['state', 'orderStatus'], false),
 };

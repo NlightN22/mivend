@@ -79,6 +79,11 @@ const GROUPS: Array<{ label: string; entries: SettingsNavEntry[] }> = [
                 visible: has => has('ManageAccessControl'),
             },
             {
+                label: 'salesChannels',
+                to: '/settings/sales-channels',
+                visible: has => has('ManageSalesChannels'),
+            },
+            {
                 label: 'categoryVisibility',
                 to: '/settings/category-visibility',
                 visible: has => has('UpdateCatalog'),

@@ -1,0 +1,23 @@
+export default {
+    title: 'Sales channels',
+    hint: 'The directory of channels a territory belongs to. A territory takes a channel when it is created and keeps it; a deactivated channel stays on its territories and cannot be chosen for a new one.',
+    searchPlaceholder: 'Name…',
+    empty: 'No sales channels match your filters',
+    loadFailedTitle: 'Could not load sales channels',
+    loadFailedMessage: 'Check the connection and try again.',
+    actionFailed: 'The channel could not be changed. Try again.',
+    create: 'Create channel',
+    rename: 'Rename',
+    activate: 'Activate',
+    deactivate: 'Deactivate',
+    chips: { all: 'All', active: 'Active', inactive: 'Inactive' },
+    status: { active: 'Active', inactive: 'Inactive' },
+    columns: { name: 'Name', territories: 'Territories', status: 'Status' },
+    form: {
+        createTitle: 'Create sales channel',
+        renameTitle: 'Rename sales channel',
+        nameRequired: 'Enter a name',
+        failed: 'The channel could not be saved. The name may already be taken.',
+        submit: 'Save',
+    },
+};

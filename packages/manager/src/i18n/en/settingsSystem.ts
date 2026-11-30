@@ -16,6 +16,7 @@ export default {
         planKpis: 'Plan KPIs',
         sliceSets: 'Slice sets',
         organizations: 'Organizations',
+        salesChannels: 'Sales channels',
         categoryVisibility: 'Category visibility',
         priceTypeGaps: 'Price type gaps',
         checkPolicies: 'Controls and policies',

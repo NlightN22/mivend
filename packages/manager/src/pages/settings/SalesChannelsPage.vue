@@ -1,0 +1,34 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useAuthStore } from '../../stores/auth';
+import SalesChannelsTable from '../../components/settings/SalesChannelsTable.vue';
+
+const { t } = useI18n();
+const canManage = computed(() => useAuthStore().hasPermission('ManageSalesChannels'));
+</script>
+
+<template>
+    <div v-if="!canManage" class="sales-channels-page">
+        <h1>{{ t('settingsSystem.notAuthorized') }}</h1>
+    </div>
+    <div v-else class="sales-channels-page">
+        <h1 class="sales-channels-page__title">{{ t('salesChannels.title') }}</h1>
+        <p class="sales-channels-page__hint">{{ t('salesChannels.hint') }}</p>
+        <SalesChannelsTable />
+    </div>
+</template>
+
+<style scoped>
+.sales-channels-page__title {
+    margin: 0 0 6px;
+    font-size: 24px;
+    letter-spacing: -0.03em;
+}
+.sales-channels-page__hint {
+    margin: 0 0 14px;
+    color: var(--app-text-body2);
+    font-size: 14px;
+    max-width: 720px;
+}
+</style>

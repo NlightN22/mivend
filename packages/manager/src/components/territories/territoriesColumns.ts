@@ -5,7 +5,6 @@ import { TERRITORY_STATUSES, territoryStatusKey } from '../../api/territories';
 
 const NOT_FILTERED = { type: 'none' } as const;
 const TEXT_OPERATORS = ['contains', 'notContains', 'eq', 'notEq'] as const;
-const EQ_OPERATORS = ['eq', 'notEq'] as const;
 const col = (field: string): string => tr(`territories.list.columns.${field}`);
 
 // The stored `inactive` is filtered by its server value and shown as "closed".
@@ -15,7 +14,7 @@ const statusOptions = (): { value: string; label: string }[] =>
         label: tr(`territories.status.${territoryStatusKey(key)}`),
     }));
 
-// Widths sum 1100; the picker options of department and assignee are injected by the table.
+// Widths sum 1120; the picker options of department, channel and assignee are injected by the table.
 export function buildTerritoryColumns(): AdvancedDataTableColumn[] {
     return [
         {
@@ -45,15 +44,18 @@ export function buildTerritoryColumns(): AdvancedDataTableColumn[] {
             }),
         },
         {
-            field: 'channel',
+            field: 'salesChannel',
             header: col('channel'),
-            sortField: 'channel',
-            width: 130,
+            sortField: 'channelName',
+            width: 150,
             minWidth: 130,
             priority: 6,
             filterConfig: NOT_FILTERED,
-            filterType: 'string',
-            filterOperators: [...EQ_OPERATORS],
+            ...entityFilter('salesChannel', {
+                options: [],
+                serverField: 'channelId',
+                nullable: false,
+            }),
         },
         {
             field: 'status',

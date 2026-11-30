@@ -46,7 +46,7 @@ const assignee = computed(() => {
             </div>
             <div>
                 <dt>{{ t('territories.list.columns.channel') }}</dt>
-                <dd>{{ territory.channel }}</dd>
+                <dd>{{ territory.channelName }}</dd>
             </div>
             <div>
                 <dt>{{ t('territories.list.columns.assignee') }}</dt>

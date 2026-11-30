@@ -18,6 +18,7 @@ const settingsSystem: typeof en = {
         planKpis: 'KPI планов',
         sliceSets: 'Наборы срезов',
         organizations: 'Организации',
+        salesChannels: 'Каналы продаж',
         categoryVisibility: 'Видимость категорий',
         priceTypeGaps: 'Пробелы типов цен',
         checkPolicies: 'Контроли и политики',

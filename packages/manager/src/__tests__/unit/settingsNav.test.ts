@@ -9,7 +9,7 @@ describe('buildSettingsNav', () => {
     it('shows every section to a holder of all permissions, in four groups', () => {
         const groups = buildSettingsNav(() => true);
         expect(groups.map(g => g.label)).toEqual(['Access', 'Organization', 'Planning', 'System']);
-        expect(groups.flatMap(g => g.items)).toHaveLength(18);
+        expect(groups.flatMap(g => g.items)).toHaveLength(19);
     });
 
     it('hides permission-gated sections and drops groups left empty', () => {
@@ -19,6 +19,10 @@ describe('buildSettingsNav', () => {
 
     it('shows the planning pages to a holder of ManageSalesPlanKpis alone', () => {
         expect(labels(p => p === 'ManageSalesPlanKpis')).toEqual(['Plan KPIs', 'Slice sets']);
+    });
+
+    it('shows the sales channels page to a holder of ManageSalesChannels alone', () => {
+        expect(labels(p => p === 'ManageSalesChannels')).toEqual(['Sales channels']);
     });
 
     it('shows only Users to a holder of ManageAdministratorLifecycle alone', () => {

@@ -1,13 +1,15 @@
 import { computed, onMounted, ref, type ComputedRef, type Ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { fetchDepartments, type DepartmentOption } from '../api/team';
-import { CODE_PATTERN, createTerritory, isIsoDay } from '../api/territories';
+import { fetchSalesChannels, type SalesChannel } from '../api/salesChannels';
+import { createTerritory, isIsoDay } from '../api/territories';
 
 export interface CreateTerritoryForm {
     departments: Ref<DepartmentOption[]>;
     name: Ref<string>;
     departmentErpId: Ref<string>;
-    channel: Ref<string>;
+    channels: Ref<SalesChannel[]>;
+    channelId: Ref<string>;
     assigneeId: Ref<string>;
     validFrom: Ref<string>;
     errors: ComputedRef<Record<'name' | 'department' | 'channel' | 'date', boolean>>;
@@ -16,13 +18,14 @@ export interface CreateTerritoryForm {
     submit: () => Promise<void>;
 }
 
-// Errors show once the person has tried to send; the channel pattern is the server's own code rule.
+// Errors show once the person has tried to send; only active channels are offered.
 export function useCreateTerritory(): CreateTerritoryForm {
     const router = useRouter();
     const departments = ref<DepartmentOption[]>([]);
     const name = ref('');
     const departmentErpId = ref('');
-    const channel = ref('');
+    const channels = ref<SalesChannel[]>([]);
+    const channelId = ref('');
     const assigneeId = ref('');
     const validFrom = ref('');
     const attempted = ref(false);
@@ -35,18 +38,23 @@ export function useCreateTerritory(): CreateTerritoryForm {
                 departments.value = list;
             })
             .catch(e => console.warn('[territories] could not load the departments:', e));
+        fetchSalesChannels({ activeOnly: true })
+            .then(list => {
+                channels.value = list;
+            })
+            .catch(e => console.warn('[territories] could not load the channels:', e));
     });
 
     const errors = computed(() => ({
         name: attempted.value && name.value.trim() === '',
         department: attempted.value && departmentErpId.value === '',
-        channel: attempted.value && !CODE_PATTERN.test(channel.value.trim()),
+        channel: attempted.value && channelId.value === '',
         date: validFrom.value !== '' && !isIsoDay(validFrom.value),
     }));
     const hasErrors = (): boolean =>
         name.value.trim() === '' ||
         departmentErpId.value === '' ||
-        !CODE_PATTERN.test(channel.value.trim()) ||
+        channelId.value === '' ||
         (validFrom.value !== '' && !isIsoDay(validFrom.value));
 
     async function submit(): Promise<void> {
@@ -58,7 +66,7 @@ export function useCreateTerritory(): CreateTerritoryForm {
             const id = await createTerritory({
                 name: name.value.trim(),
                 departmentErpId: departmentErpId.value,
-                channel: channel.value.trim(),
+                channelId: channelId.value,
                 assigneeAdministratorId: assigneeId.value || undefined,
                 validFrom: assigneeId.value && validFrom.value ? validFrom.value : undefined,
             });
@@ -75,7 +83,8 @@ export function useCreateTerritory(): CreateTerritoryForm {
         departments,
         name,
         departmentErpId,
-        channel,
+        channels,
+        channelId,
         assigneeId,
         validFrom,
         errors,

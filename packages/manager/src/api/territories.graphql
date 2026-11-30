@@ -3,7 +3,8 @@ fragment TerritoryFields on Territory {
     uuid
     name
     departmentErpId
-    channel
+    channelId
+    channelName
     status
     currentAssigneeId
     currentMemberCount

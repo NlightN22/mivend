@@ -22,6 +22,7 @@ import { TERRITORY_STATUS_VARIANT, territoryStatusKey } from '../../api/territor
 import type { TerritoriesListState, TerritoriesSort } from '../../composables/useTerritoriesList';
 import { sortFromState, sortToState } from '../../composables/useCardTabTable';
 import { useDepartmentFilterOptions } from '../../composables/useDepartmentFilterOptions';
+import { useSalesChannelFilterOptions } from '../../composables/useSalesChannelFilterOptions';
 import { useManagerFilterOptions } from '../../composables/useManagerFilterOptions';
 import type { TableViewState } from '../../composables/tableViewState';
 import TableViewsMenu from '../TableViewsMenu.vue';
@@ -37,13 +38,16 @@ const baseColumns = buildTerritoryColumns();
 const defaultSort: TerritoriesSort = { field: 'name', dir: 'ASC' };
 const departmentOptions = useDepartmentFilterOptions();
 const managerOptions = useManagerFilterOptions();
+const channelOptions = useSalesChannelFilterOptions();
 const columns = computed(() =>
     baseColumns.map(column =>
         column.field === 'department'
             ? { ...column, filterOptions: departmentOptions.value }
-            : column.field === 'assignee'
-              ? { ...column, filterOptions: managerOptions.value }
-              : column,
+            : column.field === 'salesChannel'
+              ? { ...column, filterOptions: channelOptions.value }
+              : column.field === 'assignee'
+                ? { ...column, filterOptions: managerOptions.value }
+                : column,
     ),
 );
 
@@ -104,7 +108,7 @@ const rows = computed(() =>
         id: item.id,
         name: item.name,
         department: departmentName(item.departmentErpId),
-        channel: item.channel,
+        salesChannel: item.channelName,
         status: territoryStatusKey(item.status),
         assignee: managerName(item.currentAssigneeId),
         members: item.currentMemberCount,

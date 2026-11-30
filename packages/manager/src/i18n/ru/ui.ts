@@ -114,6 +114,7 @@ const ui: typeof en = {
     entityFilter_warehouse: 'Склад',
     entityFilter_branch: 'Филиал',
     entityFilter_department: 'Подразделение',
+    entityFilter_salesChannel: 'Канал продаж',
     entityFilter_orderStatus: 'Статус заказа',
     periodEndBeforeStart: 'Дата конца раньше даты начала',
     notificationsDaysAgo: '{n} дн. назад',

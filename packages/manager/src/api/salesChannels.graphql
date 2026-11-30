@@ -1,0 +1,35 @@
+fragment SalesChannelFields on SalesChannel {
+    id
+    uuid
+    name
+    active
+    territoryCount
+}
+
+# bounded: the channel directory is a short dictionary kept by the owner
+query SalesChannels($options: SalesChannelListOptions) {
+    salesChannels(options: $options) {
+        items {
+            ...SalesChannelFields
+        }
+        totalItems
+    }
+}
+
+mutation CreateSalesChannel($name: String!) {
+    createSalesChannel(name: $name) {
+        ...SalesChannelFields
+    }
+}
+
+mutation RenameSalesChannel($id: ID!, $name: String!) {
+    renameSalesChannel(id: $id, name: $name) {
+        ...SalesChannelFields
+    }
+}
+
+mutation SetSalesChannelActive($id: ID!, $active: Boolean!) {
+    setSalesChannelActive(id: $id, active: $active) {
+        ...SalesChannelFields
+    }
+}

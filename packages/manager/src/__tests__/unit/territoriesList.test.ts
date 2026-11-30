@@ -8,7 +8,7 @@ import {
     territoryConditionsToUrl,
     toTerritoryOptions,
 } from '../../api/territoriesList';
-import { CODE_PATTERN, isIsoDay, territoryStatusKey } from '../../api/territories';
+import { isIsoDay, territoryStatusKey } from '../../api/territories';
 
 const columns = toFilterColumns(buildTerritoryColumns());
 
@@ -59,10 +59,7 @@ describe('territory rules', () => {
         expect(territoryStatusKey('inactive')).toBe('closed');
     });
 
-    it('validates codes and calendar days like the server', () => {
-        expect(CODE_PATTERN.test('b2b-north')).toBe(true);
-        expect(CODE_PATTERN.test('-x')).toBe(false);
-        expect(CODE_PATTERN.test('Upper')).toBe(false);
+    it('validates calendar days like the server', () => {
         expect(isIsoDay('2026-12-01')).toBe(true);
         expect(isIsoDay('01.12.2026')).toBe(false);
     });
