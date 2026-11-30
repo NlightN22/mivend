@@ -708,7 +708,7 @@ custom field `readonly: true` unless it is listed in `CLIENT_WRITABLE_CUSTOM_FIE
 
 A permission alone never exposes another scope's rows. These Admin API reads re-check scope in the backend:
 
-- `orderReservations(orderId)` and `availableStock(orderId)` resolve the order through `OrderVisibilityService` first (`ReservationAccessService`); an order outside the caller's scope is "Order not found".
+- `orderReservations(orderId)`, `orderReservationCeiling(orderId)` and `availableStock(orderId)` resolve the order through `OrderVisibilityService` first (`ReservationAccessService`); an order outside the caller's scope is "Order not found".
 - `entityVersions` / `entityVersionsForEntities` drop refs the caller may not see. Owning plugins register a per-entity rule in `EntityVersionScopeRegistry` (counterparty plugin: `Counterparty`, `TradingPoint` via the owning counterparty's scope, `VisibilityGrant` via the grant-management permissions plus the `visibilityGrants` list rule, so a grant hidden from the list has no visible history). A branch that only services a trading point reads that point by id but gets no history of the point or its counterparty; superadmin sees every entry. Grant history also needs `ManageVisibilityGrants` or `ManageAccessControl`: a scope-`all` role without them gets none. An entity name with no rule is visible only with counterparty scope `all` (deny by default).
 - `changeJournalForEntity` (#323, `ReadChangeJournal`) uses the same `EntityVersionScopeRegistry` rules as entity history; the cross-entity `changeJournal` list is served only to counterparty scope `all`, an empty page otherwise. See `docs/change-journal.md`.
 - `availableStock` without an `orderId` stays unscoped on purpose: stock is not branch-scoped data.

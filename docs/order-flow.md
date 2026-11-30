@@ -276,6 +276,18 @@ Two concurrent reserves of one stock never over-reserve: the second gets only wh
 - Known: the customer-facing status text of `RESERVED` still reads as stock reserved, though an order that got no stock is also `RESERVED`; the manager card flags such lines, the storefront does not.
 - After a staff line edit the reservation rows are informational: the edit changes Vendure stock allocations, not rows, so a row quantity need not equal the line quantity.
 
+### Longest reservation staff may set (#437)
+
+A person types the days in `confirmOrder` (and the confirm form) and in `extendOrderReservation`; both are capped by a
+ceiling in branch settings, by the order's payment terms: `BranchSettings.prepaymentMaxReservationDays` (default 180) for
+prepayment, `deferredMaxReservationDays` (default 14) for deferred payment. Terms are the counterparty's, the same rule as
+the credit assessment (`isLimitControlled`: a credit limit and payment delay days together mean deferred, else prepayment; an
+order with no counterparty gets the stricter deferred ceiling). Settings come from `BranchSettingsService.resolveEffective`,
+defaults when none. Confirm is checked against the typed days; extend against the total from the original reservation
+(`expiresAt` + added days - `createdAt`, every active row). A breach is a `UserInputError` carrying the ceiling. System TTLs
+(card paid 30 days, `prepaymentReserveDays`, `defaultReservationDays`) are not staff input and are not capped. The manager
+card shows the ceiling as a hint next to the days field (`orderReservationCeiling`).
+
 ### TTL (decided)
 
 Defaults: **30 days for prepaid** (card, `after-payment` route), **3 days for non-prepaid** (credit
