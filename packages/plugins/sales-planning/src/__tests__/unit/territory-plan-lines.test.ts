@@ -72,7 +72,7 @@ describe('reconcileTerritoryLines', () => {
             ...base,
             assigneeErpId: null,
         });
-        expect(none.map(l => l.kind)).toEqual(['department']);
+        expect(none.map(l => l.kind)).toEqual(['department', 'head']);
         const again = reconcileTerritoryLines(none, ['turnover'], base);
         expect(subjects(again, 'customer')).toEqual(['c1', 'c2']);
         expect(() => validateLineTree(again)).not.toThrow();
