@@ -278,7 +278,7 @@ who reads whole plans. Plan against fact also needs `ReadAnalytics`. `ManageSale
 
 ### Territories (#433)
 
-`ReadTerritories` opens territories, `EditTerritories` creates them and changes members and assignee. Scope resource `territory`: manager `own` (the territories the manager currently serves, read only), department head `department` (own department and below, read and write), general director `all`. A territory out of scope answers as missing. `ManageSalesChannels` (general director, superadmin) maintains the company-wide sales channel directory in System settings; readers of territories read it. Defaults are delivered by release grants (release 1.1.70). Details: `docs/territories.md`.
+`ReadTerritories` opens territories, `EditTerritories` creates them and changes members and assignee. Scope resource `territory`: manager `own` (the territories the manager currently serves, read only), department head `department` (own department and below, read and write), general director `all`. A territory out of scope answers as missing. `ManageSalesChannels` (general director, superadmin) maintains the company-wide sales channel directory in System settings; readers of territories read it. Defaults are delivered by release grants (releases 1.1.70 and 1.1.74, the latter for `ManageSalesChannels`). Details: `docs/territories.md`.
 
 ### Bulk operations (#337)
 
