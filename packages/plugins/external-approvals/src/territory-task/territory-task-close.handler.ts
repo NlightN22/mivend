@@ -63,11 +63,11 @@ export class TerritoryTaskCloseHandler {
                 const updated = await ctxQuery<Array<{ id: number }>>(
                     this.connection,
                     txCtx,
-                    `UPDATE external_territory_task_episode
+                    `WITH upd AS (UPDATE external_territory_task_episode
                         SET status = 'closed', "closedOutcome" = $2, "sendStatus" = 'idle',
                             "pendingBody" = NULL, "pendingHash" = NULL, "pendingCloses" = false,
                             "nextRetryAt" = NULL, "updatedAt" = now()
-                      WHERE "businessKey" = $1 AND status = 'open' RETURNING id`,
+                      WHERE "businessKey" = $1 AND status = 'open' RETURNING id) SELECT id FROM upd`,
                     [event.businessKey, event.outcome],
                 );
                 return updated.length > 0 ? 'applied' : 'duplicate';
