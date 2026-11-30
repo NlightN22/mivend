@@ -16,7 +16,6 @@ import { AdministratorDirectory } from '../../administrator-directory';
 import { SalesChannel } from '../../entities/sales-channel.entity';
 import { Territory } from '../../entities/territory.entity';
 import { TerritoryAssignee } from '../../entities/territory-assignee.entity';
-import { TerritoryEscalation } from '../../entities/territory-escalation.entity';
 import { TerritoryMember } from '../../entities/territory-member.entity';
 import { SalesChannelService } from '../../sales-channel.service';
 import { TerritoryCoverageService } from '../../territory-coverage.service';
@@ -31,7 +30,6 @@ const ENTITIES = [
     Territory,
     TerritoryMember,
     TerritoryAssignee,
-    TerritoryEscalation,
     Counterparty,
     Department,
 ];
@@ -43,7 +41,6 @@ export interface Fixture {
     members: TerritoryMemberService;
     fill: TerritoryFillService;
     coverage: TerritoryCoverageService;
-    connection: ReturnType<typeof createTestConnection>;
     channels: SalesChannelService;
     write: TerritoryWriteService;
     read: TerritoryReadService;
@@ -110,14 +107,13 @@ export async function createFixture(tag: string): Promise<Fixture> {
         channels: new SalesChannelService(connection),
         members,
         coverage: new TerritoryCoverageService(connection, scopes),
-        connection,
         fill: new TerritoryFillService(connection, scopes, counterparties, members),
         write: new TerritoryWriteService(connection, scopes, directory),
         read: new TerritoryReadService(connection, scopes),
         state,
         reset: async () => {
             await dataSource.query(
-                'TRUNCATE "territory_escalation", "territory_member", "territory_assignee", "territory", "sales_channel", "counterparty", "department" RESTART IDENTITY CASCADE',
+                'TRUNCATE "territory_member", "territory_assignee", "territory", "sales_channel", "counterparty", "department" RESTART IDENTITY CASCADE',
             );
             state.scope = { kind: 'all', administratorId: '1' };
             state.visible = null;
