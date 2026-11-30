@@ -18,7 +18,7 @@ export class OrderShippableAdminResolver {
 export class OrderShippableShopResolver {
     constructor(private readonly shippable: OrderShippableAmountService) {}
 
-    // A field of Order: reachable only through an order the customer may already read.
+    // A field of Order, reachable only through an order the customer may read. Costs reads per order: never select it in a list.
     @ResolveField()
     shippableAmount(@Ctx() ctx: RequestContext, @Parent() order: Order): Promise<number> {
         return this.shippable.forDisplay(ctx, order);

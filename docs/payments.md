@@ -879,14 +879,25 @@ ships less than was ordered.
   unshipped part is settled by the ERP flow, so the limit amount and the card amount differ by design.
 - API: `Order.shippableAmount` (admin and shop, minor units) and `DeferredCreditPreview.shippableAmount` (rubles) next to
   the ordered totals. UI: the shippable amount is the large total with the ordered total beside it; one number when equal.
+  `Order.shippableAmount` costs reads per order: never select it in a list query.
+- An order with no free stock is not over the limit when placed; it is judged again at the send (the live credit guard,
+  `docs/external-approvals.md`), so stock that arrives before the send is not a loophole.
+
+### Checkout rules (continued)
 
 - The customer always completes the order: an over-limit or below-floor order of a customer without an assigned manager is
   placed and held (`CREDIT_NO_MANAGER` / `FLOOR_NO_MANAGER`), never refused; the hard bans apply to the manager's approval, and the order
   waits until a manager is assigned or the order is changed or cancelled.
 - A card payment is not held at placement for a floor approval (`floorApproval` is false for card): the customer pays, then the
   order waits for the external floor approval (`docs/external-approvals.md`); there is no manager override (#436).
-- Prepayment orders go to the ERP at placement with `reserveUntil` = placement + N days (default 3, a business
-  setting in the manager portal, not the Vendure admin); expiry follows the standard reserve auto-cancel (#194).
+- Prepayment orders (no credit limit or no payment delay) are reserved at placement with `reserveUntil` = placement + N days
+  (default 3, a business setting in the manager portal, not the Vendure admin); expiry follows the standard reserve
+  auto-cancel (#194). They are SENT to the ERP only once paid (#437): the send guard sums the Vendure payments in state
+  `Settled` and needs at least the order total. Settled comes from a card capture (online handler) or a staff
+  "payment received" confirmation (`confirmPaymentReceived`) for cash and bank transfer. A payment recorded from the ERP as a
+  payment attempt does not settle the Vendure payment today, so staff confirm it; an order edited upward after payment, or
+  a settled sum below the new total, is held again until the difference is paid. An order with no customer or counterparty is
+  skipped by the builder right after the guards.
 - Card payment amount = existing excess over the limit (max(0, exposure - limit), before this order) + the full
   order total; no excess means the order total. Proforma invoices and payments are always for the full amount; partial
   payments and overpayment come later.

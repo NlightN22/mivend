@@ -39,7 +39,7 @@ export class CreditApprovalKind implements ApprovalKind {
                 AND o."updatedAt" < now() - interval '5 minutes'
                 AND (${OVER_LIMIT_PLACEMENT_SQL}
                      OR EXISTS (SELECT 1 FROM integration_outbox e
-                                 WHERE e.status = 'skipped' AND e.last_error = $2
+                                 WHERE e.event_type = 'order.confirmed' AND e.status = 'skipped' AND e.last_error = $2
                                    AND e.payload ->> 'orderId' = o.id::text))
                 AND NOT EXISTS (SELECT 1 FROM external_approval_request r
                                  WHERE r."orderUuid"::text = o."customFieldsUuid"

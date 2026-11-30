@@ -18,6 +18,7 @@ export class OrderPaymentGuardService {
             .findOne({ where: { id: orderId } });
         if (!order) return false;
         const terms = await this.assessment.assess(ctx, order);
+        // No counterparty: the builder skips such an order right after the guards (no Counterparty / no customer).
         if (!terms || terms.limitControlled) return false;
         const [row] = await ctxQuery<Array<{ settled: string }>>(
             this.connection,
