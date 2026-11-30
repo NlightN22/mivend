@@ -868,9 +868,10 @@ ships less than was ordered.
 - `free` is the best single branch warehouse location (a line reserves one location), the same read as the reserve
   (`ReservationAvailabilityService.getFreeByLocation`) plus the line's own active reservation, so an order that already holds
   its stock is not cut by its own hold. Read-only: no locks, no writes.
-- Free stock is on hand minus the reserve the stock stream carries; reserves the ERP holds for incoming documents are
-  not in it, so the shippable amount can be overstated. The read is one function (`freeStockByLine`) so a better source can
-  replace it. Organization stock is ignored on purpose: its register is unreliable and only produces warnings.
+- Free stock per location is the smaller of mivend's own view (`stockOnHand - stockAllocated - active reservations`) and the
+  ERP's own free quantity (`erpAvailableQuantity` of the stock stream), never below 0; without the ERP quantity it is the
+  own view. One function (`freeQuantity`), shared with the reserve. Organization stock is ignored on purpose: its register is
+  unreliable and only produces warnings.
 - A cancelled or ERP-shipped order shows its ordered total (nothing left to judge against today's stock).
 - Open orders of the same customer in the exposure sum keep their stored amounts (`OpenDeferredExposureService`); they are
   not recomputed against current stock.

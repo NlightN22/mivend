@@ -47,7 +47,7 @@ export class OrderShippableAmountService {
         return rows.length > 0;
     }
 
-    // The single free-stock read (on hand minus the reserve the stock stream carries); swap it for a better source.
+    // The single free-stock read: min(own view, ERP free quantity) per location via freeQuantity.
     private async freeStockByLine(
         ctx: RequestContext,
         order: Order,
