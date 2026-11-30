@@ -40,6 +40,7 @@ class Reservation {
 class ExternalApprovalRequest {
     @PrimaryGeneratedColumn() id!: number;
     @Column({ type: 'int' }) orderId!: number;
+    @Column({ type: 'varchar', default: 'credit.limit-exceeded' }) approvalType!: string;
     @Column({ type: 'int' }) version!: number;
     @Column({ type: 'varchar', default: 'queued' }) status!: string;
     @Column({ type: 'varchar', nullable: true }) outcome!: string | null;

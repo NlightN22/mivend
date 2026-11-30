@@ -71,6 +71,9 @@ class ExternalApprovalRequest {
     @Column({ type: 'timestamptz', nullable: true }) nextRetryAt!: Date | null;
     @Column({ type: 'timestamptz', nullable: true }) firstFailedAt!: Date | null;
     @Column({ type: 'timestamptz', nullable: true }) sentAt!: Date | null;
+    @Column({ type: 'varchar', nullable: true }) outcome!: string | null;
+    @Column({ type: 'text', nullable: true }) outcomeReason!: string | null;
+    @Column({ type: 'timestamptz', nullable: true }) completedAt!: Date | null;
     @Column({ type: 'timestamp', default: () => 'now()' }) updatedAt!: Date;
 }
 

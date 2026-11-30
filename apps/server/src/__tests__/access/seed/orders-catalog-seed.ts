@@ -10,6 +10,8 @@ import {
     counterpartyErpId,
     orderCustomerEmail,
     saleContractName,
+    PRICE_TYPES,
+    PRICED_PRODUCT,
     type CounterpartyKey,
 } from './fixture-plan';
 
@@ -71,6 +73,21 @@ export async function seedCatalog(target: ImportTarget, superadmin: string): Pro
     );
     const org = orgs.organizationRequisites.find(o => o.erpId === 'access-org');
     if (!org) throw new Error('Organization access-org is missing');
+    // The purchase type exists before the first order: a line with no known floor would be held for approval.
+    await postBatch(
+        target,
+        'priceType',
+        [
+            {
+                code: PRICE_TYPES.purchase,
+                name: 'Access purchase',
+                visibility: 'confidential',
+                isPurchase: true,
+                ceilingMultiplier: PRICED_PRODUCT.floorMultiplier,
+            },
+        ],
+        'order-purchase-type',
+    );
     await postBatch(
         target,
         'product',
@@ -95,6 +112,11 @@ export async function seedCatalog(target: ImportTarget, superadmin: string): Pro
                 productExternalId: `ext-${PRODUCT.sku}`,
                 priceTypeCode: 'RETAIL',
                 price: PRODUCT.price,
+            },
+            {
+                productExternalId: `ext-${PRODUCT.sku}`,
+                priceTypeCode: PRICE_TYPES.purchase,
+                price: PRODUCT.purchasePrice,
             },
         ],
         'order-price',

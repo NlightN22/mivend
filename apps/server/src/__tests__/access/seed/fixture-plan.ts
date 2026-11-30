@@ -154,7 +154,12 @@ export const ORDER_CUSTOMERS: { key: OrderCustomerKey; counterparty: Counterpart
 ];
 export const orderCustomerEmail = (key: OrderCustomerKey): string => `${key}@access.test`;
 
-export const PRODUCT = { sku: 'ACCESS-SKU-1', price: 1000, stock: 1000 } as const;
+export const PRODUCT = {
+    sku: 'ACCESS-SKU-1',
+    price: 1000,
+    purchasePrice: 600,
+    stock: 1000,
+} as const;
 export const WAREHOUSE_PREFIX = 'access-wh-';
 
 export interface OrderPlan {

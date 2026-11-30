@@ -57,13 +57,6 @@ async function seedPrices(target: ImportTarget, superadmin: string): Promise<voi
         [
             { code: PRICE_TYPES.a, name: 'Access type A', visibility: 'customer' },
             { code: PRICE_TYPES.b, name: 'Access type B', visibility: 'customer' },
-            {
-                code: PRICE_TYPES.purchase,
-                name: 'Access purchase',
-                visibility: 'confidential',
-                isPurchase: true,
-                ceilingMultiplier: PRICED_PRODUCT.floorMultiplier,
-            },
         ],
         'access-pt-types',
     );
