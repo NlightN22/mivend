@@ -22,19 +22,23 @@ function mockCtx(permissions: string[]): RequestContext {
 }
 
 describe('PriceAdjustmentService', () => {
-    let orderLineRepo: { findOneOrFail: ReturnType<typeof vi.fn> };
+    let orderLineRepo: {
+        findOneOrFail: ReturnType<typeof vi.fn>;
+        findOne: ReturnType<typeof vi.fn>;
+    };
     let orderService: { adjustOrderLine: ReturnType<typeof vi.fn> };
     let checks: { evaluate: ReturnType<typeof vi.fn> };
     let approvalRequestService: {
         createRequest: ReturnType<typeof vi.fn>;
         decide: ReturnType<typeof vi.fn>;
     };
-    let eventBus: { publish: ReturnType<typeof vi.fn> };
+    let lineEdit: { edit: ReturnType<typeof vi.fn>; assertEditableNow: ReturnType<typeof vi.fn> };
     let service: PriceAdjustmentService;
     let visibleOrders: string[];
 
     beforeEach(() => {
         orderLineRepo = {
+            findOne: vi.fn(async () => null),
             findOneOrFail: vi.fn(async () => ({
                 id: 'line-1',
                 quantity: 2,
@@ -44,7 +48,22 @@ describe('PriceAdjustmentService', () => {
         const connection = { getRepository: () => orderLineRepo };
         orderService = { adjustOrderLine: vi.fn(async () => ({ id: 'order-1' })) };
         checks = { evaluate: vi.fn() };
-        eventBus = { publish: vi.fn() };
+        lineEdit = {
+            assertEditableNow: vi.fn(async () => undefined),
+            edit: vi.fn(
+                async (
+                    ctx: unknown,
+                    _id: unknown,
+                    _kind: string,
+                    change: (c: unknown, o: unknown) => Promise<unknown>,
+                ) => {
+                    await change(ctx, {
+                        lines: [{ id: 'line-1', quantity: 2, productVariant: { sku: 'sku-1' } }],
+                    });
+                },
+            ),
+            lineOf: (order: { lines: unknown[] }) => order.lines[0],
+        } as never;
         approvalRequestService = {
             createRequest: vi.fn(async () => ({ id: 'req-1' })),
             decide: vi.fn(),
@@ -68,7 +87,7 @@ describe('PriceAdjustmentService', () => {
                     { lineId: 'line-1', reference: 100, effective: 80, percent: 20 },
                 ]),
             } as never,
-            eventBus as never,
+            lineEdit as never,
         );
         visibleOrders = ['order-1'];
     });
@@ -218,7 +237,7 @@ describe('PriceAdjustmentService', () => {
             expect(result).toEqual({ decision: 'requires-approval', approvalRequestId: 'req-1' });
         });
 
-        it('applies a floor-only finding at once, opens no internal request and publishes the edit event', async () => {
+        it('applies a floor-only finding at once, opens no internal request and applies it through the guarded line edit', async () => {
             checks.evaluate.mockResolvedValue({
                 findings: [floorFinding],
                 strongestConsequence: 'require-approval',
@@ -230,8 +249,11 @@ describe('PriceAdjustmentService', () => {
             expect(result).toEqual({ decision: 'apply-directly', approvalRequestId: null });
             expect(orderService.adjustOrderLine).toHaveBeenCalled();
             expect(approvalRequestService.createRequest).not.toHaveBeenCalled();
-            expect(eventBus.publish).toHaveBeenCalledWith(
-                expect.objectContaining({ orderId: 'order-1', kind: 'discount' }),
+            expect(lineEdit.edit).toHaveBeenCalledWith(
+                ctx,
+                'order-1',
+                'discount',
+                expect.any(Function),
             );
         });
 
@@ -246,7 +268,7 @@ describe('PriceAdjustmentService', () => {
 
             expect(result.decision).toBe('requires-approval');
             expect(orderService.adjustOrderLine).not.toHaveBeenCalled();
-            expect(eventBus.publish).not.toHaveBeenCalled();
+            expect(lineEdit.edit).not.toHaveBeenCalled();
         });
 
         it('with both reasons opens only the discount-limit request', async () => {

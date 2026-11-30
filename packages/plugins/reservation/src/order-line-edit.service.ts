@@ -176,6 +176,14 @@ export class OrderLineEditService {
         return outcomes;
     }
 
+    // The guard's refusals with no lock and no side effect, for a request that waits for approval.
+    async assertEditableNow(ctx: RequestContext, orderId: ID): Promise<void> {
+        await this.visible(ctx, orderId);
+        const order = await this.orderService.findOne(ctx, orderId);
+        if (!order) throw new UserInputError('Order not found');
+        await this.guard.assertStageEditable(ctx, order);
+    }
+
     async edit(
         ctx: RequestContext,
         orderId: ID,

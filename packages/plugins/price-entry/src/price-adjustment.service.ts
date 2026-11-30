@@ -2,7 +2,6 @@ import { Injectable } from '@nestjs/common';
 import { ID } from '@vendure/common/lib/shared-types';
 import {
     EntityNotFoundError,
-    EventBus,
     ForbiddenError,
     InternalServerError,
     Logger,
@@ -10,6 +9,7 @@ import {
     OrderService,
     RequestContext,
     TransactionalConnection,
+    UserInputError,
 } from '@vendure/core';
 import { AccessScopeService, CustomPermission } from '@mivend/plugin-access-control';
 import {
@@ -20,7 +20,7 @@ import {
 import { ChecksService, MANAGER_STAGES, MANAGER_SUBJECT_TYPE } from '@mivend/plugin-checks';
 import type { ManagerActionSubject } from '@mivend/plugin-checks';
 import { OrderVisibilityService } from '@mivend/plugin-erp-order';
-import { OrderLinesEditedEvent } from '@mivend/plugin-reservation';
+import { OrderLineEditService } from '@mivend/plugin-reservation';
 
 import { PRICE_FLOOR_CHECK_CODE } from './price-adjustment-floor.check';
 import type { PriceAdjustmentParams, PriceDirection } from './price-adjustment-floor.check';
@@ -54,7 +54,7 @@ export class PriceAdjustmentService {
         private approvalRequestService: ApprovalRequestService,
         private orderVisibility: OrderVisibilityService,
         private lineDiscounts: LineDiscountService,
-        private eventBus: EventBus,
+        private lineEdit: OrderLineEditService,
     ) {}
 
     async requestAdjustment(
@@ -68,6 +68,7 @@ export class PriceAdjustmentService {
         if (!(await this.orderVisibility.visibleIds(ctx, [orderId])).has(String(orderId))) {
             throw new EntityNotFoundError('Order', orderId);
         }
+        await this.lineEdit.assertEditableNow(ctx, orderId);
         const orderLine = await this.connection.getRepository(ctx, OrderLine).findOneOrFail({
             where: { id: orderLineId, order: { id: orderId } },
             relations: ['productVariant'],
@@ -120,14 +121,7 @@ export class PriceAdjustmentService {
             if (!allowed.some(permission => ctx.userHasPermissions([permission]))) {
                 throw new ForbiddenError();
             }
-            await this.applyPrice(
-                ctx,
-                orderId,
-                orderLineId,
-                orderLine.quantity,
-                requestedPrice,
-                justification,
-            );
+            await this.applyPrice(ctx, orderId, orderLineId, requestedPrice, justification);
             return { decision, approvalRequestId: null };
         }
 
@@ -150,27 +144,42 @@ export class PriceAdjustmentService {
     }
 
     // decide() only tracks workflow state and never applies business effects, so this wrapper does.
-    // The price must be applied exactly once, and only on the transition to "approved".
+    // An approval for an order that stopped being editable ends as a rejection carrying the guard's reason.
     async decideAndApply(
         ctx: RequestContext,
         requestId: ID,
         decision: ApprovalStepDecision,
         comment?: string,
     ): Promise<ApprovalRequest> {
+        if (decision === 'approved') {
+            const pending = await this.connection
+                .getRepository(ctx, ApprovalRequest)
+                .findOne({ where: { id: requestId } });
+            if (pending?.requestType === PRICE_ADJUSTMENT_REQUEST_TYPE) {
+                const { orderId } = JSON.parse(pending.payload) as PriceAdjustmentPayload;
+                try {
+                    await this.lineEdit.assertEditableNow(ctx, orderId);
+                } catch (error) {
+                    if (!(error instanceof UserInputError)) throw error;
+                    return this.approvalRequestService.decide(
+                        ctx,
+                        requestId,
+                        'rejected',
+                        `Not applied: ${error.message}`,
+                    );
+                }
+            }
+        }
         const request = await this.approvalRequestService.decide(ctx, requestId, decision, comment);
         if (
             request.status === 'approved' &&
             request.requestType === PRICE_ADJUSTMENT_REQUEST_TYPE
         ) {
             const payload = JSON.parse(request.payload) as PriceAdjustmentPayload;
-            const orderLine = await this.connection
-                .getRepository(ctx, OrderLine)
-                .findOneOrFail({ where: { id: payload.orderLineId } });
             await this.applyPrice(
                 ctx,
                 payload.orderId,
                 payload.orderLineId,
-                orderLine.quantity,
                 payload.requestedPrice,
                 payload.justification ?? undefined,
             );
@@ -178,31 +187,31 @@ export class PriceAdjustmentService {
         return request;
     }
 
-    private async applyPrice(
+    // Runs inside the staff line edit path: its lock, editability guard, history and on-edit checks.
+    private applyPrice(
         ctx: RequestContext,
         orderId: ID,
         orderLineId: ID,
-        quantity: number,
         price: number,
         justification?: string,
     ): Promise<void> {
-        const result = await this.orderService.adjustOrderLine(
-            ctx,
-            orderId,
-            orderLineId,
-            quantity,
-            {
-                manualUnitPrice: price,
-                manualPriceReason: justification ?? null,
-            },
-        );
-        if ('errorCode' in result) {
-            throw new InternalServerError(result.message);
-        }
-        Logger.verbose(
-            `Applied manual price ${price} to orderLine ${orderLineId} (order ${orderId})`,
-            loggerCtx,
-        );
-        this.eventBus.publish(new OrderLinesEditedEvent(ctx, orderId, 'discount'));
+        return this.lineEdit.edit(ctx, orderId, 'discount', async (txCtx, order) => {
+            const line = this.lineEdit.lineOf(order, orderLineId);
+            const result = await this.orderService.adjustOrderLine(
+                txCtx,
+                orderId,
+                orderLineId,
+                line.quantity,
+                { manualUnitPrice: price, manualPriceReason: justification ?? null },
+            );
+            if ('errorCode' in result) {
+                throw new InternalServerError(result.message);
+            }
+            Logger.verbose(
+                `Applied manual price ${price} to orderLine ${orderLineId} (order ${orderId})`,
+                loggerCtx,
+            );
+            return `Line ${line.productVariant.sku}: manual price ${price}`;
+        });
     }
 }

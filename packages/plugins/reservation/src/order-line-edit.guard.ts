@@ -3,7 +3,7 @@ import { Order, RequestContext, UserInputError } from '@vendure/core';
 import { OrderStatusReferenceService } from '@mivend/plugin-erp-order';
 
 import { decideEdit, erpStageFacts } from './order-cancellation.decision';
-import type { EditRefusal } from './order-cancellation.decision';
+import type { CancelSubmission, EditRefusal } from './order-cancellation.decision';
 import { OrderCancellationPortRegistry } from './order-cancellation.port';
 import { ReservationService } from './reservation.service';
 
@@ -25,30 +25,8 @@ export class OrderLineEditGuard {
     // Same stage facts as order cancellation (decideEdit). A reservation does not block an edit: it is
     // released here under the same lock, the order returns to the confirmation queue and staff re-confirm.
     async assertEditable(ctx: RequestContext, order: Order): Promise<void> {
-        // A cart is not allocated yet and its placement transition may still be in flight (#233).
-        if (order.active || order.state === 'Draft') {
-            throw new UserInputError('The order is not placed yet');
-        }
-        if (order.customFields?.isExternal === true) {
-            throw new UserInputError('Orders from the ERP are managed there');
-        }
-        const fields = order.customFields;
-        const dictionary = await this.statuses.dictionary(ctx);
+        const submission = await this.assertStageEditable(ctx, order);
         const port = this.cancelPorts.get();
-        const submission = fields.erpOrderId
-            ? 'sent'
-            : await port.submissionState(ctx, String(order.id));
-        const verdict = decideEdit({
-            orderState: order.state,
-            erpStatus: erpStageFacts(dictionary, fields.erpStatus),
-            erpOrderId: fields.erpOrderId ?? null,
-            latestFulfillmentState: fields.latestFulfillmentState ?? null,
-            hasSettledPayment: false,
-            cancelRequestStatus: fields.cancelRequestStatus ?? null,
-            submission,
-            requestRegistered: true,
-        });
-        if (!verdict.allowed) throw new UserInputError(EDIT_REFUSALS[verdict.reason]);
         const rows = await this.reservations.findForOrder(ctx, order.id);
         if (!rows.some(r => r.status === 'active')) return;
         if (
@@ -62,5 +40,33 @@ export class OrderLineEditGuard {
             throw new UserInputError(EDIT_REFUSALS['sent-to-erp']);
         }
         await this.reservations.releaseReservations(ctx, order.id);
+    }
+
+    // The refusals of assertEditable without its side effect (no reservation is released).
+    async assertStageEditable(ctx: RequestContext, order: Order): Promise<CancelSubmission> {
+        // A cart is not allocated yet and its placement transition may still be in flight (#233).
+        if (order.active || order.state === 'Draft') {
+            throw new UserInputError('The order is not placed yet');
+        }
+        if (order.customFields?.isExternal === true) {
+            throw new UserInputError('Orders from the ERP are managed there');
+        }
+        const fields = order.customFields;
+        const dictionary = await this.statuses.dictionary(ctx);
+        const submission = fields.erpOrderId
+            ? 'sent'
+            : await this.cancelPorts.get().submissionState(ctx, String(order.id));
+        const verdict = decideEdit({
+            orderState: order.state,
+            erpStatus: erpStageFacts(dictionary, fields.erpStatus),
+            erpOrderId: fields.erpOrderId ?? null,
+            latestFulfillmentState: fields.latestFulfillmentState ?? null,
+            hasSettledPayment: false,
+            cancelRequestStatus: fields.cancelRequestStatus ?? null,
+            submission,
+            requestRegistered: true,
+        });
+        if (!verdict.allowed) throw new UserInputError(EDIT_REFUSALS[verdict.reason]);
+        return submission;
     }
 }
