@@ -146,7 +146,7 @@ outbox of the next revision):
   new episode (new business key).
 - Work answers: `409` with a closed outcome closes the episode and opens a new one at once; `400`, `413` and other
   `4xx` stay `failed` and show in the approvals health counts; `5xx` and network errors retry.
-- The task links to `/territory-coverage?cdepartment=<department>` on the manager portal base URL.
+- The task links to `/territory-coverage` on the manager portal base URL.
 
 ## Known follow-ups
 

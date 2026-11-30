@@ -101,9 +101,7 @@ describe('body', () => {
             revision: 3,
             department: { id: 'dept-1', name: 'Department 1' },
         });
-        expect(body.documentUrl).toBe(
-            'https://manager.example.com/territory-coverage?cdepartment=dept-1',
-        );
+        expect(body.documentUrl).toBe('https://manager.example.com/territory-coverage');
     });
     it('omits a non-https link', () => {
         const body = buildTerritoryTaskBody({

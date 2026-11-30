@@ -46,14 +46,13 @@ export function toTaskItems(items: UnassignedFeedItem[]): TerritoryTaskItem[] {
 export const contentHash = (items: TerritoryTaskItem[]): string =>
     createHash('sha256').update(JSON.stringify(items)).digest('hex');
 
-function documentUrlFor(base: string | undefined, departmentErpId: string): string | undefined {
+function documentUrlFor(base: string | undefined): string | undefined {
     if (!base) return undefined;
     const url = URL.canParse(base) ? new URL('/territory-coverage', base) : null;
     if (url?.protocol !== 'https:') {
         Logger.warn('MANAGER_PUBLIC_URL is not an https URL: documentUrl is omitted', loggerCtx);
         return undefined;
     }
-    url.searchParams.set('cdepartment', departmentErpId);
     return url.toString();
 }
 
@@ -66,7 +65,7 @@ export function buildTerritoryTaskBody(input: {
     revision: number;
     items: TerritoryTaskItem[];
 }): TerritoryTaskBody {
-    const documentUrl = documentUrlFor(input.managerPublicUrl, input.departmentErpId);
+    const documentUrl = documentUrlFor(input.managerPublicUrl);
     return {
         source: input.sourceId,
         kind: TERRITORY_TASK_KIND,
