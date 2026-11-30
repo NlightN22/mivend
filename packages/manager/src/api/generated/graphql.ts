@@ -1910,6 +1910,15 @@ export type CreateTerritoryInput = {
     validFrom?: InputMaybe<Scalars['String']['input']>;
 };
 
+export type CreateTerritoryTransferInput = {
+    counterpartyIds: Array<Scalars['ID']['input']>;
+    /** Calendar day YYYY-MM-DD, not in the past. */
+    effectiveDate: Scalars['String']['input'];
+    fromTerritoryId: Scalars['ID']['input'];
+    reason: Scalars['String']['input'];
+    toTerritoryId: Scalars['ID']['input'];
+};
+
 export type CreateZoneInput = {
     customFields?: InputMaybe<Scalars['JSON']['input']>;
     memberIds?: InputMaybe<Array<Scalars['ID']['input']>>;
@@ -5008,6 +5017,7 @@ export type Mutation = {
     cancelOrderAsStaff: OrderCancelResult;
     cancelPayment: CancelPaymentResult;
     cancelSalesPlanDraft: SalesPlanVersion;
+    cancelTerritoryTransferRequest: TerritoryTransferRequest;
     /** Staff edits before confirmation (#233); need ConfirmOrder, refused after a reservation, ERP registration or payment. */
     changeOrderLineQuantity: Scalars['Boolean']['output'];
     /** Touches only the named lines below one line: upserts edit an existing line (lineId) or create a new one (key, parentLineId or parentKey, default the target), removeLineIds delete a line with what is below it. */
@@ -5087,6 +5097,7 @@ export type Mutation = {
     /** Create a new TaxRate */
     createTaxRate: TaxRate;
     createTerritory: Territory;
+    createTerritoryTransferRequest: TerritoryTransferRequest;
     /** Create a new Zone */
     createZone: Zone;
     deactivateCounterpartyPortalAccess: Customer;
@@ -5378,6 +5389,8 @@ export type Mutation = {
     submitSalesPlanPart: SalesPlanPart;
     /** Submits the department package of every top line the caller owns. */
     submitSalesPlanVersion: SalesPlanVersion;
+    /** Moves at once when one head leads both territories, otherwise sends the request for approval. */
+    submitTerritoryTransferRequest: TerritoryTransferRequest;
     transitionFulfillmentToState: TransitionFulfillmentToStateResult;
     transitionOrderToState: Maybe<TransitionOrderToStateResult>;
     transitionPaymentToState: TransitionPaymentToStateResult;
@@ -5639,6 +5652,10 @@ export type MutationCancelSalesPlanDraftArgs = {
     versionId: Scalars['ID']['input'];
 };
 
+export type MutationCancelTerritoryTransferRequestArgs = {
+    id: Scalars['ID']['input'];
+};
+
 export type MutationChangeOrderLineQuantityArgs = {
     orderId: Scalars['ID']['input'];
     orderLineId: Scalars['ID']['input'];
@@ -5831,6 +5848,10 @@ export type MutationCreateTaxRateArgs = {
 
 export type MutationCreateTerritoryArgs = {
     input: CreateTerritoryInput;
+};
+
+export type MutationCreateTerritoryTransferRequestArgs = {
+    input: CreateTerritoryTransferInput;
 };
 
 export type MutationCreateZoneArgs = {
@@ -6622,6 +6643,10 @@ export type MutationSubmitSalesPlanPartArgs = {
 
 export type MutationSubmitSalesPlanVersionArgs = {
     versionId: Scalars['ID']['input'];
+};
+
+export type MutationSubmitTerritoryTransferRequestArgs = {
+    id: Scalars['ID']['input'];
 };
 
 export type MutationTransitionFulfillmentToStateArgs = {
@@ -9771,6 +9796,11 @@ export type Query = {
     /** Journal entries of the territory, its members and its assignees (ReadChangeJournal), newest first. */
     territoryJournal: ChangeJournalPage;
     territoryMembers: TerritoryMemberList;
+    territoryTransferPreview: TerritoryTransferPreview;
+    /** Requests where the territory is the source or the target, newest first. */
+    territoryTransferRequests: TerritoryTransferRequestList;
+    /** Active territories of the channel from every department, by name. */
+    territoryTransferTargets: TerritoryTransferTargetList;
     testEligibleShippingMethods: Array<ShippingMethodQuote>;
     testShippingMethod: TestShippingMethodResult;
     tradingPoint: Maybe<TradingPoint>;
@@ -10664,6 +10694,21 @@ export type QueryTerritoryJournalArgs = {
 export type QueryTerritoryMembersArgs = {
     options?: InputMaybe<TerritoryMemberListOptions>;
     territoryId: Scalars['ID']['input'];
+};
+
+export type QueryTerritoryTransferPreviewArgs = {
+    fromTerritoryId: Scalars['ID']['input'];
+    toTerritoryId: Scalars['ID']['input'];
+};
+
+export type QueryTerritoryTransferRequestsArgs = {
+    options?: InputMaybe<TerritoryTransferListOptions>;
+    territoryId: Scalars['ID']['input'];
+};
+
+export type QueryTerritoryTransferTargetsArgs = {
+    channelId: Scalars['ID']['input'];
+    options?: InputMaybe<TerritoryTransferTargetOptions>;
 };
 
 export type QueryTestEligibleShippingMethodsArgs = {
@@ -12554,6 +12599,72 @@ export type TerritorySortParameter = {
     createdAt?: InputMaybe<SortOrder>;
     name?: InputMaybe<SortOrder>;
     status?: InputMaybe<SortOrder>;
+};
+
+export type TerritoryTransferCounterparty = {
+    counterpartyId: Scalars['ID']['output'];
+    erpId: Scalars['String']['output'];
+    name: Scalars['String']['output'];
+};
+
+export type TerritoryTransferListOptions = {
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+/** A move needs an approval when the two territories have different heads. */
+export type TerritoryTransferPreview = {
+    receivingHeadAdministratorId: Maybe<Scalars['ID']['output']>;
+    requiresApproval: Scalars['Boolean']['output'];
+};
+
+/** Moves counterparties between two territories of one channel; the approval id is the external service's id. */
+export type TerritoryTransferRequest = {
+    approvalId: Maybe<Scalars['String']['output']>;
+    /** The card of the approval in the approvals service, once it has an approval id. */
+    approvalUrl: Maybe<Scalars['String']['output']>;
+    counterparties: Array<TerritoryTransferCounterparty>;
+    counterpartyCount: Scalars['Int']['output'];
+    createdAt: Scalars['DateTime']['output'];
+    effectiveDate: Scalars['String']['output'];
+    fromTerritoryId: Scalars['ID']['output'];
+    fromTerritoryName: Scalars['String']['output'];
+    id: Scalars['ID']['output'];
+    initiatorAdministratorId: Scalars['ID']['output'];
+    number: Scalars['String']['output'];
+    reason: Scalars['String']['output'];
+    receivingHeadAdministratorId: Maybe<Scalars['ID']['output']>;
+    requiresApproval: Scalars['Boolean']['output'];
+    /** draft, submitted, approved, rejected, returned, cancelled or failed. */
+    status: Scalars['String']['output'];
+    statusReason: Maybe<Scalars['String']['output']>;
+    toTerritoryId: Scalars['ID']['output'];
+    toTerritoryName: Scalars['String']['output'];
+    uuid: Scalars['String']['output'];
+};
+
+export type TerritoryTransferRequestList = {
+    items: Array<TerritoryTransferRequest>;
+    totalItems: Scalars['Int']['output'];
+};
+
+/** A territory a transfer may go to: only what the picker shows. */
+export type TerritoryTransferTarget = {
+    departmentName: Maybe<Scalars['String']['output']>;
+    headAdministratorId: Scalars['ID']['output'];
+    id: Scalars['ID']['output'];
+    name: Scalars['String']['output'];
+};
+
+export type TerritoryTransferTargetList = {
+    items: Array<TerritoryTransferTarget>;
+    totalItems: Scalars['Int']['output'];
+};
+
+export type TerritoryTransferTargetOptions = {
+    search?: InputMaybe<Scalars['String']['input']>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    take?: InputMaybe<Scalars['Int']['input']>;
 };
 
 export type TestEligibleShippingMethodsInput = {
@@ -18067,14 +18178,6 @@ export type AddTerritoryMembersMutationVariables = Exact<{
 
 export type AddTerritoryMembersMutation = { addTerritoryMembers: Array<{ id: string }> };
 
-export type CloseTerritoryMembersMutationVariables = Exact<{
-    territoryId: Scalars['ID']['input'];
-    counterpartyIds: Array<Scalars['ID']['input']> | Scalars['ID']['input'];
-    validTo?: InputMaybe<Scalars['String']['input']>;
-}>;
-
-export type CloseTerritoryMembersMutation = { closeTerritoryMembers: Array<{ id: string }> };
-
 export type SetTerritoryAssigneeMutationVariables = Exact<{
     territoryId: Scalars['ID']['input'];
     administratorId: Scalars['ID']['input'];
@@ -18145,6 +18248,121 @@ export type CounterpartiesWithoutTerritoryQuery = {
             departmentErpId: string | null;
             departmentName: string | null;
             daysWithout: number;
+        }>;
+    };
+};
+
+export type TerritoryTransferFieldsFragment = {
+    id: string;
+    number: string;
+    fromTerritoryId: string;
+    fromTerritoryName: string;
+    toTerritoryId: string;
+    toTerritoryName: string;
+    counterpartyCount: number;
+    reason: string;
+    effectiveDate: string;
+    status: string;
+    requiresApproval: boolean;
+    statusReason: string | null;
+    approvalUrl: string | null;
+    receivingHeadAdministratorId: string | null;
+    createdAt: any;
+};
+
+export type TerritoryTransfersPageQueryVariables = Exact<{
+    territoryId: Scalars['ID']['input'];
+    options?: InputMaybe<TerritoryTransferListOptions>;
+}>;
+
+export type TerritoryTransfersPageQuery = {
+    territoryTransferRequests: {
+        totalItems: number;
+        items: Array<{
+            id: string;
+            number: string;
+            fromTerritoryId: string;
+            fromTerritoryName: string;
+            toTerritoryId: string;
+            toTerritoryName: string;
+            counterpartyCount: number;
+            reason: string;
+            effectiveDate: string;
+            status: string;
+            requiresApproval: boolean;
+            statusReason: string | null;
+            approvalUrl: string | null;
+            receivingHeadAdministratorId: string | null;
+            createdAt: any;
+        }>;
+    };
+};
+
+export type TerritoryTransferPreviewQueryVariables = Exact<{
+    fromTerritoryId: Scalars['ID']['input'];
+    toTerritoryId: Scalars['ID']['input'];
+}>;
+
+export type TerritoryTransferPreviewQuery = {
+    territoryTransferPreview: {
+        requiresApproval: boolean;
+        receivingHeadAdministratorId: string | null;
+    };
+};
+
+export type CreateTerritoryTransferRequestMutationVariables = Exact<{
+    input: CreateTerritoryTransferInput;
+}>;
+
+export type CreateTerritoryTransferRequestMutation = {
+    createTerritoryTransferRequest: { id: string };
+};
+
+export type SubmitTerritoryTransferRequestMutationVariables = Exact<{
+    id: Scalars['ID']['input'];
+}>;
+
+export type SubmitTerritoryTransferRequestMutation = {
+    submitTerritoryTransferRequest: {
+        id: string;
+        number: string;
+        fromTerritoryId: string;
+        fromTerritoryName: string;
+        toTerritoryId: string;
+        toTerritoryName: string;
+        counterpartyCount: number;
+        reason: string;
+        effectiveDate: string;
+        status: string;
+        requiresApproval: boolean;
+        statusReason: string | null;
+        approvalUrl: string | null;
+        receivingHeadAdministratorId: string | null;
+        createdAt: any;
+    };
+};
+
+export type CancelTerritoryTransferRequestMutationVariables = Exact<{
+    id: Scalars['ID']['input'];
+}>;
+
+export type CancelTerritoryTransferRequestMutation = {
+    cancelTerritoryTransferRequest: { id: string; status: string };
+};
+
+export type TerritoryTransferTargetsQueryVariables = Exact<{
+    channelId: Scalars['ID']['input'];
+    options?: InputMaybe<TerritoryTransferTargetOptions>;
+}>;
+
+export type TerritoryTransferTargetsQuery = {
+    territoryTransferTargets: {
+        totalItems: number;
+        items: Array<{
+            id: string;
+            name: string;
+            departmentName: string | null;
+            headAdministratorId: string;
         }>;
     };
 };
@@ -19316,6 +19534,28 @@ export const TerritoryFieldsFragmentDoc = new TypedDocumentString(
     `,
     { fragmentName: 'TerritoryFields' },
 ) as unknown as TypedDocumentString<TerritoryFieldsFragment, unknown>;
+export const TerritoryTransferFieldsFragmentDoc = new TypedDocumentString(
+    `
+    fragment TerritoryTransferFields on TerritoryTransferRequest {
+  id
+  number
+  fromTerritoryId
+  fromTerritoryName
+  toTerritoryId
+  toTerritoryName
+  counterpartyCount
+  reason
+  effectiveDate
+  status
+  requiresApproval
+  statusReason
+  approvalUrl
+  receivingHeadAdministratorId
+  createdAt
+}
+    `,
+    { fragmentName: 'TerritoryTransferFields' },
+) as unknown as TypedDocumentString<TerritoryTransferFieldsFragment, unknown>;
 export const VisibilityGrantFieldsFragmentDoc = new TypedDocumentString(
     `
     fragment VisibilityGrantFields on VisibilityGrant {
@@ -24078,20 +24318,6 @@ export const AddTerritoryMembersDocument = new TypedDocumentString(`
     AddTerritoryMembersMutation,
     AddTerritoryMembersMutationVariables
 >;
-export const CloseTerritoryMembersDocument = new TypedDocumentString(`
-    mutation CloseTerritoryMembers($territoryId: ID!, $counterpartyIds: [ID!]!, $validTo: String) {
-  closeTerritoryMembers(
-    territoryId: $territoryId
-    counterpartyIds: $counterpartyIds
-    validTo: $validTo
-  ) {
-    id
-  }
-}
-    `) as unknown as TypedDocumentString<
-    CloseTerritoryMembersMutation,
-    CloseTerritoryMembersMutationVariables
->;
 export const SetTerritoryAssigneeDocument = new TypedDocumentString(`
     mutation SetTerritoryAssignee($territoryId: ID!, $administratorId: ID!, $validFrom: String) {
   setTerritoryAssignee(
@@ -24183,6 +24409,112 @@ export const CounterpartiesWithoutTerritoryDocument = new TypedDocumentString(`
     `) as unknown as TypedDocumentString<
     CounterpartiesWithoutTerritoryQuery,
     CounterpartiesWithoutTerritoryQueryVariables
+>;
+export const TerritoryTransfersPageDocument = new TypedDocumentString(`
+    query TerritoryTransfersPage($territoryId: ID!, $options: TerritoryTransferListOptions) {
+  territoryTransferRequests(territoryId: $territoryId, options: $options) {
+    items {
+      ...TerritoryTransferFields
+    }
+    totalItems
+  }
+}
+    fragment TerritoryTransferFields on TerritoryTransferRequest {
+  id
+  number
+  fromTerritoryId
+  fromTerritoryName
+  toTerritoryId
+  toTerritoryName
+  counterpartyCount
+  reason
+  effectiveDate
+  status
+  requiresApproval
+  statusReason
+  approvalUrl
+  receivingHeadAdministratorId
+  createdAt
+}`) as unknown as TypedDocumentString<
+    TerritoryTransfersPageQuery,
+    TerritoryTransfersPageQueryVariables
+>;
+export const TerritoryTransferPreviewDocument = new TypedDocumentString(`
+    query TerritoryTransferPreview($fromTerritoryId: ID!, $toTerritoryId: ID!) {
+  territoryTransferPreview(
+    fromTerritoryId: $fromTerritoryId
+    toTerritoryId: $toTerritoryId
+  ) {
+    requiresApproval
+    receivingHeadAdministratorId
+  }
+}
+    `) as unknown as TypedDocumentString<
+    TerritoryTransferPreviewQuery,
+    TerritoryTransferPreviewQueryVariables
+>;
+export const CreateTerritoryTransferRequestDocument = new TypedDocumentString(`
+    mutation CreateTerritoryTransferRequest($input: CreateTerritoryTransferInput!) {
+  createTerritoryTransferRequest(input: $input) {
+    id
+  }
+}
+    `) as unknown as TypedDocumentString<
+    CreateTerritoryTransferRequestMutation,
+    CreateTerritoryTransferRequestMutationVariables
+>;
+export const SubmitTerritoryTransferRequestDocument = new TypedDocumentString(`
+    mutation SubmitTerritoryTransferRequest($id: ID!) {
+  submitTerritoryTransferRequest(id: $id) {
+    ...TerritoryTransferFields
+  }
+}
+    fragment TerritoryTransferFields on TerritoryTransferRequest {
+  id
+  number
+  fromTerritoryId
+  fromTerritoryName
+  toTerritoryId
+  toTerritoryName
+  counterpartyCount
+  reason
+  effectiveDate
+  status
+  requiresApproval
+  statusReason
+  approvalUrl
+  receivingHeadAdministratorId
+  createdAt
+}`) as unknown as TypedDocumentString<
+    SubmitTerritoryTransferRequestMutation,
+    SubmitTerritoryTransferRequestMutationVariables
+>;
+export const CancelTerritoryTransferRequestDocument = new TypedDocumentString(`
+    mutation CancelTerritoryTransferRequest($id: ID!) {
+  cancelTerritoryTransferRequest(id: $id) {
+    id
+    status
+  }
+}
+    `) as unknown as TypedDocumentString<
+    CancelTerritoryTransferRequestMutation,
+    CancelTerritoryTransferRequestMutationVariables
+>;
+export const TerritoryTransferTargetsDocument = new TypedDocumentString(`
+    query TerritoryTransferTargets($channelId: ID!, $options: TerritoryTransferTargetOptions) {
+  territoryTransferTargets(channelId: $channelId, options: $options) {
+    items {
+      id
+      name
+      departmentName
+      headAdministratorId
+    }
+    totalItems
+  }
+}
+    `) as unknown as TypedDocumentString<
+    TerritoryTransferTargetsQuery,
+    TerritoryTransferTargetsQueryVariables
 >;
 export const TwoFactorStatusDocument = new TypedDocumentString(`
     query TwoFactorStatus {
