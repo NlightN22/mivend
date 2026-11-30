@@ -24,6 +24,7 @@ export interface OrderApprovalAggregate {
 
 export interface AggregateOptions {
     requiredTypes?: ReadonlySet<string>;
+    holds?: readonly ApprovalReasonCode[];
 }
 
 const NOT_REQUIRED: OrderApprovalAggregate = { state: 'NOT_REQUIRED', reason: null, detail: null };
@@ -64,11 +65,16 @@ export function computeOrderApproval(
     options: AggregateOptions = {},
 ): OrderApprovalAggregate {
     const latest = latestPerType(requests, options.requiredTypes);
-    if (latest.length === 0) return NOT_REQUIRED;
+    const hold = options.holds?.[0];
+    const held: OrderApprovalAggregate | null = hold
+        ? { state: 'NEEDS_MANAGER_DECISION', reason: hold, detail: null }
+        : null;
+    if (latest.length === 0) return held ?? NOT_REQUIRED;
     const blocked = latest.map(needsDecision).find(a => a !== null);
     if (blocked) return blocked;
     if (latest.some(r => !isApproved(r))) {
         return { state: 'AWAITING_APPROVAL', reason: null, detail: null };
     }
+    if (held) return held;
     return { state: 'APPROVED', reason: null, detail: null };
 }

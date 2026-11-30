@@ -1,4 +1,5 @@
 import type { RequestContext } from '@vendure/core';
+import type { ApprovalReasonCode } from 'shared';
 
 import type { KindRequestSnapshot } from './order-approval-aggregate';
 import type { ApprovalState } from './approval-state';
@@ -42,6 +43,7 @@ export interface ResultTx {
     insertResult(row: NewResultRow): Promise<boolean>;
     completeRequest(input: CompleteRequest): Promise<boolean>;
     latestRequests(orderId: number): Promise<KindRequestSnapshot[]>;
+    holds(orderId: number): Promise<ApprovalReasonCode[]>;
     orderApprovalState(orderId: number): Promise<ApprovalState | null>;
     writeOrderState(
         orderId: number,

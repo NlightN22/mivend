@@ -1,10 +1,14 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { randomUUID } from 'crypto';
 import { TransactionalConnection } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
 import { ctxQuery, withAggregateLock } from 'shared';
 
+import { APPROVAL_KINDS } from './approval-kind';
+import type { ApprovalKind } from './approval-kind';
+import { collectHolds } from './approval-holds';
 import type { ApprovalState } from './approval-state';
+import { LATEST_REQUESTS_SQL } from './latest-requests.sql';
 import { ExternalApprovalResult } from './entities/external-approval-result.entity';
 import type { KindRequestSnapshot } from './order-approval-aggregate';
 import { writeOrderApprovalState } from './order-approval-state';
@@ -18,7 +22,10 @@ const FIND_REQUEST = `SELECT ${REQUEST_COLUMNS} FROM external_approval_request
 
 @Injectable()
 export class SqlResultStore implements ResultStore {
-    constructor(private readonly connection: TransactionalConnection) {}
+    constructor(
+        private readonly connection: TransactionalConnection,
+        @Inject(APPROVAL_KINDS) private readonly kinds: ApprovalKind[],
+    ) {}
 
     async findOrderId(
         ctx: RequestContext,
@@ -79,16 +86,8 @@ export class SqlResultStore implements ResultStore {
                 );
                 return updated.length > 0;
             },
-            latestRequests: orderId =>
-                query<KindRequestSnapshot[]>(
-                    `SELECT * FROM (
-                       SELECT DISTINCT ON ("approvalType") "approvalType", version, status, outcome,
-                              "outcomeReason", "httpStatus", "lastError", "cancelKey"
-                         FROM external_approval_request WHERE "orderId" = $1
-                        ORDER BY "approvalType", version DESC) latest
-                      WHERE NOT ("cancelKey" IS NOT NULL AND (outcome IS NULL OR outcome = 'cancelled'))`,
-                    [orderId],
-                ),
+            latestRequests: orderId => query<KindRequestSnapshot[]>(LATEST_REQUESTS_SQL, [orderId]),
+            holds: orderId => collectHolds(this.kinds, ctx, orderId),
             orderApprovalState: async orderId => {
                 const [row] = await query<Array<{ state: ApprovalState }>>(
                     `SELECT "customFieldsApprovalstate" AS state FROM "order" WHERE id = $1`,

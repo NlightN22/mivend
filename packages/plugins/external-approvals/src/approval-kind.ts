@@ -1,4 +1,5 @@
 import type { RequestContext } from '@vendure/core';
+import type { ApprovalReasonCode } from 'shared';
 
 import type { ApprovalState } from './approval-state';
 
@@ -14,7 +15,11 @@ export type ApprovalKindLoad =
           required: false;
           reason: string;
           // The order cannot be requested yet and waits for a manager's decision instead.
-          managerDecision?: { orderId: number; approvalState: ApprovalState; code: string };
+          managerDecision?: {
+              orderId: number;
+              approvalState: ApprovalState;
+              code: ApprovalReasonCode;
+          };
       }
     | {
           required: true;

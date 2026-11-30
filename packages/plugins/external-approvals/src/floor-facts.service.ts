@@ -4,9 +4,10 @@ import { OrderFloorFactsService } from '@mivend/plugin-price-entry';
 import { TransactionalConnection } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
 import { ctxQuery, ctxQueryBounded } from 'shared';
+import type { ApprovalReasonCode } from 'shared';
 
 import type { ApprovalState } from './approval-state';
-import { planFloorRequest } from './floor-facts';
+import { FLOOR_NO_MANAGER_CODE, planFloorRequest } from './floor-facts';
 import type { FloorFacts } from './floor-facts';
 import { loggerCtx } from './types';
 
@@ -17,7 +18,7 @@ export type FloorLoad =
           orderId: number;
           approvalState: ApprovalState;
           approvalReason: string | null;
-          code: string;
+          code: ApprovalReasonCode;
       }
     | {
           outcome: 'request';
@@ -62,7 +63,7 @@ export class FloorFactsService {
                FROM "order" o WHERE o.id = $1`,
             [orderId],
         );
-        if (!order || order.state === 'Cancelled' || !order.customerId || !order.uuid) {
+        if (!order || order.state === 'Cancelled') {
             return { outcome: 'none', reason: 'order is not eligible' };
         }
         const lines = await this.floorFacts.forOrder(ctx, order.id);
@@ -77,24 +78,24 @@ export class FloorFactsService {
         }));
         const plan = planFloorRequest(withProduct);
         if (plan.kind === 'none') return { outcome: 'none', reason: 'no line below the floor' };
-        const counterparty = await this.counterparties.getForCustomer(ctx, order.customerId);
-        if (!counterparty) return { outcome: 'none', reason: 'no counterparty' };
-        if (!counterparty.managerErpId) {
+        const hold = (code: ApprovalReasonCode): FloorLoad => ({
+            outcome: 'decision',
+            orderId: order.id,
+            approvalState: order.approvalState,
+            approvalReason: order.approvalReason,
+            code,
+        });
+        const counterparty = order.customerId
+            ? await this.counterparties.getForCustomer(ctx, order.customerId)
+            : null;
+        if (!order.uuid || !counterparty?.managerErpId) {
             Logger.warn(
-                `Order ${order.code} needs a floor approval but the customer has no assigned manager: no request`,
+                `Order ${order.code} needs a floor approval but it cannot be requested (no customer, counterparty or assigned manager): held`,
                 loggerCtx,
             );
-            return { outcome: 'none', reason: 'no assigned manager' };
+            return hold(FLOOR_NO_MANAGER_CODE);
         }
-        if (plan.kind === 'manager-decision') {
-            return {
-                outcome: 'decision',
-                orderId: order.id,
-                approvalState: order.approvalState,
-                approvalReason: order.approvalReason,
-                code: plan.code,
-            };
-        }
+        if (plan.kind === 'manager-decision') return hold(plan.code);
         return {
             outcome: 'request',
             orderId: order.id,

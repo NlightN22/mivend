@@ -232,7 +232,7 @@ describe('floor request flow', () => {
         };
         const assessment = {
             stillExceeded: async () => false,
-            otherKindRequired: async () => true,
+            plan: async () => ({ active: true, withdraw: ['credit.limit-exceeded'] }),
         };
         for (let i = 0; i < 2; i++) {
             expect(
@@ -301,5 +301,51 @@ describe('floor sweep candidates', () => {
         for (const skipped of [fromErp, external, cancelled, fresh]) {
             expect(swept.has(skipped.id)).toBe(false);
         }
+    });
+});
+
+describe('holds in every approval state and long-held orders', () => {
+    const noManager = (orderId: number): FloorLoad => ({
+        outcome: 'decision',
+        orderId,
+        approvalState: 'NOT_REQUIRED',
+        approvalReason: null,
+        code: 'FLOOR_NO_MANAGER',
+    });
+
+    it('an approved credit with a floor hold is held for the manager, not approved', async () => {
+        const { id, uuid } = await seedOrder();
+        await requests([creditStub()]).ensureRequested(ctx, id);
+        await dataSource.query(
+            `UPDATE external_approval_request SET status = 'completed', outcome = 'approved' WHERE "orderUuid" = $1`,
+            [uuid],
+        );
+        await dataSource.query(
+            `UPDATE "order" SET "customFieldsApprovalstate" = 'APPROVED' WHERE id = $1`,
+            [id],
+        );
+        await requests([creditStub(), floorKind(noManager)]).ensureRequested(ctx, id);
+        expect(await stateOf(id)).toEqual({ s: 'NEEDS_MANAGER_DECISION', r: 'FLOOR_NO_MANAGER' });
+    });
+
+    it('withdrawing a kind in an edit leaves the aggregate of the others', async () => {
+        const { id, uuid } = await seedOrder();
+        await requests([creditStub()]).ensureRequested(ctx, id);
+        await dataSource.query(
+            `UPDATE external_approval_request SET cancelKey = gen_random_uuid(), "cancelReason" = 'edit' WHERE "orderUuid" = $1`,
+            [uuid],
+        );
+        await requests([creditStub()]).ensureRequested(ctx, id, new Set(['credit.limit-exceeded']));
+        expect(await stateOf(id)).toEqual({ s: 'NOT_REQUIRED', r: null });
+    });
+
+    it('a request that needs an order held for 30 days is still queued by the sweep', async () => {
+        const old = await seedOrder(`"updatedAt" = now() - interval '30 days'`);
+        const kind = floorKind(requestLoad());
+        const sweep = new RequestSweepService([kind], requests([kind]), {
+            create: async () => ctx,
+        } as never);
+        expect(await sweep.sweep()).toBe(1);
+        expect(await rowsOf(old.uuid)).toEqual([{ approvalType: FLOOR_APPROVAL_TYPE, version: 1 }]);
     });
 });

@@ -127,6 +127,7 @@ export async function handleResultMessage(
             currentVersion: await tx.currentVersion(request.orderUuid, request.approvalType),
             requestStatus:
                 ownCancel && request.status === 'completed' ? 'accepted' : request.status,
+            withdrawn: request.cancelKey !== null && !ownCancel,
         });
         if (decision.kind !== 'apply') {
             const status = decision.kind === 'stale' ? 'stale' : 'rejected';
@@ -162,7 +163,9 @@ export async function handleResultMessage(
             reason: comment,
         });
         if (current === 'AWAITING_APPROVAL') {
-            const next = computeOrderApproval(await tx.latestRequests(request.orderId));
+            const next = computeOrderApproval(await tx.latestRequests(request.orderId), {
+                holds: await tx.holds(request.orderId),
+            });
             await tx.writeOrderState(request.orderId, next.state, next.reason, next.detail);
         }
         return { outcome: 'applied' as const, resolved: request };

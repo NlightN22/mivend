@@ -17,7 +17,8 @@ export interface FloorFacts {
     lines: FloorLineFacts[];
 }
 
-export const FLOOR_NO_PRODUCT_ID_CODE = 'FLOOR_PRODUCT_WITHOUT_ERP_ID';
+export const FLOOR_NO_PRODUCT_ID_CODE = 'FLOOR_PRODUCT_WITHOUT_ERP_ID' as const;
+export const FLOOR_NO_MANAGER_CODE = 'FLOOR_NO_MANAGER' as const;
 
 interface StatusLine {
     status: 'ok' | 'below-floor' | 'no-floor';
@@ -27,7 +28,10 @@ interface StatusLine {
 // Below-floor and floor-less lines go in one request; a product without an ERP id holds the order.
 export function planFloorRequest<T extends StatusLine>(
     lines: T[],
-): { kind: 'none' } | { kind: 'request'; lines: T[] } | { kind: 'manager-decision'; code: string } {
+):
+    | { kind: 'none' }
+    | { kind: 'request'; lines: T[] }
+    | { kind: 'manager-decision'; code: typeof FLOOR_NO_PRODUCT_ID_CODE } {
     const flagged = lines.filter(l => l.status !== 'ok');
     if (flagged.length === 0) return { kind: 'none' };
     if (flagged.some(l => l.productId === null)) {

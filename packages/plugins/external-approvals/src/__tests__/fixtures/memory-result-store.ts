@@ -1,4 +1,5 @@
 import type { RequestContext } from '@vendure/core';
+import type { ApprovalReasonCode } from 'shared';
 
 import type { ApprovalState } from '../../approval-state';
 import type { NewResultRow, RequestRow, ResultStore, ResultTx } from '../../result-store';
@@ -13,6 +14,7 @@ export class MemoryStore implements ResultStore {
         state: 'AWAITING_APPROVAL',
         reason: null,
     };
+    holds: ApprovalReasonCode[] = [];
     private queue: Promise<unknown> = Promise.resolve();
 
     addRequest(
@@ -76,9 +78,7 @@ export class MemoryStore implements ResultStore {
                 Math.max(...this.requests.filter(r => r.approvalType === type).map(r => r.version)),
             latestRequests: async () =>
                 this.requests
-                    .filter(
-                        r => !(r.cancelKey !== null && (!r.outcome || r.outcome === 'cancelled')),
-                    )
+                    .filter(r => r.cancelKey === null)
                     .map(r => ({
                         approvalType: r.approvalType,
                         version: r.version,
@@ -88,6 +88,7 @@ export class MemoryStore implements ResultStore {
                         httpStatus: null,
                         lastError: null,
                     })),
+            holds: async () => this.holds,
             insertResult: row => this.insertResult({} as RequestContext, row),
             completeRequest: async input => {
                 const r = this.requests.find(x => x.id === input.id)!;

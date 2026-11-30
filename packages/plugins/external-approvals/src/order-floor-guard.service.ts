@@ -23,11 +23,11 @@ export class OrderFloorGuardService {
         if (loaded.outcome === 'none') return false;
         if (loaded.outcome === 'decision') return true;
         const [latest] = await ctxQuery<
-            Array<{ bodyHash: string; status: string; outcome: string | null }>
+            Array<{ bodyHash: string; status: string; outcome: string | null; withdrawn: boolean }>
         >(
             this.connection,
             ctx,
-            `SELECT "bodyHash", status, outcome FROM external_approval_request
+            `SELECT "bodyHash", status, outcome, ("cancelKey" IS NOT NULL) AS withdrawn FROM external_approval_request
               WHERE "orderUuid" = $1 AND "approvalType" = $2 ORDER BY version DESC LIMIT 1`,
             [loaded.orderUuid, FLOOR_APPROVAL_TYPE],
         );
@@ -37,7 +37,9 @@ export class OrderFloorGuardService {
                 managerPublicUrl: this.options.managerPublicUrl,
             }),
         );
-        const settled = latest?.outcome === 'approved' || latest?.status === 'not-required';
+        const settled =
+            latest?.withdrawn !== true &&
+            (latest?.outcome === 'approved' || latest?.status === 'not-required');
         return !(latest?.bodyHash === current && settled);
     }
 }

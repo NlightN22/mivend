@@ -4,6 +4,7 @@ import { OpenDeferredExposureService } from '@mivend/plugin-deferred-payment';
 import { TransactionalConnection } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
 import { PLACEMENT_KEY, ctxQuery } from 'shared';
+import type { ApprovalReasonCode } from 'shared';
 
 import type { ApprovalState } from './approval-state';
 import { OverdueDaysAdapter } from './overdue-days.adapter';
@@ -19,7 +20,15 @@ export const OVER_LIMIT_PLACEMENT_SQL = `(${LATEST_PLACEMENT_SQL} -> 'public' ->
     AND (${LATEST_PLACEMENT_SQL} -> '${PLACEMENT_KEY}' ->> 'route') = 'manager-confirmation'`;
 
 export type CreditFactsResult =
-    | { required: false; reason: string }
+    | {
+          required: false;
+          reason: string;
+          managerDecision?: {
+              orderId: number;
+              approvalState: ApprovalState;
+              code: ApprovalReasonCode;
+          };
+      }
     | { required: true; facts: CreditFacts; approvalState: ApprovalState; orderId: number };
 
 interface OrderRow {
@@ -54,21 +63,29 @@ export class CreditFactsService {
                FROM "order" o WHERE o.id = $1`,
             [orderId],
         );
-        if (!order || order.state === 'Cancelled' || !order.overLimit || !order.customerId) {
+        if (!order || order.state === 'Cancelled' || !order.overLimit) {
             return { required: false, reason: 'not an over-limit placement' };
         }
-        if (!order.uuid) return { required: false, reason: 'order has no uuid' };
-        const counterparty = await this.counterparties.getForCustomer(ctx, order.customerId);
-        if (!counterparty) return { required: false, reason: 'no counterparty' };
-        if (!(Number(counterparty.creditLimit) > 0)) {
+        const counterparty = order.customerId
+            ? await this.counterparties.getForCustomer(ctx, order.customerId)
+            : null;
+        if (counterparty && !(Number(counterparty.creditLimit) > 0)) {
             return { required: false, reason: 'no credit limit (prepayment)' };
         }
-        if (!counterparty.managerErpId) {
+        if (!order.uuid || !counterparty?.managerErpId) {
             Logger.warn(
-                `Order ${order.code} is over the limit but the customer has no assigned manager: no approval request`,
+                `Order ${order.code} is over the limit but no approval can be requested (no customer, counterparty or assigned manager): held`,
                 loggerCtx,
             );
-            return { required: false, reason: 'no assigned manager' };
+            return {
+                required: false,
+                reason: 'over the limit without a manager: held',
+                managerDecision: {
+                    orderId: order.id,
+                    approvalState: order.approvalState,
+                    code: 'CREDIT_NO_MANAGER',
+                },
+            };
         }
         const open = await this.exposure.sumUnconfirmedRubles(ctx, counterparty.id, order.id);
         return {

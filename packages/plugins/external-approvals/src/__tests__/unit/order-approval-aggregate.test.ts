@@ -94,4 +94,15 @@ describe('computeOrderApproval', () => {
             'NOT_REQUIRED',
         );
     });
+
+    it('a hold makes a settled or empty order wait for the manager, an open request still waits', () => {
+        const holds = ['FLOOR_NO_MANAGER'] as const;
+        const held = { state: 'NEEDS_MANAGER_DECISION', reason: 'FLOOR_NO_MANAGER', detail: null };
+        expect(computeOrderApproval([approved(CREDIT)], { holds })).toEqual(held);
+        expect(computeOrderApproval([], { holds })).toEqual(held);
+        expect(computeOrderApproval([open(CREDIT)], { holds }).state).toBe('AWAITING_APPROVAL');
+        expect(computeOrderApproval([rejected(CREDIT)], { holds }).reason).toBe(
+            'APPROVAL_REJECTED',
+        );
+    });
 });

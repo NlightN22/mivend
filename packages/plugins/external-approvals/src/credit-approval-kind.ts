@@ -34,6 +34,7 @@ export class CreditApprovalKind implements ApprovalKind {
             ctx,
             `SELECT o.id FROM "order" o
               WHERE o.state <> 'Cancelled' AND o."customFieldsUuid" IS NOT NULL
+                AND o."customFieldsApprovalstate" <> 'NEEDS_MANAGER_DECISION'
                 AND o."updatedAt" < now() - interval '5 minutes'
                 AND ${OVER_LIMIT_PLACEMENT_SQL}
                 AND NOT EXISTS (SELECT 1 FROM external_approval_request r

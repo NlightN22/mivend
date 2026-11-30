@@ -4,11 +4,13 @@ import type { RequestContext } from '@vendure/core';
 import { NumberingService } from '@mivend/plugin-numbering';
 import { randomUUID } from 'crypto';
 import { ctxQuery, withAggregateLock } from 'shared';
+import type { ApprovalReasonCode } from 'shared';
 
 import { bodyHash } from './canonical-json';
 import { APPROVAL_KINDS } from './approval-kind';
 import type { ApprovalKind } from './approval-kind';
 import { ExternalApprovalRequest } from './entities/external-approval-request.entity';
+import { settleOrderApproval } from './order-approval-settle';
 import { stateAfter, writeOrderApprovalState } from './order-approval-state';
 import { DEFAULT_SOURCE_ID, EXTERNAL_APPROVALS_OPTIONS } from './types';
 import type { ExternalApprovalsOptions } from './types';
@@ -25,14 +27,28 @@ export class ExternalApprovalRequestService {
     ) {}
 
     // Only writes the outbox rows and the order state; the sender worker does the HTTP call.
+    // skipTypes: kinds an edit made unnecessary (their open requests are already withdrawn).
     async ensureRequested(
         ctx: RequestContext,
         orderId: number | string,
+        skipTypes: ReadonlySet<string> = new Set(),
     ): Promise<EnsureRequestedResult> {
         return withAggregateLock(this.connection, ctx, `order-approval:${orderId}`, async txCtx => {
             const results: EnsureRequestedResult[] = [];
-            for (const kind of this.kinds)
-                results.push(await this.ensureKind(txCtx, kind, orderId));
+            const holds: ApprovalReasonCode[] = [];
+            for (const kind of this.kinds) {
+                if (skipTypes.has(kind.approvalType)) continue;
+                results.push(await this.ensureKind(txCtx, kind, orderId, holds));
+            }
+            if (!results.includes('created')) {
+                await settleOrderApproval(
+                    this.connection,
+                    txCtx,
+                    orderId,
+                    holds,
+                    skipTypes.size > 0,
+                );
+            }
             if (results.includes('created')) return 'created';
             return results.includes('unchanged') ? 'unchanged' : 'skipped';
         });
@@ -42,19 +58,11 @@ export class ExternalApprovalRequestService {
         txCtx: RequestContext,
         kind: ApprovalKind,
         orderId: number | string,
+        holds: ApprovalReasonCode[],
     ): Promise<EnsureRequestedResult> {
         const loaded = await kind.load(txCtx, orderId);
         if (!loaded.required) {
-            const hold = loaded.managerDecision;
-            if (hold?.approvalState === 'NOT_REQUIRED') {
-                await writeOrderApprovalState(
-                    this.connection,
-                    txCtx,
-                    hold.orderId,
-                    'NEEDS_MANAGER_DECISION',
-                    hold.code,
-                );
-            }
+            if (loaded.managerDecision) holds.push(loaded.managerDecision.code);
             return 'skipped';
         }
         const bodyOptions = {
@@ -67,11 +75,11 @@ export class ExternalApprovalRequestService {
         >(
             this.connection,
             txCtx,
-            `SELECT version, "bodyHash", ("cancelKey" IS NOT NULL AND outcome = 'cancelled') AS cancelled FROM external_approval_request
+            `SELECT version, "bodyHash", ("cancelKey" IS NOT NULL) AS cancelled FROM external_approval_request
                   WHERE "orderUuid" = $1 AND "approvalType" = $2 ORDER BY version DESC LIMIT 1`,
             [loaded.orderUuid, kind.approvalType],
         );
-        // A cancelled version cannot be resubmitted: the same body goes out as the next version.
+        // A withdrawn version cannot be resubmitted: the same body goes out as the next version.
         if (latest?.bodyHash === hash && !latest.cancelled) return 'unchanged';
         const version = (latest?.version ?? 0) + 1;
         const body = kind.buildBody(loaded.facts, version, bodyOptions);

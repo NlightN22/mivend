@@ -1,9 +1,10 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { TransactionalConnection } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
 import { ctxQuery } from 'shared';
 
 import type { CancelPlan, ClaimedCancel } from './cancel-plan';
+import { loggerCtx } from './types';
 
 const COMPLETE_LOCALLY = `status = 'completed', outcome = 'cancelled', "outcomeReason" = "cancelReason",
     "completedAt" = now(), "nextRetryAt" = NULL`;
@@ -14,26 +15,34 @@ export class SqlRequestCancelStore {
     constructor(private readonly connection: TransactionalConnection) {}
 
     // The caller holds the order lock. Queued and failed rows never reached the service: they end locally.
-    async markOpenForCancel(ctx: RequestContext, orderId: number, reason: string): Promise<void> {
+    async markOpenForCancel(
+        ctx: RequestContext,
+        orderId: number,
+        reason: string,
+        approvalType: string | null = null,
+    ): Promise<void> {
         const run = (sql: string): Promise<unknown> =>
-            ctxQuery(this.connection, ctx, sql, [orderId, reason]);
+            ctxQuery(this.connection, ctx, sql, [orderId, reason, approvalType]);
         await run(
             `UPDATE external_approval_request
                 SET ${COMPLETE_LOCALLY}, "cancelKey" = gen_random_uuid(), "cancelReason" = $2,
                     "cancelRequestedAt" = now(), "cancelledAt" = now(), "updatedAt" = now()
-              WHERE "orderId" = $1 AND status = 'queued' AND "cancelKey" IS NULL`,
+              WHERE "orderId" = $1 AND status = 'queued' AND "cancelKey" IS NULL
+                AND ($3::text IS NULL OR "approvalType" = $3)`,
         );
         await run(
             `UPDATE external_approval_request
                 SET "cancelKey" = gen_random_uuid(), "cancelReason" = $2,
                     "cancelRequestedAt" = now(), "cancelledAt" = now(), "updatedAt" = now()
-              WHERE "orderId" = $1 AND status = 'failed' AND "cancelKey" IS NULL`,
+              WHERE "orderId" = $1 AND status = 'failed' AND "cancelKey" IS NULL
+                AND ($3::text IS NULL OR "approvalType" = $3)`,
         );
         await run(
             `UPDATE external_approval_request
                 SET "cancelKey" = gen_random_uuid(), "cancelReason" = $2,
                     "cancelRequestedAt" = now(), "cancelNextRetryAt" = now(), "updatedAt" = now()
-              WHERE "orderId" = $1 AND status IN ('sent', 'accepted') AND "cancelKey" IS NULL`,
+              WHERE "orderId" = $1 AND status IN ('sent', 'accepted') AND "cancelKey" IS NULL
+                AND ($3::text IS NULL OR "approvalType" = $3)`,
         );
     }
 
@@ -45,15 +54,22 @@ export class SqlRequestCancelStore {
         leaseMs: number,
     ): Promise<ClaimedCancel[]> {
         return this.connection.withTransaction(ctx, async txCtx => {
-            await ctxQuery(
+            const ended = await ctxQuery<Array<{ id: number }>>(
                 this.connection,
                 txCtx,
                 `UPDATE external_approval_request
                     SET ${COMPLETE_LOCALLY}, "cancelledAt" = now(), "updatedAt" = now()
                   WHERE "cancelKey" IS NOT NULL AND "cancelledAt" IS NULL AND "approvalId" IS NULL
-                    AND status IN ('queued', 'sent') AND "nextRetryAt" <= $1`,
+                    AND status IN ('queued', 'sent') AND "nextRetryAt" <= $1
+                RETURNING id`,
                 [now],
             );
+            if (ended.length > 0) {
+                Logger.warn(
+                    `Ended ${ended.length} cancelled request(s) locally: they were sent without an approval id, a late result is stale`,
+                    loggerCtx,
+                );
+            }
             return ctxQuery<ClaimedCancel[]>(
                 this.connection,
                 txCtx,

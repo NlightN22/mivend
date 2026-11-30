@@ -11,6 +11,7 @@ function setup(
     approvalState: ApprovalState,
     over: Partial<OrderFlowRow> = {},
     otherRequired = false,
+    withdraw: string[] = [],
 ) {
     const row: OrderFlowRow = {
         state: 'ArrangingPayment',
@@ -34,7 +35,10 @@ function setup(
     const cancel = { cancelOpen: vi.fn().mockResolvedValue(undefined) };
     const assessment = {
         stillExceeded: async () => exceeded,
-        otherKindRequired: async () => otherRequired,
+        plan: async (_c: unknown, _i: number, creditRequired: boolean) => ({
+            active: otherRequired || creditRequired,
+            withdraw,
+        }),
     };
     let exceeded = false;
     const run = (value: boolean) => {
@@ -48,7 +52,7 @@ describe('order edited while held for credit', () => {
     it('asks for a new request version while still over the limit, leaving the state to the request service', async () => {
         const { requests, run } = setup('AWAITING_APPROVAL');
         expect(await run(true)).toBe('requested');
-        expect(requests.ensureRequested).toHaveBeenCalledWith(ctx, 7);
+        expect(requests.ensureRequested).toHaveBeenCalledWith(ctx, 7, new Set());
     });
 
     it.each(['AWAITING_APPROVAL', 'NEEDS_MANAGER_DECISION', 'APPROVED'] as const)(
@@ -72,7 +76,25 @@ describe('order edited while held for credit', () => {
     it('re-evaluates a floor-only order: another kind still required keeps it requested', async () => {
         const { requests, run } = setup('AWAITING_APPROVAL', { overLimitPlaced: false }, true);
         expect(await run(false)).toBe('requested');
-        expect(requests.ensureRequested).toHaveBeenCalledWith(ctx, 7);
+        expect(requests.ensureRequested).toHaveBeenCalledWith(ctx, 7, new Set());
+    });
+
+    it('withdraws the open requests of a kind that dropped out while another stays', async () => {
+        const { requests, cancel, run } = setup('AWAITING_APPROVAL', {}, true, [
+            'credit.limit-exceeded',
+        ]);
+        expect(await run(false)).toBe('requested');
+        expect(cancel.cancelOpen).toHaveBeenCalledWith(
+            ctx,
+            7,
+            'The order was edited and no approval is required any more',
+            'credit.limit-exceeded',
+        );
+        expect(requests.ensureRequested).toHaveBeenCalledWith(
+            ctx,
+            7,
+            new Set(['credit.limit-exceeded']),
+        );
     });
 
     it('clears a floor-only order once no kind is required any more', async () => {

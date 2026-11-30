@@ -203,7 +203,7 @@ beforeAll(async () => {
                 : manager.getRepository(mirrors[(entity as { name: string }).name] as never);
         },
     };
-    store = new SqlResultStore(connection as never);
+    store = new SqlResultStore(connection as never, []);
 });
 
 afterAll(async () => {

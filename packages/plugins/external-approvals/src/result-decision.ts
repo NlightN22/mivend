@@ -19,6 +19,8 @@ export interface DecisionInput {
     requestVersion: number;
     currentVersion: number;
     requestStatus: ExternalApprovalRequestStatus;
+    // This system withdrew the request (cancel intent); only the answer to its own cancel applies.
+    withdrawn?: boolean;
 }
 
 const OUTCOME_EVENT: Readonly<Record<ApprovalResultOutcome, MachineEvent>> = {
@@ -45,6 +47,9 @@ export function decideResult(input: DecisionInput): ResultDecision {
             kind: 'stale',
             reason: `Version ${input.requestVersion} is superseded by version ${input.currentVersion}`,
         };
+    }
+    if (input.withdrawn) {
+        return { kind: 'stale', reason: 'The request was withdrawn by this system' };
     }
     if (input.entityId !== input.orderUuid) {
         return { kind: 'refuse', reason: 'The result is for a different document' };

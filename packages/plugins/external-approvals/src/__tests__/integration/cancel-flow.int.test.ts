@@ -173,7 +173,7 @@ beforeAll(async () => {
                 : manager.getRepository(mirrors[(entity as { name: string }).name] as never);
         },
     };
-    store = new SqlResultStore(connection as never);
+    store = new SqlResultStore(connection as never, []);
     cancelStore = new SqlRequestCancelStore(connection as never);
     cancel = new ApprovalCancelService(cancelStore);
 });
@@ -291,11 +291,38 @@ describe('cancel intent and sender on Postgres', () => {
                 handleResultMessage(store, bus as never, ctx, resultMessage(s, {})),
             ]);
             const r = await row(s);
-            expect(r.status).toBe('completed');
-            expect(r.outcome).toBe('approved');
-            expect(await orderState(s)).toBe('APPROVED');
-            expect(await claim()).toEqual([]);
+            if (r.status === 'completed') {
+                expect(r.outcome).toBe('approved');
+                expect(await orderState(s)).toBe('APPROVED');
+            } else {
+                expect(r.status).toBe('accepted');
+                expect((await row(s)).cancelKey).not.toBeNull();
+            }
+            await dataSource.query('TRUNCATE "order", external_approval_request RESTART IDENTITY');
         }
+    });
+
+    it('a late result for a withdrawn request is recorded as stale and not applied', async () => {
+        const s = await seed('accepted');
+        await mark(s);
+        const message = resultMessage(s, {
+            eventType: 'approval.completed',
+            payload: { outcome: 'rejected' },
+        });
+        expect(await handleResultMessage(store, bus as never, ctx, message)).toBe('stale');
+        expect(await row(s)).toMatchObject({ status: 'accepted', outcome: null });
+        expect(await orderState(s)).toBe('AWAITING_APPROVAL');
+        expect(bus.publish).not.toHaveBeenCalled();
+    });
+
+    it('a request that ended locally without an approval id: a late result is stale', async () => {
+        const s = await seed('sent', null);
+        await mark(s);
+        await claim();
+        expect(await row(s)).toMatchObject({ status: 'completed', outcome: 'cancelled' });
+        const late = resultMessage({ ...s, approvalId: randomUUID() }, {});
+        expect(await handleResultMessage(store, bus as never, ctx, late)).toBe('stale');
+        expect(await orderState(s)).toBe('AWAITING_APPROVAL');
     });
 
     it('a cancelled request is out of the aggregate so a later result of another kind is not held', async () => {

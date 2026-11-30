@@ -41,7 +41,7 @@ export class FloorApprovalKind implements ApprovalKind {
         return buildFloorRequestBody(facts, version, options);
     }
 
-    // Candidates are scanned oldest first, then the facts decide; bounded to a recent window.
+    // Candidates are scanned oldest first, then the facts decide; the state filter keeps the set small, so a long-held order still gets its request.
     async findUnrequested(ctx: RequestContext, limit: number): Promise<number[]> {
         const rows = await ctxQueryBounded<{ id: number }>(
             this.connection,
@@ -53,7 +53,6 @@ export class FloorApprovalKind implements ApprovalKind {
                 AND o."customFieldsApprovalstate" <> 'NEEDS_MANAGER_DECISION'
                 AND o."customFieldsReservationstate" IN ('AWAITING_CONFIRMATION', 'RESERVED')
                 AND o."updatedAt" < now() - interval '5 minutes'
-                AND o."updatedAt" > now() - interval '7 days'
                 AND NOT EXISTS (SELECT 1 FROM external_approval_request r
                                  WHERE r."orderUuid"::text = o."customFieldsUuid"
                                    AND r."approvalType" = $1)

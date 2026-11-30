@@ -15,9 +15,14 @@ import { CREDIT_APPROVAL_TYPE } from './types';
 
 export type ReevaluationOutcome = 'requested' | 'cleared' | 'skipped';
 
+export interface EditPlan {
+    active: boolean;
+    withdraw: string[];
+}
+
 export interface EditAssessment {
     stillExceeded(ctx: RequestContext, orderId: number): Promise<boolean>;
-    otherKindRequired(ctx: RequestContext, orderId: number): Promise<boolean>;
+    plan(ctx: RequestContext, orderId: number, creditRequired: boolean): Promise<EditPlan>;
 }
 
 @Injectable()
@@ -28,12 +33,17 @@ export class SqlEditAssessment implements EditAssessment {
         @Inject(APPROVAL_KINDS) private readonly kinds: ApprovalKind[],
     ) {}
 
-    async otherKindRequired(ctx: RequestContext, orderId: number): Promise<boolean> {
+    // A kind is active when it needs a request or holds the order; the others are withdrawn.
+    async plan(ctx: RequestContext, orderId: number, creditRequired: boolean): Promise<EditPlan> {
+        const withdraw: string[] = [];
+        let active = false;
         for (const kind of this.kinds) {
-            if (kind.approvalType === CREDIT_APPROVAL_TYPE) continue;
-            if ((await kind.load(ctx, orderId)).required) return true;
+            const isCredit = kind.approvalType === CREDIT_APPROVAL_TYPE;
+            const loaded = isCredit && !creditRequired ? null : await kind.load(ctx, orderId);
+            if (loaded && (loaded.required || loaded.managerDecision)) active = true;
+            else withdraw.push(kind.approvalType);
         }
-        return false;
+        return { active, withdraw };
     }
 
     // The stored placement flag is stale after an edit: recompute with the service placement used.
@@ -47,7 +57,7 @@ export class SqlEditAssessment implements EditAssessment {
     }
 }
 
-// An edited order: a changed body gets a new request version per kind; when no kind is required any more it is cleared.
+// An edited order: a changed body gets a new request version per kind, a kind no longer needed is withdrawn; with nothing required or held it is cleared.
 @Injectable()
 export class OrderEditReevaluationService {
     constructor(
@@ -80,8 +90,16 @@ export async function reevaluateEditedOrder(
     const row = await store.read(ctx, orderId);
     if (!row || row.state === 'Cancelled') return 'skipped';
     const creditRequired = row.overLimitPlaced && (await assessment.stillExceeded(ctx, orderId));
-    if (creditRequired || (await assessment.otherKindRequired(ctx, orderId))) {
-        await requests.ensureRequested(ctx, orderId);
+    const plan = await assessment.plan(ctx, orderId, creditRequired);
+    if (plan.active) {
+        if (plan.withdraw.length > 0) {
+            await store.inLock(ctx, orderId, async tx => {
+                for (const type of plan.withdraw) {
+                    await cancel.cancelOpen(tx, orderId, EDIT_CANCEL_REASON, type);
+                }
+            });
+        }
+        await requests.ensureRequested(ctx, orderId, new Set(plan.withdraw));
         return 'requested';
     }
     if (row.approvalState === 'NOT_REQUIRED') return 'skipped';

@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import type { ApprovalReasonCode } from 'shared';
 import type { ApprovalState } from '../../approval-state';
 import type { FloorLoad } from '../../floor-facts.service';
 import { floorFacts } from '../fixtures/floor-facts';
@@ -57,7 +58,7 @@ describe('OrderFloorGuardService', () => {
     });
 
     it('blocks a held order in every approval state', async () => {
-        const hold = (approvalState: ApprovalState, code: string): FloorLoad => ({
+        const hold = (approvalState: ApprovalState, code: ApprovalReasonCode): FloorLoad => ({
             outcome: 'decision',
             orderId: 7,
             approvalState,

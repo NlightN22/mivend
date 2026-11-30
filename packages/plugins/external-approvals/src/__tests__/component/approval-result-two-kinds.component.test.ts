@@ -57,6 +57,23 @@ describe('result handler with credit and floor requests', () => {
         expect(store.order).toMatchObject({ state: 'APPROVED', reason: null });
     });
 
+    it('an approved credit with a floor hold is not released: held for the manager with the reason', async () => {
+        store.requests.splice(1, 1);
+        store.holds = ['FLOOR_NO_MANAGER'];
+        await run(creditResult('approved'));
+        expect(store.order).toMatchObject({
+            state: 'NEEDS_MANAGER_DECISION',
+            reason: 'FLOOR_NO_MANAGER',
+        });
+    });
+
+    it('a late rejection of a withdrawn request does not move the order', async () => {
+        store.requests[0].cancelKey = '99999999-2222-4333-8444-555555555555';
+        store.requests[0].cancelReason = 'The order was edited';
+        expect(await run(creditResult('rejected'))).toBe('stale');
+        expect(store.order.state).toBe('AWAITING_APPROVAL');
+    });
+
     it('keeps the order waiting after floor is approved while credit is open', async () => {
         await run(floorResult('approved'), FLOOR_APPROVAL_ID);
         expect(store.order.state).toBe('AWAITING_APPROVAL');

@@ -12,6 +12,7 @@ interface Row {
 }
 const rows: Row[] = [];
 const writes: Array<{ state: string; reason: string | null }> = [];
+const settled: string[][] = [];
 
 vi.mock('shared', async importOriginal => ({
     ...(await importOriginal<object>()),
@@ -22,6 +23,11 @@ vi.mock('shared', async importOriginal => ({
             .filter(r => r.orderUuid === params[0] && r.approvalType === params[1])
             .sort((a, b) => b.version - a.version)
             .slice(0, 1),
+}));
+vi.mock('../../order-approval-settle', () => ({
+    settleOrderApproval: async (_c: unknown, _ctx: unknown, _id: number, holds: string[]) => {
+        settled.push(holds);
+    },
 }));
 vi.mock('../../order-approval-state', () => ({
     stateAfter: (_s: string, event: string) => (event === 'requested' ? 'AWAITING_APPROVAL' : _s),
@@ -96,6 +102,7 @@ describe('floor kind next to the credit kind', () => {
     beforeEach(() => {
         rows.length = 0;
         writes.length = 0;
+        settled.length = 0;
     });
 
     it('an order over both limits gets one request per kind, each idempotent', async () => {
@@ -133,21 +140,22 @@ describe('floor kind next to the credit kind', () => {
         };
         expect(await service([floorKind(hold)]).ensureRequested(ctx, 7)).toBe('skipped');
         expect(rows).toHaveLength(0);
-        expect(writes).toEqual([
-            { state: 'NEEDS_MANAGER_DECISION', reason: FLOOR_NO_PRODUCT_ID_CODE },
-        ]);
+        expect(settled).toEqual([[FLOOR_NO_PRODUCT_ID_CODE]]);
     });
 
-    it('leaves an order that already waits on another approval alone when it is held', async () => {
-        const hold: FloorLoad = {
-            outcome: 'decision',
-            orderId: 7,
-            approvalState: 'AWAITING_APPROVAL',
-            approvalReason: null,
-            code: FLOOR_NO_PRODUCT_ID_CODE,
-        };
-        await service([floorKind(hold)]).ensureRequested(ctx, 7);
-        expect(writes).toEqual([]);
+    it('hands the hold to the settle step in every approval state', async () => {
+        for (const approvalState of ['AWAITING_APPROVAL', 'APPROVED'] as const) {
+            settled.length = 0;
+            const hold: FloorLoad = {
+                outcome: 'decision',
+                orderId: 7,
+                approvalState,
+                approvalReason: null,
+                code: 'FLOOR_NO_MANAGER',
+            };
+            await service([floorKind(hold)]).ensureRequested(ctx, 7);
+            expect(settled).toEqual([['FLOOR_NO_MANAGER']]);
+        }
     });
 
     it('requests nothing for an order that needs no floor approval', async () => {

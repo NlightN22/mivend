@@ -12,7 +12,12 @@ export class ApprovalCancelService {
     constructor(private readonly store: SqlRequestCancelStore) {}
 
     // The caller already holds the order approval lock.
-    cancelOpen(ctx: RequestContext, orderId: number, reason: string): Promise<void> {
-        return this.store.markOpenForCancel(ctx, orderId, reason);
+    cancelOpen(
+        ctx: RequestContext,
+        orderId: number,
+        reason: string,
+        approvalType: string | null = null,
+    ): Promise<void> {
+        return this.store.markOpenForCancel(ctx, orderId, reason, approvalType);
     }
 }
