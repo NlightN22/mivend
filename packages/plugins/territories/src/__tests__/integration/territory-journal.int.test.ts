@@ -73,6 +73,28 @@ describe('territory journal', () => {
         ]);
     });
 
+    it('includes the transfer requests where the territory is the source or the target', async () => {
+        const target = Number((await f.territory('target', 'dept-1', 'b2b', '2')).id);
+        const c = await f.counterparty(true);
+        await f.members.add(f.ctx, own, [Number(c.id)], '2020-01-01');
+        const created = await f.transfers.create(f.ctx, {
+            fromTerritoryId: String(own),
+            toTerritoryId: String(target),
+            counterpartyIds: [String(c.id)],
+            reason: 'Rebalance',
+            effectiveDate: '2099-01-01',
+        });
+        await entry('TerritoryTransferRequest', created.id, {
+            status: { before: 'draft', after: 'submitted' },
+        });
+        await entry('TerritoryTransferRequest', 999999, { status: { before: 'a', after: 'b' } });
+        for (const territoryId of [own, target]) {
+            const page = await journal.entries(f.ctx, territoryId, { take: 10 }, null);
+            expect(page.items.map(i => i.entityType)).toContain('TerritoryTransferRequest');
+        }
+        expect((await journal.entries(f.ctx, foreign, { take: 10 }, null)).totalItems).toBe(0);
+    });
+
     it('pages and searches the gathered entries', async () => {
         for (let i = 0; i < 5; i++) await entry('Territory', own, { name: { after: `n${i}` } });
         await entry('Territory', own, { name: { after: 'needle' } });

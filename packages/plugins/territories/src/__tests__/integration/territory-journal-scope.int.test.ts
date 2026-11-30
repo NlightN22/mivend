@@ -99,6 +99,26 @@ describe('territory journal visibility', () => {
         ]).toEqual([ownAssignee]);
     });
 
+    it('a transfer request is visible through its source or its target territory', async () => {
+        const c = await f.counterparty(true);
+        await f.members.add(f.ctx, own, [Number(c.id)], '2020-01-01');
+        const transfer = String(
+            (
+                await f.transfers.create(f.ctx, {
+                    fromTerritoryId: String(own),
+                    toTerritoryId: String((await f.territory('target', 'dept-1', 'b2b', '2')).id),
+                    counterpartyIds: [String(c.id)],
+                    reason: 'Rebalance',
+                    effectiveDate: '2099-01-01',
+                })
+            ).id,
+        );
+        f.state.scope = { kind: 'own', administratorId: '3' };
+        expect((await filters.TerritoryTransferRequest(f.ctx, [transfer])).size).toBe(1);
+        f.state.scope = { kind: 'own', administratorId: '9' };
+        expect((await filters.TerritoryTransferRequest(f.ctx, [transfer, 'x'])).size).toBe(0);
+    });
+
     it('scope all sees everything and a malformed id is never visible', async () => {
         f.state.scope = { kind: 'all', administratorId: '1' };
         expect((await filters.Territory(f.ctx, [String(own), String(foreign), 'x'])).size).toBe(2);

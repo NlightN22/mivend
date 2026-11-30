@@ -6,6 +6,7 @@ import { In } from 'typeorm';
 
 import { TerritoryAssignee } from './entities/territory-assignee.entity';
 import { TerritoryMember } from './entities/territory-member.entity';
+import { TerritoryTransferRequest } from './entities/territory-transfer-request.entity';
 import { TerritoryReadService } from './territory-read.service';
 
 const ROW_CEILING = 100;
@@ -26,6 +27,35 @@ export class EntityVersionScopeRegistrar implements OnApplicationBootstrap {
         );
         this.registry.register('TerritoryAssignee', (ctx, ids) =>
             this.visibleChildren(ctx, ids, TerritoryAssignee),
+        );
+        this.registry.register('TerritoryTransferRequest', (ctx, ids) =>
+            this.visibleTransfers(ctx, ids),
+        );
+    }
+
+    // A transfer is visible to whoever sees its source or its target territory.
+    private async visibleTransfers(ctx: RequestContext, ids: string[]): Promise<Set<string>> {
+        const numeric = ids.filter(id => /^\d+$/.test(id)).map(Number);
+        if (numeric.length === 0) return new Set();
+        const rows = await findBounded(
+            this.connection.getRepository(ctx, TerritoryTransferRequest),
+            {
+                where: { id: In(numeric) },
+                select: { id: true, fromTerritoryId: true, toTerritoryId: true },
+            },
+            ROW_CEILING,
+        );
+        const visible = await this.visibleTerritories(ctx, [
+            ...new Set(rows.flatMap(r => [String(r.fromTerritoryId), String(r.toTerritoryId)])),
+        ]);
+        return new Set(
+            rows
+                .filter(
+                    r =>
+                        visible.has(String(r.fromTerritoryId)) ||
+                        visible.has(String(r.toTerritoryId)),
+                )
+                .map(r => String(r.id)),
         );
     }
 

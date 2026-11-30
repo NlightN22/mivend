@@ -52,6 +52,7 @@ const changeJournal: typeof en = {
         Territory: 'Территория',
         TerritoryMember: 'Клиент территории',
         TerritoryAssignee: 'Ответственный территории',
+        TerritoryTransferRequest: 'Заявка на передачу клиентов',
     },
     source: {
         adminApi: 'Админ-API',

@@ -39,12 +39,22 @@ export class TerritoryJournalService {
                     ID_CEILING,
                 )
             ).map(row => String(row.id));
+        const transfers = (
+            await ctxQueryBounded<{ id: number }>(
+                this.connection,
+                ctx,
+                `SELECT "id" FROM "territory_transfer_request" WHERE "fromTerritoryId" = $1 OR "toTerritoryId" = $1`,
+                [territoryId],
+                ID_CEILING,
+            )
+        ).map(row => String(row.id));
         return this.journal.findForEntities(
             ctx,
             [
                 { entityType: 'Territory', entityIds: [String(territoryId)] },
                 { entityType: 'TerritoryMember', entityIds: await idsOf('territory_member') },
                 { entityType: 'TerritoryAssignee', entityIds: await idsOf('territory_assignee') },
+                { entityType: 'TerritoryTransferRequest', entityIds: transfers },
             ],
             page,
             filter ?? {},

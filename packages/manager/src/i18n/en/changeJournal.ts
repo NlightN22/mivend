@@ -50,6 +50,7 @@ export default {
         Territory: 'Territory',
         TerritoryMember: 'Territory member',
         TerritoryAssignee: 'Territory assignee',
+        TerritoryTransferRequest: 'Territory transfer request',
     },
     source: {
         adminApi: 'Admin API',
