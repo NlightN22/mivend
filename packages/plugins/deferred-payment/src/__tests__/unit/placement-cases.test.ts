@@ -50,7 +50,7 @@ describe('decidePlacement layers', () => {
             acknowledged: true,
             confirmationHold: true,
         });
-        expect(d).toMatchObject({ route: 'erp-now', creditLimitExceeded: true });
+        expect(d).toMatchObject({ route: 'manager-confirmation', creditLimitExceeded: true });
     });
 
     it('ignores the matrix for a card payment', () => {

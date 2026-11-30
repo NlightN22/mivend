@@ -58,15 +58,14 @@ test.describe('over the credit limit', () => {
         await expect(page).toHaveURL(/\/order-created\?code=/, { timeout: 20000 });
         const code = new URL(page.url()).searchParams.get('code') as string;
 
-        const order = await orderWithReservation(code, 'RESERVED');
-        expect(order.reservationState).toBe('RESERVED');
+        const order = await orderWithReservation(code, 'AWAITING_CONFIRMATION');
         const meta = order.payments[0].metadata as {
             placement: { route: string };
             public: { creditLimitExceeded: boolean; awaitingManagerConfirmation: boolean };
         };
-        expect(meta.placement.route).toBe('erp-now');
+        expect(meta.placement.route).toBe('manager-confirmation');
         expect(meta.public.creditLimitExceeded).toBe(true);
-        expect(meta.public.awaitingManagerConfirmation).toBe(false);
+        expect(meta.public.awaitingManagerConfirmation).toBe(true);
     });
 
     test('allow OFF: the warning is shown and the order waits for the manager', async ({

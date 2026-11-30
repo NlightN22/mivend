@@ -853,7 +853,7 @@ The checkout list below mixes a form (proforma invoice, online) with terms (defe
 | Within limit | cash | placed | immediately | until cash accepted |
 | Within limit | bank proforma invoice | proforma invoices generated, printable pages opened in new browser tabs | immediately | until paid |
 | Within limit | card online | payment page at once | after payment | no |
-| Over limit | any | placed with `creditLimitExceeded`, customer ticks an acknowledgement | immediately if the branch allows exceeding and the customer ticked; otherwise after manager confirmation | yes |
+| Over limit | any | placed with `creditLimitExceeded`, customer ticks an acknowledgement | always held; the credit approval goes through the external approvals service (a hard ban, no manager override); the acknowledgement no longer changes the route | yes |
 | No limit | cash | placed, waits for a manager | immediately with a short reserve; manager confirms cash received | no (prepayment) |
 | No limit | bank proforma invoice | proforma invoices generated and opened at once | immediately with a short reserve; a manager marks paid (no automatic tracking yet) | no |
 | No limit | card online | payment page at once | after payment | no |
@@ -865,7 +865,7 @@ The checkout list below mixes a form (proforma invoice, online) with terms (defe
   payments and overpayment come later.
 - A manager may confirm without payment when there is no limit: a one-off deferral under their responsibility;
   the order occupies the limit.
-- New branch setting: allow exceeding the limit with the customer's acknowledgement (no manager wait).
+- The branch setting "allow exceeding the limit with the customer's acknowledgement" is no longer used in the placement decision (#436): an over-limit order always waits for the external approval.
 - "Cash received" is a dedicated manager action if cheap, otherwise `ConfirmOrder`.
 - Code consequences: `deferred-payment` becomes a policy applied to every form; `offline-terms` becomes a clean
   bank-transfer form whose payment is not `Authorized` at placement; the reserve/ERP trigger follows payment or
@@ -923,9 +923,8 @@ is exposed as `DeferredCreditAssessment.allowExceedingCreditLimit`; the storefro
   (`route`: `erp-now` | `after-payment` | `manager-confirmation`, `countsAgainstLimit`, `reserveDays`) plus the public
   `creditLimitExceeded` flag. Reservation reads `route`; the exposure SQL skips a payment with
   `countsAgainstLimit = false` (card awaiting payment) and counts everything else not Settled.
-- Over the limit the server never trusts the UI: `erp-now` needs the branch's `credit.limit` checkout policy not to hold AND the
-  customer's `creditLimitAcknowledged: true` in the `addPaymentToOrder` metadata; otherwise the order waits in
-  `AWAITING_CONFIRMATION`. This also holds for card (the matrix says "any form").
+- Over the limit the server never trusts the UI: an over-limit order always takes the `manager-confirmation` route and waits in
+  `AWAITING_CONFIRMATION` for the external approval, whatever the acknowledgement (#436). This also holds for card (the matrix says "any form").
 - Concurrency: exposure read, decision and payment creation run under the advisory lock
   `credit-exposure:<counterpartyId>` inside the `addPaymentToOrder` transaction, so two racing orders of one
   counterparty cannot both pass (concurrent-writer integration test).

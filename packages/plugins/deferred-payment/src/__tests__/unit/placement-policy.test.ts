@@ -35,7 +35,7 @@ describe('decidePlacement', () => {
     });
 
     it.each<PaymentForm>(['cash', 'bank-transfer'])(
-        'over the limit, %s waits for a manager unless exceeding is allowed and acknowledged',
+        'over the limit, %s always waits for a manager, acknowledged or not',
         form => {
             const over = { ...base, form, exceeded: true };
             expect(decidePlacement(over)).toMatchObject({
@@ -51,7 +51,7 @@ describe('decidePlacement', () => {
             );
             expect(
                 decidePlacement({ ...over, allowExceeding: true, acknowledged: true }).route,
-            ).toBe('erp-now');
+            ).toBe('manager-confirmation');
         },
     );
 
@@ -87,7 +87,7 @@ describe('isRefusedForNoManager', () => {
             'over the limit, no manager, acknowledged and allowed',
             { ...over, form: 'cash', allowExceeding: true, acknowledged: true },
             false,
-            false,
+            true,
         ],
         ['card cures the excess, no manager', { ...over, form: 'card' }, false, false],
         ['within the limit, no manager', { ...base, form: 'cash' }, false, false],

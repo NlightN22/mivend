@@ -113,14 +113,17 @@ describe('placement matrix on real data', () => {
         expect(card.metadata.public).toMatchObject({ awaitingManagerConfirmation: false });
     });
 
-    it('goes to the ERP now when over the limit, exceeding is allowed and acknowledged', async () => {
+    it('still goes to the manager when over the limit, exceeding is allowed and acknowledged', async () => {
         const buyer = await h.addBuyer(100_000);
         await h.addOrder(buyer, 95_000);
         h.state.allowExceeding = true;
         const acked = await h.place(buyer, 10_000, 'bank-transfer', 999_999, {
             creditLimitAcknowledged: true,
         });
-        expect(acked.decision).toMatchObject({ route: 'erp-now', creditLimitExceeded: true });
+        expect(acked.decision).toMatchObject({
+            route: 'manager-confirmation',
+            creditLimitExceeded: true,
+        });
         const silent = await h.place(buyer, 10_000, 'bank-transfer');
         expect(silent.decision.route).toBe('manager-confirmation');
     });

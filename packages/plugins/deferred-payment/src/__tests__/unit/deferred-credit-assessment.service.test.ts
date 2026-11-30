@@ -121,7 +121,7 @@ describe('DeferredCreditAssessmentService.assess', () => {
         expect(getPreferredForCustomer).not.toHaveBeenCalled();
     });
 
-    it('the checkout policy is what the placement decision reads: hold waits for a manager, warn goes on after the acknowledgement', async () => {
+    it('the over-limit route is the manager route whatever the checkout policy and acknowledgement', async () => {
         getForCustomer.mockResolvedValue({
             id: 3,
             creditLimit: 1000,
@@ -144,7 +144,7 @@ describe('DeferredCreditAssessmentService.assess', () => {
         };
         expect(await routeFor('hold', true)).toBe('manager-confirmation');
         expect(await routeFor('warn', false)).toBe('manager-confirmation');
-        expect(await routeFor('warn', true)).toBe('erp-now');
+        expect(await routeFor('warn', true)).toBe('manager-confirmation');
     });
 
     it('a disabled policy means no limit control, info allows exceeding like warn', async () => {

@@ -4,8 +4,9 @@ export interface PlacementInput {
     form: PaymentForm;
     limitControlled: boolean;
     exceeded: boolean;
-    allowExceeding: boolean;
-    acknowledged: boolean;
+    // Kept in the input, no longer used: an over-limit order always goes to the manager route.
+    allowExceeding?: boolean;
+    acknowledged?: boolean;
     // The matrix case of the order holds it for a manager (layer 2); read only when the limit is not exceeded.
     confirmationHold?: boolean;
     // A line is below the floor price or has none: a manager (via the approvals service) releases the order.
@@ -22,7 +23,7 @@ export interface PlacementDecision {
 // Layer 1: the credit limit decides when exceeded; layer 2: the order's matrix case (docs/payments.md).
 // A card payment covers the excess plus the order, so it cures an over-limit order.
 export function decidePlacement(input: PlacementInput): PlacementDecision {
-    const { form, limitControlled, exceeded, allowExceeding, acknowledged } = input;
+    const { form, limitControlled, exceeded } = input;
     const confirmationHold = input.confirmationHold === true || input.floorApproval === true;
     if (form === 'card') {
         return {
@@ -34,10 +35,7 @@ export function decidePlacement(input: PlacementInput): PlacementDecision {
     }
     if (limitControlled && exceeded) {
         return {
-            route:
-                allowExceeding && acknowledged && !input.floorApproval
-                    ? 'erp-now'
-                    : 'manager-confirmation',
+            route: 'manager-confirmation',
             countsAgainstLimit: true,
             creditLimitExceeded: true,
             prepayment: false,
