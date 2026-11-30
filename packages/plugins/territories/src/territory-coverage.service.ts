@@ -14,7 +14,6 @@ import {
     applyUnassignedFilter,
     applyUnassignedSort,
     daysWithoutSql,
-    OPEN_MEMBER_SQL,
     unassignedBase,
 } from './unassigned-query';
 
@@ -43,10 +42,13 @@ export class TerritoryCoverageService {
             ctx,
             `SELECT c."departmentId" AS "departmentErpId", d."name" AS "departmentName",
                     ch."id" AS "channelId", ch."name" AS "channelName", COUNT(*)::int AS "total",
-                    (COUNT(*) FILTER (WHERE ${OPEN_MEMBER_SQL('m', 'ch."id"', '$1::date')}))::int AS "withTerritory"
+                    (COUNT(*) FILTER (WHERE o."counterpartyId" IS NOT NULL))::int AS "withTerritory"
              FROM "counterparty" c
              CROSS JOIN "sales_channel" ch
              LEFT JOIN "department" d ON d."erpId" = c."departmentId"
+             LEFT JOIN (SELECT DISTINCT "counterpartyId", "channelId" FROM "territory_member"
+                        WHERE "validTo" IS NULL OR "validTo" > $1::date) o
+               ON o."counterpartyId" = c.id AND o."channelId" = ch.id
              WHERE c."isActive" = true AND ($2::text[] IS NULL OR c."departmentId" = ANY($2))
                AND (ch."active" = true OR EXISTS (SELECT 1 FROM "territory" t WHERE t."channelId" = ch."id"))
              GROUP BY c."departmentId", d."name", ch."id", ch."name"
@@ -87,11 +89,11 @@ export class TerritoryCoverageService {
                 },
             );
         }
-        applyUnassignedFilter(qb, channelId, today, options?.filter ?? undefined);
+        applyUnassignedFilter(qb, today, options?.filter ?? undefined);
         const totalItems = await qb.getCount();
         const take = clampTake(options?.take ?? undefined);
         if (take === 0) return { items: [], totalItems };
-        applyUnassignedSort(qb, channelId, today, options?.sort ?? undefined);
+        applyUnassignedSort(qb, today, options?.sort ?? undefined);
         const rows = await qb
             .select([
                 'c.id AS "id"',
@@ -103,7 +105,7 @@ export class TerritoryCoverageService {
                 `(SELECT d."name" FROM "department" d WHERE d."erpId" = c."departmentId")`,
                 'departmentName',
             )
-            .addSelect(daysWithoutSql(channelId, today), 'daysWithout')
+            .addSelect(daysWithoutSql(today), 'daysWithout')
             .offset(clampSkip(options?.skip ?? undefined))
             .limit(take)
             .getRawMany<{

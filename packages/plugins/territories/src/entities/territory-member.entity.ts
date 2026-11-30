@@ -13,6 +13,7 @@ import { SalesChannel } from './sales-channel.entity';
 @Index('IDX_territory_member_start', ['territoryId', 'counterpartyId', 'validFrom'], {
     unique: true,
 })
+@Index('IDX_territory_member_counterparty_channel', ['counterpartyId', 'channelId'])
 @Index('IDX_territory_member_territory', ['territoryId'])
 export class TerritoryMember extends UuidEntity {
     constructor(input?: DeepPartial<TerritoryMember>) {

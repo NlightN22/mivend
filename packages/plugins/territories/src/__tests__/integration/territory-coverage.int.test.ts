@@ -51,6 +51,19 @@ describe('territory coverage', () => {
         expect(card('dept-2', b2b)).toMatchObject({ total: 1, withoutTerritory: 1 });
     });
 
+    it('counts a counterparty once when it has a closed and a future-ending record', async () => {
+        const cp = Number((await f.counterparty(true, 'dept-1')).id);
+        await f.members.add(f.ctx, territory, [cp], '2020-01-01');
+        await f.dataSource.query(`UPDATE "territory_member" SET "validTo" = '2999-01-01'`);
+        await f.dataSource.query(
+            `INSERT INTO "territory_member" ("uuid","territoryId","counterpartyId","channelId","validFrom","validTo")
+             SELECT gen_random_uuid(), "territoryId", "counterpartyId", "channelId", '2010-01-01', '2011-01-01' FROM "territory_member"`,
+        );
+        const cards = await f.coverage.cards(f.ctx);
+        const card = cards.find(c => c.departmentErpId === 'dept-1' && c.channelId === String(b2b));
+        expect(card).toMatchObject({ total: 1, withTerritory: 1, withoutTerritory: 0 });
+    });
+
     it('lists the counterparties without a territory with the days since the last record ended', async () => {
         const cp = Number((await f.counterparty(true, 'dept-1')).id);
         await f.counterparty(false, 'dept-1');
