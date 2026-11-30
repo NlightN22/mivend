@@ -15,7 +15,6 @@ import { ORDER_SUBJECT_TYPE } from './order-check-subject';
 import type { OrderCheckStage } from './order-check-subject';
 import { OrderCheckSubjectRegistrar } from './order-check-subject.registrar';
 import { loggerCtx } from './types';
-import type { ReservationCreationMethod } from './types';
 
 const MAX_FAILURE_MESSAGE = 500;
 const MAX_PENDING_FAILURE_WRITES = 100;
@@ -62,17 +61,9 @@ export class OrderChecksService {
         });
     }
 
-    // Auto-trigger hold parks the order in the manual queue; manual confirmation is the release.
-    // Fail-open by design: a broken check never blocks an order (see docs/checks-and-policies.md).
-    async isHeld(
-        ctx: RequestContext,
-        orderId: string,
-        trigger: ReservationCreationMethod,
-    ): Promise<boolean> {
-        const automatic = trigger !== 'manual' && trigger !== 'external-approval';
-        const stages: OrderCheckStage[] = automatic
-            ? ['pre-reserve', 'pre-send-to-erp']
-            : ['pre-reserve'];
+    // A hold stops every trigger, a manual confirmation included; a failing check holds too (docs/checks-and-policies.md).
+    async isHeld(ctx: RequestContext, orderId: string): Promise<boolean> {
+        const stages: OrderCheckStage[] = ['pre-reserve', 'pre-send-to-erp'];
         let stage: OrderCheckStage = stages[0];
         try {
             return await this.connection.withTransaction(ctx, txCtx =>
@@ -80,14 +71,17 @@ export class OrderChecksService {
                     let held = false;
                     for (stage of stages) {
                         const { strongestConsequence } = await this.run(txCtx, orderId, stage);
-                        held = held || strongestConsequence === 'hold';
+                        held =
+                            held ||
+                            strongestConsequence === 'hold' ||
+                            strongestConsequence === 'block';
                     }
-                    return automatic && held;
+                    return held;
                 }),
             );
         } catch (error) {
             this.recordFailure(orderId, stage, error);
-            return false;
+            return true;
         }
     }
 
@@ -96,7 +90,7 @@ export class OrderChecksService {
     recordFailure(orderId: string, stage: OrderCheckStage, error: unknown): void {
         const message = error instanceof Error ? error.message : String(error);
         Logger.error(
-            `Order checks failed for order ${orderId} at ${stage}, continuing: ${message}`,
+            `Order checks failed for order ${orderId} at ${stage}, the order is held: ${message}`,
             error instanceof Error ? error.stack : undefined,
             loggerCtx,
         );

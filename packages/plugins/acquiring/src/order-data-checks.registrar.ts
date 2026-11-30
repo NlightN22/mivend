@@ -36,6 +36,7 @@ export class OrderDataChecksRegistrar implements OnModuleInit {
             code: LINE_WITHOUT_ORGANIZATION,
             subjectType: 'order',
             stages: STAGES,
+            hard: true,
             description: 'Every order line needs a seller organization (its variant has none).',
             stageDefaults: STAGE_DEFAULTS,
             evaluate: async (subject, { ctx }) => {
@@ -51,6 +52,7 @@ export class OrderDataChecksRegistrar implements OnModuleInit {
             code: CONTRACT_UNRESOLVED,
             subjectType: 'order',
             stages: STAGES,
+            hard: true,
             description: 'The buyer needs a usable contract to register the order in the ERP.',
             stageDefaults: STAGE_DEFAULTS,
             evaluate: async (subject, { ctx }) => {

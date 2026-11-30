@@ -164,27 +164,26 @@ describe('ERP-requirement checks on real order data', () => {
 });
 
 describe('policy as data', () => {
-    it('hold keeps an automatic trigger in the queue and a manual one proceeds, with no code change', async () => {
+    it('the organization stock control holds by default and no policy row can loosen it', async () => {
         const orderId = await w.seedOrder([
             { sku: 'A', productErpId: 'p-1', organizationErpId: 'org-1', quantity: 5 },
         ]);
         await w.seedAssignment('p-1', 'org-1');
 
-        expect(await w.orderChecks.isHeld(w.ctx, orderId, 'auto-trust-rule')).toBe(false);
-
-        await w.policies.update(w.ctx, {
-            checkCode: 'erp.organization-stock',
-            stage: 'pre-reserve',
-            consequence: 'hold',
-            enabled: true,
-        });
-
-        expect(await w.orderChecks.isHeld(w.ctx, orderId, 'auto-trust-rule')).toBe(true);
-        expect(await w.orderChecks.isHeld(w.ctx, orderId, 'manual')).toBe(false);
+        expect(await w.orderChecks.isHeld(w.ctx, orderId)).toBe(true);
+        await expect(
+            w.policies.update(w.ctx, {
+                checkCode: 'erp.organization-stock',
+                stage: 'pre-reserve',
+                consequence: 'warn',
+                enabled: true,
+            }),
+        ).rejects.toThrow(/hard control/);
+        expect(await w.orderChecks.isHeld(w.ctx, orderId)).toBe(true);
     });
 
     it('rejects block for this subject type', async () => {
-        await w.orderChecks.isHeld(w.ctx, await w.seedOrder([]), 'manual');
+        await w.orderChecks.isHeld(w.ctx, await w.seedOrder([]));
         await expect(
             w.policies.update(w.ctx, {
                 checkCode: 'erp.organization-stock',

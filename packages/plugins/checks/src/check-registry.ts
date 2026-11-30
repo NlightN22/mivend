@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
 
 import type { CheckProvider, SubjectTypeDefinition } from './registry-types';
-import { CONSEQUENCES, DEFAULT_CONSEQUENCE } from './types';
+import { CONSEQUENCES, CONSEQUENCE_STRENGTH, DEFAULT_CONSEQUENCE } from './types';
+
+const GATING_STAGES: readonly string[] = ['pre-reserve', 'pre-send-to-erp'];
 import type { Consequence } from './types';
 
 // Other plugins inject this and register from onModuleInit; no ordering between plugins is
@@ -121,9 +123,24 @@ export class CheckRegistry {
     }
 
     defaultConsequence(provider: CheckProvider, stage: string): Consequence {
-        return (
-            provider.stageDefaults?.[stage] ?? provider.defaultConsequence ?? DEFAULT_CONSEQUENCE
-        );
+        const declared =
+            provider.stageDefaults?.[stage] ?? provider.defaultConsequence ?? DEFAULT_CONSEQUENCE;
+        return this.enforceHard(provider, stage, { consequence: declared, enabled: true })
+            .consequence;
+    }
+
+    // The gates are the stages that decide a reservation or an ERP send; a hard control never goes below `hold` there.
+    enforceHard<P extends { consequence: Consequence; enabled: boolean }>(
+        provider: CheckProvider,
+        stage: string,
+        policy: P,
+    ): P {
+        if (!provider.hard || !GATING_STAGES.includes(stage)) return policy;
+        const consequence =
+            CONSEQUENCE_STRENGTH[policy.consequence] < CONSEQUENCE_STRENGTH.hold
+                ? 'hold'
+                : policy.consequence;
+        return { ...policy, enabled: true, consequence };
     }
 
     defaultEnabled(provider: CheckProvider, stage: string): boolean {

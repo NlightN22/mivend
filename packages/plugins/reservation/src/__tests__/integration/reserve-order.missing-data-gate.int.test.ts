@@ -24,8 +24,7 @@ function serviceWith(held: boolean): ReservationService {
         { resolveOrderContract: async () => null } as never,
         { requiredMultiple: async () => 1 } as never,
         {
-            isHeld: async (_c: unknown, _id: string, trigger: string) =>
-                held && trigger !== 'manual',
+            isHeld: async () => held,
         } as never,
     );
 }
@@ -62,10 +61,10 @@ describe('order without a usable contract (integration, real Postgres)', () => {
         expect(await reservations(orderId)).toEqual([]);
     });
 
-    it('the manual confirmation is refused with ErpExportDataMissingError: a hold is no bypass of the gate', async () => {
+    it('the manual confirmation is refused with ErpExportDataMissingError when no hold applies', async () => {
         const orderId = await seedOrderWithoutContract();
 
-        const error = await serviceWith(true)
+        const error = await serviceWith(false)
             .reserveOrder(mockCtx, orderId, 3, 'manual')
             .catch((e: unknown) => e as ErpExportDataMissingError);
 

@@ -54,8 +54,7 @@ describe('order data controls through runChecks on a real order', () => {
         );
         expect(reserve.strongestConsequence).toBe('hold');
 
-        expect(await w.orderChecks.isHeld(w.ctx, orderId, 'auto-trust-rule')).toBe(true);
-        expect(await w.orderChecks.isHeld(w.ctx, orderId, 'manual')).toBe(false);
+        expect(await w.orderChecks.isHeld(w.ctx, orderId)).toBe(true);
     });
 
     it('the freight control starts as warn at checkout and hold at pre-reserve', async () => {
@@ -66,23 +65,24 @@ describe('order data controls through runChecks on a real order', () => {
         expect((await policy('on-edit')).consequence).toBe('warn');
     });
 
-    it('a policy loosened to warn at pre-reserve lets the automatic reserve through the queue', async () => {
+    it('a hard control cannot be loosened to warn at pre-reserve, the order stays held', async () => {
         const orderId = await w.seedOrder([{ sku: 'A', productErpId: 'p-1', quantity: 1 }]);
-        for (const checkCode of ['order.contract-unresolved', 'order.line-without-organization']) {
-            await w.policies.update(w.ctx, {
-                checkCode,
+        await expect(
+            w.policies.update(w.ctx, {
+                checkCode: 'order.contract-unresolved',
                 stage: 'pre-reserve',
                 consequence: 'warn',
                 enabled: true,
-            });
-        }
-        await w.policies.update(w.ctx, {
-            checkCode: 'erp.export-data-missing',
-            stage: 'pre-reserve',
-            consequence: 'warn',
-            enabled: true,
-        });
-
-        expect(await w.orderChecks.isHeld(w.ctx, orderId, 'auto-trust-rule')).toBe(false);
+            }),
+        ).rejects.toThrow(/hard control/);
+        await expect(
+            w.policies.update(w.ctx, {
+                checkCode: 'erp.export-data-missing',
+                stage: 'pre-reserve',
+                consequence: 'hold',
+                enabled: false,
+            }),
+        ).rejects.toThrow(/hard control/);
+        expect(await w.orderChecks.isHeld(w.ctx, orderId)).toBe(true);
     });
 });

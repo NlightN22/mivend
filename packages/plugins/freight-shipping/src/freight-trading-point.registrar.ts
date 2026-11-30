@@ -30,6 +30,7 @@ export class FreightTradingPointRegistrar implements OnModuleInit {
             code: FREIGHT_TRADING_POINT,
             subjectType: 'order',
             stages: ['checkout', 'pre-reserve', 'on-edit'],
+            hard: true,
             description: 'Freight delivery needs an active trading point of the customer.',
             stageDefaults: { checkout: 'warn', 'pre-reserve': 'hold', 'on-edit': 'warn' },
             evaluate: async (subject, { ctx }) => {

@@ -42,7 +42,7 @@ const failingOrder = async (): Promise<string> => {
 };
 
 describe('a failing check cannot break the order flow', () => {
-    it('a provider SQL error does not poison the surrounding transaction and is counted in health', async () => {
+    it('a provider SQL error holds the order, does not poison the surrounding transaction and is counted in health', async () => {
         const orderId = await failingOrder();
         provider.failing = true;
 
@@ -50,7 +50,7 @@ describe('a failing check cannot break the order flow', () => {
             const txCtx = { em, activeUserId: 'user-1' } as unknown as RequestContext;
             await em.query(`UPDATE "order" SET code = 'RESERVED-MARK' WHERE id = $1`, [orderId]);
 
-            expect(await w.orderChecks.isHeld(txCtx, orderId, 'auto-trust-rule')).toBe(false);
+            expect(await w.orderChecks.isHeld(txCtx, orderId)).toBe(true);
 
             await em.query('SELECT 1');
         });

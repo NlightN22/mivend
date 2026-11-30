@@ -139,7 +139,8 @@ export class ChecksService {
             : await this.policies.effectiveForStage(ctx, providers, stage, branchId);
         const resolved: ResolvedFinding[] = [];
         for (const provider of providers) {
-            const policy = policies.get(provider.code);
+            const stored = policies.get(provider.code);
+            const policy = stored && this.registry.enforceHard(provider, stage, stored);
             if (!policy?.enabled) {
                 continue;
             }

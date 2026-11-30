@@ -38,5 +38,7 @@ export interface CheckProvider<S = unknown> {
     stageDefaults?: Readonly<Record<string, Consequence>>;
     // Off until a policy turns it on (an existing opt-in toggle); a stage missing from the record is on.
     defaultEnabled?: boolean | Readonly<Record<string, boolean>>;
+    // A hard control: at the gating stages no policy row can turn it off or weaken it below `hold`.
+    hard?: boolean;
     evaluate(subject: S, context: CheckContext): Promise<Finding[]> | Finding[];
 }

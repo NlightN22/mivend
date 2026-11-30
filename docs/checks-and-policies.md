@@ -60,7 +60,7 @@ control toggles are rows of this table (#241).
 | ------------------ | ---------------------------------------------------------------------------- |
 | `info`             | recorded and shown, nothing else                                             |
 | `warn`             | shown to the recipient, the subject proceeds                                 |
-| `hold`             | the subject is not advanced automatically until staff releases it (a hold is overridden by the manual action only where a manager may waive it; a gate that protects a data requirement stays in force, the order flow refuses with the reason) |
+| `hold`             | the subject is not advanced until the cause is fixed; no manual action, confirmation or approval waives a hold of an order (#437) |
 | `block`            | the transition is refused with the reason                                    |
 | `require-approval` | creates a requirement for a role; the chain is `approval-workflow`'s job     |
 
@@ -145,16 +145,16 @@ and checks are registered by the plugins that own them (the one exception is the
 - **Provider errors are never swallowed by the framework.** A throwing provider is logged at error
   level and the run rethrows; the transaction rolls back, so the previous stored results stay and a
   broken check never reads as "no findings".
-- **Order flows fail open (owner decision: a failing check must never stop an order).**
-  `OrderChecksService.isHeld` (reserve) and `OrderSendHoldService` (send) catch the rethrown error,
-  so a failing check does not hold or block the order. The failure is not silent: it is logged at
-  error level and written to `order_check_failure` (error text cut to 500 characters, kept 30 days,
-  pruned by a scheduled task) on its own connection, deferred and not awaited so the caller never
-  waits for a second pool connection while holding one. It is best effort: the queue is bounded (100 pending
-  writes, extra ones are dropped and counted in the error log) and a write is lost on shutdown; `orderCheckHealth` lists it as
-  `check-run-failed` per stage for 7 days. In
-  `reserveOrder` the checks run inside a savepoint, so a SQL error in a provider cannot abort the
-  reserve's transaction. A hold therefore depends on the check being able to run.
+- **Order flows fail closed (#437).** `OrderChecksService.isHeld` (reserve) and `OrderSendHoldService` (send) catch
+  the rethrown error and hold the order, so a failing check never lets an order through. The failure is also
+  logged at error level and written to `order_check_failure` (text cut to 500 characters, kept 30 days, pruned by a
+  scheduled task) on its own connection, deferred and not awaited; the queue is bounded (100 pending writes,
+  extra ones are dropped and counted in the error log) and `orderCheckHealth` lists it as `check-run-failed` per
+  stage for 7 days. In `reserveOrder` the checks run inside a savepoint, so a SQL error in a provider cannot
+  abort the reserve's transaction. A manual or external-approval reserve of a held order is refused with the reason.
+- **Hard controls.** A provider with `hard: true` cannot be disabled or weakened below `hold` by a policy row at
+  `pre-reserve` and `pre-send-to-erp` (an update is rejected, a stored weaker row is raised at run time). The
+  data and stock controls are hard.
 - **Stale.** `markStale(ctx, subjectType, subjectId)` (under the same lock) flags stored rows; a
   subject with no stored findings has nothing to flag, callers needing freshness re-run. Data
   handlers (stock-organization, storage-location, contract) do not mark in their own transaction:

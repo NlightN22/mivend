@@ -62,24 +62,23 @@ function service(strongest: string | null | Error): ServiceResult {
 describe('OrderChecksService.isHeld', () => {
     it('holds an automatic trigger on a hold consequence at either stage', async () => {
         const { orders, run } = service('hold');
-        expect(await orders.isHeld(ctx, '1', 'auto-trust-rule')).toBe(true);
+        expect(await orders.isHeld(ctx, '1')).toBe(true);
         expect(run).toHaveBeenCalledTimes(2);
     });
 
-    it('lets a manual confirmation through a hold: staff is the release', async () => {
-        const { orders, run } = service('hold');
-        expect(await orders.isHeld(ctx, '1', 'manual')).toBe(false);
-        expect(run).toHaveBeenCalledTimes(1);
+    it('also holds a block consequence', async () => {
+        const { orders } = service('block');
+        expect(await orders.isHeld(ctx, '1')).toBe(true);
     });
 
     it.each(['warn', 'info', null])('never holds on %s', async consequence => {
         const { orders } = service(consequence);
-        expect(await orders.isHeld(ctx, '1', 'auto-prepaid')).toBe(false);
+        expect(await orders.isHeld(ctx, '1')).toBe(false);
     });
 
-    it('does not stop the order flow when a provider fails, and leaves a health record of it', async () => {
+    it('holds the order when a provider fails (fail closed), and leaves a health record of it', async () => {
         const { orders, record } = service(new Error('boom'));
-        expect(await orders.isHeld(ctx, '1', 'auto-trust-rule')).toBe(false);
+        expect(await orders.isHeld(ctx, '1')).toBe(true);
         await new Promise(r => setImmediate(r));
         expect(record).toHaveBeenCalledWith(expect.stringContaining('order_check_failure'), [
             expect.any(String),
@@ -91,7 +90,7 @@ describe('OrderChecksService.isHeld', () => {
 
     it('stores at most 500 characters of the error text', async () => {
         const { orders, record } = service(new Error('x'.repeat(2000)));
-        await orders.isHeld(ctx, '1', 'auto-trust-rule');
+        await orders.isHeld(ctx, '1');
         await new Promise(r => setImmediate(r));
         const params = (record.mock.calls[0] as unknown as unknown[])[1] as string[];
         expect(params[3]).toHaveLength(500);
@@ -106,10 +105,10 @@ describe('OrderChecksService.isHeld', () => {
         expect(record).toHaveBeenCalledTimes(100);
     });
 
-    it('still continues when recording the failure fails too', async () => {
+    it('still holds when recording the failure fails too', async () => {
         const { orders, record } = service(new Error('boom'));
         record.mockRejectedValueOnce(new Error('db down'));
-        expect(await orders.isHeld(ctx, '1', 'auto-trust-rule')).toBe(false);
+        expect(await orders.isHeld(ctx, '1')).toBe(true);
         await new Promise(r => setImmediate(r));
     });
 });

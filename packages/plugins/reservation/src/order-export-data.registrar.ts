@@ -15,6 +15,7 @@ export class OrderExportDataRegistrar implements OnModuleInit {
             code: ERP_EXPORT_DATA_MISSING,
             subjectType: ORDER_SUBJECT_TYPE,
             stages: ['checkout', 'pre-reserve', 'on-edit'],
+            hard: true,
             description:
                 'The ERP order needs the buyer, every product and the warehouse to have an ERP id.',
             stageDefaults: { checkout: 'warn', 'pre-reserve': 'hold', 'on-edit': 'warn' },

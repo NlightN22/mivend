@@ -122,9 +122,13 @@ export class ReservationService {
                         throw new OrderNotEligibleError('Order is cancelled');
                     }
 
-                    // Before the gates below: a held order waits in the queue, its data gap shown as a finding;
-                    // staff confirmation (manual) skips the hold and then meets the gates.
-                    if (await this.orderChecks.isHeld(txCtx, String(order.id), trigger)) {
+                    // Before the gates below: a held order waits, its cause shown as a finding; no trigger waives it.
+                    if (await this.orderChecks.isHeld(txCtx, String(order.id))) {
+                        if (trigger === 'manual' || trigger === 'external-approval') {
+                            throw new OrderNotEligibleError(
+                                'Order is held by its checks; fix the findings first',
+                            );
+                        }
                         await this.setOrderReservationState(txCtx, order, 'AWAITING_CONFIRMATION');
                         return [];
                     }

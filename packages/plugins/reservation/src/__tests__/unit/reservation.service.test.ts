@@ -323,11 +323,7 @@ describe('ReservationService', () => {
             const result = await service.reserveOrder(ctx, 'order-1', 3, 'auto-trust-rule');
 
             expect(result).toEqual([]);
-            expect(orderChecks.isHeld).toHaveBeenCalledWith(
-                expect.anything(),
-                'order-1',
-                'auto-trust-rule',
-            );
+            expect(orderChecks.isHeld).toHaveBeenCalledWith(expect.anything(), 'order-1');
             expect(reservationRepo.save).not.toHaveBeenCalled();
             expect(eventBus.publish).not.toHaveBeenCalled();
             const [, { customFields }] = orderRepo.update.mock.calls.at(-1) as [
@@ -337,7 +333,7 @@ describe('ReservationService', () => {
             expect(customFields.reservationState).toBe('AWAITING_CONFIRMATION');
         });
 
-        it('holds an automatic reserve of an order with an ERP data gap in the queue instead of failing it, and staff confirmation meets the gate (#241)', async () => {
+        it('holds an automatic reserve of an order with an ERP data gap in the queue instead of failing it, and once the hold is gone the gate applies (#241)', async () => {
             counterpartyService.getForCustomer.mockResolvedValue(null);
             orderChecks.isHeld.mockResolvedValue(true);
 
@@ -357,10 +353,19 @@ describe('ReservationService', () => {
             expect(reservationRepo.save).not.toHaveBeenCalled();
         });
 
-        it('asks the order checks with the manual trigger so staff confirmation is the release', async () => {
+        it('a staff confirmation does not waive a hold: it is refused and reserves nothing', async () => {
+            orderChecks.isHeld.mockResolvedValue(true);
+
+            await expect(service.confirmOrder(ctx, 'order-1', 3)).rejects.toBeInstanceOf(
+                OrderNotEligibleError,
+            );
+            expect(reservationRepo.save).not.toHaveBeenCalled();
+        });
+
+        it('a staff confirmation of an order with no hold reserves it', async () => {
             await service.confirmOrder(ctx, 'order-1', 3);
 
-            expect(orderChecks.isHeld).toHaveBeenCalledWith(expect.anything(), 'order-1', 'manual');
+            expect(orderChecks.isHeld).toHaveBeenCalledWith(expect.anything(), 'order-1');
             expect(reservationRepo.save).toHaveBeenCalled();
         });
 

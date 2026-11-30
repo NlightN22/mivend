@@ -136,12 +136,16 @@ export class CheckPolicyService {
         const row =
             (branchId ? await repo.findOne({ where: { checkCode, stage, branchId } }) : null) ??
             (await repo.findOne({ where: { checkCode, stage, branchId: IsNull() } }));
-        return row
-            ? { consequence: row.consequence, enabled: row.enabled }
-            : {
-                  consequence: this.registry.defaultConsequence(provider, stage),
-                  enabled: this.registry.defaultEnabled(provider, stage),
-              };
+        return this.registry.enforceHard(
+            provider,
+            stage,
+            row
+                ? { consequence: row.consequence, enabled: row.enabled }
+                : {
+                      consequence: this.registry.defaultConsequence(provider, stage),
+                      enabled: this.registry.defaultEnabled(provider, stage),
+                  },
+        );
     }
 
     async list(ctx: RequestContext, subjectType?: string): Promise<CheckPolicy[]> {
@@ -178,6 +182,10 @@ export class CheckPolicyService {
             throw new Error(
                 `Consequence "${input.consequence}" is not allowed for subject type "${subjectType.type}" at "${input.stage}"`,
             );
+        }
+        const forced = this.registry.enforceHard(provider, input.stage, input);
+        if (forced.consequence !== input.consequence || forced.enabled !== input.enabled) {
+            throw new Error(`Check "${input.checkCode}" is a hard control at "${input.stage}"`);
         }
         const branchId = input.branchId ?? null;
         if (branchId !== null) await this.assertBranchExists(ctx, branchId);

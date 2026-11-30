@@ -1,17 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext } from '@vendure/core';
-import { OrderChecksService, ReservationService } from '@mivend/plugin-reservation';
+import { OrderChecksService } from '@mivend/plugin-reservation';
 
 export const HELD_SKIP_REASON = 'held by an order check policy (pre-send-to-erp)';
 
-// `hold` at pre-send-to-erp stops an automatically reserved order from being sent; a manual
-// confirmation is the staff release. Fail-open by owner decision (docs/checks-and-policies.md).
+// `hold` at pre-send-to-erp stops the send and nobody can waive it; a failing check holds too (fail closed).
 @Injectable()
 export class OrderSendHoldService {
-    constructor(
-        private orderChecks: OrderChecksService,
-        private reservations: ReservationService,
-    ) {}
+    constructor(private orderChecks: OrderChecksService) {}
 
     async isHeld(ctx: RequestContext, orderId: string): Promise<boolean> {
         try {
@@ -20,19 +16,10 @@ export class OrderSendHoldService {
                 orderId,
                 'pre-send-to-erp',
             );
-            if (strongestConsequence !== 'hold') return false;
-            const active = (await this.reservations.findForOrder(ctx, orderId)).filter(
-                r => r.status === 'active',
-            );
-            return !active.some(
-                r =>
-                    r.creationMethod === 'manual' ||
-                    r.creationMethod === 'external-approval' ||
-                    r.confirmedByAdministratorId,
-            );
+            return strongestConsequence === 'hold' || strongestConsequence === 'block';
         } catch (error) {
             this.orderChecks.recordFailure(orderId, 'pre-send-to-erp', error);
-            return false;
+            return true;
         }
     }
 }
