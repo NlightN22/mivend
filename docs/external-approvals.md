@@ -273,6 +273,14 @@ exchange health reads) compares requests sent with results received, and the man
   submission already sent), so an edit event never reaches `reevaluateEditedOrder` for an exported order; an edit
   before export releases the reservation, so a held order is re-evaluated, never an exported one.
 
+## Guards right before the ERP send (#437)
+
+The order builder skips the send, with a distinct reason, until each guard passes; a skipped send is rebuilt by the held-send redrive (events and a periodic sweep).
+
+- **Floor** (`OrderFloorGuardService`): a line below or without a floor needs an approved request of the current body.
+- **Credit, live** (`OrderCreditGuardService`, skip reason `waiting for a credit limit approval`): the limit is evaluated again at the send, not only at placement. An order over the limit needs an approved, not withdrawn `credit.limit-exceeded` request; with no manager to ask it stays held. The credit facts treat an order as over the limit when the stored placement says so or the live assessment does (a card pays its excess and is left out). A skipped credit send makes the sweep request the approval. The limit of a counterparty only is used; a contract-level limit is not read.
+- **Prepayment** (`OrderPaymentGuardService`, skip reason `waiting for the payment of a prepayment order`): a customer with no credit limit or no payment delay is a prepayment customer; the order is sent only when its settled payments cover the order total. A manager's confirmation of the payment received (`confirmPaymentReceived`) settles it and re-drives the send. An approved credit limit for such a customer comes with the Work kind for it.
+
 ## Manager order card
 
 An order whose approval state is not `NOT_REQUIRED` shows an "External approval" block with a status badge

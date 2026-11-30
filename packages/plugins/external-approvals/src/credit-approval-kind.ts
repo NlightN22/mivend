@@ -6,6 +6,7 @@ import { ctxQuery } from 'shared';
 import type { ApprovalBodyOptions, ApprovalKind, ApprovalKindLoad } from './approval-kind';
 import { CreditFactsService, OVER_LIMIT_PLACEMENT_SQL } from './credit-facts.service';
 import { buildCreditRequestBody } from './credit-request-body';
+import { CREDIT_SKIP_REASON } from './order-credit-guard.service';
 import { CREDIT_APPROVAL_TYPE } from './types';
 import type { CreditFacts } from './types';
 
@@ -36,12 +37,15 @@ export class CreditApprovalKind implements ApprovalKind {
               WHERE o.state <> 'Cancelled' AND o."customFieldsUuid" IS NOT NULL
                 AND o."customFieldsApprovalstate" <> 'NEEDS_MANAGER_DECISION'
                 AND o."updatedAt" < now() - interval '5 minutes'
-                AND ${OVER_LIMIT_PLACEMENT_SQL}
+                AND (${OVER_LIMIT_PLACEMENT_SQL}
+                     OR EXISTS (SELECT 1 FROM integration_outbox e
+                                 WHERE e.status = 'skipped' AND e.last_error = $2
+                                   AND e.payload ->> 'orderId' = o.id::text))
                 AND NOT EXISTS (SELECT 1 FROM external_approval_request r
                                  WHERE r."orderUuid"::text = o."customFieldsUuid"
                                    AND r."approvalType" = $1)
               ORDER BY o."updatedAt" ASC LIMIT ${Math.floor(limit)}`,
-            [CREDIT_APPROVAL_TYPE],
+            [CREDIT_APPROVAL_TYPE, CREDIT_SKIP_REASON],
         );
         return rows.map(r => r.id);
     }

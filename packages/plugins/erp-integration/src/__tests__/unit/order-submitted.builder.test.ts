@@ -4,6 +4,8 @@ import type { RequestContext } from '@vendure/core';
 
 const ctx = {} as RequestContext;
 
+import { CREDIT_SKIP_REASON } from '@mivend/plugin-external-approvals';
+import { PAYMENT_SKIP_REASON } from '../../order-checks/payment-send-hold';
 import { APPROVAL_SKIP_REASON } from '../../order-checks/approval-send-hold';
 import { OrderSubmittedBuilder } from '../../order-submitted.builder';
 import type { OutboundBuildResult } from '../../outbound-gateway';
@@ -71,6 +73,8 @@ function makeBuilder(options: {
     contract?: { erpId: string; organizationId: string } | null;
     packagesOnly?: boolean;
     floorBlocked?: boolean;
+    paymentBlocked?: boolean;
+    creditBlocked?: boolean;
     priorOutboxEntries?: Array<{ payload: { orderId?: string }; status: string }>;
     linesWithoutIdentity?: string[];
     tradingPoint?: { erpId: string; address: string; customerOwned: boolean } | null;
@@ -128,6 +132,8 @@ function makeBuilder(options: {
         { findById: vi.fn().mockResolvedValue(options.tradingPoint ?? null) } as never,
         { isHeld: vi.fn().mockResolvedValue(false) } as never,
         { blocksSend: vi.fn().mockResolvedValue(options.floorBlocked === true) } as never,
+        { blocksSend: vi.fn().mockResolvedValue(options.paymentBlocked === true) } as never,
+        { blocksSend: vi.fn().mockResolvedValue(options.creditBlocked === true) } as never,
     );
 }
 
@@ -582,6 +588,58 @@ describe('OrderSubmittedBuilder', () => {
         });
 
         expect(await build(builder)).toEqual({ kind: 'skip', reason: APPROVAL_SKIP_REASON });
+    });
+
+    it('skips an unpaid prepayment order with the payment reason', async () => {
+        const line: TestLine = {
+            id: 'line-1',
+            quantity: 2,
+            productVariant: { productId: 'variant-product-1' },
+        };
+        const builder = makeBuilder({
+            order: makeOrder([line]),
+            reservations: [
+                {
+                    orderLineId: 'line-1',
+                    stockLocationId: 'location-1',
+                    status: 'active',
+                    expiresAt: new Date('2026-10-09T10:00:00.000Z'),
+                },
+            ],
+            warehouseErpIdByLocationId: { 'location-1': 'wh-1' },
+            productExternalIds: { 'variant-product-1': 'product-1' },
+            counterparty: { erpId: 'counterparty-1' },
+            priceType: { externalId: 'price-type-wholesale' },
+            paymentBlocked: true,
+        });
+
+        expect(await build(builder)).toEqual({ kind: 'skip', reason: PAYMENT_SKIP_REASON });
+    });
+
+    it('skips an order over the live credit limit with the credit reason', async () => {
+        const line: TestLine = {
+            id: 'line-1',
+            quantity: 2,
+            productVariant: { productId: 'variant-product-1' },
+        };
+        const builder = makeBuilder({
+            order: makeOrder([line]),
+            reservations: [
+                {
+                    orderLineId: 'line-1',
+                    stockLocationId: 'location-1',
+                    status: 'active',
+                    expiresAt: new Date('2026-10-09T10:00:00.000Z'),
+                },
+            ],
+            warehouseErpIdByLocationId: { 'location-1': 'wh-1' },
+            productExternalIds: { 'variant-product-1': 'product-1' },
+            counterparty: { erpId: 'counterparty-1' },
+            priceType: { externalId: 'price-type-wholesale' },
+            creditBlocked: true,
+        });
+
+        expect(await build(builder)).toEqual({ kind: 'skip', reason: CREDIT_SKIP_REASON });
     });
 
     it('allows a re-submit once the ERP rejected the previous submission (decision 5)', async () => {

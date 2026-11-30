@@ -5,6 +5,8 @@ import { ctxQueryBounded } from 'shared';
 
 import { HELD_SKIP_REASON } from './order-checks/order-send-hold.service';
 import { APPROVAL_SKIP_REASON } from './order-checks/approval-send-hold';
+import { PAYMENT_SKIP_REASON } from './order-checks/payment-send-hold';
+import { CREDIT_SKIP_REASON } from '@mivend/plugin-external-approvals';
 import { sanitizeErrorText } from './error-text';
 import { mergeOutboxHealth } from './outbox-health';
 import type { OutboxHealthByEventType } from './outbox-health';
@@ -39,7 +41,7 @@ export class IntegrationOutboxHealthService {
             GROUP BY e.event_type
             ORDER BY e.event_type
         `,
-            [[HELD_SKIP_REASON, APPROVAL_SKIP_REASON]],
+            [[HELD_SKIP_REASON, APPROVAL_SKIP_REASON, PAYMENT_SKIP_REASON, CREDIT_SKIP_REASON]],
         );
         return mergeOutboxHealth(
             rows.map(r => ({

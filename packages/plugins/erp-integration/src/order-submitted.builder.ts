@@ -13,9 +13,15 @@ import {
 } from '@mivend/plugin-counterparty';
 import { ctxQuery, hasFreightShippingLine } from 'shared';
 import { CustomerPricingService } from '@mivend/plugin-customer-pricing';
-import { OrderFloorGuardService } from '@mivend/plugin-external-approvals';
+import {
+    CREDIT_SKIP_REASON,
+    OrderCreditGuardService,
+    OrderFloorGuardService,
+    OrderPaymentGuardService,
+} from '@mivend/plugin-external-approvals';
 
 import { APPROVAL_SKIP_REASON, approvalBlocksExport } from './order-checks/approval-send-hold';
+import { PAYMENT_SKIP_REASON } from './order-checks/payment-send-hold';
 import { HELD_SKIP_REASON, OrderSendHoldService } from './order-checks/order-send-hold.service';
 import { outboundSend, outboundSkip, OutboundGateway } from './outbound-gateway';
 import type { OutboundBuildResult } from './outbound-gateway';
@@ -46,6 +52,8 @@ export class OrderSubmittedBuilder {
         private readonly tradingPointService: TradingPointService,
         private readonly sendHold: OrderSendHoldService,
         private readonly floorGuard: OrderFloorGuardService,
+        private readonly paymentGuard: OrderPaymentGuardService,
+        private readonly creditGuard: OrderCreditGuardService,
     ) {}
 
     async build(ctx: RequestContext, orderId: ID, orderCode: string): Promise<OutboundBuildResult> {
@@ -71,6 +79,12 @@ export class OrderSubmittedBuilder {
         if (approvalBlocksExport(approvalState)) return outboundSkip(APPROVAL_SKIP_REASON);
         if (await this.floorGuard.blocksSend(ctx, orderId)) {
             return outboundSkip(APPROVAL_SKIP_REASON);
+        }
+        if (await this.creditGuard.blocksSend(ctx, orderId)) {
+            return outboundSkip(CREDIT_SKIP_REASON);
+        }
+        if (await this.paymentGuard.blocksSend(ctx, orderId)) {
+            return outboundSkip(PAYMENT_SKIP_REASON);
         }
 
         const alreadySubmitted = await this.wasAlreadySubmitted(ctx, orderId, order);

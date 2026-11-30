@@ -5,3 +5,5 @@ export * from './src/external-approvals.plugin';
 export * from './src/types';
 export * from './src/order-approval-resolved.event';
 export * from './src/order-floor-guard.service';
+export * from './src/order-payment-guard.service';
+export * from './src/order-credit-guard.service';

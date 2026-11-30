@@ -1,7 +1,10 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { CounterpartyService } from '@mivend/plugin-counterparty';
-import { OpenDeferredExposureService } from '@mivend/plugin-deferred-payment';
-import { TransactionalConnection } from '@vendure/core';
+import {
+    DeferredCreditAssessmentService,
+    OpenDeferredExposureService,
+} from '@mivend/plugin-deferred-payment';
+import { Order, TransactionalConnection } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
 import { PLACEMENT_KEY, ctxQuery } from 'shared';
 import type { ApprovalReasonCode } from 'shared';
@@ -41,6 +44,7 @@ interface OrderRow {
     customerId: number | null;
     approvalState: ApprovalState;
     overLimit: boolean;
+    route: string | null;
 }
 
 @Injectable()
@@ -50,7 +54,18 @@ export class CreditFactsService {
         private readonly counterparties: CounterpartyService,
         private readonly exposure: OpenDeferredExposureService,
         private readonly overdue: OverdueDaysAdapter,
+        private readonly assessment: DeferredCreditAssessmentService,
     ) {}
+
+    // The stored placement flag is a snapshot: exposure and the order may have changed since. A card pays its excess.
+    private async liveExceeded(ctx: RequestContext, row: OrderRow): Promise<boolean> {
+        if (row.route === 'after-payment') return false;
+        const order = await this.connection
+            .getRepository(ctx, Order)
+            .findOne({ where: { id: row.id } });
+        const result = order ? await this.assessment.assess(ctx, order) : null;
+        return result !== null && result.limitControlled && result.exceeded;
+    }
 
     async load(ctx: RequestContext, orderId: number | string): Promise<CreditFactsResult> {
         const [order] = await ctxQuery<OrderRow[]>(
@@ -59,11 +74,15 @@ export class CreditFactsService {
             `SELECT o.id, o.code, o.state, o."currencyCode", o."customerId",
                     (o."subTotalWithTax" + o."shippingWithTax") AS total,
                     o."customFieldsUuid" AS uuid, o."customFieldsApprovalstate" AS "approvalState",
-                    COALESCE(${OVER_LIMIT_PLACEMENT_SQL}, false) AS "overLimit"
+                    COALESCE(${OVER_LIMIT_PLACEMENT_SQL}, false) AS "overLimit",
+                    (${LATEST_PLACEMENT_SQL} -> '${PLACEMENT_KEY}' ->> 'route') AS route
                FROM "order" o WHERE o.id = $1`,
             [orderId],
         );
-        if (!order || order.state === 'Cancelled' || !order.overLimit) {
+        if (!order || order.state === 'Cancelled') {
+            return { required: false, reason: 'not an over-limit placement' };
+        }
+        if (!order.overLimit && !(await this.liveExceeded(ctx, order))) {
             return { required: false, reason: 'not an over-limit placement' };
         }
         const counterparty = order.customerId

@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 let orderRow: Record<string, unknown> | undefined;
 vi.mock('shared', async importOriginal => ({
@@ -59,13 +59,20 @@ describe('floor facts fail closed', () => {
     });
 });
 
+let assessed: { limitControlled: boolean; exceeded: boolean } | null = null;
+
 describe('credit facts fail closed', () => {
+    beforeEach(() => {
+        assessed = null;
+    });
+
     const service = (counterparty: unknown): CreditFactsService =>
         new CreditFactsService(
-            {} as never,
+            { getRepository: () => ({ findOne: async () => ({ id: 7 }) }) } as never,
             { getForCustomer: async () => counterparty } as never,
             { sumUnconfirmedRubles: async () => 0 } as never,
             { daysFor: async () => 0 } as never,
+            { assess: async () => assessed } as never,
         );
     const set = (over: object = {}): void => {
         orderRow = {
@@ -95,5 +102,29 @@ describe('credit facts fail closed', () => {
         ).not.toHaveProperty('managerDecision');
         set({ overLimit: false });
         expect(await service(null).load(ctx, 7)).not.toHaveProperty('managerDecision');
+    });
+
+    it('requires a request when the live exposure exceeds the limit though the stored placement did not', async () => {
+        set({ overLimit: false, route: 'erp-now' });
+        assessed = { limitControlled: true, exceeded: true };
+        const counterparty = { id: 1, erpId: 'c', creditLimit: 100, managerErpId: 'm' };
+        expect(await service(counterparty).load(ctx, 7)).toMatchObject({ required: true });
+    });
+
+    it('holds a live over-limit order that has no assigned manager', async () => {
+        set({ overLimit: false, route: 'erp-now' });
+        assessed = { limitControlled: true, exceeded: true };
+        expect(await service({ creditLimit: 100, managerErpId: null }).load(ctx, 7)).toMatchObject({
+            managerDecision: { code: 'CREDIT_NO_MANAGER' },
+        });
+    });
+
+    it('does not ask for a request when the live check is within the limit or the card pays the excess', async () => {
+        set({ overLimit: false, route: 'erp-now' });
+        assessed = { limitControlled: true, exceeded: false };
+        expect(await service({ creditLimit: 100 }).load(ctx, 7)).toMatchObject({ required: false });
+        set({ overLimit: false, route: 'after-payment' });
+        assessed = { limitControlled: true, exceeded: true };
+        expect(await service({ creditLimit: 100 }).load(ctx, 7)).toMatchObject({ required: false });
     });
 });

@@ -10,6 +10,8 @@ import {
 } from 'shared';
 
 import { CreditApprovalKind } from '../../credit-approval-kind';
+import { CREDIT_SKIP_REASON } from '../../order-credit-guard.service';
+import { OrderPaymentGuardService } from '../../order-payment-guard.service';
 import { CreditFactsService } from '../../credit-facts.service';
 import { ExternalApprovalRequestService } from '../../external-approval-request.service';
 import { planOutcome } from '../../outcome-plan';
@@ -46,7 +48,16 @@ class Payment {
     @Column({ type: 'int' }) orderId!: number;
     @Column({ type: 'varchar' }) state!: string;
     @Column({ type: 'text' }) metadata!: string;
+    @Column({ type: 'int', default: 0 }) amount!: number;
     @Column({ type: 'timestamp', default: () => 'now()' }) createdAt!: Date;
+}
+
+@Entity('integration_outbox')
+class IntegrationOutbox {
+    @PrimaryGeneratedColumn() id!: number;
+    @Column({ type: 'varchar' }) status!: string;
+    @Column({ name: 'last_error', type: 'text', nullable: true }) lastError!: string | null;
+    @Column({ type: 'jsonb' }) payload!: Record<string, unknown>;
 }
 
 @Entity('external_approval_request')
@@ -83,7 +94,12 @@ class ExternalApprovalRequest {
     @Column({ type: 'timestamptz', nullable: true }) cancelledAt!: Date | null;
 }
 
-const mirrors: Record<string, unknown> = { Order, ExternalApprovalRequest, Payment };
+const mirrors: Record<string, unknown> = {
+    Order,
+    ExternalApprovalRequest,
+    Payment,
+    IntegrationOutbox,
+};
 const { schema, extra } = testSchemaOptions('external_approvals_flow');
 let dataSource: DataSource;
 let connection: unknown;
@@ -146,7 +162,7 @@ beforeAll(async () => {
         ...testDataSourceConnectionOptions(),
         schema,
         extra,
-        entities: [Order, Payment, ExternalApprovalRequest],
+        entities: [Order, Payment, ExternalApprovalRequest, IntegrationOutbox],
         synchronize: true,
     });
     await dataSource.initialize();
@@ -337,6 +353,7 @@ describe('placement trigger SQL and sweep', () => {
             { getForCustomer: async () => counterparty } as never,
             { sumUnconfirmedRubles: async () => 0 } as never,
             { daysFor: async () => 0 } as never,
+            { assess: async () => null } as never,
         );
     }
 
@@ -376,6 +393,58 @@ describe('placement trigger SQL and sweep', () => {
         expect(await rowsOf(missing.uuid)).toHaveLength(1);
         expect(await rowsOf(other.uuid)).toHaveLength(0);
     });
+    it('the sweep also queues an order whose send was skipped for a credit approval', async () => {
+        const skipped = await seedOrder(null);
+        const other = await seedOrder(null);
+        await dataSource.query(
+            `INSERT INTO integration_outbox (status, last_error, payload) VALUES ('skipped', $1, $2), ('skipped', 'another reason', $3)`,
+            [
+                CREDIT_SKIP_REASON,
+                JSON.stringify({ orderId: String(skipped.id) }),
+                JSON.stringify({ orderId: String(other.id) }),
+            ],
+        );
+        const requests = requestService(() => skipped.uuid);
+        const sweep = new RequestSweepService(
+            [new CreditApprovalKind(connection as never, {} as never)],
+            requests,
+            { create: async () => ctx } as never,
+        );
+        expect(await sweep.sweep()).toBe(1);
+        expect(await rowsOf(skipped.uuid)).toHaveLength(1);
+        expect(await rowsOf(other.uuid)).toHaveLength(0);
+    });
+
+    it('the payment guard sums only settled payments of the order', async () => {
+        const order = await seedOrder(null);
+        await dataSource.query(`UPDATE "order" SET "subTotalWithTax" = 1000 WHERE id = $1`, [
+            order.id,
+        ]);
+        const insert = (state: string, amount: number): Promise<unknown> =>
+            dataSource.query(
+                `INSERT INTO payment ("orderId", state, metadata, amount) VALUES ($1, $2, '{}', $3)`,
+                [order.id, state, amount],
+            );
+        const guard = new OrderPaymentGuardService(
+            {
+                getRepository: (c: RequestContext, entity: unknown) =>
+                    typeof entity === 'string'
+                        ? (
+                              connection as { getRepository: (...a: unknown[]) => unknown }
+                          ).getRepository(c, entity)
+                        : { findOne: async () => ({ id: order.id, totalWithTax: 1000 }) },
+            } as never,
+            { assess: async () => ({ limitControlled: false }) } as never,
+        );
+        await insert('Authorized', 1000);
+        await insert('Declined', 1000);
+        expect(await guard.blocksSend(ctx, order.id)).toBe(true);
+        await insert('Settled', 600);
+        expect(await guard.blocksSend(ctx, order.id)).toBe(true);
+        await insert('Settled', 400);
+        expect(await guard.blocksSend(ctx, order.id)).toBe(false);
+    });
+
     it('two registered kinds make two independent requests', async () => {
         const order = await seedOrder();
         const second = {

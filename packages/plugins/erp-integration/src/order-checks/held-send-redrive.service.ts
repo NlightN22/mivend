@@ -1,5 +1,10 @@
 import { Inject, Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
-import { EventBus, RequestContextService, TransactionalConnection } from '@vendure/core';
+import {
+    EventBus,
+    PaymentStateTransitionEvent,
+    RequestContextService,
+    TransactionalConnection,
+} from '@vendure/core';
 import { CheckPolicyChangedEvent } from '@mivend/plugin-checks';
 import { OrderDeliveryEditedEvent, OrderStaffConfirmedEvent } from '@mivend/plugin-reservation';
 import { ctxQuery, subscribeAndLog } from 'shared';
@@ -14,8 +19,9 @@ import {
     COURIER_POINT_UNCONFIRMED_SKIP_REASON,
     COURIER_WITHOUT_POINT_SKIP_REASON,
 } from '../order-submitted.builder';
-import { OrderApprovalResolvedEvent } from '@mivend/plugin-external-approvals';
+import { CREDIT_SKIP_REASON, OrderApprovalResolvedEvent } from '@mivend/plugin-external-approvals';
 import { APPROVAL_SKIP_REASON } from './approval-send-hold';
+import { PAYMENT_SKIP_REASON } from './payment-send-hold';
 import { HELD_SKIP_REASON } from './order-send-hold.service';
 
 const loggerCtx = 'HeldSendRedrive';
@@ -57,6 +63,14 @@ export class HeldSendRedriveService implements OnApplicationBootstrap {
         );
         subscribeAndLog(
             this.eventBus,
+            PaymentStateTransitionEvent,
+            async event => {
+                if (event.toState === 'Settled') await this.redrive(String(event.order.id));
+            },
+            loggerCtx,
+        );
+        subscribeAndLog(
+            this.eventBus,
             CheckPolicyChangedEvent,
             async event => {
                 const wasHolding = event.before.consequence === 'hold' && event.before.enabled;
@@ -83,7 +97,7 @@ export class HeldSendRedriveService implements OnApplicationBootstrap {
             ctx,
             `SELECT id FROM integration_outbox
               WHERE event_type = 'order.confirmed' AND status = 'skipped'
-                AND (last_error IN ($1, $4, $5)
+                AND (last_error IN ($1, $4, $5, $7, $8)
                      OR (last_error = $6 AND NOT EXISTS (SELECT 1 FROM "order" o
                           WHERE o.id::text = payload ->> 'orderId'
                             AND o."customFieldsApprovalstate" IN ('AWAITING_APPROVAL', 'NEEDS_MANAGER_DECISION')))
@@ -100,6 +114,8 @@ export class HeldSendRedriveService implements OnApplicationBootstrap {
                 COURIER_WITHOUT_POINT_SKIP_REASON,
                 COURIER_POINT_UNCONFIRMED_SKIP_REASON,
                 APPROVAL_SKIP_REASON,
+                PAYMENT_SKIP_REASON,
+                CREDIT_SKIP_REASON,
             ],
         );
         let queued = 0;

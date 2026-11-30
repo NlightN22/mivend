@@ -44,7 +44,9 @@ import { CreditApprovalKind } from './credit-approval-kind';
 import { CreditFactsService } from './credit-facts.service';
 import { FloorApprovalKind } from './floor-approval-kind';
 import { FloorFactsService } from './floor-facts.service';
+import { OrderCreditGuardService } from './order-credit-guard.service';
 import { OrderFloorGuardService } from './order-floor-guard.service';
+import { OrderPaymentGuardService } from './order-payment-guard.service';
 import { ExternalApprovalRequestService } from './external-approval-request.service';
 import { OrderApprovalFlowListener } from './order-approval-flow.listener';
 import { OrderApprovalFlowService, SqlReserveForApproval } from './order-approval-flow.service';
@@ -107,7 +109,7 @@ declare module '@vendure/core' {
         ExternalTransferApprovalRequest,
         ExternalTerritoryTaskEpisode,
     ],
-    exports: [OrderFloorGuardService],
+    exports: [OrderFloorGuardService, OrderPaymentGuardService, OrderCreditGuardService],
     providers: [
         { provide: EXTERNAL_APPROVALS_OPTIONS, useFactory: () => ExternalApprovalsPlugin.options },
         ApprovalsClient,
@@ -117,6 +119,8 @@ declare module '@vendure/core' {
         FloorFactsService,
         FloorApprovalKind,
         OrderFloorGuardService,
+        OrderPaymentGuardService,
+        OrderCreditGuardService,
         {
             provide: APPROVAL_KINDS,
             useFactory: (credit: CreditApprovalKind, floor: FloorApprovalKind): ApprovalKind[] => [
