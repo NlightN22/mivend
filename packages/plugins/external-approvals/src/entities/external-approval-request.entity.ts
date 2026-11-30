@@ -24,6 +24,9 @@ export type ExternalApprovalOutcome =
 @Index('IDX_external_approval_request_sweep', ['nextRetryAt'], {
     where: `"status" IN ('queued', 'sent', 'failed')`,
 })
+@Index('IDX_external_approval_request_cancel', ['cancelNextRetryAt'], {
+    where: `"cancelKey" IS NOT NULL AND "cancelledAt" IS NULL`,
+})
 @Index('IDX_external_approval_request_open', ['status', 'sentAt'], {
     where: `"status" IN ('accepted', 'failed')`,
 })
@@ -91,4 +94,25 @@ export class ExternalApprovalRequest extends UuidEntity {
 
     @Column({ type: 'timestamptz', nullable: true })
     completedAt!: Date | null;
+
+    @Column({ type: 'uuid', nullable: true })
+    cancelKey!: string | null;
+
+    @Column({ type: 'text', nullable: true })
+    cancelReason!: string | null;
+
+    @Column({ type: 'timestamptz', nullable: true })
+    cancelRequestedAt!: Date | null;
+
+    @Column({ type: 'timestamptz', nullable: true })
+    cancelNextRetryAt!: Date | null;
+
+    @Column({ type: 'int', default: 0 })
+    cancelRetryCount!: number;
+
+    @Column({ type: 'text', nullable: true })
+    cancelError!: string | null;
+
+    @Column({ type: 'timestamptz', nullable: true })
+    cancelledAt!: Date | null;
 }

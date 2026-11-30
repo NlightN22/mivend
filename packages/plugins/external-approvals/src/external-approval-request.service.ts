@@ -62,14 +62,17 @@ export class ExternalApprovalRequestService {
             managerPublicUrl: this.options.managerPublicUrl,
         };
         const hash = bodyHash(kind.buildBody(loaded.facts, 0, bodyOptions));
-        const [latest] = await ctxQuery<Array<{ version: number; bodyHash: string }>>(
+        const [latest] = await ctxQuery<
+            Array<{ version: number; bodyHash: string; cancelled: boolean }>
+        >(
             this.connection,
             txCtx,
-            `SELECT version, "bodyHash" FROM external_approval_request
+            `SELECT version, "bodyHash", ("cancelKey" IS NOT NULL AND outcome = 'cancelled') AS cancelled FROM external_approval_request
                   WHERE "orderUuid" = $1 AND "approvalType" = $2 ORDER BY version DESC LIMIT 1`,
             [loaded.orderUuid, kind.approvalType],
         );
-        if (latest?.bodyHash === hash) return 'unchanged';
+        // A cancelled version cannot be resubmitted: the same body goes out as the next version.
+        if (latest?.bodyHash === hash && !latest.cancelled) return 'unchanged';
         const version = (latest?.version ?? 0) + 1;
         const body = kind.buildBody(loaded.facts, version, bodyOptions);
         const inserted = await this.insertIgnoringDuplicate(txCtx, {

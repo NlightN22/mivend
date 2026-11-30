@@ -75,6 +75,13 @@ class ExternalApprovalRequest {
     @Column({ type: 'text', nullable: true }) outcomeReason!: string | null;
     @Column({ type: 'timestamptz', nullable: true }) completedAt!: Date | null;
     @Column({ type: 'timestamp', default: () => 'now()' }) updatedAt!: Date;
+    @Column({ type: 'uuid', nullable: true }) cancelKey!: string | null;
+    @Column({ type: 'text', nullable: true }) cancelReason!: string | null;
+    @Column({ type: 'timestamptz', nullable: true }) cancelRequestedAt!: Date | null;
+    @Column({ type: 'timestamptz', nullable: true }) cancelNextRetryAt!: Date | null;
+    @Column({ type: 'int', default: 0 }) cancelRetryCount!: number;
+    @Column({ type: 'text', nullable: true }) cancelError!: string | null;
+    @Column({ type: 'timestamptz', nullable: true }) cancelledAt!: Date | null;
 }
 
 const mirrors: Record<string, unknown> = { Order, ExternalApprovalRequest, Payment };

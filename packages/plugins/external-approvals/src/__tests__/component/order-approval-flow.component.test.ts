@@ -67,13 +67,15 @@ function setup(reserveImpl?: () => Promise<unknown>) {
     };
     const published: unknown[] = [];
     const notes: unknown[] = [];
+    const cancel = { cancelOpen: vi.fn().mockResolvedValue(undefined) };
     const flow = new OrderApprovalFlowService(
         store as never,
         reserver as never,
         { publish: async (e: unknown) => void published.push(e) } as never,
         { createHistoryEntryForOrder: async (input: unknown) => void notes.push(input) } as never,
+        cancel as never,
     );
-    return { store, reserver, flow, published, notes };
+    return { store, reserver, flow, published, notes, cancel };
 }
 
 describe('release on approval', () => {
@@ -187,9 +189,17 @@ describe('cancelled order', () => {
         },
     );
 
-    it('leaves APPROVED alone', async () => {
-        const { flow } = setup();
+    it('leaves APPROVED alone but still cancels the open requests', async () => {
+        const { flow, cancel } = setup();
         expect(await flow.applyCancelled(ctx, 7)).toBe(false);
+        expect(cancel.cancelOpen).toHaveBeenCalledWith(ctx, 7, 'The order was cancelled');
+    });
+
+    it('cancels the open requests together with the state change', async () => {
+        const { store, flow, cancel } = setup();
+        store.row.approvalState = 'AWAITING_APPROVAL';
+        await flow.applyCancelled(ctx, 7);
+        expect(cancel.cancelOpen).toHaveBeenCalledTimes(1);
     });
 });
 

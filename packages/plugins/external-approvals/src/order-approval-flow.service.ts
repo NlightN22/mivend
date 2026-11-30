@@ -9,6 +9,7 @@ import {
     isExpectedReservationError,
 } from '@mivend/plugin-reservation';
 
+import { ApprovalCancelService, ORDER_CANCEL_REASON } from './approval-cancel.service';
 import { MANAGER_OVERRIDE_APPROVAL_CODE, blocksExport } from './approval-state';
 import { OrderApprovalOverriddenEvent } from './order-approval-overridden.event';
 import { stateAfter } from './order-approval-state';
@@ -54,6 +55,7 @@ export class OrderApprovalFlowService {
         private readonly reserver: SqlReserveForApproval,
         private readonly eventBus: EventBus,
         private readonly history: HistoryService,
+        private readonly cancel: ApprovalCancelService,
     ) {}
 
     async release(ctx: RequestContext, orderId: number): Promise<ReleaseOutcome> {
@@ -117,7 +119,9 @@ export class OrderApprovalFlowService {
     async applyCancelled(ctx: RequestContext, orderId: number): Promise<boolean> {
         return this.store.inLock(ctx, orderId, async tx => {
             const row = await this.store.read(tx, orderId);
-            if (!row || !blocksExport(row.approvalState)) return false;
+            if (!row) return false;
+            await this.cancel.cancelOpen(tx, orderId, ORDER_CANCEL_REASON);
+            if (!blocksExport(row.approvalState)) return false;
             await this.store.write(
                 tx,
                 orderId,

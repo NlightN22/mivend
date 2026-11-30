@@ -3,6 +3,7 @@ import { cronEveryMs } from 'shared';
 
 import { OrderApprovalFlowService } from './order-approval-flow.service';
 import { ResultRetentionService } from './result-retention';
+import { RequestCancelSenderService } from './request-cancel-sender.service';
 import { RequestSenderService } from './request-sender.service';
 import { PlanRequestSenderService } from './plan/plan-request-sender.service';
 import { TransferCancelSenderService } from './transfer/transfer-cancel-sender.service';
@@ -20,11 +21,12 @@ export function createApprovalSenderTask(options: ExternalApprovalsOptions): Sch
     return new ScheduledTask({
         id: 'external-approvals-sender',
         description:
-            'Sends queued approval requests to the external approvals service (central only).',
+            'Sends queued approval requests and cancels to the external approvals service (central only).',
         schedule: cronEveryMs(SEND_EVERY_MS),
         execute: async ({ injector }) => {
             if (options.instanceType !== 'central') return { skipped: true };
-            return injector.get(RequestSenderService).processDue();
+            const sent = await injector.get(RequestSenderService).processDue();
+            return { ...sent, ...(await injector.get(RequestCancelSenderService).processDue()) };
         },
     });
 }

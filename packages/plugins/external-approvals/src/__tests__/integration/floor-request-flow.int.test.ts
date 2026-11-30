@@ -62,6 +62,15 @@ class ExternalApprovalRequest {
     @Column({ type: 'uuid' }) idempotencyKey!: string;
     @Column({ type: 'varchar', default: 'queued' }) status!: string;
     @Column({ type: 'timestamptz', nullable: true }) nextRetryAt!: Date | null;
+    @Column({ type: 'uuid', nullable: true }) cancelKey!: string | null;
+    @Column({ type: 'text', nullable: true }) cancelReason!: string | null;
+    @Column({ type: 'timestamptz', nullable: true }) cancelRequestedAt!: Date | null;
+    @Column({ type: 'timestamptz', nullable: true }) cancelNextRetryAt!: Date | null;
+    @Column({ type: 'int', default: 0 }) cancelRetryCount!: number;
+    @Column({ type: 'text', nullable: true }) cancelError!: string | null;
+    @Column({ type: 'timestamptz', nullable: true }) cancelledAt!: Date | null;
+    @Column({ type: 'varchar', nullable: true }) outcome!: string | null;
+    @Column({ type: 'varchar', nullable: true }) approvalId!: string | null;
 }
 
 const mirrors: Record<string, unknown> = { Order, ExternalApprovalRequest };
@@ -226,9 +235,16 @@ describe('floor request flow', () => {
             otherKindRequired: async () => true,
         };
         for (let i = 0; i < 2; i++) {
-            expect(await reevaluateEditedOrder(store as never, assessment, service, ctx, id)).toBe(
-                'requested',
-            );
+            expect(
+                await reevaluateEditedOrder(
+                    store as never,
+                    assessment,
+                    service,
+                    { cancelOpen: async () => undefined },
+                    ctx,
+                    id,
+                ),
+            ).toBe('requested');
         }
         expect(await rowsOf(uuid)).toEqual([{ approvalType: FLOOR_APPROVAL_TYPE, version: 1 }]);
         expect((await stateOf(id)).s).toBe('AWAITING_APPROVAL');

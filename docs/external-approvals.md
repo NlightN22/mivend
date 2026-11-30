@@ -148,6 +148,29 @@ in price-entry: the floor and purchase price are computed server side, ERP-origi
   Internal floor requests already open are left to finish.
 - An order over both limits gets two requests; the aggregate order state is described in "Order mechanics".
 
+## Cancelling open order approvals (#436)
+
+When an edit leaves no kind required (`order-edit-reevaluation`) or the order is cancelled (`applyCancelled`), every open request
+of the order is cancelled, in the same transaction and under the order lock that writes the order state; no HTTP happens there.
+
+- A `queued` request (never sent) and a `failed` one end locally: `completed` with outcome `cancelled`, no call. A `sent` or
+  `accepted` one gets the cancel intent on its row: `cancelKey` (the `Idempotency-Key` of the cancel call, a new uuid),
+  `cancelReason`, `cancelRequestedAt`, `cancelNextRetryAt`. A `sent` request that never got an approval id ends locally once its send
+  lease is over (a lost create answer for it is left to the service's own expiry).
+- The sender task (same 15 s task as the create call, central only) claims intents with an approval id and posts
+  `POST /api/v1/approvals/{approvalId}/cancel` with `{"reason"}`, the API key and the cancel key, outside any transaction.
+  `200` (state `cancelled`), `404` and `409` with `outcome: cancelled` mean done; any other `409` outcome (already approved or
+  rejected) is recorded in `cancelError` and the intent ends, the result event of that outcome completes the request as usual;
+  `5xx`, `401`, `408`, `425`, `429` and network errors retry with the create call's backoff and 24 h budget counted from
+  `cancelRequestedAt`; other answers stop with `cancelError` set and are visible in the row.
+- The service refuses to take a cancelled `documentVersion` again, so when the order later needs the kind again with the same
+  body, `ensureRequested` sends it as the next version.
+- The result event `approval.cancelled` whose `causationId` is the stored `cancelKey` is applied without touching the order:
+  the request completes as `cancelled`, the result row is `applied` with reason "cancelled by this system", no event is published.
+  A cancel the service made on its own (any other `causationId`) still returns the order to a manager decision for the current
+  revision. A cancelled request is left out of the order aggregate, so a later result of another kind does not hold the order.
+  A `cancelled` event may carry no `decisions`; it is read as an empty list.
+
 ## Sales plan approvals (`sales-plan.approval`)
 
 Every level of a sales plan submits its own part (`docs/sales-planning.md`, "Parts"); mivend keeps no sign-off step of its own. A part

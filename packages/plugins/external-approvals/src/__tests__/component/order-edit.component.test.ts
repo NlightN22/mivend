@@ -31,6 +31,7 @@ function setup(
         }),
     } as unknown as OrderFlowStore;
     const requests = { ensureRequested: vi.fn().mockResolvedValue('created') };
+    const cancel = { cancelOpen: vi.fn().mockResolvedValue(undefined) };
     const assessment = {
         stillExceeded: async () => exceeded,
         otherKindRequired: async () => otherRequired,
@@ -38,9 +39,9 @@ function setup(
     let exceeded = false;
     const run = (value: boolean) => {
         exceeded = value;
-        return reevaluateEditedOrder(store, assessment, requests, ctx, 7);
+        return reevaluateEditedOrder(store, assessment, requests, cancel, ctx, 7);
     };
-    return { row, store, requests, run };
+    return { row, store, requests, cancel, run };
 }
 
 describe('order edited while held for credit', () => {
@@ -78,6 +79,22 @@ describe('order edited while held for credit', () => {
         const { row, run } = setup('NEEDS_MANAGER_DECISION', { overLimitPlaced: false });
         expect(await run(false)).toBe('cleared');
         expect(row.approvalState).toBe('NOT_REQUIRED');
+    });
+
+    it('cancels the open requests when the edit leaves nothing required, and only then', async () => {
+        const cleared = setup('AWAITING_APPROVAL');
+        await cleared.run(false);
+        expect(cleared.cancel.cancelOpen).toHaveBeenCalledWith(
+            ctx,
+            7,
+            'The order was edited and no approval is required any more',
+        );
+        const kept = setup('AWAITING_APPROVAL', {}, true);
+        await kept.run(false);
+        const skipped = setup('NOT_REQUIRED');
+        await skipped.run(false);
+        expect(kept.cancel.cancelOpen).not.toHaveBeenCalled();
+        expect(skipped.cancel.cancelOpen).not.toHaveBeenCalled();
     });
 
     it('keeps the order when credit is cleared but another kind is still required', async () => {

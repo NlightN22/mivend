@@ -24,7 +24,7 @@ export class SqlRequestOutbox {
                 txCtx,
                 `WITH due AS (
                     SELECT id FROM external_approval_request
-                     WHERE status IN ('queued', 'sent') AND "nextRetryAt" <= $1
+                     WHERE status IN ('queued', 'sent') AND "cancelKey" IS NULL AND "nextRetryAt" <= $1
                      ORDER BY "nextRetryAt" ASC LIMIT $2 FOR UPDATE SKIP LOCKED),
                  claimed AS (
                  UPDATE external_approval_request r

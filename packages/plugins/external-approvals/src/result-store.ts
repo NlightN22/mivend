@@ -14,6 +14,8 @@ export interface RequestRow {
     version: number;
     status: ExternalApprovalRequestStatus;
     approvalId: string | null;
+    cancelKey: string | null;
+    cancelReason: string | null;
 }
 
 export interface NewResultRow {

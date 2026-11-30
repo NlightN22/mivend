@@ -10,9 +10,10 @@ import type { KindRequestSnapshot } from './order-approval-aggregate';
 import { writeOrderApprovalState } from './order-approval-state';
 import type { NewResultRow, RequestRow, ResultStore, ResultTx } from './result-store';
 
-const REQUEST_COLUMNS = `id, uuid, "orderId", "orderUuid", "approvalType", version, status, "approvalId"`;
+const REQUEST_COLUMNS = `id, uuid, "orderId", "orderUuid", "approvalType", version, status, "approvalId", "cancelKey", "cancelReason"`;
 const FIND_REQUEST = `SELECT ${REQUEST_COLUMNS} FROM external_approval_request
-    WHERE "approvalId" = $1 OR ($2::text IS NOT NULL AND "idempotencyKey"::text = $2)
+    WHERE "approvalId" = $1
+       OR ($2::text IS NOT NULL AND ("idempotencyKey"::text = $2 OR "cancelKey"::text = $2))
     ORDER BY COALESCE("approvalId" = $1, false) DESC, version DESC LIMIT 1`;
 
 @Injectable()
@@ -80,10 +81,12 @@ export class SqlResultStore implements ResultStore {
             },
             latestRequests: orderId =>
                 query<KindRequestSnapshot[]>(
-                    `SELECT DISTINCT ON ("approvalType") "approvalType", version, status, outcome,
-                            "outcomeReason", "httpStatus", "lastError"
-                       FROM external_approval_request WHERE "orderId" = $1
-                      ORDER BY "approvalType", version DESC`,
+                    `SELECT * FROM (
+                       SELECT DISTINCT ON ("approvalType") "approvalType", version, status, outcome,
+                              "outcomeReason", "httpStatus", "lastError", "cancelKey"
+                         FROM external_approval_request WHERE "orderId" = $1
+                        ORDER BY "approvalType", version DESC) latest
+                      WHERE NOT ("cancelKey" IS NOT NULL AND (outcome IS NULL OR outcome = 'cancelled'))`,
                     [orderId],
                 ),
             orderApprovalState: async orderId => {

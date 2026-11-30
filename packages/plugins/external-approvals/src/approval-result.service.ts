@@ -115,13 +115,18 @@ export async function handleResultMessage(
     const result = await store.inOrderLock(ctx, orderId, async (tx): Promise<LockResult> => {
         const request = await tx.findRequest(event.payload.approvalId, event.causationId);
         if (!request) return { outcome: 'unknown' as const, resolved: null };
+        const ownCancel =
+            event.payload.outcome === 'cancelled' &&
+            request.cancelKey !== null &&
+            event.causationId === request.cancelKey;
         const decision = decideResult({
             entityId: event.entityId,
             orderUuid: request.orderUuid,
             entityVersion: event.entityVersion,
             requestVersion: request.version,
             currentVersion: await tx.currentVersion(request.orderUuid, request.approvalType),
-            requestStatus: request.status,
+            requestStatus:
+                ownCancel && request.status === 'completed' ? 'accepted' : request.status,
         });
         if (decision.kind !== 'apply') {
             const status = decision.kind === 'stale' ? 'stale' : 'rejected';
@@ -131,10 +136,22 @@ export async function handleResultMessage(
         }
         const current = await tx.orderApprovalState(request.orderId);
         const late =
-            current === 'AWAITING_APPROVAL' ? null : lateReason(event.payload.outcome, current);
+            ownCancel || current === 'AWAITING_APPROVAL'
+                ? null
+                : lateReason(event.payload.outcome, current);
         if (late) Logger.warn(`Order ${request.orderId}: ${late}`, loggerCtx);
-        if (!(await tx.insertResult(rowFor(event, request, 'applied', late)))) {
+        const note = ownCancel ? 'cancelled by this system' : late;
+        if (!(await tx.insertResult(rowFor(event, request, 'applied', note)))) {
             return { outcome: 'duplicate' as const, resolved: null };
+        }
+        if (ownCancel) {
+            await tx.completeRequest({
+                id: request.id,
+                approvalId: event.payload.approvalId,
+                outcome: 'cancelled',
+                reason: request.cancelReason,
+            });
+            return { outcome: 'applied' as const, resolved: null };
         }
         const comment = lastDecisionComment(event.payload.decisions);
         const outcome = event.payload.outcome;

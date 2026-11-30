@@ -57,6 +57,9 @@ import { ResultConsumerBootstrapService } from './result-consumer.bootstrap';
 import { ResultRetentionService } from './result-retention';
 import { SqlResultStore } from './sql-result-store';
 import { SqlRequestOutbox } from './request-outbox.store';
+import { ApprovalCancelService } from './approval-cancel.service';
+import { RequestCancelSenderService } from './request-cancel-sender.service';
+import { SqlRequestCancelStore } from './request-cancel.store';
 import { RequestSenderService } from './request-sender.service';
 import { RequestSweepService } from './request-sweep.service';
 import {
@@ -130,6 +133,9 @@ declare module '@vendure/core' {
         RequestSweepService,
         SqlRequestOutbox,
         RequestSenderService,
+        SqlRequestCancelStore,
+        ApprovalCancelService,
+        RequestCancelSenderService,
         SqlResultStore,
         ApprovalResultService,
         ResultConsumerBootstrapService,

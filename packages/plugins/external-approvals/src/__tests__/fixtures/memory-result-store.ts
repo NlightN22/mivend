@@ -20,6 +20,7 @@ export class MemoryStore implements ResultStore {
         status: RequestRow['status'],
         approvalId: string | null,
         approvalType = 'credit.limit-exceeded',
+        cancel: { key: string; reason: string } | null = null,
     ): void {
         this.requests.push({
             id: this.requests.length + 1,
@@ -31,12 +32,19 @@ export class MemoryStore implements ResultStore {
             status,
             approvalId,
             idempotencyKey: IDEMPOTENCY_KEY,
+            cancelKey: cancel?.key ?? null,
+            cancelReason: cancel?.reason ?? null,
         });
     }
     private find(approvalId: string, causationId?: string) {
         return (
             this.requests
-                .filter(r => r.approvalId === approvalId || r.idempotencyKey === causationId)
+                .filter(
+                    r =>
+                        r.approvalId === approvalId ||
+                        r.idempotencyKey === causationId ||
+                        (r.cancelKey !== null && r.cancelKey === causationId),
+                )
                 .sort((a, b) => b.version - a.version)[0] ?? null
         );
     }
@@ -67,15 +75,19 @@ export class MemoryStore implements ResultStore {
             currentVersion: async (_u, type) =>
                 Math.max(...this.requests.filter(r => r.approvalType === type).map(r => r.version)),
             latestRequests: async () =>
-                this.requests.map(r => ({
-                    approvalType: r.approvalType,
-                    version: r.version,
-                    status: r.status,
-                    outcome: r.outcome ?? null,
-                    outcomeReason: r.outcomeReason ?? null,
-                    httpStatus: null,
-                    lastError: null,
-                })),
+                this.requests
+                    .filter(
+                        r => !(r.cancelKey !== null && (!r.outcome || r.outcome === 'cancelled')),
+                    )
+                    .map(r => ({
+                        approvalType: r.approvalType,
+                        version: r.version,
+                        status: r.status,
+                        outcome: r.outcome ?? null,
+                        outcomeReason: r.outcomeReason ?? null,
+                        httpStatus: null,
+                        lastError: null,
+                    })),
             insertResult: row => this.insertResult({} as RequestContext, row),
             completeRequest: async input => {
                 const r = this.requests.find(x => x.id === input.id)!;

@@ -6,7 +6,7 @@ import type { RequestContext } from '@vendure/core';
 import { APPROVAL_KINDS } from './approval-kind';
 import type { ApprovalKind } from './approval-kind';
 import { blocksExport } from './approval-state';
-import { cancelOpenApprovalRequests } from './order-approval-cancel';
+import { ApprovalCancelService, EDIT_CANCEL_REASON } from './approval-cancel.service';
 import { ExternalApprovalRequestService } from './external-approval-request.service';
 import { SqlOrderFlowStore } from './order-flow.store';
 import type { OrderFlowStore } from './order-flow.store';
@@ -54,10 +54,18 @@ export class OrderEditReevaluationService {
         private readonly store: SqlOrderFlowStore,
         private readonly assessment: SqlEditAssessment,
         private readonly requests: ExternalApprovalRequestService,
+        private readonly cancel: ApprovalCancelService,
     ) {}
 
     reevaluate(ctx: RequestContext, orderId: number): Promise<ReevaluationOutcome> {
-        return reevaluateEditedOrder(this.store, this.assessment, this.requests, ctx, orderId);
+        return reevaluateEditedOrder(
+            this.store,
+            this.assessment,
+            this.requests,
+            this.cancel,
+            ctx,
+            orderId,
+        );
     }
 }
 
@@ -65,6 +73,7 @@ export async function reevaluateEditedOrder(
     store: OrderFlowStore,
     assessment: EditAssessment,
     requests: Pick<ExternalApprovalRequestService, 'ensureRequested'>,
+    cancel: Pick<ApprovalCancelService, 'cancelOpen'>,
     ctx: RequestContext,
     orderId: number,
 ): Promise<ReevaluationOutcome> {
@@ -90,7 +99,7 @@ export async function reevaluateEditedOrder(
             stateAfter(current.approvalState, 'edited-no-longer-required'),
             null,
         );
-        await cancelOpenApprovalRequests(tx, orderId);
+        await cancel.cancelOpen(tx, orderId, EDIT_CANCEL_REASON);
         return 'cleared' as const;
     });
 }
