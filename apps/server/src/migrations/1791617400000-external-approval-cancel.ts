@@ -1,8 +1,8 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
 // The cancel call of an open approval: intent, own idempotency key and retry state on the request row (#436).
-export class ExternalApprovalCancel1791617000000 implements MigrationInterface {
-    name = 'ExternalApprovalCancel1791617000000';
+export class ExternalApprovalCancel1791617400000 implements MigrationInterface {
+    name = 'ExternalApprovalCancel1791617400000';
 
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(
