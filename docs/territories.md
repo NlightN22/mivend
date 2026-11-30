@@ -77,15 +77,15 @@ at most 500), a reason, an effective date, a status and, when it went to the app
 Statuses: `draft`, `submitted`, `approved`, `rejected`, `returned`, `cancelled`, `failed`. Debtors may be transferred:
 the debt stays with the counterparty.
 
-- **Rights and scope.** `EditTerritories`; the author must be able to change the source territory (department scope), the
-  target must be visible to the author. Both territories must be active and in one channel; every counterparty must be an
+- **Rights and scope.** `EditTerritories`; the author must be able to change the source territory (department scope); the
+  target may be any active territory of the channel, whatever its department (the picker `territoryTransferTargets(channelId)` lists name, department and head only, searchable by name, needs `EditTerritories`). Both territories must be active and in one channel; every counterparty must be an
   active counterparty and a current member of the source.
 - **One head on both sides.** When the source and the target territory have the same head the move is applied in the
   submit transaction and the approvals service is not called.
 - **Another head receives.** The request goes to the approvals service as type `territory.transfer` (`docs/external-approvals.md`,
   "Territory transfer approvals"): the receiving head (head of the target territory) decides, a rejection ends the request,
   and the members move only on an approved result. A requester who is the head of the target territory but not of the
-  source gets an error: the head of the source moves the counterparties. Both ERP user ids must exist.
+  source gets an error: ask the head of the source territory to submit. Both ERP user ids must exist.
 - **The move.** Under the channel lock (`territory-channel:<channelId>`, the same key as adding members) the open record in the source is
   closed with `validTo` = the move day and a new record opens in the target from the same day (no gap, no overlap). The day is
   the effective date, or the day of the approval when that is later. The result of an approval is applied once per request
