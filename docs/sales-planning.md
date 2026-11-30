@@ -114,7 +114,8 @@ of its heads; the assignee's turnover outside the members is shown separately (`
   `NO_ASSIGNEE` or `ASSIGNEE_WITHOUT_ERP_ID` (`SalesPlan.warnings`, translated by the client).
 - **Nothing follows the territory by itself.** A member or assignee change in mid-period does not touch an existing plan. A **revision** re-takes the composition on the
   revision date: the head line moves to the new head and the manager line to the new assignee, each keeping its amount, members that stay keep their amounts, new members start at zero, members that left
-  are removed with their lines; lines the owner added elsewhere stay.
+  are removed with their lines; lines the owner added elsewhere stay. A revision taken while nobody is assigned (or the assignee has no ERP user id), or while the head has no ERP user id,
+  drops the manager and customer lines (all of them when the head has no ERP id) with their amounts from the new version; the previous version keeps them.
 - **Access.** Creating and revising a territory plan is gated by the plan access (department scope, plan visibility), never by the caller's territory visibility: the composition is read
   without the territory scope, so a reviser who does not see the territory (for example the plan owner) still gets the same composition as the head.
 - The territory plan list is `salesPlans` filtered by `territoryId`; the territory card has a Plan tab with it.
