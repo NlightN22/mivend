@@ -1,0 +1,99 @@
+import Ajv from 'ajv';
+import addFormats from 'ajv-formats';
+import { describe, expect, it } from 'vitest';
+
+import createSchema from '../fixtures/create-approval.schema.json';
+import floorSchema from '../fixtures/floor-approval.schema.json';
+import { bodyOptions } from '../fixtures/credit-facts';
+import { floorFacts } from '../fixtures/floor-facts';
+import { FLOOR_NO_FLOOR_CODE, FLOOR_NO_PRODUCT_ID_CODE, planFloorRequest } from '../../floor-facts';
+import { buildFloorRequestBody } from '../../floor-request-body';
+
+const ajv = addFormats(new Ajv({ allErrors: true, strict: false }));
+const validateCreate = ajv.compile(createSchema);
+const validateFloor = ajv.compile(floorSchema);
+
+describe('buildFloorRequestBody', () => {
+    const body = buildFloorRequestBody(floorFacts, 2, bodyOptions);
+
+    it('maps the facts to the agreed fields with exact decimals', () => {
+        expect(body).toMatchObject({
+            source: 'mivend',
+            approvalType: 'price.below-floor',
+            documentId: floorFacts.orderUuid,
+            documentVersion: 2,
+            initiator: { system: 'erp', id: 'manager-erp-1' },
+            counterparty: { id: 'counterparty-erp-1', name: 'Customer 123 LLC' },
+            currency: 'RUB',
+            documentUrl: 'https://manager.example.com/orders/ORD-200',
+        });
+        expect(body.lines).toEqual([
+            {
+                productId: 'product-erp-1',
+                productName: 'Product 1',
+                quantity: 3,
+                price: 99.99,
+                floorPrice: 100.01,
+                purchasePrice: 80.05,
+            },
+            {
+                productId: 'product-erp-2',
+                productName: 'Product 2',
+                quantity: 1,
+                price: 0.29,
+                floorPrice: 0.3,
+            },
+        ]);
+    });
+
+    it('never carries a multiplier or a purchase responsible', () => {
+        const text = JSON.stringify(body).toLowerCase();
+        expect(text).not.toContain('multiplier');
+        expect(body).not.toHaveProperty('participants');
+    });
+
+    it('validates against the create schema and the floor lines schema', () => {
+        expect(validateCreate(body)).toBe(true);
+        expect(validateFloor(body)).toBe(true);
+    });
+
+    it('marks a floor-less line with its reason and no floorPrice', () => {
+        const lines = [{ ...floorFacts.lines[0], floorPrice: null }];
+        const built = buildFloorRequestBody({ ...floorFacts, lines }, 1, bodyOptions);
+        expect(built.lines[0]).toMatchObject({ reason: 'no-floor' });
+        expect(built.lines[0]).not.toHaveProperty('floorPrice');
+    });
+});
+
+describe('planFloorRequest', () => {
+    const line = (
+        status: 'ok' | 'below-floor' | 'no-floor',
+        productId: string | null = 'p',
+    ): { status: typeof status; productId: string | null } => ({
+        status,
+        productId,
+    });
+
+    it('needs nothing when every line is fine', () => {
+        expect(planFloorRequest([line('ok')])).toEqual({ kind: 'none' });
+        expect(planFloorRequest([])).toEqual({ kind: 'none' });
+    });
+
+    it('sends only the below-floor lines', () => {
+        const plan = planFloorRequest([line('ok'), line('below-floor', 'q')]);
+        expect(plan).toEqual({ kind: 'request', lines: [line('below-floor', 'q')] });
+    });
+
+    it('holds an order with a floor-less line for a manager, mixed or not', () => {
+        const hold = { kind: 'manager-decision', code: FLOOR_NO_FLOOR_CODE };
+        expect(planFloorRequest([line('no-floor')])).toEqual(hold);
+        expect(planFloorRequest([line('below-floor'), line('no-floor')])).toEqual(hold);
+    });
+
+    it('holds an order whose below-floor product has no ERP id', () => {
+        expect(planFloorRequest([line('below-floor', null)])).toEqual({
+            kind: 'manager-decision',
+            code: FLOOR_NO_PRODUCT_ID_CODE,
+        });
+    });
+});

@@ -6,8 +6,8 @@ const dir = join(__dirname, '..', 'fixtures');
 const schemas = readdirSync(dir).filter(name => name.endsWith('.schema.json'));
 
 describe('contract fixtures', () => {
-    it('finds the three published-contract fixtures', () => {
-        expect(schemas).toHaveLength(3);
+    it('finds the published-contract fixtures', () => {
+        expect(schemas).toHaveLength(4);
     });
 
     it.each(schemas)('%s names the published file and the hash it was derived from', name => {
