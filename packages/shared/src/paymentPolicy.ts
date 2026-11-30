@@ -22,6 +22,7 @@ export const APPROVAL_REASON_CODES = [
     'APPROVAL_REJECTED',
     'APPROVAL_RETURNED',
     'APPROVAL_CANCELLED',
+    'PRICE_BELOW_FLOOR',
     MANAGER_OVERRIDE_APPROVAL_CODE,
 ] as const;
 export type ApprovalReasonCode = (typeof APPROVAL_REASON_CODES)[number];

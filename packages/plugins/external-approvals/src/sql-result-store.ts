@@ -6,6 +6,7 @@ import { ctxQuery, withAggregateLock } from 'shared';
 
 import type { ApprovalState } from './approval-state';
 import { ExternalApprovalResult } from './entities/external-approval-result.entity';
+import type { KindRequestSnapshot } from './order-approval-aggregate';
 import { writeOrderApprovalState } from './order-approval-state';
 import type { NewResultRow, RequestRow, ResultStore, ResultTx } from './result-store';
 
@@ -77,6 +78,14 @@ export class SqlResultStore implements ResultStore {
                 );
                 return updated.length > 0;
             },
+            latestRequests: orderId =>
+                query<KindRequestSnapshot[]>(
+                    `SELECT DISTINCT ON ("approvalType") "approvalType", version, status, outcome,
+                            "outcomeReason", "httpStatus", "lastError"
+                       FROM external_approval_request WHERE "orderId" = $1
+                      ORDER BY "approvalType", version DESC`,
+                    [orderId],
+                ),
             orderApprovalState: async orderId => {
                 const [row] = await query<Array<{ state: ApprovalState }>>(
                     `SELECT "customFieldsApprovalstate" AS state FROM "order" WHERE id = $1`,

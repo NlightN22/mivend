@@ -8,6 +8,8 @@ export interface PlacementInput {
     acknowledged: boolean;
     // The matrix case of the order holds it for a manager (layer 2); read only when the limit is not exceeded.
     confirmationHold?: boolean;
+    // A line is below the floor price or has none: a manager (via the approvals service) releases the order.
+    floorApproval?: boolean;
 }
 
 export interface PlacementDecision {
@@ -20,8 +22,8 @@ export interface PlacementDecision {
 // Layer 1: the credit limit decides when exceeded; layer 2: the order's matrix case (docs/payments.md).
 // A card payment covers the excess plus the order, so it cures an over-limit order.
 export function decidePlacement(input: PlacementInput): PlacementDecision {
-    const { form, limitControlled, exceeded, allowExceeding, acknowledged, confirmationHold } =
-        input;
+    const { form, limitControlled, exceeded, allowExceeding, acknowledged } = input;
+    const confirmationHold = input.confirmationHold === true || input.floorApproval === true;
     if (form === 'card') {
         return {
             route: 'after-payment',
@@ -32,7 +34,10 @@ export function decidePlacement(input: PlacementInput): PlacementDecision {
     }
     if (limitControlled && exceeded) {
         return {
-            route: allowExceeding && acknowledged ? 'erp-now' : 'manager-confirmation',
+            route:
+                allowExceeding && acknowledged && !input.floorApproval
+                    ? 'erp-now'
+                    : 'manager-confirmation',
             countsAgainstLimit: true,
             creditLimitExceeded: true,
             prepayment: false,
@@ -47,8 +52,16 @@ export function decidePlacement(input: PlacementInput): PlacementDecision {
 }
 
 // An over-limit order waits for the customer's manager; without one nobody can release it, so it is refused at once.
-export function isRefusedForNoManager(decision: PlacementDecision, hasManager: boolean): boolean {
-    return decision.creditLimitExceeded && decision.route === 'manager-confirmation' && !hasManager;
+export function isRefusedForNoManager(
+    decision: PlacementDecision,
+    hasManager: boolean,
+    floorApproval = false,
+): boolean {
+    return (
+        (decision.creditLimitExceeded || floorApproval) &&
+        decision.route === 'manager-confirmation' &&
+        !hasManager
+    );
 }
 
 // Card pays the debt above the limit that already exists plus the whole order (kopecks).

@@ -5,14 +5,9 @@ import type { RequestContext } from '@vendure/core';
 import { parseApprovalMessage } from './approval-event';
 import type { ApprovalEvent } from './approval-event';
 import type { ApprovalState } from './approval-state';
-import { stateAfter } from './order-approval-state';
+import { computeOrderApproval } from './order-approval-aggregate';
 import { OrderApprovalResolvedEvent } from './order-approval-resolved.event';
-import {
-    decideResult,
-    lastDecisionComment,
-    orderReasonFor,
-    outcomeMachineEvent,
-} from './result-decision';
+import { decideResult, lastDecisionComment } from './result-decision';
 import { PlanResultHandler } from './plan/plan-result.handler';
 import { TerritoryTaskCloseHandler } from './territory-task/territory-task-close.handler';
 import { TransferResultHandler } from './transfer/transfer-result.handler';
@@ -150,9 +145,8 @@ export async function handleResultMessage(
             reason: comment,
         });
         if (current === 'AWAITING_APPROVAL') {
-            const reason = orderReasonFor(outcome);
-            const next = stateAfter(current, outcomeMachineEvent(outcome));
-            await tx.writeOrderState(request.orderId, next, reason, reason ? comment : null);
+            const next = computeOrderApproval(await tx.latestRequests(request.orderId));
+            await tx.writeOrderState(request.orderId, next.state, next.reason, next.detail);
         }
         return { outcome: 'applied' as const, resolved: request };
     });

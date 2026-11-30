@@ -9,6 +9,7 @@ import { AccessControlPlugin } from '@mivend/plugin-access-control';
 import { ChecksPlugin } from '@mivend/plugin-checks';
 import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
 import { ErpOrderPlugin } from '@mivend/plugin-erp-order';
+import { PriceEntryPlugin } from '@mivend/plugin-price-entry';
 import { ReservationPlugin } from '@mivend/plugin-reservation';
 import { DEFAULT_DEFERRED_ORDER_MAX_AGE_DAYS } from './constants';
 import { OpenDeferredExposureService } from './open-deferred-exposure.service';
@@ -30,6 +31,7 @@ import { CreditPlacementService } from './credit-placement.service';
         ChecksPlugin,
         CounterpartyPlugin,
         ErpOrderPlugin,
+        PriceEntryPlugin,
         ReservationPlugin,
     ],
     shopApiExtensions: { schema: shopApiExtensions, resolvers: [DeferredCreditShopResolver] },

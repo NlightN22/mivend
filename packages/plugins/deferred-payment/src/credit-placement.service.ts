@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ChecksService } from '@mivend/plugin-checks';
 import { CounterpartyService } from '@mivend/plugin-counterparty';
+import { OrderFloorFactsService } from '@mivend/plugin-price-entry';
 import { OrderChecksService } from '@mivend/plugin-reservation';
 import {
     Order,
@@ -41,7 +42,7 @@ import {
 
 export const CARD_AMOUNT_CHANGED_MESSAGE = `${CARD_AMOUNT_CHANGED_CODE}: the amount to pay changed, confirm it again`;
 
-export const NO_ASSIGNED_MANAGER_MESSAGE = `${NO_ASSIGNED_MANAGER_CODE}: the credit limit is exceeded and the customer has no assigned manager, assign one first`;
+export const NO_ASSIGNED_MANAGER_MESSAGE = `${NO_ASSIGNED_MANAGER_CODE}: the order needs a manager's approval and the customer has no assigned manager, assign one first`;
 
 export interface PlacementResult {
     refusedNoManager: boolean;
@@ -79,6 +80,7 @@ export class CreditPlacementService {
         private readonly paymentMethodService: PaymentMethodService,
         private readonly checks: ChecksService,
         private readonly orderChecks: OrderChecksService,
+        private readonly floorFacts: OrderFloorFactsService,
     ) {}
 
     async place(
@@ -95,6 +97,7 @@ export class CreditPlacementService {
             const assessment = (await this.assessmentService.assess(txCtx, order)) ?? NO_LIMIT;
             const matrix = await this.matrixCase(txCtx, order, form, assessment);
             const confirmationHold = matrix?.hold === true;
+            const floorApproval = form !== 'card' && (await this.needsFloorApproval(txCtx, order));
             const decision = decidePlacement({
                 form,
                 limitControlled: assessment.limitControlled,
@@ -102,6 +105,7 @@ export class CreditPlacementService {
                 allowExceeding: assessment.allowExceedingCreditLimit,
                 acknowledged: inputMetadata[CREDIT_ACKNOWLEDGED_KEY] === true,
                 confirmationHold,
+                floorApproval,
             });
             const reserveDays = decision.prepayment ? assessment.prepaymentReserveDays : null;
             const amount = payableAmountKopecks(form, order.totalWithTax, assessment.excessKopecks);
@@ -110,6 +114,7 @@ export class CreditPlacementService {
                 refusedNoManager: isRefusedForNoManager(
                     decision,
                     Boolean(counterparty?.managerErpId),
+                    floorApproval,
                 ),
                 amount,
                 amountChanged: typeof expected === 'number' && expected !== amount,
@@ -139,6 +144,12 @@ export class CreditPlacementService {
             `credit-exposure:${counterparty.id}`,
             evaluate,
         );
+    }
+
+    // The facts service is read-only and never exposes the floor or the price to the caller.
+    private async needsFloorApproval(ctx: RequestContext, order: Order): Promise<boolean> {
+        const facts = await this.floorFacts.forOrder(ctx, order.id);
+        return facts.some(f => f.status !== 'ok');
     }
 
     // Layer 2: only when the limit does not decide; the case's policy (hold) sends the order to a manager.

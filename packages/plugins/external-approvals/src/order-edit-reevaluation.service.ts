@@ -1,18 +1,23 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { DeferredCreditAssessmentService } from '@mivend/plugin-deferred-payment';
 import { Order, TransactionalConnection } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
 
+import { APPROVAL_KINDS } from './approval-kind';
+import type { ApprovalKind } from './approval-kind';
 import { blocksExport } from './approval-state';
+import { cancelOpenApprovalRequests } from './order-approval-cancel';
 import { ExternalApprovalRequestService } from './external-approval-request.service';
 import { SqlOrderFlowStore } from './order-flow.store';
 import type { OrderFlowStore } from './order-flow.store';
 import { stateAfter } from './order-approval-state';
+import { CREDIT_APPROVAL_TYPE } from './types';
 
 export type ReevaluationOutcome = 'requested' | 'cleared' | 'skipped';
 
 export interface EditAssessment {
     stillExceeded(ctx: RequestContext, orderId: number): Promise<boolean>;
+    otherKindRequired(ctx: RequestContext, orderId: number): Promise<boolean>;
 }
 
 @Injectable()
@@ -20,7 +25,16 @@ export class SqlEditAssessment implements EditAssessment {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly assessment: DeferredCreditAssessmentService,
+        @Inject(APPROVAL_KINDS) private readonly kinds: ApprovalKind[],
     ) {}
+
+    async otherKindRequired(ctx: RequestContext, orderId: number): Promise<boolean> {
+        for (const kind of this.kinds) {
+            if (kind.approvalType === CREDIT_APPROVAL_TYPE) continue;
+            if ((await kind.load(ctx, orderId)).required) return true;
+        }
+        return false;
+    }
 
     // The stored placement flag is stale after an edit: recompute with the service placement used.
     async stillExceeded(ctx: RequestContext, orderId: number): Promise<boolean> {
@@ -33,7 +47,7 @@ export class SqlEditAssessment implements EditAssessment {
     }
 }
 
-// An order held for credit that changed: a new body gets a new request version, an order that no longer exceeds is cleared.
+// An edited order: a changed body gets a new request version per kind; when no kind is required any more it is cleared.
 @Injectable()
 export class OrderEditReevaluationService {
     constructor(
@@ -55,8 +69,9 @@ export async function reevaluateEditedOrder(
     orderId: number,
 ): Promise<ReevaluationOutcome> {
     const row = await store.read(ctx, orderId);
-    if (!row || row.state === 'Cancelled' || !row.overLimitPlaced) return 'skipped';
-    if (await assessment.stillExceeded(ctx, orderId)) {
+    if (!row || row.state === 'Cancelled') return 'skipped';
+    const creditRequired = row.overLimitPlaced && (await assessment.stillExceeded(ctx, orderId));
+    if (creditRequired || (await assessment.otherKindRequired(ctx, orderId))) {
         await requests.ensureRequested(ctx, orderId);
         return 'requested';
     }
@@ -75,6 +90,7 @@ export async function reevaluateEditedOrder(
             stateAfter(current.approvalState, 'edited-no-longer-required'),
             null,
         );
+        await cancelOpenApprovalRequests(tx, orderId);
         return 'cleared' as const;
     });
 }

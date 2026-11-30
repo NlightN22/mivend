@@ -107,3 +107,30 @@ describe('isRefusedForNoManager', () => {
         expect(isRefusedForNoManager(decidePlacement(input), hasManager)).toBe(refused);
     });
 });
+
+describe('floor approval input', () => {
+    it('sends a cash or deferred order to the manager', () => {
+        expect(decidePlacement({ ...base, form: 'cash', floorApproval: true }).route).toBe(
+            'manager-confirmation',
+        );
+    });
+
+    it('does not let the acknowledged over-limit shortcut skip it', () => {
+        const decision = decidePlacement({
+            ...base,
+            form: 'cash',
+            exceeded: true,
+            allowExceeding: true,
+            acknowledged: true,
+            floorApproval: true,
+        });
+        expect(decision.route).toBe('manager-confirmation');
+    });
+
+    it('refuses a floor-held order of a customer without a manager', () => {
+        const decision = decidePlacement({ ...base, form: 'cash', floorApproval: true });
+        expect(isRefusedForNoManager(decision, false, true)).toBe(true);
+        expect(isRefusedForNoManager(decision, true, true)).toBe(false);
+        expect(isRefusedForNoManager(decision, false)).toBe(false);
+    });
+});

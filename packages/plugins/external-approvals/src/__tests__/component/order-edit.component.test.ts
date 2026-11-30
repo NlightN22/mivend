@@ -7,7 +7,11 @@ import type { OrderFlowRow, OrderFlowStore } from '../../order-flow.store';
 
 const ctx = {} as RequestContext;
 
-function setup(approvalState: ApprovalState, over: Partial<OrderFlowRow> = {}) {
+function setup(
+    approvalState: ApprovalState,
+    over: Partial<OrderFlowRow> = {},
+    otherRequired = false,
+) {
     const row: OrderFlowRow = {
         state: 'ArrangingPayment',
         approvalState,
@@ -27,8 +31,15 @@ function setup(approvalState: ApprovalState, over: Partial<OrderFlowRow> = {}) {
         }),
     } as unknown as OrderFlowStore;
     const requests = { ensureRequested: vi.fn().mockResolvedValue('created') };
-    const run = (exceeded: boolean) =>
-        reevaluateEditedOrder(store, { stillExceeded: async () => exceeded }, requests, ctx, 7);
+    const assessment = {
+        stillExceeded: async () => exceeded,
+        otherKindRequired: async () => otherRequired,
+    };
+    let exceeded = false;
+    const run = (value: boolean) => {
+        exceeded = value;
+        return reevaluateEditedOrder(store, assessment, requests, ctx, 7);
+    };
     return { row, store, requests, run };
 }
 
@@ -49,12 +60,30 @@ describe('order edited while held for credit', () => {
         },
     );
 
-    it('does nothing for an order that was not over the limit at placement or is cancelled', async () => {
+    it('does nothing for a cancelled order or one not over the limit at placement', async () => {
         for (const over of [{ overLimitPlaced: false }, { state: 'Cancelled' }]) {
-            const { requests, run } = setup('AWAITING_APPROVAL', over);
+            const { requests, run } = setup('NOT_REQUIRED', over);
             expect(await run(true)).toBe('skipped');
             expect(requests.ensureRequested).not.toHaveBeenCalled();
         }
+    });
+
+    it('re-evaluates a floor-only order: another kind still required keeps it requested', async () => {
+        const { requests, run } = setup('AWAITING_APPROVAL', { overLimitPlaced: false }, true);
+        expect(await run(false)).toBe('requested');
+        expect(requests.ensureRequested).toHaveBeenCalledWith(ctx, 7);
+    });
+
+    it('clears a floor-only order once no kind is required any more', async () => {
+        const { row, run } = setup('NEEDS_MANAGER_DECISION', { overLimitPlaced: false });
+        expect(await run(false)).toBe('cleared');
+        expect(row.approvalState).toBe('NOT_REQUIRED');
+    });
+
+    it('keeps the order when credit is cleared but another kind is still required', async () => {
+        const { row, run } = setup('AWAITING_APPROVAL', {}, true);
+        expect(await run(false)).toBe('requested');
+        expect(row.approvalState).toBe('AWAITING_APPROVAL');
     });
 
     it('does nothing when nothing was required and the edit still fits', async () => {

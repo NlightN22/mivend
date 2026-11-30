@@ -192,6 +192,7 @@ export function useCreditPlacementHarness(schemaName: string): UseCreditPlacemen
         { getEligiblePaymentMethods: async () => [] } as never,
         checks,
         { recordFailure } as never,
+        { forOrder: async () => [] } as never,
     );
 
     async function setCasePolicy(

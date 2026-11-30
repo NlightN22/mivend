@@ -71,6 +71,12 @@ const OUTCOME_REASON: Readonly<
     cancelled: 'APPROVAL_CANCELLED',
 };
 
-export function orderReasonFor(outcome: ApprovalResultOutcome): ApprovalReasonCode | null {
-    return outcome === 'approved' ? null : OUTCOME_REASON[outcome];
+export const FLOOR_APPROVAL_TYPE = 'price.below-floor';
+
+export function orderReasonFor(
+    outcome: ApprovalResultOutcome,
+    approvalType?: string,
+): ApprovalReasonCode | null {
+    if (outcome === 'approved') return null;
+    return approvalType === FLOOR_APPROVAL_TYPE ? 'PRICE_BELOW_FLOOR' : OUTCOME_REASON[outcome];
 }

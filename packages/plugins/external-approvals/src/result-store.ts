@@ -1,5 +1,6 @@
 import type { RequestContext } from '@vendure/core';
 
+import type { KindRequestSnapshot } from './order-approval-aggregate';
 import type { ApprovalState } from './approval-state';
 import type { ExternalApprovalRequestStatus } from './entities/external-approval-request.entity';
 import type { ExternalApprovalResultStatus } from './entities/external-approval-result.entity';
@@ -38,6 +39,7 @@ export interface ResultTx {
     currentVersion(orderUuid: string, approvalType: string): Promise<number>;
     insertResult(row: NewResultRow): Promise<boolean>;
     completeRequest(input: CompleteRequest): Promise<boolean>;
+    latestRequests(orderId: number): Promise<KindRequestSnapshot[]>;
     orderApprovalState(orderId: number): Promise<ApprovalState | null>;
     writeOrderState(
         orderId: number,
