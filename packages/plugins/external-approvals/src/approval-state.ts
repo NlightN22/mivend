@@ -1,5 +1,3 @@
-export { MANAGER_OVERRIDE_APPROVAL_CODE } from 'shared';
-
 export type ApprovalState =
     | 'NOT_REQUIRED'
     | 'AWAITING_APPROVAL'
@@ -18,7 +16,6 @@ export type ApprovalEvent =
     | 'request-failed'
     | 'edited-still-required'
     | 'edited-no-longer-required'
-    | 'manager-approved'
     | 'order-cancelled';
 
 const TRANSITIONS: Readonly<
@@ -41,7 +38,6 @@ const TRANSITIONS: Readonly<
         'edited-still-required': 'AWAITING_APPROVAL',
         requested: 'AWAITING_APPROVAL',
         'edited-no-longer-required': 'NOT_REQUIRED',
-        'manager-approved': 'APPROVED',
         'order-cancelled': 'NOT_REQUIRED',
     },
     APPROVED: {

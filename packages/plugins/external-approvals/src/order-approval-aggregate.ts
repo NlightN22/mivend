@@ -2,7 +2,6 @@ import type { ApprovalReasonCode } from 'shared';
 
 import type { ApprovalState } from './approval-state';
 import type { ExternalApprovalRequestStatus } from './entities/external-approval-request.entity';
-import { MANAGER_OVERRIDE_APPROVAL_CODE } from './approval-state';
 import { failureDetail } from './outcome-plan';
 import { orderReasonFor } from './result-decision';
 import type { ApprovalResultOutcome } from './approval-event';
@@ -25,7 +24,6 @@ export interface OrderApprovalAggregate {
 
 export interface AggregateOptions {
     requiredTypes?: ReadonlySet<string>;
-    managerOverride?: boolean;
 }
 
 const NOT_REQUIRED: OrderApprovalAggregate = { state: 'NOT_REQUIRED', reason: null, detail: null };
@@ -46,9 +44,7 @@ function latestPerType(
 }
 
 function isApproved(r: KindRequestSnapshot): boolean {
-    return (
-        r.status === 'completed' && (r.outcome === 'approved' || r.outcome === 'manager-approved')
-    );
+    return r.status === 'completed' && r.outcome === 'approved';
 }
 
 function needsDecision(r: KindRequestSnapshot): OrderApprovalAggregate | null {
@@ -70,11 +66,7 @@ export function computeOrderApproval(
     const latest = latestPerType(requests, options.requiredTypes);
     if (latest.length === 0) return NOT_REQUIRED;
     const blocked = latest.map(needsDecision).find(a => a !== null);
-    if (blocked) {
-        return options.managerOverride
-            ? { state: 'APPROVED', reason: MANAGER_OVERRIDE_APPROVAL_CODE, detail: null }
-            : blocked;
-    }
+    if (blocked) return blocked;
     if (latest.some(r => !isApproved(r))) {
         return { state: 'AWAITING_APPROVAL', reason: null, detail: null };
     }

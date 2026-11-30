@@ -42,21 +42,6 @@ describe('shapeApprovalHealth', () => {
         });
     });
 
-    it('does not count a manager override as waiting, failed or an outcome', () => {
-        const health = shapeApprovalHealth({
-            ...empty,
-            requestRows: [{ status: 'completed', outcome: 'manager-approved', count: 2 }],
-        });
-        expect(health.requests).toMatchObject({
-            waiting: 0,
-            failed: 0,
-            approved: 0,
-            rejected: 0,
-            returned: 0,
-            cancelled: 0,
-        });
-    });
-
     it('never counts foreign results as errors', () => {
         const health = shapeApprovalHealth({
             ...empty,

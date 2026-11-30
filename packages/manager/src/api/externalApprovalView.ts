@@ -7,7 +7,6 @@ export type ApprovalState =
     | 'APPROVED';
 
 // Mirrors APPROVAL_REASON_CODES in `shared` (a runtime import would pull the server package into the bundle).
-const MANAGER_OVERRIDE_APPROVAL_CODE = 'MANAGER_OVERRIDE';
 const APPROVAL_REASON_CODES: readonly string[] = [
     'REQUEST_FAILED',
     'APPROVAL_REJECTED',
@@ -15,10 +14,15 @@ const APPROVAL_REASON_CODES: readonly string[] = [
     'APPROVAL_CANCELLED',
     'PRICE_BELOW_FLOOR',
     'FLOOR_PRODUCT_WITHOUT_ERP_ID',
-    MANAGER_OVERRIDE_APPROVAL_CODE,
+    'FLOOR_NO_MANAGER',
+    'CREDIT_NO_MANAGER',
 ];
 
-const FLOOR_REASON_CODES: readonly string[] = ['PRICE_BELOW_FLOOR', 'FLOOR_PRODUCT_WITHOUT_ERP_ID'];
+const FLOOR_REASON_CODES: readonly string[] = [
+    'PRICE_BELOW_FLOOR',
+    'FLOOR_PRODUCT_WITHOUT_ERP_ID',
+    'FLOOR_NO_MANAGER',
+];
 
 const STATES: readonly string[] = [
     'NOT_REQUIRED',
@@ -86,10 +90,8 @@ export function approvalProblemDetailView(p: {
     };
 }
 
-export function approvalHintKey(state: string, reason: string | null): string {
-    return state === 'APPROVED' && reason === MANAGER_OVERRIDE_APPROVAL_CODE
-        ? 'externalApprovals.order.hint.APPROVED_OVERRIDE'
-        : `externalApprovals.order.hint.${state}`;
+export function approvalHintKey(state: string): string {
+    return `externalApprovals.order.hint.${state}`;
 }
 
 // The order detail carries no approval type; the floor reason codes only occur for the price-below-floor approval.

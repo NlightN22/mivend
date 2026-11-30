@@ -7,6 +7,7 @@ import {
     TransactionalConnection,
     UserInputError,
 } from '@vendure/core';
+import { GraphQLError } from 'graphql';
 import { In } from 'typeorm';
 
 import {
@@ -16,6 +17,7 @@ import {
     variantIdsOf,
 } from './reservation-failure';
 import type { ReservationFailure } from './reservation-failure';
+import { ApprovalPendingError } from './reservation-errors';
 
 // Staff-visible reason for a failed automatic reserve (#199). Cleared by ReservationService when
 // any reserve succeeds (setOrderReservationState -> RESERVED).
@@ -38,6 +40,9 @@ export class ReservationFailureService {
     // The manual confirm shows the same reason and lines the order page shows for an automatic
     // failure; anything that is not an expected domain error is rethrown untouched.
     async toStaffError(ctx: RequestContext, error: unknown): Promise<Error> {
+        if (error instanceof ApprovalPendingError) {
+            return new GraphQLError(error.message, { extensions: { code: error.approvalCode } });
+        }
         if (!isExpectedReservationError(error)) return error as Error;
         const failure = await this.describe(ctx, error);
         return new UserInputError(`${REASON_LABEL[failure.reason]}: ${failure.detail}`);

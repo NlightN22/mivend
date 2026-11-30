@@ -1,9 +1,6 @@
 import { describe, it, expect, vi } from 'vitest';
 import { OrderDeliveryEditedEvent } from '@mivend/plugin-reservation';
-import {
-    OrderApprovalOverriddenEvent,
-    OrderApprovalResolvedEvent,
-} from '@mivend/plugin-external-approvals';
+import { OrderApprovalResolvedEvent } from '@mivend/plugin-external-approvals';
 import { APPROVAL_SKIP_REASON } from '../../order-checks/approval-send-hold';
 import { HeldSendRedriveService } from '../../order-checks/held-send-redrive.service';
 import {
@@ -40,7 +37,7 @@ describe('HeldSendRedriveService on a staff delivery edit', () => {
         expect(recovery.rebuildSkipped).toHaveBeenCalledWith({}, 11);
     });
 
-    it.each([OrderApprovalResolvedEvent, OrderApprovalOverriddenEvent])(
+    it.each([OrderApprovalResolvedEvent])(
         'rebuilds an approval skip of that order on %o and never on a staff confirmation filter alone',
         async eventClass => {
             const handlers = new Map<unknown, (e: unknown) => unknown>();

@@ -7,7 +7,15 @@ import {
     releaseOrderReservation,
     type OrderReservation,
 } from '../api/reservation';
+import { AdminApiError } from '../api/client';
 import { useAuthStore } from '../stores/auth';
+
+function approvalBlockMessage(e: unknown): string | null {
+    if (!(e instanceof AdminApiError)) return null;
+    if (e.code === 'APPROVAL_PENDING') return tr('orderDetail.reservation.approvalPending');
+    if (e.code === 'APPROVAL_NOT_PASSED') return tr('orderDetail.reservation.approvalNotPassed');
+    return null;
+}
 
 export interface UseReservationActions {
     form: { days: string; extendDays: string };
@@ -62,7 +70,7 @@ export function useReservationActions(options: {
             options.onChanged();
             return true;
         } catch (e) {
-            error.value = e instanceof Error ? e.message : failure;
+            error.value = approvalBlockMessage(e) ?? (e instanceof Error ? e.message : failure);
             return false;
         } finally {
             submitting.value = false;

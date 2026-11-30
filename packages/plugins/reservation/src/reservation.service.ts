@@ -80,8 +80,10 @@ export class ReservationService {
                 `reserve-order:${orderId}`,
                 async txCtx => {
                     const reservationRepo = this.connection.getRepository(txCtx, Reservation);
-                    if ((await this.readApprovalState(txCtx, orderId)) === 'AWAITING_APPROVAL') {
-                        throw new ApprovalPendingError();
+                    const approvalState = await this.readApprovalState(txCtx, orderId);
+                    if (approvalState === 'AWAITING_APPROVAL') throw new ApprovalPendingError();
+                    if (approvalState === 'NEEDS_MANAGER_DECISION') {
+                        throw new ApprovalPendingError('APPROVAL_NOT_PASSED');
                     }
 
                     const existingActive = await findBounded(reservationRepo, {

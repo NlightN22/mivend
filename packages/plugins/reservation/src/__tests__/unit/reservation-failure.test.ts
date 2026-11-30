@@ -7,6 +7,7 @@ import {
     InvalidMultiplicityError,
     OrderNotEligibleError,
 } from '../../reservation-errors';
+import { ApprovalPendingError } from '../../reservation-errors';
 import { ReservationFailureService } from '../../reservation-failure.service';
 import {
     describeReservationFailure,
@@ -114,6 +115,16 @@ describe('ReservationFailureService.toStaffError', () => {
 
         expect(staffError.message).toBe('Not enough stock: SKU 574726: need 2, available 0');
     });
+
+    it.each(['APPROVAL_PENDING', 'APPROVAL_NOT_PASSED'] as const)(
+        'keeps the stable code %s in the error extensions for the portal',
+        async code => {
+            const staffError = await service.toStaffError(ctx, new ApprovalPendingError(code));
+            expect(
+                (staffError as unknown as { extensions: { code: string } }).extensions.code,
+            ).toBe(code);
+        },
+    );
 
     it('hands any other error back untouched', async () => {
         const error = new Error('db down');

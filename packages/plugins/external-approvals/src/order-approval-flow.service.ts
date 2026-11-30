@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { HistoryEntryType } from '@vendure/common/lib/generated-types';
-import { EventBus, HistoryService, Logger } from '@vendure/core';
+import { Logger } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
 import {
     ReservationFailureService,
@@ -10,8 +9,7 @@ import {
 } from '@mivend/plugin-reservation';
 
 import { ApprovalCancelService, ORDER_CANCEL_REASON } from './approval-cancel.service';
-import { MANAGER_OVERRIDE_APPROVAL_CODE, blocksExport } from './approval-state';
-import { OrderApprovalOverriddenEvent } from './order-approval-overridden.event';
+import { blocksExport } from './approval-state';
 import { stateAfter } from './order-approval-state';
 import { SqlOrderFlowStore } from './order-flow.store';
 import type { OrderFlowStore } from './order-flow.store';
@@ -53,8 +51,6 @@ export class OrderApprovalFlowService {
     constructor(
         private readonly store: SqlOrderFlowStore,
         private readonly reserver: SqlReserveForApproval,
-        private readonly eventBus: EventBus,
-        private readonly history: HistoryService,
         private readonly cancel: ApprovalCancelService,
     ) {}
 
@@ -72,48 +68,6 @@ export class OrderApprovalFlowService {
             }
         }
         return released;
-    }
-
-    async sweepManualHeld(ctx: RequestContext): Promise<number> {
-        let overridden = 0;
-        for (const id of await this.store.findManualHeld(ctx, SWEEP_LIMIT)) {
-            try {
-                if (await this.applyManagerOverride(ctx, id)) overridden += 1;
-            } catch (error) {
-                Logger.error(`Manager override of order ${id} failed: ${String(error)}`, loggerCtx);
-            }
-        }
-        return overridden;
-    }
-
-    async applyManagerOverride(ctx: RequestContext, orderId: number): Promise<boolean> {
-        const changed = await this.store.inLock(ctx, orderId, async tx => {
-            const row = await this.store.read(tx, orderId);
-            if (row?.approvalState !== 'NEEDS_MANAGER_DECISION') return false;
-            const manual = await this.store.manualReservation(tx, orderId);
-            if (!manual) return false;
-            await this.store.write(
-                tx,
-                orderId,
-                stateAfter(row.approvalState, 'manager-approved'),
-                MANAGER_OVERRIDE_APPROVAL_CODE,
-            );
-            await this.store.recordOverride(tx, orderId, manual.administratorId);
-            await this.history.createHistoryEntryForOrder(
-                {
-                    ctx: tx,
-                    orderId,
-                    type: HistoryEntryType.ORDER_NOTE,
-                    data: {
-                        note: `Approved by a manager without the external approval (administrator ${manual.administratorId ?? 'unknown'})`,
-                    },
-                },
-                false,
-            );
-            return true;
-        });
-        if (changed) await this.eventBus.publish(new OrderApprovalOverriddenEvent(ctx, orderId));
-        return changed;
     }
 
     async applyCancelled(ctx: RequestContext, orderId: number): Promise<boolean> {

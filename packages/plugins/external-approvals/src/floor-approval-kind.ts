@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { TransactionalConnection } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
-import { ctxQuery, ctxQueryBounded, MANAGER_OVERRIDE_APPROVAL_CODE } from 'shared';
+import { ctxQueryBounded } from 'shared';
 
 import type { ApprovalBodyOptions, ApprovalKind, ApprovalKindLoad } from './approval-kind';
 import type { FloorFacts } from './floor-facts';
@@ -33,13 +33,6 @@ export class FloorApprovalKind implements ApprovalKind {
                     code: loaded.code,
                 },
             };
-        }
-        if (
-            loaded.approvalState === 'APPROVED' &&
-            loaded.approvalReason === MANAGER_OVERRIDE_APPROVAL_CODE &&
-            !(await this.hasRequest(ctx, loaded.orderUuid))
-        ) {
-            return { required: false, reason: 'released by a manager' };
         }
         return { ...loaded, required: true };
     }
@@ -75,16 +68,5 @@ export class FloorApprovalKind implements ApprovalKind {
             if (ids.length >= limit) break;
         }
         return ids;
-    }
-
-    private async hasRequest(ctx: RequestContext, orderUuid: string): Promise<boolean> {
-        const [row] = await ctxQuery<Array<{ found: boolean }>>(
-            this.connection,
-            ctx,
-            `SELECT EXISTS (SELECT 1 FROM external_approval_request
-                             WHERE "orderUuid" = $1 AND "approvalType" = $2) AS found`,
-            [orderUuid, FLOOR_APPROVAL_TYPE],
-        );
-        return row?.found === true;
     }
 }

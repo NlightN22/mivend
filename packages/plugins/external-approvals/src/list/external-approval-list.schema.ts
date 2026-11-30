@@ -14,7 +14,7 @@ export const externalApprovalListSchema = gql`
         subject: String
         requestNumber: String
         createdAt: DateTime!
-        "queued, waiting, approved, rejected, returned, cancelled, manager-approved, not-required or failed."
+        "queued, waiting, approved, rejected, returned, cancelled, not-required or failed."
         state: String!
         httpStatus: Int
         "Card in the approvals service; null until the service has answered with an approval id."

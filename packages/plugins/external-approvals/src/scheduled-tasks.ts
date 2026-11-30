@@ -59,17 +59,13 @@ export function createResultRetentionTask(options: ExternalApprovalsOptions): Sc
 export function createApprovedReleaseSweepTask(options: ExternalApprovalsOptions): ScheduledTask {
     return new ScheduledTask({
         id: 'external-approvals-approved-release-sweep',
-        description:
-            'Releases approved orders and applies manager overrides whose event was lost (central only).',
+        description: 'Releases approved orders whose event was lost (central only).',
         schedule: cronEveryMs(SWEEP_EVERY_MS),
         execute: async ({ injector }) => {
             if (options.instanceType !== 'central') return { skipped: true };
             const ctx = await injector.get(RequestContextService).create({ apiType: 'admin' });
             const flow = injector.get(OrderApprovalFlowService);
-            return {
-                released: await flow.sweepApprovedHeld(ctx),
-                overridden: await flow.sweepManualHeld(ctx),
-            };
+            return { released: await flow.sweepApprovedHeld(ctx) };
         },
     });
 }

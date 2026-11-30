@@ -85,11 +85,6 @@ describe('computeOrderApproval', () => {
         expect(computeOrderApproval([newer, old, approved(CREDIT)]).state).toBe('APPROVED');
     });
 
-    it('counts a manager-approved request as approved', () => {
-        const overridden = [snap(CREDIT, 'completed', 'manager-approved'), approved(FLOOR)];
-        expect(computeOrderApproval(overridden).state).toBe('APPROVED');
-    });
-
     it('ignores kinds that are no longer required', () => {
         const result = computeOrderApproval([approved(CREDIT), rejected(FLOOR)], {
             requiredTypes: new Set([CREDIT]),
@@ -98,12 +93,5 @@ describe('computeOrderApproval', () => {
         expect(computeOrderApproval([open(FLOOR)], { requiredTypes: new Set() }).state).toBe(
             'NOT_REQUIRED',
         );
-    });
-
-    it('a manager override turns a blocked order into APPROVED with the override code', () => {
-        const result = computeOrderApproval([rejected(CREDIT), open(FLOOR)], {
-            managerOverride: true,
-        });
-        expect(result).toEqual({ state: 'APPROVED', reason: 'MANAGER_OVERRIDE', detail: null });
     });
 });

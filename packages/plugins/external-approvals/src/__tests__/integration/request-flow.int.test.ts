@@ -12,7 +12,6 @@ import {
 import { CreditApprovalKind } from '../../credit-approval-kind';
 import { CreditFactsService } from '../../credit-facts.service';
 import { ExternalApprovalRequestService } from '../../external-approval-request.service';
-import { SqlOrderFlowStore } from '../../order-flow.store';
 import { planOutcome } from '../../outcome-plan';
 import { SqlRequestOutbox } from '../../request-outbox.store';
 import { RequestSweepService } from '../../request-sweep.service';
@@ -377,7 +376,7 @@ describe('placement trigger SQL and sweep', () => {
         expect(await rowsOf(missing.uuid)).toHaveLength(1);
         expect(await rowsOf(other.uuid)).toHaveLength(0);
     });
-    it('two registered kinds make two independent requests; the override completes both', async () => {
+    it('two registered kinds make two independent requests', async () => {
         const order = await seedOrder();
         const second = {
             approvalType: 'kind.second',
@@ -403,8 +402,5 @@ describe('placement trigger SQL and sweep', () => {
         expect(await service.ensureRequested(ctx, order.id)).toBe('unchanged');
         const rows = await typedRowsOf(order.uuid);
         expect(rows.map(r => r.approvalType)).toEqual(['credit.limit-exceeded', 'kind.second']);
-        await new SqlOrderFlowStore(connection as never).recordOverride(ctx, order.id, '1');
-        const after = await typedRowsOf(order.uuid);
-        expect(after.map(r => r.status)).toEqual(['completed', 'completed']);
     });
 });

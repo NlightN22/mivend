@@ -14,10 +14,7 @@ import {
     COURIER_POINT_UNCONFIRMED_SKIP_REASON,
     COURIER_WITHOUT_POINT_SKIP_REASON,
 } from '../order-submitted.builder';
-import {
-    OrderApprovalOverriddenEvent,
-    OrderApprovalResolvedEvent,
-} from '@mivend/plugin-external-approvals';
+import { OrderApprovalResolvedEvent } from '@mivend/plugin-external-approvals';
 import { APPROVAL_SKIP_REASON } from './approval-send-hold';
 import { HELD_SKIP_REASON } from './order-send-hold.service';
 
@@ -55,12 +52,6 @@ export class HeldSendRedriveService implements OnApplicationBootstrap {
         subscribeAndLog(
             this.eventBus,
             OrderApprovalResolvedEvent,
-            event => this.redrive(String(event.orderId)),
-            loggerCtx,
-        );
-        subscribeAndLog(
-            this.eventBus,
-            OrderApprovalOverriddenEvent,
             event => this.redrive(String(event.orderId)),
             loggerCtx,
         );

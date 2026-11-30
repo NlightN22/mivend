@@ -87,16 +87,13 @@ describe('external approval view', () => {
         });
     });
 
-    it('shows a different hint for an approval that is a manager override', () => {
-        expect(approvalHintKey('APPROVED', 'MANAGER_OVERRIDE')).toBe(
-            'externalApprovals.order.hint.APPROVED_OVERRIDE',
-        );
-        expect(approvalHintKey('APPROVED', null)).toBe('externalApprovals.order.hint.APPROVED');
-        expect(approvalHintKey('NEEDS_MANAGER_DECISION', 'REQUEST_FAILED')).toBe(
+    it('has one hint per state and no manager override hint', () => {
+        expect(approvalHintKey('APPROVED')).toBe('externalApprovals.order.hint.APPROVED');
+        expect(approvalHintKey('NEEDS_MANAGER_DECISION')).toBe(
             'externalApprovals.order.hint.NEEDS_MANAGER_DECISION',
         );
-        expect(en.order.hint.APPROVED_OVERRIDE).toBeTruthy();
-        expect(ru.order.hint.APPROVED_OVERRIDE).toBeTruthy();
+        expect('APPROVED_OVERRIDE' in en.order.hint).toBe(false);
+        expect('MANAGER_OVERRIDE' in ru.order.reasonCode).toBe(false);
     });
 
     it('shows the HTTP status once when the detail repeats it', () => {

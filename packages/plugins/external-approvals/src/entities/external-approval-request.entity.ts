@@ -10,12 +10,7 @@ export type ExternalApprovalRequestStatus =
     | 'completed'
     | 'failed';
 
-export type ExternalApprovalOutcome =
-    | 'approved'
-    | 'rejected'
-    | 'returned'
-    | 'cancelled'
-    | 'manager-approved';
+export type ExternalApprovalOutcome = 'approved' | 'rejected' | 'returned' | 'cancelled';
 
 @Entity()
 @Index('IDX_external_approval_request_doc_version', ['orderUuid', 'approvalType', 'version'], {

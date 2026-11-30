@@ -213,7 +213,19 @@ describe('ReservationService', () => {
             ).rejects.toBeInstanceOf(ApprovalPendingError);
         });
 
-        it.each(['NEEDS_MANAGER_DECISION', 'APPROVED', 'NOT_REQUIRED'])(
+        it('refuses every trigger after a failed approval: no manager override', async () => {
+            orderRepo.findOne.mockResolvedValue(withApproval('NEEDS_MANAGER_DECISION'));
+            const refused = service.confirmOrder(ctx, 'order-1', 3);
+            await expect(refused).rejects.toBeInstanceOf(ApprovalPendingError);
+            await expect(refused).rejects.toMatchObject({ approvalCode: 'APPROVAL_NOT_PASSED' });
+            await expect(
+                service.reserveOrder(ctx, 'order-1', 3, 'auto-trust-rule'),
+            ).rejects.toBeInstanceOf(ApprovalPendingError);
+            expect(reservationRepo.save).not.toHaveBeenCalled();
+            expect(eventBus.publish).not.toHaveBeenCalled();
+        });
+
+        it.each(['APPROVED', 'NOT_REQUIRED'])(
             'allows a confirmation in %s',
             async approvalState => {
                 orderRepo.findOne.mockResolvedValue(withApproval(approvalState));

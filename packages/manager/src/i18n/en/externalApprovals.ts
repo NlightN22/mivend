@@ -43,16 +43,19 @@ export default {
             APPROVAL_RETURNED: 'The approval was returned for rework',
             APPROVAL_CANCELLED: 'The approval was cancelled',
             PRICE_BELOW_FLOOR:
-                'A line price is below the allowed minimum. The order is held: change the price, or confirm the order yourself as a manager decision.',
+                'A line price is below the allowed minimum. The order is held: change the order or cancel it.',
             FLOOR_PRODUCT_WITHOUT_ERP_ID:
-                'A product on the order has no ERP identifier, so the price check cannot be requested. The order is held: confirm it yourself as a manager decision or ask for the product data to be fixed.',
-            MANAGER_OVERRIDE: 'Approved by a manager without the external approval',
+                'A product on the order has no ERP identifier, so the price check cannot be requested. The order is held: ask for the product data to be fixed and change the order, or cancel it.',
+            FLOOR_NO_MANAGER:
+                'The price check cannot be requested because the customer has no assigned manager. The order is held: assign a manager and change the order, or cancel it.',
+            CREDIT_NO_MANAGER:
+                'The credit limit is exceeded but the customer has no assigned manager, so the approval cannot be requested. The order is held: assign a manager and change the order, or cancel it.',
         },
         hint: {
             AWAITING_APPROVAL: 'The order is not sent to the ERP until the approval arrives.',
-            NEEDS_MANAGER_DECISION: 'The approval did not pass; decide what to do with the order.',
+            NEEDS_MANAGER_DECISION:
+                'The approval did not pass or cannot be requested. Change the order or cancel it; it cannot be confirmed by hand.',
             APPROVED: 'The approval passed.',
-            APPROVED_OVERRIDE: 'The order is released by a manager decision.',
         },
     },
     list: {
@@ -83,7 +86,6 @@ export default {
             queued: 'Queued for sending',
             waiting: 'Waiting',
             approved: 'Approved',
-            'manager-approved': 'Approved by a manager',
             rejected: 'Rejected',
             returned: 'Returned',
             cancelled: 'Cancelled',

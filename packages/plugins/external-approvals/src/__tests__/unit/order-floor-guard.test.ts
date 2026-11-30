@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import type { ApprovalState } from '../../approval-state';
 import type { FloorLoad } from '../../floor-facts.service';
 import { floorFacts } from '../fixtures/floor-facts';
 import { bodyHash } from '../../canonical-json';
@@ -55,15 +56,16 @@ describe('OrderFloorGuardService', () => {
         expect(await guard(request()).blocksSend(ctx, 7)).toBe(true);
     });
 
-    it('passes a manager override and blocks a held order otherwise', async () => {
-        const hold = (reason: string | null): FloorLoad => ({
+    it('blocks a held order in every approval state', async () => {
+        const hold = (approvalState: ApprovalState, code: string): FloorLoad => ({
             outcome: 'decision',
             orderId: 7,
-            approvalState: 'APPROVED',
-            approvalReason: reason,
-            code: 'FLOOR_PRODUCT_WITHOUT_ERP_ID',
+            approvalState,
+            approvalReason: null,
+            code,
         });
-        expect(await guard(hold('MANAGER_OVERRIDE')).blocksSend(ctx, 7)).toBe(false);
-        expect(await guard(hold(null)).blocksSend(ctx, 7)).toBe(true);
+        for (const state of ['APPROVED', 'NOT_REQUIRED', 'NEEDS_MANAGER_DECISION'] as const) {
+            expect(await guard(hold(state, 'FLOOR_NO_MANAGER')).blocksSend(ctx, 7)).toBe(true);
+        }
     });
 });

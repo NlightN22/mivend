@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { TransactionalConnection } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
-import { ctxQuery, MANAGER_OVERRIDE_APPROVAL_CODE } from 'shared';
+import { ctxQuery } from 'shared';
 
 import { bodyHash } from './canonical-json';
 import { FloorFactsService } from './floor-facts.service';
@@ -21,12 +21,6 @@ export class OrderFloorGuardService {
     async blocksSend(ctx: RequestContext, orderId: number | string): Promise<boolean> {
         const loaded = await this.facts.load(ctx, orderId);
         if (loaded.outcome === 'none') return false;
-        if (
-            loaded.approvalState === 'APPROVED' &&
-            loaded.approvalReason === MANAGER_OVERRIDE_APPROVAL_CODE
-        ) {
-            return false;
-        }
         if (loaded.outcome === 'decision') return true;
         const [latest] = await ctxQuery<
             Array<{ bodyHash: string; status: string; outcome: string | null }>

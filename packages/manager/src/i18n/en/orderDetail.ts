@@ -48,6 +48,10 @@ export default {
         daysInvalid: 'Reservation period must be a positive number of days',
         extendInvalid: 'Extension must be a positive number of days',
         confirmFailed: 'Could not confirm the order',
+        approvalPending:
+            'The order is waiting for an external approval and cannot be confirmed yet.',
+        approvalNotPassed:
+            'The external approval did not pass. Change the order or cancel it; it cannot be confirmed by hand.',
         extendFailed: 'Could not extend the reservation',
         releaseFailed: 'Could not release the reservation',
     },

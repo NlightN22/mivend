@@ -19,12 +19,16 @@ export class OrderNotEligibleError extends Error {
     readonly code = 'ORDER_NOT_ELIGIBLE';
 }
 
-// The order waits for an external approval; only the approval result or a decision after it releases the order.
-export class ApprovalPendingError extends OrderNotEligibleError {
-    readonly approvalCode = 'APPROVAL_PENDING';
+export type ApprovalBlockCode = 'APPROVAL_PENDING' | 'APPROVAL_NOT_PASSED';
 
-    constructor() {
-        super('The order is waiting for an external approval and cannot be confirmed yet');
+// Only an approved result releases the order; a failed approval is never overridden: change the order or cancel it.
+export class ApprovalPendingError extends OrderNotEligibleError {
+    constructor(readonly approvalCode: ApprovalBlockCode = 'APPROVAL_PENDING') {
+        super(
+            approvalCode === 'APPROVAL_PENDING'
+                ? 'The order is waiting for an external approval and cannot be confirmed yet'
+                : 'The external approval did not pass: change the order or cancel it',
+        );
     }
 }
 

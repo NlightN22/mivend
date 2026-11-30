@@ -39,9 +39,7 @@ const reasonView = computed(() => (props.reason ? approvalReasonView(props.reaso
             <MvStatusBadge :variant="approvalStateVariant(state ?? '')">{{
                 t(approvalStateLabelKey(state ?? ''))
             }}</MvStatusBadge>
-            <span class="external-approval__hint">{{
-                t(approvalHintKey(state ?? '', reason))
-            }}</span>
+            <span class="external-approval__hint">{{ t(approvalHintKey(state ?? '')) }}</span>
         </p>
         <p v-if="isFloorApprovalReason(reason)" class="external-approval__reason">
             <span class="external-approval__hint">{{ t('externalApprovals.order.kind') }}</span>
@@ -49,7 +47,9 @@ const reasonView = computed(() => (props.reason ? approvalReasonView(props.reaso
         </p>
         <p v-if="reasonView" class="external-approval__reason">
             <span>
-                <span class="external-approval__hint">{{ t('externalApprovals.order.reason') }}</span>
+                <span class="external-approval__hint">{{
+                    t('externalApprovals.order.reason')
+                }}</span>
                 {{ reasonView.key ? t(reasonView.key) : reasonView.text }}
                 <span v-if="detail" class="external-approval__hint">{{ detail }}</span>
             </span>

@@ -13,9 +13,6 @@ export const CARD_AMOUNT_CHANGED_CODE = 'CARD_AMOUNT_CHANGED' as const;
 // An over-limit order of a customer without an assigned manager is declined at placement with this code.
 export const NO_ASSIGNED_MANAGER_CODE = 'NO_ASSIGNED_MANAGER' as const;
 
-// Stored in Order.approvalReason when a manager approved an order the external approval had not approved.
-export const MANAGER_OVERRIDE_APPROVAL_CODE = 'MANAGER_OVERRIDE' as const;
-
 // Stable codes stored in Order.approvalReason; the detail text goes to Order.approvalDetail.
 export const APPROVAL_REASON_CODES = [
     'REQUEST_FAILED',
@@ -23,7 +20,9 @@ export const APPROVAL_REASON_CODES = [
     'APPROVAL_RETURNED',
     'APPROVAL_CANCELLED',
     'PRICE_BELOW_FLOOR',
-    MANAGER_OVERRIDE_APPROVAL_CODE,
+    'FLOOR_PRODUCT_WITHOUT_ERP_ID',
+    'FLOOR_NO_MANAGER',
+    'CREDIT_NO_MANAGER',
 ] as const;
 export type ApprovalReasonCode = (typeof APPROVAL_REASON_CODES)[number];
 
