@@ -49,19 +49,6 @@ export function decidePlacement(input: PlacementInput): PlacementDecision {
     };
 }
 
-// An over-limit order waits for the customer's manager; without one nobody can release it, so it is refused at once.
-export function isRefusedForNoManager(
-    decision: PlacementDecision,
-    hasManager: boolean,
-    floorApproval = false,
-): boolean {
-    return (
-        (decision.creditLimitExceeded || floorApproval) &&
-        decision.route === 'manager-confirmation' &&
-        !hasManager
-    );
-}
-
 // Card pays the debt above the limit that already exists plus the whole order (kopecks).
 export function payableAmountKopecks(
     form: PaymentForm,

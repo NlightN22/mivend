@@ -1,11 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { NO_ASSIGNED_MANAGER_CODE as SHARED_NO_ASSIGNED_MANAGER_CODE } from 'shared';
 import {
     cardExcess,
     cardPaymentMetadata,
     isCardAmountChanged,
-    NO_ASSIGNED_MANAGER_CODE,
-    isNoAssignedManager,
     orderedForms,
     placementMetadata,
     proformaPrintRoute,
@@ -89,8 +86,6 @@ describe('checkout policy helpers', () => {
 
     it('recognises the amount-changed decline by its code', () => {
         expect(isCardAmountChanged('CARD_AMOUNT_CHANGED: again')).toBe(true);
-        expect(isNoAssignedManager('NO_ASSIGNED_MANAGER: assign one')).toBe(true);
-        expect(isNoAssignedManager('PAYMENT_DECLINED')).toBe(false);
         expect(isCardAmountChanged('declined')).toBe(false);
         expect(isCardAmountChanged(undefined)).toBe(false);
     });
@@ -130,11 +125,5 @@ describe('proformaPrintRoute', () => {
             path: '/proforma-invoices/42',
             query: { print: '1' },
         });
-    });
-});
-
-describe('NO_ASSIGNED_MANAGER_CODE', () => {
-    it('mirrors the shared code the server declines with', () => {
-        expect(NO_ASSIGNED_MANAGER_CODE).toBe(SHARED_NO_ASSIGNED_MANAGER_CODE);
     });
 });

@@ -125,9 +125,10 @@ describe('request resweep selection', () => {
         await order(10, 'NEEDS_MANAGER_DECISION', 'FLOOR_NO_MANAGER');
         await order(11, 'NEEDS_MANAGER_DECISION', 'APPROVAL_REJECTED');
         await order(12, 'AWAITING_APPROVAL', null);
+        await order(13, 'NEEDS_MANAGER_DECISION', 'CREDIT_NO_MANAGER');
         const seen: number[] = [];
         await service(seen).reevaluateHeld();
-        expect(seen).toEqual([10]);
+        expect(seen).toEqual([10, 13]);
     });
 
     it('lets exactly one of concurrent next-version inserts win after a failed request', async () => {

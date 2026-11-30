@@ -92,16 +92,15 @@ describe('placement matrix on real data', () => {
         expect(decision.route).toBe('manager-confirmation');
     });
 
-    it('refuses an over-limit order of a customer without a manager, but not a within-limit one', async () => {
+    it('places an over-limit order of a customer without a manager on the manager route', async () => {
         const noManager = await h.addBuyer(100_000, 0, 14, null);
         await h.addOrder(noManager, 95_000);
-        const refused = await h.place(noManager, 10_000, 'cash');
-        expect(refused.refusedNoManager).toBe(true);
-        expect((await h.place(noManager, 1_000, 'cash')).refusedNoManager).toBe(false);
-        expect((await h.place(noManager, 10_000, 'card')).refusedNoManager).toBe(false);
-        const withManager = await h.addBuyer(100_000);
-        await h.addOrder(withManager, 95_000);
-        expect((await h.place(withManager, 10_000, 'cash')).refusedNoManager).toBe(false);
+        const placed = await h.place(noManager, 10_000, 'cash');
+        expect(placed.decision).toMatchObject({
+            route: 'manager-confirmation',
+            creditLimitExceeded: true,
+        });
+        expect((await h.place(noManager, 10_000, 'card')).decision.route).toBe('after-payment');
     });
 
     it('publishes the manager-wait flag only for the manager-confirmation route', async () => {

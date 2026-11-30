@@ -14,7 +14,6 @@ import {
     AWAITING_MANAGER_KEY,
     ctxQueryBounded,
     CARD_AMOUNT_CHANGED_CODE,
-    NO_ASSIGNED_MANAGER_CODE,
     CREDIT_ACKNOWLEDGED_KEY,
     CREDIT_LIMIT_EXCEEDED_KEY,
     DEFAULT_PREPAYMENT_RESERVE_DAYS,
@@ -33,19 +32,11 @@ import {
     DeferredCreditAssessmentService,
 } from './deferred-credit-assessment.service';
 import { PLACEMENT_CHECK_STAGE, placementCaseCode, type PlacementCaseKey } from './placement-cases';
-import {
-    decidePlacement,
-    isRefusedForNoManager,
-    payableAmountKopecks,
-    type PlacementDecision,
-} from './placement-policy';
+import { decidePlacement, payableAmountKopecks, type PlacementDecision } from './placement-policy';
 
 export const CARD_AMOUNT_CHANGED_MESSAGE = `${CARD_AMOUNT_CHANGED_CODE}: the amount to pay changed, confirm it again`;
 
-export const NO_ASSIGNED_MANAGER_MESSAGE = `${NO_ASSIGNED_MANAGER_CODE}: the order needs a manager's approval and the customer has no assigned manager, assign one first`;
-
 export interface PlacementResult {
-    refusedNoManager: boolean;
     amount: number;
     amountChanged: boolean;
     decision: PlacementDecision;
@@ -111,11 +102,6 @@ export class CreditPlacementService {
             const amount = payableAmountKopecks(form, order.totalWithTax, assessment.excessKopecks);
             const expected = inputMetadata[EXPECTED_AMOUNT_KEY];
             return {
-                refusedNoManager: isRefusedForNoManager(
-                    decision,
-                    Boolean(counterparty?.managerErpId),
-                    floorApproval,
-                ),
                 amount,
                 amountChanged: typeof expected === 'number' && expected !== amount,
                 decision,

@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { PaymentForm } from 'shared';
 
-import {
-    isRefusedForNoManager,
-    decidePlacement,
-    payableAmountKopecks,
-} from '../../placement-policy';
+import { decidePlacement, payableAmountKopecks } from '../../placement-policy';
 
 const base = { limitControlled: true, exceeded: false, allowExceeding: false, acknowledged: false };
 
@@ -69,42 +65,22 @@ describe('decidePlacement', () => {
     });
 });
 
+describe('over limit without a manager', () => {
+    it('is placed on the manager route, never refused', () => {
+        const decision = decidePlacement({ ...base, exceeded: true, form: 'cash' });
+        expect(decision).toMatchObject({
+            route: 'manager-confirmation',
+            creditLimitExceeded: true,
+        });
+    });
+});
+
 describe('payableAmountKopecks', () => {
     it('adds the existing excess to a card payment only', () => {
         expect(payableAmountKopecks('card', 2_000, 3_000)).toBe(5_000);
         expect(payableAmountKopecks('card', 2_000, 0)).toBe(2_000);
         expect(payableAmountKopecks('cash', 2_000, 3_000)).toBe(2_000);
         expect(payableAmountKopecks('bank-transfer', 2_000, 3_000)).toBe(2_000);
-    });
-});
-
-describe('isRefusedForNoManager', () => {
-    const over = { ...base, exceeded: true };
-    it.each<[string, Parameters<typeof decidePlacement>[0], boolean, boolean]>([
-        ['over the limit, no manager', { ...over, form: 'cash' }, false, true],
-        ['over the limit, manager assigned', { ...over, form: 'cash' }, true, false],
-        [
-            'over the limit, no manager, acknowledged and allowed',
-            { ...over, form: 'cash', allowExceeding: true, acknowledged: true },
-            false,
-            true,
-        ],
-        ['card cures the excess, no manager', { ...over, form: 'card' }, false, false],
-        ['within the limit, no manager', { ...base, form: 'cash' }, false, false],
-        [
-            'matrix hold within the limit, no manager',
-            { ...base, form: 'cash', confirmationHold: true },
-            false,
-            false,
-        ],
-        [
-            'no limit (prepayment), no manager',
-            { ...base, limitControlled: false, exceeded: true, form: 'cash' },
-            false,
-            false,
-        ],
-    ])('%s', (_name, input, hasManager, refused) => {
-        expect(isRefusedForNoManager(decidePlacement(input), hasManager)).toBe(refused);
     });
 });
 
@@ -127,10 +103,11 @@ describe('floor approval input', () => {
         expect(decision.route).toBe('manager-confirmation');
     });
 
-    it('refuses a floor-held order of a customer without a manager', () => {
+    it('places a floor-held order on the manager route whatever the manager assignment', () => {
         const decision = decidePlacement({ ...base, form: 'cash', floorApproval: true });
-        expect(isRefusedForNoManager(decision, false, true)).toBe(true);
-        expect(isRefusedForNoManager(decision, true, true)).toBe(false);
-        expect(isRefusedForNoManager(decision, false)).toBe(false);
+        expect(decision).toMatchObject({
+            route: 'manager-confirmation',
+            creditLimitExceeded: false,
+        });
     });
 });

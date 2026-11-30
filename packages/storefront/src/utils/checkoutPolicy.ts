@@ -1,8 +1,5 @@
 import type { PaymentForm } from 'shared';
 
-// Mirrors NO_ASSIGNED_MANAGER_CODE in `shared` (a runtime import would pull the server package into the bundle).
-export const NO_ASSIGNED_MANAGER_CODE = 'NO_ASSIGNED_MANAGER';
-
 export const PAYMENT_FORM_ORDER: PaymentForm[] = ['bank-transfer', 'card', 'cash'];
 
 export const METHOD_CODE_BY_FORM: Record<PaymentForm, string> = {
@@ -98,10 +95,6 @@ export function cardPaymentMetadata(
     return payableCardAmount === null
         ? { status }
         : { status, [EXPECTED_AMOUNT_KEY]: Math.round(payableCardAmount * 100) };
-}
-
-export function isNoAssignedManager(message: string | null | undefined): boolean {
-    return message?.startsWith(NO_ASSIGNED_MANAGER_CODE) === true;
 }
 
 export function isCardAmountChanged(message: string | null | undefined): boolean {

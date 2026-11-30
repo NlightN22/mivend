@@ -10,9 +10,6 @@ export const AWAITING_MANAGER_KEY = 'awaitingManagerConfirmation' as const;
 export const EXPECTED_AMOUNT_KEY = 'expectedAmountKopecks' as const;
 export const CARD_AMOUNT_CHANGED_CODE = 'CARD_AMOUNT_CHANGED' as const;
 
-// An over-limit order of a customer without an assigned manager is declined at placement with this code.
-export const NO_ASSIGNED_MANAGER_CODE = 'NO_ASSIGNED_MANAGER' as const;
-
 // Stable codes stored in Order.approvalReason; the detail text goes to Order.approvalDetail.
 export const APPROVAL_REASON_CODES = [
     'REQUEST_FAILED',

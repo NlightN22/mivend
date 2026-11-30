@@ -103,6 +103,24 @@ describe('held order re-evaluation', () => {
         expect(writes).toEqual(['AWAITING_APPROVAL']);
     });
 
+    it('awaits a held credit order once a manager is assigned to the customer', async () => {
+        const creditHold: ApprovalKindLoad = {
+            required: false,
+            reason: 'no manager',
+            managerDecision: {
+                orderId: 7,
+                approvalState: 'NEEDS_MANAGER_DECISION',
+                code: 'CREDIT_NO_MANAGER',
+            },
+        };
+        current = creditHold;
+        expect(await sweep([7]).reevaluateHeld()).toBe(0);
+        expect(settled).toEqual([['CREDIT_NO_MANAGER']]);
+        current = required;
+        expect(await sweep([7]).reevaluateHeld()).toBe(1);
+        expect(writes).toEqual(['AWAITING_APPROVAL']);
+    });
+
     it('leaves a hold that still applies untouched and creates nothing', async () => {
         current = hold;
         expect(await sweep([7]).reevaluateHeld()).toBe(0);
