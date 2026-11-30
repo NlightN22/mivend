@@ -461,6 +461,17 @@ base units and treating packaging as an order-time constraint, not a catalog-tim
 - Not modeled: a per-warehouse organization check. Reservation picks the warehouse by branch stock,
   the organization comes from the product's storage location; they are not cross-checked.
 
+### Which stock number is which (read before comparing with the ERP)
+
+| Field | Meaning | Source |
+| ----- | ------- | ------ |
+| `StockLevel.stockOnHand` | physical stock on the warehouse | ERP stock stream `quantity` (register of stock on warehouses) |
+| `StockLevel.stockAllocated` | mivend's OWN allocation counter (Vendure); not the ERP's reserve | mivend reservations |
+| `StockLevel.erpAvailableQuantity` (custom field) | the ERP's free quantity: on hand minus the TOTAL ERP reserve of every type | ERP stock stream `availableQuantity` |
+| active reservations | reservation rows of mivend orders | mivend |
+
+The ERP's reserve is never in `stockAllocated`: compare it with `erpAvailableQuantity` (reserve = `stockOnHand - erpAvailableQuantity`). Comparing the ERP reserve with `stockAllocated` once produced a false "the stream loses reserves" alarm. Organization stock (`stock_organization`) is a separate register and is unreliable for blocking while the ERP writes some shipments off twice; it only warns.
+
 ### One availability formula (#72, #66)
 
 - Per location: `freeQuantity` (`packages/plugins/reservation/src/free-stock.ts`) = `stockOnHand - stockAllocated -
