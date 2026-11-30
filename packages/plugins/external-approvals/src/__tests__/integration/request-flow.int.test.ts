@@ -55,6 +55,7 @@ class Payment {
 @Entity('integration_outbox')
 class IntegrationOutbox {
     @PrimaryGeneratedColumn() id!: number;
+    @Column({ name: 'event_type', type: 'varchar' }) eventType!: string;
     @Column({ type: 'varchar' }) status!: string;
     @Column({ name: 'last_error', type: 'text', nullable: true }) lastError!: string | null;
     @Column({ type: 'jsonb' }) payload!: Record<string, unknown>;
@@ -397,7 +398,10 @@ describe('placement trigger SQL and sweep', () => {
         const skipped = await seedOrder(null);
         const other = await seedOrder(null);
         await dataSource.query(
-            `INSERT INTO integration_outbox (status, last_error, payload) VALUES ('skipped', $1, $2), ('skipped', 'another reason', $3)`,
+            `INSERT INTO integration_outbox (event_type, status, last_error, payload) VALUES
+                ('order.confirmed', 'skipped', $1, $2),
+                ('order.confirmed', 'skipped', 'another reason', $3),
+                ('order.cancelled', 'skipped', $1, $3)`,
             [
                 CREDIT_SKIP_REASON,
                 JSON.stringify({ orderId: String(skipped.id) }),
