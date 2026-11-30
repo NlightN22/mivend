@@ -101,6 +101,18 @@ manager), not the counterparty visibility scope. `daysWithout` counts from the d
 the channel ended, or from its creation. The list uses the shared list filter engine (`name`, `departmentErpId`,
 `daysWithout`).
 
+## Escalation
+
+The scheduled task `territory-escalation` (hourly) notifies about active counterparties with no current record in an
+active channel for at least `territoryUnassignedGraceDays`: level 1 goes to the administrators holding the
+`department-head` role in the counterparty's department, level 2 (after a further `territoryUnassignedEscalationDays`)
+to the `general-director` role. A counterparty with no one to tell is left unrecorded and retried on the next pass.
+Idempotency: the ledger `territory_escalation` has one row per counterparty, channel, level and episode (the day the
+counterparty was last covered, or created), written with insert-or-ignore; a counterparty that loses its territory again
+starts a new episode. Each page of candidates is read, recorded and notified under the lock
+`territory-escalation:<channelId>` in one transaction, so a failed notification leaves no ledger row. Notices are one
+per recipient, level and department (a digest), not one per counterparty.
+
 ## Known follow-ups
 
 - Release grants for the new rights use release 1.1.70.

@@ -1,9 +1,14 @@
 import { LanguageCode, PluginCommonModule, VendurePlugin } from '@vendure/core';
+import { NotificationPlugin } from '@mivend/plugin-notification';
 import { AccessControlPlugin } from '@mivend/plugin-access-control';
 import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
 
 import { AdministratorDirectory } from './administrator-directory';
 import { territoriesApiExtensions } from './api/territories.schema';
+import { TerritoryEscalation } from './entities/territory-escalation.entity';
+import { EscalationRecipientsService } from './escalation-recipients.service';
+import { createTerritoryEscalationTask } from './territory-escalation.scheduled-task';
+import { TerritoryEscalationService } from './territory-escalation.service';
 import { SalesChannel } from './entities/sales-channel.entity';
 import { Territory } from './entities/territory.entity';
 import { TerritoryAssignee } from './entities/territory-assignee.entity';
@@ -28,8 +33,8 @@ interface GlobalSettingsDays {
 }
 
 @VendurePlugin({
-    imports: [PluginCommonModule, AccessControlPlugin, CounterpartyPlugin],
-    entities: [SalesChannel, Territory, TerritoryMember, TerritoryAssignee],
+    imports: [PluginCommonModule, AccessControlPlugin, CounterpartyPlugin, NotificationPlugin],
+    entities: [SalesChannel, Territory, TerritoryMember, TerritoryAssignee, TerritoryEscalation],
     providers: [
         AdministratorDirectory,
         SalesChannelService,
@@ -40,6 +45,8 @@ interface GlobalSettingsDays {
         TerritoryFillService,
         TerritoryCoverageService,
         TerritorySettingsService,
+        EscalationRecipientsService,
+        TerritoryEscalationService,
     ],
     exports: [TerritoryReadService],
     adminApiExtensions: {
@@ -64,6 +71,10 @@ interface GlobalSettingsDays {
                 'territoryUnassignedEscalationDays',
                 'Further days before the general director is notified',
             ),
+        ];
+        config.schedulerOptions.tasks = [
+            ...(config.schedulerOptions.tasks ?? []),
+            createTerritoryEscalationTask(),
         ];
         return config;
     },
