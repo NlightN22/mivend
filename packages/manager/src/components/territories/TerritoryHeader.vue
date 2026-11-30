@@ -23,7 +23,7 @@ const department = computed(
 );
 const assignee = computed(() => {
     const id = props.territory.currentAssigneeId;
-    return id ? (managers.value.find(o => o.value === id)?.label ?? '') : '';
+    return id ? (managers.value.find(o => o.value === id)?.label ?? `#${id}`) : '';
 });
 </script>
 

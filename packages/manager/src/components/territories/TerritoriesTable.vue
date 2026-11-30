@@ -97,7 +97,7 @@ watch(
 const departmentName = (erpId: string): string =>
     departmentOptions.value.find(o => o.value === erpId)?.label ?? erpId;
 const managerName = (id: string | null): string =>
-    id ? (managerOptions.value.find(o => o.value === id)?.label ?? '') : '';
+    id ? (managerOptions.value.find(o => o.value === id)?.label ?? `#${id}`) : '';
 
 const rows = computed(() =>
     list.items.value.map(item => ({

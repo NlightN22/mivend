@@ -49,7 +49,11 @@ export function buildTerritoryColumns(): AdvancedDataTableColumn[] {
             minWidth: 160,
             priority: 8,
             filterConfig: NOT_FILTERED,
-            ...entityFilter('department', { options: [], serverField: 'departmentErpId' }),
+            ...entityFilter('department', {
+                options: [],
+                serverField: 'departmentErpId',
+                nullable: false,
+            }),
         },
         {
             field: 'channel',
