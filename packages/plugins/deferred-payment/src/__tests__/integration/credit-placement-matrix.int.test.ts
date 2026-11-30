@@ -86,7 +86,7 @@ describe('confirmation matrix at placement (real Postgres)', () => {
         });
     });
 
-    it('lets the credit limit decide before the matrix when it is exceeded', async () => {
+    it('lets the credit limit decide before the matrix and always holds an over-limit order', async () => {
         const c = PLACEMENT_CASES[0];
         await h.setCasePolicy(c.code, 'hold');
         h.state.allowExceeding = true;
@@ -96,7 +96,10 @@ describe('confirmation matrix at placement (real Postgres)', () => {
         const acked = await h.place(buyer, 10_000, c.form, ORDER_ID, {
             creditLimitAcknowledged: true,
         });
-        expect(acked.decision).toMatchObject({ route: 'erp-now', creditLimitExceeded: true });
+        expect(acked.decision).toMatchObject({
+            route: 'manager-confirmation',
+            creditLimitExceeded: true,
+        });
     });
 
     it('does not apply the matrix to a card payment', async () => {

@@ -70,6 +70,9 @@ class ExternalApprovalRequest {
     @Column({ type: 'text', nullable: true }) cancelError!: string | null;
     @Column({ type: 'timestamptz', nullable: true }) cancelledAt!: Date | null;
     @Column({ type: 'varchar', nullable: true }) outcome!: string | null;
+    @Column({ type: 'text', nullable: true }) outcomeReason!: string | null;
+    @Column({ type: 'int', nullable: true }) httpStatus!: number | null;
+    @Column({ type: 'text', nullable: true }) lastError!: string | null;
     @Column({ type: 'varchar', nullable: true }) approvalId!: string | null;
 }
 
@@ -229,6 +232,7 @@ describe('floor request flow', () => {
                 overLimitPlaced: false,
                 approvalState: 'NOT_REQUIRED',
             }),
+            inLock: async (_ctx: unknown, _id: unknown, work: (c: unknown) => unknown) => work(ctx),
         };
         const assessment = {
             stillExceeded: async () => false,
@@ -332,7 +336,7 @@ describe('holds in every approval state and long-held orders', () => {
         const { id, uuid } = await seedOrder();
         await requests([creditStub()]).ensureRequested(ctx, id);
         await dataSource.query(
-            `UPDATE external_approval_request SET cancelKey = gen_random_uuid(), "cancelReason" = 'edit' WHERE "orderUuid" = $1`,
+            `UPDATE external_approval_request SET "cancelKey" = gen_random_uuid(), "cancelReason" = 'edit' WHERE "orderUuid" = $1`,
             [uuid],
         );
         await requests([creditStub()]).ensureRequested(ctx, id, new Set(['credit.limit-exceeded']));
