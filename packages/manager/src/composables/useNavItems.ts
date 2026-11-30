@@ -59,15 +59,17 @@ export function useNavItems(approvalsBadgeCount: Ref<number>): UseNavItems {
         const settlements: AppSidebarItem[] = authStore.hasPermission('ReadSettlementDocument')
             ? [{ label: t('shell.nav.settlements'), path: '/settlements', icon: 'settlements' }]
             : [];
-        const salesPlans: AppSidebarItem[] = authStore.hasPermission('ReadSalesPlans')
-            ? [{ label: t('shell.nav.salesPlans'), path: '/sales-plans', icon: 'salesPlans' }]
-            : [];
-        const territories: AppSidebarItem[] = authStore.hasPermission('ReadTerritories')
-            ? [
-                  { label: t('shell.nav.territories'), path: '/territories' },
-                  { label: t('shell.nav.territoryCoverage'), path: '/territory-coverage' },
-              ]
-            : [];
+        const planning: AppSidebarItem[] = [
+            ...(authStore.hasPermission('ReadSalesPlans')
+                ? [{ label: t('shell.nav.salesPlans'), path: '/sales-plans', icon: 'salesPlans' }]
+                : []),
+            ...(authStore.hasPermission('ReadTerritories')
+                ? [
+                      { label: t('shell.nav.territories'), path: '/territories', icon: 'territories' },
+                      { label: t('shell.nav.territoryCoverage'), path: '/territory-coverage', icon: 'territoryCoverage' },
+                  ]
+                : []),
+        ];
         const items: AppSidebarItem[] = [
             { label: t('shell.nav.dashboard'), path: '/', icon: 'dashboard' },
             ...(authStore.hasPermission('ReadCustomer')
@@ -77,8 +79,7 @@ export function useNavItems(approvalsBadgeCount: Ref<number>): UseNavItems {
                 ? [{ label: t('shell.nav.documents'), icon: 'documents', children: documents }]
                 : []),
             ...settlements,
-            ...salesPlans,
-            ...territories,
+            ...(planning.length ? [{ label: t('shell.nav.planning'), icon: 'planning', children: planning }] : []),
             ...(sales
                 ? [
                       {

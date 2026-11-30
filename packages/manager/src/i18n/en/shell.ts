@@ -7,6 +7,7 @@ export default {
         proformaInvoices: 'Proforma invoices',
         discounts: 'Discounts',
         settlements: 'Settlements',
+        planning: 'Planning',
         salesPlans: 'Sales plans',
         territories: 'Territories',
         territoryCoverage: 'Coverage and control',

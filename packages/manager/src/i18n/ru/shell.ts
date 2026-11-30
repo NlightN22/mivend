@@ -9,6 +9,7 @@ const shell: typeof en = {
         proformaInvoices: 'Счета на оплату',
         discounts: 'Скидки',
         settlements: 'Взаиморасчёты',
+        planning: 'Планирование',
         salesPlans: 'Планы продаж',
         territories: 'Территории',
         territoryCoverage: 'Покрытие и контроль',
