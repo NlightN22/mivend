@@ -55,7 +55,9 @@ The request side is tested against neutral schema copies in `packages/plugins/ex
 maintained by hand from the published contract. Each fixture carries an `x-source-contract` header (file name and
 sha256 of the published file it was derived from); a unit test fails when the header or the hash format is missing.
 Updating the contract means re-deriving the fixtures and recomputing the hash by hand (CI cannot read the published
-files).
+files). The `price.below-floor` fixture follows the final contract (`floorPrice` optional, `reason` enum, a `no-floor` line
+forbids `floorPrice`); the yaml was not available for it, so its hash is the sha256 of the service owner's written
+contract-change statement (quoted in the commit that changed the fixture), not of the file.
 
 ## Result consumer (central worker only)
 
@@ -125,13 +127,12 @@ in price-entry: the floor and purchase price are computed server side, ERP-origi
   the next version, the same body is a no-op). `initiator` is the customer's assigned manager (`Counterparty.managerErpId`).
 - Body: `counterparty`, `currency`, optional https `documentUrl`, and `lines[]` with `productId` (the product's ERP id,
   `product.customFields.externalId`), `productName`, `quantity`, `price`, `floorPrice` and `purchasePrice` (exact
-  decimals, per unit). Only the lines below the floor are sent. The multiplier never leaves Mivend, and `participants.purchaseResponsible`
-  is omitted because the product master carries no purchase responsible.
-- A line without any floor (`no-floor`) is not sent: the approvals service accepts it only after it ships a `reason` field.
-  Until then an order with a floor-less line, alone or together with below-floor lines (a partial request would hide it),
-  is held: `approvalState` `NEEDS_MANAGER_DECISION`, `approvalReason` `FLOOR_NO_FLOOR_LINE`, no request. A below-floor
-  product without an ERP id is held the same way (`FLOOR_PRODUCT_WITHOUT_ERP_ID`). Enabling the real request is the flag
-  `SEND_NO_FLOOR_LINES` in `floor-facts.ts` (the body already marks such a line with `reason: no-floor`).
+  decimals, per unit) and `reason` (`below-floor`, or `no-floor`). Lines below the floor and lines without any floor are
+  sent together in one request: a `below-floor` line carries `floorPrice`, a `no-floor` line carries none (the service
+  refuses one that does) and always goes to the purchaser step, which decides the price. The multiplier never leaves Mivend,
+  and `participants.purchaseResponsible` is omitted because the product master carries no purchase responsible.
+- A product on a flagged line without an ERP id cannot be requested: the order is held (`approvalState`
+  `NEEDS_MANAGER_DECISION`, `approvalReason` `FLOOR_PRODUCT_WITHOUT_ERP_ID`, no request).
 - A customer without an assigned manager is refused at placement like an over-limit one (`NO_ASSIGNED_MANAGER`).
 - Placement: the floor is an input of `decidePlacement` (`floorApproval`); a cash or deferred order with such a line goes to
   `manager-confirmation`, so the automatic reserve does not run, and the placement listener writes the request. A card

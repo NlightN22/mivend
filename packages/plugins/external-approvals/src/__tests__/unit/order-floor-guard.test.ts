@@ -55,13 +55,13 @@ describe('OrderFloorGuardService', () => {
         expect(await guard(request()).blocksSend(ctx, 7)).toBe(true);
     });
 
-    it('passes a manager override and blocks a floor-less hold otherwise', async () => {
+    it('passes a manager override and blocks a held order otherwise', async () => {
         const hold = (reason: string | null): FloorLoad => ({
             outcome: 'decision',
             orderId: 7,
             approvalState: 'APPROVED',
             approvalReason: reason,
-            code: 'FLOOR_NO_FLOOR_LINE',
+            code: 'FLOOR_PRODUCT_WITHOUT_ERP_ID',
         });
         expect(await guard(hold('MANAGER_OVERRIDE')).blocksSend(ctx, 7)).toBe(false);
         expect(await guard(hold(null)).blocksSend(ctx, 7)).toBe(true);

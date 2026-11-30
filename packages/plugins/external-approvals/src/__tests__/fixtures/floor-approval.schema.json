@@ -2,11 +2,11 @@
     "$schema": "http://json-schema.org/draft-07/schema#",
     "$id": "floor-approval.schema.json",
     "x-source-contract": {
-        "file": "approvals-api.v1.yaml (price.below-floor lines; the published schema was not available, derived from the agreed field list)",
-        "sha256": "c9dd53191ec7bb5cca4b1da40e4306043647bbeb7fecccc31021274af2a37df0"
+        "file": "approvals-api.v1.yaml (price.below-floor lines, final contract; the yaml was not available, the hash is the sha256 of the service owner's contract-change statement: see docs/external-approvals.md, Fixtures)",
+        "sha256": "9bec78de3b30a1a4d78d755673ec164f67ce8643e427981d023b2b76f3f55db9"
     },
     "title": "FloorApprovalLines",
-    "description": "Manually maintained neutral copy of the price.below-floor request fields. Re-derive it from the published contract when that is available.",
+    "description": "Manually maintained neutral copy of the price.below-floor request fields. The yaml itself was not available when the final contract shipped.",
     "type": "object",
     "required": ["approvalType", "lines", "initiator", "counterparty", "currency"],
     "properties": {
@@ -19,6 +19,12 @@
                 "type": "object",
                 "additionalProperties": false,
                 "required": ["productId", "productName", "quantity", "price"],
+                "if": {
+                    "properties": { "reason": { "const": "no-floor" } },
+                    "required": ["reason"]
+                },
+                "then": { "not": { "required": ["floorPrice"] } },
+                "else": { "required": ["floorPrice"] },
                 "properties": {
                     "productId": { "type": "string", "minLength": 1 },
                     "productName": { "type": "string" },

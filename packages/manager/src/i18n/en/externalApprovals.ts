@@ -44,8 +44,6 @@ export default {
             APPROVAL_CANCELLED: 'The approval was cancelled',
             PRICE_BELOW_FLOOR:
                 'A line price is below the allowed minimum. The order is held: change the price, or confirm the order yourself as a manager decision.',
-            FLOOR_NO_FLOOR_LINE:
-                'A line has no minimum price on record, so its price cannot be checked. The order is held: confirm the order yourself as a manager decision once the price is acceptable.',
             FLOOR_PRODUCT_WITHOUT_ERP_ID:
                 'A product on the order has no ERP identifier, so the price check cannot be requested. The order is held: confirm it yourself as a manager decision or ask for the product data to be fixed.',
             MANAGER_OVERRIDE: 'Approved by a manager without the external approval',

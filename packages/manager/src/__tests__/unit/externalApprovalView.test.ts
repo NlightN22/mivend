@@ -56,11 +56,7 @@ describe('external approval view', () => {
     });
 
     it('translates the floor reason codes in both languages and recognises the floor kind by them', () => {
-        for (const code of [
-            'PRICE_BELOW_FLOOR',
-            'FLOOR_NO_FLOOR_LINE',
-            'FLOOR_PRODUCT_WITHOUT_ERP_ID',
-        ]) {
+        for (const code of ['PRICE_BELOW_FLOOR', 'FLOOR_PRODUCT_WITHOUT_ERP_ID']) {
             expect(approvalReasonView(code).key).toBe(`externalApprovals.order.reasonCode.${code}`);
             expect(isFloorApprovalReason(code)).toBe(true);
         }

@@ -6,7 +6,7 @@ import createSchema from '../fixtures/create-approval.schema.json';
 import floorSchema from '../fixtures/floor-approval.schema.json';
 import { bodyOptions } from '../fixtures/credit-facts';
 import { floorFacts } from '../fixtures/floor-facts';
-import { FLOOR_NO_FLOOR_CODE, FLOOR_NO_PRODUCT_ID_CODE, planFloorRequest } from '../../floor-facts';
+import { FLOOR_NO_PRODUCT_ID_CODE, planFloorRequest } from '../../floor-facts';
 import { buildFloorRequestBody } from '../../floor-request-body';
 
 const ajv = addFormats(new Ajv({ allErrors: true, strict: false }));
@@ -33,6 +33,7 @@ describe('buildFloorRequestBody', () => {
                 productName: 'Product 1',
                 quantity: 3,
                 price: 99.99,
+                reason: 'below-floor',
                 floorPrice: 100.01,
                 purchasePrice: 80.05,
             },
@@ -41,6 +42,7 @@ describe('buildFloorRequestBody', () => {
                 productName: 'Product 2',
                 quantity: 1,
                 price: 0.29,
+                reason: 'below-floor',
                 floorPrice: 0.3,
             },
         ]);
@@ -62,6 +64,12 @@ describe('buildFloorRequestBody', () => {
         const built = buildFloorRequestBody({ ...floorFacts, lines }, 1, bodyOptions);
         expect(built.lines[0]).toMatchObject({ reason: 'no-floor' });
         expect(built.lines[0]).not.toHaveProperty('floorPrice');
+        expect(validateFloor({ ...built })).toBe(true);
+    });
+
+    it('the floor schema refuses a floor-less line that carries a floor price', () => {
+        const bad = { ...body, lines: [{ ...body.lines[0], reason: 'no-floor' }] };
+        expect(validateFloor(bad)).toBe(false);
     });
 });
 
@@ -84,10 +92,15 @@ describe('planFloorRequest', () => {
         expect(plan).toEqual({ kind: 'request', lines: [line('below-floor', 'q')] });
     });
 
-    it('holds an order with a floor-less line for a manager, mixed or not', () => {
-        const hold = { kind: 'manager-decision', code: FLOOR_NO_FLOOR_CODE };
-        expect(planFloorRequest([line('no-floor')])).toEqual(hold);
-        expect(planFloorRequest([line('below-floor'), line('no-floor')])).toEqual(hold);
+    it('sends floor-less lines alone or together with below-floor ones in one request', () => {
+        expect(planFloorRequest([line('no-floor')])).toEqual({
+            kind: 'request',
+            lines: [line('no-floor')],
+        });
+        expect(planFloorRequest([line('ok'), line('below-floor'), line('no-floor')])).toEqual({
+            kind: 'request',
+            lines: [line('below-floor'), line('no-floor')],
+        });
     });
 
     it('holds an order whose below-floor product has no ERP id', () => {

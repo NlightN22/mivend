@@ -39,7 +39,7 @@ vi.mock('../../order-approval-state', () => ({
 import type { ApprovalKind } from '../../approval-kind';
 import { ExternalApprovalRequestService } from '../../external-approval-request.service';
 import { FloorApprovalKind } from '../../floor-approval-kind';
-import { FLOOR_NO_FLOOR_CODE } from '../../floor-facts';
+import { FLOOR_NO_PRODUCT_ID_CODE } from '../../floor-facts';
 import { FLOOR_APPROVAL_TYPE } from '../../types';
 
 const creditKind: ApprovalKind = {
@@ -123,17 +123,19 @@ describe('floor kind next to the credit kind', () => {
         ]);
     });
 
-    it('holds an order with a floor-less line for a manager and sends nothing', async () => {
+    it('holds an order whose product has no ERP id for a manager and sends nothing', async () => {
         const hold: FloorLoad = {
             outcome: 'decision',
             orderId: 7,
             approvalState: 'NOT_REQUIRED',
             approvalReason: null,
-            code: FLOOR_NO_FLOOR_CODE,
+            code: FLOOR_NO_PRODUCT_ID_CODE,
         };
         expect(await service([floorKind(hold)]).ensureRequested(ctx, 7)).toBe('skipped');
         expect(rows).toHaveLength(0);
-        expect(writes).toEqual([{ state: 'NEEDS_MANAGER_DECISION', reason: FLOOR_NO_FLOOR_CODE }]);
+        expect(writes).toEqual([
+            { state: 'NEEDS_MANAGER_DECISION', reason: FLOOR_NO_PRODUCT_ID_CODE },
+        ]);
     });
 
     it('leaves an order that already waits on another approval alone when it is held', async () => {
@@ -142,7 +144,7 @@ describe('floor kind next to the credit kind', () => {
             orderId: 7,
             approvalState: 'AWAITING_APPROVAL',
             approvalReason: null,
-            code: FLOOR_NO_FLOOR_CODE,
+            code: FLOOR_NO_PRODUCT_ID_CODE,
         };
         await service([floorKind(hold)]).ensureRequested(ctx, 7);
         expect(writes).toEqual([]);

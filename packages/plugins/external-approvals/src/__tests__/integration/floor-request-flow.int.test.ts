@@ -13,7 +13,7 @@ import type { ApprovalKind } from '../../approval-kind';
 import { ExternalApprovalRequestService } from '../../external-approval-request.service';
 import { reevaluateEditedOrder } from '../../order-edit-reevaluation.service';
 import { FloorApprovalKind } from '../../floor-approval-kind';
-import { FLOOR_NO_FLOOR_CODE } from '../../floor-facts';
+import { FLOOR_NO_PRODUCT_ID_CODE } from '../../floor-facts';
 import type { FloorLoad } from '../../floor-facts.service';
 import { RequestSweepService } from '../../request-sweep.service';
 import { FLOOR_APPROVAL_TYPE } from '../../types';
@@ -243,18 +243,21 @@ describe('floor request flow', () => {
         ]);
     });
 
-    it('an order with a floor-less line is held for a manager with no request', async () => {
+    it('an order whose product has no ERP id is held for a manager with no request', async () => {
         const { id, uuid } = await seedOrder();
         const hold = (orderId: number): FloorLoad => ({
             outcome: 'decision',
             orderId,
             approvalState: 'NOT_REQUIRED',
             approvalReason: null,
-            code: FLOOR_NO_FLOOR_CODE,
+            code: FLOOR_NO_PRODUCT_ID_CODE,
         });
         await requests([floorKind(hold)]).ensureRequested(ctx, id);
         expect(await rowsOf(uuid)).toEqual([]);
-        expect(await stateOf(id)).toEqual({ s: 'NEEDS_MANAGER_DECISION', r: FLOOR_NO_FLOOR_CODE });
+        expect(await stateOf(id)).toEqual({
+            s: 'NEEDS_MANAGER_DECISION',
+            r: FLOOR_NO_PRODUCT_ID_CODE,
+        });
     });
 });
 

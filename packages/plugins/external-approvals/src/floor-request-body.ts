@@ -19,7 +19,7 @@ export interface FloorApprovalBody {
         price: number;
         floorPrice?: number;
         purchasePrice?: number;
-        reason?: 'no-floor';
+        reason: 'below-floor' | 'no-floor';
     }>;
 }
 
@@ -46,7 +46,7 @@ export function buildFloorRequestBody(
             price: kopecksToDecimal(l.unitPrice),
             ...(l.floorPrice === null
                 ? { reason: 'no-floor' as const }
-                : { floorPrice: kopecksToDecimal(l.floorPrice) }),
+                : { reason: 'below-floor' as const, floorPrice: kopecksToDecimal(l.floorPrice) }),
             ...(l.purchasePrice !== null && { purchasePrice: kopecksToDecimal(l.purchasePrice) }),
         })),
     };
