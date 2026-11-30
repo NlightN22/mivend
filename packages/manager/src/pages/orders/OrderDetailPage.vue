@@ -170,6 +170,7 @@ watch([orderId, reservations], () => {
                 :findings="findings"
                 :consequences="consequences"
                 :reservations="reservations"
+                :order-reserved="order.customFields.reservationState === 'RESERVED'"
                 :can-confirm="commands.canConfirm.value"
                 :can-reject="commands.canCancel.value"
                 @adjusted="data.reload"

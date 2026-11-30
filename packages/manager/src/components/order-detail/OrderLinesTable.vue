@@ -52,6 +52,7 @@ const props = defineProps<{
     findings: OrderCheckFinding[];
     consequences: Map<string, FindingConsequence>;
     reservations: OrderReservation[];
+    orderReserved: boolean;
     canConfirm: boolean;
     canReject: boolean;
 }>();
@@ -98,6 +99,7 @@ const rows = computed<OrderDocRow[]>(() =>
         findings: props.findings,
         availability: edit.availability.value,
         reservations: props.reservations,
+        orderReserved: props.orderReserved,
         requests: props.adjustmentRequests,
         lineDiscount: line => edit.lineDiscounts.value.get(line.id) ?? null,
     }).map(row =>

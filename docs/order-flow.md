@@ -15,7 +15,7 @@ tests all green). Only stage 7 (deliberately deferred, no target date) remains.*
 `stockLocationId`/`reservationGeneration`/`creationMethod`/`confirmedByAdministratorId`, a
 partial unique index enforces at most one active reservation per order line + stock location,
 `Order.customFields.reservationState` exists, and `ReservationService.reserveOrder()` is the
-single concurrency-safe (`StockLevel` row locking), idempotent, full-order-only entry point;
+single concurrency-safe (`StockLevel` row locking), idempotent entry point that reserves what is free (#437);
 `confirmOrder()` is now a thin wrapper over it.
 
 Stage 3 is also done — `ConfirmOrder` permission (covers confirm + release, granted to
@@ -230,14 +230,12 @@ for atomic stock reservation here.
 Track reservation state as its own field, not folded into Vendure's order state machine —
 order lifecycle, reservation, commercial approval, and ERP sync are four separate concerns;
 merging them into one state machine multiplies combinations fast. States needed for the
-full-order-only, synchronous model described above:
+synchronous model described above:
 
 `NOT_REQUIRED | AWAITING_CONFIRMATION | RESERVED | EXPIRED | RELEASED | FAILED`
 
-(Deliberately excludes `RESERVING`/`PARTIALLY_RESERVED` from an earlier draft of this
-recommendation — the reservation write is synchronous/atomic, so there's no meaningful
-"in-progress" state to observe, and partial reservation is explicitly out of scope for stage
-1 per "Full-order-only reservation" below.)
+(Deliberately excludes `RESERVING`/`PARTIALLY_RESERVED`: the write is synchronous/atomic, and a short
+order is simply `RESERVED` with less than ordered; the shortfall is read from the rows, see "Reserve what is free".)
 
 The manager-portal UI can compute and show a combined business status from `Order.state` +
 payment state + reservation state + approval state + ERP-sync state, without needing a
@@ -252,14 +250,27 @@ the queue is rendered — more reliable and matches this project's existing "pus
 into a real, queryable field" convention (see the `backend-plugin-rules` skill's Pagination section's
 `DiscountRegistryEntry` precedent for the same reasoning).
 
-### Full-order-only reservation (stage 1)
+### Reserve what is free (#437)
 
-Reserve the whole order or nothing: if any line can't be fully reserved, the operation
-doesn't proceed, any reservations already written within that attempt roll back, and the
-staff member sees exactly which lines failed and why. Partial reservation (splitting an
-order, waiting on partial restock) is a real feature but adds significant complexity
-(commercial re-approval on a changed order, the ERP integration complexity) — defer until there's
-a confirmed business need for it.
+The ERP never rejects an order for short stock: it reserves what is free, splits the line and carries on.
+`reserveOrder` does the same. Per line it takes the location with the most free stock (the one existing
+`freeQuantity`, under the stock-level lock) and reserves `min(ordered, max(free, 0))`; a line with nothing
+free gets no row. A short order is `RESERVED` (one `ReservationConfirmedEvent` per saved row), the
+shortfall is a warning, and the order goes on to the ERP. An order that got no stock at all is also
+`RESERVED`, with no rows, and is not reserved again later (`RESERVED` without rows is a finished attempt).
+Two concurrent reserves of one stock never over-reserve: the second gets only what is left.
+
+- **Manager portal:** the order card shows `Reserve x / y` per line and the "Reserved x of y" warning from
+  the rows and the order state (an unreserved line shows 0). This is not the `OrderLineShortfall` feature
+  (staff trimmed demand).
+- **ERP payload:** it always carries the full ordered quantity of every line. The order-level `warehouseId`
+  is the warehouse holding the most reserved quantity (ties by id); an order with no row uses the ERP id of
+  the first stock location of its branch; with none the send is skipped (`order has no warehouse for the ERP`).
+  `reserveUntil` is the earliest row deadline, or now plus the order's `reservationDays` when there is no row.
+- **Known gaps:** the ERP's own reserve is visible only through `erpAvailableQuantity`; the reserve-deadline
+  sweeps work on rows, so an order with no row is not cancelled at its deadline by mivend. Line edits
+  happen before the send and do not depend on the reserved quantity. `INSUFFICIENT_STOCK` stays in the
+  failure-reason enum for old orders only; no code produces it any more.
 
 ### TTL (decided)
 
@@ -482,6 +493,7 @@ The ERP's reserve is never in `stockAllocated`: compare it with `erpAvailableQua
   (`availableStock(productVariantId, orderId)`, the best single location of the order's branch), and the native
   stock checks/allocation (`BranchStockLocationStrategy`: same scope and cap, local reservations not visible there).
 - Tiers show the sum over the branch; a line reserves from one location, so the reservable number is the max.
+- The reserve takes that max per line, floored at 0, and the shortfall is a warning, not a refusal (see "Reserve what is free").
 
 ### Failed automatic reserve and the ERP's reserved quantity (#199)
 
@@ -491,8 +503,8 @@ The ERP's reserve is never in `stockAllocated`: compare it with `erpAvailableQua
   like `reservationState`), `reservationFailureDetail` (SKUs with need/available, or the missing ERP
   data such as "no active contract") and `reservationFailedAt`. A partial `customFields` update, never
   `save()` of an unhydrated Order. Any successful reserve clears all three. The order itself stays
-  `AWAITING_CONFIRMATION`. Missing ERP-export data and pack-size violations are treated like short
-  stock (recorded, not thrown out of the placement handler); anything else is recorded as
+  `AWAITING_CONFIRMATION`. Missing ERP-export data and pack-size violations are treated as expected failures
+  (recorded, not thrown out of the placement handler); anything else is recorded as
   `UNEXPECTED` and still rethrown.
 - **Manager portal:** a "Reservation failed" panel on the order page (reason and one line per SKU /
   missing item), a "Reserve failed" badge and a "Reservation failed" chip/filter in the order list
@@ -586,7 +598,7 @@ service call, not something inferred purely from an event having fired.
 ### Error handling
 
 Return structured errors, not a generic "confirmation failed" message: error code (e.g.
-`INSUFFICIENT_STOCK`, `RESERVATION_ALREADY_EXISTS`, `ORDER_NOT_ELIGIBLE`,
+`RESERVATION_ALREADY_EXISTS`, `ORDER_NOT_ELIGIBLE`,
 `INVALID_MULTIPLICITY`, `PAYMENT_NOT_CONFIRMED`, `ORDER_ALREADY_COMPLETED`,
 `ERP_SYNC_FAILED`, `CONCURRENT_RESERVATION_CONFLICT`) plus line/SKU/required-qty/available-
 qty/location context, so the manager-portal UI can show exactly what's wrong per line.

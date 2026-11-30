@@ -79,6 +79,8 @@ export interface LineRowInputs {
     findings: OrderCheckFinding[];
     availability: Map<string, OrderLineAvailability>;
     reservations: OrderReservation[];
+    // The order is reserved even when no row exists: an order that got no stock at all.
+    orderReserved?: boolean;
     requests: PriceAdjustmentRequestSummary[];
     // The server's view of the line: the signed-in employee's ceiling and the discount percent from the base price.
     lineDiscount?: (line: OrderDetailLine) => { max: number | null; percent: number | null } | null;
@@ -96,7 +98,8 @@ export function linePercent(
 export function buildLineRows(input: LineRowInputs): OrderLineRow[] {
     const byLine = findingsByLine(input.findings);
     const adjustments = adjustmentsByLine(input.lines, input.requests);
-    const reservationActive = input.reservations.some(r => r.status === 'active');
+    const reservationActive =
+        input.orderReserved === true || input.reservations.some(r => r.status === 'active');
     return input.lines.map(line => {
         const findings = byLine.get(line.id) ?? [];
         const view = lineCheckView(

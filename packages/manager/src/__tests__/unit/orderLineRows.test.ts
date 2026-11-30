@@ -62,6 +62,19 @@ describe('line reserve', () => {
         expect(rowOf([], [active(1)]).reserveShort).toBe(true);
     });
 
+    it('flags a line of a reserved order that got no stock at all', () => {
+        const row = buildLineRows({
+            lines: [line()],
+            findings: [],
+            availability: new Map(),
+            reservations: [],
+            orderReserved: true,
+            requests: [],
+        })[0];
+        expect(row.reserved).toBe(0);
+        expect(row.reserveShort).toBe(true);
+    });
+
     it('flags a price below the floor from its finding', () => {
         expect(rowOf([finding('order.below-floor-price')]).belowFloor).toBe(true);
     });
