@@ -16,4 +16,11 @@ export class AdministratorDirectory {
         if (!person) return undefined;
         return (person.customFields as { departmentId?: string | null }).departmentId ?? null;
     }
+
+    async erpIdOf(ctx: RequestContext, administratorId: string): Promise<string | null> {
+        const person = await this.connection
+            .getRepository(ctx, Administrator)
+            .findOneBy({ id: administratorId });
+        return (person?.customFields as { erpId?: string | null } | undefined)?.erpId ?? null;
+    }
 }

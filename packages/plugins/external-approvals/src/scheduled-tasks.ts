@@ -5,6 +5,8 @@ import { OrderApprovalFlowService } from './order-approval-flow.service';
 import { ResultRetentionService } from './result-retention';
 import { RequestSenderService } from './request-sender.service';
 import { PlanRequestSenderService } from './plan/plan-request-sender.service';
+import { TransferCancelSenderService } from './transfer/transfer-cancel-sender.service';
+import { TransferRequestSenderService } from './transfer/transfer-request-sender.service';
 import { RequestSweepService } from './request-sweep.service';
 import type { ExternalApprovalsOptions } from './types';
 
@@ -76,6 +78,21 @@ export function createPlanApprovalSenderTask(options: ExternalApprovalsOptions):
         execute: async ({ injector }) => {
             if (options.instanceType !== 'central') return { skipped: true };
             return injector.get(PlanRequestSenderService).processDue();
+        },
+    });
+}
+
+export function createTransferApprovalSenderTask(options: ExternalApprovalsOptions): ScheduledTask {
+    return new ScheduledTask({
+        id: 'external-approvals-transfer-sender',
+        description:
+            'Sends queued territory transfer approval requests and their cancellations (central only).',
+        schedule: cronEveryMs(SEND_EVERY_MS),
+        execute: async ({ injector }) => {
+            if (options.instanceType !== 'central') return { skipped: true };
+            const sent = await injector.get(TransferRequestSenderService).processDue();
+            const cancelled = await injector.get(TransferCancelSenderService).processDue();
+            return { claimed: sent.claimed, cancelled: cancelled.claimed };
         },
     });
 }

@@ -17,6 +17,7 @@
         "@mivend/plugin-access-control": "workspace:*",
         "@mivend/plugin-change-journal": "workspace:*",
         "@mivend/plugin-counterparty": "workspace:*",
+        "@mivend/plugin-numbering": "workspace:*",
         "@mivend/plugin-versioning": "workspace:*",
         "graphql-tag": "^2.12.6",
         "shared": "workspace:*"

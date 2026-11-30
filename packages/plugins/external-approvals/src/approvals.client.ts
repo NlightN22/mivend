@@ -20,6 +20,11 @@ export class ApprovalsClient {
     ) {}
 
     async createApproval(body: unknown, idempotencyKey: string): Promise<ApprovalsHttpResponse> {
+        const url = this.endpoint('/api/v1/approvals');
+        return this.post(url, body, idempotencyKey, await this.readApiKey());
+    }
+
+    private endpoint(path: string): URL {
         const { baseUrl } = this.options;
         if (!baseUrl) {
             throw new ApprovalsClientError(
@@ -27,14 +32,23 @@ export class ApprovalsClient {
                 'external approvals base URL is not configured',
             );
         }
-        const url = new URL('/api/v1/approvals', baseUrl);
+        const url = new URL(path, baseUrl);
         if (url.protocol !== 'https:' && !LOOPBACK_HOSTS.has(url.hostname)) {
             throw new ApprovalsClientError(
                 'not-configured',
                 'external approvals base URL must use https',
             );
         }
-        return this.post(url, body, idempotencyKey, await this.readApiKey());
+        return url;
+    }
+
+    async cancelApproval(
+        approvalId: string,
+        reason: string,
+        idempotencyKey: string,
+    ): Promise<ApprovalsHttpResponse> {
+        const url = this.endpoint(`/api/v1/approvals/${encodeURIComponent(approvalId)}/cancel`);
+        return this.post(url, { reason }, idempotencyKey, await this.readApiKey());
     }
 
     private async readApiKey(): Promise<string> {

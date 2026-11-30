@@ -14,6 +14,7 @@ import {
     outcomeMachineEvent,
 } from './result-decision';
 import { PlanResultHandler } from './plan/plan-result.handler';
+import { TransferResultHandler } from './transfer/transfer-result.handler';
 import { SqlResultStore } from './sql-result-store';
 import type { NewResultRow, RequestRow, ResultStore } from './result-store';
 import { loggerCtx } from './types';
@@ -42,12 +43,15 @@ export class ApprovalResultService {
         private readonly eventBus: EventBus,
         private readonly requestContextService: RequestContextService,
         private readonly planResults: PlanResultHandler,
+        private readonly transferResults: TransferResultHandler,
     ) {}
 
     async handle(message: ResultMessage): Promise<HandleOutcome> {
         const ctx = await this.requestContextService.create({ apiType: 'admin' });
         const plan = await this.planResults.tryHandle(ctx, message.value);
         if (plan) return plan;
+        const transfer = await this.transferResults.tryHandle(ctx, message.value);
+        if (transfer) return transfer;
         return handleResultMessage(this.store, this.eventBus, ctx, message);
     }
 }

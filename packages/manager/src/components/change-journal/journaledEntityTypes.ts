@@ -164,6 +164,7 @@ export const JOURNALED_ENTITY_TYPES: readonly string[] = [
     'CheckPolicy',
     'ExternalApprovalRequest',
     'ExternalPlanApprovalRequest',
+    'ExternalTransferApprovalRequest',
     'SalesPlanPart',
     'Reservation',
     'ReservationExtensionLimit',
@@ -181,6 +182,7 @@ export const JOURNALED_ENTITY_TYPES: readonly string[] = [
     'Territory',
     'TerritoryMember',
     'TerritoryAssignee',
+    'TerritoryTransferRequest',
     'LegalNameAbbreviation',
     'NotificationRetentionRule',
 ];

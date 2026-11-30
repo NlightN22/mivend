@@ -1,0 +1,79 @@
+import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
+import { Allow, Ctx, ID, RequestContext, Transaction } from '@vendure/core';
+import { CustomPermission } from '@mivend/plugin-access-control';
+
+import { entityId } from './entity-id';
+import { TerritoryTransferReadService } from './territory-transfer-read.service';
+import { TerritoryTransferService } from './territory-transfer.service';
+import type {
+    CreateTransferInput,
+    TransferListOptions,
+    TransferPreviewDto,
+    TransferRequestDto,
+} from './transfer-types';
+
+const READ = CustomPermission.ReadTerritories.Permission;
+const EDIT = CustomPermission.EditTerritories.Permission;
+
+@Resolver()
+export class TerritoryTransferResolver {
+    constructor(
+        private readonly transfers: TerritoryTransferService,
+        private readonly read: TerritoryTransferReadService,
+    ) {}
+
+    @Query()
+    @Allow(READ)
+    territoryTransferRequests(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { territoryId: ID; options?: TransferListOptions },
+    ): Promise<{ items: TransferRequestDto[]; totalItems: number }> {
+        return this.read.list(ctx, entityId(args.territoryId), args.options);
+    }
+
+    @Query()
+    @Allow(EDIT)
+    territoryTransferPreview(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { fromTerritoryId: ID; toTerritoryId: ID },
+    ): Promise<TransferPreviewDto> {
+        return this.transfers.preview(
+            ctx,
+            entityId(args.fromTerritoryId),
+            entityId(args.toTerritoryId),
+        );
+    }
+
+    @Mutation()
+    @Transaction()
+    @Allow(EDIT)
+    async createTerritoryTransferRequest(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { input: CreateTransferInput },
+    ): Promise<TransferRequestDto> {
+        const row = await this.transfers.create(ctx, args.input);
+        return this.read.get(ctx, String(row.id));
+    }
+
+    @Mutation()
+    @Transaction()
+    @Allow(EDIT)
+    async submitTerritoryTransferRequest(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { id: ID },
+    ): Promise<TransferRequestDto> {
+        const row = await this.transfers.submit(ctx, entityId(args.id));
+        return this.read.get(ctx, String(row.id));
+    }
+
+    @Mutation()
+    @Transaction()
+    @Allow(EDIT)
+    async cancelTerritoryTransferRequest(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { id: ID },
+    ): Promise<TransferRequestDto> {
+        const row = await this.transfers.cancel(ctx, entityId(args.id));
+        return this.read.get(ctx, String(row.id));
+    }
+}

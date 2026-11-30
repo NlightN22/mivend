@@ -22,6 +22,7 @@
         "@mivend/plugin-reservation": "workspace:*",
         "@mivend/plugin-sales-planning": "workspace:*",
         "@mivend/plugin-settlement": "workspace:*",
+        "@mivend/plugin-territories": "workspace:*",
         "@nestjs/graphql": "^13.0.0",
         "graphql": "^16.0.0",
         "graphql-tag": "^2.12.6",

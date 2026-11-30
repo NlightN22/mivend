@@ -1,16 +1,20 @@
+import { concatAST } from 'graphql';
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
 import { AccessControlPlugin } from '@mivend/plugin-access-control';
 import { ChangeJournalPlugin } from '@mivend/plugin-change-journal';
 import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
+import { NumberingPlugin } from '@mivend/plugin-numbering';
 import { VersioningPlugin } from '@mivend/plugin-versioning';
 
 import { AdministratorDirectory } from './administrator-directory';
 import { territoriesApiExtensions } from './api/territories.schema';
+import { territoryTransferSchema } from './api/transfer.schema';
 import { EntityVersionScopeRegistrar } from './entity-version-scope.registrar';
 import { SalesChannel } from './entities/sales-channel.entity';
 import { Territory } from './entities/territory.entity';
 import { TerritoryAssignee } from './entities/territory-assignee.entity';
 import { TerritoryMember } from './entities/territory-member.entity';
+import { TerritoryTransferRequest } from './entities/territory-transfer-request.entity';
 import { SalesChannelResolver } from './sales-channel.resolver';
 import { SalesChannelService } from './sales-channel.service';
 import { TerritoriesResolver } from './territories.resolver';
@@ -21,7 +25,12 @@ import { TerritoryJournalService } from './territory-journal.service';
 import { TerritoryMemberService } from './territory-member.service';
 import { TerritoryReadService } from './territory-read.service';
 import { TerritoryScopeService } from './territory-scope.service';
+import { TerritoryTransferApplyService } from './territory-transfer-apply.service';
+import { TerritoryTransferReadService } from './territory-transfer-read.service';
+import { TerritoryTransferResolver } from './territory-transfer.resolver';
+import { TerritoryTransferService } from './territory-transfer.service';
 import { TerritoryWriteService } from './territory-write.service';
+import { TransferRequestPort } from './transfer-request.port';
 
 @VendurePlugin({
     imports: [
@@ -30,8 +39,15 @@ import { TerritoryWriteService } from './territory-write.service';
         CounterpartyPlugin,
         VersioningPlugin,
         ChangeJournalPlugin,
+        NumberingPlugin,
     ],
-    entities: [SalesChannel, Territory, TerritoryMember, TerritoryAssignee],
+    entities: [
+        SalesChannel,
+        Territory,
+        TerritoryMember,
+        TerritoryAssignee,
+        TerritoryTransferRequest,
+    ],
     providers: [
         AdministratorDirectory,
         SalesChannelService,
@@ -44,11 +60,20 @@ import { TerritoryWriteService } from './territory-write.service';
         EntityVersionScopeRegistrar,
         TerritoryJournalService,
         TerritoryCompositionService,
+        TerritoryTransferService,
+        TerritoryTransferApplyService,
+        TerritoryTransferReadService,
+        TransferRequestPort,
     ],
-    exports: [TerritoryReadService, TerritoryCompositionService],
+    exports: [
+        TerritoryReadService,
+        TerritoryCompositionService,
+        TerritoryTransferApplyService,
+        TransferRequestPort,
+    ],
     adminApiExtensions: {
-        schema: territoriesApiExtensions,
-        resolvers: [TerritoriesResolver, SalesChannelResolver],
+        schema: concatAST([territoriesApiExtensions, territoryTransferSchema]),
+        resolvers: [TerritoriesResolver, SalesChannelResolver, TerritoryTransferResolver],
     },
     compatibility: '>0.0.0',
 })

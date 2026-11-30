@@ -1,7 +1,17 @@
 export { TerritoriesPlugin } from './src/territories.plugin';
 export { Territory } from './src/entities/territory.entity';
+export { SalesChannel } from './src/entities/sales-channel.entity';
 export { TerritoryMember } from './src/entities/territory-member.entity';
 export { TerritoryAssignee } from './src/entities/territory-assignee.entity';
 export * from './src/types';
 export { TerritoryReadService } from './src/territory-read.service';
 export { TerritoryCompositionService } from './src/territory-composition.service';
+export { TerritoryTransferRequest } from './src/entities/territory-transfer-request.entity';
+export { TerritoryTransferApplyService } from './src/territory-transfer-apply.service';
+export type {
+    TransferDecision,
+    TransferDecisionResult,
+} from './src/territory-transfer-apply.service';
+export { TransferRequestPort } from './src/transfer-request.port';
+export { channelLockKey } from './src/territory-member.service';
+export * from './src/transfer-types';

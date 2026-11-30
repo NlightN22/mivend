@@ -5,7 +5,8 @@ export type NumberingDocumentType =
     | 'refund'
     | 'discount-grant'
     | 'sales-plan'
-    | 'external-approval';
+    | 'external-approval'
+    | 'territory-transfer';
 
 // Fixed, hardcoded names — never built from caller input (see NumberingService.next).
 export const NUMBERING_SEQUENCE_NAMES: Record<NumberingDocumentType, string> = {
@@ -16,6 +17,7 @@ export const NUMBERING_SEQUENCE_NAMES: Record<NumberingDocumentType, string> = {
     'discount-grant': 'mivend_number_seq_discount_grant',
     'sales-plan': 'mivend_number_seq_sales_plan',
     'external-approval': 'mivend_number_seq_external_approval',
+    'territory-transfer': 'mivend_number_seq_territory_transfer',
 };
 
 export const NUMBERING_PLUGIN_OPTIONS = Symbol('NUMBERING_PLUGIN_OPTIONS');

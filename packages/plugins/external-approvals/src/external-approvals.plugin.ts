@@ -8,6 +8,7 @@ import { NumberingPlugin } from '@mivend/plugin-numbering';
 import { ReservationPlugin } from '@mivend/plugin-reservation';
 import { SalesPlanningPlugin } from '@mivend/plugin-sales-planning';
 import { SettlementPlugin } from '@mivend/plugin-settlement';
+import { TerritoriesPlugin } from '@mivend/plugin-territories';
 
 import { ExternalApprovalListResolver } from './list/external-approval-list.resolver';
 import { externalApprovalListSchema } from './list/external-approval-list.schema';
@@ -19,6 +20,15 @@ import { DEFAULT_APPROVAL_STATE } from './approval-state';
 import { ExternalApprovalRequest } from './entities/external-approval-request.entity';
 import { ExternalApprovalResult } from './entities/external-approval-result.entity';
 import { ExternalPlanApprovalRequest } from './entities/external-plan-approval-request.entity';
+import { ExternalTransferApprovalRequest } from './entities/external-transfer-approval-request.entity';
+import { TransferApprovalRequestService } from './transfer/transfer-approval-request.service';
+import { TransferCancelSenderService } from './transfer/transfer-cancel-sender.service';
+import { TransferRequestSenderService } from './transfer/transfer-request-sender.service';
+import { TransferResultHandler } from './transfer/transfer-result.handler';
+import {
+    TransferApprovalUrlResolver,
+    transferApprovalUrlSchema,
+} from './transfer/transfer-approval-url.resolver';
 import { PlanApprovalRequestService } from './plan/plan-approval-request.service';
 import { PlanFactsService } from './plan/plan-facts.service';
 import { PlanRequestSenderService } from './plan/plan-request-sender.service';
@@ -44,6 +54,7 @@ import {
     createApprovedReleaseSweepTask,
     createApprovalSweepTask,
     createPlanApprovalSenderTask,
+    createTransferApprovalSenderTask,
     createResultRetentionTask,
 } from './scheduled-tasks';
 import { EXTERNAL_APPROVALS_OPTIONS } from './types';
@@ -67,8 +78,14 @@ declare module '@vendure/core' {
         ReservationPlugin,
         SalesPlanningPlugin,
         SettlementPlugin,
+        TerritoriesPlugin,
     ],
-    entities: [ExternalApprovalRequest, ExternalApprovalResult, ExternalPlanApprovalRequest],
+    entities: [
+        ExternalApprovalRequest,
+        ExternalApprovalResult,
+        ExternalPlanApprovalRequest,
+        ExternalTransferApprovalRequest,
+    ],
     providers: [
         { provide: EXTERNAL_APPROVALS_OPTIONS, useFactory: () => ExternalApprovalsPlugin.options },
         ApprovalsClient,
@@ -95,10 +112,22 @@ declare module '@vendure/core' {
         PlanApprovalRequestService,
         PlanRequestSenderService,
         PlanResultHandler,
+        TransferApprovalRequestService,
+        TransferRequestSenderService,
+        TransferCancelSenderService,
+        TransferResultHandler,
     ],
     adminApiExtensions: {
-        schema: concatAST([approvalHealthSchema, externalApprovalListSchema]),
-        resolvers: [ApprovalHealthResolver, ExternalApprovalListResolver],
+        schema: concatAST([
+            approvalHealthSchema,
+            externalApprovalListSchema,
+            transferApprovalUrlSchema,
+        ]),
+        resolvers: [
+            ApprovalHealthResolver,
+            ExternalApprovalListResolver,
+            TransferApprovalUrlResolver,
+        ],
     },
     configuration: (config: RuntimeVendureConfig) => {
         config.schedulerOptions.tasks = [
@@ -107,6 +136,7 @@ declare module '@vendure/core' {
             createApprovalSweepTask(ExternalApprovalsPlugin.options),
             createResultRetentionTask(ExternalApprovalsPlugin.options),
             createPlanApprovalSenderTask(ExternalApprovalsPlugin.options),
+            createTransferApprovalSenderTask(ExternalApprovalsPlugin.options),
             createApprovedReleaseSweepTask(ExternalApprovalsPlugin.options),
         ];
         config.customFields.Order = [

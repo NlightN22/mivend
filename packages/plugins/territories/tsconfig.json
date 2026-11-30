@@ -11,6 +11,7 @@
         { "path": "../access-control" },
         { "path": "../change-journal" },
         { "path": "../counterparty" },
+        { "path": "../numbering" },
         { "path": "../versioning" }
     ]
 }
