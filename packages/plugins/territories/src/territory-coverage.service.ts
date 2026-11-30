@@ -41,16 +41,16 @@ export class TerritoryCoverageService {
             this.connection,
             ctx,
             `SELECT tc."groupErpId" AS "groupErpId", COALESCE(g."name", tc."groupErpId") AS "groupName",
-                    ch."id" AS "channelId", ch."name" AS "channelName", COUNT(*)::int AS "total",
-                    (COUNT(*) FILTER (WHERE o."counterpartyId" IS NOT NULL))::int AS "withTerritory"
+                    ch."id" AS "channelId", ch."name" AS "channelName", COUNT(c.id)::int AS "total",
+                    (COUNT(c.id) FILTER (WHERE o."counterpartyId" IS NOT NULL))::int AS "withTerritory"
              FROM "territory_control" tc
              JOIN "sales_channel" ch ON ch."id" = tc."channelId"
-             JOIN "counterparty" c ON c."erpGroupLabel" = tc."groupErpId"
+             LEFT JOIN "counterparty" c ON c."erpGroupLabel" = tc."groupErpId" AND c."isActive" = true
+                  AND ($2::text[] IS NULL OR c."departmentId" = ANY($2))
              LEFT JOIN "counterparty_group_erp" g ON g."erpId" = tc."groupErpId"
              LEFT JOIN (SELECT DISTINCT "counterpartyId", "channelId" FROM "territory_member"
                         WHERE "validTo" IS NULL OR "validTo" > $1::date) o
                ON o."counterpartyId" = c.id AND o."channelId" = ch.id
-             WHERE c."isActive" = true AND ($2::text[] IS NULL OR c."departmentId" = ANY($2))
              GROUP BY tc."groupErpId", g."name", ch."id", ch."name"
              ORDER BY "groupName", ch."name"`,
             [todayIso(), departments],

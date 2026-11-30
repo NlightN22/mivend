@@ -58,4 +58,10 @@ describe('territory control', () => {
         ]);
         expect(await f.controls.groups(f.ctx, { search: 'zzz' })).toEqual([]);
     });
+
+    it('returns every group when no take is given, and honours a take', async () => {
+        for (let i = 0; i < 60; i++) await f.watch(`bulk-${i}`, 'b2c');
+        expect((await f.controls.groups(f.ctx, null)).length).toBeGreaterThan(60);
+        expect(await f.controls.groups(f.ctx, { take: 5 })).toHaveLength(5);
+    });
 });

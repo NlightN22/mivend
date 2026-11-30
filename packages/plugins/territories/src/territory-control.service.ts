@@ -5,7 +5,7 @@ import {
     TransactionalConnection,
     UserInputError,
 } from '@vendure/core';
-import { clampTake, ctxQueryBounded } from 'shared';
+import { clampTake, ctxQuery, ctxQueryBounded } from 'shared';
 
 import { SalesChannel } from './entities/sales-channel.entity';
 import { TerritoryControl } from './entities/territory-control.entity';
@@ -39,16 +39,17 @@ export class TerritoryControlService {
         options: { search?: string | null; take?: number | null } | null | undefined,
     ): Promise<CounterpartyGroupDto[]> {
         const term = options?.search?.trim();
-        return ctxQueryBounded<CounterpartyGroupDto>(
+        const take = options?.take == null ? CONTROLS_CEILING : clampTake(options.take);
+        return ctxQuery<CounterpartyGroupDto[]>(
             this.connection,
             ctx,
             `SELECT g."erpId" AS "erpId", g."name" AS "name"
              FROM "counterparty_group_erp" g
              WHERE g."isDeleted" = false AND g."name" IS NOT NULL
                AND ($1::text IS NULL OR g."name" ILIKE $1 ESCAPE '\\')
-             ORDER BY g."name", g."erpId"`,
-            [term ? likeTerm(term) : null],
-            clampTake(options?.take ?? undefined) || CONTROLS_CEILING,
+             ORDER BY g."name", g."erpId"
+             LIMIT $2`,
+            [term ? likeTerm(term) : null, take],
         );
     }
 

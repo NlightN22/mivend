@@ -42,6 +42,12 @@ describe('territory coverage', () => {
         expect((await f.coverage.withoutTerritory(f.ctx, b2c, {})).totalItems).toBe(0);
     });
 
+    it('shows a watched group with no active counterparties as an empty card', async () => {
+        await f.watch('grp-empty', 'b2b');
+        const card = (await f.coverage.cards(f.ctx)).find(c => c.groupErpId === 'grp-empty');
+        expect(card).toMatchObject({ total: 0, withTerritory: 0, withoutTerritory: 0 });
+    });
+
     it('counts active counterparties of a watched group per channel with and without a territory', async () => {
         const covered = Number((await f.counterparty(true, 'dept-1')).id);
         await f.counterparty(true, 'dept-1');
