@@ -24,6 +24,10 @@ import { ExternalTransferApprovalRequest } from './entities/external-transfer-ap
 import { TransferApprovalRequestService } from './transfer/transfer-approval-request.service';
 import { TransferCancelSenderService } from './transfer/transfer-cancel-sender.service';
 import { TransferRequestSenderService } from './transfer/transfer-request-sender.service';
+import { ExternalTerritoryTaskEpisode } from './entities/external-territory-task-episode.entity';
+import { TerritoryTaskCloseHandler } from './territory-task/territory-task-close.handler';
+import { TerritoryTaskPlannerService } from './territory-task/territory-task-planner.service';
+import { TerritoryTaskSenderService } from './territory-task/territory-task-sender.service';
 import { TransferResultHandler } from './transfer/transfer-result.handler';
 import { TransferApprovalUrlResolver } from './transfer/transfer-approval-url.resolver';
 import { PlanApprovalRequestService } from './plan/plan-approval-request.service';
@@ -49,6 +53,8 @@ import { RequestSweepService } from './request-sweep.service';
 import {
     createApprovalSenderTask,
     createApprovedReleaseSweepTask,
+    createTerritoryTaskPlanTask,
+    createTerritoryTaskSenderTask,
     createApprovalSweepTask,
     createPlanApprovalSenderTask,
     createTransferApprovalSenderTask,
@@ -82,6 +88,7 @@ declare module '@vendure/core' {
         ExternalApprovalResult,
         ExternalPlanApprovalRequest,
         ExternalTransferApprovalRequest,
+        ExternalTerritoryTaskEpisode,
     ],
     providers: [
         { provide: EXTERNAL_APPROVALS_OPTIONS, useFactory: () => ExternalApprovalsPlugin.options },
@@ -113,6 +120,9 @@ declare module '@vendure/core' {
         TransferRequestSenderService,
         TransferCancelSenderService,
         TransferResultHandler,
+        TerritoryTaskPlannerService,
+        TerritoryTaskSenderService,
+        TerritoryTaskCloseHandler,
     ],
     adminApiExtensions: {
         schema: concatAST([approvalHealthSchema, externalApprovalListSchema]),
@@ -131,6 +141,8 @@ declare module '@vendure/core' {
             createPlanApprovalSenderTask(ExternalApprovalsPlugin.options),
             createTransferApprovalSenderTask(ExternalApprovalsPlugin.options),
             createApprovedReleaseSweepTask(ExternalApprovalsPlugin.options),
+            createTerritoryTaskPlanTask(ExternalApprovalsPlugin.options),
+            createTerritoryTaskSenderTask(ExternalApprovalsPlugin.options),
         ];
         config.customFields.Order = [
             ...(config.customFields.Order ?? []),

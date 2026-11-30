@@ -1,0 +1,77 @@
+import { Injectable, Logger } from '@nestjs/common';
+import { TransactionalConnection } from '@vendure/core';
+import type { RequestContext } from '@vendure/core';
+import { ctxQuery, ctxQueryBounded, withAggregateLock } from 'shared';
+
+import { loggerCtx } from '../types';
+import { TERRITORY_TASK_KIND } from './territory-task-body';
+import { territoryTaskLockKey } from './territory-task-planner.service';
+
+export const ACTION_TASK_CLOSED = 'action-task.closed';
+const OUTCOMES = ['completed', 'auto-closed', 'superseded-by-new-episode'];
+
+export type TaskCloseOutcome = 'applied' | 'duplicate' | 'foreign' | 'rejected';
+
+interface ClosedEvent {
+    businessKey: string;
+    outcome: string;
+}
+
+export function parseClosed(value: string | null): ClosedEvent | 'invalid' | null {
+    if (!value) return null;
+    let raw: unknown;
+    try {
+        raw = JSON.parse(value);
+    } catch {
+        return null;
+    }
+    if (!raw || typeof raw !== 'object') return null;
+    const event = raw as Record<string, unknown>;
+    if (event.eventType !== ACTION_TASK_CLOSED) return null;
+    const payload = event.payload as Record<string, unknown> | undefined;
+    if (!payload || payload.kind !== TERRITORY_TASK_KIND) return null;
+    const { businessKey, outcome } = payload;
+    if (typeof businessKey !== 'string' || typeof outcome !== 'string') return 'invalid';
+    return OUTCOMES.includes(outcome) ? { businessKey, outcome } : 'invalid';
+}
+
+// The closing of the Work task marks the episode closed; whether a new one starts is decided by the next daily pass.
+@Injectable()
+export class TerritoryTaskCloseHandler {
+    constructor(private readonly connection: TransactionalConnection) {}
+
+    async tryHandle(ctx: RequestContext, value: string | null): Promise<TaskCloseOutcome | null> {
+        const event = parseClosed(value);
+        if (event === null) return null;
+        if (event === 'invalid') {
+            Logger.warn('Rejected an action-task.closed message: invalid payload', loggerCtx);
+            return 'rejected';
+        }
+        const [found] = await ctxQueryBounded<{ departmentErpId: string }>(
+            this.connection,
+            ctx,
+            `SELECT "departmentErpId" FROM external_territory_task_episode WHERE "businessKey" = $1`,
+            [event.businessKey],
+            1,
+        );
+        if (!found) return 'foreign';
+        return withAggregateLock(
+            this.connection,
+            ctx,
+            territoryTaskLockKey(found.departmentErpId),
+            async txCtx => {
+                const updated = await ctxQuery<Array<{ id: number }>>(
+                    this.connection,
+                    txCtx,
+                    `UPDATE external_territory_task_episode
+                        SET status = 'closed', "closedOutcome" = $2, "sendStatus" = 'idle',
+                            "pendingBody" = NULL, "pendingHash" = NULL, "pendingCloses" = false,
+                            "nextRetryAt" = NULL, "updatedAt" = now()
+                      WHERE "businessKey" = $1 AND status = 'open' RETURNING id`,
+                    [event.businessKey, event.outcome],
+                );
+                return updated.length > 0 ? 'applied' : 'duplicate';
+            },
+        );
+    }
+}

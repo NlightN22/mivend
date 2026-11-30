@@ -1,0 +1,216 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DataSource } from 'typeorm';
+import { AutoIncrementIdStrategy } from '@vendure/core';
+import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-strategy';
+import { Department } from '@mivend/plugin-access-control';
+import { Counterparty } from '@mivend/plugin-counterparty';
+import {
+    SalesChannel,
+    Territory,
+    TerritoryMember,
+    TerritoryUnassignedFeedService,
+} from '@mivend/plugin-territories';
+import {
+    createTestConnection,
+    createTestSchema,
+    dropTestSchema,
+    testDataSourceConnectionOptions,
+    testRequestContext,
+    testSchemaOptions,
+} from 'shared';
+
+import type { ApprovalsClient } from '../../approvals.client';
+import { ExternalTerritoryTaskEpisode } from '../../entities/external-territory-task-episode.entity';
+import { TerritoryTaskCloseHandler } from '../../territory-task/territory-task-close.handler';
+import { TerritoryTaskPlannerService } from '../../territory-task/territory-task-planner.service';
+import { TerritoryTaskSenderService } from '../../territory-task/territory-task-sender.service';
+
+// Real Postgres: the department lock and the sendStatus guard decide who wins when plans, answers and close events race.
+let dataSource: DataSource;
+let planner: TerritoryTaskPlannerService;
+let sender: TerritoryTaskSenderService;
+let closer: TerritoryTaskCloseHandler;
+const createActionTask = vi.fn();
+
+const { schema, extra } = testSchemaOptions('external_territory_task');
+const ctx = testRequestContext;
+const ENTITIES = [
+    Department,
+    SalesChannel,
+    Territory,
+    TerritoryMember,
+    Counterparty,
+    ExternalTerritoryTaskEpisode,
+];
+
+beforeAll(async () => {
+    setEntityIdStrategy(new AutoIncrementIdStrategy(), ENTITIES);
+    await createTestSchema(schema);
+    dataSource = new DataSource({
+        type: 'postgres',
+        ...testDataSourceConnectionOptions(),
+        schema,
+        extra,
+        entities: ENTITIES,
+        synchronize: true,
+    });
+    await dataSource.initialize();
+    const connection = createTestConnection(dataSource);
+    const requestContextService = { create: async () => ctx };
+    planner = new TerritoryTaskPlannerService(
+        connection,
+        new TerritoryUnassignedFeedService(connection),
+        requestContextService as never,
+        { instanceType: 'central', sourceId: 'mivend' },
+    );
+    sender = new TerritoryTaskSenderService(
+        connection,
+        { createActionTask } as unknown as ApprovalsClient,
+        planner,
+        requestContextService as never,
+    );
+    closer = new TerritoryTaskCloseHandler(connection);
+});
+
+afterAll(async () => {
+    await dataSource.destroy();
+    await dropTestSchema(schema);
+});
+
+beforeEach(async () => {
+    createActionTask.mockReset();
+    await dataSource.query(
+        `TRUNCATE external_territory_task_episode, territory_member, territory, sales_channel, counterparty, department RESTART IDENTITY CASCADE`,
+    );
+    await dataSource
+        .getRepository(SalesChannel)
+        .save(new SalesChannel({ name: 'b2b', active: true }));
+});
+
+async function addCounterparty(
+    erpId: string,
+    departmentId = 'dept-1',
+    isActive = true,
+): Promise<void> {
+    await dataSource.getRepository(Counterparty).save(
+        new Counterparty({
+            erpId,
+            legalName: erpId,
+            shortName: erpId,
+            isActive,
+            departmentId,
+        } as never),
+    );
+}
+
+const episodes = (): Promise<ExternalTerritoryTaskEpisode[]> =>
+    dataSource.getRepository(ExternalTerritoryTaskEpisode).find({ order: { episode: 'ASC' } });
+
+const closedEvent = (businessKey: string, outcome: string): string =>
+    JSON.stringify({
+        eventType: 'action-task.closed',
+        payload: { kind: 'territory.unassigned', businessKey, outcome },
+    });
+
+describe('territory task episodes', () => {
+    it('queues one episode per department with the active unassigned counterparties only', async () => {
+        await addCounterparty('cp-1');
+        await addCounterparty('cp-2');
+        await addCounterparty('cp-3', 'dept-1', false);
+        await addCounterparty('cp-4', 'dept-2');
+        await planner.planAll();
+        const rows = await episodes();
+        expect(rows.map(r => r.businessKey).sort()).toEqual(['dept-1:1', 'dept-2:1']);
+        const first = rows.find(r => r.businessKey === 'dept-1:1')!;
+        expect((first.pendingBody as { items: unknown[] }).items).toHaveLength(2);
+    });
+
+    it('two concurrent plans of one department create exactly one episode', async () => {
+        await addCounterparty('cp-1');
+        await Promise.all([planner.planOne(ctx, 'dept-1'), planner.planOne(ctx, 'dept-1')]);
+        expect(await episodes()).toHaveLength(1);
+    });
+
+    it('sends once, then does not resend unchanged content', async () => {
+        await addCounterparty('cp-1');
+        createActionTask.mockResolvedValue({ status: 201, body: { state: 'open', revision: 1 } });
+        await planner.planAll();
+        await sender.processDue();
+        await planner.planAll();
+        await sender.processDue();
+        expect(createActionTask).toHaveBeenCalledTimes(1);
+        const [row] = await episodes();
+        expect(row).toMatchObject({ sendStatus: 'idle', status: 'open', revision: 1 });
+    });
+
+    it('sends the empty list once to close and closes the episode on our side', async () => {
+        await addCounterparty('cp-1');
+        createActionTask.mockResolvedValue({ status: 200, body: { state: 'open' } });
+        await planner.planAll();
+        await sender.processDue();
+        await dataSource.query(`UPDATE counterparty SET "isActive" = false`);
+        createActionTask.mockResolvedValue({
+            status: 200,
+            body: { state: 'closed', outcome: 'auto-closed' },
+        });
+        await planner.planAll();
+        await sender.processDue();
+        await planner.planAll();
+        await sender.processDue();
+        expect(createActionTask).toHaveBeenCalledTimes(2);
+        expect(createActionTask.mock.calls[1][0]).toMatchObject({ revision: 2, items: [] });
+        expect(await episodes()).toMatchObject([
+            { status: 'closed', closedOutcome: 'auto-closed' },
+        ]);
+    });
+
+    it('a 409 for a completed task opens a new episode with a new business key', async () => {
+        await addCounterparty('cp-1');
+        createActionTask.mockResolvedValueOnce({ status: 201, body: { state: 'open' } });
+        await planner.planAll();
+        await sender.processDue();
+        await dataSource.query(
+            `UPDATE counterparty SET "createdAt" = "createdAt" - interval '1 day'`,
+        );
+        createActionTask.mockResolvedValueOnce({ status: 409, body: { outcome: 'completed' } });
+        await planner.planAll();
+        await sender.processDue();
+        createActionTask.mockResolvedValue({ status: 201, body: { state: 'open' } });
+        await sender.processDue();
+        const rows = await episodes();
+        expect(rows.map(r => [r.businessKey, r.status, r.closedOutcome])).toEqual([
+            ['dept-1:1', 'closed', 'completed'],
+            ['dept-1:2', 'open', null],
+        ]);
+        expect(createActionTask.mock.calls[2][0]).toMatchObject({
+            businessKey: 'dept-1:2',
+            revision: 1,
+        });
+    });
+
+    it('a 400 stays failed and is not swallowed', async () => {
+        await addCounterparty('cp-1');
+        createActionTask.mockResolvedValue({ status: 400, body: { detail: 'bad' } });
+        await planner.planAll();
+        await sender.processDue();
+        const [row] = await episodes();
+        expect(row).toMatchObject({ sendStatus: 'failed', httpStatus: 400 });
+        expect(row.lastError).toContain('400');
+    });
+
+    it('the closed event is idempotent, ignores unknown tasks, and drops the in-flight answer', async () => {
+        await addCounterparty('cp-1');
+        await planner.planAll();
+        expect(await closer.tryHandle(ctx, closedEvent('dept-1:1', 'completed'))).toBe('applied');
+        expect(await closer.tryHandle(ctx, closedEvent('dept-1:1', 'completed'))).toBe('duplicate');
+        expect(await closer.tryHandle(ctx, closedEvent('nope:1', 'completed'))).toBe('foreign');
+        const [row] = await episodes();
+        expect(row).toMatchObject({
+            status: 'closed',
+            closedOutcome: 'completed',
+            sendStatus: 'idle',
+        });
+        await planner.planAll();
+        expect((await episodes()).map(r => r.businessKey)).toEqual(['dept-1:1', 'dept-1:2']);
+    });
+});

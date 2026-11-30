@@ -6,6 +6,8 @@ import { ResultRetentionService } from './result-retention';
 import { RequestSenderService } from './request-sender.service';
 import { PlanRequestSenderService } from './plan/plan-request-sender.service';
 import { TransferCancelSenderService } from './transfer/transfer-cancel-sender.service';
+import { TerritoryTaskPlannerService } from './territory-task/territory-task-planner.service';
+import { TerritoryTaskSenderService } from './territory-task/territory-task-sender.service';
 import { TransferRequestSenderService } from './transfer/transfer-request-sender.service';
 import { RequestSweepService } from './request-sweep.service';
 import type { ExternalApprovalsOptions } from './types';
@@ -93,6 +95,32 @@ export function createTransferApprovalSenderTask(options: ExternalApprovalsOptio
             const sent = await injector.get(TransferRequestSenderService).processDue();
             const cancelled = await injector.get(TransferCancelSenderService).processDue();
             return { claimed: sent.claimed, cancelled: cancelled.claimed };
+        },
+    });
+}
+
+export function createTerritoryTaskPlanTask(options: ExternalApprovalsOptions): ScheduledTask {
+    return new ScheduledTask({
+        id: 'external-approvals-territory-task-plan',
+        description:
+            'Daily: queues the list of counterparties without a territory per department for the external task service (central only).',
+        schedule: '0 0 5 * * *',
+        execute: async ({ injector }) => {
+            if (options.instanceType !== 'central') return { skipped: true };
+            return injector.get(TerritoryTaskPlannerService).planAll();
+        },
+    });
+}
+
+export function createTerritoryTaskSenderTask(options: ExternalApprovalsOptions): ScheduledTask {
+    return new ScheduledTask({
+        id: 'external-approvals-territory-task-sender',
+        description:
+            'Sends queued territory task lists to the external task service (central only).',
+        schedule: cronEveryMs(SEND_EVERY_MS),
+        execute: async ({ injector }) => {
+            if (options.instanceType !== 'central') return { skipped: true };
+            return injector.get(TerritoryTaskSenderService).processDue();
         },
     });
 }

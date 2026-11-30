@@ -20,6 +20,7 @@ import { SalesChannelService } from './sales-channel.service';
 import { TerritoriesResolver } from './territories.resolver';
 import { TerritoryCompositionService } from './territory-composition.service';
 import { TerritoryCoverageService } from './territory-coverage.service';
+import { TerritoryUnassignedFeedService } from './territory-unassigned-feed.service';
 import { TerritoryFillService } from './territory-fill.service';
 import { TerritoryJournalService } from './territory-journal.service';
 import { TerritoryMemberService } from './territory-member.service';
@@ -58,6 +59,7 @@ import { TransferRequestPort } from './transfer-request.port';
         TerritoryMemberService,
         TerritoryFillService,
         TerritoryCoverageService,
+        TerritoryUnassignedFeedService,
         EntityVersionScopeRegistrar,
         TerritoryJournalService,
         TerritoryCompositionService,
@@ -72,6 +74,7 @@ import { TransferRequestPort } from './transfer-request.port';
         TerritoryCompositionService,
         TerritoryTransferApplyService,
         TransferRequestPort,
+        TerritoryUnassignedFeedService,
     ],
     adminApiExtensions: {
         schema: concatAST([territoriesApiExtensions, territoryTransferSchema]),

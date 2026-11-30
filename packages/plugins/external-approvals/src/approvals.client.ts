@@ -24,6 +24,11 @@ export class ApprovalsClient {
         return this.post(url, body, idempotencyKey, await this.readApiKey());
     }
 
+    async createActionTask(body: unknown, idempotencyKey: string): Promise<ApprovalsHttpResponse> {
+        const url = this.endpoint('/api/v1/action-tasks');
+        return this.post(url, body, idempotencyKey, await this.readApiKey());
+    }
+
     private endpoint(path: string): URL {
         const { baseUrl } = this.options;
         if (!baseUrl) {

@@ -129,9 +129,24 @@ the channel ended, or from its creation. The list uses the shared list filter en
 
 ## Escalation
 
-Notifying the department head and then the general director about counterparties left without a territory is owned by
-the external Work service, not by mivend. mivend only exposes the data: `counterpartiesWithoutTerritory` and
-`daysWithout` on the coverage page. No grace-period setting, job or ledger lives here.
+The external Work service owns the task, the head lookup and the escalation (to the general director after its
+configured delay); mivend only reports the list. One Work task exists per department and episode
+(`territory.unassigned`, business key `<department>:<episode>`). The `external-approvals` plugin keeps the state in
+`external_territory_task_episode` (episode, last revision, last acknowledged content hash, open or closed, outcome, the
+outbox of the next revision):
+
+- A daily scheduled task (central only) reads, under the lock `territory-task:<department>`, the full list of the
+  department's active counterparties without a current territory in every channel (the data of the coverage page,
+  longest wait first, at most 500 rows are sent), and queues the next revision only when the content changed. The send
+  runs later through the shared Work client (API key, deterministic `Idempotency-Key` per episode and revision, retry
+  with backoff) with no lock held.
+- An empty list is sent once to close the task; the episode is then closed on our side.
+- The event `action-task.closed` (same result topic as approvals) marks the episode closed with its outcome; unknown
+  tasks are ignored and a repeat changes nothing. If counterparties are still unassigned, the next daily pass opens a
+  new episode (new business key).
+- Work answers: `409` with a closed outcome closes the episode and opens a new one at once; `400`, `413` and other
+  `4xx` stay `failed` and show in the approvals health counts; `5xx` and network errors retry.
+- The task links to `/territory-coverage?cdepartment=<department>` on the manager portal base URL.
 
 ## Known follow-ups
 

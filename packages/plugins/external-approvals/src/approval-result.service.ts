@@ -14,6 +14,7 @@ import {
     outcomeMachineEvent,
 } from './result-decision';
 import { PlanResultHandler } from './plan/plan-result.handler';
+import { TerritoryTaskCloseHandler } from './territory-task/territory-task-close.handler';
 import { TransferResultHandler } from './transfer/transfer-result.handler';
 import { SqlResultStore } from './sql-result-store';
 import type { NewResultRow, RequestRow, ResultStore } from './result-store';
@@ -44,10 +45,13 @@ export class ApprovalResultService {
         private readonly requestContextService: RequestContextService,
         private readonly planResults: PlanResultHandler,
         private readonly transferResults: TransferResultHandler,
+        private readonly taskCloses: TerritoryTaskCloseHandler,
     ) {}
 
     async handle(message: ResultMessage): Promise<HandleOutcome> {
         const ctx = await this.requestContextService.create({ apiType: 'admin' });
+        const closed = await this.taskCloses.tryHandle(ctx, message.value);
+        if (closed) return closed;
         const plan = await this.planResults.tryHandle(ctx, message.value);
         if (plan) return plan;
         const transfer = await this.transferResults.tryHandle(ctx, message.value);

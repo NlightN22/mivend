@@ -50,7 +50,9 @@ export class ApprovalHealthService {
                 `SELECT status, outcome, COUNT(*)::int AS count FROM (
                     SELECT status, outcome FROM external_approval_request
                     UNION ALL SELECT status, outcome FROM external_plan_approval_request
-                    UNION ALL SELECT status, outcome FROM external_transfer_approval_request) r
+                    UNION ALL SELECT status, outcome FROM external_transfer_approval_request
+                    UNION ALL SELECT "sendStatus", NULL::text FROM external_territory_task_episode
+                     WHERE "sendStatus" <> 'idle') r
                   GROUP BY status, outcome`,
             ),
             ctxQueryBounded<ResultStatusRow>(

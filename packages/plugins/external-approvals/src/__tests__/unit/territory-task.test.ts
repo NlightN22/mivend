@@ -1,0 +1,197 @@
+import type { UnassignedFeedItem as FeedItem } from '@mivend/plugin-territories';
+import { describe, expect, it } from 'vitest';
+
+import {
+    MAX_TASK_ITEMS,
+    buildTerritoryTaskBody,
+    contentHash,
+    idempotencyKeyOf,
+    toTaskItems,
+} from '../../territory-task/territory-task-body';
+import { parseClosed } from '../../territory-task/territory-task-close.handler';
+import { planDepartment } from '../../territory-task/territory-task-plan';
+import type { EpisodeState } from '../../territory-task/territory-task-plan';
+import {
+    mapTaskResponse,
+    planRecord,
+    type ClaimedEpisode,
+} from '../../territory-task/territory-task-response';
+
+const open = (over: Partial<EpisodeState> = {}): EpisodeState => ({
+    episode: 1,
+    status: 'open',
+    revision: 2,
+    ackedHash: 'h1',
+    sendStatus: 'idle',
+    ...over,
+});
+
+describe('planDepartment', () => {
+    it('opens the first episode at revision 1', () => {
+        expect(planDepartment(null, 3, 'h')).toEqual({
+            kind: 'new-episode',
+            episode: 1,
+            revision: 1,
+        });
+    });
+    it('reports nothing for an empty list without an open episode', () => {
+        expect(planDepartment(null, 0, 'h').kind).toBe('skip');
+        expect(planDepartment(open({ status: 'closed' }), 0, 'h').kind).toBe('skip');
+    });
+    it('starts a new episode after the previous one closed', () => {
+        expect(planDepartment(open({ status: 'closed', episode: 4 }), 2, 'h')).toMatchObject({
+            kind: 'new-episode',
+            episode: 5,
+        });
+    });
+    it('does not resend unchanged content', () => {
+        expect(planDepartment(open(), 2, 'h1')).toEqual({ kind: 'skip', reason: 'unchanged' });
+    });
+    it('sends the next revision when content changed or the last send failed', () => {
+        expect(planDepartment(open(), 2, 'h2')).toEqual({
+            kind: 'send',
+            revision: 3,
+            closes: false,
+        });
+        expect(planDepartment(open({ sendStatus: 'failed' }), 2, 'h1')).toMatchObject({
+            kind: 'send',
+        });
+    });
+    it('waits while a request is in flight', () => {
+        expect(planDepartment(open({ sendStatus: 'sent' }), 2, 'h2')).toEqual({
+            kind: 'skip',
+            reason: 'in-flight',
+        });
+    });
+    it('sends the empty list once to close, or closes locally when never delivered', () => {
+        expect(planDepartment(open(), 0, 'e')).toEqual({ kind: 'send', revision: 3, closes: true });
+        expect(planDepartment(open({ ackedHash: null }), 0, 'e')).toEqual({ kind: 'close-local' });
+    });
+});
+
+describe('body', () => {
+    const feed = (n: number): FeedItem[] =>
+        Array.from({ length: n }, (_, i) => ({
+            counterpartyErpId: `cp-${i}`,
+            counterpartyName: 'x'.repeat(300),
+            channelUuid: 'ch-1',
+            channelName: 'Channel',
+            daysWithout: i,
+        }));
+
+    it('caps the list and clips names', () => {
+        const items = toTaskItems(feed(MAX_TASK_ITEMS + 5));
+        expect(items).toHaveLength(MAX_TASK_ITEMS);
+        expect(items[0].counterpartyName).toHaveLength(200);
+    });
+    it('builds the agreed body with an https coverage link', () => {
+        const body = buildTerritoryTaskBody({
+            sourceId: 'mivend',
+            managerPublicUrl: 'https://manager.example.com',
+            departmentErpId: 'dept-1',
+            departmentName: 'Department 1',
+            episode: 2,
+            revision: 3,
+            items: toTaskItems(feed(1)),
+        });
+        expect(body).toMatchObject({
+            source: 'mivend',
+            kind: 'territory.unassigned',
+            businessKey: 'dept-1:2',
+            revision: 3,
+            department: { id: 'dept-1', name: 'Department 1' },
+        });
+        expect(body.documentUrl).toBe(
+            'https://manager.example.com/territory-coverage?cdepartment=dept-1',
+        );
+    });
+    it('omits a non-https link', () => {
+        const body = buildTerritoryTaskBody({
+            sourceId: 'mivend',
+            managerPublicUrl: 'http://manager.example.com',
+            departmentErpId: 'd',
+            departmentName: 'D',
+            episode: 1,
+            revision: 1,
+            items: [],
+        });
+        expect(body.documentUrl).toBeUndefined();
+    });
+    it('keys are deterministic per episode and revision and the hash follows content', () => {
+        expect(idempotencyKeyOf('d:1', 1)).toBe(idempotencyKeyOf('d:1', 1));
+        expect(idempotencyKeyOf('d:1', 1)).not.toBe(idempotencyKeyOf('d:1', 2));
+        expect(contentHash(toTaskItems(feed(2)))).not.toBe(contentHash(toTaskItems(feed(3))));
+    });
+});
+
+describe('Work answers', () => {
+    const row: ClaimedEpisode = {
+        id: 1,
+        departmentErpId: 'd',
+        revision: 2,
+        idempotencyKey: 'k',
+        pendingBody: {},
+        pendingHash: 'hp',
+        pendingCloses: false,
+        retryCount: 0,
+        firstFailedAt: null,
+    };
+    const now = new Date('2026-12-01T00:00:00Z');
+
+    it('records the hash on success and closes after the empty list', () => {
+        const ok = planRecord(row, mapTaskResponse(200, { state: 'open' }), now);
+        expect(ok).toMatchObject({
+            sendStatus: 'idle',
+            status: 'open',
+            ackedHash: 'hp',
+            sent: true,
+        });
+        const closed = planRecord({ ...row, pendingCloses: true }, mapTaskResponse(200, {}), now);
+        expect(closed).toMatchObject({ status: 'closed', closedOutcome: 'auto-closed' });
+    });
+    it('closed task with outcome means a new episode', () => {
+        const plan = planRecord(row, mapTaskResponse(409, { outcome: 'completed' }), now);
+        expect(plan).toMatchObject({ status: 'closed', closedOutcome: 'completed', replan: true });
+    });
+    it('keeps 400, 413 and plain 409 as failed and visible', () => {
+        for (const status of [400, 413, 409]) {
+            const plan = planRecord(row, mapTaskResponse(status, { detail: 'bad' }), now);
+            expect(plan).toMatchObject({
+                sendStatus: 'failed',
+                httpStatus: status,
+                clearPending: false,
+            });
+            expect(plan.lastError).toContain(String(status));
+        }
+    });
+    it('retries 503 and gives up after the budget', () => {
+        const retry = planRecord(row, mapTaskResponse(503, null), now);
+        expect(retry).toMatchObject({ sendStatus: 'queued', retryCount: 1 });
+        const old = new Date(now.getTime() - 25 * 60 * 60_000);
+        expect(
+            planRecord({ ...row, firstFailedAt: old }, mapTaskResponse(503, null), now).sendStatus,
+        ).toBe('failed');
+    });
+});
+
+describe('parseClosed', () => {
+    const msg = (payload: Record<string, unknown>, eventType = 'action-task.closed'): string =>
+        JSON.stringify({ eventType, payload });
+    it('reads a closed territory task', () => {
+        expect(
+            parseClosed(
+                msg({ kind: 'territory.unassigned', businessKey: 'd:1', outcome: 'completed' }),
+            ),
+        ).toEqual({ businessKey: 'd:1', outcome: 'completed' });
+    });
+    it('leaves other messages to the other handlers', () => {
+        expect(parseClosed(msg({}, 'approval.completed'))).toBeNull();
+        expect(parseClosed(msg({ kind: 'other' }))).toBeNull();
+        expect(parseClosed('not json')).toBeNull();
+    });
+    it('rejects an unknown outcome', () => {
+        expect(
+            parseClosed(msg({ kind: 'territory.unassigned', businessKey: 'd:1', outcome: 'x' })),
+        ).toBe('invalid');
+    });
+});
