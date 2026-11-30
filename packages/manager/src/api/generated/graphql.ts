@@ -17710,6 +17710,122 @@ export type TeamDirectoryCountsQuery = {
     unassigned: { totalItems: number };
 };
 
+export type TerritoryFieldsFragment = {
+    id: string;
+    uuid: string;
+    code: string;
+    name: string;
+    departmentErpId: string;
+    channel: string;
+    status: string;
+    currentAssigneeId: string | null;
+    currentMemberCount: number;
+    canEdit: boolean;
+};
+
+export type TerritoriesPageQueryVariables = Exact<{
+    options?: InputMaybe<TerritoryListOptions>;
+}>;
+
+export type TerritoriesPageQuery = {
+    territories: {
+        totalItems: number;
+        items: Array<{
+            id: string;
+            uuid: string;
+            code: string;
+            name: string;
+            departmentErpId: string;
+            channel: string;
+            status: string;
+            currentAssigneeId: string | null;
+            currentMemberCount: number;
+            canEdit: boolean;
+        }>;
+    };
+};
+
+export type TerritoryCardQueryVariables = Exact<{
+    id: Scalars['ID']['input'];
+}>;
+
+export type TerritoryCardQuery = {
+    territory: {
+        id: string;
+        uuid: string;
+        code: string;
+        name: string;
+        departmentErpId: string;
+        channel: string;
+        status: string;
+        currentAssigneeId: string | null;
+        currentMemberCount: number;
+        canEdit: boolean;
+    } | null;
+};
+
+export type TerritoryMembersPageQueryVariables = Exact<{
+    territoryId: Scalars['ID']['input'];
+    options?: InputMaybe<TerritoryMemberListOptions>;
+}>;
+
+export type TerritoryMembersPageQuery = {
+    territoryMembers: {
+        totalItems: number;
+        items: Array<{
+            id: string;
+            counterpartyId: string;
+            counterpartyErpId: string;
+            counterpartyName: string;
+            validFrom: string;
+            validTo: string | null;
+        }>;
+    };
+};
+
+export type TerritoryAssigneeHistoryQueryVariables = Exact<{
+    territoryId: Scalars['ID']['input'];
+}>;
+
+export type TerritoryAssigneeHistoryQuery = {
+    territoryAssignees: Array<{
+        id: string;
+        administratorId: string;
+        validFrom: string;
+        validTo: string | null;
+    }>;
+};
+
+export type CreateTerritoryMutationVariables = Exact<{
+    input: CreateTerritoryInput;
+}>;
+
+export type CreateTerritoryMutation = { createTerritory: { id: string } };
+
+export type AddTerritoryMembersMutationVariables = Exact<{
+    territoryId: Scalars['ID']['input'];
+    counterpartyIds: Array<Scalars['ID']['input']> | Scalars['ID']['input'];
+    validFrom?: InputMaybe<Scalars['String']['input']>;
+}>;
+
+export type AddTerritoryMembersMutation = { addTerritoryMembers: Array<{ id: string }> };
+
+export type CloseTerritoryMembersMutationVariables = Exact<{
+    territoryId: Scalars['ID']['input'];
+    counterpartyIds: Array<Scalars['ID']['input']> | Scalars['ID']['input'];
+    validTo?: InputMaybe<Scalars['String']['input']>;
+}>;
+
+export type CloseTerritoryMembersMutation = { closeTerritoryMembers: Array<{ id: string }> };
+
+export type SetTerritoryAssigneeMutationVariables = Exact<{
+    territoryId: Scalars['ID']['input'];
+    administratorId: Scalars['ID']['input'];
+    validFrom?: InputMaybe<Scalars['String']['input']>;
+}>;
+
+export type SetTerritoryAssigneeMutation = { setTerritoryAssignee: { id: string } };
+
 export type TwoFactorStatusQueryVariables = Exact<{ [key: string]: never }>;
 
 export type TwoFactorStatusQuery = {
@@ -18845,6 +18961,23 @@ export const SavedTableViewFieldsFragmentDoc = new TypedDocumentString(
     `,
     { fragmentName: 'SavedTableViewFields' },
 ) as unknown as TypedDocumentString<SavedTableViewFieldsFragment, unknown>;
+export const TerritoryFieldsFragmentDoc = new TypedDocumentString(
+    `
+    fragment TerritoryFields on Territory {
+  id
+  uuid
+  code
+  name
+  departmentErpId
+  channel
+  status
+  currentAssigneeId
+  currentMemberCount
+  canEdit
+}
+    `,
+    { fragmentName: 'TerritoryFields' },
+) as unknown as TypedDocumentString<TerritoryFieldsFragment, unknown>;
 export const VisibilityGrantFieldsFragmentDoc = new TypedDocumentString(
     `
     fragment VisibilityGrantFields on VisibilityGrant {
@@ -23418,6 +23551,125 @@ export const TeamDirectoryCountsDocument = new TypedDocumentString(`
     `) as unknown as TypedDocumentString<
     TeamDirectoryCountsQuery,
     TeamDirectoryCountsQueryVariables
+>;
+export const TerritoriesPageDocument = new TypedDocumentString(`
+    query TerritoriesPage($options: TerritoryListOptions) {
+  territories(options: $options) {
+    items {
+      ...TerritoryFields
+    }
+    totalItems
+  }
+}
+    fragment TerritoryFields on Territory {
+  id
+  uuid
+  code
+  name
+  departmentErpId
+  channel
+  status
+  currentAssigneeId
+  currentMemberCount
+  canEdit
+}`) as unknown as TypedDocumentString<TerritoriesPageQuery, TerritoriesPageQueryVariables>;
+export const TerritoryCardDocument = new TypedDocumentString(`
+    query TerritoryCard($id: ID!) {
+  territory(id: $id) {
+    ...TerritoryFields
+  }
+}
+    fragment TerritoryFields on Territory {
+  id
+  uuid
+  code
+  name
+  departmentErpId
+  channel
+  status
+  currentAssigneeId
+  currentMemberCount
+  canEdit
+}`) as unknown as TypedDocumentString<TerritoryCardQuery, TerritoryCardQueryVariables>;
+export const TerritoryMembersPageDocument = new TypedDocumentString(`
+    query TerritoryMembersPage($territoryId: ID!, $options: TerritoryMemberListOptions) {
+  territoryMembers(territoryId: $territoryId, options: $options) {
+    items {
+      id
+      counterpartyId
+      counterpartyErpId
+      counterpartyName
+      validFrom
+      validTo
+    }
+    totalItems
+  }
+}
+    `) as unknown as TypedDocumentString<
+    TerritoryMembersPageQuery,
+    TerritoryMembersPageQueryVariables
+>;
+export const TerritoryAssigneeHistoryDocument = new TypedDocumentString(`
+    query TerritoryAssigneeHistory($territoryId: ID!) {
+  territoryAssignees(territoryId: $territoryId) {
+    id
+    administratorId
+    validFrom
+    validTo
+  }
+}
+    `) as unknown as TypedDocumentString<
+    TerritoryAssigneeHistoryQuery,
+    TerritoryAssigneeHistoryQueryVariables
+>;
+export const CreateTerritoryDocument = new TypedDocumentString(`
+    mutation CreateTerritory($input: CreateTerritoryInput!) {
+  createTerritory(input: $input) {
+    id
+  }
+}
+    `) as unknown as TypedDocumentString<CreateTerritoryMutation, CreateTerritoryMutationVariables>;
+export const AddTerritoryMembersDocument = new TypedDocumentString(`
+    mutation AddTerritoryMembers($territoryId: ID!, $counterpartyIds: [ID!]!, $validFrom: String) {
+  addTerritoryMembers(
+    territoryId: $territoryId
+    counterpartyIds: $counterpartyIds
+    validFrom: $validFrom
+  ) {
+    id
+  }
+}
+    `) as unknown as TypedDocumentString<
+    AddTerritoryMembersMutation,
+    AddTerritoryMembersMutationVariables
+>;
+export const CloseTerritoryMembersDocument = new TypedDocumentString(`
+    mutation CloseTerritoryMembers($territoryId: ID!, $counterpartyIds: [ID!]!, $validTo: String) {
+  closeTerritoryMembers(
+    territoryId: $territoryId
+    counterpartyIds: $counterpartyIds
+    validTo: $validTo
+  ) {
+    id
+  }
+}
+    `) as unknown as TypedDocumentString<
+    CloseTerritoryMembersMutation,
+    CloseTerritoryMembersMutationVariables
+>;
+export const SetTerritoryAssigneeDocument = new TypedDocumentString(`
+    mutation SetTerritoryAssignee($territoryId: ID!, $administratorId: ID!, $validFrom: String) {
+  setTerritoryAssignee(
+    territoryId: $territoryId
+    administratorId: $administratorId
+    validFrom: $validFrom
+  ) {
+    id
+  }
+}
+    `) as unknown as TypedDocumentString<
+    SetTerritoryAssigneeMutation,
+    SetTerritoryAssigneeMutationVariables
 >;
 export const TwoFactorStatusDocument = new TypedDocumentString(`
     query TwoFactorStatus {
