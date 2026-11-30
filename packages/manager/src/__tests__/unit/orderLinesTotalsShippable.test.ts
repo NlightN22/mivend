@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { mount } from '@vue/test-utils';
+import { mount, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 
 import OrderLinesTotals from '../../components/order-detail/OrderLinesTotals.vue';
@@ -18,7 +18,7 @@ const order = (shippableAmount: number, soldTotalWithTax: number | null = null):
         customFields: { erpPaidAmount: null },
     }) as never;
 
-const totals = (o: OrderDetail) =>
+const totals = (o: OrderDetail): VueWrapper =>
     mount(OrderLinesTotals, {
         props: { order: o, retroTotal: null, lineDiscounts: new Map() },
         global: { plugins: [i18n] },

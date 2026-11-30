@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest';
 
-import { lineAvailable, shippableLineKopecks, shippableOrderKopecks } from '../../shippable-amount';
+import {
+    type ShippableLine,
+    lineAvailable,
+    shippableLineKopecks,
+    shippableOrderKopecks,
+} from '../../shippable-amount';
 
-const line = (quantity: number, totalWithTax: number, available: number) => ({
+const line = (quantity: number, totalWithTax: number, available: number): ShippableLine => ({
     quantity,
     totalWithTax,
     available,
@@ -50,7 +55,7 @@ describe('shippableOrderKopecks', () => {
 });
 
 describe('lineAvailable', () => {
-    const free = (entries: Array<[string, number]>) => new Map(entries);
+    const free = (entries: Array<[string, number]>): Map<string, number> => new Map(entries);
 
     it('takes the best single location, not the sum', () => {
         expect(
