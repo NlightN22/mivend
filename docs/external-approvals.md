@@ -56,8 +56,8 @@ maintained by hand from the published contract. Each fixture carries an `x-sourc
 sha256 of the published file it was derived from); a unit test fails when the header or the hash format is missing.
 Updating the contract means re-deriving the fixtures and recomputing the hash by hand (CI cannot read the published
 files). The `price.below-floor` fixture follows the final contract (`floorPrice` optional, `reason` enum, a `no-floor` line
-forbids `floorPrice`); the yaml was not available for it, so its hash is the sha256 of the service owner's written
-contract-change statement (quoted in the commit that changed the fixture), not of the file.
+forbids `floorPrice`); its hash is the sha256 of the published file `contracts/openapi/work-api.v1.yaml` at the deployed
+commit. Re-hash it when the published file changes.
 
 ## Result consumer (central worker only)
 
