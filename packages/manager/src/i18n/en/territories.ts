@@ -1,7 +1,7 @@
 export default {
     page: { breadcrumb: 'Territories', title: 'Territories' },
     status: { active: 'Active', closed: 'Closed' },
-    tabs: { members: 'Members', assignees: 'Assignees', journal: 'Journal' },
+    tabs: { members: 'Members', assignees: 'Assignees', plan: 'Plan', journal: 'Journal' },
     closeDialog: 'Close',
     dateInvalid: 'Use a valid date',
     list: {
@@ -27,6 +27,17 @@ export default {
         loadFailedMessage: 'Try again in a moment.',
         notFound: 'Territory not found',
         back: 'Back to territories',
+    },
+    plans: {
+        empty: 'No plans for this territory yet',
+        create: 'Create plan',
+        loadFailedTitle: 'Could not load the plans',
+        loadFailedMessage: 'Check the connection and try again.',
+        columns: { number: 'Number', period: 'Period', status: 'Status', warning: 'Warning' },
+        warning: {
+            NO_ASSIGNEE: 'No assignee on the start date: no manager line was created',
+            ASSIGNEE_WITHOUT_ERP_ID: 'The assignee has no ERP user: no manager line was created',
+        },
     },
     members: {
         searchPlaceholder: 'Name, ERP id or tax number',

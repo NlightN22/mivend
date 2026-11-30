@@ -1,7 +1,7 @@
 export default {
     page: { breadcrumb: 'Территории', title: 'Территории' },
     status: { active: 'Действует', closed: 'Закрыта' },
-    tabs: { members: 'Клиенты', assignees: 'Ответственные', journal: 'Журнал' },
+    tabs: { members: 'Клиенты', assignees: 'Ответственные', plan: 'План', journal: 'Журнал' },
     closeDialog: 'Закрыть',
     dateInvalid: 'Укажите корректную дату',
     list: {
@@ -27,6 +27,18 @@ export default {
         loadFailedMessage: 'Повторите попытку чуть позже.',
         notFound: 'Территория не найдена',
         back: 'К территориям',
+    },
+    plans: {
+        empty: 'Планов по этой территории пока нет',
+        create: 'Создать план',
+        loadFailedTitle: 'Не удалось загрузить планы',
+        loadFailedMessage: 'Проверьте соединение и повторите попытку.',
+        columns: { number: 'Номер', period: 'Период', status: 'Статус', warning: 'Предупреждение' },
+        warning: {
+            NO_ASSIGNEE: 'На дату начала нет ответственного: строка менеджера не создана',
+            ASSIGNEE_WITHOUT_ERP_ID:
+                'У ответственного нет пользователя ERP: строка менеджера не создана',
+        },
     },
     members: {
         searchPlaceholder: 'Название, ERP-код или ИНН',

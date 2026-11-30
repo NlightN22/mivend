@@ -87,3 +87,20 @@ export async function fetchSalesPlansViewCounts(
     });
     return Object.fromEntries(result.counts.map(c => [c.status, c.count]));
 }
+
+// The plans of one territory, newest period first; the server filters inside the caller's visible plans.
+export async function fetchTerritoryPlans(
+    territoryId: string,
+    page: number,
+    pageSize: number,
+): Promise<{ items: SalesPlanListItem[]; totalItems: number }> {
+    const result = await adminApi(SalesPlansPageDocument, {
+        options: {
+            skip: (page - 1) * pageSize,
+            take: pageSize,
+            filter: { territoryId: { eq: territoryId } },
+            sort: { periodStart: 'DESC' },
+        },
+    });
+    return result.salesPlans;
+}

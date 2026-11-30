@@ -15,7 +15,11 @@ const TerritoryJournalTab = defineAsyncComponent(
     () => import('../../components/territories/TerritoryJournalTab.vue'),
 );
 
-const ALL_TABS = ['members', 'assignees', 'journal'] as const;
+const TerritoryPlanTab = defineAsyncComponent(
+    () => import('../../components/territories/TerritoryPlanTab.vue'),
+);
+
+const ALL_TABS = ['members', 'assignees', 'plan', 'journal'] as const;
 type Tab = (typeof ALL_TABS)[number];
 
 const { t } = useI18n();
@@ -24,7 +28,11 @@ const id = computed(() => String(route.params.id));
 const card = useTerritoryCard(id);
 const authStore = useAuthStore();
 const tabs = computed(() =>
-    ALL_TABS.filter(tab => tab !== 'journal' || authStore.hasPermission('ReadChangeJournal')),
+    ALL_TABS.filter(tab => {
+        if (tab === 'plan') return authStore.hasPermission('ReadSalesPlans');
+        if (tab === 'journal') return authStore.hasPermission('ReadChangeJournal');
+        return true;
+    }),
 );
 const { activeTab, selectTab } = useTabSync<Tab>(ALL_TABS, 'members');
 </script>
@@ -61,6 +69,13 @@ const { activeTab, selectTab } = useTabSync<Tab>(ALL_TABS, 'members');
             :can-edit="card.territory.value.canEdit"
             @changed="card.reload"
         />
-        <TerritoryJournalTab v-else-if="tabs.includes('journal')" :territory-id="id" />
+        <TerritoryPlanTab
+            v-else-if="activeTab === 'plan' && tabs.includes('plan')"
+            :territory-id="id"
+        />
+        <TerritoryJournalTab
+            v-else-if="activeTab === 'journal' && tabs.includes('journal')"
+            :territory-id="id"
+        />
     </div>
 </template>

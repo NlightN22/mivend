@@ -6,6 +6,7 @@ import {
     IconChecklist,
     IconExternalLink,
     IconHistory,
+    IconTargetArrow,
     IconShoppingBag,
     IconUserCheck,
     IconUsers,
@@ -27,6 +28,7 @@ const ICONS: Record<string, typeof IconUsers> = {
     members: IconUsers,
     assignees: IconUserCheck,
     journal: IconHistory,
+    plan: IconTargetArrow,
 };
 </script>
 

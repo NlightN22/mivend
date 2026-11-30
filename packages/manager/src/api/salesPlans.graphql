@@ -5,6 +5,8 @@ fragment SalesPlanListFields on SalesPlan {
     periodEnd
     departmentErpId
     departmentName
+    territoryId
+    warnings
     ownerName
     effectiveVersionId
     canEdit
