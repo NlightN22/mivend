@@ -1,9 +1,11 @@
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
 import { AccessControlPlugin } from '@mivend/plugin-access-control';
 import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
+import { VersioningPlugin } from '@mivend/plugin-versioning';
 
 import { AdministratorDirectory } from './administrator-directory';
 import { territoriesApiExtensions } from './api/territories.schema';
+import { EntityVersionScopeRegistrar } from './entity-version-scope.registrar';
 import { SalesChannel } from './entities/sales-channel.entity';
 import { Territory } from './entities/territory.entity';
 import { TerritoryAssignee } from './entities/territory-assignee.entity';
@@ -19,7 +21,7 @@ import { TerritoryScopeService } from './territory-scope.service';
 import { TerritoryWriteService } from './territory-write.service';
 
 @VendurePlugin({
-    imports: [PluginCommonModule, AccessControlPlugin, CounterpartyPlugin],
+    imports: [PluginCommonModule, AccessControlPlugin, CounterpartyPlugin, VersioningPlugin],
     entities: [SalesChannel, Territory, TerritoryMember, TerritoryAssignee],
     providers: [
         AdministratorDirectory,
@@ -30,6 +32,7 @@ import { TerritoryWriteService } from './territory-write.service';
         TerritoryMemberService,
         TerritoryFillService,
         TerritoryCoverageService,
+        EntityVersionScopeRegistrar,
     ],
     exports: [TerritoryReadService],
     adminApiExtensions: {

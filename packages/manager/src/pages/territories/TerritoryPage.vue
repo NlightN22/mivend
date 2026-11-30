@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, defineAsyncComponent } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import { MvErrorState, MvSkeleton } from '@mivend/ui-kit';
@@ -8,15 +8,25 @@ import { useTerritoryCard } from '../../composables/useTerritoryCard';
 import ManagerCardTabs from '../../components/team/ManagerCardTabs.vue';
 import TerritoryAssigneesTab from '../../components/territories/TerritoryAssigneesTab.vue';
 import TerritoryHeader from '../../components/territories/TerritoryHeader.vue';
+import { useAuthStore } from '../../stores/auth';
 import TerritoryMembersTab from '../../components/territories/TerritoryMembersTab.vue';
 
-const TABS = ['members', 'assignees'] as const;
+const TerritoryJournalTab = defineAsyncComponent(
+    () => import('../../components/territories/TerritoryJournalTab.vue'),
+);
+
+const ALL_TABS = ['members', 'assignees', 'journal'] as const;
+type Tab = (typeof ALL_TABS)[number];
 
 const { t } = useI18n();
 const route = useRoute();
 const id = computed(() => String(route.params.id));
 const card = useTerritoryCard(id);
-const { activeTab, selectTab } = useTabSync<(typeof TABS)[number]>(TABS, 'members');
+const authStore = useAuthStore();
+const tabs = computed(() =>
+    ALL_TABS.filter(tab => tab !== 'journal' || authStore.hasPermission('ReadChangeJournal')),
+);
+const { activeTab, selectTab } = useTabSync<Tab>(ALL_TABS, 'members');
 </script>
 
 <template>
@@ -35,9 +45,9 @@ const { activeTab, selectTab } = useTabSync<(typeof TABS)[number]>(TABS, 'member
         <TerritoryHeader :territory="card.territory.value" />
         <ManagerCardTabs
             :active="activeTab"
-            :tabs="TABS"
+            :tabs="tabs"
             label-prefix="territories.tabs"
-            @select="selectTab($event as (typeof TABS)[number])"
+            @select="selectTab($event as Tab)"
         />
         <TerritoryMembersTab
             v-if="activeTab === 'members'"
@@ -46,10 +56,11 @@ const { activeTab, selectTab } = useTabSync<(typeof TABS)[number]>(TABS, 'member
             @changed="card.reload"
         />
         <TerritoryAssigneesTab
-            v-else
+            v-else-if="activeTab === 'assignees'"
             :territory-id="id"
             :can-edit="card.territory.value.canEdit"
             @changed="card.reload"
         />
+        <TerritoryJournalTab v-else-if="tabs.includes('journal')" :territory-id="id" />
     </div>
 </template>

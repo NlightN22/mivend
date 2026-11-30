@@ -9,6 +9,7 @@
     "references": [
         { "path": "../../shared" },
         { "path": "../access-control" },
-        { "path": "../counterparty" }
+        { "path": "../counterparty" },
+        { "path": "../versioning" }
     ]
 }

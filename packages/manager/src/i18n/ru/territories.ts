@@ -1,7 +1,7 @@
 export default {
     page: { breadcrumb: 'Территории', title: 'Территории' },
     status: { active: 'Действует', closed: 'Закрыта' },
-    tabs: { members: 'Клиенты', assignees: 'Ответственные' },
+    tabs: { members: 'Клиенты', assignees: 'Ответственные', journal: 'Журнал' },
     closeDialog: 'Закрыть',
     dateInvalid: 'Укажите корректную дату',
     list: {

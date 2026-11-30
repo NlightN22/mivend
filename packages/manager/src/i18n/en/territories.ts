@@ -1,7 +1,7 @@
 export default {
     page: { breadcrumb: 'Territories', title: 'Territories' },
     status: { active: 'Active', closed: 'Closed' },
-    tabs: { members: 'Members', assignees: 'Assignees' },
+    tabs: { members: 'Members', assignees: 'Assignees', journal: 'Journal' },
     closeDialog: 'Close',
     dateInvalid: 'Use a valid date',
     list: {
