@@ -228,10 +228,13 @@ Body: `approvalType` `territory.transfer`, `documentId` the request `uuid`, `doc
 (`<MANAGER_PUBLIC_URL>/territories/<source territory id>`), no currency, and `territoryTransfer`: `number`, `fromTerritory` and `toTerritory`
 (`{id: territory uuid, name}`), `counterparties` (`{id: ERP id, name}`, at most 500), `reason`, `effectiveDate`.
 
-The result (`approval.completed`) is found by `approvalId` or `causationId`, applied under the channel lock of the request and stored in
+The result (`approval.completed`) is found by `approvalId` or `causationId` (the request key or the cancel key), applied under the channel lock of the request and stored in
 `external_approval_result` like the other kinds: approved moves the members, rejected, returned and cancelled leave them; another version or a
 request that is no longer submitted is `stale`.
 
 Cancelling a submitted request: a row that was never sent is closed locally; otherwise the sender calls `POST /api/v1/approvals/{approvalId}/cancel`
 with a stable `Idempotency-Key` and repeats until it gets an answer (200, 404 and 409 all mean the approval is off the open list).
 The approval card link in the portal is built from the approval id and `EXTERNAL_APPROVALS_BASE_URL`.
+
+The task "counterparties without a territory" (`docs/territories.md`) carries at most 500 items in its body to Work, oldest first; the full total stays only in our
+episode row (`external_territory_task_episode`), because Work has no field for it.

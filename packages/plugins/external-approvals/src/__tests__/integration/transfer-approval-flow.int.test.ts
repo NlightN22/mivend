@@ -275,6 +275,21 @@ describe('applying the result', () => {
         expect(await openTerritory(seed.counterpartyId)).toBe(seed.fromId);
     });
 
+    it('finds the request by the cancel key, so the result of our own cancel is not unknown', async () => {
+        const seed = await accepted();
+        const cancelKey = randomUUID();
+        await dataSource.query(
+            `UPDATE external_transfer_approval_request SET "cancelKey" = $1, "cancelRequestedAt" = now(), "approvalId" = NULL`,
+            [cancelKey],
+        );
+        const message = resultFor(seed, 'cancelled', {
+            causationId: cancelKey,
+            payload: { approvalId: randomUUID(), outcome: 'cancelled' },
+        });
+        expect(await results.tryHandle(ctx, message)).toBe('applied');
+        expect(await transferStatus(seed.transferId)).toBe('cancelled');
+    });
+
     it('leaves a message of another approval to the other handlers', async () => {
         await accepted();
         const other = JSON.stringify(

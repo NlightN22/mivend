@@ -23,7 +23,8 @@ interface TransferRequestRow {
 
 const COLUMNS = `id, uuid, "transferId", "documentUuid", "documentVersion", status`;
 const FIND = `SELECT ${COLUMNS} FROM external_transfer_approval_request
-    WHERE "approvalId" = $1 OR ($2::text IS NOT NULL AND "idempotencyKey"::text = $2)
+    WHERE "approvalId" = $1
+       OR ($2::text IS NOT NULL AND ("idempotencyKey"::text = $2 OR "cancelKey"::text = $2))
     ORDER BY COALESCE("approvalId" = $1, false) DESC, "documentVersion" DESC LIMIT 1`;
 
 export type TransferResultOutcome = 'applied' | 'stale' | 'rejected' | 'duplicate';
