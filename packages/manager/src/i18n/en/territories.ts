@@ -50,7 +50,7 @@ export default {
         },
     },
     members: {
-        searchPlaceholder: 'Name, ERP id or tax number',
+        searchPlaceholder: 'Name, ERP id, tax ID',
         selected: 'Selected: {n}',
         empty: 'No members',
         loadFailedTitle: 'The members could not load',

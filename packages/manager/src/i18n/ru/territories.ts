@@ -51,7 +51,7 @@ export default {
         },
     },
     members: {
-        searchPlaceholder: 'Название, ERP-код или ИНН',
+        searchPlaceholder: 'Название, ERP-код, ИНН',
         selected: 'Выбрано: {n}',
         empty: 'Клиентов нет',
         loadFailedTitle: 'Не удалось загрузить клиентов',
