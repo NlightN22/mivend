@@ -7,19 +7,34 @@ import {
     previewTerritoryFill,
     type TerritoryFillPreview,
 } from '../api/territoryFill';
+import type { TerritoryFillCriteriaInput } from '../api/generated/graphql';
 
 // The preview is a snapshot: any change to the conditions drops it, so a confirm always follows a matching preview.
-export function useTerritoryFill(territoryId: Ref<string>) {
+export interface TerritoryFillState {
+    conditions: Ref<FilterCondition[]>;
+    search: Ref<string>;
+    validFrom: Ref<string>;
+    preview: Ref<TerritoryFillPreview | null>;
+    previewing: Ref<boolean>;
+    saving: Ref<boolean>;
+    failed: Ref<'preview' | 'confirm' | null>;
+    dateInvalid: Ref<boolean>;
+    reset: () => void;
+    runPreview: () => Promise<void>;
+    confirm: () => Promise<boolean>;
+}
+
+export function useTerritoryFill(territoryId: Ref<string>): TerritoryFillState {
     const conditions = ref<FilterCondition[]>([]);
     const search = ref('');
     const validFrom = ref('');
     const preview = ref<TerritoryFillPreview | null>(null);
     const previewing = ref(false);
     const saving = ref(false);
-    const failed = ref<'preview' | 'confirm' | 'changed' | null>(null);
+    const failed = ref<'preview' | 'confirm' | null>(null);
     const dateInvalid = ref(false);
 
-    const criteria = () => ({
+    const criteria = (): TerritoryFillCriteriaInput => ({
         search: search.value.trim() || undefined,
         filter: conditionsToCustomersFilter(conditions.value),
     });

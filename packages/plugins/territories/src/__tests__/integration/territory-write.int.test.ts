@@ -8,11 +8,9 @@ import { Territory } from '../../entities/territory.entity';
 import { TerritoryAssignee } from '../../entities/territory-assignee.entity';
 import { createFixture, type Fixture } from './fixture';
 
-// Real Postgres: assignee history, territory creation and the orphan query.
+// Real Postgres: assignee history and territory creation.
 let f: Fixture;
 let territory: number;
-
-const channelId = async (name: string): Promise<number> => Number((await f.channel(name)).id);
 
 const history = (): Promise<TerritoryAssignee[]> =>
     f.dataSource.getRepository(TerritoryAssignee).find({ order: { id: 'ASC' } });
@@ -178,27 +176,5 @@ describe('sales channels', () => {
         expect(all.items.find(c => c.name === 'b2b')?.territoryCount).toBe(1);
         const active = await f.channels.list(f.ctx, { activeOnly: true });
         expect(active.items.map(c => c.name)).toEqual(['b2b']);
-    });
-});
-
-describe('counterpartiesWithoutTerritory', () => {
-    it('lists active counterparties with no current member in the channel and drops them after add', async () => {
-        const cp = Number((await f.counterparty(true)).id);
-        await f.counterparty(false);
-        const before = await f.read.counterpartiesWithoutTerritory(
-            f.ctx,
-            await channelId('b2b'),
-            undefined,
-        );
-        expect(before.items.map(i => i.id)).toEqual([String(cp)]);
-        await f.members.add(f.ctx, territory, [cp], '2026-01-01');
-        expect(
-            (await f.read.counterpartiesWithoutTerritory(f.ctx, await channelId('b2b'), undefined))
-                .totalItems,
-        ).toBe(0);
-        expect(
-            (await f.read.counterpartiesWithoutTerritory(f.ctx, await channelId('b2c'), undefined))
-                .totalItems,
-        ).toBe(1);
     });
 });

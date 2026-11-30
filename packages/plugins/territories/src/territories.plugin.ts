@@ -11,12 +11,21 @@ import { TerritoryMember } from './entities/territory-member.entity';
 import { SalesChannelResolver } from './sales-channel.resolver';
 import { SalesChannelService } from './sales-channel.service';
 import { TerritoriesResolver } from './territories.resolver';
+import { TerritoryCoverageService } from './territory-coverage.service';
 import { TerritoryFillService } from './territory-fill.service';
 import { TerritoryMemberService } from './territory-member.service';
 import { TerritoryReadService } from './territory-read.service';
 import { TerritorySettingsService } from './territory-settings.service';
 import { TerritoryScopeService } from './territory-scope.service';
 import { TerritoryWriteService } from './territory-write.service';
+
+interface GlobalSettingsDays {
+    name: string;
+    type: 'int';
+    defaultValue: number;
+    min: number;
+    label: Array<{ languageCode: LanguageCode; value: string }>;
+}
 
 @VendurePlugin({
     imports: [PluginCommonModule, AccessControlPlugin, CounterpartyPlugin],
@@ -29,6 +38,7 @@ import { TerritoryWriteService } from './territory-write.service';
         TerritoryWriteService,
         TerritoryMemberService,
         TerritoryFillService,
+        TerritoryCoverageService,
         TerritorySettingsService,
     ],
     exports: [TerritoryReadService],
@@ -37,7 +47,7 @@ import { TerritoryWriteService } from './territory-write.service';
         resolvers: [TerritoriesResolver, SalesChannelResolver],
     },
     configuration: config => {
-        const days = (name: string, description: string) => ({
+        const days = (name: string, description: string): GlobalSettingsDays => ({
             name,
             type: 'int' as const,
             defaultValue: 7,

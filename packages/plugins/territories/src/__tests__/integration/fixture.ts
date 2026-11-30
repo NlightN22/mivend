@@ -18,6 +18,7 @@ import { Territory } from '../../entities/territory.entity';
 import { TerritoryAssignee } from '../../entities/territory-assignee.entity';
 import { TerritoryMember } from '../../entities/territory-member.entity';
 import { SalesChannelService } from '../../sales-channel.service';
+import { TerritoryCoverageService } from '../../territory-coverage.service';
 import { TerritoryFillService } from '../../territory-fill.service';
 import { TerritoryMemberService } from '../../territory-member.service';
 import { TerritoryReadService } from '../../territory-read.service';
@@ -39,6 +40,7 @@ export interface Fixture {
     dataSource: DataSource;
     members: TerritoryMemberService;
     fill: TerritoryFillService;
+    coverage: TerritoryCoverageService;
     channels: SalesChannelService;
     write: TerritoryWriteService;
     read: TerritoryReadService;
@@ -49,7 +51,7 @@ export interface Fixture {
         departments: Map<string, string | null>;
     };
     reset: () => Promise<void>;
-    counterparty: (isActive: boolean) => Promise<Counterparty>;
+    counterparty: (isActive: boolean, departmentId?: string) => Promise<Counterparty>;
     channel: (name: string, active?: boolean) => Promise<SalesChannel>;
     territory: (name: string, departmentErpId: string, channelName: string) => Promise<Territory>;
 }
@@ -104,9 +106,10 @@ export async function createFixture(tag: string): Promise<Fixture> {
         dataSource,
         channels: new SalesChannelService(connection),
         members,
+        coverage: new TerritoryCoverageService(connection, scopes),
         fill: new TerritoryFillService(connection, scopes, counterparties, members),
         write: new TerritoryWriteService(connection, scopes, directory),
-        read: new TerritoryReadService(connection, scopes, counterparties),
+        read: new TerritoryReadService(connection, scopes),
         state,
         reset: async () => {
             await dataSource.query(
@@ -116,7 +119,7 @@ export async function createFixture(tag: string): Promise<Fixture> {
             state.visible = null;
             state.departments = new Map();
         },
-        counterparty: isActive => {
+        counterparty: (isActive, departmentId) => {
             sequence += 1;
             return dataSource.getRepository(Counterparty).save(
                 new Counterparty({
@@ -124,6 +127,7 @@ export async function createFixture(tag: string): Promise<Fixture> {
                     legalName: `Legal ${sequence}`,
                     shortName: `Short ${sequence}`,
                     isActive,
+                    departmentId: departmentId ?? null,
                 } as never),
             );
         },

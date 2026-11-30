@@ -91,7 +91,16 @@ Two GlobalSettings fields (Vendure admin; the manager portal has no numeric syst
 `territoryUnassignedGraceDays` (default 7) and `territoryUnassignedEscalationDays` (default 7, the period after the
 grace period before the general director is notified).
 
+## Coverage and control
+
+Page "Coverage and control" (`/territories/coverage`, menu for holders of `EditTerritories`): `territoryCoverage` gives
+one card per department and channel (active counterparties, with and without a current territory) and
+`counterpartiesWithoutTerritory(channelId, options)` the list with `daysWithout`. Both read inside the department scope
+of `ReadTerritories` (counterparty `departmentId` in the caller's subtree; all for the general director; nothing for a
+manager), not the counterparty visibility scope. `daysWithout` counts from the day the counterparty's last record in
+the channel ended, or from its creation. The list uses the shared list filter engine (`name`, `departmentErpId`,
+`daysWithout`).
+
 ## Known follow-ups
 
-- `counterpartiesWithoutTerritory` uses the counterparty visibility scope; the notification stage must widen it to the department scope.
 - Release grants for the new rights use release 1.1.70.

@@ -93,3 +93,30 @@ export interface TerritoryFillPreviewDto {
     takenCount: number;
     items: Array<{ id: string; erpId: string; name: string; takenInChannel: boolean }>;
 }
+
+export interface TerritoryCoverageCardDto {
+    departmentErpId: string | null;
+    departmentName: string | null;
+    channelId: string;
+    channelName: string;
+    total: number;
+    withTerritory: number;
+    withoutTerritory: number;
+}
+
+export interface UnassignedCounterpartyDto {
+    id: string;
+    erpId: string;
+    name: string;
+    departmentErpId: string | null;
+    departmentName: string | null;
+    daysWithout: number;
+}
+
+export interface UnassignedListOptions {
+    take?: number | null;
+    skip?: number | null;
+    search?: string | null;
+    filter?: Record<string, unknown> | null;
+    sort?: Record<string, 'ASC' | 'DESC'> | null;
+}

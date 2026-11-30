@@ -9,6 +9,7 @@ export default {
         settlements: 'Settlements',
         salesPlans: 'Sales plans',
         territories: 'Territories',
+        territoryCoverage: 'Coverage and control',
         approvals: 'Approvals',
         team: 'Team',
         bulkOperations: 'Bulk operations',

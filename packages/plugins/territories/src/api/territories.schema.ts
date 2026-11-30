@@ -72,6 +72,43 @@ export const territoriesApiExtensions: DocumentNode = gql`
         id: ID!
         erpId: String!
         name: String!
+        departmentErpId: String
+        departmentName: String
+        "Days since the counterparty was last in a territory of the channel, or was created."
+        daysWithout: Int!
+    }
+
+    "One card of the coverage view: active counterparties of a department in a channel."
+    type TerritoryCoverageCard {
+        departmentErpId: String
+        departmentName: String
+        channelId: ID!
+        channelName: String!
+        total: Int!
+        withTerritory: Int!
+        withoutTerritory: Int!
+    }
+
+    input UnassignedCounterpartyFilterParameter {
+        name: StringOperators
+        departmentErpId: StringOperators
+        daysWithout: NumberOperators
+        _and: [UnassignedCounterpartyFilterParameter!]
+        _or: [UnassignedCounterpartyFilterParameter!]
+    }
+
+    input UnassignedCounterpartySortParameter {
+        name: SortOrder
+        departmentErpId: SortOrder
+        daysWithout: SortOrder
+    }
+
+    input UnassignedCounterpartyListOptions {
+        take: Int
+        skip: Int
+        search: String
+        filter: UnassignedCounterpartyFilterParameter
+        sort: UnassignedCounterpartySortParameter
     }
 
     type UnassignedCounterpartyList {
@@ -159,10 +196,11 @@ export const territoriesApiExtensions: DocumentNode = gql`
             take: Int
             skip: Int
         ): TerritoryFillPreview!
+        territoryCoverage: [TerritoryCoverageCard!]!
+        "Active counterparties with no current territory in the channel, inside the department scope of the caller."
         counterpartiesWithoutTerritory(
             channelId: ID!
-            take: Int
-            skip: Int
+            options: UnassignedCounterpartyListOptions
         ): UnassignedCounterpartyList!
     }
 

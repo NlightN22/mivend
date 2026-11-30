@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
-import { Counterparty, CounterpartyService } from '@mivend/plugin-counterparty';
+import { Counterparty } from '@mivend/plugin-counterparty';
 import { clampSkip, clampTake, ctxQueryBounded, findBounded, getManyBounded } from 'shared';
 import type { SelectQueryBuilder } from 'typeorm';
 
@@ -29,7 +29,6 @@ export class TerritoryReadService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly scopes: TerritoryScopeService,
-        private readonly counterparties: CounterpartyService,
     ) {}
 
     async list(
@@ -119,33 +118,6 @@ export class TerritoryReadService {
                 validFrom: row.validFrom,
                 validTo: row.validTo,
             })),
-            totalItems,
-        };
-    }
-
-    // Active counterparties with no current member record in the channel (exception state), inside the caller's counterparty scope.
-    async counterpartiesWithoutTerritory(
-        ctx: RequestContext,
-        channelId: number,
-        options: { take?: number | null; skip?: number | null } | null | undefined,
-    ): Promise<{ items: Array<{ id: string; erpId: string; name: string }>; totalItems: number }> {
-        const qb = await this.counterparties.visibleFilteredQb(ctx, {});
-        qb.andWhere('c.isActive = true').andWhere(
-            `NOT EXISTS (SELECT 1 FROM "territory_member" "om" WHERE "om"."counterpartyId" = c.id
-                AND "om"."channelId" = :orphanChannel AND "om"."validTo" IS NULL)`,
-            { orphanChannel: channelId },
-        );
-        const totalItems = await qb.getCount();
-        const take = clampTake(options?.take ?? undefined);
-        if (take === 0) return { items: [], totalItems };
-        const rows = await qb
-            .orderBy('c.shortName', 'ASC')
-            .addOrderBy('c.id', 'ASC')
-            .skip(clampSkip(options?.skip ?? undefined))
-            .take(take)
-            .getMany();
-        return {
-            items: rows.map(row => ({ id: String(row.id), erpId: row.erpId, name: row.shortName })),
             totalItems,
         };
     }

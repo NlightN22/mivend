@@ -63,7 +63,12 @@ export function useNavItems(approvalsBadgeCount: Ref<number>): UseNavItems {
             ? [{ label: t('shell.nav.salesPlans'), path: '/sales-plans', icon: 'salesPlans' }]
             : [];
         const territories: AppSidebarItem[] = authStore.hasPermission('ReadTerritories')
-            ? [{ label: t('shell.nav.territories'), path: '/territories' }]
+            ? [
+                  { label: t('shell.nav.territories'), path: '/territories' },
+                  ...(authStore.hasPermission('EditTerritories')
+                      ? [{ label: t('shell.nav.territoryCoverage'), path: '/territories/coverage' }]
+                      : []),
+              ]
             : [];
         const items: AppSidebarItem[] = [
             { label: t('shell.nav.dashboard'), path: '/', icon: 'dashboard' },
@@ -186,6 +191,15 @@ export function useNavItems(approvalsBadgeCount: Ref<number>): UseNavItems {
                 key: 'territories',
                 label: t('shell.nav.territories'),
                 path: '/territories',
+            });
+        if (
+            authStore.hasPermission('ReadTerritories') &&
+            authStore.hasPermission('EditTerritories')
+        )
+            items.push({
+                key: 'territoryCoverage',
+                label: t('shell.nav.territoryCoverage'),
+                path: '/territories/coverage',
             });
         if (authStore.hasPermission('ReadOrder'))
             items.push({ key: 'team', label: t('shell.nav.team'), path: '/team' });

@@ -3,6 +3,7 @@ import { Allow, Ctx, ID, RequestContext, Transaction } from '@vendure/core';
 import { CustomPermission } from '@mivend/plugin-access-control';
 
 import { entityId } from './entity-id';
+import { TerritoryCoverageService } from './territory-coverage.service';
 import { TerritoryFillService } from './territory-fill.service';
 import { TerritoryMemberService } from './territory-member.service';
 import { TerritoryReadService } from './territory-read.service';
@@ -16,6 +17,7 @@ import type {
     TerritoryListOptions,
     TerritoryMemberDto,
     TerritoryMemberListOptions,
+    UnassignedListOptions,
 } from './types';
 
 const READ = CustomPermission.ReadTerritories.Permission;
@@ -46,6 +48,7 @@ export class TerritoriesResolver {
         private readonly write: TerritoryWriteService,
         private readonly members: TerritoryMemberService,
         private readonly fill: TerritoryFillService,
+        private readonly coverage: TerritoryCoverageService,
     ) {}
 
     @Query()
@@ -98,11 +101,17 @@ export class TerritoriesResolver {
 
     @Query()
     @Allow(READ)
+    territoryCoverage(@Ctx() ctx: RequestContext): ReturnType<TerritoryCoverageService['cards']> {
+        return this.coverage.cards(ctx);
+    }
+
+    @Query()
+    @Allow(READ)
     counterpartiesWithoutTerritory(
         @Ctx() ctx: RequestContext,
-        @Args() args: { channelId: ID; take?: number; skip?: number },
-    ): ReturnType<TerritoryReadService['counterpartiesWithoutTerritory']> {
-        return this.read.counterpartiesWithoutTerritory(ctx, entityId(args.channelId), args);
+        @Args() args: { channelId: ID; options?: UnassignedListOptions },
+    ): ReturnType<TerritoryCoverageService['withoutTerritory']> {
+        return this.coverage.withoutTerritory(ctx, entityId(args.channelId), args.options);
     }
 
     @Mutation()

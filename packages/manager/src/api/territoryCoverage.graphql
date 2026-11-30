@@ -1,0 +1,28 @@
+query TerritoryCoverage {
+    territoryCoverage {
+        departmentErpId
+        departmentName
+        channelId
+        channelName
+        total
+        withTerritory
+        withoutTerritory
+    }
+}
+
+query CounterpartiesWithoutTerritory(
+    $channelId: ID!
+    $options: UnassignedCounterpartyListOptions
+) {
+    counterpartiesWithoutTerritory(channelId: $channelId, options: $options) {
+        items {
+            id
+            erpId
+            name
+            departmentErpId
+            departmentName
+            daysWithout
+        }
+        totalItems
+    }
+}
