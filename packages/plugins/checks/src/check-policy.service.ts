@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { EventBus, RequestContext, TransactionalConnection } from '@vendure/core';
+import { EventBus, RequestContext, TransactionalConnection, UserInputError } from '@vendure/core';
 import { randomUUID } from 'node:crypto';
 import { Branch } from '@mivend/plugin-access-control';
 import { findBounded, withAggregateLock } from 'shared';
@@ -154,7 +154,7 @@ export class CheckPolicyService {
             return [];
         }
         // Ceiling 2000: providers x stages x branches, far below it.
-        return findBounded(
+        const rows = await findBounded(
             this.connection.getRepository(ctx, CheckPolicy),
             {
                 where: { checkCode: In(providers.map(p => p.code)) },
@@ -162,6 +162,14 @@ export class CheckPolicyService {
             },
             2000,
         );
+        // The list shows what runs: a hard control is never shown weaker than the gate applies it.
+        const byCode = new Map(providers.map(p => [p.code, p]));
+        return rows.map(row => {
+            const provider = byCode.get(row.checkCode);
+            return provider
+                ? Object.assign(row, this.registry.enforceHard(provider, row.stage, row))
+                : row;
+        });
     }
 
     async update(ctx: RequestContext, input: UpdateCheckPolicyInput): Promise<CheckPolicy> {
@@ -185,7 +193,9 @@ export class CheckPolicyService {
         }
         const forced = this.registry.enforceHard(provider, input.stage, input);
         if (forced.consequence !== input.consequence || forced.enabled !== input.enabled) {
-            throw new Error(`Check "${input.checkCode}" is a hard control at "${input.stage}"`);
+            throw new UserInputError(
+                `Check "${input.checkCode}" is a hard control at "${input.stage}"`,
+            );
         }
         const branchId = input.branchId ?? null;
         if (branchId !== null) await this.assertBranchExists(ctx, branchId);
