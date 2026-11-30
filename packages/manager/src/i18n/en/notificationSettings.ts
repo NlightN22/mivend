@@ -9,10 +9,12 @@ export default {
     notSent: 'Not sent: no enabling date',
     clear: 'Clear date',
     types: {
-        'territory.unassigned': {
-            label: 'Heads: counterparties without a territory',
-            description:
-                'A daily task for the head of each department listing counterparties that have no territory in a channel.',
+        territory: {
+            unassigned: {
+                label: 'Heads: counterparties without a territory',
+                description:
+                    'A daily task for the head of each department listing counterparties that have no territory in a channel.',
+            },
         },
     },
 };
