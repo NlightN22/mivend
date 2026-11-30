@@ -9698,9 +9698,9 @@ export type Query = {
     orderLineShortfalls: Array<OrderLineShortfall>;
     /** Batched captured-payment total per order, for the manager portal's order-list Payment badge. Returns one summary per orderId requested, capturedAmount 0 if none captured yet. */
     orderPaymentSummaries: Array<OrderPaymentSummary>;
+    orderReservationCeiling: ReservationCeiling;
     /** Every hold behind an order's lines: our own reservation rows and what the ERP reports. */
     orderReservationDetails: Array<OrderReservationDetail>;
-    orderReservationCeiling: ReservationCeiling;
     orderReservations: Array<Reservation>;
     orderRetroBonus: OrderRetroBonus;
     orderStatuses: Array<OrderStatusInfo>;
@@ -10360,11 +10360,11 @@ export type QueryOrderPaymentSummariesArgs = {
     orderIds: Array<Scalars['ID']['input']>;
 };
 
-export type QueryOrderReservationDetailsArgs = {
+export type QueryOrderReservationCeilingArgs = {
     orderId: Scalars['ID']['input'];
 };
 
-export type QueryOrderReservationCeilingArgs = {
+export type QueryOrderReservationDetailsArgs = {
     orderId: Scalars['ID']['input'];
 };
 
@@ -11091,6 +11091,7 @@ export type Reservation = {
     stockLocationId: Scalars['ID']['output'];
 };
 
+/** The longest reservation staff may set on the order: its payment terms (prepayment or deferred) and the ceiling in days. */
 export type ReservationCeiling = {
     days: Scalars['Int']['output'];
     terms: Scalars['String']['output'];
