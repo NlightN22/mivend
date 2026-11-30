@@ -256,9 +256,28 @@ is never shown as a discount or markup. Orders: `OrderDiscountService` keeps a s
 
 **Open questions for the Integration Service / owner**: whether `markup_type_id` (ERP discount-or-markup type) can flip the
 sign of a positive percent; the real enum value names of `condition` (assumed the ERP programmatic names); how many
-documents use a dynamic filter in production (answered by #296: 514 of 518 discounts, all retro-bonuses). **Dead code left in place**: the batched-apply capability
-(`BatchInboundStreamHandler`, `integration-inbox-batch.ts`, #284) has no consumer now that the two rule streams are
-per-document; remove it with the next inbox refactor.
+documents use a dynamic filter in production (answered by #296: 514 of 518 discounts, all retro-bonuses). 
+
+### Batched apply per handler (#431)
+
+`BatchInboundStreamHandler.applyBatch` (`integration-inbox-batch.ts`, chunks of `BATCH_TX_MAX_ROWS`) is implemented by the
+handlers below; every other handler stays row-by-row through `apply`. A throw in a batch rolls it back and the rows
+fall back to `apply`, so a missing dependency still retries per row.
+
+| Stream handler | Batch | Why |
+| --- | --- | --- |
+| `order-state` | yes | One read of stored orders and versions, one dictionary read, one version write per batch; writes per order keep their own locks |
+| `price` | yes | Upserts of a chunk are one INSERT; a removal flushes the pending upserts first |
+| `stock` | no | Writes go through the platform stock service (deltas, events) per level |
+| `order-changed`, `order-registration-result`, `order-cancel-result` | no | Order aggregate writes with their own locks and ERP-dependent routing; order-changed is a candidate once measured |
+| `product`, `category`, `storage-location`, `vat-rate`, `warehouse`, `product-photo` | no | Go through Vendure services (events, facets, collections, tax rates) or enqueue jobs per row |
+| `counterparty`, `contact-info`, `point-of-sale`, `user`, `organization`, `contract` and the other contact and party handlers | no | Cross-entity linking and enrichment per row; own lane, bounded volume |
+| Plain mirror and reference handlers (bank, currency, region, unit, legal-form, settings, price-type, groups and the like) | no | Single-row-per-event with low volume, no measured need |
+| Document writers (sales and order corrections, customer claims, settlement documents and balances, granted discounts and bonuses, discount and bonus rules) | no | Candidates for a bulk upsert; each owns its service-level guards, not done in #431 |
+
+An `order-state` event for an order that is not stored ends as a no-op only when the newest processed `order-changed`
+row of that order is the retention skip ("deletion-marked order older than the retention window, not created");
+any other unknown order keeps retrying.
 
 ### Order-time discount confirmation — two lifecycle stages, not one (issues #101/#110)
 

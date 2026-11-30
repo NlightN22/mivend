@@ -64,6 +64,28 @@ export class PriceEntryService {
         );
     }
 
+    // Last entry per (product, price type) wins, so rows given in version order end in the newest price.
+    async upsertManyByProduct(
+        ctx: RequestContext,
+        entries: Array<{ productExternalId: string; priceTypeCode: string; price: number }>,
+    ): Promise<void> {
+        if (entries.length === 0) return;
+        await ctxQuery(
+            this.connection,
+            ctx,
+            `INSERT INTO product_variant_price_entry ("productExternalId", "priceTypeCode", "price")
+             SELECT DISTINCT ON (e.product, e.code) e.product, e.code, e.price
+               FROM unnest($1::varchar[], $2::varchar[], $3::bigint[]) WITH ORDINALITY AS e(product, code, price, ord)
+              ORDER BY e.product, e.code, e.ord DESC
+             ${UPSERT_CONFLICT}`,
+            [
+                entries.map(e => e.productExternalId),
+                entries.map(e => e.priceTypeCode),
+                entries.map(e => e.price),
+            ],
+        );
+    }
+
     async removeByProduct(
         ctx: RequestContext,
         productExternalId: string,
