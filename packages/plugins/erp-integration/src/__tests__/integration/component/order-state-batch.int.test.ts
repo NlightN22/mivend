@@ -136,7 +136,11 @@ beforeEach(async () => {
     await seedTestOrderStatuses((sql, params) => dataSource.query(sql, params));
 });
 
-const addExternal = async (erpOrderId: string, version: string | null = null): Promise<void> => {
+const addExternal = async (
+    erpOrderId: string,
+    version: string | null = null,
+    erpStatus = 'APPROVED',
+): Promise<void> => {
     await dataSource.getRepository(TestOrder).save({
         code: erpOrderId,
         state: 'PaymentAuthorized',
@@ -144,7 +148,7 @@ const addExternal = async (erpOrderId: string, version: string | null = null): P
         customFields: {
             erpOrderId,
             isExternal: true,
-            erpStatus: 'APPROVED',
+            erpStatus,
             erpStateVersion: version,
         },
     } as never);
@@ -251,5 +255,19 @@ describe('OrderStateStreamHandler.applyBatch (component, real Postgres)', () => 
         await expect(
             batchHandler.applyBatch(ctx, [{ entityId: 'y', payload: event('1') }]),
         ).rejects.toThrow(/not stored here yet/);
+    });
+
+    it('reopens an ERP-cancelled order on a delivered status in both paths and keeps it cancelled on another status', async () => {
+        await addExternal('a', null, 'CANCELLED');
+        await addExternal('b', null, 'CANCELLED');
+        await addExternal('c', null, 'CANCELLED');
+        await batchHandler.applyBatch(ctx, [
+            { entityId: 'a', payload: event('1', { statusCode: 'DELIVERED' }) },
+            { entityId: 'b', payload: event('1', { statusCode: 'PICKING' }) },
+        ]);
+        await singleHandler.apply(ctx, 'c', event('1', { statusCode: 'DELIVERED' }));
+        expect((await stored('a')).customFields.erpStatus).toBe('DELIVERED');
+        expect((await stored('b')).customFields.erpStatus).toBe('CANCELLED');
+        expect((await stored('c')).customFields.erpStatus).toBe('DELIVERED');
     });
 });
