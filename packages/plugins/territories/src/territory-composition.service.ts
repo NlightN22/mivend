@@ -1,0 +1,52 @@
+import { Injectable } from '@nestjs/common';
+import { EntityNotFoundError, RequestContext, TransactionalConnection } from '@vendure/core';
+import { ctxQueryBounded } from 'shared';
+
+import { TerritoryReadService } from './territory-read.service';
+import type { TerritoryCompositionDto } from './types';
+
+export const MAX_COMPOSITION_MEMBERS = 50_000;
+
+// The territory as a plan freezes it: the assignee and the members valid on one day.
+@Injectable()
+export class TerritoryCompositionService {
+    constructor(
+        private readonly connection: TransactionalConnection,
+        private readonly read: TerritoryReadService,
+    ) {}
+
+    // The territory must be visible to the caller; an invisible one answers like a missing one.
+    async on(
+        ctx: RequestContext,
+        territoryId: number,
+        day: string,
+    ): Promise<TerritoryCompositionDto> {
+        const territory = await this.read.get(ctx, territoryId);
+        if (!territory) throw new EntityNotFoundError('Territory', territoryId);
+        const assignees = await ctxQueryBounded<{ administratorId: string }>(
+            this.connection,
+            ctx,
+            `SELECT "administratorId" FROM "territory_assignee"
+             WHERE "territoryId" = $1 AND "validFrom" <= $2 AND ("validTo" IS NULL OR "validTo" > $2)`,
+            [territoryId, day],
+            2,
+        );
+        const members = await ctxQueryBounded<{ erpId: string }>(
+            this.connection,
+            ctx,
+            `SELECT c."erpId" FROM "territory_member" m JOIN "counterparty" c ON c."id" = m."counterpartyId"
+             WHERE m."territoryId" = $1 AND m."validFrom" <= $2 AND (m."validTo" IS NULL OR m."validTo" > $2)
+             ORDER BY c."erpId"`,
+            [territoryId, day],
+            MAX_COMPOSITION_MEMBERS,
+        );
+        return {
+            territoryId: territory.id,
+            name: territory.name,
+            channelName: territory.channelName,
+            departmentErpId: territory.departmentErpId,
+            assigneeAdministratorId: assignees[0]?.administratorId ?? null,
+            memberErpIds: members.map(row => row.erpId),
+        };
+    }
+}

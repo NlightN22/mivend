@@ -2,6 +2,7 @@ import { DataSource } from 'typeorm';
 import { AutoIncrementIdStrategy, type RequestContext } from '@vendure/core';
 import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-strategy';
 import { Department } from '@mivend/plugin-access-control';
+import { ChangeJournalEntry } from '@mivend/plugin-change-journal';
 import type { AccessScope } from '@mivend/plugin-access-control';
 import { Counterparty } from '@mivend/plugin-counterparty';
 import {
@@ -32,6 +33,7 @@ const ENTITIES = [
     TerritoryAssignee,
     Counterparty,
     Department,
+    ChangeJournalEntry,
 ];
 
 export interface Fixture {

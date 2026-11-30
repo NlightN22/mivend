@@ -1,4 +1,5 @@
 import { adminApi } from './client';
+import type { ChangeJournalEntry } from './changeJournal';
 import {
     AddTerritoryMembersDocument,
     CloseTerritoryMembersDocument,
@@ -6,7 +7,9 @@ import {
     SetTerritoryAssigneeDocument,
     TerritoryAssigneeHistoryDocument,
     TerritoryCardDocument,
+    TerritoryJournalDocument,
     TerritoryMembersPageDocument,
+    type ChangeJournalFilter,
     type CreateTerritoryInput,
     type TerritoryAssigneeHistoryQuery,
     type TerritoryCardQuery,
@@ -35,10 +38,20 @@ export async function fetchTerritory(id: string): Promise<TerritoryCardData | nu
 
 export async function fetchTerritoryMembers(
     territoryId: string,
-    options: { take: number; skip: number; includeClosed: boolean },
+    options: { take: number; skip: number; includeClosed: boolean; search?: string },
 ): Promise<{ items: TerritoryMemberItem[]; totalItems: number }> {
     return (await adminApi(TerritoryMembersPageDocument, { territoryId, options }))
         .territoryMembers;
+}
+
+// Entries of the territory, its members and its assignees; needs ReadChangeJournal.
+export async function fetchTerritoryJournal(
+    territoryId: string,
+    page: { skip: number; take: number },
+    filter?: ChangeJournalFilter,
+): Promise<{ items: ChangeJournalEntry[]; totalItems: number }> {
+    return (await adminApi(TerritoryJournalDocument, { territoryId, filter, ...page }))
+        .territoryJournal;
 }
 
 export async function fetchTerritoryAssignees(

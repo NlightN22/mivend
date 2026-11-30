@@ -35,10 +35,10 @@ const { state: tableState } = useDataTableState<{ [key: string]: unknown }>(
         columnWidths: Object.fromEntries(columns.map(c => [c.field, c.width])),
         hiddenColumns: [],
         sort: [],
-        filters: {},
+        filters: { search: '' },
         pageSize: state.pageSize.value,
     },
-    { columns, allowedFilterKeys: [], externallyOwned: { pageSize: true, filterKeys: [] } },
+    { columns, allowedFilterKeys: [], externallyOwned: { pageSize: true, filterKeys: ['search'] } },
 );
 
 const rows = computed(() =>
@@ -59,6 +59,12 @@ function onSelected(ids: Set<string>): void {
     state.selected.value = ids;
 }
 watch(
+    () => tableState.value.filters.search,
+    value => {
+        state.search.value = String(value ?? '');
+    },
+);
+watch(
     () => tableState.value.pageSize,
     size => {
         state.pageSize.value = size;
@@ -77,7 +83,8 @@ watch(
         data-key="id"
         :row-height-px="52"
         :header-height-px="65"
-        :default-filters="{}"
+        :search="{ filterKey: 'search', placeholder: t('territories.members.searchPlaceholder') }"
+        :default-filters="{ search: '' }"
         :selectable="canEdit"
         :row-selectable="(row: Row) => row.open"
         :selected-ids="state.selected.value"

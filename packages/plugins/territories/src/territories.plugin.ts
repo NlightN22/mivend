@@ -1,5 +1,6 @@
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
 import { AccessControlPlugin } from '@mivend/plugin-access-control';
+import { ChangeJournalPlugin } from '@mivend/plugin-change-journal';
 import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
 import { VersioningPlugin } from '@mivend/plugin-versioning';
 
@@ -13,15 +14,23 @@ import { TerritoryMember } from './entities/territory-member.entity';
 import { SalesChannelResolver } from './sales-channel.resolver';
 import { SalesChannelService } from './sales-channel.service';
 import { TerritoriesResolver } from './territories.resolver';
+import { TerritoryCompositionService } from './territory-composition.service';
 import { TerritoryCoverageService } from './territory-coverage.service';
 import { TerritoryFillService } from './territory-fill.service';
+import { TerritoryJournalService } from './territory-journal.service';
 import { TerritoryMemberService } from './territory-member.service';
 import { TerritoryReadService } from './territory-read.service';
 import { TerritoryScopeService } from './territory-scope.service';
 import { TerritoryWriteService } from './territory-write.service';
 
 @VendurePlugin({
-    imports: [PluginCommonModule, AccessControlPlugin, CounterpartyPlugin, VersioningPlugin],
+    imports: [
+        PluginCommonModule,
+        AccessControlPlugin,
+        CounterpartyPlugin,
+        VersioningPlugin,
+        ChangeJournalPlugin,
+    ],
     entities: [SalesChannel, Territory, TerritoryMember, TerritoryAssignee],
     providers: [
         AdministratorDirectory,
@@ -33,8 +42,10 @@ import { TerritoryWriteService } from './territory-write.service';
         TerritoryFillService,
         TerritoryCoverageService,
         EntityVersionScopeRegistrar,
+        TerritoryJournalService,
+        TerritoryCompositionService,
     ],
-    exports: [TerritoryReadService],
+    exports: [TerritoryReadService, TerritoryCompositionService],
     adminApiExtensions: {
         schema: territoriesApiExtensions,
         resolvers: [TerritoriesResolver, SalesChannelResolver],

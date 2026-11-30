@@ -1,7 +1,12 @@
 import { ref, watch, type Ref } from 'vue';
 import { useLatestRequest } from '@mivend/ui-kit';
 import { toFilterColumns } from '@mivend/ui-kit/src/components/MvAdvancedDataTable/advancedDataTableTypes';
-import { fetchChangeJournalForEntity, type ChangeJournalEntry } from '../api/changeJournal';
+import {
+    fetchChangeJournalForEntity,
+    type ChangeJournalEntry,
+    type ChangeJournalFilter,
+    type PageRequest,
+} from '../api/changeJournal';
 import {
     JOURNAL_DEFAULT_SORT,
     NO_JOURNAL_OPTIONS,
@@ -23,11 +28,17 @@ type Outcome =
     | { ok: true; items: ChangeJournalEntry[]; totalItems: number }
     | { ok: false; error: ChangeJournalError };
 
+export type JournalFetcher = (
+    page: PageRequest,
+    filter: ChangeJournalFilter,
+) => Promise<{ items: ChangeJournalEntry[]; totalItems: number }>;
+
 // Paging, search and filters run on the server; the entity stays fixed by the scope-checked ref.
 export function useEntityJournalList(
     entityType: string,
     getEntityId: () => string,
     urlPrefix: string,
+    fetcher?: JournalFetcher,
 ): EntityJournalList {
     const items = ref<ChangeJournalEntry[]>([]);
     const totalItems = ref(0);
@@ -36,15 +47,14 @@ export function useEntityJournalList(
     const { loading, run } = useLatestRequest(
         async (): Promise<Outcome> => {
             try {
-                const result = await fetchChangeJournalForEntity(
-                    entityType,
-                    getEntityId(),
-                    {
-                        skip: (state.page.value - 1) * state.pageSize.value,
-                        take: state.pageSize.value,
-                    },
-                    toJournalFilter(state.search.value, state.conditions.value),
-                );
+                const page = {
+                    skip: (state.page.value - 1) * state.pageSize.value,
+                    take: state.pageSize.value,
+                };
+                const filter = toJournalFilter(state.search.value, state.conditions.value);
+                const result = fetcher
+                    ? await fetcher(page, filter)
+                    : await fetchChangeJournalForEntity(entityType, getEntityId(), page, filter);
                 return { ok: true, ...result };
             } catch (e) {
                 return { ok: false, error: classifyChangeJournalError(e) };

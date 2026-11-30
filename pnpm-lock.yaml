@@ -2266,6 +2266,9 @@ importers:
       '@mivend/plugin-access-control':
         specifier: workspace:*
         version: link:../access-control
+      '@mivend/plugin-change-journal':
+        specifier: workspace:*
+        version: link:../change-journal
       '@mivend/plugin-counterparty':
         specifier: workspace:*
         version: link:../counterparty

@@ -1,9 +1,13 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import { fetchManagerOptions, type ManagerOption } from '../../api/orders';
+import { fetchTerritoryJournal } from '../../api/territories';
+import type { JournalFetcher } from '../../composables/useEntityJournalList';
 import EntityChangeJournalTable from '../change-journal/EntityChangeJournalTable.vue';
 
-defineProps<{ territoryId: string }>();
+const props = defineProps<{ territoryId: string }>();
+const fetcher: JournalFetcher = (page, filter) =>
+    fetchTerritoryJournal(props.territoryId, page, filter);
 
 const managers = ref<ManagerOption[]>([]);
 onMounted(async () => {
@@ -21,5 +25,6 @@ onMounted(async () => {
         :entity-id="territoryId"
         :managers="managers"
         url-prefix="territoryJournal."
+        :fetcher="fetcher"
     />
 </template>

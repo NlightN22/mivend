@@ -135,6 +135,29 @@ export class ChangeJournalService {
         );
     }
 
+    // Several entity types at once, each with its own ids; the caller has already checked the scope of every id.
+    findForEntities(
+        ctx: RequestContext,
+        groups: ReadonlyArray<{ entityType: string; entityIds: string[] }>,
+        page: PageArgs,
+        filter: ChangeJournalFilter = {},
+    ): Promise<ChangeJournalPage> {
+        const live = groups.filter(group => group.entityIds.length > 0);
+        if (live.length === 0) return Promise.resolve({ items: [], totalItems: 0 });
+        const params: unknown[] = [];
+        const any = live.map(group => {
+            params.push(group.entityType, group.entityIds);
+            return `("entityType" = $${params.length - 1} AND "entityId" = ANY($${params.length}::text[]))`;
+        });
+        const extra = filterClauses(filter, params.length);
+        return this.page(
+            ctx,
+            [`(${any.join(' OR ')})`, ...extra.where],
+            [...params, ...extra.params],
+            page,
+        );
+    }
+
     findFiltered(
         ctx: RequestContext,
         filter: ChangeJournalFilter,

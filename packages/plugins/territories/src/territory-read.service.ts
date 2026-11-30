@@ -81,6 +81,13 @@ export class TerritoryReadService {
         } else if (!options?.includeClosed) {
             qb.andWhere('"m"."validTo" IS NULL');
         }
+        const term = options?.search?.trim();
+        if (term) {
+            qb.andWhere(
+                '("c"."shortName" ILIKE :memberSearch OR "c"."erpId" ILIKE :memberSearch OR "c"."inn" ILIKE :memberSearch)',
+                { memberSearch: `%${term.replace(/[\\%_]/g, '\\$&')}%` },
+            );
+        }
         const totalItems = await qb.getCount();
         const take = clampTake(options?.take ?? undefined);
         if (take === 0) return { items: [], totalItems };

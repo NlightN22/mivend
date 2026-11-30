@@ -40,6 +40,15 @@ query TerritoryMembersPage($territoryId: ID!, $options: TerritoryMemberListOptio
     }
 }
 
+query TerritoryJournal($territoryId: ID!, $filter: ChangeJournalFilter, $skip: Int, $take: Int) {
+    territoryJournal(territoryId: $territoryId, filter: $filter, skip: $skip, take: $take) {
+        items {
+            ...ChangeJournalEntryFields
+        }
+        totalItems
+    }
+}
+
 query TerritoryAssigneeHistory($territoryId: ID!) {
     territoryAssignees(territoryId: $territoryId) {
         id

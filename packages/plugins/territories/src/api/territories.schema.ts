@@ -148,6 +148,8 @@ export const territoriesApiExtensions: DocumentNode = gql`
         "Members valid on this day; without it the current ones."
         asOf: String
         includeClosed: Boolean
+        "Substring of the counterparty name, ERP id or tax number."
+        search: String
     }
 
     "The standard counterparty list conditions, applied on top of the caller's visibility."
@@ -190,6 +192,13 @@ export const territoriesApiExtensions: DocumentNode = gql`
             options: TerritoryMemberListOptions
         ): TerritoryMemberList!
         territoryAssignees(territoryId: ID!): [TerritoryAssignee!]!
+        "Journal entries of the territory, its members and its assignees (ReadChangeJournal), newest first."
+        territoryJournal(
+            territoryId: ID!
+            filter: ChangeJournalFilter
+            skip: Int
+            take: Int
+        ): ChangeJournalPage!
         previewTerritoryFill(
             territoryId: ID!
             criteria: TerritoryFillCriteriaInput

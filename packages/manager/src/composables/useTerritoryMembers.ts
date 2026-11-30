@@ -15,6 +15,7 @@ export interface TerritoryMembersState {
     page: Ref<number>;
     pageSize: Ref<number>;
     includeClosed: Ref<boolean>;
+    search: Ref<string>;
     selected: Ref<Set<string>>;
     closeOpen: Ref<boolean>;
     closeDate: Ref<string>;
@@ -36,6 +37,7 @@ export function useTerritoryMembers(
     const page = ref(1);
     const pageSize = ref(10);
     const includeClosed = ref(false);
+    const search = ref('');
     const selected = ref(new Set<string>());
     const closeOpen = ref(false);
     const closeDate = ref('');
@@ -50,6 +52,7 @@ export function useTerritoryMembers(
                     take: pageSize.value,
                     skip: (page.value - 1) * pageSize.value,
                     includeClosed: includeClosed.value,
+                    search: search.value.trim() || undefined,
                 });
             } catch (e) {
                 console.warn('[territories] could not load the members:', e);
@@ -64,10 +67,10 @@ export function useTerritoryMembers(
     );
     const reload = (): void => void run();
 
-    watch([includeClosed, pageSize, territoryId], () => {
+    watch([includeClosed, search, pageSize, territoryId], () => {
         page.value = 1;
     });
-    watch([includeClosed, pageSize, page, territoryId], () => {
+    watch([includeClosed, search, pageSize, page, territoryId], () => {
         selected.value = new Set();
         reload();
     });
@@ -105,6 +108,7 @@ export function useTerritoryMembers(
         page,
         pageSize,
         includeClosed,
+        search,
         selected,
         closeOpen,
         closeDate,

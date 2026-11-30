@@ -29,6 +29,7 @@ export default {
         back: 'Back to territories',
     },
     members: {
+        searchPlaceholder: 'Name, ERP id or tax number',
         selected: 'Selected: {n}',
         empty: 'No members',
         loadFailedTitle: 'The members could not load',

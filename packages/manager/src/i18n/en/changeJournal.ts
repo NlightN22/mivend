@@ -47,6 +47,9 @@ export default {
         Order: 'Order',
         OrderLine: 'Order line',
         User: 'User',
+        Territory: 'Territory',
+        TerritoryMember: 'Territory member',
+        TerritoryAssignee: 'Territory assignee',
     },
     source: {
         adminApi: 'Admin API',

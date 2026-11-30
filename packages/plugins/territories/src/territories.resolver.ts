@@ -1,10 +1,12 @@
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
-import { Allow, Ctx, ID, RequestContext, Transaction } from '@vendure/core';
+import { Allow, Ctx, ForbiddenError, ID, RequestContext, Transaction } from '@vendure/core';
 import { CustomPermission } from '@mivend/plugin-access-control';
+import type { ChangeJournalFilter, ChangeJournalPage } from '@mivend/plugin-change-journal';
 
 import { entityId } from './entity-id';
 import { TerritoryCoverageService } from './territory-coverage.service';
 import { TerritoryFillService } from './territory-fill.service';
+import { TerritoryJournalService } from './territory-journal.service';
 import { TerritoryMemberService } from './territory-member.service';
 import { TerritoryReadService } from './territory-read.service';
 import { TerritoryWriteService } from './territory-write.service';
@@ -49,6 +51,7 @@ export class TerritoriesResolver {
         private readonly members: TerritoryMemberService,
         private readonly fill: TerritoryFillService,
         private readonly coverage: TerritoryCoverageService,
+        private readonly journal: TerritoryJournalService,
     ) {}
 
     @Query()
@@ -82,6 +85,22 @@ export class TerritoriesResolver {
         @Args() args: { territoryId: ID },
     ): Promise<TerritoryAssigneeDto[]> {
         return this.read.assignees(ctx, entityId(args.territoryId));
+    }
+
+    @Query()
+    @Allow(CustomPermission.ReadChangeJournal.Permission)
+    territoryJournal(
+        @Ctx() ctx: RequestContext,
+        @Args()
+        args: {
+            territoryId: ID;
+            filter?: ChangeJournalFilter | null;
+            skip?: number | null;
+            take?: number | null;
+        },
+    ): Promise<ChangeJournalPage> {
+        if (!ctx.userHasPermissions([READ])) throw new ForbiddenError();
+        return this.journal.entries(ctx, entityId(args.territoryId), args, args.filter);
     }
 
     @Query()

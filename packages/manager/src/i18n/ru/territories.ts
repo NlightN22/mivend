@@ -29,6 +29,7 @@ export default {
         back: 'К территориям',
     },
     members: {
+        searchPlaceholder: 'Название, ERP-код или ИНН',
         selected: 'Выбрано: {n}',
         empty: 'Клиентов нет',
         loadFailedTitle: 'Не удалось загрузить клиентов',

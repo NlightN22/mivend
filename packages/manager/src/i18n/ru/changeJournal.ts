@@ -49,6 +49,9 @@ const changeJournal: typeof en = {
         Order: 'Заказ',
         OrderLine: 'Строка заказа',
         User: 'Пользователь',
+        Territory: 'Территория',
+        TerritoryMember: 'Клиент территории',
+        TerritoryAssignee: 'Ответственный территории',
     },
     source: {
         adminApi: 'Админ-API',

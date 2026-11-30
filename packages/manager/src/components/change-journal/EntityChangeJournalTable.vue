@@ -11,11 +11,12 @@ import {
 import type { ManagerOption } from '../../api/orders';
 import { useAuthStore } from '../../stores/auth';
 import { useCardTabTable } from '../../composables/useCardTabTable';
-import { useEntityJournalList } from '../../composables/useEntityJournalList';
+import { useEntityJournalList, type JournalFetcher } from '../../composables/useEntityJournalList';
 import {
     changeLines,
     formatAction,
     formatActor,
+    formatEntityType,
     formatSource,
 } from '../../utils/changeJournalFormat';
 import TableViewsMenu from '../TableViewsMenu.vue';
@@ -34,6 +35,8 @@ const props = defineProps<{
     entityId: string;
     managers: ManagerOption[];
     urlPrefix?: string;
+    // Set when the entries span several entity types (a territory and its members): each row names its type.
+    fetcher?: JournalFetcher;
 }>();
 
 const ACTION_VARIANT: Record<string, 'success' | 'info' | 'danger' | 'neutral'> = {
@@ -47,7 +50,7 @@ const ACTION_VARIANT: Record<string, 'success' | 'info' | 'danger' | 'neutral'> 
 const { t } = useI18n();
 const authStore = useAuthStore();
 const prefix = props.urlPrefix ?? 'journal.';
-const list = useEntityJournalList(props.entityType, () => props.entityId, prefix);
+const list = useEntityJournalList(props.entityType, () => props.entityId, prefix, props.fetcher);
 
 const adminName = (id: string): string | null =>
     props.managers.find(m => m.id === id)?.name ?? null;
@@ -73,9 +76,10 @@ const rows = computed(() =>
     list.items.value.map(entry => ({
         id: entry.id,
         summary:
-            changeLines(entry.changes)
+            (props.fetcher ? `${formatEntityType(entry.entityType)} #${entry.entityId}: ` : '') +
+            (changeLines(entry.changes)
                 .map(l => l.field)
-                .join(', ') || '—',
+                .join(', ') || '—'),
         occurredAt: entry.occurredAt as string,
         action: entry.action,
         actor: formatActor(entry, adminName),

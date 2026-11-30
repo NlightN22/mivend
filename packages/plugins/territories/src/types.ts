@@ -56,6 +56,7 @@ export interface TerritoryMemberListOptions {
     skip?: number | null;
     asOf?: string | null;
     includeClosed?: boolean | null;
+    search?: string | null;
 }
 
 export interface CreateTerritoryInput {
@@ -119,4 +120,13 @@ export interface UnassignedListOptions {
     search?: string | null;
     filter?: Record<string, unknown> | null;
     sort?: Record<string, 'ASC' | 'DESC'> | null;
+}
+
+export interface TerritoryCompositionDto {
+    territoryId: string;
+    name: string;
+    channelName: string;
+    departmentErpId: string;
+    assigneeAdministratorId: string | null;
+    memberErpIds: string[];
 }
