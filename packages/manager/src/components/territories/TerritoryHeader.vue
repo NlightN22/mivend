@@ -31,7 +31,7 @@ const assignee = computed(() => {
     <div class="territory-header">
         <div class="territory-header__breadcrumb">
             <RouterLink to="/territories">{{ t('territories.page.breadcrumb') }}</RouterLink> /
-            {{ territory.code }}
+            {{ territory.name }}
         </div>
         <div class="territory-header__title-row">
             <h1 class="territory-header__title">{{ territory.name }}</h1>
@@ -40,10 +40,6 @@ const assignee = computed(() => {
             }}</MvStatusBadge>
         </div>
         <dl class="territory-header__facts">
-            <div>
-                <dt>{{ t('territories.list.columns.code') }}</dt>
-                <dd>{{ territory.code }}</dd>
-            </div>
             <div>
                 <dt>{{ t('territories.list.columns.department') }}</dt>
                 <dd>{{ department }}</dd>

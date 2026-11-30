@@ -5,23 +5,21 @@ import { CODE_PATTERN, createTerritory, isIsoDay } from '../api/territories';
 
 export interface CreateTerritoryForm {
     departments: Ref<DepartmentOption[]>;
-    code: Ref<string>;
     name: Ref<string>;
     departmentErpId: Ref<string>;
     channel: Ref<string>;
     assigneeId: Ref<string>;
     validFrom: Ref<string>;
-    errors: ComputedRef<Record<'code' | 'name' | 'department' | 'channel' | 'date', boolean>>;
+    errors: ComputedRef<Record<'name' | 'department' | 'channel' | 'date', boolean>>;
     submitting: Ref<boolean>;
     submitFailed: Ref<boolean>;
     submit: () => Promise<void>;
 }
 
-// Errors show once the person has tried to send; the pattern is the server's own code rule.
+// Errors show once the person has tried to send; the channel pattern is the server's own code rule.
 export function useCreateTerritory(): CreateTerritoryForm {
     const router = useRouter();
     const departments = ref<DepartmentOption[]>([]);
-    const code = ref('');
     const name = ref('');
     const departmentErpId = ref('');
     const channel = ref('');
@@ -40,14 +38,12 @@ export function useCreateTerritory(): CreateTerritoryForm {
     });
 
     const errors = computed(() => ({
-        code: attempted.value && !CODE_PATTERN.test(code.value.trim()),
         name: attempted.value && name.value.trim() === '',
         department: attempted.value && departmentErpId.value === '',
         channel: attempted.value && !CODE_PATTERN.test(channel.value.trim()),
         date: validFrom.value !== '' && !isIsoDay(validFrom.value),
     }));
     const hasErrors = (): boolean =>
-        !CODE_PATTERN.test(code.value.trim()) ||
         name.value.trim() === '' ||
         departmentErpId.value === '' ||
         !CODE_PATTERN.test(channel.value.trim()) ||
@@ -60,7 +56,6 @@ export function useCreateTerritory(): CreateTerritoryForm {
         submitting.value = true;
         try {
             const id = await createTerritory({
-                code: code.value.trim(),
                 name: name.value.trim(),
                 departmentErpId: departmentErpId.value,
                 channel: channel.value.trim(),
@@ -78,7 +73,6 @@ export function useCreateTerritory(): CreateTerritoryForm {
 
     return {
         departments,
-        code,
         name,
         departmentErpId,
         channel,

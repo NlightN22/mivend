@@ -38,7 +38,7 @@ export interface Fixture {
     };
     reset: () => Promise<void>;
     counterparty: (isActive: boolean) => Promise<Counterparty>;
-    territory: (code: string, departmentErpId: string, channel: string) => Promise<Territory>;
+    territory: (name: string, departmentErpId: string, channel: string) => Promise<Territory>;
 }
 
 export async function createFixture(tag: string): Promise<Fixture> {
@@ -105,9 +105,9 @@ export async function createFixture(tag: string): Promise<Fixture> {
                 } as never),
             );
         },
-        territory: (code, departmentErpId, channel) =>
+        territory: (name, departmentErpId, channel) =>
             dataSource
                 .getRepository(Territory)
-                .save(new Territory({ code, name: code, departmentErpId, channel })),
+                .save(new Territory({ name, departmentErpId, channel })),
     };
 }

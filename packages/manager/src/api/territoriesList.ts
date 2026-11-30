@@ -33,7 +33,7 @@ export const TERRITORY_VIEWS = [
     { key: 'closed', status: 'inactive' },
 ] as const;
 
-export const TERRITORY_SORT_FIELDS = ['code', 'name', 'channel', 'status', 'createdAt'];
+export const TERRITORY_SORT_FIELDS = ['name', 'channel', 'status', 'createdAt'];
 
 export function toTerritoryOptions(
     filters: TerritoriesFilters,

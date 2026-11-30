@@ -39,7 +39,7 @@ export class TerritoryReadService {
         const qb = this.baseQuery(ctx, scope);
         const term = options?.search?.trim();
         if (term) {
-            qb.andWhere('("t"."code" ILIKE :termSearch OR "t"."name" ILIKE :termSearch)', {
+            qb.andWhere('"t"."name" ILIKE :termSearch', {
                 termSearch: `%${term.replace(/[\\%_]/g, '\\$&')}%`,
             });
         }
@@ -205,7 +205,6 @@ export class TerritoryReadService {
         return rows.map(row => ({
             id: String(row.id),
             uuid: row.uuid,
-            code: row.code,
             name: row.name,
             departmentErpId: row.departmentErpId,
             channel: row.channel,

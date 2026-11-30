@@ -5,7 +5,7 @@ export default {
     closeDialog: 'Закрыть',
     dateInvalid: 'Укажите корректную дату',
     list: {
-        searchPlaceholder: 'Поиск по коду или названию',
+        searchPlaceholder: 'Поиск по названию',
         empty: 'Территорий пока нет',
         noMatch: 'Нет территорий по выбранным фильтрам',
         loadFailedTitle: 'Не удалось загрузить территории',
@@ -13,7 +13,6 @@ export default {
         create: 'Создать территорию',
         views: { all: 'Все', active: 'Действующие', closed: 'Закрытые' },
         columns: {
-            code: 'Код',
             name: 'Название',
             department: 'Подразделение',
             channel: 'Канал',
@@ -74,12 +73,11 @@ export default {
         title: 'Создать территорию',
         departmentPlaceholder: 'Выберите подразделение',
         noAssignee: 'Без ответственного',
-        codeInvalid: 'Строчные буквы, цифры и дефисы, до 64 символов',
         nameRequired: 'Введите название',
         departmentRequired: 'Выберите подразделение',
         channelInvalid: 'Строчные буквы, цифры и дефисы, до 64 символов',
         validFrom: 'Назначен с (пусто: сегодня)',
-        submitFailed: 'Не удалось создать территорию. Возможно, код уже занят.',
+        submitFailed: 'Не удалось создать территорию.',
         submit: 'Создать',
     },
 };

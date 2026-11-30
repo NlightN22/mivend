@@ -34,7 +34,7 @@ const router = useRouter();
 const authStore = useAuthStore();
 
 const baseColumns = buildTerritoryColumns();
-const defaultSort: TerritoriesSort = { field: 'code', dir: 'ASC' };
+const defaultSort: TerritoriesSort = { field: 'name', dir: 'ASC' };
 const departmentOptions = useDepartmentFilterOptions();
 const managerOptions = useManagerFilterOptions();
 const columns = computed(() =>
@@ -102,7 +102,6 @@ const managerName = (id: string | null): string =>
 const rows = computed(() =>
     list.items.value.map(item => ({
         id: item.id,
-        code: item.code,
         name: item.name,
         department: departmentName(item.departmentErpId),
         channel: item.channel,

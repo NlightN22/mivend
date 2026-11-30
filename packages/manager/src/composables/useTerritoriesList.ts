@@ -23,7 +23,7 @@ const URL_DEFAULTS = {
     search: '',
     view: 'all',
     filters: '',
-    sortField: 'code',
+    sortField: 'name',
     sortDir: 'ASC',
     pageSize: '10',
 };
@@ -55,7 +55,7 @@ export function useTerritoriesList(): TerritoriesListState {
         conditions: territoryConditionsFromUrl(url.filters, filterColumns),
     });
     const sort = ref<TerritoriesSort>({
-        field: TERRITORY_SORT_FIELDS.includes(url.sortField) ? url.sortField : 'code',
+        field: TERRITORY_SORT_FIELDS.includes(url.sortField) ? url.sortField : 'name',
         dir: url.sortDir === 'DESC' ? 'DESC' : 'ASC',
     });
     const pageSize = ref(Number(url.pageSize) > 0 ? Number(url.pageSize) : 10);

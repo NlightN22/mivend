@@ -50,7 +50,7 @@ describe('territory visibility', () => {
             totalItems: 0,
         });
         expect(await f.read.assignees(f.ctx, foreign)).toEqual([]);
-        expect((await f.read.list(f.ctx, undefined)).items.map(t => t.code)).toEqual(['own']);
+        expect((await f.read.list(f.ctx, undefined)).items.map(t => t.name)).toEqual(['own']);
     });
 
     it('a manager keeps the territory until a future end date and loses it after the end', async () => {
@@ -76,7 +76,7 @@ describe('territory visibility', () => {
         expect((await f.read.get(f.ctx, own))?.currentAssigneeId).toBe('3');
         const byOld = await f.read.list(f.ctx, { filter: { assigneeId: { eq: '3' } } });
         const byNew = await f.read.list(f.ctx, { filter: { assigneeId: { eq: '5' } } });
-        expect(byOld.items.map(t => t.code)).toEqual(['own']);
+        expect(byOld.items.map(t => t.name)).toEqual(['own']);
         expect(byNew.items).toEqual([]);
     });
 
@@ -99,7 +99,6 @@ describe('territory visibility', () => {
         );
         await expect(
             f.write.create(f.ctx, {
-                code: 'x',
                 name: 'x',
                 departmentErpId: 'dept-1',
                 channel: 'b2b',

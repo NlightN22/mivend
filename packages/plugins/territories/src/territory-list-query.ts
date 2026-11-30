@@ -16,7 +16,6 @@ const T = '"t"';
 // The only fields a client may filter or sort by; the key is the GraphQL field name.
 // `today` is a server-made YYYY-MM-DD (todayIso), never client input.
 const fieldsFor = (today: string): Record<string, FieldSpec> => ({
-    code: { kind: 'string', sql: `${T}."code"` },
     name: { kind: 'string', sql: `${T}."name"` },
     departmentErpId: { kind: 'string', sql: `${T}."departmentErpId"` },
     channel: { kind: 'string', sql: `${T}."channel"`, operators: ['eq', 'notEq', 'in', 'notIn'] },
@@ -33,9 +32,9 @@ const fieldsFor = (today: string): Record<string, FieldSpec> => ({
 
 const configFor = (today: string): ListQueryConfig => ({
     fields: fieldsFor(today),
-    sortable: ['code', 'name', 'channel', 'status', 'createdAt'],
+    sortable: ['name', 'channel', 'status', 'createdAt'],
     paramPrefix: 'territoryFilter',
-    defaultSql: `${T}."code"`,
+    defaultSql: `${T}."name"`,
     tiebreakerSql: `${T}."id"`,
 });
 

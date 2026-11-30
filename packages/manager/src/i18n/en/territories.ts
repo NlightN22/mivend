@@ -5,7 +5,7 @@ export default {
     closeDialog: 'Close',
     dateInvalid: 'Use a valid date',
     list: {
-        searchPlaceholder: 'Search by code or name',
+        searchPlaceholder: 'Search by name',
         empty: 'No territories yet',
         noMatch: 'No territories match the filters',
         loadFailedTitle: 'The territories could not load',
@@ -13,7 +13,6 @@ export default {
         create: 'Create territory',
         views: { all: 'All', active: 'Active', closed: 'Closed' },
         columns: {
-            code: 'Code',
             name: 'Name',
             department: 'Department',
             channel: 'Channel',
@@ -75,12 +74,11 @@ export default {
         title: 'Create territory',
         departmentPlaceholder: 'Choose a department',
         noAssignee: 'No assignee',
-        codeInvalid: 'Lower-case letters, digits and dashes, up to 64 characters',
         nameRequired: 'Enter a name',
         departmentRequired: 'Choose a department',
         channelInvalid: 'Lower-case letters, digits and dashes, up to 64 characters',
         validFrom: 'Assigned from (empty: today)',
-        submitFailed: 'The territory could not be created. The code may already be in use.',
+        submitFailed: 'The territory could not be created.',
         submit: 'Create',
     },
 };

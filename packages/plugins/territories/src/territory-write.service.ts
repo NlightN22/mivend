@@ -30,11 +30,8 @@ export class TerritoryWriteService {
     ) {}
 
     async create(ctx: RequestContext, input: CreateTerritoryInput): Promise<Territory> {
-        const code = input.code.trim();
         const name = input.name.trim();
         const channel = input.channel.trim();
-        if (!CODE.test(code))
-            throw new UserInputError('The code is lower-case letters, digits and dashes');
         if (!name) throw new UserInputError('The name is required');
         if (!CODE.test(channel))
             throw new UserInputError(
@@ -45,16 +42,13 @@ export class TerritoryWriteService {
             throw new ForbiddenError();
         }
         const validFrom = assertIsoDay(input.validFrom ?? todayIso(), 'validFrom');
-        return withAggregateLock(this.connection, ctx, `territory-code:${code}`, async txCtx => {
+        return this.connection.withTransaction(ctx, async txCtx => {
             const department = await this.connection
                 .getRepository(txCtx, Department)
                 .findOneBy({ erpId: input.departmentErpId });
             if (!department) throw new UserInputError('Unknown department');
-            const taken = await this.connection.getRepository(txCtx, Territory).existsBy({ code });
-            if (taken) throw new UserInputError('The territory code is already used');
             const territory = await this.connection.getRepository(txCtx, Territory).save(
                 new Territory({
-                    code,
                     name,
                     channel,
                     departmentErpId: department.erpId,

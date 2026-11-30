@@ -35,13 +35,6 @@ const required = (flag: boolean, key: string): string | undefined =>
     <MvPanel>
         <form class="territory-create" novalidate @submit.prevent="form.submit">
             <MvFormField
-                :label="t('territories.list.columns.code')"
-                required
-                :error="required(form.errors.value.code, 'codeInvalid')"
-            >
-                <MvInput v-model="form.code.value" :maxlength="64" />
-            </MvFormField>
-            <MvFormField
                 :label="t('territories.list.columns.name')"
                 required
                 :error="required(form.errors.value.name, 'nameRequired')"

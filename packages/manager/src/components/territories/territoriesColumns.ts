@@ -19,28 +19,17 @@ const statusOptions = (): { value: string; label: string }[] =>
 export function buildTerritoryColumns(): AdvancedDataTableColumn[] {
     return [
         {
-            field: 'code',
-            header: col('code'),
-            sortField: 'code',
-            width: 140,
-            minWidth: 130,
+            field: 'name',
+            header: col('name'),
+            sortField: 'name',
+            width: 340,
+            minWidth: 180,
             priority: 10,
             required: true,
             filterConfig: NOT_FILTERED,
             filterType: 'string',
             filterOperators: [...TEXT_OPERATORS],
             mobile: { primary: true },
-        },
-        {
-            field: 'name',
-            header: col('name'),
-            sortField: 'name',
-            width: 200,
-            minWidth: 180,
-            priority: 9,
-            filterConfig: NOT_FILTERED,
-            filterType: 'string',
-            filterOperators: [...TEXT_OPERATORS],
         },
         {
             field: 'department',

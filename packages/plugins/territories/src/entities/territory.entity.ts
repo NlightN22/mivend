@@ -6,15 +6,11 @@ import type { TerritoryStatus } from '../types';
 
 // The channel never changes after creation: members copy it to keep one current territory per channel.
 @Entity()
-@Index('IDX_territory_code', ['code'], { unique: true })
 @Index('IDX_territory_department', ['departmentErpId'])
 export class Territory extends UuidEntity {
     constructor(input?: DeepPartial<Territory>) {
         super(input);
     }
-
-    @Column({ type: 'varchar' })
-    code!: string;
 
     @Column({ type: 'varchar' })
     name!: string;

@@ -11,7 +11,6 @@ export interface TerritoryScope {
 export interface TerritoryDto {
     id: string;
     uuid: string;
-    code: string;
     name: string;
     departmentErpId: string;
     channel: string;
@@ -57,7 +56,6 @@ export interface TerritoryMemberListOptions {
 }
 
 export interface CreateTerritoryInput {
-    code: string;
     name: string;
     departmentErpId: string;
     channel: string;

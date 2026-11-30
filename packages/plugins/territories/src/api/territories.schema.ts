@@ -6,7 +6,6 @@ export const territoriesApiExtensions: DocumentNode = gql`
     type Territory {
         id: ID!
         uuid: String!
-        code: String!
         name: String!
         departmentErpId: String!
         channel: String!
@@ -58,7 +57,6 @@ export const territoriesApiExtensions: DocumentNode = gql`
     }
 
     input TerritoryFilterParameter {
-        code: StringOperators
         name: StringOperators
         departmentErpId: StringOperators
         channel: StringOperators
@@ -70,7 +68,6 @@ export const territoriesApiExtensions: DocumentNode = gql`
     }
 
     input TerritorySortParameter {
-        code: SortOrder
         name: SortOrder
         channel: SortOrder
         status: SortOrder
@@ -94,7 +91,6 @@ export const territoriesApiExtensions: DocumentNode = gql`
     }
 
     input CreateTerritoryInput {
-        code: String!
         name: String!
         departmentErpId: String!
         channel: String!

@@ -6,7 +6,7 @@ import { Territory } from '../../entities/territory.entity';
 import { TerritoryAssignee } from '../../entities/territory-assignee.entity';
 import { createFixture, type Fixture } from './fixture';
 
-// Real Postgres: assignee history, territory creation under the code lock and the orphan query.
+// Real Postgres: assignee history, territory creation and the orphan query.
 let f: Fixture;
 let territory: number;
 
@@ -66,10 +66,10 @@ describe('setTerritoryAssignee', () => {
 });
 
 describe('createTerritory', () => {
-    const input = { code: 'new-one', name: 'New', departmentErpId: 'dept-1', channel: 'b2b' };
+    const input = { name: 'New', departmentErpId: 'dept-1', channel: 'b2b' };
 
-    it('creates with an assignee and refuses a duplicate code under two concurrent creates', async () => {
-        const results = await Promise.allSettled([
+    it('two concurrent creates with one name give two territories with their own uuids and assignees', async () => {
+        const results = await Promise.all([
             f.write.create(f.ctx, {
                 ...input,
                 assigneeAdministratorId: '10',
@@ -81,12 +81,16 @@ describe('createTerritory', () => {
                 validFrom: '2026-01-01',
             }),
         ]);
-        expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(1);
-        expect(
-            String((results.find(r => r.status === 'rejected') as PromiseRejectedResult).reason),
-        ).toMatch(/already used/);
-        expect(await f.dataSource.getRepository(Territory).countBy({ code: 'new-one' })).toBe(1);
-        expect(await history()).toHaveLength(1);
+        expect(new Set(results.map(t => t.uuid)).size).toBe(2);
+        expect(await f.dataSource.getRepository(Territory).countBy({ name: 'New' })).toBe(2);
+        expect(await history()).toHaveLength(2);
+    });
+
+    it('leaves no territory behind when the assignee is refused', async () => {
+        await expect(
+            f.write.create(f.ctx, { ...input, assigneeAdministratorId: 'nobody' }),
+        ).rejects.toThrow(/Unknown manager/);
+        expect(await f.dataSource.getRepository(Territory).countBy({ name: 'New' })).toBe(0);
     });
 
     it('refuses a department outside the scope and an unknown one', async () => {

@@ -6,7 +6,7 @@ come later. Plugin: `packages/plugins/territories`.
 
 ## Model
 
-- **Territory**: `uuid`, `code` (unique), `name`, `departmentErpId`, `channel`, `status` (`active`, `inactive`). The
+- **Territory**: `uuid`, `name` (not unique; people never type or see a code, the territory is identified by its `uuid`), `departmentErpId`, `channel`, `status` (`active`, `inactive`). The
   channel is a code kept as data (B2B and B2C are the first two) and never changes after creation.
 - **Territory member**: `uuid`, territory, `counterpartyId`, `channel` (copied from the territory, immutable),
   `validFrom`, `validTo` (null = open).
