@@ -171,6 +171,12 @@ beforeEach(async () => {
     await dataSource.query('TRUNCATE "order", payment, external_approval_request RESTART IDENTITY');
 });
 
+const typedRowsOf = (uuid: string): Promise<Array<{ approvalType: string; status: string }>> =>
+    dataSource.query(
+        `SELECT "approvalType", status FROM external_approval_request WHERE "orderUuid" = $1 ORDER BY "approvalType"`,
+        [uuid],
+    );
+
 const rowsOf = (uuid: string): Promise<Array<{ version: number; status: string }>> =>
     dataSource.query(
         `SELECT version, status FROM external_approval_request WHERE "orderUuid" = $1 ORDER BY version`,
@@ -385,13 +391,10 @@ describe('placement trigger SQL and sweep', () => {
         );
         expect(await service.ensureRequested(ctx, order.id)).toBe('created');
         expect(await service.ensureRequested(ctx, order.id)).toBe('unchanged');
-        const rows = await rowsOf(order.uuid);
-        expect(rows.map((r: { approvalType: string }) => r.approvalType).sort()).toEqual([
-            'credit.limit-exceeded',
-            'kind.second',
-        ]);
+        const rows = await typedRowsOf(order.uuid);
+        expect(rows.map(r => r.approvalType)).toEqual(['credit.limit-exceeded', 'kind.second']);
         await new SqlOrderFlowStore(connection as never).recordOverride(ctx, order.id, '1');
-        const after = await rowsOf(order.uuid);
-        expect(after.map((r: { status: string }) => r.status)).toEqual(['completed', 'completed']);
+        const after = await typedRowsOf(order.uuid);
+        expect(after.map(r => r.status)).toEqual(['completed', 'completed']);
     });
 });
