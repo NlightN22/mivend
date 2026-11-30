@@ -18,6 +18,7 @@ const props = defineProps<{
     testid?: string;
     // Values are group tokens (`id:path`): read as the path, unique by the id.
     group?: boolean;
+    autofocus?: boolean;
 }>();
 const emit = defineEmits<{ 'update:modelValue': [value: string[]] }>();
 
@@ -78,7 +79,9 @@ const showEmpty = computed(() => open.value && !remote.value && rows.value.lengt
 watch(rows, () => (active.value = -1));
 
 // Picking a column in the filter panel lands here: focus opens the first 10 straight away.
-onMounted(() => root.value?.querySelector('input')?.focus());
+onMounted(() => {
+    if (props.autofocus) root.value?.querySelector('input')?.focus();
+});
 
 function refresh(): void {
     if (remote.value) remoteState.query(text.value);

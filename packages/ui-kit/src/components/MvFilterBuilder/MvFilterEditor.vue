@@ -166,6 +166,7 @@ function apply(): void {
         </template>
         <MvFilterPicker
             v-else-if="kind === 'multi'"
+            autofocus
             :key="isGroupOperator(operator) ? 'group' : 'plain'"
             :model-value="value as string[]"
             :options="column.type === 'select' ? (column.options ?? []) : undefined"

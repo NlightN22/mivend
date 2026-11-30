@@ -30,6 +30,15 @@ describe('MvFilterPicker', () => {
     beforeEach(() => vi.useFakeTimers());
     afterEach(() => vi.useRealTimers());
 
+    it('takes focus on mount only when asked, so a toolbar picker does not steal it', async () => {
+        const plain = mountPicker({ options: OPTIONS });
+        expect(document.activeElement).not.toBe(plain.find('input').element);
+        const asked = mountPicker({ options: OPTIONS, autofocus: true });
+        expect(document.activeElement).toBe(asked.find('input').element);
+        plain.unmount();
+        asked.unmount();
+    });
+
     it('shows the first 10 local options on open with a capped note', async () => {
         const w = mountPicker({ options: OPTIONS });
         await w.find('input').trigger('focus');
