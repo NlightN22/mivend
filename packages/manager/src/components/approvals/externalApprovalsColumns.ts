@@ -1,5 +1,6 @@
 import type { AdvancedDataTableColumn } from '@mivend/ui-kit';
 import { tr } from '../../utils/lazyLabels';
+import { entityFilter } from '../../api/entityFilters';
 import {
     EXTERNAL_STATES,
     EXTERNAL_TYPES,
@@ -11,8 +12,7 @@ const NOT_FILTERED = { type: 'none' } as const;
 const options = (values: readonly string[], key: (v: string) => string) =>
     values.map(value => ({ value, label: tr(key(value)) }));
 
-// Widths sum 1100, just under the ~1168px card at 1440px, so there is no horizontal scroll.
-// Filtering is the toolbar Filter builder; the search box matches the document number.
+// Widths sum 1100, no horizontal scroll at 1440px; the state picker goes through the entity filter registry.
 export function buildExternalColumns(): AdvancedDataTableColumn[] {
     const header = (key: string): string => tr(`externalApprovals.list.columns.${key}`);
     return [
@@ -71,9 +71,9 @@ export function buildExternalColumns(): AdvancedDataTableColumn[] {
             minWidth: 160,
             priority: 6,
             filterConfig: NOT_FILTERED,
-            filterType: 'select',
-            filterOptions: options(EXTERNAL_STATES, externalStateLabelKey),
-            filterOperators: ['in', 'notIn'],
+            ...entityFilter('orderStatus', {
+                options: options(EXTERNAL_STATES, externalStateLabelKey),
+            }),
             mobile: { badge: true },
         },
         {
