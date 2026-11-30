@@ -115,6 +115,33 @@ are the same values erp-integration already uses.
 When the consumer cannot start (missing setup or an unreachable broker) the first failure is logged as an error and the
 repeats as warnings.
 
+## Below-floor price requests (`price.below-floor`, #436)
+
+A second kind registered next to the credit one in `APPROVAL_KINDS`; it uses the same request table, versioning, sender
+and result consumer. An order a customer places is checked line by line against the floor price (`OrderFloorFactsService`
+in price-entry: the floor and purchase price are computed server side, ERP-origin orders are not checked).
+
+- `documentId` is the order `uuid`; `documentVersion` follows the body hash like credit (a changed price or floor is
+  the next version, the same body is a no-op). `initiator` is the customer's assigned manager (`Counterparty.managerErpId`).
+- Body: `counterparty`, `currency`, optional https `documentUrl`, and `lines[]` with `productId` (the product's ERP id,
+  `product.customFields.externalId`), `productName`, `quantity`, `price`, `floorPrice` and `purchasePrice` (exact
+  decimals, per unit). Only the lines below the floor are sent. The multiplier never leaves Mivend, and `participants.purchaseResponsible`
+  is omitted because the product master carries no purchase responsible.
+- A line without any floor (`no-floor`) is not sent: the approvals service accepts it only after it ships a `reason` field.
+  Until then an order with a floor-less line, alone or together with below-floor lines (a partial request would hide it),
+  is held: `approvalState` `NEEDS_MANAGER_DECISION`, `approvalReason` `FLOOR_NO_FLOOR_LINE`, no request. A below-floor
+  product without an ERP id is held the same way (`FLOOR_PRODUCT_WITHOUT_ERP_ID`). Enabling the real request is the flag
+  `SEND_NO_FLOOR_LINES` in `floor-facts.ts` (the body already marks such a line with `reason: no-floor`).
+- A customer without an assigned manager is refused at placement like an over-limit one (`NO_ASSIGNED_MANAGER`).
+- Placement: the floor is an input of `decidePlacement` (`floorApproval`); a cash or deferred order with such a line goes to
+  `manager-confirmation`, so the automatic reserve does not run, and the placement listener writes the request. A card
+  order is reserved after payment and meets `ApprovalPendingError` as usual.
+- Last guard before the ERP: `order-submitted.builder.ts` asks `OrderFloorGuardService.blocksSend` (read only) and skips with the
+  approval reason when the order would need a floor approval and the latest request of the current body is not approved
+  (a manager override passes). The sweep (`FloorApprovalKind.findUnrequested`, orders waiting or reserved, not sent, updated 5 min to 7 days ago,
+  scanned in a bounded batch) queues the missing request. A manager confirming before the request exists is covered by this guard.
+- An order over both limits gets two requests; the aggregate order state is described in "Order mechanics".
+
 ## Sales plan approvals (`sales-plan.approval`)
 
 Every level of a sales plan submits its own part (`docs/sales-planning.md`, "Parts"); mivend keeps no sign-off step of its own. A part
