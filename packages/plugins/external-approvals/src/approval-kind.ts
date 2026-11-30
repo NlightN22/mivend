@@ -1,0 +1,27 @@
+import type { RequestContext } from '@vendure/core';
+
+import type { ApprovalState } from './approval-state';
+
+export const APPROVAL_KINDS = Symbol('APPROVAL_KINDS');
+
+export interface ApprovalBodyOptions {
+    sourceId: string;
+    managerPublicUrl?: string;
+}
+
+export type ApprovalKindLoad =
+    | { required: false; reason: string }
+    | {
+          required: true;
+          orderId: number;
+          orderUuid: string;
+          approvalState: ApprovalState;
+          facts: unknown;
+      };
+
+export interface ApprovalKind {
+    readonly approvalType: string;
+    load(ctx: RequestContext, orderId: number | string): Promise<ApprovalKindLoad>;
+    buildBody(facts: unknown, version: number, options: ApprovalBodyOptions): object;
+    findUnrequested(ctx: RequestContext, limit: number): Promise<number[]>;
+}

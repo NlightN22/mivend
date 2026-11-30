@@ -9,8 +9,10 @@ import {
     testSchemaOptions,
 } from 'shared';
 
+import { CreditApprovalKind } from '../../credit-approval-kind';
 import { CreditFactsService } from '../../credit-facts.service';
 import { ExternalApprovalRequestService } from '../../external-approval-request.service';
+import { SqlOrderFlowStore } from '../../order-flow.store';
 import { planOutcome } from '../../outcome-plan';
 import { SqlRequestOutbox } from '../../request-outbox.store';
 import { RequestSweepService } from '../../request-sweep.service';
@@ -122,7 +124,7 @@ function requestService(
     const numbering = { next: async () => String(++seq).padStart(7, '0') };
     return new ExternalApprovalRequestService(
         connection as never,
-        facts as never,
+        [new CreditApprovalKind(connection as never, facts as never)],
         numbering as never,
         { instanceType: 'central' },
     );
@@ -348,11 +350,48 @@ describe('placement trigger SQL and sweep', () => {
             [other.id, other.uuid],
         ]);
         const requests = requestService(id => uuids.get(id) ?? randomUUID());
-        const sweep = new RequestSweepService(connection as never, requests, {
-            create: async () => ctx,
-        } as never);
+        const sweep = new RequestSweepService(
+            [new CreditApprovalKind(connection as never, {} as never)],
+            requests,
+            {
+                create: async () => ctx,
+            } as never,
+        );
         expect(await sweep.sweep()).toBe(1);
         expect(await rowsOf(missing.uuid)).toHaveLength(1);
         expect(await rowsOf(other.uuid)).toHaveLength(0);
+    });
+    it('two registered kinds make two independent requests; the override completes both', async () => {
+        const order = await seedOrder();
+        const second = {
+            approvalType: 'kind.second',
+            load: async (_c: unknown, id: number) => ({
+                required: true as const,
+                orderId: id,
+                orderUuid: order.uuid,
+                approvalState: 'NOT_REQUIRED' as const,
+                facts: {},
+            }),
+            buildBody: (_f: unknown, version: number) => ({ version }),
+            findUnrequested: async () => [],
+        };
+        const base = requestService(() => order.uuid) as unknown as { kinds: unknown[] };
+        const numbering = { next: async () => String(++seq).padStart(7, '0') };
+        const service = new ExternalApprovalRequestService(
+            connection as never,
+            [...base.kinds, second] as never,
+            numbering as never,
+            { instanceType: 'central' },
+        );
+        expect(await service.ensureRequested(ctx, order.id)).toBe('created');
+        expect(await service.ensureRequested(ctx, order.id)).toBe('unchanged');
+        const rows = await rowsOf(order.uuid);
+        expect(rows.map((r: { approvalType: string }) => r.approvalType).sort()).toEqual([
+            'credit.limit-exceeded',
+            'kind.second',
+        ]);
+        await new SqlOrderFlowStore(connection as never).recordOverride(ctx, order.id, '1');
+        const after = await rowsOf(order.uuid);
+        expect(after.map((r: { status: string }) => r.status)).toEqual(['completed', 'completed']);
     });
 });

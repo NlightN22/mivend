@@ -74,7 +74,7 @@ export class SqlOrderFlowStore implements OrderFlowStore {
         return row ?? null;
     }
 
-    // Completing the latest request also stops the sender and keeps the request out of the waiting and failed counts.
+    // Completes the latest request of each approval type; also stops the sender and keeps the request out of the waiting and failed counts.
     async recordOverride(
         ctx: RequestContext,
         orderId: number,
@@ -86,8 +86,8 @@ export class SqlOrderFlowStore implements OrderFlowStore {
             `UPDATE external_approval_request
                 SET status = 'completed', outcome = 'manager-approved', "outcomeReason" = $2,
                     "nextRetryAt" = NULL, "completedAt" = now(), "updatedAt" = now()
-              WHERE id = (SELECT id FROM external_approval_request WHERE "orderId" = $1
-                           ORDER BY version DESC LIMIT 1)`,
+              WHERE id IN (SELECT DISTINCT ON ("approvalType") id FROM external_approval_request
+                            WHERE "orderId" = $1 ORDER BY "approvalType", version DESC)`,
             [orderId, `administrator ${administratorId ?? 'unknown'}`],
         );
     }

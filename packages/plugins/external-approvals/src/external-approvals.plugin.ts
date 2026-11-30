@@ -37,6 +37,9 @@ import { PlanFactsService } from './plan/plan-facts.service';
 import { PlanRequestSenderService } from './plan/plan-request-sender.service';
 import { PlanResultHandler } from './plan/plan-result.handler';
 import { ApprovalsClient } from './approvals.client';
+import { APPROVAL_KINDS } from './approval-kind';
+import type { ApprovalKind } from './approval-kind';
+import { CreditApprovalKind } from './credit-approval-kind';
 import { CreditFactsService } from './credit-facts.service';
 import { ExternalApprovalRequestService } from './external-approval-request.service';
 import { OrderApprovalFlowListener } from './order-approval-flow.listener';
@@ -98,6 +101,12 @@ declare module '@vendure/core' {
         ApprovalsClient,
         OverdueDaysAdapter,
         CreditFactsService,
+        CreditApprovalKind,
+        {
+            provide: APPROVAL_KINDS,
+            useFactory: (credit: CreditApprovalKind): ApprovalKind[] => [credit],
+            inject: [CreditApprovalKind],
+        },
         ExternalApprovalRequestService,
         OrderPlacedApprovalListener,
         SqlOrderFlowStore,
