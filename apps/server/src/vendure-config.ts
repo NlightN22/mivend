@@ -861,6 +861,9 @@ export const config: VendureConfig = {
                     'counterparty-group':
                         process.env.INTEGRATION_KAFKA_TOPIC_COUNTERPARTY_GROUP ??
                         'erp.counterparty-group.events.v1',
+                    'employee-manager':
+                        process.env.INTEGRATION_KAFKA_TOPIC_EMPLOYEE_MANAGER ??
+                        'erp.employee-manager.events.v1',
                     'product-group':
                         process.env.INTEGRATION_KAFKA_TOPIC_PRODUCT_GROUP ??
                         'erp.product-group.events.v1',

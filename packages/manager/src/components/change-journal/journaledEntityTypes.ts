@@ -67,6 +67,7 @@ export const JOURNALED_ENTITY_TYPES: readonly string[] = [
     'RoleAccessScope',
     'Department',
     'ErpPosition',
+    'EmployeeManager',
     'Branch',
     'Warehouse',
     'BranchSettings',
