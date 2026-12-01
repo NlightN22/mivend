@@ -43,11 +43,11 @@ const props = withDefaults(
     },
 );
 const STATUS_LABEL: Record<string, [string, string]> = {
-    'Applied': ['applied', 'Applied'],
+    Applied: ['applied', 'Applied'],
     'Will apply': ['willApply', 'Will apply'],
-    'Skipped': ['skipped', 'Skipped'],
-    'Failed': ['failed', 'Failed'],
-    'Pending': ['pending', 'Pending'],
+    Skipped: ['skipped', 'Skipped'],
+    Failed: ['failed', 'Failed'],
+    Pending: ['pending', 'Pending'],
     'Not checked': ['notChecked', 'Not checked'],
 };
 function statusText(row: BatchResultRow): string {
