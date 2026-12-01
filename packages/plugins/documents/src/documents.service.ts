@@ -15,6 +15,7 @@ import {
     findBounded,
     getPageAndCount,
     getRawManyBounded,
+    groupSubtreeSql,
 } from 'shared';
 import { CounterpartyService } from '@mivend/plugin-counterparty';
 import { ProformaInvoice } from '@mivend/plugin-acquiring';
@@ -129,10 +130,13 @@ export class DocumentsService {
             in: options?.counterpartyIds,
             notIn: options?.excludeCounterpartyIds,
         });
-        applyMemberFilter(qb, CUSTOMER_GROUP_SQL, 'customerGroup', {
-            in: options?.customerGroups,
-            notIn: options?.excludeCustomerGroups,
-        });
+        applyMemberFilter(
+            qb,
+            CUSTOMER_GROUP_SQL,
+            'customerGroup',
+            { in: options?.customerGroups, notIn: options?.excludeCustomerGroups },
+            groupSubtreeSql,
+        );
         if (options?.search) {
             qb.andWhere('document.number ILIKE :term', {
                 term: documentNumberSearchTerm(options.search),

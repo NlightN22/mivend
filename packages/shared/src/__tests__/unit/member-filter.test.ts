@@ -76,3 +76,21 @@ describe('filter value guards', () => {
         expect(() => assertKnownMembers(['nope'], known)).toThrow(/Unknown filter value/);
     });
 });
+
+describe('applyMemberFilter with an expansion', () => {
+    it('puts the expansion around the listed values and keeps the empty member', () => {
+        const { qb, calls } = fakeQb();
+        applyMemberFilter(
+            qb,
+            'r.grp',
+            'grp',
+            { in: ['a', ''] },
+            arr => `(SELECT x FROM sub(${arr}))`,
+        );
+        expect(calls[0][0]).toContain(
+            'CAST(r.grp AS TEXT) IN (SELECT x FROM sub(ARRAY[:...grpIn]::text[]))',
+        );
+        expect(calls[0][0]).toContain('IS NULL');
+        expect(calls[0][1]).toEqual({ grpIn: ['a'] });
+    });
+});

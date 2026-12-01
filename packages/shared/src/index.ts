@@ -9,6 +9,7 @@ export * from './testing/search-key-triggers';
 export * from './vendure-events';
 export * from './list-filter-engine';
 export * from './member-filter';
+export { groupSubtreeSql } from './group-subtree-sql';
 export * from './list-suggest';
 export { SearchKeyColumn } from './search-key-column';
 export {

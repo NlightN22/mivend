@@ -1,6 +1,7 @@
 import { UserInputError } from '@vendure/core';
 import { ID } from '@vendure/common/lib/shared-types';
 import type { SelectQueryBuilder } from 'typeorm';
+import { groupSubtreeSql } from 'shared';
 
 import { INN_DIGITS_SQL } from './counterparty-inn-guard';
 import { portalReadinessSql } from './counterparty-readiness-filter';
@@ -72,7 +73,9 @@ export function applyCounterpartyListFilter(
         qb.andWhere('c.branchId = :branchId', { branchId: filter.branchId });
     }
     if (filter.groupLabel) {
-        qb.andWhere('c.erpGroupLabel = :groupLabel', { groupLabel: filter.groupLabel });
+        qb.andWhere(`c.erpGroupLabel IN ${groupSubtreeSql('ARRAY[:groupLabel]::text[]')}`, {
+            groupLabel: filter.groupLabel,
+        });
     }
     if (filter.innStatus && filter.innStatus !== 'missing' && filter.innStatus !== 'duplicate') {
         throw new UserInputError(`Unknown innStatus filter: ${filter.innStatus}`);

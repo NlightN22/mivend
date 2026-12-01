@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { Column, DataSource, Entity, PrimaryGeneratedColumn } from 'typeorm';
 import type { RequestContext, TransactionalConnection } from '@vendure/core';
 import type { AccessScopeService } from '@mivend/plugin-access-control';
-import { CounterpartyService } from '@mivend/plugin-counterparty';
+import { CounterpartyGroupErp, CounterpartyService } from '@mivend/plugin-counterparty';
 import {
     createTestSchema,
     dropTestSchema,
@@ -50,7 +50,7 @@ beforeAll(async () => {
         ...testDataSourceConnectionOptions(),
         schema,
         extra,
-        entities: [TestCounterparty, TestDocument],
+        entities: [TestCounterparty, TestDocument, CounterpartyGroupErp],
         synchronize: true,
     });
     await dataSource.initialize();
@@ -137,6 +137,21 @@ describe('DocumentsService visibility via counterparty subquery (real Postgres)'
         expect(await find({ excludeCounterpartyIds: [ids.a1] })).toEqual(['B1-1', 'A2-1']);
         expect(await find({ customerGroups: ['group-x'] })).toEqual(['A1-1']);
         expect(await find({ customerGroups: [''] })).toEqual(['A2-1']);
+        await dataSource
+            .getRepository(CounterpartyGroupErp)
+            .save([
+                Object.assign(new CounterpartyGroupErp(), {
+                    erpId: 'group-root',
+                    name: 'r',
+                    parentId: null,
+                }),
+                Object.assign(new CounterpartyGroupErp(), {
+                    erpId: 'group-x',
+                    name: 'x',
+                    parentId: 'group-root',
+                }),
+            ]);
+        expect(await find({ customerGroups: ['group-root'] })).toEqual(['A1-1']);
         expect(await find({ excludeCustomerGroups: ['group-x', ''] })).toEqual(['B1-1']);
         asBranchA();
         expect(await find({ excludeCustomerGroups: ['group-x'] })).toEqual(['A2-1']);
