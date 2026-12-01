@@ -9,7 +9,7 @@ import { readVisOrders } from './fixtures/visibility/ids';
 import { seedErpDocuments } from './fixtures/erp-documents/seed';
 import { seedPaidOrders, seedPendingGrantRequests } from './fixtures/list-pages';
 import { prepareMarkupCustomer } from './fixtures/seed-markup';
-import { seedDiscountGrants } from './fixtures/discount-grants';
+import { seedCompanyWidePendingGrant, seedDiscountGrants } from './fixtures/discount-grants';
 import { ensureCountry, ensureShippingMethod } from './fixtures/shop-basics';
 import { SEED_LOCATION } from './fixtures/seed-location';
 import { seedPicker } from './fixtures/seed-picker-run';
@@ -242,6 +242,7 @@ export async function seedStackData(): Promise<unknown> {
         otherCounterpartyErpId: E2E_OTHER_COUNTERPARTY_ID,
     });
     await seedPendingGrantRequests(E2E_OTHER_COUNTERPARTY_ID);
+    if (adminToken) await seedCompanyWidePendingGrant(adminToken);
     mark('discount grants');
     const visIds = await seedVisibility(adminToken);
     mark('visibility');

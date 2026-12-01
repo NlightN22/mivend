@@ -79,7 +79,8 @@ test('the Filter builder narrows the list and the condition lives in the URL @on
 
 test('a row click opens the discount request @on:manager-operator @read-only', async ({ page }) => {
     await page.goto('/discounts?source=requests&view=pending');
-    const row = page.locator(ROWS).first();
+    // A company-wide request runs on the internal workflow and has a card; a customer one waits in the approvals service.
+    const row = page.locator(ROWS, { hasText: 'All customers' }).first();
     await expect(row).toBeVisible({ timeout: 15000 });
     await row.locator('td').nth(2).click();
     await expect(page).toHaveURL(/\/approvals\/\d+/);

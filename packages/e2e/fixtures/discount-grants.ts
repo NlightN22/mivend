@@ -1,3 +1,5 @@
+import { adminGql } from '../helpers/api';
+
 import { postBatch, waitForRun } from '../helpers/api';
 
 export interface DiscountGrantSeed {
@@ -38,4 +40,21 @@ export async function seedDiscountGrants(seed: DiscountGrantSeed): Promise<void>
     const run = await waitForRun(exchangeId);
     if (run.status !== 'done' || run.errors.length > 0)
         throw new Error(`Discount grant seed failed: ${JSON.stringify(run.errors)}`);
+}
+
+// A company-wide request runs on the internal workflow (it has an approval card), unlike a customer one in the approvals service.
+export async function seedCompanyWidePendingGrant(token: string): Promise<void> {
+    await adminGql(
+        `mutation($input: DiscountGrantInput!) { requestDiscountGrant(input: $input) { id } }`,
+        {
+            input: {
+                priceTypeCode: 'WHOLESALE',
+                percent: 2,
+                validFrom: new Date().toISOString(),
+                validTo: new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString(),
+                justification: 'e2e company-wide pending grant',
+            },
+        },
+        token,
+    );
 }
