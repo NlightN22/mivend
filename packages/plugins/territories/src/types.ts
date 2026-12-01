@@ -8,6 +8,8 @@ export interface TerritoryScope {
     administratorId: string | null;
     // The caller and everybody below them in the reporting hierarchy; null for the whole company.
     teamAdministratorIds: string[] | null;
+    // The same team as ERP user ids, to match counterparty.managerErpId (managers without an administrator included).
+    teamErpIds: string[] | null;
 }
 
 export interface TerritoryDto {

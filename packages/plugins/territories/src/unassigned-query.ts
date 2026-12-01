@@ -41,12 +41,12 @@ const configFor = (today: string): ListQueryConfig => ({
 export const CONTROLLED_SQL = (channelExpr: string): string =>
     `c."erpGroupLabel" IN (SELECT cg."groupErpId" FROM ${CONTROLLED_GROUPS_SQL} cg WHERE cg."channelId" = ${channelExpr})`;
 
-// Active counterparties of watched groups with no current record in the channel, limited to the counterparties of the given managers (null = all).
+// Active counterparties of watched groups with no current record in the channel, limited to the counterparties of the given ERP managers (null = all).
 export function unassignedBase(
     qb: SelectQueryBuilder<Counterparty>,
     channelId: number,
     today: string,
-    managerAdministratorIds: string[] | null,
+    managerErpIds: string[] | null,
 ): SelectQueryBuilder<Counterparty> {
     qb.leftJoin(
         `(SELECT "counterpartyId", MAX("validTo") AS "lastTo" FROM "territory_member"
@@ -60,10 +60,10 @@ export function unassignedBase(
             orphanChannel: channelId,
             orphanToday: today,
         });
-    if (managerAdministratorIds === null) return qb;
-    return managerAdministratorIds.length
-        ? qb.andWhere('c."assignedManagerId"::text IN (:...orphanManagers)', {
-              orphanManagers: managerAdministratorIds,
+    if (managerErpIds === null) return qb;
+    return managerErpIds.length
+        ? qb.andWhere('c."managerErpId" IN (:...orphanManagers)', {
+              orphanManagers: managerErpIds,
           })
         : qb.andWhere('1 = 0');
 }

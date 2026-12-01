@@ -1,7 +1,7 @@
 import { DataSource } from 'typeorm';
 import { AutoIncrementIdStrategy, type RequestContext } from '@vendure/core';
 import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-strategy';
-import { Department } from '@mivend/plugin-access-control';
+import { Department, ReportingHierarchyService } from '@mivend/plugin-access-control';
 import { ChangeJournalEntry } from '@mivend/plugin-change-journal';
 import type { AccessScope } from '@mivend/plugin-access-control';
 import { Counterparty, CounterpartyGroupErp } from '@mivend/plugin-counterparty';
@@ -73,6 +73,10 @@ export interface Fixture {
         departments: Map<string, string | null>;
         // Administrator id to the administrator ids of the team below and including them (default: only themselves).
         teams: Map<string, string[]>;
+        // ERP user ids of a team when it holds people without an administrator (default: `erp-<administrator id>`).
+        teamErpIds: Map<string, string[]>;
+        // true reads the team from the real hierarchy tables instead of `teams`.
+        realHierarchy: boolean;
         erpIds: Map<string, string>;
         // Administrators whose role lacks the assignee right.
         notAssignees: Set<string>;
@@ -108,12 +112,18 @@ export async function createFixture(tag: string): Promise<Fixture> {
         synchronize: true,
     });
     await dataSource.initialize();
+    await dataSource.query(
+        `CREATE TABLE "administrator" ("id" integer PRIMARY KEY, "deletedAt" timestamp, "customFieldsErpid" varchar);
+         CREATE TABLE "employee_manager" ("id" serial PRIMARY KEY, "erpId" varchar NOT NULL, "managerErpIds" varchar[] NOT NULL DEFAULT '{}', "isActive" boolean NOT NULL DEFAULT true, "isDeleted" boolean NOT NULL DEFAULT false)`,
+    );
     const connection = createTestConnection(dataSource);
     const state: Fixture['state'] = {
         scope: { kind: 'all', administratorId: '1' },
         visible: null,
         departments: new Map(),
         teams: new Map(),
+        teamErpIds: new Map(),
+        realHierarchy: false,
         notAssignees: new Set(),
         erpIds: new Map([
             ['1', 'erp-1'],
@@ -141,8 +151,16 @@ export async function createFixture(tag: string): Promise<Fixture> {
                 ? [{ id: onlyId, name: `Person ${onlyId}` }]
                 : [],
     } as unknown as AdministratorDirectory;
+    const realTeams = new ReportingHierarchyService(connection);
     const hierarchy = {
-        teamAdministratorIds: async (_ctx: unknown, id: string) => state.teams.get(id) ?? [id],
+        team: async (ctx: RequestContext, id: string) => {
+            if (state.realHierarchy) return realTeams.team(ctx, id);
+            const ids = state.teams.get(id) ?? [id];
+            return {
+                administratorIds: ids,
+                erpIds: state.teamErpIds.get(id) ?? ids.map(i => `erp-${i}`),
+            };
+        },
     } as never;
     const scopes = new TerritoryScopeService(connection, accessScope, administrators, hierarchy);
     let sequence = 0;
@@ -192,11 +210,14 @@ export async function createFixture(tag: string): Promise<Fixture> {
         state,
         reset: async () => {
             await dataSource.query(
-                'TRUNCATE "territory_control", "counterparty_group_erp", "territory_member", "territory_assignee", "territory_transfer_request", "territory", "sales_channel", "counterparty", "department" RESTART IDENTITY CASCADE',
+                'TRUNCATE "administrator", "employee_manager", "territory_control", "counterparty_group_erp", "territory_member", "territory_assignee", "territory_transfer_request", "territory", "sales_channel", "counterparty", "department" RESTART IDENTITY CASCADE',
             );
             state.scope = { kind: 'all', administratorId: '1' };
             state.visible = null;
             state.departments = new Map();
+            state.teams.clear();
+            state.teamErpIds.clear();
+            state.realHierarchy = false;
             state.notAssignees.clear();
             state.erpIds = new Map([
                 ['1', 'erp-1'],
@@ -214,7 +235,7 @@ export async function createFixture(tag: string): Promise<Fixture> {
                     shortName: `Short ${sequence}`,
                     isActive,
                     departmentId: departmentId ?? null,
-                    assignedManagerId: managerId ?? null,
+                    managerErpId: managerId ? `erp-${managerId}` : null,
                     erpGroupLabel: groupErpId,
                 } as never),
             );

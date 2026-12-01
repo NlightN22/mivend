@@ -81,7 +81,7 @@ describe('ReportingHierarchyService', () => {
         await person('mgr-1', ['lead']);
         await person('mgr-2', ['head-a']);
         await person('other', ['head-b']);
-        const team = await service.teamAdministratorIds(ctx, ids['head-a']);
+        const team = await service.team(ctx, ids['head-a']).then(t => t.administratorIds);
         expect(team.sort()).toEqual([ids['head-a'], ids.lead, ids['mgr-1'], ids['mgr-2']].sort());
     });
 
@@ -91,12 +91,22 @@ describe('ReportingHierarchyService', () => {
         await person('sub-b', ['sub-a']);
         await person('gone', ['head'], { isDeleted: true });
         await person('idle', ['head'], { isActive: false });
-        const team = await service.teamAdministratorIds(ctx, ids.head);
+        const team = await service.team(ctx, ids.head).then(t => t.administratorIds);
         expect(team.sort()).toEqual([ids.head, ids['sub-a'], ids['sub-b']].sort());
+    });
+
+    it('lists the ERP ids of the team too, including a subordinate who has no administrator', async () => {
+        await person('head', []);
+        await dataSource
+            .getRepository(TestEmployeeManager)
+            .save({ erpId: 'unlinked', managerErpIds: ['head'] });
+        const team = await service.team(ctx, ids.head);
+        expect(team.erpIds.sort()).toEqual(['head', 'unlinked']);
+        expect(team.administratorIds).toEqual([ids.head]);
     });
 
     it('a person without an ERP id or without a hierarchy row is only themselves', async () => {
         await person(null, []);
-        expect(await service.teamAdministratorIds(ctx, ids.none)).toEqual([ids.none]);
+        expect((await service.team(ctx, ids.none)).administratorIds).toEqual([ids.none]);
     });
 });

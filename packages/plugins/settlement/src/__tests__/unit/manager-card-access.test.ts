@@ -15,7 +15,7 @@ const open = (
         getRepository: () => ({ query: async () => (admin ? [admin] : []) }),
     };
     const accessScope = { resolveCounterpartyScope: async () => scope };
-    const hierarchy = { teamAdministratorIds: async () => team };
+    const hierarchy = { team: async () => ({ administratorIds: team, erpIds: [] }) };
     const service = new ManagerCardService(
         connection as never,
         {} as never,

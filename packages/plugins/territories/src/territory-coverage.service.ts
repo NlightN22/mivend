@@ -20,7 +20,7 @@ import {
 
 const CARDS_CEILING = 5_000;
 
-// Control views for heads: the counterparties of the managers in the head's team, never the counterparty visibility scope.
+// Control views for heads: the counterparties whose ERP manager is in the head's team, never the counterparty visibility scope.
 @Injectable()
 export class TerritoryCoverageService {
     constructor(
@@ -48,7 +48,7 @@ export class TerritoryCoverageService {
              JOIN "sales_channel" ch ON ch."id" = tc."channelId"
              LEFT JOIN ${CONTROL_TREE_SQL} tree ON tree."root" = tc."groupErpId" AND tree."channelId" = tc."channelId"
              LEFT JOIN "counterparty" c ON c."erpGroupLabel" = tree."gid" AND c."isActive" = true
-                  AND ($2::text[] IS NULL OR c."assignedManagerId"::text = ANY($2))
+                  AND ($2::text[] IS NULL OR c."managerErpId" = ANY($2))
              LEFT JOIN "counterparty_group_erp" g ON g."erpId" = tc."groupErpId"
              LEFT JOIN (SELECT DISTINCT "counterpartyId", "channelId" FROM "territory_member"
                         WHERE "validTo" IS NULL OR "validTo" > $1::date) o
@@ -135,6 +135,6 @@ export class TerritoryCoverageService {
     private async teamOf(ctx: RequestContext): Promise<string[] | null> {
         const scope = await this.scopes.resolve(ctx);
         if (scope.kind === 'all') return null;
-        return scope.kind === 'team' ? (scope.teamAdministratorIds ?? []) : [];
+        return scope.kind === 'team' ? (scope.teamErpIds ?? []) : [];
     }
 }

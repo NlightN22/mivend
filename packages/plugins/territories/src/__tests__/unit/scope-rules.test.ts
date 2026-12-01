@@ -8,13 +8,24 @@ import {
 } from '../../scope-rules';
 import type { TerritoryScope } from '../../types';
 
-const all: TerritoryScope = { kind: 'all', administratorId: '1', teamAdministratorIds: null };
+const all: TerritoryScope = {
+    kind: 'all',
+    administratorId: '1',
+    teamAdministratorIds: null,
+    teamErpIds: null,
+};
 const head: TerritoryScope = {
     kind: 'team',
     administratorId: '2',
     teamAdministratorIds: ['2', '5', '6'],
+    teamErpIds: ['e2', 'e5', 'e6'],
 };
-const manager: TerritoryScope = { kind: 'own', administratorId: '3', teamAdministratorIds: null };
+const manager: TerritoryScope = {
+    kind: 'own',
+    administratorId: '3',
+    teamAdministratorIds: null,
+    teamErpIds: null,
+};
 
 describe('territory scope rules', () => {
     it('a head reads and writes the territories led by the own team, a manager reads own territories and writes none', () => {

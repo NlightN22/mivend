@@ -96,6 +96,26 @@ describe('territory visibility', () => {
         expect((await f.read.list(f.ctx, undefined)).totalItems).toBe(2);
     });
 
+    it('reads the team from the real hierarchy: a subordinate two levels down counts, a territory led outside the team does not', async () => {
+        await f.dataSource.query(
+            `INSERT INTO "administrator" ("id", "customFieldsErpid") VALUES (2, 'e2'), (4, 'e4'), (5, 'e5'), (9, 'e9')`,
+        );
+        await f.dataSource.query(
+            `INSERT INTO "employee_manager" ("erpId", "managerErpIds") VALUES ('e4', '{e2}'), ('e5', '{e4}'), ('e9', '{e1}')`,
+        );
+        const led = Number((await f.territory('led', 'dept-9', 'b2b', '2')).id);
+        const deep = Number((await f.territory('deep', 'dept-9', 'b2c', '9')).id);
+        const outside = Number((await f.territory('outside', 'dept-9', 'b2x', '9')).id);
+        await assign(deep, '5', '2020-01-01', null);
+        await assign(outside, '9', '2020-01-01', null);
+        f.state.realHierarchy = true;
+        f.state.scope = { kind: 'department', administratorId: '2' };
+        const names = (await f.read.list(f.ctx, undefined)).items.map(t => t.name).sort();
+        expect(names).toEqual(['deep', 'foreign', 'led']);
+        expect(led).toBeGreaterThan(0);
+        expect(outside).toBeGreaterThan(0);
+    });
+
     it('a manager is Forbidden on every mutation of a territory the manager can see', async () => {
         manager();
         const cp = Number((await f.counterparty(true)).id);

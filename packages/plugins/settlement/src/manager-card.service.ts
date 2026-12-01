@@ -63,7 +63,7 @@ export class ManagerCardService {
         if (scope.kind !== 'department') return null;
         const team =
             scope.administratorId != null
-                ? await this.hierarchy.teamAdministratorIds(ctx, scope.administratorId)
+                ? (await this.hierarchy.team(ctx, scope.administratorId)).administratorIds
                 : [];
         return team.includes(administratorId) ||
             (scope.grantedManagerIds ?? []).includes(administratorId)

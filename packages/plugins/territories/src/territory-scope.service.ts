@@ -26,14 +26,19 @@ export class TerritoryScopeService {
         const scope = await this.accessScope.resolveTerritoryScope(ctx);
         const administratorId = await this.administratorIdOf(ctx, scope.administratorId);
         if (scope.kind === 'all')
-            return { kind: 'all', administratorId, teamAdministratorIds: null };
+            return { kind: 'all', administratorId, teamAdministratorIds: null, teamErpIds: null };
         if (scope.kind === 'department') {
             const team = administratorId
-                ? await this.hierarchy.teamAdministratorIds(ctx, administratorId)
-                : [];
-            return { kind: 'team', administratorId, teamAdministratorIds: team };
+                ? await this.hierarchy.team(ctx, administratorId)
+                : { administratorIds: [], erpIds: [] };
+            return {
+                kind: 'team',
+                administratorId,
+                teamAdministratorIds: team.administratorIds,
+                teamErpIds: team.erpIds,
+            };
         }
-        return { kind: 'own', administratorId, teamAdministratorIds: null };
+        return { kind: 'own', administratorId, teamAdministratorIds: null, teamErpIds: null };
     }
 
     // A visible territory the caller may not change is Forbidden; an invisible one answers as missing.
