@@ -35,8 +35,16 @@ export interface CreditApprovalBody {
     currency: string;
     documentUrl?: string;
     participants: { manager: UserRef };
-    credit: { limit: number; currentDebt: number; orderAmount: number; overdueDays: number };
+    credit: {
+        limit: number;
+        currentDebt: number;
+        orderAmount: number;
+        overdueDays: number;
+        reason?: CreditRequestReason;
+    };
 }
+
+export type CreditRequestReason = 'prepayment';
 
 export interface CreditFacts {
     orderUuid: string;
@@ -50,4 +58,5 @@ export interface CreditFacts {
     creditBalanceRubles: number;
     openUnconfirmedRubles: number;
     overdueDays: number;
+    reason?: CreditRequestReason;
 }

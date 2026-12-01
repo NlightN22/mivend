@@ -32,6 +32,7 @@ export interface ApprovalEvent {
         outcome: ApprovalResultOutcome;
         decisions: ApprovalDecision[];
         reason?: string;
+        creditReason?: string;
     };
 }
 
@@ -87,6 +88,8 @@ function payloadProblem(payload: unknown): string | null {
     if (!str(payload.requestId)) return 'payload.requestId';
     if (!isOneOf(APPROVAL_OUTCOMES, payload.outcome)) return 'payload.outcome';
     if (payload.decisions === undefined && payload.outcome === 'cancelled') payload.decisions = [];
+    if (payload.creditReason !== undefined && typeof payload.creditReason !== 'string')
+        return 'payload.creditReason';
     if (!Array.isArray(payload.decisions)) return 'payload.decisions';
     for (const decision of payload.decisions) {
         const problem = decisionProblem(decision);

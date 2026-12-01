@@ -1,9 +1,11 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 let settled = '0';
+let latest: object | undefined;
 vi.mock('shared', async importOriginal => ({
     ...(await importOriginal<object>()),
-    ctxQuery: async () => [{ settled }],
+    ctxQuery: async (_c: unknown, _x: unknown, sql: string) =>
+        sql.includes('external_approval_request') ? (latest ? [latest] : []) : [{ settled }],
 }));
 
 import { OrderPaymentGuardService } from '../../order-payment-guard.service';
@@ -21,7 +23,25 @@ function guard(
     );
 }
 
+const approved = { outcome: 'approved', withdrawn: false, reason: 'prepayment' };
+
 describe('OrderPaymentGuardService', () => {
+    beforeEach(() => {
+        latest = undefined;
+    });
+
+    it.each([
+        ['approved', approved, false],
+        ['withdrawn', { ...approved, withdrawn: true }, true],
+        ['rejected', { ...approved, outcome: 'rejected' }, true],
+        ['returned', { ...approved, outcome: 'returned' }, true],
+        ['an approved over-limit request', { ...approved, reason: null }, true],
+    ])('an unpaid prepayment order with a %s request: blocked is %s', async (_n, row, blocked) => {
+        settled = '0';
+        latest = row;
+        expect(await guard({ limitControlled: false }).blocksSend(ctx, 1)).toBe(blocked);
+    });
+
     it('blocks an unpaid prepayment order', async () => {
         settled = '0';
         expect(await guard({ limitControlled: false }).blocksSend(ctx, 1)).toBe(true);

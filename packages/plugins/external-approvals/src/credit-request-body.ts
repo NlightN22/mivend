@@ -53,6 +53,7 @@ export function buildCreditRequestBody(
             currentDebt: rublesToDecimal(facts.creditBalanceRubles + facts.openUnconfirmedRubles),
             orderAmount: kopecksToDecimal(facts.orderTotalKopecks),
             overdueDays: facts.overdueDays,
+            ...(facts.reason && { reason: facts.reason }),
         },
     };
 }

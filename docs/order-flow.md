@@ -214,6 +214,8 @@ classification. The placement policy stores `Payment.metadata.placement.route` (
 `after-payment` (card, also when over the limit: the payment covers the excess and cures the order) reserves once the payment is Settled (30 days), `manager-confirmation` (cash/bank transfer over the limit) and
 payments without a route (admin-created orders) wait in the confirmation queue (the global
 `autoReserveOnPlacement` switch now only affects orders without a route). See `docs/payments.md`.
+An unpaid prepayment order may leave for the ERP before payment once a `credit.limit-exceeded` request with the
+`prepayment` reason is approved (`docs/external-approvals.md`, Prepayment).
 
 ### Concurrency safety
 

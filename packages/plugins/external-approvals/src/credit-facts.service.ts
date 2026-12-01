@@ -12,7 +12,7 @@ import type { ApprovalReasonCode } from 'shared';
 import type { ApprovalState } from './approval-state';
 import { OverdueDaysAdapter } from './overdue-days.adapter';
 import { loggerCtx } from './types';
-import type { CreditFacts } from './types';
+import type { CreditFacts, CreditRequestReason } from './types';
 
 export const LATEST_PLACEMENT_SQL = `(SELECT p.metadata::jsonb FROM payment p
     WHERE p."orderId" = o.id AND p.state NOT IN ('Cancelled', 'Declined', 'Error')
@@ -21,6 +21,11 @@ export const LATEST_PLACEMENT_SQL = `(SELECT p.metadata::jsonb FROM payment p
 
 export const OVER_LIMIT_PLACEMENT_SQL = `(${LATEST_PLACEMENT_SQL} -> 'public' ->> 'creditLimitExceeded') = 'true'
     AND (${LATEST_PLACEMENT_SQL} -> '${PLACEMENT_KEY}' ->> 'route') = 'manager-confirmation'`;
+
+export const PREPAYMENT_PLACEMENT_SQL = `(${LATEST_PLACEMENT_SQL} -> '${PLACEMENT_KEY}' ->> 'reserveDays') IS NOT NULL`;
+
+export const UNPAID_SQL = `COALESCE((SELECT SUM(pay.amount) FROM payment pay
+    WHERE pay."orderId" = o.id AND pay.state = 'Settled'), 0) < (o."subTotalWithTax" + o."shippingWithTax")`;
 
 export type CreditFactsResult =
     | {
@@ -45,6 +50,7 @@ interface OrderRow {
     approvalState: ApprovalState;
     overLimit: boolean;
     route: string | null;
+    unpaidAged: boolean;
 }
 
 @Injectable()
@@ -58,13 +64,15 @@ export class CreditFactsService {
     ) {}
 
     // The stored placement flag is a snapshot: exposure and the order may have changed since. A card pays its excess.
-    private async liveExceeded(ctx: RequestContext, row: OrderRow): Promise<boolean> {
-        if (row.route === 'after-payment') return false;
+    private async liveTerms(
+        ctx: RequestContext,
+        row: OrderRow,
+    ): Promise<Awaited<ReturnType<DeferredCreditAssessmentService['assess']>>> {
+        if (row.route === 'after-payment') return null;
         const order = await this.connection
             .getRepository(ctx, Order)
             .findOne({ where: { id: row.id } });
-        const result = order ? await this.assessment.assess(ctx, order) : null;
-        return result !== null && result.limitControlled && result.exceeded;
+        return order ? await this.assessment.assess(ctx, order) : null;
     }
 
     async load(ctx: RequestContext, orderId: number | string): Promise<CreditFactsResult> {
@@ -75,20 +83,26 @@ export class CreditFactsService {
                     (o."subTotalWithTax" + o."shippingWithTax") AS total,
                     o."customFieldsUuid" AS uuid, o."customFieldsApprovalstate" AS "approvalState",
                     COALESCE(${OVER_LIMIT_PLACEMENT_SQL}, false) AS "overLimit",
-                    (${LATEST_PLACEMENT_SQL} -> '${PLACEMENT_KEY}' ->> 'route') AS route
+                    (${LATEST_PLACEMENT_SQL} -> '${PLACEMENT_KEY}' ->> 'route') AS route,
+                    (${UNPAID_SQL} AND o."updatedAt" < now() - interval '5 minutes') AS "unpaidAged"
                FROM "order" o WHERE o.id = $1`,
             [orderId],
         );
         if (!order || order.state === 'Cancelled') {
             return { required: false, reason: 'not an over-limit placement' };
         }
-        if (!order.overLimit && !(await this.liveExceeded(ctx, order))) {
-            return { required: false, reason: 'not an over-limit placement' };
+        let reason: CreditRequestReason | undefined;
+        if (!order.overLimit) {
+            const terms = await this.liveTerms(ctx, order);
+            if (terms && !terms.limitControlled && order.unpaidAged) reason = 'prepayment';
+            else if (!(terms?.limitControlled && terms.exceeded)) {
+                return { required: false, reason: 'not an over-limit placement' };
+            }
         }
         const counterparty = order.customerId
             ? await this.counterparties.getForCustomer(ctx, order.customerId)
             : null;
-        if (counterparty && !(Number(counterparty.creditLimit) > 0)) {
+        if (!reason && counterparty && !(Number(counterparty.creditLimit) > 0)) {
             return { required: false, reason: 'no credit limit (prepayment)' };
         }
         if (!order.uuid || !counterparty?.managerErpId) {
@@ -119,10 +133,11 @@ export class CreditFactsService {
                 counterpartyErpId: counterparty.erpId,
                 counterpartyName: counterparty.legalName || counterparty.shortName,
                 managerErpId: counterparty.managerErpId,
-                creditLimitRubles: Number(counterparty.creditLimit),
+                creditLimitRubles: reason ? 0 : Number(counterparty.creditLimit),
                 creditBalanceRubles: Number(counterparty.creditBalance),
                 openUnconfirmedRubles: open,
                 overdueDays: await this.overdue.daysFor(ctx, String(counterparty.id)),
+                ...(reason && { reason }),
             },
         };
     }

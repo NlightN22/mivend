@@ -46,6 +46,18 @@ describe('buildCreditRequestBody', () => {
         });
     });
 
+    it('adds the prepayment reason with limit 0 only for a prepayment request', () => {
+        expect(body.credit).not.toHaveProperty('reason');
+        const prepayment = buildCreditRequestBody(
+            { ...creditFacts, creditLimitRubles: 0, reason: 'prepayment' },
+            1,
+            bodyOptions,
+        );
+        expect(prepayment.credit).toMatchObject({ limit: 0, reason: 'prepayment' });
+        expect(validateCreate(prepayment)).toBe(true);
+        expect(bodyHash(prepayment)).not.toBe(bodyHash(body));
+    });
+
     it('omits a documentUrl that is not https', () => {
         const plain = buildCreditRequestBody(creditFacts, 1, {
             ...bodyOptions,

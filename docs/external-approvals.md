@@ -10,8 +10,8 @@ keeps every hard limit; the service decides who approves. Checkout never calls t
    `order-approval:<orderId>` lock. It writes one `external_approval_request` row (status `queued`, the exact
    request body, `bodyHash`, a stable `idempotencyKey`, a `number` from the `external-approval` sequence) and sets
    the order `approvalState` to `AWAITING_APPROVAL`. No HTTP happens here.
-3. No request is made for a customer without a credit limit (prepayment) or without an assigned manager
-   (`Counterparty.managerErpId`). A sweep every 5 minutes queues requests for over-limit orders that have none.
+3. A customer with no credit limit asks only for the prepayment reason (see Prepayment below); no request is
+   made without an assigned manager (`Counterparty.managerErpId`), the order is held instead. A sweep every 5 minutes queues requests for over-limit orders that have none.
 4. A worker task (every 15 s, central only) claims due rows (`FOR UPDATE SKIP LOCKED`, lease in `nextRetryAt`),
    sends `POST /api/v1/approvals` outside any transaction, then records the result in a second short transaction.
 
@@ -279,7 +279,7 @@ The order builder skips the send, with a distinct reason, until each guard passe
 
 - **Floor** (`OrderFloorGuardService`): a line below or without a floor needs an approved request of the current body.
 - **Credit, live** (`OrderCreditGuardService`, skip reason `waiting for a credit limit approval`): the limit is evaluated again at the send, not only at placement. An order over the limit needs an approved, not withdrawn `credit.limit-exceeded` request; with no manager to ask it stays held. The credit facts treat an order as over the limit when the stored placement says so or the live assessment does (a card pays its excess and is left out). A skipped credit send makes the sweep request the approval. The limit of a counterparty only is used; a contract-level limit is not read.
-- **Prepayment** (`OrderPaymentGuardService`, skip reason `waiting for the payment of a prepayment order`): a customer with no credit limit or no payment delay is a prepayment customer; the order is sent only when its settled payments cover the order total. A manager's confirmation of the payment received (`confirmPaymentReceived`) settles it and re-drives the send. An approved credit limit for such a customer comes with the Work kind for it.
+- **Prepayment** (`OrderPaymentGuardService`, skip reason `waiting for the payment of a prepayment order`): a customer with no credit limit or no payment delay is a prepayment customer; the order is sent only when its settled payments cover the order total. A manager's confirmation of the payment received (`confirmPaymentReceived`) settles it and re-drives the send. An unpaid prepayment order older than the sweep age gets a `credit.limit-exceeded` request with `credit.reason = "prepayment"` and `credit.limit = 0` (currentDebt and orderAmount as usual; no manager means the same held handling). Approved (latest request not withdrawn) it lets the send through unpaid; rejected, returned or cancelled keep it blocked. The result event may carry `payload.creditReason`, parsed and ignored. A customer with a limit keeps the over-limit flow.
 
 ## Soft reservation (#437)
 

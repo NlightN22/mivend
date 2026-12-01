@@ -420,6 +420,75 @@ describe('placement trigger SQL and sweep', () => {
         expect(await rowsOf(other.uuid)).toHaveLength(0);
     });
 
+    it('the sweep queues an unpaid prepayment placement once and skips a paid or card one', async () => {
+        const prepay = (reserveDays: number | null): string =>
+            JSON.stringify({ public: {}, placement: { route: 'erp-now', reserveDays } });
+        const unpaid = await seedOrder(prepay(3));
+        const paid = await seedOrder(prepay(3));
+        const card = await seedOrder(prepay(null));
+        for (const o of [unpaid, paid, card]) {
+            await dataSource.query(`UPDATE "order" SET "subTotalWithTax" = 1000 WHERE id = $1`, [
+                o.id,
+            ]);
+        }
+        await dataSource.query(
+            `INSERT INTO payment ("orderId", state, metadata, amount) VALUES ($1, 'Settled', '{}', 1000)`,
+            [paid.id],
+        );
+        const kind = new CreditApprovalKind(connection as never, {} as never);
+        const found = await kind.findUnrequested(ctx, 50);
+        expect(found).toContain(unpaid.id);
+        expect(found).not.toContain(paid.id);
+        expect(found).not.toContain(card.id);
+        await dataSource.query(
+            `INSERT INTO external_approval_request (uuid, number, "orderId", "orderUuid", "approvalType", version, "bodyHash", "requestBody", "idempotencyKey")
+             VALUES ($1, $2, $3, $4, 'credit.limit-exceeded', 1, 'h', '{}', $1)`,
+            [randomUUID(), `P-${++seq}`, unpaid.id, unpaid.uuid],
+        );
+        expect(await kind.findUnrequested(ctx, 50)).not.toContain(unpaid.id);
+    });
+
+    it('the payment guard lets an unpaid order through only on an approved, not withdrawn prepayment request', async () => {
+        const order = await seedOrder(null);
+        const guard = new OrderPaymentGuardService(
+            {
+                getRepository: (c: RequestContext, entity: unknown) =>
+                    typeof entity === 'string'
+                        ? (
+                              connection as { getRepository: (...a: unknown[]) => unknown }
+                          ).getRepository(c, entity)
+                        : { findOne: async () => ({ id: order.id, totalWithTax: 1000 }) },
+            } as never,
+            { assess: async () => ({ limitControlled: false }) } as never,
+        );
+        const seed = (
+            version: number,
+            outcome: string | null,
+            cancelKey: string | null,
+        ): Promise<unknown> =>
+            dataSource.query(
+                `INSERT INTO external_approval_request (uuid, number, "orderId", "orderUuid", "approvalType", version, "bodyHash", "requestBody", "idempotencyKey", outcome, "cancelKey")
+                 VALUES ($1, $2, $3, $4, 'credit.limit-exceeded', $5, 'h', $6, $1, $7, $8)`,
+                [
+                    randomUUID(),
+                    `G-${++seq}`,
+                    order.id,
+                    order.uuid,
+                    version,
+                    JSON.stringify({ credit: { reason: 'prepayment' } }),
+                    outcome,
+                    cancelKey,
+                ],
+            );
+        expect(await guard.blocksSend(ctx, order.id)).toBe(true);
+        await seed(1, 'approved', null);
+        expect(await guard.blocksSend(ctx, order.id)).toBe(false);
+        await seed(2, 'rejected', null);
+        expect(await guard.blocksSend(ctx, order.id)).toBe(true);
+        await seed(3, 'approved', randomUUID());
+        expect(await guard.blocksSend(ctx, order.id)).toBe(true);
+    });
+
     it('the payment guard sums only settled payments of the order', async () => {
         const order = await seedOrder(null);
         await dataSource.query(`UPDATE "order" SET "subTotalWithTax" = 1000 WHERE id = $1`, [
