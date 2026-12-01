@@ -1,8 +1,8 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
 // Outbox of discount grant approval requests (#437).
-export class ExternalGrantApprovalRequest1791618000000 implements MigrationInterface {
-    name = 'ExternalGrantApprovalRequest1791618000000';
+export class ExternalGrantApprovalRequest1791618200000 implements MigrationInterface {
+    name = 'ExternalGrantApprovalRequest1791618200000';
 
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(

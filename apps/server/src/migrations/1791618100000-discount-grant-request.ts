@@ -1,8 +1,8 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
 // A customer discount grant filed in the approvals service, and its link from the registry entry (#437).
-export class DiscountGrantRequest1791617900000 implements MigrationInterface {
-    name = 'DiscountGrantRequest1791617900000';
+export class DiscountGrantRequest1791618100000 implements MigrationInterface {
+    name = 'DiscountGrantRequest1791618100000';
 
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(
