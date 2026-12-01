@@ -16,13 +16,7 @@ import { PrepaymentApprovalService } from '../../prepayment/prepayment-approval.
 import { CREDIT_APPROVAL_TYPE } from '../../types';
 import { creditFacts } from '../fixtures/credit-facts';
 
-@Entity('order')
-class Order {
-    @PrimaryGeneratedColumn() id!: number;
-    @Column({ type: 'varchar', default: 'ORD-1' }) code!: string;
-    @Column({ type: 'varchar', default: 'ArrangingPayment' }) state!: string;
-    @Column({ type: 'int', default: 0 }) subTotalWithTax!: number;
-    @Column({ type: 'int', default: 0 }) shippingWithTax!: number;
+class OrderCustomFields {
     @Column({ name: 'customFieldsUuid', type: 'varchar', nullable: true }) uuid!: string | null;
     @Column({ name: 'customFieldsApprovalstate', type: 'varchar', default: 'NOT_REQUIRED' })
     approvalState!: string;
@@ -30,6 +24,16 @@ class Order {
     approvalReason!: string | null;
     @Column({ name: 'customFieldsApprovaldetail', type: 'text', nullable: true })
     approvalDetail!: string | null;
+}
+
+@Entity('order')
+class Order {
+    @PrimaryGeneratedColumn() id!: number;
+    @Column({ type: 'varchar', default: 'ORD-1' }) code!: string;
+    @Column({ type: 'varchar', default: 'ArrangingPayment' }) state!: string;
+    @Column({ type: 'int', default: 0 }) subTotalWithTax!: number;
+    @Column({ type: 'int', default: 0 }) shippingWithTax!: number;
+    @Column(() => OrderCustomFields, { prefix: false }) customFields!: OrderCustomFields;
     get totalWithTax(): number {
         return this.subTotalWithTax + this.shippingWithTax;
     }

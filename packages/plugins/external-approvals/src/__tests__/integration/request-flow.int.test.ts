@@ -444,6 +444,9 @@ describe('placement trigger SQL and sweep', () => {
 
     it('the payment guard lets an unpaid order through only on an approved, not withdrawn prepayment request', async () => {
         const order = await seedOrder(null);
+        await dataSource.query(`UPDATE "order" SET "subTotalWithTax" = 1000 WHERE id = $1`, [
+            order.id,
+        ]);
         const guard = new OrderPaymentGuardService(
             {
                 getRepository: (c: RequestContext, entity: unknown) =>
@@ -469,7 +472,7 @@ describe('placement trigger SQL and sweep', () => {
                     order.id,
                     order.uuid,
                     version,
-                    JSON.stringify({ credit: { reason: 'prepayment' } }),
+                    JSON.stringify({ credit: { reason: 'prepayment', orderAmount: 10 } }),
                     outcome,
                     cancelKey,
                 ],
