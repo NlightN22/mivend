@@ -165,5 +165,4 @@ outbox of the next revision):
 
 - Access to territories, the coverage lists and the Work task grouping still follow the department (`departmentId`);
   they move to the reporting hierarchy (#445, `docs/access-control.md` "Reporting hierarchy").
-
 - Release grants for the new rights use release 1.1.70.

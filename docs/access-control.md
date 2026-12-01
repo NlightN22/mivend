@@ -586,14 +586,14 @@ For a `department` scope the caller's own clients are part of the union too.
   through `setCounterpartyBranchOverride` (audited, `ManageAccessControl`).
 - Not replicated: grants live on the central instance; branch instances do not read them yet (tracked in #267).
 
-### Reporting hierarchy is the axis for heads and managers (#445)
+### Reporting hierarchy is the axis for heads and managers (target, #445)
 
 Counterparty, order and document visibility keep the branch rules below. Everything that is about a head's area of
-responsibility (territories, coverage and control lists, task distribution, manager cards, team plans, approvals) follows
+responsibility (territories, coverage and control lists, Work task grouping, manager cards, approvals) must follow
 the reporting hierarchy: the head and all subordinates down the chain at any depth, whatever department, branch or
 territory they sit in. The source is the `employee-manager` stream (`managerUserIds` point up from the subordinate).
-The department stays a reporting cut (for example in plans), never an access rule. Until #445 is built, territories and
-the coverage lists still use the department scope.
+The department stays a reporting cut (for example in plans), never an access rule. Built in #445; until then territory
+access, the coverage lists, the Work task grouping and the manager cards still use the department or branch scope.
 
 ### Branch scope is the only real filtering axis — `departmentId` never gates anything
 
