@@ -23,6 +23,8 @@ export default {
         expired: 'Expired',
         pending: 'Pending approval',
         rejected: 'Rejected',
+        returned: 'Returned for rework',
+        cancelled: 'Cancelled',
     },
     views: {
         all: 'All',

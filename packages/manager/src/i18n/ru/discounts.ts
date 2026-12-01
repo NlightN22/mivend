@@ -24,6 +24,8 @@ const discounts: typeof en = {
         expired: 'Истекла',
         pending: 'На согласовании',
         rejected: 'Отклонена',
+        returned: 'Возвращена на доработку',
+        cancelled: 'Отменена',
     },
     views: {
         all: 'Все',

@@ -134,6 +134,7 @@ describe('toDiscountRows', () => {
         number: '1000000001',
         createdAt: day(-5),
         approvalRequestId: '7',
+        ruleErpId: 'portal-7',
         discountRuleId: '3',
         status: 'materialized',
         priceTypeCode: 'price-type-wholesale',
@@ -177,7 +178,10 @@ describe('toDiscountRows', () => {
 
     it('renews only portal-origin rules and shows the product group or all products', () => {
         const [portal, erp] = toDiscountRows(
-            [item({ facetValueCode: 'group-a' }), item({ approvalRequestId: null })],
+            [
+                item({ facetValueCode: 'group-a' }),
+                item({ approvalRequestId: null, ruleErpId: null }),
+            ],
             new Map(),
             NOW,
         );
@@ -185,5 +189,20 @@ describe('toDiscountRows', () => {
         expect(portal.productGroup).toBe('group-a');
         expect(erp.ruleErpId).toBeNull();
         expect(erp.productGroup).toBe('All products');
+    });
+
+    it('shows a request filed in the approvals service by its stored status and renews its rule', () => {
+        const row = (over: Partial<DiscountRegistryItem>) =>
+            toDiscountRows(
+                [item({ approvalRequestId: null, ruleErpId: 'portal-uuid-1', ...over })],
+                new Map(),
+                NOW,
+            )[0];
+        expect(row({ status: 'pending', discountRuleId: null }).status).toBe('pending');
+        expect(row({ status: 'returned', discountRuleId: null }).status).toBe('returned');
+        expect(row({ status: 'cancelled', discountRuleId: null }).status).toBe('cancelled');
+        expect(row({ status: 'rejected', discountRuleId: null }).ruleErpId).toBeNull();
+        expect(row({ status: 'materialized' }).status).toBe('active');
+        expect(row({ status: 'materialized' }).ruleErpId).toBe('portal-uuid-1');
     });
 });

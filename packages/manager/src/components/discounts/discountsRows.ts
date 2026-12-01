@@ -31,8 +31,11 @@ export type DiscountRow = {
 // Display-only copy of the server's threshold (EXPIRING_SOON_DAYS); the server alone filters by it.
 const EXPIRING_SOON_DAYS = 14;
 
+// Decided or waiting entries keep their stored status; only a materialized one is derived from validTo.
+const STORED_STATUSES = new Set(['pending', 'rejected', 'returned', 'cancelled']);
+
 function displayStatus(item: DiscountRegistryItem, now: number): DiscountStatus {
-    if (item.status === 'pending' || item.status === 'rejected') return item.status;
+    if (STORED_STATUSES.has(item.status)) return item.status as DiscountStatus;
     const validTo = new Date(item.validTo).getTime();
     if (validTo < now) return 'expired';
     return validTo - now < EXPIRING_SOON_DAYS * 86_400_000 ? 'expiring-soon' : 'active';
@@ -76,10 +79,7 @@ export function toDiscountRows(
             statusVariant: DISCOUNT_STATUS_BADGE_VARIANT[status],
             justification: item.justification,
             approvalRequestId: item.approvalRequestId,
-            ruleErpId:
-                item.discountRuleId && item.approvalRequestId
-                    ? `portal-${item.approvalRequestId}`
-                    : null,
+            ruleErpId: item.discountRuleId ? item.ruleErpId : null,
         };
     });
 }

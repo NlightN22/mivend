@@ -9,7 +9,14 @@ import {
     RequestDiscountGrantDocument,
 } from './generated/graphql';
 
-export type DiscountStatus = 'active' | 'expiring-soon' | 'expired' | 'pending' | 'rejected';
+export type DiscountStatus =
+    | 'active'
+    | 'expiring-soon'
+    | 'expired'
+    | 'pending'
+    | 'rejected'
+    | 'returned'
+    | 'cancelled';
 
 export function camelKey(key: string): string {
     return key.replace(/-(\w)/g, (_, c: string) => c.toUpperCase());
@@ -17,7 +24,7 @@ export function camelKey(key: string): string {
 
 // Labels resolve on read so a language switch reaches this module-level list.
 export const DISCOUNT_STATUS_OPTIONS: { value: DiscountStatus; readonly label: string }[] = (
-    ['active', 'expiring-soon', 'expired', 'pending', 'rejected'] as const
+    ['active', 'expiring-soon', 'expired', 'pending', 'rejected', 'returned', 'cancelled'] as const
 ).map(value => ({
     value,
     get label(): string {
@@ -32,6 +39,8 @@ export const DISCOUNT_STATUS_BADGE_VARIANT: Record<DiscountStatus, StatusBadgeVa
     expired: 'neutral',
     pending: 'info',
     rejected: 'danger',
+    returned: 'warning',
+    cancelled: 'neutral',
 };
 
 export interface DiscountGrantInput {

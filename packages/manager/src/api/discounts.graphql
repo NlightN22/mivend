@@ -4,6 +4,7 @@ fragment DiscountRegistryItemFields on DiscountRegistryEntry {
     number
     createdAt
     approvalRequestId
+    ruleErpId
     discountRuleId
     status
     priceTypeCode
