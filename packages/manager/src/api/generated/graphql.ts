@@ -7637,12 +7637,14 @@ export type OrderLineChangeEvent = {
 
 export type OrderLineCustomFields = {
     manualPriceReason: Maybe<Scalars['String']['output']>;
+    manualPriceSetterErpId: Maybe<Scalars['String']['output']>;
     manualUnitPrice: Maybe<Scalars['Int']['output']>;
     organizationId: Maybe<Scalars['Int']['output']>;
 };
 
 export type OrderLineCustomFieldsInput = {
     manualPriceReason?: InputMaybe<Scalars['String']['input']>;
+    manualPriceSetterErpId?: InputMaybe<Scalars['String']['input']>;
     manualUnitPrice?: InputMaybe<Scalars['Int']['input']>;
     organizationId?: InputMaybe<Scalars['Int']['input']>;
 };
@@ -14995,59 +14997,6 @@ export type ClearDepartmentBranchMutationVariables = Exact<{
 
 export type ClearDepartmentBranchMutation = { clearDepartmentBranch: boolean };
 
-export type DiscountLimitsQueryVariables = Exact<{
-    administratorId?: InputMaybe<Scalars['ID']['input']>;
-}>;
-
-export type DiscountLimitsQuery = {
-    discountLimits: Array<{
-        uuid: string;
-        administratorId: string;
-        scopeKind: string;
-        scopeRef: string;
-        maxDiscountPercent: number;
-    }>;
-};
-
-export type SetDiscountLimitMutationVariables = Exact<{
-    administratorId: Scalars['ID']['input'];
-    scopeKind: Scalars['String']['input'];
-    scopeRef?: InputMaybe<Scalars['String']['input']>;
-    maxDiscountPercent: Scalars['Float']['input'];
-}>;
-
-export type SetDiscountLimitMutation = { setDiscountLimit: { uuid: string } };
-
-export type RemoveDiscountLimitMutationVariables = Exact<{
-    administratorId: Scalars['ID']['input'];
-    scopeKind: Scalars['String']['input'];
-    scopeRef?: InputMaybe<Scalars['String']['input']>;
-}>;
-
-export type RemoveDiscountLimitMutation = { removeDiscountLimit: boolean };
-
-export type OrderLineDiscountLimitsQueryVariables = Exact<{
-    orderId: Scalars['ID']['input'];
-}>;
-
-export type OrderLineDiscountLimitsQuery = {
-    orderLineDiscountLimits: Array<{
-        orderLineId: string;
-        maxDiscountPercent: number | null;
-        discountPercent: number | null;
-    }>;
-};
-
-export type DiscountLimitScopeOptionsQueryVariables = Exact<{
-    scopeKind: Scalars['String']['input'];
-    search?: InputMaybe<Scalars['String']['input']>;
-    refs?: InputMaybe<Array<Scalars['String']['input']> | Scalars['String']['input']>;
-}>;
-
-export type DiscountLimitScopeOptionsQuery = {
-    discountLimitScopeOptions: Array<{ ref: string; name: string }>;
-};
-
 export type DiscountSetupRowFieldsFragment = {
     id: string;
     documentNumber: string;
@@ -21202,67 +21151,6 @@ export const ClearDepartmentBranchDocument = new TypedDocumentString(`
     `) as unknown as TypedDocumentString<
     ClearDepartmentBranchMutation,
     ClearDepartmentBranchMutationVariables
->;
-export const DiscountLimitsDocument = new TypedDocumentString(`
-    query DiscountLimits($administratorId: ID) {
-  discountLimits(administratorId: $administratorId) {
-    uuid
-    administratorId
-    scopeKind
-    scopeRef
-    maxDiscountPercent
-  }
-}
-    `) as unknown as TypedDocumentString<DiscountLimitsQuery, DiscountLimitsQueryVariables>;
-export const SetDiscountLimitDocument = new TypedDocumentString(`
-    mutation SetDiscountLimit($administratorId: ID!, $scopeKind: String!, $scopeRef: String, $maxDiscountPercent: Float!) {
-  setDiscountLimit(
-    administratorId: $administratorId
-    scopeKind: $scopeKind
-    scopeRef: $scopeRef
-    maxDiscountPercent: $maxDiscountPercent
-  ) {
-    uuid
-  }
-}
-    `) as unknown as TypedDocumentString<
-    SetDiscountLimitMutation,
-    SetDiscountLimitMutationVariables
->;
-export const RemoveDiscountLimitDocument = new TypedDocumentString(`
-    mutation RemoveDiscountLimit($administratorId: ID!, $scopeKind: String!, $scopeRef: String) {
-  removeDiscountLimit(
-    administratorId: $administratorId
-    scopeKind: $scopeKind
-    scopeRef: $scopeRef
-  )
-}
-    `) as unknown as TypedDocumentString<
-    RemoveDiscountLimitMutation,
-    RemoveDiscountLimitMutationVariables
->;
-export const OrderLineDiscountLimitsDocument = new TypedDocumentString(`
-    query OrderLineDiscountLimits($orderId: ID!) {
-  orderLineDiscountLimits(orderId: $orderId) {
-    orderLineId
-    maxDiscountPercent
-    discountPercent
-  }
-}
-    `) as unknown as TypedDocumentString<
-    OrderLineDiscountLimitsQuery,
-    OrderLineDiscountLimitsQueryVariables
->;
-export const DiscountLimitScopeOptionsDocument = new TypedDocumentString(`
-    query DiscountLimitScopeOptions($scopeKind: String!, $search: String, $refs: [String!]) {
-  discountLimitScopeOptions(scopeKind: $scopeKind, search: $search, refs: $refs) {
-    ref
-    name
-  }
-}
-    `) as unknown as TypedDocumentString<
-    DiscountLimitScopeOptionsQuery,
-    DiscountLimitScopeOptionsQueryVariables
 >;
 export const DiscountSetupsPageDocument = new TypedDocumentString(`
     query DiscountSetupsPage($options: DiscountSetupListOptions) {
