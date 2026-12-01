@@ -33,10 +33,13 @@ export interface UnassignedRecipient {
 }
 
 // The head one step above the counterparty's ERP manager; with no head the manager's own id (Work then walks up the chain);
-// with no manager at all the department, which Work resolves to its head.
+// with no manager the top of the hierarchy (a data error, the owner's rule); with no single top, the department.
 const HEAD_SQL = `(SELECT em."managerErpIds"[1] FROM "employee_manager" em WHERE em."erpId" = c."managerErpId"
     AND em."isActive" = true AND em."isDeleted" = false AND cardinality(em."managerErpIds") > 0)`;
-const ASSIGNEE_SQL = `COALESCE(${HEAD_SQL}, c."managerErpId")`;
+const TOP_SQL = `(SELECT MIN(em."erpId") FROM "employee_manager" em
+    WHERE em."absenceReason" = 'EMPLOYEE_MANAGER_ABSENCE_REASON_ROOT_ROW' AND em."isActive" = true AND em."isDeleted" = false
+    HAVING COUNT(*) = 1)`;
+const ASSIGNEE_SQL = `COALESCE(${HEAD_SQL}, c."managerErpId", ${TOP_SQL})`;
 const RECIPIENT_FILTER = (kindParam: string, idParam: string): string =>
     `AND (CASE WHEN ${ASSIGNEE_SQL} IS NOT NULL THEN 'assignee' ELSE 'department' END) = ${kindParam}
      AND COALESCE(${ASSIGNEE_SQL}, c."departmentId") = ${idParam}`;

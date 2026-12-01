@@ -43,9 +43,12 @@ class TestEmployeeManager {
     @PrimaryGeneratedColumn() id!: number;
     @Column({ type: 'varchar' }) erpId!: string;
     @Column({ type: 'varchar', array: true, default: '{}' }) managerErpIds!: string[];
+    @Column({ type: 'varchar', nullable: true }) absenceReason!: string | null;
     @Column({ type: 'boolean', default: true }) isActive!: boolean;
     @Column({ type: 'boolean', default: false }) isDeleted!: boolean;
 }
+
+const ROOT_ROW = 'EMPLOYEE_MANAGER_ABSENCE_REASON_ROOT_ROW';
 
 const { schema, extra } = testSchemaOptions('external_territory_task');
 const ctx = testRequestContext;
@@ -156,11 +159,12 @@ describe('territory task episodes', () => {
         expect((first.pendingBody as { items: unknown[] }).items).toHaveLength(2);
     });
 
-    it('sends the task to the head of the counterparty manager, or the manager when there is no head, or the department when there is no manager', async () => {
+    it('sends the task to the head of the counterparty manager, the manager when there is no head, and the top of the hierarchy when there is no manager', async () => {
         await dataSource.getRepository(TestEmployeeManager).save([
             { erpId: 'mgr-a', managerErpIds: ['head-1'] },
             { erpId: 'mgr-b', managerErpIds: [] },
             { erpId: 'mgr-gone', managerErpIds: ['head-9'], isDeleted: true },
+            { erpId: 'top-1', managerErpIds: [], absenceReason: ROOT_ROW },
         ]);
         await addCounterparty('cp-1', 'dept-1', true, 'mgr-a');
         await addCounterparty('cp-2', 'dept-2', true, 'mgr-b');
@@ -172,7 +176,7 @@ describe('territory task episodes', () => {
             ['assignee', 'head-1'],
             ['assignee', 'mgr-b'],
             ['assignee', 'mgr-gone'],
-            ['department', 'dept-4'],
+            ['assignee', 'top-1'],
         ]);
         const head = rows.find(r => r.subjectErpId === 'head-1')!;
         expect(head.pendingBody).toMatchObject({
@@ -180,6 +184,14 @@ describe('territory task episodes', () => {
             assignee: { system: 'erp', id: 'head-1' },
         });
         expect(head.pendingBody).not.toHaveProperty('department');
+    });
+
+    it('falls back to the department of a counterparty without a manager when the hierarchy has no single top', async () => {
+        await addCounterparty('cp-5', 'dept-5');
+        await planner.planAll();
+        expect((await episodes()).map(r => [r.subjectKind, r.subjectErpId])).toEqual([
+            ['department', 'dept-5'],
+        ]);
     });
 
     it('two concurrent plans of one department create exactly one episode', async () => {
