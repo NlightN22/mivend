@@ -74,21 +74,29 @@ test.describe('a flagged cell of the shared e2e order @on:manager-general-direct
             MANAGER_ACCOUNTS.generalDirector.password,
         );
         const order = readE2eOrder();
-        const found = await adminGql<{ order: { lines: { id: string }[] } }>(
-            `query($id: ID!) { order(id: $id) { lines { id } } }`,
+        const found = await adminGql<{
+            order: { lines: { id: string; productVariant: { id: string } }[] };
+        }>(
+            `query($id: ID!) { order(id: $id) { lines { id productVariant { id } } } }`,
             { id: order.id },
             token,
         );
-        // A 1.00 price is far below any limit, so the change waits for approval and the line is flagged.
-        const requested = await adminGql<{
-            requestPriceAdjustment: { decision: string; approvalRequestId: string | null };
-        }>(
-            `mutation($o: ID!, $l: ID!, $p: Int!) { requestPriceAdjustment(orderId: $o, orderLineId: $l, requestedPrice: $p) { decision approvalRequestId } }`,
-            { o: order.id, l: found.data.order.lines[0].id, p: 100 },
+        // An open price adjustment request flags the line (requestPriceAdjustment applies the price at once now).
+        const line = found.data.order.lines[0];
+        const requested = await adminGql<{ createApprovalRequest: { id: string } }>(
+            `mutation($p: String!) { createApprovalRequest(requestType: "priceAdjustmentApproval", payload: $p) { id } }`,
+            {
+                p: JSON.stringify({
+                    orderId: order.id,
+                    orderLineId: line.id,
+                    variantId: line.productVariant.id,
+                    requestedPrice: 100,
+                    justification: 'e2e flagged cell',
+                }),
+            },
             token,
         );
-        expect(requested.data.requestPriceAdjustment.decision).toBe('requires-approval');
-        requestId = requested.data.requestPriceAdjustment.approvalRequestId;
+        requestId = requested.data.createApprovalRequest.id;
     });
 
     test.afterEach(async () => {
