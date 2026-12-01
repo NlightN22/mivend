@@ -78,7 +78,8 @@ export async function startHarness(schemaName: string): Promise<TermHarness> {
     );
     requests.onApplicationBootstrap();
     const actor = { erpId: 'staff-1' as string | null };
-    const found = (erpId: string) => dataSource.getRepository(Counterparty).findOneBy({ erpId });
+    const found = (erpId: string): Promise<Counterparty | null> =>
+        dataSource.getRepository(Counterparty).findOneBy({ erpId });
     const answer = { status: 201, body: {} as unknown };
     const hooks = { beforeAnswer: null as (() => Promise<void>) | null };
     return {
@@ -134,7 +135,7 @@ export async function seedCounterparty(
     );
 }
 
-export const termInput = (over = {}) => ({
+export const termInput = (over = {}): Record<string, unknown> => ({
     counterpartyErpId: 'cp-1',
     requestedExtraDays: 10,
     requestedAmount: 5000,
@@ -156,7 +157,7 @@ export interface Filed {
 }
 
 export async function fileTerm(h: TermHarness, over: Record<string, unknown> = {}): Promise<Filed> {
-    await h.terms.requestExtension(staffCtx, termInput(over));
+    await h.terms.requestExtension(staffCtx, termInput(over) as never);
     const [row] = await h.dataSource.query(
         `SELECT id, uuid FROM credit_term_request ORDER BY id DESC LIMIT 1`,
     );

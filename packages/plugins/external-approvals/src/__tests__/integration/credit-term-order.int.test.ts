@@ -10,7 +10,7 @@ import {
     seedCounterparty,
     startHarness,
 } from './credit-term-harness';
-import type { TermHarness } from './credit-term-harness';
+import type { Filed, TermHarness } from './credit-term-harness';
 
 // The event is authoritative and may arrive before the HTTP answer is recorded: either order ends in one outcome.
 let h: TermHarness;
@@ -40,7 +40,7 @@ const requestStatus = async (id: number): Promise<string> =>
     (await h.dataSource.query(`SELECT status FROM credit_term_request WHERE id = $1`, [id]))[0]
         .status;
 
-async function filedForSending() {
+async function filedForSending(): Promise<Filed> {
     const filed = await fileTerm(h);
     await h.dataSource.query(
         `UPDATE external_credit_term_approval_request SET "idempotencyKey" = $1`,
