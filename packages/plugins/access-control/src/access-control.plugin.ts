@@ -57,6 +57,7 @@ import { Department } from './entities/department.entity';
 import { EmployeeManager } from './entities/employee-manager.entity';
 import { ErpPosition } from './entities/erp-position.entity';
 import { PositionService } from './position.service';
+import { ReportingHierarchyService } from './reporting-hierarchy.service';
 import { ErpUser } from './entities/erp-user.entity';
 import { RoleAccessScope } from './entities/role-access-scope.entity';
 import { RoleDefaultGrant } from './entities/role-default-grant.entity';
@@ -94,6 +95,7 @@ import { WarehouseService } from './warehouse.service';
         RoleScopeConfigService,
         DepartmentService,
         PositionService,
+        ReportingHierarchyService,
         BranchService,
         WarehouseService,
         BranchSettingsService,
@@ -124,6 +126,7 @@ import { WarehouseService } from './warehouse.service';
         RoleScopeConfigService,
         DepartmentService,
         PositionService,
+        ReportingHierarchyService,
         BranchService,
         WarehouseService,
         BranchSettingsService,
