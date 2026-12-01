@@ -16251,6 +16251,14 @@ export type RelatedDocumentsQuery = {
     };
 };
 
+export type OrderLineDiscountsQueryVariables = Exact<{
+    orderId: Scalars['ID']['input'];
+}>;
+
+export type OrderLineDiscountsQuery = {
+    orderLineDiscountLimits: Array<{ orderLineId: string; discountPercent: number | null }>;
+};
+
 export type OrderLineAvailabilityFieldsFragment = {
     orderLineId: string;
     needed: number;
@@ -22462,6 +22470,14 @@ export const RelatedDocumentsDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<RelatedDocumentsQuery, RelatedDocumentsQueryVariables>;
+export const OrderLineDiscountsDocument = new TypedDocumentString(`
+    query OrderLineDiscounts($orderId: ID!) {
+  orderLineDiscountLimits(orderId: $orderId) {
+    orderLineId
+    discountPercent
+  }
+}
+    `) as unknown as TypedDocumentString<OrderLineDiscountsQuery, OrderLineDiscountsQueryVariables>;
 export const OrderLineAvailabilityDocument = new TypedDocumentString(`
     query OrderLineAvailability($orderId: ID!) {
   orderLineAvailability(orderId: $orderId) {
