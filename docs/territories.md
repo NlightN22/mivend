@@ -125,6 +125,8 @@ names come from the `counterparty-group` stream). A pair is stored in `territory
 `channelId`; `setTerritoryControl` is a single-statement insert or delete, so a repeat changes nothing). No pair, no
 control: no card, no list row and no Work task. A counterparty that leaves a watched group before it has a territory
 leaves the control; once in a territory it stays there whatever its group.
+A watched group covers all its subgroups at any depth (`counterparty_group_erp.parentId`); a counterparty counts once even when a parent and
+a child are both watched. The picker shows each group's ancestor path and the active counterparties in the group and below.
 
 Page "Coverage and control" (`/territory-coverage`, menu for holders of `ReadTerritories`): `territoryCoverage` gives
 one card per watched group and channel (active counterparties, with and without a current territory) and
