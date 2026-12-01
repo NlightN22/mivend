@@ -201,8 +201,7 @@ export async function seedStackData(): Promise<unknown> {
         reassignerToken,
     );
 
-    // Seed via requestDiscountGrant -> decideDiscountGrantRequest: DiscountGrant has no erp-import type.
-    // A fresh DB has no WorkflowDefinition until seeded; second grant must not leak onto e2e.
+    // A fresh DB has no WorkflowDefinition until seeded (company-wide grants and price adjustments use them).
     if (adminToken) {
         const definitions = [
             {
@@ -238,27 +237,11 @@ export async function seedStackData(): Promise<unknown> {
         }
     }
 
-    const deptHeadToken = await adminTokenFor(
-        MANAGER_ACCOUNTS.departmentHead.username,
-        MANAGER_ACCOUNTS.departmentHead.password,
-    );
-    const managerToken = await adminTokenFor(
-        MANAGER_ACCOUNTS.manager.username,
-        MANAGER_ACCOUNTS.manager.password,
-    );
-
-    const otherCounterpartyId = counterpartiesResult.data.counterparties.items.find(
-        c => c.erpId === E2E_OTHER_COUNTERPARTY_ID,
-    )?.id;
-
-    if (!otherCounterpartyId) throw new Error(`${E2E_OTHER_COUNTERPARTY_ID} not found`);
     await seedDiscountGrants({
-        managerToken,
-        deptHeadToken,
-        e2eCounterpartyId,
-        otherCounterpartyId,
+        e2eCounterpartyErpId: 'e2e-cnt-001',
+        otherCounterpartyErpId: E2E_OTHER_COUNTERPARTY_ID,
     });
-    await seedPendingGrantRequests(managerToken, otherCounterpartyId);
+    await seedPendingGrantRequests(E2E_OTHER_COUNTERPARTY_ID);
     mark('discount grants');
     const visIds = await seedVisibility(adminToken);
     mark('visibility');

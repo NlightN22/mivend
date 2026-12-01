@@ -1,42 +1,41 @@
-import { adminGql } from '../helpers/api';
+import { postBatch, waitForRun } from '../helpers/api';
 
 export interface DiscountGrantSeed {
-    managerToken: string;
-    deptHeadToken: string;
-    e2eCounterpartyId: string;
-    otherCounterpartyId: string;
+    e2eCounterpartyErpId: string;
+    otherCounterpartyErpId: string;
 }
 
+const DAY = 24 * 60 * 60 * 1000;
+// Grants are filed and settled through the production apply code by the erp-import discountGrant record type.
 export async function seedDiscountGrants(seed: DiscountGrantSeed): Promise<void> {
-    const { managerToken, deptHeadToken, e2eCounterpartyId, otherCounterpartyId } = seed;
-    // The 99% grant on the other counterparty must not leak onto the e2e customer's prices.
-    const validTo = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString();
-    for (const [counterpartyId, percent, decision] of [
-        [e2eCounterpartyId, 8, 'approved'],
-        [otherCounterpartyId, 99, 'approved'],
+    const validTo = new Date(Date.now() + 90 * DAY).toISOString();
+    const grant = (
+        erpId: string,
+        counterpartyErpId: string,
+        percent: number,
+        decision: 'approved' | 'rejected' | 'pending',
+        justification: string,
+    ): { type: string; data: Record<string, unknown> } => ({
+        type: 'discountGrant',
+        data: {
+            erpId,
+            counterpartyErpIds: [counterpartyErpId],
+            priceTypeCode: 'WHOLESALE',
+            percent,
+            validTo,
+            justification,
+            decision,
+        },
+    });
+    const exchangeId = 'e2e-discount-grants-v1';
+    await postBatch(exchangeId, [
+        grant('e2e-grant-e2e-8', seed.e2eCounterpartyErpId, 8, 'approved', 'e2e seed grant'),
+        // The 99% grant on the other counterparty must not leak onto the e2e customer's prices.
+        grant('e2e-grant-other-99', seed.otherCounterpartyErpId, 99, 'approved', 'e2e seed grant'),
         // The registry's Rejected filter needs one rejected request.
-        [otherCounterpartyId, 3, 'rejected'],
-    ] as const) {
-        const requested = await adminGql<{ requestDiscountGrant: { id: string } }>(
-            `mutation($input: DiscountGrantInput!) { requestDiscountGrant(input: $input) { id } }`,
-            {
-                input: {
-                    priceTypeCode: 'WHOLESALE',
-                    percent,
-                    validFrom: new Date().toISOString(),
-                    validTo,
-                    justification: 'e2e seed grant',
-                    counterpartyIds: [counterpartyId],
-                },
-            },
-            managerToken,
-        );
-        await adminGql(
-            `mutation($requestId: ID!, $decision: String!) {
-                decideDiscountGrantRequest(requestId: $requestId, decision: $decision) { id status }
-            }`,
-            { requestId: requested.data.requestDiscountGrant.id, decision },
-            deptHeadToken,
-        );
-    }
+        grant('e2e-grant-other-3', seed.otherCounterpartyErpId, 3, 'rejected', 'e2e seed grant'),
+    ]);
+    const run = await waitForRun(exchangeId);
+    if (run.status !== 'done' || run.errors.length > 0)
+        throw new Error(`Discount grant seed failed: ${JSON.stringify(run.errors)}`);
 }

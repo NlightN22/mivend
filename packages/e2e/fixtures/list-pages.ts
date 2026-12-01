@@ -1,4 +1,4 @@
-import { adminGql, shopGql } from '../helpers/api';
+import { postBatch, shopGql, waitForRun } from '../helpers/api';
 import { createConfirmedOrder, releaseOrderReservation } from '../helpers/manager-order';
 
 // Manager lists page by 10; pagination-scroll needs a second page on every list it covers.
@@ -42,26 +42,26 @@ export async function seedPaidOrders(seed: PaidOrderSeed): Promise<void> {
     }
 }
 
-// Each pending request is one row on the approvals list and on the discounts registry.
-export async function seedPendingGrantRequests(
-    managerToken: string,
-    counterpartyId: string,
-): Promise<void> {
+// Each pending request is one row on the discounts registry; filed by the erp-import discountGrant record type.
+export async function seedPendingGrantRequests(counterpartyErpId: string): Promise<void> {
     const validTo = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString();
-    for (let i = 0; i < LIST_ROWS; i++) {
-        await adminGql(
-            `mutation($input: DiscountGrantInput!) { requestDiscountGrant(input: $input) { id } }`,
-            {
-                input: {
-                    priceTypeCode: 'WHOLESALE',
-                    percent: 1,
-                    validFrom: new Date().toISOString(),
-                    validTo,
-                    justification: `e2e list seed ${i + 1}`,
-                    counterpartyIds: [counterpartyId],
-                },
+    const exchangeId = 'e2e-pending-grants-v1';
+    await postBatch(
+        exchangeId,
+        Array.from({ length: LIST_ROWS }, (_, i) => ({
+            type: 'discountGrant',
+            data: {
+                erpId: `e2e-list-grant-${i + 1}`,
+                counterpartyErpIds: [counterpartyErpId],
+                priceTypeCode: 'WHOLESALE',
+                percent: 1,
+                validTo,
+                justification: `e2e list seed ${i + 1}`,
+                decision: 'pending',
             },
-            managerToken,
-        );
-    }
+        })),
+    );
+    const run = await waitForRun(exchangeId);
+    if (run.status !== 'done' || run.errors.length > 0)
+        throw new Error(`Pending grant seed failed: ${JSON.stringify(run.errors)}`);
 }

@@ -128,6 +128,7 @@ describe('ERP import batch contract: TYPE_TO_SCHEMA <-> ErpImportService agreeme
                 'settlementBalance',
                 'settlementDocumentType',
                 'retroBonusSetup',
+                'discountGrant',
             ].sort(),
         );
     });

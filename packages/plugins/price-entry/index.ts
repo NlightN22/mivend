@@ -49,3 +49,5 @@ export { GrantRequestPort } from './src/grant-request.port';
 export { DiscountGrantWorkRequestService } from './src/discount-grant-work-request.service';
 export { DiscountRegistryEntry } from './src/discount-registry-entry.entity';
 export { DiscountRegistryService } from './src/discount-registry.service';
+export { DiscountGrantSeedService } from './src/discount-grant-seed.service';
+export type { SeedGrantDecision, SeedGrantInput } from './src/discount-grant-seed.service';

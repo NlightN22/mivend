@@ -8,6 +8,7 @@ import { NumberingService } from '@mivend/plugin-numbering';
 
 import { DiscountGrantRequest } from './discount-grant-request.entity';
 import type { DiscountGrantInput, DiscountGrantPayload } from './discount-grant.types';
+import type { DiscountRegistryEntry } from './discount-registry-entry.entity';
 import { DiscountRegistryService } from './discount-registry.service';
 import { GrantRequestPort } from './grant-request.port';
 
@@ -41,6 +42,19 @@ export class DiscountGrantWorkRequestService {
                 'Your account has no ERP id, so a discount grant cannot be sent for approval',
             );
         }
+        const { request, entry } = await this.create(ctx, input, counterpartyIds, initiatorErpId);
+        await this.port.enqueue(ctx, Number(request.id));
+        return { id: String(entry.id), number: request.number, status: entry.status };
+    }
+
+    // Writes the request row and its registry entry without sending anything; the dev seed uses it directly.
+    async create(
+        ctx: RequestContext,
+        input: DiscountGrantInput,
+        counterpartyIds: string[],
+        initiatorErpId: string,
+        ruleErpId?: string,
+    ): Promise<{ request: DiscountGrantRequest; entry: DiscountRegistryEntry }> {
         const ids = [...new Set(counterpartyIds)];
         if (ids.length > MAX_GRANT_COUNTERPARTIES) {
             throw new UserInputError(
@@ -75,7 +89,7 @@ export class DiscountGrantWorkRequestService {
                 version: 1,
                 status: 'submitted',
                 payload,
-                ruleErpId: `portal-${uuid}`,
+                ruleErpId: ruleErpId ?? `portal-${uuid}`,
                 initiatorErpId,
             }),
         );
@@ -93,7 +107,6 @@ export class DiscountGrantWorkRequestService {
             justification: input.justification,
             counterpartyIds: ids,
         });
-        await this.port.enqueue(ctx, Number(request.id));
-        return { id: String(entry.id), number, status: entry.status };
+        return { request, entry };
     }
 }

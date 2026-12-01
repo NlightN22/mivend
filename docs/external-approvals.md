@@ -371,6 +371,10 @@ and the entry become `expired` with the reason stored.
 A company-wide grant (no counterparties) cannot be expressed (the contract needs 1..500 counterparties) and stays on the internal `discountGrantApproval`
 workflow; so do the rows that already exist, which are still read and decided there.
 
+Dev and test seeds file customer grants with the erp-import record type `discountGrant` (`erpId` as a stable key, `counterpartyErpIds`, `priceTypeCode`,
+`percent`, `validTo`, `justification`, `decision` of `approved`, `rejected` or `pending`). It writes the request and registry rows and settles them through
+`DiscountGrantApplyService`, sends nothing to the approvals service, and importing the same key again does nothing; test contours have no approvals service.
+
 The task "counterparties without a territory" (`docs/territories.md`) carries at most 500 items in its body to Work, oldest first; the full total stays only in our
 episode row (`external_territory_task_episode`), because Work has no field for it.
 

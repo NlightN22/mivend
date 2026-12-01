@@ -112,7 +112,7 @@ Its seed runs only on the throwaway e2e database and must never run against stag
 whose database is never seeded (`docs/environments.md`).
 `global-setup.ts` seeds its data through erp-import and the Admin API (`fixtures/visibility/`): branches A/B, one actor per role and scope, clients `a-own`, `a-free`,
 `a-point` (point serviced by branch B), `b-own`, `b-team` (manager-a observer), `none` (no branch),
-a standing visibility grant, branch price type allow-lists, three pending discount grants and one
+a standing visibility grant, branch price type allow-lists, three pending company-wide discount grants and one
 placed, paid order per customer. Run:
 `make e2e-dev E2E_ARGS="visibility --project=visibility-manager --project=visibility-storefront"`.
 

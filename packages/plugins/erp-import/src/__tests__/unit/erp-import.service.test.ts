@@ -158,6 +158,9 @@ describe('ErpImportService', () => {
             makeHandler() as unknown as InstanceType<
                 typeof import('../../handlers/retro-bonus-setup.handler').RetroBonusSetupHandler
             >,
+            makeHandler() as unknown as InstanceType<
+                typeof import('../../handlers/discount-grant.handler').DiscountGrantHandler
+            >,
         );
     });
 
@@ -304,6 +307,9 @@ describe('ErpImportService', () => {
             >,
             makeHandler() as unknown as InstanceType<
                 typeof import('../../handlers/retro-bonus-setup.handler').RetroBonusSetupHandler
+            >,
+            makeHandler() as unknown as InstanceType<
+                typeof import('../../handlers/discount-grant.handler').DiscountGrantHandler
             >,
         );
         const body: BatchImportBody = {

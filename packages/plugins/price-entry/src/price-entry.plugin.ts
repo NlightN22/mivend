@@ -29,6 +29,7 @@ import { DiscountGrant } from './discount-grant.entity';
 import { DiscountRegistryEntry } from './discount-registry-entry.entity';
 import { DiscountGrantRequest } from './discount-grant-request.entity';
 import { DiscountGrantApplyService } from './discount-grant-apply.service';
+import { DiscountGrantSeedService } from './discount-grant-seed.service';
 import { DiscountGrantWorkRequestService } from './discount-grant-work-request.service';
 import { GrantRequestPort } from './grant-request.port';
 import { GrantedDiscount } from './granted-discount.entity';
@@ -152,6 +153,7 @@ import { GrantedDiscountService } from './granted-discount.service';
         DiscountGrantService,
         DiscountGrantApplyService,
         DiscountGrantWorkRequestService,
+        DiscountGrantSeedService,
         GrantRequestPort,
         DiscountRegistryService,
         GrantedDiscountService,
@@ -170,6 +172,7 @@ import { GrantedDiscountService } from './granted-discount.service';
         PriceResolutionService,
         CatalogPricingService,
         DiscountGrantApplyService,
+        DiscountGrantSeedService,
         GrantRequestPort,
     ],
     configuration: (config: RuntimeVendureConfig) => {

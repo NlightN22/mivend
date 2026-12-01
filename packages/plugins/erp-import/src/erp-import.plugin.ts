@@ -7,6 +7,7 @@ import { AccessControlPlugin } from '@mivend/plugin-access-control';
 import { ErpOrderPlugin } from '@mivend/plugin-erp-order';
 import { ErpIntegrationPlugin } from '@mivend/plugin-erp-integration';
 import { RetroBonusPlugin } from '@mivend/plugin-retro-bonus';
+import { DiscountGrantHandler } from './handlers/discount-grant.handler';
 import { RetroBonusSetupHandler } from './handlers/retro-bonus-setup.handler';
 import { ErpImportController } from './erp-import.controller';
 import { CategoryHandler } from './handlers/category.handler';
@@ -84,6 +85,7 @@ import { CustomerPricingPlugin } from '@mivend/plugin-customer-pricing';
         OrderStatusHandler,
         StockOrganizationHandler,
         RetroBonusSetupHandler,
+        DiscountGrantHandler,
         StorageLocationHandler,
         ManufacturerHandler,
         SettlementHandler,
