@@ -14,7 +14,7 @@ Service at all (the external-integration-rules skill). This axis does **not** sa
 source a given run is actually pointed at — that's axis 2.
 
 Testing the hub↔branch RabbitMQ sync itself (`plugin-sync`) is a separate, not-yet-implemented
-concern from what this document covers — it could in principle run against a local Kafka/RabbitMQ
+concern from what this document covers (#443 moves it to Kafka, `docs/sync-kafka-transport.md`) — it could in principle run against a local Kafka/RabbitMQ
 within the local-dev contour below, but that is out of scope for issue #68 and untested so far.
 
 `INSTANCE_NUMBER_CODE` (issue #207) is a related but separate axis: a fixed 3-digit code per

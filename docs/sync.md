@@ -16,6 +16,8 @@ below describe both the current, still-live direct-ERP-adapter shape and the tar
 
 ## Topology
 
+Decided (#443): the hub-to-branch transport moves from RabbitMQ to the same Kafka broker, see `docs/sync-kafka-transport.md` (topic rules, per-branch visibility, retention, offline catch-up). The RabbitMQ sections below describe the current implementation until it is replaced.
+
 Current (still live):
 
 ```

@@ -58,7 +58,7 @@ RabbitMQ runs in the cloud alongside the central hub, and only while a branch in
 Branch instances connect to it when network is available.
 Durable queues accumulate messages while a branch is offline; messages are delivered on reconnect.
 
-**Why RabbitMQ over Kafka:** Kafka is built for millions of events per second and adds significant operational overhead. RabbitMQ fits this scale (< 10 branches, moderate event volume) and provides flexible routing via exchanges and per-branch queues.
+**Decided (#443): the transport moves to Kafka.** The exchange with the external systems already runs on the same broker, and a second broker doubles the operational surface. The RabbitMQ text here describes the current implementation until it is replaced; the target design is in `docs/sync-kafka-transport.md`.
 
 ### Sync flow
 
