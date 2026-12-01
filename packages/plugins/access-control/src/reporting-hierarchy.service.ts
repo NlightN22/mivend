@@ -22,10 +22,10 @@ export class ReportingHierarchyService {
             this.connection,
             ctx,
             `WITH RECURSIVE team("erpId") AS (
-                SELECT a."customFieldsErpid" FROM "administrator" a
+                SELECT a."customFieldsErpid"::text FROM "administrator" a
                 WHERE a."id"::text = $1 AND a."deletedAt" IS NULL AND a."customFieldsErpid" IS NOT NULL
                 UNION
-                SELECT em."erpId" FROM team t
+                SELECT em."erpId"::text FROM team t
                 JOIN "employee_manager" em ON t."erpId" = ANY(em."managerErpIds")
                 WHERE em."isActive" = true AND em."isDeleted" = false)
              SELECT t."erpId" AS "erpId", a."id"::text AS "administratorId" FROM team t

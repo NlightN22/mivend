@@ -14,7 +14,7 @@ import { ReportingHierarchyService } from '../../../reporting-hierarchy.service'
 class TestAdministrator {
     @PrimaryGeneratedColumn() id!: number;
     @Column({ type: 'timestamp', nullable: true }) deletedAt!: Date | null;
-    @Column({ name: 'customFieldsErpid', type: 'varchar', nullable: true })
+    @Column({ name: 'customFieldsErpid', type: 'varchar', length: 255, nullable: true })
     erpId!: string | null;
 }
 

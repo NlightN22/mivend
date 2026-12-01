@@ -113,7 +113,7 @@ export async function createFixture(tag: string): Promise<Fixture> {
     });
     await dataSource.initialize();
     await dataSource.query(
-        `CREATE TABLE "administrator" ("id" integer PRIMARY KEY, "deletedAt" timestamp, "customFieldsErpid" varchar);
+        `CREATE TABLE "administrator" ("id" integer PRIMARY KEY, "deletedAt" timestamp, "customFieldsErpid" varchar(255));
          CREATE TABLE "employee_manager" ("id" serial PRIMARY KEY, "erpId" varchar NOT NULL, "managerErpIds" varchar[] NOT NULL DEFAULT '{}', "isActive" boolean NOT NULL DEFAULT true, "isDeleted" boolean NOT NULL DEFAULT false)`,
     );
     const connection = createTestConnection(dataSource);
