@@ -4,9 +4,10 @@ import { Order, TransactionalConnection } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
 import { ctxQuery } from 'shared';
 
+import { BODY_AMOUNT_IS_CURRENT_SQL } from './request-amount.sql';
 import { CREDIT_APPROVAL_TYPE } from './types';
 
-// Read-only: a prepayment customer's order (no credit limit or no payment delay) leaves for the ERP only once paid in full or approved.
+// Read-only: a prepayment customer's order (no credit limit or no payment delay) leaves for the ERP only once paid in full or approved for its current total.
 @Injectable()
 export class OrderPaymentGuardService {
     constructor(
@@ -31,19 +32,26 @@ export class OrderPaymentGuardService {
         );
         if (Number(row?.settled ?? 0) >= order.totalWithTax) return false;
         const [latest] = await ctxQuery<
-            Array<{ outcome: string | null; withdrawn: boolean; reason: string | null }>
+            Array<{
+                outcome: string | null;
+                withdrawn: boolean;
+                reason: string | null;
+                current: boolean;
+            }>
         >(
             this.connection,
             ctx,
             `SELECT outcome, ("cancelKey" IS NOT NULL) AS withdrawn,
-                    "requestBody" -> 'credit' ->> 'reason' AS reason FROM external_approval_request
+                    "requestBody" -> 'credit' ->> 'reason' AS reason,
+                    ${BODY_AMOUNT_IS_CURRENT_SQL} AS current FROM external_approval_request
               WHERE "orderId" = $1 AND "approvalType" = $2 ORDER BY version DESC LIMIT 1`,
             [orderId, CREDIT_APPROVAL_TYPE],
         );
         const approved =
             latest?.withdrawn === false &&
             latest.outcome === 'approved' &&
-            latest.reason === 'prepayment';
+            latest.reason === 'prepayment' &&
+            latest.current;
         return !approved;
     }
 }

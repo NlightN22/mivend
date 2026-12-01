@@ -28,11 +28,9 @@ describe('parseApprovalMessage', () => {
         }
     }
 
-    it('accepts an optional creditReason and rejects a non-string one', () => {
-        const event = approvalEvent({ payload: { creditReason: 'prepayment' } });
+    it('tolerates an unknown payload field such as creditReason', () => {
+        const event = approvalEvent({ payload: { creditReason: 'prepayment' } as never });
         expect(parseApprovalMessage(JSON.stringify(event)).ok).toBe(true);
-        const bad = approvalEvent({ payload: { creditReason: 5 } as never });
-        expect(parseApprovalMessage(JSON.stringify(bad))).toMatchObject({ ok: false });
     });
 
     it('does not check the producer value and allows a missing causationId and comment', () => {

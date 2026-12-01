@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import type { ID } from '@vendure/common/lib/shared-types';
 import { HistoryEntryType } from '@vendure/common/lib/generated-types';
 import { HistoryService, Order, TransactionalConnection, UserInputError } from '@vendure/core';
@@ -6,8 +6,11 @@ import type { RequestContext } from '@vendure/core';
 import { OrderVisibilityService } from '@mivend/plugin-erp-order';
 import { ctxQuery } from 'shared';
 
+import { APPROVAL_KINDS } from '../approval-kind';
+import type { ApprovalKind } from '../approval-kind';
 import { CreditFactsService } from '../credit-facts.service';
 import { ExternalApprovalRequestService } from '../external-approval-request.service';
+import { BODY_AMOUNT_IS_CURRENT_SQL } from '../request-amount.sql';
 import { CREDIT_APPROVAL_TYPE } from '../types';
 
 export interface PrepaymentApprovalView {
@@ -24,6 +27,7 @@ export class PrepaymentApprovalService {
         private readonly facts: CreditFactsService,
         private readonly requests: ExternalApprovalRequestService,
         private readonly history: HistoryService,
+        @Inject(APPROVAL_KINDS) private readonly kinds: ApprovalKind[],
     ) {}
 
     async view(ctx: RequestContext, orderId: ID): Promise<PrepaymentApprovalView> {
@@ -46,16 +50,21 @@ export class PrepaymentApprovalService {
         if (!loaded.required || loaded.facts.reason !== 'prepayment') {
             throw new UserInputError('The order is not an unpaid prepayment order');
         }
-        await this.requests.ensureRequested(ctx, order.id, new Set(), true);
-        await this.history.createHistoryEntryForOrder(
-            {
-                ctx,
-                orderId: order.id,
-                type: HistoryEntryType.ORDER_NOTE,
-                data: { note: 'Credit limit requested by staff for a prepayment order' },
-            },
-            false,
+        const others = new Set(
+            this.kinds.map(k => k.approvalType).filter(type => type !== CREDIT_APPROVAL_TYPE),
         );
+        const result = await this.requests.ensureRequested(ctx, order.id, others, true);
+        if (result === 'created') {
+            await this.history.createHistoryEntryForOrder(
+                {
+                    ctx,
+                    orderId: order.id,
+                    type: HistoryEntryType.ORDER_NOTE,
+                    data: { note: 'Credit limit requested by staff for a prepayment order' },
+                },
+                false,
+            );
+        }
         return { canRequest: false, state: await this.existingState(ctx, order.id) };
     }
 
@@ -66,21 +75,22 @@ export class PrepaymentApprovalService {
         return order;
     }
 
-    // A withdrawn request does not count; a rejected or returned one stays final.
+    // A withdrawn request does not count, nor does an approved or waiting one for a changed amount; rejected or returned stays final.
     private async existingState(
         ctx: RequestContext,
         orderId: ID,
     ): Promise<PrepaymentApprovalView['state']> {
-        const [row] = await ctxQuery<Array<{ outcome: string | null }>>(
+        const [row] = await ctxQuery<Array<{ outcome: string | null; current: boolean }>>(
             this.connection,
             ctx,
-            `SELECT outcome FROM external_approval_request
+            `SELECT outcome, ${BODY_AMOUNT_IS_CURRENT_SQL} AS current FROM external_approval_request
               WHERE "orderId" = $1 AND "approvalType" = $2 AND "cancelKey" IS NULL
                 AND "requestBody" -> 'credit' ->> 'reason' = 'prepayment'
               ORDER BY version DESC LIMIT 1`,
             [orderId, CREDIT_APPROVAL_TYPE],
         );
         if (!row) return null;
+        if (!row.current && (!row.outcome || row.outcome === 'approved')) return null;
         if (row.outcome === 'approved') return 'approved';
         return row.outcome ? 'rejected' : 'waiting';
     }

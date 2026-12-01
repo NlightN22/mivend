@@ -23,7 +23,7 @@ function guard(
     );
 }
 
-const approved = { outcome: 'approved', withdrawn: false, reason: 'prepayment' };
+const approved = { outcome: 'approved', withdrawn: false, reason: 'prepayment', current: true };
 
 describe('OrderPaymentGuardService', () => {
     beforeEach(() => {
@@ -33,6 +33,7 @@ describe('OrderPaymentGuardService', () => {
     it.each([
         ['approved', approved, false],
         ['withdrawn', { ...approved, withdrawn: true }, true],
+        ['approved for an amount the order no longer has', { ...approved, current: false }, true],
         ['rejected', { ...approved, outcome: 'rejected' }, true],
         ['returned', { ...approved, outcome: 'returned' }, true],
         ['an approved over-limit request', { ...approved, reason: null }, true],

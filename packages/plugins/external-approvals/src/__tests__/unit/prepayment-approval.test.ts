@@ -1,9 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-let existing: { outcome: string | null } | undefined;
+let existing: { outcome: string | null; current?: boolean } | undefined;
 vi.mock('shared', async importOriginal => ({
     ...(await importOriginal<object>()),
-    ctxQuery: async () => (existing ? [existing] : []),
+    ctxQuery: async () => (existing ? [{ current: true, ...existing }] : []),
 }));
 vi.mock('@mivend/plugin-erp-order', () => ({ OrderVisibilityService: class {} }));
 
@@ -25,6 +25,7 @@ function service(): PrepaymentApprovalService {
         { load } as never,
         { ensureRequested } as never,
         { createHistoryEntryForOrder } as never,
+        [{ approvalType: 'credit.limit-exceeded' }, { approvalType: 'floor' }] as never,
     );
 }
 
@@ -38,8 +39,17 @@ describe('PrepaymentApprovalService', () => {
 
     it('requests explicitly, journals the staff action', async () => {
         await expect(service().request(ctx, 7)).resolves.toMatchObject({ canRequest: false });
-        expect(ensureRequested).toHaveBeenCalledWith(ctx, 7, new Set(), true);
+        expect(ensureRequested).toHaveBeenCalledWith(ctx, 7, new Set(['floor']), true);
         expect(createHistoryEntryForOrder).toHaveBeenCalledTimes(1);
+    });
+
+    it('treats an approved or waiting request for a changed amount as absent', async () => {
+        existing = { outcome: 'approved', current: false };
+        expect((await service().request(ctx, 7)).canRequest).toBe(false);
+        expect(ensureRequested).toHaveBeenCalledTimes(1);
+        existing = { outcome: 'rejected', current: false };
+        expect((await service().request(ctx, 7)).state).toBe('rejected');
+        expect(ensureRequested).toHaveBeenCalledTimes(1);
     });
 
     it('is idempotent: an active request is returned without a second one', async () => {
