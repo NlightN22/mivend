@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { DataSource } from 'typeorm';
+import { DataSource, EntitySchema } from 'typeorm';
 import type { RequestContext, TransactionalConnection } from '@vendure/core';
 import type { CounterpartyService, PowerOfAttorneyListService } from '@mivend/plugin-counterparty';
 import {
@@ -15,6 +15,16 @@ import { OrderCorrectionErp } from '../../erp-documents/order-correction-erp.ent
 import { ErpDocumentLineSummaryService } from '../../erp-document-list/erp-document-line-summary.service';
 import { ErpDocumentListService } from '../../erp-document-list/erp-document-list.service';
 
+const groupSchema = new EntitySchema({
+    name: 'counterparty_group_erp',
+    tableName: 'counterparty_group_erp',
+    columns: {
+        id: { type: Number, primary: true, generated: true },
+        erpId: { type: String },
+        parentId: { type: String, nullable: true },
+    },
+});
+
 const { schema, extra } = testSchemaOptions('erp_document_list');
 const ctx = { languageCode: 'en', userHasPermissions: () => true } as unknown as RequestContext;
 let dataSource: DataSource;
@@ -28,7 +38,7 @@ beforeAll(async () => {
         ...testDataSourceConnectionOptions(),
         schema,
         extra,
-        entities: ERP_DOCUMENT_ENTITIES,
+        entities: [...ERP_DOCUMENT_ENTITIES, groupSchema],
         synchronize: true,
     });
     await dataSource.initialize();

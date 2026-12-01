@@ -18,6 +18,16 @@ import { PaymentVisibilityService } from '../../payment-visibility.service';
 import { ProformaInvoiceVisibilityService } from '../../proforma-invoice-visibility.service';
 import type { PaymentListOptions } from '../../payment-attempt-query.service';
 
+const groupSchema = new EntitySchema({
+    name: 'counterparty_group_erp',
+    tableName: 'counterparty_group_erp',
+    columns: {
+        id: { type: Number, primary: true, generated: true },
+        erpId: { type: String },
+        parentId: { type: String, nullable: true },
+    },
+});
+
 const paymentSchema = new EntitySchema({
     name: 'payment_attempt',
     target: PaymentAttempt,
@@ -80,7 +90,7 @@ beforeAll(async () => {
         ...testDataSourceConnectionOptions(),
         schema,
         extra,
-        entities: [paymentSchema, invoiceSchema, counterpartySchema],
+        entities: [paymentSchema, invoiceSchema, counterpartySchema, groupSchema],
         synchronize: true,
     });
     await dataSource.initialize();
@@ -209,6 +219,21 @@ describe('payment entity columns (real Postgres)', () => {
             '2003',
             '2002',
         ]);
+    });
+
+    it('a parent group matches the payments of its subgroups', async () => {
+        await dataSource.getRepository(groupSchema).save([
+            { erpId: 'group-root', parentId: null },
+            { erpId: 'group-x', parentId: 'group-root' },
+        ]);
+        try {
+            expect(await numbers({ filter: { customer: { inGroup: ['group-root'] } } })).toEqual([
+                '2001',
+                '2000',
+            ]);
+        } finally {
+            await dataSource.getRepository(groupSchema).clear();
+        }
     });
 });
 

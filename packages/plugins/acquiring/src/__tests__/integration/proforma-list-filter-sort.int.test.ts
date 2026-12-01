@@ -15,6 +15,16 @@ import { ProformaInvoice } from '../../entities/proforma-invoice.entity';
 import { ProformaInvoiceVisibilityService } from '../../proforma-invoice-visibility.service';
 import type { ProformaInvoiceListOptions } from '../../proforma-invoice.service';
 
+const groupSchema = new EntitySchema({
+    name: 'counterparty_group_erp',
+    tableName: 'counterparty_group_erp',
+    columns: {
+        id: { type: Number, primary: true, generated: true },
+        erpId: { type: String },
+        parentId: { type: String, nullable: true },
+    },
+});
+
 const invoiceSchema = new EntitySchema({
     name: 'proforma_invoice',
     target: ProformaInvoice,
@@ -61,7 +71,7 @@ beforeAll(async () => {
         ...testDataSourceConnectionOptions(),
         schema,
         extra,
-        entities: [invoiceSchema, counterpartySchema],
+        entities: [invoiceSchema, counterpartySchema, groupSchema],
         synchronize: true,
     });
     await dataSource.initialize();

@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { DataSource } from 'typeorm';
+import { DataSource, EntitySchema } from 'typeorm';
 import type { RequestContext, TransactionalConnection } from '@vendure/core';
 import { AccessScopeService } from '@mivend/plugin-access-control';
 import type { AccessScope } from '@mivend/plugin-access-control';
@@ -22,6 +22,16 @@ import {
     counterpartySchema,
 } from './order-list.fixtures';
 
+const groupSchema = new EntitySchema({
+    name: 'counterparty_group_erp',
+    tableName: 'counterparty_group_erp',
+    columns: {
+        id: { type: Number, primary: true, generated: true },
+        erpId: { type: String },
+        parentId: { type: String, nullable: true },
+    },
+});
+
 const { schema, extra } = testSchemaOptions('order_list_engine');
 let dataSource: DataSource;
 let scope: AccessScope;
@@ -35,7 +45,14 @@ beforeAll(async () => {
         ...testDataSourceConnectionOptions(),
         schema,
         extra,
-        entities: [TestOrder, TestCustomer, TestLine, TestFulfillment, counterpartySchema],
+        entities: [
+            TestOrder,
+            TestCustomer,
+            TestLine,
+            TestFulfillment,
+            counterpartySchema,
+            groupSchema,
+        ],
         synchronize: true,
     });
     await dataSource.initialize();
