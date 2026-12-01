@@ -62,6 +62,9 @@ class ExternalApprovalRequest {
     @Column({ type: 'uuid' }) idempotencyKey!: string;
     @Column({ type: 'varchar', default: 'queued' }) status!: string;
     @Column({ type: 'varchar', nullable: true }) outcome!: string | null;
+    @Column({ type: 'text', nullable: true }) outcomeReason!: string | null;
+    @Column({ type: 'int', nullable: true }) httpStatus!: number | null;
+    @Column({ type: 'text', nullable: true }) lastError!: string | null;
     @Column({ type: 'timestamptz', nullable: true }) nextRetryAt!: Date | null;
     @Column({ type: 'uuid', nullable: true }) cancelKey!: string | null;
     @Column({ type: 'timestamp', default: () => 'now()' }) updatedAt!: Date;
