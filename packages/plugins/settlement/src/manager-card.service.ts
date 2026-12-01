@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { CounterpartyService } from '@mivend/plugin-counterparty';
 import { getRawManyBounded, toAlphaCurrency } from 'shared';
-import { AccessScopeService } from '@mivend/plugin-access-control';
+import { AccessScopeService, ReportingHierarchyService } from '@mivend/plugin-access-control';
 
 import { SettlementDocument } from './entities/settlement-document.entity';
 import { AGING_BUCKETS_SQL, DEBT_BY_CUSTOMER_SQL } from './manager-card-aging.sql';
@@ -43,14 +43,15 @@ export class ManagerCardService {
         private readonly connection: TransactionalConnection,
         private readonly counterparties: CounterpartyService,
         private readonly accessScope: AccessScopeService,
+        private readonly hierarchy: ReportingHierarchyService,
     ) {}
 
-    // Own card; a head sees their department's managers; scope 'all' sees every manager. A missing manager answers like a hidden one.
+    // Own card; a head sees the managers below them in the reporting hierarchy; scope 'all' sees every manager. A missing manager answers like a hidden one.
     async openName(ctx: RequestContext, administratorId: string): Promise<string | null> {
         const scope = await this.accessScope.resolveCounterpartyScope(ctx);
         const rows = await this.query(
             ctx,
-            `SELECT "customFieldsDepartmentid" AS department, concat_ws(' ', "firstName", "lastName") AS name
+            `SELECT concat_ws(' ', "firstName", "lastName") AS name
              FROM administrator WHERE id::text = $1 AND "deletedAt" IS NULL`,
             [administratorId],
         );
@@ -60,9 +61,12 @@ export class ManagerCardService {
         if (scope.administratorId != null && String(scope.administratorId) === administratorId)
             return name;
         if (scope.kind !== 'department') return null;
-        const department = rows[0].department as string | null;
-        const inDepartment = department != null && department === scope.departmentId;
-        return inDepartment || (scope.grantedManagerIds ?? []).includes(administratorId)
+        const team =
+            scope.administratorId != null
+                ? await this.hierarchy.teamAdministratorIds(ctx, scope.administratorId)
+                : [];
+        return team.includes(administratorId) ||
+            (scope.grantedManagerIds ?? []).includes(administratorId)
             ? name
             : null;
     }

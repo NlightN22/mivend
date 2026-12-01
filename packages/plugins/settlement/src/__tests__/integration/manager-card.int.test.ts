@@ -47,7 +47,12 @@ beforeAll(async () => {
         `CREATE TABLE organization_requisites (id serial primary key, "erpId" varchar, "legalName" varchar)`,
     );
     await h.dataSource.query(`ALTER TABLE "order" ADD COLUMN "customFieldsCounterpartyid" varchar`);
-    service = new ManagerCardService(h.connection, fakeCounterparties as never, {} as never);
+    service = new ManagerCardService(
+        h.connection,
+        fakeCounterparties as never,
+        {} as never,
+        {} as never,
+    );
 });
 
 afterAll(async () => {

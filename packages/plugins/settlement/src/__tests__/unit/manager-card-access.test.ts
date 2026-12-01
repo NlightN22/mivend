@@ -7,18 +7,25 @@ type Scope = Record<string, unknown>;
 
 const open = (
     scope: Scope,
-    admin: { department: string | null; name: string } | null,
+    admin: { name: string } | null,
     id = '7',
+    team: string[] = [],
 ): Promise<string | null> => {
     const connection = {
         getRepository: () => ({ query: async () => (admin ? [admin] : []) }),
     };
     const accessScope = { resolveCounterpartyScope: async () => scope };
-    const service = new ManagerCardService(connection as never, {} as never, accessScope as never);
+    const hierarchy = { teamAdministratorIds: async () => team };
+    const service = new ManagerCardService(
+        connection as never,
+        {} as never,
+        accessScope as never,
+        hierarchy as never,
+    );
     return service.openName({} as RequestContext, id);
 };
 
-const manager = { department: 'dept-a', name: 'Petr Manager' };
+const manager = { name: 'Petr Manager' };
 
 describe('manager card access', () => {
     it('opens the own card', async () => {
@@ -29,26 +36,21 @@ describe('manager card access', () => {
         expect(await open({ kind: 'own', administratorId: 8 }, manager)).toBeNull();
     });
 
-    it('opens a manager of the same department for a department scope', async () => {
+    it('opens a manager below the viewer in the reporting hierarchy, whatever the department', async () => {
         expect(
-            await open({ kind: 'department', administratorId: 8, departmentId: 'dept-a' }, manager),
+            await open({ kind: 'department', administratorId: 8 }, manager, '7', ['8', '7']),
         ).toBe('Petr Manager');
     });
 
-    it('hides a manager of another department', async () => {
+    it('hides a manager outside the viewer team', async () => {
         expect(
-            await open({ kind: 'department', administratorId: 8, departmentId: 'dept-b' }, manager),
+            await open({ kind: 'department', administratorId: 8 }, manager, '7', ['8']),
         ).toBeNull();
     });
 
-    it('opens a granted manager of another department', async () => {
-        const scope = {
-            kind: 'department',
-            administratorId: 8,
-            departmentId: 'dept-b',
-            grantedManagerIds: ['7'],
-        };
-        expect(await open(scope, manager)).toBe('Petr Manager');
+    it('opens a granted manager outside the viewer team', async () => {
+        const scope = { kind: 'department', administratorId: 8, grantedManagerIds: ['7'] };
+        expect(await open(scope, manager, '7', ['8'])).toBe('Petr Manager');
     });
 
     it('opens any manager for scope all', async () => {

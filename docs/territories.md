@@ -48,9 +48,9 @@ rule of that concept; the product type will relax it only for territories with a
 - Adding members looks counterparties up through the caller's counterparty visibility; an invisible id answers exactly like an unknown one.
 - Inactive counterparties cannot be added (they are only closed). An active member leaves a territory only through a transfer request.
 - The current assignee, the manager scope and the `assigneeId` filter use the date predicate `validFrom <= today AND (validTo IS NULL OR today < validTo)`.
-- `setTerritoryAssignee` accepts only administrators whose department is the territory department or one below it.
+- `setTerritoryAssignee` accepts only administrators of the caller's team: the caller and everybody below in the reporting hierarchy (`docs/access-control.md`), whatever the department.
 - The assignee must hold the right `BeTerritoryAssignee` (default roles: manager, department head; delivered by a release grant). The query
-  `territoryAssigneeCandidates(departmentErpId)` (needs `EditTerritories`, inside the caller scope) lists exactly those administrators; creating a territory
+  `territoryAssigneeCandidates` (needs `EditTerritories`) lists exactly those administrators of the caller's team; creating a territory
   or changing the assignee with anyone else is refused. A head may be his own assignee.
 
 ## Concurrency
@@ -64,7 +64,7 @@ with a clear error.
 ## Plan interaction
 
 The department head creates the territories and the plan of each territory. A territory has a head (`headAdministratorId`, required, the creator by default, changed
-with `setTerritoryHead` under `EditTerritories`, inside the department subtree like the assignee): the head owns and authors the plans of the territory and is
+with `setTerritoryHead` under `EditTerritories`, inside the caller's team like the assignee): the head owns and authors the plans of the territory and is
 the head line of every plan. The plan tree is department, head, manager (the assignee), customers (the members). The fact is counted by the territory members,
 and the assignee's turnover outside the members is shown separately.
 
@@ -77,8 +77,7 @@ territory; the initial fill comes from the current assignments. The plan reads t
 
 ## Access
 
-Rights `ReadTerritories`, `EditTerritories` and `ManageSalesChannels` (general director and superadmin, release 1.1.70; the directory is company-wide, so it is not tied to the department scope; `ReadTerritories` reads it for the pickers), scope resource `territory`: a head (`department`) sees and changes the
-territories of the own department and the departments below it, a manager (`own`) sees the territories the manager
+Rights `ReadTerritories`, `EditTerritories` and `ManageSalesChannels` (general director and superadmin, release 1.1.70; the directory is company-wide, so it is not tied to the department scope; `ReadTerritories` reads it for the pickers), scope resource `territory`: a head (`department` in the role scope) sees the territories led or served by the own team (the head and everybody below in the reporting hierarchy, at any depth, whatever the department) and changes the ones the team leads, a manager (`own`) sees the territories the manager
 currently serves and changes none, the general director (`all`) everything. A territory out of scope answers as missing.
 
 ## Transfers
@@ -143,7 +142,7 @@ a child are both watched. The picker shows each group's ancestor path and the ac
 Page "Coverage and control" (`/territory-coverage`, menu for holders of `ReadTerritories`): `territoryCoverage` gives
 one card per watched group and channel (active counterparties, with and without a current territory) and
 `counterpartiesWithoutTerritory(channelId, options)` the list of watched counterparties with `daysWithout`. Both read
-inside the department scope of `ReadTerritories` (counterparty `departmentId` in the caller's subtree; all for the
+inside the team scope of `ReadTerritories` (counterparties whose assigned manager is in the caller's team; all for the
 general director; nothing for a manager), not the counterparty visibility scope. `daysWithout` counts from the day the
 counterparty's last record in the channel ended, or from its creation. The list uses the shared list filter engine
 (`name`, `groupName`, `daysWithout`). With no active channel the pages say so and link to the directory.
@@ -172,6 +171,6 @@ outbox of the next revision):
 
 ## Known follow-ups
 
-- Access to territories, the coverage lists and the Work task grouping still follow the department (`departmentId`);
-  they move to the reporting hierarchy (#445, `docs/access-control.md` "Reporting hierarchy").
+- The Work task grouping and the department-based feed still follow the department (`departmentId`); they move to the
+  head found in the reporting hierarchy once Work accepts an explicit assignee (#445, `docs/access-control.md` "Reporting hierarchy").
 - Release grants for the new rights use release 1.1.70.

@@ -190,7 +190,7 @@ The last order date follows the same rule (#344): `Counterparty.lastOrderAt` and
 
 `ReadManagerCard` (#362) opens a manager's analytics card (`managerCard`, plugin-settlement): default roles manager,
 department head and general director. Whose card: the own card always; with counterparty scope `department` the cards of
-the managers of the same department and granted managers; with scope `all` every card; otherwise the answer is null,
+the managers below the viewer in the reporting hierarchy (any depth, whatever the department) and granted managers; with scope `all` every card; otherwise the answer is null,
 like a missing manager. The figures cover only the manager's customers inside the viewer's counterparty scope
 (`CounterpartyService.visibleFilteredQb`), and `customersTotal` against `customersVisible` shows when the view is partial.
 
@@ -592,8 +592,8 @@ Counterparty, order and document visibility keep the branch rules below. Everyth
 responsibility (territories, coverage and control lists, Work task grouping, manager cards, approvals) must follow
 the reporting hierarchy: the head and all subordinates down the chain at any depth, whatever department, branch or
 territory they sit in. The source is the `employee-manager` stream (`managerUserIds` point up from the subordinate).
-The department stays a reporting cut (for example in plans), never an access rule. Built in #445; until then territory
-access, the coverage lists, the Work task grouping and the manager cards still use the department or branch scope.
+The department stays a reporting cut (for example in plans), never an access rule. Built in #445 for territories (visibility, head and assignee, coverage lists); the manager cards follow it too; the Work task
+grouping still uses the department until Work accepts an explicit assignee.
 
 ### Branch scope is the only real filtering axis — `departmentId` never gates anything
 
