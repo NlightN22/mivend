@@ -272,6 +272,7 @@ describe('PriceAdjustmentService', () => {
             expect(orderService.adjustOrderLine).toHaveBeenCalledWith(ctx, 'order-1', 'line-1', 2, {
                 manualUnitPrice: 100,
                 manualPriceReason: 'below floor',
+                manualPriceSetterErpId: 'staff-erp-1',
             });
         });
 

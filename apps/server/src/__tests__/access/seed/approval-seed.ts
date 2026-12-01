@@ -17,8 +17,8 @@ export interface ApprovalSeedIds {
 // One department-head step for every type, so a branch head is the natural decider (same as seed-approvals.mjs).
 const WORKFLOWS = ['priceAdjustmentApproval', 'creditTermApproval', 'creditTermApprovalEscalated'];
 
-const ADJUST = `mutation($o: ID!, $l: ID!) { requestPriceAdjustment(orderId: $o, orderLineId: $l,
-    requestedPrice: 1, justification: "access scope probe") { decision approvalRequestId } }`;
+const CREATE = `mutation($p: String!) { createApprovalRequest(requestType: "priceAdjustmentApproval",
+    payload: $p) { id } }`;
 const CREDIT = `mutation($e: String!) { requestCreditTermExtension(input: { counterpartyErpId: $e,
     requestedExtraDays: 5, justification: "access scope probe" }) { id } }`;
 
@@ -37,24 +37,37 @@ export async function seedApprovals(
             { t: type },
             superadmin,
         );
-    const lineOf = async (orderId: string): Promise<string> => {
-        const r = await gqlOk<{ order: { lines: { id: string }[] } }>(
+    const lineOf = async (orderId: string): Promise<{ id: string; variantId: string }> => {
+        const r = await gqlOk<{
+            order: { lines: { id: string; productVariant: { id: string } }[] };
+        }>(
             baseUrl,
             'admin-api',
-            `query($id: ID!) { order(id: $id) { lines { id } } }`,
+            `query($id: ID!) { order(id: $id) { lines { id productVariant { id } } } }`,
             { id: orderId },
             superadmin,
         );
-        return r.order.lines[0].id;
+        const line = r.order.lines[0];
+        return { id: line.id, variantId: line.productVariant.id };
     };
     const out = { adjustments: {}, creditTerms: {} } as ApprovalSeedIds;
     const adjust = async (token: string, orderId: string): Promise<string> => {
-        const r = await gqlOk<{
-            requestPriceAdjustment: { decision: string; approvalRequestId: string | null };
-        }>(baseUrl, 'admin-api', ADJUST, { o: orderId, l: await lineOf(orderId) }, token);
-        if (!r.requestPriceAdjustment.approvalRequestId)
-            throw new Error(`Price adjustment on ${orderId} applied directly, no request`);
-        return r.requestPriceAdjustment.approvalRequestId;
+        const line = await lineOf(orderId);
+        const payload = JSON.stringify({
+            orderId,
+            orderLineId: line.id,
+            variantId: line.variantId,
+            requestedPrice: 1,
+            justification: 'access scope probe',
+        });
+        const r = await gqlOk<{ createApprovalRequest: { id: string } }>(
+            baseUrl,
+            'admin-api',
+            CREATE,
+            { p: payload },
+            token,
+        );
+        return r.createApprovalRequest.id;
     };
     for (const key of Object.keys(APPROVAL_REQUESTERS) as ApprovalKey[]) {
         const token = await login(

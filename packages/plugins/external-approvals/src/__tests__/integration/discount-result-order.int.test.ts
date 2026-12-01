@@ -111,8 +111,9 @@ describe.each([
             const [claimed, plan] = httpAnswer(s);
             await new SqlRequestOutbox(h.connection).record(ctx, claimed, plan);
             expect((await requestRow()).status).toBe('accepted');
-            expect(await handle(autoResult(s, outcome, reason))).toBe('applied');
-            expect(await handle(autoResult(s, outcome, reason))).toBe('duplicate');
+            const event = autoResult(s, outcome, reason);
+            expect(await handle(event)).toBe('applied');
+            expect(await handle(event)).toBe('duplicate');
             expect(await requestRow()).toEqual({ status: 'completed', outcome });
             expect(await h.stateOf(s.orderId)).toEqual({ s: state, r: code });
             expect(bus.publish).toHaveBeenCalledTimes(1);
