@@ -10758,10 +10758,6 @@ export type QueryTerritoryArgs = {
     id: Scalars['ID']['input'];
 };
 
-export type QueryTerritoryAssigneeCandidatesArgs = {
-    departmentErpId: Scalars['String']['input'];
-};
-
 export type QueryTerritoryAssigneesArgs = {
     territoryId: Scalars['ID']['input'];
 };
@@ -18374,9 +18370,7 @@ export type SetTerritoryHeadMutationVariables = Exact<{
 
 export type SetTerritoryHeadMutation = { setTerritoryHead: { id: string } };
 
-export type TerritoryAssigneeCandidatesQueryVariables = Exact<{
-    departmentErpId: Scalars['String']['input'];
-}>;
+export type TerritoryAssigneeCandidatesQueryVariables = Exact<{ [key: string]: never }>;
 
 export type TerritoryAssigneeCandidatesQuery = {
     territoryAssigneeCandidates: Array<{ id: string; name: string }>;
@@ -24653,8 +24647,8 @@ export const SetTerritoryHeadDocument = new TypedDocumentString(`
     SetTerritoryHeadMutationVariables
 >;
 export const TerritoryAssigneeCandidatesDocument = new TypedDocumentString(`
-    query TerritoryAssigneeCandidates($departmentErpId: String!) {
-  territoryAssigneeCandidates(departmentErpId: $departmentErpId) {
+    query TerritoryAssigneeCandidates {
+  territoryAssigneeCandidates {
     id
     name
   }
