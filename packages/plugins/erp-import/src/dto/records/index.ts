@@ -21,6 +21,7 @@ export { ContractRecordDto } from './contract-record.dto';
 export { OrderStatusRecordDto } from './order-status-record.dto';
 export { WarehouseRecordDto } from './warehouse-record.dto';
 export { DiscountGrantRecordDto } from './discount-grant-record.dto';
+export { CreditTermExtensionRecordDto } from './credit-term-extension-record.dto';
 export { RetroBonusSetupRecordDto } from './retro-bonus-setup-record.dto';
 export { StockOrganizationRecordDto } from './stock-organization-record.dto';
 export { StorageLocationRecordDto } from './storage-location-record.dto';

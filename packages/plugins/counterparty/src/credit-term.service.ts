@@ -1,24 +1,23 @@
 import { Injectable } from '@nestjs/common';
 import { ID } from '@vendure/common/lib/shared-types';
 import {
-    EventBus,
     ForbiddenError,
     RequestContext,
     TransactionalConnection,
     UserInputError,
 } from '@vendure/core';
+import { randomUUID } from 'crypto';
 import { AccessScopeService, CustomPermission } from '@mivend/plugin-access-control';
 import {
     ApprovalRequest,
     ApprovalRequestService,
     ApprovalStepDecision,
 } from '@mivend/plugin-approval-workflow';
-import { ChecksService, MANAGER_STAGES, MANAGER_SUBJECT_TYPE } from '@mivend/plugin-checks';
-import type { ManagerActionSubject } from '@mivend/plugin-checks';
 
-import type { CreditTermParams } from './credit-term-extension.check';
-import { CreditTermApprovedEvent } from './credit-term.events';
+import { CreditTermApplyService } from './credit-term-apply.service';
+import { CreditTermRequestPort } from './credit-term-request.port';
 import { Counterparty } from './entities/counterparty.entity';
+import { CreditTermRequest } from './entities/credit-term-request.entity';
 import { CounterpartyService } from './counterparty.service';
 
 export const WITHIN_LIMIT_REQUEST_TYPE = 'creditTermApproval';
@@ -38,22 +37,38 @@ interface CreditTermPayload {
     justification: string;
 }
 
-// Two WorkflowDefinition rows, chosen by the `manager.credit-term-extension` policy; not one branching chain.
+export interface CreditTermRequestResult {
+    id: string;
+    status: string;
+}
+
+export interface CreditTermExtensionView extends CreditTermRequestResult {
+    counterpartyErpId: string;
+    currentTermDays: number;
+    requestedExtraDays: number;
+    requestedAmount: number | null;
+    justification: string;
+    statusReason: string | null;
+    createdAt: Date;
+    decidedAt: Date | null;
+}
+
+// New requests are decided by the approvals service; the two internal types remain only for rows filed before.
 @Injectable()
 export class CreditTermService {
     constructor(
         private connection: TransactionalConnection,
         private counterpartyService: CounterpartyService,
         private accessScope: AccessScopeService,
-        private checks: ChecksService,
         private approvalRequestService: ApprovalRequestService,
-        private eventBus: EventBus,
+        private apply: CreditTermApplyService,
+        private port: CreditTermRequestPort,
     ) {}
 
     async requestExtension(
         ctx: RequestContext,
         input: CreditTermRequestInput,
-    ): Promise<ApprovalRequest> {
+    ): Promise<CreditTermRequestResult> {
         if (!ctx.userHasPermissions([CustomPermission.RequestCreditTermApproval.Permission])) {
             throw new ForbiddenError();
         }
@@ -65,7 +80,12 @@ export class CreditTermService {
         if (input.requestedExtraDays <= 0) {
             throw new UserInputError('requestedExtraDays must be positive');
         }
-
+        const initiatorErpId = await this.accessScope.getActorErpId(ctx);
+        if (!initiatorErpId) {
+            throw new UserInputError(
+                'Your account has no ERP id, so a term extension cannot be sent for approval',
+            );
+        }
         const found = await this.counterpartyService.findByErpId(ctx, input.counterpartyErpId);
         // A counterparty outside the caller's scope answers like a missing one (#263).
         const counterparty =
@@ -73,44 +93,59 @@ export class CreditTermService {
         if (!counterparty) {
             throw new UserInputError(`Counterparty not found: erpId=${input.counterpartyErpId}`);
         }
+        const request = await this.create(ctx, input, counterparty, initiatorErpId);
+        await this.port.enqueue(ctx, Number(request.id));
+        return { id: request.uuid, status: request.status };
+    }
 
-        const actor = await this.accessScope.getActorIdentity(ctx);
-        const subject: ManagerActionSubject<CreditTermParams> = {
-            ...actor,
-            params: {
-                requestedExtraDays: input.requestedExtraDays,
-                requestedAmount: input.requestedAmount ?? null,
-            },
-        };
-        const { strongestConsequence } = await this.checks.evaluate(
-            ctx,
-            MANAGER_SUBJECT_TYPE,
-            subject,
-            MANAGER_STAGES.extendCreditTerm,
-        );
-        if (strongestConsequence === 'block') {
-            throw new ForbiddenError();
-        }
-        const requestType =
-            strongestConsequence === 'require-approval'
-                ? ESCALATED_REQUEST_TYPE
-                : WITHIN_LIMIT_REQUEST_TYPE;
-
-        const payload: CreditTermPayload = {
-            counterpartyErpId: input.counterpartyErpId,
-            requestedExtraDays: input.requestedExtraDays,
-            requestedAmount: input.requestedAmount ?? null,
-            justification: input.justification,
-        };
-        return this.approvalRequestService.createRequest(
-            ctx,
-            requestType,
-            payload as unknown as Record<string, unknown>,
+    // Writes the request row without sending anything; the dev seed uses it directly.
+    create(
+        ctx: RequestContext,
+        input: CreditTermRequestInput,
+        counterparty: Counterparty,
+        initiatorErpId: string,
+    ): Promise<CreditTermRequest> {
+        return this.connection.getRepository(ctx, CreditTermRequest).save(
+            new CreditTermRequest({
+                uuid: randomUUID(),
+                version: 1,
+                status: 'submitted',
+                counterpartyErpId: counterparty.erpId,
+                initiatorErpId,
+                payload: {
+                    requestedExtraDays: input.requestedExtraDays,
+                    requestedAmount: input.requestedAmount ?? null,
+                    currentTermDays: counterparty.paymentDelayDays,
+                    justification: input.justification,
+                },
+            }),
         );
     }
 
+    async list(ctx: RequestContext, counterpartyErpId: string): Promise<CreditTermExtensionView[]> {
+        const found = await this.counterpartyService.findByErpId(ctx, counterpartyErpId);
+        const visible = found && (await this.counterpartyService.findOneVisible(ctx, found.id));
+        if (!visible) return [];
+        const rows = await this.connection.getRepository(ctx, CreditTermRequest).find({
+            where: { counterpartyErpId },
+            order: { id: 'DESC' },
+            take: 50,
+        });
+        return rows.map(r => ({
+            id: r.uuid,
+            status: r.status,
+            counterpartyErpId: r.counterpartyErpId,
+            currentTermDays: r.payload.currentTermDays,
+            requestedExtraDays: r.payload.requestedExtraDays,
+            requestedAmount: r.payload.requestedAmount,
+            justification: r.payload.justification,
+            statusReason: r.statusReason,
+            createdAt: r.createdAt,
+            decidedAt: r.decidedAt,
+        }));
+    }
+
     // The engine stays domain-agnostic: this service composes the counterparty effect on top of it.
-    // Keep requestType names out of the engine; they are interpreted only here.
     async decideAndApply(
         ctx: RequestContext,
         requestId: ID,
@@ -124,21 +159,11 @@ export class CreditTermService {
                 request.requestType === ESCALATED_REQUEST_TYPE)
         ) {
             const payload = JSON.parse(request.payload) as CreditTermPayload;
-            const repo = this.connection.getRepository(ctx, Counterparty);
-            const counterparty = await repo.findOneOrFail({
-                where: { erpId: payload.counterpartyErpId },
-            });
-            counterparty.creditTermOverrideExtraDays = payload.requestedExtraDays;
-            await repo.update(counterparty.id, {
-                creditTermOverrideExtraDays: payload.requestedExtraDays,
-            });
-            this.eventBus.publish(
-                new CreditTermApprovedEvent(
-                    ctx,
-                    String(counterparty.id),
-                    payload.requestedExtraDays,
-                    String(request.id),
-                ),
+            await this.apply.applyExtension(
+                ctx,
+                payload.counterpartyErpId,
+                payload.requestedExtraDays,
+                String(request.id),
             );
         }
         return request;

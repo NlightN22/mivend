@@ -22,6 +22,7 @@ import { EmployeeHandler } from './handlers/employee.handler';
 import { WarehouseHandler } from './handlers/warehouse.handler';
 import { StockOrganizationHandler } from './handlers/stock-organization.handler';
 import { DiscountGrantHandler } from './handlers/discount-grant.handler';
+import { CreditTermExtensionHandler } from './handlers/credit-term-extension.handler';
 import { RetroBonusSetupHandler } from './handlers/retro-bonus-setup.handler';
 import { StorageLocationHandler } from './handlers/storage-location.handler';
 import { ContractHandler } from './handlers/contract.handler';
@@ -64,6 +65,7 @@ export class ErpImportService {
         private readonly priceTypeHandler: PriceTypeHandler,
         private readonly retroBonusSetupHandler: RetroBonusSetupHandler,
         private readonly discountGrantHandler: DiscountGrantHandler,
+        private readonly creditTermHandler: CreditTermExtensionHandler,
     ) {}
 
     async processBatch(ctx: RequestContext, body: BatchImportBody): Promise<ImportRunResult> {
@@ -183,6 +185,9 @@ export class ErpImportService {
                 break;
             case 'discountGrant':
                 await this.discountGrantHandler.upsert(ctx, record.data);
+                break;
+            case 'creditTermExtension':
+                await this.creditTermHandler.upsert(ctx, record.data);
                 break;
             case 'stockOrganization':
                 await this.stockOrganizationHandler.upsert(ctx, record.data);

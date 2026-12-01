@@ -26,7 +26,6 @@ import { ApprovalReadAccessService } from './approval-read-access.service';
 const CREATE_PERMISSION_BY_REQUEST_TYPE: Record<string, string> = {
     priceAdjustmentApproval: CustomPermission.RequestPriceAdjustmentApproval.Permission,
     discountGrantApproval: CustomPermission.RequestDiscountGrantApproval.Permission,
-    creditTermApproval: CustomPermission.RequestCreditTermApproval.Permission,
 };
 
 @Resolver('ApprovalRequest')

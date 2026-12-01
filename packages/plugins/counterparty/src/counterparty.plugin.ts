@@ -88,7 +88,10 @@ import { TradingPointChangeService } from './trading-point-change.service';
 import { TradingPointCustomerService } from './trading-point-customer.service';
 import { TradingPointVersionService } from './trading-point-version.service';
 import { TradingPointLocationReportService } from './trading-point-location-report.service';
-import { CreditTermExtensionCheck } from './credit-term-extension.check';
+import { CreditTermApplyService } from './credit-term-apply.service';
+import { CreditTermRequestPort } from './credit-term-request.port';
+import { CreditTermSeedService } from './credit-term-seed.service';
+import { CreditTermRequest } from './entities/credit-term-request.entity';
 import { CreditTermService } from './credit-term.service';
 import { EntityVersionScopeRegistrar } from './entity-version-scope.registrar';
 import { CreditTermScopeRegistrar } from './credit-term-scope.registrar';
@@ -213,6 +216,7 @@ const adminResolvers = [
         Contract,
         ContractFile,
         ContractPowerOfAttorneyErp,
+        CreditTermRequest,
     ],
     controllers: [ContractFileController],
     shopApiExtensions: {
@@ -263,8 +267,10 @@ const adminResolvers = [
         TradingPointSuggestService,
         GeoService,
         TradingPointConsumer,
-        CreditTermExtensionCheck,
         CreditTermService,
+        CreditTermApplyService,
+        CreditTermRequestPort,
+        CreditTermSeedService,
         CounterpartyTeamService,
         CounterpartyManagerAssignmentService,
         CounterpartyBranchOverrideService,
@@ -293,6 +299,9 @@ const adminResolvers = [
     ],
     exports: [
         CounterpartyService,
+        CreditTermApplyService,
+        CreditTermRequestPort,
+        CreditTermSeedService,
         CounterpartyPortalAccessService,
         CounterpartyErpDriftService,
         CounterpartyErpMirrorService,

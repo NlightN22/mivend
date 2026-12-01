@@ -7,6 +7,7 @@ import { RequestCancelSenderService } from './request-cancel-sender.service';
 import { RequestSenderService } from './request-sender.service';
 import { PlanRequestSenderService } from './plan/plan-request-sender.service';
 import { GrantRequestSenderService } from './grant/grant-request-sender.service';
+import { CreditTermRequestSenderService } from './credit-term/credit-term-request-sender.service';
 import { TransferCancelSenderService } from './transfer/transfer-cancel-sender.service';
 import { TerritoryTaskPlannerService } from './territory-task/territory-task-planner.service';
 import { TerritoryTaskSenderService } from './territory-task/territory-task-sender.service';
@@ -107,6 +108,20 @@ export function createGrantApprovalSenderTask(options: ExternalApprovalsOptions)
         execute: async ({ injector }) => {
             if (options.instanceType !== 'central') return { skipped: true };
             return injector.get(GrantRequestSenderService).processDue();
+        },
+    });
+}
+
+export function createCreditTermApprovalSenderTask(
+    options: ExternalApprovalsOptions,
+): ScheduledTask {
+    return new ScheduledTask({
+        id: 'external-approvals-credit-term-sender',
+        description: 'Sends queued payment term extension approval requests (central only).',
+        schedule: cronEveryMs(SEND_EVERY_MS),
+        execute: async ({ injector }) => {
+            if (options.instanceType !== 'central') return { skipped: true };
+            return injector.get(CreditTermRequestSenderService).processDue();
         },
     });
 }

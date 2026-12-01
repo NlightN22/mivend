@@ -190,6 +190,8 @@ export const adminApiSchema = gql`
     }
 
     extend type Query {
+        "Payment term extension requests of a counterparty the caller can see, newest first"
+        creditTermExtensionRequests(counterpartyErpId: String!): [CreditTermExtensionRequest!]!
         suggestAddress(query: String!): [String!]!
         "Typeahead for the list filter: shortName | inn values among the counterparties the caller may list"
         counterpartyFilterSuggestions(
@@ -275,12 +277,25 @@ export const adminApiSchema = gql`
         acceptTradingPointChange(id: ID!): TradingPointChange!
         rejectTradingPointChange(id: ID!, comment: String): TradingPointChange!
 
-        requestCreditTermExtension(input: CreditTermRequestInput!): ApprovalRequest!
+        requestCreditTermExtension(input: CreditTermRequestInput!): CreditTermExtensionRequest!
         decideCreditTermRequest(
             requestId: ID!
             decision: String!
             comment: String
         ): ApprovalRequest!
+    }
+
+    type CreditTermExtensionRequest {
+        id: ID!
+        status: String!
+        counterpartyErpId: String!
+        currentTermDays: Int!
+        requestedExtraDays: Int!
+        requestedAmount: Int
+        justification: String!
+        statusReason: String
+        createdAt: DateTime!
+        decidedAt: DateTime
     }
 
     input CreditTermRequestInput {

@@ -38,6 +38,10 @@ import { ExternalGrantApprovalRequest } from './entities/external-grant-approval
 import { GrantApprovalRequestService } from './grant/grant-approval-request.service';
 import { GrantRequestSenderService } from './grant/grant-request-sender.service';
 import { GrantResultHandler } from './grant/grant-result.handler';
+import { ExternalCreditTermApprovalRequest } from './entities/external-credit-term-approval-request.entity';
+import { CreditTermApprovalRequestService } from './credit-term/credit-term-request.service';
+import { CreditTermRequestSenderService } from './credit-term/credit-term-request-sender.service';
+import { CreditTermResultHandler } from './credit-term/credit-term-result.handler';
 import { TransferResultHandler } from './transfer/transfer-result.handler';
 import { TransferApprovalUrlResolver } from './transfer/transfer-approval-url.resolver';
 import { PlanApprovalRequestService } from './plan/plan-approval-request.service';
@@ -86,6 +90,7 @@ import {
     createPlanApprovalSenderTask,
     createTransferApprovalSenderTask,
     createGrantApprovalSenderTask,
+    createCreditTermApprovalSenderTask,
     createResultRetentionTask,
 } from './scheduled-tasks';
 import { EXTERNAL_APPROVALS_OPTIONS } from './types';
@@ -119,6 +124,7 @@ declare module '@vendure/core' {
         ExternalPlanApprovalRequest,
         ExternalTransferApprovalRequest,
         ExternalGrantApprovalRequest,
+        ExternalCreditTermApprovalRequest,
         ExternalTerritoryTaskEpisode,
     ],
     exports: [
@@ -183,6 +189,9 @@ declare module '@vendure/core' {
         GrantApprovalRequestService,
         GrantRequestSenderService,
         GrantResultHandler,
+        CreditTermApprovalRequestService,
+        CreditTermRequestSenderService,
+        CreditTermResultHandler,
         TerritoryTaskPlannerService,
         TerritoryTaskSenderService,
         TerritoryTaskCloseHandler,
@@ -212,6 +221,7 @@ declare module '@vendure/core' {
             createPlanApprovalSenderTask(ExternalApprovalsPlugin.options),
             createTransferApprovalSenderTask(ExternalApprovalsPlugin.options),
             createGrantApprovalSenderTask(ExternalApprovalsPlugin.options),
+            createCreditTermApprovalSenderTask(ExternalApprovalsPlugin.options),
             createApprovedReleaseSweepTask(ExternalApprovalsPlugin.options),
             createTerritoryTaskPlanTask(ExternalApprovalsPlugin.options),
             createTerritoryTaskSenderTask(ExternalApprovalsPlugin.options),

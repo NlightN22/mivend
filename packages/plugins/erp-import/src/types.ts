@@ -91,6 +91,15 @@ export interface RetroBonusSetupRecord {
     validTo?: string | null;
 }
 
+export interface CreditTermExtensionRecord {
+    erpId: string;
+    counterpartyErpId: string;
+    requestedExtraDays: number;
+    requestedAmount?: number | null;
+    justification: string;
+    decision: 'approved' | 'rejected' | 'pending';
+}
+
 export interface DiscountGrantRecord {
     erpId: string;
     counterpartyErpIds: string[];
@@ -254,6 +263,7 @@ export type ImportRecord =
     | { type: 'stockOrganization'; data: StockOrganizationRecord }
     | { type: 'retroBonusSetup'; data: RetroBonusSetupRecord }
     | { type: 'discountGrant'; data: DiscountGrantRecord }
+    | { type: 'creditTermExtension'; data: CreditTermExtensionRecord }
     | { type: 'storageLocation'; data: StorageLocationRecord }
     | { type: 'manufacturer'; data: ManufacturerRecord }
     | { type: 'settlementDocument'; data: SettlementDocumentRecord }

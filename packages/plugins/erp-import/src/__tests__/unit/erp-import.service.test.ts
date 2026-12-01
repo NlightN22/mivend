@@ -161,6 +161,9 @@ describe('ErpImportService', () => {
             makeHandler() as unknown as InstanceType<
                 typeof import('../../handlers/discount-grant.handler').DiscountGrantHandler
             >,
+            makeHandler() as unknown as InstanceType<
+                typeof import('../../handlers/credit-term-extension.handler').CreditTermExtensionHandler
+            >,
         );
     });
 
@@ -310,6 +313,9 @@ describe('ErpImportService', () => {
             >,
             makeHandler() as unknown as InstanceType<
                 typeof import('../../handlers/discount-grant.handler').DiscountGrantHandler
+            >,
+            makeHandler() as unknown as InstanceType<
+                typeof import('../../handlers/credit-term-extension.handler').CreditTermExtensionHandler
             >,
         );
         const body: BatchImportBody = {

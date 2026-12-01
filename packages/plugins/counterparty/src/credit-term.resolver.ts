@@ -1,10 +1,15 @@
-import { Args, Mutation, Resolver } from '@nestjs/graphql';
+import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { ID } from '@vendure/common/lib/shared-types';
 import { Allow, Ctx, RequestContext, Transaction } from '@vendure/core';
 import { CustomPermission } from '@mivend/plugin-access-control';
 import { ApprovalRequest, ApprovalStepDecision } from '@mivend/plugin-approval-workflow';
 
-import { CreditTermService, CreditTermRequestInput } from './credit-term.service';
+import {
+    CreditTermService,
+    CreditTermRequestInput,
+    CreditTermRequestResult,
+} from './credit-term.service';
+import type { CreditTermExtensionView } from './credit-term.service';
 
 @Resolver()
 export class CreditTermResolver {
@@ -16,8 +21,21 @@ export class CreditTermResolver {
     async requestCreditTermExtension(
         @Ctx() ctx: RequestContext,
         @Args() args: { input: CreditTermRequestInput },
-    ): Promise<ApprovalRequest> {
+    ): Promise<CreditTermRequestResult> {
         return this.creditTermService.requestExtension(ctx, args.input);
+    }
+
+    @Query()
+    @Allow(
+        CustomPermission.RequestCreditTermApproval.Permission,
+        CustomPermission.ApproveDiscountRequest.Permission,
+        CustomPermission.ApproveSecurityLimit.Permission,
+    )
+    creditTermExtensionRequests(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { counterpartyErpId: string },
+    ): Promise<CreditTermExtensionView[]> {
+        return this.creditTermService.list(ctx, args.counterpartyErpId);
     }
 
     @Transaction()
