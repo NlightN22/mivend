@@ -55,6 +55,7 @@ describe('ReservationExpiryService.expireDueReservations', () => {
         const requestContextService = { create: vi.fn(async () => ({})) };
         const notificationService = { create: vi.fn(async () => ({})) };
         const rejectedRelease = { releaseDue: vi.fn(async () => rejectedReleased) };
+        const softReservations = { expireDueSoft: vi.fn(async () => 0) };
         return {
             service: new ReservationExpiryService(
                 connection as never,
@@ -62,8 +63,9 @@ describe('ReservationExpiryService.expireDueReservations', () => {
                 notificationService as never,
                 cancellation as never,
                 rejectedRelease as never,
-                { expireDueSoft: vi.fn(async () => 0) } as never,
+                softReservations as never,
             ),
+            softReservations,
             txReservationRepo,
             txOrderRepo,
             notificationService,
@@ -91,6 +93,16 @@ describe('ReservationExpiryService.expireDueReservations', () => {
             { requestRegistered: false, reserveDueBy: expect.any(Date) },
         );
         expect(txOrderRepo.update).not.toHaveBeenCalled();
+    });
+
+    it('still expires active reserves when the soft sweep fails, then rethrows its error', async () => {
+        const dueRows = [{ id: 'res-1', orderId: 'order-1', creationMethod: 'manual' }];
+        const { service, softReservations, cancellation } = createService(dueRows);
+        softReservations.expireDueSoft.mockRejectedValue(new Error('soft sweep failed'));
+
+        await expect(service.expireDueReservations()).rejects.toThrow('soft sweep failed');
+
+        expect(cancellation.cancel).toHaveBeenCalledTimes(1);
     });
 
     it('leaves an order alone when the cancel finds its reserve no longer due (extended since the read)', async () => {

@@ -38,9 +38,14 @@ export class ReservationExpiryService {
     async expireDueReservations(): Promise<number> {
         const rejectedReleased = await this.rejectedRelease.releaseDue();
         const ctx = await this.requestContextService.create({ apiType: 'admin' });
-        await this.softReservations.expireDueSoft(ctx);
         let total = rejectedReleased;
         let firstError: unknown;
+        // A failing soft sweep must not stop the sweep of real reserves.
+        try {
+            await this.softReservations.expireDueSoft(ctx);
+        } catch (error) {
+            firstError = error;
+        }
         let afterId: string | null = null;
         for (;;) {
             const batch = await this.connection.withTransaction(ctx, txCtx =>

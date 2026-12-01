@@ -24,7 +24,7 @@ export async function fetchOrderReservationDetails(
     return (await adminApi(OrderReservationDetailsDocument, { orderId })).orderReservationDetails;
 }
 
-export type ReservationStatus = 'active' | 'released' | 'expired';
+export type ReservationStatus = 'active' | 'soft' | 'released' | 'expired';
 
 export type OrderReservation = Omit<OrderReservationFieldsFragment, 'status'> & {
     status: ReservationStatus;
