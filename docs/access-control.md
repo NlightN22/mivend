@@ -855,22 +855,14 @@ the lock `discount-limit:<administratorId>`. Across the rows of the acting emplo
 percent wins. `setDiscountLimit` refuses (`ForbiddenError`) a row on the acting administrator's own id, so nobody raises their own
 ceiling or approves their own deeper discount; removing one's own row is allowed.
 
-**No matching row = a 0% manual-discount ceiling** (owner decision; a limit of `0` and no row are the same). Reducing a
-discount, keeping it or a surcharge is always free; any manual deepening needs an approval until a row allows it. The
-limit judges **manual** discounts only: a purely automatic (promotion) discount is never flagged, and a manual price that is
-not deeper than the automatic price is free. `order.discount-over-limit` cannot know who reduced a line, so a remaining manual
-discount above the ceiling is still flagged after a reduction: `revertOrderLineDiscount` (always allowed) is the way out, and a
-`block` policy on this finding is discouraged.
+**The local per-employee discount limit no longer decides anything (#437).** A manual line discount above the limit of the
+staff member's management level is judged by the external approvals service (`discount.above-limit`, `docs/external-approvals.md`):
+the price is applied at once and the order is held from the ERP send until the service approves. The checks
+`order.discount-over-limit` and `manager.price-adjustment-discount-limit` are removed and `requestPriceAdjustment` opens no
+internal request for a discount. The `DiscountLimit` rows, `setDiscountLimit` and the Users page dialog remain but are unused by
+that decision.
 
-**The price floor stays a separate boundary.** A request below the floor (or with no known floor) is `require-approval`
-(`manager.price-adjustment-floor`) and is decided by the external floor approval on the order, not by an internal request (#436);
-the employee limit never overrides it and no extra right exists for it; no manager can confirm or reserve an order the floor or credit approval has not passed (hard ban, #436); the ban binds the manager, never the customer, who always completes the order (a no-manager order is held until a manager is assigned or the order is changed or cancelled). Only the discount-limit reason opens the internal
-request below; a manager needs `AdjustPriceWithinLimit` or `RequestPriceAdjustmentApproval` to apply a floor-only price, which the order approval then holds.
-
-| Code | Subject / stage | Finding when | Default |
-| --- | --- | --- | --- |
-| `order.discount-over-limit` | `order`, `pre-reserve` and `on-edit` | a line's manual discount percent is above the ceiling of the employee running the stage (no row = 0%); purely automatic discounts, surcharges and runs without an administrator give no finding. Facts carry the percent, never the limit | `warn` |
-| `manager.price-adjustment-discount-limit` | `manager`, `adjust-price` | the requested price deepens the line's discount (`direction` = `increases-discount`) past the actor's own ceiling, measured from the base price (so deepening an automatic discount is a deepening like any other). Reducing, keeping or a surcharge is never flagged | `require-approval` |
+**The price floor stays a separate boundary.** A request below the floor (or with no known floor) is decided by the external floor approval on the order (#436); no manager can confirm or reserve an order the floor, discount or credit approval has not passed (hard ban); the ban binds the manager, never the customer, who always completes the order (a no-manager order is held until a manager is assigned or the order is changed or cancelled). A manager needs `AdjustPriceWithinLimit` or `RequestPriceAdjustmentApproval` to apply a floor-only price, which the order approval then holds.
 
 Approver eligibility is decided by `ApprovalEligibilityRegistry` (approval-workflow, asked on every approval, never on a
 rejection) with the rule of `priceAdjustmentApproval` (`mayApprovePrice`): on top of the step's existing permission

@@ -143,9 +143,8 @@ in price-entry: the floor and purchase price are computed server side, ERP-origi
   scanned in a bounded batch) queues the missing request. A manager confirming before the request exists is covered by this guard.
 - A manager's manual price below the floor (`requestPriceAdjustment`, check `manager.price-adjustment-floor`) opens no internal
   `priceAdjustmentApproval` request any more: the price is applied to the line at once and `OrderLinesEditedEvent` (kind `discount`)
-  re-evaluates the order, which asks for this kind like any other edit. The employee discount limit
-  (`manager.price-adjustment-discount-limit`) still opens the internal request, and with both reasons only that one is opened.
-  Internal floor requests already open are left to finish.
+  re-evaluates the order, which asks for this kind like any other edit. A manual discount opens no internal request
+  either (the local discount-limit checks are gone, see "Discount above the limit"). Internal requests already open are left to finish.
 - An order over both limits gets two requests; the aggregate order state is described in "Order mechanics".
 
 ## Cancelling open order approvals (#436)
@@ -266,18 +265,44 @@ exchange health reads) compares requests sent with results received, and the man
   `RequestResweepService.resendFailed`) does it without an edit: orders in `REQUEST_FAILED`, the failed row older than
   30 min, at most 100 orders per run and 5 failed versions per order and kind (after that only an order edit resends).
 - Holds whose cause can vanish without an edit (`FLOOR_NO_MANAGER`, `CREDIT_NO_MANAGER`,
-  `FLOOR_PRODUCT_WITHOUT_ERP_ID`) are re-evaluated by a sweep (5 min, `reevaluateHeld`, oldest first, at most 100): the
+  `FLOOR_PRODUCT_WITHOUT_ERP_ID`, `DISCOUNT_NO_MANAGER`, `DISCOUNT_PRODUCT_WITHOUT_ERP_ID`) are re-evaluated by a sweep (5 min, `reevaluateHeld`, oldest first, at most 100): the
   normal `ensureRequested` runs under the order lock, creates the request once the hold is gone (state
   `AWAITING_APPROVAL`, or `NOT_REQUIRED` when nothing is required any more); a hold that still applies writes nothing.
 - Editing lines or delivery is refused once the order is sent to the ERP (`OrderLineEditGuard`: ERP id, or a
   submission already sent), so an edit event never reaches `reevaluateEditedOrder` for an exported order; an edit
   before export releases the reservation, so a held order is re-evaluated, never an exported one.
 
+## Discount above the limit (`discount.above-limit`, #437)
+
+A manual order-line discount is applied at once by staff and the order is held from the ERP send until the approvals
+service answers; the limit table lives there and nothing local is compared (the per-employee `DiscountLimit` rows and
+their UI are no longer read for this decision).
+
+- **Facts.** `OrderManualDiscountFactsService` (price-entry) returns the judged lines: manual price deeper than the automatic
+  one (`LineDiscountService.limitApplies`), with a positive discount. Orders from the ERP are not checked. The request is
+  built when any line has a discount that is still positive in the decimal prices sent.
+- **Body.** `documentId` is the order uuid, `documentVersion` the request version, `initiator {erp, id}`, `currency`,
+  optional `documentUrl` and `counterparty`, and `discountLines` (`lineId`, `productErpId`, `referencePrice`,
+  `effectivePrice`, `percent`). The percent is computed from the same decimal prices, rounded to two decimals, so it matches
+  what the service recomputes (tolerance 0.01 point). Lines are ordered by id so the body hash is stable.
+- **Initiator.** The staff member who set the price: `manualPriceSetterErpId` on the order line (the administrator's ERP id,
+  written where `manualUnitPrice` is written; empty for a login with no ERP id). One distinct setter across the judged
+  lines is the initiator; none, or several different ones, falls back to the counterparty's assigned manager ERP id; with
+  neither the order is held with `DISCOUNT_NO_MANAGER`. A product without an ERP id holds it with `DISCOUNT_PRODUCT_WITHOUT_ERP_ID`.
+- **Answers.** Within the initiator's level the service answers `not-required` and sends no event (the guard passes). Above the
+  director limit it answers `in-progress` and at once publishes `approval.completed` rejected (`auto`, reason
+  `above-director-limit`); an initiator who is the approver gets an automatic approval (`initiator-is-approver`). The result
+  consumer is idempotent and order-independent: a result that arrives while the request is still `sent` completes it and the
+  sender's later write is a no-op; the other order gives the same final state.
+- **Hold.** Rejected, returned or cancelled keeps the order in `NEEDS_MANAGER_DECISION` with `DISCOUNT_ABOVE_LIMIT`; no manager
+  override. The customer still completes checkout. A newer version supersedes the open request through the usual edit path.
+
 ## Guards right before the ERP send (#437)
 
 The order builder skips the send, with a distinct reason, until each guard passes; a skipped send is rebuilt by the held-send redrive (events and a periodic sweep).
 
 - **Floor** (`OrderFloorGuardService`): a line below or without a floor needs an approved request of the current body.
+- **Discount above the limit** (`OrderDiscountGuardService`): an order with a judged manual discount needs an approved (or `not-required`), not withdrawn `discount.above-limit` request whose body hash equals the current body, so any change of a line, price or setter makes the old approval stale. A held order is always blocked.
 - **Credit, live** (`OrderCreditGuardService`, skip reason `waiting for a credit limit approval`): the limit is evaluated again at the send, not only at placement. An order over the limit needs an approved, not withdrawn `credit.limit-exceeded` request; with no manager to ask it stays held. The credit facts treat an order as over the limit when the stored placement says so or the live assessment does (a card pays its excess and is left out). A skipped credit send makes the sweep request the approval. The limit of a counterparty only is used; a contract-level limit is not read.
 - **Prepayment** (`OrderPaymentGuardService`, skip reason `waiting for the payment of a prepayment order`): a customer with no credit limit or no payment delay is a prepayment customer; the order is sent only when its settled payments cover the order total. A manager's confirmation of the payment received (`confirmPaymentReceived`) settles it and re-drives the send. The request is never sent automatically (neither on placement nor by the sweep): staff send it with the order card action "Request a credit limit" (`requestOrderPrepaymentApproval`, needs `ConfirmOrder`, order scope, idempotent while a request is not withdrawn; the actor is journaled as an order history note). It is a `credit.limit-exceeded` request with `credit.reason = "prepayment"` and `credit.limit = 0` (currentDebt and orderAmount as usual); a customer without a manager is refused. The default path stays waiting for the payment or the staff confirmation of a bank document; an order edit withdraws an open request and staff ask again. An approval is bound to the amount: the send passes unpaid only while the latest request is approved, not withdrawn, and its `credit.orderAmount` equals the order's current total; an edit that changes the amount makes the approval stale (the action is offered again and the new body goes out as the next version). Approved so, it lets the send through unpaid; rejected, returned or cancelled keep it blocked. The result event may carry `payload.creditReason`; the parser does not read it. A customer with a limit keeps the over-limit flow.
 
@@ -291,7 +316,7 @@ reserve on approval. Details: `docs/order-flow.md` "Soft reservation while an or
 
 An order whose approval state is not `NOT_REQUIRED` shows an "External approval" block with a status badge
 (translated by the portal) and the reason. `approvalReason` holds a stable code (`REQUEST_FAILED`, `APPROVAL_REJECTED`,
-`APPROVAL_RETURNED`, `APPROVAL_CANCELLED`, `PRICE_BELOW_FLOOR`, `FLOOR_PRODUCT_WITHOUT_ERP_ID`, `FLOOR_NO_MANAGER`, `CREDIT_NO_MANAGER`; `APPROVAL_REASON_CODES` in `shared`) that the portal
+`APPROVAL_RETURNED`, `APPROVAL_CANCELLED`, `PRICE_BELOW_FLOOR`, `FLOOR_PRODUCT_WITHOUT_ERP_ID`, `FLOOR_NO_MANAGER`, `CREDIT_NO_MANAGER`, `DISCOUNT_ABOVE_LIMIT`, `DISCOUNT_PRODUCT_WITHOUT_ERP_ID`, `DISCOUNT_NO_MANAGER`; `APPROVAL_REASON_CODES` in `shared`) that the portal
 translates (an unknown code is shown as it is); `approvalDetail` holds the data next to it: the approver's last comment, or
 `HTTP <status>` / the short error class of a failed request, shown as data. `approvalState`, `approvalReason` and
 `approvalDetail` are not in the shop API (`public: false`) and read-only; staff read them through the admin API.

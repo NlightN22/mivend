@@ -724,7 +724,7 @@ instead of reverting it (#243).
 
 `Order.customFields.approvalState` (`NOT_REQUIRED` | `AWAITING_APPROVAL` | `NEEDS_MANAGER_DECISION` | `APPROVED`,
 default `NOT_REQUIRED`) and `approvalReason` (a stable code) with `approvalDetail` (data) track an order's approval by the external approvals service
-(`plugin-external-approvals`, request types `credit.limit-exceeded` and `price.below-floor`: a customer order with a line below its floor price, or without any floor, goes to manager confirmation at placement and is requested (both kinds of line in one request; a product without an ERP id holds it); see `docs/external-approvals.md`). It does not replace `Order.state` or
+(`plugin-external-approvals`, request types `credit.limit-exceeded`, `price.below-floor` and `discount.above-limit` (a manual line discount, judged by the limit table of the approvals service and held like the floor kind): a customer order with a line below its floor price, or without any floor, goes to manager confirmation at placement and is requested (both kinds of line in one request; a product without an ERP id holds it); see `docs/external-approvals.md`). It does not replace `Order.state` or
 `reservationState`; a rejected, returned or cancelled result moves the order to `NEEDS_MANAGER_DECISION` and never
 cancels it. `AWAITING_APPROVAL` and `NEEDS_MANAGER_DECISION` block export (`blocksExport`). Transitions are pure
 and live in `approval-state.ts`; an illegal one throws.
@@ -757,4 +757,4 @@ Order mechanics around the state (all central, each step reads the stored state,
   total; rule, formula and limits: `docs/payments.md`, "Potential shipment amount".
 - The customer always completes the order: no credit limit, floor price or missing assigned manager refuses it at
   checkout. The hard bans apply to the manager's approval. A no-manager order is placed on the manager route and held
-  (`CREDIT_NO_MANAGER` / `FLOOR_NO_MANAGER`) until a manager is assigned or the order is changed or cancelled.
+  (`CREDIT_NO_MANAGER` / `FLOOR_NO_MANAGER` / `DISCOUNT_NO_MANAGER`) until a manager is assigned or the order is changed or cancelled.
