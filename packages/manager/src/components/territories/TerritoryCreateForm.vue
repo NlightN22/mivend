@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue';
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import {
@@ -19,10 +19,7 @@ const { t } = useI18n();
 const router = useRouter();
 const form = useCreateTerritory();
 const managers = useManagerFilterOptions();
-const candidates = useAssigneeCandidates(form.departmentErpId);
-watch(form.departmentErpId, () => {
-    form.assigneeId.value = '';
-});
+const candidates = useAssigneeCandidates();
 
 const departmentOptions = computed(() => [
     { value: '', label: t('territories.create.departmentPlaceholder') },

@@ -17,12 +17,12 @@ import { useAssigneeCandidates } from '../../composables/useAssigneeCandidates';
 import { useManagerFilterOptions } from '../../composables/useManagerFilterOptions';
 import { useTerritoryAssignees } from '../../composables/useTerritoryAssignees';
 
-const props = defineProps<{ territoryId: string; departmentErpId: string; canEdit: boolean }>();
+const props = defineProps<{ territoryId: string; canEdit: boolean }>();
 const emit = defineEmits<{ changed: [] }>();
 const { t } = useI18n();
 const state = useTerritoryAssignees(toRef(props, 'territoryId'), () => emit('changed'));
 const managers = useManagerFilterOptions();
-const candidates = useAssigneeCandidates(toRef(props, 'departmentErpId'));
+const candidates = useAssigneeCandidates();
 
 const nameOf = (id: string): string => managers.value.find(o => o.value === id)?.label ?? id;
 const rows = computed(() =>

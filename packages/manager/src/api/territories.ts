@@ -61,10 +61,8 @@ export async function fetchTerritoryAssignees(
     return (await adminApi(TerritoryAssigneeHistoryDocument, { territoryId })).territoryAssignees;
 }
 
-export async function fetchAssigneeCandidates(
-    departmentErpId: string,
-): Promise<Array<{ value: string; label: string }>> {
-    const data = await adminApi(TerritoryAssigneeCandidatesDocument, { departmentErpId });
+export async function fetchAssigneeCandidates(): Promise<Array<{ value: string; label: string }>> {
+    const data = await adminApi(TerritoryAssigneeCandidatesDocument);
     return data.territoryAssigneeCandidates.map(c => ({ value: c.id, label: c.name }));
 }
 
