@@ -1,0 +1,87 @@
+import { Injectable } from '@nestjs/common';
+import type { ID } from '@vendure/common/lib/shared-types';
+import { HistoryEntryType } from '@vendure/common/lib/generated-types';
+import { HistoryService, Order, TransactionalConnection, UserInputError } from '@vendure/core';
+import type { RequestContext } from '@vendure/core';
+import { OrderVisibilityService } from '@mivend/plugin-erp-order';
+import { ctxQuery } from 'shared';
+
+import { CreditFactsService } from '../credit-facts.service';
+import { ExternalApprovalRequestService } from '../external-approval-request.service';
+import { CREDIT_APPROVAL_TYPE } from '../types';
+
+export interface PrepaymentApprovalView {
+    canRequest: boolean;
+    state: 'waiting' | 'approved' | 'rejected' | null;
+}
+
+// Staff-only: the prepayment credit request is never sent by placement or the sweep.
+@Injectable()
+export class PrepaymentApprovalService {
+    constructor(
+        private readonly connection: TransactionalConnection,
+        private readonly visibility: OrderVisibilityService,
+        private readonly facts: CreditFactsService,
+        private readonly requests: ExternalApprovalRequestService,
+        private readonly history: HistoryService,
+    ) {}
+
+    async view(ctx: RequestContext, orderId: ID): Promise<PrepaymentApprovalView> {
+        const order = await this.visibleOrder(ctx, orderId);
+        const state = await this.existingState(ctx, order.id);
+        if (state || order.state === 'Cancelled') return { canRequest: false, state };
+        const loaded = await this.facts.load(ctx, order.id, true);
+        return { canRequest: loaded.required && loaded.facts.reason === 'prepayment', state: null };
+    }
+
+    async request(ctx: RequestContext, orderId: ID): Promise<PrepaymentApprovalView> {
+        const order = await this.visibleOrder(ctx, orderId);
+        if (order.state === 'Cancelled') throw new UserInputError('The order is cancelled');
+        const existing = await this.existingState(ctx, order.id);
+        if (existing) return { canRequest: false, state: existing };
+        const loaded = await this.facts.load(ctx, order.id, true);
+        if (loaded.required === false && loaded.managerDecision) {
+            throw new UserInputError('The customer has no assigned manager');
+        }
+        if (!loaded.required || loaded.facts.reason !== 'prepayment') {
+            throw new UserInputError('The order is not an unpaid prepayment order');
+        }
+        await this.requests.ensureRequested(ctx, order.id, new Set(), true);
+        await this.history.createHistoryEntryForOrder(
+            {
+                ctx,
+                orderId: order.id,
+                type: HistoryEntryType.ORDER_NOTE,
+                data: { note: 'Credit limit requested by staff for a prepayment order' },
+            },
+            false,
+        );
+        return { canRequest: false, state: await this.existingState(ctx, order.id) };
+    }
+
+    private async visibleOrder(ctx: RequestContext, orderId: ID): Promise<Order> {
+        const qb = await this.visibility.buildVisibleOrdersQuery(ctx);
+        const order = await qb.andWhere(`${qb.alias}.id = :orderId`, { orderId }).getOne();
+        if (!order) throw new UserInputError('Order not found');
+        return order;
+    }
+
+    // A withdrawn request does not count; a rejected or returned one stays final.
+    private async existingState(
+        ctx: RequestContext,
+        orderId: ID,
+    ): Promise<PrepaymentApprovalView['state']> {
+        const [row] = await ctxQuery<Array<{ outcome: string | null }>>(
+            this.connection,
+            ctx,
+            `SELECT outcome FROM external_approval_request
+              WHERE "orderId" = $1 AND "approvalType" = $2 AND "cancelKey" IS NULL
+                AND "requestBody" -> 'credit' ->> 'reason' = 'prepayment'
+              ORDER BY version DESC LIMIT 1`,
+            [orderId, CREDIT_APPROVAL_TYPE],
+        );
+        if (!row) return null;
+        if (row.outcome === 'approved') return 'approved';
+        return row.outcome ? 'rejected' : 'waiting';
+    }
+}

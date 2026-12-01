@@ -22,8 +22,6 @@ export const LATEST_PLACEMENT_SQL = `(SELECT p.metadata::jsonb FROM payment p
 export const OVER_LIMIT_PLACEMENT_SQL = `(${LATEST_PLACEMENT_SQL} -> 'public' ->> 'creditLimitExceeded') = 'true'
     AND (${LATEST_PLACEMENT_SQL} -> '${PLACEMENT_KEY}' ->> 'route') = 'manager-confirmation'`;
 
-export const PREPAYMENT_PLACEMENT_SQL = `(${LATEST_PLACEMENT_SQL} -> '${PLACEMENT_KEY}' ->> 'reserveDays') IS NOT NULL`;
-
 export const UNPAID_SQL = `COALESCE((SELECT SUM(pay.amount) FROM payment pay
     WHERE pay."orderId" = o.id AND pay.state = 'Settled'), 0) < (o."subTotalWithTax" + o."shippingWithTax")`;
 
@@ -50,7 +48,7 @@ interface OrderRow {
     approvalState: ApprovalState;
     overLimit: boolean;
     route: string | null;
-    unpaidAged: boolean;
+    unpaid: boolean;
 }
 
 @Injectable()
@@ -75,7 +73,12 @@ export class CreditFactsService {
         return order ? await this.assessment.assess(ctx, order) : null;
     }
 
-    async load(ctx: RequestContext, orderId: number | string): Promise<CreditFactsResult> {
+    // Only the staff action asks for the prepayment request (explicitPrepayment); placement and the sweep never do.
+    async load(
+        ctx: RequestContext,
+        orderId: number | string,
+        explicitPrepayment = false,
+    ): Promise<CreditFactsResult> {
         const [order] = await ctxQuery<OrderRow[]>(
             this.connection,
             ctx,
@@ -84,7 +87,7 @@ export class CreditFactsService {
                     o."customFieldsUuid" AS uuid, o."customFieldsApprovalstate" AS "approvalState",
                     COALESCE(${OVER_LIMIT_PLACEMENT_SQL}, false) AS "overLimit",
                     (${LATEST_PLACEMENT_SQL} -> '${PLACEMENT_KEY}' ->> 'route') AS route,
-                    (${UNPAID_SQL} AND o."updatedAt" < now() - interval '5 minutes') AS "unpaidAged"
+                    (${UNPAID_SQL}) AS unpaid
                FROM "order" o WHERE o.id = $1`,
             [orderId],
         );
@@ -94,7 +97,8 @@ export class CreditFactsService {
         let reason: CreditRequestReason | undefined;
         if (!order.overLimit) {
             const terms = await this.liveTerms(ctx, order);
-            if (terms && !terms.limitControlled && order.unpaidAged) reason = 'prepayment';
+            if (explicitPrepayment && terms && !terms.limitControlled && order.unpaid)
+                reason = 'prepayment';
             else if (!(terms?.limitControlled && terms.exceeded)) {
                 return { required: false, reason: 'not an over-limit placement' };
             }

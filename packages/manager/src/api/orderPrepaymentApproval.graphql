@@ -1,0 +1,13 @@
+query OrderPrepaymentApproval($orderId: ID!) {
+    orderPrepaymentApproval(orderId: $orderId) {
+        canRequest
+        state
+    }
+}
+
+mutation RequestOrderPrepaymentApproval($orderId: ID!) {
+    requestOrderPrepaymentApproval(orderId: $orderId) {
+        canRequest
+        state
+    }
+}

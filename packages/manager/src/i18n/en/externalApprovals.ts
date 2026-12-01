@@ -58,6 +58,18 @@ export default {
             APPROVED: 'The approval passed.',
         },
     },
+    prepayment: {
+        title: 'Credit limit for a prepayment order',
+        hint: 'The order waits for payment. Without payment it can be sent only after the approvals service grants a credit limit.',
+        request: 'Request a credit limit',
+        requested: 'Credit limit requested',
+        failed: 'Could not request a credit limit',
+        state: {
+            waiting: 'Waiting for the approvals service',
+            approved: 'Credit limit approved',
+            rejected: 'Credit limit rejected',
+        },
+    },
     list: {
         searchPlaceholder: 'Order or plan number',
         empty: 'No external approvals match your filters',

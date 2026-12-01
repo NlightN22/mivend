@@ -19,6 +19,7 @@ import { toDocFlag } from '../../utils/orderDocFlags';
 import { orderLevelProblem } from '../../utils/orderLineProblems';
 import { orderNotes, type PanelNotes } from '../../utils/orderPanelNotes';
 import OrderExternalApproval from '../../components/order-detail/OrderExternalApproval.vue';
+import OrderPrepaymentRequest from '../../components/order-detail/OrderPrepaymentRequest.vue';
 import OrderApprovalsPanel from '../../components/order-detail/OrderApprovalsPanel.vue';
 import OrderCustomerSummary from '../../components/order-detail/OrderCustomerSummary.vue';
 import OrderHeader from '../../components/order-detail/OrderHeader.vue';
@@ -153,6 +154,12 @@ watch([orderId, reservations], () => {
             :state="order.customFields.approvalState"
             :reason="order.customFields.approvalReason"
             :detail="order.customFields.approvalDetail"
+        />
+
+        <OrderPrepaymentRequest
+            :order-id="order.id"
+            :approval-state="order.customFields.approvalState"
+            @changed="data.reload"
         />
 
         <MvPanel>

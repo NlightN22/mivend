@@ -215,7 +215,7 @@ classification. The placement policy stores `Payment.metadata.placement.route` (
 payments without a route (admin-created orders) wait in the confirmation queue (the global
 `autoReserveOnPlacement` switch now only affects orders without a route). See `docs/payments.md`.
 An unpaid prepayment order may leave for the ERP before payment once a `credit.limit-exceeded` request with the
-`prepayment` reason is approved (`docs/external-approvals.md`, Prepayment).
+`prepayment` reason, sent by a staff action on the order card, is approved (`docs/external-approvals.md`, Prepayment).
 
 ### Concurrency safety
 

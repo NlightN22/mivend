@@ -35,6 +35,7 @@ export class ExternalApprovalRequestService {
         ctx: RequestContext,
         orderId: number | string,
         skipTypes: ReadonlySet<string> = new Set(),
+        explicitPrepayment = false,
     ): Promise<EnsureRequestedResult> {
         const result = await withAggregateLock(
             this.connection,
@@ -45,7 +46,9 @@ export class ExternalApprovalRequestService {
                 const holds: ApprovalReasonCode[] = [];
                 for (const kind of this.kinds) {
                     if (skipTypes.has(kind.approvalType)) continue;
-                    results.push(await this.ensureKind(txCtx, kind, orderId, holds));
+                    results.push(
+                        await this.ensureKind(txCtx, kind, orderId, holds, explicitPrepayment),
+                    );
                 }
                 if (!results.includes('created')) {
                     await settleOrderApproval(
@@ -78,8 +81,9 @@ export class ExternalApprovalRequestService {
         kind: ApprovalKind,
         orderId: number | string,
         holds: ApprovalReasonCode[],
+        explicitPrepayment: boolean,
     ): Promise<EnsureRequestedResult> {
-        const loaded = await kind.load(txCtx, orderId);
+        const loaded = await kind.load(txCtx, orderId, explicitPrepayment);
         if (!loaded.required) {
             if (loaded.managerDecision) holds.push(loaded.managerDecision.code);
             return 'skipped';

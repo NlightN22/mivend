@@ -31,7 +31,11 @@ export type ApprovalKindLoad =
 
 export interface ApprovalKind {
     readonly approvalType: string;
-    load(ctx: RequestContext, orderId: number | string): Promise<ApprovalKindLoad>;
+    load(
+        ctx: RequestContext,
+        orderId: number | string,
+        explicitPrepayment?: boolean,
+    ): Promise<ApprovalKindLoad>;
     buildBody(facts: unknown, version: number, options: ApprovalBodyOptions): object;
     findUnrequested(ctx: RequestContext, limit: number): Promise<number[]>;
 }

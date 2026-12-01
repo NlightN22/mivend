@@ -420,7 +420,7 @@ describe('placement trigger SQL and sweep', () => {
         expect(await rowsOf(other.uuid)).toHaveLength(0);
     });
 
-    it('the sweep queues an unpaid prepayment placement once and skips a paid or card one', async () => {
+    it('the sweep never picks a prepayment placement, unpaid, paid or card', async () => {
         const prepay = (reserveDays: number | null): string =>
             JSON.stringify({ public: {}, placement: { route: 'erp-now', reserveDays } });
         const unpaid = await seedOrder(prepay(3));
@@ -437,15 +437,7 @@ describe('placement trigger SQL and sweep', () => {
         );
         const kind = new CreditApprovalKind(connection as never, {} as never);
         const found = await kind.findUnrequested(ctx, 50);
-        expect(found).toContain(unpaid.id);
-        expect(found).not.toContain(paid.id);
-        expect(found).not.toContain(card.id);
-        await dataSource.query(
-            `INSERT INTO external_approval_request (uuid, number, "orderId", "orderUuid", "approvalType", version, "bodyHash", "requestBody", "idempotencyKey")
-             VALUES ($1, $2, $3, $4, 'credit.limit-exceeded', 1, 'h', '{}', $1)`,
-            [randomUUID(), `P-${++seq}`, unpaid.id, unpaid.uuid],
-        );
-        expect(await kind.findUnrequested(ctx, 50)).not.toContain(unpaid.id);
+        for (const o of [unpaid, paid, card]) expect(found).not.toContain(o.id);
     });
 
     it('the payment guard lets an unpaid order through only on an approved, not withdrawn prepayment request', async () => {

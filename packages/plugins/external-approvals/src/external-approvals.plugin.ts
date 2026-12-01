@@ -15,6 +15,9 @@ import { TerritoriesPlugin } from '@mivend/plugin-territories';
 import { ExternalApprovalListResolver } from './list/external-approval-list.resolver';
 import { externalApprovalListSchema } from './list/external-approval-list.schema';
 import { ExternalApprovalListService } from './list/external-approval-list.service';
+import { PrepaymentApprovalResolver } from './prepayment/prepayment-approval.resolver';
+import { prepaymentApprovalSchema } from './prepayment/prepayment-approval.schema';
+import { PrepaymentApprovalService } from './prepayment/prepayment-approval.service';
 import { ApprovalHealthResolver } from './health/approval-health.resolver';
 import { approvalHealthSchema } from './health/approval-health.schema';
 import { ApprovalHealthService } from './health/approval-health.service';
@@ -149,6 +152,7 @@ declare module '@vendure/core' {
         ResultConsumerBootstrapService,
         ResultRetentionService,
         ApprovalHealthService,
+        PrepaymentApprovalService,
         ExternalApprovalListService,
         PlanFactsService,
         PlanApprovalRequestService,
@@ -164,11 +168,16 @@ declare module '@vendure/core' {
         TerritoryTaskTypeRegistrar,
     ],
     adminApiExtensions: {
-        schema: concatAST([approvalHealthSchema, externalApprovalListSchema]),
+        schema: concatAST([
+            approvalHealthSchema,
+            externalApprovalListSchema,
+            prepaymentApprovalSchema,
+        ]),
         resolvers: [
             ApprovalHealthResolver,
             ExternalApprovalListResolver,
             TransferApprovalUrlResolver,
+            PrepaymentApprovalResolver,
         ],
     },
     configuration: (config: RuntimeVendureConfig) => {

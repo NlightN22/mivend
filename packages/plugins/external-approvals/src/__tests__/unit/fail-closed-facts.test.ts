@@ -131,31 +131,42 @@ describe('credit facts fail closed', () => {
     describe('prepayment', () => {
         const prepayer = { id: 1, erpId: 'c', creditLimit: 0, creditBalance: 0, managerErpId: 'm' };
         const unpaid = (over: object = {}): void =>
-            set({ overLimit: false, route: 'erp-now', unpaidAged: true, ...over });
+            set({ overLimit: false, route: 'erp-now', unpaid: true, ...over });
 
-        it('requests a prepayment approval with limit 0 for an unpaid aged order', async () => {
+        it('requests a prepayment approval with limit 0 only on the explicit staff action', async () => {
             unpaid();
             assessed = { limitControlled: false, exceeded: false };
-            expect(await service({ ...prepayer, creditLimit: 500 }).load(ctx, 7)).toMatchObject({
+            expect(
+                await service({ ...prepayer, creditLimit: 500 }).load(ctx, 7, true),
+            ).toMatchObject({
                 required: true,
                 facts: { reason: 'prepayment', creditLimitRubles: 0 },
             });
         });
 
-        it('does not request for a young, paid or card order', async () => {
-            assessed = { limitControlled: false, exceeded: false };
-            unpaid({ unpaidAged: false });
-            expect(await service(prepayer).load(ctx, 7)).toMatchObject({ required: false });
-            unpaid({ route: 'after-payment' });
-            expect(await service(prepayer).load(ctx, 7)).toMatchObject({ required: false });
-        });
-
-        it('holds an unpaid prepayment order that has no assigned manager', async () => {
+        it('never requests an unpaid prepayment order automatically', async () => {
             unpaid();
             assessed = { limitControlled: false, exceeded: false };
-            expect(await service({ ...prepayer, managerErpId: null }).load(ctx, 7)).toMatchObject({
-                managerDecision: { code: 'CREDIT_NO_MANAGER' },
+            expect(await service(prepayer).load(ctx, 7)).toMatchObject({ required: false });
+            expect(await service({ ...prepayer, creditLimit: 500 }).load(ctx, 7)).toMatchObject({
+                required: false,
             });
+        });
+
+        it('does not request for a paid or card order, even on the explicit action', async () => {
+            assessed = { limitControlled: false, exceeded: false };
+            unpaid({ unpaid: false });
+            expect(await service(prepayer).load(ctx, 7, true)).toMatchObject({ required: false });
+            unpaid({ route: 'after-payment' });
+            expect(await service(prepayer).load(ctx, 7, true)).toMatchObject({ required: false });
+        });
+
+        it('holds an unpaid prepayment order that has no assigned manager on the explicit action', async () => {
+            unpaid();
+            assessed = { limitControlled: false, exceeded: false };
+            expect(
+                await service({ ...prepayer, managerErpId: null }).load(ctx, 7, true),
+            ).toMatchObject({ managerDecision: { code: 'CREDIT_NO_MANAGER' } });
         });
 
         it('keeps the over-limit flow for a customer with a limit', async () => {
