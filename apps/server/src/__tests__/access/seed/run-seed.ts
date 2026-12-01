@@ -12,7 +12,7 @@ import { seedNotifications } from './notification-seed';
 import { seedMasterData } from './erp-import-seed';
 import { seedPortalCustomers } from './portal-customer-seed';
 import { seedPriceTypes } from './price-type-seed';
-import { seedOrders } from './orders-seed';
+import { restorePlacementPolicy, seedOrders } from './orders-seed';
 import { seedRelations } from './relations-seed';
 import { seedSettlements } from './settlement-seed';
 import { readSeedIds, type SeedIds } from './seed-ids';
@@ -36,6 +36,9 @@ export async function runAccessSeed(
     await seedHistory(baseUrl, superadmin, ids);
     await seedPortalCustomers(target);
     const ordering = await seedOrders(target, superadmin, ids.points);
+    // Before the ERP documents: a price adjustment is refused on an order the ERP already has.
+    const approvals = await seedApprovals(baseUrl, superadmin, ordering);
+    await restorePlacementPolicy(baseUrl, superadmin);
     await seedPriceTypes(target, superadmin);
     await seedCategories(target, superadmin);
     await seedSettlements(target);
@@ -44,6 +47,5 @@ export async function runAccessSeed(
     await seedDocuments(target, superadmin, ids.counterparties);
     await seedNotifications(database, ordering.orders);
     await seedExternalApprovals(database, ordering.orders);
-    const approvals = await seedApprovals(baseUrl, superadmin, ordering);
     return { ...ids, ordering, approvals };
 }

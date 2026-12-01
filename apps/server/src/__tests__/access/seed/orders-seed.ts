@@ -1,6 +1,7 @@
 import { gqlOk, login } from '../harness/graphql';
 import type { ImportTarget } from './erp-import-seed';
 import {
+    APPROVAL_REQUESTERS,
     CUSTOMER_PASSWORD,
     ORDERS,
     orderCustomerEmail,
@@ -118,9 +119,17 @@ export async function seedOrders(
         return shop;
     };
     const out = { orders: {}, payments: {} } as OrderSeedIds;
-    for (const plan of ORDERS) {
+    let holding = false;
+    // Orders that wait for a manager are not sent, so a price adjustment can still be requested on them;
+    // the hold stays on until the approvals are seeded (restorePlacementPolicy), so they are not released.
+    const waiting = (plan: OrderPlan): boolean => plan.key in APPROVAL_REQUESTERS;
+    for (const plan of [...ORDERS.filter(p => !waiting(p)), ...ORDERS.filter(waiting)]) {
         const shop = await shopOf(plan.customer);
         const pointId = points[plan.counterparty];
+        if (waiting(plan) && !holding) {
+            await setPlacementConsequence(admin, 'hold');
+            holding = true;
+        }
         const order = await placeOrder(shop, variantId, pointId);
         out.orders[plan.key] = { ...order, pointId };
         if (plan.proformas === 'issued-cancelled') {
@@ -137,6 +146,32 @@ export async function seedOrders(
         }
     }
     return out;
+}
+
+const CASE_FORMS = ['cash', 'bank-transfer'];
+const CASE_FULFILLMENTS = ['pickup', 'delivery'];
+const CASE_TERMS = ['deferred', 'no-terms'];
+
+export async function restorePlacementPolicy(baseUrl: string, superadmin: string): Promise<void> {
+    await setPlacementConsequence(
+        <T>(query: string, variables?: Record<string, unknown>) =>
+            gqlOk<T>(baseUrl, 'admin-api', query, variables, superadmin),
+        'warn',
+    );
+}
+
+async function setPlacementConsequence(admin: Shop, consequence: 'warn' | 'hold'): Promise<void> {
+    for (const form of CASE_FORMS)
+        for (const fulfillment of CASE_FULFILLMENTS)
+            for (const terms of CASE_TERMS)
+                await admin(
+                    `mutation($code: String!, $c: String!) { updateCheckPolicy(input: { checkCode: $code,
+                        stage: "placement", consequence: $c, enabled: true }) { id } }`,
+                    {
+                        code: `payment.confirmation.${form}.${fulfillment}.${terms}`,
+                        c: consequence,
+                    },
+                );
 }
 
 async function pay(shop: Shop, admin: Shop, code: string, key: OrderKey): Promise<SeedPayment> {
