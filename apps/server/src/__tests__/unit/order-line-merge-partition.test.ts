@@ -3,8 +3,8 @@ import { defaultConfig, mergeConfig, type RuntimeVendureConfig } from '@vendure/
 import { MERGE_PARTITION_FIELDS } from '@mivend/plugin-order-identity';
 import { describe, expect, it } from 'vitest';
 
-// Fields that deliberately do not split a merge group (none today).
-const ALLOWED_NOT_IN_PARTITION: string[] = [];
+// Fields that deliberately do not split a merge group: the setter column is added after the merge migration ran.
+const ALLOWED_NOT_IN_PARTITION: string[] = ['manualPriceSetterErpId'];
 
 describe('order_line_identity merge partition', () => {
     it('covers every OrderLine custom field or lists it as allowed', async () => {

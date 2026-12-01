@@ -3,6 +3,7 @@ import type { ApprovalReasonCode } from 'shared';
 import type { ApprovalEvent as MachineEvent } from './approval-state';
 import type { ApprovalResultOutcome } from './approval-event';
 import type { ApprovalDecision } from './approval-event';
+import { DISCOUNT_APPROVAL_TYPE, FLOOR_APPROVAL_TYPE } from './types';
 import type { ExternalApprovalRequestStatus } from './entities/external-approval-request.entity';
 
 export const MAX_REASON_LENGTH = 1000;
@@ -76,12 +77,15 @@ const OUTCOME_REASON: Readonly<
     cancelled: 'APPROVAL_CANCELLED',
 };
 
-export const FLOOR_APPROVAL_TYPE = 'price.below-floor';
+const KIND_REASON: Readonly<Record<string, ApprovalReasonCode>> = {
+    [FLOOR_APPROVAL_TYPE]: 'PRICE_BELOW_FLOOR',
+    [DISCOUNT_APPROVAL_TYPE]: 'DISCOUNT_ABOVE_LIMIT',
+};
 
 export function orderReasonFor(
     outcome: ApprovalResultOutcome,
     approvalType?: string,
 ): ApprovalReasonCode | null {
     if (outcome === 'approved') return null;
-    return approvalType === FLOOR_APPROVAL_TYPE ? 'PRICE_BELOW_FLOOR' : OUTCOME_REASON[outcome];
+    return (approvalType && KIND_REASON[approvalType]) || OUTCOME_REASON[outcome];
 }

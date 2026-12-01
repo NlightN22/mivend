@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ID } from '@vendure/common/lib/shared-types';
 import { Order, OrderService, RequestContext, UserInputError } from '@vendure/core';
+import { AccessScopeService } from '@mivend/plugin-access-control';
 import { OrderLineEditService } from '@mivend/plugin-reservation';
 
 import { reductionRefusal } from './discount-reduction.rule';
@@ -22,6 +23,7 @@ export class OrderLineDiscountService {
         private lineEdit: OrderLineEditService,
         private orderService: OrderService,
         private lineDiscounts: LineDiscountService,
+        private accessScope: AccessScopeService,
     ) {}
 
     reduce(
@@ -44,10 +46,12 @@ export class OrderLineDiscountService {
             });
             if (refusal) throw new UserInputError(REFUSALS[refusal]);
             if (targetUnitPrice === before.effective) return null;
+            const setterErpId = await this.accessScope.getActorErpId(txCtx);
             line.customFields = {
                 ...line.customFields,
                 manualUnitPrice: targetUnitPrice,
                 manualPriceReason: reason ?? null,
+                manualPriceSetterErpId: setterErpId,
             };
             await this.lineEdit.persist(txCtx, order, [line]);
             const after = await this.reloadedDiscount(txCtx, orderId, lineId);
@@ -66,6 +70,7 @@ export class OrderLineDiscountService {
                 ...line.customFields,
                 manualUnitPrice: null,
                 manualPriceReason: null,
+                manualPriceSetterErpId: null,
             };
             await this.lineEdit.persist(txCtx, order, [line]);
             return `Line ${line.productVariant.sku}: manual price removed, back to the automatic price`;

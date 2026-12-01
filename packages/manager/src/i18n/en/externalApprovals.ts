@@ -36,6 +36,7 @@ export default {
         title: 'External approval',
         kind: 'Kind:',
         kindFloor: 'Price below the minimum',
+        kindDiscount: 'Discount above the limit',
         reason: 'Reason:',
         reasonCode: {
             REQUEST_FAILED: 'The approval request could not be delivered',
@@ -50,6 +51,12 @@ export default {
                 'The price check cannot be requested because the customer has no assigned manager. The order is held: assign a manager and the order is sent for approval on its own, or change or cancel the order.',
             CREDIT_NO_MANAGER:
                 'The credit limit is exceeded but the customer has no assigned manager, so the approval cannot be requested. The order is held: assign a manager and the order is sent for approval on its own, or change or cancel the order.',
+            DISCOUNT_ABOVE_LIMIT:
+                'The discount on a line is above the limit of the employee who set it and was not approved. The order is held: change the order or cancel it.',
+            DISCOUNT_PRODUCT_WITHOUT_ERP_ID:
+                'A product with a manual discount has no ERP identifier, so the discount approval cannot be requested. The order is held: ask for the product data to be fixed and change the order, or cancel it.',
+            DISCOUNT_NO_MANAGER:
+                'The discount approval cannot be requested: the price was set by an account with no ERP identity and the customer has no assigned manager. The order is held: assign a manager and the order is sent for approval on its own, or change or cancel the order.',
         },
         hint: {
             AWAITING_APPROVAL: 'The order is not sent to the ERP until the approval arrives.',

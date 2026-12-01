@@ -58,6 +58,7 @@ function build(states: LineDiscount[]): BuildResult {
         lineEdit as never,
         { findOne: vi.fn(async () => ({ lines: [line] })) } as never,
         lineDiscounts as never,
+        { getActorErpId: async () => 'staff-erp-1' } as never,
     );
     return { service, lineEdit, line };
 }
@@ -85,6 +86,7 @@ describe('OrderLineDiscountService.reduce', () => {
         expect(line.customFields).toEqual({
             manualUnitPrice: 90,
             manualPriceReason: 'customer asked',
+            manualPriceSetterErpId: 'staff-erp-1',
         });
         expect(lineEdit.persist).toHaveBeenCalledOnce();
     });
@@ -112,6 +114,10 @@ describe('OrderLineDiscountService.revert', () => {
     it('always clears the manual price, even when the automatic discount is deeper', async () => {
         const { service, line } = build([discount({ effective: 80 })]);
         await service.revert(ctx, 'o', '1');
-        expect(line.customFields).toEqual({ manualUnitPrice: null, manualPriceReason: null });
+        expect(line.customFields).toEqual({
+            manualUnitPrice: null,
+            manualPriceReason: null,
+            manualPriceSetterErpId: null,
+        });
     });
 });

@@ -10,10 +10,6 @@ const floorFinding = {
     checkCode: 'manager.price-adjustment-floor',
     consequence: 'require-approval',
 };
-const limitFinding = {
-    checkCode: 'manager.price-adjustment-discount-limit',
-    consequence: 'require-approval',
-};
 
 function mockCtx(permissions: string[]): RequestContext {
     return {
@@ -73,6 +69,7 @@ describe('PriceAdjustmentService', () => {
             orderService as unknown as OrderService,
             {
                 getActorIdentity: async () => ({ roleCodes: ['r'], branchId: 'b1' }),
+                getActorErpId: async () => 'staff-erp-1',
             } as unknown as AccessScopeService,
             checks as unknown as ChecksService,
             approvalRequestService as unknown as ApprovalRequestService,
@@ -95,7 +92,7 @@ describe('PriceAdjustmentService', () => {
     describe('requestAdjustment', () => {
         it('answers an order outside the scope like a missing one, applying and requesting nothing (#263)', async () => {
             checks.evaluate.mockResolvedValue({
-                findings: [limitFinding],
+                findings: [floorFinding],
                 strongestConsequence: 'require-approval',
             });
             visibleOrders = [];
@@ -180,6 +177,7 @@ describe('PriceAdjustmentService', () => {
             expect(orderService.adjustOrderLine).toHaveBeenCalledWith(ctx, 'order-1', 'line-1', 2, {
                 manualUnitPrice: 9000,
                 manualPriceReason: 'client haggling',
+                manualPriceSetterErpId: 'staff-erp-1',
             });
             expect(approvalRequestService.createRequest).not.toHaveBeenCalled();
         });
@@ -207,36 +205,6 @@ describe('PriceAdjustmentService', () => {
             expect(orderService.adjustOrderLine).toHaveBeenCalled();
         });
 
-        it('creates an ApprovalRequest instead of applying when the policy requires approval', async () => {
-            checks.evaluate.mockResolvedValue({
-                findings: [limitFinding],
-                strongestConsequence: 'require-approval',
-            });
-            const ctx = mockCtx(['RequestPriceAdjustmentApproval']);
-
-            const result = await service.requestAdjustment(
-                ctx,
-                'order-1',
-                'line-1',
-                100,
-                'below floor',
-            );
-
-            expect(orderService.adjustOrderLine).not.toHaveBeenCalled();
-            expect(approvalRequestService.createRequest).toHaveBeenCalledWith(
-                ctx,
-                'priceAdjustmentApproval',
-                expect.objectContaining({
-                    orderId: 'order-1',
-                    orderLineId: 'line-1',
-                    variantId: 'variant-1',
-                    requestedPrice: 100,
-                    justification: 'below floor',
-                }),
-            );
-            expect(result).toEqual({ decision: 'requires-approval', approvalRequestId: 'req-1' });
-        });
-
         it('applies a floor-only finding at once, opens no internal request and applies it through the guarded line edit', async () => {
             checks.evaluate.mockResolvedValue({
                 findings: [floorFinding],
@@ -257,43 +225,27 @@ describe('PriceAdjustmentService', () => {
             );
         });
 
-        it('opens the internal request for the discount limit alone and applies nothing', async () => {
-            checks.evaluate.mockResolvedValue({
-                findings: [limitFinding],
-                strongestConsequence: 'require-approval',
-            });
-            const ctx = mockCtx(['RequestPriceAdjustmentApproval']);
+        it('applies a deep discount directly with the setter ERP id and opens no internal request', async () => {
+            checks.evaluate.mockResolvedValue({ findings: [], strongestConsequence: 'warn' });
 
-            const result = await service.requestAdjustment(ctx, 'order-1', 'line-1', 50);
+            const result = await service.requestAdjustment(
+                mockCtx(['AdjustPriceWithinLimit']),
+                'order-1',
+                'line-1',
+                10,
+            );
 
-            expect(result.decision).toBe('requires-approval');
-            expect(orderService.adjustOrderLine).not.toHaveBeenCalled();
-            expect(lineEdit.edit).not.toHaveBeenCalled();
-        });
-
-        it('with both reasons opens only the discount-limit request', async () => {
-            checks.evaluate.mockResolvedValue({
-                findings: [floorFinding, limitFinding],
-                strongestConsequence: 'require-approval',
-            });
-            const ctx = mockCtx(['RequestPriceAdjustmentApproval']);
-
-            const result = await service.requestAdjustment(ctx, 'order-1', 'line-1', 50);
-
-            expect(result.decision).toBe('requires-approval');
-            expect(approvalRequestService.createRequest).toHaveBeenCalledTimes(1);
-            expect(orderService.adjustOrderLine).not.toHaveBeenCalled();
-        });
-
-        it('rejects requesting approval when the caller lacks RequestPriceAdjustmentApproval', async () => {
-            checks.evaluate.mockResolvedValue({
-                findings: [limitFinding],
-                strongestConsequence: 'require-approval',
-            });
-            const ctx = mockCtx([]);
-
-            await expect(service.requestAdjustment(ctx, 'order-1', 'line-1', 100)).rejects.toThrow(
-                ForbiddenError,
+            expect(result).toEqual({ decision: 'apply-directly', approvalRequestId: null });
+            expect(orderService.adjustOrderLine).toHaveBeenCalledWith(
+                expect.anything(),
+                'order-1',
+                'line-1',
+                2,
+                {
+                    manualUnitPrice: 10,
+                    manualPriceReason: null,
+                    manualPriceSetterErpId: 'staff-erp-1',
+                },
             );
             expect(approvalRequestService.createRequest).not.toHaveBeenCalled();
         });

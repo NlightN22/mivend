@@ -15,6 +15,7 @@ import { CustomerPricingService } from '@mivend/plugin-customer-pricing';
 import {
     CREDIT_SKIP_REASON,
     OrderCreditGuardService,
+    OrderDiscountGuardService,
     OrderFloorGuardService,
     OrderPaymentGuardService,
 } from '@mivend/plugin-external-approvals';
@@ -49,6 +50,7 @@ export class OrderSubmittedBuilder {
         private readonly floorGuard: OrderFloorGuardService,
         private readonly paymentGuard: OrderPaymentGuardService,
         private readonly creditGuard: OrderCreditGuardService,
+        private readonly discountGuard: OrderDiscountGuardService,
     ) {}
 
     async build(ctx: RequestContext, orderId: ID, orderCode: string): Promise<OutboundBuildResult> {
@@ -73,6 +75,9 @@ export class OrderSubmittedBuilder {
             ?.approvalState;
         if (approvalBlocksExport(approvalState)) return outboundSkip(APPROVAL_SKIP_REASON);
         if (await this.floorGuard.blocksSend(ctx, orderId)) {
+            return outboundSkip(APPROVAL_SKIP_REASON);
+        }
+        if (await this.discountGuard.blocksSend(ctx, orderId)) {
             return outboundSkip(APPROVAL_SKIP_REASON);
         }
         if (await this.creditGuard.blocksSend(ctx, orderId)) {

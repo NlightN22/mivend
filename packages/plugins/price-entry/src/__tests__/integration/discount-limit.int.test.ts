@@ -9,12 +9,9 @@ import {
     testRequestContext,
     testSchemaOptions,
 } from 'shared';
-import { CheckRegistry, Finding, MANAGER_STAGES } from '@mivend/plugin-checks';
 
 import { DiscountLimit } from '../../discount-limit.entity';
 import { DiscountLimitService } from '../../discount-limit.service';
-import { PriceAdjustmentLimitCheck } from '../../price-adjustment-limit.check';
-import type { PriceDirection } from '../../price-adjustment-floor.check';
 
 // VendureEntity's primary column needs a bootstrapped EntityIdStrategy; a bare DataSource has none.
 @Entity('discount_limit')
@@ -149,57 +146,5 @@ describe('DiscountLimitService (integration, real Postgres)', () => {
         expect(await service.removeLimit(ctx, '1', 'all', '')).toBe(true);
         expect(await service.removeLimit(ctx, '1', 'all', '')).toBe(false);
         expect(await ceiling('1', 'p-a1')).toBe(0);
-    });
-});
-
-describe('adjust-price limit check against stored limits (integration)', () => {
-    const connection = {
-        getRepository: () => ({
-            findOne: async () => ({ product: { customFields: { externalId: 'p-a1' } } }),
-        }),
-    } as unknown as TransactionalConnection;
-
-    function run(
-        direction: PriceDirection,
-        requestedPrice: number,
-    ): { registry: CheckRegistry; findings: Promise<Finding[]> } {
-        const registry = new CheckRegistry();
-        const check = new PriceAdjustmentLimitCheck(registry, connection, {
-            actorAdministratorId: async () => '1',
-            ceilingsForProducts: service.ceilingsForProducts.bind(service),
-        } as never);
-        check.onModuleInit();
-        return {
-            registry,
-            findings: check.evaluate(
-                {
-                    roleCodes: ['manager'],
-                    branchId: null,
-                    params: {
-                        variantId: 'v1',
-                        requestedPrice,
-                        referencePrice: 100,
-                        direction,
-                    },
-                },
-                { ctx, stage: MANAGER_STAGES.adjustPrice, recipient: null },
-            ),
-        };
-    }
-
-    it('raises a finding whose default consequence is require-approval past the ceiling, where no row means a 0% ceiling', async () => {
-        expect(await run('increases-discount', 50).findings).toHaveLength(1);
-        expect(await run('increases-discount', 100).findings).toEqual([]);
-        await service.setLimit(ctx, '1', 'manufacturer', 'brand-a', 10);
-        const { registry, findings } = run('increases-discount', 50);
-        expect(await findings).toHaveLength(1);
-        const provider = registry.getCheck('manager.price-adjustment-discount-limit');
-        expect(registry.defaultConsequence(provider!, MANAGER_STAGES.adjustPrice)).toBe(
-            'require-approval',
-        );
-        expect(await run('increases-discount', 95).findings).toEqual([]);
-        expect(await run('reduces-discount', 50).findings).toEqual([]);
-        await service.setLimit(ctx, '1', 'manufacturer', 'brand-a', 60);
-        expect(await run('increases-discount', 50).findings).toEqual([]);
     });
 });

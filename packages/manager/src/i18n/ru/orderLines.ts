@@ -123,7 +123,6 @@ const orderLines: typeof en = {
         creditLimitExceeded: 'Заказ превышает доступный кредит покупателя',
         belowFloor: 'Цена за единицу ниже минимальной',
         noFloor: 'Для товара не известна минимальная цена',
-        discountOverLimit: 'Скидка выше вашего лимита',
     },
     checkDetail: {
         line: 'Позиция',

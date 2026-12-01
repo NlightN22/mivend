@@ -30,6 +30,9 @@ export const APPROVAL_REASON_CODES = [
     'FLOOR_PRODUCT_WITHOUT_ERP_ID',
     'FLOOR_NO_MANAGER',
     'CREDIT_NO_MANAGER',
+    'DISCOUNT_ABOVE_LIMIT',
+    'DISCOUNT_PRODUCT_WITHOUT_ERP_ID',
+    'DISCOUNT_NO_MANAGER',
 ] as const;
 export type ApprovalReasonCode = (typeof APPROVAL_REASON_CODES)[number];
 

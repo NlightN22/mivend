@@ -12,6 +12,7 @@ declare module '@vendure/core' {
     interface CustomOrderLineFields {
         manualUnitPrice?: number | null;
         manualPriceReason?: string | null;
+        manualPriceSetterErpId?: string | null;
     }
     interface CustomOrderFields {
         // Declaration-merged: DiscountSetupRulesService matches contract-scoped setups through it,

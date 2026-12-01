@@ -51,7 +51,6 @@ const TITLE_KEYS: Record<string, string> = {
     'credit.limit.exceeded': 'creditLimitExceeded',
     'order.below-floor-price.below-floor': 'belowFloor',
     'order.below-floor-price.no-floor': 'noFloor',
-    'order.discount-over-limit.over-limit': 'discountOverLimit',
 };
 
 // The facts that explain a finding in one line, for the list in the header card and under a line.

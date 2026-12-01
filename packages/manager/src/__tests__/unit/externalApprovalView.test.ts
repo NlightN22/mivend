@@ -11,6 +11,7 @@ import {
     approvalStateLabelKey,
     approvalStateVariant,
     isApprovalCardVisible,
+    isDiscountApprovalReason,
     isFloorApprovalReason,
 } from '../../api/externalApprovalView';
 
@@ -65,6 +66,21 @@ describe('external approval view', () => {
         expect(Object.keys(en.order.reasonCode).sort()).toEqual(
             Object.keys(ru.order.reasonCode).sort(),
         );
+    });
+
+    it('translates the discount reason codes in both languages and recognises the discount kind by them', () => {
+        for (const code of [
+            'DISCOUNT_ABOVE_LIMIT',
+            'DISCOUNT_PRODUCT_WITHOUT_ERP_ID',
+            'DISCOUNT_NO_MANAGER',
+        ]) {
+            expect(approvalReasonView(code).key).toBe(`externalApprovals.order.reasonCode.${code}`);
+            expect(isDiscountApprovalReason(code)).toBe(true);
+            expect(isFloorApprovalReason(code)).toBe(false);
+        }
+        expect(isDiscountApprovalReason('PRICE_BELOW_FLOOR')).toBe(false);
+        expect(en.order.kindDiscount).toBeTruthy();
+        expect(ru.order.kindDiscount).toBeTruthy();
     });
 
     it('splits a problem row into a translated reason and the detail as data', () => {

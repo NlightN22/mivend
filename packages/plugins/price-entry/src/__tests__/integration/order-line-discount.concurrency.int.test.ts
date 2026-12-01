@@ -76,6 +76,7 @@ function buildService(): OrderLineDiscountService {
         lineEdit as never,
         { findOne: async () => ({ lines: [] }) } as never,
         discounts as never,
+        { getActorErpId: async () => null } as never,
     );
 }
 

@@ -22,4 +22,6 @@ export const RESWEEP_HOLD_CODES: readonly ApprovalReasonCode[] = [
     'FLOOR_PRODUCT_WITHOUT_ERP_ID',
     'FLOOR_NO_MANAGER',
     'CREDIT_NO_MANAGER',
+    'DISCOUNT_PRODUCT_WITHOUT_ERP_ID',
+    'DISCOUNT_NO_MANAGER',
 ];

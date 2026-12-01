@@ -34,6 +34,7 @@ export interface PriceAdjustmentResult {
     approvalRequestId: ID | null;
 }
 
+// Payload of requests opened before the discount limit moved to the external approval of the order.
 interface PriceAdjustmentPayload {
     orderId: string;
     orderLineId: string;
@@ -42,8 +43,7 @@ interface PriceAdjustmentPayload {
     justification: string | null;
 }
 
-// The pricing effect applies only after "approved". The floor reason opens no request here: the price is applied
-// and the order-level floor approval (external-approvals) holds the order.
+// The price is applied at once; the order-level external approvals (floor, discount above the limit) hold the order.
 @Injectable()
 export class PriceAdjustmentService {
     constructor(
@@ -103,44 +103,18 @@ export class PriceAdjustmentService {
         if (strongestConsequence === 'block') {
             throw new ForbiddenError();
         }
-        const needsRequest = findings.some(
-            f => f.checkCode !== PRICE_FLOOR_CHECK_CODE && f.consequence === 'require-approval',
-        );
-        const decision: PriceAdjustmentDecision = needsRequest
-            ? 'requires-approval'
-            : 'apply-directly';
-
-        if (decision === 'apply-directly') {
-            const floorHeld = findings.some(f => f.checkCode === PRICE_FLOOR_CHECK_CODE);
-            const allowed = floorHeld
-                ? [
-                      CustomPermission.AdjustPriceWithinLimit.Permission,
-                      CustomPermission.RequestPriceAdjustmentApproval.Permission,
-                  ]
-                : [CustomPermission.AdjustPriceWithinLimit.Permission];
-            if (!allowed.some(permission => ctx.userHasPermissions([permission]))) {
-                throw new ForbiddenError();
-            }
-            await this.applyPrice(ctx, orderId, orderLineId, requestedPrice, justification);
-            return { decision, approvalRequestId: null };
-        }
-
-        if (!ctx.userHasPermissions([CustomPermission.RequestPriceAdjustmentApproval.Permission])) {
+        const floorHeld = findings.some(f => f.checkCode === PRICE_FLOOR_CHECK_CODE);
+        const allowed = floorHeld
+            ? [
+                  CustomPermission.AdjustPriceWithinLimit.Permission,
+                  CustomPermission.RequestPriceAdjustmentApproval.Permission,
+              ]
+            : [CustomPermission.AdjustPriceWithinLimit.Permission];
+        if (!allowed.some(permission => ctx.userHasPermissions([permission]))) {
             throw new ForbiddenError();
         }
-        const payload: PriceAdjustmentPayload = {
-            orderId: String(orderId),
-            orderLineId: String(orderLineId),
-            variantId: String(orderLine.productVariant.id),
-            requestedPrice,
-            justification: justification ?? null,
-        };
-        const request = await this.approvalRequestService.createRequest(
-            ctx,
-            PRICE_ADJUSTMENT_REQUEST_TYPE,
-            payload as unknown as Record<string, unknown>,
-        );
-        return { decision, approvalRequestId: request.id };
+        await this.applyPrice(ctx, orderId, orderLineId, requestedPrice, justification);
+        return { decision: 'apply-directly', approvalRequestId: null };
     }
 
     // decide() only tracks workflow state and never applies business effects, so this wrapper does.
@@ -197,12 +171,17 @@ export class PriceAdjustmentService {
     ): Promise<void> {
         return this.lineEdit.edit(ctx, orderId, 'discount', async (txCtx, order) => {
             const line = this.lineEdit.lineOf(order, orderLineId);
+            const setterErpId = await this.accessScope.getActorErpId(txCtx);
             const result = await this.orderService.adjustOrderLine(
                 txCtx,
                 orderId,
                 orderLineId,
                 line.quantity,
-                { manualUnitPrice: price, manualPriceReason: justification ?? null },
+                {
+                    manualUnitPrice: price,
+                    manualPriceReason: justification ?? null,
+                    manualPriceSetterErpId: setterErpId,
+                },
             );
             if ('errorCode' in result) {
                 throw new InternalServerError(result.message);

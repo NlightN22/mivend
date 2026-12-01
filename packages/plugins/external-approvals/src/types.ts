@@ -4,6 +4,7 @@ export const EXTERNAL_APPROVALS_OPTIONS = Symbol('EXTERNAL_APPROVALS_OPTIONS');
 
 export const CREDIT_APPROVAL_TYPE = 'credit.limit-exceeded';
 export const FLOOR_APPROVAL_TYPE = 'price.below-floor';
+export const DISCOUNT_APPROVAL_TYPE = 'discount.above-limit';
 
 export interface ExternalApprovalsOptions {
     instanceType: 'central' | 'branch';

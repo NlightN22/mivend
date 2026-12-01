@@ -1,13 +1,7 @@
 import { tr } from './lazyLabels';
 import type { FindingConsequence } from './findingConsequence';
 import type { OrderCheckFinding } from './orderCheckMessages';
-import {
-    BELOW_FLOOR_CODE,
-    CONTRACT_CODE,
-    DISCOUNT_LIMIT_CODE,
-    STOCK_CODE,
-    listedFindings,
-} from './orderLineChecks';
+import { BELOW_FLOOR_CODE, CONTRACT_CODE, STOCK_CODE, listedFindings } from './orderLineChecks';
 import type { OrderLineRow } from './orderLineRows';
 import type { LineNotes, Note } from './orderPanelNotes';
 
@@ -120,9 +114,9 @@ export function lineProblems(
         [
             'discount',
             cell(
-                of([DISCOUNT_LIMIT_CODE]),
+                [],
                 consequences,
-                row.discountOverLimit && !of([DISCOUNT_LIMIT_CODE]).length
+                row.discountOverLimit
                     ? [
                           {
                               tone: 'orange',

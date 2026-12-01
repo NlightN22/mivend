@@ -46,8 +46,6 @@ import { DiscountLimitService } from './discount-limit.service';
 import { DiscountLimitScopeOptionsService } from './discount-limit-scope-options.service';
 import { LineDiscountService } from './line-discount.service';
 import { OrderLineDiscountService } from './order-line-discount.service';
-import { OrderDiscountLimitCheck } from './order-discount-limit.check';
-import { PriceAdjustmentLimitCheck } from './price-adjustment-limit.check';
 import { PriceAdjustmentEligibilityRegistrar } from './price-adjustment-eligibility.registrar';
 import { PriceAdjustmentResolver } from './price-adjustment.resolver';
 import { DiscountGrantResolver } from './discount-grant.resolver';
@@ -55,6 +53,7 @@ import { DiscountRegistryResolver } from './discount-registry.resolver';
 import { PriceEntryService } from './price-entry.service';
 import { FloorPriceService } from './floor-price.service';
 import { OrderFloorFactsService } from './order-floor-facts.service';
+import { OrderManualDiscountFactsService } from './order-manual-discount-facts.service';
 import { DiscountRuleService } from './discount-rule.service';
 import { PromoDiscountRuleService } from './promo-discount-rule.service';
 import { DiscountConditionKindBootstrapService } from './discount-condition-kind-bootstrap.service';
@@ -125,6 +124,7 @@ import { GrantedDiscountService } from './granted-discount.service';
         PriceEntryService,
         FloorPriceService,
         OrderFloorFactsService,
+        OrderManualDiscountFactsService,
         DiscountRuleService,
         PromoDiscountRuleService,
         DiscountSetupService,
@@ -150,12 +150,11 @@ import { GrantedDiscountService } from './granted-discount.service';
         DiscountLimitService,
         LineDiscountService,
         OrderLineDiscountService,
-        OrderDiscountLimitCheck,
-        PriceAdjustmentLimitCheck,
     ],
     exports: [
         PriceEntryService,
         OrderFloorFactsService,
+        OrderManualDiscountFactsService,
         DiscountRuleService,
         PromoDiscountRuleService,
         DiscountSetupService,
@@ -192,6 +191,15 @@ import { GrantedDiscountService } from './granted-discount.service';
                 public: false,
                 nullable: true,
                 label: [{ languageCode: LanguageCode.en, value: 'Manual price override reason' }],
+            },
+            {
+                name: 'manualPriceSetterErpId',
+                type: 'string' as const,
+                public: false,
+                nullable: true,
+                label: [
+                    { languageCode: LanguageCode.en, value: 'ERP id of the manual price setter' },
+                ],
             },
         ];
         return config;

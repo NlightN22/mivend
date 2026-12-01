@@ -16,6 +16,15 @@ const APPROVAL_REASON_CODES: readonly string[] = [
     'FLOOR_PRODUCT_WITHOUT_ERP_ID',
     'FLOOR_NO_MANAGER',
     'CREDIT_NO_MANAGER',
+    'DISCOUNT_ABOVE_LIMIT',
+    'DISCOUNT_PRODUCT_WITHOUT_ERP_ID',
+    'DISCOUNT_NO_MANAGER',
+];
+
+const DISCOUNT_REASON_CODES: readonly string[] = [
+    'DISCOUNT_ABOVE_LIMIT',
+    'DISCOUNT_PRODUCT_WITHOUT_ERP_ID',
+    'DISCOUNT_NO_MANAGER',
 ];
 
 const FLOOR_REASON_CODES: readonly string[] = [
@@ -97,4 +106,8 @@ export function approvalHintKey(state: string): string {
 // The order detail carries no approval type; the floor reason codes only occur for the price-below-floor approval.
 export function isFloorApprovalReason(reason: string | null | undefined): boolean {
     return !!reason && FLOOR_REASON_CODES.includes(reason);
+}
+
+export function isDiscountApprovalReason(reason: string | null | undefined): boolean {
+    return !!reason && DISCOUNT_REASON_CODES.includes(reason);
 }

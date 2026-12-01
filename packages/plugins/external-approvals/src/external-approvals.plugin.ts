@@ -45,9 +45,12 @@ import { APPROVAL_KINDS } from './approval-kind';
 import type { ApprovalKind } from './approval-kind';
 import { CreditApprovalKind } from './credit-approval-kind';
 import { CreditFactsService } from './credit-facts.service';
+import { DiscountApprovalKind } from './discount-approval-kind';
+import { DiscountFactsService } from './discount-facts.service';
 import { FloorApprovalKind } from './floor-approval-kind';
 import { FloorFactsService } from './floor-facts.service';
 import { OrderCreditGuardService } from './order-credit-guard.service';
+import { OrderDiscountGuardService } from './order-discount-guard.service';
 import { OrderFloorGuardService } from './order-floor-guard.service';
 import { OrderPaymentGuardService } from './order-payment-guard.service';
 import { ExternalApprovalRequestService } from './external-approval-request.service';
@@ -112,7 +115,12 @@ declare module '@vendure/core' {
         ExternalTransferApprovalRequest,
         ExternalTerritoryTaskEpisode,
     ],
-    exports: [OrderFloorGuardService, OrderPaymentGuardService, OrderCreditGuardService],
+    exports: [
+        OrderFloorGuardService,
+        OrderDiscountGuardService,
+        OrderPaymentGuardService,
+        OrderCreditGuardService,
+    ],
     providers: [
         { provide: EXTERNAL_APPROVALS_OPTIONS, useFactory: () => ExternalApprovalsPlugin.options },
         ApprovalsClient,
@@ -122,15 +130,19 @@ declare module '@vendure/core' {
         FloorFactsService,
         FloorApprovalKind,
         OrderFloorGuardService,
+        DiscountFactsService,
+        DiscountApprovalKind,
+        OrderDiscountGuardService,
         OrderPaymentGuardService,
         OrderCreditGuardService,
         {
             provide: APPROVAL_KINDS,
-            useFactory: (credit: CreditApprovalKind, floor: FloorApprovalKind): ApprovalKind[] => [
-                credit,
-                floor,
-            ],
-            inject: [CreditApprovalKind, FloorApprovalKind],
+            useFactory: (
+                credit: CreditApprovalKind,
+                floor: FloorApprovalKind,
+                discount: DiscountApprovalKind,
+            ): ApprovalKind[] => [credit, floor, discount],
+            inject: [CreditApprovalKind, FloorApprovalKind, DiscountApprovalKind],
         },
         ExternalApprovalRequestService,
         OrderPlacedApprovalListener,

@@ -80,6 +80,7 @@ function makeBuilder(options: {
     contract?: { erpId: string; organizationId: string } | null;
     packagesOnly?: boolean;
     floorBlocked?: boolean;
+    discountBlocked?: boolean;
     paymentBlocked?: boolean;
     creditBlocked?: boolean;
     priorOutboxEntries?: Array<{ payload: { orderId?: string }; status: string }>;
@@ -157,6 +158,7 @@ function makeBuilder(options: {
         { blocksSend: vi.fn().mockResolvedValue(options.floorBlocked === true) } as never,
         { blocksSend: vi.fn().mockResolvedValue(options.paymentBlocked === true) } as never,
         { blocksSend: vi.fn().mockResolvedValue(options.creditBlocked === true) } as never,
+        { blocksSend: vi.fn().mockResolvedValue(options.discountBlocked === true) } as never,
     );
 }
 
@@ -610,6 +612,32 @@ describe('OrderSubmittedBuilder', () => {
             counterparty: { erpId: 'counterparty-1' },
             priceType: { externalId: 'price-type-wholesale' },
             floorBlocked: true,
+        });
+
+        expect(await build(builder)).toEqual({ kind: 'skip', reason: APPROVAL_SKIP_REASON });
+    });
+
+    it('skips an order the discount guard blocks even though its approval state is not blocking', async () => {
+        const line: TestLine = {
+            id: 'line-1',
+            quantity: 2,
+            productVariant: { productId: 'variant-product-1' },
+        };
+        const builder = makeBuilder({
+            order: makeOrder([line]),
+            reservations: [
+                {
+                    orderLineId: 'line-1',
+                    stockLocationId: 'location-1',
+                    status: 'active',
+                    expiresAt: new Date('2026-10-09T10:00:00.000Z'),
+                },
+            ],
+            warehouseErpIdByLocationId: { 'location-1': 'wh-1' },
+            productExternalIds: { 'variant-product-1': 'product-1' },
+            counterparty: { erpId: 'counterparty-1' },
+            priceType: { externalId: 'price-type-wholesale' },
+            discountBlocked: true,
         });
 
         expect(await build(builder)).toEqual({ kind: 'skip', reason: APPROVAL_SKIP_REASON });

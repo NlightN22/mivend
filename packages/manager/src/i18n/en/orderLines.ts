@@ -120,7 +120,6 @@ export default {
         creditLimitExceeded: "The order exceeds the buyer's available credit",
         belowFloor: 'The unit price is below the floor price',
         noFloor: 'The product has no known floor price',
-        discountOverLimit: 'The discount is above your limit',
     },
     checkDetail: {
         line: 'Line',

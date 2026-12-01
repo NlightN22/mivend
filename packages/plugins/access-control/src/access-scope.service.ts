@@ -59,6 +59,13 @@ export class AccessScopeService {
         return customFields?.departmentId ?? null;
     }
 
+    // The ERP id the acting administrator was anchored on; null for a login without one (superadmin).
+    async getActorErpId(ctx: RequestContext): Promise<string | null> {
+        const admin = await this.getAdministrator(ctx);
+        const customFields = admin?.customFields as { erpId?: string | null } | undefined;
+        return customFields?.erpId ?? null;
+    }
+
     // All the acting administrator's role codes (a limit is the most permissive among them) and branch.
     async getActorIdentity(
         ctx: RequestContext,
