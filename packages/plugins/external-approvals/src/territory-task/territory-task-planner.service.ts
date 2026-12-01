@@ -14,18 +14,19 @@ import {
     idempotencyKeyOf,
     toTaskItems,
 } from './territory-task-body';
+import type { TaskSubject } from './territory-task-body';
 import { TERRITORY_TASK_NOTIFICATION_TYPE } from './territory-task-type.registrar';
-import { planDepartment } from './territory-task-plan';
+import { planSubject } from './territory-task-plan';
 import type { EpisodeState } from './territory-task-plan';
 
-export const territoryTaskLockKey = (departmentErpId: string): string =>
-    `territory-task:${departmentErpId}`;
+export const territoryTaskLockKey = (subjectErpId: string): string =>
+    `territory-task:${subjectErpId}`;
 
 const PENDING_COLUMNS = `"pendingBody" = $3, "pendingHash" = $4, "pendingCloses" = $5, "idempotencyKey" = $6,
     "itemsTotal" = $7, "sendStatus" = 'queued', "nextRetryAt" = now(), "retryCount" = 0,
     "firstFailedAt" = NULL, "lastError" = NULL, "httpStatus" = NULL, "updatedAt" = now()`;
 
-// Decides under the department lock and only queues the request; the sender calls Work with no lock held.
+// Decides under the recipient lock and only queues the request; the sender calls Work with no lock held.
 @Injectable()
 export class TerritoryTaskPlannerService {
     constructor(
@@ -36,52 +37,52 @@ export class TerritoryTaskPlannerService {
         @Inject(EXTERNAL_APPROVALS_OPTIONS) private readonly options: ExternalApprovalsOptions,
     ) {}
 
-    async planAll(): Promise<{ departments: number; queued: number }> {
+    async planAll(): Promise<{ recipients: number; queued: number }> {
         const ctx = await this.requestContextService.create({ apiType: 'admin' });
         if (!(await this.settings.isEnabled(ctx, TERRITORY_TASK_NOTIFICATION_TYPE))) {
-            return { departments: 0, queued: 0 };
+            return { recipients: 0, queued: 0 };
         }
-        const open = await ctxQueryBounded<{ departmentErpId: string }>(
+        const open = await ctxQueryBounded<{ kind: TaskSubject['kind']; id: string }>(
             this.connection,
             ctx,
-            `SELECT DISTINCT "departmentErpId" FROM external_territory_task_episode WHERE status = 'open'`,
+            `SELECT DISTINCT "subjectKind" AS kind, "subjectErpId" AS id FROM external_territory_task_episode WHERE status = 'open'`,
             [],
             50_000,
         );
-        const departments = new Set([
-            ...(await this.feed.departmentsWithUnassigned(ctx)),
-            ...open.map(row => row.departmentErpId),
-        ]);
+        const subjects = new Map<string, TaskSubject>();
+        for (const subject of [...(await this.feed.recipientsWithUnassigned(ctx)), ...open]) {
+            subjects.set(`${subject.kind}:${subject.id}`, subject);
+        }
         let queued = 0;
         const failures: string[] = [];
-        for (const department of departments) {
+        for (const subject of subjects.values()) {
             try {
-                if (await this.planOne(ctx, department)) queued += 1;
+                if (await this.planOne(ctx, subject)) queued += 1;
             } catch (error) {
                 const text = error instanceof Error ? error.message : String(error);
                 Logger.error(
-                    `Territory task planning failed for ${department}: ${text}`,
+                    `Territory task planning failed for ${subject.id}: ${text}`,
                     loggerCtx,
                 );
-                failures.push(department);
+                failures.push(subject.id);
             }
         }
         if (failures.length > 0) {
-            throw new Error(`Territory task planning failed for ${failures.length} department(s)`);
+            throw new Error(`Territory task planning failed for ${failures.length} recipient(s)`);
         }
-        return { departments: departments.size, queued };
+        return { recipients: subjects.size, queued };
     }
 
-    planOne(ctx: RequestContext, departmentErpId: string): Promise<boolean> {
+    planOne(ctx: RequestContext, subject: TaskSubject): Promise<boolean> {
         return withAggregateLock(
             this.connection,
             ctx,
-            territoryTaskLockKey(departmentErpId),
+            territoryTaskLockKey(subject.id),
             async txCtx => {
                 if (!(await this.settings.isEnabled(txCtx, TERRITORY_TASK_NOTIFICATION_TYPE))) {
                     return false;
                 }
-                const list = await this.feed.listForDepartment(txCtx, departmentErpId);
+                const list = await this.feed.listForRecipient(txCtx, subject);
                 const items = toTaskItems(list);
                 const hash = contentHash(items);
                 const [latest] = await ctxQuery<EpisodeState[]>(
@@ -89,10 +90,10 @@ export class TerritoryTaskPlannerService {
                     txCtx,
                     `SELECT episode, status, revision, "ackedHash", "sendStatus"
                        FROM external_territory_task_episode
-                      WHERE "departmentErpId" = $1 ORDER BY episode DESC LIMIT 1`,
-                    [departmentErpId],
+                      WHERE "subjectErpId" = $1 ORDER BY episode DESC LIMIT 1`,
+                    [subject.id],
                 );
-                const decision = planDepartment(latest ?? null, list.length, hash);
+                const decision = planSubject(latest ?? null, list.length, hash);
                 if (decision.kind === 'skip') return false;
                 if (decision.kind === 'close-local') {
                     await ctxQuery(
@@ -100,19 +101,21 @@ export class TerritoryTaskPlannerService {
                         txCtx,
                         `UPDATE external_territory_task_episode
                             SET status = 'closed', "closedOutcome" = 'auto-closed', "updatedAt" = now()
-                          WHERE "departmentErpId" = $1 AND episode = $2`,
-                        [departmentErpId, latest.episode],
+                          WHERE "subjectErpId" = $1 AND episode = $2`,
+                        [subject.id, latest.episode],
                     );
                     return false;
                 }
                 const episode = decision.kind === 'new-episode' ? decision.episode : latest.episode;
-                const businessKey = businessKeyOf(departmentErpId, episode);
+                const businessKey = businessKeyOf(subject.id, episode);
                 const body = buildTerritoryTaskBody({
                     sourceId: this.options.sourceId ?? DEFAULT_SOURCE_ID,
                     managerPublicUrl: this.options.managerPublicUrl,
-                    departmentErpId,
+                    subject,
                     departmentName:
-                        (await this.feed.departmentName(txCtx, departmentErpId)) ?? departmentErpId,
+                        subject.kind === 'department'
+                            ? await this.feed.departmentName(txCtx, subject.id)
+                            : null,
                     episode,
                     revision: decision.revision,
                     items: decision.kind === 'send' && decision.closes ? [] : items,
@@ -130,19 +133,19 @@ export class TerritoryTaskPlannerService {
                         this.connection,
                         txCtx,
                         `INSERT INTO external_territory_task_episode
-                            (uuid, "departmentErpId", episode, "businessKey", status, revision,
+                            (uuid, "subjectErpId", "subjectKind", episode, "businessKey", status, revision,
                              "pendingBody", "pendingHash", "pendingCloses", "idempotencyKey", "itemsTotal",
                              "sendStatus", "nextRetryAt")
-                         VALUES (gen_random_uuid(), $1, $2, $3, 'open', 1, $4, $5, $6, $7, $8, 'queued', now())`,
-                        [departmentErpId, episode, businessKey, ...pending],
+                         VALUES (gen_random_uuid(), $1, $9, $2, $3, 'open', 1, $4, $5, $6, $7, $8, 'queued', now())`,
+                        [subject.id, episode, businessKey, ...pending, subject.kind],
                     );
                 } else {
                     await ctxQuery(
                         this.connection,
                         txCtx,
                         `UPDATE external_territory_task_episode SET revision = $8, ${PENDING_COLUMNS}
-                          WHERE "departmentErpId" = $1 AND episode = $2`,
-                        [departmentErpId, episode, ...pending, decision.revision],
+                          WHERE "subjectErpId" = $1 AND episode = $2`,
+                        [subject.id, episode, ...pending, decision.revision],
                     );
                 }
                 return true;

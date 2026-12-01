@@ -14,8 +14,8 @@ export type PlanDecision =
     | { kind: 'send'; revision: number; closes: boolean }
     | { kind: 'close-local' };
 
-// Decides what one daily pass does for a department from its latest episode and the current list.
-export function planDepartment(
+// Decides what one daily pass does for one recipient from its latest episode and the current list.
+export function planSubject(
     latest: EpisodeState | null,
     itemsCount: number,
     hash: string,

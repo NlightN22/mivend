@@ -592,8 +592,7 @@ Counterparty, order and document visibility keep the branch rules below. Everyth
 responsibility (territories, coverage and control lists, Work task grouping, manager cards, approvals) must follow
 the reporting hierarchy: the head and all subordinates down the chain at any depth, whatever department, branch or
 territory they sit in. The source is the `employee-manager` stream (`managerUserIds` point up from the subordinate).
-The department stays a reporting cut (for example in plans), never an access rule. Built in #445 for territories (visibility, head and assignee, coverage lists); the manager cards follow it too; the Work task
-grouping still uses the department until Work accepts an explicit assignee.
+The department stays a reporting cut (for example in plans), never an access rule. Built in #445 for territories (visibility, head and assignee, coverage lists, the Work task recipient) and the manager cards.
 
 ### Branch scope is the only real filtering axis — `departmentId` never gates anything
 

@@ -32,7 +32,8 @@ export class TerritoryTaskSenderService {
         for (const row of rows) {
             const plan = planRecord(row, await this.send(row), new Date());
             const recorded = await this.record(ctx, row, plan);
-            if (recorded && plan.replan) await this.planner.planOne(ctx, row.departmentErpId);
+            if (recorded && plan.replan)
+                await this.planner.planOne(ctx, { kind: row.subjectKind, id: row.subjectErpId });
         }
         return { claimed: rows.length };
     }
@@ -50,7 +51,7 @@ export class TerritoryTaskSenderService {
                  UPDATE external_territory_task_episode r
                     SET "sendStatus" = 'sent', "nextRetryAt" = $2, "updatedAt" = now()
                    FROM due WHERE r.id = due.id
-                 RETURNING r.id, r."departmentErpId", r.revision, r."idempotencyKey", r."pendingBody",
+                 RETURNING r.id, r."subjectErpId", r."subjectKind", r.revision, r."idempotencyKey", r."pendingBody",
                            r."pendingHash", r."pendingCloses", r."retryCount", r."firstFailedAt")
                  SELECT * FROM claimed`,
                 [now, new Date(now.getTime() + LEASE_MS)],
@@ -80,7 +81,7 @@ export class TerritoryTaskSenderService {
         return withAggregateLock(
             this.connection,
             ctx,
-            territoryTaskLockKey(row.departmentErpId),
+            territoryTaskLockKey(row.subjectErpId),
             async txCtx => {
                 const updated = await ctxQuery<Array<{ id: number }>>(
                     this.connection,
@@ -115,7 +116,7 @@ export class TerritoryTaskSenderService {
                 );
                 if (updated.length > 0 && plan.sendStatus === 'failed') {
                     Logger.error(
-                        `Territory task ${row.departmentErpId} rev ${row.revision} failed: ${plan.lastError}`,
+                        `Territory task ${row.subjectErpId} rev ${row.revision} failed: ${plan.lastError}`,
                         loggerCtx,
                     );
                 }

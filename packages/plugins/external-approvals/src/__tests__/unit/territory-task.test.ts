@@ -9,7 +9,7 @@ import {
     toTaskItems,
 } from '../../territory-task/territory-task-body';
 import { parseClosed } from '../../territory-task/territory-task-close.handler';
-import { planDepartment } from '../../territory-task/territory-task-plan';
+import { planSubject } from '../../territory-task/territory-task-plan';
 import type { EpisodeState } from '../../territory-task/territory-task-plan';
 import {
     mapTaskResponse,
@@ -26,46 +26,46 @@ const open = (over: Partial<EpisodeState> = {}): EpisodeState => ({
     ...over,
 });
 
-describe('planDepartment', () => {
+describe('planSubject', () => {
     it('opens the first episode at revision 1', () => {
-        expect(planDepartment(null, 3, 'h')).toEqual({
+        expect(planSubject(null, 3, 'h')).toEqual({
             kind: 'new-episode',
             episode: 1,
             revision: 1,
         });
     });
     it('reports nothing for an empty list without an open episode', () => {
-        expect(planDepartment(null, 0, 'h').kind).toBe('skip');
-        expect(planDepartment(open({ status: 'closed' }), 0, 'h').kind).toBe('skip');
+        expect(planSubject(null, 0, 'h').kind).toBe('skip');
+        expect(planSubject(open({ status: 'closed' }), 0, 'h').kind).toBe('skip');
     });
     it('starts a new episode after the previous one closed', () => {
-        expect(planDepartment(open({ status: 'closed', episode: 4 }), 2, 'h')).toMatchObject({
+        expect(planSubject(open({ status: 'closed', episode: 4 }), 2, 'h')).toMatchObject({
             kind: 'new-episode',
             episode: 5,
         });
     });
     it('does not resend unchanged content', () => {
-        expect(planDepartment(open(), 2, 'h1')).toEqual({ kind: 'skip', reason: 'unchanged' });
+        expect(planSubject(open(), 2, 'h1')).toEqual({ kind: 'skip', reason: 'unchanged' });
     });
     it('sends the next revision when content changed or the last send failed', () => {
-        expect(planDepartment(open(), 2, 'h2')).toEqual({
+        expect(planSubject(open(), 2, 'h2')).toEqual({
             kind: 'send',
             revision: 3,
             closes: false,
         });
-        expect(planDepartment(open({ sendStatus: 'failed' }), 2, 'h1')).toMatchObject({
+        expect(planSubject(open({ sendStatus: 'failed' }), 2, 'h1')).toMatchObject({
             kind: 'send',
         });
     });
     it('waits while a request is in flight', () => {
-        expect(planDepartment(open({ sendStatus: 'sent' }), 2, 'h2')).toEqual({
+        expect(planSubject(open({ sendStatus: 'sent' }), 2, 'h2')).toEqual({
             kind: 'skip',
             reason: 'in-flight',
         });
     });
     it('sends the empty list once to close, or closes locally when never delivered', () => {
-        expect(planDepartment(open(), 0, 'e')).toEqual({ kind: 'send', revision: 3, closes: true });
-        expect(planDepartment(open({ ackedHash: null }), 0, 'e')).toEqual({ kind: 'close-local' });
+        expect(planSubject(open(), 0, 'e')).toEqual({ kind: 'send', revision: 3, closes: true });
+        expect(planSubject(open({ ackedHash: null }), 0, 'e')).toEqual({ kind: 'close-local' });
     });
 });
 
@@ -88,7 +88,7 @@ describe('body', () => {
         const body = buildTerritoryTaskBody({
             sourceId: 'mivend',
             managerPublicUrl: 'https://manager.example.com',
-            departmentErpId: 'dept-1',
+            subject: { kind: 'department', id: 'dept-1' },
             departmentName: 'Department 1',
             episode: 2,
             revision: 3,
@@ -103,11 +103,27 @@ describe('body', () => {
         });
         expect(body.documentUrl).toBe('https://manager.example.com/territory-coverage');
     });
+    it('names a person, not a department, when the task is for a head', () => {
+        const body = buildTerritoryTaskBody({
+            sourceId: 'mivend',
+            managerPublicUrl: 'https://manager.example.com',
+            subject: { kind: 'assignee', id: 'head-1' },
+            departmentName: null,
+            episode: 2,
+            revision: 1,
+            items: [],
+        });
+        expect(body).toMatchObject({
+            businessKey: 'head-1:2',
+            assignee: { system: 'erp', id: 'head-1' },
+        });
+        expect(body).not.toHaveProperty('department');
+    });
     it('omits a non-https link', () => {
         const body = buildTerritoryTaskBody({
             sourceId: 'mivend',
             managerPublicUrl: 'http://manager.example.com',
-            departmentErpId: 'd',
+            subject: { kind: 'department', id: 'd' },
             departmentName: 'D',
             episode: 1,
             revision: 1,
@@ -125,7 +141,8 @@ describe('body', () => {
 describe('Work answers', () => {
     const row: ClaimedEpisode = {
         id: 1,
-        departmentErpId: 'd',
+        subjectErpId: 'd',
+        subjectKind: 'department',
         revision: 2,
         idempotencyKey: 'k',
         pendingBody: {},

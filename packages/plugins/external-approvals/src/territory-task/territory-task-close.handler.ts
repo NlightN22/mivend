@@ -47,10 +47,10 @@ export class TerritoryTaskCloseHandler {
             Logger.warn('Rejected an action-task.closed message: invalid payload', loggerCtx);
             return 'rejected';
         }
-        const [found] = await ctxQueryBounded<{ departmentErpId: string }>(
+        const [found] = await ctxQueryBounded<{ subjectErpId: string }>(
             this.connection,
             ctx,
-            `SELECT "departmentErpId" FROM external_territory_task_episode WHERE "businessKey" = $1`,
+            `SELECT "subjectErpId" FROM external_territory_task_episode WHERE "businessKey" = $1`,
             [event.businessKey],
             1,
         );
@@ -58,7 +58,7 @@ export class TerritoryTaskCloseHandler {
         return withAggregateLock(
             this.connection,
             ctx,
-            territoryTaskLockKey(found.departmentErpId),
+            territoryTaskLockKey(found.subjectErpId),
             async txCtx => {
                 const updated = await ctxQuery<Array<{ id: number }>>(
                     this.connection,

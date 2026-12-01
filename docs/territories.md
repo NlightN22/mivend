@@ -150,14 +150,16 @@ counterparty's last record in the channel ended, or from its creation. The list 
 ## Escalation
 
 The external Work service owns the task, the head lookup and the escalation (to the general director after its
-configured delay); mivend only reports the list. One Work task exists per department and episode
-(`territory.unassigned`, business key `<department>:<episode>`). The `external-approvals` plugin keeps the state in
+configured delay); mivend decides who the task is for and reports the list. One Work task exists per recipient and episode
+(`territory.unassigned`, business key `<recipient>:<episode>`). The recipient of a counterparty without a territory is the head one step above its ERP manager in
+the reporting hierarchy (`assignee {system: erp, id}`); with no head the manager's own id (Work walks up the chain, finally the general director); with no manager at all the
+counterparty's department, which Work resolves to its head. Work answers an unknown or inactive assignee by going up the chain, not with an error. The `external-approvals` plugin keeps the state in
 `external_territory_task_episode` (episode, last revision, last acknowledged content hash, open or closed, outcome, the
 outbox of the next revision):
 
 - Sending is controlled by the notification type `territory.unassigned` (System settings, Notifications, `docs/external-approvals.md`): no enabling date, nothing is sent and no episode opens; a cleared date stops new sends without closing open tasks.
-- A daily scheduled task (central only) reads, under the lock `territory-task:<department>`, the full list of the
-  department's active watched counterparties without a current territory in their watched channels (the data of the coverage page,
+- A daily scheduled task (central only) reads, under the lock `territory-task:<recipient>`, the full list of the
+  recipient's active watched counterparties without a current territory in their watched channels (the data of the coverage page,
   longest wait first, at most 500 rows are sent), and queues the next revision only when the content changed. The send
   runs later through the shared Work client (API key, deterministic `Idempotency-Key` per episode and revision, retry
   with backoff) with no lock held.
@@ -171,6 +173,5 @@ outbox of the next revision):
 
 ## Known follow-ups
 
-- The Work task grouping and the department-based feed still follow the department (`departmentId`); they move to the
-  head found in the reporting hierarchy once Work accepts an explicit assignee (#445, `docs/access-control.md` "Reporting hierarchy").
+- The three counterparties without an ERP manager are sent by department, not by person; the owner decides what happens to them (#445).
 - Release grants for the new rights use release 1.1.70.

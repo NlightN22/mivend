@@ -16,7 +16,7 @@ export interface UnassignedFeedItem {
 
 const FEED_CEILING = 50_000;
 
-// Same rows as the coverage "Without territory" list, but for one department across all its channels and without a caller scope.
+// Same rows as the coverage "Without territory" list, across all channels and without a caller scope.
 const BASE = `FROM ${CONTROLLED_GROUPS_SQL} cg
     JOIN "sales_channel" ch ON ch."id" = cg."channelId"
     JOIN "counterparty" c ON c."erpGroupLabel" = cg."groupErpId"
@@ -27,19 +27,34 @@ const BASE = `FROM ${CONTROLLED_GROUPS_SQL} cg
       AND NOT EXISTS (SELECT 1 FROM "territory_member" om WHERE om."counterpartyId" = c.id
             AND om."channelId" = ch.id AND (om."validTo" IS NULL OR om."validTo" > $1::date))`;
 
+export interface UnassignedRecipient {
+    kind: 'assignee' | 'department';
+    id: string;
+}
+
+// The head one step above the counterparty's ERP manager; with no head the manager's own id (Work then walks up the chain);
+// with no manager at all the department, which Work resolves to its head.
+const HEAD_SQL = `(SELECT em."managerErpIds"[1] FROM "employee_manager" em WHERE em."erpId" = c."managerErpId"
+    AND em."isActive" = true AND em."isDeleted" = false AND cardinality(em."managerErpIds") > 0)`;
+const ASSIGNEE_SQL = `COALESCE(${HEAD_SQL}, c."managerErpId")`;
+const RECIPIENT_FILTER = (kindParam: string, idParam: string): string =>
+    `AND (CASE WHEN ${ASSIGNEE_SQL} IS NOT NULL THEN 'assignee' ELSE 'department' END) = ${kindParam}
+     AND COALESCE(${ASSIGNEE_SQL}, c."departmentId") = ${idParam}`;
+
 @Injectable()
 export class TerritoryUnassignedFeedService {
     constructor(private readonly connection: TransactionalConnection) {}
 
-    async departmentsWithUnassigned(ctx: RequestContext): Promise<string[]> {
-        const rows = await ctxQueryBounded<{ departmentErpId: string }>(
+    async recipientsWithUnassigned(ctx: RequestContext): Promise<UnassignedRecipient[]> {
+        return ctxQueryBounded<UnassignedRecipient>(
             this.connection,
             ctx,
-            `SELECT DISTINCT c."departmentId" AS "departmentErpId" ${BASE} AND c."departmentId" IS NOT NULL`,
+            `SELECT DISTINCT CASE WHEN ${ASSIGNEE_SQL} IS NOT NULL THEN 'assignee' ELSE 'department' END AS "kind",
+                    COALESCE(${ASSIGNEE_SQL}, c."departmentId") AS "id"
+             ${BASE} AND COALESCE(${ASSIGNEE_SQL}, c."departmentId") IS NOT NULL`,
             [todayIso()],
             FEED_CEILING,
         );
-        return rows.map(row => row.departmentErpId);
     }
 
     async departmentName(ctx: RequestContext, departmentErpId: string): Promise<string | null> {
@@ -53,9 +68,9 @@ export class TerritoryUnassignedFeedService {
         return rows[0]?.name ?? null;
     }
 
-    async listForDepartment(
+    async listForRecipient(
         ctx: RequestContext,
-        departmentErpId: string,
+        recipient: UnassignedRecipient,
     ): Promise<UnassignedFeedItem[]> {
         const rows = await ctxQueryBounded<{
             counterpartyErpId: string;
@@ -69,9 +84,9 @@ export class TerritoryUnassignedFeedService {
             `SELECT c."erpId" AS "counterpartyErpId", c."shortName" AS "counterpartyName",
                     ch."uuid"::text AS "channelUuid", ch."name" AS "channelName",
                     ($1::date - ${SINCE_SQL})::int AS "daysWithout"
-             ${BASE} AND c."departmentId" = $2
+             ${BASE} ${RECIPIENT_FILTER('$2', '$3')}
              ORDER BY "daysWithout" DESC, c."erpId", ch."uuid"`,
-            [todayIso(), departmentErpId],
+            [todayIso(), recipient.kind, recipient.id],
             FEED_CEILING,
         );
         return rows.map(row => ({ ...row, daysWithout: Number(row.daysWithout) }));

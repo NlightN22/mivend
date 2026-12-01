@@ -4,9 +4,9 @@ import { Column, Entity, Index } from 'typeorm';
 
 export type TerritoryTaskSendStatus = 'idle' | 'queued' | 'sent' | 'failed';
 
-// One episode of the external task "counterparties without a territory" of a department; the pending columns are the outbox of the next revision.
+// One episode of the external task "counterparties without a territory" of one recipient; the pending columns are the outbox of the next revision.
 @Entity()
-@Index('IDX_external_territory_task_episode_dept', ['departmentErpId', 'episode'], { unique: true })
+@Index('IDX_external_territory_task_episode_subject', ['subjectErpId', 'episode'], { unique: true })
 @Index('IDX_external_territory_task_episode_key', ['businessKey'], { unique: true })
 @Index('IDX_external_territory_task_episode_sweep', ['nextRetryAt'], {
     where: `"sendStatus" IN ('queued', 'sent')`,
@@ -16,8 +16,12 @@ export class ExternalTerritoryTaskEpisode extends UuidEntity {
         super(input);
     }
 
+    // The ERP user id of the head the task is for, or a department id for counterparties without a manager.
     @Column({ type: 'varchar' })
-    departmentErpId!: string;
+    subjectErpId!: string;
+
+    @Column({ type: 'varchar', default: 'department' })
+    subjectKind!: 'assignee' | 'department';
 
     @Column({ type: 'int' })
     episode!: number;

@@ -20,15 +20,21 @@ export interface TerritoryTaskBody {
     kind: typeof TERRITORY_TASK_KIND;
     businessKey: string;
     revision: number;
-    department: { id: string; name: string };
+    assignee?: { system: 'erp'; id: string };
+    department?: { id: string; name: string };
     items: TerritoryTaskItem[];
     documentUrl?: string;
 }
 
 const clip = (text: string): string => text.slice(0, 200);
 
-export const businessKeyOf = (departmentErpId: string, episode: number): string =>
-    `${departmentErpId}:${episode}`;
+export interface TaskSubject {
+    kind: 'assignee' | 'department';
+    id: string;
+}
+
+export const businessKeyOf = (subjectId: string, episode: number): string =>
+    `${subjectId}:${episode}`;
 
 export const idempotencyKeyOf = (businessKey: string, revision: number): string =>
     createHash('sha256').update(`${businessKey}\n${revision}`).digest('hex');
@@ -59,8 +65,8 @@ function documentUrlFor(base: string | undefined): string | undefined {
 export function buildTerritoryTaskBody(input: {
     sourceId: string;
     managerPublicUrl?: string;
-    departmentErpId: string;
-    departmentName: string;
+    subject: TaskSubject;
+    departmentName: string | null;
     episode: number;
     revision: number;
     items: TerritoryTaskItem[];
@@ -69,9 +75,16 @@ export function buildTerritoryTaskBody(input: {
     return {
         source: input.sourceId,
         kind: TERRITORY_TASK_KIND,
-        businessKey: businessKeyOf(input.departmentErpId, input.episode),
+        businessKey: businessKeyOf(input.subject.id, input.episode),
         revision: input.revision,
-        department: { id: input.departmentErpId, name: clip(input.departmentName) },
+        ...(input.subject.kind === 'assignee'
+            ? { assignee: { system: 'erp' as const, id: input.subject.id } }
+            : {
+                  department: {
+                      id: input.subject.id,
+                      name: clip(input.departmentName ?? input.subject.id),
+                  },
+              }),
         items: input.items,
         ...(documentUrl && { documentUrl }),
     };

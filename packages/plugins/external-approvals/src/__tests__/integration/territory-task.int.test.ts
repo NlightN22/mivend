@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { DataSource } from 'typeorm';
+import { Column, DataSource, Entity, PrimaryGeneratedColumn } from 'typeorm';
 import { AutoIncrementIdStrategy } from '@vendure/core';
 import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-strategy';
 import {
@@ -38,6 +38,15 @@ let closer: TerritoryTaskCloseHandler;
 let settings: NotificationTypeSettingService;
 const createActionTask = vi.fn();
 
+@Entity('employee_manager')
+class TestEmployeeManager {
+    @PrimaryGeneratedColumn() id!: number;
+    @Column({ type: 'varchar' }) erpId!: string;
+    @Column({ type: 'varchar', array: true, default: '{}' }) managerErpIds!: string[];
+    @Column({ type: 'boolean', default: true }) isActive!: boolean;
+    @Column({ type: 'boolean', default: false }) isDeleted!: boolean;
+}
+
 const { schema, extra } = testSchemaOptions('external_territory_task');
 const ctx = testRequestContext;
 const ENTITIES = [
@@ -50,6 +59,7 @@ const ENTITIES = [
     Counterparty,
     CounterpartyGroupErp,
     ExternalTerritoryTaskEpisode,
+    TestEmployeeManager,
 ];
 
 beforeAll(async () => {
@@ -91,7 +101,7 @@ afterAll(async () => {
 beforeEach(async () => {
     createActionTask.mockReset();
     await dataSource.query(
-        `TRUNCATE external_territory_task_episode, territory_control, territory_member, territory, sales_channel, counterparty, department, notification_type_setting RESTART IDENTITY CASCADE`,
+        `TRUNCATE external_territory_task_episode, employee_manager, territory_control, territory_member, territory, sales_channel, counterparty, department, notification_type_setting RESTART IDENTITY CASCADE`,
     );
     await dataSource
         .getRepository(SalesChannel)
@@ -107,6 +117,7 @@ async function addCounterparty(
     erpId: string,
     departmentId = 'dept-1',
     isActive = true,
+    managerErpId: string | null = null,
 ): Promise<void> {
     await dataSource.getRepository(Counterparty).save(
         new Counterparty({
@@ -115,10 +126,13 @@ async function addCounterparty(
             shortName: erpId,
             isActive,
             departmentId,
+            managerErpId,
             erpGroupLabel: 'grp-1',
         } as never),
     );
 }
+
+const DEPT_1 = { kind: 'department', id: 'dept-1' } as const;
 
 const episodes = (): Promise<ExternalTerritoryTaskEpisode[]> =>
     dataSource.getRepository(ExternalTerritoryTaskEpisode).find({ order: { episode: 'ASC' } });
@@ -142,9 +156,35 @@ describe('territory task episodes', () => {
         expect((first.pendingBody as { items: unknown[] }).items).toHaveLength(2);
     });
 
+    it('sends the task to the head of the counterparty manager, or the manager when there is no head, or the department when there is no manager', async () => {
+        await dataSource.getRepository(TestEmployeeManager).save([
+            { erpId: 'mgr-a', managerErpIds: ['head-1'] },
+            { erpId: 'mgr-b', managerErpIds: [] },
+            { erpId: 'mgr-gone', managerErpIds: ['head-9'], isDeleted: true },
+        ]);
+        await addCounterparty('cp-1', 'dept-1', true, 'mgr-a');
+        await addCounterparty('cp-2', 'dept-2', true, 'mgr-b');
+        await addCounterparty('cp-3', 'dept-3', true, 'mgr-gone');
+        await addCounterparty('cp-4', 'dept-4');
+        await planner.planAll();
+        const rows = await episodes();
+        expect(rows.map(r => [r.subjectKind, r.subjectErpId]).sort()).toEqual([
+            ['assignee', 'head-1'],
+            ['assignee', 'mgr-b'],
+            ['assignee', 'mgr-gone'],
+            ['department', 'dept-4'],
+        ]);
+        const head = rows.find(r => r.subjectErpId === 'head-1')!;
+        expect(head.pendingBody).toMatchObject({
+            businessKey: 'head-1:1',
+            assignee: { system: 'erp', id: 'head-1' },
+        });
+        expect(head.pendingBody).not.toHaveProperty('department');
+    });
+
     it('two concurrent plans of one department create exactly one episode', async () => {
         await addCounterparty('cp-1');
-        await Promise.all([planner.planOne(ctx, 'dept-1'), planner.planOne(ctx, 'dept-1')]);
+        await Promise.all([planner.planOne(ctx, DEPT_1), planner.planOne(ctx, DEPT_1)]);
         expect(await episodes()).toHaveLength(1);
     });
 

@@ -17,4 +17,7 @@ export { TransferRequestPort } from './src/transfer-request.port';
 export { channelLockKey } from './src/territory-member.service';
 export * from './src/transfer-types';
 export { TerritoryUnassignedFeedService } from './src/territory-unassigned-feed.service';
-export type { UnassignedFeedItem } from './src/territory-unassigned-feed.service';
+export type {
+    UnassignedFeedItem,
+    UnassignedRecipient,
+} from './src/territory-unassigned-feed.service';

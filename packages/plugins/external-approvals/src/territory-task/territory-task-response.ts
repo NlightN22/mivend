@@ -33,7 +33,8 @@ export function mapTaskResponse(status: number, body: unknown): TaskSendResult {
 
 export interface ClaimedEpisode {
     id: number;
-    departmentErpId: string;
+    subjectErpId: string;
+    subjectKind: 'assignee' | 'department';
     revision: number;
     idempotencyKey: string;
     pendingBody: Record<string, unknown>;
