@@ -22,3 +22,5 @@ export { CLIENT_SOURCE_TYPE } from './src/client-notification-rules';
 export { NotificationTypeSettingService } from './src/notification-type-setting.service';
 export { NotificationTypeSetting } from './src/entities/notification-type-setting.entity';
 export { isEnabledOn, todayIso } from './src/notification-type-rules';
+export { NotificationSender } from './src/notification-sender.service';
+export { registerNotificationTypes } from './src/notification-type-registrar';

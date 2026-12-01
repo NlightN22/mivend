@@ -5,7 +5,9 @@ import {
     RequestContextService,
     TransactionalConnection,
 } from '@vendure/core';
-import { NotificationService } from '@mivend/plugin-notification';
+import { NotificationSender } from '@mivend/plugin-notification';
+
+import { RESERVATION_NOTIFICATION_TYPES } from './notification-types';
 import { withSavepoint } from 'shared';
 import { In, LessThanOrEqual } from 'typeorm';
 
@@ -28,7 +30,7 @@ export class ReservationExpiryService {
     constructor(
         private connection: TransactionalConnection,
         private requestContextService: RequestContextService,
-        private notificationService: NotificationService,
+        private notificationSender: NotificationSender,
         private cancellation: OrderCancellationService,
         private rejectedRelease: RejectedOrderReleaseService,
         private softReservations: SoftReservationService,
@@ -109,10 +111,10 @@ export class ReservationExpiryService {
         for (const row of rows) {
             try {
                 await withSavepoint(this.connection, ctx, () =>
-                    this.notificationService.create(ctx, {
+                    this.notificationSender.send(ctx, {
                         recipientType: 'administrator-broadcast',
                         kind: 'error',
-                        sourceType: 'reservation-intervention',
+                        sourceType: RESERVATION_NOTIFICATION_TYPES.intervention,
                         sourceId: String(row.id),
                         orderId: row.orderId,
                         title: 'Prepaid reservation needs manual intervention',
@@ -225,10 +227,10 @@ export class ReservationExpiryService {
         for (const row of rows.filter(r => r.expiresAt.getTime() <= cutoff)) {
             try {
                 // Notify first, then mark: a failed notification leaves the row unmarked for the next sweep.
-                await this.notificationService.create(ctx, {
+                await this.notificationSender.send(ctx, {
                     recipientType: 'administrator-broadcast',
                     kind: 'warning',
-                    sourceType: 'reservation-erp-owned',
+                    sourceType: RESERVATION_NOTIFICATION_TYPES.erpOwned,
                     sourceId: String(row.id),
                     orderId: row.orderId,
                     title: 'Reservation past its deadline, order is in the ERP',

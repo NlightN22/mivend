@@ -53,7 +53,7 @@ beforeAll(async () => {
 
     service = new ReservationReconciliationIssueService(
         connectionShim,
-        { create: async () => ({}) } as never,
+        { send: async () => ({}) } as never,
         { resolveOrderScope: async () => ({ kind: 'all' }) } as never,
     );
 });

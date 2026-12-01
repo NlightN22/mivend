@@ -5,7 +5,7 @@ import {
     RequestContextService,
     TransactionalConnection,
 } from '@vendure/core';
-import { NotificationService } from '@mivend/plugin-notification';
+import { NotificationSender } from '@mivend/plugin-notification';
 import { OrderCancellationService, ReservationSettings } from '@mivend/plugin-reservation';
 import type { CancelOutcome } from '@mivend/plugin-reservation';
 import { ctxQuery, withAggregateLock } from 'shared';
@@ -73,7 +73,7 @@ export class PointConfirmationExpiryService {
         private readonly connection: TransactionalConnection,
         private readonly requestContextService: RequestContextService,
         private readonly cancellation: OrderCancellationService,
-        private readonly notificationService: NotificationService,
+        private readonly notificationSender: NotificationSender,
         private readonly settings: ReservationSettings,
     ) {}
 
@@ -144,7 +144,7 @@ export class PointConfirmationExpiryService {
                 [POINT_CONFIRMATION_EXPIRED_SOURCE, order.id],
             );
             if (existing.length > 0) return;
-            await this.notificationService.create(txCtx, {
+            await this.notificationSender.send(txCtx, {
                 recipientType: 'administrator-broadcast',
                 kind: 'warning',
                 sourceType: POINT_CONFIRMATION_EXPIRED_SOURCE,

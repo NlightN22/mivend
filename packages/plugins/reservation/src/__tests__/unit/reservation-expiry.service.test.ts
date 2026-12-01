@@ -17,7 +17,7 @@ describe('ReservationExpiryService.expireDueReservations', () => {
             findOne: ReturnType<typeof vi.fn>;
             update: ReturnType<typeof vi.fn>;
         };
-        notificationService: { create: ReturnType<typeof vi.fn> };
+        notificationService: { send: ReturnType<typeof vi.fn> };
         rejectedRelease: { releaseDue: ReturnType<typeof vi.fn> };
         softReservations: { expireDueSoft: ReturnType<typeof vi.fn> };
         cancellation: { cancel: ReturnType<typeof vi.fn> };
@@ -54,7 +54,7 @@ describe('ReservationExpiryService.expireDueReservations', () => {
             cancel: vi.fn(async () => ({ kind: 'cancelled', eventSent: false })),
         };
         const requestContextService = { create: vi.fn(async () => ({})) };
-        const notificationService = { create: vi.fn(async () => ({})) };
+        const notificationService = { send: vi.fn(async () => ({})) };
         const rejectedRelease = { releaseDue: vi.fn(async () => rejectedReleased) };
         const softReservations = { expireDueSoft: vi.fn(async () => 0) };
         return {
@@ -191,7 +191,7 @@ describe('ReservationExpiryService.expireDueReservations', () => {
             { id: 'res-2', status: 'active' },
             { interventionFlaggedAt: expect.any(Date) },
         );
-        expect(notificationService.create).toHaveBeenCalledWith(
+        expect(notificationService.send).toHaveBeenCalledWith(
             expect.anything(),
             expect.objectContaining({ sourceType: 'reservation-erp-owned', sourceId: 'res-2' }),
         );
@@ -260,7 +260,7 @@ describe('ReservationExpiryService.expireDueReservations', () => {
 
         await service.expireDueReservations();
 
-        expect(notificationService.create).toHaveBeenCalledWith(
+        expect(notificationService.send).toHaveBeenCalledWith(
             expect.anything(),
             expect.objectContaining({
                 recipientType: 'administrator-broadcast',
@@ -282,7 +282,7 @@ describe('ReservationExpiryService.expireDueReservations', () => {
         expect(builder.andWhere).toHaveBeenCalledWith('reservation.interventionFlaggedAt IS NULL');
         expect(count).toBe(0);
         expect(txReservationRepo.update).not.toHaveBeenCalled();
-        expect(notificationService.create).not.toHaveBeenCalled();
+        expect(notificationService.send).not.toHaveBeenCalled();
     });
 
     it('marks nothing when a notification fails, and the next sweep sends it', async () => {
@@ -296,13 +296,13 @@ describe('ReservationExpiryService.expireDueReservations', () => {
             },
         ];
         const { service, txReservationRepo, notificationService } = createService(dueRows);
-        notificationService.create.mockRejectedValueOnce(new Error('notify down'));
+        notificationService.send.mockRejectedValueOnce(new Error('notify down'));
 
         await service.expireDueReservations();
         expect(txReservationRepo.update).not.toHaveBeenCalled();
 
         await service.expireDueReservations();
-        expect(notificationService.create).toHaveBeenCalledTimes(2);
+        expect(notificationService.send).toHaveBeenCalledTimes(2);
         expect(txReservationRepo.update).toHaveBeenCalledTimes(1);
     });
 
@@ -315,11 +315,11 @@ describe('ReservationExpiryService.expireDueReservations', () => {
         const { service, cancellation, txReservationRepo, notificationService } =
             createService(dueRows);
         cancellation.cancel.mockResolvedValue({ kind: 'left-to-erp' });
-        notificationService.create.mockRejectedValueOnce(new Error('notify down'));
+        notificationService.send.mockRejectedValueOnce(new Error('notify down'));
 
         await expect(service.expireDueReservations()).resolves.toBe(0);
 
-        expect(notificationService.create).toHaveBeenCalledTimes(2);
+        expect(notificationService.send).toHaveBeenCalledTimes(2);
         expect(txReservationRepo.update).toHaveBeenCalledTimes(1);
         expect(txReservationRepo.update).toHaveBeenCalledWith(
             { id: 'res-2', status: 'active' },

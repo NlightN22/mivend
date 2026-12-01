@@ -7,7 +7,9 @@ import {
     RequestContextService,
     TransactionalConnection,
 } from '@vendure/core';
-import { NotificationService } from '@mivend/plugin-notification';
+import { NotificationSender } from '@mivend/plugin-notification';
+
+import { RESERVATION_NOTIFICATION_TYPES } from './notification-types';
 import { withOrderCancelLocks, ctxQueryBounded, getManyBounded } from 'shared';
 
 import { Reservation } from './entities/reservation.entity';
@@ -26,7 +28,7 @@ export class RejectedOrderReleaseService {
     constructor(
         private connection: TransactionalConnection,
         private requestContextService: RequestContextService,
-        private notificationService: NotificationService,
+        private notificationSender: NotificationSender,
         private eventBus: EventBus,
         private settings: ReservationSettings,
     ) {}
@@ -142,10 +144,10 @@ export class RejectedOrderReleaseService {
     // Idempotent by (sourceType, sourceId): a repeat updates the open notification in place.
     private async notify(ctx: RequestContext, row: Reservation): Promise<void> {
         try {
-            await this.notificationService.create(ctx, {
+            await this.notificationSender.send(ctx, {
                 recipientType: 'administrator-broadcast',
                 kind: 'error',
-                sourceType: 'reservation-rejected-release',
+                sourceType: RESERVATION_NOTIFICATION_TYPES.rejectedRelease,
                 sourceId: String(row.id),
                 orderId: row.orderId,
                 title: 'Reservation released after ERP rejection timeout',

@@ -11,7 +11,9 @@ import {
     isGraphQlErrorResult,
 } from '@vendure/core';
 import { ErpOrderStatusEvent, OrderStatusReferenceService } from '@mivend/plugin-erp-order';
-import { NotificationService } from '@mivend/plugin-notification';
+import { NotificationSender } from '@mivend/plugin-notification';
+
+import { RESERVATION_NOTIFICATION_TYPES } from './notification-types';
 import { findBounded, withOrderCancelLocks } from 'shared';
 
 import { LessThanOrEqual } from 'typeorm';
@@ -57,7 +59,7 @@ export class OrderCancellationService {
         private orderService: OrderService,
         private paymentService: PaymentService,
         private reservationService: ReservationService,
-        private notificationService: NotificationService,
+        private notificationSender: NotificationSender,
         private eventBus: EventBus,
         private portRegistry: OrderCancellationPortRegistry,
         private statuses: OrderStatusReferenceService,
@@ -139,10 +141,10 @@ export class OrderCancellationService {
         title: string,
         message: string,
     ): Promise<void> {
-        await this.notificationService.create(ctx, {
+        await this.notificationSender.send(ctx, {
             recipientType: 'administrator-broadcast',
             kind,
-            sourceType: 'order-cancellation',
+            sourceType: RESERVATION_NOTIFICATION_TYPES.orderCancellation,
             sourceId: `${order.code}:${title}`,
             title,
             message,

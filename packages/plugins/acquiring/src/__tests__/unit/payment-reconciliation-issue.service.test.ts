@@ -20,8 +20,8 @@ describe('PaymentReconciliationIssueService.report — Notification wiring', () 
         };
     }
 
-    function createMockNotificationService(): { create: Mock<[], Promise<object>> } {
-        return { create: vi.fn(async () => ({})) };
+    function createMockNotificationService(): { send: Mock<[], Promise<object>> } {
+        return { send: vi.fn(async () => ({})) };
     }
 
     let repo: ReturnType<typeof createMockRepo>;
@@ -45,7 +45,7 @@ describe('PaymentReconciliationIssueService.report — Notification wiring', () 
     it('creates an administrator-broadcast Notification (webhook/inbox-triggered path, no signed-in administrator)', async () => {
         await service.report(ctx, 'AMOUNT_MISMATCH', { proformaInvoiceId: 1 });
 
-        expect(notificationService.create).toHaveBeenCalledWith(
+        expect(notificationService.send).toHaveBeenCalledWith(
             ctx,
             expect.objectContaining({
                 recipientType: 'administrator-broadcast',

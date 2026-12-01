@@ -16,7 +16,7 @@ import { ChecksPlugin } from '@mivend/plugin-checks';
 import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
 import { ErpOrderPlugin, ErpOrderStatusEvent } from '@mivend/plugin-erp-order';
 import { MoqPlugin } from '@mivend/plugin-moq';
-import { NotificationPlugin } from '@mivend/plugin-notification';
+import { NotificationPlugin, registerNotificationTypes } from '@mivend/plugin-notification';
 
 import { ErpOrderReserve } from './entities/erp-order-reserve.entity';
 import { OrderCheckFailure } from './entities/order-check-failure.entity';
@@ -93,6 +93,7 @@ import { ReservationWriteOffSyncService } from './reservation-write-off-sync.ser
 import { ReservationOrderStateSyncService } from './reservation-order-state-sync.service';
 import { RESERVATION_PLUGIN_OPTIONS, loggerCtx } from './types';
 import type { ReservationPluginOptions } from './types';
+import { RESERVATION_NOTIFICATION_TYPES } from './notification-types';
 
 @VendurePlugin({
     imports: [
@@ -113,6 +114,7 @@ import type { ReservationPluginOptions } from './types';
         OrderLineShortfall,
     ],
     providers: [
+        registerNotificationTypes(Object.values(RESERVATION_NOTIFICATION_TYPES)),
         OrderContractService,
         ReservationAccessService,
         OrderLineEditService,

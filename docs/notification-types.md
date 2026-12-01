@@ -1,0 +1,38 @@
+# Notification types
+
+One list of what mivend sends as a notification, who gets it, what triggers it and how it is switched.
+
+## The rule
+
+- Every notification type has an **enabling date** (System settings, Notifications). A date set means the type is sent
+  from that day on; no date means nothing of that type is sent. A date in the future holds it until then.
+- A type is the notification's `sourceType`. The sending plugin lists its codes with `registerNotificationTypes([...])`
+  (a provider), so the settings screen shows them, and sends only through `NotificationSender.send`, which stores
+  nothing while the type is not enabled. A type that was never registered is never sent.
+- Types that existed before the dates (everything below except the territory task) were given the enabling date
+  2026-01-01 by migration, so nothing changed on release. Clearing a date stops new sends; it does not close open ones.
+- Labels and descriptions of a type are translated in the manager portal by its code (`notificationSettings.types.<code>`).
+
+## Types
+
+| Code | Plugin | Recipient | Trigger |
+| --- | --- | --- | --- |
+| `territory.unassigned` | external-approvals | Head of each department (a Work task) | Daily: counterparties without a territory in a channel (#433) |
+| `reservation-intervention` | reservation | Staff broadcast | A prepaid reservation expired without release |
+| `reservation-erp-owned` | reservation | Staff broadcast | A reservation is active past its deadline while its order is in the ERP |
+| `reservation-rejected-release` | reservation | Staff broadcast | A reservation was released after the order stayed rejected by the ERP |
+| `reservation-reconciliation` | reservation | Staff broadcast | Reconciliation found a reservation/ERP difference |
+| `order-cancellation` | reservation | Staff broadcast | A cancellation could not be completed or needs attention |
+| `erp-reconciliation` | erp-integration | The administrator who started the reconciliation | A new difference found by an ERP reconciliation run |
+| `point-confirmation-expired` | erp-integration | Staff broadcast | An order expired while its delivery point is unconfirmed and could not be cancelled |
+| `payment-reconciliation` | acquiring | Staff broadcast | A payment reconciliation found a difference with the ERP |
+
+## Not under enabling dates
+
+- **Account and security e-mails** (password reset, e-mail verification and change, change notice, two-factor codes and
+  recovery, new-device sign-in): the user asked for them or they protect the account; a date must never hold them.
+- **The customer notice that an e-mail change is awaiting confirmation** (`email-confirmation`): it is the in-app twin of
+  the confirmation e-mail above and follows it.
+- **Client notifications** created through the shop API by a signed-in customer (`ClientNotificationService`): user
+  input, rate limited, not a system type.
+- **Tasks and escalations for people** stay with the external Work service (see `docs/external-approvals.md`).

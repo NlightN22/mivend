@@ -13,7 +13,7 @@ import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
 import { AccessControlPlugin } from '@mivend/plugin-access-control';
 import { ChecksPlugin } from '@mivend/plugin-checks';
 import { ErpOrderPlugin } from '@mivend/plugin-erp-order';
-import { NotificationPlugin } from '@mivend/plugin-notification';
+import { NotificationPlugin, registerNotificationTypes } from '@mivend/plugin-notification';
 import { NumberingPlugin } from '@mivend/plugin-numbering';
 
 import { Dispute } from './entities/dispute.entity';
@@ -78,6 +78,7 @@ import { ProformaInvoiceOrderCancelService } from './proforma-invoice-order-canc
 import { proformaInvoiceCancelProcess } from './proforma-invoice-cancel.process';
 import { ACQUIRING_PLUGIN_OPTIONS } from './types';
 import type { AcquiringPluginOptions } from './types';
+import { PAYMENT_RECONCILIATION_NOTIFICATION_TYPE } from './notification-types';
 import { ContractProformaPurgeService } from './contract-proforma-purge.service';
 
 @VendurePlugin({
@@ -103,6 +104,7 @@ import { ContractProformaPurgeService } from './contract-proforma-purge.service'
         IncomingPaymentEvent,
     ],
     providers: [
+        registerNotificationTypes([PAYMENT_RECONCILIATION_NOTIFICATION_TYPE]),
         ProformaInvoiceSearchProvider,
         ContractProformaPurgeService,
         ContractProformaInvoiceService,

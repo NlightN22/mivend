@@ -22,7 +22,7 @@ describe('RejectedOrderReleaseService.releaseDue', () => {
         createQueryBuilder: ReturnType<typeof vi.fn>;
     };
     let eventBus: { publish: ReturnType<typeof vi.fn> };
-    let notifications: { create: ReturnType<typeof vi.fn> };
+    let notifications: { send: ReturnType<typeof vi.fn> };
     let service: RejectedOrderReleaseService;
     let candidateOrders: Array<{ id: string }>;
 
@@ -76,7 +76,7 @@ describe('RejectedOrderReleaseService.releaseDue', () => {
             ),
         };
         eventBus = { publish: vi.fn() };
-        notifications = { create: vi.fn(async () => ({})) };
+        notifications = { send: vi.fn(async () => ({})) };
         service = new RejectedOrderReleaseService(
             connection as never,
             { create: vi.fn(async () => ({})) } as never,
@@ -97,7 +97,7 @@ describe('RejectedOrderReleaseService.releaseDue', () => {
             customFields: { reservationState: 'RELEASED' },
         });
         expect(eventBus.publish.mock.calls[0][0]).toBeInstanceOf(ReservationReleasedEvent);
-        expect(notifications.create).toHaveBeenCalledWith(
+        expect(notifications.send).toHaveBeenCalledWith(
             expect.anything(),
             expect.objectContaining({
                 sourceType: 'reservation-rejected-release',
@@ -114,7 +114,7 @@ describe('RejectedOrderReleaseService.releaseDue', () => {
         expect(reservationRepo.update).not.toHaveBeenCalled();
         expect(orderRepo.update).not.toHaveBeenCalled();
         expect(eventBus.publish).not.toHaveBeenCalled();
-        expect(notifications.create).not.toHaveBeenCalled();
+        expect(notifications.send).not.toHaveBeenCalled();
     });
 
     it('leaves an order whose rejection is more recent than the deadline untouched', async () => {
@@ -132,11 +132,11 @@ describe('RejectedOrderReleaseService.releaseDue', () => {
         await expect(service.releaseDue()).rejects.toThrow('rollback');
 
         expect(eventBus.publish).not.toHaveBeenCalled();
-        expect(notifications.create).not.toHaveBeenCalled();
+        expect(notifications.send).not.toHaveBeenCalled();
     });
 
     it('keeps the release when the notification fails after commit', async () => {
-        notifications.create.mockRejectedValue(new Error('notify down'));
+        notifications.send.mockRejectedValue(new Error('notify down'));
 
         expect(await service.releaseDue()).toBe(1);
         expect(eventBus.publish).toHaveBeenCalledTimes(1);

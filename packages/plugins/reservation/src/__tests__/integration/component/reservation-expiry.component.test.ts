@@ -61,7 +61,7 @@ class TestReservation {
 let realDataSource: DataSource;
 let service: ReservationExpiryService;
 let connectionShim: TransactionalConnection;
-let notificationServiceShim: { create: ReturnType<typeof vi.fn> };
+let notificationServiceShim: { send: ReturnType<typeof vi.fn> };
 let eventBusShim: { publish: ReturnType<typeof vi.fn> };
 // The real cancel flow has its own lock/Postgres tests (order-cancellation.concurrency.test.ts);
 // here it is a seam that reports the outcome the sweep must react to.
@@ -114,7 +114,7 @@ beforeAll(async () => {
     // RequestContextService/NotificationService/EventBus are covered by their own plugins'
     // tests — this file is only about the real-Postgres transaction/concurrency behavior.
     const requestContextServiceShim = { create: async () => ({}) };
-    notificationServiceShim = { create: vi.fn(async () => ({})) };
+    notificationServiceShim = { send: vi.fn(async () => ({})) };
     eventBusShim = { publish: vi.fn() };
     cancellationShim = { cancel: vi.fn() };
 
@@ -144,7 +144,7 @@ beforeEach(async () => {
     await realDataSource.query(
         'TRUNCATE TABLE reservation_test_reservation, reservation_test_order CASCADE',
     );
-    notificationServiceShim.create.mockClear();
+    notificationServiceShim.send.mockClear();
     eventBusShim.publish.mockClear();
     cancellationShim.cancel.mockReset();
     cancellationShim.cancel.mockResolvedValue(NOT_CANCELLABLE_PAID);
@@ -213,7 +213,7 @@ describe('ReservationExpiryService.expireDueReservations (component, real Postgr
         );
 
         expect(await service.expireDueReservations()).toBe(0);
-        expect(notificationServiceShim.create).not.toHaveBeenCalled();
+        expect(notificationServiceShim.send).not.toHaveBeenCalled();
 
         await realDataSource
             .getRepository(TestReservation)
@@ -222,7 +222,7 @@ describe('ReservationExpiryService.expireDueReservations (component, real Postgr
                 { expiresAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000) },
             );
         await service.expireDueReservations();
-        expect(notificationServiceShim.create).toHaveBeenCalledWith(
+        expect(notificationServiceShim.send).toHaveBeenCalledWith(
             expect.anything(),
             expect.objectContaining({ sourceType: 'reservation-erp-owned' }),
         );
@@ -360,7 +360,7 @@ describe('ReservationExpiryService.expireDueReservations (component, real Postgr
             const count = await service.expireDueReservations();
 
             expect(count).toBe(1);
-            expect(notificationServiceShim.create).toHaveBeenCalledWith(
+            expect(notificationServiceShim.send).toHaveBeenCalledWith(
                 expect.anything(),
                 expect.objectContaining({ sourceType: 'reservation-rejected-release' }),
             );
@@ -431,8 +431,8 @@ describe('ReservationExpiryService.expireDueReservations (component, real Postgr
                 .getRepository(TestOrder)
                 .findOneByOrFail({ id: order.id });
             expect(reloadedOrder.customFields.reservationState).toBe('RELEASED');
-            expect(notificationServiceShim.create).toHaveBeenCalledTimes(1);
-            expect(notificationServiceShim.create).toHaveBeenCalledWith(
+            expect(notificationServiceShim.send).toHaveBeenCalledTimes(1);
+            expect(notificationServiceShim.send).toHaveBeenCalledWith(
                 expect.anything(),
                 expect.objectContaining({ sourceType: 'reservation-rejected-release' }),
             );
@@ -472,7 +472,7 @@ describe('ReservationExpiryService.expireDueReservations (component, real Postgr
                 .findOneByOrFail({ id: order.id });
             expect(reloadedOrder.customFields.reservationState).toBe('RESERVED');
             expect(eventBusShim.publish).not.toHaveBeenCalled();
-            expect(notificationServiceShim.create).not.toHaveBeenCalled();
+            expect(notificationServiceShim.send).not.toHaveBeenCalled();
         });
 
         it('a sweep racing a cancel takes the same locks in the same order: no deadlock, one winner', async () => {
@@ -535,7 +535,7 @@ describe('ReservationExpiryService.expireDueReservations (component, real Postgr
         const count = await service.expireDueReservations();
 
         expect(count).toBe(250 + 250);
-        expect(notificationServiceShim.create).toHaveBeenCalledTimes(250);
+        expect(notificationServiceShim.send).toHaveBeenCalledTimes(250);
         expect(cancellationShim.cancel).toHaveBeenCalledWith(
             expect.anything(),
             manualOrder.id,
@@ -544,6 +544,6 @@ describe('ReservationExpiryService.expireDueReservations (component, real Postgr
         );
         expect(await repo.countBy({ status: 'active' })).toBe(750);
         await service.expireDueReservations();
-        expect(notificationServiceShim.create).toHaveBeenCalledTimes(250);
+        expect(notificationServiceShim.send).toHaveBeenCalledTimes(250);
     });
 });

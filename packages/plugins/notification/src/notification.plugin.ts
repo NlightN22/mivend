@@ -12,6 +12,7 @@ import { NotificationRetentionRule } from './entities/notification-retention-rul
 import { NotificationRetentionRuleService } from './notification-retention-rule.service';
 import { NotificationRetentionRuleAdminResolver } from './notification-retention-rule.resolver';
 import { NotificationService } from './notification.service';
+import { NotificationSender } from './notification-sender.service';
 import { ClientNotificationService } from './client-notification.service';
 import { createNotificationCleanupTask } from './notification-cleanup.scheduled-task';
 import { NotificationRetentionService } from './notification-retention.service';
@@ -29,6 +30,7 @@ import { shopApiExtensions } from './api/shop.schema';
     entities: [Notification, NotificationRetentionRule, NotificationTypeSetting],
     providers: [
         NotificationService,
+        NotificationSender,
         NotificationRecipientService,
         NotificationRetentionService,
         NotificationRetentionRuleService,
@@ -39,7 +41,7 @@ import { shopApiExtensions } from './api/shop.schema';
             useFactory: createNotificationPubSub,
         },
     ],
-    exports: [NotificationService, NotificationTypeSettingService],
+    exports: [NotificationService, NotificationSender, NotificationTypeSettingService],
     adminApiExtensions: {
         schema: concatAST([adminApiExtensions, notificationTypeSettingSchema]),
         resolvers: [

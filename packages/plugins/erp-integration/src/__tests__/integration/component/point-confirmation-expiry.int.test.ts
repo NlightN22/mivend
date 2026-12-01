@@ -60,7 +60,7 @@ const cancel = vi.fn(
     },
 );
 const notifications = {
-    create: vi.fn(async (_ctx: unknown, input: Record<string, string>) =>
+    send: vi.fn(async (_ctx: unknown, input: Record<string, string>) =>
         dataSource.getRepository(TestNotification).save({
             sourceType: input.sourceType,
             sourceId: input.sourceId,
@@ -117,7 +117,7 @@ afterEach(async () => {
     paidOrderIds.clear();
     beforeLockedCheck = undefined;
     cancel.mockClear();
-    notifications.create.mockClear();
+    notifications.send.mockClear();
     await outbox().clear();
     await dataSource.query('TRUNCATE "order", notification RESTART IDENTITY');
 });

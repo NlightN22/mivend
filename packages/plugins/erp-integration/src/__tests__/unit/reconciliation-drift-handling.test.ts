@@ -43,6 +43,7 @@ function setup(opts: {
         { countMissing: async () => 0 } as never,
         { record } as never,
         { healIfDue } as never,
+        { send: vi.fn().mockResolvedValue({}) } as never,
     );
     return { service, save, record, healIfDue };
 }

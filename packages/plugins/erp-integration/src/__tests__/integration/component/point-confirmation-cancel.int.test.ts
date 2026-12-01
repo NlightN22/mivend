@@ -125,7 +125,7 @@ beforeAll(async () => {
     );
     expiry = new PointConfirmationExpiryService(
         connection as never,
-        { create: async () => ({}) } as never,
+        { send: async () => ({}) } as never,
         cancellation,
         { create: async () => undefined } as never,
         { defaultReservationDays: () => 3 } as never,

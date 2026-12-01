@@ -38,6 +38,7 @@ describe('ReconciliationService failed inbox rows', () => {
             { countMissing: async () => missingCoordinates } as never,
             stalledStateFake() as never,
             idleHealFake() as never,
+            { send: vi.fn().mockResolvedValue({}) } as never,
         );
         return { service, save, findOne };
     }

@@ -13,7 +13,7 @@ describe('ReservationReconciliationIssueService', () => {
         createQueryBuilder?: ReturnType<typeof vi.fn>;
     };
     let connection: { getRepository: ReturnType<typeof vi.fn> };
-    let notificationService: { create: ReturnType<typeof vi.fn> };
+    let notificationService: { send: ReturnType<typeof vi.fn> };
     let service: ReservationReconciliationIssueService;
     const ctx = {} as unknown as RequestContext;
 
@@ -24,7 +24,7 @@ describe('ReservationReconciliationIssueService', () => {
             save: vi.fn(async (row: unknown) => row),
         };
         connection = { getRepository: vi.fn(() => repo) };
-        notificationService = { create: vi.fn(async () => ({})) };
+        notificationService = { send: vi.fn(async () => ({})) };
         service = new ReservationReconciliationIssueService(
             connection as unknown as TransactionalConnection,
             notificationService as never,
@@ -80,7 +80,7 @@ describe('ReservationReconciliationIssueService', () => {
             orderEntityId: 'erp-order-1',
         });
 
-        expect(notificationService.create).toHaveBeenCalledWith(
+        expect(notificationService.send).toHaveBeenCalledWith(
             ctx,
             expect.objectContaining({
                 recipientType: 'administrator-broadcast',
@@ -101,7 +101,7 @@ describe('ReservationReconciliationIssueService', () => {
             orderEntityId: 'erp-order-1',
         });
 
-        expect(notificationService.create).not.toHaveBeenCalled();
+        expect(notificationService.send).not.toHaveBeenCalled();
     });
 
     it('reportUnresolvedProductMapping dedupes on externalProductId, not productVariantId', async () => {

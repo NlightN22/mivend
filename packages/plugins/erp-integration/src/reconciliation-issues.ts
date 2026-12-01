@@ -1,6 +1,8 @@
 import { PaginatedList, RequestContext, TransactionalConnection } from '@vendure/core';
 import { getPageAndCount } from 'shared';
-import { NotificationService } from '@mivend/plugin-notification';
+import { NotificationSender, NotificationService } from '@mivend/plugin-notification';
+
+import { ERP_RECONCILIATION_NOTIFICATION_TYPE } from './notification-types';
 
 import { ErpReconciliationIssue } from './entities/erp-reconciliation-issue.entity';
 import type {
@@ -21,6 +23,7 @@ export class ReconciliationIssues {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly notificationService: NotificationService,
+        private readonly notificationSender: NotificationSender,
     ) {}
 
     async findOpen(
@@ -51,7 +54,7 @@ export class ReconciliationIssues {
         const saved = await repo.save(issue);
         await this.notificationService.resolveBySource(
             ctx,
-            { sourceType: 'erp-reconciliation', sourceId: saved.aggregateType },
+            { sourceType: ERP_RECONCILIATION_NOTIFICATION_TYPE, sourceId: saved.aggregateType },
             input.resolution,
         );
         return saved;
@@ -69,7 +72,7 @@ export class ReconciliationIssues {
         await repo.save(existing);
         await this.notificationService.resolveBySource(
             ctx,
-            { sourceType: 'erp-reconciliation', sourceId: aggregateType },
+            { sourceType: ERP_RECONCILIATION_NOTIFICATION_TYPE, sourceId: aggregateType },
             resolution,
         );
     }
@@ -113,11 +116,11 @@ export class ReconciliationIssues {
 
         // Scheduled runs have no administrator to notify; a re-detected open issue is not re-announced.
         if (!existing && params.triggeredByAdministratorId) {
-            await this.notificationService.create(ctx, {
+            await this.notificationSender.send(ctx, {
                 recipientType: 'administrator',
                 recipientId: params.triggeredByAdministratorId,
                 kind: 'warning',
-                sourceType: 'erp-reconciliation',
+                sourceType: ERP_RECONCILIATION_NOTIFICATION_TYPE,
                 sourceId: params.aggregateType,
                 title: 'ERP reconciliation drift detected',
                 message: `${fields.issueType} for ${params.aggregateType} (ours=${params.ourCount}, theirs=${params.theirActiveCount})`,

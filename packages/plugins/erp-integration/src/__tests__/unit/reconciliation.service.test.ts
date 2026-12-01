@@ -15,7 +15,7 @@ describe('ReconciliationService.runComparison', () => {
         service: ReconciliationService;
         save: Mock;
         findOne: Mock;
-        notificationService: { create: Mock; resolveBySource: Mock };
+        notificationSender: { send: Mock };
     }
 
     function makeService(overrides?: {
@@ -36,10 +36,8 @@ describe('ReconciliationService.runComparison', () => {
         const localCounts = {
             getLocalActiveCount: overrides?.getLocalActiveCount ?? (async () => 1),
         };
-        const notificationService = {
-            create: vi.fn().mockResolvedValue({}),
-            resolveBySource: vi.fn().mockResolvedValue([]),
-        };
+        const notificationService = { resolveBySource: vi.fn().mockResolvedValue([]) };
+        const notificationSender = { send: vi.fn().mockResolvedValue({}) };
         const service = new ReconciliationService(
             connection as never,
             requestContextService as never,
@@ -50,8 +48,9 @@ describe('ReconciliationService.runComparison', () => {
             { countMissing: async () => 0 } as never,
             stalledStateFake() as never,
             idleHealFake() as never,
+            notificationSender as never,
         );
-        return { service, save, findOne, notificationService };
+        return { service, save, findOne, notificationSender };
     }
 
     it('records an upstream-higher issue when Integration Service has more active entities', async () => {
@@ -77,7 +76,7 @@ describe('ReconciliationService.runComparison', () => {
     // issue #87 Part 2: unlike reservation/payment reconciliation, a manual re-run always carries
     // the requesting administrator, so this is the one of the four sites with a real recipient.
     it('does not create a Notification for a scheduled run (no administrator to notify)', async () => {
-        const { service, notificationService } = makeService({
+        const { service, notificationSender } = makeService({
             fetchSummaries: async (aggregateType?: string) => [
                 makeSummary(aggregateType ?? '', 10),
             ],
@@ -86,11 +85,11 @@ describe('ReconciliationService.runComparison', () => {
 
         await service.runComparison({ triggeredBy: 'scheduled' });
 
-        expect(notificationService.create).not.toHaveBeenCalled();
+        expect(notificationSender.send).not.toHaveBeenCalled();
     });
 
     it('creates a warning Notification addressed to the requesting administrator for a manual run', async () => {
-        const { service, notificationService } = makeService({
+        const { service, notificationSender } = makeService({
             fetchSummaries: async (aggregateType?: string) => [
                 makeSummary(aggregateType ?? '', 10),
             ],
@@ -99,7 +98,7 @@ describe('ReconciliationService.runComparison', () => {
 
         await service.runComparison({ triggeredBy: 'manual', triggeredByAdministratorId: '42' });
 
-        expect(notificationService.create).toHaveBeenCalledWith(
+        expect(notificationSender.send).toHaveBeenCalledWith(
             expect.anything(),
             expect.objectContaining({
                 recipientType: 'administrator',
@@ -111,7 +110,7 @@ describe('ReconciliationService.runComparison', () => {
     });
 
     it('does not notify again for a drift that already has an open issue', async () => {
-        const { service, notificationService, findOne } = makeService({
+        const { service, notificationSender, findOne } = makeService({
             fetchSummaries: async (aggregateType?: string) => [
                 makeSummary(aggregateType ?? '', 10),
             ],
@@ -121,7 +120,7 @@ describe('ReconciliationService.runComparison', () => {
 
         await service.runComparison({ triggeredBy: 'manual', triggeredByAdministratorId: '42' });
 
-        expect(notificationService.create).not.toHaveBeenCalled();
+        expect(notificationSender.send).not.toHaveBeenCalled();
     });
 
     it('records a local-higher issue when mivend has more active entities than Integration Service', async () => {
@@ -188,6 +187,7 @@ describe('ReconciliationService.runComparison', () => {
             { countMissing: async () => 0 } as never,
             stalledStateFake() as never,
             idleHealFake() as never,
+            { send: vi.fn().mockResolvedValue({}) } as never,
         );
 
         await service.runComparison({ triggeredBy: 'scheduled' });
@@ -284,6 +284,7 @@ describe('ReconciliationService.runComparison', () => {
             { countMissing: async () => 0 } as never,
             stalledStateFake() as never,
             idleHealFake() as never,
+            { send: vi.fn().mockResolvedValue({}) } as never,
         );
 
         await service.runComparison({ triggeredBy: 'scheduled' });
@@ -325,6 +326,7 @@ describe('ReconciliationService.resolve', () => {
             { countMissing: async () => 0 } as never,
             stalledStateFake() as never,
             idleHealFake() as never,
+            { send: vi.fn().mockResolvedValue({}) } as never,
         );
 
         const result = await service.resolve({} as never, {
@@ -363,6 +365,7 @@ describe('ReconciliationService.resolve', () => {
             { countMissing: async () => 0 } as never,
             stalledStateFake() as never,
             idleHealFake() as never,
+            { send: vi.fn().mockResolvedValue({}) } as never,
         );
 
         await service.resolve({} as never, { id: '3', resolution: 'stale seed row' });

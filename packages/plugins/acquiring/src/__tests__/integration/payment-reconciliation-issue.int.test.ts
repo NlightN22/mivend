@@ -55,7 +55,7 @@ beforeAll(async () => {
 
     service = new PaymentReconciliationIssueService(
         connectionShim,
-        { create: async () => ({}) } as never,
+        { send: async () => ({}) } as never,
         { resolveScope: async () => ({ kind: 'all' }) } as never,
     );
 });

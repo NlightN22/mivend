@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { getPageAndCount } from 'shared';
 import { PaginatedList, RequestContext, TransactionalConnection } from '@vendure/core';
-import { NotificationService } from '@mivend/plugin-notification';
+import { NotificationSender } from '@mivend/plugin-notification';
+
+import { RESERVATION_NOTIFICATION_TYPES } from './notification-types';
 import { AccessScopeService } from '@mivend/plugin-access-control';
 import { orderBranchClause } from '@mivend/plugin-erp-order';
 import { Counterparty } from '@mivend/plugin-counterparty';
@@ -21,7 +23,7 @@ export interface OpenReservationReconciliationIssueListOptions {
 export class ReservationReconciliationIssueService {
     constructor(
         private connection: TransactionalConnection,
-        private notificationService: NotificationService,
+        private notificationSender: NotificationSender,
         private accessScopeService: AccessScopeService,
     ) {}
 
@@ -145,10 +147,10 @@ export class ReservationReconciliationIssueService {
 
         // Runs from an inbox handler with no signed-in admin, so getCurrentAdministrator returns null.
         // Hence broadcast to every administrator rather than skipping the notification.
-        await this.notificationService.create(ctx, {
+        await this.notificationSender.send(ctx, {
             recipientType: 'administrator-broadcast',
             kind: 'warning',
-            sourceType: 'reservation-reconciliation',
+            sourceType: RESERVATION_NOTIFICATION_TYPES.reconciliation,
             // Dedupe on the same key as save()'s `existing` lookup, not saved.id: a repeat must update
             // the one open notification, not create another.
             sourceId: `${fields.issueType}:${fields.orderId}:${fields.productVariantId ?? ''}:${fields.externalProductId ?? ''}`,

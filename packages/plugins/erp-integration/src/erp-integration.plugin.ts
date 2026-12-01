@@ -8,7 +8,7 @@ import { SettlementPlugin } from '@mivend/plugin-settlement';
 import { AccessControlPlugin } from '@mivend/plugin-access-control';
 import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
 import { DocumentsPlugin } from '@mivend/plugin-documents';
-import { NotificationPlugin } from '@mivend/plugin-notification';
+import { NotificationPlugin, registerNotificationTypes } from '@mivend/plugin-notification';
 import { AcquiringPlugin } from '@mivend/plugin-acquiring';
 import { OrderIdentityPlugin } from '@mivend/plugin-order-identity';
 import { ChecksPlugin } from '@mivend/plugin-checks';
@@ -146,6 +146,8 @@ import { IntegrationOutboxRecoveryService } from './integration-outbox-recovery.
 import { IntegrationOutboxRecoveryResolver } from './integration-outbox-recovery.resolver';
 import { OrderSubmittedBuilder } from './order-submitted.builder';
 import { OrderReservationSource } from './order-reservation-source';
+import { ERP_RECONCILIATION_NOTIFICATION_TYPE } from './notification-types';
+import { POINT_CONFIRMATION_EXPIRED_SOURCE } from './order-checks/point-confirmation-expiry.service';
 
 // Instance guards are runtime checks: the decorator runs before init() sets options.instanceType.
 // kafkaEnabled gates Kafka even on central: 'central' permits Integration Service, not every run.
@@ -176,6 +178,10 @@ import { OrderReservationSource } from './order-reservation-source';
         ? [KafkaStatusController]
         : [],
     providers: [
+        registerNotificationTypes([
+            ERP_RECONCILIATION_NOTIFICATION_TYPE,
+            POINT_CONFIRMATION_EXPIRED_SOURCE,
+        ]),
         IntegrationOutboxService,
         IntegrationOutboxProcessorService,
         IntegrationInboxService,

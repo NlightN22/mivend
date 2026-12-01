@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { getPageAndCount } from 'shared';
 import { PaginatedList, RequestContext, TransactionalConnection } from '@vendure/core';
-import { NotificationService } from '@mivend/plugin-notification';
+import { NotificationSender } from '@mivend/plugin-notification';
+
+import { PAYMENT_RECONCILIATION_NOTIFICATION_TYPE } from './notification-types';
 import { Counterparty } from '@mivend/plugin-counterparty';
 import { IsNull } from 'typeorm';
 
@@ -25,7 +27,7 @@ export interface OpenPaymentReconciliationIssueListOptions {
 export class PaymentReconciliationIssueService {
     constructor(
         private connection: TransactionalConnection,
-        private notificationService: NotificationService,
+        private notificationSender: NotificationSender,
         private proformaInvoiceVisibilityService: ProformaInvoiceVisibilityService,
     ) {}
 
@@ -76,10 +78,10 @@ export class PaymentReconciliationIssueService {
                   .getRepository(ctx, ProformaInvoice)
                   .findOne({ where: { id: details.proformaInvoiceId } })
             : null;
-        await this.notificationService.create(ctx, {
+        await this.notificationSender.send(ctx, {
             recipientType: 'administrator-broadcast',
             kind: 'warning',
-            sourceType: 'payment-reconciliation',
+            sourceType: PAYMENT_RECONCILIATION_NOTIFICATION_TYPE,
             orderId: proforma?.orderId != null ? String(proforma.orderId) : null,
             sourceId: `${issueType}:${details.proformaInvoiceId ?? ''}:${details.organizationId ?? ''}:${details.providerPaymentId ?? ''}`,
             title: 'Payment/ERP drift detected',

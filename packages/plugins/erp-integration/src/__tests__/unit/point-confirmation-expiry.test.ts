@@ -38,7 +38,7 @@ describe('describeRefusal', () => {
 describe('PointConfirmationExpiryService.expireDue', () => {
     interface BuildResult {
         service: PointConfirmationExpiryService;
-        notifications: { create: Mock };
+        notifications: { send: Mock };
         query: Mock<(sql: string) => Promise<{ id: string; code: string }[]>>;
     }
 
@@ -53,7 +53,7 @@ describe('PointConfirmationExpiryService.expireDue', () => {
             getRepository: () => ({ query }),
             withTransaction: vi.fn((ctx: unknown, work: (c: unknown) => unknown) => work(ctx)),
         };
-        const notifications = { create: vi.fn().mockResolvedValue({}) };
+        const notifications = { send: vi.fn().mockResolvedValue({}) };
         const service = new PointConfirmationExpiryService(
             connection as never,
             { create: vi.fn().mockResolvedValue({}) } as never,
@@ -78,8 +78,8 @@ describe('PointConfirmationExpiryService.expireDue', () => {
         expect(cancel.mock.calls.map(c => c[2])).toEqual(
             Array(3).fill('point-confirmation-expired'),
         );
-        expect(notifications.create).toHaveBeenCalledTimes(1);
-        expect(notifications.create.mock.calls[0][1]).toMatchObject({
+        expect(notifications.send).toHaveBeenCalledTimes(1);
+        expect(notifications.send.mock.calls[0][1]).toMatchObject({
             sourceType: 'point-confirmation-expired',
             sourceId: '2',
             message: expect.stringContaining('settled payment'),
@@ -91,7 +91,7 @@ describe('PointConfirmationExpiryService.expireDue', () => {
         const { service, notifications } = build(cancel);
 
         expect(await service.expireDue()).toBe(3);
-        expect(notifications.create).not.toHaveBeenCalled();
+        expect(notifications.send).not.toHaveBeenCalled();
     });
 
     it('one failing order does not starve the others and the sweep still fails', async () => {

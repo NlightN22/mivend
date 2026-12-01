@@ -9,6 +9,46 @@ export default {
     notSent: 'Not sent: no enabling date',
     clear: 'Clear date',
     types: {
+        'reservation-intervention': {
+            label: 'Prepaid reservation needs manual intervention',
+            description:
+                'Staff broadcast when a prepaid reservation expired without being released and needs a manual decision.',
+        },
+        'reservation-erp-owned': {
+            label: 'Reservation past its deadline, order is in the ERP',
+            description:
+                'Staff broadcast when a reservation is still active after its deadline while the order is registered or in progress in the ERP.',
+        },
+        'reservation-rejected-release': {
+            label: 'Reservation released after ERP rejection timeout',
+            description:
+                'Staff broadcast when a reservation was released because its order stayed rejected by the ERP too long.',
+        },
+        'reservation-reconciliation': {
+            label: 'Reservation and ERP drift',
+            description:
+                'Staff broadcast when a reconciliation finds a difference between our reservations and the ERP.',
+        },
+        'order-cancellation': {
+            label: 'Order cancellation problems',
+            description:
+                'Staff broadcast about a cancellation that could not be completed or needs attention.',
+        },
+        'erp-reconciliation': {
+            label: 'ERP reconciliation drift',
+            description:
+                'A notice to the administrator who started an ERP reconciliation when it finds a new difference.',
+        },
+        'point-confirmation-expired': {
+            label: 'Order waiting for a delivery point confirmation has expired',
+            description:
+                'Staff broadcast when an order passed its validity period while its delivery point is unconfirmed and could not be cancelled automatically.',
+        },
+        'payment-reconciliation': {
+            label: 'Payment and ERP drift',
+            description:
+                'Staff broadcast when a payment reconciliation finds a difference with the ERP.',
+        },
         territory: {
             unassigned: {
                 label: 'Heads: counterparties without a territory',

@@ -5,7 +5,7 @@ import {
     RequestContextService,
     TransactionalConnection,
 } from '@vendure/core';
-import { NotificationService } from '@mivend/plugin-notification';
+import { NotificationSender, NotificationService } from '@mivend/plugin-notification';
 import { TradingPointLocationReportService } from '@mivend/plugin-counterparty';
 
 import { ErpReconciliationIssue } from './entities/erp-reconciliation-issue.entity';
@@ -93,8 +93,9 @@ export class ReconciliationService {
         private readonly locationReport: TradingPointLocationReportService,
         private readonly states: ReconciliationStateService,
         private readonly heal: ReconciliationHealService,
+        notificationSender: NotificationSender,
     ) {
-        this.issues = new ReconciliationIssues(connection, notificationService);
+        this.issues = new ReconciliationIssues(connection, notificationService, notificationSender);
     }
 
     async runComparison(input: RunComparisonInput): Promise<RunComparisonResult> {
