@@ -45,7 +45,7 @@ beforeAll(async () => {
     // to Postgres, delivery is a separate concern already covered by sync-cycle.test.ts.
     syncService = new SyncService(
         createTestConnection(dataSource),
-        {} as never,
+        { enabled: true } as never,
         HUB_OPTIONS,
         mockLogger as never,
     );

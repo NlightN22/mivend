@@ -46,7 +46,7 @@ beforeAll(async () => {
     const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn(), dlq: vi.fn() };
     const syncService = new SyncService(
         createTestConnection(dataSource),
-        {} as never,
+        { enabled: true } as never,
         OPTIONS,
         logger as never,
     );

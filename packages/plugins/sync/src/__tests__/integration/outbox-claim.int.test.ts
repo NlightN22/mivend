@@ -47,10 +47,12 @@ describe('SyncService.processOutbox claim (integration, real Postgres)', () => {
     it('overlapping sweeps split the backlog: each entry once, and both sweeps publish', async () => {
         const publishedBy: Record<string, string[]> = { a: [], b: [] };
         interface RabbitForResult {
+            enabled: boolean;
             publish: (_key: string, event: { eventId: string }) => Promise<void>;
         }
 
         const rabbitFor = (sweep: string): RabbitForResult => ({
+            enabled: true,
             publish: async (_key: string, event: { eventId: string }) => {
                 await new Promise(r => setTimeout(r, 50));
                 publishedBy[sweep].push(event.eventId);
