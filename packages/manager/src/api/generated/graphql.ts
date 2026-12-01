@@ -2703,6 +2703,12 @@ export type DiscountGrantInput = {
     validTo: Scalars['DateTime']['input'];
 };
 
+export type DiscountGrantRequestResult = {
+    id: Scalars['ID']['output'];
+    number: Scalars['String']['output'];
+    status: Scalars['String']['output'];
+};
+
 export type DiscountLimit = {
     administratorId: Scalars['ID']['output'];
     maxDiscountPercent: Scalars['Float']['output'];
@@ -2737,6 +2743,8 @@ export type DiscountRegistryEntry = {
     number: Scalars['String']['output'];
     percent: Scalars['Int']['output'];
     priceTypeCode: Scalars['String']['output'];
+    /** The DiscountRule.erpId the entry materializes into; a renewal names it. Null for ERP rules. */
+    ruleErpId: Maybe<Scalars['String']['output']>;
     status: Scalars['String']['output'];
     uuid: Scalars['String']['output'];
     validFrom: Scalars['DateTime']['output'];
@@ -5316,7 +5324,7 @@ export type Mutation = {
     /** Asks Integration Service to re-publish one photo (fresh download link) and resets its attempt counter (issue #181). */
     replayProductPhoto: ProductPhoto;
     requestCreditTermExtension: ApprovalRequest;
-    requestDiscountGrant: ApprovalRequest;
+    requestDiscountGrant: DiscountGrantRequestResult;
     /** Staff action (#437): asks the approvals service for a credit limit on an unpaid prepayment order; needs ConfirmOrder. */
     requestOrderPrepaymentApproval: OrderPrepaymentApproval;
     requestPriceAdjustment: PriceAdjustmentResult;
@@ -15063,6 +15071,7 @@ export type DiscountRegistryItemFieldsFragment = {
     number: string;
     createdAt: any;
     approvalRequestId: string | null;
+    ruleErpId: string | null;
     discountRuleId: string | null;
     status: string;
     priceTypeCode: string;
@@ -15088,6 +15097,7 @@ export type DiscountRegistryPageQuery = {
             number: string;
             createdAt: any;
             approvalRequestId: string | null;
+            ruleErpId: string | null;
             discountRuleId: string | null;
             status: string;
             priceTypeCode: string;
@@ -19218,6 +19228,7 @@ export const DiscountRegistryItemFieldsFragmentDoc = new TypedDocumentString(
   number
   createdAt
   approvalRequestId
+  ruleErpId
   discountRuleId
   status
   priceTypeCode
@@ -21218,6 +21229,7 @@ export const DiscountRegistryPageDocument = new TypedDocumentString(`
   number
   createdAt
   approvalRequestId
+  ruleErpId
   discountRuleId
   status
   priceTypeCode
