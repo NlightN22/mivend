@@ -6,6 +6,27 @@ export default {
     requestFailed: 'The request failed',
     refreshFailed: 'Could not refresh the batch',
     recordsLoadFailed: 'Could not load the records',
+    areas: { customers: 'Customers' },
+    operations: {
+        'counterparty-portal-access': {
+            title: 'Activate customers',
+            description: 'Grant or revoke customer portal access for many counterparties at once.',
+        },
+        'counterparty-password-reset': {
+            title: 'Reset passwords',
+            description:
+                'Send the portal login of many counterparties a mail to set a new password.',
+        },
+        'counterparty-manager-reassign': {
+            title: 'Change manager',
+            description: 'Move many counterparties to another responsible manager.',
+        },
+        'counterparty-manager-remove': {
+            title: 'Remove manager',
+            description:
+                'Leave counterparties without a primary manager; they follow the ERP manager again.',
+        },
+    },
     catalog: {
         search: 'Search operations…',
         loadFailedTitle: 'Could not load the operations',

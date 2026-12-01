@@ -55,8 +55,26 @@ export const batchStatusOptions = (): Array<{ value: string; label: string }> =>
         label: batchStatusLabel(value),
     }));
 
+// The server catalog holds English text; the client translates it by operation type and keeps the server text when a type has no entry.
+export function localizeOperation(operation: BulkOperationInfo): BulkOperationInfo {
+    const { t, te } = i18n.global;
+    const text = (field: 'title' | 'description'): string => {
+        const key = `bulkOperations.operations.${operation.type}.${field}`;
+        return te(key) ? t(key) : operation[field];
+    };
+    const areaKey = `bulkOperations.areas.${operation.area}`;
+    return {
+        ...operation,
+        title: text('title'),
+        description: text('description'),
+        area: te(areaKey) ? t(areaKey) : operation.area,
+    };
+}
+
 export function fetchBulkCatalog(): Promise<BulkOperationInfo[]> {
-    return adminApi(BulkOperationCatalogDocument).then(r => r.bulkOperationCatalog);
+    return adminApi(BulkOperationCatalogDocument).then(r =>
+        r.bulkOperationCatalog.map(localizeOperation),
+    );
 }
 
 export function fetchBulkBatches(

@@ -8,6 +8,27 @@ const bulkOperations: typeof en = {
     requestFailed: 'Не удалось выполнить запрос',
     refreshFailed: 'Не удалось обновить пакет',
     recordsLoadFailed: 'Не удалось загрузить записи',
+    areas: { customers: 'Клиенты' },
+    operations: {
+        'counterparty-portal-access': {
+            title: 'Активация клиентов',
+            description: 'Выдать или отозвать доступ к порталу сразу у многих контрагентов.',
+        },
+        'counterparty-password-reset': {
+            title: 'Сброс паролей',
+            description:
+                'Отправить логину портала многих контрагентов письмо для установки нового пароля.',
+        },
+        'counterparty-manager-reassign': {
+            title: 'Смена менеджера',
+            description: 'Передать многих контрагентов другому ответственному менеджеру.',
+        },
+        'counterparty-manager-remove': {
+            title: 'Снятие менеджера',
+            description:
+                'Оставить контрагентов без основного менеджера: они снова следуют за менеджером из ERP.',
+        },
+    },
     catalog: {
         search: 'Поиск операций…',
         loadFailedTitle: 'Не удалось загрузить операции',
