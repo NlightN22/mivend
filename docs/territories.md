@@ -3,6 +3,15 @@
 A territory is the unit a sales plan is set on (`docs/sales-planning.md`); a person is only its current assignee.
 The model, the rules, the admin API, the portal section, the plan integration and the transfer requests are done. Plugin: `packages/plugins/territories`.
 
+## Scope of the built model and the concept
+
+Built: the **primary** territory only. A counterparty is in exactly one current territory per channel, with start and end
+dates on members and assignees, and the "without territory" control. Not built: the **product (overlay)** territory, a
+second type with a product range, whose members may repeat a counterparty if the ranges do not overlap. The concept, the
+hard cuts (department x channel x counterparty x product x period) and the coverage KPIs are in
+`docs/territories-product.md` (#446). Today's rule "one open member per counterparty per channel" is the primary-territory
+rule of that concept; the product type will relax it only for territories with a product range.
+
 ## Model
 
 - **Territory**: `uuid`, `name` (not unique; people never type or see a code, the territory is identified by its `uuid`), `departmentErpId`, `channelId` (sales channel), `status` (`active`, `inactive`). The
