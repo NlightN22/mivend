@@ -59,8 +59,16 @@ export function useReservationActions(options: {
     const canExtend = computed(() => extensionMaxDays.value !== null);
     const canConfirm = computed(() => authStore.hasPermission('ConfirmOrder'));
 
+    // The order id is empty until the order has loaded, so the ceiling is read when it arrives.
+    watch(
+        options.orderId,
+        async id => {
+            ceiling.value = id ? await fetchReservationCeiling(id).catch(() => null) : null;
+        },
+        { immediate: true },
+    );
+
     onMounted(async () => {
-        ceiling.value = await fetchReservationCeiling(options.orderId()).catch(() => null);
         const roleCode = authStore.roleCode;
         if (!roleCode) return;
         const limit = await fetchReservationExtensionLimit(roleCode);
