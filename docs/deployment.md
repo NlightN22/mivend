@@ -2,7 +2,7 @@
 
 How the stack is laid out and run in production. Contour model and migrations:
 `docs/environments.md`. Measured figures: `docs/deployment-sizing.md`. The request text for
-administrators: `docs/ops-request.md`.
+administrators: `docs/ops-request.md`. The multi-site target design: `docs/high-availability.md`.
 
 ## Process layout
 
