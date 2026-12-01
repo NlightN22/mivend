@@ -11,6 +11,7 @@ import {
 } from 'shared';
 
 import { CounterpartyService } from '../../counterparty.service';
+import { CounterpartyGroupErp } from '../../entities/counterparty-group-erp.entity';
 
 // VendureEntity needs bootstrap()'s EntityIdStrategy for its primary column, so a hand-rolled table
 // with the production int primary key stands in (raw SQL casts ids to int[]).
@@ -82,7 +83,7 @@ beforeAll(async () => {
         ...testDataSourceConnectionOptions(),
         schema,
         extra,
-        entities: [TestCounterparty, TestCounterpartyTeamMember],
+        entities: [TestCounterparty, TestCounterpartyTeamMember, CounterpartyGroupErp],
         synchronize: true,
     });
     await dataSource.initialize();

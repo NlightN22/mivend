@@ -7,7 +7,7 @@ import {
     NotificationTypeSettingService,
 } from '@mivend/plugin-notification';
 import { Department } from '@mivend/plugin-access-control';
-import { Counterparty } from '@mivend/plugin-counterparty';
+import { Counterparty, CounterpartyGroupErp } from '@mivend/plugin-counterparty';
 import {
     SalesChannel,
     TerritoryControl,
@@ -48,6 +48,7 @@ const ENTITIES = [
     Territory,
     TerritoryMember,
     Counterparty,
+    CounterpartyGroupErp,
     ExternalTerritoryTaskEpisode,
 ];
 

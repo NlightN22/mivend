@@ -55,7 +55,7 @@ describe('territory control', () => {
 
     it('lists the groups for the picker with a search', async () => {
         expect(await f.controls.groups(f.ctx, { search: 'grp-9' })).toEqual([
-            { erpId: 'grp-9', name: 'Group grp-9' },
+            { erpId: 'grp-9', name: 'Group grp-9', path: '', counterparties: 0 },
         ]);
         expect(await f.controls.groups(f.ctx, { search: 'zzz' })).toEqual([]);
     });
