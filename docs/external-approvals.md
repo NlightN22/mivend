@@ -380,6 +380,29 @@ Dev and test seeds file customer grants with the erp-import record type `discoun
 The task "counterparties without a territory" (`docs/territories.md`) carries at most 500 items in its body to Work, oldest first; the full total stays only in our
 episode row (`external_territory_task_episode`), because Work has no field for it.
 
+## Payment term extension approvals (`credit.term-extension`, #437)
+
+A request to extend the payment delay of a counterparty is approved by the approvals service, which decides the route from its own table (days, overdue days,
+amount; its thresholds are its own initial values): mivend holds no threshold, no limit check and no list of approvers, and the policy `manager.credit-term-extension`
+and its migration-seeded rows are gone. `CreditTermService.requestExtension` (counterparty) refuses a login without an ERP id, an empty justification, extra days
+not above 0 and a counterparty outside the caller's scope, then writes the `credit_term_request` row (its own new `uuid` is the approval `documentId`, version 1,
+payload with the current term at filing) and, in the same transaction, one `external_credit_term_approval_request` row through `CreditTermRequestPort`
+(the grant port pattern; a branch instance answers that the service is not connected). The mutation `requestCreditTermExtension` returns `{id, status}`;
+`creditTermExtensionRequests(counterpartyErpId)` lists the requests of a visible counterparty.
+
+Body: `approvalType` `credit.term-extension`, `documentId`, `documentVersion`, `initiator` the filing staff member, `currency` the default channel currency,
+optional https `documentUrl` (`<MANAGER_PUBLIC_URL>/customers/<id>`), `participants.manager` the counterparty's manager ERP id (sent so the heads are found for the
+client's manager; omitted when the counterparty has none), and `creditTermExtension`: `customer {id, name}`, `currentTermDays` (the ERP payment delay, without the
+local override), `requestedTermDays` (current plus the extra days), `overdueDays` (`OverdueDaysAdapter`), `amount` (the requested amount, else 0) and `justification`.
+There is no not-required level; when the initiator is every approver the service approves at once (`approval.completed` approved, reason `initiator-is-approver`),
+and that event may arrive before the HTTP answer is recorded: the request row is found by the request key and the apply runs once under the request lock.
+
+Applying an approved result is `CreditTermApplyService.applyExtension`, the same code the internal decision used: it sets `creditTermOverrideExtraDays` and publishes
+`CreditTermApprovedEvent`. Rejected, returned and cancelled change nothing and mark the request. Requests filed before this change stay on the internal
+`creditTermApproval` workflow rows, still readable and decidable through `decideCreditTermRequest`; the generic `createApprovalRequest` no longer accepts that type.
+Dev and test seeds use the erp-import record type `creditTermExtension` (`erpId` stable key, `counterpartyErpId`, `requestedExtraDays`, optional `requestedAmount`,
+`justification`, `decision`), which settles through the same apply code and sends nothing.
+
 ## Notification types and the enabling date
 
 Every notification type a plugin sends registers its code with `NotificationTypeSettingService` (plugin `notification`); the

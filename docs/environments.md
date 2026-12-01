@@ -79,7 +79,7 @@ any of this — `synchronize: true`.
 
 **First boot / superadmin (#285).** Every process bootstraps Vendure's non-atomic superadmin check-then-create, so `main.ts`, `worker.ts` and `worker-email.ts` wrap bootstrap in `withBootstrapLock` (advisory lock held until bootstrap finishes; processes take turns, a waiter logs once and fails after `BOOTSTRAP_LOCK_TIMEOUT_MS`, default 10 minutes). Production also has the `administrator."emailAddress"` partial unique index (migration `1791535000000`); synchronize contours drop it at boot, so only the lock protects them. Manual cleanup of an existing duplicate: `docs/deployment.md` "First boot and duplicate superadmin".
 
-Migration-seeded data is absent there too. The credit-term check policy recipient (`department-head`) comes from `make seed-all` (`seed-approvals`); until it runs, the recipient is empty and every credit-term request escalates (fail-closed).
+Migration-seeded data is absent there too. Payment term extensions are decided by the approvals service, so a contour without it has no route for them; its seeds use the `creditTermExtension` record.
 
 **One-time backfill done on 2026-09-28 (mivend.audit.common's #147 review, MEDIUM)**: `synchronize`
 added `eligible_at` with `DEFAULT now()`, so every pre-existing row got the `ALTER TABLE` time, not
