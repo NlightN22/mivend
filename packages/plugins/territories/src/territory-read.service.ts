@@ -66,7 +66,7 @@ export class TerritoryReadService {
         const scope: TerritoryScope = {
             kind: 'all',
             administratorId: null,
-            departmentErpIds: null,
+            teamAdministratorIds: null,
         };
         const row = await this.baseQuery(ctx, scope).andWhere('"t"."id" = :id', { id }).getOne();
         return row ? (await this.hydrate(ctx, [row], scope))[0] : null;

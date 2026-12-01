@@ -131,10 +131,11 @@ describe('territory coverage', () => {
         expect(sorted.items[0].id).toBe(String(old));
     });
 
-    it('limits a head to the own department subtree and gives a manager nothing', async () => {
-        await f.counterparty(true, 'dept-1');
-        await f.counterparty(true, 'dept-2');
-        f.state.scope = { kind: 'department', administratorId: '2', departmentId: 'dept-2' };
+    it('limits a head to the counterparties of the own team and gives a manager nothing', async () => {
+        await f.counterparty(true, 'dept-1', 'grp-1', '7');
+        await f.counterparty(true, 'dept-2', 'grp-1', '8');
+        f.state.teams.set('2', ['2', '8']);
+        f.state.scope = { kind: 'department', administratorId: '2' };
         const list = await f.coverage.withoutTerritory(f.ctx, b2b, {});
         expect(list.items).toHaveLength(1);
         expect((await f.coverage.cards(f.ctx)).every(c => c.total === 1)).toBe(true);

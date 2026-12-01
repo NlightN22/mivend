@@ -97,7 +97,8 @@ describe('territory members', () => {
         const mine = Number((await f.counterparty(true)).id);
         const foreign = Number((await f.counterparty(true)).id);
         await f.members.add(f.ctx, b2bB, [foreign], '2026-01-01');
-        f.state.scope = { kind: 'department', administratorId: '2', departmentId: 'dept-1' };
+        f.state.scope = { kind: 'department', administratorId: '2' };
+        f.state.teams.set('2', ['2', '1']);
         f.state.visible = [mine];
         const unknown = await f.members.add(f.ctx, b2bA, [9999], '2026-01-01').catch(e => e);
         const invisibleTaken = await f.members
@@ -109,9 +110,9 @@ describe('territory members', () => {
         expect(await rowsOf(foreign, 'b2b')).toHaveLength(1);
     });
 
-    it('a head of another department gets the not-found answer for the territory', async () => {
+    it('a head whose team does not lead the territory gets the not-found answer', async () => {
         const cp = Number((await f.counterparty(true)).id);
-        f.state.scope = { kind: 'department', administratorId: '2', departmentId: 'dept-9' };
+        f.state.scope = { kind: 'department', administratorId: '2' };
         await expect(f.members.add(f.ctx, b2bA, [cp], '2026-01-01')).rejects.toThrow(
             'error.entity-with-id-not-found',
         );

@@ -34,10 +34,10 @@ export class AdministratorDirectory {
         return (person?.customFields as { erpId?: string | null } | undefined)?.erpId ?? null;
     }
 
-    // Administrators of the given departments whose role holds the assignee right.
+    // Administrators of the given team (null = everybody) whose role holds the assignee right.
     candidates(
         ctx: RequestContext,
-        departmentErpIds: string[],
+        administratorIds: string[] | null,
         onlyId?: string,
     ): Promise<AssigneeCandidate[]> {
         return ctxQueryBounded<AssigneeCandidate>(
@@ -49,11 +49,11 @@ export class AdministratorDirectory {
              JOIN "user_roles_role" ur ON ur."userId" = a."userId"
              JOIN "role" r ON r."id" = ur."roleId"
              WHERE a."deletedAt" IS NULL
-               AND a."customFieldsDepartmentid" = ANY($1::text[])
+               AND ($1::text[] IS NULL OR a."id"::text = ANY($1::text[]))
                AND $2 = ANY(string_to_array(r."permissions", ','))
                AND ($3::text IS NULL OR a."id"::text = $3)
              ORDER BY "name"`,
-            [departmentErpIds, ASSIGNEE_RIGHT, onlyId ?? null],
+            [administratorIds, ASSIGNEE_RIGHT, onlyId ?? null],
             CANDIDATE_CEILING,
         );
     }

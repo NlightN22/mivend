@@ -1,62 +1,59 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+    canCreateTerritory,
     canReadTerritory,
     canWriteTerritory,
-    departmentSubtree,
     visibilityClause,
 } from '../../scope-rules';
 import type { TerritoryScope } from '../../types';
 
-const all: TerritoryScope = { kind: 'all', administratorId: '1', departmentErpIds: null };
+const all: TerritoryScope = { kind: 'all', administratorId: '1', teamAdministratorIds: null };
 const head: TerritoryScope = {
-    kind: 'department',
+    kind: 'team',
     administratorId: '2',
-    departmentErpIds: ['d1', 'd1-sub'],
+    teamAdministratorIds: ['2', '5', '6'],
 };
-const manager: TerritoryScope = { kind: 'own', administratorId: '3', departmentErpIds: null };
+const manager: TerritoryScope = { kind: 'own', administratorId: '3', teamAdministratorIds: null };
 
 describe('territory scope rules', () => {
-    it('builds the department subtree and survives a cycle', () => {
-        const departments = [
-            { erpId: 'd1', parentErpId: null },
-            { erpId: 'd1-sub', parentErpId: 'd1' },
-            { erpId: 'd2', parentErpId: 'd1-sub' },
-            { erpId: 'other', parentErpId: null },
-        ];
-        expect(departmentSubtree('d1', departments).sort()).toEqual(['d1', 'd1-sub', 'd2']);
-        const cycle = [
-            { erpId: 'a', parentErpId: 'b' },
-            { erpId: 'b', parentErpId: 'a' },
-        ];
-        expect(departmentSubtree('a', cycle).sort()).toEqual(['a', 'b']);
+    it('a head reads and writes the territories led by the own team, a manager reads own territories and writes none', () => {
+        expect(canReadTerritory(head, { headAdministratorId: '5' }, false)).toBe(true);
+        expect(canReadTerritory(head, { headAdministratorId: '9' }, false)).toBe(false);
+        expect(canReadTerritory(head, { headAdministratorId: '9' }, true)).toBe(true);
+        expect(canWriteTerritory(head, { headAdministratorId: '2' })).toBe(true);
+        expect(canWriteTerritory(head, { headAdministratorId: '9' })).toBe(false);
+        expect(canReadTerritory(manager, { headAdministratorId: '2' }, true)).toBe(true);
+        expect(canReadTerritory(manager, { headAdministratorId: '2' }, false)).toBe(false);
+        expect(canWriteTerritory(manager, { headAdministratorId: '2' })).toBe(false);
+        expect(canWriteTerritory(all, { headAdministratorId: 'x' })).toBe(true);
     });
 
-    it('a head reads and writes the subtree only, a manager reads own territories and writes none', () => {
-        expect(canReadTerritory(head, { departmentErpId: 'd1-sub' }, false)).toBe(true);
-        expect(canReadTerritory(head, { departmentErpId: 'd9' }, true)).toBe(false);
-        expect(canWriteTerritory(head, { departmentErpId: 'd1' })).toBe(true);
-        expect(canWriteTerritory(head, { departmentErpId: 'd9' })).toBe(false);
-        expect(canReadTerritory(manager, { departmentErpId: 'd1' }, true)).toBe(true);
-        expect(canReadTerritory(manager, { departmentErpId: 'd1' }, false)).toBe(false);
-        expect(canWriteTerritory(manager, { departmentErpId: 'd1' })).toBe(false);
-        expect(canWriteTerritory(all, { departmentErpId: 'x' })).toBe(true);
+    it('creating needs the head inside the own team; a manager creates nothing', () => {
+        expect(canCreateTerritory(head, '6')).toBe(true);
+        expect(canCreateTerritory(head, '9')).toBe(false);
+        expect(canCreateTerritory(manager, '3')).toBe(false);
+        expect(canCreateTerritory(all, '9')).toBe(true);
     });
 
-    it('the visibility clause is absent for all and closed for a head without a department', () => {
+    it('the visibility clause is absent for all and closed for an empty team', () => {
         expect(visibilityClause(all)).toBeNull();
-        expect(visibilityClause({ ...head, departmentErpIds: [] })?.sql).toBe('1 = 0');
+        expect(visibilityClause({ ...head, teamAdministratorIds: [] })?.sql).toBe('1 = 0');
         expect(visibilityClause({ ...manager, administratorId: null })?.sql).toBe('1 = 0');
-        expect(visibilityClause(head)?.params).toEqual({ scopeDepartments: ['d1', 'd1-sub'] });
+        expect(visibilityClause(head, '2026-05-01')?.params).toEqual({
+            scopeTeam: ['2', '5', '6'],
+            scopeToday: '2026-05-01',
+        });
         expect(visibilityClause(manager, '2026-05-01')?.params).toEqual({
             scopeAdministrator: '3',
             scopeToday: '2026-05-01',
         });
     });
 
-    it('the manager clause uses the date predicate, so a future-dated end still counts', () => {
-        const sql = visibilityClause(manager, '2026-05-01')?.sql ?? '';
-        expect(sql).toContain('"sa"."validFrom" <= :scopeToday');
+    it('a head clause matches the head or the open assignee of the team, the date predicate keeps a future end', () => {
+        const sql = visibilityClause(head, '2026-05-01')?.sql ?? '';
+        expect(sql).toContain('"t"."headAdministratorId" IN (:...scopeTeam)');
+        expect(sql).toContain('"sa"."administratorId" IN (:...scopeTeam)');
         expect(sql).toContain('"sa"."validTo" > :scopeToday');
         expect(sql).not.toMatch(/"validTo" IS NULL AND/);
     });

@@ -90,11 +90,8 @@ export class TerritoriesResolver {
 
     @Query()
     @Allow(EDIT)
-    territoryAssigneeCandidates(
-        @Ctx() ctx: RequestContext,
-        @Args() args: { departmentErpId: string },
-    ): Promise<AssigneeCandidate[]> {
-        return this.write.assigneeCandidates(ctx, args.departmentErpId);
+    territoryAssigneeCandidates(@Ctx() ctx: RequestContext): Promise<AssigneeCandidate[]> {
+        return this.write.assigneeCandidates(ctx);
     }
 
     @Query()

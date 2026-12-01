@@ -6,42 +6,34 @@ import {
     RequestContext,
     TransactionalConnection,
 } from '@vendure/core';
-import { AccessScopeService, Department } from '@mivend/plugin-access-control';
-import { findBounded } from 'shared';
+import { AccessScopeService, ReportingHierarchyService } from '@mivend/plugin-access-control';
 
 import { Territory } from './entities/territory.entity';
-import { canWriteTerritory, departmentSubtree, visibilityClause } from './scope-rules';
+import { canWriteTerritory, visibilityClause } from './scope-rules';
 import type { TerritoryScope } from './types';
 
-const DEPARTMENT_CEILING = 5_000;
-
-// The territory resource scope of the caller, resolved to the department ids the territory rows carry.
+// The territory resource scope of the caller, resolved to the administrator ids of the caller's team.
 @Injectable()
 export class TerritoryScopeService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly accessScope: AccessScopeService,
         private readonly administrators: AdministratorService,
+        private readonly hierarchy: ReportingHierarchyService,
     ) {}
 
     async resolve(ctx: RequestContext): Promise<TerritoryScope> {
         const scope = await this.accessScope.resolveTerritoryScope(ctx);
         const administratorId = await this.administratorIdOf(ctx, scope.administratorId);
-        if (scope.kind === 'all') return { kind: 'all', administratorId, departmentErpIds: null };
+        if (scope.kind === 'all')
+            return { kind: 'all', administratorId, teamAdministratorIds: null };
         if (scope.kind === 'department') {
-            const departments = await findBounded(
-                this.connection.getRepository(ctx, Department),
-                {},
-                DEPARTMENT_CEILING,
-            );
-            const root = scope.departmentId ?? null;
-            return {
-                kind: 'department',
-                administratorId,
-                departmentErpIds: root ? departmentSubtree(root, departments) : [],
-            };
+            const team = administratorId
+                ? await this.hierarchy.teamAdministratorIds(ctx, administratorId)
+                : [];
+            return { kind: 'team', administratorId, teamAdministratorIds: team };
         }
-        return { kind: 'own', administratorId, departmentErpIds: null };
+        return { kind: 'own', administratorId, teamAdministratorIds: null };
     }
 
     // A visible territory the caller may not change is Forbidden; an invisible one answers as missing.

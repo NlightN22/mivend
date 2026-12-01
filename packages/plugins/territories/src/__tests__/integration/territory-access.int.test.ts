@@ -87,10 +87,12 @@ describe('territory visibility', () => {
         expect(byNew.items).toEqual([]);
     });
 
-    it('a head sees the department subtree only', async () => {
-        f.state.scope = { kind: 'department', administratorId: '2', departmentId: 'dept-9' };
+    it('a head sees the territories led or served by the own team, whatever the department', async () => {
+        f.state.scope = { kind: 'department', administratorId: '2' };
         expect((await f.read.list(f.ctx, undefined)).totalItems).toBe(0);
-        f.state.scope = { kind: 'department', administratorId: '2', departmentId: 'dept-1' };
+        f.state.teams.set('2', ['2', '4']);
+        expect((await f.read.list(f.ctx, undefined)).items.map(t => t.name)).toEqual(['foreign']);
+        f.state.teams.set('2', ['2', '1']);
         expect((await f.read.list(f.ctx, undefined)).totalItems).toBe(2);
     });
 

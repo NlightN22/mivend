@@ -72,8 +72,8 @@ describe('territory fill by filters', () => {
         expect(await f.fill.confirm(f.ctx, b2bA, {}, 1)).toBe(1);
     });
 
-    it('refuses a head outside the territory department scope', async () => {
-        f.state.scope = { kind: 'department', administratorId: '2', departmentId: 'dept-9' };
+    it('refuses a head whose team does not lead the territory', async () => {
+        f.state.scope = { kind: 'department', administratorId: '2' };
         await expect(f.fill.preview(f.ctx, b2bA, {}, {})).rejects.toThrow();
         f.state.scope = { kind: 'own', administratorId: '2' };
         await expect(f.fill.confirm(f.ctx, b2bA, {}, 0)).rejects.toThrow();

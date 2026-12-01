@@ -243,7 +243,7 @@ describe('targets', () => {
         const far = await f.territory('Far', 'dept-9', 'b2b', '5');
         await f.territory('Other channel', 'dept-1', 'b2c');
         await f.dataSource.query(`UPDATE territory SET status = 'inactive' WHERE name = 'same'`);
-        f.state.scope = { kind: 'department', administratorId: '1', departmentId: 'dept-1' };
+        f.state.scope = { kind: 'department', administratorId: '1' };
         const channelId = Number(far.channelId);
         const all = await f.targets.list(f.ctx, channelId, {});
         expect(all.items.map(i => i.name)).toEqual(['Far', 'from', 'other']);
@@ -258,7 +258,7 @@ describe('targets', () => {
 
     it('a transfer to a territory of another department needs the approval of its head', async () => {
         const far = Number((await f.territory('Far', 'dept-9', 'b2b', '5')).id);
-        f.state.scope = { kind: 'department', administratorId: '1', departmentId: 'dept-1' };
+        f.state.scope = { kind: 'department', administratorId: '1' };
         expect(await f.transfers.preview(f.ctx, from, far)).toEqual({
             requiresApproval: true,
             receivingHeadAdministratorId: '5',
@@ -295,9 +295,9 @@ describe('cancel and scope', () => {
         expect(await openTerritory(cp)).toBe(from);
     });
 
-    it('a head of another department cannot move from a territory outside the scope', async () => {
+    it('a head whose team does not lead the source territory cannot move from it', async () => {
         const cp = await member(from);
-        f.state.scope = { kind: 'department', administratorId: '3', departmentId: 'dept-9' };
+        f.state.scope = { kind: 'department', administratorId: '3' };
         await expect(draft(toOtherHead, [cp])).rejects.toBeInstanceOf(EntityNotFoundError);
     });
 

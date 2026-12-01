@@ -71,6 +71,8 @@ export interface Fixture {
         scope: AccessScope;
         visible: number[] | null;
         departments: Map<string, string | null>;
+        // Administrator id to the administrator ids of the team below and including them (default: only themselves).
+        teams: Map<string, string[]>;
         erpIds: Map<string, string>;
         // Administrators whose role lacks the assignee right.
         notAssignees: Set<string>;
@@ -80,6 +82,7 @@ export interface Fixture {
         isActive: boolean,
         departmentId?: string,
         groupErpId?: string,
+        managerId?: string,
     ) => Promise<Counterparty>;
     // Registers the ERP group and watches it in the channel.
     watch: (groupErpId: string, channelName: string) => Promise<void>;
@@ -110,6 +113,7 @@ export async function createFixture(tag: string): Promise<Fixture> {
         scope: { kind: 'all', administratorId: '1' },
         visible: null,
         departments: new Map(),
+        teams: new Map(),
         notAssignees: new Set(),
         erpIds: new Map([
             ['1', 'erp-1'],
@@ -132,12 +136,15 @@ export async function createFixture(tag: string): Promise<Fixture> {
     const directory = {
         departmentOf: async (_ctx: unknown, id: string) => state.departments.get(id),
         erpIdOf: async (_ctx: unknown, id: string) => state.erpIds.get(id) ?? null,
-        candidates: async (_ctx: unknown, _departments: string[], onlyId?: string) =>
+        candidates: async (_ctx: unknown, _team: string[] | null, onlyId?: string) =>
             onlyId && !state.notAssignees.has(onlyId)
                 ? [{ id: onlyId, name: `Person ${onlyId}` }]
                 : [],
     } as unknown as AdministratorDirectory;
-    const scopes = new TerritoryScopeService(connection, accessScope, administrators);
+    const hierarchy = {
+        teamAdministratorIds: async (_ctx: unknown, id: string) => state.teams.get(id) ?? [id],
+    } as never;
+    const scopes = new TerritoryScopeService(connection, accessScope, administrators, hierarchy);
     let sequence = 0;
     const channelOf = async (name: string): Promise<SalesChannel> => {
         const repo = dataSource.getRepository(SalesChannel);
@@ -198,7 +205,7 @@ export async function createFixture(tag: string): Promise<Fixture> {
             port.enqueued.length = 0;
             port.cancelled.length = 0;
         },
-        counterparty: (isActive, departmentId, groupErpId = 'grp-1') => {
+        counterparty: (isActive, departmentId, groupErpId = 'grp-1', managerId) => {
             sequence += 1;
             return dataSource.getRepository(Counterparty).save(
                 new Counterparty({
@@ -207,6 +214,7 @@ export async function createFixture(tag: string): Promise<Fixture> {
                     shortName: `Short ${sequence}`,
                     isActive,
                     departmentId: departmentId ?? null,
+                    assignedManagerId: managerId ?? null,
                     erpGroupLabel: groupErpId,
                 } as never),
             );

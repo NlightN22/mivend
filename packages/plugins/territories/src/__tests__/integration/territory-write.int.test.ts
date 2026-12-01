@@ -49,7 +49,9 @@ describe('setTerritoryAssignee', () => {
         ]);
     });
 
-    it('is a no-op for the same person and refuses unknown, foreign or department-less managers', async () => {
+    it('is a no-op for the same person and refuses unknown managers and ones outside the own team', async () => {
+        f.state.scope = { kind: 'department', administratorId: '1' };
+        f.state.teams.set('1', ['1', '10', '11']);
         await f.write.setAssignee(f.ctx, territory, '10', '2026-01-01');
         await f.write.setAssignee(f.ctx, territory, '10', '2026-06-01');
         expect(await history()).toHaveLength(1);
@@ -57,10 +59,10 @@ describe('setTerritoryAssignee', () => {
             /Unknown administrator/,
         );
         await expect(f.write.setAssignee(f.ctx, territory, '12', '2026-06-01')).rejects.toThrow(
-            /not in the department/,
+            /not in your team/,
         );
         await expect(f.write.setAssignee(f.ctx, territory, '13', '2026-06-01')).rejects.toThrow(
-            /not in the department/,
+            /not in your team/,
         );
         await expect(f.write.setAssignee(f.ctx, territory, '11', '2026-01-01')).rejects.toThrow(
             /after the start/,
@@ -80,7 +82,9 @@ describe('who may be the assignee', () => {
 });
 
 describe('territory head', () => {
-    it('defaults to the creator, can be named and changed, and must belong to the department subtree', async () => {
+    it('defaults to the creator, can be named and changed, and must belong to the own team', async () => {
+        f.state.scope = { kind: 'department', administratorId: '1' };
+        f.state.teams.set('1', ['1', '10', '11']);
         const channelId = String((await f.channel('b2b')).id);
         const base = { name: 'H', departmentErpId: 'dept-1', channelId };
         expect((await f.write.create(f.ctx, base)).headAdministratorId).toBe('1');
@@ -89,12 +93,10 @@ describe('territory head', () => {
                 .headAdministratorId,
         ).toBe('11');
         await expect(f.write.create(f.ctx, { ...base, headAdministratorId: '12' })).rejects.toThrow(
-            /not in the department/,
+            ForbiddenError,
         );
         expect((await f.write.setHead(f.ctx, territory, '10')).headAdministratorId).toBe('10');
-        await expect(f.write.setHead(f.ctx, territory, '13')).rejects.toThrow(
-            /not in the department/,
-        );
+        await expect(f.write.setHead(f.ctx, territory, '13')).rejects.toThrow(/not in your team/);
         expect((await f.read.get(f.ctx, territory))?.headAdministratorId).toBe('10');
     });
 });
@@ -135,14 +137,26 @@ describe('createTerritory', () => {
         expect(await f.dataSource.getRepository(Territory).countBy({ name: 'New' })).toBe(0);
     });
 
-    it('refuses a department outside the scope and an unknown one', async () => {
-        f.state.scope = { kind: 'department', administratorId: '2', departmentId: 'dept-1' };
+    it('a head leads only a person of the own team, whatever the department, and refuses an unknown department', async () => {
+        f.state.scope = { kind: 'department', administratorId: '2' };
+        f.state.departments.set('2', null);
+        await expect(f.write.create(f.ctx, { ...input, headAdministratorId: '9' })).rejects.toThrow(
+            ForbiddenError,
+        );
         await expect(
-            f.write.create(f.ctx, { ...input, departmentErpId: 'dept-9' }),
-        ).rejects.toThrow(ForbiddenError);
+            f.write.create(f.ctx, {
+                ...input,
+                departmentErpId: 'dept-9',
+                headAdministratorId: '2',
+            }),
+        ).resolves.toMatchObject({ departmentErpId: 'dept-9', headAdministratorId: '2' });
         await expect(
-            f.write.create(f.ctx, { ...input, departmentErpId: 'dept-nope' }),
-        ).rejects.toThrow(ForbiddenError);
+            f.write.create(f.ctx, {
+                ...input,
+                departmentErpId: 'dept-nope',
+                headAdministratorId: '2',
+            }),
+        ).rejects.toThrow(/Unknown department/);
         f.state.scope = { kind: 'all', administratorId: '1' };
         await expect(
             f.write.create(f.ctx, { ...input, departmentErpId: 'dept-nope' }),

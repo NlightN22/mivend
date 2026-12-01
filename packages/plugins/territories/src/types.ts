@@ -4,10 +4,10 @@ export const TERRITORY_STATUSES = ['active', 'inactive'] as const;
 export type TerritoryStatus = (typeof TERRITORY_STATUSES)[number];
 
 export interface TerritoryScope {
-    kind: 'own' | 'department' | 'all';
+    kind: 'own' | 'team' | 'all';
     administratorId: string | null;
-    // The caller's department and the ones below it; null for the whole company.
-    departmentErpIds: string[] | null;
+    // The caller and everybody below them in the reporting hierarchy; null for the whole company.
+    teamAdministratorIds: string[] | null;
 }
 
 export interface TerritoryDto {

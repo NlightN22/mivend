@@ -20,7 +20,7 @@ import {
 
 const CARDS_CEILING = 5_000;
 
-// Control views for heads: the department scope of ReadTerritories, never the counterparty visibility scope.
+// Control views for heads: the counterparties of the managers in the head's team, never the counterparty visibility scope.
 @Injectable()
 export class TerritoryCoverageService {
     constructor(
@@ -29,8 +29,8 @@ export class TerritoryCoverageService {
     ) {}
 
     async cards(ctx: RequestContext): Promise<TerritoryCoverageCardDto[]> {
-        const departments = await this.departmentsOf(ctx);
-        if (departments !== null && departments.length === 0) return [];
+        const team = await this.teamOf(ctx);
+        if (team !== null && team.length === 0) return [];
         const rows = await ctxQueryBounded<{
             groupErpId: string;
             groupName: string;
@@ -48,14 +48,14 @@ export class TerritoryCoverageService {
              JOIN "sales_channel" ch ON ch."id" = tc."channelId"
              LEFT JOIN ${CONTROL_TREE_SQL} tree ON tree."root" = tc."groupErpId" AND tree."channelId" = tc."channelId"
              LEFT JOIN "counterparty" c ON c."erpGroupLabel" = tree."gid" AND c."isActive" = true
-                  AND ($2::text[] IS NULL OR c."departmentId" = ANY($2))
+                  AND ($2::text[] IS NULL OR c."assignedManagerId"::text = ANY($2))
              LEFT JOIN "counterparty_group_erp" g ON g."erpId" = tc."groupErpId"
              LEFT JOIN (SELECT DISTINCT "counterpartyId", "channelId" FROM "territory_member"
                         WHERE "validTo" IS NULL OR "validTo" > $1::date) o
                ON o."counterpartyId" = c.id AND o."channelId" = ch.id
              GROUP BY tc."groupErpId", g."name", ch."id", ch."name"
              ORDER BY "groupName", ch."name"`,
-            [todayIso(), departments],
+            [todayIso(), team],
             CARDS_CEILING,
         );
         return rows.map(row => ({
@@ -74,13 +74,13 @@ export class TerritoryCoverageService {
         channelId: number,
         options: UnassignedListOptions | null | undefined,
     ): Promise<{ items: UnassignedCounterpartyDto[]; totalItems: number }> {
-        const departments = await this.departmentsOf(ctx);
+        const team = await this.teamOf(ctx);
         const today = todayIso();
         const qb = unassignedBase(
             this.connection.getRepository(ctx, Counterparty).createQueryBuilder('c'),
             channelId,
             today,
-            departments,
+            team,
         );
         const term = options?.search?.trim();
         if (term) {
@@ -132,9 +132,9 @@ export class TerritoryCoverageService {
     }
 
     // null = the whole company; an empty list = nothing (a manager has no control view).
-    private async departmentsOf(ctx: RequestContext): Promise<string[] | null> {
+    private async teamOf(ctx: RequestContext): Promise<string[] | null> {
         const scope = await this.scopes.resolve(ctx);
         if (scope.kind === 'all') return null;
-        return scope.kind === 'department' ? (scope.departmentErpIds ?? []) : [];
+        return scope.kind === 'team' ? (scope.teamAdministratorIds ?? []) : [];
     }
 }
