@@ -31,6 +31,7 @@ export class RabbitMQService implements OnModuleDestroy {
     ) {
         this.exchange = options.rabbitmq?.exchange ?? EXCHANGE;
         this.dlx = options.rabbitmq?.dlx ?? DLX;
+        if (!this.enabled) this.logger.info('Sync transport disabled (RABBITMQ_URL not set)');
         this.ready = this.enabled ? this.connect() : Promise.resolve();
     }
 

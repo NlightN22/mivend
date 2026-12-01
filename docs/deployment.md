@@ -49,7 +49,7 @@ Nothing is configured inside a container by hand.
 - `SEARCH_BACKEND` is required (no default): `internal` needs `COMPOSE_PROFILES=internal-search`, otherwise the workers log a failed Elasticsearch bootstrap; `external` needs `SEARCH_SERVICE_URL` and `SEARCH_SERVICE_API_KEY_PUBLIC` / `_STOREFRONT` / `_MANAGER` (see `docs/environments.md`). `SEARCH_END_USER_ID_SECRET` (any random string) keys the per-shopper id sent to search-service; without it no id is sent. `SEARCH_MAX_OFFSET` (default 1900) caps the shop `skip` on both backends.
 - **Optional** variables have the default shown in the example file.
 - Dead variables removed from the example: none were read by code; missing ones added
-  (`INSTANCE_ID`, `S3_*, `GARAGE_RPC_SECRET`, search, `INTEGRATION_*`).
+  (`INSTANCE_ID`, `S3_*`, `GARAGE_RPC_SECRET`, search, `INTEGRATION_*`).
 
 ## Operations
 

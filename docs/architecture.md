@@ -54,7 +54,7 @@ target shape.
 
 ### Message broker: RabbitMQ
 
-RabbitMQ runs in the cloud alongside the central hub.
+RabbitMQ runs in the cloud alongside the central hub, and only while a branch instance exists (no broker in production without one; see `docs/deployment.md`).
 Branch instances connect to it when network is available.
 Durable queues accumulate messages while a branch is offline; messages are delivered on reconnect.
 
