@@ -1,4 +1,5 @@
 import { gqlOk, login } from '../harness/graphql';
+import { postBatch, type ImportTarget } from './erp-import-seed';
 import {
     APPROVAL_REQUESTERS,
     STAFF_PASSWORD,
@@ -15,14 +16,14 @@ export interface ApprovalSeedIds {
 }
 
 // One department-head step for every type, so a branch head is the natural decider (same as seed-approvals.mjs).
-const WORKFLOWS = ['priceAdjustmentApproval', 'creditTermApproval', 'creditTermApprovalEscalated'];
+const WORKFLOWS = ['priceAdjustmentApproval'];
 
 const CREATE = `mutation($p: String!) { createApprovalRequest(requestType: "priceAdjustmentApproval",
     payload: $p) { id } }`;
-const CREDIT = `mutation($e: String!) { requestCreditTermExtension(input: { counterpartyErpId: $e,
-    requestedExtraDays: 5, justification: "access scope probe" }) { id } }`;
+const CREDIT = `query($e: String!) { creditTermExtensionRequests(counterpartyErpId: $e) { id } }`;
 
 export async function seedApprovals(
+    target: ImportTarget,
     baseUrl: string,
     superadmin: string,
     ordering: OrderSeedIds,
@@ -77,15 +78,29 @@ export async function seedApprovals(
             STAFF_PASSWORD,
         );
         out.adjustments[key] = await adjust(token, ordering.orders[key].id);
-        const credit = await gqlOk<{ requestCreditTermExtension: { id: string } }>(
+        if (key === 'a-own') out.probe = await adjust(token, ordering.orders[key].id);
+    }
+    // Term extensions are decided by the approvals service, so the seed files them already pending, no request is sent.
+    await postBatch(
+        target,
+        'creditTermExtension',
+        Object.keys(APPROVAL_REQUESTERS).map(key => ({
+            erpId: `access-credit-term-${key}`,
+            counterpartyErpId: counterpartyErpId(key as ApprovalKey),
+            requestedExtraDays: 5,
+            justification: 'access scope probe',
+            decision: 'pending',
+        })),
+    );
+    for (const key of Object.keys(APPROVAL_REQUESTERS) as ApprovalKey[]) {
+        const found = await gqlOk<{ creditTermExtensionRequests: { id: string }[] }>(
             baseUrl,
             'admin-api',
             CREDIT,
             { e: counterpartyErpId(key) },
-            token,
+            superadmin,
         );
-        out.creditTerms[key] = credit.requestCreditTermExtension.id;
-        if (key === 'a-own') out.probe = await adjust(token, ordering.orders[key].id);
+        out.creditTerms[key] = found.creditTermExtensionRequests[0].id;
     }
     return out;
 }

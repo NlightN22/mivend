@@ -7,6 +7,7 @@ import {
     APPROVAL_REQUESTERS,
     VISIBLE_COUNTERPARTIES,
     VISIBLE_ORDERS,
+    counterpartyErpId,
     type ActorKey,
     type ApprovalKey,
 } from '../seed/fixture-plan';
@@ -17,7 +18,7 @@ const INBOX = `{ myApprovalsInbox(awaitingOptions: { take: 100 }, allInvolvedOpt
 const PENDING_ORDERS = `{ pendingPriceAdjustmentOrderIds }`;
 const FOR_ORDER = `query($id: ID!) { priceAdjustmentRequestsForOrder(orderId: $id) { id } }`;
 const DECIDE_ADJUSTMENT = `mutation($id: ID!) { decidePriceAdjustmentRequest(requestId: $id, decision: "rejected") { id status } }`;
-const DECIDE_CREDIT = `mutation($id: ID!) { decideCreditTermRequest(requestId: $id, decision: "rejected") { id status } }`;
+const TERMS = `query($e: String!) { creditTermExtensionRequests(counterpartyErpId: $e) { id status } }`;
 const STATUS = `query($id: ID!) { approvalRequest(id: $id) { status } }`;
 
 const KEYS = Object.keys(APPROVAL_REQUESTERS) as ApprovalKey[];
@@ -26,17 +27,12 @@ const adjustmentsOf = (key: ApprovalKey): string[] => {
     const ids = seed().approvals;
     return key === 'a-own' ? [ids.adjustments[key], ids.probe] : [ids.adjustments[key]];
 };
-const allSeeded = (): string[] =>
-    KEYS.flatMap(k => [...adjustmentsOf(k), seed().approvals.creditTerms[k]]).sort();
+const allSeeded = (): string[] => KEYS.flatMap(adjustmentsOf).sort();
 
-// A request follows its order (price adjustment) or its counterparty (credit term).
+// A price adjustment follows its order; a payment term request (approvals service) follows its counterparty.
 function expectedFor(actor: ActorKey): string[] {
     const orders: string[] = VISIBLE_ORDERS[actor];
-    const cps: string[] = VISIBLE_COUNTERPARTIES[actor];
-    return KEYS.flatMap(k => [
-        ...(orders.includes(k) ? adjustmentsOf(k) : []),
-        ...(cps.includes(k) ? [seed().approvals.creditTerms[k]] : []),
-    ]).sort();
+    return KEYS.flatMap(k => (orders.includes(k) ? adjustmentsOf(k) : [])).sort();
 }
 
 interface Page {
@@ -92,10 +88,7 @@ describe.each(APPROVAL_READERS)('approval requests for %s', (key: ActorKey) => {
             // Every seeded request waits at a department-head step, so a decider sees all it may see.
             expect(seededIn(awaiting)).toEqual(expected);
         } else {
-            const own = KEYS.filter(k => APPROVAL_REQUESTERS[k] === key).flatMap(k => [
-                ...adjustmentsOf(k),
-                seed().approvals.creditTerms[k],
-            ]);
+            const own = KEYS.filter(k => APPROVAL_REQUESTERS[k] === key).flatMap(adjustmentsOf);
             expect(own.length, 'the manager requested something').toBeGreaterThan(0);
             expect(seededIn(involved)).toEqual(own.sort());
         }
@@ -142,6 +135,22 @@ describe.each(APPROVAL_READERS)('approval requests for %s', (key: ActorKey) => {
         });
 });
 
+describe.each(APPROVAL_READERS)('payment term requests for %s', (key: ActorKey) => {
+    it('lists the requests of exactly the visible counterparties', async () => {
+        const token = await staffToken(key);
+        const visible: string[] = VISIBLE_COUNTERPARTIES[key];
+        for (const k of KEYS) {
+            const r = await admin<{ creditTermExtensionRequests: { id: string }[] }>(token, TERMS, {
+                e: counterpartyErpId(k),
+            });
+            expect(r.errors).toEqual([]);
+            expect(r.data!.creditTermExtensionRequests.map(i => i.id)).toEqual(
+                visible.includes(k) ? [seed().approvals.creditTerms[k]] : [],
+            );
+        }
+    });
+});
+
 describe('deciding follows the scope', () => {
     const status = async (id: string): Promise<string> => {
         const r = await admin<{ approvalRequest: { status: string } }>(
@@ -155,15 +164,10 @@ describe('deciding follows the scope', () => {
 
     it('a head of another branch cannot decide a request, which stays pending', async () => {
         const token = await staffToken('head-b');
-        const { probe, creditTerms } = seed().approvals;
-        for (const [mutation, id] of [
-            [DECIDE_ADJUSTMENT, probe],
-            [DECIDE_CREDIT, creditTerms['a-own']],
-        ]) {
-            const r = await admin(token, mutation, { id });
-            expect(r.errors.join(' '), id).toMatch(DENIED);
-            expect(await status(id)).toBe('pending');
-        }
+        const { probe } = seed().approvals;
+        const r = await admin(token, DECIDE_ADJUSTMENT, { id: probe });
+        expect(r.errors.join(' '), probe).toMatch(DENIED);
+        expect(await status(probe)).toBe('pending');
     });
 
     it("the order's own branch head decides it", async () => {

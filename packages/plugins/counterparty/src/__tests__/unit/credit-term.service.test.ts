@@ -3,9 +3,10 @@ import { ForbiddenError, UserInputError } from '@vendure/core';
 import type { EventBus, RequestContext, TransactionalConnection } from '@vendure/core';
 import type { ApprovalRequestService } from '@mivend/plugin-approval-workflow';
 
+import { CreditTermApplyService } from '../../credit-term-apply.service';
+import type { CreditTermRequestPort } from '../../credit-term-request.port';
 import { CreditTermService } from '../../credit-term.service';
 import type { AccessScopeService } from '@mivend/plugin-access-control';
-import type { ChecksService } from '@mivend/plugin-checks';
 import { CounterpartyService } from '../../counterparty.service';
 
 function mockCtx(permissions: string[]): RequestContext {
@@ -24,123 +25,91 @@ describe('CreditTermService', () => {
     let counterpartyRepo: {
         findOneOrFail: ReturnType<typeof vi.fn>;
         update: ReturnType<typeof vi.fn>;
+        save: ReturnType<typeof vi.fn>;
     };
     let counterpartyService: {
         findByErpId: ReturnType<typeof vi.fn>;
         findOneVisible: ReturnType<typeof vi.fn>;
     };
-    let checks: { evaluate: ReturnType<typeof vi.fn> };
-    let approvalRequestService: {
-        createRequest: ReturnType<typeof vi.fn>;
-        decide: ReturnType<typeof vi.fn>;
-    };
+    let approvalRequestService: { decide: ReturnType<typeof vi.fn> };
+    let port: { enqueue: ReturnType<typeof vi.fn> };
     let eventBus: { publish: ReturnType<typeof vi.fn> };
+    let actorErpId: string | null;
     let service: CreditTermService;
 
     beforeEach(() => {
+        actorErpId = 'staff-1';
         counterpartyRepo = {
             findOneOrFail: vi.fn(async () => ({ id: '1', erpId: 'cnt-001' })),
             update: vi.fn(async () => undefined),
+            save: vi.fn(async (row: Record<string, unknown>) => ({ ...row, id: 7 })),
         };
         const connection = { getRepository: () => counterpartyRepo };
+        const found = { id: '1', erpId: 'cnt-001', paymentDelayDays: 14 };
         counterpartyService = {
-            findByErpId: vi.fn(async () => ({ id: '1', erpId: 'cnt-001' })),
-            findOneVisible: vi.fn(async () => ({ id: '1', erpId: 'cnt-001' })),
+            findByErpId: vi.fn(async () => found),
+            findOneVisible: vi.fn(async () => found),
         };
-        checks = { evaluate: vi.fn() };
-        approvalRequestService = {
-            createRequest: vi.fn(async () => ({ id: 'req-1' })),
-            decide: vi.fn(),
-        };
+        approvalRequestService = { decide: vi.fn() };
+        port = { enqueue: vi.fn(async () => undefined) };
         eventBus = { publish: vi.fn() };
         service = new CreditTermService(
             connection as unknown as TransactionalConnection,
             counterpartyService as unknown as CounterpartyService,
-            {
-                getActorIdentity: async () => ({ roleCodes: ['r'], branchId: 'b1' }),
-            } as unknown as AccessScopeService,
-            checks as unknown as ChecksService,
+            { getActorErpId: async () => actorErpId } as unknown as AccessScopeService,
             approvalRequestService as unknown as ApprovalRequestService,
-            eventBus as unknown as EventBus,
+            new CreditTermApplyService(
+                connection as unknown as TransactionalConnection,
+                eventBus as unknown as EventBus,
+            ),
+            port as unknown as CreditTermRequestPort,
         );
     });
 
     describe('requestExtension', () => {
-        it('refuses and creates no request when the policy blocks', async () => {
-            checks.evaluate.mockResolvedValue({ strongestConsequence: 'block' });
-            await expect(
-                service.requestExtension(mockCtx(['RequestCreditTermApproval']), validInput),
-            ).rejects.toBeInstanceOf(ForbiddenError);
-            expect(approvalRequestService.createRequest).not.toHaveBeenCalled();
+        const ctx = mockCtx(['RequestCreditTermApproval']);
+
+        it('files a submitted request with the current term and sends it for approval', async () => {
+            const result = await service.requestExtension(ctx, validInput);
+
+            expect(counterpartyRepo.save).toHaveBeenCalledWith(
+                expect.objectContaining({
+                    version: 1,
+                    status: 'submitted',
+                    counterpartyErpId: 'cnt-001',
+                    initiatorErpId: 'staff-1',
+                    payload: expect.objectContaining({
+                        requestedExtraDays: 10,
+                        currentTermDays: 14,
+                        requestedAmount: null,
+                    }),
+                }),
+            );
+            expect(port.enqueue).toHaveBeenCalledWith(ctx, 7);
+            expect(result.status).toBe('submitted');
         });
 
-        it('keeps the single-step chain when the policy is loosened to warn', async () => {
-            checks.evaluate.mockResolvedValue({ strongestConsequence: 'warn' });
-            await service.requestExtension(mockCtx(['RequestCreditTermApproval']), validInput);
-            expect(approvalRequestService.createRequest).toHaveBeenCalledWith(
-                expect.anything(),
-                'creditTermApproval',
-                expect.anything(),
-            );
-        });
-
-        it('asks the check at the credit-term stage with the actor and the request', async () => {
-            checks.evaluate.mockResolvedValue({ strongestConsequence: null });
-            await service.requestExtension(mockCtx(['RequestCreditTermApproval']), validInput);
-            expect(checks.evaluate).toHaveBeenCalledWith(
-                expect.anything(),
-                'manager',
-                {
-                    roleCodes: ['r'],
-                    branchId: 'b1',
-                    params: { requestedExtraDays: 10, requestedAmount: null },
-                },
-                'extend-credit-term',
-            );
-        });
-
-        it('routes to the single-step chain when the policy says no finding', async () => {
-            checks.evaluate.mockResolvedValue({ strongestConsequence: null });
-            const ctx = mockCtx(['RequestCreditTermApproval']);
-
-            await service.requestExtension(ctx, validInput);
-
-            expect(approvalRequestService.createRequest).toHaveBeenCalledWith(
-                ctx,
-                'creditTermApproval',
-                expect.objectContaining({ counterpartyErpId: 'cnt-001', requestedExtraDays: 10 }),
-            );
-        });
-
-        it('routes to the escalated two-step chain when the policy says require-approval', async () => {
-            checks.evaluate.mockResolvedValue({ strongestConsequence: 'require-approval' });
-            const ctx = mockCtx(['RequestCreditTermApproval']);
-
-            await service.requestExtension(ctx, validInput);
-
-            expect(approvalRequestService.createRequest).toHaveBeenCalledWith(
-                ctx,
-                'creditTermApprovalEscalated',
-                expect.anything(),
-            );
+        it('refuses a filing without an ERP id of the staff member and files nothing', async () => {
+            actorErpId = null;
+            await expect(service.requestExtension(ctx, validInput)).rejects.toThrow(UserInputError);
+            expect(counterpartyRepo.save).not.toHaveBeenCalled();
+            expect(port.enqueue).not.toHaveBeenCalled();
         });
 
         it('rejects a caller without RequestCreditTermApproval', async () => {
-            checks.evaluate.mockResolvedValue({ strongestConsequence: null });
-            const ctx = mockCtx([]);
-            await expect(service.requestExtension(ctx, validInput)).rejects.toThrow(ForbiddenError);
-            expect(approvalRequestService.createRequest).not.toHaveBeenCalled();
+            await expect(service.requestExtension(mockCtx([]), validInput)).rejects.toThrow(
+                ForbiddenError,
+            );
+            expect(port.enqueue).not.toHaveBeenCalled();
         });
 
         it('rejects an empty justification', async () => {
-            const ctx = mockCtx(['RequestCreditTermApproval']);
             await expect(
                 service.requestExtension(ctx, { ...validInput, justification: '  ' }),
             ).rejects.toThrow(UserInputError);
         });
 
         it('rejects a non-positive requestedExtraDays', async () => {
-            const ctx = mockCtx(['RequestCreditTermApproval']);
             await expect(
                 service.requestExtension(ctx, { ...validInput, requestedExtraDays: 0 }),
             ).rejects.toThrow(UserInputError);
@@ -148,17 +117,15 @@ describe('CreditTermService', () => {
 
         it('rejects when the counterparty does not exist', async () => {
             counterpartyService.findByErpId.mockResolvedValue(null);
-            const ctx = mockCtx(['RequestCreditTermApproval']);
             await expect(service.requestExtension(ctx, validInput)).rejects.toThrow(UserInputError);
         });
 
-        it('answers a counterparty outside the scope like a missing one, requesting nothing (#263)', async () => {
+        it('answers a counterparty outside the scope like a missing one, filing nothing (#263)', async () => {
             counterpartyService.findOneVisible.mockResolvedValue(null);
-            const ctx = mockCtx(['RequestCreditTermApproval']);
             await expect(service.requestExtension(ctx, validInput)).rejects.toThrow(
                 'Counterparty not found',
             );
-            expect(approvalRequestService.createRequest).not.toHaveBeenCalled();
+            expect(counterpartyRepo.save).not.toHaveBeenCalled();
         });
     });
 

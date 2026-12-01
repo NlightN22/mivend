@@ -13,7 +13,7 @@ const WRITERS: Record<string, 'bumps' | 'inbound' | 'local' | 'helper'> = {
     'counterparty-erp-mirror.service.ts': 'inbound',
     'counterparty.service.ts': 'inbound',
     'counterparty-branch-override.service.ts': 'local',
-    'credit-term.service.ts': 'local',
+    'credit-term-apply.service.ts': 'local',
     'credit-limit-recompute.sql.ts': 'local',
     'branch-assignment.service.ts': 'local',
     'department-branch-mapping.service.ts': 'local',
