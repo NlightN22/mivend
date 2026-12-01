@@ -24,7 +24,7 @@ interface GrantRequestRow {
 const COLUMNS = `id, uuid, "grantRequestId", "documentUuid", "documentVersion", status`;
 const FIND = `SELECT ${COLUMNS} FROM external_grant_approval_request
     WHERE "approvalId" = $1
-       OR ($2::text IS NOT NULL AND ("idempotencyKey"::text = $2 OR "cancelKey"::text = $2))
+       OR ($2::text IS NOT NULL AND "idempotencyKey"::text = $2)
     ORDER BY COALESCE("approvalId" = $1, false) DESC, "documentVersion" DESC LIMIT 1`;
 
 export type GrantResultOutcome = 'applied' | 'stale' | 'rejected' | 'duplicate';

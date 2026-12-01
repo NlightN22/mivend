@@ -17,6 +17,7 @@ const WRITERS: Record<string, 'bumps' | 'inbound' | 'local' | 'helper'> = {
     'credit-limit-recompute.sql.ts': 'local',
     'branch-assignment.service.ts': 'local',
     'department-branch-mapping.service.ts': 'local',
+    'discount-grant-apply.service.ts': 'local',
 };
 const ROOTS = ['../../../..', '../../../../../../apps/server/src'];
 const BUMPERS = Object.entries(WRITERS)

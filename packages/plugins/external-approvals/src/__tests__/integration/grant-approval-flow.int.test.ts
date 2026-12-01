@@ -154,7 +154,7 @@ describe('applying the result', () => {
     });
 
     it.each(['rejected', 'returned', 'cancelled'] as const)(
-        'creates no grant on %s and shows the entry as %s',
+        'creates no grant on %s and marks the request and the entry with it',
         async outcome => {
             const filed = await accepted();
             expect(await h.results.tryHandle(ctx, resultFor(filed.uuid, outcome))).toBe('applied');

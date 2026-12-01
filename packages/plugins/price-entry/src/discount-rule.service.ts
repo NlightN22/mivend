@@ -14,7 +14,7 @@ const loggerCtx = 'DiscountRulePlugin';
 // Portal-created rules get their registry entry from DiscountGrantService (approval flow).
 // upsert/bulkUpsert must skip upsertFromRule, or it creates a duplicate with no approvalRequestId.
 function isPortalOrigin(erpId: string): boolean {
-    return erpId.startsWith('portal-');
+    return erpId.startsWith('portal-') || erpId.startsWith('seed-grant-');
 }
 
 // Promo rules have no priceTypeCode and the registry column is required, so they are skipped.
