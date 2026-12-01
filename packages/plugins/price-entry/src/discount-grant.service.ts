@@ -22,6 +22,8 @@ import { DiscountRuleService } from './discount-rule.service';
 import { DiscountGrant } from './discount-grant.entity';
 import { DiscountRule } from './discount-rule.entity';
 import { DiscountRegistryService, EXPIRING_SOON_DAYS } from './discount-registry.service';
+import { DiscountGrantWorkRequestService } from './discount-grant-work-request.service';
+import type { DiscountGrantRequestResult } from './discount-grant-work-request.service';
 import {
     DISCOUNT_GRANT_REQUEST_TYPE,
     DiscountGrantForCustomer,
@@ -44,9 +46,15 @@ export class DiscountGrantService {
         private connection: TransactionalConnection,
         private discountRegistryService: DiscountRegistryService,
         private numberingService: NumberingService,
+        private workRequests: DiscountGrantWorkRequestService,
     ) {}
 
-    async requestGrant(ctx: RequestContext, input: DiscountGrantInput): Promise<ApprovalRequest> {
+    // A customer-scoped grant is approved in the approvals service; a company-wide one has no counterparty
+    // snapshot to send and stays on the internal approval workflow.
+    async requestGrant(
+        ctx: RequestContext,
+        input: DiscountGrantInput,
+    ): Promise<DiscountGrantRequestResult> {
         if (!ctx.userHasPermissions([CustomPermission.RequestDiscountGrantApproval.Permission])) {
             throw new ForbiddenError();
         }
@@ -59,6 +67,7 @@ export class DiscountGrantService {
         // Vendure's ID scalar coerces [ID!] input to a number under the default id strategy.
         // Stringify explicitly so it matches the string ids returned by counterparties().
         const counterpartyIds = input.counterpartyIds?.map(String) ?? null;
+        if (counterpartyIds?.length) return this.workRequests.file(ctx, input, counterpartyIds);
 
         const payload: DiscountGrantPayload = {
             ...input,
@@ -76,8 +85,9 @@ export class DiscountGrantService {
             payload as unknown as Record<string, unknown>,
         );
 
-        await this.discountRegistryService.createFromRequest(ctx, {
+        const entry = await this.discountRegistryService.createFromRequest(ctx, {
             approvalRequestId: request.id,
+            ruleErpId: `portal-${request.id}`,
             priceTypeCode: input.priceTypeCode,
             facetCode: input.facetCode ?? null,
             facetValueCode: input.facetValueCode ?? null,
@@ -88,7 +98,7 @@ export class DiscountGrantService {
             counterpartyIds,
         });
 
-        return request;
+        return { id: String(entry.id), number: entry.number, status: entry.status };
     }
 
     private async assertPayloadTypeAllowed(

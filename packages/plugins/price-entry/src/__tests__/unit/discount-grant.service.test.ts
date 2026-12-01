@@ -84,6 +84,7 @@ describe('DiscountGrantService', () => {
         markDecided: ReturnType<typeof vi.fn>;
         numberFor: ReturnType<typeof vi.fn>;
     };
+    let workRequests: { file: ReturnType<typeof vi.fn> };
     let service: DiscountGrantService;
 
     beforeEach(() => {
@@ -110,16 +111,22 @@ describe('DiscountGrantService', () => {
             }),
         };
         discountRegistryService = {
-            createFromRequest: vi.fn(async () => undefined),
+            createFromRequest: vi.fn(async () => ({
+                id: 'entry-1',
+                number: 'test-discount-number',
+                status: 'pending',
+            })),
             markDecided: vi.fn(async () => undefined),
             numberFor: vi.fn(async () => null),
         };
+        workRequests = { file: vi.fn(async () => ({ id: 'e2', number: '77', status: 'pending' })) };
         service = new DiscountGrantService(
             discountRuleService as unknown as DiscountRuleService,
             approvalRequestService as unknown as ApprovalRequestService,
             connection as unknown as TransactionalConnection,
             discountRegistryService as unknown as DiscountRegistryService,
             { next: vi.fn(async () => 'test-discount-number') } as never,
+            workRequests as never,
         );
     });
 
@@ -133,7 +140,11 @@ describe('DiscountGrantService', () => {
                 'discountGrantApproval',
                 expect.objectContaining({ priceTypeCode: 'WHOLESALE', percent: 7 }),
             );
-            expect(result).toEqual({ id: 'req-1' });
+            expect(result).toEqual({
+                id: 'entry-1',
+                number: 'test-discount-number',
+                status: 'pending',
+            });
             expect(discountRuleService.upsert).not.toHaveBeenCalled();
         });
 
@@ -151,20 +162,21 @@ describe('DiscountGrantService', () => {
             expect(approvalRequestService.createRequest).not.toHaveBeenCalled();
         });
 
-        it("stores counterpartyIds as strings even if Vendure's ID scalar coerced them to numbers", async () => {
+        it('sends a customer-scoped grant to the approvals service with ids as strings, not the internal workflow', async () => {
             const ctx = mockCtx(['RequestDiscountGrantApproval']);
-            // Vendure's ID scalar coerces [ID!] input to the id strategy's native type (number by default);
-            // this mimics what the resolver receives, not what the TS type declares.
-            await service.requestGrant(ctx, {
+            // Vendure's ID scalar coerces [ID!] input to the id strategy's native type (number by default).
+            const result = await service.requestGrant(ctx, {
                 ...validInput,
                 counterpartyIds: [1, 2] as unknown as string[],
             });
 
-            expect(approvalRequestService.createRequest).toHaveBeenCalledWith(
+            expect(workRequests.file).toHaveBeenCalledWith(
                 ctx,
-                'discountGrantApproval',
-                expect.objectContaining({ counterpartyIds: ['1', '2'] }),
+                expect.objectContaining({ priceTypeCode: 'WHOLESALE' }),
+                ['1', '2'],
             );
+            expect(result).toEqual({ id: 'e2', number: '77', status: 'pending' });
+            expect(approvalRequestService.createRequest).not.toHaveBeenCalled();
         });
     });
 

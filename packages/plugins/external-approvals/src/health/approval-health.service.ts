@@ -51,6 +51,7 @@ export class ApprovalHealthService {
                     SELECT status, outcome FROM external_approval_request
                     UNION ALL SELECT status, outcome FROM external_plan_approval_request
                     UNION ALL SELECT status, outcome FROM external_transfer_approval_request
+                    UNION ALL SELECT status, outcome FROM external_grant_approval_request
                     UNION ALL SELECT "sendStatus", NULL::text FROM external_territory_task_episode
                      WHERE "sendStatus" <> 'idle') r
                   GROUP BY status, outcome`,
@@ -66,7 +67,8 @@ export class ApprovalHealthService {
                 `SELECT EXTRACT(EPOCH FROM now() - MIN(COALESCE("sentAt", "createdAt")))::int AS seconds
                    FROM (SELECT status, "sentAt", "createdAt" FROM external_approval_request
                          UNION ALL SELECT status, "sentAt", "createdAt" FROM external_plan_approval_request
-                         UNION ALL SELECT status, "sentAt", "createdAt" FROM external_transfer_approval_request) r
+                         UNION ALL SELECT status, "sentAt", "createdAt" FROM external_transfer_approval_request
+                         UNION ALL SELECT status, "sentAt", "createdAt" FROM external_grant_approval_request) r
                   WHERE status = 'accepted'`,
             ),
             ctxQueryBounded<ApprovalProblemRow>(

@@ -1,0 +1,112 @@
+import { Injectable } from '@nestjs/common';
+import { RequestContext, TransactionalConnection } from '@vendure/core';
+import { withAggregateLock } from 'shared';
+import { In } from 'typeorm';
+import { Counterparty } from '@mivend/plugin-counterparty';
+
+import { DiscountGrant } from './discount-grant.entity';
+import { DiscountGrantRequest } from './discount-grant-request.entity';
+import type { DiscountGrantRequestStatus } from './discount-grant-request.entity';
+import { DiscountRegistryService } from './discount-registry.service';
+import { DiscountRuleService } from './discount-rule.service';
+
+export type GrantOutcome = 'approved' | 'rejected' | 'returned' | 'cancelled';
+
+export interface GrantDecision {
+    requestId: number;
+    version: number;
+    outcome: GrantOutcome;
+    comment: string | null;
+    approvalId?: string | null;
+}
+
+export type GrantDecisionResult = { applied: true } | { applied: false; reason: string };
+
+const MAX_REASON = 1000;
+const EXPIRED_REASON = 'The approval finished after the validity end, the grant was not created';
+
+// Creates the rule and the grant of an approved request and settles the status; all under the request lock, once.
+@Injectable()
+export class DiscountGrantApplyService {
+    constructor(
+        private readonly connection: TransactionalConnection,
+        private readonly rules: DiscountRuleService,
+        private readonly registry: DiscountRegistryService,
+    ) {}
+
+    withRequestLock<T>(
+        ctx: RequestContext,
+        requestId: number,
+        work: (txCtx: RequestContext) => Promise<T>,
+    ): Promise<T> {
+        return withAggregateLock(this.connection, ctx, `discount-grant-request:${requestId}`, work);
+    }
+
+    async applyDecision(ctx: RequestContext, input: GrantDecision): Promise<GrantDecisionResult> {
+        return this.withRequestLock(ctx, input.requestId, async txCtx => {
+            const repo = this.connection.getRepository(txCtx, DiscountGrantRequest);
+            const row = await repo.findOneOrFail({
+                where: { id: input.requestId },
+                lock: { mode: 'pessimistic_write' },
+            });
+            if (row.status !== 'submitted') {
+                return { applied: false, reason: `The request is already ${row.status}` };
+            }
+            if (row.version !== input.version) {
+                return { applied: false, reason: 'The result is for another version' };
+            }
+            row.decidedAt = new Date();
+            row.approvalId = input.approvalId ?? row.approvalId;
+            row.statusReason = input.comment?.slice(0, MAX_REASON) ?? null;
+            let status: DiscountGrantRequestStatus = input.outcome;
+            let ruleId: number | undefined;
+            if (input.outcome === 'approved') {
+                if (new Date(row.payload.validTo).getTime() < Date.now()) {
+                    status = 'expired';
+                    row.statusReason = EXPIRED_REASON;
+                } else {
+                    ruleId = await this.materialize(txCtx, row);
+                }
+            }
+            row.status = status;
+            await repo.save(row);
+            await this.registry.markGrantRequestDecided(
+                txCtx,
+                row.id,
+                status === 'approved' ? 'materialized' : status,
+                ruleId,
+            );
+            return { applied: true };
+        });
+    }
+
+    private async materialize(txCtx: RequestContext, row: DiscountGrantRequest): Promise<number> {
+        const payload = row.payload;
+        const rule = await this.rules.upsert(txCtx, {
+            erpId: row.ruleErpId,
+            priceTypeCode: payload.priceTypeCode,
+            facetCode: payload.facetCode ?? null,
+            facetValueCode: payload.facetValueCode ?? null,
+            percent: payload.percent,
+            validFrom: new Date(payload.validFrom),
+            validTo: new Date(payload.validTo),
+            minWeightKg: payload.minWeightKg ?? null,
+            minAmount: payload.minAmount ?? null,
+        });
+        const counterparties = await this.connection
+            .getRepository(txCtx, Counterparty)
+            .findBy({ id: In(payload.counterpartyIds ?? []) });
+        const grants = this.connection.getRepository(txCtx, DiscountGrant);
+        await grants.save(
+            grants.create({
+                number: row.number,
+                discountRuleId: String(rule.id),
+                scopeType: 'customer',
+                validTo: new Date(payload.validTo),
+                sourceApprovalRequestId: row.uuid,
+                counterparties,
+            }),
+        );
+        return Number(rule.id);
+    }
+}

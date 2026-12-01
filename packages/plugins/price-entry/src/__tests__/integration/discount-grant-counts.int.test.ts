@@ -102,6 +102,7 @@ beforeAll(async () => {
         connection,
         {} as never,
         {} as never,
+        {} as never,
     );
 
     const saved = await dataSource

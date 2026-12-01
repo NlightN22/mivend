@@ -34,6 +34,10 @@ import { TerritoryTaskCloseHandler } from './territory-task/territory-task-close
 import { TerritoryTaskPlannerService } from './territory-task/territory-task-planner.service';
 import { TerritoryTaskTypeRegistrar } from './territory-task/territory-task-type.registrar';
 import { TerritoryTaskSenderService } from './territory-task/territory-task-sender.service';
+import { ExternalGrantApprovalRequest } from './entities/external-grant-approval-request.entity';
+import { GrantApprovalRequestService } from './grant/grant-approval-request.service';
+import { GrantRequestSenderService } from './grant/grant-request-sender.service';
+import { GrantResultHandler } from './grant/grant-result.handler';
 import { TransferResultHandler } from './transfer/transfer-result.handler';
 import { TransferApprovalUrlResolver } from './transfer/transfer-approval-url.resolver';
 import { PlanApprovalRequestService } from './plan/plan-approval-request.service';
@@ -81,6 +85,7 @@ import {
     createHeldOrderReevaluationTask,
     createPlanApprovalSenderTask,
     createTransferApprovalSenderTask,
+    createGrantApprovalSenderTask,
     createResultRetentionTask,
 } from './scheduled-tasks';
 import { EXTERNAL_APPROVALS_OPTIONS } from './types';
@@ -113,6 +118,7 @@ declare module '@vendure/core' {
         ExternalApprovalResult,
         ExternalPlanApprovalRequest,
         ExternalTransferApprovalRequest,
+        ExternalGrantApprovalRequest,
         ExternalTerritoryTaskEpisode,
     ],
     exports: [
@@ -174,6 +180,9 @@ declare module '@vendure/core' {
         TransferRequestSenderService,
         TransferCancelSenderService,
         TransferResultHandler,
+        GrantApprovalRequestService,
+        GrantRequestSenderService,
+        GrantResultHandler,
         TerritoryTaskPlannerService,
         TerritoryTaskSenderService,
         TerritoryTaskCloseHandler,
@@ -202,6 +211,7 @@ declare module '@vendure/core' {
             createResultRetentionTask(ExternalApprovalsPlugin.options),
             createPlanApprovalSenderTask(ExternalApprovalsPlugin.options),
             createTransferApprovalSenderTask(ExternalApprovalsPlugin.options),
+            createGrantApprovalSenderTask(ExternalApprovalsPlugin.options),
             createApprovedReleaseSweepTask(ExternalApprovalsPlugin.options),
             createTerritoryTaskPlanTask(ExternalApprovalsPlugin.options),
             createTerritoryTaskSenderTask(ExternalApprovalsPlugin.options),

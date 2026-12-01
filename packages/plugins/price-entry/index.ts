@@ -42,3 +42,7 @@ export { OrderFloorFactsService } from './src/order-floor-facts.service';
 export type { LineFloorFact, FloorStatus } from './src/order-floor-facts.service';
 export { OrderManualDiscountFactsService } from './src/order-manual-discount-facts.service';
 export type { ManualDiscountFact } from './src/manual-discount-select';
+export { DiscountGrantRequest } from './src/discount-grant-request.entity';
+export { DiscountGrantApplyService } from './src/discount-grant-apply.service';
+export type { GrantDecision, GrantDecisionResult } from './src/discount-grant-apply.service';
+export { GrantRequestPort } from './src/grant-request.port';

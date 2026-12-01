@@ -17,6 +17,7 @@ import { ApprovalRequest, ApprovalStepDecision } from '@mivend/plugin-approval-w
 import { loadDiscountFacetOptions, type DiscountFacetOption } from './discount-facet-options';
 import { activeGrantCounts } from './discount-grant-counts';
 import { DiscountGrantService } from './discount-grant.service';
+import type { DiscountGrantRequestResult } from './discount-grant-work-request.service';
 import {
     DiscountGrantInput,
     DiscountGrantForCustomer,
@@ -94,7 +95,7 @@ export class DiscountGrantResolver {
     async requestDiscountGrant(
         @Ctx() ctx: RequestContext,
         @Args() args: { input: DiscountGrantInput },
-    ): Promise<ApprovalRequest> {
+    ): Promise<DiscountGrantRequestResult> {
         await this.priceTypeAccess.assertCodeAllowed(ctx, args.input.priceTypeCode);
         return this.discountGrantService.requestGrant(ctx, args.input);
     }

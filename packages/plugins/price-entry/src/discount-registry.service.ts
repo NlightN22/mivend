@@ -14,6 +14,7 @@ import {
 } from 'shared';
 
 import { DiscountRegistryEntry } from './discount-registry-entry.entity';
+import type { DiscountRegistryStatus } from './discount-registry-entry.entity';
 import {
     EXPIRING_SOON_DAYS,
     REGISTRY_STATUS_SQL,
@@ -46,7 +47,10 @@ export interface DiscountRegistryListOptions {
 }
 
 export interface DiscountRegistryEntryInput {
-    approvalRequestId: ID;
+    approvalRequestId: ID | null;
+    grantRequestId?: ID | null;
+    ruleErpId?: string | null;
+    number?: string;
     priceTypeCode: string;
     facetCode: string | null;
     facetValueCode: string | null;
@@ -99,11 +103,16 @@ export class DiscountRegistryService {
 
     // Called by DiscountGrantService.requestGrant, right after the ApprovalRequest is created —
     // the registry entry starts its life as 'pending'.
-    async createFromRequest(ctx: RequestContext, input: DiscountRegistryEntryInput): Promise<void> {
+    async createFromRequest(
+        ctx: RequestContext,
+        input: DiscountRegistryEntryInput,
+    ): Promise<DiscountRegistryEntry> {
         const repo = this.connection.getRepository(ctx, DiscountRegistryEntry);
         const entry = repo.create({
-            number: await this.numberingService.next(ctx, 'discount-grant'),
-            approvalRequestId: String(input.approvalRequestId),
+            number: input.number ?? (await this.numberingService.next(ctx, 'discount-grant')),
+            approvalRequestId: input.approvalRequestId ? String(input.approvalRequestId) : null,
+            grantRequestId: input.grantRequestId ? String(input.grantRequestId) : null,
+            ruleErpId: input.ruleErpId ?? null,
             discountRuleId: null,
             status: 'pending' as const,
             priceTypeCode: input.priceTypeCode,
@@ -119,7 +128,7 @@ export class DiscountRegistryService {
                 input.counterpartyIds,
             ),
         });
-        await repo.save(entry);
+        return repo.save(entry);
     }
 
     // No ApprovalRequest exists for ERP-pushed rules, so they go straight to 'materialized'.
@@ -187,6 +196,30 @@ export class DiscountRegistryService {
                 });
                 if (!entry) return; // predates the registry (backfilled separately) or never created
                 entry.status = outcome;
+                if (discountRuleId !== undefined) entry.discountRuleId = String(discountRuleId);
+                await repo.save(entry);
+            },
+        );
+    }
+
+    // The same as markDecided for an entry filed through the approvals service, keyed by its grant request.
+    async markGrantRequestDecided(
+        ctx: RequestContext,
+        grantRequestId: ID,
+        status: Exclude<DiscountRegistryStatus, 'pending'>,
+        discountRuleId?: ID,
+    ): Promise<void> {
+        await withAggregateLock(
+            this.connection,
+            ctx,
+            `discount-registry-grant-request:${String(grantRequestId)}`,
+            async txCtx => {
+                const repo = this.connection.getRepository(txCtx, DiscountRegistryEntry);
+                const entry = await repo.findOne({
+                    where: { grantRequestId: String(grantRequestId) },
+                });
+                if (!entry) return;
+                entry.status = status;
                 if (discountRuleId !== undefined) entry.discountRuleId = String(discountRuleId);
                 await repo.save(entry);
             },
@@ -296,6 +329,7 @@ export class DiscountRegistryService {
         );
         const fields = {
             approvalRequestId: item.approvalRequestId ? String(item.approvalRequestId) : null,
+            ruleErpId: item.approvalRequestId ? `portal-${String(item.approvalRequestId)}` : null,
             discountRuleId: item.discountRuleId ? String(item.discountRuleId) : null,
             status: item.status,
             priceTypeCode: item.input.priceTypeCode,

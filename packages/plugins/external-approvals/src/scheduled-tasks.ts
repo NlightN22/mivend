@@ -6,6 +6,7 @@ import { ResultRetentionService } from './result-retention';
 import { RequestCancelSenderService } from './request-cancel-sender.service';
 import { RequestSenderService } from './request-sender.service';
 import { PlanRequestSenderService } from './plan/plan-request-sender.service';
+import { GrantRequestSenderService } from './grant/grant-request-sender.service';
 import { TransferCancelSenderService } from './transfer/transfer-cancel-sender.service';
 import { TerritoryTaskPlannerService } from './territory-task/territory-task-planner.service';
 import { TerritoryTaskSenderService } from './territory-task/territory-task-sender.service';
@@ -94,6 +95,18 @@ export function createTransferApprovalSenderTask(options: ExternalApprovalsOptio
             const sent = await injector.get(TransferRequestSenderService).processDue();
             const cancelled = await injector.get(TransferCancelSenderService).processDue();
             return { claimed: sent.claimed, cancelled: cancelled.claimed };
+        },
+    });
+}
+
+export function createGrantApprovalSenderTask(options: ExternalApprovalsOptions): ScheduledTask {
+    return new ScheduledTask({
+        id: 'external-approvals-grant-sender',
+        description: 'Sends queued discount grant approval requests (central only).',
+        schedule: cronEveryMs(SEND_EVERY_MS),
+        execute: async ({ injector }) => {
+            if (options.instanceType !== 'central') return { skipped: true };
+            return injector.get(GrantRequestSenderService).processDue();
         },
     });
 }

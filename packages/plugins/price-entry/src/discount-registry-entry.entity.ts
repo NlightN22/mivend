@@ -2,7 +2,13 @@ import { DeepPartial } from '@vendure/common/lib/shared-types';
 import { UuidEntity } from 'shared';
 import { Column, Entity, Index } from 'typeorm';
 
-export type DiscountRegistryStatus = 'pending' | 'rejected' | 'materialized';
+export type DiscountRegistryStatus =
+    | 'pending'
+    | 'rejected'
+    | 'returned'
+    | 'cancelled'
+    | 'expired'
+    | 'materialized';
 
 // Read model for /discounts list only; synced by DiscountRegistryService, never written alone.
 // Not a source of truth: pricing reads DiscountRule, grant applicability reads DiscountGrant.
@@ -22,6 +28,15 @@ export class DiscountRegistryEntry extends UuidEntity {
     @Index()
     @Column({ type: 'varchar', nullable: true })
     approvalRequestId!: string | null;
+
+    // The grant request filed in the approvals service; set instead of approvalRequestId for those.
+    @Index()
+    @Column({ type: 'varchar', nullable: true })
+    grantRequestId!: string | null;
+
+    // The DiscountRule.erpId the request materializes into; a renewal of it names this value.
+    @Column({ type: 'varchar', nullable: true })
+    ruleErpId!: string | null;
 
     // Set once the request is approved and a DiscountRule is materialized (portal-origin), or
     // immediately for ERP-pushed rules (see approvalRequestId doc above).

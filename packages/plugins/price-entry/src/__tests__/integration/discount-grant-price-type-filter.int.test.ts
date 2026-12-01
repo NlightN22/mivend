@@ -91,6 +91,7 @@ beforeAll(async () => {
         mapEntity(createTestConnection(dataSource)),
         {} as never,
         {} as never,
+        {} as never,
     );
 });
 

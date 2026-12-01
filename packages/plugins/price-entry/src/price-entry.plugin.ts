@@ -27,6 +27,10 @@ import {
 } from './discount-setup.entity';
 import { DiscountGrant } from './discount-grant.entity';
 import { DiscountRegistryEntry } from './discount-registry-entry.entity';
+import { DiscountGrantRequest } from './discount-grant-request.entity';
+import { DiscountGrantApplyService } from './discount-grant-apply.service';
+import { DiscountGrantWorkRequestService } from './discount-grant-work-request.service';
+import { GrantRequestPort } from './grant-request.port';
 import { GrantedDiscount } from './granted-discount.entity';
 import {
     DiscountRuleAdminResolver,
@@ -98,6 +102,7 @@ import { GrantedDiscountService } from './granted-discount.service';
         DiscountOperationKind,
         DiscountGrant,
         DiscountRegistryEntry,
+        DiscountGrantRequest,
         GrantedDiscount,
         DiscountLimit,
     ],
@@ -145,6 +150,9 @@ import { GrantedDiscountService } from './granted-discount.service';
         PriceAdjustmentEligibilityRegistrar,
         DiscountLimitScopeOptionsService,
         DiscountGrantService,
+        DiscountGrantApplyService,
+        DiscountGrantWorkRequestService,
+        GrantRequestPort,
         DiscountRegistryService,
         GrantedDiscountService,
         DiscountLimitService,
@@ -161,6 +169,8 @@ import { GrantedDiscountService } from './granted-discount.service';
         GrantedDiscountService,
         PriceResolutionService,
         CatalogPricingService,
+        DiscountGrantApplyService,
+        GrantRequestPort,
     ],
     configuration: (config: RuntimeVendureConfig) => {
         config.promotionOptions.promotionConditions = [

@@ -10,6 +10,7 @@ import { OrderApprovalResolvedEvent } from './order-approval-resolved.event';
 import { decideResult, lastDecisionComment } from './result-decision';
 import { PlanResultHandler } from './plan/plan-result.handler';
 import { TerritoryTaskCloseHandler } from './territory-task/territory-task-close.handler';
+import { GrantResultHandler } from './grant/grant-result.handler';
 import { TransferResultHandler } from './transfer/transfer-result.handler';
 import { SqlResultStore } from './sql-result-store';
 import type { NewResultRow, RequestRow, ResultStore } from './result-store';
@@ -40,6 +41,7 @@ export class ApprovalResultService {
         private readonly requestContextService: RequestContextService,
         private readonly planResults: PlanResultHandler,
         private readonly transferResults: TransferResultHandler,
+        private readonly grantResults: GrantResultHandler,
         private readonly taskCloses: TerritoryTaskCloseHandler,
     ) {}
 
@@ -51,6 +53,8 @@ export class ApprovalResultService {
         if (plan) return plan;
         const transfer = await this.transferResults.tryHandle(ctx, message.value);
         if (transfer) return transfer;
+        const grant = await this.grantResults.tryHandle(ctx, message.value);
+        if (grant) return grant;
         return handleResultMessage(this.store, this.eventBus, ctx, message);
     }
 }

@@ -198,6 +198,8 @@ export const adminApiSchema: DocumentNode = gql`
         number: String!
         createdAt: DateTime!
         approvalRequestId: ID
+        "The DiscountRule.erpId the entry materializes into; a renewal names it. Null for ERP rules."
+        ruleErpId: String
         discountRuleId: ID
         status: String!
         priceTypeCode: String!
@@ -208,6 +210,13 @@ export const adminApiSchema: DocumentNode = gql`
         validTo: DateTime!
         justification: String
         counterpartyIds: [String!]
+    }
+
+    # The registry entry a filed grant request starts as; its status follows the approval.
+    type DiscountGrantRequestResult {
+        id: ID!
+        number: String!
+        status: String!
     }
 
     type DiscountRegistryEntryList {
@@ -306,7 +315,7 @@ export const adminApiSchema: DocumentNode = gql`
         ): ApprovalRequest!
         # Standing policy discount — always requires approval, no direct-apply tier (see
         # DiscountGrantService).
-        requestDiscountGrant(input: DiscountGrantInput!): ApprovalRequest!
+        requestDiscountGrant(input: DiscountGrantInput!): DiscountGrantRequestResult!
         decideDiscountGrantRequest(
             requestId: ID!
             decision: String!
