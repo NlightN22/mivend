@@ -248,6 +248,8 @@ page from.
 
 ## Branch instance: high availability
 
+The multi-site production design (sites, database failover, DNS, files, broker) is `docs/high-availability.md`; this section is the original sketch.
+
 Branch app is stateless — multiple instances behind a load balancer share all state externally.
 
 ```

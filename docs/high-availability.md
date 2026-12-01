@@ -1,6 +1,6 @@
 # High availability (target design)
 
-Status: **design, not implemented.** The production stack today runs on one host (`docs/deployment.md`). This
+Status: **design, not implemented.** It supersedes the generic "Branch instance: high availability" sketch in `docs/architecture.md`, which only draws a load balancer and a database cluster. The production stack today runs on one host (`docs/deployment.md`). This
 document fixes the target so the work can be split into independent steps. Tracked by the high availability issue.
 
 ## Goals
@@ -66,14 +66,14 @@ contract scans move there from the local directories.
 
 **Broker.** One broker for all exchange: Kafka. Workers on every site join the same consumer group, the broker gives
 each partition to exactly one member and rebalances when one stops; no extra coordination is needed. Outbox relays
-claim rows with `SKIP LOCKED`; scheduled tasks must run on one node at a time. The second broker used only by the
+claim rows with `SKIP LOCKED`; scheduled tasks already take a database lock (`ScheduledTaskRecord`) and are safe on several workers. The second broker used only by the
 hub to branch sync is removed.
 
 ## What changes in the code and stack (steps, each independently releasable)
 
 1. All files in the object store, no file volumes.
 2. No RabbitMQ in the production stack; hub to branch sync moves to Kafka later.
-3. Check that every scheduled task runs once across nodes and that the health endpoint reports write ability.
+3. Add a health endpoint that proves the database accepts writes; confirm with a two-worker test that scheduled tasks and outbox claims run once.
 4. WAL archiving and a restore drill.
 5. Second site with a replica, local HAProxy, application and web, manual failover rehearsed first.
 6. Witness site, etcd, Patroni, then automatic failover with the DNS health checker.
