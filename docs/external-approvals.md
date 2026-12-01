@@ -346,6 +346,31 @@ Cancelling a submitted request: a row that was never sent is closed locally; oth
 with a stable `Idempotency-Key` and repeats until it gets an answer (200, 404 and 409 all mean the approval is off the open list).
 The approval card link in the portal is built from the approval id and `EXTERNAL_APPROVALS_BASE_URL`.
 
+## Discount grant approvals (`discount.grant`, #437)
+
+A customer-scoped discount grant (rule, counterparties, `validTo`) is approved by the approvals service instead of the internal approval workflow.
+`DiscountGrantService.requestGrant` (price-entry) writes the `discount_grant_request` row (its `uuid` is the approval `documentId`, version 1), the
+pending registry entry and, in the same transaction, one `external_grant_approval_request` row through `GrantRequestPort` (unique
+`(documentUuid, documentVersion)`; a branch instance answers that the service is not connected). The port keeps the dependency one way: price-entry
+declares it, external-approvals (which depends on price-entry) registers the handler, and the result handler calls `DiscountGrantApplyService` of price-entry.
+The sender, the retry and the result routing by `approvalId`/`causationId` are the transfer ones; there is no cancel sender because a grant request has no withdraw action.
+
+Body: `approvalType` `discount.grant`, `documentId` the grant request uuid, `documentVersion`, `initiator` the filing staff member's ERP id (a login without
+one cannot file: `UserInputError`), optional https `documentUrl` (`<MANAGER_PUBLIC_URL>/discounts`), no currency, and `discountGrant`: `number` (the registry
+number, digits only), `discountRuleId` (the `erpId` the rule gets, `portal-<uuid>`; the rule does not exist before approval), `percent` (the percent of the
+rule to be created), `validTo` (`YYYY-MM-DD`), `counterparties` (`{id: ERP id, name}` snapshot, 1..500), `justification`, optional `supersedesDiscountRuleId`
+(a renewal is a new request with a new uuid; the old rule is left as it is, as in the internal path, and expires by its own `validTo`).
+
+Answers: `not-required` creates the grant at once (the same apply code as an approval, no event); `in-progress` waits for the event. The event is
+authoritative and may arrive before the HTTP answer is recorded (auto reject `above-director-limit`, auto approve `initiator-is-approver`): the request row is
+found by the request key, the apply runs once under the request lock and the late answer no longer matches an open row. Applying creates the rule, the
+grant (the request number, `scopeType` `customer`) and marks the registry entry `materialized`; rejected, returned and cancelled create nothing and
+mark the entry with that status. Because the approval can finish after `validTo`, an approved result whose `validTo` already passed creates no grant: the request
+and the entry become `expired` with the reason stored.
+
+A company-wide grant (no counterparties) cannot be expressed (the contract needs 1..500 counterparties) and stays on the internal `discountGrantApproval`
+workflow; so do the rows that already exist, which are still read and decided there.
+
 The task "counterparties without a territory" (`docs/territories.md`) carries at most 500 items in its body to Work, oldest first; the full total stays only in our
 episode row (`external_territory_task_episode`), because Work has no field for it.
 

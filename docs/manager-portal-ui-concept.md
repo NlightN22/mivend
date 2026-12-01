@@ -274,13 +274,13 @@ end-aligned (`align: 'end'` on the table column).
 The registry of discount grants at `/discounts` (menu entry "Discounts"), `components/discounts/`: the numeric discount
 number first, then date, customer, price type, product group, discount percent, valid to and status (valid from and the
 justification start hidden). One row is one request through its whole life (pending, rejected, or approved and then
-active, expiring soon or expired); an ERP-pushed rule is a row without a request. The number is taken when the request
+active, expiring soon or expired; a request approved in the external service can also end returned, cancelled or expired without a grant, shown through the Status filter); an ERP-pushed rule is a row without a request. The number is taken when the request
 is filed and the grant it becomes keeps it. Status chips with counts (All, Active, Expiring soon, Pending approval,
 Rejected; Expired through the Status filter) follow the search and the Filter builder conditions; the search box matches
 the number, price type, product group and customer names. Views (key `discounts`), URL sync (`search`, `view`,
 `filters`, `sortField`, `sortDir`, `pageSize`, `page`), pagination and the mobile card view are shared with the other
 lists; `?search=<customer>` still works for the link from the customers list. A row click and the number open the
-discount request card (`/approvals/:id`); a row without a request is not clickable. "New discount grant" sits in the
+discount request card (`/approvals/:id`); a row without an internal request (an ERP rule or a request in the external service) is not clickable. "New discount grant" sits in the
 toolbar and opens the form above the list; "Renew" appears under valid to on an expiring-soon row. `discountRegistryPage`
 takes `options { filter sort search status }` over a fixed field whitelist, inside the caller's allowed price types, and
 `take: 0` returns the count only. The default sort is newest first.
