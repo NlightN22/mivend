@@ -78,7 +78,7 @@ export async function startHarness(schemaName: string): Promise<TermHarness> {
     );
     requests.onApplicationBootstrap();
     const actor = { erpId: 'staff-1' as string | null };
-    const found = (erpId: string): Promise<Counterparty | null> =>
+    const found = (_ctx: unknown, erpId: string): Promise<Counterparty | null> =>
         dataSource.getRepository(Counterparty).findOneBy({ erpId });
     const answer = { status: 201, body: {} as unknown };
     const hooks = { beforeAnswer: null as (() => Promise<void>) | null };
