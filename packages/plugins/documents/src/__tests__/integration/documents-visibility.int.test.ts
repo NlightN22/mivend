@@ -137,20 +137,18 @@ describe('DocumentsService visibility via counterparty subquery (real Postgres)'
         expect(await find({ excludeCounterpartyIds: [ids.a1] })).toEqual(['B1-1', 'A2-1']);
         expect(await find({ customerGroups: ['group-x'] })).toEqual(['A1-1']);
         expect(await find({ customerGroups: [''] })).toEqual(['A2-1']);
-        await dataSource
-            .getRepository(CounterpartyGroupErp)
-            .save([
-                Object.assign(new CounterpartyGroupErp(), {
-                    erpId: 'group-root',
-                    name: 'r',
-                    parentId: null,
-                }),
-                Object.assign(new CounterpartyGroupErp(), {
-                    erpId: 'group-x',
-                    name: 'x',
-                    parentId: 'group-root',
-                }),
-            ]);
+        await dataSource.getRepository(CounterpartyGroupErp).save([
+            Object.assign(new CounterpartyGroupErp(), {
+                erpId: 'group-root',
+                name: 'r',
+                parentId: null,
+            }),
+            Object.assign(new CounterpartyGroupErp(), {
+                erpId: 'group-x',
+                name: 'x',
+                parentId: 'group-root',
+            }),
+        ]);
         expect(await find({ customerGroups: ['group-root'] })).toEqual(['A1-1']);
         expect(await find({ excludeCustomerGroups: ['group-x', ''] })).toEqual(['B1-1']);
         asBranchA();

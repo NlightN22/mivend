@@ -411,9 +411,10 @@ describe('CounterpartyService', () => {
 
             await service.findVisiblePage(mockCtx, { groupLabel: 'Accounting' });
 
-            expect(qb.andWhere).toHaveBeenCalledWith('c.erpGroupLabel = :groupLabel', {
-                groupLabel: 'Accounting',
-            });
+            expect(qb.andWhere).toHaveBeenCalledWith(
+                expect.stringContaining('c.erpGroupLabel IN (WITH RECURSIVE sub'),
+                { groupLabel: 'Accounting' },
+            );
         });
 
         it('applies an unassignedOnly filter (assignedManagerId IS NULL)', async () => {
@@ -458,9 +459,10 @@ describe('CounterpartyService', () => {
             expect(qb.andWhere).toHaveBeenCalledWith('c.branchId = :branchId', {
                 branchId: 'branch-a',
             });
-            expect(qb.andWhere).toHaveBeenCalledWith('c.erpGroupLabel = :groupLabel', {
-                groupLabel: 'Accounting',
-            });
+            expect(qb.andWhere).toHaveBeenCalledWith(
+                expect.stringContaining('c.erpGroupLabel IN (WITH RECURSIVE sub'),
+                { groupLabel: 'Accounting' },
+            );
             expect(qb.andWhere).toHaveBeenCalledWith('c.assignedManagerId IS NULL');
         });
 
