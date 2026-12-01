@@ -42,6 +42,7 @@ import {
 import { concatAST } from 'graphql';
 import { adminApiSchema, shopApiSchema } from './price-entry.schema';
 import { discountLimitSchema } from './discount-limit.schema';
+import { discountRegistrySchema } from './discount-registry.schema';
 import { DiscountLimit } from './discount-limit.entity';
 import { DiscountLimitResolver } from './discount-limit.resolver';
 import { DiscountSetupResolver } from './discount-setup.resolver';
@@ -112,7 +113,12 @@ import { GrantedDiscountService } from './granted-discount.service';
         resolvers: [ProductVariantPriceResolver, OrderLineDiscountResolver],
     },
     adminApiExtensions: {
-        schema: concatAST([adminApiSchema, discountLimitSchema, discountSetupSchema]),
+        schema: concatAST([
+            adminApiSchema,
+            discountLimitSchema,
+            discountSetupSchema,
+            discountRegistrySchema,
+        ]),
         resolvers: [
             PriceEntryAdminResolver,
             DiscountRuleAdminResolver,

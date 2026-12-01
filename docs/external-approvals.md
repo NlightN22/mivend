@@ -368,6 +368,8 @@ grant (the request number, `scopeType` `customer`) and marks the registry entry 
 mark the entry with that status. Because the approval can finish after `validTo`, an approved result whose `validTo` already passed creates no grant: the request
 and the entry become `expired` with the reason stored.
 
+The approver sees the percent and the counterparties, not the product scope: the contract (`DiscountGrant`) has no field for the price type, product group or thresholds.
+
 A company-wide grant (no counterparties) cannot be expressed (the contract needs 1..500 counterparties) and stays on the internal `discountGrantApproval`
 workflow; so do the rows that already exist, which are still read and decided there.
 

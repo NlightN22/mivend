@@ -12,7 +12,7 @@ import {
     normalizeDocumentNumber,
     withAggregateLock,
 } from 'shared';
-
+import { backfillEntry, markGrantRequestEntry } from './discount-registry-backfill';
 import { DiscountRegistryEntry } from './discount-registry-entry.entity';
 import type { DiscountRegistryStatus } from './discount-registry-entry.entity';
 import {
@@ -209,21 +209,7 @@ export class DiscountRegistryService {
         status: Exclude<DiscountRegistryStatus, 'pending'>,
         discountRuleId?: ID,
     ): Promise<void> {
-        await withAggregateLock(
-            this.connection,
-            ctx,
-            `discount-registry-grant-request:${String(grantRequestId)}`,
-            async txCtx => {
-                const repo = this.connection.getRepository(txCtx, DiscountRegistryEntry);
-                const entry = await repo.findOne({
-                    where: { grantRequestId: String(grantRequestId) },
-                });
-                if (!entry) return;
-                entry.status = status;
-                if (discountRuleId !== undefined) entry.discountRuleId = String(discountRuleId);
-                await repo.save(entry);
-            },
-        );
+        await markGrantRequestEntry(this.connection, ctx, grantRequestId, status, discountRuleId);
     }
 
     async findAllPaginated(
@@ -302,52 +288,13 @@ export class DiscountRegistryService {
         let written = 0;
         for (const item of entries) {
             await this.withEntryLocks(ctx, item.approvalRequestId, item.discountRuleId, txCtx =>
-                this.backfillOne(txCtx, item),
+                backfillEntry(this.connection, txCtx, item, {
+                    names: ids => this.resolveCustomerNamesForSearch(txCtx, ids),
+                    number: () => this.numberingService.next(txCtx, 'discount-grant'),
+                }),
             );
             written++;
         }
         return written;
-    }
-
-    private async backfillOne(
-        ctx: RequestContext,
-        item: {
-            approvalRequestId: ID | null;
-            discountRuleId: ID | null;
-            status: 'pending' | 'rejected' | 'materialized';
-            input: Omit<DiscountRegistryEntryInput, 'approvalRequestId'>;
-        },
-    ): Promise<void> {
-        const repo = this.connection.getRepository(ctx, DiscountRegistryEntry);
-        const lookupKey = item.approvalRequestId
-            ? { approvalRequestId: String(item.approvalRequestId) }
-            : { discountRuleId: String(item.discountRuleId) };
-        const existing = await repo.findOne({ where: lookupKey });
-        const customerNamesForSearch = await this.resolveCustomerNamesForSearch(
-            ctx,
-            item.input.counterpartyIds,
-        );
-        const fields = {
-            approvalRequestId: item.approvalRequestId ? String(item.approvalRequestId) : null,
-            ruleErpId: item.approvalRequestId ? `portal-${String(item.approvalRequestId)}` : null,
-            discountRuleId: item.discountRuleId ? String(item.discountRuleId) : null,
-            status: item.status,
-            priceTypeCode: item.input.priceTypeCode,
-            facetCode: item.input.facetCode,
-            facetValueCode: item.input.facetValueCode,
-            percent: item.input.percent,
-            validFrom: item.input.validFrom,
-            validTo: item.input.validTo,
-            justification: item.input.justification,
-            counterpartyIds: item.input.counterpartyIds,
-            customerNamesForSearch,
-        };
-        if (existing) {
-            Object.assign(existing, fields);
-            await repo.save(existing);
-        } else {
-            const number = await this.numberingService.next(ctx, 'discount-grant');
-            await repo.save(repo.create({ ...fields, number }));
-        }
     }
 }

@@ -38,7 +38,10 @@ export function searchStatusBadge(kind: string, status: string): SearchStatusBad
             return {
                 label: statusLabel(status),
                 variant:
-                    status === 'pending' || status === 'rejected'
+                    status === 'pending' ||
+                    status === 'rejected' ||
+                    status === 'returned' ||
+                    status === 'cancelled'
                         ? DISCOUNT_STATUS_BADGE_VARIANT[status]
                         : 'neutral',
             };
