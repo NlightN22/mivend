@@ -58,7 +58,7 @@ x-server-env: &server-env
     MANAGER_PUBLIC_URL: ${MANAGER_PUBLIC_URL:-}
     STOREFRONT_PUBLIC_URL: ${STOREFRONT_PUBLIC_URL:-}
     DASHBOARD_PUBLIC_URL: ${DASHBOARD_PUBLIC_URL:-}
-    RABBITMQ_URL: amqp://${RABBITMQ_USER:?RABBITMQ_USER is required}:${RABBITMQ_PASS:?RABBITMQ_PASS is required}@rabbitmq:5672
+    RABBITMQ_URL: ${RABBITMQ_URL:-}
     S3_ENDPOINT: http://garage:3900
     S3_BUCKET: ${S3_BUCKET:?S3_BUCKET is required}
     S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?S3_ACCESS_KEY_ID is required}
@@ -147,8 +147,6 @@ x-server: &server
     depends_on:
         postgres:
             condition: service_healthy
-        rabbitmq:
-            condition: service_healthy
         garage:
             condition: service_healthy
         elasticsearch:
@@ -170,8 +168,6 @@ services:
             migrate:
                 condition: service_completed_successfully
             postgres:
-                condition: service_healthy
-            rabbitmq:
                 condition: service_healthy
             garage:
                 condition: service_healthy
@@ -203,8 +199,6 @@ services:
             migrate:
                 condition: service_completed_successfully
             postgres:
-                condition: service_healthy
-            rabbitmq:
                 condition: service_healthy
             garage:
                 condition: service_healthy
@@ -239,8 +233,6 @@ services:
                 condition: service_healthy
             postgres:
                 condition: service_healthy
-            rabbitmq:
-                condition: service_healthy
             garage:
                 condition: service_healthy
         command: ['node', 'dist/worker.js']
@@ -269,8 +261,6 @@ services:
             server-admin:
                 condition: service_healthy
             postgres:
-                condition: service_healthy
-            rabbitmq:
                 condition: service_healthy
             garage:
                 condition: service_healthy
@@ -381,21 +371,6 @@ services:
         restart: unless-stopped
         logging: *logging
 
-    rabbitmq:
-        image: rabbitmq:3.13-management-alpine
-        environment:
-            RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:?RABBITMQ_USER is required}
-            RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:?RABBITMQ_PASS is required}
-        volumes:
-            - rabbitmq-data:/var/lib/rabbitmq
-        healthcheck:
-            test: ['CMD', 'rabbitmq-diagnostics', '-q', 'ping']
-            interval: 30s
-            timeout: 10s
-            retries: 10
-        restart: unless-stopped
-        logging: *logging
-
     # S3-compatible object storage for product photos. Bucket and key are created once by
     # `make prod-init-storage`.
     garage:
@@ -492,7 +467,6 @@ services:
 
 volumes:
     postgres-data:
-    rabbitmq-data:
     garage-data:
     elasticsearch-data:
     document-pdfs:

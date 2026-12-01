@@ -35,6 +35,7 @@ export class SyncService {
     }
 
     async writeToOutbox(ctx: RequestContext, event: OutboxInput, target: string): Promise<void> {
+        if (!this.rabbitmq.enabled) return;
         const entry = this.connection.getRepository(ctx, SyncOutboxEntry).create({
             eventId: event.eventId ?? randomUUID(),
             eventType: event.eventType,
@@ -50,6 +51,7 @@ export class SyncService {
     }
 
     async processOutbox(ctx: RequestContext): Promise<void> {
+        if (!this.rabbitmq.enabled) return;
         const seen: number[] = [];
         for (let i = 0; i < BATCH_SIZE; i++) {
             const more = await this.connection.withTransaction(ctx, async txCtx => {

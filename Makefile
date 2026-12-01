@@ -346,7 +346,7 @@ docker-push:
 
 # Runs to completion before server/worker start — see docs/environments.md "Migrations".
 prod-up:
-	$(COMPOSE_PROD) up -d --wait postgres rabbitmq garage
+	$(COMPOSE_PROD) up -d --wait postgres garage
 	$(MAKE) prod-init-storage
 	$(COMPOSE_PROD) run --rm migrate
 	$(COMPOSE_PROD) up -d

@@ -12,7 +12,6 @@ env file (`INSTANCE_TYPE`/`INSTANCE_ID`), never a different file.
 | Service         | Required | Notes                                                                           |
 | --------------- | -------- | ------------------------------------------------------------------------------- |
 | `postgres`      | yes      | Stock `postgres:16-alpine`; ICU locale set at first init via `POSTGRES_INITDB_ARGS`. |
-| `rabbitmq`      | yes      | Stock image; hub/branch sync transport, the app declares its own queues.         |
 | `garage`        | yes      | S3 storage for product photos; bucket and key created by `make prod-init-storage`. |
 | `migrate`       | yes      | One-shot, runs before the rest; never at app boot.                              |
 | `server`        | yes      | Shop API, ERP callbacks and the host port; scheduler is NOT here (worker-only). |
@@ -26,7 +25,7 @@ env file (`INSTANCE_TYPE`/`INSTANCE_ID`), never a different file.
 
 Central vs branch: same images and file. Central additionally sets the `INTEGRATION_*` variables
 (the ERP exchange runs only there, `INTEGRATION_KAFKA_ENABLED=true`); a branch leaves them unset
-and talks only to central through RabbitMQ sync. Run one compose project per instance.
+and talks only to central through the sync transport (`RABBITMQ_URL`, an external broker; unset means the transport is off, which is the production default while no branch exists). Run one compose project per instance.
 
 ## Node version (#334)
 
@@ -50,12 +49,12 @@ Nothing is configured inside a container by hand.
 - `SEARCH_BACKEND` is required (no default): `internal` needs `COMPOSE_PROFILES=internal-search`, otherwise the workers log a failed Elasticsearch bootstrap; `external` needs `SEARCH_SERVICE_URL` and `SEARCH_SERVICE_API_KEY_PUBLIC` / `_STOREFRONT` / `_MANAGER` (see `docs/environments.md`). `SEARCH_END_USER_ID_SECRET` (any random string) keys the per-shopper id sent to search-service; without it no id is sent. `SEARCH_MAX_OFFSET` (default 1900) caps the shop `skip` on both backends.
 - **Optional** variables have the default shown in the example file.
 - Dead variables removed from the example: none were read by code; missing ones added
-  (`INSTANCE_ID`, `RABBITMQ_URL`, `S3_*`, `GARAGE_RPC_SECRET`, search, `INTEGRATION_*`).
+  (`INSTANCE_ID`, `S3_*, `GARAGE_RPC_SECRET`, search, `INTEGRATION_*`).
 
 ## Operations
 
 - **Frontends** re-resolve the `server` address every 10 s (nginx `resolver`), so recreating `server` or `server-admin` needs no frontend restart.
-- **Health**: `server` is checked on `/health`; postgres, rabbitmq, garage, elasticsearch have
+- **Health**: `server` is checked on `/health`; postgres, garage, elasticsearch have
   native checks; others depend on them (`service_healthy`). Every service has
   `restart: unless-stopped`.
 - **Limits**: memory limits for server, `server-admin` (`SERVER_ADMIN_MEM_LIMIT`), workers and postgres are variables (`*_MEM_LIMIT`).
@@ -63,7 +62,7 @@ Nothing is configured inside a container by hand.
 - **Analytics key**: put the key file in `ANALYTICS_KEY_DIR` (mounted read-only at `/run/analytics-keys`) and set `ANALYTICS_GRPC_ADDRESS` and `ANALYTICS_GRPC_KEY_FILE=/run/analytics-keys/<file>`; the variable holds the path, never the key (docs/analytics.md).
 - **External approvals** (#425): prerequisites are `EXTERNAL_APPROVALS_BASE_URL` (https), `EXTERNAL_APPROVALS_API_KEY_FILE`, `EXTERNAL_APPROVALS_SOURCE_ID` and the Kafka settings. Put the API key file (`EXTERNAL_APPROVALS_API_KEY_FILE`, read at every attempt, so a rotated key needs no restart), the Kafka password file, the Kafka CA file and, when the service's REST endpoint sits behind an internal CA, that CA file in `EXTERNAL_APPROVALS_KEY_DIR` (mounted read-only at `/run/external-approvals`). Every `*_FILE` variable and `EXTERNAL_APPROVALS_EXTRA_CA_FILE` hold container paths; the extra CA file becomes `NODE_EXTRA_CA_CERTS` (empty is harmless: Node 22 prints no warning for it). An extra CA extends the trust of ALL outgoing TLS of the process (Kafka, SMTP, OIDC), not only the approvals service, so add only a CA you trust for every one of them. The Kafka account and password file are the same values `INTEGRATION_KAFKA_*` already use, no new secret (docs/external-approvals.md).
 - **Kafka TLS**: put the CA file in `KAFKA_TLS_DIR` (mounted at `/run/kafka-tls`) and set `INTEGRATION_KAFKA_CA_PATH=/run/kafka-tls/<file>`.
-- **First deploy**: `make prod-up` (starts postgres/rabbitmq/garage, creates the photo bucket and key,
+- **First deploy**: `make prod-up` (starts postgres/garage, creates the photo bucket and key,
   runs migrations, starts the rest).
 - **Upgrade**: set `IMAGE_TAG`, pull, `make prod-up`. A frontend-only release pins just `STOREFRONT_IMAGE_TAG`, `MANAGER_IMAGE_TAG` or `DASHBOARD_IMAGE_TAG` (empty = follows `IMAGE_TAG`); server, `server-admin`, workers and `migrate` always follow `IMAGE_TAG`. It runs `migrate` (plain, forward-only) before
   the new server starts; if it fails the command stops and the old containers keep running. `server` and the workers also `depends_on` the completed `migrate`, so even a plain `up -d` or a host reboot never boots them against an unmigrated schema.
@@ -82,11 +81,10 @@ Nothing is configured inside a container by hand.
 - **Postgres JIT thresholds**: `jit_above_cost` 1000000, `jit_inline_above_cost` 5000000, `jit_optimize_above_cost` 5000000 (defaults were 100000 / 500000 / 500000). The planner's cost estimate of a scoped orders list query was inflated above the default, so every page and count paid about 2 s of JIT compilation for 140 ms of work; JIT stays on for genuinely huge queries. They are part of the compose `command:` above. The earlier `ALTER SYSTEM` copy in `postgresql.auto.conf` is redundant after the recreate: `ALTER SYSTEM RESET jit_above_cost; ALTER SYSTEM RESET jit_inline_above_cost; ALTER SYSTEM RESET jit_optimize_above_cost; SELECT pg_reload_conf();`.
 - **Hot queries** (`make db-hot-queries`, script `infrastructure/scripts/pg-hot-queries.sh`, read-only): prints from `pg_stat_statements` the top 20 statements by total time and the top 20 by rows per call above 5000, with the text trimmed to 140 characters (constants are already normalized to `$n`). It needs `shared_preload_libraries = 'pg_stat_statements'` (a postgres restart) and `CREATE EXTENSION pg_stat_statements` in the application database; without them the script fails on the missing view. Other databases: `PSQL="docker exec -i <container> psql -U <user> -d <db>" infrastructure/scripts/pg-hot-queries.sh`. A statement with a high rows-per-call figure is a candidate for the `bounded/no-unbounded-query` lint rule (see `docs/testing-strategy.md`).
 - **Nightly maintenance** (service `pg-maintenance`, script `pg-maintenance.sh`, copy both next to the compose file): busybox `crond` in a `postgres:16-alpine` container runs `vacuumdb --analyze` (plain `VACUUM (ANALYZE)` of every table) at `MAINTENANCE_CRON` (five-field cron in the host's time zone, `/etc/localtime` is mounted; default `0 1 * * *`, 01:00). Plain VACUUM takes no lock that blocks the app or the workers, so nothing is stopped; the worker scheduled tasks are interval based (the only fixed one is the 03:00 daily task), so the 01:00 default does not coincide with it. It does not shrink files, it makes dead space reusable and refreshes planner statistics; autovacuum stays on. Space is returned to the OS only by a rewrite: list tables in `MAINTENANCE_FULL_TABLES` (comma separated, empty by default) to also run `VACUUM FULL` on them after the plain pass, each under `lock_timeout` `MAINTENANCE_LOCK_TIMEOUT` (default 10s, so a busy table fails fast instead of queueing every query behind its ACCESS EXCLUSIVE request) with up to 3 attempts a minute apart; a table that cannot be locked is skipped until the next night. `lock_timeout` bounds only the wait for the lock: once it is granted, `VACUUM FULL` holds ACCESS EXCLUSIVE on the table for the whole rewrite (minutes for a multi-GB table), unattended and with the workers running, so the app waits on that table meanwhile. It needs free disk of about the table plus its indexes: take `make prod-backup` and check `df` first, set the list for one night knowingly, then empty it again. A nightly full rewrite is not a routine measure. Logs: `docker compose logs pg-maintenance`. After changing the variables: `docker compose up -d pg-maintenance`.
-- **Backups** (volumes `postgres-data`, `garage-data`, `document-pdfs`, `contract-files`, `rabbitmq-data`):
+- **Backups** (volumes `postgres-data`, `garage-data`, `document-pdfs`, `contract-files`):
     - postgres: `make prod-backup` nightly (dump into `./backups`, copy it off the host), `make prod-restore-check` loads the latest dump into a scratch database;
     - `contract-files` (contract scans, #405; they exist only on this volume and cannot be regenerated): `make prod-backup` also writes `backups/contract-files-<timestamp>.tgz` (`infrastructure/scripts/backup-contract-files.sh`, the volume is mounted read-only). Neither backup is rotated by the target, clean `./backups` and copy both files off the host together. Restore: `docker run --rm -v <project>_contract-files:/v -v $PWD/backups:/b alpine tar xzf /b/<file>.tgz -C /v`, then restart the server;
     - garage and `document-pdfs`: stop-free file copy of the volume (`docker run --rm -v <vol>:/v -v $PWD:/b alpine tar czf /b/<vol>.tgz -C /v .`);
-    - rabbitmq holds only in-flight sync messages; back it up only if a branch is offline.
     - Restore is tested by loading the dump into a scratch postgres before it is trusted.
 - **Scheduled off-host backup** (`infrastructure/backup/`, copy it to `<stack dir>/backup`): borgmatic in Docker
   dumps Postgres (read-only role `backup_ro`) and archives the stack directory (compose file, `.env`, Kafka CA)
@@ -255,7 +253,7 @@ staff, and soft-deleted users keep their identifier). Three layers prevent two s
 - The `notification-cleanup` scheduled task (worker, hourly) deletes read, resolved and unread notifications past the days set per `sourceType` in `notification_retention_rule` (Dashboard: Settings > Notification retention; seeded default 90/365, popups the portals stored, `sourceType = 'client'`, 7/30; #348). Batches of 1000, at most 20 per run. No environment variables.
 - Process-local caches (access scope, branch assignment, facets and similar) are per process: an admin change made through `server-admin` reaches the shop process when its cache entry expires, not instantly. Vendure's session cache (24 h) behaves the same way, so deactivating a customer ends their session in the shop process only after that TTL.
 - Connections: each of `server`, `server-admin`, `worker` and `worker-email` holds a pool of `DB_POOL_SIZE` (default 10) plus one `LISTEN` connection, so about 44 at most (plus one short-lived lock connection per booting process) against Postgres's default limit of 100. Any process that publishes a notification keeps its `LISTEN` connection, workers included.
-- Scheduled tasks (`DefaultSchedulerPlugin`) and the Kafka consumer run only in the workers; the RabbitMQ sync consumer runs in both servers and deduplicates by `SyncProcessedEvent`.
+- Scheduled tasks (`DefaultSchedulerPlugin`) and the Kafka consumer run only in the workers; the sync consumer (only when `RABBITMQ_URL` is set) runs in both servers and deduplicates by `SyncProcessedEvent`.
 - Migration `1791535000000-administrator-email-unique` adds a partial unique index on `administrator."emailAddress"` (active rows only). It refuses to run and lists the ids if an active duplicate already exists.
 
 If the migration reports a duplicate (or two identical superadmins exist), keep the lowest ids and delete the extra

@@ -23,7 +23,8 @@ export interface RabbitMQConfig {
 export interface SyncPluginOptions {
     instanceType: 'central' | 'branch';
     instanceId: string;
-    rabbitmq: RabbitMQConfig;
+    // Absent: no broker is configured and the sync transport is off (no publish, no consume).
+    rabbitmq?: RabbitMQConfig;
     erpAdapter?: ErpAdapter;
     maxRetry?: number;
     outboxPollIntervalMs?: number;

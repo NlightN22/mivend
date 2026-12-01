@@ -65,6 +65,7 @@ actually cannot tolerate the regulated-job cycle's latency.
   part of the topology is unaffected by the Integration Service migration: it is scoped entirely
   to the hub↔branch boundary, not the hub↔ERP boundary.
 - Branch instances operate fully offline when RabbitMQ is unavailable.
+- With `RABBITMQ_URL` unset the transport is off: no connection, the outbox is not written or drained, consumers do not subscribe, and the server starts and passes health checks without a broker (production while no branch exists).
 
 ---
 

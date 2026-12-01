@@ -721,9 +721,7 @@ export const config: VendureConfig = {
         SyncPlugin.init({
             instanceType,
             instanceId: process.env.INSTANCE_ID ?? 'central',
-            rabbitmq: {
-                url: process.env.RABBITMQ_URL ?? 'amqp://mivend:mivend@localhost:5672',
-            },
+            rabbitmq: process.env.RABBITMQ_URL ? { url: process.env.RABBITMQ_URL } : undefined,
             erpAdapter: new StubErpAdapter(),
         }),
         ErpIntegrationPlugin.init({

@@ -29,9 +29,13 @@ export class RabbitMQService implements OnModuleDestroy {
         @Inject(SYNC_PLUGIN_OPTIONS) private readonly options: SyncPluginOptions,
         private readonly logger: SyncLogger,
     ) {
-        this.exchange = options.rabbitmq.exchange ?? EXCHANGE;
-        this.dlx = options.rabbitmq.dlx ?? DLX;
-        this.ready = this.connect();
+        this.exchange = options.rabbitmq?.exchange ?? EXCHANGE;
+        this.dlx = options.rabbitmq?.dlx ?? DLX;
+        this.ready = this.enabled ? this.connect() : Promise.resolve();
+    }
+
+    get enabled(): boolean {
+        return Boolean(this.options.rabbitmq?.url);
     }
 
     async onModuleDestroy(): Promise<void> {
@@ -40,7 +44,7 @@ export class RabbitMQService implements OnModuleDestroy {
     }
 
     async connect(): Promise<void> {
-        this.connection = await amqplib.connect(this.options.rabbitmq.url);
+        this.connection = await amqplib.connect(this.options.rabbitmq?.url ?? '');
         this.channel = await this.connection.createChannel();
         await this.setupTopology();
         this.logger.info('RabbitMQ connected');
@@ -56,6 +60,7 @@ export class RabbitMQService implements OnModuleDestroy {
     }
 
     async publish(routingKey: string, event: unknown): Promise<void> {
+        if (!this.enabled) throw new Error('Sync transport is disabled');
         await this.ready;
         const ch = this.requireChannel();
         const content = Buffer.from(JSON.stringify(event));
@@ -69,6 +74,7 @@ export class RabbitMQService implements OnModuleDestroy {
         bindingKeys: string | string[],
         handler: (raw: unknown) => Promise<void>,
     ): Promise<void> {
+        if (!this.enabled) return;
         await this.ready;
         const ch = this.requireChannel();
         await ch.assertQueue(queueName, {

@@ -23,7 +23,7 @@ const mockConnection = {
 };
 
 const publishMock = vi.fn().mockResolvedValue(undefined);
-const mockRabbitMQ = { publish: publishMock } as never;
+const mockRabbitMQ = { publish: publishMock, enabled: true } as never;
 
 const mockLogger = { info: vi.fn(), warn: vi.fn(), error: vi.fn(), dlq: vi.fn() };
 
