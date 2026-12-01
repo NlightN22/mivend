@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Order, OrderLine, RequestContext, TransactionalConnection } from '@vendure/core';
+import { In } from 'typeorm';
 import { ReservationAvailabilityService, Reservation } from '@mivend/plugin-reservation';
 import { findBounded } from 'shared';
 
@@ -59,7 +60,7 @@ export class OrderShippableAmountService {
         const locationIds = await this.availability.resolveStockLocationIds(ctx, branchId);
         const free = await this.availability.getFreeByLocation(ctx, variantIds, locationIds);
         const own = await findBounded(this.connection.getRepository(ctx, Reservation), {
-            where: { orderId: String(order.id), status: 'active' },
+            where: { orderId: String(order.id), status: In(['active', 'soft']) },
         });
         return lines.map(line => {
             const byLocation = free.get(String(line.productVariantId)) ?? new Map<string, number>();

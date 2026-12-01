@@ -1,7 +1,11 @@
 import { Inject, Injectable, OnApplicationBootstrap } from '@nestjs/common';
 import { EventBus, OrderStateTransitionEvent } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
-import { OrderDeliveryEditedEvent, OrderLinesEditedEvent } from '@mivend/plugin-reservation';
+import {
+    OrderDeliveryEditedEvent,
+    OrderLinesEditedEvent,
+    SoftReservationService,
+} from '@mivend/plugin-reservation';
 import { subscribeAndLog } from 'shared';
 
 import { OrderApprovalFlowService } from './order-approval-flow.service';
@@ -17,6 +21,7 @@ export class OrderApprovalFlowListener implements OnApplicationBootstrap {
         private readonly eventBus: EventBus,
         private readonly flow: OrderApprovalFlowService,
         private readonly edits: OrderEditReevaluationService,
+        private readonly softReservations: SoftReservationService,
         @Inject(EXTERNAL_APPROVALS_OPTIONS) private readonly options: ExternalApprovalsOptions,
     ) {}
 
@@ -26,7 +31,11 @@ export class OrderApprovalFlowListener implements OnApplicationBootstrap {
             this.eventBus,
             OrderApprovalResolvedEvent,
             async event => {
-                if (event.outcome === 'approved') await this.flow.release(event.ctx, event.orderId);
+                if (event.outcome === 'approved') {
+                    await this.flow.release(event.ctx, event.orderId);
+                } else {
+                    await this.softReservations.releaseSoftReservations(event.ctx, event.orderId);
+                }
             },
             loggerCtx,
         );

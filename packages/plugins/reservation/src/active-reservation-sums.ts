@@ -20,7 +20,7 @@ export async function sumActiveReservations(
         .select('reservation.productVariantId', 'productVariantId')
         .addSelect('reservation.stockLocationId', 'stockLocationId')
         .addSelect('COALESCE(SUM(reservation.quantity), 0)', 'total')
-        .where('reservation.status = :status', { status: 'active' })
+        .where('reservation.status IN (:...statuses)', { statuses: ['active', 'soft'] })
         .andWhere('reservation.productVariantId IN (:...variantIds)', { variantIds })
         .andWhere('reservation.stockLocationId IN (:...locationIds)', { locationIds })
         .groupBy('reservation.productVariantId')

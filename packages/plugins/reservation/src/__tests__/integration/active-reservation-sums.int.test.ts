@@ -54,7 +54,7 @@ async function reserve(
     variant: string,
     location: string,
     quantity: number,
-    status: 'active' | 'released' | 'expired' = 'active',
+    status: 'active' | 'soft' | 'released' | 'expired' = 'active',
 ): Promise<void> {
     await dataSource.getRepository(TReservation).insert({
         productVariantId: variant,
@@ -74,6 +74,15 @@ describe('sumActiveReservations (real Postgres)', () => {
         const sums = await sumActiveReservations(connection, ctx, ['v1', 'v2'], ['l1', 'l2']);
 
         expect(Object.fromEntries(sums)).toEqual({ 'v1:l1': 7, 'v1:l2': 4, 'v2:l1': 9 });
+    });
+
+    it('counts soft holds like active ones, so another order cannot buy the held stock', async () => {
+        await reserve('v1', 'l1', 3);
+        await reserve('v1', 'l1', 4, 'soft');
+
+        const sums = await sumActiveReservations(connection, ctx, ['v1'], ['l1']);
+
+        expect(sums.get('v1:l1')).toBe(7);
     });
 
     it('ignores released and expired reservations', async () => {

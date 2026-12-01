@@ -33,6 +33,7 @@ import { OrderReservationState, ReservationCreationMethod } from './types';
 import { findBounded, withAggregateLock } from 'shared';
 import { findErpExportGaps, findMultiplicityViolations } from './reservation-preflight';
 import { writeOrderReservationState } from './reservation-order-state';
+import { releaseSoftRows } from './soft-reservation';
 
 @Injectable()
 export class ReservationService {
@@ -172,6 +173,8 @@ export class ReservationService {
                         );
                     }
 
+                    // The own hold must not compete with the real allocation; a failure above keeps it.
+                    await releaseSoftRows(this.connection, txCtx, orderId);
                     await lockStockLevelsInOrder(
                         this.connection,
                         txCtx,
@@ -220,6 +223,7 @@ export class ReservationService {
     // Same lock as reserveOrder, so a release cannot slip between its active check and its insert.
     async releaseReservations(ctx: RequestContext, orderId: ID): Promise<number> {
         return withAggregateLock(this.connection, ctx, `reserve-order:${orderId}`, async txCtx => {
+            await releaseSoftRows(this.connection, txCtx, orderId);
             const releasedAt = new Date();
             // Conditional UPDATE ... RETURNING: concurrent releases each get only the rows they flipped.
             const result = await this.connection

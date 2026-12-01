@@ -4,7 +4,7 @@ import { Column, Entity, Index } from 'typeorm';
 
 import type { ReservationCreationMethod } from '../types';
 
-export type ReservationStatus = 'active' | 'released' | 'expired';
+export type ReservationStatus = 'active' | 'soft' | 'released' | 'expired';
 
 // Stays active through RESERVED/CONFIRMED: those callbacks don't guarantee ERP wrote off stock.
 // Only CANCELLED releases it until the ERP registration-result release is consumed.

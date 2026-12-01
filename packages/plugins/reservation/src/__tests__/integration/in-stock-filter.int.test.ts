@@ -191,6 +191,7 @@ beforeAll(async () => {
             [4, 'expired'],
         ],
     });
+    await seed({ name: 'softHeldAll', onHand: 5, reservations: [[5, 'soft']] });
     await seed({ name: 'erpCapZero', erpCap: 0 });
     await seed({ name: 'erpCapThree', erpCap: 3 });
     await seed({ name: 'otherWarehouse', otherWarehouse: true });
@@ -237,6 +238,7 @@ describe('in-stock SQL filter vs getAvailableToPromiseBatch (real Postgres)', ()
         const expected = ['onHand', 'partlyReserved', 'erpCapThree', 'multiLocation'];
         const excluded = [
             'fullyReserved',
+            'softHeldAll',
             'erpCapZero',
             'otherWarehouse',
             'disabledVariant',
@@ -253,6 +255,7 @@ describe('in-stock SQL filter vs getAvailableToPromiseBatch (real Postgres)', ()
         const formulaCases = [
             'onHand',
             'fullyReserved',
+            'softHeldAll',
             'partlyReserved',
             'erpCapZero',
             'erpCapThree',
@@ -270,6 +273,7 @@ describe('in-stock SQL filter vs getAvailableToPromiseBatch (real Postgres)', ()
         expect(atp.get(String(variantByCase.get('partlyReserved')))).toBe(2);
         expect(atp.get(String(variantByCase.get('erpCapThree')))).toBe(3);
         expect(atp.get(String(variantByCase.get('fullyReserved')))).toBe(0);
+        expect(atp.get(String(variantByCase.get('softHeldAll')))).toBe(0);
     });
 
     it('one fixture, one number: ATP, reservable, reserve-path formula and the SQL filter agree', async () => {

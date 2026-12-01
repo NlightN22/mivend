@@ -28,7 +28,13 @@ export class OrderLineEditGuard {
         const submission = await this.assertStageEditable(ctx, order);
         const port = this.cancelPorts.get();
         const rows = await this.reservations.findForOrder(ctx, order.id);
-        if (!rows.some(r => r.status === 'active')) return;
+        if (!rows.some(r => r.status === 'active')) {
+            // A soft hold carries the old quantities: drop it, the approval flow re-creates it.
+            if (rows.some(r => r.status === 'soft')) {
+                await this.reservations.releaseReservations(ctx, order.id);
+            }
+            return;
+        }
         if (
             submission === 'pending' &&
             !(await port.skipPendingSubmission(

@@ -13,6 +13,7 @@ import { Reservation } from './entities/reservation.entity';
 import { OrderCancellationService } from './order-cancellation.service';
 import type { CancelOutcome } from './order-cancellation.service';
 import { RejectedOrderReleaseService } from './rejected-order-release.service';
+import { SoftReservationService } from './soft-reservation.service';
 import { loggerCtx } from './types';
 
 // A registered/in-progress order is left to the ERP's own release job; staff hear about it only
@@ -30,12 +31,14 @@ export class ReservationExpiryService {
         private notificationService: NotificationService,
         private cancellation: OrderCancellationService,
         private rejectedRelease: RejectedOrderReleaseService,
+        private softReservations: SoftReservationService,
     ) {}
 
     // Rejected orders first (their reserve is released and committed), then the TTL deadline (docs/order-flow.md "On expiry").
     async expireDueReservations(): Promise<number> {
         const rejectedReleased = await this.rejectedRelease.releaseDue();
         const ctx = await this.requestContextService.create({ apiType: 'admin' });
+        await this.softReservations.expireDueSoft(ctx);
         let total = rejectedReleased;
         let firstError: unknown;
         let afterId: string | null = null;

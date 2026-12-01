@@ -11,6 +11,8 @@ export interface AllocationParams {
     reservationDays: number;
     trigger: ReservationCreationMethod;
     administratorId?: ID;
+    // A soft hold is internal: other status, holds for minutes instead of days.
+    soft?: { holdMinutes: number };
 }
 
 async function nextGeneration(
@@ -27,6 +29,13 @@ async function nextGeneration(
         .andWhere('r.stockLocationId = :stockLocationId', { stockLocationId })
         .getRawOne<{ max: number | null }>();
     return (result?.max ?? 0) + 1;
+}
+
+export function holdExpiry(now: Date, params: AllocationParams): Date {
+    const ms = params.soft
+        ? params.soft.holdMinutes * 60 * 1000
+        : params.reservationDays * 24 * 60 * 60 * 1000;
+    return new Date(now.getTime() + ms);
 }
 
 export interface StockShortfall {
@@ -47,7 +56,7 @@ export async function allocateReservationRows(
     const reservationRepo = connection.getRepository(txCtx, Reservation);
     const shortfalls: StockShortfall[] = [];
     const now = new Date();
-    const expiresAt = new Date(now.getTime() + params.reservationDays * 24 * 60 * 60 * 1000);
+    const expiresAt = holdExpiry(now, params);
     const rows: Reservation[] = [];
     const heldByVariant = new Map<string, Map<string, number>>();
 
@@ -88,7 +97,7 @@ export async function allocateReservationRows(
                 stockLocationId,
                 branchId: params.branchId,
                 quantity: reserved,
-                status: 'active' as const,
+                status: params.soft ? ('soft' as const) : ('active' as const),
                 reservedAt: now,
                 expiresAt,
                 releasedAt: null,

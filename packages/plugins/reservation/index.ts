@@ -1,5 +1,6 @@
 export { ReservationPlugin } from './src/reservation.plugin';
 export { ReservationService } from './src/reservation.service';
+export { SoftReservationService } from './src/soft-reservation.service';
 export { ReservationPaymentService } from './src/reservation-payment.service';
 export { ReservationExtensionService } from './src/reservation-extension.service';
 export { ReservationErpSyncService } from './src/reservation-erp-sync.service';

@@ -131,6 +131,7 @@ beforeAll(async () => {
         notificationServiceShim as never,
         cancellationShim as never,
         rejectedRelease,
+        { expireDueSoft: async () => 0 } as never,
     );
 });
 

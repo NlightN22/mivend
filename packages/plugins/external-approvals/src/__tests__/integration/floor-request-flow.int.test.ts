@@ -153,9 +153,13 @@ function creditStub(): ApprovalKind {
 
 function requests(kinds: ApprovalKind[]): ExternalApprovalRequestService {
     const numbering = { next: async () => String(++seq).padStart(7, '0') };
-    return new ExternalApprovalRequestService(connection as never, kinds, numbering as never, {
-        instanceType: 'central',
-    });
+    return new ExternalApprovalRequestService(
+        connection as never,
+        kinds,
+        numbering as never,
+        { instanceType: 'central' },
+        { softReserveOrder: async () => 0 } as never,
+    );
 }
 
 beforeAll(async () => {

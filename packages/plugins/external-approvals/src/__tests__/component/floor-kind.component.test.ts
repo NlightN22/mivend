@@ -93,6 +93,7 @@ function service(kinds: ApprovalKind[]): ExternalApprovalRequestService {
         kinds,
         { next: async () => '0000001' } as never,
         { instanceType: 'central' },
+        { softReserveOrder: async () => 0 } as never,
     );
 }
 

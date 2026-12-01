@@ -281,6 +281,12 @@ The order builder skips the send, with a distinct reason, until each guard passe
 - **Credit, live** (`OrderCreditGuardService`, skip reason `waiting for a credit limit approval`): the limit is evaluated again at the send, not only at placement. An order over the limit needs an approved, not withdrawn `credit.limit-exceeded` request; with no manager to ask it stays held. The credit facts treat an order as over the limit when the stored placement says so or the live assessment does (a card pays its excess and is left out). A skipped credit send makes the sweep request the approval. The limit of a counterparty only is used; a contract-level limit is not read.
 - **Prepayment** (`OrderPaymentGuardService`, skip reason `waiting for the payment of a prepayment order`): a customer with no credit limit or no payment delay is a prepayment customer; the order is sent only when its settled payments cover the order total. A manager's confirmation of the payment received (`confirmPaymentReceived`) settles it and re-drives the send. An approved credit limit for such a customer comes with the Work kind for it.
 
+## Soft reservation (#437)
+
+When a request is created, the order holds its free stock internally for 60 minutes (`softReservationMinutes`) so it cannot be
+sold meanwhile; it is best effort, never sent to the ERP, released on rejection, cancel or edit, and turned into the real
+reserve on approval. Details: `docs/order-flow.md` "Soft reservation while an order waits for approval (#437)".
+
 ## Manager order card
 
 An order whose approval state is not `NOT_REQUIRED` shows an "External approval" block with a status badge

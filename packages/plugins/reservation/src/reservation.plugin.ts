@@ -88,6 +88,7 @@ import { ReservationPaymentService } from './reservation-payment.service';
 import { ReservationReconciliationIssueService } from './reservation-reconciliation-issue.service';
 import { ReservationResolver } from './reservation.resolver';
 import { ReservationService } from './reservation.service';
+import { SoftReservationService } from './soft-reservation.service';
 import { ReservationWriteOffSyncService } from './reservation-write-off-sync.service';
 import { ReservationOrderStateSyncService } from './reservation-order-state-sync.service';
 import { RESERVATION_PLUGIN_OPTIONS, loggerCtx } from './types';
@@ -131,6 +132,7 @@ import type { ReservationPluginOptions } from './types';
         OrderCheckStaleService,
         OrderChecksListener,
         ReservationService,
+        SoftReservationService,
         ReservationFailureService,
         ReservationPaymentService,
         ReservationExtensionService,
@@ -161,6 +163,7 @@ import type { ReservationPluginOptions } from './types';
     ],
     exports: [
         ReservationService,
+        SoftReservationService,
         ReservationAvailabilityService,
         OrderCheckSubjectLoader,
         OrderLineAvailabilityPortRegistry,

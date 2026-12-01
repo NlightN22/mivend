@@ -12,7 +12,7 @@ export const IN_STOCK_SQL = `EXISTS (
         sl."stockOnHand" - sl."stockAllocated" - COALESCE((
             SELECT SUM(r.quantity) FROM reservation r
             WHERE r."productVariantId" = CAST(iv.id AS varchar)
-            AND r."stockLocationId" = CAST(loc.id AS varchar) AND r.status = 'active'), 0),
+            AND r."stockLocationId" = CAST(loc.id AS varchar) AND r.status IN ('active', 'soft')), 0),
         COALESCE(sl."customFieldsErpavailablequantity", 2147483647)
     ) > 0
 )`;

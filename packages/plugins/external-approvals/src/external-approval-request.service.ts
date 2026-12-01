@@ -1,7 +1,9 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { TransactionalConnection } from '@vendure/core';
+import { Logger } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
 import { NumberingService } from '@mivend/plugin-numbering';
+import { SoftReservationService } from '@mivend/plugin-reservation';
 import { randomUUID } from 'crypto';
 import { ctxQuery, withAggregateLock } from 'shared';
 import type { ApprovalReasonCode } from 'shared';
@@ -12,7 +14,7 @@ import type { ApprovalKind } from './approval-kind';
 import { ExternalApprovalRequest } from './entities/external-approval-request.entity';
 import { settleOrderApproval } from './order-approval-settle';
 import { stateAfter, writeOrderApprovalState } from './order-approval-state';
-import { DEFAULT_SOURCE_ID, EXTERNAL_APPROVALS_OPTIONS } from './types';
+import { DEFAULT_SOURCE_ID, EXTERNAL_APPROVALS_OPTIONS, loggerCtx } from './types';
 import type { ExternalApprovalsOptions } from './types';
 
 export type EnsureRequestedResult = 'created' | 'unchanged' | 'skipped';
@@ -24,6 +26,7 @@ export class ExternalApprovalRequestService {
         @Inject(APPROVAL_KINDS) private readonly kinds: ApprovalKind[],
         private readonly numbering: NumberingService,
         @Inject(EXTERNAL_APPROVALS_OPTIONS) private readonly options: ExternalApprovalsOptions,
+        private readonly softReservations: SoftReservationService,
     ) {}
 
     // Only writes the outbox rows and the order state; the sender worker does the HTTP call.
@@ -33,25 +36,41 @@ export class ExternalApprovalRequestService {
         orderId: number | string,
         skipTypes: ReadonlySet<string> = new Set(),
     ): Promise<EnsureRequestedResult> {
-        return withAggregateLock(this.connection, ctx, `order-approval:${orderId}`, async txCtx => {
-            const results: EnsureRequestedResult[] = [];
-            const holds: ApprovalReasonCode[] = [];
-            for (const kind of this.kinds) {
-                if (skipTypes.has(kind.approvalType)) continue;
-                results.push(await this.ensureKind(txCtx, kind, orderId, holds));
-            }
-            if (!results.includes('created')) {
-                await settleOrderApproval(
-                    this.connection,
-                    txCtx,
-                    orderId,
-                    holds,
-                    skipTypes.size > 0,
-                );
-            }
-            if (results.includes('created')) return 'created';
-            return results.includes('unchanged') ? 'unchanged' : 'skipped';
-        });
+        const result = await withAggregateLock(
+            this.connection,
+            ctx,
+            `order-approval:${orderId}`,
+            async txCtx => {
+                const results: EnsureRequestedResult[] = [];
+                const holds: ApprovalReasonCode[] = [];
+                for (const kind of this.kinds) {
+                    if (skipTypes.has(kind.approvalType)) continue;
+                    results.push(await this.ensureKind(txCtx, kind, orderId, holds));
+                }
+                if (!results.includes('created')) {
+                    await settleOrderApproval(
+                        this.connection,
+                        txCtx,
+                        orderId,
+                        holds,
+                        skipTypes.size > 0,
+                    );
+                }
+                if (results.includes('created')) return 'created';
+                return results.includes('unchanged') ? 'unchanged' : 'skipped';
+            },
+        );
+        if (result === 'created') await this.holdFreeStock(ctx, orderId);
+        return result;
+    }
+
+    // Best effort, after the approval lock: a failed hold never blocks or fails the request.
+    private async holdFreeStock(ctx: RequestContext, orderId: number | string): Promise<void> {
+        try {
+            await this.softReservations.softReserveOrder(ctx, orderId);
+        } catch (error) {
+            Logger.warn(`Soft reservation of order ${orderId} failed: ${String(error)}`, loggerCtx);
+        }
     }
 
     private async ensureKind(

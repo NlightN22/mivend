@@ -62,6 +62,7 @@ describe('ReservationExpiryService.expireDueReservations', () => {
                 notificationService as never,
                 cancellation as never,
                 rejectedRelease as never,
+                { expireDueSoft: vi.fn(async () => 0) } as never,
             ),
             txReservationRepo,
             txOrderRepo,

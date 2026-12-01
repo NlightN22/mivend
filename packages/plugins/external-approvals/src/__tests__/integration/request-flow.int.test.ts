@@ -153,6 +153,7 @@ function requestService(
         [new CreditApprovalKind(connection as never, facts as never)],
         numbering as never,
         { instanceType: 'central' },
+        { softReserveOrder: async () => 0 } as never,
     );
 }
 
@@ -470,6 +471,7 @@ describe('placement trigger SQL and sweep', () => {
             [...base.kinds, second] as never,
             numbering as never,
             { instanceType: 'central' },
+            { softReserveOrder: async () => 0 } as never,
         );
         expect(await service.ensureRequested(ctx, order.id)).toBe('created');
         expect(await service.ensureRequested(ctx, order.id)).toBe('unchanged');

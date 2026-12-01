@@ -1,7 +1,7 @@
 import type { Order, RequestContext, TransactionalConnection } from '@vendure/core';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { allocateReservationRows } from '../../reservation-allocation';
+import { allocateReservationRows, holdExpiry } from '../../reservation-allocation';
 import { pickLocationWithMostFreeStock } from '../../reservation-location-picker';
 
 vi.mock('../../reservation-location-picker', () => ({ pickLocationWithMostFreeStock: vi.fn() }));
@@ -110,5 +110,44 @@ describe('allocateReservationRows', () => {
             expect.objectContaining({ lock: true }),
         );
         expect(rows[0].stockLocationId).toBe('loc-2');
+    });
+});
+
+describe('soft holds', () => {
+    beforeEach(() => picker.mockReset());
+
+    it('allocates soft rows with the soft status, the soft creation method and a minutes-long hold', async () => {
+        picker.mockResolvedValue({ stockLocationId: 'loc-1', available: 3 });
+        const { rows } = await allocateReservationRows(
+            connection,
+            ctx,
+            orderOf(['l1', 'v1', 5]),
+            ['loc-1'],
+            { ...params, reservationDays: 0, trigger: 'soft-hold', soft: { holdMinutes: 60 } },
+        );
+        expect(rows.map(r => [r.status, r.quantity, r.creationMethod])).toEqual([
+            ['soft', 3, 'soft-hold'],
+        ]);
+        expect(rows[0]!.expiresAt.getTime() - rows[0]!.reservedAt.getTime()).toBe(60 * 60 * 1000);
+    });
+
+    it('keeps normal allocations active and day-based', async () => {
+        picker.mockResolvedValue({ stockLocationId: 'loc-1', available: 9 });
+        const { rows } = await allocateReservationRows(
+            connection,
+            ctx,
+            orderOf(['l1', 'v1', 5]),
+            ['loc-1'],
+            params,
+        );
+        expect(rows[0]!.status).toBe('active');
+    });
+
+    it('holdExpiry uses minutes for a soft hold and days otherwise', () => {
+        const now = new Date('2026-01-01T00:00:00Z');
+        expect(holdExpiry(now, { ...params, soft: { holdMinutes: 90 } }).toISOString()).toBe(
+            '2026-01-01T01:30:00.000Z',
+        );
+        expect(holdExpiry(now, params).toISOString()).toBe('2026-01-04T00:00:00.000Z');
     });
 });

@@ -276,6 +276,22 @@ Two concurrent reserves of one stock never over-reserve: the second gets only wh
 - Known: the customer-facing status text of `RESERVED` still reads as stock reserved, though an order that got no stock is also `RESERVED`; the manager card flags such lines, the storefront does not.
 - After a staff line edit the reservation rows are informational: the edit changes Vendure stock allocations, not rows, so a row quantity need not equal the line quantity.
 
+### Soft reservation while an order waits for approval (#437)
+
+An order whose `approvalState` is `AWAITING_APPROVAL` or `NEEDS_MANAGER_DECISION` holds its free stock internally
+for `softReservationMinutes` (plugin option, default 60), so another customer cannot buy the same stock meanwhile.
+
+- **What is held:** the same per-line `min(ordered, free)` as the real reserve, written as `Reservation` rows with
+  `status = 'soft'` (`creationMethod = 'soft-hold'`) right after the approval request is created. The order's
+  `reservationState` does not change and no reservation event is published.
+- **Internal only:** every reader of `status = 'active'` (ERP payload, write-off sync, reconciliation, expiry, staff
+  confirm, extension) never sees a soft row; the manager reserved quantity per line counts active rows only.
+- **Visible as a hold:** availability (ATP, the in-stock filter, the reserve check) and the holders list subtract soft rows.
+  The order's own soft rows are added back where its own free stock is shown (shippable amount).
+- **Ends by:** approval (the real reserve releases the soft rows in its transaction, then allocates), rejection or return,
+  cancel, a line or delivery edit (the approval flow creates a fresh hold), or expiry (the sweep flips due rows to
+  `expired`, no side effects). A failed soft hold is logged and never fails the approval request.
+
 ### Longest reservation staff may set (#437)
 
 A person types the days in `confirmOrder` (and the confirm form) and in `extendOrderReservation`; both are capped by a

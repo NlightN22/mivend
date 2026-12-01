@@ -103,7 +103,7 @@ export class ReservationViewService {
                  LEFT JOIN customer cu ON cu.id = o."customerId"
                  LEFT JOIN counterparty c ON c.id::text = cu."customFieldsCounterpartyid"
                  LEFT JOIN administrator a ON a.id::text = c."assignedManagerId"
-                WHERE r."productVariantId" = $1 AND r.status = 'active'
+                WHERE r."productVariantId" = $1 AND r.status IN ('active', 'soft')
                UNION ALL
                SELECT o.id::text, o.code, 'ERP', e.id::text, e.quantity, e."reserveUntil", c."shortName",
                       trim(concat(a."firstName", ' ', a."lastName"))
