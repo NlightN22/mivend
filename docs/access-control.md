@@ -330,7 +330,7 @@ Superadmin only (#437): the operations that skip a mivend control are refused fo
 `modifyOrder` (use the staff line edit mutations or `requestPriceAdjustment`), `setOrderCustomFields`, `setOrderCustomer`, and the
 draft family (`deleteDraftOrder`, `addItemToDraftOrder`, `adjustDraftOrderLine`, `removeDraftOrderLine`, `setCustomerForDraftOrder`,
 `setDraftOrder*`, `unsetDraftOrder*Address`, `applyCouponCodeToDraftOrder`, `removeCouponCodeFromDraftOrder`; staff place orders by
-acting as the customer). Kept for staff: `transitionOrderToState`, `cancelOrder`, notes, fulfillment operations, `order` and
+acting as the customer), `transitionOrderToState` (an order is cancelled with `cancelOrder` and moves on by payment and ERP facts, never by a staff state jump) and the fulfillment operations `addFulfillmentToOrder`, `transitionFulfillmentToState` (the shipment is a fact of the ERP). Kept for staff: `cancelOrder`, notes, `order` and
 `eligibleShippingMethodsForDraftOrder` (reads) and `createDraftOrder` (an empty order that nothing else can fill). The access
 matrix test `order/order-core-operations.test.ts` calls each restricted operation as every staff role.
 

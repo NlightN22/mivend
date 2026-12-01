@@ -47,6 +47,7 @@ function superAdminOnly(reason: string, operation: CoreOrderOperation): CoreOrde
 
 const PAYMENT = 'use confirmPaymentReceived';
 const REFUND = 'use recordPaymentRefund';
+const SHIPMENT = 'the shipment is a fact of the ERP';
 const DRAFT = 'staff place orders by acting as the customer';
 
 // Every core Admin API operation that takes or returns order data (docs/access-control.md).
@@ -62,17 +63,22 @@ export const CORE_ORDER_OPERATIONS: Record<string, CoreOrderOperation> = {
     settlePayment: superAdminOnly(PAYMENT, { targets: [byArg('payment', 'id')] }),
     cancelPayment: superAdminOnly(PAYMENT, { targets: [byArg('payment', 'id')] }),
     transitionPaymentToState: superAdminOnly(PAYMENT, { targets: [byArg('payment', 'id')] }),
-    addFulfillmentToOrder: {
+    addFulfillmentToOrder: superAdminOnly(SHIPMENT, {
         targets: [{ kind: 'orderLine', ids: args => each(input(args).lines, 'orderLineId') }],
-    },
-    transitionFulfillmentToState: { targets: [byArg('fulfillment', 'id')] },
+    }),
+    transitionFulfillmentToState: superAdminOnly(SHIPMENT, {
+        targets: [byArg('fulfillment', 'id')],
+    }),
     cancelOrder: { targets: [byInput('order', 'orderId')] },
     refundOrder: superAdminOnly(REFUND, { targets: [byInput('payment', 'paymentId')] }),
     settleRefund: superAdminOnly(REFUND, { targets: [byInput('refund', 'id')] }),
     addNoteToOrder: { targets: [byInput('order', 'id')] },
     updateOrderNote: { targets: [byInput('orderNote', 'noteId')] },
     deleteOrderNote: { targets: [byArg('orderNote', 'id')] },
-    transitionOrderToState: { targets: [byArg('order', 'id')] },
+    transitionOrderToState: superAdminOnly(
+        'orders are cancelled with cancelOrder and move on by payment and ERP facts',
+        { targets: [byArg('order', 'id')] },
+    ),
     setOrderCustomFields: superAdminOnly('order fields are written by their own mivend mutations', {
         targets: [byInput('order', 'id')],
     }),

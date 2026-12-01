@@ -69,7 +69,7 @@ describe('PriceAdjustmentService order editability', () => {
             ctx,
             'req-1',
             'rejected',
-            `Not applied: ${REASON}`,
+            `ok - Not applied: ${REASON}`,
         );
         expect(lineEdit.edit).not.toHaveBeenCalled();
     });

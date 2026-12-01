@@ -165,7 +165,7 @@ export class PriceAdjustmentService {
                         ctx,
                         requestId,
                         'rejected',
-                        `Not applied: ${error.message}`,
+                        [comment, `Not applied: ${error.message}`].filter(Boolean).join(' - '),
                     );
                 }
             }

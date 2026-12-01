@@ -288,6 +288,8 @@ defaults when none. Confirm is checked against the typed days; extend against th
 (card paid 30 days, `prepaymentReserveDays`, `defaultReservationDays`) are not staff input and are not capped. The manager
 card shows the ceiling as a hint next to the days field (`orderReservationCeiling`).
 
+Known: the ceiling does not apply to the automatic reserves (their days are system TTLs, a card-paid order gets 30 days), so extending such an order for a deferred-terms customer is always refused (30 days is already above the 14 day ceiling).
+
 ### TTL (decided)
 
 Defaults: **30 days for prepaid** (card, `after-payment` route), **3 days for non-prepaid** (credit

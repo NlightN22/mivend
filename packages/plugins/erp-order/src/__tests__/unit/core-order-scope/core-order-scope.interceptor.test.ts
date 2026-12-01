@@ -38,13 +38,11 @@ function run(
 
 describe('CoreOrderScopeInterceptor', () => {
     it('checks a registered Admin API root operation before core runs', async () => {
-        const { result, scope } = run('transitionOrderToState');
+        const { result, scope } = run('cancelOrder');
         await expect(result).resolves.toBe('resolved');
-        expect(scope.assertInScope).toHaveBeenCalledWith(
-            expect.anything(),
-            'transitionOrderToState',
-            { id: '2' },
-        );
+        expect(scope.assertInScope).toHaveBeenCalledWith(expect.anything(), 'cancelOrder', {
+            id: '2',
+        });
     });
 
     it.each([
@@ -75,9 +73,11 @@ describe('CoreOrderScopeInterceptor', () => {
                     'setOrderCustomer',
                     'addItemToDraftOrder',
                     'setCustomerForDraftOrder',
+                    'transitionOrderToState',
+                    'addFulfillmentToOrder',
+                    'transitionFulfillmentToState',
                 ]),
             );
-            expect(restricted).not.toContain('transitionOrderToState');
             expect(restricted).not.toContain('cancelOrder');
         });
 

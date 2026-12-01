@@ -38,6 +38,20 @@ const RESTRICTED: Array<[string, (o: string) => string]> = [
         'setOrderCustomer',
         o => `mutation { setOrderCustomer(input: { orderId: "${o}", customerId: "${o}" }) { id } }`,
     ],
+    [
+        'transitionOrderToState',
+        o => `mutation { transitionOrderToState(id: "${o}", state: "Cancelled") { __typename } }`,
+    ],
+    [
+        'addFulfillmentToOrder',
+        o =>
+            `mutation { addFulfillmentToOrder(input: { lines: [{ orderLineId: "${o}", quantity: 1 }], handler: { code: "x", arguments: [] } }) { __typename } }`,
+    ],
+    [
+        'transitionFulfillmentToState',
+        o =>
+            `mutation { transitionFulfillmentToState(id: "${o}", state: "Shipped") { __typename } }`,
+    ],
     ['deleteDraftOrder', o => `mutation { deleteDraftOrder(orderId: "${o}") { result } }`],
     [
         'addItemToDraftOrder',
