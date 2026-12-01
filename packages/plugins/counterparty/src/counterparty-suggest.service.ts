@@ -7,6 +7,7 @@ import {
     counterpartySuggestPrefix,
     counterpartySuggestSpec,
 } from './counterparty-list-query';
+import { suggestGroupTokens } from './counterparty-group-suggest';
 import { CounterpartyService } from './counterparty.service';
 
 // Typeahead for the list filter: only values of counterparties the caller's own list can show.
@@ -25,6 +26,7 @@ export class CounterpartySuggestService {
         const text = counterpartySuggestPrefix(prefix);
         const take = clampSuggestLimit(limit);
         const qb = await this.counterparties.visibleFilteredQb(ctx, {});
+        if (group) return suggestGroupTokens(qb, text, take);
         applySuggest(qb, spec, text);
         const rows = await qb
             .limit(suggestFetchLimit(spec, take))

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { groupToken } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
 import { toFilterColumns } from '@mivend/ui-kit/src/components/MvAdvancedDataTable/advancedDataTableTypes';
 import { NOT_SPECIFIED_VALUE } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterBuilderTypes';
 import { operatorsFor } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterOperators';
@@ -160,5 +161,24 @@ describe('readinessText', () => {
         expect(readinessText('erp-inactive', { phone: null, officialEmail: null, inn: null })).toBe(
             'Inactive in ERP',
         );
+    });
+});
+
+describe('activation group filter', () => {
+    it('offers the group operators on the customer name column', () => {
+        const name = buildActivationColumns([]).find(c => c.field === 'shortName');
+        expect(name?.filterOperators).toEqual(['in', 'notIn', 'inGroup', 'notInGroup']);
+        expect(name?.filterGroupSuggest).toBeTypeOf('function');
+    });
+
+    it('sends the chosen groups to the server filter, which matches each subtree', () => {
+        const filter = conditionsToCounterpartyFilter([
+            {
+                columnKey: 'shortName',
+                operator: 'inGroup',
+                value: [groupToken('Dealers', 'Dealers')],
+            },
+        ]);
+        expect(filter).toEqual({ shortName: { inGroup: ['Dealers'] } });
     });
 });

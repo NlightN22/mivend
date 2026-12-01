@@ -1,4 +1,3 @@
-import { groupToken } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
 import { adminApi } from './client';
 import { CustomerFilterSuggestionsDocument } from './generated/graphql';
 
@@ -19,9 +18,7 @@ export function customerSuggest(
     };
 }
 
-// The group label is its own id; it travels as a group token so a colon in a label stays safe.
+// The server answers group tokens (`id:path (count)`): the hierarchy path and the size of the subtree.
 export function customerGroupSuggest(): (prefix: string, signal: AbortSignal) => Promise<string[]> {
-    const labels = customerSuggest('shortName', true);
-    return async (prefix, signal) =>
-        (await labels(prefix, signal)).map(label => groupToken(label, label));
+    return customerSuggest('shortName', true);
 }

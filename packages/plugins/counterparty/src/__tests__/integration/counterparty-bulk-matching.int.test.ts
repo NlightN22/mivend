@@ -30,6 +30,7 @@ class TestCounterparty {
     @Column({ type: 'varchar', nullable: true }) officialEmail!: string | null;
     @Column({ type: 'boolean', default: true }) isActive!: boolean;
     @Column({ type: 'varchar', nullable: true }) branchId!: string | null;
+    @Column({ type: 'varchar', nullable: true }) erpGroupLabel!: string | null;
     @Column({ type: 'int', default: 0 }) creditLimit!: number;
     @Column({ type: 'int', default: 0 }) creditBalance!: number;
 }
@@ -39,6 +40,13 @@ class TestCustomer {
     @PrimaryGeneratedColumn() id!: number;
     @Column({ type: 'varchar', nullable: true }) customFieldsCounterpartyid!: string | null;
     @Column({ type: 'timestamp', nullable: true }) deletedAt!: Date | null;
+}
+
+@Entity('counterparty_group_erp')
+class TestGroup {
+    @PrimaryGeneratedColumn() id!: number;
+    @Column({ type: 'varchar' }) erpId!: string;
+    @Column({ type: 'varchar', nullable: true }) parentId!: string | null;
 }
 
 const { schema, extra } = testSchemaOptions('counterparty_bulk_matching');
@@ -54,7 +62,7 @@ beforeAll(async () => {
         ...testDataSourceConnectionOptions(),
         schema,
         extra,
-        entities: [TestCounterparty, TestCustomer],
+        entities: [TestCounterparty, TestCustomer, TestGroup],
         synchronize: true,
     });
     await dataSource.initialize();
@@ -84,6 +92,13 @@ beforeEach(async () => {
     scope = { kind: 'all' };
     await dataSource.getRepository(TestCustomer).clear();
     await dataSource.getRepository(TestCounterparty).clear();
+    await dataSource.getRepository(TestGroup).clear();
+    await dataSource.getRepository(TestGroup).save([
+        { erpId: 'g-root', parentId: null },
+        { erpId: 'g-child', parentId: 'g-root' },
+        { erpId: 'g-grandchild', parentId: 'g-child' },
+        { erpId: 'g-other', parentId: null },
+    ]);
     const base = { phone: '+10000000', officialEmail: 'a@example.test' };
     const rows = Array.from({ length: 30 }, (_, i) => ({
         ...base,
@@ -93,6 +108,7 @@ beforeEach(async () => {
         shortName: `${i % 3 === 0 ? 'Alpha' : 'Beta'} ${i}`,
         branchId: i < 20 ? 'branch-a' : 'branch-b',
         isActive: i % 5 !== 0,
+        erpGroupLabel: ['g-root', 'g-child', 'g-grandchild', 'g-other', null][i % 5],
         officialEmail: i % 7 === 0 ? null : base.officialEmail,
     }));
     const saved = await dataSource.getRepository(TestCounterparty).save(rows);
@@ -183,5 +199,21 @@ describe('counterparty bulk matching resolves exactly what the list shows', () =
                 ),
             ).resolves.toBeDefined();
         }
+    });
+
+    it('a chosen group selects its whole subtree, once each, and notInGroup is the rest', async () => {
+        const inRoot = await resolve({ filter: { shortName: { inGroup: ['g-root'] } } });
+        expect(inRoot).toHaveLength(18);
+        expect([...inRoot].sort()).toEqual(
+            (await listIds({ filter: { shortName: { inGroup: ['g-root'] } } })).sort(),
+        );
+        const overlapping = await resolve({
+            filter: { shortName: { inGroup: ['g-root', 'g-child'] } },
+        });
+        expect(overlapping).toEqual(inRoot);
+        const leaf = await resolve({ filter: { shortName: { inGroup: ['g-grandchild'] } } });
+        expect(leaf).toHaveLength(6);
+        const rest = await resolve({ filter: { shortName: { notInGroup: ['g-root'] } } });
+        expect(rest.filter(id => inRoot.includes(id))).toEqual([]);
     });
 });

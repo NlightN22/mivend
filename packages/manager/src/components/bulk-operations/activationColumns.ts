@@ -1,7 +1,7 @@
 import type { AdvancedDataTableColumn } from '@mivend/ui-kit';
 import { i18n } from '../../i18n';
 import type { BranchOption } from '../../api/orders';
-import { customerSuggest } from '../../api/customersSuggest';
+import { customerGroupSuggest, customerSuggest } from '../../api/customersSuggest';
 import { entityFilter } from '../../api/entityFilters';
 
 const NOT_FILTERED = { type: 'none' } as const;
@@ -24,7 +24,10 @@ export function buildActivationColumns(
             required: true,
             sortField: 'shortName',
             filterConfig: NOT_FILTERED,
-            ...entityFilter('customer', { lookup: customerSuggest('shortName') }),
+            ...entityFilter('customer', {
+                lookup: customerSuggest('shortName'),
+                groupsLookup: customerGroupSuggest(),
+            }),
             mobile: { primary: true },
         },
         {
