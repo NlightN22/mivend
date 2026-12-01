@@ -1,5 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { Administrator, RequestContext, TransactionalConnection } from '@vendure/core';
+import { CustomPermission } from '@mivend/plugin-access-control';
+import { ctxQueryBounded } from 'shared';
+
+const ASSIGNEE_RIGHT = CustomPermission.BeTerritoryAssignee.Permission;
+const CANDIDATE_CEILING = 5_000;
+
+export interface AssigneeCandidate {
+    id: string;
+    name: string;
+}
 
 // undefined = no such administrator; null = the administrator has no department.
 @Injectable()
@@ -22,5 +32,29 @@ export class AdministratorDirectory {
             .getRepository(ctx, Administrator)
             .findOneBy({ id: administratorId });
         return (person?.customFields as { erpId?: string | null } | undefined)?.erpId ?? null;
+    }
+
+    // Administrators of the given departments whose role holds the assignee right.
+    candidates(
+        ctx: RequestContext,
+        departmentErpIds: string[],
+        onlyId?: string,
+    ): Promise<AssigneeCandidate[]> {
+        return ctxQueryBounded<AssigneeCandidate>(
+            this.connection,
+            ctx,
+            `SELECT DISTINCT a."id"::text AS "id",
+                    trim(concat(a."firstName", ' ', a."lastName")) AS "name"
+             FROM "administrator" a
+             JOIN "user_roles_role" ur ON ur."userId" = a."userId"
+             JOIN "role" r ON r."id" = ur."roleId"
+             WHERE a."deletedAt" IS NULL
+               AND a."customFieldsDepartmentid" = ANY($1::text[])
+               AND $2 = ANY(string_to_array(r."permissions", ','))
+               AND ($3::text IS NULL OR a."id"::text = $3)
+             ORDER BY "name"`,
+            [departmentErpIds, ASSIGNEE_RIGHT, onlyId ?? null],
+            CANDIDATE_CEILING,
+        );
     }
 }

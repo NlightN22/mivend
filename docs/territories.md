@@ -40,6 +40,9 @@ The model, the rules, the admin API, the portal section, the plan integration an
 - Inactive counterparties cannot be added (they are only closed). An active member leaves a territory only through a transfer request.
 - The current assignee, the manager scope and the `assigneeId` filter use the date predicate `validFrom <= today AND (validTo IS NULL OR today < validTo)`.
 - `setTerritoryAssignee` accepts only administrators whose department is the territory department or one below it.
+- The assignee must hold the right `BeTerritoryAssignee` (default roles: manager, department head; delivered by a release grant). The query
+  `territoryAssigneeCandidates(departmentErpId)` (needs `EditTerritories`, inside the caller scope) lists exactly those administrators; creating a territory
+  or changing the assignee with anyone else is refused. A head may be his own assignee.
 
 ## Concurrency
 

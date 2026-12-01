@@ -204,6 +204,11 @@ export const CustomPermission = {
         description:
             'Open the sales territories inside the caller scope (assigned to the caller, the department subtree or all, resource territory) (#433)',
     }),
+    BeTerritoryAssignee: new PermissionDefinition({
+        name: 'BeTerritoryAssignee',
+        description:
+            'May be chosen as the assignee (the responsible person) of a sales territory; the territory pickers list only holders of this right (#433)',
+    }),
     EditTerritories: new PermissionDefinition({
         name: 'EditTerritories',
         description:

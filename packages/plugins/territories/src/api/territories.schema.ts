@@ -78,6 +78,11 @@ export const territoriesApiExtensions: DocumentNode = gql`
         totalItems: Int!
     }
 
+    type TerritoryAssigneeCandidate {
+        id: ID!
+        name: String!
+    }
+
     type TerritoryAssignee {
         id: ID!
         uuid: String!
@@ -215,6 +220,8 @@ export const territoriesApiExtensions: DocumentNode = gql`
             options: TerritoryMemberListOptions
         ): TerritoryMemberList!
         territoryAssignees(territoryId: ID!): [TerritoryAssignee!]!
+        "Administrators of the department and below who may be the assignee of a territory (EditTerritories, inside the caller scope)."
+        territoryAssigneeCandidates(departmentErpId: String!): [TerritoryAssigneeCandidate!]!
         "Journal entries of the territory, its members and its assignees (ReadChangeJournal), newest first."
         territoryJournal(
             territoryId: ID!

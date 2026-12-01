@@ -69,6 +69,7 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
             'EditSalesPlans',
             'SubmitSalesPlans',
             'ReadTerritories',
+            'BeTerritoryAssignee',
         ],
         accessScopeConfig: {
             counterparty: 'own',
@@ -112,6 +113,7 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
             'SubmitSalesPlans',
             'ReadTerritories',
             'EditTerritories',
+            'BeTerritoryAssignee',
         ],
         accessScopeConfig: {
             counterparty: 'department',

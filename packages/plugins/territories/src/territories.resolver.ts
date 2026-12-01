@@ -3,6 +3,7 @@ import { Allow, Ctx, ForbiddenError, ID, RequestContext, Transaction } from '@ve
 import { CustomPermission } from '@mivend/plugin-access-control';
 import type { ChangeJournalFilter, ChangeJournalPage } from '@mivend/plugin-change-journal';
 
+import type { AssigneeCandidate } from './administrator-directory';
 import { entityId } from './entity-id';
 import { TerritoryCoverageService } from './territory-coverage.service';
 import { TerritoryFillService } from './territory-fill.service';
@@ -85,6 +86,15 @@ export class TerritoriesResolver {
         @Args() args: { territoryId: ID },
     ): Promise<TerritoryAssigneeDto[]> {
         return this.read.assignees(ctx, entityId(args.territoryId));
+    }
+
+    @Query()
+    @Allow(EDIT)
+    territoryAssigneeCandidates(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { departmentErpId: string },
+    ): Promise<AssigneeCandidate[]> {
+        return this.write.assigneeCandidates(ctx, args.departmentErpId);
     }
 
     @Query()

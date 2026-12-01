@@ -68,6 +68,17 @@ describe('setTerritoryAssignee', () => {
     });
 });
 
+describe('who may be the assignee', () => {
+    it('refuses an administrator whose role lacks the assignee right', async () => {
+        f.state.notAssignees.add('10');
+        await expect(f.write.setAssignee(f.ctx, territory, '10', '2026-01-01')).rejects.toThrow(
+            /cannot be the assignee/,
+        );
+        expect(await history()).toHaveLength(0);
+        f.state.notAssignees.clear();
+    });
+});
+
 describe('territory head', () => {
     it('defaults to the creator, can be named and changed, and must belong to the department subtree', async () => {
         const channelId = String((await f.channel('b2b')).id);

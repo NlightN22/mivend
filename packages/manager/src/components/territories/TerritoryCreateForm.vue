@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import {
@@ -12,12 +12,17 @@ import {
     MvSelect,
 } from '@mivend/ui-kit';
 import { useCreateTerritory } from '../../composables/useCreateTerritory';
+import { useAssigneeCandidates } from '../../composables/useAssigneeCandidates';
 import { useManagerFilterOptions } from '../../composables/useManagerFilterOptions';
 
 const { t } = useI18n();
 const router = useRouter();
 const form = useCreateTerritory();
 const managers = useManagerFilterOptions();
+const candidates = useAssigneeCandidates(form.departmentErpId);
+watch(form.departmentErpId, () => {
+    form.assigneeId.value = '';
+});
 
 const departmentOptions = computed(() => [
     { value: '', label: t('territories.create.departmentPlaceholder') },
@@ -29,7 +34,7 @@ const channelOptions = computed(() => [
 ]);
 const assigneeOptions = computed(() => [
     { value: '', label: t('territories.create.noAssignee') },
-    ...managers.value.map(o => ({ value: o.value, label: o.label })),
+    ...candidates.value,
 ]);
 const headOptions = computed(() => managers.value.map(o => ({ value: o.value, label: o.label })));
 const required = (flag: boolean, key: string): string | undefined =>

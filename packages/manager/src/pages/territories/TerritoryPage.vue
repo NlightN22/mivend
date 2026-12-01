@@ -74,6 +74,7 @@ const { activeTab, selectTab } = useTabSync<Tab>(ALL_TABS, 'members');
         <TerritoryAssigneesTab
             v-else-if="activeTab === 'assignees'"
             :territory-id="id"
+            :department-erp-id="card.territory.value.departmentErpId"
             :can-edit="card.territory.value.canEdit"
             @changed="card.reload"
         />

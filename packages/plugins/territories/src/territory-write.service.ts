@@ -14,7 +14,7 @@ import { assertCloseDate, assertIsoDay, todayIso } from './date-rules';
 import { SalesChannel } from './entities/sales-channel.entity';
 import { Territory } from './entities/territory.entity';
 import { TerritoryAssignee } from './entities/territory-assignee.entity';
-import { AdministratorDirectory } from './administrator-directory';
+import { AdministratorDirectory, type AssigneeCandidate } from './administrator-directory';
 import { canWriteTerritory, departmentSubtree } from './scope-rules';
 import { TerritoryScopeService } from './territory-scope.service';
 import type { CreateTerritoryInput } from './types';
@@ -130,6 +130,41 @@ export class TerritoryWriteService {
         }
     }
 
+    async assigneeCandidates(
+        ctx: RequestContext,
+        departmentErpId: string,
+    ): Promise<AssigneeCandidate[]> {
+        const scope = await this.scopes.resolve(ctx);
+        if (!canWriteTerritory(scope, { departmentErpId })) throw new ForbiddenError();
+        const departments = await findBounded(
+            this.connection.getRepository(ctx, Department),
+            {},
+            DEPARTMENT_CEILING,
+        );
+        return this.directory.candidates(ctx, departmentSubtree(departmentErpId, departments));
+    }
+
+    // Only a holder of the assignee right can be responsible for a territory.
+    private async assertMayBeAssignee(
+        ctx: RequestContext,
+        administratorId: string,
+        departmentErpId: string,
+    ): Promise<void> {
+        const departments = await findBounded(
+            this.connection.getRepository(ctx, Department),
+            {},
+            DEPARTMENT_CEILING,
+        );
+        const found = await this.directory.candidates(
+            ctx,
+            departmentSubtree(departmentErpId, departments),
+            administratorId,
+        );
+        if (found.length === 0) {
+            throw new UserInputError('The administrator cannot be the assignee of a territory');
+        }
+    }
+
     // Closes the open record at the date and opens the new one from it: no gap, no overlap.
     private assign(
         ctx: RequestContext,
@@ -145,6 +180,7 @@ export class TerritoryWriteService {
             async txCtx => {
                 const repo = this.connection.getRepository(txCtx, TerritoryAssignee);
                 await this.assertManagerInSubtree(txCtx, administratorId, departmentErpId);
+                await this.assertMayBeAssignee(txCtx, administratorId, departmentErpId);
                 const open = await repo.findOneBy({ territoryId, validTo: IsNull() });
                 if (open) {
                     if (open.administratorId === administratorId) return open;

@@ -72,6 +72,8 @@ export interface Fixture {
         visible: number[] | null;
         departments: Map<string, string | null>;
         erpIds: Map<string, string>;
+        // Administrators whose role lacks the assignee right.
+        notAssignees: Set<string>;
     };
     reset: () => Promise<void>;
     counterparty: (
@@ -108,6 +110,7 @@ export async function createFixture(tag: string): Promise<Fixture> {
         scope: { kind: 'all', administratorId: '1' },
         visible: null,
         departments: new Map(),
+        notAssignees: new Set(),
         erpIds: new Map([
             ['1', 'erp-1'],
             ['2', 'erp-2'],
@@ -129,6 +132,10 @@ export async function createFixture(tag: string): Promise<Fixture> {
     const directory = {
         departmentOf: async (_ctx: unknown, id: string) => state.departments.get(id),
         erpIdOf: async (_ctx: unknown, id: string) => state.erpIds.get(id) ?? null,
+        candidates: async (_ctx: unknown, _departments: string[], onlyId?: string) =>
+            onlyId && !state.notAssignees.has(onlyId)
+                ? [{ id: onlyId, name: `Person ${onlyId}` }]
+                : [],
     } as unknown as AdministratorDirectory;
     const scopes = new TerritoryScopeService(connection, accessScope, administrators);
     let sequence = 0;
@@ -183,6 +190,7 @@ export async function createFixture(tag: string): Promise<Fixture> {
             state.scope = { kind: 'all', administratorId: '1' };
             state.visible = null;
             state.departments = new Map();
+            state.notAssignees.clear();
             state.erpIds = new Map([
                 ['1', 'erp-1'],
                 ['2', 'erp-2'],

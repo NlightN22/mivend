@@ -13,14 +13,16 @@ import {
     MvSkeleton,
 } from '@mivend/ui-kit';
 import { formatDate } from '../../i18n/format';
+import { useAssigneeCandidates } from '../../composables/useAssigneeCandidates';
 import { useManagerFilterOptions } from '../../composables/useManagerFilterOptions';
 import { useTerritoryAssignees } from '../../composables/useTerritoryAssignees';
 
-const props = defineProps<{ territoryId: string; canEdit: boolean }>();
+const props = defineProps<{ territoryId: string; departmentErpId: string; canEdit: boolean }>();
 const emit = defineEmits<{ changed: [] }>();
 const { t } = useI18n();
 const state = useTerritoryAssignees(toRef(props, 'territoryId'), () => emit('changed'));
 const managers = useManagerFilterOptions();
+const candidates = useAssigneeCandidates(toRef(props, 'departmentErpId'));
 
 const nameOf = (id: string): string => managers.value.find(o => o.value === id)?.label ?? id;
 const rows = computed(() =>
@@ -35,7 +37,7 @@ const rows = computed(() =>
 );
 const options = computed(() => [
     { value: '', label: t('territories.assignees.pick') },
-    ...managers.value.map(o => ({ value: o.value, label: o.label })),
+    ...candidates.value,
 ]);
 </script>
 

@@ -5,6 +5,7 @@ import {
     CreateTerritoryDocument,
     SetTerritoryAssigneeDocument,
     SetTerritoryHeadDocument,
+    TerritoryAssigneeCandidatesDocument,
     TerritoryAssigneeHistoryDocument,
     TerritoryCardDocument,
     TerritoryJournalDocument,
@@ -58,6 +59,13 @@ export async function fetchTerritoryAssignees(
     territoryId: string,
 ): Promise<TerritoryAssigneeItem[]> {
     return (await adminApi(TerritoryAssigneeHistoryDocument, { territoryId })).territoryAssignees;
+}
+
+export async function fetchAssigneeCandidates(
+    departmentErpId: string,
+): Promise<Array<{ value: string; label: string }>> {
+    const data = await adminApi(TerritoryAssigneeCandidatesDocument, { departmentErpId });
+    return data.territoryAssigneeCandidates.map(c => ({ value: c.id, label: c.name }));
 }
 
 export async function createTerritory(input: CreateTerritoryInput): Promise<string> {

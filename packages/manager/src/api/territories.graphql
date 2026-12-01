@@ -130,3 +130,10 @@ mutation SetTerritoryHead($territoryId: ID!, $administratorId: ID!) {
         id
     }
 }
+
+query TerritoryAssigneeCandidates($departmentErpId: String!) {
+    territoryAssigneeCandidates(departmentErpId: $departmentErpId) {
+        id
+        name
+    }
+}
