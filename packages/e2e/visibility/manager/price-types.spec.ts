@@ -11,6 +11,7 @@ import { openManagerAs, shot, superadminToken, visData, type Session } from '../
 
 const LEAKING_FIELDS = /"(floorPrice|purchasePrice|priceTypeCode|priceTypeErpId)"\s*:/;
 const ALLOWED = ALLOWED_PRICE_TYPES.a;
+const NOT_SPECIFIED = '<not-specified>';
 const HIDDEN = [VIS_PRICE_TYPES.b, VIS_PRICE_TYPES.confidential];
 
 let ids: VisIds;
@@ -87,12 +88,14 @@ test.describe('05: manager-a (branch A) sees only allowed price types', () => {
                 .first()
                 .click();
             await s.page.getByText('Price type', { exact: true }).last().click();
-            const value = s.page.getByTestId('filter-editor').locator('select').nth(1);
-            await expect(value.locator('option', { hasText: ALLOWED[0] })).toHaveCount(1);
-            const offered = (await value
-                .locator('option')
-                .evaluateAll(o => o.map(e => (e as HTMLOptionElement).value))) as string[];
-            expect(offered.filter(Boolean)).toEqual([...ALLOWED]);
+            const value = s.page.getByTestId('filter-value');
+            await value.focus();
+            const options = s.page.getByTestId('filter-suggestion');
+            await expect(options.filter({ hasText: ALLOWED[0] })).toHaveCount(1);
+            const offered = (await options.evaluateAll(o =>
+                o.map(e => e.getAttribute('data-value') ?? ''),
+            )) as string[];
+            expect(offered.filter(v => v && v !== NOT_SPECIFIED)).toEqual([...ALLOWED]);
         } finally {
             await s.context.close();
         }
