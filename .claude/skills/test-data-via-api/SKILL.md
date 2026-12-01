@@ -15,6 +15,12 @@ Applies to every entity of the project (orders, customers, users, counterparties
 4. **Reading is free**: `SELECT` on any contour database is fine and is the normal way to find ids, check results and pick test subjects. Open the connection read-only where the helper allows it (`contour-db.ts` does).
 5. Every entity created for a check is reported to whoever asked (id, number, time) and is **not** removed behind their back; remove or release it only when the requester or the owner asks, through the same standard way.
 
+## Orders and other entities that must reach the ERP
+
+- **Pick subjects that really go through.** Choose products that are in stock for the order's branch **and have a price for that customer** (a price type that applies to the buyer), so the order total and the payment amount are greater than zero. A cart with a zero total is routed to manager confirmation and never reaches the ERP; check the total in the cart before placing and pick other products if it is zero. Read candidates with `SELECT` or the shop `search`/`activeOrder` queries, never guess.
+- **Take the order to the end of its flow in the standard way.** After placement check the order's route: if it waits for a manager (reservationState `AWAITING_CONFIRMATION`, route `manager-confirmation`), confirm it as a manager would: the admin mutation `confirmOrder(orderId, reservationDays)` or the button in the manager portal, with a staff login of the contour. Do not stop at "placed".
+- **Done means checked**: the order has a total above zero, state and reservationState are the expected ones, and an `order.confirmed` row exists in the outbox (SELECT). Report the order uuid, number and time, and say what you confirmed.
+
 ## What stays allowed without asking
 
 - Migrations, schema sync repair and one-off data fixes that repair a failure (for example retyping columns a migration already retypes in prod, creating a sequence the migration creates).
