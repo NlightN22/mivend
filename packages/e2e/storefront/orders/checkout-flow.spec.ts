@@ -1,6 +1,7 @@
 import * as path from 'path';
 import { test, expect, type Page } from '@playwright/test';
-import { addItem, clearCart, gql, searchInStock } from './helpers';
+import { clearCart, gql } from './helpers';
+import { addSku } from '../cart-totals/cart-helpers';
 import { finishOrdersPlacedInEachTest } from '../order-cleanup';
 
 finishOrdersPlacedInEachTest();
@@ -11,9 +12,9 @@ interface OrderState {
     myOrders: { items: { code: string; state: string }[] };
 }
 
+// A seeded product with a purchase price: any other in-stock product has no floor and the order is held (#436).
 async function addOneItemToCart(page: Page): Promise<void> {
-    const variantId = await searchInStock(page);
-    await addItem(page, variantId);
+    await addSku(page, 'E2E-FLT-001', 1);
 }
 
 async function latestOrderState(page: Page): Promise<string | undefined> {
