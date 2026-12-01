@@ -8324,6 +8324,8 @@ export type Permission =
     | 'ApproveSecurityLimit'
     /** Authenticated means simply that the user is logged in */
     | 'Authenticated'
+    /** May be chosen as the assignee (the responsible person) of a sales territory; the territory pickers list only holders of this right (#433) */
+    | 'BeTerritoryAssignee'
     /** Cancel a pending order on behalf of a customer (refused once an order or sale exists in the ERP, see docs/order-contracts.md) */
     | 'CancelOrder'
     /** Confirm or release a manual order reservation (order-confirmation flow, see docs/order-flow.md) */
@@ -9837,6 +9839,8 @@ export type Query = {
     teamMembers: Array<TeamMember>;
     territories: TerritoryList;
     territory: Maybe<Territory>;
+    /** Administrators of the department and below who may be the assignee of a territory (EditTerritories, inside the caller scope). */
+    territoryAssigneeCandidates: Array<TerritoryAssigneeCandidate>;
     territoryAssignees: Array<TerritoryAssignee>;
     territoryControls: Array<TerritoryControl>;
     territoryCoverage: Array<TerritoryCoverageCard>;
@@ -10734,6 +10738,10 @@ export type QueryTerritoriesArgs = {
 
 export type QueryTerritoryArgs = {
     id: Scalars['ID']['input'];
+};
+
+export type QueryTerritoryAssigneeCandidatesArgs = {
+    departmentErpId: Scalars['String']['input'];
 };
 
 export type QueryTerritoryAssigneesArgs = {
@@ -12571,6 +12579,11 @@ export type TerritoryAssignee = {
     uuid: Scalars['String']['output'];
     validFrom: Scalars['String']['output'];
     validTo: Maybe<Scalars['String']['output']>;
+};
+
+export type TerritoryAssigneeCandidate = {
+    id: Scalars['ID']['output'];
+    name: Scalars['String']['output'];
 };
 
 /** A group and channel the coverage control watches. */
@@ -18326,6 +18339,14 @@ export type SetTerritoryHeadMutationVariables = Exact<{
 }>;
 
 export type SetTerritoryHeadMutation = { setTerritoryHead: { id: string } };
+
+export type TerritoryAssigneeCandidatesQueryVariables = Exact<{
+    departmentErpId: Scalars['String']['input'];
+}>;
+
+export type TerritoryAssigneeCandidatesQuery = {
+    territoryAssigneeCandidates: Array<{ id: string; name: string }>;
+};
 
 export type TerritoryControlsQueryVariables = Exact<{ [key: string]: never }>;
 
@@ -24574,6 +24595,17 @@ export const SetTerritoryHeadDocument = new TypedDocumentString(`
     `) as unknown as TypedDocumentString<
     SetTerritoryHeadMutation,
     SetTerritoryHeadMutationVariables
+>;
+export const TerritoryAssigneeCandidatesDocument = new TypedDocumentString(`
+    query TerritoryAssigneeCandidates($departmentErpId: String!) {
+  territoryAssigneeCandidates(departmentErpId: $departmentErpId) {
+    id
+    name
+  }
+}
+    `) as unknown as TypedDocumentString<
+    TerritoryAssigneeCandidatesQuery,
+    TerritoryAssigneeCandidatesQueryVariables
 >;
 export const TerritoryControlsDocument = new TypedDocumentString(`
     query TerritoryControls {
