@@ -1,6 +1,6 @@
 # High availability (target design)
 
-Status: **design, not implemented.** It supersedes the generic "Branch instance: high availability" sketch in `docs/architecture.md`, which only draws a load balancer and a database cluster. The production stack today runs on one host (`docs/deployment.md`). This
+Status: **design, not implemented.** The production stack today runs on one host (`docs/deployment.md`). This
 document fixes the target so the work can be split into independent steps. Tracked by the high availability issue.
 
 ## Goals
@@ -42,6 +42,9 @@ non-strict mode: no loss on a normal failover, and a brief fall back to asynchro
 is down (writes keep working). The replica site is chosen so the round trip stays small (tens of milliseconds at most),
 because every commit waits for it. WAL archiving to the object store gives point-in-time recovery; a replica is not a
 backup, and the backup tool stays in place.
+
+**Application.** Server and worker processes are stateless: the job queue and the scheduled-task locks live in the
+database, so several instances run side by side.
 
 **Application to database.** Each application site runs its own HAProxy in TCP mode that asks Patroni which node is
 the leader and forwards there. It is a local sidecar, never a shared proxy, so it adds no single point of failure.

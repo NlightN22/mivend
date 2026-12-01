@@ -246,28 +246,6 @@ reintroduce it on the customer-facing side). Order fulfillment routing to the co
 handled by `TradingPoint.servicingBranchId`, not by which server the customer happened to load the
 page from.
 
-## Branch instance: high availability
-
-The multi-site production design (sites, database failover, DNS, files, broker) is `docs/high-availability.md`; this section is the original sketch.
-
-Branch app is stateless — multiple instances behind a load balancer share all state externally.
-
-```
-[Load Balancer]
-      ↓
-[Branch App × N]   ← stateless
-      ↓
-[PostgreSQL HA]
-      ↓
-[DB-backed job queue workers]
-```
-
-- **PostgreSQL** — branch data (HA via Patroni or managed PostgreSQL); also backs the job
-  queue itself (`job_record` table) since issue #128 moved off BullMQ/Redis to Vendure's own
-  `DefaultJobQueuePlugin` (`SqlJobQueueStrategy`) — no separate Redis dependency for jobs
-- **Job queue workers** — process sync jobs, reservation TTL expiry, and other background tasks
-- Infrastructure: Docker on local servers (Proxmox)
-
 ## Domain decisions
 
 **Reservation:** soft reservation per warehouse. Default TTL is configurable; managers can extend up to a configured maximum without additional approval. Auto-release on expiry.

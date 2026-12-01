@@ -205,7 +205,7 @@ pair with `upsertJobScheduler` for this instead (a real, live pattern that had s
 copy-paste comment: "mirrors X's own Queue+Worker shape"). That pattern:
 
 - had no process-placement guarantee at all (ran with no `ProcessContext` gate, an audit-confirmed
-  landmine for horizontal scaling — see docs/architecture.md's HA section);
+  landmine for horizontal scaling — see docs/high-availability.md);
 - gave **no way to manage it through Vendure's own admin API** — no enable/disable, no run-now, no
   per-task status. Vendure's Job Queue admin API (`cancelJob`, `jobs`, `jobQueues`) does not help
   here either: `cancelJob` is a **cooperative** cancellation of one already-created job instance
