@@ -195,7 +195,9 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
-    await dataSource.query('TRUNCATE "order", payment, external_approval_request RESTART IDENTITY');
+    await dataSource.query(
+        'TRUNCATE "order", payment, external_approval_request, integration_outbox RESTART IDENTITY',
+    );
 });
 
 const typedRowsOf = (uuid: string): Promise<Array<{ approvalType: string; status: string }>> =>
