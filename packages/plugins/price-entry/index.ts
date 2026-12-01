@@ -46,3 +46,6 @@ export { DiscountGrantRequest } from './src/discount-grant-request.entity';
 export { DiscountGrantApplyService } from './src/discount-grant-apply.service';
 export type { GrantDecision, GrantDecisionResult } from './src/discount-grant-apply.service';
 export { GrantRequestPort } from './src/grant-request.port';
+export { DiscountGrantWorkRequestService } from './src/discount-grant-work-request.service';
+export { DiscountRegistryEntry } from './src/discount-registry-entry.entity';
+export { DiscountRegistryService } from './src/discount-registry.service';

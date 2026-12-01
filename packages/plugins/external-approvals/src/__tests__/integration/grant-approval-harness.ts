@@ -1,0 +1,171 @@
+import { randomUUID } from 'node:crypto';
+import { DataSource } from 'typeorm';
+import { AutoIncrementIdStrategy } from '@vendure/core';
+import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-strategy';
+import { Counterparty } from '@mivend/plugin-counterparty';
+import {
+    DiscountGrant,
+    DiscountGrantApplyService,
+    DiscountGrantRequest,
+    DiscountGrantWorkRequestService,
+    DiscountRegistryEntry,
+    DiscountRegistryService,
+    DiscountRule,
+    DiscountRuleService,
+    GrantRequestPort,
+} from '@mivend/plugin-price-entry';
+import {
+    createTestConnection,
+    createTestSchema,
+    testDataSourceConnectionOptions,
+    testRequestContext,
+    testSchemaOptions,
+} from 'shared';
+
+import { ExternalApprovalResult } from '../../entities/external-approval-result.entity';
+import { ExternalGrantApprovalRequest } from '../../entities/external-grant-approval-request.entity';
+import { GrantApprovalRequestService } from '../../grant/grant-approval-request.service';
+import { GrantRequestSenderService } from '../../grant/grant-request-sender.service';
+import { GrantResultHandler } from '../../grant/grant-result.handler';
+import { approvalEvent } from '../fixtures/approval-event';
+
+export const ctx = testRequestContext;
+
+export interface GrantHarness {
+    dataSource: DataSource;
+    schema: string;
+    requests: GrantApprovalRequestService;
+    work: DiscountGrantWorkRequestService;
+    results: GrantResultHandler;
+    apply: DiscountGrantApplyService;
+    answer: { status: number; body: unknown };
+    hooks: { beforeAnswer: (() => Promise<void>) | null };
+    sender: GrantRequestSenderService;
+}
+
+const ENTITIES = [
+    Counterparty,
+    DiscountRule,
+    DiscountGrant,
+    DiscountGrantRequest,
+    DiscountRegistryEntry,
+    ExternalGrantApprovalRequest,
+    ExternalApprovalResult,
+];
+
+export async function startHarness(schemaName: string): Promise<GrantHarness> {
+    const { schema, extra } = testSchemaOptions(schemaName);
+    setEntityIdStrategy(new AutoIncrementIdStrategy(), ENTITIES);
+    await createTestSchema(schema);
+    const dataSource = new DataSource({
+        type: 'postgres',
+        ...testDataSourceConnectionOptions(),
+        schema,
+        extra,
+        entities: ENTITIES,
+        synchronize: true,
+    });
+    await dataSource.initialize();
+    const connection = createTestConnection(dataSource);
+    let sequence = 1000;
+    const numbering = { next: async () => String(++sequence) } as never;
+    const registry = new DiscountRegistryService(connection, numbering);
+    const apply = new DiscountGrantApplyService(
+        connection,
+        new DiscountRuleService(connection, registry),
+        registry,
+    );
+    const port = new GrantRequestPort();
+    const requests = new GrantApprovalRequestService(connection, port, {
+        instanceType: 'central',
+        sourceId: 'mivend',
+    });
+    requests.onApplicationBootstrap();
+    const answer = { status: 201, body: {} as unknown };
+    const hooks = { beforeAnswer: null as (() => Promise<void>) | null };
+    const harness = {
+        dataSource,
+        schema,
+        requests,
+        apply,
+        answer,
+        hooks,
+        work: new DiscountGrantWorkRequestService(
+            connection,
+            { getActorErpId: async () => 'staff-1' } as never,
+            numbering,
+            registry,
+            port,
+        ),
+        results: new GrantResultHandler(connection, apply),
+        sender: new GrantRequestSenderService(
+            connection,
+            {
+                createApproval: async () => {
+                    await hooks.beforeAnswer?.();
+                    return answer;
+                },
+            } as never,
+            apply,
+            { create: async () => ctx } as never,
+        ),
+    };
+    return harness;
+}
+
+export async function seedCounterparties(ds: DataSource, count = 2): Promise<string[]> {
+    const saved = await ds.getRepository(Counterparty).save(
+        Array.from(
+            { length: count },
+            (_, i) =>
+                new Counterparty({
+                    erpId: `cp-${i + 1}`,
+                    legalName: `Legal ${i + 1}`,
+                    shortName: `Short ${i + 1}`,
+                    isActive: true,
+                } as never),
+        ),
+    );
+    return saved.map(c => String(c.id));
+}
+
+export const grantInput = (counterpartyIds: string[], over = {}) => ({
+    priceTypeCode: 'WHOLESALE',
+    facetCode: 'brand',
+    facetValueCode: 'acme',
+    percent: 7,
+    validFrom: '2026-01-01T00:00:00.000Z',
+    validTo: '2099-01-01T00:00:00.000Z',
+    justification: 'Volume held steady',
+    counterpartyIds,
+    ...over,
+});
+
+export const resultFor = (
+    grantUuid: string,
+    outcome: 'approved' | 'rejected' | 'returned' | 'cancelled',
+    over = {},
+): string => JSON.stringify(approvalEvent({ entityId: grantUuid, payload: { outcome }, ...over }));
+
+export const newApprovalId = (): string => randomUUID();
+
+export interface Filed {
+    requestId: number;
+    uuid: string;
+    ruleErpId: string;
+}
+
+export async function fileGrant(
+    h: GrantHarness,
+    ids: string[],
+    over: Record<string, unknown> = {},
+): Promise<Filed> {
+    await h.work.file(ctx, grantInput(ids, over) as never, ids);
+    const [row] = await h.dataSource.query(
+        `SELECT id, uuid, "ruleErpId" FROM discount_grant_request ORDER BY id DESC LIMIT 1`,
+    );
+    return { requestId: row.id, uuid: row.uuid, ruleErpId: row.ruleErpId };
+}
+
+export const TRUNCATE = `TRUNCATE discount_grant_request, discount_registry_entry, discount_grant, discount_rule,
+    counterparty, external_grant_approval_request, external_approval_result RESTART IDENTITY CASCADE`;
