@@ -32,6 +32,7 @@ describe('streamToAggregateType', () => {
                 'contact-info',
                 'contact-person',
                 'counterparty-group',
+                'employee-manager',
                 'customer-claim',
                 'individual',
                 'order-cancel-result',

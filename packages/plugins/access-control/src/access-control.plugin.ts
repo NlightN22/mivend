@@ -54,6 +54,7 @@ import { Branch } from './entities/branch.entity';
 import { BranchSettings } from './entities/branch-settings.entity';
 import { CreditTermLimit } from './entities/credit-term-limit.entity';
 import { Department } from './entities/department.entity';
+import { EmployeeManager } from './entities/employee-manager.entity';
 import { ErpPosition } from './entities/erp-position.entity';
 import { PositionService } from './position.service';
 import { ErpUser } from './entities/erp-user.entity';
@@ -72,6 +73,7 @@ import { WarehouseService } from './warehouse.service';
         RoleDefaultGrant,
         Department,
         ErpPosition,
+        EmployeeManager,
         Branch,
         Warehouse,
         BranchSettings,

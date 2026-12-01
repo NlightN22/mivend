@@ -11,6 +11,8 @@ import {
     PersonalContactChangedSchema,
     CounterpartyContactChangedSchema,
     CounterpartyGroupChangedSchema,
+    EmployeeManagerChangedSchema,
+    EmployeeManagerEventSchema,
     PointOfSaleTypeChangedSchema,
     ProductGroupChangedSchema,
     SettingChangedSchema,
@@ -134,6 +136,7 @@ export const SCHEMA_BY_STREAM: Record<
     currency: CurrencyChangedSchema,
     'order-state': OrderStateEventSchema,
     'contact-info': ContactInfoSetEventSchema,
+    'employee-manager': EmployeeManagerEventSchema,
 };
 
 // Streams whose topic carries a oneof envelope: the schema above decodes the envelope, this one its `changed` member.
@@ -142,4 +145,5 @@ export const ENVELOPE_INNER_SCHEMA: Partial<
 > = {
     'order-state': OrderStateSchema,
     'contact-info': ContactInfoSetSchema,
+    'employee-manager': EmployeeManagerChangedSchema,
 };

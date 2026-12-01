@@ -65,6 +65,7 @@ function makeOptions(): ErpIntegrationPluginOptions {
                 'legal-form': 'legal-form',
                 'counterparty-contact': 'counterparty-contact',
                 'counterparty-group': 'counterparty-group',
+                'employee-manager': 'employee-manager',
                 'product-group': 'product-group',
                 'point-of-sale-type': 'point-of-sale-type',
                 setting: 'setting',
@@ -132,7 +133,7 @@ describe('KafkaConsumerService per-topic subscribe isolation', () => {
         );
         await service.start();
 
-        expect(createdConsumers[0].subscribe).toHaveBeenCalledTimes(60);
+        expect(createdConsumers[0].subscribe).toHaveBeenCalledTimes(61);
         expect(createdConsumers[0].run).toHaveBeenCalledTimes(1);
     });
 
@@ -147,7 +148,7 @@ describe('KafkaConsumerService per-topic subscribe isolation', () => {
         );
         await service.start();
 
-        expect(createdConsumers[0].subscribe).toHaveBeenCalledTimes(60);
+        expect(createdConsumers[0].subscribe).toHaveBeenCalledTimes(61);
         expect(createdConsumers[0].subscribe).not.toHaveBeenCalledWith(
             expect.objectContaining({ topic: 'orphan-topic' }),
         );
@@ -174,7 +175,7 @@ describe('KafkaConsumerService per-topic subscribe isolation', () => {
 
         await consumerPromise;
 
-        expect(createdConsumers[0].subscribe).toHaveBeenCalledTimes(60);
+        expect(createdConsumers[0].subscribe).toHaveBeenCalledTimes(61);
         // run() must still be reached even though one subscribe() rejected.
         expect(createdConsumers[0].run).toHaveBeenCalledTimes(1);
     });

@@ -134,6 +134,8 @@ export type InboundStream =
     // #254: ERP-owned mirrors stored as sent (*_erp tables), soft links only, nothing in mivend reads them yet.
     | 'counterparty-contact'
     | 'counterparty-group'
+    // The reporting hierarchy (each user points up to the direct managers); feeds EmployeeManager in access-control.
+    | 'employee-manager'
     | 'product-group'
     | 'point-of-sale-type'
     // #332: people and contact channels; applied to ERP-backed contact persons and channel owners, see docs/ai/erp-streams-map.md.
@@ -271,6 +273,7 @@ const ALL_INBOUND_STREAMS_MAP = {
     'legal-form': true,
     'counterparty-contact': true,
     'counterparty-group': true,
+    'employee-manager': true,
     'product-group': true,
     'point-of-sale-type': true,
     individual: true,

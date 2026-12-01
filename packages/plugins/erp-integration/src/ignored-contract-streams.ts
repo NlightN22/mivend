@@ -260,7 +260,6 @@ const CATALOG_STREAMS_0105: readonly string[] = [
 ];
 
 export const IGNORED_CONTRACT_STREAMS: Readonly<Record<string, string>> = {
-    'employee-manager': 'Not consumed: owner decision, #423 closed as not planned',
     'product-opening-cost': 'Not consumed: no owner decision to use it yet',
     'goods-lot-balance-snapshot': 'Not consumed: no owner decision to use it yet',
     'property-values':

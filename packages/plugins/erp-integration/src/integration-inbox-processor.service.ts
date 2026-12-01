@@ -8,6 +8,7 @@ import { CounterpartyStreamHandler } from './handlers/counterparty.handler';
 import { CounterpartyCreditBalanceStreamHandler } from './handlers/counterparty-credit-balance.handler';
 import { DeferredStreamHandler } from './handlers/deferred-stream-handler';
 import { DepartmentStreamHandler } from './handlers/department.handler';
+import { EmployeeManagerStreamHandler } from './handlers/employee-manager.handler';
 import { PositionStreamHandler } from './handlers/position.handler';
 import { DiscountSetupStreamHandler } from './handlers/discount-setup.handler';
 import { GrantedDiscountStreamHandler } from './handlers/granted-discount.handler';
@@ -135,6 +136,7 @@ export class IntegrationInboxProcessorService {
         stockOrganizationHandler: StockOrganizationStreamHandler,
         counterpartyContactHandler: CounterpartyContactStreamHandler,
         counterpartyGroupHandler: CounterpartyGroupStreamHandler,
+        employeeManagerHandler: EmployeeManagerStreamHandler,
         productGroupHandler: ProductGroupStreamHandler,
         pointOfSaleTypeHandler: PointOfSaleTypeStreamHandler,
         settingHandler: SettingStreamHandler,
@@ -190,6 +192,7 @@ export class IntegrationInboxProcessorService {
             'stock-organization': stockOrganizationHandler,
             'counterparty-contact': counterpartyContactHandler,
             'counterparty-group': counterpartyGroupHandler,
+            'employee-manager': employeeManagerHandler,
             'product-group': productGroupHandler,
             'point-of-sale-type': pointOfSaleTypeHandler,
             setting: settingHandler,

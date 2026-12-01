@@ -59,6 +59,7 @@ function makeOptions(
                 'legal-form': 'legal-form',
                 'counterparty-contact': 'counterparty-contact',
                 'counterparty-group': 'counterparty-group',
+                'employee-manager': 'employee-manager',
                 'product-group': 'product-group',
                 'point-of-sale-type': 'point-of-sale-type',
                 setting: 'setting',

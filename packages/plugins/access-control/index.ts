@@ -14,6 +14,7 @@ export { Department } from './src/entities/department.entity';
 export { DepartmentService } from './src/department.service';
 export type { DepartmentRecordInput } from './src/department.service';
 export { ErpPosition } from './src/entities/erp-position.entity';
+export { EmployeeManager } from './src/entities/employee-manager.entity';
 export { PositionService } from './src/position.service';
 export type { PositionRecordInput } from './src/position.service';
 export { Branch } from './src/entities/branch.entity';
