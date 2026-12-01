@@ -99,11 +99,10 @@ One page, no tabs, top to bottom:
    with the currency suffix and Discount an input with "%", and the actions become a green check and a red cross.
    Available and Reserve keep their flags, so the shortfall stays visible while the quantity is reduced; the Total
    updates live. Price and discount are two views of one value, measured from the customer's reference price
-   (`orderLineDiscountLimits.discountPercent`, see `docs/access-control.md`): editing the percent recomputes the
-   price and the other way round, a negative percent is a surcharge. Under the Discount input a hint shows the
-   employee's limit; a deepening past it shows "will be sent for approval" and a compact reason input appears under
-   the price. Saving goes through `requestPriceAdjustment` (free when reducing, approval path otherwise) and the
-   quantity mutations. The rules are the server's; the hint only mirrors them.
+   (the list price when the line has no manual price): editing the percent recomputes the
+   price and the other way round, a negative percent is a surcharge. No limit hint is shown: the approvals service decides (`docs/external-approvals.md`). A compact
+   reason input appears under the price when the new price is below the current one. Saving goes through `requestPriceAdjustment` (free when reducing, approval path otherwise) and the
+   quantity mutations. The rules are the server's.
 
    **Adding** a position: a dashed full-width "Add position" button under the table swaps for an inline add row
    (green outline): product search (SKU or name, `productVariants`), quantity stepper, Available, Reserve, Price and

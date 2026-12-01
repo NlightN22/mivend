@@ -65,15 +65,12 @@ const orderLines: typeof en = {
         limitedByWarehouse: 'Ограничено складом',
         warehousesFree: 'Склады (свободно)',
         organizationsStock: 'Организации (остаток)',
-        limitOver: 'Выше вашего лимита {max}%: уйдёт на согласование',
-        limit: 'Ваш лимит: {max}%',
     },
     problems: {
         notEnoughStock: 'Недостаточно остатка: доступно {available}, нужно {needed}',
         reservedPartly:
             'Зарезервировано {reserved} из {needed}; остаток под остальное не удерживается',
         approvalPrice: 'Нужно согласование: изменение цены ждёт согласующих',
-        approvalDiscount: 'Нужно согласование: скидка выше допустимого максимума (максимум {max}%)',
     },
     delete: {
         title: 'Удалить позиции?',

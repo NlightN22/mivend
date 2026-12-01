@@ -276,7 +276,8 @@ exchange health reads) compares requests sent with results received, and the man
 
 A manual order-line discount is applied at once by staff and the order is held from the ERP send until the approvals
 service answers; the limit table lives there and nothing local is compared (the per-employee `DiscountLimit` rows and
-their UI are no longer read for this decision).
+their UI are no longer read for this decision; the manager portal has no limits dialog and no per-line limit hint, the order-level
+approval card shows the real state).
 
 - **Facts.** `OrderManualDiscountFactsService` (price-entry) returns the judged lines: manual price deeper than the automatic
   one (`LineDiscountService.limitApplies`), with a positive discount. Orders from the ERP are not checked. The request is

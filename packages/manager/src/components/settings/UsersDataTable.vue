@@ -19,7 +19,6 @@ import {
 } from '@mivend/ui-kit';
 import type { PortalUser } from '../../api/users';
 import type { RoleSummary } from '../../api/settings';
-import { useAuthStore } from '../../stores/auth';
 
 // Email is the identifying/searched column: unique per administrator, unlike the name.
 const { t } = useI18n();
@@ -47,10 +46,7 @@ const emit = defineEmits<{
     'toggle-active': [user: PortalUser, isActive: boolean];
     'change-role': [user: PortalUser, roleId: string];
     'resend-password-reset': [user: PortalUser];
-    'edit-limits': [user: PortalUser];
 }>();
-
-const canManageLimits = useAuthStore().hasPermission('ManageDiscountLimits');
 
 const ALL_COLUMNS = computed<AdvancedDataTableColumn[]>(() => [
     {
@@ -279,14 +275,6 @@ function confirmDeactivate(): void {
                     @click="emit('resend-password-reset', (data as UserRow).user)"
                 >
                     {{ t('settingsAccess.users.resendLink') }}
-                </MvButton>
-                <MvButton
-                    v-if="canManageLimits"
-                    variant="secondary"
-                    size="sm"
-                    @click="emit('edit-limits', (data as UserRow).user)"
-                >
-                    {{ t('settingsAccess.users.discountLimits') }}
                 </MvButton>
             </div>
         </template>

@@ -3,7 +3,6 @@ import { formatMoney } from '../../i18n/format';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvDocumentTotals, type DocTotalRow } from '@mivend/ui-kit';
-import type { LineDiscountLimit } from '../../api/discountLimits';
 import type { OrderDetail } from '../../api/orderDetail';
 import { orderTotalRows } from '../../utils/orderTotalRows';
 import OrderOverpaymentNotice from './OrderOverpaymentNotice.vue';
@@ -12,7 +11,6 @@ const { t } = useI18n();
 const props = defineProps<{
     order: OrderDetail;
     retroTotal: number | null;
-    lineDiscounts: Map<string, LineDiscountLimit>;
 }>();
 
 function money(amount: number): string {
@@ -20,12 +18,7 @@ function money(amount: number): string {
 }
 
 const rows = computed(() => {
-    const base = orderTotalRows(
-        props.order,
-        props.retroTotal,
-        money,
-        l => props.lineDiscounts.get(l.id) ?? null,
-    );
+    const base = orderTotalRows(props.order, props.retroTotal, money);
     const sold = props.order.soldTotalWithTax;
     if (sold == null) return withShippable(base);
     // The original total stays visible; the sold total takes the emphasis.

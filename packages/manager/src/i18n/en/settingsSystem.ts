@@ -30,19 +30,6 @@ export default {
     },
     breadcrumb: 'Workspace / System settings',
     notAuthorized: 'Not authorized',
-    discountLimits: {
-        title: 'Discount limits: {name}',
-        hint: "The deepest matching percent of the employee applies, measured from the customer's base price. A product with no matching row has a 0% limit: any deeper manual price needs approval.",
-        kinds: { all: 'All products', manufacturer: 'Manufacturer', category: 'Category' },
-        edit: 'Edit',
-        remove: 'Remove',
-        empty: 'No limits set.',
-        everyProduct: 'Every product',
-        typeToSearch: 'Type to search',
-        maxPercent: 'Max %',
-        save: 'Save',
-        applyFailed: 'The change was not applied',
-    },
     policies: {
         columns: {
             control: 'Control',

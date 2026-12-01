@@ -15,7 +15,7 @@ const line = {
     discountedUnitPriceWithTax: 15300,
 } as OrderDetailLine;
 
-function build(max: number | null): UseOrderLineEditing {
+function build(): UseOrderLineEditing {
     const editing = useOrderLineEditing({
         orderId: () => '5',
         lines: () => [line],
@@ -25,7 +25,6 @@ function build(max: number | null): UseOrderLineEditing {
             return true;
         },
         reference: () => 17000,
-        limit: () => max,
     });
     editing.start('1');
     return editing;
@@ -33,28 +32,22 @@ function build(max: number | null): UseOrderLineEditing {
 
 describe('useOrderLineEditing price and discount', () => {
     it('starts with the percent measured from the reference price', () => {
-        expect(build(10).discountText.value).toBe('10');
+        expect(build().discountText.value).toBe('10');
     });
 
     it('editing the percent recomputes the unit price and the other way round', () => {
-        const e = build(10);
+        const e = build();
         e.setPercent('30');
         expect(e.edit.draft.value.unitPrice).toBe('119.00');
         e.setPrice('85');
         expect(e.discountText.value).toBe('50');
     });
 
-    it('asks for approval only when deepening past the limit', () => {
-        const e = build(10);
+    it('flags a price below the current one as deepening', () => {
+        const e = build();
         e.setPercent('30');
-        expect(e.hint.value.kind).toBe('approval');
+        expect(e.deepening.value).toBe(true);
         e.setPercent('5');
-        expect(e.hint.value.kind).toBe('limit');
-    });
-
-    it('shows no hint when the ceiling is unknown', () => {
-        const e = build(null);
-        e.setPercent('30');
-        expect(e.hint.value.kind).toBe('none');
+        expect(e.deepening.value).toBe(false);
     });
 });

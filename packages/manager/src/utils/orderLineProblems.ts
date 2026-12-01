@@ -111,23 +111,6 @@ export function lineProblems(
                     : [],
             ),
         ],
-        [
-            'discount',
-            cell(
-                [],
-                consequences,
-                row.discountOverLimit
-                    ? [
-                          {
-                              tone: 'orange',
-                              text: tr('orderLines.problems.approvalDiscount', {
-                                  max: row.maxDiscountPercent,
-                              }),
-                          },
-                      ]
-                    : [],
-            ),
-        ],
     ];
     for (const [key, problem] of entries) if (problem) cells[key] = problem;
     const stripe = worstTone(Object.values(cells).map(c => c.tone)) ?? 'ok';

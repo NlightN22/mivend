@@ -17,11 +17,10 @@ export function orderTotalRows(
     order: OrderDetail,
     retroTotal: number | null,
     money: (minor: number) => string,
-    serverFor?: (line: OrderDetail['lines'][number]) => { percent: number | null } | null,
 ): DocTotalRow[] {
     const packaging = useOrderPackaging(order.lines);
     const gaps = packagingGaps(order.lines);
-    const discount = totalDiscountMinor(order.lines, serverFor);
+    const discount = totalDiscountMinor(order.lines);
     const paid = order.customFields.erpPaidAmount;
     const rows: DocTotalRow[] = [
         {

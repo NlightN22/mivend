@@ -24,9 +24,6 @@ export interface OrderLineRow {
     reserveShort: boolean;
     belowFloor: boolean;
     discountPercent: number | null;
-    // Seam for the discount-rights system: unset today, so a discount is never flagged.
-    maxDiscountPercent?: number | null;
-    discountOverLimit: boolean;
     adjustment: AdjustmentInfo | null;
 }
 
@@ -82,17 +79,6 @@ export interface LineRowInputs {
     // The order is reserved even when no row exists: an order that got no stock at all.
     orderReserved?: boolean;
     requests: PriceAdjustmentRequestSummary[];
-    // The server's view of the line: the signed-in employee's ceiling and the discount percent from the base price.
-    lineDiscount?: (line: OrderDetailLine) => { max: number | null; percent: number | null } | null;
-}
-
-// The Discount column's percent: the server's (from the base price) when known, else from the line's own prices.
-export function linePercent(
-    line: OrderDetailLine,
-    server: { percent: number | null } | null,
-): number | null {
-    if (!server) return discountPercent(line.unitPriceWithTax, line.discountedUnitPriceWithTax);
-    return server.percent && server.percent > 0 ? server.percent : null;
 }
 
 export function buildLineRows(input: LineRowInputs): OrderLineRow[] {
@@ -108,22 +94,20 @@ export function buildLineRows(input: LineRowInputs): OrderLineRow[] {
             findings,
         );
         const reserved = lineReservedQuantity(input.reservations, line.id);
-        const server = input.lineDiscount?.(line) ?? null;
-        const percent = linePercent(line, server);
-        const max = server?.max ?? null;
         const part = {
             view,
             belowFloor: isBelowFloor(findings),
             reserveShort: reservationActive && reserved < view.needed,
-            discountOverLimit: percent !== null && max !== null && percent > max,
         };
         return {
             line,
             findings,
             reserved,
             adjustment: adjustments.get(line.id) ?? null,
-            discountPercent: percent,
-            maxDiscountPercent: max,
+            discountPercent: discountPercent(
+                line.unitPriceWithTax,
+                line.discountedUnitPriceWithTax,
+            ),
             ...part,
         };
     });

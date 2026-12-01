@@ -51,7 +51,6 @@ export default {
         search: 'Search by email…',
         empty: 'No users match your filters',
         resendLink: 'Resend reset link',
-        discountLimits: 'Discount limits',
         deactivateTitle: 'Deactivate user?',
         deactivateText:
             '{name} will no longer be able to sign in to the manager portal. You can activate the account again later.',

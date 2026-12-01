@@ -850,7 +850,7 @@ The limit is set **per employee** (Administrator), not per role. A `DiscountLimi
 (empty `scopeRef`) is every product, `manufacturer` and `category` take an ERP id; a new product filter is one more entry in
 `discount-limit-scope.ts` (matching) and `discount-limit-scope-options.service.ts` (picker list), not a schema change. Rows
 are edited with `setDiscountLimit` / `removeDiscountLimit` under `ManageDiscountLimits` (general director and portal admin),
-from the manager Users page ("Discount limits", with a searchable picker fed by `discountLimitScopeOptions`), serialised by
+(the manager portal no longer has the Users page dialog or the picker query, #437), serialised by
 the lock `discount-limit:<administratorId>`. Across the rows of the acting employee that match the product the deepest
 percent wins. `setDiscountLimit` refuses (`ForbiddenError`) a row on the acting administrator's own id, so nobody raises their own
 ceiling or approves their own deeper discount; removing one's own row is allowed.
@@ -859,8 +859,9 @@ ceiling or approves their own deeper discount; removing one's own row is allowed
 staff member's management level is judged by the external approvals service (`discount.above-limit`, `docs/external-approvals.md`):
 the price is applied at once and the order is held from the ERP send until the service approves. The checks
 `order.discount-over-limit` and `manager.price-adjustment-discount-limit` are removed and `requestPriceAdjustment` opens no
-internal request for a discount. The `DiscountLimit` rows, `setDiscountLimit` and the Users page dialog remain but are unused by
-that decision.
+internal request for a discount. The `DiscountLimit` entity, `setDiscountLimit`, `removeDiscountLimit`, `discountLimits`, `discountLimitScopeOptions`,
+`orderLineDiscountLimits` and `ManageDiscountLimits` remain on the server but nothing in the manager portal calls them and
+they decide nothing.
 
 **The price floor stays a separate boundary.** A request below the floor (or with no known floor) is decided by the external floor approval on the order (#436); no manager can confirm or reserve an order the floor, discount or credit approval has not passed (hard ban); the ban binds the manager, never the customer, who always completes the order (a no-manager order is held until a manager is assigned or the order is changed or cancelled). A manager needs `AdjustPriceWithinLimit` or `RequestPriceAdjustmentApproval` to apply a floor-only price, which the order approval then holds.
 
@@ -875,7 +876,7 @@ current effective price up to the reference price (equal = no change) and refuse
 drops the manual price and returns the line to the automatic discount; it is **always allowed** (the automatic discount is
 the baseline). Both need `AdjustPriceWithinLimit`, run under the order edit locks and guard (`OrderLineEditService.edit`)
 and re-check the result after recalculation, so a concurrent edit cannot lower the price. `orderLineDiscountLimits(orderId)`
-returns the current employee's ceiling per line for the manager card (null for a line the limit does not judge); the limit
+returns the current employee's ceiling per line (no longer called by the manager); the limit
 and the floor are never part of a finding and never reach the customer.
 
 `orderLineQuote(orderId, sku)` (the add-position row of the order card) needs `ConfirmOrder` like `addOrderLineBySku`, is refused

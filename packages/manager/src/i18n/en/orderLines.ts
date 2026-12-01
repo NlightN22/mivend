@@ -62,15 +62,11 @@ export default {
         limitedByWarehouse: 'Limited by the warehouse',
         warehousesFree: 'Warehouses (free)',
         organizationsStock: 'Organizations (stock)',
-        limitOver: 'Over your limit of {max}%: will be sent for approval',
-        limit: 'Your limit: {max}%',
     },
     problems: {
         notEnoughStock: 'Not enough stock: {available} available, {needed} needed',
         reservedPartly: 'Reserved {reserved} of {needed}; stock for the rest is not held',
         approvalPrice: 'Requires approval: the price change waits for the approvers',
-        approvalDiscount:
-            'Requires approval: the discount is above the allowed maximum (max {max}%)',
     },
     delete: {
         title: 'Delete positions?',

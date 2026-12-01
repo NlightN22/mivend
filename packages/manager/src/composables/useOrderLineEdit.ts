@@ -1,6 +1,5 @@
 import { tr } from '../utils/lazyLabels';
 import { ref, type Ref } from 'vue';
-import { fetchLineDiscountLimits, type LineDiscountLimit } from '../api/discountLimits';
 import {
     fetchOrderLineAvailability,
     splitOrderLinesByStock,
@@ -11,8 +10,6 @@ import { OrderLineAvailabilityFieldsFragment } from '../api/generated/graphql';
 
 export interface UseOrderLineEdit {
     availability: Ref<Map<string, OrderLineAvailabilityFieldsFragment>>;
-    lineDiscounts: Ref<Map<string, LineDiscountLimit>>;
-    loadCeilings: () => Promise<void>;
     busy: Ref<boolean>;
     error: Ref<string>;
     lastSplit: Ref<
@@ -28,7 +25,6 @@ export interface UseOrderLineEdit {
 
 export function useOrderLineEdit(orderId: Ref<string>, onChanged: () => void): UseOrderLineEdit {
     const availability = ref<Map<string, OrderLineAvailability>>(new Map());
-    const lineDiscounts = ref<Map<string, LineDiscountLimit>>(new Map());
     const busy = ref(false);
     const error = ref('');
     const lastSplit = ref<SplitOutcome[]>([]);
@@ -45,11 +41,6 @@ export function useOrderLineEdit(orderId: Ref<string>, onChanged: () => void): U
                 error.value =
                     e instanceof Error ? e.message : tr('orderLines.lineEdit.stockFailed');
         }
-    }
-
-    // Needs the price adjustment right; without it (or on failure) no ceiling is shown, nothing is gated.
-    async function loadCeilings(): Promise<void> {
-        lineDiscounts.value = await fetchLineDiscountLimits(orderId.value).catch(() => new Map());
     }
 
     async function run(action: () => Promise<void>): Promise<boolean> {
@@ -77,8 +68,6 @@ export function useOrderLineEdit(orderId: Ref<string>, onChanged: () => void): U
 
     return {
         availability,
-        lineDiscounts,
-        loadCeilings,
         busy,
         error,
         lastSplit,

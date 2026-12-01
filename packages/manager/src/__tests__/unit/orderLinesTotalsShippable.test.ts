@@ -20,7 +20,7 @@ const order = (shippableAmount: number, soldTotalWithTax: number | null = null):
 
 const totals = (o: OrderDetail): VueWrapper =>
     mount(OrderLinesTotals, {
-        props: { order: o, retroTotal: null, lineDiscounts: new Map() },
+        props: { order: o, retroTotal: null },
         global: { plugins: [i18n] },
     });
 

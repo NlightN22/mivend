@@ -10,7 +10,6 @@ import type { OrderReservation } from '../../api/reservation';
 import { formatLineQuantity } from '../../composables/lineSalesUnit';
 import { stepperMin } from '../../composables/orderLineStepper';
 import { quantityUnitHint } from '../../utils/quantityUnit';
-import { referencePrice } from '../../utils/lineValueModel';
 import { useOrderLineAdd } from '../../composables/useOrderLineAdd';
 import { useOrderLineEditing } from '../../composables/useOrderLineEditing';
 import type { LineBonus } from '../../composables/useOrderRetroBonus';
@@ -73,13 +72,7 @@ const editing = useOrderLineEditing({
     lines: () => props.lines,
     caps: () => caps.value,
     apply: edit.apply,
-    reference: line =>
-        referencePrice(
-            line.discountedUnitPriceWithTax,
-            edit.lineDiscounts.value.get(line.id)?.percent ?? null,
-            line.unitPriceWithTax,
-        ),
-    limit: id => edit.lineDiscounts.value.get(id)?.max ?? null,
+    reference: line => line.unitPriceWithTax,
 });
 const draft = editing.edit.draft;
 const draftTotal = computed(() =>
@@ -101,7 +94,6 @@ const rows = computed<OrderDocRow[]>(() =>
         reservations: props.reservations,
         orderReserved: props.orderReserved,
         requests: props.adjustmentRequests,
-        lineDiscount: line => edit.lineDiscounts.value.get(line.id) ?? null,
     }).map(row =>
         toDocRow(
             row,
@@ -115,10 +107,10 @@ const rows = computed<OrderDocRow[]>(() =>
     ),
 );
 
-onMounted(() => void Promise.all([edit.load(), edit.loadCeilings()]));
+onMounted(() => void edit.load());
 watch(
     () => props.lines,
-    () => void Promise.all([edit.load(), edit.loadCeilings()]),
+    () => void edit.load(),
 );
 
 const money = (amount: number): string => formatMoney(amount, props.currencyCode);
@@ -231,7 +223,7 @@ async function confirmDelete(): Promise<void> {
                 :price="draft.unitPrice"
                 :justification="draft.justification"
                 :symbol="symbol"
-                :needs-reason="editing.hint.value.kind === 'approval'"
+                :needs-reason="editing.deepening.value"
                 :disabled="!!editing.savingId.value"
                 @update:price="editing.setPrice"
                 @update:justification="draft.justification = $event"
@@ -253,7 +245,6 @@ async function confirmDelete(): Promise<void> {
             <OrderLineDiscountEdit
                 v-if="isEditing && caps.canEditPrice"
                 :percent="editing.discountText.value"
-                :hint="editing.hint.value"
                 :disabled="!!editing.savingId.value"
                 @update:percent="editing.setPercent"
             />

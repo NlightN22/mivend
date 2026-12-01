@@ -45,8 +45,6 @@ function problemsOf(
     findings: OrderCheckFinding[],
     opts: {
         reservations?: OrderReservation[];
-        max?: number;
-        percent?: number;
         l?: OrderDetailLine;
     } = {},
     consequences = new Map<string, FindingConsequence>(),
@@ -57,8 +55,6 @@ function problemsOf(
         availability: new Map(),
         reservations: opts.reservations ?? [],
         requests: [],
-        lineDiscount: () =>
-            opts.max === undefined ? null : { max: opts.max, percent: opts.percent ?? 20 },
     })[0];
     return lineProblems(row, consequences);
 }
@@ -95,7 +91,7 @@ describe('line problems', () => {
         expect(p.stripe).toBe('danger');
     });
 
-    it('flags a reserve shortfall as a warning and a discount over the limit as orange', () => {
+    it('flags a reserve shortfall as a warning', () => {
         const reserve = problemsOf([], {
             reservations: [
                 { orderLineId: 'l1', status: 'active', quantity: 1 } as OrderReservation,
@@ -103,15 +99,6 @@ describe('line problems', () => {
         });
         expect(reserve.cells.reserve?.tone).toBe('warning');
         expect(reserve.stripe).toBe('warning');
-        const discount = problemsOf([], {
-            max: 5,
-            l: line({ discountedUnitPriceWithTax: 8000 }),
-        });
-        expect(discount.cells.discount?.tone).toBe('orange');
-        expect(discount.stripe).toBe('orange');
-        // The server's percent from the base price wins over the line's own list price (a manual price replaces it).
-        const manual = problemsOf([], { max: 0, percent: 10, l: line() });
-        expect(manual.cells.discount?.tone).toBe('orange');
     });
 
     it('takes the worst tone for the stripe and honours a policy override', () => {

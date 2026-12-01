@@ -39,7 +39,6 @@ function rowOf(
     findings: OrderCheckFinding[],
     reservations: OrderReservation[] = [],
     l = line(),
-    ceiling?: () => number | null,
 ): OrderLineRow {
     return buildLineRows({
         lines: [l],
@@ -47,7 +46,6 @@ function rowOf(
         availability: new Map(),
         reservations,
         requests: [],
-        lineDiscount: ceiling ? () => ({ max: ceiling(), percent: 17 }) : undefined,
     })[0];
 }
 
@@ -85,18 +83,5 @@ describe('line discount', () => {
         expect(discountPercent(10000, 8300)).toBe(17);
         expect(discountPercent(10000, 10000)).toBeNull();
         expect(discountPercent(0, 0)).toBeNull();
-    });
-
-    it('is neutral when no limit is provided, however large the discount', () => {
-        const row = rowOf([], [], line({ discountedUnitPriceWithTax: 5000 }));
-        expect(row.discountPercent).toBe(50);
-        expect(row.maxDiscountPercent).toBeNull();
-        expect(row.discountOverLimit).toBe(false);
-    });
-
-    it('judges the server percent against the employee ceiling, not when within it', () => {
-        const discounted = line({ discountedUnitPriceWithTax: 8300 });
-        expect(rowOf([], [], discounted, () => 10).discountOverLimit).toBe(true);
-        expect(rowOf([], [], discounted, () => 20).discountOverLimit).toBe(false);
     });
 });

@@ -53,7 +53,6 @@ const settingsAccess: typeof en = {
         search: 'Поиск по email…',
         empty: 'Нет пользователей по заданным фильтрам',
         resendLink: 'Выслать ссылку сброса',
-        discountLimits: 'Лимиты скидок',
         deactivateTitle: 'Деактивировать пользователя?',
         deactivateText:
             '{name} больше не сможет входить в портал менеджера. Учётную запись можно активировать снова позже.',

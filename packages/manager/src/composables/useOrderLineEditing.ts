@@ -1,6 +1,6 @@
 import { computed, ComputedRef, Ref, ref } from 'vue';
 import type { OrderDetailLine } from '../api/orderDetail';
-import { CapHint, capHint, percentFromPrice, priceFromPercent } from '../utils/lineValueModel';
+import { percentFromPrice, priceFromPercent } from '../utils/lineValueModel';
 import { UseLineRowEdit, useLineRowEdit } from './useLineRowEdit';
 
 export interface OrderLineEditingDeps {
@@ -9,7 +9,6 @@ export interface OrderLineEditingDeps {
     caps: () => { canEditQuantity: boolean; canEditPrice: boolean; canRemove: boolean };
     apply: (action: () => Promise<void>) => Promise<boolean>;
     reference: (line: OrderDetailLine) => number;
-    limit: (lineId: string) => number | null;
 }
 
 // One row is edited at a time; the kit's editingId says which, this holds the draft of that row.
@@ -20,7 +19,7 @@ export interface UseOrderLineEditing {
     edit: UseLineRowEdit;
     lastId: Ref<string | null>;
     discountText: Ref<string>;
-    hint: ComputedRef<CapHint>;
+    deepening: ComputedRef<boolean>;
     setPrice: (value: string) => void;
     setPercent: (value: string) => void;
     start: (id: string) => void;
@@ -51,13 +50,10 @@ export function useOrderLineEditing(deps: OrderLineEditingDeps): UseOrderLineEdi
         const line = currentLine();
         return line ? deps.reference(line) : 0;
     };
-    const hint = computed(() =>
-        capHint(
-            discountText.value,
-            currentLine()?.discountedUnitPriceWithTax ?? 0,
-            Math.round(Number(edit.draft.value.unitPrice) * 100),
-            editingId.value ? deps.limit(editingId.value) : null,
-        ),
+    const deepening = computed(
+        () =>
+            Math.round(Number(edit.draft.value.unitPrice) * 100) <
+            (currentLine()?.discountedUnitPriceWithTax ?? 0),
     );
 
     function setPrice(value: string): void {
@@ -101,7 +97,7 @@ export function useOrderLineEditing(deps: OrderLineEditingDeps): UseOrderLineEdi
         edit,
         lastId,
         discountText,
-        hint,
+        deepening,
         setPrice,
         setPercent,
         start,
