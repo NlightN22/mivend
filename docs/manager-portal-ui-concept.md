@@ -101,7 +101,7 @@ One page, no tabs, top to bottom:
    updates live. Price and discount are two views of one value, measured from the customer's reference price
    (the list price when the line has no manual price): editing the percent recomputes the
    price and the other way round, a negative percent is a surcharge. No limit hint is shown: the approvals service decides (`docs/external-approvals.md`). A compact
-   reason input appears under the price when the new price is below the current one. Saving goes through `requestPriceAdjustment` (free when reducing, approval path otherwise) and the
+   reason input appears under the price when the new price is below the current one. Saving goes through `requestPriceAdjustment`, which applies the price at once (the order is then held by the external approval when the discount is above the level limit) and the
    quantity mutations. The rules are the server's.
 
    **Adding** a position: a dashed full-width "Add position" button under the table swaps for an inline add row

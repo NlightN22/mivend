@@ -860,8 +860,9 @@ staff member's management level is judged by the external approvals service (`di
 the price is applied at once and the order is held from the ERP send until the service approves. The checks
 `order.discount-over-limit` and `manager.price-adjustment-discount-limit` are removed and `requestPriceAdjustment` opens no
 internal request for a discount. The `DiscountLimit` entity, `setDiscountLimit`, `removeDiscountLimit`, `discountLimits`, `discountLimitScopeOptions`,
-`orderLineDiscountLimits` and `ManageDiscountLimits` remain on the server but nothing in the manager portal calls them and
-they decide nothing.
+`orderLineDiscountLimits` and `ManageDiscountLimits` remain on the server and decide nothing. The manager portal calls
+`orderLineDiscountLimits` only for the `discountPercent` of each line (the Discount column and the discount total); the ceiling
+part of that answer is unused.
 
 **The price floor stays a separate boundary.** A request below the floor (or with no known floor) is decided by the external floor approval on the order (#436); no manager can confirm or reserve an order the floor, discount or credit approval has not passed (hard ban); the ban binds the manager, never the customer, who always completes the order (a no-manager order is held until a manager is assigned or the order is changed or cancelled). A manager needs `AdjustPriceWithinLimit` or `RequestPriceAdjustmentApproval` to apply a floor-only price, which the order approval then holds.
 
@@ -876,7 +877,7 @@ current effective price up to the reference price (equal = no change) and refuse
 drops the manual price and returns the line to the automatic discount; it is **always allowed** (the automatic discount is
 the baseline). Both need `AdjustPriceWithinLimit`, run under the order edit locks and guard (`OrderLineEditService.edit`)
 and re-check the result after recalculation, so a concurrent edit cannot lower the price. `orderLineDiscountLimits(orderId)`
-returns the current employee's ceiling per line (no longer called by the manager); the limit
+returns the discount percent and the current employee's ceiling per line (the manager reads only the percent); the limit
 and the floor are never part of a finding and never reach the customer.
 
 `orderLineQuote(orderId, sku)` (the add-position row of the order card) needs `ConfirmOrder` like `addOrderLineBySku`, is refused
