@@ -86,8 +86,8 @@ export function buildCancellationFixture(h: ReserveOrderHarness): CancellationFi
             await manager(ctx).getRepository(TestPayment).update(paymentId, { state: 'Cancelled' });
         },
     };
-    const notificationService = {
-        create: async (_ctx: unknown, input: Record<string, unknown>) => {
+    const notificationSender = {
+        send: async (_ctx: unknown, input: Record<string, unknown>) => {
             fixture.notifications.push(input);
         },
     };
@@ -104,7 +104,7 @@ export function buildCancellationFixture(h: ReserveOrderHarness): CancellationFi
         orderService as never,
         paymentService as never,
         h.service,
-        notificationService as never,
+        notificationSender as never,
         eventBus as never,
         registry,
         statuses,

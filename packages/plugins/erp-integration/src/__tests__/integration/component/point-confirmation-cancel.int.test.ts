@@ -118,16 +118,16 @@ beforeAll(async () => {
         orderService as never,
         { cancelPayment: async () => undefined } as never,
         { releaseReservations: async () => undefined } as never,
-        { create: async () => undefined } as never,
+        { send: async () => undefined } as never,
         { publish: () => undefined } as never,
         registry,
         { dictionary: async () => testOrderStatusDictionary() } as never,
     );
     expiry = new PointConfirmationExpiryService(
         connection as never,
-        { send: async () => ({}) } as never,
+        { create: async () => ({}) } as never,
         cancellation,
-        { create: async () => undefined } as never,
+        { send: async () => undefined } as never,
         { defaultReservationDays: () => 3 } as never,
     );
 });
