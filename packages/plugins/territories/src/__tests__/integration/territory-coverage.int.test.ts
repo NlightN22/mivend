@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { CounterpartyGroupErp } from '@mivend/plugin-counterparty';
 import { dropTestSchema } from 'shared';
 
 import { createFixture, type Fixture } from './fixture';
@@ -46,6 +47,30 @@ describe('territory coverage', () => {
         await f.watch('grp-empty', 'b2b');
         const card = (await f.coverage.cards(f.ctx)).find(c => c.groupErpId === 'grp-empty');
         expect(card).toMatchObject({ total: 0, withTerritory: 0, withoutTerritory: 0 });
+    });
+
+    it('a watched parent covers its subgroups at any depth, counting each counterparty once', async () => {
+        const groups = f.dataSource.getRepository(CounterpartyGroupErp);
+        const make = (erpId: string, parentId: string | null): Promise<unknown> =>
+            groups.save(
+                Object.assign(new CounterpartyGroupErp(), { erpId, name: erpId, parentId }),
+            );
+        await make('top', null);
+        await make('mid', 'top');
+        await make('leaf', 'mid');
+        await f.counterparty(true, 'dept-1', 'top');
+        await f.counterparty(true, 'dept-1', 'mid');
+        await f.counterparty(true, 'dept-1', 'leaf');
+        await f.counterparty(true, 'dept-1', 'elsewhere');
+        await f.watch('top', 'b2b');
+        await f.watch('mid', 'b2b');
+        const cards = await f.coverage.cards(f.ctx);
+        const card = (id: string): (typeof cards)[number] | undefined =>
+            cards.find(c => c.groupErpId === id && c.channelId === String(b2b));
+        expect(card('top')).toMatchObject({ total: 3 });
+        expect(card('mid')).toMatchObject({ total: 2 });
+        const all = await f.coverage.withoutTerritory(f.ctx, b2b, {});
+        expect(all.items.filter(i => i.groupErpId === 'leaf')).toHaveLength(1);
     });
 
     it('counts active counterparties of a watched group per channel with and without a territory', async () => {

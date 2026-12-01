@@ -138,6 +138,8 @@ export interface TerritoryCompositionDto {
 export interface CounterpartyGroupDto {
     erpId: string;
     name: string;
+    path: string;
+    counterparties: number;
 }
 
 export interface TerritoryControlDto {

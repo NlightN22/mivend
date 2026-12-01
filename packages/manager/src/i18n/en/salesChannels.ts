@@ -22,7 +22,7 @@ export default {
     },
     territoryControl: {
         title: 'Watched groups',
-        hint: 'Counterparties of the groups ticked under a channel need a territory in it. The coverage view, the list without a territory and the tasks to the heads count only these pairs; a group that is not ticked is not watched.',
+        hint: 'Counterparties of the groups ticked under a channel need a territory in it. The coverage view, the list without a territory and the tasks to the heads count only these pairs; a group that is not ticked is not watched. A ticked group covers all its subgroups; the number is the active counterparties in the group and below.',
         loadFailedTitle: 'The watched groups could not load',
         loadFailedMessage: 'Check the connection and try again.',
         actionFailed: 'The change could not be saved. Try again.',

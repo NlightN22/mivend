@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { ctxQueryBounded } from 'shared';
 
+import { CONTROLLED_GROUPS_SQL } from './control-closure';
 import { todayIso } from './date-rules';
 import { SINCE_SQL } from './unassigned-query';
 
@@ -16,9 +17,9 @@ export interface UnassignedFeedItem {
 const FEED_CEILING = 50_000;
 
 // Same rows as the coverage "Without territory" list, but for one department across all its channels and without a caller scope.
-const BASE = `FROM "territory_control" tc
-    JOIN "sales_channel" ch ON ch."id" = tc."channelId"
-    JOIN "counterparty" c ON c."erpGroupLabel" = tc."groupErpId"
+const BASE = `FROM ${CONTROLLED_GROUPS_SQL} cg
+    JOIN "sales_channel" ch ON ch."id" = cg."channelId"
+    JOIN "counterparty" c ON c."erpGroupLabel" = cg."groupErpId"
     LEFT JOIN (SELECT "counterpartyId", "channelId", MAX("validTo") AS "lastTo" FROM "territory_member"
                GROUP BY "counterpartyId", "channelId") lm
       ON lm."counterpartyId" = c.id AND lm."channelId" = ch.id

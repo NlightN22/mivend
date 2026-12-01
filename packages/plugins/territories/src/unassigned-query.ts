@@ -6,6 +6,7 @@ import {
     type ListQueryConfig,
     type ListSort,
 } from 'shared';
+import { CONTROLLED_GROUPS_SQL } from './control-closure';
 import type { SelectQueryBuilder } from 'typeorm';
 import type { Counterparty } from '@mivend/plugin-counterparty';
 
@@ -36,9 +37,9 @@ const configFor = (today: string): ListQueryConfig => ({
     tiebreakerSql: 'c.id',
 });
 
-// A pair is watched when the owner listed its group and channel; counterparty.erpGroupLabel holds the group's ERP id.
+// A pair is watched when the owner listed its group and channel; the group covers its subgroups, and counterparty.erpGroupLabel holds the direct group's ERP id.
 export const CONTROLLED_SQL = (channelExpr: string): string =>
-    `EXISTS (SELECT 1 FROM "territory_control" "tc" WHERE "tc"."groupErpId" = c."erpGroupLabel" AND "tc"."channelId" = ${channelExpr})`;
+    `c."erpGroupLabel" IN (SELECT cg."groupErpId" FROM ${CONTROLLED_GROUPS_SQL} cg WHERE cg."channelId" = ${channelExpr})`;
 
 // Active counterparties of watched groups with no current record in the channel, limited to the given departments (null = all).
 export function unassignedBase(

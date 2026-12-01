@@ -43,12 +43,30 @@ export class TerritoryControlService {
         return ctxQuery<CounterpartyGroupDto[]>(
             this.connection,
             ctx,
-            `SELECT g."erpId" AS "erpId", g."name" AS "name"
-             FROM "counterparty_group_erp" g
-             WHERE g."isDeleted" = false AND g."name" IS NOT NULL
-               AND ($1::text IS NULL OR g."name" ILIKE $1 ESCAPE '\\')
-             ORDER BY g."name", g."erpId"
-             LIMIT $2`,
+            `WITH RECURSIVE tree("root", "gid") AS (
+                SELECT "erpId", "erpId" FROM "counterparty_group_erp"
+                UNION
+                SELECT t."root", g."erpId" FROM tree t JOIN "counterparty_group_erp" g ON g."parentId" = t."gid"),
+             cnt AS (
+                SELECT t."root", COUNT(c.id)::int AS n FROM tree t
+                  JOIN "counterparty" c ON c."erpGroupLabel" = t."gid" AND c."isActive" = true
+                 GROUP BY t."root"),
+             up("start", "cur", "path", "depth") AS (
+                SELECT "erpId", "parentId", ''::text, 0 FROM "counterparty_group_erp"
+                UNION
+                SELECT up."start", p."parentId",
+                       p."name" || CASE WHEN up."path" = '' THEN '' ELSE ' › ' || up."path" END, up."depth" + 1
+                  FROM up JOIN "counterparty_group_erp" p ON p."erpId" = up."cur" WHERE up."depth" < 20),
+             paths AS (SELECT DISTINCT ON ("start") "start", "path" FROM up ORDER BY "start", "depth" DESC)
+             SELECT g."erpId" AS "erpId", g."name" AS "name", COALESCE(pa."path", '') AS "path",
+                    COALESCE(cnt.n, 0) AS "counterparties"
+               FROM "counterparty_group_erp" g
+               LEFT JOIN paths pa ON pa."start" = g."erpId"
+               LEFT JOIN cnt ON cnt."root" = g."erpId"
+              WHERE g."isDeleted" = false AND g."name" IS NOT NULL
+                AND ($1::text IS NULL OR g."name" ILIKE $1 ESCAPE '\\')
+              ORDER BY COALESCE(pa."path", ''), g."name", g."erpId"
+              LIMIT $2`,
             [term ? likeTerm(term) : null, take],
         );
     }

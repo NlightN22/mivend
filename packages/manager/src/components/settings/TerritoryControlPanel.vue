@@ -28,7 +28,10 @@ const control = useTerritoryControl();
                     <MvMultiSelect
                         :model-value="control.selected.value[channel.id] ?? []"
                         :options="
-                            control.groups.value.map(g => ({ value: g.erpId, label: g.name }))
+                            control.groups.value.map(g => ({
+                                value: g.erpId,
+                                label: `${g.path ? `${g.path} › ` : ''}${g.name} (${g.counterparties})`,
+                            }))
                         "
                         @update:model-value="control.change(channel.id, $event)"
                     />

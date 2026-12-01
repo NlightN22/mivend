@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { CounterpartyGroupErp } from '@mivend/plugin-counterparty';
 import { dropTestSchema } from 'shared';
 
 import { createFixture, type Fixture } from './fixture';
@@ -63,5 +64,25 @@ describe('territory control', () => {
         for (let i = 0; i < 60; i++) await f.watch(`bulk-${i}`, 'b2c');
         expect((await f.controls.groups(f.ctx, null)).length).toBeGreaterThan(60);
         expect(await f.controls.groups(f.ctx, { take: 5 })).toHaveLength(5);
+    });
+
+    it('shows the path of ancestors and counts the counterparties of a group and its subgroups', async () => {
+        const groups = f.dataSource.getRepository(CounterpartyGroupErp);
+        const make = (erpId: string, parentId: string | null): Promise<unknown> =>
+            groups.save(
+                Object.assign(new CounterpartyGroupErp(), { erpId, name: erpId, parentId }),
+            );
+        await make('p-root', null);
+        await make('p-mid', 'p-root');
+        await make('p-leaf', 'p-mid');
+        await f.counterparty(true, 'dept-1', 'p-mid');
+        await f.counterparty(true, 'dept-1', 'p-leaf');
+        await f.counterparty(false, 'dept-1', 'p-leaf');
+        const rows = await f.controls.groups(f.ctx, { search: 'p-' });
+        const by = (id: string): { path: string; counterparties: number } | undefined =>
+            rows.find(r => r.erpId === id);
+        expect(by('p-root')).toMatchObject({ path: '', counterparties: 2 });
+        expect(by('p-mid')).toMatchObject({ path: 'p-root', counterparties: 2 });
+        expect(by('p-leaf')).toMatchObject({ path: 'p-root › p-mid', counterparties: 1 });
     });
 });

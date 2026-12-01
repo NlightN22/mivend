@@ -7,10 +7,12 @@ query TerritoryControls {
     }
 }
 
-query CounterpartyGroups($take: Int) {
-    counterpartyGroups(take: $take) {
+query CounterpartyGroups {
+    counterpartyGroups {
         erpId
         name
+        path
+        counterparties
     }
 }
 

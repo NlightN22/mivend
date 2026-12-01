@@ -5,6 +5,7 @@ import { clampSkip, clampTake, ctxQueryBounded } from 'shared';
 
 import { todayIso } from './date-rules';
 import { TerritoryScopeService } from './territory-scope.service';
+import { CONTROL_TREE_SQL } from './control-closure';
 import type {
     TerritoryCoverageCardDto,
     UnassignedCounterpartyDto,
@@ -45,7 +46,8 @@ export class TerritoryCoverageService {
                     (COUNT(c.id) FILTER (WHERE o."counterpartyId" IS NOT NULL))::int AS "withTerritory"
              FROM "territory_control" tc
              JOIN "sales_channel" ch ON ch."id" = tc."channelId"
-             LEFT JOIN "counterparty" c ON c."erpGroupLabel" = tc."groupErpId" AND c."isActive" = true
+             LEFT JOIN ${CONTROL_TREE_SQL} tree ON tree."root" = tc."groupErpId" AND tree."channelId" = tc."channelId"
+             LEFT JOIN "counterparty" c ON c."erpGroupLabel" = tree."gid" AND c."isActive" = true
                   AND ($2::text[] IS NULL OR c."departmentId" = ANY($2))
              LEFT JOIN "counterparty_group_erp" g ON g."erpId" = tc."groupErpId"
              LEFT JOIN (SELECT DISTINCT "counterpartyId", "channelId" FROM "territory_member"

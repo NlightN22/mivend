@@ -28,6 +28,10 @@ export const territoriesApiExtensions: DocumentNode = gql`
     type CounterpartyGroup {
         erpId: String!
         name: String!
+        "Names of the ancestor groups, root first, joined by a separator; empty for a root group."
+        path: String!
+        "Active counterparties of the group and all its subgroups."
+        counterparties: Int!
     }
 
     "A group and channel the coverage control watches."
