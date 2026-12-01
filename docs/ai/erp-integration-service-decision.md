@@ -62,8 +62,8 @@ ERP
   architecture already routes outbound business commands through Kafka too (see below); tRPC
   there is reserved only for rare, genuinely real-time exceptions (e.g. a credit-limit check that
   can't tolerate the regulated-job cycle's latency), not the default. MiVend adopts the same
-  default: one transport, Kafka, both directions. RabbitMQ stays scoped to MiVend's own hub↔branch
-  topology (`docs/sync.md`) and is not reused for the ERP/Integration-Service boundary.
+  default: one transport, Kafka, both directions. The hub↔branch sync moves to the same broker
+  (`docs/sync-kafka-transport.md`); RabbitMQ is not reused for the ERP/Integration-Service boundary.
 - **Outbound direction (Vendure → the ERP: orders, reservations, payments)** is also decided on the
   upstream side: Vendure publishes a business event (e.g. `OrderSubmitted`) to Kafka, which
   Integration Service's own consumer turns into a row in its own durable `outbound_commands`

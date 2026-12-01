@@ -36,7 +36,7 @@ Common practice for tenants is a topic per tenant under a hierarchical name with
   topics and principal from the broker operator.
 - Shared topics created on dev: `mivend.product|price|customer|credit-terms|administrator|order.events.v1` (hub
   writes) and `mivend.branch-order|branch-reservation|branch-payment.events.v1` (hub reads). They are the starting
-  set; per-branch private data moves to the prefixed topics when the first branch exists, before any branch
+  set and the final names follow the writer-role rule; per-branch private data moves to the prefixed topics when the first branch exists, before any branch
   principal is requested.
 
 ## Consumer groups
