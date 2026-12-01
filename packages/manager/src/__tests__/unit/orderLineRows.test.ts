@@ -39,6 +39,7 @@ function rowOf(
     findings: OrderCheckFinding[],
     reservations: OrderReservation[] = [],
     l = line(),
+    server?: () => number | null,
 ): OrderLineRow {
     return buildLineRows({
         lines: [l],
@@ -46,6 +47,7 @@ function rowOf(
         availability: new Map(),
         reservations,
         requests: [],
+        lineDiscount: server ? () => ({ percent: server() }) : undefined,
     })[0];
 }
 
@@ -83,5 +85,11 @@ describe('line discount', () => {
         expect(discountPercent(10000, 8300)).toBe(17);
         expect(discountPercent(10000, 10000)).toBeNull();
         expect(discountPercent(0, 0)).toBeNull();
+    });
+
+    it('prefers the server percent over the line prices', () => {
+        const manual = line({ discountedUnitPriceWithTax: 10000 });
+        expect(rowOf([], [], manual, () => 25).discountPercent).toBe(25);
+        expect(rowOf([], [], manual).discountPercent).toBeNull();
     });
 });

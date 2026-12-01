@@ -1,5 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { percentFromPrice, priceFromPercent } from '../../utils/lineValueModel';
+import { percentFromPrice, priceFromPercent, referencePrice } from '../../utils/lineValueModel';
+
+describe('referencePrice', () => {
+    it('recovers the base price from the effective price and the server percent', () => {
+        expect(referencePrice(15300, 10, 17000)).toBe(17000);
+    });
+
+    it('falls back to the list price without a server percent or at 100%', () => {
+        expect(referencePrice(0, 100, 17000)).toBe(17000);
+        expect(referencePrice(15300, null, 17000)).toBe(17000);
+    });
+});
 
 describe('price and percent conversion', () => {
     it('turns a percent into a unit price with cent rounding', () => {

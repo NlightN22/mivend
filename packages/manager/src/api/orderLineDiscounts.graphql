@@ -1,0 +1,6 @@
+query OrderLineDiscounts($orderId: ID!) {
+    orderLineDiscountLimits(orderId: $orderId) {
+        orderLineId
+        discountPercent
+    }
+}

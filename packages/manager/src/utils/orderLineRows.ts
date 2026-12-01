@@ -79,6 +79,17 @@ export interface LineRowInputs {
     // The order is reserved even when no row exists: an order that got no stock at all.
     orderReserved?: boolean;
     requests: PriceAdjustmentRequestSummary[];
+    // The server's discount percent from the base price, per line.
+    lineDiscount?: (line: OrderDetailLine) => { percent: number | null } | null;
+}
+
+// The Discount column's percent: the server's (from the base price) when known, else from the line's own prices.
+export function linePercent(
+    line: OrderDetailLine,
+    server: { percent: number | null } | null,
+): number | null {
+    if (!server) return discountPercent(line.unitPriceWithTax, line.discountedUnitPriceWithTax);
+    return server.percent && server.percent > 0 ? server.percent : null;
 }
 
 export function buildLineRows(input: LineRowInputs): OrderLineRow[] {
@@ -104,10 +115,7 @@ export function buildLineRows(input: LineRowInputs): OrderLineRow[] {
             findings,
             reserved,
             adjustment: adjustments.get(line.id) ?? null,
-            discountPercent: discountPercent(
-                line.unitPriceWithTax,
-                line.discountedUnitPriceWithTax,
-            ),
+            discountPercent: linePercent(line, input.lineDiscount?.(line) ?? null),
             ...part,
         };
     });

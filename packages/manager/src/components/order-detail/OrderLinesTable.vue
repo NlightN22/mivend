@@ -9,6 +9,7 @@ import type { OrderDetailLine, PriceAdjustmentRequestSummary } from '../../api/o
 import type { OrderReservation } from '../../api/reservation';
 import { formatLineQuantity } from '../../composables/lineSalesUnit';
 import { stepperMin } from '../../composables/orderLineStepper';
+import { referencePrice } from '../../utils/lineValueModel';
 import { quantityUnitHint } from '../../utils/quantityUnit';
 import { useOrderLineAdd } from '../../composables/useOrderLineAdd';
 import { useOrderLineEditing } from '../../composables/useOrderLineEditing';
@@ -72,7 +73,12 @@ const editing = useOrderLineEditing({
     lines: () => props.lines,
     caps: () => caps.value,
     apply: edit.apply,
-    reference: line => line.unitPriceWithTax,
+    reference: line =>
+        referencePrice(
+            line.discountedUnitPriceWithTax,
+            edit.lineDiscounts.value.get(line.id)?.percent ?? null,
+            line.unitPriceWithTax,
+        ),
 });
 const draft = editing.edit.draft;
 const draftTotal = computed(() =>
@@ -94,6 +100,7 @@ const rows = computed<OrderDocRow[]>(() =>
         reservations: props.reservations,
         orderReserved: props.orderReserved,
         requests: props.adjustmentRequests,
+        lineDiscount: line => edit.lineDiscounts.value.get(line.id) ?? null,
     }).map(row =>
         toDocRow(
             row,
@@ -107,10 +114,10 @@ const rows = computed<OrderDocRow[]>(() =>
     ),
 );
 
-onMounted(() => void edit.load());
+onMounted(() => void Promise.all([edit.load(), edit.loadDiscounts()]));
 watch(
     () => props.lines,
-    () => void edit.load(),
+    () => void Promise.all([edit.load(), edit.loadDiscounts()]),
 );
 
 const money = (amount: number): string => formatMoney(amount, props.currencyCode);

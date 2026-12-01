@@ -1,5 +1,6 @@
 import { tr } from '../utils/lazyLabels';
 import { ref, type Ref } from 'vue';
+import { fetchLineDiscounts, type LineDiscount } from '../api/orderLineDiscounts';
 import {
     fetchOrderLineAvailability,
     splitOrderLinesByStock,
@@ -18,6 +19,8 @@ export interface UseOrderLineEdit {
         | { orderLineId: string; requested: number; kept: number; shortfall: number }[]
     >;
     alreadyWithinStock: Ref<boolean>;
+    lineDiscounts: Ref<Map<string, LineDiscount>>;
+    loadDiscounts: () => Promise<void>;
     load: () => Promise<void>;
     apply: (action: () => Promise<void>) => Promise<boolean>;
     cutToStock: () => Promise<boolean>;
@@ -25,6 +28,7 @@ export interface UseOrderLineEdit {
 
 export function useOrderLineEdit(orderId: Ref<string>, onChanged: () => void): UseOrderLineEdit {
     const availability = ref<Map<string, OrderLineAvailability>>(new Map());
+    const lineDiscounts = ref<Map<string, LineDiscount>>(new Map());
     const busy = ref(false);
     const error = ref('');
     const lastSplit = ref<SplitOutcome[]>([]);
@@ -41,6 +45,11 @@ export function useOrderLineEdit(orderId: Ref<string>, onChanged: () => void): U
                 error.value =
                     e instanceof Error ? e.message : tr('orderLines.lineEdit.stockFailed');
         }
+    }
+
+    // Needs the price adjustment right; without it (or on failure) the column falls back to the line's own prices.
+    async function loadDiscounts(): Promise<void> {
+        lineDiscounts.value = await fetchLineDiscounts(orderId.value).catch(() => new Map());
     }
 
     async function run(action: () => Promise<void>): Promise<boolean> {
@@ -68,6 +77,8 @@ export function useOrderLineEdit(orderId: Ref<string>, onChanged: () => void): U
 
     return {
         availability,
+        lineDiscounts,
+        loadDiscounts,
         busy,
         error,
         lastSplit,
