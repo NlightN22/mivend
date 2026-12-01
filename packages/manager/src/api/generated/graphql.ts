@@ -1937,6 +1937,19 @@ export type CreateZoneInput = {
     name: Scalars['String']['input'];
 };
 
+export type CreditTermExtensionRequest = {
+    counterpartyErpId: Scalars['String']['output'];
+    createdAt: Scalars['DateTime']['output'];
+    currentTermDays: Scalars['Int']['output'];
+    decidedAt: Maybe<Scalars['DateTime']['output']>;
+    id: Scalars['ID']['output'];
+    justification: Scalars['String']['output'];
+    requestedAmount: Maybe<Scalars['Int']['output']>;
+    requestedExtraDays: Scalars['Int']['output'];
+    status: Scalars['String']['output'];
+    statusReason: Maybe<Scalars['String']['output']>;
+};
+
 export type CreditTermLimit = {
     maxAmount: Maybe<Scalars['Int']['output']>;
     maxExtraDays: Scalars['Int']['output'];
@@ -5323,7 +5336,7 @@ export type Mutation = {
     replayFailedIntegrationInbox: Array<IntegrationInboxReplayResult>;
     /** Asks Integration Service to re-publish one photo (fresh download link) and resets its attempt counter (issue #181). */
     replayProductPhoto: ProductPhoto;
-    requestCreditTermExtension: ApprovalRequest;
+    requestCreditTermExtension: CreditTermExtensionRequest;
     requestDiscountGrant: DiscountGrantRequestResult;
     /** Staff action (#437): asks the approvals service for a credit limit on an unpaid prepayment order; needs ConfirmOrder. */
     requestOrderPrepaymentApproval: OrderPrepaymentApproval;
@@ -9606,6 +9619,8 @@ export type Query = {
     countries: CountryList;
     country: Maybe<Country>;
     creditLimitExceededCounterpartyIds: Array<Scalars['ID']['output']>;
+    /** Payment term extension requests of a counterparty the caller can see, newest first */
+    creditTermExtensionRequests: Array<CreditTermExtensionRequest>;
     creditTermLimit: Maybe<CreditTermLimit>;
     customer: Maybe<Customer>;
     customerGroup: Maybe<CustomerGroup>;
@@ -10110,6 +10125,10 @@ export type QueryCountriesArgs = {
 
 export type QueryCountryArgs = {
     id: Scalars['ID']['input'];
+};
+
+export type QueryCreditTermExtensionRequestsArgs = {
+    counterpartyErpId: Scalars['String']['input'];
 };
 
 export type QueryCreditTermLimitArgs = {
