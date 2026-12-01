@@ -19,6 +19,7 @@ describe('ReservationExpiryService.expireDueReservations', () => {
         };
         notificationService: { create: ReturnType<typeof vi.fn> };
         rejectedRelease: { releaseDue: ReturnType<typeof vi.fn> };
+        softReservations: { expireDueSoft: ReturnType<typeof vi.fn> };
         cancellation: { cancel: ReturnType<typeof vi.fn> };
     } {
         // Lock must be taken via createQueryBuilder().setLock(); repo.find() would not lock the rows.
