@@ -5317,6 +5317,8 @@ export type Mutation = {
     replayProductPhoto: ProductPhoto;
     requestCreditTermExtension: ApprovalRequest;
     requestDiscountGrant: ApprovalRequest;
+    /** Staff action (#437): asks the approvals service for a credit limit on an unpaid prepayment order; needs ConfirmOrder. */
+    requestOrderPrepaymentApproval: OrderPrepaymentApproval;
     requestPriceAdjustment: PriceAdjustmentResult;
     /** Issues (or returns the unchanged) current proforma invoice snapshots of a placed, not cancelled order; changed content makes a new version. Idempotent per order content. */
     requestProformaInvoicesForOrder: Array<ProformaInvoice>;
@@ -6374,6 +6376,10 @@ export type MutationRequestCreditTermExtensionArgs = {
 
 export type MutationRequestDiscountGrantArgs = {
     input: DiscountGrantInput;
+};
+
+export type MutationRequestOrderPrepaymentApprovalArgs = {
+    orderId: Scalars['ID']['input'];
 };
 
 export type MutationRequestPriceAdjustmentArgs = {
@@ -7807,6 +7813,13 @@ export type OrderPaymentSummary = {
     /** Sum of paymentStatus='captured' PaymentAttempt rows for this order — see PaymentAttemptQueryService.sumCapturedAmountsByOrderIds for what's deliberately not netted out (refunds/disputes). */
     capturedAmount: Scalars['Int']['output'];
     orderId: Scalars['ID']['output'];
+};
+
+export type OrderPrepaymentApproval = {
+    /** True when staff can still request a credit limit for this unpaid prepayment order. */
+    canRequest: Scalars['Boolean']['output'];
+    /** waiting, approved or rejected; null while no prepayment request exists. */
+    state: Maybe<Scalars['String']['output']>;
 };
 
 export type OrderProcessState = {
@@ -9700,6 +9713,7 @@ export type Query = {
     orderLineShortfalls: Array<OrderLineShortfall>;
     /** Batched captured-payment total per order, for the manager portal's order-list Payment badge. Returns one summary per orderId requested, capturedAmount 0 if none captured yet. */
     orderPaymentSummaries: Array<OrderPaymentSummary>;
+    orderPrepaymentApproval: OrderPrepaymentApproval;
     orderReservationCeiling: ReservationCeiling;
     /** Every hold behind an order's lines: our own reservation rows and what the ERP reports. */
     orderReservationDetails: Array<OrderReservationDetail>;
@@ -10362,6 +10376,10 @@ export type QueryOrderLineShortfallsArgs = {
 
 export type QueryOrderPaymentSummariesArgs = {
     orderIds: Array<Scalars['ID']['input']>;
+};
+
+export type QueryOrderPrepaymentApprovalArgs = {
+    orderId: Scalars['ID']['input'];
 };
 
 export type QueryOrderReservationCeilingArgs = {
@@ -16424,6 +16442,22 @@ export type OrderLineQuoteQuery = {
         multiple: number;
         available: number;
     };
+};
+
+export type OrderPrepaymentApprovalQueryVariables = Exact<{
+    orderId: Scalars['ID']['input'];
+}>;
+
+export type OrderPrepaymentApprovalQuery = {
+    orderPrepaymentApproval: { canRequest: boolean; state: string | null };
+};
+
+export type RequestOrderPrepaymentApprovalMutationVariables = Exact<{
+    orderId: Scalars['ID']['input'];
+}>;
+
+export type RequestOrderPrepaymentApprovalMutation = {
+    requestOrderPrepaymentApproval: { canRequest: boolean; state: string | null };
 };
 
 export type OrderProformaInvoicesQueryVariables = Exact<{
@@ -22677,6 +22711,28 @@ export const OrderLineQuoteDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<OrderLineQuoteQuery, OrderLineQuoteQueryVariables>;
+export const OrderPrepaymentApprovalDocument = new TypedDocumentString(`
+    query OrderPrepaymentApproval($orderId: ID!) {
+  orderPrepaymentApproval(orderId: $orderId) {
+    canRequest
+    state
+  }
+}
+    `) as unknown as TypedDocumentString<
+    OrderPrepaymentApprovalQuery,
+    OrderPrepaymentApprovalQueryVariables
+>;
+export const RequestOrderPrepaymentApprovalDocument = new TypedDocumentString(`
+    mutation RequestOrderPrepaymentApproval($orderId: ID!) {
+  requestOrderPrepaymentApproval(orderId: $orderId) {
+    canRequest
+    state
+  }
+}
+    `) as unknown as TypedDocumentString<
+    RequestOrderPrepaymentApprovalMutation,
+    RequestOrderPrepaymentApprovalMutationVariables
+>;
 export const OrderProformaInvoicesDocument = new TypedDocumentString(`
     query OrderProformaInvoices($orderId: ID!) {
   proformaInvoicesForOrder(orderId: $orderId) {
