@@ -12,6 +12,7 @@ import {
 import { DiscountRegistryService } from '../../discount-registry.service';
 import {
     TestCounterparty,
+    TestGroup,
     TestRegistryEntry,
     mapEntity,
     sequentialNumbering,
@@ -46,7 +47,7 @@ beforeAll(async () => {
         ...testDataSourceConnectionOptions(),
         schema,
         extra,
-        entities: [TestRegistryEntry, TestCounterparty],
+        entities: [TestRegistryEntry, TestCounterparty, TestGroup],
         synchronize: true,
     });
     await dataSource.initialize();

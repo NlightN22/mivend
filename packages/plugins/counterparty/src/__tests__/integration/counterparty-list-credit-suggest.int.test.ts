@@ -16,6 +16,13 @@ import { CounterpartyService } from '../../counterparty.service';
 import { CounterpartySuggestService } from '../../counterparty-suggest.service';
 import type { CounterpartyFilterParameter } from '../../counterparty-list-query';
 
+@Entity('counterparty_group_erp')
+class TestGroup {
+    @PrimaryGeneratedColumn() id!: number;
+    @Column({ type: 'varchar' }) erpId!: string;
+    @Column({ type: 'varchar', nullable: true }) parentId!: string | null;
+}
+
 @Entity('counterparty')
 class TestCounterparty {
     @PrimaryGeneratedColumn('uuid')
@@ -70,7 +77,7 @@ beforeAll(async () => {
         ...testDataSourceConnectionOptions(),
         schema,
         extra,
-        entities: [TestCounterparty, TestErpUser, TestCustomer],
+        entities: [TestCounterparty, TestErpUser, TestCustomer, TestGroup],
         synchronize: true,
     });
     await dataSource.initialize();
@@ -173,6 +180,18 @@ describe('counterparty list filter by customer group', () => {
             'b',
         ]);
         expect(await erpIds({ shortName: { notInGroup: ['group-a'] } })).toEqual(['b', 'c']);
+    });
+
+    it('a chosen group covers its subgroups, and a parent cycle does not loop', async () => {
+        const groups = dataSource.getRepository(TestGroup);
+        await groups.clear();
+        await groups.save([
+            { erpId: 'group-a', parentId: 'group-b' },
+            { erpId: 'group-b', parentId: 'group-a' },
+        ]);
+        expect(await erpIds({ shortName: { inGroup: ['group-a'] } })).toEqual(['a', 'b']);
+        expect(await erpIds({ shortName: { notInGroup: ['group-a'] } })).toEqual(['c']);
+        await groups.clear();
     });
 
     it('stays inside the visibility scope', async () => {

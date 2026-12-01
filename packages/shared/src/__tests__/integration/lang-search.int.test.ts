@@ -19,6 +19,13 @@ import {
     testSchemaOptions,
 } from '../../testing/postgres-test-schema';
 
+@Entity('counterparty_group_erp')
+class TestGroup {
+    @PrimaryGeneratedColumn() id!: number;
+    @Column({ type: 'varchar' }) erpId!: string;
+    @Column({ type: 'varchar', nullable: true }) parentId!: string | null;
+}
+
 @Entity('lang_row')
 class LangRow {
     @PrimaryGeneratedColumn() id!: number;
@@ -57,7 +64,7 @@ beforeAll(async () => {
         ...testDataSourceConnectionOptions(),
         schema,
         extra,
-        entities: [LangRow],
+        entities: [LangRow, TestGroup],
         synchronize: true,
     });
     await dataSource.initialize();

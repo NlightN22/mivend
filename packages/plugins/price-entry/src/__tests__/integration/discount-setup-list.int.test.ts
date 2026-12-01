@@ -18,6 +18,7 @@ import {
     TestRecipient,
     TestSetup,
 } from './discount-setup-harness';
+import { TestGroup } from './discount-registry-harness';
 
 @Entity('counterparty')
 class TestCounterparty {
@@ -102,7 +103,7 @@ beforeAll(async () => {
         ...testDataSourceConnectionOptions(),
         schema,
         extra,
-        entities: [...SETUP_ENTITIES, TestCounterparty],
+        entities: [...SETUP_ENTITIES, TestCounterparty, TestGroup],
         synchronize: true,
     });
     await dataSource.initialize();

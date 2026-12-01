@@ -193,11 +193,13 @@ describe('inGroup / notInGroup', () => {
 
     it('matches the group sql, not the column, and keeps the empty member', () => {
         const hit = sqlOf({ customer: { inGroup: ['a:b', ''] } });
-        expect(hit.sql).toBe("(x.grp = ANY(:g0) OR x.grp IS NULL OR (x.grp)::text = '')");
+        expect(hit.sql).toContain('x.grp = ANY(ARRAY(WITH RECURSIVE sub');
+        expect(hit.sql).toContain("x.grp IS NULL OR (x.grp)::text = ''");
         expect(hit.params.g0).toEqual(['a:b']);
-        expect(sqlOf({ customer: { notInGroup: ['a'] } }).sql).toBe(
-            '(x.grp IS NULL OR NOT (x.grp = ANY(:g0)))',
+        expect(sqlOf({ customer: { notInGroup: ['a'] } }).sql).toContain(
+            'NOT (x.grp = ANY(ARRAY(WITH RECURSIVE sub',
         );
+        expect(sqlOf({ customer: { in: ['a'] } }).sql).toBe('x.customer = ANY(:g0)');
     });
 
     it('rejects the operators on a field without a group declaration', () => {
@@ -220,6 +222,6 @@ describe('inGroup / notInGroup', () => {
         applyListFilter(arr, { andWhere: (s: string) => (sql = s) } as never, {
             customer: { inGroup: ['a'] },
         });
-        expect(sql).toBe('coalesce(x.groups && CAST(:g0 AS text[]), false)');
+        expect(sql).toContain('coalesce(x.groups && CAST(ARRAY(WITH RECURSIVE sub');
     });
 });

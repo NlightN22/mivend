@@ -1,6 +1,8 @@
 import { UserInputError } from '@vendure/core';
 import type { ObjectLiteral, SelectQueryBuilder } from 'typeorm';
 
+import { groupSubtreeSql } from './group-subtree-sql';
+
 type FieldKind = 'string' | 'number' | 'date' | 'id' | 'boolean';
 type Operators = Record<string, unknown>;
 
@@ -26,6 +28,8 @@ export interface FieldSpec {
     // Fixed SQL, never built from client input.
     sql: string;
     normalize?: (value: string) => string;
+    // Set for the inGroup operators: a chosen group matches its whole subtree.
+    subtree?: boolean;
     // Restricts the operators a client may use on this field (isNull is always allowed).
     operators?: readonly string[];
     // Extra fixed SQL matched by contains/notContains alongside `sql` (e.g. a related name).
@@ -149,6 +153,7 @@ function clauseFor(spec: FieldSpec, op: string, value: unknown, b: ClauseBuilder
             kind: 'string',
             sql: spec.group.sql,
             array: spec.group.array,
+            subtree: true,
         };
         return clauseFor(groupSpec, op === 'inGroup' ? 'in' : 'notIn', value, b);
     }
@@ -189,7 +194,10 @@ function clauseFor(spec: FieldSpec, op: string, value: unknown, b: ClauseBuilder
                 case 'notIn': {
                     const items = many();
                     const missing = items.some(isNotSpecified);
-                    const p = b.param(items.filter(v => !isNotSpecified(v)).map(text));
+                    const chosen = b.param(items.filter(v => !isNotSpecified(v)).map(text));
+                    const p = spec.subtree
+                        ? `ARRAY${groupSubtreeSql(`CAST(${chosen} AS text[])`)}`
+                        : chosen;
                     if (spec.array) return arrayClause(sql, op, p, missing);
                     if (op === 'in') {
                         return missing

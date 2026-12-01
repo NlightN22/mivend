@@ -2,6 +2,13 @@ import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
 import type { TransactionalConnection } from '@vendure/core';
 import type { NumberingService } from '@mivend/plugin-numbering';
 
+@Entity('counterparty_group_erp')
+export class TestGroup {
+    @PrimaryGeneratedColumn() id!: number;
+    @Column({ type: 'varchar' }) erpId!: string;
+    @Column({ type: 'varchar', nullable: true }) parentId!: string | null;
+}
+
 @Entity('discount_registry_entry')
 export class TestRegistryEntry {
     @PrimaryGeneratedColumn() id!: number;
