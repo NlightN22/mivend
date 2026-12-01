@@ -16,6 +16,7 @@ import { restorePlacementPolicy, seedOrders } from './orders-seed';
 import { seedRelations } from './relations-seed';
 import { seedSettlements } from './settlement-seed';
 import { readSeedIds, type SeedIds } from './seed-ids';
+import { seedHierarchy } from './hierarchy-seed';
 import { seedStaff } from './staff-seed';
 
 export const SUPERADMIN = { username: 'superadmin', password: 'access-superadmin' };
@@ -31,6 +32,7 @@ export async function runAccessSeed(
     await seedGapClients(target);
     await seedDiscountSetups(target);
     await seedStaff(target, superadmin);
+    await seedHierarchy(database);
     const ids = await readSeedIds(baseUrl, superadmin);
     await seedRelations(baseUrl, superadmin, ids);
     await seedHistory(baseUrl, superadmin, ids);
