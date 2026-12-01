@@ -42,6 +42,19 @@ const props = withDefaults(
         reasonLabel: undefined,
     },
 );
+const STATUS_LABEL: Record<string, [string, string]> = {
+    'Applied': ['applied', 'Applied'],
+    'Will apply': ['willApply', 'Will apply'],
+    'Skipped': ['skipped', 'Skipped'],
+    'Failed': ['failed', 'Failed'],
+    'Pending': ['pending', 'Pending'],
+    'Not checked': ['notChecked', 'Not checked'],
+};
+function statusText(row: BatchResultRow): string {
+    const text = rowStatus(row, props.mode).text;
+    const [key, fallback] = STATUS_LABEL[text] ?? [text, text];
+    return uiLabel(key, fallback);
+}
 const emit = defineEmits<{
     'update:page': [page: number];
     'update:activeOutcome': [outcome: string];
@@ -134,7 +147,7 @@ const total = computed(() => props.totalRows ?? props.rows.length);
                     </td>
                     <td :data-label="uiLabel('result', 'Result')">
                         <MvStatusBadge :variant="rowStatus(row, mode).variant">{{
-                            rowStatus(row, mode).text
+                            statusText(row)
                         }}</MvStatusBadge>
                     </td>
                     <td

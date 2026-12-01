@@ -55,6 +55,7 @@ export default {
     next: 'Next',
     no: 'No',
     noRecords: 'No records',
+    notChecked: 'Not checked',
     notRealDate: 'Not a real date',
     periodFrom: 'From',
     periodTo: 'To',

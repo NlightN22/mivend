@@ -19,6 +19,7 @@ import {
 import { batchReportCsv, downloadCsv, reasonLabel } from '../../api/bulkOperationsReport';
 import { useBulkBatchItems } from '../../composables/useBulkBatchItems';
 import { progressOf, refreshKeyOf, toResultRows } from './bulkRows';
+import { batchActionKey } from './batchAction';
 
 // Run step: progress while the batch runs, then the per-record result, its report and undo.
 const props = defineProps<{ batch: BulkBatch; busy: boolean; error: string }>();
@@ -30,6 +31,7 @@ const list = useBulkBatchItems(
     uuid,
     computed(() => refreshKeyOf(props.batch)),
 );
+const actionKey = computed(() => batchActionKey(props.batch));
 const active = computed(() => ACTIVE_STATUSES.includes(props.batch.status));
 const exporting = ref(false);
 const exportError = ref('');
@@ -85,6 +87,8 @@ async function downloadReport(): Promise<void> {
                 </MvButton>
             </span>
         </div>
+
+        <p v-if="actionKey" class="bulk-run-step__action">{{ t(actionKey) }}</p>
 
         <MvProgressBar
             v-if="active"
@@ -143,6 +147,11 @@ async function downloadReport(): Promise<void> {
     flex-wrap: wrap;
     align-items: center;
     gap: 10px;
+}
+
+.bulk-run-step__action {
+    margin: 0;
+    font-weight: 600;
 }
 
 .bulk-run-step__title {

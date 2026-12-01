@@ -43,18 +43,23 @@ onMounted(() => {
         <MvNotice v-if="!ui || !wizard" variant="warning">
             {{ t('bulkOperations.unavailable') }}
         </MvNotice>
+        <BulkRunStep
+            v-else-if="running && batch"
+            :batch="batch"
+            :busy="wizard.flow.busy.value"
+            :error="wizard.flow.error.value"
+            @undo="wizard.undo"
+        />
         <MvWizard
             v-else
             :steps="wizard.steps.value"
             :model-value="wizard.step.value"
             :next-disabled-reason="wizard.nextDisabledReason.value"
             :next-label="wizard.nextLabel.value"
-            :busy="wizard.flow.busy.value && !running"
-            :hide-back="running"
-            :hide-next="running"
+            :busy="wizard.flow.busy.value"
             @update:model-value="wizard.goTo"
         >
-            <MvNotice v-if="wizard.flow.error.value && !running" variant="error">
+            <MvNotice v-if="wizard.flow.error.value" variant="error">
                 {{ wizard.flow.error.value }}
             </MvNotice>
             <component
@@ -73,13 +78,6 @@ onMounted(() => {
                 v-if="wizard.step.value === 'review' && batch"
                 :batch="batch"
                 @counted="wizard.willChange.value = $event"
-            />
-            <BulkRunStep
-                v-if="running && batch"
-                :batch="batch"
-                :busy="wizard.flow.busy.value"
-                :error="wizard.flow.error.value"
-                @undo="wizard.undo"
             />
         </MvWizard>
     </div>

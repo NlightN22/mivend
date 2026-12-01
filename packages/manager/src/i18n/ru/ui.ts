@@ -57,6 +57,7 @@ const ui: typeof en = {
     next: 'Далее',
     no: 'Нет',
     noRecords: 'Нет записей',
+    notChecked: 'Не проверено',
     notRealDate: 'Такой даты не существует',
     periodFrom: 'С',
     periodTo: 'По',
