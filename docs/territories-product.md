@@ -6,7 +6,7 @@ implementation is split into separate issues that must keep the principles below
 ## Situation
 
 One counterparty can be served by several managers: the primary manager for the general range and a dedicated manager for
-a brand or a product line (31 such customers were found). Both responsibilities are kept, with no duplicate counterparty
+a brand or a product line (some customers are served this way). Both responsibilities are kept, with no duplicate counterparty
 and no break of the one-primary-territory rule.
 
 ## Model
