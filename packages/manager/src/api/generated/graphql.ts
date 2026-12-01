@@ -1353,8 +1353,12 @@ export type CounterpartyFilterParameter = {
 
 /** An ERP counterparty group, for the control picker. */
 export type CounterpartyGroup = {
+    /** Active counterparties of the group and all its subgroups. */
+    counterparties: Scalars['Int']['output'];
     erpId: Scalars['String']['output'];
     name: Scalars['String']['output'];
+    /** Names of the ancestor groups, root first, joined by a separator; empty for a root group. */
+    path: Scalars['String']['output'];
 };
 
 export type CounterpartyLastOrder = {
@@ -3408,7 +3412,7 @@ export type ExternalApprovalListItem = {
     /** The request uuid. */
     id: Scalars['ID']['output'];
     requestNumber: Maybe<Scalars['String']['output']>;
-    /** queued, waiting, approved, rejected, returned, cancelled, manager-approved, not-required or failed. */
+    /** queued, waiting, approved, rejected, returned, cancelled, not-required or failed. */
     state: Scalars['String']['output'];
     /** Counterparty of an order, department of a plan part. */
     subject: Maybe<Scalars['String']['output']>;
@@ -18296,12 +18300,15 @@ export type TerritoryControlsQuery = {
     }>;
 };
 
-export type CounterpartyGroupsQueryVariables = Exact<{
-    take?: InputMaybe<Scalars['Int']['input']>;
-}>;
+export type CounterpartyGroupsQueryVariables = Exact<{ [key: string]: never }>;
 
 export type CounterpartyGroupsQuery = {
-    counterpartyGroups: Array<{ erpId: string; name: string }>;
+    counterpartyGroups: Array<{
+        erpId: string;
+        name: string;
+        path: string;
+        counterparties: number;
+    }>;
 };
 
 export type SetTerritoryControlMutationVariables = Exact<{
@@ -24521,10 +24528,12 @@ export const TerritoryControlsDocument = new TypedDocumentString(`
 }
     `) as unknown as TypedDocumentString<TerritoryControlsQuery, TerritoryControlsQueryVariables>;
 export const CounterpartyGroupsDocument = new TypedDocumentString(`
-    query CounterpartyGroups($take: Int) {
-  counterpartyGroups(take: $take) {
+    query CounterpartyGroups {
+  counterpartyGroups {
     erpId
     name
+    path
+    counterparties
   }
 }
     `) as unknown as TypedDocumentString<CounterpartyGroupsQuery, CounterpartyGroupsQueryVariables>;
