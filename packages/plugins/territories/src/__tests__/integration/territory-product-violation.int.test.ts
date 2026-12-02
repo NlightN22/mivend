@@ -1,3 +1,4 @@
+import { PRODUCT_MANUFACTURER_COLUMN } from '../../product/product-rule-sql';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { dropTestSchema } from 'shared';
 
@@ -32,7 +33,9 @@ const snapshot = async (): Promise<string> =>
         await rows(`SELECT * FROM territory_counterparty_product ORDER BY id`),
     ]);
 const reclassifyNutToBrand10 = (): Promise<unknown> =>
-    f.dataSource.query(`UPDATE product SET "customFieldsManufacturerid" = 10 WHERE id = $1`, [nut]);
+    f.dataSource.query(`UPDATE product SET "${PRODUCT_MANUFACTURER_COLUMN}" = 10 WHERE id = $1`, [
+        nut,
+    ]);
 
 beforeAll(async () => {
     f = await createFixture('territories_product_violation');
@@ -135,7 +138,7 @@ describe('product coverage violations', () => {
         const c = Number((await f.territory('Territory C', 'dept-1', 'b2b', '1', 'product')).id);
         await f.productRules.set(f.ctx, c, [brand(99)], '2026-01-01');
         await f.dataSource.query(
-            `INSERT INTO product ("customFieldsManufacturerid") SELECT 99 FROM generate_series(1, 10001)`,
+            `INSERT INTO product ("${PRODUCT_MANUFACTURER_COLUMN}") SELECT 99 FROM generate_series(1, 10001)`,
         );
         const before = await snapshot();
         await f.detection.detect(f.ctx, c);

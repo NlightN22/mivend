@@ -1,3 +1,4 @@
+import { PRODUCT_MANUFACTURER_COLUMN } from '../../product/product-rule-sql';
 import { DataSource } from 'typeorm';
 import { AutoIncrementIdStrategy, type RequestContext } from '@vendure/core';
 import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-strategy';
@@ -128,7 +129,7 @@ export interface Fixture {
 }
 
 const PRODUCT_TABLES_SQL = `
-CREATE TABLE "product" ("id" serial PRIMARY KEY, "deletedAt" timestamp, "enabled" boolean NOT NULL DEFAULT true, "customFieldsManufacturerid" integer);
+CREATE TABLE "product" ("id" serial PRIMARY KEY, "deletedAt" timestamp, "enabled" boolean NOT NULL DEFAULT true, "${PRODUCT_MANUFACTURER_COLUMN}" integer);
 CREATE TABLE "product_translation" ("id" serial PRIMARY KEY, "baseId" integer NOT NULL, "name" varchar NOT NULL);
 CREATE TABLE "product_variant" ("id" serial PRIMARY KEY, "productId" integer NOT NULL, "deletedAt" timestamp);
 CREATE TABLE "collection_product_variants_product_variant" ("collectionId" integer NOT NULL, "productVariantId" integer NOT NULL);
@@ -264,7 +265,7 @@ export async function createFixture(tag: string): Promise<Fixture> {
         sent,
         product: async (name, manufacturerId) => {
             const [{ id }] = await dataSource.query(
-                `INSERT INTO "product" ("customFieldsManufacturerid") VALUES ($1) RETURNING id`,
+                `INSERT INTO "product" ("${PRODUCT_MANUFACTURER_COLUMN}") VALUES ($1) RETURNING id`,
                 [manufacturerId ?? null],
             );
             await dataSource.query(

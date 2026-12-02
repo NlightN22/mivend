@@ -1,3 +1,4 @@
+import { PRODUCT_MANUFACTURER_COLUMN } from '../../product/product-rule-sql';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { dropTestSchema } from 'shared';
 
@@ -200,7 +201,7 @@ describe('preview and limits', () => {
 
     it('refuses more effective products than the limit with the counted size and writes nothing', async () => {
         await f.dataSource.query(
-            `WITH ins AS (INSERT INTO "product" ("customFieldsManufacturerid") SELECT NULL FROM generate_series(1, 10001) RETURNING id)
+            `WITH ins AS (INSERT INTO "product" ("${PRODUCT_MANUFACTURER_COLUMN}") SELECT NULL FROM generate_series(1, 10001) RETURNING id)
              INSERT INTO "product_translation" ("baseId", "name") SELECT id, 'bulk item ' || id FROM ins`,
         );
         const rules = [include({ namePart: 'bulk item' })];
@@ -215,7 +216,7 @@ describe('preview and limits', () => {
 
     it('refuses more member x product pairs than the limit and writes nothing', async () => {
         await f.dataSource.query(
-            `WITH ins AS (INSERT INTO "product" ("customFieldsManufacturerid") SELECT NULL FROM generate_series(1, 10000) RETURNING id)
+            `WITH ins AS (INSERT INTO "product" ("${PRODUCT_MANUFACTURER_COLUMN}") SELECT NULL FROM generate_series(1, 10000) RETURNING id)
              INSERT INTO "product_translation" ("baseId", "name") SELECT id, 'bulk item ' || id FROM ins`,
         );
         const ids: number[] = [];

@@ -1,5 +1,7 @@
 import type { ProductRuleFilter, ProductRuleRow } from './product-rule-types';
 
+export const PRODUCT_MANUFACTURER_COLUMN = 'customFieldsManufacturerid';
+
 export class SqlParams {
     readonly values: unknown[] = [];
 
@@ -19,7 +21,7 @@ export const filterConditionSql = (filter: ProductRuleFilter, params: SqlParams)
     }
     if (filter.manufacturerIds) {
         parts.push(
-            `p."customFieldsManufacturerid" = ANY(${params.add(filter.manufacturerIds)}::int[])`,
+            `p."${PRODUCT_MANUFACTURER_COLUMN}" = ANY(${params.add(filter.manufacturerIds)}::int[])`,
         );
     }
     for (const values of filter.properties ?? []) {
