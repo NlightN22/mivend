@@ -148,7 +148,7 @@ describe('readinessText', () => {
 
     it('explains a blocker and says nothing for a record that can be activated', () => {
         expect(readinessBlocker('erp-inactive')).toBe(
-            'Cannot be activated: the counterparty is inactive in the ERP',
+            'Cannot be activated: the customer is inactive in the ERP',
         );
         expect(readinessBlocker('inn-duplicate')).toContain('already has a portal login');
         expect(readinessBlocker('ready')).toBe('');

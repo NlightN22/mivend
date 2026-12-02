@@ -25,7 +25,7 @@ const customers: typeof en = {
         },
     },
     list: {
-        searchPlaceholder: 'Название компании или ИНН…',
+        searchPlaceholder: 'Название клиента или ИНН…',
         empty: 'Нет клиентов, подходящих под фильтры',
         loadFailedTitle: 'Не удалось загрузить клиентов',
         loadFailedMessage: 'Проверьте соединение и попробуйте снова.',
@@ -41,7 +41,7 @@ const customers: typeof en = {
             active: 'Активны',
         },
         columns: {
-            shortName: 'Компания',
+            shortName: 'Клиент',
             inn: 'ИНН',
             manager: 'Менеджер',
             branch: 'Филиал',
@@ -311,7 +311,7 @@ const customers: typeof en = {
         inactive: 'Неактивен',
         inn: 'ИНН {inn}',
         innMissing: 'ИНН не указан — заполните его в ERP до выдачи доступа к порталу',
-        innDuplicate: 'Дубль ИНН (ERP) — объедините контрагентов в ERP до выдачи доступа к порталу',
+        innDuplicate: 'Дубль ИНН (ERP) — объедините клиентов в ERP до выдачи доступа к порталу',
         location: 'Местоположение',
         creditLimit: 'Кредитный лимит',
         paymentTerms: 'Отсрочка платежа',

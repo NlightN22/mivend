@@ -81,7 +81,7 @@ const dashboardParts: typeof en = {
         newDiscount: 'Новая скидка',
         newDiscountHint: 'Отправить заявку на согласование скидки.',
         newClient: 'Новый клиент',
-        newClientHint: 'Зарегистрировать нового клиента/контрагента.',
+        newClientHint: 'Зарегистрировать нового клиента.',
     },
     approvalStatus: {
         empty: 'Отправленных заявок пока нет',

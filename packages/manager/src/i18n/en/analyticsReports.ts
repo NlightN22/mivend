@@ -57,7 +57,7 @@ export default {
     'receivables-aging': {
         title: 'Receivables aging by customer',
         description: 'Overdue receivables of each customer split into aging buckets.',
-        note: 'The settlement plugin already computes aging; this report presents it across customers. Rows stay inside the counterparty scope of the viewer.',
+        note: 'The settlement plugin already computes aging; this report presents it across customers. Rows stay inside the customer scope of the viewer.',
     },
     'sales-by-manager-at-sale': {
         title: 'Sales by responsible manager at the time of sale',

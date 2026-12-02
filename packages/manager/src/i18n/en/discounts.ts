@@ -100,7 +100,7 @@ export default {
         validTo: 'Valid to',
         appliesTo: 'Applies to',
         appliesToHint: 'Leave empty for a company-wide discount, or select specific customers',
-        customerSearch: 'Search by company name or INN...',
+        customerSearch: 'Search by customer name or INN...',
         justification: 'Justification',
         submit: 'Submit for approval',
         cancel: 'Cancel',

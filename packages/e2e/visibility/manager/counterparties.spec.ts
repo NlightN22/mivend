@@ -43,7 +43,7 @@ async function search(page: Page, text: string): Promise<void> {
     const answered = page.waitForResponse(
         r => r.url().includes('/admin-api') && (r.request().postData() ?? '').includes(text),
     );
-    await page.getByPlaceholder('Company name or INN…').fill(text);
+    await page.getByPlaceholder('Customer name or INN…').fill(text);
     await answered;
 }
 

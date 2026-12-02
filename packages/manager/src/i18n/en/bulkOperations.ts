@@ -10,21 +10,20 @@ export default {
     operations: {
         'counterparty-portal-access': {
             title: 'Activate customers',
-            description: 'Grant or revoke customer portal access for many counterparties at once.',
+            description: 'Grant or revoke customer portal access for many customers at once.',
         },
         'counterparty-password-reset': {
             title: 'Reset passwords',
-            description:
-                'Send the portal login of many counterparties a mail to set a new password.',
+            description: 'Send the portal login of many customers a mail to set a new password.',
         },
         'counterparty-manager-reassign': {
             title: 'Change manager',
-            description: 'Move many counterparties to another responsible manager.',
+            description: 'Move many customers to another responsible manager.',
         },
         'counterparty-manager-remove': {
             title: 'Remove manager',
             description:
-                'Leave counterparties without a primary manager; they follow the ERP manager again.',
+                'Leave customers without a primary manager; they follow the ERP manager again.',
         },
     },
     catalog: {
@@ -50,7 +49,7 @@ export default {
         summary:
             '{apply} of {total} records will change; {skip} will be skipped. Nothing has changed yet. State may differ at run time, and any difference is reported in the result.',
         nothing: 'Nothing would change for this selection. Go back and adjust it.',
-        recordLabel: 'Counterparty',
+        recordLabel: 'Customer',
     },
     run: {
         batch: 'Batch #{number}',
@@ -79,7 +78,7 @@ export default {
         no_contact: 'Phone or e-mail is missing',
         no_login: 'No portal login to reset',
         no_inn: 'INN is missing in the ERP',
-        inn_duplicate: 'INN is used by another counterparty with portal access',
+        inn_duplicate: 'INN is used by another customer with portal access',
         actor_not_allowed: 'Your access changed before this record was reached',
         already_assigned: 'Already assigned to this manager',
         target_not_allowed: 'The manager is not in your branch or is deactivated',
@@ -126,30 +125,30 @@ export default {
         placeholder: 'Select a manager',
         choose: 'Choose the new manager',
         failed: 'Could not load the managers',
-        notice: 'Every selected counterparty moves to this manager. A counterparty is never left without one. Records outside your branch or already with this manager are skipped and listed on the next step; the batch can be undone from its result.',
+        notice: 'Every selected customer moves to this manager. A customer is never left without one. Records outside your branch or already with this manager are skipped and listed on the next step; the batch can be undone from its result.',
     },
     managerRemove: {
-        notice: 'The selected counterparties are left without a primary manager and follow the manager the ERP reports again. Records that already have no manager or are outside your scope are skipped and listed on the next step; the batch can be undone from its result.',
-        confirm: 'I confirm removing the primary manager from the selected counterparties',
+        notice: 'The selected customers are left without a primary manager and follow the manager the ERP reports again. Records that already have no manager or are outside your scope are skipped and listed on the next step; the batch can be undone from its result.',
+        confirm: 'I confirm removing the primary manager from the selected customers',
         mustConfirm: 'Confirm the removal to continue',
     },
     passwordReset: {
-        notice: 'Sends each selected counterparty a new password link. Records without a portal login are skipped and listed on the next step.',
+        notice: 'Sends each selected customer a new password link. Records without a portal login are skipped and listed on the next step.',
     },
     activation: {
-        optionsLegend: 'What to do with the selected counterparties',
+        optionsLegend: 'What to do with the selected customers',
         activateTitle: 'Grant portal access',
         activateText:
-            'Creates a customer login from the counterparty phone and e-mail. The counterparty sets its own password from the e-mail link.',
+            'Creates a customer login from the customer phone and e-mail. The customer sets its own password from the e-mail link.',
         deactivateTitle: 'Revoke portal access',
         deactivateText:
             'Deactivates the linked customer login. A revoke cannot be undone: granting again creates a new login.',
         skipNotice:
             'Records that cannot change (already in the target state, missing contact data, outside your scope) are skipped and listed on the next step.',
-        searchPlaceholder: 'Search company, legal name or INN…',
-        empty: 'No counterparties match these filters',
-        noMatch: 'No counterparties match your filters',
-        loadFailedTitle: 'Could not load counterparties',
+        searchPlaceholder: 'Search customer, legal name or INN…',
+        empty: 'No customers match these filters',
+        noMatch: 'No customers match your filters',
+        loadFailedTitle: 'Could not load customers',
         loadFailedMessage: 'Check the connection and try again.',
         yes: 'Yes',
         no: 'No',
@@ -165,7 +164,7 @@ export default {
         unticked: 'A row was unticked, so the selection of all matching records was reset.',
         filterChanged: 'The filter changed, so the selection of all matching records was reset.',
         columns: {
-            shortName: 'Company name',
+            shortName: 'Customer',
             inn: 'INN',
             manager: 'Manager',
             branch: 'Branch',
@@ -185,8 +184,8 @@ export default {
         blocker: {
             'missing-data': 'Cannot be activated until the missing data is added in the ERP',
             'inn-duplicate':
-                'Cannot be activated: another active counterparty with this INN already has a portal login',
-            'erp-inactive': 'Cannot be activated: the counterparty is inactive in the ERP',
+                'Cannot be activated: another active customer with this INN already has a portal login',
+            'erp-inactive': 'Cannot be activated: the customer is inactive in the ERP',
         },
         missing: {
             phone: 'phone',

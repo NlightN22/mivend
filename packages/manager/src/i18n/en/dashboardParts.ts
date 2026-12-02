@@ -78,8 +78,8 @@ export default {
         findCustomerHint: 'Open customer card, orders and documents.',
         newDiscount: 'New discount',
         newDiscountHint: 'Submit a discount grant approval request.',
-        newClient: 'New client',
-        newClientHint: 'Register a new customer/counterparty.',
+        newClient: 'New customer',
+        newClientHint: 'Register a new customer.',
     },
     approvalStatus: {
         empty: 'No submitted requests yet',

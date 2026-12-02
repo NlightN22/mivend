@@ -3,7 +3,7 @@ export default {
     notAuthorized: 'Not authorized',
     scopeKinds: { own: 'Own', department: 'Department', all: 'All' },
     scopeResources: {
-        counterparty: 'Counterparty visibility',
+        counterparty: 'Customer visibility',
         salesPlan: 'Sales plan visibility',
         order: 'Order visibility',
         teamVisibility: 'Team directory name visibility',
@@ -13,7 +13,7 @@ export default {
         catalog: 'Catalog',
         settlements: 'Settlements',
         salesPlans: 'Sales plans',
-        customers: 'Customers & Counterparties',
+        customers: 'Customers',
         pricing: 'Pricing & Discounts',
         analytics: 'Analytics',
         admin: 'Administration & Audit',
@@ -143,8 +143,8 @@ export default {
         title: 'Departments to branch',
         denied: "You don't have permission to manage the department to branch mapping.",
         panel: 'Branch of each department',
-        lead: 'A branch set on a department applies to all its sub-departments until a deeper one is set. Administrators and counterparties of an unmapped department get no branch, so branch-scoped roles do not see them. Changes apply right away.',
-        onlyUnmapped: 'Only unmapped departments with users or counterparties ({count})',
+        lead: 'A branch set on a department applies to all its sub-departments until a deeper one is set. Administrators and customers of an unmapped department get no branch, so branch-scoped roles do not see them. Changes apply right away.',
+        onlyUnmapped: 'Only unmapped departments with users or customers ({count})',
         loadFailed: 'Could not load departments',
         saveFailed: 'Could not save the mapping',
         columns: {
@@ -152,7 +152,7 @@ export default {
             branch: 'Branch',
             effective: 'Effective branch',
             users: 'Users',
-            counterparties: 'Counterparties',
+            counterparties: 'Customers',
         },
         filters: { name: 'Department name contains…' },
         notSet: 'Not set (inherit)',
@@ -165,9 +165,9 @@ export default {
     organizations: {
         title: 'Organizations',
         denied: "You don't have permission to view organizations.",
-        panel: 'Legal entities',
+        panel: 'Organizations',
         description:
-            "Read-only view of the business's own legal entities as reported by the ERP, and whether full legal requisites have arrived yet for each one.",
+            "Read-only view of the business's own organizations as reported by the ERP, and whether full legal requisites have arrived yet for each one.",
         loadFailed: 'Could not load organizations',
         columns: {
             organization: 'Organization',
@@ -247,8 +247,8 @@ export default {
     unsorted: {
         title: 'Unsorted',
         denied: "You don't have permission to see the unsorted list.",
-        info: 'These counterparties and administrators have no resolvable branch, so branch-scoped roles do not see them. Map their department under Departments to branch, or set a branch on the counterparty.',
-        counterpartiesPanel: 'Counterparties without a branch',
+        info: 'These customers and administrators have no resolvable branch, so branch-scoped roles do not see them. Map their department under Departments to branch, or set a branch on the customer.',
+        counterpartiesPanel: 'Customers without a branch',
         administratorsPanel: 'Administrators without a branch',
         loadFailed: 'Could not load the unsorted list',
         columns: {
@@ -256,14 +256,14 @@ export default {
             name: 'Name',
             department: 'ERP department',
             roles: 'Roles',
-            counterparty: 'Counterparty',
+            counterparty: 'Customer',
             taxId: 'Tax id',
             legalName: 'Legal name',
             managerId: 'Manager id',
         },
         filters: { counterparty: 'Name or tax id contains…' },
-        searchCounterparties: 'Search counterparties…',
-        emptyCounterparties: 'No unsorted counterparties',
+        searchCounterparties: 'Search customers…',
+        emptyCounterparties: 'No unsorted customers',
         emptyAdministrators: 'No unsorted administrators',
     },
     roleDetail: {

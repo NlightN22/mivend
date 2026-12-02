@@ -42,7 +42,7 @@ const changeJournal: typeof en = {
         remove: 'Удаление',
     },
     entityType: {
-        Counterparty: 'Контрагент',
+        Counterparty: 'Клиент',
         TradingPoint: 'Торговая точка',
         Customer: 'Профиль клиента',
         Administrator: 'Администратор',

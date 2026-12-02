@@ -40,7 +40,7 @@ export default {
         remove: 'Deleted',
     },
     entityType: {
-        Counterparty: 'Counterparty',
+        Counterparty: 'Customer',
         TradingPoint: 'Trading point',
         Customer: 'Customer profile',
         Administrator: 'Administrator',

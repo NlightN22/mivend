@@ -22,7 +22,7 @@ export default {
         },
     },
     list: {
-        searchPlaceholder: 'Company name or INN…',
+        searchPlaceholder: 'Customer name or INN…',
         empty: 'No customers match your filters',
         loadFailedTitle: 'Could not load customers',
         loadFailedMessage: 'Check the connection and try again.',
@@ -38,7 +38,7 @@ export default {
             active: 'Active',
         },
         columns: {
-            shortName: 'Company name',
+            shortName: 'Customer',
             inn: 'INN',
             manager: 'Manager',
             branch: 'Branch',
@@ -304,8 +304,7 @@ export default {
         inactive: 'Inactive',
         inn: 'INN {inn}',
         innMissing: 'INN missing — fill it in the ERP before portal access',
-        innDuplicate:
-            'INN duplicate (ERP) — merge the counterparties in the ERP before portal access',
+        innDuplicate: 'INN duplicate (ERP) — merge the customers in the ERP before portal access',
         location: 'Location',
         creditLimit: 'Credit limit',
         paymentTerms: 'Payment terms',

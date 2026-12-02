@@ -101,7 +101,7 @@ const discounts: typeof en = {
         validTo: 'Действует по',
         appliesTo: 'Действует для',
         appliesToHint: 'Оставьте пустым для скидки на всю компанию или выберите клиентов',
-        customerSearch: 'Поиск по названию компании или ИНН...',
+        customerSearch: 'Поиск по названию клиента или ИНН...',
         justification: 'Обоснование',
         submit: 'Отправить на согласование',
         cancel: 'Отмена',

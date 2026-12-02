@@ -106,7 +106,7 @@ export default {
     entityFilter_customer: 'Customer',
     entityFilter_tradingPoint: 'Trading point',
     entityFilter_orderManager: 'Order manager',
-    entityFilter_customerManager: 'Customer manager',
+    entityFilter_customerManager: "Customer's manager",
     entityFilter_organization: 'Organization',
     entityFilter_product: 'Product',
     entityFilter_manufacturer: 'Manufacturer',

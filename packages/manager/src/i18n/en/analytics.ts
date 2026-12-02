@@ -36,9 +36,9 @@ export default {
             NONE: 'Nothing (one total)',
             CUSTOMER: 'Customer',
             MANAGER: 'Order manager',
-            POINT_OF_SALE: 'Point of sale',
+            POINT_OF_SALE: 'Trading point',
             ORGANIZATION: 'Organization',
-            COUNTERPARTY_MANAGER: 'Customer manager',
+            COUNTERPARTY_MANAGER: "Customer's manager",
         },
         columns: {
             title: 'Name',
@@ -56,9 +56,9 @@ export default {
         filters: {
             customer: 'Customer',
             organization: 'Organization',
-            pointOfSale: 'Point of sale',
+            pointOfSale: 'Trading point',
             manager: 'Order manager',
-            counterpartyManager: 'Customer manager',
+            counterpartyManager: "Customer's manager",
             product: 'Product',
             manufacturer: 'Manufacturer',
             shipmentScheme: 'Shipment scheme',
@@ -94,7 +94,7 @@ export default {
             COUNTERPARTY: 'Customer',
             ORGANIZATION: 'Organization',
             CONTRACT: 'Contract',
-            COUNTERPARTY_MANAGER: 'Customer manager',
+            COUNTERPARTY_MANAGER: "Customer's manager",
         },
         columns: {
             title: 'Name',
@@ -112,7 +112,7 @@ export default {
             customer: 'Customer',
             organization: 'Organization',
             contract: 'Contract',
-            counterpartyManager: 'Customer manager',
+            counterpartyManager: "Customer's manager",
         },
         mainManagerOnly: 'Main manager only',
         preliminary:

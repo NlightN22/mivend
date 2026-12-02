@@ -7,7 +7,7 @@ test.describe('bulk password reset (#375) @on:manager-general-director', () => {
         page,
     }) => {
         await page.goto('/bulk-operations/counterparty-password-reset');
-        await page.getByPlaceholder('Search company, legal name or INN…').fill('E2E INN');
+        await page.getByPlaceholder('Search customer, legal name or INN…').fill('E2E INN');
         const withLogin = page.locator('tr', { hasText: INN_TWIN_A.shortName });
         const without = page.locator('tr', { hasText: INN_UNIQUE.shortName });
         await expect(without).toBeVisible({ timeout: 15000 });

@@ -88,7 +88,7 @@ export default {
             documentNumber: 'Заказ / план',
             createdAt: 'Запрошено',
             type: 'Тип',
-            subject: 'Контрагент / отдел',
+            subject: 'Клиент / отдел',
             state: 'Состояние',
             link: 'Сервис',
         },
