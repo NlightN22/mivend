@@ -66,3 +66,12 @@ export interface CounterpartyOverdue {
     currency: string;
     oldestDays: number | null;
 }
+
+export interface OverdueDocument {
+    number: string;
+    date: Date;
+    dueDate: Date;
+    currency: string;
+    // Unpaid part of the document in minor units.
+    openAmount: number;
+}

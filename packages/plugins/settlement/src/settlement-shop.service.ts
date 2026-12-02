@@ -7,6 +7,7 @@ import { capOverdue, paymentStatusOf, summariseOverdue } from './settlement-agin
 import { AGING_CTE, ORDER_REFS_SQL, escapeLike } from './settlement-shop.sql';
 import type {
     CounterpartyOverdue,
+    OverdueDocument,
     SettlementBalanceCard,
     SettlementDocumentFilter,
     SettlementDocumentPage,
@@ -85,6 +86,31 @@ export class SettlementShopService {
             new Date(),
             ctx.channel.defaultCurrencyCode,
         );
+    }
+
+    // Documents still unpaid at least a full day after their due date, oldest first; the caller bounds `take`.
+    async overdueDocuments(
+        ctx: RequestContext,
+        counterpartyId: string,
+        take: number,
+    ): Promise<OverdueDocument[]> {
+        const rows = await this.query(
+            ctx,
+            `WITH ${AGING_CTE}
+             SELECT d.number, d.date, aged.due, e.currency, aged.open
+             FROM aged JOIN settlement_document_entry e ON e.id = aged.id
+             JOIN settlement_document d ON d.id = e."documentId"
+             WHERE aged.open > 0 AND aged.due <= now() - interval '1 day'
+             ORDER BY aged.due ASC, e.id ASC LIMIT $2`,
+            [counterpartyId, Math.min(Math.max(take, 1), MAX_PAGE + 1)],
+        );
+        return rows.map(r => ({
+            number: String(r.number),
+            date: new Date(r.date as string),
+            dueDate: new Date(r.due as string),
+            currency: toAlphaCurrency(String(r.currency)),
+            openAmount: Number(r.open),
+        }));
     }
 
     async documents(

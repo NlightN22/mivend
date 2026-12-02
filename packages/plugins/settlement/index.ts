@@ -28,3 +28,4 @@ export {
 } from './src/settlement-turnover';
 export { SettlementTurnoverDaily } from './src/entities/settlement-turnover-daily.entity';
 export { SettlementTurnoverRollupService } from './src/settlement-turnover-rollup.service';
+export type { CounterpartyOverdue, OverdueDocument } from './src/settlement-shop.types';
