@@ -123,15 +123,12 @@ describe('external approval view', () => {
 });
 
 describe('rejectedRequestReason', () => {
-    it('returns the service message of a rejected body and null for retried or other failures', async () => {
+    it('returns the service message after the status, or the status itself', async () => {
         const { rejectedRequestReason } = await import('../../api/externalApprovalView');
         expect(rejectedRequestReason('HTTP 400 Invalid request content')).toBe(
             'Invalid request content',
         );
         expect(rejectedRequestReason('HTTP 422')).toBe('HTTP 422');
-        expect(rejectedRequestReason('HTTP 401')).toBeNull();
-        expect(rejectedRequestReason('HTTP 503 down')).toBeNull();
-        expect(rejectedRequestReason('timeout')).toBeNull();
-        expect(rejectedRequestReason(null)).toBeNull();
+        expect(rejectedRequestReason(null)).toBe('');
     });
 });

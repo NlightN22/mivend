@@ -62,8 +62,10 @@ export default {
         resend: 'Resend request',
         resent: 'Request resent',
         resendFailed: 'Could not resend the request',
+        hintRequestRejected:
+            'The approvals service did not accept the request. It is not retried on its own: fix the cause and resend it, or change or cancel the order.',
         hintRequestFailed:
-            'The approval request was not delivered or was not accepted. It stays held and is retried automatically; you can resend it now, change the order or cancel it.',
+            'The approval request was not delivered. It stays held and is retried automatically; you can resend it now, change the order or cancel it.',
         hint: {
             AWAITING_APPROVAL: 'The order is not sent to the ERP until the approval arrives.',
             NEEDS_MANAGER_DECISION:

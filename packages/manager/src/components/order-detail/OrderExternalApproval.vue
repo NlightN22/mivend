@@ -27,12 +27,13 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ changed: [] }>();
 const approvalUrl = ref<string | null>(null);
+const failureKind = ref<string | null>(null);
 watch(
     () => [props.orderId, props.state] as const,
     async ([orderId, state]) => {
-        approvalUrl.value = isApprovalCardVisible(state)
-            ? ((await fetchOrderApprovalItem(orderId))?.approvalUrl ?? null)
-            : null;
+        const item = isApprovalCardVisible(state) ? await fetchOrderApprovalItem(orderId) : null;
+        approvalUrl.value = item?.approvalUrl ?? null;
+        failureKind.value = item?.failureKind ?? null;
     },
     { immediate: true },
 );
@@ -40,7 +41,9 @@ const requestFailed = computed(
     () => props.state === 'NEEDS_MANAGER_DECISION' && props.reason === 'REQUEST_FAILED',
 );
 const notAcceptedReason = computed(() =>
-    requestFailed.value ? rejectedRequestReason(props.detail) : null,
+    requestFailed.value && failureKind.value === 'rejected-body'
+        ? rejectedRequestReason(props.detail)
+        : null,
 );
 const canResend = computed(() => requestFailed.value && authStore.hasPermission('ConfirmOrder'));
 const resending = ref(false);
@@ -60,7 +63,9 @@ async function resend(): Promise<void> {
 
 const hintKey = computed(() =>
     requestFailed.value
-        ? 'externalApprovals.order.hintRequestFailed'
+        ? notAcceptedReason.value !== null
+            ? 'externalApprovals.order.hintRequestRejected'
+            : 'externalApprovals.order.hintRequestFailed'
         : approvalHintKey(props.state ?? ''),
 );
 const reasonView = computed(() => (props.reason ? approvalReasonView(props.reason) : null));

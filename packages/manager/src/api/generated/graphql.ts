@@ -3436,6 +3436,8 @@ export type ExternalApprovalListItem = {
     documentId: Maybe<Scalars['ID']['output']>;
     /** Order code or plan part number. */
     documentNumber: Maybe<Scalars['String']['output']>;
+    /** For a failed request: rejected-body (the service refused the body, change the order) or retrying (delivery problem, retried). */
+    failureKind: Maybe<Scalars['String']['output']>;
     httpStatus: Maybe<Scalars['Int']['output']>;
     /** The request uuid. */
     id: Scalars['ID']['output'];
@@ -15717,6 +15719,7 @@ export type ExternalApprovalsQuery = {
             state: string;
             httpStatus: number | null;
             approvalUrl: string | null;
+            failureKind: string | null;
         }>;
     };
 };
@@ -22038,6 +22041,7 @@ export const ExternalApprovalsDocument = new TypedDocumentString(`
       state
       httpStatus
       approvalUrl
+      failureKind
     }
   }
 }

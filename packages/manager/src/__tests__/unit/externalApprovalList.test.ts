@@ -23,6 +23,7 @@ const item = (over: Partial<ExternalApprovalItem>): ExternalApprovalItem => ({
     state: 'waiting',
     httpStatus: null,
     approvalUrl: null,
+    failureKind: null,
     ...over,
 });
 
