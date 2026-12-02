@@ -1,4 +1,3 @@
-import path from 'path';
 import { ProformaDocumentLoaders } from './proforma-document-loaders.service';
 import { ID } from '@vendure/common/lib/shared-types';
 import { OnApplicationBootstrap } from '@nestjs/common';
@@ -20,10 +19,10 @@ import {
     ProformaInvoiceIssuedEvent,
     ProformaInvoiceService,
 } from '@mivend/plugin-acquiring';
-import { subscribeAndLog } from 'shared';
+import { createObjectStore, OBJECT_STORE, subscribeAndLog } from 'shared';
 
-import { DOCUMENTS_PLUGIN_OPTIONS, loggerCtx } from './constants';
-import type { DocumentsPluginOptions, ResolvedDocumentsPluginOptions } from './types';
+import { loggerCtx } from './constants';
+import type { DocumentsPluginOptions } from './types';
 import { DocumentPdfController } from './document-pdf.controller';
 import { DocumentPdfAccessService } from './document-pdf-access.service';
 import { DocumentPdfStorageService } from './pdf/document-pdf-storage.service';
@@ -80,15 +79,7 @@ const PROFORMA_INVOICE_TRIGGER_STATE = 'PaymentAuthorized';
     },
     controllers: [DocumentPdfController],
     providers: [
-        {
-            provide: DOCUMENTS_PLUGIN_OPTIONS,
-            useFactory: (): ResolvedDocumentsPluginOptions => ({
-                ...DocumentsPlugin.options,
-                pdfDir:
-                    DocumentsPlugin.options.pdfDir ??
-                    path.join(process.cwd(), 'static/document-pdfs'),
-            }),
-        },
+        { provide: OBJECT_STORE, useFactory: () => createObjectStore() },
         ContractProformaCleanupService,
         ProformaDocumentLoaders,
         DocumentPdfAccessService,

@@ -1,42 +1,29 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { promises as fs } from 'fs';
-import path from 'path';
-
-import { DOCUMENTS_PLUGIN_OPTIONS } from '../constants';
-import type { ResolvedDocumentsPluginOptions } from '../types';
+import { OBJECT_STORE, type ObjectStore } from 'shared';
 
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-// Private directory, never served by AssetServerPlugin: downloads go through DocumentPdfController.
+export const DOCUMENT_PDF_KEY_PREFIX = 'document-pdfs/';
+
+// Private objects, never served by the bucket or AssetServerPlugin: downloads go through DocumentPdfController.
 @Injectable()
 export class DocumentPdfStorageService {
-    constructor(
-        @Inject(DOCUMENTS_PLUGIN_OPTIONS) private options: ResolvedDocumentsPluginOptions,
-    ) {}
+    constructor(@Inject(OBJECT_STORE) private store: ObjectStore) {}
 
     async write(uuid: string, pdf: Buffer): Promise<void> {
-        const target = this.filePath(uuid);
-        await fs.mkdir(path.dirname(target), { recursive: true });
-        const tmp = `${target}.${process.pid}.${Date.now()}.tmp`;
-        await fs.writeFile(tmp, pdf);
-        await fs.rename(tmp, target);
+        await this.store.put(this.key(uuid), pdf, 'application/pdf');
     }
 
     async read(uuid: string): Promise<Buffer | null> {
-        try {
-            return await fs.readFile(this.filePath(uuid));
-        } catch (e) {
-            if ((e as NodeJS.ErrnoException).code === 'ENOENT') return null;
-            throw e;
-        }
+        return this.store.get(this.key(uuid));
     }
 
     async remove(uuid: string): Promise<void> {
-        await fs.rm(this.filePath(uuid), { force: true });
+        return this.store.delete(this.key(uuid));
     }
 
-    private filePath(uuid: string): string {
+    private key(uuid: string): string {
         if (!UUID_RE.test(uuid)) throw new Error(`Invalid document uuid: ${uuid}`);
-        return path.join(this.options.pdfDir, `${uuid.toLowerCase()}.pdf`);
+        return `${DOCUMENT_PDF_KEY_PREFIX}${uuid.toLowerCase()}.pdf`;
     }
 }
