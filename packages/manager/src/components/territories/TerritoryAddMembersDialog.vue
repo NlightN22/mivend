@@ -63,9 +63,12 @@ async function submit(): Promise<void> {
             >
                 <MvDateField v-model="form.validFrom.value" />
             </MvFormField>
-            <MvNotice v-if="form.saveFailed.value" variant="warning">{{
-                t('territories.add.failed')
-            }}</MvNotice>
+            <MvNotice v-if="form.saveFailed.value" variant="warning">
+                {{ t('territories.add.failed') }}
+                <span v-if="form.saveMessage.value" class="territory-add__detail">{{
+                    form.saveMessage.value
+                }}</span>
+            </MvNotice>
             <div class="territory-add__actions">
                 <MvButton variant="secondary" native-type="button" @click="emit('close')">{{
                     t('common.cancel')
@@ -106,6 +109,11 @@ async function submit(): Promise<void> {
     margin: 0;
     color: var(--app-text-grey);
     font-size: 13px;
+}
+
+.territory-add__detail {
+    display: block;
+    font-size: 12px;
 }
 
 .territory-add__actions {

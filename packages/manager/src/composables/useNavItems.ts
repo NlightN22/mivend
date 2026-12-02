@@ -75,6 +75,11 @@ export function useNavItems(approvalsBadgeCount: Ref<number>): UseNavItems {
                           path: '/territory-coverage',
                           icon: 'territoryCoverage',
                       },
+                      {
+                          label: t('shell.nav.territoryProductCoverage'),
+                          path: '/territory-product-coverage',
+                          icon: 'territoryCoverage',
+                      },
                   ]
                 : []),
         ];
@@ -206,6 +211,12 @@ export function useNavItems(approvalsBadgeCount: Ref<number>): UseNavItems {
                 key: 'territoryCoverage',
                 label: t('shell.nav.territoryCoverage'),
                 path: '/territory-coverage',
+            });
+        if (authStore.hasPermission('ReadTerritories'))
+            items.push({
+                key: 'territoryProductCoverage',
+                label: t('shell.nav.territoryProductCoverage'),
+                path: '/territory-product-coverage',
             });
         if (authStore.hasPermission('ReadOrder'))
             items.push({ key: 'team', label: t('shell.nav.team'), path: '/team' });

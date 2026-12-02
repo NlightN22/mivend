@@ -1,7 +1,9 @@
 export default {
     page: { breadcrumb: 'Territories', title: 'Territories' },
     status: { active: 'Active', closed: 'Closed' },
+    type: { primary: 'Primary', product: 'Product' },
     tabs: {
+        range: 'Range',
         members: 'Members',
         transfers: 'Transfers',
         assignees: 'Assignees',
@@ -23,6 +25,7 @@ export default {
             department: 'Department',
             channel: 'Channel',
             status: 'Status',
+            type: 'Type',
             head: 'Head',
             assignee: 'Assignee',
             members: 'Members',
@@ -170,6 +173,7 @@ export default {
         save: 'Save',
     },
     create: {
+        productHint: 'The range of a product territory is set on its card after creation.',
         title: 'Create territory',
         departmentPlaceholder: 'Choose a department',
         noAssignee: 'No assignee',

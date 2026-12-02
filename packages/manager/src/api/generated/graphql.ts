@@ -18573,6 +18573,7 @@ export type TerritoryFieldsFragment = {
     id: string;
     uuid: string;
     name: string;
+    type: string;
     departmentErpId: string;
     channelId: string;
     channelName: string;
@@ -18594,6 +18595,7 @@ export type TerritoriesPageQuery = {
             id: string;
             uuid: string;
             name: string;
+            type: string;
             departmentErpId: string;
             channelId: string;
             channelName: string;
@@ -18615,6 +18617,7 @@ export type TerritoryCardQuery = {
         id: string;
         uuid: string;
         name: string;
+        type: string;
         departmentErpId: string;
         channelId: string;
         channelName: string;
@@ -18805,6 +18808,190 @@ export type CounterpartiesWithoutTerritoryQuery = {
             daysWithout: number;
         }>;
     };
+};
+
+export type TerritoryProductRuleFieldsFragment = {
+    id: string;
+    exclude: boolean;
+    validFrom: string;
+    validTo: string | null;
+    filter: {
+        collectionIds: Array<string> | null;
+        manufacturerIds: Array<string> | null;
+        properties: Array<Array<string>> | null;
+        namePart: string | null;
+        productIds: Array<string> | null;
+    };
+};
+
+export type TerritoryProductConflictFieldsFragment = {
+    counterpartyId: string;
+    counterpartyErpId: string;
+    otherTerritoryId: string;
+    otherTerritoryName: string;
+    products: number;
+    from: string;
+    to: string | null;
+};
+
+export type TerritoryProductRulesQueryVariables = Exact<{
+    territoryId: Scalars['ID']['input'];
+    includeClosed?: InputMaybe<Scalars['Boolean']['input']>;
+}>;
+
+export type TerritoryProductRulesQuery = {
+    territoryProductRules: Array<{
+        id: string;
+        exclude: boolean;
+        validFrom: string;
+        validTo: string | null;
+        filter: {
+            collectionIds: Array<string> | null;
+            manufacturerIds: Array<string> | null;
+            properties: Array<Array<string>> | null;
+            namePart: string | null;
+            productIds: Array<string> | null;
+        };
+    }>;
+};
+
+export type PreviewTerritoryProductRulesQueryVariables = Exact<{
+    territoryId: Scalars['ID']['input'];
+    rules: Array<TerritoryProductRuleInput> | TerritoryProductRuleInput;
+    validFrom?: InputMaybe<Scalars['String']['input']>;
+}>;
+
+export type PreviewTerritoryProductRulesQuery = {
+    previewTerritoryProductRules: {
+        effectiveProducts: number;
+        pairs: number;
+        productsLimit: number;
+        pairsLimit: number;
+        overProductsLimit: boolean;
+        overPairsLimit: boolean;
+        conflictCount: number;
+        conflicts: Array<{
+            counterpartyId: string;
+            counterpartyErpId: string;
+            otherTerritoryId: string;
+            otherTerritoryName: string;
+            products: number;
+            from: string;
+            to: string | null;
+        }>;
+    };
+};
+
+export type SetTerritoryProductRulesMutationVariables = Exact<{
+    territoryId: Scalars['ID']['input'];
+    rules: Array<TerritoryProductRuleInput> | TerritoryProductRuleInput;
+    validFrom?: InputMaybe<Scalars['String']['input']>;
+}>;
+
+export type SetTerritoryProductRulesMutation = {
+    setTerritoryProductRules: Array<{
+        id: string;
+        exclude: boolean;
+        validFrom: string;
+        validTo: string | null;
+        filter: {
+            collectionIds: Array<string> | null;
+            manufacturerIds: Array<string> | null;
+            properties: Array<Array<string>> | null;
+            namePart: string | null;
+            productIds: Array<string> | null;
+        };
+    }>;
+};
+
+export type TerritoryRangeCollectionsQueryVariables = Exact<{
+    options?: InputMaybe<CollectionListOptions>;
+}>;
+
+export type TerritoryRangeCollectionsQuery = {
+    collections: {
+        totalItems: number;
+        items: Array<{
+            id: string;
+            name: string;
+            breadcrumbs: Array<{ id: string; name: string }>;
+        }>;
+    };
+};
+
+export type TerritoryRangeFacetsQueryVariables = Exact<{ [key: string]: never }>;
+
+export type TerritoryRangeFacetsQuery = {
+    facets: {
+        items: Array<{ id: string; name: string; values: Array<{ id: string; name: string }> }>;
+    };
+};
+
+export type TerritoryRangeProductsQueryVariables = Exact<{
+    options?: InputMaybe<ProductListOptions>;
+}>;
+
+export type TerritoryRangeProductsQuery = {
+    products: {
+        items: Array<{
+            id: string;
+            name: string;
+            customFields: {
+                externalId: string | null;
+                manufacturer: { id: string; name: string | null } | null;
+            } | null;
+        }>;
+    };
+};
+
+export type TerritoryProductCoverageQueryVariables = Exact<{ [key: string]: never }>;
+
+export type TerritoryProductCoverageQuery = {
+    territoryProductCoverage: {
+        productTerritories: number;
+        openOverlap: number;
+        openLost: number;
+        openOverLimit: number;
+        controlledCounterparties: number;
+        activeProducts: number;
+        pairs: number;
+        pairsWithOneTerritory: number;
+        pairsWithoutTerritory: number;
+        coverageShare: number | null;
+    };
+};
+
+export type TerritoryProductViolationsQueryVariables = Exact<{
+    options?: InputMaybe<TerritoryProductViolationListOptions>;
+}>;
+
+export type TerritoryProductViolationsQuery = {
+    territoryProductViolations: {
+        totalItems: number;
+        items: Array<{
+            id: string;
+            type: string;
+            status: string;
+            territoryId: string;
+            territoryName: string;
+            otherTerritoryId: string | null;
+            otherTerritoryName: string | null;
+            counterpartyId: string | null;
+            counterpartyErpId: string | null;
+            counterpartyName: string | null;
+            productCount: number;
+            detectedAt: string;
+            resolvedAt: string | null;
+        }>;
+    };
+};
+
+export type RecheckTerritoryProductCoverageMutationVariables = Exact<{
+    territoryId: Scalars['ID']['input'];
+}>;
+
+export type RecheckTerritoryProductCoverageMutation = {
+    recheckTerritoryProductCoverage: Array<{ id: string }>;
 };
 
 export type TerritoryTransferFieldsFragment = {
@@ -20135,6 +20322,7 @@ export const TerritoryFieldsFragmentDoc = new TypedDocumentString(
   id
   uuid
   name
+  type
   departmentErpId
   channelId
   channelName
@@ -20147,6 +20335,38 @@ export const TerritoryFieldsFragmentDoc = new TypedDocumentString(
     `,
     { fragmentName: 'TerritoryFields' },
 ) as unknown as TypedDocumentString<TerritoryFieldsFragment, unknown>;
+export const TerritoryProductRuleFieldsFragmentDoc = new TypedDocumentString(
+    `
+    fragment TerritoryProductRuleFields on TerritoryProductRule {
+  id
+  exclude
+  validFrom
+  validTo
+  filter {
+    collectionIds
+    manufacturerIds
+    properties
+    namePart
+    productIds
+  }
+}
+    `,
+    { fragmentName: 'TerritoryProductRuleFields' },
+) as unknown as TypedDocumentString<TerritoryProductRuleFieldsFragment, unknown>;
+export const TerritoryProductConflictFieldsFragmentDoc = new TypedDocumentString(
+    `
+    fragment TerritoryProductConflictFields on TerritoryProductConflict {
+  counterpartyId
+  counterpartyErpId
+  otherTerritoryId
+  otherTerritoryName
+  products
+  from
+  to
+}
+    `,
+    { fragmentName: 'TerritoryProductConflictFields' },
+) as unknown as TypedDocumentString<TerritoryProductConflictFieldsFragment, unknown>;
 export const TerritoryTransferFieldsFragmentDoc = new TypedDocumentString(
     `
     fragment TerritoryTransferFields on TerritoryTransferRequest {
@@ -24938,6 +25158,7 @@ export const TerritoriesPageDocument = new TypedDocumentString(`
   id
   uuid
   name
+  type
   departmentErpId
   channelId
   channelName
@@ -24957,6 +25178,7 @@ export const TerritoryCardDocument = new TypedDocumentString(`
   id
   uuid
   name
+  type
   departmentErpId
   channelId
   channelName
@@ -25178,6 +25400,194 @@ export const CounterpartiesWithoutTerritoryDocument = new TypedDocumentString(`
     `) as unknown as TypedDocumentString<
     CounterpartiesWithoutTerritoryQuery,
     CounterpartiesWithoutTerritoryQueryVariables
+>;
+export const TerritoryProductRulesDocument = new TypedDocumentString(`
+    query TerritoryProductRules($territoryId: ID!, $includeClosed: Boolean) {
+  territoryProductRules(territoryId: $territoryId, includeClosed: $includeClosed) {
+    ...TerritoryProductRuleFields
+  }
+}
+    fragment TerritoryProductRuleFields on TerritoryProductRule {
+  id
+  exclude
+  validFrom
+  validTo
+  filter {
+    collectionIds
+    manufacturerIds
+    properties
+    namePart
+    productIds
+  }
+}`) as unknown as TypedDocumentString<
+    TerritoryProductRulesQuery,
+    TerritoryProductRulesQueryVariables
+>;
+export const PreviewTerritoryProductRulesDocument = new TypedDocumentString(`
+    query PreviewTerritoryProductRules($territoryId: ID!, $rules: [TerritoryProductRuleInput!]!, $validFrom: String) {
+  previewTerritoryProductRules(
+    territoryId: $territoryId
+    rules: $rules
+    validFrom: $validFrom
+  ) {
+    effectiveProducts
+    pairs
+    productsLimit
+    pairsLimit
+    overProductsLimit
+    overPairsLimit
+    conflictCount
+    conflicts {
+      ...TerritoryProductConflictFields
+    }
+  }
+}
+    fragment TerritoryProductConflictFields on TerritoryProductConflict {
+  counterpartyId
+  counterpartyErpId
+  otherTerritoryId
+  otherTerritoryName
+  products
+  from
+  to
+}`) as unknown as TypedDocumentString<
+    PreviewTerritoryProductRulesQuery,
+    PreviewTerritoryProductRulesQueryVariables
+>;
+export const SetTerritoryProductRulesDocument = new TypedDocumentString(`
+    mutation SetTerritoryProductRules($territoryId: ID!, $rules: [TerritoryProductRuleInput!]!, $validFrom: String) {
+  setTerritoryProductRules(
+    territoryId: $territoryId
+    rules: $rules
+    validFrom: $validFrom
+  ) {
+    ...TerritoryProductRuleFields
+  }
+}
+    fragment TerritoryProductRuleFields on TerritoryProductRule {
+  id
+  exclude
+  validFrom
+  validTo
+  filter {
+    collectionIds
+    manufacturerIds
+    properties
+    namePart
+    productIds
+  }
+}`) as unknown as TypedDocumentString<
+    SetTerritoryProductRulesMutation,
+    SetTerritoryProductRulesMutationVariables
+>;
+export const TerritoryRangeCollectionsDocument = new TypedDocumentString(`
+    query TerritoryRangeCollections($options: CollectionListOptions) {
+  collections(options: $options) {
+    items {
+      id
+      name
+      breadcrumbs {
+        id
+        name
+      }
+    }
+    totalItems
+  }
+}
+    `) as unknown as TypedDocumentString<
+    TerritoryRangeCollectionsQuery,
+    TerritoryRangeCollectionsQueryVariables
+>;
+export const TerritoryRangeFacetsDocument = new TypedDocumentString(`
+    query TerritoryRangeFacets {
+  facets(options: {take: 200}) {
+    items {
+      id
+      name
+      values {
+        id
+        name
+      }
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<
+    TerritoryRangeFacetsQuery,
+    TerritoryRangeFacetsQueryVariables
+>;
+export const TerritoryRangeProductsDocument = new TypedDocumentString(`
+    query TerritoryRangeProducts($options: ProductListOptions) {
+  products(options: $options) {
+    items {
+      id
+      name
+      customFields {
+        externalId
+        manufacturer {
+          id
+          name
+        }
+      }
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<
+    TerritoryRangeProductsQuery,
+    TerritoryRangeProductsQueryVariables
+>;
+export const TerritoryProductCoverageDocument = new TypedDocumentString(`
+    query TerritoryProductCoverage {
+  territoryProductCoverage {
+    productTerritories
+    openOverlap
+    openLost
+    openOverLimit
+    controlledCounterparties
+    activeProducts
+    pairs
+    pairsWithOneTerritory
+    pairsWithoutTerritory
+    coverageShare
+  }
+}
+    `) as unknown as TypedDocumentString<
+    TerritoryProductCoverageQuery,
+    TerritoryProductCoverageQueryVariables
+>;
+export const TerritoryProductViolationsDocument = new TypedDocumentString(`
+    query TerritoryProductViolations($options: TerritoryProductViolationListOptions) {
+  territoryProductViolations(options: $options) {
+    items {
+      id
+      type
+      status
+      territoryId
+      territoryName
+      otherTerritoryId
+      otherTerritoryName
+      counterpartyId
+      counterpartyErpId
+      counterpartyName
+      productCount
+      detectedAt
+      resolvedAt
+    }
+    totalItems
+  }
+}
+    `) as unknown as TypedDocumentString<
+    TerritoryProductViolationsQuery,
+    TerritoryProductViolationsQueryVariables
+>;
+export const RecheckTerritoryProductCoverageDocument = new TypedDocumentString(`
+    mutation RecheckTerritoryProductCoverage($territoryId: ID!) {
+  recheckTerritoryProductCoverage(territoryId: $territoryId) {
+    id
+  }
+}
+    `) as unknown as TypedDocumentString<
+    RecheckTerritoryProductCoverageMutation,
+    RecheckTerritoryProductCoverageMutationVariables
 >;
 export const TerritoryTransfersPageDocument = new TypedDocumentString(`
     query TerritoryTransfersPage($territoryId: ID!, $options: TerritoryTransferListOptions) {

@@ -46,6 +46,9 @@ const assignee = computed(() => {
             <MvStatusBadge :variant="TERRITORY_STATUS_VARIANT[status]">{{
                 t(`territories.status.${status}`)
             }}</MvStatusBadge>
+            <MvStatusBadge variant="info">{{
+                t(`territories.type.${territory.type === 'product' ? 'product' : 'primary'}`)
+            }}</MvStatusBadge>
         </div>
         <dl class="territory-header__facts">
             <div>

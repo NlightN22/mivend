@@ -10,6 +10,7 @@ import TerritoryAssigneesTab from '../../components/territories/TerritoryAssigne
 import TerritoryHeader from '../../components/territories/TerritoryHeader.vue';
 import { useAuthStore } from '../../stores/auth';
 import TerritoryMembersTab from '../../components/territories/TerritoryMembersTab.vue';
+import TerritoryRangeTab from '../../components/territories/TerritoryRangeTab.vue';
 import TerritoryTransfersTab from '../../components/territories/TerritoryTransfersTab.vue';
 
 const TerritoryJournalTab = defineAsyncComponent(
@@ -20,7 +21,7 @@ const TerritoryPlanTab = defineAsyncComponent(
     () => import('../../components/territories/TerritoryPlanTab.vue'),
 );
 
-const ALL_TABS = ['members', 'transfers', 'assignees', 'plan', 'journal'] as const;
+const ALL_TABS = ['members', 'range', 'transfers', 'assignees', 'plan', 'journal'] as const;
 type Tab = (typeof ALL_TABS)[number];
 
 const { t } = useI18n();
@@ -30,6 +31,9 @@ const card = useTerritoryCard(id);
 const authStore = useAuthStore();
 const tabs = computed(() =>
     ALL_TABS.filter(tab => {
+        const isProduct = card.territory.value?.type === 'product';
+        if (tab === 'range') return isProduct;
+        if (tab === 'transfers') return !isProduct;
         if (tab === 'plan') return authStore.hasPermission('ReadSalesPlans');
         if (tab === 'journal') return authStore.hasPermission('ReadChangeJournal');
         return true;
@@ -63,10 +67,16 @@ const { activeTab, selectTab } = useTabSync<Tab>(ALL_TABS, 'members');
             :territory-id="id"
             :channel-id="card.territory.value.channelId"
             :can-edit="card.territory.value.canEdit"
+            :territory-type="card.territory.value.type"
             @changed="card.reload"
         />
+        <TerritoryRangeTab
+            v-else-if="activeTab === 'range' && tabs.includes('range')"
+            :territory-id="id"
+            :can-edit="card.territory.value.canEdit"
+        />
         <TerritoryTransfersTab
-            v-else-if="activeTab === 'transfers'"
+            v-else-if="activeTab === 'transfers' && tabs.includes('transfers')"
             :territory-id="id"
             :can-edit="card.territory.value.canEdit"
             @changed="card.reload"

@@ -110,6 +110,7 @@ const rows = computed(() =>
         department: departmentName(item.departmentErpId),
         salesChannel: item.channelName,
         status: territoryStatusKey(item.status),
+        type: item.type === 'product' ? 'product' : 'primary',
         head: managerName(item.headAdministratorId),
         assignee: managerName(item.currentAssigneeId),
         members: item.currentMemberCount,
@@ -211,6 +212,7 @@ function applyView(state: TableViewState): void {
             />
         </template>
 
+        <template #cell-type="{ data }">{{ t(`territories.type.${(data as Row).type}`) }}</template>
         <template #cell-head="{ data }">{{ (data as Row).head || '—' }}</template>
         <template #cell-assignee="{ data }">{{ (data as Row).assignee || '—' }}</template>
         <template #cell-status="{ data }">

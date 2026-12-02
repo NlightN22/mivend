@@ -1,0 +1,102 @@
+fragment TerritoryProductRuleFields on TerritoryProductRule {
+    id
+    exclude
+    validFrom
+    validTo
+    filter {
+        collectionIds
+        manufacturerIds
+        properties
+        namePart
+        productIds
+    }
+}
+
+fragment TerritoryProductConflictFields on TerritoryProductConflict {
+    counterpartyId
+    counterpartyErpId
+    otherTerritoryId
+    otherTerritoryName
+    products
+    from
+    to
+}
+
+query TerritoryProductRules($territoryId: ID!, $includeClosed: Boolean) {
+    territoryProductRules(territoryId: $territoryId, includeClosed: $includeClosed) {
+        ...TerritoryProductRuleFields
+    }
+}
+
+query PreviewTerritoryProductRules(
+    $territoryId: ID!
+    $rules: [TerritoryProductRuleInput!]!
+    $validFrom: String
+) {
+    previewTerritoryProductRules(territoryId: $territoryId, rules: $rules, validFrom: $validFrom) {
+        effectiveProducts
+        pairs
+        productsLimit
+        pairsLimit
+        overProductsLimit
+        overPairsLimit
+        conflictCount
+        conflicts {
+            ...TerritoryProductConflictFields
+        }
+    }
+}
+
+mutation SetTerritoryProductRules(
+    $territoryId: ID!
+    $rules: [TerritoryProductRuleInput!]!
+    $validFrom: String
+) {
+    setTerritoryProductRules(territoryId: $territoryId, rules: $rules, validFrom: $validFrom) {
+        ...TerritoryProductRuleFields
+    }
+}
+
+query TerritoryRangeCollections($options: CollectionListOptions) {
+    collections(options: $options) {
+        items {
+            id
+            name
+            breadcrumbs {
+                id
+                name
+            }
+        }
+        totalItems
+    }
+}
+
+query TerritoryRangeFacets {
+    facets(options: { take: 200 }) {
+        # bounded: the admin-defined property directory, a small list
+        items {
+            id
+            name
+            values {
+                id
+                name
+            }
+        }
+    }
+}
+
+query TerritoryRangeProducts($options: ProductListOptions) {
+    products(options: $options) {
+        items {
+            id
+            name
+            customFields {
+                externalId
+                manufacturer {
+                    id
+                    name
+                }
+            }
+        }
+    }
+}

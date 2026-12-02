@@ -1,0 +1,41 @@
+query TerritoryProductCoverage {
+    territoryProductCoverage {
+        productTerritories
+        openOverlap
+        openLost
+        openOverLimit
+        controlledCounterparties
+        activeProducts
+        pairs
+        pairsWithOneTerritory
+        pairsWithoutTerritory
+        coverageShare
+    }
+}
+
+query TerritoryProductViolations($options: TerritoryProductViolationListOptions) {
+    territoryProductViolations(options: $options) {
+        items {
+            id
+            type
+            status
+            territoryId
+            territoryName
+            otherTerritoryId
+            otherTerritoryName
+            counterpartyId
+            counterpartyErpId
+            counterpartyName
+            productCount
+            detectedAt
+            resolvedAt
+        }
+        totalItems
+    }
+}
+
+mutation RecheckTerritoryProductCoverage($territoryId: ID!) {
+    recheckTerritoryProductCoverage(territoryId: $territoryId) {
+        id
+    }
+}

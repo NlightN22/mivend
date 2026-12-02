@@ -34,6 +34,17 @@ describe('useNavItems', () => {
         expect(sheet).not.toContain('Settings');
     });
 
+    it('lists the product coverage next to the counterparty coverage only with ReadTerritories', () => {
+        granted.clear();
+        expect(flatLabels().sidebar).not.toContain('Product coverage');
+        expect(flatLabels().sheet).not.toContain('Product coverage');
+        granted.add('ReadTerritories');
+        for (const labels of [flatLabels().sidebar, flatLabels().sheet]) {
+            expect(labels).toContain('Product coverage');
+            expect(labels).toContain('Coverage and control');
+        }
+    });
+
     it('lists Analytics in both menus only with ReadAnalytics', () => {
         granted.clear();
         expect(flatLabels().sidebar).not.toContain('Analytics');

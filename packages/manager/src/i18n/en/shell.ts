@@ -11,6 +11,7 @@ export default {
         salesPlans: 'Sales plans',
         territories: 'Territories',
         territoryCoverage: 'Coverage and control',
+        territoryProductCoverage: 'Product coverage',
         approvals: 'Approvals',
         team: 'Team',
         bulkOperations: 'Bulk operations',

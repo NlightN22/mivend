@@ -1,0 +1,137 @@
+import { adminApi } from './client';
+import {
+    PreviewTerritoryProductRulesDocument,
+    SetTerritoryProductRulesDocument,
+    TerritoryProductRulesDocument,
+    TerritoryRangeCollectionsDocument,
+    TerritoryRangeFacetsDocument,
+    TerritoryRangeProductsDocument,
+    type TerritoryProductRuleInput,
+} from './generated/graphql';
+import type { TerritoryRuleItem, TerritoryRulesPreview } from './territoryProductRules';
+
+export interface RangeOption {
+    id: string;
+    label: string;
+}
+
+export interface RangeFacet {
+    id: string;
+    name: string;
+    values: Array<{ id: string; name: string }>;
+}
+
+export interface RangeProduct extends RangeOption {
+    code: string;
+    manufacturer: RangeOption | null;
+}
+
+const SEARCH_TAKE = 30;
+
+export async function fetchTerritoryRules(
+    territoryId: string,
+    includeClosed = false,
+): Promise<TerritoryRuleItem[]> {
+    return (await adminApi(TerritoryProductRulesDocument, { territoryId, includeClosed }))
+        .territoryProductRules;
+}
+
+export async function previewTerritoryRules(
+    territoryId: string,
+    rules: TerritoryProductRuleInput[],
+    validFrom: string,
+): Promise<TerritoryRulesPreview> {
+    return (
+        await adminApi(PreviewTerritoryProductRulesDocument, {
+            territoryId,
+            rules,
+            validFrom: validFrom || undefined,
+        })
+    ).previewTerritoryProductRules;
+}
+
+export async function setTerritoryRules(
+    territoryId: string,
+    rules: TerritoryProductRuleInput[],
+    validFrom: string,
+): Promise<void> {
+    await adminApi(SetTerritoryProductRulesDocument, {
+        territoryId,
+        rules,
+        validFrom: validFrom || undefined,
+    });
+}
+
+// The root collection comes first in the breadcrumbs and carries no information.
+const collectionPath = (breadcrumbs: Array<{ name: string }>): string =>
+    breadcrumbs
+        .slice(1)
+        .map(b => b.name)
+        .join(' › ');
+
+export async function searchCollections(search: string): Promise<RangeOption[]> {
+    const { collections } = await adminApi(TerritoryRangeCollectionsDocument, {
+        options: { filter: { name: { contains: search } }, take: SEARCH_TAKE },
+    });
+    return collections.items.map(c => ({
+        id: c.id,
+        label: collectionPath(c.breadcrumbs) || c.name,
+    }));
+}
+
+export async function collectionsByIds(ids: string[]): Promise<RangeOption[]> {
+    if (!ids.length) return [];
+    const { collections } = await adminApi(TerritoryRangeCollectionsDocument, {
+        options: { filter: { id: { in: ids } }, take: ids.length },
+    });
+    return collections.items.map(c => ({
+        id: c.id,
+        label: collectionPath(c.breadcrumbs) || c.name,
+    }));
+}
+
+export async function fetchRangeFacets(): Promise<RangeFacet[]> {
+    return (await adminApi(TerritoryRangeFacetsDocument)).facets.items;
+}
+
+const toProduct = (p: {
+    id: string;
+    name: string;
+    customFields: {
+        externalId: string | null;
+        manufacturer: { id: string; name: string | null } | null;
+    } | null;
+}): RangeProduct => ({
+    id: p.id,
+    label: p.name,
+    code: p.customFields?.externalId ?? '',
+    manufacturer: p.customFields?.manufacturer
+        ? {
+              id: p.customFields.manufacturer.id,
+              label: p.customFields.manufacturer.name ?? `#${p.customFields.manufacturer.id}`,
+          }
+        : null,
+});
+
+export async function searchProducts(search: string): Promise<RangeProduct[]> {
+    const { products } = await adminApi(TerritoryRangeProductsDocument, {
+        options: {
+            filter: {
+                name: { contains: search },
+                externalId: { contains: search },
+                sku: { contains: search },
+            },
+            filterOperator: 'OR',
+            take: SEARCH_TAKE,
+        },
+    });
+    return products.items.map(toProduct);
+}
+
+export async function productsByIds(ids: string[]): Promise<RangeProduct[]> {
+    if (!ids.length) return [];
+    const { products } = await adminApi(TerritoryRangeProductsDocument, {
+        options: { filter: { id: { in: ids } }, take: ids.length },
+    });
+    return products.items.map(toProduct);
+}

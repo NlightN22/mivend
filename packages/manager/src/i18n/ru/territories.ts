@@ -1,7 +1,9 @@
 export default {
     page: { breadcrumb: 'Территории', title: 'Территории' },
     status: { active: 'Действует', closed: 'Закрыта' },
+    type: { primary: 'Основная', product: 'Товарная' },
     tabs: {
+        range: 'Ассортимент',
         members: 'Клиенты',
         transfers: 'Передачи',
         assignees: 'Ответственные',
@@ -23,6 +25,7 @@ export default {
             department: 'Подразделение',
             channel: 'Канал',
             status: 'Статус',
+            type: 'Тип',
             head: 'Руководитель',
             assignee: 'Ответственный',
             members: 'Клиентов',
@@ -117,7 +120,6 @@ export default {
         breadcrumb: 'Территории',
         title: 'Покрытие и контроль',
         withoutTitle: 'Без территории',
-        noDepartment: 'Без подразделения',
         cardCaption: 'Клиентов: {total}, с территорией: {covered}',
         noCards:
             'Контролируемых групп пока нет. Выберите их в системных настройках, «Каналы продаж».',
@@ -172,6 +174,7 @@ export default {
         save: 'Сохранить',
     },
     create: {
+        productHint: 'Ассортимент товарной территории задаётся в её карточке после создания.',
         title: 'Создать территорию',
         departmentPlaceholder: 'Выберите подразделение',
         noAssignee: 'Без ответственного',

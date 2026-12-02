@@ -13,6 +13,7 @@ const shell: typeof en = {
         salesPlans: 'Планы продаж',
         territories: 'Территории',
         territoryCoverage: 'Покрытие и контроль',
+        territoryProductCoverage: 'Товарное покрытие',
         approvals: 'Согласования',
         team: 'Команда',
         bulkOperations: 'Массовые операции',

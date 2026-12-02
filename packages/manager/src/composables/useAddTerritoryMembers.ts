@@ -2,6 +2,7 @@ import { ref, type Ref } from 'vue';
 import { useDebouncedSearch, type DebouncedSearch } from './useDebouncedSearch';
 import { fetchCustomersPage, type CustomerListItem } from '../api/customers';
 import { addTerritoryMembers, isIsoDay } from '../api/territories';
+import { serverMessage } from '../api/territoryProductRules';
 
 export interface AddTerritoryMembersState {
     search: DebouncedSearch<CustomerListItem[]>;
@@ -10,6 +11,7 @@ export interface AddTerritoryMembersState {
     dateInvalid: Ref<boolean>;
     saving: Ref<boolean>;
     saveFailed: Ref<boolean>;
+    saveMessage: Ref<string>;
     toggle: (customer: CustomerListItem) => void;
     submit: () => Promise<boolean>;
 }
@@ -26,6 +28,7 @@ export function useAddTerritoryMembers(territoryId: Ref<string>): AddTerritoryMe
     const dateInvalid = ref(false);
     const saving = ref(false);
     const saveFailed = ref(false);
+    const saveMessage = ref('');
 
     function toggle(customer: CustomerListItem): void {
         const next = new Map(picked.value);
@@ -35,6 +38,7 @@ export function useAddTerritoryMembers(territoryId: Ref<string>): AddTerritoryMe
 
     async function submit(): Promise<boolean> {
         saveFailed.value = false;
+        saveMessage.value = '';
         dateInvalid.value = validFrom.value !== '' && !isIsoDay(validFrom.value);
         if (dateInvalid.value || picked.value.size === 0) return false;
         saving.value = true;
@@ -48,11 +52,22 @@ export function useAddTerritoryMembers(territoryId: Ref<string>): AddTerritoryMe
         } catch (e) {
             console.warn('[territories] could not add the members:', e);
             saveFailed.value = true;
+            saveMessage.value = serverMessage(e);
             return false;
         } finally {
             saving.value = false;
         }
     }
 
-    return { search, picked, validFrom, dateInvalid, saving, saveFailed, toggle, submit };
+    return {
+        search,
+        picked,
+        validFrom,
+        dateInvalid,
+        saving,
+        saveFailed,
+        saveMessage,
+        toggle,
+        submit,
+    };
 }

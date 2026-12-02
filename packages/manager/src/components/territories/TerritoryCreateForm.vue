@@ -29,6 +29,12 @@ const channelOptions = computed(() => [
     { value: '', label: t('territories.create.channelPlaceholder') },
     ...form.channels.value.map(c => ({ value: c.id, label: c.name })),
 ]);
+const typeOptions = computed(() =>
+    (['primary', 'product'] as const).map(value => ({
+        value,
+        label: t(`territories.type.${value}`),
+    })),
+);
 const assigneeOptions = computed(() => [
     { value: '', label: t('territories.create.noAssignee') },
     ...candidates.value,
@@ -48,6 +54,12 @@ const required = (flag: boolean, key: string): string | undefined =>
             >
                 <MvInput v-model="form.name.value" />
             </MvFormField>
+            <MvFormField :label="t('territories.list.columns.type')">
+                <MvSelect v-model="form.type.value" :options="typeOptions" />
+            </MvFormField>
+            <MvNotice v-if="form.type.value === 'product'" variant="info">{{
+                t('territories.create.productHint')
+            }}</MvNotice>
             <MvFormField
                 :label="t('territories.list.columns.department')"
                 required

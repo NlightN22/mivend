@@ -1,0 +1,81 @@
+<script setup lang="ts">
+import { useI18n } from 'vue-i18n';
+import { useAuthStore } from '../../stores/auth';
+import { useTerritoryProductCoverage } from '../../composables/useTerritoryProductCoverage';
+import ProductCoverageCards from '../../components/territories/ProductCoverageCards.vue';
+import ProductViolationsTable from '../../components/territories/ProductViolationsTable.vue';
+
+const { t } = useI18n();
+const authStore = useAuthStore();
+const state = useTerritoryProductCoverage();
+</script>
+
+<template>
+    <div class="product-coverage-page">
+        <div class="product-coverage-page__header">
+            <div class="product-coverage-page__breadcrumb">
+                {{ t('territoryProduct.productCoverage.breadcrumb') }}
+            </div>
+            <h1 class="product-coverage-page__title">
+                {{ t('territoryProduct.productCoverage.title') }}
+            </h1>
+            <p class="product-coverage-page__hint">
+                {{ t('territoryProduct.productCoverage.hint') }}
+            </p>
+        </div>
+        <ProductCoverageCards
+            :coverage="state.coverage.value"
+            :failed="state.coverageFailed.value"
+            @retry="state.reloadCoverage"
+        />
+        <h2 class="product-coverage-page__subtitle">
+            {{ t('territoryProduct.productCoverage.violationsTitle') }}
+        </h2>
+        <ProductViolationsTable
+            :state="state"
+            :administrator-id="authStore.administrator?.id ?? 'anonymous'"
+        />
+    </div>
+</template>
+
+<style scoped>
+.product-coverage-page {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.product-coverage-page__breadcrumb {
+    color: var(--app-text-grey);
+    font-size: 13px;
+    margin-bottom: 6px;
+}
+
+.product-coverage-page__title {
+    margin: 0;
+    font-size: 28px;
+    letter-spacing: -0.03em;
+}
+
+.product-coverage-page__hint {
+    margin: 6px 0 0;
+    color: var(--app-text-body2);
+    font-size: 14px;
+    max-width: 720px;
+}
+
+.product-coverage-page__subtitle {
+    margin: 8px 0 0;
+    font-size: 18px;
+}
+
+@media (max-width: 800px) {
+    .product-coverage-page__breadcrumb {
+        display: none;
+    }
+
+    .product-coverage-page__title {
+        font-size: 22px;
+    }
+}
+</style>

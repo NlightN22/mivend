@@ -16,7 +16,12 @@ import TerritoryFillDialog from './TerritoryFillDialog.vue';
 import TerritoryTransferDialog from './TerritoryTransferDialog.vue';
 import { buildMemberColumns } from './territoryMemberColumns';
 
-const props = defineProps<{ territoryId: string; channelId: string; canEdit: boolean }>();
+const props = defineProps<{
+    territoryId: string;
+    channelId: string;
+    canEdit: boolean;
+    territoryType: string;
+}>();
 const emit = defineEmits<{ changed: [] }>();
 const { t } = useI18n();
 
@@ -115,7 +120,7 @@ watch(
                 t('territories.members.add')
             }}</MvButton>
         </template>
-        <template #selection-actions>
+        <template v-if="territoryType !== 'product'" #selection-actions>
             <MvButton variant="secondary" @click="transferring = true">{{
                 t('territories.members.transfer')
             }}</MvButton>

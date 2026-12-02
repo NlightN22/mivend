@@ -14,7 +14,13 @@ const statusOptions = (): { value: string; label: string }[] =>
         label: tr(`territories.status.${territoryStatusKey(key)}`),
     }));
 
-// Widths sum 1120; the picker options of department, channel and assignee are injected by the table.
+const typeOptions = (): { value: string; label: string }[] =>
+    (['primary', 'product'] as const).map(value => ({
+        value,
+        label: tr(`territories.type.${value}`),
+    }));
+
+// Widths sum 1250; the picker options of department, channel and assignee are injected by the table.
 export function buildTerritoryColumns(): AdvancedDataTableColumn[] {
     return [
         {
@@ -29,6 +35,17 @@ export function buildTerritoryColumns(): AdvancedDataTableColumn[] {
             filterType: 'string',
             filterOperators: [...TEXT_OPERATORS],
             mobile: { primary: true },
+        },
+        {
+            field: 'type',
+            header: col('type'),
+            width: 130,
+            minWidth: 120,
+            priority: 7,
+            filterConfig: NOT_FILTERED,
+            filterType: 'select',
+            filterOptions: typeOptions(),
+            filterOperators: ['in', 'notIn'],
         },
         {
             field: 'department',

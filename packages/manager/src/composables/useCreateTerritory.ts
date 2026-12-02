@@ -8,6 +8,7 @@ import { createTerritory, isIsoDay } from '../api/territories';
 export interface CreateTerritoryForm {
     departments: Ref<DepartmentOption[]>;
     name: Ref<string>;
+    type: Ref<'primary' | 'product'>;
     departmentErpId: Ref<string>;
     channels: Ref<SalesChannel[]>;
     channelId: Ref<string>;
@@ -25,6 +26,7 @@ export function useCreateTerritory(): CreateTerritoryForm {
     const router = useRouter();
     const departments = ref<DepartmentOption[]>([]);
     const name = ref('');
+    const type = ref<'primary' | 'product'>('primary');
     const departmentErpId = ref('');
     const channels = ref<SalesChannel[]>([]);
     const channelId = ref('');
@@ -68,13 +70,18 @@ export function useCreateTerritory(): CreateTerritoryForm {
         try {
             const id = await createTerritory({
                 name: name.value.trim(),
+                type: type.value,
                 departmentErpId: departmentErpId.value,
                 channelId: channelId.value,
                 headAdministratorId: headId.value || undefined,
                 assigneeAdministratorId: assigneeId.value || undefined,
                 validFrom: assigneeId.value && validFrom.value ? validFrom.value : undefined,
             });
-            await router.push({ path: `/territories/${id}`, query: { fill: '1' } });
+            await router.push(
+                type.value === 'product'
+                    ? { path: `/territories/${id}`, query: { tab: 'range' } }
+                    : { path: `/territories/${id}`, query: { fill: '1' } },
+            );
         } catch (e) {
             console.warn('[territories] could not create the territory:', e);
             submitFailed.value = true;
@@ -86,6 +93,7 @@ export function useCreateTerritory(): CreateTerritoryForm {
     return {
         departments,
         name,
+        type,
         departmentErpId,
         channels,
         channelId,

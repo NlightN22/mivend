@@ -122,6 +122,12 @@ export const router = createRouter({
                     meta: { requiresAuth: true },
                 },
                 {
+                    path: 'territory-product-coverage',
+                    name: 'territory-product-coverage',
+                    component: () => import('../pages/territories/ProductCoveragePage.vue'),
+                    meta: { requiresAuth: true },
+                },
+                {
                     path: 'territories/new',
                     name: 'territory-create',
                     component: () => import('../pages/territories/TerritoryCreatePage.vue'),

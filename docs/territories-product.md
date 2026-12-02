@@ -1,7 +1,7 @@
 # Territories: primary and product responsibility (concept)
 
-Concept and business rules, plus the technical design of #446. It extends `docs/territories.md`. Status: slices 1 and 2 (server) are
-built; slices 3-4 are open. The slices are listed under Design and must keep the principles below.
+Concept and business rules, plus the technical design of #446. It extends `docs/territories.md`. Status: slices 1 and 2 (server) and
+slice 3 (portal) are built; slice 4 is open. The slices are listed under Design and must keep the principles below.
 
 ## Situation
 
@@ -195,6 +195,18 @@ coverage cards do). Responsible = the product slice of today if one exists, else
 responsible = primary counterparties x products + slices of counterparties without a primary territory; the rest have none
 (a slice and a primary never double count). Computed by aggregate SQL, never by enumerating the pairs; kept apart from the
 counterparty coverage cards. The KPI "outside the plan" needs plans and is not in this slice (slice 4).
+
+### Slice 3: what is built
+
+- Create form: type choice; a product territory opens on the Range tab after creation. List: Type column and filter.
+- Card of a product territory: Range tab (rules summary, editor, debounced preview with the limit state, Save gated by the
+  preview), no Transfers tab; members of a product territory are not offered a transfer. The page "Product coverage"
+  (`/territory-product-coverage`): KPI cards from `territoryProductCoverage`, the violations list (server paging, sort and
+  filters by type, status, territory and detected date) and a per-territory Recheck behind `EditTerritories`; type and status
+  labels are translated by code.
+- Pickers use existing admin queries (`collections`, `facets`, `products`); the server has no lookup of manufacturers, so
+  a brand is picked from the brands of matching products and a saved brand shows its id until it is seen again. Needs a
+  catalogue read right besides the territory rights.
 
 ### Slices
 

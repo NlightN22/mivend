@@ -2,6 +2,7 @@ fragment TerritoryFields on Territory {
     id
     uuid
     name
+    type
     departmentErpId
     channelId
     channelName

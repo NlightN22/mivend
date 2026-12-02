@@ -149,6 +149,17 @@ general director; nothing for a manager), not the counterparty visibility scope.
 counterparty's last record in the channel ended, or from its creation. The list uses the shared list filter engine
 (`name`, `groupName`, `daysWithout`). With no active channel the pages say so and link to the directory.
 
+## Product territories in the portal
+
+Details and the server design: `territories-product.md`. The create form has a type choice (primary by default, product); a
+product territory is told its range is set on the card, which it opens on the Range tab. The list has a Type column and a
+type filter in the shared filter builder. A product territory card shows a Range tab (primary cards do not) and no Transfers
+tab or transfer action. The Range tab lists the saved rules (including or excluding, a summary of the filter, the period)
+and an editor with pickers for groups, brands, properties, a name part and explicit products, an end day per rule and the
+day the change starts. A debounced preview shows the effective products, the pairs, the limits and the conflicts; Save is
+off while the preview is pending, over a limit or in conflict. Adding members shows the server's conflict message. The page
+"Product coverage" (`/territory-product-coverage`, `ReadTerritories`) is separate from "Coverage and control".
+
 ## Escalation
 
 The external Work service owns the task, the head lookup and the escalation (to the general director after its
