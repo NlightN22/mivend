@@ -27,6 +27,9 @@ export const EXCLUDED_ENTITIES: Readonly<Record<string, string>> = {
     SyncProcessedEvent: TRANSPORT,
     IntegrationOutboxEntry: TRANSPORT,
     IntegrationInboxEvent: TRANSPORT,
+    ErpPropertyRelinkQueue: TRANSPORT,
+    ErpPropertyValueSet:
+        'raw property value set per product (tens of thousands of rows, rewritten by every ERP event)',
     IncomingPaymentEvent: TRANSPORT,
     IdempotencyKey: 'idempotency bookkeeping of payment calls',
     KafkaConsumerStatus: 'consumer status mirror, rewritten continuously',
@@ -227,6 +230,8 @@ export const JOURNALED_ENTITIES: readonly string[] = [
     'ProductPhoto',
     'ProductVariantBarcode',
     'ProductManufacturerCode',
+    'ErpProperty',
+    'ErpPropertyValue',
     'UnitRecord',
     'RegionRecord',
     'ProductGroupErp',

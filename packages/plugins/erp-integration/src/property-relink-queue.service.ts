@@ -1,19 +1,15 @@
 import { Injectable } from '@nestjs/common';
+import type { ID } from '@vendure/common/lib/shared-types';
 import { Logger, RequestContext, TransactionalConnection } from '@vendure/core';
 import { ctxQuery, ctxQueryBounded } from 'shared';
 
+import { ErpPropertyRelinkQueue } from './entities/erp-property-relink-queue.entity';
 import { PropertyFacetLinkService } from './property-facet-link.service';
 import { LIST_READ_CEILING } from './read-ceilings';
 import { loggerCtx } from './types';
 
 export const RELINK_BATCH_SIZE = 200;
 const MAX_QUIET_ATTEMPTS = 10;
-
-interface QueueRow {
-    id: number;
-    ownerId: string;
-    version: number;
-}
 
 // A definition change only records which owners to recompute (one set-based statement); the
 // scheduled drain recomputes them in batches, so a popular value never blocks an inbox row.
@@ -36,14 +32,14 @@ export class PropertyRelinkQueueService {
     }
 
     async drain(ctx: RequestContext, limit = RELINK_BATCH_SIZE): Promise<number> {
-        const rows = await ctxQuery<QueueRow[]>(
-            this.connection,
-            ctx,
-            // unbounded-ok: the LIMIT is the batch size
-            `SELECT id, "ownerId", version FROM erp_property_relink_queue
-              WHERE "nextAttemptAt" <= now() ORDER BY "nextAttemptAt", id LIMIT $1`,
-            [limit],
-        );
+        const rows = await this.connection
+            .getRepository(ctx, ErpPropertyRelinkQueue)
+            .createQueryBuilder('q')
+            .where('q.nextAttemptAt <= now()')
+            .orderBy('q.nextAttemptAt', 'ASC')
+            .addOrderBy('q.id', 'ASC')
+            .take(limit)
+            .getMany();
         let done = 0;
         for (const row of rows) {
             try {
@@ -66,7 +62,7 @@ export class PropertyRelinkQueueService {
     // A failing owner waits attempts^2 minutes (at most 6 hours) so it never starves the rest.
     private async backOff(
         ctx: RequestContext,
-        id: number,
+        id: ID,
         ownerId: string,
         error: unknown,
     ): Promise<void> {
