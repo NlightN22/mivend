@@ -154,6 +154,7 @@ watch([orderId, reservations], () => {
             :state="order.customFields.approvalState"
             :reason="order.customFields.approvalReason"
             :detail="order.customFields.approvalDetail"
+            @changed="data.reload"
         />
 
         <OrderPrepaymentRequest

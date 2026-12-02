@@ -5348,6 +5348,8 @@ export type Mutation = {
     requeueFailedIntegrationOutbox: Scalars['Int']['output'];
     resendAdministratorPasswordReset: Scalars['Boolean']['output'];
     resendEmailConfirmation: Scalars['Boolean']['output'];
+    /** Staff action: resends the failed approval request of an order as the next version; needs ConfirmOrder. False when nothing failed. */
+    resendOrderApprovalRequest: Scalars['Boolean']['output'];
     resetAdministratorPassword: ResetAdministratorPasswordResult;
     resetCheckPolicyOverride: Scalars['Boolean']['output'];
     /** Marks an open ErpReconciliationIssue as resolved by a human, with a required free-text resolution note — never auto-resolved. */
@@ -6428,6 +6430,10 @@ export type MutationResendAdministratorPasswordResetArgs = {
 
 export type MutationResendEmailConfirmationArgs = {
     customerId: Scalars['ID']['input'];
+};
+
+export type MutationResendOrderApprovalRequestArgs = {
+    orderId: Scalars['ID']['input'];
 };
 
 export type MutationResetAdministratorPasswordArgs = {
@@ -16042,6 +16048,12 @@ export type OrderAnalyticsFilterValuesQuery = {
     };
 };
 
+export type ResendOrderApprovalRequestMutationVariables = Exact<{
+    orderId: Scalars['ID']['input'];
+}>;
+
+export type ResendOrderApprovalRequestMutation = { resendOrderApprovalRequest: boolean };
+
 export type CancelOrderAsStaffMutationVariables = Exact<{
     orderId: Scalars['ID']['input'];
 }>;
@@ -22256,6 +22268,14 @@ export const OrderAnalyticsFilterValuesDocument = new TypedDocumentString(`
     `) as unknown as TypedDocumentString<
     OrderAnalyticsFilterValuesQuery,
     OrderAnalyticsFilterValuesQueryVariables
+>;
+export const ResendOrderApprovalRequestDocument = new TypedDocumentString(`
+    mutation ResendOrderApprovalRequest($orderId: ID!) {
+  resendOrderApprovalRequest(orderId: $orderId)
+}
+    `) as unknown as TypedDocumentString<
+    ResendOrderApprovalRequestMutation,
+    ResendOrderApprovalRequestMutationVariables
 >;
 export const CancelOrderAsStaffDocument = new TypedDocumentString(`
     mutation CancelOrderAsStaff($orderId: ID!) {

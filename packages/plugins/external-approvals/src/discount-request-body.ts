@@ -23,7 +23,8 @@ export interface DiscountApprovalBody {
 
 // Work recomputes the percent from the prices it receives, so it is derived from the same rounded decimals.
 export function percentOf(referencePrice: number, effectivePrice: number): number {
-    return Math.round(((referencePrice - effectivePrice) / referencePrice) * 10000) / 100;
+    const percent = Math.round(((referencePrice - effectivePrice) / referencePrice) * 10000) / 100;
+    return Math.min(100, Math.max(0.01, percent));
 }
 
 export function buildDiscountRequestBody(
@@ -36,7 +37,7 @@ export function buildDiscountRequestBody(
         .sort((a, b) => Number(a.lineId) - Number(b.lineId))
         .map(l => {
             const referencePrice = kopecksToDecimal(l.reference);
-            const effectivePrice = kopecksToDecimal(l.effective);
+            const effectivePrice = Math.max(0, kopecksToDecimal(l.effective));
             return {
                 lineId: l.lineId,
                 productErpId: l.productErpId,

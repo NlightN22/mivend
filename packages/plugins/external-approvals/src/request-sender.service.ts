@@ -26,9 +26,29 @@ export class RequestSenderService {
         const rows = await this.outbox.claimDue(ctx, new Date(), BATCH_SIZE, LEASE_MS);
         for (const row of rows) {
             const outcome = await this.send(row);
-            await this.outbox.record(ctx, row, planOutcome(row, outcome, new Date()));
+            const plan = planOutcome(row, outcome, new Date());
+            await this.outbox.record(ctx, row, plan);
+            if (plan.status === 'failed') this.reportFailure(row, plan.httpStatus, plan.lastError);
         }
         return { claimed: rows.length };
+    }
+
+    private reportFailure(
+        row: ClaimedRequest,
+        httpStatus: number | null,
+        error: string | null,
+    ): void {
+        Logger.error(
+            JSON.stringify({
+                event: 'approval-request-failed',
+                requestNumber: row.number,
+                approvalType: row.approvalType,
+                orderUuid: row.orderUuid,
+                httpStatus,
+                error,
+            }),
+            loggerCtx,
+        );
     }
 
     private async send(row: ClaimedRequest): Promise<ApprovalsOutcome> {

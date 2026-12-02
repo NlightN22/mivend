@@ -31,7 +31,7 @@ export class SqlRequestOutbox {
                     SET status = 'sent', "nextRetryAt" = $3, "updatedAt" = now()
                    FROM due WHERE r.id = due.id
                  RETURNING r.id, r."orderId", r."orderUuid", r."idempotencyKey",
-                           r."requestBody", r."retryCount", r."firstFailedAt")
+                           r.number, r."approvalType", r."requestBody", r."retryCount", r."firstFailedAt")
                  SELECT * FROM claimed`,
                 [now, limit, new Date(now.getTime() + leaseMs)],
             ),

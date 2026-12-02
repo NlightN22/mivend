@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { MvPanel, MvStatusBadge } from '@mivend/ui-kit';
+import { MvButton, MvPanel, MvStatusBadge, notify } from '@mivend/ui-kit';
 import {
     approvalStateLabelKey,
     approvalHintKey,
@@ -10,17 +10,22 @@ import {
     isApprovalCardVisible,
     isDiscountApprovalReason,
     isFloorApprovalReason,
+    rejectedRequestReason,
 } from '../../api/externalApprovalView';
 import { fetchOrderApprovalItem } from '../../api/externalApprovalList';
+import { resendApprovalRequest } from '../../api/orderApprovalResend';
+import { useAuthStore } from '../../stores/auth';
 import ApprovalServiceLink from '../approvals/ApprovalServiceLink.vue';
 
 const { t } = useI18n();
+const authStore = useAuthStore();
 const props = defineProps<{
     orderId: string;
     state: string | null;
     reason: string | null;
     detail: string | null;
 }>();
+const emit = defineEmits<{ changed: [] }>();
 const approvalUrl = ref<string | null>(null);
 watch(
     () => [props.orderId, props.state] as const,
@@ -31,6 +36,33 @@ watch(
     },
     { immediate: true },
 );
+const requestFailed = computed(
+    () => props.state === 'NEEDS_MANAGER_DECISION' && props.reason === 'REQUEST_FAILED',
+);
+const notAcceptedReason = computed(() =>
+    requestFailed.value ? rejectedRequestReason(props.detail) : null,
+);
+const canResend = computed(() => requestFailed.value && authStore.hasPermission('ConfirmOrder'));
+const resending = ref(false);
+
+async function resend(): Promise<void> {
+    resending.value = true;
+    try {
+        await resendApprovalRequest(props.orderId);
+        notify(t('externalApprovals.order.resent'), 'success');
+        emit('changed');
+    } catch (e) {
+        notify(e instanceof Error ? e.message : t('externalApprovals.order.resendFailed'), 'error');
+    } finally {
+        resending.value = false;
+    }
+}
+
+const hintKey = computed(() =>
+    requestFailed.value
+        ? 'externalApprovals.order.hintRequestFailed'
+        : approvalHintKey(props.state ?? ''),
+);
 const reasonView = computed(() => (props.reason ? approvalReasonView(props.reason) : null));
 </script>
 
@@ -40,7 +72,7 @@ const reasonView = computed(() => (props.reason ? approvalReasonView(props.reaso
             <MvStatusBadge :variant="approvalStateVariant(state ?? '')">{{
                 t(approvalStateLabelKey(state ?? ''))
             }}</MvStatusBadge>
-            <span class="external-approval__hint">{{ t(approvalHintKey(state ?? '')) }}</span>
+            <span class="external-approval__hint">{{ t(hintKey) }}</span>
         </p>
         <p v-if="isFloorApprovalReason(reason)" class="external-approval__reason">
             <span class="external-approval__hint">{{ t('externalApprovals.order.kind') }}</span>
@@ -55,9 +87,19 @@ const reasonView = computed(() => (props.reason ? approvalReasonView(props.reaso
                 <span class="external-approval__hint">{{
                     t('externalApprovals.order.reason')
                 }}</span>
-                {{ reasonView.key ? t(reasonView.key) : reasonView.text }}
-                <span v-if="detail" class="external-approval__hint">{{ detail }}</span>
+                <template v-if="notAcceptedReason !== null">{{
+                    t('externalApprovals.order.notAccepted', { reason: notAcceptedReason })
+                }}</template>
+                <template v-else>
+                    {{ reasonView.key ? t(reasonView.key) : reasonView.text }}
+                    <span v-if="detail" class="external-approval__hint">{{ detail }}</span>
+                </template>
             </span>
+        </p>
+        <p v-if="canResend" class="external-approval__reason">
+            <MvButton :disabled="resending" @click="resend">{{
+                t('externalApprovals.order.resend')
+            }}</MvButton>
         </p>
         <p v-if="approvalUrl" class="external-approval__reason">
             <ApprovalServiceLink :url="approvalUrl" />

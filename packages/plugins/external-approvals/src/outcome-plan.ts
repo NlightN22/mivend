@@ -10,6 +10,8 @@ export interface ClaimedRequest {
     orderId: number;
     orderUuid: string;
     idempotencyKey: string;
+    number?: string;
+    approvalType?: string;
     requestBody: Record<string, unknown>;
     retryCount: number;
     firstFailedAt: Date | null;
@@ -30,7 +32,11 @@ export interface OutcomePlan {
 }
 
 export function failureDetail(httpStatus: number | null, error: string): string {
-    return httpStatus === null ? error.split(':')[0].trim().slice(0, 100) : `HTTP ${httpStatus}`;
+    return httpStatus === null
+        ? error.split(':')[0].trim().slice(0, 100)
+        : (error.startsWith(`HTTP ${httpStatus}`) ? error : `HTTP ${httpStatus} ${error}`)
+              .trim()
+              .slice(0, 300);
 }
 
 export function planOutcome(

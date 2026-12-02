@@ -12,6 +12,11 @@ export function kopecksToDecimal(kopecks: number): number {
     return Number((Math.round(kopecks) / 100).toFixed(2));
 }
 
+// The approvals service rejects a negative amount (an overpayment is a zero debt) and overdue days outside 0..36500.
+export const nonNegative = (value: number): number => Math.max(0, value);
+export const MAX_OVERDUE_DAYS = 36_500;
+export const boundedDays = (days: number): number => Math.min(MAX_OVERDUE_DAYS, nonNegative(days));
+
 export function rublesToDecimal(rubles: number): number {
     return kopecksToDecimal(Math.round(rubles * 100));
 }
@@ -49,10 +54,12 @@ export function buildCreditRequestBody(
         ...(documentUrl && { documentUrl }),
         participants: { manager },
         credit: {
-            limit: facts.creditLimitRubles,
-            currentDebt: rublesToDecimal(facts.creditBalanceRubles + facts.openUnconfirmedRubles),
-            orderAmount: kopecksToDecimal(facts.orderTotalKopecks),
-            overdueDays: facts.overdueDays,
+            limit: nonNegative(facts.creditLimitRubles),
+            currentDebt: nonNegative(
+                rublesToDecimal(facts.creditBalanceRubles + facts.openUnconfirmedRubles),
+            ),
+            orderAmount: nonNegative(kopecksToDecimal(facts.orderTotalKopecks)),
+            overdueDays: boundedDays(facts.overdueDays),
             ...(facts.reason && { reason: facts.reason }),
         },
     };

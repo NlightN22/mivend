@@ -109,7 +109,7 @@ describe('planOutcome', () => {
             orderEvent: 'request-failed',
         });
         expect(plan.orderReason).toBe('REQUEST_FAILED');
-        expect(plan.orderDetail).toBe('HTTP 400');
+        expect(plan.orderDetail).toBe('HTTP 400 bad');
     });
 
     it('retry re-queues with a backoff and keeps the first failure time', () => {

@@ -84,7 +84,7 @@ export class PrepaymentApprovalService {
             this.connection,
             ctx,
             `SELECT outcome, ${BODY_AMOUNT_IS_CURRENT_SQL} AS current FROM external_approval_request
-              WHERE "orderId" = $1 AND "approvalType" = $2 AND "cancelKey" IS NULL
+              WHERE "orderId" = $1 AND "approvalType" = $2 AND "cancelKey" IS NULL AND status <> 'failed'
                 AND "requestBody" -> 'credit' ->> 'reason' = 'prepayment'
               ORDER BY version DESC LIMIT 1`,
             [orderId, CREDIT_APPROVAL_TYPE],

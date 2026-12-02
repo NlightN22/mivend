@@ -161,7 +161,7 @@ describe('request sender against a stub service', () => {
             expect(outbox.rows[0].lastError).toContain('rejected by contract');
             expect(outbox.order).toMatchObject({ state: 'NEEDS_MANAGER_DECISION' });
             expect(outbox.order.reason).toBe('REQUEST_FAILED');
-            expect(outbox.order.detail).toBe(`HTTP ${status}`);
+            expect(outbox.order.detail).toBe(`HTTP ${status} rejected by contract`);
         },
     );
 

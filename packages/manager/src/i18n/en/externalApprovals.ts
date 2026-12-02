@@ -58,6 +58,12 @@ export default {
             DISCOUNT_NO_MANAGER:
                 'The discount approval cannot be requested: the price was set by an account with no ERP identity and the customer has no assigned manager. The order is held: assign a manager and the order is sent for approval on its own, or change or cancel the order.',
         },
+        notAccepted: 'The request was not accepted: {reason}',
+        resend: 'Resend request',
+        resent: 'Request resent',
+        resendFailed: 'Could not resend the request',
+        hintRequestFailed:
+            'The approval request was not delivered or was not accepted. It stays held and is retried automatically; you can resend it now, change the order or cancel it.',
         hint: {
             AWAITING_APPROVAL: 'The order is not sent to the ERP until the approval arrives.',
             NEEDS_MANAGER_DECISION:

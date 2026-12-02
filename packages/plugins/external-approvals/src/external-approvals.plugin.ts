@@ -15,6 +15,8 @@ import { TerritoriesPlugin } from '@mivend/plugin-territories';
 import { ExternalApprovalListResolver } from './list/external-approval-list.resolver';
 import { externalApprovalListSchema } from './list/external-approval-list.schema';
 import { ExternalApprovalListService } from './list/external-approval-list.service';
+import { ApprovalResendResolver, approvalResendSchema } from './resend/approval-resend.resolver';
+import { ApprovalResendService } from './resend/approval-resend.service';
 import { PrepaymentApprovalResolver } from './prepayment/prepayment-approval.resolver';
 import { prepaymentApprovalSchema } from './prepayment/prepayment-approval.schema';
 import { PrepaymentApprovalService } from './prepayment/prepayment-approval.service';
@@ -177,6 +179,7 @@ declare module '@vendure/core' {
         ResultRetentionService,
         ApprovalHealthService,
         PrepaymentApprovalService,
+        ApprovalResendService,
         ExternalApprovalListService,
         PlanFactsService,
         PlanApprovalRequestService,
@@ -202,12 +205,14 @@ declare module '@vendure/core' {
             approvalHealthSchema,
             externalApprovalListSchema,
             prepaymentApprovalSchema,
+            approvalResendSchema,
         ]),
         resolvers: [
             ApprovalHealthResolver,
             ExternalApprovalListResolver,
             TransferApprovalUrlResolver,
             PrepaymentApprovalResolver,
+            ApprovalResendResolver,
         ],
     },
     configuration: (config: RuntimeVendureConfig) => {

@@ -1,0 +1,3 @@
+mutation ResendOrderApprovalRequest($orderId: ID!) {
+    resendOrderApprovalRequest(orderId: $orderId)
+}

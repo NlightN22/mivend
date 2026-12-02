@@ -111,3 +111,12 @@ export function isFloorApprovalReason(reason: string | null | undefined): boolea
 export function isDiscountApprovalReason(reason: string | null | undefined): boolean {
     return !!reason && DISCOUNT_REASON_CODES.includes(reason);
 }
+
+const RETRIED_CLIENT_STATUSES = [401, 408, 425, 429];
+
+// A 4xx the service answered to the body itself (not an auth or rate problem): the text after the status is its message.
+export function rejectedRequestReason(detail: string | null | undefined): string | null {
+    const match = /^HTTP (4\d\d)\s*(.*)$/.exec(detail ?? '');
+    if (!match || RETRIED_CLIENT_STATUSES.includes(Number(match[1]))) return null;
+    return match[2] || `HTTP ${match[1]}`;
+}

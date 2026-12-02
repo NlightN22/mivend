@@ -1,5 +1,6 @@
 import { Logger } from '@nestjs/common';
 
+import { boundedDays, nonNegative } from '../credit-request-body';
 import { loggerCtx } from '../types';
 import type { UserRef } from '../types';
 
@@ -68,10 +69,13 @@ export function buildCreditTermBody(
         }),
         creditTermExtension: {
             customer: { id: facts.counterpartyErpId, name: facts.counterpartyName.slice(0, 200) },
-            currentTermDays: facts.currentTermDays,
-            requestedTermDays: facts.currentTermDays + facts.requestedExtraDays,
-            overdueDays: facts.overdueDays,
-            amount: facts.amount,
+            currentTermDays: boundedDays(facts.currentTermDays),
+            requestedTermDays: Math.max(
+                1,
+                boundedDays(facts.currentTermDays + facts.requestedExtraDays),
+            ),
+            overdueDays: boundedDays(facts.overdueDays),
+            amount: nonNegative(facts.amount),
             ...(justification && { justification }),
         },
     };
