@@ -22,4 +22,5 @@ Gate rules live in `AGENTS.md` ("Release gate — audit before release"); this s
 7. **Push the bump** by sha (`git push origin <sha>:main`), then **build**: `gh workflow run docker-publish-apps.yml --ref main`, wait for green CI and images.
 8. **Deploy.** Hand over to the `deploy-prod` skill; the owner must authorise the deploy in the chat. Pushing, building and closing issues (step 10) also happen only on the owner's direct request.
 9. **Verify.** Services healthy, migrate exit 0, a read-only check of the changed behaviour on prod.
+9a. **Statuses on every shipped issue (mandatory, every release).** At assembly: label `in-release` and a comment with the shas on each linked issue. After the deploy: comment "shipped in <version> (<sha>)", set `status:done` (remove `status:todo`/`status:in-progress`) when the issue is complete, otherwise `status:in-progress`; the author closes it after my "shipped". Check this for every issue number in the commit subjects of the package; a release is not reported as done until it is.
 10. **Close.** `finish-task` for each linked issue (push, summary comment, close). Update `docs/ai/PROJECT_CONTEXT.md` when the release changes it.
