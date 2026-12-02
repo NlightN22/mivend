@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 
-import { discountPercent, exceedsCeiling } from '../../discount-percent';
+import { discountPercent } from '../../discount-percent';
 import { reductionRefusal } from '../../discount-reduction.rule';
 
 describe('reductionRefusal', () => {
@@ -38,12 +38,5 @@ describe('discountPercent', () => {
 
     it('is unknown without a positive reference price', () => {
         expect(discountPercent(0, 0)).toBeNull();
-    });
-
-    it('exceedsCeiling never flags an unknown percent or an unset ceiling', () => {
-        expect(exceedsCeiling(50, null)).toBe(false);
-        expect(exceedsCeiling(null, 10)).toBe(false);
-        expect(exceedsCeiling(10, 10)).toBe(false);
-        expect(exceedsCeiling(10.01, 10)).toBe(true);
     });
 });

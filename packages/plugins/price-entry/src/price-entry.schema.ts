@@ -229,11 +229,6 @@ export const adminApiSchema: DocumentNode = gql`
             requestedPrice: Int!
             justification: String
         ): PriceAdjustmentResult!
-        decidePriceAdjustmentRequest(
-            requestId: ID!
-            decision: String!
-            comment: String
-        ): ApprovalRequest!
         # Standing policy discount — always requires approval, no direct-apply tier (see
         # DiscountGrantService).
         requestDiscountGrant(input: DiscountGrantInput!): DiscountGrantRequestResult!

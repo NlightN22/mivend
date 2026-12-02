@@ -55,8 +55,7 @@ export const CustomPermission = {
     }),
     ApproveDiscountRequest: new PermissionDefinition({
         name: 'ApproveDiscountRequest',
-        description:
-            'Decide a step of a priceAdjustmentApproval or discountGrantApproval chain (layer 5)',
+        description: 'Decide a step of a discountGrantApproval chain (layer 5)',
     }),
     ApproveSecurityLimit: new PermissionDefinition({
         name: 'ApproveSecurityLimit',
@@ -74,10 +73,6 @@ export const CustomPermission = {
         name: 'ManageCheckPolicies',
         description:
             'Read and change the consequence policy of each check (docs/checks-and-policies.md)',
-    }),
-    ManageDiscountLimits: new PermissionDefinition({
-        name: 'ManageDiscountLimits',
-        description: 'Set the maximum order line discount per employee and product scope (layer 5)',
     }),
     ManageSharedTableViews: new PermissionDefinition({
         name: 'ManageSharedTableViews',

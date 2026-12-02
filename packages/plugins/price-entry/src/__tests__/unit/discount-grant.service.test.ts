@@ -245,7 +245,7 @@ describe('DiscountGrantService', () => {
             approvalRequestService.decide.mockResolvedValue({
                 id: 'req-2',
                 status: 'approved',
-                requestType: 'priceAdjustmentApproval',
+                requestType: 'otherApproval',
                 payload: '{}',
             });
             const ctx = mockCtx(['ApproveDiscountRequest']);

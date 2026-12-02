@@ -160,7 +160,6 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
             'ManageSharedTableViews',
             'ReadCheckResults',
             'ManageCheckPolicies',
-            'ManageDiscountLimits',
             'ReassignCounterpartyManager',
             'RemoveCounterpartyManager',
             'ManageCounterpartyTeam',

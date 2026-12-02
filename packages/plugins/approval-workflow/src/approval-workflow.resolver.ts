@@ -24,7 +24,6 @@ import { ApprovalReadAccessService } from './approval-read-access.service';
 // requestType is a fixed engine identifier, so its create permission is code, not a DB table.
 // Approval chains are data-driven instead (WorkflowDefinition.stepsJson).
 const CREATE_PERMISSION_BY_REQUEST_TYPE: Record<string, string> = {
-    priceAdjustmentApproval: CustomPermission.RequestPriceAdjustmentApproval.Permission,
     discountGrantApproval: CustomPermission.RequestDiscountGrantApproval.Permission,
 };
 

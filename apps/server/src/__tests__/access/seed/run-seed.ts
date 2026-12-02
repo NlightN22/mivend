@@ -38,8 +38,7 @@ export async function runAccessSeed(
     await seedHistory(baseUrl, superadmin, ids);
     await seedPortalCustomers(target);
     const ordering = await seedOrders(target, superadmin, ids.points);
-    // Before the ERP documents: a price adjustment is refused on an order the ERP already has.
-    const approvals = await seedApprovals(target, baseUrl, superadmin, ordering);
+    const approvals = await seedApprovals(target, baseUrl, superadmin);
     await restorePlacementPolicy(baseUrl, superadmin);
     await seedPriceTypes(target, superadmin);
     await seedCategories(target, superadmin);

@@ -41,18 +41,14 @@ import {
 } from './price-entry.resolver';
 import { concatAST } from 'graphql';
 import { adminApiSchema, shopApiSchema } from './price-entry.schema';
-import { discountLimitSchema } from './discount-limit.schema';
 import { discountRegistrySchema } from './discount-registry.schema';
-import { DiscountLimit } from './discount-limit.entity';
-import { DiscountLimitResolver } from './discount-limit.resolver';
 import { DiscountSetupResolver } from './discount-setup.resolver';
 import { DiscountSetupListService } from './discount-setup-list.service';
 import { discountSetupSchema } from './discount-setup.schema';
-import { DiscountLimitService } from './discount-limit.service';
-import { DiscountLimitScopeOptionsService } from './discount-limit-scope-options.service';
+import { orderLineDiscountSchema } from './order-line-discount.schema';
+import { OrderLineDiscountAdminResolver } from './order-line-discount-admin.resolver';
 import { LineDiscountService } from './line-discount.service';
 import { OrderLineDiscountService } from './order-line-discount.service';
-import { PriceAdjustmentEligibilityRegistrar } from './price-adjustment-eligibility.registrar';
 import { PriceAdjustmentResolver } from './price-adjustment.resolver';
 import { DiscountGrantResolver } from './discount-grant.resolver';
 import { DiscountRegistryResolver } from './discount-registry.resolver';
@@ -76,7 +72,7 @@ import { orderDiscountAction, orderDiscountCondition } from './order-discount.pr
 import { OrderFloorPriceCheck } from './order-floor-price.check';
 import { PriceAdjustmentFloorCheck } from './price-adjustment-floor.check';
 import { PriceAdjustmentService } from './price-adjustment.service';
-import { PriceAdjustmentScopeRegistrar } from './price-adjustment-scope.registrar';
+import { DiscountGrantScopeRegistrar } from './discount-grant-scope.registrar';
 import { DiscountGrantService } from './discount-grant.service';
 import { DiscountRegistryService } from './discount-registry.service';
 import { GrantedDiscountService } from './granted-discount.service';
@@ -106,7 +102,6 @@ import { GrantedDiscountService } from './granted-discount.service';
         DiscountRegistryEntry,
         DiscountGrantRequest,
         GrantedDiscount,
-        DiscountLimit,
     ],
     shopApiExtensions: {
         schema: shopApiSchema,
@@ -115,7 +110,7 @@ import { GrantedDiscountService } from './granted-discount.service';
     adminApiExtensions: {
         schema: concatAST([
             adminApiSchema,
-            discountLimitSchema,
+            orderLineDiscountSchema,
             discountSetupSchema,
             discountRegistrySchema,
         ]),
@@ -125,7 +120,7 @@ import { GrantedDiscountService } from './granted-discount.service';
             PriceAdjustmentResolver,
             DiscountGrantResolver,
             DiscountRegistryResolver,
-            DiscountLimitResolver,
+            OrderLineDiscountAdminResolver,
             DiscountSetupResolver,
         ],
     },
@@ -153,9 +148,7 @@ import { GrantedDiscountService } from './granted-discount.service';
         PriceAdjustmentFloorCheck,
         OrderFloorPriceCheck,
         PriceAdjustmentService,
-        PriceAdjustmentScopeRegistrar,
-        PriceAdjustmentEligibilityRegistrar,
-        DiscountLimitScopeOptionsService,
+        DiscountGrantScopeRegistrar,
         DiscountGrantService,
         DiscountGrantApplyService,
         DiscountGrantWorkRequestService,
@@ -163,7 +156,6 @@ import { GrantedDiscountService } from './granted-discount.service';
         GrantRequestPort,
         DiscountRegistryService,
         GrantedDiscountService,
-        DiscountLimitService,
         LineDiscountService,
         OrderLineDiscountService,
     ],

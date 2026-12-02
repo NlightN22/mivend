@@ -30,7 +30,7 @@ const INVENTORY: Record<string, string> = {
     'counterparty/src/trading-point.schema.ts::priceType':
         'storefront: the customer own counterparty type',
     'erp-order/src/api/admin.schema.ts::pendingPriceAdjustmentOrderIds': 'order ids only',
-    'price-entry/src/discount-limit.schema.ts::targetUnitPrice':
+    'price-entry/src/order-line-discount.schema.ts::targetUnitPrice':
         'AdjustPriceWithinLimit: staff input of reduceOrderLineDiscount, not a read',
     'price-entry/src/discount-setup.schema.ts::priceTypeCode':
         'DiscountSetupListService: setups of a price type outside the allowed codes are neither listed nor counted',
@@ -38,8 +38,6 @@ const INVENTORY: Record<string, string> = {
         'PriceEntryAdminResolver: every code asserted',
     'price-entry/src/price-entry.schema.ts::compareAtPrice': 'storefront: own price type',
     'price-entry/src/price-entry.schema.ts::customerPrice': 'storefront: own price type',
-    'price-entry/src/price-entry.schema.ts::decidePriceAdjustmentRequest':
-        'mutation, no price type output',
     'price-entry/src/price-entry.schema.ts::floorPrice': 'ReadConfidentialPriceTypes',
     'price-entry/src/price-entry.schema.ts::floorPricesForVariants': 'ReadConfidentialPriceTypes',
     'price-entry/src/price-entry.schema.ts::price':

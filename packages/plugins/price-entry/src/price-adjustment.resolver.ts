@@ -2,7 +2,6 @@ import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { ID } from '@vendure/common/lib/shared-types';
 import { Allow, Ctx, RequestContext, Transaction } from '@vendure/core';
 import { CustomPermission } from '@mivend/plugin-access-control';
-import { ApprovalRequest, ApprovalStepDecision } from '@mivend/plugin-approval-workflow';
 
 import { PriceAdjustmentService, PriceAdjustmentResult } from './price-adjustment.service';
 import { FloorPriceService } from './floor-price.service';
@@ -53,21 +52,6 @@ export class PriceAdjustmentResolver {
             args.orderLineId,
             args.requestedPrice,
             args.justification,
-        );
-    }
-
-    @Transaction()
-    @Mutation()
-    @Allow(CustomPermission.ApproveDiscountRequest.Permission)
-    async decidePriceAdjustmentRequest(
-        @Ctx() ctx: RequestContext,
-        @Args() args: { requestId: ID; decision: ApprovalStepDecision; comment?: string },
-    ): Promise<ApprovalRequest> {
-        return this.priceAdjustmentService.decideAndApply(
-            ctx,
-            args.requestId,
-            args.decision,
-            args.comment,
         );
     }
 }

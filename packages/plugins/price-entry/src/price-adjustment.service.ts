@@ -9,14 +9,8 @@ import {
     OrderService,
     RequestContext,
     TransactionalConnection,
-    UserInputError,
 } from '@vendure/core';
 import { AccessScopeService, CustomPermission } from '@mivend/plugin-access-control';
-import {
-    ApprovalRequest,
-    ApprovalRequestService,
-    ApprovalStepDecision,
-} from '@mivend/plugin-approval-workflow';
 import { ChecksService, MANAGER_STAGES, MANAGER_SUBJECT_TYPE } from '@mivend/plugin-checks';
 import type { ManagerActionSubject } from '@mivend/plugin-checks';
 import { OrderVisibilityService } from '@mivend/plugin-erp-order';
@@ -27,20 +21,9 @@ import type { PriceAdjustmentParams, PriceDirection } from './price-adjustment-f
 import { LineDiscountService } from './line-discount.service';
 import { PriceAdjustmentDecision, loggerCtx } from './types';
 
-export const PRICE_ADJUSTMENT_REQUEST_TYPE = 'priceAdjustmentApproval';
-
 export interface PriceAdjustmentResult {
     decision: PriceAdjustmentDecision;
     approvalRequestId: ID | null;
-}
-
-// Payload of requests opened before the discount limit moved to the external approval of the order.
-interface PriceAdjustmentPayload {
-    orderId: string;
-    orderLineId: string;
-    variantId: string;
-    requestedPrice: number;
-    justification: string | null;
 }
 
 // The price is applied at once; the order-level external approvals (floor, discount above the limit) hold the order.
@@ -51,7 +34,6 @@ export class PriceAdjustmentService {
         private orderService: OrderService,
         private accessScope: AccessScopeService,
         private checks: ChecksService,
-        private approvalRequestService: ApprovalRequestService,
         private orderVisibility: OrderVisibilityService,
         private lineDiscounts: LineDiscountService,
         private lineEdit: OrderLineEditService,
@@ -115,50 +97,6 @@ export class PriceAdjustmentService {
         }
         await this.applyPrice(ctx, orderId, orderLineId, requestedPrice, justification);
         return { decision: 'apply-directly', approvalRequestId: null };
-    }
-
-    // decide() only tracks workflow state and never applies business effects, so this wrapper does.
-    // An approval for an order that stopped being editable ends as a rejection carrying the guard's reason.
-    async decideAndApply(
-        ctx: RequestContext,
-        requestId: ID,
-        decision: ApprovalStepDecision,
-        comment?: string,
-    ): Promise<ApprovalRequest> {
-        if (decision === 'approved') {
-            const pending = await this.connection
-                .getRepository(ctx, ApprovalRequest)
-                .findOne({ where: { id: requestId } });
-            if (pending?.requestType === PRICE_ADJUSTMENT_REQUEST_TYPE) {
-                const { orderId } = JSON.parse(pending.payload) as PriceAdjustmentPayload;
-                try {
-                    await this.lineEdit.assertEditableNow(ctx, orderId);
-                } catch (error) {
-                    if (!(error instanceof UserInputError)) throw error;
-                    return this.approvalRequestService.decide(
-                        ctx,
-                        requestId,
-                        'rejected',
-                        [comment, `Not applied: ${error.message}`].filter(Boolean).join(' - '),
-                    );
-                }
-            }
-        }
-        const request = await this.approvalRequestService.decide(ctx, requestId, decision, comment);
-        if (
-            request.status === 'approved' &&
-            request.requestType === PRICE_ADJUSTMENT_REQUEST_TYPE
-        ) {
-            const payload = JSON.parse(request.payload) as PriceAdjustmentPayload;
-            await this.applyPrice(
-                ctx,
-                payload.orderId,
-                payload.orderLineId,
-                payload.requestedPrice,
-                payload.justification ?? undefined,
-            );
-        }
-        return request;
     }
 
     // Runs inside the staff line edit path: its lock, editability guard, history and on-edit checks.

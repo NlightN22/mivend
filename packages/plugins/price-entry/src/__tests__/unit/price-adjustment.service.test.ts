@@ -1,7 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { EntityNotFoundError, ForbiddenError } from '@vendure/core';
 import type { OrderService, RequestContext, TransactionalConnection } from '@vendure/core';
-import type { ApprovalRequestService } from '@mivend/plugin-approval-workflow';
 
 import { PriceAdjustmentService } from '../../price-adjustment.service';
 import type { AccessScopeService } from '@mivend/plugin-access-control';
@@ -24,10 +23,6 @@ describe('PriceAdjustmentService', () => {
     };
     let orderService: { adjustOrderLine: ReturnType<typeof vi.fn> };
     let checks: { evaluate: ReturnType<typeof vi.fn> };
-    let approvalRequestService: {
-        createRequest: ReturnType<typeof vi.fn>;
-        decide: ReturnType<typeof vi.fn>;
-    };
     let lineEdit: { edit: ReturnType<typeof vi.fn>; assertEditableNow: ReturnType<typeof vi.fn> };
     let service: PriceAdjustmentService;
     let visibleOrders: string[];
@@ -60,10 +55,6 @@ describe('PriceAdjustmentService', () => {
             ),
             lineOf: (order: { lines: unknown[] }) => order.lines[0],
         } as never;
-        approvalRequestService = {
-            createRequest: vi.fn(async () => ({ id: 'req-1' })),
-            decide: vi.fn(),
-        };
         service = new PriceAdjustmentService(
             connection as unknown as TransactionalConnection,
             orderService as unknown as OrderService,
@@ -72,7 +63,6 @@ describe('PriceAdjustmentService', () => {
                 getActorErpId: async () => 'staff-erp-1',
             } as unknown as AccessScopeService,
             checks as unknown as ChecksService,
-            approvalRequestService as unknown as ApprovalRequestService,
             {
                 visibleIds: vi.fn(
                     async (_ctx: unknown, ids: string[]) =>
@@ -105,7 +95,6 @@ describe('PriceAdjustmentService', () => {
                 ),
             ).rejects.toBeInstanceOf(EntityNotFoundError);
             expect(orderLineRepo.findOneOrFail).not.toHaveBeenCalled();
-            expect(approvalRequestService.createRequest).not.toHaveBeenCalled();
         });
 
         it('reads the line only within the given order', async () => {
@@ -132,7 +121,6 @@ describe('PriceAdjustmentService', () => {
                 ),
             ).rejects.toBeInstanceOf(ForbiddenError);
             expect(orderService.adjustOrderLine).not.toHaveBeenCalled();
-            expect(approvalRequestService.createRequest).not.toHaveBeenCalled();
         });
 
         it('applies directly when the policy is loosened to warn, and checks the variant at the adjust-price stage', async () => {
@@ -179,7 +167,6 @@ describe('PriceAdjustmentService', () => {
                 manualPriceReason: 'client haggling',
                 manualPriceSetterErpId: 'staff-erp-1',
             });
-            expect(approvalRequestService.createRequest).not.toHaveBeenCalled();
         });
 
         it('rejects apply-directly when the caller lacks AdjustPriceWithinLimit, applying nothing', async () => {
@@ -216,7 +203,6 @@ describe('PriceAdjustmentService', () => {
 
             expect(result).toEqual({ decision: 'apply-directly', approvalRequestId: null });
             expect(orderService.adjustOrderLine).toHaveBeenCalled();
-            expect(approvalRequestService.createRequest).not.toHaveBeenCalled();
             expect(lineEdit.edit).toHaveBeenCalledWith(
                 ctx,
                 'order-1',
@@ -247,61 +233,6 @@ describe('PriceAdjustmentService', () => {
                     manualPriceSetterErpId: 'staff-erp-1',
                 },
             );
-            expect(approvalRequestService.createRequest).not.toHaveBeenCalled();
-        });
-    });
-
-    describe('decideAndApply', () => {
-        it('applies the price once the priceAdjustmentApproval request becomes approved', async () => {
-            approvalRequestService.decide.mockResolvedValue({
-                id: 'req-1',
-                status: 'approved',
-                requestType: 'priceAdjustmentApproval',
-                payload: JSON.stringify({
-                    orderId: 'order-1',
-                    orderLineId: 'line-1',
-                    variantId: 'variant-1',
-                    requestedPrice: 100,
-                    justification: 'below floor',
-                }),
-            });
-            const ctx = mockCtx(['ApproveDiscountRequest']);
-
-            await service.decideAndApply(ctx, 'req-1', 'approved', 'ok');
-
-            expect(orderService.adjustOrderLine).toHaveBeenCalledWith(ctx, 'order-1', 'line-1', 2, {
-                manualUnitPrice: 100,
-                manualPriceReason: 'below floor',
-                manualPriceSetterErpId: 'staff-erp-1',
-            });
-        });
-
-        it('does not apply anything when the request is rejected', async () => {
-            approvalRequestService.decide.mockResolvedValue({
-                id: 'req-1',
-                status: 'rejected',
-                requestType: 'priceAdjustmentApproval',
-                payload: '{}',
-            });
-            const ctx = mockCtx(['ApproveDiscountRequest']);
-
-            await service.decideAndApply(ctx, 'req-1', 'rejected');
-
-            expect(orderService.adjustOrderLine).not.toHaveBeenCalled();
-        });
-
-        it('does not apply anything for a different requestType, never assuming price-adjustment shape', async () => {
-            approvalRequestService.decide.mockResolvedValue({
-                id: 'req-2',
-                status: 'approved',
-                requestType: 'discountGrantApproval',
-                payload: '{}',
-            });
-            const ctx = mockCtx(['ApproveDiscountRequest']);
-
-            await service.decideAndApply(ctx, 'req-2', 'approved');
-
-            expect(orderService.adjustOrderLine).not.toHaveBeenCalled();
         });
     });
 });

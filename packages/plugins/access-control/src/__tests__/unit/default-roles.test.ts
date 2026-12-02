@@ -24,11 +24,6 @@ describe('default roles: check permissions (#237)', () => {
         }
     });
 
-    it('only leadership manages discount limits', () => {
-        const managers = DEFAULT_ROLES.filter(r => r.permissions.includes('ManageDiscountLimits'));
-        expect(managers.map(r => r.code).sort()).toEqual(['general-director']);
-    });
-
     it('only leadership manages check policies', () => {
         const managers = DEFAULT_ROLES.filter(r => r.permissions.includes('ManageCheckPolicies'));
         expect(managers.map(r => r.code).sort()).toEqual(['general-director']);

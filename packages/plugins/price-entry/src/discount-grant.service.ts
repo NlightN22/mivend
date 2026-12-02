@@ -34,7 +34,7 @@ import {
     computeGrantStatus,
 } from './discount-grant.types';
 
-// Unlike priceAdjustmentApproval, a discount grant always needs approval; no direct-apply tier.
+// A discount grant always needs approval; no direct-apply tier.
 // See docs/ai/manager-portal-concept.md §4.1, item 2.
 const EXPIRING_SOON_TOP_N = 50;
 
@@ -115,7 +115,6 @@ export class DiscountGrantService {
     }
 
     // The generic approval engine doesn't know this requestType creates rules/grants.
-    // Same composition pattern as PriceAdjustmentService.decideAndApply().
     async decideAndApply(
         ctx: RequestContext,
         requestId: ID,
