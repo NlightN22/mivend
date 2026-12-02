@@ -31,6 +31,7 @@ COPY --from=builder /app/node_modules /app/node_modules
 COPY --from=builder /app/packages /app/packages
 COPY --from=builder /app/infrastructure/fixtures /app/infrastructure/fixtures
 COPY --from=builder /app/infrastructure/scripts/migrate-files-to-object-store.mjs /app/infrastructure/scripts/migrate-files-to-object-store.mjs
+COPY --from=builder /app/infrastructure/scripts/sync-files-bucket.mjs /app/infrastructure/scripts/sync-files-bucket.mjs
 COPY --from=builder /app/apps/server/node_modules ./node_modules
 COPY --from=builder /app/apps/server/dist ./dist
 COPY --from=builder /app/apps/server/static ./static

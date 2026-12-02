@@ -351,17 +351,20 @@ prod-up:
 	$(COMPOSE_PROD) run --rm migrate
 	$(COMPOSE_PROD) up -d
 
-# Creates the photo bucket and key from .env.production (idempotent); prod-up runs it before the app starts.
+# Creates the photo bucket and the private files bucket, each with its own key, from .env.production (idempotent); prod-up runs it before the app starts.
 prod-init-storage:
 	set -a; . infrastructure/docker/.env.production; set +a; \
 	GARAGE_CONTAINER=$$($(COMPOSE_PROD) ps -q garage) \
-	infrastructure/scripts/garage-init.sh "$$S3_BUCKET" "$$S3_ACCESS_KEY_ID" "$$S3_SECRET_ACCESS_KEY"
+	infrastructure/scripts/garage-init.sh "$$S3_BUCKET" "$$S3_ACCESS_KEY_ID" "$$S3_SECRET_ACCESS_KEY"; \
+	GARAGE_CONTAINER=$$($(COMPOSE_PROD) ps -q garage) \
+	infrastructure/scripts/garage-init.sh "$$S3_FILES_BUCKET" "$$S3_FILES_ACCESS_KEY_ID" "$$S3_FILES_SECRET_ACCESS_KEY"
 
-# Nightly dump and a contract-files volume archive (scans exist only there) to ./backups (copy them off the host); restore-check loads the latest dump into a scratch database.
+# Nightly dump, a mirror of the private files bucket and (until the old volume is removed) a contract-files volume archive to ./backups (copy them off the host); restore-check loads the latest dump into a scratch database.
 prod-backup:
 	mkdir -p backups
 	set -a; . infrastructure/docker/.env.production; set +a; \
 	$(COMPOSE_PROD) exec -T postgres pg_dump -U "$$POSTGRES_USER" -Fc "$$POSTGRES_DB" > backups/mivend-$$(date +%Y%m%d-%H%M%S).dump
+	$(COMPOSE_PROD) run --rm --no-deps -T -v "$$PWD/backups/files-bucket:/backup" -w /app/apps/server server node /app/infrastructure/scripts/sync-files-bucket.mjs backup /backup
 	infrastructure/scripts/backup-contract-files.sh "$$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' $$($(COMPOSE_PROD) ps -q postgres))" backups
 
 prod-restore-check:
