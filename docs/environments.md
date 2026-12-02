@@ -271,13 +271,22 @@ entirely as a follow-up to #128 — nothing in the codebase depends on it anymor
 
 ## Asset storage (S3, issue #181)
 
-Every application file lives in an S3-compatible bucket (dev: Garage from `docker-compose.dev.yml`,
-port 3900): Vendure assets, generated document PDFs (`document-pdfs/<uuid>.pdf`) and contract scans
-(`contract-files/<uuid>`), the last two private and served only after the access check. No file is kept
-on a local or shared volume (#442), so `S3_*` is required in every contour. One bucket and key per contour. Garage does not create them itself, so after the first `make up` run
-`infrastructure/scripts/garage-init.sh <bucket> <GK + 24 hex key id> <64 hex secret>` once per
-contour (idempotent), then put `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`,
-`S3_SECRET_ACCESS_KEY` into that contour's `.env`. Moving to a managed S3 changes only these values.
+Every application file lives in an S3-compatible object store (dev: Garage from `docker-compose.dev.yml`, port 3900); no
+file is kept on a local or shared volume (#442). There are two buckets, each with its own key that has access to that
+bucket only:
+
+- `S3_BUCKET` (`S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`): product photos and Vendure assets. AssetServerPlugin serves
+  every key of this bucket under `/assets` without an access check, so nothing private may ever be put here.
+- `S3_FILES_BUCKET` (`S3_FILES_ACCESS_KEY_ID`, `S3_FILES_SECRET_ACCESS_KEY`): private files, not behind the asset
+  server: generated document PDFs (`document-pdfs/<uuid>.pdf`) and contract scans (`contract-files/<uuid>`), served only
+  by the controllers after the access check. The server refuses to start when it equals `S3_BUCKET` or a variable is empty.
+
+`S3_ENDPOINT` and `S3_REGION` are shared. All six bucket variables are required in every contour (central, branch,
+staging-integration, tests); a branch instance needs an object store of its own. Garage does not create buckets itself:
+after the first `make up` run `infrastructure/scripts/garage-init.sh <bucket> <GK + 24 hex key id> <64 hex secret>` once
+per bucket (one bucket and one key per call, idempotent), then put the values into that contour's `.env`. Moving to a
+managed S3 changes only these values. `make test-int`, `make test-access` and `make e2e-dev` need the dev Garage (`make up`):
+they create and remove throwaway buckets through `createTestObjectBucket`.
 
 ## Testing must stay within the local contour
 
@@ -609,7 +618,7 @@ signatures instead. Shared guard: `packages/shared/src/api-key.ts`; the controll
 is `apps/server/src/__tests__/unit/rest-controller-allowlist.test.ts`.
 Exception: `GET /document-pdf/<uuid>` (#263) is a portal download, always on, authorized by the caller's own
 session and the document's counterparty scope instead of a key (see `docs/access-control.md`, "Scope guards").
-Generated PDFs are private objects in the object store (see "Asset storage"), never on a local or shared volume.
+Generated PDFs are private objects in the files bucket (see "Asset storage"), never on a local or shared volume.
 
 | Variable | Default | What it opens | Why | Must be true in | Key requirement | Used by | If on in production |
 | --- | --- | --- | --- | --- | --- | --- | --- |

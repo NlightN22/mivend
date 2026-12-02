@@ -83,8 +83,8 @@ Nothing is configured inside a container by hand.
 - **Nightly maintenance** (service `pg-maintenance`, script `pg-maintenance.sh`, copy both next to the compose file): busybox `crond` in a `postgres:16-alpine` container runs `vacuumdb --analyze` (plain `VACUUM (ANALYZE)` of every table) at `MAINTENANCE_CRON` (five-field cron in the host's time zone, `/etc/localtime` is mounted; default `0 1 * * *`, 01:00). Plain VACUUM takes no lock that blocks the app or the workers, so nothing is stopped; the worker scheduled tasks are interval based (the only fixed one is the 03:00 daily task), so the 01:00 default does not coincide with it. It does not shrink files, it makes dead space reusable and refreshes planner statistics; autovacuum stays on. Space is returned to the OS only by a rewrite: list tables in `MAINTENANCE_FULL_TABLES` (comma separated, empty by default) to also run `VACUUM FULL` on them after the plain pass, each under `lock_timeout` `MAINTENANCE_LOCK_TIMEOUT` (default 10s, so a busy table fails fast instead of queueing every query behind its ACCESS EXCLUSIVE request) with up to 3 attempts a minute apart; a table that cannot be locked is skipped until the next night. `lock_timeout` bounds only the wait for the lock: once it is granted, `VACUUM FULL` holds ACCESS EXCLUSIVE on the table for the whole rewrite (minutes for a multi-GB table), unattended and with the workers running, so the app waits on that table meanwhile. It needs free disk of about the table plus its indexes: take `make prod-backup` and check `df` first, set the list for one night knowingly, then empty it again. A nightly full rewrite is not a routine measure. Logs: `docker compose logs pg-maintenance`. After changing the variables: `docker compose up -d pg-maintenance`.
 - **Backups** (volumes `postgres-data`, `garage-data`; document PDFs and contract scans are objects in the bucket, #442):
     - postgres: `make prod-backup` nightly (dump into `./backups`, copy it off the host), `make prod-restore-check` loads the latest dump into a scratch database;
-    - contract scans (#405) cannot be regenerated and now live only in the bucket, so the `garage-data` copy below is their backup. While the old `contract-files` volume is kept read-only (see "Release step: files into the object store"), `make prod-backup` still archives it with `infrastructure/scripts/backup-contract-files.sh`; remove that script, its test and the Makefile line together with the volume;
-    - garage: stop-free file copy of the volume (`docker run --rm -v <vol>:/v -v $PWD:/b alpine tar czf /b/<vol>.tgz -C /v .`);
+    - files bucket (document PDFs, contract scans): scans cannot be regenerated, so this backup matters. A tar of the live `garage-data` is **not** a consistent snapshot (Garage 1.1 keeps its metadata in sqlite), so it is not the backup. The real one is an S3-level mirror of the private files bucket: `make prod-backup` runs `infrastructure/scripts/sync-files-bucket.mjs backup` in the server image and writes every object as a file under `backups/files-bucket/<key>` (incremental, sha256 verified, never removes anything). Copy `./backups` off the host. Restore into an empty or damaged bucket: `docker compose run --rm --no-deps -T -v "$PWD/backups/files-bucket:/backup" -w /app/apps/server server node /app/infrastructure/scripts/sync-files-bucket.mjs restore /backup`, then check a scan. The photo bucket is re-creatable and a plain copy of the stopped `garage-data` volume is enough for it;
+    - while the old `contract-files` volume is kept, `make prod-backup` also archives it with `infrastructure/scripts/backup-contract-files.sh`; that script, its test and the Makefile line go away together with the volume, only after the owner confirms and a restorable files-bucket backup exists;
     - Restore is tested by loading the dump into a scratch postgres before it is trusted.
 - **Scheduled off-host backup** (`infrastructure/backup/`, copy it to `<stack dir>/backup`): borgmatic in Docker
   dumps Postgres (read-only role `backup_ro`) and archives the stack directory (compose file, `.env`, Kafka CA)
@@ -94,7 +94,7 @@ Nothing is configured inside a container by hand.
   creates the repository and runs the first backup. Prove a backup by extracting the dump from the archive and
   running `pg_restore --list` with the image's `pg_restore`. `monitoring/install-host-check.sh` adds an hourly
   disk (>80%) and memory (<500 MB) alert mailed through the same container. Garage objects (photos, document PDFs, contract scans)
-  are not in the archive; back up `garage-data` as above.
+  are not in the archive; use the files-bucket mirror above.
 
 ## Email
 
@@ -342,13 +342,13 @@ multi-variant product lose their entry. The ERP models one variant per product, 
 ## Release step: files into the object store (#442)
 
 Document PDFs and contract scans moved from the volumes `document-pdfs` and `contract-files` into the bucket
-(keys `document-pdfs/<uuid>.pdf` and `contract-files/<uuid>`). The new server reads only the bucket, so copy first.
+into the private files bucket `S3_FILES_BUCKET` (keys `document-pdfs/<uuid>.pdf` and `contract-files/<uuid>`; the script uses `S3_ENDPOINT` and `S3_FILES_*`). The new server reads only that bucket, so copy first.
 `infrastructure/scripts/migrate-files-to-object-store.mjs` (inside the server image) is idempotent, copies a file only
 when the object is missing or differs, verifies size and sha256 after each copy, prints one line per file and a count
 summary, exits 1 when any file failed, and never deletes or changes the source. `--dry-run` lists what would be copied.
 
 Run it from the new image with the old volumes mounted read-only, on the compose network (`<project>` is the compose
-project name, `S3_*` come from the production `.env`):
+project name, `S3_*` and `S3_FILES_*` come from the production `.env`):
 
 ```sh
 docker run --rm --network <project>_default --env-file infrastructure/docker/.env.production \
@@ -365,9 +365,27 @@ Order, so that no file is unreadable at any moment:
 2. Stop the old server and workers, run the script once more (it copies only what the old release wrote since), then start the new release.
 3. Check the summary shows `failed: 0`, open one contract scan and one document PDF.
 
-The old volumes stay, read-only and unused, until the owner confirms the new release; only then remove them
-(`docker volume rm`), together with `infrastructure/scripts/backup-contract-files.sh`, its test and the Makefile line.
-The compose file no longer declares them, so the volumes are not recreated or mounted.
+Rollback: once the new release has run, scans uploaded since exist only in the bucket, so rolling back to the old release
+would lose them (PDFs are regenerable, scans are not). Fix forward. If a rollback is unavoidable, first stop the new
+release and copy the bucket back to the volumes (a reverse copy of `document-pdfs/` and `contract-files/` into the two
+volumes), then start the old release; do not start it before that copy.
+
+The old volumes stay, read-only and unused, until the owner confirms the new release and a restorable files-bucket backup
+exists (see Backups); only then remove them (`docker volume rm`), together with `infrastructure/scripts/backup-contract-files.sh`,
+its test and the Makefile line. The compose file no longer declares them, so they are not recreated or mounted.
+
+### Upgrade notes (#442)
+
+- New required server and worker variables: `S3_FILES_BUCKET`, `S3_FILES_ACCESS_KEY_ID`, `S3_FILES_SECRET_ACCESS_KEY`
+  (a second, private bucket and its own key; it must differ from `S3_BUCKET`, the server refuses to start otherwise).
+  `S3_*` (the asset bucket) is now required everywhere: the local `static/assets` fallback is gone.
+- Create the files bucket and key: `make prod-init-storage` now does both buckets; on other contours run
+  `infrastructure/scripts/garage-init.sh` once per bucket.
+- `DOCUMENT_PDF_DIR` and `CONTRACT_FILE_DIR` are gone; the compose volumes `document-pdfs` and `contract-files` are
+  no longer declared or mounted.
+- Every contour env file (central, branch, staging-integration, `.env.example` templates) carries the S3 block; a
+  branch instance needs an object store of its own.
+- Tests: `make test-int`, `make test-access`, `make e2e-dev` need the dev Garage (`make up`); CI starts it itself.
 
 ## Release step: schema drift realignment (#302)
 

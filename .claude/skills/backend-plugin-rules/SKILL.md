@@ -141,7 +141,7 @@ Define TypeScript union types or `as const` arrays **only** for internal technic
 
 Application files (PDFs, scans, uploads, generated files) are stored only in the S3-compatible object store, never on
 a local or shared volume, and no env variable, option or compose volume names a file directory. Use the shared
-helper from `packages/shared/src/object-store.ts`, keep objects private under a uuid key and serve them only after the
+helper from `packages/shared/src/object-store.ts`, keep objects private in the private files bucket (never the asset bucket) under a uuid key and serve them only after the
 access check. Details and test expectations: `.claude/skills/object-store-files/SKILL.md`.
 
 ## Pagination

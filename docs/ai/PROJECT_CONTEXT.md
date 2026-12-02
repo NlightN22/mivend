@@ -6,7 +6,7 @@ Updated: 2026-11-14
 - `ContractFile` (counterparty plugin, table `contract_file`): uuid, contract id, kind scan | power-of-attorney-scan | other, mime, size, uploader (file on disk under the uuid). Never sent to the ERP. One scan per contract (a new scan replaces it under `withAggregateLock`), other kinds accumulate.
 - Admin: `counterpartyContracts`, `uploadContractFile`/`deleteContractFile` (right `ManageContractFiles`, release grant 1.1.50). Shop: `myContractFiles`. Download only via `GET /contract-file/:uuid` (session + scope, else 404).
 - A scan is required only for an active customer contract; customers list filter/field `hasUnscannedActiveContract`. Storefront: menu "Contracts" (`/contracts`) and "Documents" without proforma invoices; manager: "Contracts" tab in the customer card, proforma documents hidden from its "Documents" tab.
-- The file is stored privately (`CONTRACT_FILE_DIR`, volume `contract-files`), not as a Vendure Asset; migration `1791606000000-contract-file`.
+- The file is a private object `contract-files/<uuid>` in the private files bucket (`S3_FILES_*`, #442), not a Vendure Asset and not on any volume; migration `1791606000000-contract-file`.
 
 ## #398 inbox level order (in progress)
 - `claimBatch` orders by Integration Service dependency level (`/api/ops/v1/exchange-priorities`, cached by hash, empty table = FIFO), unlisted streams last, a quarter of each batch reserved for parked rows; see `docs/integration-health.md`. Parked rows are not released early when a parent arrives.
