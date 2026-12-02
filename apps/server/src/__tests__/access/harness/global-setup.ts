@@ -2,6 +2,7 @@ import { randomBytes } from 'crypto';
 import { mkdirSync, rmSync, writeFileSync } from 'fs';
 import { resolve } from 'path';
 import { startEchoOrderMetricsServer } from '@mivend/plugin-analytics';
+import { createTestObjectBucket, type TestObjectBucket } from 'shared';
 import type { TestProject } from 'vitest/node';
 
 import { runAccessSeed, SUPERADMIN } from '../seed/run-seed';
@@ -30,7 +31,7 @@ export default async function setup(project: TestProject): Promise<() => Promise
     mkdirSync(LOG_DIR, { recursive: true });
     await createDatabase(name);
     const rabbitUrl = await createVhost(name);
-    const pdfDir = resolve(LOG_DIR, `pdfs-${name}`);
+    let bucket: TestObjectBucket | undefined;
     let stop = async (): Promise<void> => {};
     let stopWorker = async (): Promise<void> => {};
     let stopAnalytics = async (): Promise<void> => {};
@@ -42,7 +43,7 @@ export default async function setup(project: TestProject): Promise<() => Promise
             stop,
             () => deleteVhost(name),
             () => dropDatabase(name),
-            async () => rmSync(pdfDir, { recursive: true, force: true }),
+            async () => bucket?.remove(),
         ];
         for (const step of steps) {
             try {
@@ -54,6 +55,7 @@ export default async function setup(project: TestProject): Promise<() => Promise
         if (errors.length > 0) throw errors[0];
     };
     try {
+        bucket = await createTestObjectBucket(name);
         const analyticsKey = randomBytes(12).toString('hex');
         const analyticsKeyFile = resolve(LOG_DIR, `analytics-${name}.key`);
         writeFileSync(analyticsKeyFile, analyticsKey);
@@ -91,11 +93,9 @@ export default async function setup(project: TestProject): Promise<() => Promise
             SEARCH_SERVICE_API_KEY_PUBLIC: 'access-test',
             SEARCH_SERVICE_API_KEY_STOREFRONT: 'access-test',
             SEARCH_SERVICE_API_KEY_MANAGER: 'access-test',
-            S3_ENDPOINT: '',
+            ...bucket.env,
             // Only builds the acting hand-off link; no storefront is contacted.
             STOREFRONT_PUBLIC_URL: 'http://127.0.0.1:9',
-            DOCUMENT_PDF_DIR: pdfDir,
-            CONTRACT_FILE_DIR: `${pdfDir}/contract-files`,
             LEGAL_OPERATOR_NAME: 'Access Operator',
             LEGAL_CONTACT_EMAIL: 'legal@access.test',
             GEO_PROVIDERS: 'open',

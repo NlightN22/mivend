@@ -47,7 +47,6 @@ export function serverEnv(
         DB_NAME: name,
         RABBITMQ_URL: rabbitUrl,
         ELASTICSEARCH_INDEX_PREFIX: `${name}-`,
-        DOCUMENT_PDF_DIR: resolve(STACK_DIR, `pdfs-${name}`),
         // The analytics service is a test double that echoes what the server asked for.
         ...(analytics
             ? {

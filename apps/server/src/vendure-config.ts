@@ -614,23 +614,18 @@ export const config: VendureConfig = {
             assetUploadDir: path.join(__dirname, '../static/assets'),
             // Root-relative for shop-api (storefront proxies /assets); absolute for admin-api (dashboard needs it).
             assetUrlPrefix: assetUrlPrefix(process.env.ASSET_URL_PREFIX),
-            // S3-compatible storage (Garage in dev) when S3_ENDPOINT is set, else the local dir.
-            ...(process.env.S3_ENDPOINT
-                ? {
-                      storageStrategyFactory: configureS3AssetStorage({
-                          bucket: process.env.S3_BUCKET ?? '',
-                          credentials: {
-                              accessKeyId: process.env.S3_ACCESS_KEY_ID ?? '',
-                              secretAccessKey: process.env.S3_SECRET_ACCESS_KEY ?? '',
-                          },
-                          nativeS3Configuration: {
-                              endpoint: process.env.S3_ENDPOINT,
-                              region: process.env.S3_REGION ?? 'garage',
-                              forcePathStyle: process.env.S3_FORCE_PATH_STYLE !== 'false',
-                          },
-                      }),
-                  }
-                : {}),
+            storageStrategyFactory: configureS3AssetStorage({
+                bucket: process.env.S3_BUCKET ?? '',
+                credentials: {
+                    accessKeyId: process.env.S3_ACCESS_KEY_ID ?? '',
+                    secretAccessKey: process.env.S3_SECRET_ACCESS_KEY ?? '',
+                },
+                nativeS3Configuration: {
+                    endpoint: process.env.S3_ENDPOINT,
+                    region: process.env.S3_REGION ?? 'garage',
+                    forcePathStyle: process.env.S3_FORCE_PATH_STYLE !== 'false',
+                },
+            }),
         }),
         emailPlugin,
         // Unlike BullMQ's shared queue, activeQueues filters in SQL, giving real per-process isolation.
@@ -691,10 +686,7 @@ export const config: VendureConfig = {
         OidcSignInPlugin.init(oidcOptionsFromEnv(process.env)),
         ApprovalWorkflowPlugin,
         VersioningPlugin,
-        CounterpartyPlugin.init({
-            contractFileDir:
-                process.env.CONTRACT_FILE_DIR ?? path.join(__dirname, '../static/contract-files'),
-        }),
+        CounterpartyPlugin,
         PriceEntryPlugin,
         NumberingPlugin.init({ instanceNumberCode }),
         OrderIdentityPlugin,
@@ -704,9 +696,7 @@ export const config: VendureConfig = {
         SettlementPlugin,
         // Before DocumentsPlugin: its schema extends ProformaInvoice, and Vendure applies extensions in plugin order.
         ...instancePlugins,
-        DocumentsPlugin.init({
-            pdfDir: process.env.DOCUMENT_PDF_DIR ?? path.join(__dirname, '../static/document-pdfs'),
-        }),
+        DocumentsPlugin,
         DeferredPaymentPlugin,
         OnlinePaymentPlugin,
         PickupShippingPlugin,

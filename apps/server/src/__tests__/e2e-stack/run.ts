@@ -67,7 +67,6 @@ async function stopAndDrop(): Promise<void> {
         () => deleteVhost(name),
         () => dropDatabase(name),
         () => deleteIndices(base, `${name}-`),
-        async () => rmSync(resolve(STACK_DIR, `pdfs-${name}`), { recursive: true, force: true }),
         async () => rmSync(resolve(STACK_DIR, `analytics-${name}.key`), { force: true }),
         async () => rmSync(E2E_AUTH_DIR, { recursive: true, force: true }),
     ];
