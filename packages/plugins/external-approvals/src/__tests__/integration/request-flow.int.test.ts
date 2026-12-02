@@ -26,6 +26,8 @@ class CustomFields {
     approvalReason!: string | null;
     @Column({ name: 'customFieldsApprovaldetail', type: 'text', nullable: true })
     approvalDetail!: string | null;
+    @Column({ name: 'customFieldsErporderid', type: 'varchar', nullable: true })
+    erpOrderId!: string | null;
 }
 
 @Entity('order')
