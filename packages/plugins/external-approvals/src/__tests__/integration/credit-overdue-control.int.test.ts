@@ -14,7 +14,7 @@ let mirror: CreditFlowMirror;
 let seq = 0;
 let picture = { days: 0, amountKopecks: 0, documents: null as unknown };
 let assessed: { limitControlled: boolean; exceeded: boolean; overdue: boolean } | null = null;
-let balance = 1;
+let balance = 1000;
 
 const placement = (flags: object): string =>
     JSON.stringify({ public: flags, placement: { route: 'manager-confirmation' } });
@@ -94,7 +94,7 @@ afterAll(async () => mirror?.close());
 beforeEach(async () => {
     picture = { days: 0, amountKopecks: 0, documents: null };
     assessed = null;
-    balance = 1;
+    balance = 1000;
     await mirror.dataSource.query(
         'TRUNCATE "order", payment, external_approval_request, integration_outbox RESTART IDENTITY',
     );

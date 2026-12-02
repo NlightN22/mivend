@@ -50,6 +50,35 @@ export function counterpartyPart(
     return { id: erpId.slice(0, 128), name: name.slice(0, 200), ...(url && { url }) };
 }
 
+// The approvals service answers 400 to an inconsistent picture; send only detail that passes its rules, never fail the request.
+function overdueDetail(
+    facts: CreditFacts,
+    currentDebt: number,
+): Pick<CreditApprovalBody['credit'], 'overdueAmount' | 'overdueDocuments'> {
+    const amountKopecks = facts.overdueAmountKopecks ?? 0;
+    const debtKopecks = Math.round(currentDebt * 100);
+    if (amountKopecks <= 0 || amountKopecks > debtKopecks) return {};
+    const documents = (facts.overdueDocuments ?? []).map(d => ({
+        number: d.number.slice(0, 64),
+        date: d.date,
+        dueDate: d.dueDate,
+        daysOverdue: d.daysOverdue,
+        amount: kopecksToDecimal(d.amountKopecks),
+    }));
+    const sum = (facts.overdueDocuments ?? []).reduce((total, d) => total + d.amountKopecks, 0);
+    const consistent =
+        documents.length >= 1 &&
+        documents.length <= 100 &&
+        new Set(documents.map(d => d.number)).size === documents.length &&
+        documents.every(d => d.daysOverdue >= 1 && d.amount > 0 && d.dueDate >= d.date) &&
+        Math.max(...documents.map(d => d.daysOverdue)) === facts.overdueDays &&
+        Math.abs(sum - amountKopecks) <= 1;
+    return {
+        overdueAmount: kopecksToDecimal(amountKopecks),
+        ...(consistent && { overdueDocuments: documents }),
+    };
+}
+
 export function creditSection(facts: CreditFacts): CreditApprovalBody['credit'] {
     const credit: CreditApprovalBody['credit'] = {
         limit: nonNegative(facts.creditLimitRubles),
@@ -63,18 +92,8 @@ export function creditSection(facts: CreditFacts): CreditApprovalBody['credit'] 
     const triggers = deriveCreditTriggers(credit);
     if (triggers.length === 0) return credit;
     credit.triggers = triggers;
-    if (triggers.includes('overdue') && facts.overdueAmountKopecks) {
-        credit.overdueAmount = kopecksToDecimal(facts.overdueAmountKopecks);
-        if (facts.overdueDocuments?.length) {
-            credit.overdueDocuments = facts.overdueDocuments.map(d => ({
-                number: d.number.slice(0, 64),
-                date: d.date,
-                dueDate: d.dueDate,
-                daysOverdue: d.daysOverdue,
-                amount: kopecksToDecimal(d.amountKopecks),
-            }));
-        }
-    }
+    if (triggers.includes('overdue'))
+        Object.assign(credit, overdueDetail(facts, credit.currentDebt));
     return credit;
 }
 

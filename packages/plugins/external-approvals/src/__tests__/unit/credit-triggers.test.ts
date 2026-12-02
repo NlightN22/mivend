@@ -52,6 +52,7 @@ describe('credit section of the body', () => {
         const body = buildCreditRequestBody(
             {
                 ...creditFacts,
+                overdueDays: 9,
                 overdueAmountKopecks: 300,
                 overdueDocuments: [doc(1, 100), doc(2, 200)],
             },
