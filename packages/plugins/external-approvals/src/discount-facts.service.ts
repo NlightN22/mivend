@@ -103,6 +103,7 @@ export class DiscountFactsService {
                 counterparty: counterparty
                     ? {
                           id: counterparty.erpId,
+                          internalId: Number(counterparty.id),
                           name: counterparty.legalName || counterparty.shortName,
                       }
                     : null,

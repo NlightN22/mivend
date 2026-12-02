@@ -134,6 +134,7 @@ export class CreditFactsService {
                 orderCode: order.code,
                 currency: order.currencyCode,
                 orderTotalKopecks: Number(order.total),
+                counterpartyId: Number(counterparty.id),
                 counterpartyErpId: counterparty.erpId,
                 counterpartyName: counterparty.legalName || counterparty.shortName,
                 managerErpId: counterparty.managerErpId,

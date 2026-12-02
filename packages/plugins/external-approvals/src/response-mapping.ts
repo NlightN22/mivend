@@ -9,6 +9,10 @@ const RETRYABLE_CLIENT_STATUSES = new Set([401, 408, 425, 429]);
 export const isRetryableStatus = (status: number): boolean =>
     status >= 500 || RETRYABLE_CLIENT_STATUSES.has(status);
 
+// The service answered the body itself (a 4xx that is not an auth or rate problem): resending the same body cannot help.
+export const isRejectedBodyStatus = (status: number | null): boolean =>
+    status !== null && status >= 400 && status < 500 && !isRetryableStatus(status);
+
 export function describeBody(body: unknown): string {
     if (body && typeof body === 'object') {
         const { message, error, detail } = body as Record<string, unknown>;

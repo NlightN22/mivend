@@ -9,7 +9,7 @@ export interface DiscountFacts {
     orderUuid: string;
     orderCode: string;
     currency: string;
-    counterparty: { id: string; name: string } | null;
+    counterparty: { id: string; name: string; internalId?: number } | null;
     initiatorErpId: string;
     lines: DiscountLineFacts[];
 }

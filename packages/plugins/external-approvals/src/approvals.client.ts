@@ -2,6 +2,11 @@ import { Inject, Injectable } from '@nestjs/common';
 import { readFile } from 'fs/promises';
 
 import { ApprovalsClientError } from './approvals-errors';
+import {
+    actionTaskViolations,
+    approvalBodyViolations,
+    contractRejection,
+} from './request-contract/request-contract';
 import { DEFAULT_REQUEST_TIMEOUT_MS, EXTERNAL_APPROVALS_OPTIONS } from './types';
 import type { ExternalApprovalsOptions } from './types';
 
@@ -12,6 +17,13 @@ export interface ApprovalsHttpResponse {
     body: unknown;
 }
 
+// A body known to break the contract is never sent: it ends as the same failed request the service's 400 would.
+function rejectedBeforeSending(violations: string[]): ApprovalsHttpResponse | null {
+    return violations.length > 0
+        ? { status: 400, body: { message: contractRejection(violations) } }
+        : null;
+}
+
 // One attempt per call; the outbox row is the retry. A redirect is an error so the key never follows it.
 @Injectable()
 export class ApprovalsClient {
@@ -20,11 +32,15 @@ export class ApprovalsClient {
     ) {}
 
     async createApproval(body: unknown, idempotencyKey: string): Promise<ApprovalsHttpResponse> {
+        const rejected = rejectedBeforeSending(approvalBodyViolations(body));
+        if (rejected) return rejected;
         const url = this.endpoint('/api/v1/approvals');
         return this.post(url, body, idempotencyKey, await this.readApiKey());
     }
 
     async createActionTask(body: unknown, idempotencyKey: string): Promise<ApprovalsHttpResponse> {
+        const rejected = rejectedBeforeSending(actionTaskViolations(body));
+        if (rejected) return rejected;
         const url = this.endpoint('/api/v1/action-tasks');
         return this.post(url, body, idempotencyKey, await this.readApiKey());
     }

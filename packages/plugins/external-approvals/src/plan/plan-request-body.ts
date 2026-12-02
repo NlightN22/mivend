@@ -1,6 +1,4 @@
-import { Logger } from '@nestjs/common';
-
-import { loggerCtx } from '../types';
+import { documentNumberOf, httpsLink } from '../request-links';
 import type { UserRef } from '../types';
 
 export const PLAN_APPROVAL_TYPE = 'sales-plan.approval';
@@ -33,6 +31,7 @@ export interface PlanRequestBody {
     documentVersion: number;
     initiator: UserRef;
     currency: string;
+    documentNumber?: string;
     documentUrl?: string;
     participants: { manager: UserRef };
     salesPlan: {
@@ -40,8 +39,8 @@ export interface PlanRequestBody {
         period: { from: string; to: string };
         basis: string;
         justification?: string;
-        scope: { kind: string; subjectName?: string };
-        department: { id: string; name?: string };
+        scope: { kind: string; subjectName: string };
+        department: { id: string; name: string };
         totals: Array<{ metric: string; amount: string }>;
     };
 }
@@ -53,21 +52,15 @@ export function minorToDecimal(minor: number): string {
     return `${sign}${Math.trunc(abs / 100)}.${String(abs % 100).padStart(2, '0')}`;
 }
 
-function documentUrlFor(base: string | undefined, planId: number): string | undefined {
-    if (!base) return undefined;
-    const url = URL.canParse(base) ? new URL(`/sales-plans/${planId}`, base) : null;
-    if (url?.protocol === 'https:') return url.toString();
-    Logger.warn('MANAGER_PUBLIC_URL is not an https URL: documentUrl is omitted', loggerCtx);
-    return undefined;
-}
-
 // The initiator is the person who submits the part; the service resolves the approver from them.
 export function buildPlanRequestBody(
     facts: PartFacts,
     options: { sourceId: string; managerPublicUrl?: string },
 ): PlanRequestBody {
     const submitter: UserRef = { system: 'erp', id: facts.submitterErpId };
-    const documentUrl = documentUrlFor(options.managerPublicUrl, facts.planId);
+    const documentUrl = httpsLink(options.managerPublicUrl, `/sales-plans/${facts.planId}`);
+    const documentNumber = documentNumberOf(facts.partNumber);
+    const departmentName = (facts.departmentName?.trim() || facts.departmentErpId).slice(0, 200);
     return {
         source: options.sourceId,
         approvalType: PLAN_APPROVAL_TYPE,
@@ -75,21 +68,19 @@ export function buildPlanRequestBody(
         documentVersion: facts.partRevision,
         initiator: submitter,
         currency: facts.currency,
+        ...(documentNumber && { documentNumber }),
         ...(documentUrl && { documentUrl }),
         participants: { manager: submitter },
         salesPlan: {
             number: facts.partNumber,
             period: { from: facts.periodStart, to: facts.periodEnd },
             basis: facts.basis,
-            ...(facts.justification && { justification: facts.justification }),
+            ...(facts.justification && { justification: facts.justification.slice(0, 4000) }),
             scope: {
                 kind: facts.partKind,
-                ...(facts.subjectName && { subjectName: facts.subjectName }),
+                subjectName: (facts.subjectName?.trim() || departmentName).slice(0, 200),
             },
-            department: {
-                id: facts.departmentErpId,
-                ...(facts.departmentName && { name: facts.departmentName }),
-            },
+            department: { id: facts.departmentErpId, name: departmentName },
             totals: [{ metric: facts.metric, amount: minorToDecimal(facts.amountMinor) }],
         },
     };

@@ -47,9 +47,9 @@ describe('other kinds respect the contract bounds', () => {
         managerErpId: null,
     };
 
-    it('term extension: requested days at least 1, no negative overdue or amount', () => {
+    it('term extension: no negative overdue or amount, a zero extension stays zero (unsendable)', () => {
         const { creditTermExtension: t } = buildCreditTermBody(facts, bodyOptions);
-        expect(t).toMatchObject({ requestedTermDays: 1, overdueDays: 0, amount: 0 });
+        expect(t).toMatchObject({ requestedTermDays: 0, overdueDays: 0, amount: 0 });
     });
 
     it('discount percent never exceeds 100', () => {

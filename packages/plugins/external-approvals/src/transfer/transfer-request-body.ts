@@ -1,6 +1,4 @@
-import { Logger } from '@nestjs/common';
-
-import { loggerCtx } from '../types';
+import { documentNumberOf, httpsLink } from '../request-links';
 import type { UserRef } from '../types';
 
 export const TRANSFER_APPROVAL_TYPE = 'territory.transfer';
@@ -26,6 +24,7 @@ export interface TransferRequestBody {
     documentId: string;
     documentVersion: number;
     initiator: UserRef;
+    documentNumber?: string;
     documentUrl?: string;
     participants: { receivingHead: UserRef };
     territoryTransfer: {
@@ -38,36 +37,40 @@ export interface TransferRequestBody {
     };
 }
 
-const clip = (name: string): string => name.slice(0, 200);
-
-function documentUrlFor(base: string | undefined, territoryId: number): string | undefined {
-    if (!base) return undefined;
-    const url = URL.canParse(base) ? new URL(`/territories/${territoryId}`, base) : null;
-    if (url?.protocol === 'https:') return url.toString();
-    Logger.warn('MANAGER_PUBLIC_URL is not an https URL: documentUrl is omitted', loggerCtx);
-    return undefined;
-}
+const clip = (name: string, fallback: string): string =>
+    name.trim().slice(0, 200) || fallback.slice(0, 200);
 
 // Currency is not part of this kind; the counterparty list is the snapshot the approver sees.
 export function buildTransferRequestBody(
     facts: TransferFacts,
     options: { sourceId: string; managerPublicUrl?: string },
 ): TransferRequestBody {
-    const documentUrl = documentUrlFor(options.managerPublicUrl, facts.territoryId);
+    const documentUrl = httpsLink(options.managerPublicUrl, `/territories/${facts.territoryId}`);
+    const documentNumber = documentNumberOf(facts.number);
     return {
         source: options.sourceId,
         approvalType: TRANSFER_APPROVAL_TYPE,
         documentId: facts.transferUuid,
         documentVersion: facts.version,
         initiator: { system: 'erp', id: facts.initiatorErpId },
+        ...(documentNumber && { documentNumber }),
         ...(documentUrl && { documentUrl }),
         participants: { receivingHead: { system: 'erp', id: facts.receivingHeadErpId } },
         territoryTransfer: {
             number: facts.number.slice(0, 64),
-            fromTerritory: { id: facts.fromTerritory.uuid, name: clip(facts.fromTerritory.name) },
-            toTerritory: { id: facts.toTerritory.uuid, name: clip(facts.toTerritory.name) },
-            counterparties: facts.counterparties.map(c => ({ id: c.erpId, name: clip(c.name) })),
-            reason: facts.reason,
+            fromTerritory: {
+                id: facts.fromTerritory.uuid,
+                name: clip(facts.fromTerritory.name, facts.fromTerritory.uuid),
+            },
+            toTerritory: {
+                id: facts.toTerritory.uuid,
+                name: clip(facts.toTerritory.name, facts.toTerritory.uuid),
+            },
+            counterparties: facts.counterparties.map(c => ({
+                id: c.erpId,
+                name: clip(c.name, c.erpId),
+            })),
+            reason: facts.reason.trim().slice(0, 4000),
             effectiveDate: facts.effectiveDate,
         },
     };

@@ -17,6 +17,8 @@ export const externalApprovalListSchema = gql`
         "queued, waiting, approved, rejected, returned, cancelled, not-required or failed."
         state: String!
         httpStatus: Int
+        "For a failed request: rejected-body (the service refused the body, change the order) or retrying (delivery problem, retried)."
+        failureKind: String
         "Card in the approvals service; null until the service has answered with an approval id."
         approvalUrl: String
     }

@@ -1,0 +1,122 @@
+type Rec = Record<string, unknown>;
+
+const isRec = (value: unknown): value is Rec =>
+    typeof value === 'object' && value !== null && !Array.isArray(value);
+const list = (value: unknown): Rec[] => (Array.isArray(value) ? value.filter(isRec) : []);
+const num = (value: unknown): number => (typeof value === 'number' ? value : Number.NaN);
+const text = (value: unknown): string => (typeof value === 'string' ? value : '');
+
+const PERCENT_TOLERANCE = 0.01;
+const MS_PER_DAY = 86_400_000;
+
+function duplicates(values: string[]): boolean {
+    return new Set(values).size !== values.length;
+}
+
+function dayOf(date: unknown): number {
+    return Date.parse(`${text(date)}T00:00:00Z`);
+}
+
+function discountRules(body: Rec): string[] {
+    const lines = list(body.discountLines);
+    const problems: string[] = [];
+    if (duplicates(lines.map(l => text(l.lineId)))) problems.push('discountLines repeats a lineId');
+    for (const line of lines) {
+        const reference = num(line.referencePrice);
+        const effective = num(line.effectivePrice);
+        if (effective > reference)
+            problems.push(
+                `discount line ${text(line.lineId)}: effectivePrice exceeds referencePrice`,
+            );
+        const derived = Math.round(((reference - effective) / reference) * 10000) / 100;
+        if (Math.abs(num(line.percent) - derived) > PERCENT_TOLERANCE) {
+            problems.push(`discount line ${text(line.lineId)}: percent does not match the prices`);
+        }
+    }
+    return problems;
+}
+
+function grantRules(body: Rec, now: Date): string[] {
+    const grant = isRec(body.discountGrant) ? body.discountGrant : {};
+    const problems: string[] = [];
+    const validTo = dayOf(grant.validTo);
+    const year = new Date(validTo).getUTCFullYear();
+    if (validTo < now.getTime() - 2 * MS_PER_DAY)
+        problems.push('discountGrant.validTo is in the past');
+    if (year < 2000 || year > 2200) problems.push('discountGrant.validTo is outside 2000..2200');
+    if (duplicates(list(grant.counterparties).map(c => text(c.id)))) {
+        problems.push('discountGrant.counterparties repeats a counterparty');
+    }
+    if (
+        grant.supersedesDiscountRuleId !== undefined &&
+        grant.supersedesDiscountRuleId === grant.discountRuleId
+    ) {
+        problems.push('discountGrant.supersedesDiscountRuleId equals discountRuleId');
+    }
+    return problems;
+}
+
+function termRules(body: Rec): string[] {
+    const term = isRec(body.creditTermExtension) ? body.creditTermExtension : {};
+    return num(term.requestedTermDays) > num(term.currentTermDays)
+        ? []
+        : ['creditTermExtension.requestedTermDays must exceed currentTermDays'];
+}
+
+function planRules(body: Rec): string[] {
+    const plan = isRec(body.salesPlan) ? body.salesPlan : {};
+    const period = isRec(plan.period) ? plan.period : {};
+    const problems: string[] = [];
+    const from = dayOf(period.from);
+    const to = dayOf(period.to);
+    if (to < from) problems.push('salesPlan.period ends before it starts');
+    for (const edge of [from, to]) {
+        const year = new Date(edge).getUTCFullYear();
+        if (year < 2000 || year > 2100) problems.push('salesPlan.period is outside 2000..2100');
+    }
+    const totals = list(plan.totals);
+    if (duplicates(totals.map(t => text(t.metric))))
+        problems.push('salesPlan.totals repeats a metric');
+    if (totals.some(t => t.metric === 'turnover' && text(t.amount).startsWith('-'))) {
+        problems.push('salesPlan turnover is negative');
+    }
+    return problems;
+}
+
+function transferRules(body: Rec): string[] {
+    const transfer = isRec(body.territoryTransfer) ? body.territoryTransfer : {};
+    const from = isRec(transfer.fromTerritory) ? transfer.fromTerritory : {};
+    const to = isRec(transfer.toTerritory) ? transfer.toTerritory : {};
+    const counterparties = list(transfer.counterparties);
+    const problems: string[] = [];
+    if (from.id === to.id) problems.push('territoryTransfer moves a territory into itself');
+    if (duplicates(counterparties.map(c => text(c.id)))) {
+        problems.push('territoryTransfer.counterparties repeats a counterparty');
+    }
+    if (
+        transfer.counterpartiesCount !== undefined &&
+        transfer.counterpartiesCount !== counterparties.length
+    ) {
+        problems.push('territoryTransfer.counterpartiesCount differs from the list size');
+    }
+    return problems;
+}
+
+// What bean validation of the approvals service cannot express per field: ids, sums and dates across fields.
+export function crossFieldProblems(body: unknown, now: Date = new Date()): string[] {
+    if (!isRec(body)) return [];
+    switch (body.approvalType) {
+        case 'discount.above-limit':
+            return discountRules(body);
+        case 'discount.grant':
+            return grantRules(body, now);
+        case 'credit.term-extension':
+            return termRules(body);
+        case 'sales-plan.approval':
+            return planRules(body);
+        case 'territory.transfer':
+            return transferRules(body);
+        default:
+            return [];
+    }
+}

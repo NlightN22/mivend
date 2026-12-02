@@ -1,0 +1,473 @@
+{
+    "$schema": "http://json-schema.org/draft-07/schema#",
+    "$id": "approval-request.schema.json",
+    "x-source-contract": {
+        "file": "contracts/openapi/work-api.v1.yaml (POST /api/v1/approvals and /api/v1/action-tasks) with the validation annotations of its request DTOs, 2026-12-02",
+        "sha256": "1fa58bb5730a64c9f119ac3fb02e40bada4aaed0e3cdbcb199e25f7223b6afe3"
+    },
+    "title": "ApprovalRequestContract",
+    "description": "Every bound the approvals service enforces on a request body (sizes, lengths, enums, signs, required parts per approval type). Cross-field rules live in request-cross-rules.ts. Update both only after the published contract changes.",
+    "type": "object",
+    "required": ["source", "approvalType", "documentId", "documentVersion", "initiator"],
+    "additionalProperties": false,
+    "properties": {
+        "source": { "$ref": "#/$defs/t64" },
+        "approvalType": {
+            "enum": [
+                "price.below-floor",
+                "credit.limit-exceeded",
+                "sales-plan.approval",
+                "territory.transfer",
+                "discount.above-limit",
+                "discount.grant",
+                "credit.term-extension"
+            ]
+        },
+        "documentId": { "$ref": "#/$defs/t128" },
+        "documentVersion": { "type": "integer", "minimum": 0 },
+        "documentNumber": { "$ref": "#/$defs/t100" },
+        "initiator": { "$ref": "#/$defs/userRef" },
+        "counterparty": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "id": { "type": "string", "maxLength": 128 },
+                "name": { "type": "string", "maxLength": 200 },
+                "url": { "$ref": "#/$defs/link" }
+            }
+        },
+        "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+        "documentUrl": { "$ref": "#/$defs/link" },
+        "participants": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+                "purchaseResponsible": { "$ref": "#/$defs/userRef" },
+                "manager": { "$ref": "#/$defs/userRef" },
+                "receivingHead": { "$ref": "#/$defs/userRef" }
+            }
+        },
+        "credit": { "$ref": "#/$defs/credit" },
+        "lines": { "type": "array", "maxItems": 500, "items": { "$ref": "#/$defs/floorLine" } },
+        "salesPlan": { "$ref": "#/$defs/salesPlan" },
+        "territoryTransfer": { "$ref": "#/$defs/territoryTransfer" },
+        "discountLines": {
+            "type": "array",
+            "maxItems": 500,
+            "items": { "$ref": "#/$defs/discountLine" }
+        },
+        "discountGrant": { "$ref": "#/$defs/discountGrant" },
+        "creditTermExtension": { "$ref": "#/$defs/creditTermExtension" }
+    },
+    "allOf": [
+        {
+            "if": { "properties": { "approvalType": { "const": "credit.limit-exceeded" } } },
+            "then": {
+                "required": ["currency", "credit", "participants"],
+                "properties": { "participants": { "required": ["manager"] } },
+                "propertyNames": {
+                    "enum": [
+                        "source",
+                        "approvalType",
+                        "documentId",
+                        "documentVersion",
+                        "documentNumber",
+                        "initiator",
+                        "counterparty",
+                        "currency",
+                        "documentUrl",
+                        "participants",
+                        "credit"
+                    ]
+                }
+            }
+        },
+        {
+            "if": { "properties": { "approvalType": { "const": "price.below-floor" } } },
+            "then": {
+                "required": ["currency", "lines"],
+                "properties": { "lines": { "minItems": 1 } },
+                "propertyNames": {
+                    "enum": [
+                        "source",
+                        "approvalType",
+                        "documentId",
+                        "documentVersion",
+                        "documentNumber",
+                        "initiator",
+                        "counterparty",
+                        "currency",
+                        "documentUrl",
+                        "participants",
+                        "lines"
+                    ]
+                }
+            }
+        },
+        {
+            "if": { "properties": { "approvalType": { "const": "discount.above-limit" } } },
+            "then": {
+                "required": ["discountLines"],
+                "properties": { "discountLines": { "minItems": 1 } },
+                "propertyNames": {
+                    "enum": [
+                        "source",
+                        "approvalType",
+                        "documentId",
+                        "documentVersion",
+                        "documentNumber",
+                        "initiator",
+                        "counterparty",
+                        "currency",
+                        "documentUrl",
+                        "participants",
+                        "discountLines"
+                    ]
+                }
+            }
+        },
+        {
+            "if": { "properties": { "approvalType": { "const": "discount.grant" } } },
+            "then": {
+                "required": ["discountGrant"],
+                "properties": { "documentId": { "$ref": "#/$defs/uuid" } },
+                "propertyNames": {
+                    "enum": [
+                        "source",
+                        "approvalType",
+                        "documentId",
+                        "documentVersion",
+                        "documentNumber",
+                        "initiator",
+                        "counterparty",
+                        "currency",
+                        "documentUrl",
+                        "participants",
+                        "discountGrant"
+                    ]
+                }
+            }
+        },
+        {
+            "if": { "properties": { "approvalType": { "const": "credit.term-extension" } } },
+            "then": {
+                "required": ["currency", "creditTermExtension"],
+                "propertyNames": {
+                    "enum": [
+                        "source",
+                        "approvalType",
+                        "documentId",
+                        "documentVersion",
+                        "documentNumber",
+                        "initiator",
+                        "counterparty",
+                        "currency",
+                        "documentUrl",
+                        "participants",
+                        "creditTermExtension"
+                    ]
+                }
+            }
+        },
+        {
+            "if": { "properties": { "approvalType": { "const": "sales-plan.approval" } } },
+            "then": {
+                "required": ["currency", "salesPlan"],
+                "properties": { "documentId": { "$ref": "#/$defs/uuid" } },
+                "propertyNames": {
+                    "enum": [
+                        "source",
+                        "approvalType",
+                        "documentId",
+                        "documentVersion",
+                        "documentNumber",
+                        "initiator",
+                        "counterparty",
+                        "currency",
+                        "documentUrl",
+                        "participants",
+                        "salesPlan"
+                    ]
+                }
+            }
+        },
+        {
+            "if": { "properties": { "approvalType": { "const": "territory.transfer" } } },
+            "then": {
+                "required": ["participants", "territoryTransfer"],
+                "properties": { "participants": { "required": ["receivingHead"] } },
+                "propertyNames": {
+                    "enum": [
+                        "source",
+                        "approvalType",
+                        "documentId",
+                        "documentVersion",
+                        "documentNumber",
+                        "initiator",
+                        "counterparty",
+                        "currency",
+                        "documentUrl",
+                        "participants",
+                        "territoryTransfer"
+                    ]
+                }
+            }
+        }
+    ],
+    "$defs": {
+        "t64": { "type": "string", "maxLength": 64, "pattern": "\\S" },
+        "t100": { "type": "string", "maxLength": 100, "pattern": "\\S" },
+        "t128": { "type": "string", "maxLength": 128, "pattern": "\\S" },
+        "t200": { "type": "string", "maxLength": 200, "pattern": "\\S" },
+        "t4000": { "type": "string", "maxLength": 4000, "pattern": "\\S" },
+        "uuid": {
+            "type": "string",
+            "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+        },
+        "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "link": { "type": "string", "maxLength": 1000, "pattern": "^https://." },
+        "amount": { "type": "number", "minimum": 0, "maximum": 1000000000000000 },
+        "positiveAmount": { "type": "number", "exclusiveMinimum": 0, "maximum": 1000000000000000 },
+        "percent": { "type": "number", "exclusiveMinimum": 0, "maximum": 100 },
+        "days": { "type": "integer", "minimum": 0, "maximum": 36500 },
+        "userRef": {
+            "type": "object",
+            "required": ["system", "id"],
+            "additionalProperties": false,
+            "properties": { "system": { "const": "erp" }, "id": { "$ref": "#/$defs/t128" } }
+        },
+        "credit": {
+            "type": "object",
+            "required": ["limit", "currentDebt", "orderAmount", "overdueDays"],
+            "additionalProperties": false,
+            "properties": {
+                "limit": { "$ref": "#/$defs/amount" },
+                "currentDebt": { "$ref": "#/$defs/amount" },
+                "orderAmount": { "$ref": "#/$defs/amount" },
+                "overdueDays": { "$ref": "#/$defs/days" },
+                "reason": { "const": "prepayment" },
+                "triggers": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 2,
+                    "items": { "enum": ["limit-exceeded", "overdue"] }
+                },
+                "overdueAmount": { "$ref": "#/$defs/amount" },
+                "overdueDocuments": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "items": { "$ref": "#/$defs/overdueDocument" }
+                }
+            },
+            "if": { "required": ["reason"] },
+            "then": { "properties": { "limit": { "const": 0 } } },
+            "else": { "properties": { "limit": { "exclusiveMinimum": 0 } } }
+        },
+        "overdueDocument": {
+            "type": "object",
+            "required": ["number", "date", "dueDate", "daysOverdue", "amount"],
+            "additionalProperties": false,
+            "properties": {
+                "number": { "$ref": "#/$defs/t64" },
+                "date": { "$ref": "#/$defs/date" },
+                "dueDate": { "$ref": "#/$defs/date" },
+                "daysOverdue": { "type": "integer", "minimum": 1, "maximum": 36500 },
+                "amount": { "$ref": "#/$defs/positiveAmount" }
+            }
+        },
+        "floorLine": {
+            "type": "object",
+            "required": ["productId", "quantity", "price"],
+            "additionalProperties": false,
+            "properties": {
+                "productId": { "type": "string", "pattern": "\\S" },
+                "productName": { "type": "string" },
+                "quantity": { "type": "number", "exclusiveMinimum": 0 },
+                "price": { "type": "number", "exclusiveMinimum": 0 },
+                "purchasePrice": { "type": "number" },
+                "floorPrice": { "type": "number", "exclusiveMinimum": 0 },
+                "reason": { "enum": ["below-floor", "no-floor"] },
+                "discountPercent": { "type": "number" },
+                "discountLimitPercent": { "type": "number" }
+            },
+            "if": { "required": ["reason"], "properties": { "reason": { "const": "no-floor" } } },
+            "then": { "not": { "required": ["floorPrice"] } },
+            "else": { "required": ["floorPrice"] }
+        },
+        "discountLine": {
+            "type": "object",
+            "required": ["lineId", "productErpId", "referencePrice", "effectivePrice", "percent"],
+            "additionalProperties": false,
+            "properties": {
+                "lineId": { "$ref": "#/$defs/t128" },
+                "productErpId": { "$ref": "#/$defs/t128" },
+                "referencePrice": { "$ref": "#/$defs/positiveAmount" },
+                "effectivePrice": { "$ref": "#/$defs/amount" },
+                "percent": { "$ref": "#/$defs/percent" }
+            }
+        },
+        "idName": {
+            "type": "object",
+            "required": ["id", "name"],
+            "additionalProperties": false,
+            "properties": { "id": { "$ref": "#/$defs/t128" }, "name": { "$ref": "#/$defs/t200" } }
+        },
+        "discountGrant": {
+            "type": "object",
+            "required": [
+                "number",
+                "discountRuleId",
+                "percent",
+                "validTo",
+                "counterparties",
+                "justification"
+            ],
+            "additionalProperties": false,
+            "properties": {
+                "number": { "type": "string", "pattern": "^\\d{1,32}$" },
+                "discountRuleId": { "$ref": "#/$defs/t128" },
+                "percent": { "$ref": "#/$defs/percent" },
+                "validTo": { "$ref": "#/$defs/date" },
+                "counterparties": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 500,
+                    "items": { "$ref": "#/$defs/idName" }
+                },
+                "justification": { "$ref": "#/$defs/t4000" },
+                "supersedesDiscountRuleId": { "$ref": "#/$defs/t128" }
+            }
+        },
+        "creditTermExtension": {
+            "type": "object",
+            "required": [
+                "customer",
+                "currentTermDays",
+                "requestedTermDays",
+                "overdueDays",
+                "amount"
+            ],
+            "additionalProperties": false,
+            "properties": {
+                "customer": { "$ref": "#/$defs/idName" },
+                "currentTermDays": { "$ref": "#/$defs/days" },
+                "requestedTermDays": { "type": "integer", "minimum": 1, "maximum": 36500 },
+                "overdueDays": { "$ref": "#/$defs/days" },
+                "amount": { "$ref": "#/$defs/amount" },
+                "justification": { "type": "string", "maxLength": 4000 }
+            }
+        },
+        "salesPlan": {
+            "type": "object",
+            "required": ["number", "period", "basis", "department", "scope", "totals"],
+            "additionalProperties": false,
+            "properties": {
+                "number": {
+                    "type": "string",
+                    "minLength": 3,
+                    "maxLength": 64,
+                    "pattern": "^[A-Za-z0-9]+(-[A-Za-z0-9]+)*-\\d{2,}$"
+                },
+                "period": {
+                    "type": "object",
+                    "required": ["from", "to"],
+                    "additionalProperties": false,
+                    "properties": {
+                        "from": { "$ref": "#/$defs/date" },
+                        "to": { "$ref": "#/$defs/date" }
+                    }
+                },
+                "basis": { "enum": ["orders", "sales"] },
+                "justification": { "type": "string", "maxLength": 4000 },
+                "department": { "$ref": "#/$defs/idName" },
+                "scope": {
+                    "type": "object",
+                    "required": ["kind", "subjectName"],
+                    "additionalProperties": false,
+                    "properties": {
+                        "kind": { "enum": ["manager", "head", "department"] },
+                        "subjectName": { "$ref": "#/$defs/t200" }
+                    }
+                },
+                "totals": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 10,
+                    "items": {
+                        "type": "object",
+                        "required": ["metric", "amount"],
+                        "additionalProperties": false,
+                        "properties": {
+                            "metric": { "enum": ["turnover", "gross-profit"] },
+                            "amount": { "type": "string", "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$" }
+                        }
+                    }
+                }
+            }
+        },
+        "territoryTransfer": {
+            "type": "object",
+            "required": [
+                "number",
+                "fromTerritory",
+                "toTerritory",
+                "counterparties",
+                "reason",
+                "effectiveDate"
+            ],
+            "additionalProperties": false,
+            "properties": {
+                "number": { "$ref": "#/$defs/t64" },
+                "fromTerritory": { "$ref": "#/$defs/idName" },
+                "toTerritory": { "$ref": "#/$defs/idName" },
+                "counterpartiesCount": { "type": "integer", "minimum": 1, "maximum": 500 },
+                "counterparties": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 500,
+                    "items": { "$ref": "#/$defs/idName" }
+                },
+                "reason": { "$ref": "#/$defs/t4000" },
+                "effectiveDate": { "$ref": "#/$defs/date" }
+            }
+        },
+        "actionTask": {
+            "type": "object",
+            "required": ["source", "kind", "businessKey", "revision", "items"],
+            "additionalProperties": false,
+            "properties": {
+                "source": { "$ref": "#/$defs/t64" },
+                "kind": { "enum": ["territory.unassigned"] },
+                "businessKey": { "$ref": "#/$defs/t128" },
+                "revision": { "type": "integer", "minimum": 0 },
+                "department": { "$ref": "#/$defs/idName" },
+                "assignee": { "$ref": "#/$defs/userRef" },
+                "items": {
+                    "type": "array",
+                    "maxItems": 500,
+                    "items": {
+                        "type": "object",
+                        "required": [
+                            "counterpartyId",
+                            "counterpartyName",
+                            "channelId",
+                            "channelName",
+                            "daysWithoutTerritory"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                            "counterpartyId": { "$ref": "#/$defs/t128" },
+                            "counterpartyName": { "$ref": "#/$defs/t200" },
+                            "channelId": { "$ref": "#/$defs/t128" },
+                            "channelName": { "$ref": "#/$defs/t200" },
+                            "daysWithoutTerritory": { "type": "integer", "minimum": 0 }
+                        }
+                    }
+                },
+                "documentUrl": { "$ref": "#/$defs/link" }
+            },
+            "anyOf": [{ "required": ["department"] }, { "required": ["assignee"] }]
+        }
+    }
+}

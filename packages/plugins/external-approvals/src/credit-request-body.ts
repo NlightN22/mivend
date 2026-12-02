@@ -1,6 +1,5 @@
-import { Logger } from '@nestjs/common';
-
-import { CREDIT_APPROVAL_TYPE, loggerCtx } from './types';
+import { customerUrlFor, documentNumberOf, httpsLink } from './request-links';
+import { CREDIT_APPROVAL_TYPE } from './types';
 import type { CreditApprovalBody, CreditFacts, UserRef } from './types';
 
 export interface CreditBodyOptions {
@@ -12,10 +11,12 @@ export function kopecksToDecimal(kopecks: number): number {
     return Number((Math.round(kopecks) / 100).toFixed(2));
 }
 
-// The approvals service rejects a negative amount (an overpayment is a zero debt) and overdue days outside 0..36500.
-export const nonNegative = (value: number): number => Math.max(0, value);
+// The approvals service rejects a negative amount (an overpayment is a zero debt), one above its cap and days outside 0..36500.
+export const MAX_AMOUNT = 1_000_000_000_000_000;
+export const nonNegative = (value: number): number => Math.min(MAX_AMOUNT, Math.max(0, value));
 export const MAX_OVERDUE_DAYS = 36_500;
-export const boundedDays = (days: number): number => Math.min(MAX_OVERDUE_DAYS, nonNegative(days));
+export const boundedDays = (days: number): number =>
+    Math.min(MAX_OVERDUE_DAYS, Math.max(0, Math.round(days)));
 
 export function rublesToDecimal(rubles: number): number {
     return kopecksToDecimal(Math.round(rubles * 100));
@@ -27,13 +28,23 @@ export function initiatorFor(managerErpId: string): UserRef {
 }
 
 export function documentUrlFor(base: string | undefined, orderCode: string): string | undefined {
-    if (!base) return undefined;
-    const url = URL.canParse(base)
-        ? new URL(`/orders/${encodeURIComponent(orderCode)}`, base)
-        : null;
-    if (url?.protocol === 'https:') return url.toString();
-    Logger.warn('MANAGER_PUBLIC_URL is not an https URL: documentUrl is omitted', loggerCtx);
-    return undefined;
+    return httpsLink(base, `/orders/${encodeURIComponent(orderCode)}`);
+}
+
+export interface CounterpartyPart {
+    id: string;
+    name: string;
+    url?: string;
+}
+
+export function counterpartyPart(
+    erpId: string,
+    name: string,
+    counterpartyId: number | undefined,
+    base: string | undefined,
+): CounterpartyPart {
+    const url = counterpartyId === undefined ? undefined : customerUrlFor(base, counterpartyId);
+    return { id: erpId.slice(0, 128), name: name.slice(0, 200), ...(url && { url }) };
 }
 
 export function buildCreditRequestBody(
@@ -43,13 +54,20 @@ export function buildCreditRequestBody(
 ): CreditApprovalBody {
     const manager = initiatorFor(facts.managerErpId);
     const documentUrl = documentUrlFor(options.managerPublicUrl, facts.orderCode);
+    const documentNumber = documentNumberOf(facts.orderCode);
     return {
         source: options.sourceId,
         approvalType: CREDIT_APPROVAL_TYPE,
         documentId: facts.orderUuid,
         documentVersion: version,
         initiator: manager,
-        counterparty: { id: facts.counterpartyErpId, name: facts.counterpartyName },
+        ...(documentNumber && { documentNumber }),
+        counterparty: counterpartyPart(
+            facts.counterpartyErpId,
+            facts.counterpartyName,
+            facts.counterpartyId,
+            options.managerPublicUrl,
+        ),
         currency: facts.currency,
         ...(documentUrl && { documentUrl }),
         participants: { manager },

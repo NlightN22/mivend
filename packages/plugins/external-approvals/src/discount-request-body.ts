@@ -1,4 +1,12 @@
-import { documentUrlFor, initiatorFor, kopecksToDecimal } from './credit-request-body';
+import {
+    counterpartyPart,
+    documentUrlFor,
+    initiatorFor,
+    kopecksToDecimal,
+    nonNegative,
+} from './credit-request-body';
+import type { CounterpartyPart } from './credit-request-body';
+import { documentNumberOf } from './request-links';
 import type { DiscountFacts } from './discount-facts';
 import { DISCOUNT_APPROVAL_TYPE } from './types';
 import type { UserRef } from './types';
@@ -10,8 +18,9 @@ export interface DiscountApprovalBody {
     documentVersion: number;
     initiator: UserRef;
     currency: string;
+    documentNumber?: string;
     documentUrl?: string;
-    counterparty?: { id: string; name: string };
+    counterparty?: CounterpartyPart;
     discountLines: Array<{
         lineId: string;
         productErpId: string;
@@ -33,11 +42,12 @@ export function buildDiscountRequestBody(
     options: { sourceId: string; managerPublicUrl?: string },
 ): DiscountApprovalBody {
     const documentUrl = documentUrlFor(options.managerPublicUrl, facts.orderCode);
+    const documentNumber = documentNumberOf(facts.orderCode);
     const lines = [...facts.lines]
         .sort((a, b) => Number(a.lineId) - Number(b.lineId))
         .map(l => {
             const referencePrice = kopecksToDecimal(l.reference);
-            const effectivePrice = Math.max(0, kopecksToDecimal(l.effective));
+            const effectivePrice = nonNegative(kopecksToDecimal(l.effective));
             return {
                 lineId: l.lineId,
                 productErpId: l.productErpId,
@@ -53,8 +63,16 @@ export function buildDiscountRequestBody(
         documentVersion: version,
         initiator: initiatorFor(facts.initiatorErpId),
         currency: facts.currency,
+        ...(documentNumber && { documentNumber }),
         ...(documentUrl && { documentUrl }),
-        ...(facts.counterparty && { counterparty: facts.counterparty }),
+        ...(facts.counterparty && {
+            counterparty: counterpartyPart(
+                facts.counterparty.id,
+                facts.counterparty.name,
+                facts.counterparty.internalId,
+                options.managerPublicUrl,
+            ),
+        }),
         discountLines: lines,
     };
 }

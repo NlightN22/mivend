@@ -1,4 +1,11 @@
-import { documentUrlFor, initiatorFor, kopecksToDecimal } from './credit-request-body';
+import {
+    counterpartyPart,
+    documentUrlFor,
+    initiatorFor,
+    kopecksToDecimal,
+} from './credit-request-body';
+import type { CounterpartyPart } from './credit-request-body';
+import { documentNumberOf } from './request-links';
 import type { FloorFacts } from './floor-facts';
 import { FLOOR_APPROVAL_TYPE } from './types';
 import type { UserRef } from './types';
@@ -9,7 +16,8 @@ export interface FloorApprovalBody {
     documentId: string;
     documentVersion: number;
     initiator: UserRef;
-    counterparty: { id: string; name: string };
+    documentNumber?: string;
+    counterparty: CounterpartyPart;
     currency: string;
     documentUrl?: string;
     lines: Array<{
@@ -30,13 +38,20 @@ export function buildFloorRequestBody(
     options: { sourceId: string; managerPublicUrl?: string },
 ): FloorApprovalBody {
     const documentUrl = documentUrlFor(options.managerPublicUrl, facts.orderCode);
+    const documentNumber = documentNumberOf(facts.orderCode);
     return {
         source: options.sourceId,
         approvalType: FLOOR_APPROVAL_TYPE,
         documentId: facts.orderUuid,
         documentVersion: version,
         initiator: initiatorFor(facts.managerErpId),
-        counterparty: { id: facts.counterpartyErpId, name: facts.counterpartyName },
+        ...(documentNumber && { documentNumber }),
+        counterparty: counterpartyPart(
+            facts.counterpartyErpId,
+            facts.counterpartyName,
+            facts.counterpartyId,
+            options.managerPublicUrl,
+        ),
         currency: facts.currency,
         ...(documentUrl && { documentUrl }),
         lines: facts.lines.map(l => ({

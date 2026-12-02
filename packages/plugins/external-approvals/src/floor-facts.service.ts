@@ -106,6 +106,7 @@ export class FloorFactsService {
                 orderUuid: order.uuid,
                 orderCode: order.code,
                 currency: order.currencyCode,
+                counterpartyId: Number(counterparty.id),
                 counterpartyErpId: counterparty.erpId,
                 counterpartyName: counterparty.legalName || counterparty.shortName,
                 managerErpId: counterparty.managerErpId,

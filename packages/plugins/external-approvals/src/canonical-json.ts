@@ -11,6 +11,23 @@ export function canonicalJson(value: unknown): string {
     return JSON.stringify(value);
 }
 
+type Body = Record<string, unknown>;
+
+// Fields added after requests were already sent (document number, customer link) never make a new version.
+function stableSubset(body: unknown): unknown {
+    if (typeof body !== 'object' || body === null) return body;
+    const copy: Body = { ...(body as Body) };
+    delete copy.documentNumber;
+    if (typeof copy.counterparty === 'object' && copy.counterparty !== null) {
+        const counterparty: Body = { ...(copy.counterparty as Body) };
+        delete counterparty.url;
+        copy.counterparty = counterparty;
+    }
+    return copy;
+}
+
 export function bodyHash(body: unknown): string {
-    return createHash('sha256').update(canonicalJson(body)).digest('hex');
+    return createHash('sha256')
+        .update(canonicalJson(stableSubset(body)))
+        .digest('hex');
 }

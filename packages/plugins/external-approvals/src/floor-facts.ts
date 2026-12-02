@@ -11,6 +11,7 @@ export interface FloorFacts {
     orderUuid: string;
     orderCode: string;
     currency: string;
+    counterpartyId?: number;
     counterpartyErpId: string;
     counterpartyName: string;
     managerErpId: string;

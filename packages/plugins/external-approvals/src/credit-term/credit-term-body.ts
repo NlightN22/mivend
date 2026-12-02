@@ -1,7 +1,5 @@
-import { Logger } from '@nestjs/common';
-
 import { boundedDays, nonNegative } from '../credit-request-body';
-import { loggerCtx } from '../types';
+import { customerUrlFor } from '../request-links';
 import type { UserRef } from '../types';
 
 export const CREDIT_TERM_APPROVAL_TYPE = 'credit.term-extension';
@@ -41,20 +39,12 @@ export interface CreditTermBody {
     };
 }
 
-function documentUrlFor(base: string | undefined, counterpartyId: number): string | undefined {
-    if (!base) return undefined;
-    const url = URL.canParse(base) ? new URL(`/customers/${counterpartyId}`, base) : null;
-    if (url?.protocol === 'https:') return url.toString();
-    Logger.warn('MANAGER_PUBLIC_URL is not an https URL: documentUrl is omitted', loggerCtx);
-    return undefined;
-}
-
 // The route is decided by the approvals service from days, overdue and amount; nothing here predicts approvers.
 export function buildCreditTermBody(
     facts: CreditTermFacts,
     options: { sourceId: string; managerPublicUrl?: string },
 ): CreditTermBody {
-    const documentUrl = documentUrlFor(options.managerPublicUrl, facts.counterpartyId);
+    const documentUrl = customerUrlFor(options.managerPublicUrl, facts.counterpartyId);
     const justification = facts.justification.trim().slice(0, 4000);
     return {
         source: options.sourceId,
@@ -68,12 +58,12 @@ export function buildCreditTermBody(
             participants: { manager: { system: 'erp' as const, id: facts.managerErpId } },
         }),
         creditTermExtension: {
-            customer: { id: facts.counterpartyErpId, name: facts.counterpartyName.slice(0, 200) },
+            customer: {
+                id: facts.counterpartyErpId.slice(0, 128),
+                name: facts.counterpartyName.slice(0, 200) || facts.counterpartyErpId.slice(0, 200),
+            },
             currentTermDays: boundedDays(facts.currentTermDays),
-            requestedTermDays: Math.max(
-                1,
-                boundedDays(facts.currentTermDays + facts.requestedExtraDays),
-            ),
+            requestedTermDays: boundedDays(facts.currentTermDays + facts.requestedExtraDays),
             overdueDays: boundedDays(facts.overdueDays),
             amount: nonNegative(facts.amount),
             ...(justification && { justification }),

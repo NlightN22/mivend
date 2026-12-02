@@ -32,7 +32,8 @@ export interface CreditApprovalBody {
     documentId: string;
     documentVersion: number;
     initiator: UserRef;
-    counterparty: { id: string; name: string };
+    documentNumber?: string;
+    counterparty: { id: string; name: string; url?: string };
     currency: string;
     documentUrl?: string;
     participants: { manager: UserRef };
@@ -52,6 +53,7 @@ export interface CreditFacts {
     orderCode: string;
     currency: string;
     orderTotalKopecks: number;
+    counterpartyId?: number;
     counterpartyErpId: string;
     counterpartyName: string;
     managerErpId: string;

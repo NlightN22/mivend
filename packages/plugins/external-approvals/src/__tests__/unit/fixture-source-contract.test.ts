@@ -3,15 +3,20 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const dir = join(__dirname, '..', 'fixtures');
-const schemas = readdirSync(dir).filter(name => name.endsWith('.schema.json'));
+const contractDir = join(__dirname, '..', '..', 'request-contract');
+const schemas = [dir, contractDir].flatMap(d =>
+    readdirSync(d)
+        .filter(name => name.endsWith('.schema.json'))
+        .map(name => join(d, name)),
+);
 
 describe('contract fixtures', () => {
     it('finds the published-contract fixtures', () => {
-        expect(schemas).toHaveLength(4);
+        expect(schemas).toHaveLength(5);
     });
 
     it.each(schemas)('%s names the published file and the hash it was derived from', name => {
-        const schema = JSON.parse(readFileSync(join(dir, name), 'utf8')) as {
+        const schema = JSON.parse(readFileSync(name, 'utf8')) as {
             'x-source-contract'?: { file?: unknown; sha256?: unknown };
         };
         const header = schema['x-source-contract'];

@@ -9,6 +9,7 @@ import type { SelectQueryBuilder } from 'typeorm';
 import { ExternalApprovalRequest } from '../entities/external-approval-request.entity';
 import { EXTERNAL_APPROVALS_OPTIONS } from '../types';
 import type { ExternalApprovalsOptions } from '../types';
+import { isRejectedBodyStatus } from '../response-mapping';
 import { approvalCardUrl } from './approval-card-url';
 import {
     applyListFilter,
@@ -36,9 +37,10 @@ export interface ExternalApprovalListItem {
     state: string;
     httpStatus: number | null;
     approvalUrl: string | null;
+    failureKind: 'rejected-body' | 'retrying' | null;
 }
 
-type Row = Omit<ExternalApprovalListItem, 'id' | 'approvalUrl'> & {
+type Row = Omit<ExternalApprovalListItem, 'id' | 'approvalUrl' | 'failureKind'> & {
     uuid: string;
     approvalId: string | null;
 };
@@ -89,6 +91,12 @@ export class ExternalApprovalListService {
                 ...row,
                 id: uuid,
                 approvalUrl: approvalCardUrl(this.options.baseUrl, approvalId),
+                failureKind:
+                    row.state !== 'failed'
+                        ? null
+                        : isRejectedBodyStatus(row.httpStatus)
+                          ? ('rejected-body' as const)
+                          : ('retrying' as const),
             })),
             totalItems,
         };
