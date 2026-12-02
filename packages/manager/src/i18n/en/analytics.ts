@@ -105,7 +105,7 @@ export default {
             corrections: 'Corrections',
             netSales: 'Net sales',
             netSalesExcludingVatBasis: 'Net sales, total without VAT',
-            documentCount: 'Sale documents',
+            documentCount: 'Sales invoices',
             documentsWithoutAmount: 'Documents without amount',
         },
         filters: {
@@ -117,7 +117,7 @@ export default {
         mainManagerOnly: 'Main manager only',
         preliminary:
             'Preliminary data: how the amounts of returns and corrections are signed is not yet confirmed by the accounting side, so treat the figures as indicative.',
-        basis: 'Posted sales documents, customer returns and sales corrections by document date. Net sales = sales - returns + corrections. Different currencies are never added together: each currency is its own row.',
+        basis: 'Posted sales invoices, customer returns and sales corrections by document date. Net sales = sales - returns + corrections. Different currencies are never added together: each currency is its own row.',
         excludingVatBasis:
             'A document whose total excludes VAT is not converted, so the amounts mix both bases; the "total without VAT" column shows how much of the net sales comes from such documents.',
         counterpartyManagerBasis:

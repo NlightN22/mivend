@@ -138,7 +138,7 @@ export default {
         reconciliationActs: 'Reconciliation acts',
         favorites: 'Favorites',
         requests: 'Requests',
-        company: 'Company',
+        company: 'Your company',
         tradingPoints: 'Trading points',
         balance: 'Balance & Limits',
         employees: 'Employees',

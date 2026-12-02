@@ -18,7 +18,7 @@ Fixed vocabulary for documents and payments, and the UI names of the main entiti
 
 ## UI names of the main entities (ru and en)
 
-One name per entity in every label of the manager portal: columns, filters, pickers, buttons, settings, toasts. The storefront wording of the buyer's own organization is not decided yet (the buyer may read "Компания" / "Company" for their own company); the label sweep leaves the storefront alone until the owner decides. The code name
+One name per entity in every label: columns, filters, pickers, buttons, settings, toasts. In the storefront the buyer's own organization is "Ваша компания" / "Your company"; "Клиент" / "Customer" is how staff and the manager portal name it. The code name
 may differ; the UI name does not. A new label is written from this table, never invented.
 
 | Entity (code) | Russian | English | Notes |
@@ -34,7 +34,7 @@ may differ; the UI name does not. A new label is written from this table, never 
 | Contract | Договор | Contract | "Контракт" only for an event contract (integration). |
 | Order | Заказ | Order | |
 | Proforma invoice | Счёт на оплату | Proforma invoice | Never bare "invoice" (see below). |
-| Sales invoice | Реализация | Sales invoice | The ERP's fact of sale. Not yet true in the UI: the English labels say "Realization" and "Sale documents"; the sweep changes them once the owner confirms this row. |
+| Sales invoice | Реализация | Sales invoice | The ERP's fact of sale. The English UI never says "Realization" or "Sale documents". |
 | Payment | Платёж | Payment | |
 | Settlements | Взаиморасчёты | Settlements | |
 | Product | Товар | Product | |

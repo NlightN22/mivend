@@ -9,7 +9,7 @@ export default {
         title: 'Sales',
         description:
             'Posted sales, returns and corrections per period, by customer, organization, contract or manager.',
-        note: 'Read from the analytics service, which holds posted realization documents, customer returns and sales corrections. The amounts are preliminary until the ERP side confirms the signs; different currencies are never added, each is its own row.',
+        note: 'Read from the analytics service, which holds posted sales invoices, customer returns and sales corrections. The amounts are preliminary until the ERP side confirms the signs; different currencies are never added, each is its own row.',
     },
     'sales-dynamics': {
         title: 'Sales dynamics',

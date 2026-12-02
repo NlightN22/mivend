@@ -144,7 +144,7 @@ const ru: typeof en = {
         reconciliationActs: 'Акты сверки',
         favorites: 'Избранное',
         requests: 'Обращения',
-        company: 'Компания',
+        company: 'Ваша компания',
         tradingPoints: 'Торговые точки',
         balance: 'Баланс и лимиты',
         employees: 'Сотрудники',

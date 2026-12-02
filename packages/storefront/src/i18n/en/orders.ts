@@ -86,8 +86,8 @@ export default {
                 kinds: {
                     picking: 'Sent to picking',
                     picked: 'Picked',
-                    realization: 'Realization',
-                    'realization-correction': 'Realization correction',
+                    realization: 'Sales invoice',
+                    'realization-correction': 'Sales invoice correction',
                     return: 'Return',
                     other: 'Other',
                 },
