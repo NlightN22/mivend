@@ -1,8 +1,8 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
 // #450: staff-maintained default portal role by ERP position (exact or by a keyword of the name).
-export class PositionRoleDefault1791618500000 implements MigrationInterface {
-    name = 'PositionRoleDefault1791618500000';
+export class PositionRoleDefault1791618700000 implements MigrationInterface {
+    name = 'PositionRoleDefault1791618700000';
 
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(

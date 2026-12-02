@@ -21,12 +21,14 @@ export function suggestionReason(suggestion: PositionRoleSuggestion | null | und
     return tr('positionRoles.reason.keyword', { keyword: rule?.keyword ?? '' });
 }
 
-// Empty when the user's role matches the suggestion or there is no unambiguous suggestion.
+// Empty when the role matches, there is no unambiguous suggestion or its role is not assignable.
 export function roleMismatchText(
     roleCodes: readonly string[],
     suggestion: PositionRoleSuggestion | null | undefined,
     roleName: (code: string) => string,
+    assignableCodes: readonly string[],
 ): string {
     if (!isSuggested(suggestion) || roleCodes.includes(suggestion.roleCode)) return '';
+    if (!assignableCodes.includes(suggestion.roleCode)) return '';
     return tr('positionRoles.mismatch', { role: roleName(suggestion.roleCode) });
 }

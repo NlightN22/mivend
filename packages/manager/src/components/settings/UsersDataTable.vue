@@ -206,7 +206,12 @@ const rows = computed<UserRow[]>(() =>
 );
 
 const mismatch = (user: PortalUser): string =>
-    roleMismatchText(user.roleCodes, user.roleSuggestion, roleName);
+    roleMismatchText(
+        user.roleCodes,
+        user.roleSuggestion,
+        roleName,
+        props.roles.map(r => r.code),
+    );
 
 // Only deactivation asks for confirmation, so the modal opens from the OFF direction only.
 const confirmTarget = ref<UserRow | null>(null);
