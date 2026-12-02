@@ -17,6 +17,7 @@ describe('credit control over open orders (real SQL + decide)', () => {
         });
         expect(result.metadata.public).toEqual({
             creditLimitExceeded: false,
+            creditOverdue: false,
             awaitingManagerConfirmation: false,
         });
     });

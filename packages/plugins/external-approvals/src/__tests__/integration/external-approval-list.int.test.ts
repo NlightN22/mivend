@@ -94,7 +94,7 @@ beforeAll(async () => {
     );
     await dataSource.query(`CREATE TABLE external_approval_request (
         id SERIAL PRIMARY KEY, uuid uuid NOT NULL, "orderId" int NOT NULL, number varchar NOT NULL,
-        status varchar NOT NULL, outcome varchar, "approvalId" varchar, "httpStatus" int,
+        status varchar NOT NULL, outcome varchar, "approvalId" varchar, "httpStatus" int, "requestBody" jsonb NOT NULL DEFAULT '{}',
         "createdAt" timestamp NOT NULL DEFAULT now())`);
     await dataSource.query(`CREATE TABLE external_plan_approval_request (
         id SERIAL PRIMARY KEY, uuid uuid NOT NULL, "partId" int, status varchar NOT NULL, outcome varchar,
