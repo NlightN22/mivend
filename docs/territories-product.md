@@ -80,13 +80,14 @@ Decisions of the owner (2026-12-01) that fix the technical form; the slices belo
 - **Type.** `territory.type` is `primary` (default, existing rows) or `product`, set at creation and never changed.
   A member copies the type of its territory (`kind`), like it copies the channel. The unique "one open member per
   counterparty per channel" index applies to `kind = 'primary'` only; product members may repeat a counterparty.
-- **Rules (the editable source).** `territory_product_rule`: territory, `kind` (`brand`, `category`, `product`),
-  `exclude` flag, the target (a facet value id for brand and category, a product id), `validFrom`, optional `validTo`.
-  A change closes the old rule and opens a new one. A product matches a brand or category rule through its facet
-  values; the category is the exact facet value (no hierarchy until the classification has one).
+- **Rules (the editable source).** `territory_product_rule`: territory, `kind` (`brand`, `group`, `product`),
+  `exclude` flag, the target (a manufacturer id for a brand, a collection id for a group, a product id), `validFrom`, optional `validTo`.
+  A change closes the old rule and opens a new one. A product matches a brand rule through its manufacturer and a group rule through
+  its membership in the collection. The groups are the collection tree, and a collection already lists the products
+  of its subtree, so a group rule needs no separate subtree expansion.
 - **Materialized range.** `territory_product_range`: territory, product, `validFrom`, optional `validTo`, rebuilt for
   one territory when its rules change (included rule periods minus excluded rule periods per product, computed with
-  date multiranges), and for the territories whose rules touch a facet value when the ERP classification changes.
+  date multiranges), and for the territories whose rules touch a manufacturer or collection when the ERP classification changes.
 - **Uniqueness.** `territory_counterparty_product`: counterparty, product, territory, period, one row per member
   period crossed with a range period, product territories only. A database exclusion constraint (`btree_gist`) on
   (counterparty, product, daterange) makes an overlap impossible to save, also under concurrency; the service takes the
