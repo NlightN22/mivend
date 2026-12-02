@@ -1,25 +1,77 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from 'vitest';
-import { DataSource } from 'typeorm';
 import {
-    createTestConnection,
+    Column,
+    CreateDateColumn,
+    DataSource,
+    Entity,
+    EntityManager,
+    Index,
+    PrimaryGeneratedColumn,
+    UpdateDateColumn,
+} from 'typeorm';
+import type { RequestContext, TransactionalConnection } from '@vendure/core';
+import {
     createTestSchema,
     dropTestSchema,
     testDataSourceConnectionOptions,
-    testRequestContext,
     testSchemaOptions,
 } from 'shared';
 
-import { ErpProperty } from '../../../entities/erp-property.entity';
-import { ErpPropertyRelinkQueue } from '../../../entities/erp-property-relink-queue.entity';
-import { ErpPropertyValue } from '../../../entities/erp-property-value.entity';
-import { ErpPropertyValueSet } from '../../../entities/erp-property-value-set.entity';
+import type { PropertyValueSetRow } from '../../../entities/erp-property-value-set.entity';
 import { pairKey } from '../../../characteristic-facet.service';
 import { PropertyFacetLinkService } from '../../../property-facet-link.service';
 import { PropertyRelinkQueueService } from '../../../property-relink-queue.service';
 import type { FacetPair } from '../../../property-facet-resolver';
 
 // Real Postgres with stand-in product and facet tables: the link diff, its lock and the queue.
-const ctx = testRequestContext;
+
+// VendureEntity needs a bootstrapped EntityIdStrategy, so plain mirrors on the real table shape
+// stand in for the plugin entities (matched by class name in the connection shim below).
+abstract class Base {
+    @PrimaryGeneratedColumn() id!: number;
+    @CreateDateColumn() createdAt!: Date;
+    @UpdateDateColumn() updatedAt!: Date;
+}
+
+@Entity('erp_property')
+class PropertyMirror extends Base {
+    @Index({ unique: true }) @Column({ type: 'varchar' }) entityId!: string;
+    @Column({ type: 'varchar' }) name!: string;
+    @Column({ type: 'boolean', default: true }) isActive!: boolean;
+}
+
+@Entity('erp_property_value')
+class ValueMirror extends Base {
+    @Index({ unique: true }) @Column({ type: 'varchar' }) entityId!: string;
+    @Column({ type: 'varchar', nullable: true }) propertyId!: string | null;
+    @Column({ type: 'varchar' }) name!: string;
+    @Column({ type: 'boolean', default: true }) isActive!: boolean;
+    @Column({ type: 'jsonb', nullable: true }) memberIds!: string[] | null;
+}
+
+@Entity('erp_property_value_set')
+class SetMirror extends Base {
+    @Index({ unique: true }) @Column({ type: 'varchar' }) ownerId!: string;
+    @Column({ type: 'varchar', nullable: true }) ownerType!: string | null;
+    @Column({ type: 'jsonb' }) rows!: PropertyValueSetRow[];
+}
+
+@Entity('erp_property_relink_queue')
+class QueueMirror extends Base {
+    @Index({ unique: true }) @Column({ type: 'varchar' }) ownerId!: string;
+    @Column({ type: 'int', default: 1 }) version!: number;
+    @Column({ type: 'int', default: 0 }) attempts!: number;
+    @Column({ type: 'timestamp', default: () => 'now()' }) nextAttemptAt!: Date;
+}
+
+const mirrors: Record<string, unknown> = {
+    ErpProperty: PropertyMirror,
+    ErpPropertyValue: ValueMirror,
+    ErpPropertyValueSet: SetMirror,
+    ErpPropertyRelinkQueue: QueueMirror,
+};
+
+const ctx = {} as RequestContext;
 const { schema, extra } = testSchemaOptions('erp_integration_property_relink');
 let dataSource: DataSource;
 
@@ -38,8 +90,34 @@ const facets = {
     },
 };
 
-function services() {
-    const connection = createTestConnection(dataSource);
+function testConnection(): TransactionalConnection {
+    const managerOf = (c: RequestContext): EntityManager | undefined =>
+        (c as unknown as { __manager?: EntityManager }).__manager;
+    return {
+        withTransaction: async (
+            c: RequestContext,
+            work: (x: RequestContext) => Promise<unknown>,
+        ) =>
+            managerOf(c)
+                ? work(c)
+                : dataSource.transaction(manager =>
+                      work({ ...c, __manager: manager } as unknown as RequestContext),
+                  ),
+        getRepository: (c: RequestContext, entity: unknown) => {
+            const manager = managerOf(c) ?? dataSource.manager;
+            const mirror =
+                typeof entity === 'function'
+                    ? mirrors[(entity as { name: string }).name]
+                    : undefined;
+            return mirror
+                ? manager.getRepository(mirror as never)
+                : { query: manager.query.bind(manager) };
+        },
+    } as unknown as TransactionalConnection;
+}
+
+function services(): { links: PropertyFacetLinkService; queue: PropertyRelinkQueueService } {
+    const connection = testConnection();
     const links = new PropertyFacetLinkService(connection, facets as never);
     return { links, queue: new PropertyRelinkQueueService(connection, links) };
 }
@@ -51,9 +129,9 @@ const linked = async (): Promise<number[]> =>
         )
     ).map((r: { facetValueId: number }) => r.facetValueId);
 
-async function storeSet(ownerId: string, rows: ErpPropertyValueSet['rows']): Promise<void> {
+async function storeSet(ownerId: string, rows: PropertyValueSetRow[]): Promise<void> {
     await dataSource
-        .getRepository(ErpPropertyValueSet)
+        .getRepository(SetMirror)
         .upsert({ ownerId, ownerType: null, rows }, ['ownerId']);
 }
 
@@ -64,7 +142,7 @@ beforeAll(async () => {
         ...testDataSourceConnectionOptions(),
         schema,
         extra,
-        entities: [ErpProperty, ErpPropertyValue, ErpPropertyValueSet, ErpPropertyRelinkQueue],
+        entities: [PropertyMirror, ValueMirror, SetMirror, QueueMirror],
         synchronize: true,
     });
     await dataSource.initialize();
@@ -107,9 +185,9 @@ async function seedCatalog(): Promise<void> {
         `INSERT INTO facet_value ("facetId", code, "facetKey") VALUES (1, 'A', 'Type'), (1, 'B', 'Type')`,
     );
     await dataSource
-        .getRepository(ErpProperty)
+        .getRepository(PropertyMirror)
         .save({ entityId: 'p1', name: 'Type', isActive: true });
-    await dataSource.getRepository(ErpPropertyValue).save([
+    await dataSource.getRepository(ValueMirror).save([
         { entityId: 'vA', propertyId: 'p1', name: 'A', isActive: true, memberIds: null },
         { entityId: 'vB', propertyId: 'p1', name: 'B', isActive: true, memberIds: null },
     ]);
@@ -172,13 +250,13 @@ describe('PropertyRelinkQueueService (real Postgres)', () => {
         }
         await storeSet('other', [{ propertyId: 'p1', valueId: 'vB' }]);
         for (let i = 0; i < 1000; i++) await queue.enqueueValue(ctx, 'vA');
-        const rows = await dataSource.getRepository(ErpPropertyRelinkQueue).find();
+        const rows = await dataSource.getRepository(QueueMirror).find();
         expect(rows.map(r => r.ownerId).sort()).toEqual(['o1', 'o2', 'o3']);
     });
 
     it('queues owners through the multiple values a changed value belongs to', async () => {
         await seedCatalog();
-        await dataSource.getRepository(ErpPropertyValue).save({
+        await dataSource.getRepository(ValueMirror).save({
             entityId: 'm',
             propertyId: null,
             name: 'M',
@@ -188,7 +266,7 @@ describe('PropertyRelinkQueueService (real Postgres)', () => {
         const { queue } = services();
         await storeSet('via-multiple', [{ propertyId: 'p1', valueId: 'm' }]);
         await queue.enqueueValue(ctx, 'vA');
-        const rows = await dataSource.getRepository(ErpPropertyRelinkQueue).find();
+        const rows = await dataSource.getRepository(QueueMirror).find();
         expect(rows.map(r => r.ownerId)).toEqual(['via-multiple']);
     });
 
@@ -200,15 +278,15 @@ describe('PropertyRelinkQueueService (real Postgres)', () => {
         await queue.enqueueValue(ctx, 'vA');
 
         expect(await queue.drain(ctx, 1)).toBe(1);
-        expect(await dataSource.getRepository(ErpPropertyRelinkQueue).count()).toBe(1);
+        expect(await dataSource.getRepository(QueueMirror).count()).toBe(1);
         expect(await queue.drain(ctx)).toBe(1);
-        expect(await dataSource.getRepository(ErpPropertyRelinkQueue).count()).toBe(0);
+        expect(await dataSource.getRepository(QueueMirror).count()).toBe(0);
         expect(await linked()).toEqual([1]);
     });
 
     it('skips an owner that keeps failing in the next batch so the rest still drain', async () => {
         await seedCatalog();
-        const connection = createTestConnection(dataSource);
+        const connection = testConnection();
         const links = {
             relinkOwner: async (_ctx: unknown, ownerId: string) => {
                 if (ownerId === 'bad') throw new Error('boom');
@@ -225,13 +303,13 @@ describe('PropertyRelinkQueueService (real Postgres)', () => {
         expect(first + second).toBe(2);
         expect(await queue.drain(ctx, 2)).toBe(0);
 
-        const left = await dataSource.getRepository(ErpPropertyRelinkQueue).find();
+        const left = await dataSource.getRepository(QueueMirror).find();
         expect(left.map(r => [r.ownerId, r.attempts])).toEqual([['bad', 1]]);
     });
 
     it('keeps a row that was queued again while its owner was being relinked', async () => {
         await seedCatalog();
-        const connection = createTestConnection(dataSource);
+        const connection = testConnection();
         const holder: { queue?: PropertyRelinkQueueService } = {};
         const links = {
             relinkOwner: async () => {
@@ -244,6 +322,6 @@ describe('PropertyRelinkQueueService (real Postgres)', () => {
 
         await holder.queue.drain(ctx);
 
-        expect(await dataSource.getRepository(ErpPropertyRelinkQueue).count()).toBe(1);
+        expect(await dataSource.getRepository(QueueMirror).count()).toBe(1);
     });
 });
