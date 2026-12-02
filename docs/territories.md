@@ -8,7 +8,8 @@ The model, the rules, the admin API, the portal section, the plan integration an
 Built: the **primary** territory: a counterparty is in exactly one current territory per channel, with start and end
 dates on members and assignees, and the "without territory" control. Built on the server (#446, slice 1): the **product
 (overlay)** territory, a second type with product rules and a materialized range, whose members may repeat a counterparty
-if the product sets do not overlap. The concept, the hard cuts (department x channel x counterparty x product x period),
+if the product sets do not overlap; slice 2 adds the product coverage violations, their detection run, the notification and
+the product coverage KPIs. The concept, the hard cuts (department x channel x counterparty x product x period),
 the model, the limits and the API are in `docs/territories-product.md`. The rule "one open member per counterparty per
 channel" is the primary-territory rule (`territory_member.kind = 'primary'`); product members do not count in it, in the
 "without territory" control, in the coverage cards or in transfers (transfers are for primary territories only for now).

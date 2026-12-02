@@ -21,6 +21,12 @@ import { TerritoryAssignee } from '../../entities/territory-assignee.entity';
 import { TerritoryCounterpartyProduct } from '../../entities/territory-counterparty-product.entity';
 import { TerritoryProductRange } from '../../entities/territory-product-range.entity';
 import { TerritoryProductRule } from '../../entities/territory-product-rule.entity';
+import { TerritoryProductViolation } from '../../entities/territory-product-violation.entity';
+import { ProductCoverageService } from '../../product/product-coverage.service';
+import { ViolationDetectionService } from '../../product/violation-detection.service';
+import { ViolationDriftService } from '../../product/violation-drift.service';
+import { ViolationNotificationService } from '../../product/violation-notification.service';
+import { ViolationReadService } from '../../product/violation-read.service';
 import { ProductRangeService } from '../../product/product-range.service';
 import { ProductRulesService } from '../../product/product-rules.service';
 import { ProductSliceService } from '../../product/product-slice.service';
@@ -52,6 +58,7 @@ const ENTITIES = [
     TerritoryProductRule,
     TerritoryProductRange,
     TerritoryCounterpartyProduct,
+    TerritoryProductViolation,
     Counterparty,
     Department,
     ChangeJournalEntry,
@@ -65,6 +72,11 @@ export interface Fixture {
     productRules: ProductRulesService;
     slices: ProductSliceService;
     ranges: ProductRangeService;
+    detection: ViolationDetectionService;
+    violations: ViolationReadService;
+    productCoverage: ProductCoverageService;
+    // Notifications the sender was asked to store, with the violation uuid as the source.
+    sent: Array<{ recipientId: string; sourceId: string; sourceType: string }>;
     product: (name: string, manufacturerId?: number) => Promise<number>;
     collection: (productIds: number[]) => Promise<number>;
     facetValue: (productIds: number[]) => Promise<number>;
@@ -116,7 +128,7 @@ export interface Fixture {
 }
 
 const PRODUCT_TABLES_SQL = `
-CREATE TABLE "product" ("id" serial PRIMARY KEY, "deletedAt" timestamp, "customFieldsManufacturerid" integer);
+CREATE TABLE "product" ("id" serial PRIMARY KEY, "deletedAt" timestamp, "enabled" boolean NOT NULL DEFAULT true, "customFieldsManufacturerid" integer);
 CREATE TABLE "product_translation" ("id" serial PRIMARY KEY, "baseId" integer NOT NULL, "name" varchar NOT NULL);
 CREATE TABLE "product_variant" ("id" serial PRIMARY KEY, "productId" integer NOT NULL, "deletedAt" timestamp);
 CREATE TABLE "collection_product_variants_product_variant" ("collectionId" integer NOT NULL, "productVariantId" integer NOT NULL);
@@ -217,6 +229,15 @@ export async function createFixture(tag: string): Promise<Fixture> {
     const slices = new ProductSliceService(connection, ranges);
     const members = new TerritoryMemberService(connection, scopes, counterparties, slices);
     const productRules = new ProductRulesService(connection, scopes, read, ranges, slices);
+    const sent: Fixture['sent'] = [];
+    const sender = {
+        send: async (_ctx: unknown, input: Fixture['sent'][number]) => void sent.push(input),
+    } as never;
+    const detection = new ViolationDetectionService(
+        connection,
+        new ViolationDriftService(connection, ranges),
+        new ViolationNotificationService(connection, sender),
+    );
     const port = { enqueued: [] as number[], cancelled: [] as number[] };
     const transferPort = {
         enqueue: async (_ctx: unknown, id: number) => void port.enqueued.push(id),
@@ -237,6 +258,10 @@ export async function createFixture(tag: string): Promise<Fixture> {
         productRules,
         slices,
         ranges,
+        detection,
+        violations: new ViolationReadService(connection, scopes),
+        productCoverage: new ProductCoverageService(connection, scopes),
+        sent,
         product: async (name, manufacturerId) => {
             const [{ id }] = await dataSource.query(
                 `INSERT INTO "product" ("customFieldsManufacturerid") VALUES ($1) RETURNING id`,
@@ -287,7 +312,7 @@ export async function createFixture(tag: string): Promise<Fixture> {
         state,
         reset: async () => {
             await dataSource.query(
-                'TRUNCATE "administrator", "employee_manager", "territory_control", "counterparty_group_erp", "territory_member", "territory_product_rule", "territory_product_range", "territory_counterparty_product", "product_translation", "product_variant", "product", "collection_product_variants_product_variant", "product_facet_values_facet_value", "product_variant_facet_values_facet_value", "territory_assignee", "territory_transfer_request", "territory", "sales_channel", "counterparty", "department" RESTART IDENTITY CASCADE',
+                'TRUNCATE "administrator", "employee_manager", "territory_control", "counterparty_group_erp", "territory_member", "territory_product_rule", "territory_product_range", "territory_counterparty_product", "territory_product_violation", "product_translation", "product_variant", "product", "collection_product_variants_product_variant", "product_facet_values_facet_value", "product_variant_facet_values_facet_value", "territory_assignee", "territory_transfer_request", "territory", "sales_channel", "counterparty", "department" RESTART IDENTITY CASCADE',
             );
             state.scope = { kind: 'all', administratorId: '1' };
             state.visible = null;
@@ -300,6 +325,7 @@ export async function createFixture(tag: string): Promise<Fixture> {
                 ['1', 'erp-1'],
                 ['2', 'erp-2'],
             ]);
+            sent.length = 0;
             port.enqueued.length = 0;
             port.cancelled.length = 0;
         },

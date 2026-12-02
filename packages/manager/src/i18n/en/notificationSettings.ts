@@ -55,6 +55,11 @@ export default {
                 description:
                     "A daily task for the head of the customer's manager listing customers that have no territory in a channel.",
             },
+            'product-violation': {
+                label: 'Heads and assignees: product territory coverage violation',
+                description:
+                    'A notice to the heads and current assignees of the territories involved when an ERP classification change makes a product territory overlap another, lose products to the primary territory or exceed a size limit.',
+            },
         },
     },
 };

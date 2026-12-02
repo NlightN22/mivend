@@ -1,7 +1,7 @@
 # Territories: primary and product responsibility (concept)
 
-Concept and business rules, plus the technical design of #446. It extends `docs/territories.md`. Status: slice 1 (server) is
-built; slices 2-4 are open. The slices are listed under Design and must keep the principles below.
+Concept and business rules, plus the technical design of #446. It extends `docs/territories.md`. Status: slices 1 and 2 (server) are
+built; slices 3-4 are open. The slices are listed under Design and must keep the principles below.
 
 ## Situation
 
@@ -142,7 +142,7 @@ bounded before anything is written:
   `23P01` from the database is mapped to a generic overlap error as a backstop.
 - Closing a product member does not need a transfer (ending product responsibility returns the range to the primary
   territory); a product member never needs the "inactive only" rule of the primary type.
-- Not in slice 1: transfers of product territories, the classification-change rebuild, coverage KPIs, the portal.
+- Not in slice 1: transfers of product territories, the classification-change detection, coverage KPIs, the portal.
 
 ### API (admin, `ReadTerritories` / `EditTerritories`, territory scope)
 
@@ -151,18 +151,60 @@ includeClosed)`, `previewTerritoryProductRules(territoryId, rules, validFrom)` (
 `territoryProductConflicts(territoryId)`; mutation `setTerritoryProductRules(territoryId, rules, validFrom)`. The change
 journal records `TerritoryProductRule`; the range and the slices are derived and not journaled.
 
+### Slice 2: what is built
+
+- Table `territory_product_violation` (migration `1791618900000-territory-product-violations.ts`, derived, excluded from the
+  journal): `uuid`, `type` (`overlap`, `lost`, `over_limit`), `territoryId`, `otherTerritoryId`, `counterpartyId` (the first
+  counterparty of an overlap), `productCount`, `dedupeKey`, `status` (`open`, `resolved`), `detectedAt`, `resolvedAt`. A
+  partial unique index on `dedupeKey` where `status = 'open'` keeps one open row per key: `overlap:<territory>:<other>`,
+  `lost:<territory>`, `over_limit:<territory>`.
+- Detection compares, from today on, the effective set of the stored rules (the slice-1 CTE) with the materialized range
+  and never writes the range or the slices. `lost`: a product's stored periods are not inside the fresh ones (a product
+  left the rules or the catalogue). `overlap`: the fresh pairs hit slices of another territory of the same counterparty.
+  `over_limit`: the fresh set exceeds a slice-1 limit (then overlaps are not evaluated). A fresh product that joins with no
+  overlap and no limit is not a violation; it enters the range when the owners save the rules again.
+- One territory is detected in one transaction under the channel lock (rules, range and members are read under it); the open
+  rows are upserted with `INSERT ... ON CONFLICT`, and open rows whose key is no longer found are resolved
+  (`resolvedAt`), so a rule change that restores consistency resolves the violation on the next run. An inactive territory
+  resolves its own.
+- Scheduled task `territories-product-coverage` (every 30 minutes, worker, central instance only) runs territory by
+  territory in batches of 100; a failing territory is logged and the run fails after the others are done.
+- Notification type `territory.product-violation` (`NotificationSender`, registered by the plugin, label and description in
+  the manager `notificationSettings`): sent to the head and the current assignee of the territory and, for an overlap, of
+  the other territory, once per new violation (an update of an open row sends nothing). Like `territory.unassigned` it has
+  no enabling date after the release: nothing is sent until the owner sets a date in System settings, Notifications.
+- Scope: a violation is visible to whoever sees its territory or the other territory of an overlap.
+
+#### API (admin)
+
+`territoryProductViolations(options)` (`ReadTerritories`; `take`, `skip`, filter by `type`, `status`, `territoryId`,
+`detectedAt`, sort by `detectedAt`, `type`, `productCount`; newest first; territory, other territory and counterparty
+display fields); `territoryProductCoverage` (`ReadTerritories`: number of active product territories, open violations by
+type, controlled counterparties, active products, pairs, pairs with one territory, pairs without, `coverageShare`);
+mutation `recheckTerritoryProductCoverage(territoryId)` (`EditTerritories`, territory scope) runs the detection for one
+territory and returns its open violations.
+
+#### Coverage KPI
+
+A pair is counterparty x channel x active product (not deleted, enabled) over the active counterparties of the controlled
+groups and their subgroups; a manager scope has no control numbers, a head counts the counterparties of the own team (as the
+coverage cards do). Responsible = the product slice of today if one exists, else the primary territory. Pairs with one
+responsible = primary counterparties x products + slices of counterparties without a primary territory; the rest have none
+(a slice and a primary never double count). Computed by aggregate SQL, never by enumerating the pairs; kept apart from the
+counterparty coverage cards. The KPI "outside the plan" needs plans and is not in this slice (slice 4).
+
 ### Slices
 
 1. Model and enforcement on the server: type, rules, the materialized range, the uniqueness table and constraint,
    creation of a product territory, member add and close, range change, conflicts reported, tests (including two
    concurrent writers).
-2. Coverage KPIs on the server: product overlap violations, the share of (counterparty x product) pairs with exactly
-   one responsible territory, the classification-change detection and the notification of the responsible.
+2. Coverage KPIs on the server (built): product coverage violations, the share of (counterparty x product) pairs with
+   exactly one responsible territory, the classification-change detection and the notification of the responsible.
 3. Manager portal: type on creation, the range editor, conflicts, the product coverage section.
 4. Plans and the fact split by sales lines (`docs/sales-planning.md`), versioned members and range on an approved plan.
 
 ## Open design points
 
-- The exact violation states and the notification target of a product-coverage violation (slice 2).
+- How the owners are guided to apply a pure gain of a reclassification (a product joining a range) is not decided; it is not a violation.
 - Relation to #445: the area of a head follows the reporting hierarchy.
 - Resolution of a product move between territories (partial range moves) and the approval routes (Work's business).

@@ -9,7 +9,7 @@ One list of what mivend sends as a notification, who gets it, what triggers it a
 - A type is the notification's `sourceType`. The sending plugin lists its codes with `registerNotificationTypes([...])`
   (a provider), so the settings screen shows them, and sends only through `NotificationSender.send`, which stores
   nothing while the type is not enabled. A type that was never registered is never sent.
-- Types that existed before the dates (everything below except the territory task) were given the enabling date
+- Types that existed before the dates (everything below except the territory types) were given the enabling date
   2026-01-01 by migration, so nothing changed on release. Clearing a date stops new sends; it does not close open ones.
 - Labels and descriptions of a type are translated in the manager portal by its code (`notificationSettings.types.<code>`).
 
@@ -18,6 +18,7 @@ One list of what mivend sends as a notification, who gets it, what triggers it a
 | Code | Plugin | Recipient | Trigger |
 | --- | --- | --- | --- |
 | `territory.unassigned` | external-approvals | Head of the counterparty's manager in the reporting hierarchy (a Work task, by ERP user id) | Daily: counterparties without a territory in a channel (#433) |
+| `territory.product-violation` | territories | Head and current assignee of the territories involved | A new product coverage violation after an ERP classification change (#446) |
 | `reservation-intervention` | reservation | Staff broadcast | A prepaid reservation expired without release |
 | `reservation-erp-owned` | reservation | Staff broadcast | A reservation is active past its deadline while its order is in the ERP |
 | `reservation-rejected-release` | reservation | Staff broadcast | A reservation was released after the order stayed rejected by the ERP |

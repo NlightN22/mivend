@@ -1,8 +1,10 @@
 import { concatAST } from 'graphql';
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
+import type { RuntimeVendureConfig } from '@vendure/core';
 import { AccessControlPlugin } from '@mivend/plugin-access-control';
 import { ChangeJournalPlugin } from '@mivend/plugin-change-journal';
 import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
+import { NotificationPlugin, registerNotificationTypes } from '@mivend/plugin-notification';
 import { NumberingPlugin } from '@mivend/plugin-numbering';
 import { VersioningPlugin } from '@mivend/plugin-versioning';
 
@@ -10,10 +12,22 @@ import { AdministratorDirectory } from './administrator-directory';
 import { territoriesApiExtensions } from './api/territories.schema';
 import { territoryProductSchema } from './api/product.schema';
 import { territoryTransferSchema } from './api/transfer.schema';
+import { territoryViolationSchema } from './api/violation.schema';
 import { ProductConflictsService } from './product/product-conflicts.service';
 import { ProductRangeService } from './product/product-range.service';
 import { ProductRulesService } from './product/product-rules.service';
 import { ProductSliceService } from './product/product-slice.service';
+import { ProductCoverageService } from './product/product-coverage.service';
+import { ViolationDetectionService } from './product/violation-detection.service';
+import { ViolationDriftService } from './product/violation-drift.service';
+import {
+    PRODUCT_VIOLATION_NOTIFICATION_TYPE,
+    ViolationNotificationService,
+} from './product/violation-notification.service';
+import { ViolationReadService } from './product/violation-read.service';
+import { createProductViolationTask } from './product/violation.scheduled-task';
+import { TerritoryViolationResolver } from './territory-violation.resolver';
+import { TerritoryProductViolation } from './entities/territory-product-violation.entity';
 import { TerritoryProductResolver } from './territory-product.resolver';
 import { EntityVersionScopeRegistrar } from './entity-version-scope.registrar';
 import { SalesChannel } from './entities/sales-channel.entity';
@@ -52,6 +66,7 @@ import { TransferRequestPort } from './transfer-request.port';
         CounterpartyPlugin,
         VersioningPlugin,
         ChangeJournalPlugin,
+        NotificationPlugin,
         NumberingPlugin,
     ],
     entities: [
@@ -64,8 +79,10 @@ import { TransferRequestPort } from './transfer-request.port';
         TerritoryProductRule,
         TerritoryProductRange,
         TerritoryCounterpartyProduct,
+        TerritoryProductViolation,
     ],
     providers: [
+        registerNotificationTypes([PRODUCT_VIOLATION_NOTIFICATION_TYPE]),
         AdministratorDirectory,
         SalesChannelService,
         TerritoryControlService,
@@ -88,6 +105,11 @@ import { TransferRequestPort } from './transfer-request.port';
         ProductSliceService,
         ProductRulesService,
         ProductConflictsService,
+        ViolationDriftService,
+        ViolationDetectionService,
+        ViolationNotificationService,
+        ViolationReadService,
+        ProductCoverageService,
     ],
     exports: [
         TerritoryReadService,
@@ -101,13 +123,22 @@ import { TransferRequestPort } from './transfer-request.port';
             territoriesApiExtensions,
             territoryTransferSchema,
             territoryProductSchema,
+            territoryViolationSchema,
         ]),
         resolvers: [
             TerritoriesResolver,
             SalesChannelResolver,
             TerritoryTransferResolver,
             TerritoryProductResolver,
+            TerritoryViolationResolver,
         ],
+    },
+    configuration: (config: RuntimeVendureConfig) => {
+        config.schedulerOptions.tasks = [
+            ...(config.schedulerOptions.tasks ?? []),
+            createProductViolationTask(),
+        ];
+        return config;
     },
     compatibility: '>0.0.0',
 })

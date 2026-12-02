@@ -24,3 +24,4 @@ export type {
 export { TerritoryProductRule } from './src/entities/territory-product-rule.entity';
 export { TerritoryProductRange } from './src/entities/territory-product-range.entity';
 export { TerritoryCounterpartyProduct } from './src/entities/territory-counterparty-product.entity';
+export { TerritoryProductViolation } from './src/entities/territory-product-violation.entity';
