@@ -59,6 +59,10 @@ files). The `price.below-floor` fixture follows the final contract (`floorPrice`
 forbids `floorPrice`); its hash is the sha256 of the published file `contracts/openapi/work-api.v1.yaml` at the deployed
 commit. Re-hash it when the published file changes.
 
+## Request contract table
+
+Every request body is checked before sending against `packages/plugins/external-approvals/src/request-contract/approval-request.schema.json` (JSON Schema, one entry per kind) plus the cross-field rules in `request-cross-rules.ts`. The schema header carries the source file and its sha256; when the published contract changes, update the schema and the cross rules together and recompute the hash. A body that breaks the table is not sent: it ends as a failed request with `failureKind = rejected-body` and the reasons, stored with `httpStatus` 400 although no HTTP call was made.
+
 ## Result consumer (central worker only)
 
 The service publishes each final result to a result topic as plain JSON (UTF-8, no schema registry); the message key is
