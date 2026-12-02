@@ -397,5 +397,6 @@ the release owner's own. Order: implement, checks, audit, fixes, push, then bump
 - Default roles are edited in the admin UI and survive restarts (bootstrap only creates, #374); a right added to
   `default-roles.ts` reaches existing environments through a listed entry the additive step `migrate` runs applies once. The release owner checks
   the `default-roles.ts` diff for removed or renamed rights, which need their own migration.
+- Before a release the release owner runs `make check-event-contracts` and `make check-service-contracts`. A contract that moved (a `DRIFT`) is read against the service's changelog and either adapted or confirmed harmless, and its pinned value is updated; an `UNCHECKED` line is reported, never read as a match (`docs/environments.md` "Contract drift of consumed services").
 - A coordinated multi-session release ships everything together in one version; the release owner
   waits for every session's audit result before the bump.

@@ -261,6 +261,9 @@ lint:
 check-event-contracts:
 	node infrastructure/scripts/check-event-contracts.mjs
 
+check-service-contracts:
+	node infrastructure/scripts/check-service-contracts.mjs
+
 fmt:
 	pnpm format
 
