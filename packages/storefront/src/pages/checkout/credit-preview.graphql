@@ -1,6 +1,7 @@
 query CreditPreview {
     deferredCreditPreview {
         exceeded
+        overdue
         availableCredit
         orderAmount
         shippableAmount

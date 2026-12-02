@@ -117,3 +117,12 @@ export function rejectedRequestReason(detail: string | null | undefined): string
     const match = /^HTTP (\d{3})\s*(.*)$/.exec(detail ?? '');
     return match ? match[2] || `HTTP ${match[1]}` : (detail ?? '');
 }
+
+const CREDIT_TRIGGERS: readonly string[] = ['limit-exceeded', 'overdue'];
+
+// Which credit control fired: the amount, the term or both; unknown triggers are dropped.
+export function creditTriggerLabelKeys(triggers: readonly string[] | null | undefined): string[] {
+    return CREDIT_TRIGGERS.filter(t => triggers?.includes(t)).map(
+        t => `externalApprovals.order.creditTrigger.${t}`,
+    );
+}

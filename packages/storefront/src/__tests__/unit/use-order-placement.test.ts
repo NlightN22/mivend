@@ -78,6 +78,7 @@ describe('useOrderPlacement', () => {
         const checkout = useCheckoutStore();
         checkout.setCreditPreview({
             exceeded: true,
+            overdue: false,
             availableCredit: 0,
             orderAmount: 10,
             shippableAmount: 10,

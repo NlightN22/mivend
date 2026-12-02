@@ -7,6 +7,7 @@ import {
     approvalHintKey,
     approvalReasonView,
     approvalStateVariant,
+    creditTriggerLabelKeys,
     isApprovalCardVisible,
     isDiscountApprovalReason,
     isFloorApprovalReason,
@@ -28,12 +29,14 @@ const props = defineProps<{
 const emit = defineEmits<{ changed: [] }>();
 const approvalUrl = ref<string | null>(null);
 const failureKind = ref<string | null>(null);
+const triggerKeys = ref<string[]>([]);
 watch(
     () => [props.orderId, props.state] as const,
     async ([orderId, state]) => {
         const item = isApprovalCardVisible(state) ? await fetchOrderApprovalItem(orderId) : null;
         approvalUrl.value = item?.approvalUrl ?? null;
         failureKind.value = item?.failureKind ?? null;
+        triggerKeys.value = creditTriggerLabelKeys(item?.creditTriggers);
     },
     { immediate: true },
 );
@@ -86,6 +89,10 @@ const reasonView = computed(() => (props.reason ? approvalReasonView(props.reaso
         <p v-if="isDiscountApprovalReason(reason)" class="external-approval__reason">
             <span class="external-approval__hint">{{ t('externalApprovals.order.kind') }}</span>
             {{ t('externalApprovals.order.kindDiscount') }}
+        </p>
+        <p v-if="triggerKeys.length" class="external-approval__reason">
+            <span class="external-approval__hint">{{ t('externalApprovals.order.control') }}</span>
+            {{ triggerKeys.map(key => t(key)).join(' + ') }}
         </p>
         <p v-if="reasonView" class="external-approval__reason">
             <span>

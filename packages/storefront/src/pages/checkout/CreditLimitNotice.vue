@@ -8,11 +8,23 @@ const checkoutStore = useCheckoutStore();
 <template>
     <div v-if="checkoutStore.creditWarningVisible" class="deferred-credit-warning">
         <p v-if="checkoutStore.waitsForManagerConfirmation" class="deferred-credit-warning__note">
-            {{ $t('checkout.credit.waitsForManager') }}
+            {{
+                $t(
+                    checkoutStore.overdueOnly
+                        ? 'checkout.credit.waitsForManagerOverdue'
+                        : 'checkout.credit.waitsForManager',
+                )
+            }}
         </p>
         <MvCheckbox
             v-model="checkoutStore.creditAcknowledged"
-            :label="$t('checkout.credit.acknowledge')"
+            :label="
+                $t(
+                    checkoutStore.overdueOnly
+                        ? 'checkout.credit.acknowledgeOverdue'
+                        : 'checkout.credit.acknowledge',
+                )
+            "
         />
     </div>
 </template>

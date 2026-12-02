@@ -28,8 +28,10 @@ describe('parseApprovalMessage', () => {
         }
     }
 
-    it('tolerates an unknown payload field such as creditReason', () => {
-        const event = approvalEvent({ payload: { creditReason: 'prepayment' } as never });
+    it('tolerates an unknown payload field such as creditReason or creditTriggers', () => {
+        const event = approvalEvent({
+            payload: { creditReason: 'prepayment', creditTriggers: ['overdue'] } as never,
+        });
         expect(parseApprovalMessage(JSON.stringify(event)).ok).toBe(true);
     });
 

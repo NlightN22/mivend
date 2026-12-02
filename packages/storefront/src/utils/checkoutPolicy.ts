@@ -13,6 +13,7 @@ export const CREDIT_ACKNOWLEDGED_KEY = 'creditLimitAcknowledged';
 
 export interface CreditPolicyPreview {
     exceeded: boolean;
+    overdue: boolean;
     limitControlled: boolean;
     allowExceedingCreditLimit: boolean;
     acknowledgementRequired: boolean;

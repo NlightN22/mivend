@@ -49,6 +49,7 @@ query ExternalApprovals($options: ExternalApprovalListOptions) {
             httpStatus
             approvalUrl
             failureKind
+            creditTriggers
         }
     }
 }

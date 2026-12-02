@@ -19,6 +19,7 @@ import { useCreditPreview } from '../../composables/useCreditPreview';
 
 const make = (over: Partial<CreditPreview> = {}): CreditPreview => ({
     exceeded: false,
+    overdue: false,
     availableCredit: 100,
     orderAmount: 500,
     shippableAmount: 500,
@@ -66,6 +67,21 @@ describe('checkout credit gating', () => {
         store.setPayment('card');
         expect(store.creditWarningVisible).toBe(false);
         expect(store.canPlaceOrder).toBe(true);
+    });
+
+    it('shows the non-blocking warning for overdue debt within the limit, but not for a card', () => {
+        const store = useCheckoutStore();
+        store.setCreditPreview(
+            make({ overdue: true, acknowledgementRequired: true, payableCardAmount: 500 }),
+        );
+        store.setPayment('cash');
+        expect(store.overdueOnly).toBe(true);
+        expect(store.creditWarningVisible).toBe(true);
+        expect(store.canPlaceOrder).toBe(false);
+        store.creditAcknowledged = true;
+        expect(store.canPlaceOrder).toBe(true);
+        store.setPayment('card');
+        expect(store.creditWarningVisible).toBe(false);
     });
 
     it('announces the manager wait only when exceeding is not allowed', () => {

@@ -319,6 +319,7 @@ describe('cart store checkout', () => {
     describe('completeOnlinePayment', () => {
         const preview = {
             exceeded: false,
+            overdue: false,
             availableCredit: 0,
             orderAmount: 10,
             shippableAmount: 10,

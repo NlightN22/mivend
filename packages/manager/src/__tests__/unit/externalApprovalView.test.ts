@@ -4,6 +4,7 @@ import en from '../../i18n/en/externalApprovals';
 import ru from '../../i18n/ru/externalApprovals';
 import {
     approvalHintKey,
+    creditTriggerLabelKeys,
     approvalReasonView,
     approvalProblemDetailView,
     approvalProblemLabelKey,
@@ -130,5 +131,20 @@ describe('rejectedRequestReason', () => {
         );
         expect(rejectedRequestReason('HTTP 422')).toBe('HTTP 422');
         expect(rejectedRequestReason(null)).toBe('');
+    });
+});
+
+describe('creditTriggerLabelKeys', () => {
+    it('names the amount, the term or both, translated in both languages', () => {
+        expect(creditTriggerLabelKeys(['overdue'])).toEqual([
+            'externalApprovals.order.creditTrigger.overdue',
+        ]);
+        expect(creditTriggerLabelKeys(['overdue', 'limit-exceeded'])).toHaveLength(2);
+        expect(creditTriggerLabelKeys(['other', null as never])).toEqual([]);
+        expect(creditTriggerLabelKeys(null)).toEqual([]);
+        for (const code of ['limit-exceeded', 'overdue']) {
+            expect(en.order.creditTrigger[code as 'overdue']).toBeTruthy();
+            expect(ru.order.creditTrigger[code as 'overdue']).toBeTruthy();
+        }
     });
 });

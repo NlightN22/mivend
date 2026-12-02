@@ -38,6 +38,11 @@ export default {
         kindFloor: 'Price below the minimum',
         kindDiscount: 'Discount above the limit',
         reason: 'Reason:',
+        control: 'Credit control:',
+        creditTrigger: {
+            'limit-exceeded': 'Amount (credit limit exceeded)',
+            overdue: 'Term (overdue debt)',
+        },
         reasonCode: {
             REQUEST_FAILED: 'The approval request could not be delivered',
             APPROVAL_REJECTED: 'The approval was rejected',
@@ -50,7 +55,7 @@ export default {
             FLOOR_NO_MANAGER:
                 'The price check cannot be requested because the customer has no assigned manager. The order is held: assign a manager and the order is sent for approval on its own, or change or cancel the order.',
             CREDIT_NO_MANAGER:
-                'The credit limit is exceeded but the customer has no assigned manager, so the approval cannot be requested. The order is held: assign a manager and the order is sent for approval on its own, or change or cancel the order.',
+                'The credit limit is exceeded or the debt is overdue, but the customer has no assigned manager, so the approval cannot be requested. The order is held: assign a manager and the order is sent for approval on its own, or change or cancel the order.',
             DISCOUNT_ABOVE_LIMIT:
                 'The discount on a line is above the limit of the employee who set it and was not approved. The order is held: change the order or cancel it.',
             DISCOUNT_PRODUCT_WITHOUT_ERP_ID:

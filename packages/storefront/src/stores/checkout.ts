@@ -43,6 +43,9 @@ export const useCheckoutStore = defineStore('checkout', () => {
     const waitsForManagerConfirmation = computed(() =>
         waitsForManager(creditPreview.value, selectedPayment.value),
     );
+    const overdueOnly = computed(
+        () => creditPreview.value?.overdue === true && creditPreview.value.exceeded === false,
+    );
     const canPlaceOrder = computed(
         () =>
             selectedPayment.value !== null &&
@@ -125,6 +128,7 @@ export const useCheckoutStore = defineStore('checkout', () => {
         creditWarningVisible,
         acknowledgementRequired,
         waitsForManagerConfirmation,
+        overdueOnly,
         canPlaceOrder,
         setCreditPreview,
         markCreditPreviewPending,

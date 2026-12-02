@@ -12,6 +12,7 @@ const {
     text,
     awaitingManager,
     limitExceeded,
+    overdueHeld,
     proformaInvoices,
     placedAt,
     tradingPoint,
@@ -58,7 +59,9 @@ const {
                     {{
                         limitExceeded
                             ? $t('orderCreated.awaitingManager')
-                            : $t('orderCreated.awaitingConfirmation')
+                            : overdueHeld
+                              ? $t('orderCreated.awaitingOverdue')
+                              : $t('orderCreated.awaitingConfirmation')
                     }}
                 </MvNotice>
                 <MvNotice v-else-if="limitExceeded" variant="warning">

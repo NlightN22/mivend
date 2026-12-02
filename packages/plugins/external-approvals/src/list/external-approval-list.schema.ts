@@ -21,6 +21,8 @@ export const externalApprovalListSchema = gql`
         failureKind: String
         "Card in the approvals service; null until the service has answered with an approval id."
         approvalUrl: String
+        "Controls of a credit request: limit-exceeded (amount) and/or overdue (term); null for other kinds."
+        creditTriggers: [String!]
     }
 
     type ExternalApprovalList {

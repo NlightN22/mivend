@@ -9,7 +9,10 @@ export default {
         credit: {
             waitsForManager:
                 'The credit limit is exceeded: the order will wait for your manager to confirm it.',
+            waitsForManagerOverdue:
+                'Your payment is overdue: the order will wait for your manager to confirm it.',
             acknowledge: 'I understand the limit is exceeded',
+            acknowledgeOverdue: 'I understand my payment is overdue',
         },
         summary: {
             goods: 'Goods',
@@ -102,6 +105,8 @@ export default {
             'Please wait for your manager to confirm the order. It moves on once the manager has confirmed it.',
         awaitingManager:
             'Your credit limit is exceeded. Please wait for your manager to confirm the order.',
+        awaitingOverdue:
+            'Your payment is overdue. Please wait for your manager to confirm the order.',
         limitAcknowledged:
             'Your credit limit is exceeded; the order was accepted with your acknowledgement.',
         openOrder: 'Open order',

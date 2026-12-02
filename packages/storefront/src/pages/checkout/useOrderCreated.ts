@@ -24,6 +24,7 @@ export interface UseOrderCreated {
     text: ComputedRef<OrderCreatedText>;
     awaitingManager: ComputedRef<boolean>;
     limitExceeded: ComputedRef<boolean>;
+    overdueHeld: ComputedRef<boolean>;
     proformaInvoices: ComputedRef<ProformaLink[]>;
     placedAt: ComputedRef<string | null>;
     tradingPoint: ComputedRef<string | null>;
@@ -56,6 +57,7 @@ export function useOrderCreated(): UseOrderCreated {
                 payment.value?.metadata as {
                     public?: {
                         creditLimitExceeded?: boolean;
+                        creditOverdue?: boolean;
                         awaitingManagerConfirmation?: boolean;
                     };
                 } | null
@@ -63,6 +65,9 @@ export function useOrderCreated(): UseOrderCreated {
     );
     const awaitingManager = computed(() => publicFlags.value.awaitingManagerConfirmation === true);
     const limitExceeded = computed(() => publicFlags.value.creditLimitExceeded === true);
+    const overdueHeld = computed(
+        () => publicFlags.value.creditOverdue === true && !limitExceeded.value,
+    );
     const text = computed(() =>
         describeOrderCreated(code.value, methodCode.value, awaitingManager.value),
     );
@@ -126,6 +131,7 @@ export function useOrderCreated(): UseOrderCreated {
         text,
         awaitingManager,
         limitExceeded,
+        overdueHeld,
         proformaInvoices,
         placedAt,
         tradingPoint,
