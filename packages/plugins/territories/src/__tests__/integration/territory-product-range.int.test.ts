@@ -234,7 +234,7 @@ describe('preview and limits', () => {
 
     it('does not count closed member history toward the pair limit', async () => {
         await f.dataSource.query(
-            `WITH ins AS (INSERT INTO "product" ("customFieldsManufacturerid") SELECT NULL FROM generate_series(1, 10000) RETURNING id)
+            `WITH ins AS (INSERT INTO "product" ("${PRODUCT_MANUFACTURER_COLUMN}") SELECT NULL FROM generate_series(1, 10000) RETURNING id)
              INSERT INTO "product_translation" ("baseId", "name") SELECT id, 'bulk item ' || id FROM ins`,
         );
         const ids: number[] = [];
