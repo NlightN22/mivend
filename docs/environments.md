@@ -271,9 +271,10 @@ entirely as a follow-up to #128 — nothing in the codebase depends on it anymor
 
 ## Asset storage (S3, issue #181)
 
-Vendure stores assets in an S3-compatible bucket when `S3_ENDPOINT` is set (dev: Garage from
-`docker-compose.dev.yml`, port 3900); unset keeps the local `static/assets` directory. One bucket
-and key per contour. Garage does not create them itself, so after the first `make up` run
+Every application file lives in an S3-compatible bucket (dev: Garage from `docker-compose.dev.yml`,
+port 3900): Vendure assets, generated document PDFs (`document-pdfs/<uuid>.pdf`) and contract scans
+(`contract-files/<uuid>`), the last two private and served only after the access check. No file is kept
+on a local or shared volume (#442), so `S3_*` is required in every contour. One bucket and key per contour. Garage does not create them itself, so after the first `make up` run
 `infrastructure/scripts/garage-init.sh <bucket> <GK + 24 hex key id> <64 hex secret>` once per
 contour (idempotent), then put `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`,
 `S3_SECRET_ACCESS_KEY` into that contour's `.env`. Moving to a managed S3 changes only these values.
@@ -608,7 +609,7 @@ signatures instead. Shared guard: `packages/shared/src/api-key.ts`; the controll
 is `apps/server/src/__tests__/unit/rest-controller-allowlist.test.ts`.
 Exception: `GET /document-pdf/<uuid>` (#263) is a portal download, always on, authorized by the caller's own
 session and the document's counterparty scope instead of a key (see `docs/access-control.md`, "Scope guards").
-In a deployment, `static/document-pdfs` must be a persistent volume shared by every server and worker replica, not the container filesystem.
+Generated PDFs are private objects in the object store (see "Asset storage"), never on a local or shared volume.
 
 | Variable | Default | What it opens | Why | Must be true in | Key requirement | Used by | If on in production |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -625,8 +626,6 @@ In a deployment, `static/document-pdfs` must be a persistent volume shared by ev
 | `ERP_IMPORT_ENABLED` | off (only `true`) | `/erp/import/*` legacy direct-REST intake | Synthetic data for local/branch (#68) | local, branch, e2e/CI | `ERP_IMPORT_TOKEN` | `make seed`, `dev-fresh.sh`, `ci-e2e-smoke.sh`, e2e helpers | Arbitrary master-data writes |
 | `ERP_IMPORT_TOKEN` | unset (refuses) | Bearer token for `/erp/import/*` | Authenticates the importer | wherever import is enabled | min 16 chars; literal `dev-token` refused when `NODE_ENV=production`; local default `dev-import-token-change-me-0000` | seed scripts, `packages/e2e/helpers/api.ts` | Weak token allows master-data writes |
 | `ONLINE_PAYMENT_STUB_ENABLED` | off (only `true`) | `online-stub` card PaymentMethod (simulated card payment at checkout) | Exercise the card flow without acquiring | local, e2e/CI | none; refused (logged, method disabled) when `NODE_ENV=production` | storefront `/payment-stub` | Orders marked paid without real money |
-| `DOCUMENT_PDF_DIR` | `apps/server/static/document-pdfs` | Directory where generated document PDFs are written | Give each process (e.g. `make test-access`'s throwaway server) its own PDF store | n/a | n/a | `vendure-config.ts`, access test harness | n/a (a path, not a surface) |
-| `CONTRACT_FILE_DIR` | `apps/server/static/contract-files` | Private directory for contract scans (#405), served only by `GET /contract-file/<uuid>`; a persistent volume shared by every server replica | Give each process its own store | n/a | n/a | `vendure-config.ts`, access test harness | n/a (a path, not a surface) |
 | `SERVER_BIND_ADDRESS` | `127.0.0.1` | Host address the compose `server` port 3000 binds to | Keep the API off public interfaces unless a proxy is intended | set to `0.0.0.0` only deliberately | n/a | `infrastructure/docker/docker-compose.yml` | n/a (compose-only; default is the safe one) |
 
 `infrastructure/docker/docker-compose.yml` sets the first three flags and `ERP_IMPORT_ENABLED`
