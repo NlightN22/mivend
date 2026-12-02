@@ -93,7 +93,7 @@ export function limitState(preview: TerritoryRulesPreview | null): LimitState {
 
 export interface SaveGate {
     allowed: boolean;
-    reason: 'ok' | 'issue' | 'tooManyRules' | 'limit' | 'conflicts' | 'pending';
+    reason: 'ok' | 'issue' | 'tooManyRules' | 'limit' | 'conflicts' | 'pending' | 'confirm';
 }
 
 export function saveGate(
@@ -101,9 +101,11 @@ export function saveGate(
     validFrom: string,
     preview: TerritoryRulesPreview | null,
     previewPending: boolean,
+    emptyConfirmed = true,
 ): SaveGate {
     if (drafts.length > MAX_RULES) return { allowed: false, reason: 'tooManyRules' };
     if (drafts.some(d => draftIssue(d, validFrom))) return { allowed: false, reason: 'issue' };
+    if (drafts.length === 0 && !emptyConfirmed) return { allowed: false, reason: 'confirm' };
     if (previewPending || (drafts.length > 0 && !preview)) {
         return { allowed: false, reason: 'pending' };
     }

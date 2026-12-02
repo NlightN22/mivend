@@ -3,12 +3,14 @@ import { onMounted, toRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
     MvButton,
+    MvCheckbox,
     MvDateField,
     MvErrorState,
     MvFormField,
     MvNotice,
     MvSkeleton,
 } from '@mivend/ui-kit';
+import { formatDate } from '../../i18n/format';
 import { draftFromRule } from '../../api/territoryProductRules';
 import { useRangeLabels } from '../../composables/useRangeLabels';
 import { useTerritoryRangeEditor } from '../../composables/useTerritoryRangeEditor';
@@ -92,6 +94,18 @@ async function startEdit(): Promise<void> {
             :failed="editor.previewFailed.value"
             :gate="editor.gate.value"
         />
+        <MvNotice v-if="editor.clearsRange.value" variant="warning">
+            <MvCheckbox
+                v-model="editor.emptyConfirmed.value"
+                :label="
+                    t('territoryProduct.range.confirmClear', {
+                        day: editor.validFrom.value
+                            ? formatDate(editor.validFrom.value)
+                            : t('territoryProduct.range.today'),
+                    })
+                "
+            />
+        </MvNotice>
         <MvNotice v-if="editor.saveError.value" variant="warning">
             {{ t('territoryProduct.range.saveFailed') }}
             <span class="range-tab__detail">{{ editor.saveError.value }}</span>

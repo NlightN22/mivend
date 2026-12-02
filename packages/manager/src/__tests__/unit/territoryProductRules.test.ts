@@ -115,6 +115,11 @@ describe('limit state and save gate', () => {
         expect(saveGate([emptyDraft()], '', preview(), false).reason).toBe('issue');
     });
 
+    it('asks for a confirmation before saving an emptied rule list', () => {
+        expect(saveGate([], '', null, false, false)).toEqual({ allowed: false, reason: 'confirm' });
+        expect(saveGate([], '', null, false, true).allowed).toBe(true);
+    });
+
     it('blocks more rules than the territory may hold', () => {
         const drafts = Array.from({ length: MAX_RULES + 1 }, () => withBrand());
         expect(saveGate(drafts, '', preview(), false).reason).toBe('tooManyRules');

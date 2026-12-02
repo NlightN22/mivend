@@ -32,6 +32,8 @@ export interface TerritoryRangeEditor {
     preview: Ref<TerritoryRulesPreview | null>;
     previewPending: Ref<boolean>;
     previewFailed: Ref<string>;
+    emptyConfirmed: Ref<boolean>;
+    clearsRange: ComputedRef<boolean>;
     gate: ComputedRef<SaveGate>;
     saving: Ref<boolean>;
     saveError: Ref<string>;
@@ -54,15 +56,23 @@ export function useTerritoryRangeEditor(territoryId: Ref<string>): TerritoryRang
     const preview = ref<TerritoryRulesPreview | null>(null);
     const previewPending = ref(false);
     const previewFailed = ref('');
+    const emptyConfirmed = ref(false);
     const saving = ref(false);
     const saveError = ref('');
     let timer: ReturnType<typeof setTimeout> | undefined;
 
     const dateInvalid = computed(() => validFrom.value !== '' && !isIsoDay(validFrom.value));
+    const clearsRange = computed(() => drafts.value.length === 0 && saved.value.length > 0);
     const gate = computed(() =>
         dateInvalid.value
             ? ({ allowed: false, reason: 'issue' } as const)
-            : saveGate(drafts.value, validFrom.value, preview.value, previewPending.value),
+            : saveGate(
+                  drafts.value,
+                  validFrom.value,
+                  preview.value,
+                  previewPending.value,
+                  !clearsRange.value || emptyConfirmed.value,
+              ),
     );
 
     const { run: runPreview, cancel: cancelPreview } = useLatestRequest(
@@ -105,6 +115,7 @@ export function useTerritoryRangeEditor(territoryId: Ref<string>): TerritoryRang
         validFrom.value = '';
         preview.value = null;
         saveError.value = '';
+        emptyConfirmed.value = false;
         editing.value = true;
     }
 
@@ -119,6 +130,7 @@ export function useTerritoryRangeEditor(territoryId: Ref<string>): TerritoryRang
         [drafts, validFrom],
         () => {
             if (!editing.value) return;
+            if (drafts.value.length > 0) emptyConfirmed.value = false;
             clearTimeout(timer);
             previewPending.value = true;
             if (dateInvalid.value || drafts.value.some(d => draftIssue(d, validFrom.value))) {
@@ -173,6 +185,8 @@ export function useTerritoryRangeEditor(territoryId: Ref<string>): TerritoryRang
         preview,
         previewPending,
         previewFailed,
+        emptyConfirmed,
+        clearsRange,
         gate,
         saving,
         saveError,
