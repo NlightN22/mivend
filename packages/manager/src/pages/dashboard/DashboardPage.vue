@@ -107,7 +107,7 @@ onMounted(load);
 <template>
     <div class="dashboard">
         <div class="dashboard__header">
-            <div>
+            <div class="dashboard__heading">
                 <div class="dashboard__breadcrumb">{{ t('dashboardParts.page.breadcrumb') }}</div>
                 <h1 class="dashboard__title">
                     {{ t('dashboardParts.page.welcome', { name: authStore.fullName }) }}
@@ -117,10 +117,10 @@ onMounted(load);
                 </p>
             </div>
             <div class="dashboard__context">
-                <MvStatusBadge variant="info">{{
+                <MvStatusBadge variant="info" clamp>{{
                     authStore.roleLabel ?? authStore.roleCode
                 }}</MvStatusBadge>
-                <MvStatusBadge v-if="departmentName" variant="neutral">{{
+                <MvStatusBadge v-if="departmentName" variant="neutral" clamp>{{
                     departmentName
                 }}</MvStatusBadge>
             </div>
@@ -255,10 +255,16 @@ onMounted(load);
 <style scoped>
 .dashboard__header {
     display: flex;
+    flex-wrap: wrap;
     align-items: flex-start;
     justify-content: space-between;
-    gap: 20px;
+    gap: 12px 20px;
     margin-bottom: 18px;
+}
+
+.dashboard__heading {
+    flex: 1 1 260px;
+    min-width: 0;
 }
 
 .dashboard__breadcrumb {
@@ -271,6 +277,7 @@ onMounted(load);
     margin: 0;
     font-size: 28px;
     letter-spacing: -0.03em;
+    overflow-wrap: anywhere;
 }
 
 .dashboard__subtitle {
@@ -283,6 +290,8 @@ onMounted(load);
     gap: 8px;
     flex-wrap: wrap;
     justify-content: flex-end;
+    min-width: 0;
+    max-width: 100%;
 }
 
 .dashboard__errors {
