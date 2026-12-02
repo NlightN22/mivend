@@ -108,4 +108,38 @@ const editing = ref(false);
     flex-wrap: wrap;
     gap: 8px;
 }
+
+@media (max-width: 1180px) {
+    .range-actions {
+        bottom: var(--mv-bottom-bar-height);
+        padding: 8px 10px;
+        gap: 8px;
+    }
+
+    .range-actions__from,
+    .range-actions__buttons {
+        flex-wrap: nowrap;
+        width: 100%;
+    }
+
+    .range-actions__from {
+        font-size: 13px;
+        white-space: nowrap;
+    }
+
+    .range-actions__buttons > * {
+        flex: 1 1 auto;
+        min-width: 0;
+        padding-inline: 8px;
+    }
+
+    .range-actions__buttons > :last-child {
+        flex: 0 0 auto;
+    }
+
+    .range-actions__buttons {
+        justify-content: flex-end;
+        gap: 6px;
+    }
+}
 </style>

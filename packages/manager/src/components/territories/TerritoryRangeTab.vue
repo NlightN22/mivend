@@ -143,6 +143,16 @@ async function startEdit(): Promise<void> {
     max-width: 960px;
 }
 
+.range-tab:has(.range-actions) {
+    padding-bottom: 16px;
+}
+
+@media (max-width: 1180px) {
+    .range-tab:has(.range-actions) {
+        padding-bottom: calc(var(--mv-bottom-bar-height) + 16px);
+    }
+}
+
 .range-tab__hint {
     margin: 0;
     color: var(--app-text-body2);
