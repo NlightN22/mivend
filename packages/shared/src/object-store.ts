@@ -3,6 +3,7 @@ import {
     DeleteObjectCommand,
     GetObjectCommand,
     HeadObjectCommand,
+    ListObjectsV2Command,
     PutObjectCommand,
     S3Client,
 } from '@aws-sdk/client-s3';
@@ -19,6 +20,7 @@ export interface ObjectStore {
     getStream(key: string): Promise<Readable | null>;
     head(key: string): Promise<ObjectHead | null>;
     delete(key: string): Promise<void>;
+    list(prefix: string): Promise<string[]>;
 }
 
 export const sha256Hex = (data: Buffer): string => createHash('sha256').update(data).digest('hex');
@@ -31,16 +33,21 @@ const isMissing = (e: unknown): boolean => {
 };
 
 export function createObjectStore(env: NodeJS.ProcessEnv = process.env): ObjectStore {
-    const bucket = env.S3_BUCKET;
-    if (!env.S3_ENDPOINT || !bucket) throw new Error('S3_ENDPOINT and S3_BUCKET are required');
+    const bucket = env.S3_FILES_BUCKET;
+    const accessKeyId = env.S3_FILES_ACCESS_KEY_ID;
+    const secretAccessKey = env.S3_FILES_SECRET_ACCESS_KEY;
+    if (!env.S3_ENDPOINT || !bucket || !accessKeyId || !secretAccessKey)
+        throw new Error(
+            'S3_ENDPOINT, S3_FILES_BUCKET, S3_FILES_ACCESS_KEY_ID and S3_FILES_SECRET_ACCESS_KEY are required',
+        );
+    // The asset server serves any key of the asset bucket without an access check.
+    if (bucket === env.S3_BUCKET)
+        throw new Error('S3_FILES_BUCKET must be a private bucket, not the asset bucket S3_BUCKET');
     const client = new S3Client({
         endpoint: env.S3_ENDPOINT,
         region: env.S3_REGION ?? 'garage',
         forcePathStyle: env.S3_FORCE_PATH_STYLE !== 'false',
-        credentials: {
-            accessKeyId: env.S3_ACCESS_KEY_ID ?? '',
-            secretAccessKey: env.S3_SECRET_ACCESS_KEY ?? '',
-        },
+        credentials: { accessKeyId, secretAccessKey },
     });
     const getObject = async (key: string): Promise<Readable | null> => {
         try {
@@ -79,6 +86,22 @@ export function createObjectStore(env: NodeJS.ProcessEnv = process.env): ObjectS
                 if (isMissing(e)) return null;
                 throw e;
             }
+        },
+        async list(prefix) {
+            const keys: string[] = [];
+            let token: string | undefined;
+            do {
+                const out = await client.send(
+                    new ListObjectsV2Command({
+                        Bucket: bucket,
+                        Prefix: prefix,
+                        ContinuationToken: token,
+                    }),
+                );
+                for (const o of out.Contents ?? []) if (o.Key) keys.push(o.Key);
+                token = out.IsTruncated ? out.NextContinuationToken : undefined;
+            } while (token);
+            return keys;
         },
         async delete(key) {
             await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: key }));

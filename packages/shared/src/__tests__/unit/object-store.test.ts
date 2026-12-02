@@ -13,6 +13,7 @@ vi.mock('@aws-sdk/client-s3', () => {
         GetObjectCommand: class extends Cmd {},
         HeadObjectCommand: class extends Cmd {},
         DeleteObjectCommand: class extends Cmd {},
+        ListObjectsV2Command: class extends Cmd {},
     };
 });
 
@@ -20,16 +21,29 @@ import { createObjectStore, sha256Hex } from '../../object-store';
 
 const env = {
     S3_ENDPOINT: 'http://s3.test',
-    S3_BUCKET: 'b',
-    S3_ACCESS_KEY_ID: 'k',
-    S3_SECRET_ACCESS_KEY: 's',
+    S3_BUCKET: 'assets',
+    S3_FILES_BUCKET: 'b',
+    S3_FILES_ACCESS_KEY_ID: 'k',
+    S3_FILES_SECRET_ACCESS_KEY: 's',
 };
 
 beforeEach(() => send.mockReset());
 
 describe('createObjectStore', () => {
-    it('refuses to build without an endpoint and a bucket', () => {
-        expect(() => createObjectStore({})).toThrow('S3_ENDPOINT and S3_BUCKET are required');
+    it('refuses to build without an endpoint, a bucket and a key pair', () => {
+        expect(() => createObjectStore({})).toThrow('are required');
+        expect(() => createObjectStore({ ...env, S3_FILES_ACCESS_KEY_ID: '' })).toThrow(
+            'are required',
+        );
+        expect(() => createObjectStore({ ...env, S3_FILES_SECRET_ACCESS_KEY: undefined })).toThrow(
+            'are required',
+        );
+    });
+
+    it('refuses the asset bucket, which the asset server serves without an access check', () => {
+        expect(() => createObjectStore({ ...env, S3_FILES_BUCKET: 'assets' })).toThrow(
+            'private bucket',
+        );
     });
 
     it('stores the sha256 as object metadata on put', async () => {
@@ -61,5 +75,17 @@ describe('createObjectStore', () => {
         expect((await store.get('k'))?.toString()).toBe('abc');
         send.mockResolvedValueOnce({ ContentLength: 3, Metadata: { sha256: 'h' } });
         expect(await store.head('k')).toEqual({ size: 3, sha256: 'h' });
+    });
+
+    it('lists every key under a prefix across pages', async () => {
+        const store = createObjectStore(env);
+        send.mockResolvedValueOnce({
+            Contents: [{ Key: 'p/a' }],
+            IsTruncated: true,
+            NextContinuationToken: 't',
+        });
+        send.mockResolvedValueOnce({ Contents: [{ Key: 'p/b' }], IsTruncated: false });
+        expect(await store.list('p/')).toEqual(['p/a', 'p/b']);
+        expect(send.mock.calls[1][0].input.ContinuationToken).toBe('t');
     });
 });

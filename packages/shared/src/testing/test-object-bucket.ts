@@ -14,7 +14,10 @@ export interface TestObjectBucket {
 }
 
 // Needs the dev Garage (make up). A private bucket and key per run keep the test server's files away from every contour's bucket.
-export async function createTestObjectBucket(name: string): Promise<TestObjectBucket> {
+export async function createTestObjectBucket(
+    name: string,
+    envPrefix: 'S3' | 'S3_FILES' = 'S3_FILES',
+): Promise<TestObjectBucket> {
     const bucket = name.toLowerCase().replace(/_/g, '-');
     const keyId = `GK${randomBytes(12).toString('hex')}`;
     const secret = randomBytes(32).toString('hex');
@@ -43,9 +46,9 @@ export async function createTestObjectBucket(name: string): Promise<TestObjectBu
         env: {
             S3_ENDPOINT: endpoint,
             S3_REGION: 'garage',
-            S3_BUCKET: bucket,
-            S3_ACCESS_KEY_ID: keyId,
-            S3_SECRET_ACCESS_KEY: secret,
+            [`${envPrefix}_BUCKET`]: bucket,
+            [`${envPrefix}_ACCESS_KEY_ID`]: keyId,
+            [`${envPrefix}_SECRET_ACCESS_KEY`]: secret,
         },
         remove,
     };

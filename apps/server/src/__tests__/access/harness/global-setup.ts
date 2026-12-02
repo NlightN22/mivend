@@ -31,7 +31,7 @@ export default async function setup(project: TestProject): Promise<() => Promise
     mkdirSync(LOG_DIR, { recursive: true });
     await createDatabase(name);
     const rabbitUrl = await createVhost(name);
-    let bucket: TestObjectBucket | undefined;
+    const buckets: TestObjectBucket[] = [];
     let stop = async (): Promise<void> => {};
     let stopWorker = async (): Promise<void> => {};
     let stopAnalytics = async (): Promise<void> => {};
@@ -43,7 +43,9 @@ export default async function setup(project: TestProject): Promise<() => Promise
             stop,
             () => deleteVhost(name),
             () => dropDatabase(name),
-            async () => bucket?.remove(),
+            async () => {
+                for (const bucket of buckets) await bucket.remove();
+            },
         ];
         for (const step of steps) {
             try {
@@ -55,7 +57,8 @@ export default async function setup(project: TestProject): Promise<() => Promise
         if (errors.length > 0) throw errors[0];
     };
     try {
-        bucket = await createTestObjectBucket(name);
+        buckets.push(await createTestObjectBucket(`${name}-assets`, 'S3'));
+        buckets.push(await createTestObjectBucket(`${name}-files`, 'S3_FILES'));
         const analyticsKey = randomBytes(12).toString('hex');
         const analyticsKeyFile = resolve(LOG_DIR, `analytics-${name}.key`);
         writeFileSync(analyticsKeyFile, analyticsKey);
@@ -93,7 +96,8 @@ export default async function setup(project: TestProject): Promise<() => Promise
             SEARCH_SERVICE_API_KEY_PUBLIC: 'access-test',
             SEARCH_SERVICE_API_KEY_STOREFRONT: 'access-test',
             SEARCH_SERVICE_API_KEY_MANAGER: 'access-test',
-            ...bucket.env,
+            ...buckets[0].env,
+            ...buckets[1].env,
             // Only builds the acting hand-off link; no storefront is contacted.
             STOREFRONT_PUBLIC_URL: 'http://127.0.0.1:9',
             LEGAL_OPERATOR_NAME: 'Access Operator',
