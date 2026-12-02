@@ -361,6 +361,7 @@ docker run --rm --network <project>_default --env-file infrastructure/docker/.en
 
 Order, so that no file is unreadable at any moment:
 
+0. On an existing deployment create the files bucket and its key first: put `S3_FILES_BUCKET`, `S3_FILES_ACCESS_KEY_ID` (GK + 24 hex) and `S3_FILES_SECRET_ACCESS_KEY` (64 hex) into `.env.production` (generated on the host, never through chat) and run `make prod-init-storage`.
 1. Dry-run, then the real run, while the old release still serves traffic (it keeps writing to the volumes).
 2. Stop the old server and workers, run the script once more (it copies only what the old release wrote since), then start the new release.
 3. Check the summary shows `failed: 0`, open one contract scan and one document PDF.

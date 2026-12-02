@@ -40,6 +40,13 @@ async function main() {
     for (const key of keys) {
         const path = join(dir, key);
         try {
+            if (mode === 'backup') {
+                const head = await store.head(key);
+                if (head?.sha256 && head.sha256 === (await localSha(path))) {
+                    total.present += 1;
+                    continue;
+                }
+            }
             const data = mode === 'backup' ? await store.get(key) : await readFile(path);
             const have = mode === 'backup' ? await localSha(path) : (await store.head(key))?.sha256;
             if (have === sha256Hex(data)) {
