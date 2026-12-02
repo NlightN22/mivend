@@ -205,9 +205,9 @@ in price-entry: the floor and purchase price are computed server side, ERP-origi
   (no override passes; a held order is always blocked). The sweep (`FloorApprovalKind.findUnrequested`, orders waiting or reserved, not sent, updated more than 5 min ago,
   scanned in a bounded batch) queues the missing request. A manager confirming before the request exists is covered by this guard.
 - A manager's manual price below the floor (`requestPriceAdjustment`, check `manager.price-adjustment-floor`) opens no internal
-  `priceAdjustmentApproval` request any more: the price is applied to the line at once and `OrderLinesEditedEvent` (kind `discount`)
-  re-evaluates the order, which asks for this kind like any other edit. A manual discount opens no internal request
-  either (the local discount-limit checks are gone, see "Discount above the limit"). Internal requests already open are left to finish.
+  internal request any more (the `priceAdjustmentApproval` type is removed): the price is applied to the line at once and
+  `OrderLinesEditedEvent` (kind `discount`) re-evaluates the order, which asks for this kind like any other edit. A manual
+  discount opens no internal request either (see "Discount above the limit").
 - An order over both limits gets two requests; the aggregate order state is described in "Order mechanics".
 
 ## Cancelling open order approvals (#436)
@@ -338,8 +338,8 @@ exchange health reads) compares requests sent with results received, and the man
 ## Discount above the limit (`discount.above-limit`, #437)
 
 A manual order-line discount is applied at once by staff and the order is held from the ERP send until the approvals
-service answers; the limit table lives there and nothing local is compared (the per-employee `DiscountLimit` rows and
-their UI are no longer read for this decision; the manager portal has no limits dialog and no per-line limit hint, the order-level
+service answers; the limit table lives there and nothing local exists (the per-employee `DiscountLimit` table, its API, its
+right and its UI are removed; the manager portal has no limits dialog and no per-line limit hint, the order-level
 approval card shows the real state).
 
 - **Facts.** `OrderManualDiscountFactsService` (price-entry) returns the judged lines: manual price deeper than the automatic

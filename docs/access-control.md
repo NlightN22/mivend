@@ -730,7 +730,7 @@ A permission alone never exposes another scope's rows. These Admin API reads re-
 - Staff broadcast notifications (#263) about an order carry `Notification.orderId`; the `notifications` list, `markNotificationRead`/`resolveNotification` and the `notificationReceived` stream show such a broadcast only to an administrator who sees that order (`OrderVisibilityService.visibleIdsSql`/`visibleIds`; scope `all` sees all). Every order broadcast source type also needs `ReadOrder`. The `notificationReceived` stream fixes the caller's identity at subscribe time (a role or branch change applies on reconnect) and runs one order-scope query per order broadcast event; an order is part of the dedupe key, so notices about two orders never merge. A payment-reconciliation broadcast takes its proforma's order; one on a contract proforma (no order) or with no proforma stays visible to every `ReadPayment` holder. Pinned by `access/notification/notification-visibility.test.ts`.
 - `createClientNotification` (#348, Shop `Permission.Owner`, Admin `Permission.Authenticated`) stores a popup for the caller only: the recipient comes from `NotificationRecipientService` (`ctx.activeUserId`), the input has no recipient field, and a caller with no customer/administrator identity gets `ForbiddenError`. The row is a plain own row (`sourceType = 'client'`, no order, no broadcast), so the list, `markNotificationRead`, `resolveNotification` and the stream treat it like any other own notification. Dedupe and the per-user rate limit are keyed by recipient and run under a per-recipient advisory lock. Pinned by `client-notification.int.test.ts` (another user and a same-id administrator see none).
 - `notificationRetentionRules` and `updateNotificationRetentionRule` (#348) are global settings with no row scope: native `ReadSettings` / `UpdateSettings`, no custom permission. Input is validated (whole days 1 to 3650, default rule cannot be cleared). Pinned by `notification-retention-rule.resolver.test.ts`.
-- Approval requests (#263) follow the record they are about. Owning plugins register a SQL rule per request type in `ApprovalScopeRegistry` (approval-workflow): price-entry scopes `priceAdjustmentApproval` by the payload's order (`OrderVisibilityService.visibleIdsSql`), counterparty scopes both internal credit-term types (rows filed before the approvals service took term extensions) by the payload's counterparty; `creditTermExtensionRequests` applies the same counterparty scope to the new requests (`CounterpartyService.visibleErpIdsSql`). The rule applies to `approvalRequest(id)`, `myApprovalsInbox` (both tabs and their counts), `myApprovalRequestsSummary`, `pendingPriceAdjustmentOrderIds`, `priceAdjustmentRequestsForOrder`, and to `decide()` for every decide mutation, so a head of another branch can neither see nor decide it. `requestPriceAdjustment` and `requestCreditTermExtension` answer an order/counterparty outside the caller's scope like a missing one, and the order line must belong to the order. The registry is deny by default: a type is registered with a rule or declared company-wide (`register(type, null)`); `createRequest` refuses an undeclared type and its rows match no read. `discountGrantApproval` is declared company-wide, gated by price type only. Pinned by `access/approval/approval-visibility.test.ts`.
+- Approval requests (#263) follow the record they are about. Owning plugins register a SQL rule per request type in `ApprovalScopeRegistry` (approval-workflow): counterparty scopes both internal credit-term types (rows filed before the approvals service took term extensions) by the payload's counterparty; `creditTermExtensionRequests` applies the same counterparty scope to the new requests (`CounterpartyService.visibleErpIdsSql`). The rule applies to `approvalRequest(id)`, `myApprovalsInbox` (both tabs and their counts), `myApprovalRequestsSummary`, and to `decide()` for every decide mutation, so a head of another branch can neither see nor decide it. `requestPriceAdjustment` and `requestCreditTermExtension` answer an order/counterparty outside the caller's scope like a missing one, and the order line must belong to the order. The legacy `priceAdjustmentApproval` type is no longer registered or creatable. The registry is deny by default: a type is registered with a rule or declared company-wide (`register(type, null)`); `createRequest` refuses an undeclared type and its rows match no read. `discountGrantApproval` is declared company-wide, gated by price type only. Pinned by `access/approval/approval-visibility.test.ts`.
 - Document PDFs (#263) are never Vendure assets: they live as private objects (`document-pdfs/<uuid>.pdf` in the private files bucket) named by document uuid and are served only by `GET /document-pdf/<uuid>` (`DocumentPdfAccessService`). Staff need the counterparty visible through `CounterpartyService.findOneVisible`; any other session only its own counterparty; guest, hidden and missing all get the same 404. `Document.pdfUrl` carries that path, and the endpoint serves exactly the documents it exposes (generated and ready; a missing file of an old ready document is rendered on first download). A staff role without ReadCustomer/ReadCounterparty takes the customer path and gets 404.
 
 ## Who sees which ERP discount
@@ -831,53 +831,35 @@ The three manager-action controls (#242), all stage-scoped policies of the `mana
 | `manager.reservation-extension-days` | `extend-reservation` | requested extra days exceed the most permissive limit among all the actor's roles, or none of them has a limit row | `block` | `ReservationExtensionLimit` per role |
 | `manager.price-adjustment-floor` | `adjust-price` | requested price is below the floor price, or the variant has no floor price | `require-approval`: the price is applied at once and the order-level floor approval (`docs/external-approvals.md`) holds the order; no internal request | none |
 
-### Discount limits (#320)
+### Discount depth (#320, #437)
 
 **Principle (project-wide): the deepest matching percent always wins.** Whenever several rules, rows or limits apply to
 the same product, the largest matching percent decides; a narrower scope never cancels a deeper broader one.
-
-**Discount depth is controlled by limits and approvals only: there is no special role or right for discounts.** A manual
-price deeper than the employee's limit needs an approval, and an approver may approve only what their own limit covers.
 
 A line discount is a promotion adjustment (automatic) or a manual unit price (`manualUnitPrice`); both are measured as the
 percent of the line's **reference price** (the customer's base price, before any manual price or order-dependent discount)
 that is given away, rounded to 2 decimals (`LineDiscountService`). A price above the reference price is a negative discount
 (a surcharge) and has **no upper limit**.
 
-The limit is set **per employee** (Administrator), not per role. A `DiscountLimit` row is administrator + scope + percent
-(`administratorId`, `scopeKind`, `scopeRef`, `maxDiscountPercent`); an employee may have several rows. `scopeKind` `all`
-(empty `scopeRef`) is every product, `manufacturer` and `category` take an ERP id; a new product filter is one more entry in
-`discount-limit-scope.ts` (matching) and `discount-limit-scope-options.service.ts` (picker list), not a schema change. Rows
-are edited with `setDiscountLimit` / `removeDiscountLimit` under `ManageDiscountLimits` (general director and portal admin),
-(the manager portal no longer has the Users page dialog or the picker query, #437), serialised by
-the lock `discount-limit:<administratorId>`. Across the rows of the acting employee that match the product the deepest
-percent wins. `setDiscountLimit` refuses (`ForbiddenError`) a row on the acting administrator's own id, so nobody raises their own
-ceiling or approves their own deeper discount; removing one's own row is allowed.
-
-**The local per-employee discount limit no longer decides anything (#437).** A manual line discount above the limit of the
-staff member's management level is judged by the external approvals service (`discount.above-limit`, `docs/external-approvals.md`):
-the price is applied at once and the order is held from the ERP send until the service approves. The checks
-`order.discount-over-limit` and `manager.price-adjustment-discount-limit` are removed and `requestPriceAdjustment` opens no
-internal request for a discount. The `DiscountLimit` entity, `setDiscountLimit`, `removeDiscountLimit`, `discountLimits`, `discountLimitScopeOptions`,
-`orderLineDiscountLimits` and `ManageDiscountLimits` remain on the server and decide nothing. The manager portal calls
-`orderLineDiscountLimits` only for the `discountPercent` of each line (the Discount column and the discount total); the ceiling
-part of that answer is unused.
+**There is no local discount limit.** A manual line discount above the limit of the staff member's management level is
+judged by the external approvals service (`discount.above-limit`, `docs/external-approvals.md`): the price is applied at once
+and the order is held from the ERP send until the service approves; the limit table lives there. The per-employee
+`DiscountLimit` table, `setDiscountLimit`, `removeDiscountLimit`, `discountLimits`, `discountLimitScopeOptions`, the
+`ManageDiscountLimits` right and the legacy internal `priceAdjustmentApproval` request type (with its approver eligibility
+rule `mayApprovePrice` and the `decidePriceAdjustmentRequest` mutation) are removed; migrations drop the table and the right
+from existing roles. `requestPriceAdjustment` opens no internal request. `ApprovalEligibilityRegistry` (approval-workflow)
+stays as an engine mechanism with no rule registered; `ApprovalRequest.viewerCanApprove` and `viewerCanReject`
+(single-request fields, not for lists) come from the same `mayDecide` predicate `decide()` uses.
 
 **The price floor stays a separate boundary.** A request below the floor (or with no known floor) is decided by the external floor approval on the order (#436); no manager can confirm or reserve an order the floor, discount or credit approval has not passed (hard ban); the ban binds the manager, never the customer, who always completes the order (a no-manager order is held until a manager is assigned or the order is changed or cancelled). A manager needs `AdjustPriceWithinLimit` or `RequestPriceAdjustmentApproval` to apply a floor-only price, which the order approval then holds.
-
-Approver eligibility is decided by `ApprovalEligibilityRegistry` (approval-workflow, asked on every approval, never on a
-rejection) with the rule of `priceAdjustmentApproval` (`mayApprovePrice`): on top of the step's existing permission
-(`ApproveDiscountRequest`), the approver's own limit (no row = 0%) must be at least as deep as the requested discount; a
-deeper-or-equal limit approves a shallower request. Internal floor requests opened before #436 follow it too. Both the dedicated and the generic
-decide mutation go through it. `ApprovalRequest.viewerCanApprove` and `viewerCanReject` (single-request fields, not for lists) come from the same `mayDecide` predicate `decide()` uses, so the manager UI never offers what the server refuses.
 
 `reduceOrderLineDiscount(orderId, orderLineId, targetUnitPrice)` raises a manual price: it accepts a unit price from the
 current effective price up to the reference price (equal = no change) and refuses a lower one. `revertOrderLineDiscount`
 drops the manual price and returns the line to the automatic discount; it is **always allowed** (the automatic discount is
 the baseline). Both need `AdjustPriceWithinLimit`, run under the order edit locks and guard (`OrderLineEditService.edit`)
-and re-check the result after recalculation, so a concurrent edit cannot lower the price. `orderLineDiscountLimits(orderId)`
-returns the discount percent and the current employee's ceiling per line (the manager reads only the percent); the limit
-and the floor are never part of a finding and never reach the customer.
+and re-check the result after recalculation, so a concurrent edit cannot lower the price. `orderLineDiscounts(orderId)`
+returns the discount percent per line (needs `AdjustPriceWithinLimit` and a visible order); the floor is never part of a
+finding and never reaches the customer.
 
 `orderLineQuote(orderId, sku)` (the add-position row of the order card) needs `ConfirmOrder` like `addOrderLineBySku`, is refused
 for an order outside the caller's scope (`OrderVisibilityService`), and refuses an unknown, ambiguous, unpriced or seller-organization-less article with
@@ -895,10 +877,10 @@ total only (the proforma invoice prints a markup as the final price, `deriveLine
 
 `order.below-floor-price` (#256, `order` subject, stages `pre-reserve` and `on-edit`, default `warn`) is the same floor applied to a placed order's lines (listed price below the floor). It runs for every viewer, its facts carry the SKU and a reason only, never the floor or the price, and a variant without a known floor yields no finding. The per-line mark is accepted as visible to every manager (owner decision): a manager changes the price type, not the price, and cannot probe the floor without the price-adjustment or extra-discount rights. Points: `pre-reserve` runs on the customer's order placement (automatic reserve) and again on the manager's confirmation, always against the current floor; `on-edit` is the manual recompute. Deliberately omitted: re-evaluation when a purchase price or multiplier changes (confirmation re-reads the floor anyway, and a stale mark cannot reach an order with no stored findings), `pre-send-to-erp` (the ERP has its own control) and any hold or approval consequence (a policy change, no approval workflow yet).
 
-An actor with several roles is judged by all of them (`getActorIdentity().roleCodes`) for the reservation extension limit; the discount limits are per employee, not per role; a payment term extension is no manager check any more: the approvals service decides its route (`docs/external-approvals.md`).
+An actor with several roles is judged by all of them (`getActorIdentity().roleCodes`) for the reservation extension limit; a payment term extension is no manager check any more: the approvals service decides its route (`docs/external-approvals.md`).
 
-`require-approval` creates the approval request of the flow's own request type; the chain stays
-`approval-workflow`'s job. `warn`/`info` let the action proceed on the ordinary path (a price is
+`require-approval` at the price stage applies the price and lets the order-level external approval hold the order;
+no internal request is opened. `warn`/`info` let the action proceed on the ordinary path (a price is
 still applied only with `AdjustPriceWithinLimit`). `block` refuses with `ForbiddenError`.
 `require-approval` is offered at the price stage only: a reservation extension has no
 approval executor. Extending a reservation takes the order's `reserve-order:<id>` lock before reading
@@ -909,11 +891,8 @@ the active reservations, so two extensions add up.
 @Allow(CustomPermission.AdjustPriceWithinLimit.Permission,
        CustomPermission.RequestPriceAdjustmentApproval.Permission)
 async adjustOrderLinePrice(@Ctx() ctx: RequestContext, @Args() args: AdjustPriceInput) {
-  const decision = await this.priceAdjustment.decide(ctx, args); // evaluates the manager check
-  if (decision === 'apply-directly') {
-    return this.orderPricingService.applyAdjustment(ctx, args);
-  }
-  return this.approvalWorkflowService.createRequest(ctx, 'priceAdjustmentApproval', args);
+  await this.priceAdjustment.decide(ctx, args); // evaluates the manager check, may block
+  return this.orderPricingService.applyAdjustment(ctx, args);
 }
 ```
 

@@ -23,7 +23,7 @@ control, reason given).
 | 9 | Freight needs an active trading point | provider `delivery.freight-trading-point` (plugin-freight-shipping); the guard is gone | finding; checkout is not refused | same stages as row 3 | as left | migrated |
 | 10 | Staff confirmation hold | `OrderChecksService.isHeld`, `OrderSendHoldService` | n/a, consumer of policies | part of the framework | n/a | provider (framework) |
 | 11 | ERP rejects a registered order (#204) | inbound ERP result handling | order marked rejected, shown on the order | later: finding `erp.registration-rejected` (display only) | `info` | stays outside for now (an inbound fact, not a pre-check) |
-| 17 | Removed in #437: the discount over the employee's limit is judged by the external `discount.above-limit` approval (hold before the ERP send), no local check | n/a | n/a | n/a | n/a |
+| 17 | Removed in #437: the discount over the employee's limit is judged by the external `discount.above-limit` approval (hold before the ERP send), no local check; the `DiscountLimit` table, API and right are dropped | n/a | n/a | n/a | n/a |
 
 ## Manager subject (#242)
 
@@ -33,7 +33,7 @@ control, reason given).
 | 13 | Credit-term limit (days, amount), gate hard-codes the `department-head` role | approvals service kind `credit.term-extension` (#437); the route table and its thresholds live there, the local check and policy are removed | the approvals service decides, no local decision | none locally (`CreditTermLimit` per role stays as role data, unused by the route) | done (#437); rows filed before stay on the internal workflow |
 | 14 | Price adjustment below the floor price (no floor = approval) | provider `manager.price-adjustment-floor` (plugin-price-entry); `PriceAdjustmentService` evaluates it; the gate service is gone | policy `require-approval` (default): approval request | `manager.price-adjustment-floor`, stage `adjust-price` | done (#242) |
 | 15 | Discount grant needs justification and approval | `DiscountGrantService`; customer-scoped grants: the external `discount.grant` approval (#437), company-wide ones: approval-workflow | justification missing = validation error; a login without an ERP id cannot file; the approval chain is judged by the approvals service (limit table) | the consequence is `require-approval`; an approval that ends after `validTo` creates no grant | stays outside (input validation) + executor |
-| 16 | Removed in #437: the discount over the employee's limit is judged by the external `discount.above-limit` approval (hold before the ERP send), no local check | n/a | n/a | n/a | n/a |
+| 16 | Removed in #437: the discount over the employee's limit is judged by the external `discount.above-limit` approval (hold before the ERP send), no local check; the `DiscountLimit` table, API and right are dropped | n/a | n/a | n/a | n/a |
 
 ## Guards that intentionally stay outside
 

@@ -202,7 +202,7 @@ next to "Log out". The dark theme, the menu and the profile page (`/profile`: ac
 
 ## Approvals
 
-One flow for every kind of request (price adjustment, discount grant, payment term extension and
+One flow for every kind of request (discount grant, payment term extension and
 whatever the workflow engine adds). A discount or price request is not a separate document: it is
 an approval of that kind, with its own type, subject, requester, requested value and chain of steps.
 
@@ -213,8 +213,7 @@ an approval of that kind, with its own type, subject, requester, requested value
   hidden. Rows never exceed what the server lets the person see (department and price-type scope are
   applied first).
 - **Decision page** (`/approvals/:id`): header (number, type, status, escalation mark, requester and
-  time, link to the order or customer), request details (old and requested value, the percent change
-  for a price request, the current step and its role), a vertical steps timeline (newest first, with
+  time, link to the order or customer), request details (the payload of the request type, the current step and its role), a vertical steps timeline (newest first, with
   decision comments), and the decision panel. Approve and Reject are disabled with a reason when the
   server reports the viewer may not decide the current step (`viewerCanApprove` and `viewerCanReject`, both
   from `ApprovalRequestService.mayDecide`, the one predicate `decide` also uses); a reject needs a comment. Escalation is offered only to the requester, as the
@@ -225,9 +224,8 @@ an approval of that kind, with its own type, subject, requester, requested value
   and `take: 0` returns the count only.
 - `viewerCanApprove` and `viewerCanReject` are single-request fields (a few lookups each): do not
   select them in list queries; the inbox does not.
-- `viewerCanApprove` includes the approver-eligibility rule (the approver's own discount limit for
-  price requests); rejecting needs only the step permission, so a refused approve with an allowed
-  reject is shown as "your discount limit does not cover this request".
+- `viewerCanApprove` includes the approver-eligibility rules registered in `ApprovalEligibilityRegistry`; none is registered
+  now (the per-employee discount limit is gone, #437), so it differs from `viewerCanReject` only for such a rule.
 - Not shown yet: the policy that required the approval (requests do not store a link to the check
   policy that created them) and an approval request number separate from the row id.
 
