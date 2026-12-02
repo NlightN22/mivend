@@ -911,7 +911,7 @@ ships less than was ordered.
 
 ### Confirmation matrix (issue #349)
 
-Placement decides in two layers. Layer 1: when the credit limit is exceeded (by amount or by term) the check `credit.limit`
+Placement decides in two layers. Layer 1: when the credit limit is exceeded by amount, or the debt is overdue by even one day (term control, #449; limit-controlled customers only, same `credit.limit` check), the order takes the manager route and the check the check `credit.limit`
 (stage `checkout`) decides, as above. Layer 2: when it does not fire, the order's case decides. A case is payment form
 (cash, bank transfer) x fulfillment x deferred terms, eight checks `payment.confirmation.<form>.<fulfillment>.<terms>`
 registered from one data table (`placement-cases.ts`) and evaluated at the order stage `placement`. A card payment is outside the matrix.
@@ -1066,6 +1066,11 @@ is exposed as `DeferredCreditAssessment.allowExceedingCreditLimit`; the storefro
   `deferredCreditPreview` keep the old wording until a dedicated rename.
 
 ### Credit limit on deferred orders
+
+Two independent controls (#449): the amount (this section) and the term, any overdue debt of a limit-controlled
+customer (`overdueDays >= 1`, `OverdueDaysAdapter`). Either holds the order for the approvals service (public flags
+`creditLimitExceeded` / `creditOverdue`); checkout shows the same non-blocking warning and acknowledgement, worded
+for overdue debt when only the term fires. No limit or no payment delay is prepayment, a card pays its own way.
 
 Decision (2026-10-06): exceeding the limit **does not reject** the order. It is placed, and the
 customer sees a warning ("credit limit exceeded, wait for your manager to confirm"). Whether it goes

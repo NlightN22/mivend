@@ -19,10 +19,39 @@ Versions: `(orderUuid, approvalType, version)` is unique. A changed body (differ
 max+1; the same hash is a no-op. The body is stored, so every retry is byte-identical under the same
 `Idempotency-Key`.
 
+## Credit control: amount and term (#449)
+
+The credit control has two independent parts that share one request kind, `credit.limit-exceeded`, and one request per
+order: the **amount** (debt + the new order over the credit limit) and the **term** (any overdue debt, `overdueDays >= 1`).
+Mivend sends a request when either fires and nothing when neither does; it filters nothing by days or amounts, every
+threshold, level and approver lives in the approvals service. Only a limit-controlled customer (credit limit and payment
+delay days, `isLimitControlled`) and a non-card form are judged; no limit or no delay is a prepayment customer, and a
+card pays its own way, both unchanged. Placement stores the public flags `creditLimitExceeded` (amount) and
+`creditOverdue` (term) and the route `manager-confirmation` when either holds; the credit facts, guard, sweep, edit
+re-evaluation and reservation soft hold treat both flags alike.
+
+`credit` gains optional fields (draft contract of the approvals service): `triggers` (non-empty, `limit-exceeded` when
+debt + order > limit, `overdue` when `overdueDays >= 1`, derived from the numbers sent in `credit-triggers.ts`, the
+service rejects a mismatch with 400), `overdueAmount` (the overdue sum of the request currency) and `overdueDocuments`
+(1..100 of `{number, date, dueDate, daysOverdue >= 1, amount > 0}`, oldest first, from the settlement plugin). The list is
+sent only when it is complete and adds up to `overdueAmount` within one kopeck; with more than 100 documents, another
+currency or a mismatch only `overdueAmount` goes. A prepayment request keeps its shape and sends no triggers. The body is
+built in `credit-request-body.ts`; the result event may carry `payload.creditTriggers`, which is not read.
+
+`OverdueDaysAdapter` (plugin-deferred-payment) is the one place that decides what overdue is (days, amount, documents).
+
+Binding: an approval releases the send only while its request is the latest, not withdrawn, `credit.orderAmount` equals
+the order's current total and every control that fires now was already firing in the approved body (triggers derived
+from the stored numbers); fewer controls are covered. The overdue days and amount are not compared (they grow daily):
+a worse picture within the same controls does not re-ask, a new control or a changed total does. The sweep also
+re-requests an approved order that is still waiting for the ERP and no longer fits its approval (new version).
+A term-only order whose debt was paid before the send has nothing to approve and is not held.
+
 ## Body facts
 
 `currentDebt` = counterparty credit balance + Mivend's own unconfirmed credit orders (the sum the credit limit check
-uses). `overdueDays` = oldest overdue document age from the settlement overdue summary, 0 when none.
+uses). `overdueDays` = oldest overdue document age from the settlement overdue summary, 0 when none; `overdueAmount` and
+`overdueDocuments` come from the same adapter.
 The initiator and `participants.manager` are the counterparty's assigned manager. `documentUrl` is
 `<MANAGER_PUBLIC_URL>/orders/<order code>` and is omitted unless https. Amounts are decimals in the order currency.
 

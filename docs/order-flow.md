@@ -731,7 +731,7 @@ and live in `approval-state.ts`; an illegal one throws.
 
 Order mechanics around the state (all central, each step reads the stored state, never the event that triggered it):
 
-- An over-limit order is held at placement (`manager-confirmation`, `AWAITING_CONFIRMATION`, not reserved), so no
+- An over-limit order, or one of a customer with overdue debt (term control, #449), is held at placement (`manager-confirmation`, `AWAITING_CONFIRMATION`, not reserved), so no
   `order.confirmed` exists yet. While `approvalState = AWAITING_APPROVAL`, `reserveOrder` refuses every trigger with
   `ApprovalPendingError` (a not-eligible error, no failed reservation state). In `NEEDS_MANAGER_DECISION` it refuses
   too (code `APPROVAL_NOT_PASSED`): there is no manager override of the floor price or the credit limit (#436); the
@@ -747,7 +747,7 @@ Order mechanics around the state (all central, each step reads the stored state,
   too, so assigning the manager moves it to `AWAITING_APPROVAL` without an edit (docs/external-approvals.md).
 - Cancelling the order (any path into Vendure `Cancelled`) moves `AWAITING_APPROVAL` or `NEEDS_MANAGER_DECISION` to
   `NOT_REQUIRED` (`order-cancelled`); `APPROVED` is left.
-- Edits (`OrderLinesEditedEvent`, `OrderDeliveryEditedEvent`) of an order placed over the limit recompute the
+- Edits (`OrderLinesEditedEvent`, `OrderDeliveryEditedEvent`) of an order placed over the limit or overdue recompute the
   assessment with the placement's own service: still over the limit gives a new request version when the body changed
   (the older approval stays open, its result is refused as stale); no longer over the limit returns the state to
   `NOT_REQUIRED` and the order stays held for a manager.
