@@ -39,6 +39,10 @@ beforeAll(async () => {
 
 beforeEach(async () => {
     await f.reset();
+    // Advisory locks are per database, not per schema: heavy writes under the default channel id 1 would block every other suite.
+    await f.dataSource.query(
+        `SELECT setval(pg_get_serial_sequence('sales_channel', 'id'), 446000, false)`,
+    );
     territory = Number((await f.territory('t', 'dept-1', 'b2b', '1', 'product')).id);
     p = {
         boltA: await f.product('Bolt M8', 10),
