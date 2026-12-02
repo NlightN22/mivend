@@ -175,10 +175,7 @@ export function useOrderLineAdd(
             }
             const line = await findOrderLineBySku(orderId(), sku);
             if (!line) throw new Error(tr('orderLines.lineAdd.lineNotFound'));
-            const outcome = await requestPriceAdjustment(orderId(), line.id, minor);
-            if (outcome.decision === 'requires-approval') {
-                notice.value = tr('orderLines.lineAdd.addedForApproval', { sku });
-            }
+            await requestPriceAdjustment(orderId(), line.id, minor);
         } catch (e) {
             const why = e instanceof Error ? e.message : tr('orderLines.lineAdd.priceNotApplied');
             notice.value = tr('orderLines.lineAdd.addedPriceNotApplied', { sku, why });

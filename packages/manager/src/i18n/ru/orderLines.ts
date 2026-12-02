@@ -5,7 +5,6 @@ const orderLines: typeof en = {
         noPrice: 'Цена не найдена',
         chooseProduct: 'Сначала выберите товар',
         notAdded: 'Позиция не добавлена',
-        addedForApproval: '{sku} добавлен; цена отправлена на согласование.',
         addedPriceNotApplied: '{sku} добавлен, но цена не применена: {why}',
         priceNotApplied: 'цена не применена',
         enterValidPrice: 'введите корректную цену',
@@ -90,7 +89,6 @@ const orderLines: typeof en = {
         retro: 'Ретро-бонус',
         total: 'Сумма',
         delete: 'Удалить',
-        sentForApproval: 'Отправлено на согласование',
     },
     flag: {
         confirm: 'Подтвердить',

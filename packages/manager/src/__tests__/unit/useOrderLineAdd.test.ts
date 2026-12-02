@@ -37,7 +37,7 @@ describe('useOrderLineAdd', () => {
             multiple: 1,
             available: 7,
         });
-        api.adjust.mockResolvedValue({ decision: 'apply-directly', approvalRequestId: null });
+        api.adjust.mockResolvedValue(undefined);
     });
 
     it('does not search for a query shorter than two characters', async () => {
@@ -137,16 +137,6 @@ describe('useOrderLineAdd', () => {
         expect(add.price.value).toBe('90.00');
         await add.submit();
         expect(api.adjust).toHaveBeenCalledWith('5', '9', 9000);
-    });
-
-    it('reports a price that needs approval, the line stays added', async () => {
-        api.adjust.mockResolvedValueOnce({ decision: 'requires-approval', approvalRequestId: '3' });
-        const add = useOrderLineAdd(() => '5', runner);
-        add.begin();
-        await add.pick(one);
-        add.setPrice('50');
-        expect(await add.submit()).toBe(true);
-        expect(add.notice.value).toContain('sent for approval');
     });
 
     it('tells the manager when the price was not applied after the line was added', async () => {

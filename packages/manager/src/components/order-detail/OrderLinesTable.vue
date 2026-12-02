@@ -238,12 +238,6 @@ async function confirmDelete(): Promise<void> {
                     :price="money(row.row.line.discountedUnitPriceWithTax)"
                     :adjustment="row.row.adjustment"
                 />
-                <span
-                    v-if="editing.edit.sentForApproval.value && editing.lastId.value === row.id"
-                    class="lines__hint"
-                >
-                    {{ t('orderLines.lines.sentForApproval') }}
-                </span>
             </template>
         </template>
         <template #cell-discount="{ row, editing: isEditing }">

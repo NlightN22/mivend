@@ -21,6 +21,4 @@ declare module '@vendure/core' {
     }
 }
 
-export type PriceAdjustmentDecision = 'apply-directly' | 'requires-approval';
-
 export const loggerCtx = 'PriceEntryPlugin';

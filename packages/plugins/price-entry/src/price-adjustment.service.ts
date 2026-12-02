@@ -19,10 +19,10 @@ import { OrderLineEditService } from '@mivend/plugin-reservation';
 import { PRICE_FLOOR_CHECK_CODE } from './price-adjustment-floor.check';
 import type { PriceAdjustmentParams, PriceDirection } from './price-adjustment-floor.check';
 import { LineDiscountService } from './line-discount.service';
-import { PriceAdjustmentDecision, loggerCtx } from './types';
+import { loggerCtx } from './types';
 
 export interface PriceAdjustmentResult {
-    decision: PriceAdjustmentDecision;
+    decision: 'apply-directly';
     approvalRequestId: ID | null;
 }
 

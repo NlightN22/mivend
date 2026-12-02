@@ -55,8 +55,7 @@ describe('line row edit state machine', () => {
         expect(edit.state.value).toBe('idle');
     });
 
-    it('requests a price adjustment and records when it needs approval', async () => {
-        api.requestPriceAdjustment.mockResolvedValue({ decision: 'requires-approval' });
+    it('requests a price adjustment', async () => {
         const { edit } = setup();
         edit.start();
         edit.draft.value.unitPrice = '80';
@@ -68,7 +67,6 @@ describe('line row edit state machine', () => {
             8000,
             'competitor offer',
         );
-        expect(edit.sentForApproval.value).toBe(true);
     });
 
     it('removes the line when the quantity is stepped to zero', async () => {

@@ -3,7 +3,6 @@ export default {
         noPrice: 'No price found',
         chooseProduct: 'Choose a product first',
         notAdded: 'The position was not added',
-        addedForApproval: '{sku} added; the price was sent for approval.',
         addedPriceNotApplied: '{sku} added, but the price was not applied: {why}',
         priceNotApplied: 'the price was not applied',
         enterValidPrice: 'enter a valid price',
@@ -86,7 +85,6 @@ export default {
         retro: 'Retro bonus',
         total: 'Total',
         delete: 'Delete',
-        sentForApproval: 'Sent for approval',
     },
     flag: {
         confirm: 'Confirm',

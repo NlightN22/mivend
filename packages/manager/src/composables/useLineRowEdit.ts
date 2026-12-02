@@ -25,7 +25,6 @@ export interface UseLineRowEdit {
     editing: ComputedRef<boolean>;
     draft: Ref<LineDraft>;
     error: Ref<string>;
-    sentForApproval: Ref<boolean>;
     start: () => void;
     cancel: () => void;
     commit: () => Promise<void>;
@@ -35,14 +34,12 @@ export function useLineRowEdit(deps: LineRowEditDeps): UseLineRowEdit {
     const state = ref<LineEditState>('idle');
     const draft = ref<LineDraft>(initialDraft(deps.original()));
     const error = ref('');
-    const sentForApproval = ref(false);
 
     const editing = computed(() => state.value !== 'idle');
 
     function start(): void {
         draft.value = initialDraft(deps.original());
         error.value = '';
-        sentForApproval.value = false;
         state.value = 'editing';
     }
 
@@ -72,18 +69,17 @@ export function useLineRowEdit(deps: LineRowEditDeps): UseLineRowEdit {
                 } else if (op.kind === 'remove') {
                     await removeOrderLine(deps.orderId(), deps.lineId());
                 } else {
-                    const outcome = await requestPriceAdjustment(
+                    await requestPriceAdjustment(
                         deps.orderId(),
                         deps.lineId(),
                         op.requestedPrice,
                         op.justification,
                     );
-                    sentForApproval.value = outcome.decision === 'requires-approval';
                 }
             }
         });
         state.value = ok ? 'idle' : 'editing';
     }
 
-    return { state, editing, draft, error, sentForApproval, start, cancel, commit };
+    return { state, editing, draft, error, start, cancel, commit };
 }
