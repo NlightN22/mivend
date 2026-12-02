@@ -35,7 +35,7 @@ absent field as "the ERP cleared it" (#259) stop writing those fields; the repla
 | `PointOfSaleChanged.address`, `contactPhone` | `handlers/point-of-sale.handler.ts:62,65` | trading point address and phone | single address row / first default phone row of the `contact-info` set; filled only into empty fields (trading point is mivend-owned). now |
 | `PointOfSaleChanged.contactInfos` | `point-of-sale-extra.ts:28`, `point-of-sale.handler.ts:69` | channels | `contact-info`. now |
 | `IndividualChanged`, `ContactPersonChanged`, `PersonalContactChanged` `contactInfos` | `handlers/individual.handler.ts:42`, `contact-person.handler.ts:36`, `personal-contact.handler.ts:36` | channels of ERP-backed contact persons | `contact-info`. now |
-| `ProductChanged.attributes` | `product-characteristics-mapper.ts:50` | characteristic facets and the product card | `PropertyValuesSet` carries only property and value ids; names need the `object-property` and `object-property-value` catalogs (0.100.0 / 0.101.0). deferred. Now: product events no longer rewrite the `attribute` group (specification and technical requirement groups still replaced), stored attributes stay |
+| `ProductChanged.attributes` | `product-characteristics-mapper.ts:50` | characteristic facets and the product card | `PropertyValuesSet` carries only property and value ids; names need the `object-property` and `object-property-value` catalogs (0.100.0 / 0.101.0). now (#451): the `property-values` stream and the three catalogs feed `erp_property_value_set`, `erp_property`, `erp_property_value` and the product's characteristic facet values; `product_characteristic` is dropped |
 | `ProductChanged.unitIds`, `baseUnitId` | not read | n/a | n/a |
 | `ManufacturerCode.manufacturer` -> `manufacturerId` | `product-ancillary-fields.ts:55` | OEM codes of a product | the id is stored in the same column. now |
 | `PriceTypeChanged.currency` -> `currencyId` | not read ("currency is skipped") | n/a | n/a |
@@ -51,7 +51,7 @@ absent field as "the ERP cleared it" (#259) stop writing those fields; the repla
 | `erp.order-state.events.v1` | now. Key = order uuid of the ERP. Applied to mivend orders (reserve hand-over, derived status, paid amount, accounting flags) and to ERP-created orders. Absent value = not computed = nothing written |
 | `erp.currency.events.v1` | now. Mirror `erp_currency` (id, letter code, numeric code, full name); `currency_id` of other events is matched by entity id |
 | `erp.contact-info.events.v1` | now. Rows parsed on our side (type enumeration, presentation, default flag) and applied to the owner found by ERP id |
-| `erp.property-values.events.v1` | deferred: values are ids; the names live in 0.100.0 / 0.101.0 catalogs. Consume together with them |
+| `erp.property-values.events.v1` | now (#451): consumed together with the `object-property`, `object-property-value` and `multiple-property-value` catalogs; see `erp-streams-map.md` |
 | `erp.staff-record.events.v1` | deferred: owner is the employee's counterparty and the user has no link to it. Needs `individual_id` on the user from the IS side |
 | 115 documents (`company.documents.events.v1`) | deferred: nothing we show needs them. Listed as ignored in `ignored-contract-streams.ts` |
 | 10 catalogs (`company.catalog.events.v1`, 0.96.0) | deferred, same reason. Recommended to raise the pin to 0.101.0 when contact kinds (address kind, labels) and property names are taken up |

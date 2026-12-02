@@ -187,7 +187,12 @@ export type InboundStream =
     // CurrencyChanged: the id space of every currency_id in other events.
     | 'currency'
     // Contact information set of one owner (key = owner uuid), parsed on our side; see ContactInfoStreamHandler.
-    | 'contact-info';
+    | 'contact-info'
+    // ERP property catalogs and the per-owner property value sets (#451): characteristic facets.
+    | 'property-values'
+    | 'object-property'
+    | 'object-property-value'
+    | 'multiple-property-value';
 
 // proto3 omits false-valued bool fields from the JSON, so an absent isActive means inactive:
 // read payload.isActive === true, never !== false. isDeleted is unaffected.
@@ -309,6 +314,10 @@ const ALL_INBOUND_STREAMS_MAP = {
     'order-state': true,
     currency: true,
     'contact-info': true,
+    'property-values': true,
+    'object-property': true,
+    'object-property-value': true,
+    'multiple-property-value': true,
 } satisfies Record<InboundStream, true>;
 export const ALL_INBOUND_STREAMS: readonly InboundStream[] = Object.keys(
     ALL_INBOUND_STREAMS_MAP,
@@ -353,11 +362,19 @@ export const INBOX_SALES_DOCUMENT_STREAMS: readonly InboundStream[] = [
     'warehouse-order',
     'tl-warehouse-work-result',
 ];
+// The set seed is tens of thousands of rows (#451): its own lane, definitions in the same order.
+export const INBOX_PROPERTY_STREAMS: readonly InboundStream[] = [
+    'property-values',
+    'object-property',
+    'object-property-value',
+    'multiple-property-value',
+];
 export const INBOX_BULK_STREAMS: readonly InboundStream[] = ALL_INBOUND_STREAMS.filter(
     stream =>
         !INBOX_CRITICAL_STREAMS.includes(stream) &&
         !INBOX_CONTACT_STREAMS.includes(stream) &&
-        !INBOX_SALES_DOCUMENT_STREAMS.includes(stream),
+        !INBOX_SALES_DOCUMENT_STREAMS.includes(stream) &&
+        !INBOX_PROPERTY_STREAMS.includes(stream),
 );
 
 // Vendure marks a task failed past its 60s timeout, but execute() keeps running regardless, so an

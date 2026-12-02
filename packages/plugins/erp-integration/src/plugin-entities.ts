@@ -10,7 +10,9 @@ import { ProductCategoryFlag } from './entities/product-category-flag.entity';
 import { Manufacturer } from './entities/manufacturer.entity';
 import { ProductPhoto } from './entities/product-photo.entity';
 import { ProductVariantBarcode } from './entities/product-variant-barcode.entity';
-import { ProductCharacteristic } from './entities/product-characteristic.entity';
+import { ErpProperty } from './entities/erp-property.entity';
+import { ErpPropertyValue } from './entities/erp-property-value.entity';
+import { ErpPropertyValueSet } from './entities/erp-property-value-set.entity';
 import { ProductManufacturerCode } from './entities/product-manufacturer-code.entity';
 import { ErpReconciliationIssue } from './entities/erp-reconciliation-issue.entity';
 import { ErpReconciliationState } from './entities/erp-reconciliation-state.entity';
@@ -40,7 +42,9 @@ export const PLUGIN_ENTITIES = [
     Manufacturer,
     ProductPhoto,
     ProductVariantBarcode,
-    ProductCharacteristic,
+    ErpProperty,
+    ErpPropertyValue,
+    ErpPropertyValueSet,
     ProductManufacturerCode,
     ErpReconciliationIssue,
     ErpReconciliationState,

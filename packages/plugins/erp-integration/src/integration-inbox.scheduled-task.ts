@@ -13,6 +13,7 @@ import {
     INBOX_BULK_STREAMS,
     INBOX_BULK_TASK_TIMEOUT_MS,
     INBOX_CONTACT_STREAMS,
+    INBOX_PROPERTY_STREAMS,
     INBOX_SALES_DOCUMENT_STREAMS,
     INBOX_BULK_WALL_CLOCK_BUDGET_MS,
     INBOX_CRITICAL_BATCH_SIZE_DEFAULT,
@@ -162,6 +163,34 @@ export function createIntegrationInboxSalesDocumentTask(
                 return await drainBulkLane(
                     injector.get(IntegrationInboxProcessorService),
                     INBOX_SALES_DOCUMENT_STREAMS,
+                );
+            } finally {
+                running = false;
+            }
+        },
+    });
+}
+
+// Same drain for the property catalogs and sets (#451): the seed never queues behind the bulk lane.
+export function createIntegrationInboxPropertyTask(
+    options: ErpIntegrationPluginOptions,
+): ScheduledTask {
+    let running = false;
+    const everyMs = options.inboxPollIntervalMs ?? INBOX_POLL_INTERVAL_DEFAULT;
+    return new ScheduledTask({
+        id: 'erp-integration-inbox-properties',
+        description:
+            'Processes pending ERP property catalog and property value set inbox records in their own lane (central hub only).',
+        schedule: cronEveryMs(everyMs),
+        timeout: INBOX_BULK_TASK_TIMEOUT_MS,
+        execute: async ({ injector }) => {
+            if (options.instanceType !== 'central') return { skipped: true };
+            if (running) return { skipped: true };
+            running = true;
+            try {
+                return await drainBulkLane(
+                    injector.get(IntegrationInboxProcessorService),
+                    INBOX_PROPERTY_STREAMS,
                 );
             } finally {
                 running = false;

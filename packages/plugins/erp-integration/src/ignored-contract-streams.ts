@@ -184,13 +184,10 @@ const CATALOG_STREAMS_0105: readonly string[] = [
     'mailing-group',
     'maintenance-processing',
     'maintenance-work-kind',
-    'multiple-property-value',
     'nomenclature-group',
     'non-commodity-asset',
     'object-category',
     'object-category-property-assignment',
-    'object-property',
-    'object-property-value',
     'obsolete-counterparty-access-by-position',
     'obsolete-egais-object-kind',
     'order-picking-time-setting',
@@ -262,8 +259,6 @@ const CATALOG_STREAMS_0105: readonly string[] = [
 export const IGNORED_CONTRACT_STREAMS: Readonly<Record<string, string>> = {
     'product-opening-cost': 'Not consumed: no owner decision to use it yet',
     'goods-lot-balance-snapshot': 'Not consumed: no owner decision to use it yet',
-    'property-values':
-        'Values are ids; their names come from the object-property catalogs of 0.100.0 (#391, docs/ai/event-contracts-099-map.md)',
     'staff-record':
         'Keyed by the employee counterparty and the user carries no link to it (#391, docs/ai/event-contracts-099-map.md)',
     ...Object.fromEntries(DOCUMENT_STREAMS.map(stream => [stream, DOCUMENT_REASON])),

@@ -2,6 +2,11 @@ import type { fromBinary } from '@bufbuild/protobuf';
 import {
     CategoryChangedSchema,
     ContactInfoSetEventSchema,
+    MultiplePropertyValueChangedSchema,
+    ObjectPropertyChangedSchema,
+    ObjectPropertyValueChangedSchema,
+    PropertyValuesSetEventSchema,
+    PropertyValuesSetSchema,
     ContactInfoSetSchema,
     ContactPersonChangedSchema,
     CurrencyChangedSchema,
@@ -136,6 +141,10 @@ export const SCHEMA_BY_STREAM: Record<
     currency: CurrencyChangedSchema,
     'order-state': OrderStateEventSchema,
     'contact-info': ContactInfoSetEventSchema,
+    'property-values': PropertyValuesSetEventSchema,
+    'object-property': ObjectPropertyChangedSchema,
+    'object-property-value': ObjectPropertyValueChangedSchema,
+    'multiple-property-value': MultiplePropertyValueChangedSchema,
     'employee-manager': EmployeeManagerEventSchema,
 };
 
@@ -145,5 +154,6 @@ export const ENVELOPE_INNER_SCHEMA: Partial<
 > = {
     'order-state': OrderStateSchema,
     'contact-info': ContactInfoSetSchema,
+    'property-values': PropertyValuesSetSchema,
     'employee-manager': EmployeeManagerChangedSchema,
 };

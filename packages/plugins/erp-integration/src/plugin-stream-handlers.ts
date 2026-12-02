@@ -48,6 +48,12 @@ import { SalesCorrectionStreamHandler } from './handlers/sales-correction.handle
 import { OrderStateStreamHandler } from './handlers/order-state.handler';
 import { CurrencyStreamHandler } from './handlers/currency.handler';
 import { ContactInfoStreamHandler } from './handlers/contact-info.handler';
+import { ObjectPropertyStreamHandler } from './handlers/object-property.handler';
+import {
+    MultiplePropertyValueStreamHandler,
+    ObjectPropertyValueStreamHandler,
+} from './handlers/object-property-value.handler';
+import { PropertyValuesStreamHandler } from './handlers/property-values.handler';
 
 import { IndividualStreamHandler } from './handlers/individual.handler';
 import { ContactPersonStreamHandler } from './handlers/contact-person.handler';
@@ -108,4 +114,8 @@ export const STREAM_HANDLERS = [
     OrderStateStreamHandler,
     CurrencyStreamHandler,
     ContactInfoStreamHandler,
+    PropertyValuesStreamHandler,
+    ObjectPropertyStreamHandler,
+    ObjectPropertyValueStreamHandler,
+    MultiplePropertyValueStreamHandler,
 ];

@@ -23,6 +23,7 @@ import { ProductTaxCodeFlagService } from './product-tax-code-flag.service';
 import { StockOrganizationReadService } from './stock-organization-read.service';
 import { ProductCategoryFlagService } from './product-category-flag.service';
 import { CharacteristicFacetService } from './characteristic-facet.service';
+import { PropertyFacetLinkService } from './property-facet-link.service';
 import { ManufacturerFacetService } from './manufacturer-facet.service';
 import { ManufacturerService } from './manufacturer.service';
 import { ProductAncillaryDataService } from './product-ancillary-data.service';
@@ -41,6 +42,7 @@ import {
     createIntegrationInboxReplaySweepTask,
     createIntegrationInboxRetentionTask,
     createIntegrationInboxContactTask,
+    createIntegrationInboxPropertyTask,
     createIntegrationInboxSalesDocumentTask,
     createIntegrationInboxUserTask,
 } from './integration-inbox.scheduled-task';
@@ -225,6 +227,7 @@ import { POINT_CONFIRMATION_EXPIRED_SOURCE } from './order-checks/point-confirma
         ManufacturerService,
         ManufacturerFacetService,
         CharacteristicFacetService,
+        PropertyFacetLinkService,
         ProductAncillaryDataService,
         ReconciliationSummaryClient,
         ReconciliationDiffClient,
@@ -301,6 +304,7 @@ import { POINT_CONFIRMATION_EXPIRED_SOURCE } from './order-checks/point-confirma
                 createIntegrationInboxBulkTask(ErpIntegrationPlugin.options),
                 createIntegrationInboxContactTask(ErpIntegrationPlugin.options),
                 createIntegrationInboxSalesDocumentTask(ErpIntegrationPlugin.options),
+                createIntegrationInboxPropertyTask(ErpIntegrationPlugin.options),
                 createIntegrationInboxRetentionTask(ErpIntegrationPlugin.options),
                 createIntegrationInboxReplaySweepTask(ErpIntegrationPlugin.options),
                 createIntegrationOutboxTask(ErpIntegrationPlugin.options),

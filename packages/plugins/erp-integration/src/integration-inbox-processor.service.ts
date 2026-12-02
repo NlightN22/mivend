@@ -29,6 +29,12 @@ import { OrderStatusStreamHandler } from './handlers/order-status.handler';
 import { OrderStateStreamHandler } from './handlers/order-state.handler';
 import { CurrencyStreamHandler } from './handlers/currency.handler';
 import { ContactInfoStreamHandler } from './handlers/contact-info.handler';
+import { ObjectPropertyStreamHandler } from './handlers/object-property.handler';
+import {
+    MultiplePropertyValueStreamHandler,
+    ObjectPropertyValueStreamHandler,
+} from './handlers/object-property-value.handler';
+import { PropertyValuesStreamHandler } from './handlers/property-values.handler';
 import { IndividualStreamHandler } from './handlers/individual.handler';
 import { ContactPersonStreamHandler } from './handlers/contact-person.handler';
 import { PersonalContactStreamHandler } from './handlers/personal-contact.handler';
@@ -151,6 +157,10 @@ export class IntegrationInboxProcessorService {
         currencyHandler: CurrencyStreamHandler,
         contactInfoHandler: ContactInfoStreamHandler,
         salesDocumentHandler: SalesDocumentStreamHandler,
+        propertyValuesHandler: PropertyValuesStreamHandler,
+        objectPropertyHandler: ObjectPropertyStreamHandler,
+        objectPropertyValueHandler: ObjectPropertyValueStreamHandler,
+        multiplePropertyValueHandler: MultiplePropertyValueStreamHandler,
     ) {
         this.handlers = {
             product: productHandler,
@@ -206,6 +216,10 @@ export class IntegrationInboxProcessorService {
             'order-state': orderStateHandler,
             currency: currencyHandler,
             'contact-info': contactInfoHandler,
+            'property-values': propertyValuesHandler,
+            'object-property': objectPropertyHandler,
+            'object-property-value': objectPropertyValueHandler,
+            'multiple-property-value': multiplePropertyValueHandler,
             'goods-and-services-sale': salesDocumentHandler.forStream('goods-and-services-sale'),
             'customer-goods-return': salesDocumentHandler.forStream('customer-goods-return'),
             'customer-order-closing': salesDocumentHandler.forStream('customer-order-closing'),

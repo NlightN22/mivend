@@ -4,6 +4,7 @@ import {
     ALL_INBOUND_STREAMS,
     INBOX_BULK_STREAMS,
     INBOX_CONTACT_STREAMS,
+    INBOX_PROPERTY_STREAMS,
     INBOX_SALES_DOCUMENT_STREAMS,
     INBOX_CRITICAL_STREAMS,
     INBOX_ORDER_REGISTRATION_RESULT_STREAMS,
@@ -41,11 +42,19 @@ describe('inbox lane stream membership', () => {
         expect(INBOX_BULK_STREAMS).toContain('order-status');
     });
 
+    it('gives the property catalogs and sets their own lane, out of the bulk lane', () => {
+        expect(INBOX_PROPERTY_STREAMS).toContain('property-values');
+        for (const stream of INBOX_PROPERTY_STREAMS) {
+            expect(INBOX_BULK_STREAMS).not.toContain(stream);
+        }
+    });
+
     it('every inbound stream is claimed by exactly one lane', () => {
         const lanes = [
             ...INBOX_CRITICAL_STREAMS,
             ...INBOX_CONTACT_STREAMS,
             ...INBOX_SALES_DOCUMENT_STREAMS,
+            ...INBOX_PROPERTY_STREAMS,
             ...INBOX_BULK_STREAMS,
         ];
         expect([...lanes].sort()).toEqual([...ALL_INBOUND_STREAMS].sort());

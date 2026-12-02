@@ -15,7 +15,7 @@ import {
 import { ProductTaxCodeFlagService } from '../product-tax-code-flag.service';
 import { ProductCategoryFlagService } from '../product-category-flag.service';
 import { ManufacturerService } from '../manufacturer.service';
-import { CharacteristicFacetService } from '../characteristic-facet.service';
+import { PropertyFacetLinkService } from '../property-facet-link.service';
 import { ProductAncillaryDataService } from '../product-ancillary-data.service';
 import { TaxCategoryAutoCreateService } from '../tax-category-auto-create.service';
 import { resolveVatCode } from '../vat-code-resolver';
@@ -29,7 +29,6 @@ import {
     extractOptionalString,
     extractManufacturerId,
 } from '../product-ancillary-fields';
-import { mapProductCharacteristics } from '../product-characteristics-mapper';
 import { MissingDependencyError } from '../types';
 import { UnitLookupService } from '../unit-lookup.service';
 import {
@@ -70,7 +69,7 @@ export class ProductStreamHandler implements InboundStreamHandler {
         private readonly productCategoryFlagService: ProductCategoryFlagService,
         private readonly manufacturerService: ManufacturerService,
         private readonly productAncillaryDataService: ProductAncillaryDataService,
-        private readonly characteristicFacetService: CharacteristicFacetService,
+        private readonly propertyFacetLinks: PropertyFacetLinkService,
         private readonly taxCategoryAutoCreateService: TaxCategoryAutoCreateService,
         private readonly unitLookupService: UnitLookupService,
     ) {}
@@ -144,7 +143,6 @@ export class ProductStreamHandler implements InboundStreamHandler {
         // resolveUnitFields and docs/ai/erp-streams-map.md's `unit` row.
         const unitFields = await resolveUnitFields(this.unitLookupService, ctx, payload);
 
-        const characteristicRows = mapProductCharacteristics(payload);
         const manufacturerCodeRows = extractManufacturerCodes(payload);
         const manufacturerPartNumber = extractOptionalString(payload, 'manufacturerPartNumber');
         const fullName = extractOptionalString(payload, 'fullName');
@@ -241,12 +239,7 @@ export class ProductStreamHandler implements InboundStreamHandler {
         }
 
         await this.productAncillaryDataService.replaceBarcodes(ctx, variantId, barcodes);
-        await this.productAncillaryDataService.replaceCharacteristics(
-            ctx,
-            productId,
-            characteristicRows,
-        );
-        await this.characteristicFacetService.ensureValues(ctx, characteristicRows);
+        await this.propertyFacetLinks.relinkOwner(ctx, entityId);
         await this.productAncillaryDataService.replaceManufacturerCodes(
             ctx,
             productId,

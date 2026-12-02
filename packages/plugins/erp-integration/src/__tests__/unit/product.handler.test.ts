@@ -83,12 +83,10 @@ function makeUnitLookupService(): { findByEntityId: ReturnType<typeof vi.fn> } {
 
 function makeProductAncillaryDataService(): {
     replaceBarcodes: ReturnType<typeof vi.fn>;
-    replaceCharacteristics: ReturnType<typeof vi.fn>;
     replaceManufacturerCodes: ReturnType<typeof vi.fn>;
 } {
     return {
         replaceBarcodes: vi.fn().mockResolvedValue(undefined),
-        replaceCharacteristics: vi.fn().mockResolvedValue(undefined),
         replaceManufacturerCodes: vi.fn().mockResolvedValue(undefined),
     };
 }
@@ -113,8 +111,10 @@ function makeHandler(overrides?: {
     productAncillaryDataService?: ReturnType<typeof makeProductAncillaryDataService>;
     taxCategoryAutoCreateService?: ReturnType<typeof makeTaxCategoryAutoCreateService>;
     unitLookupService?: ReturnType<typeof makeUnitLookupService>;
+    propertyFacetLinks?: { relinkOwner: ReturnType<typeof vi.fn> };
 }): {
     handler: ProductStreamHandler;
+    propertyFacetLinks: { relinkOwner: ReturnType<typeof vi.fn> };
     productService: { create: ReturnType<typeof vi.fn>; update: ReturnType<typeof vi.fn> };
     productVariantService: {
         getVariantsByProductId: ReturnType<typeof vi.fn>;
@@ -156,6 +156,7 @@ function makeHandler(overrides?: {
         overrides?.taxCategoryAutoCreateService ?? makeTaxCategoryAutoCreateService();
     const unitLookupService = overrides?.unitLookupService ?? makeUnitLookupService();
 
+    const propertyFacetLinks = overrides?.propertyFacetLinks ?? { relinkOwner: vi.fn() };
     const handler = new ProductStreamHandler(
         connection as never,
         productService as never,
@@ -167,7 +168,7 @@ function makeHandler(overrides?: {
         productCategoryFlagService as never,
         manufacturerService as never,
         productAncillaryDataService as never,
-        { ensureValues: vi.fn() } as never,
+        propertyFacetLinks as never,
         taxCategoryAutoCreateService as never,
         unitLookupService as never,
     );
@@ -181,11 +182,20 @@ function makeHandler(overrides?: {
         productAncillaryDataService,
         taxCategoryAutoCreateService,
         unitLookupService,
+        propertyFacetLinks,
     };
 }
 
 describe('ProductStreamHandler', () => {
     const ctx = {} as RequestContext;
+
+    it('relinks the characteristic facet values of the product after saving it', async () => {
+        const { handler, propertyFacetLinks } = makeHandler();
+
+        await handler.apply(ctx, 'p-1', { sku: 'SKU-1', name: 'Widget' });
+
+        expect(propertyFacetLinks.relinkOwner).toHaveBeenCalledWith(ctx, 'p-1');
+    });
 
     it('skips when sku or name is missing', async () => {
         const { handler, productService } = makeHandler();
@@ -705,9 +715,9 @@ describe('ProductStreamHandler', () => {
         });
     });
 
-    // issue #116 Tier 2 — ancillary child data (barcodes, characteristics, manufacturer codes)
+    // issue #116 Tier 2 — ancillary child data (barcodes, manufacturer codes)
     describe('ancillary data replace-all', () => {
-        it('replaces barcodes on the resolved variant, characteristics/manufacturerCodes on the product', async () => {
+        it('replaces barcodes on the resolved variant and manufacturerCodes on the product', async () => {
             const productAncillaryDataService = makeProductAncillaryDataService();
             const { handler } = makeHandler({ productAncillaryDataService });
 
@@ -715,24 +725,12 @@ describe('ProductStreamHandler', () => {
                 sku: 'SKU-1',
                 name: 'Widget',
                 barcodes: ['4600000000000'],
-                specifications: { Диаметр: { raw: '15', normalized: ['15'] } },
                 manufacturerCodes: [{ lineNumber: 2, code: 'OEM-1', manufacturerId: 'guid-other' }],
             });
 
             expect(productAncillaryDataService.replaceBarcodes).toHaveBeenCalledWith(ctx, '20', [
                 '4600000000000',
             ]);
-            expect(productAncillaryDataService.replaceCharacteristics).toHaveBeenCalledWith(
-                ctx,
-                '10',
-                [
-                    expect.objectContaining({
-                        group: 'specification',
-                        key: 'Диаметр',
-                        rawValue: '15',
-                    }),
-                ],
-            );
             expect(productAncillaryDataService.replaceManufacturerCodes).toHaveBeenCalledWith(
                 ctx,
                 '10',
@@ -747,11 +745,6 @@ describe('ProductStreamHandler', () => {
             await handler.apply(ctx, 'p-1', { sku: 'SKU-1', name: 'Widget' });
 
             expect(productAncillaryDataService.replaceBarcodes).toHaveBeenCalledWith(ctx, '20', []);
-            expect(productAncillaryDataService.replaceCharacteristics).toHaveBeenCalledWith(
-                ctx,
-                '10',
-                [],
-            );
             expect(productAncillaryDataService.replaceManufacturerCodes).toHaveBeenCalledWith(
                 ctx,
                 '10',

@@ -1,12 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
-import { In } from 'typeorm';
 
 import { ProductVariantBarcode } from './entities/product-variant-barcode.entity';
-import { ProductCharacteristic } from './entities/product-characteristic.entity';
 import { ProductManufacturerCode } from './entities/product-manufacturer-code.entity';
-import { EVENT_CHARACTERISTIC_GROUPS } from './product-characteristics-mapper';
-import type { ProductCharacteristicRow } from './product-characteristics-mapper';
 import { withAggregateLock } from 'shared';
 import type { ManufacturerCodeRow } from './product-ancillary-fields';
 
@@ -25,25 +21,6 @@ export class ProductAncillaryDataService {
         await repo.delete({ productVariantId });
         if (codes.length === 0) return;
         await repo.save(codes.map(code => repo.create({ productVariantId, code })));
-    }
-
-    async replaceCharacteristics(
-        ctx: RequestContext,
-        productId: string,
-        rows: ProductCharacteristicRow[],
-    ): Promise<void> {
-        // Parallel events of one product would both delete, then both insert (#176).
-        await withAggregateLock(
-            this.connection,
-            ctx,
-            `product-characteristics:${productId}`,
-            async txCtx => {
-                const repo = this.connection.getRepository(txCtx, ProductCharacteristic);
-                await repo.delete({ productId, group: In([...EVENT_CHARACTERISTIC_GROUPS]) });
-                if (rows.length === 0) return;
-                await repo.save(rows.map(row => repo.create({ productId, ...row })));
-            },
-        );
     }
 
     async replaceManufacturerCodes(

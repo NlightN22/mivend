@@ -40,20 +40,6 @@ class TestBarcode {
     @Column({ type: 'varchar' }) code!: string;
 }
 
-@Entity('anc_test_characteristic')
-@Index(['productId', 'group', 'key'], { unique: true })
-class TestCharacteristic {
-    @PrimaryGeneratedColumn()
-    id!: number;
-
-    @Column({ type: 'varchar' }) productId!: string;
-    @Column({ type: 'varchar' }) group!: string;
-    @Column({ type: 'varchar' }) key!: string;
-    @Column({ type: 'varchar', nullable: true }) rawValue!: string | null;
-    @Column({ type: 'text', nullable: true }) normalizedValue!: string | null;
-    @Column({ type: 'text', nullable: true }) structuredJson!: string | null;
-}
-
 @Entity('anc_test_manufacturer_code')
 class TestManufacturerCode {
     @PrimaryGeneratedColumn()
@@ -78,7 +64,7 @@ beforeAll(async () => {
         ...testDataSourceConnectionOptions(),
         schema,
         extra,
-        entities: [TestManufacturer, TestBarcode, TestCharacteristic, TestManufacturerCode],
+        entities: [TestManufacturer, TestBarcode, TestManufacturerCode],
         synchronize: true,
     });
     await dataSource.initialize();
@@ -96,7 +82,6 @@ beforeAll(async () => {
 afterEach(async () => {
     await dataSource.getRepository(TestManufacturer).clear();
     await dataSource.getRepository(TestBarcode).clear();
-    await dataSource.getRepository(TestCharacteristic).clear();
     await dataSource.getRepository(TestManufacturerCode).clear();
 });
 
@@ -190,79 +175,6 @@ describe('ProductAncillaryDataService (integration, real Postgres)', () => {
             .getRepository(TestBarcode)
             .find({ where: { productVariantId: 'variant-1' } });
         expect(rows).toEqual([]);
-    });
-
-    it('replaceCharacteristics fully replaces the prior set for the product', async () => {
-        const service = ancillaryService(TestCharacteristic);
-
-        await service.replaceCharacteristics(ctx, 'product-1', [
-            {
-                group: 'specification',
-                key: 'A',
-                rawValue: 'x',
-                normalizedValue: null,
-                structuredJson: null,
-            },
-        ]);
-        await service.replaceCharacteristics(ctx, 'product-1', [
-            {
-                group: 'specification',
-                key: 'B',
-                rawValue: 'y',
-                normalizedValue: null,
-                structuredJson: null,
-            },
-        ]);
-
-        const rows = await dataSource
-            .getRepository(TestCharacteristic)
-            .find({ where: { productId: 'product-1' } });
-        expect(rows.map(r => r.key)).toEqual(['B']);
-    });
-
-    it('replaceCharacteristics for one product run concurrently never hits the unique constraint', async () => {
-        const service = ancillaryService(TestCharacteristic);
-        const rows = ['A', 'B', 'C'].map(key => ({
-            group: 'specification' as const,
-            key,
-            rawValue: 'x',
-            normalizedValue: null,
-            structuredJson: null,
-        }));
-
-        await Promise.all(
-            Array.from({ length: 8 }, () => service.replaceCharacteristics(ctx, 'product-1', rows)),
-        );
-
-        const stored = await dataSource
-            .getRepository(TestCharacteristic)
-            .find({ where: { productId: 'product-1' } });
-        expect(stored.map(r => r.key).sort()).toEqual(['A', 'B', 'C']);
-    });
-
-    it('replaceCharacteristics leaves the attribute group alone: it is not part of the product event', async () => {
-        const service = ancillaryService(TestCharacteristic);
-        const row = (group: 'attribute' | 'specification', key: string) => ({
-            group,
-            key,
-            rawValue: 'x',
-            normalizedValue: null,
-            structuredJson: null,
-        });
-        await service.replaceCharacteristics(ctx, 'product-1', [row('specification', 'S1')]);
-        await dataSource
-            .getRepository(TestCharacteristic)
-            .save({ productId: 'product-1', ...row('attribute', 'A1') });
-
-        await service.replaceCharacteristics(ctx, 'product-1', [row('specification', 'S2')]);
-
-        const stored = await dataSource
-            .getRepository(TestCharacteristic)
-            .find({ where: { productId: 'product-1' } });
-        expect(stored.map(r => `${r.group}:${r.key}`).sort()).toEqual([
-            'attribute:A1',
-            'specification:S2',
-        ]);
     });
 
     it('replaceManufacturerCodes fully replaces the prior set for the product', async () => {

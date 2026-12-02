@@ -154,7 +154,6 @@ export const JOURNALED_ENTITY_TYPES: readonly string[] = [
     'Manufacturer',
     'ProductPhoto',
     'ProductVariantBarcode',
-    'ProductCharacteristic',
     'ProductManufacturerCode',
     'UnitRecord',
     'RegionRecord',

@@ -1,65 +1,46 @@
-import { Injectable, OnApplicationBootstrap } from '@nestjs/common';
+import { Injectable } from '@nestjs/common';
 import { LanguageCode } from '@vendure/common/lib/generated-types';
+import type { ID } from '@vendure/common/lib/shared-types';
 import {
     Facet,
     FacetService,
     FacetValueService,
-    Logger,
-    ProcessContext,
     RequestContext,
-    RequestContextService,
     TransactionalConnection,
 } from '@vendure/core';
-import { characteristicFacetCode, getRawManyBounded, withAggregateLock } from 'shared';
+import { characteristicFacetCode, withAggregateLock } from 'shared';
 
-import { ProductCharacteristic } from './entities/product-characteristic.entity';
-import {
-    MANUFACTURER_NAME_ATTRIBUTE_KEY,
-    type ProductCharacteristicRow,
-} from './product-characteristics-mapper';
-import { loggerCtx } from './types';
-import { BACKFILL_CEILING } from './read-ceilings';
+import type { FacetPair } from './property-facet-resolver';
 
-const KNOWN_VALUES_TTL_MS = 60_000;
+const KNOWN_TTL_MS = 60_000;
 
-// Mirrors characteristic keys as Facets and normalized values as FacetValues for the filter
-// sidebar; membership and counts come from the external search backend, not variants.
+export const pairKey = (pair: FacetPair): string => `${pair.key}\u0000${pair.value}`;
+
+// One Facet per ERP property (code characteristic:<name>) and one FacetValue per value text;
+// product links are written by PropertyFacetLinkService.
 @Injectable()
-export class CharacteristicFacetService implements OnApplicationBootstrap {
-    private known = new Map<string, { values: Set<string>; expiresAt: number }>();
+export class CharacteristicFacetService {
+    // Loading every value of a facet per product event would dominate the inbox's time.
+    private known = new Map<string, { values: Map<string, ID>; expiresAt: number }>();
 
     constructor(
         private facetService: FacetService,
         private facetValueService: FacetValueService,
         private connection: TransactionalConnection,
-        private requestContextService: RequestContextService,
-        private processContext: ProcessContext,
     ) {}
 
-    // Heals characteristics ingested before the facets existed; server process only.
-    async onApplicationBootstrap(): Promise<void> {
-        if (!this.processContext.isServer) return;
-        try {
-            const ctx = await this.requestContextService.create({ apiType: 'admin' });
-            const rows = await getRawManyBounded<
-                Pick<ProductCharacteristicRow, 'key' | 'normalizedValue'>
-            >(
-                this.connection
-                    .getRepository(ctx, ProductCharacteristic)
-                    .createQueryBuilder('c')
-                    .select(['c.key AS key', 'c.normalizedValue AS "normalizedValue"'])
-                    .distinct(true),
-                BACKFILL_CEILING,
-            );
-            await this.ensureValues(ctx, rows as ProductCharacteristicRow[]);
-        } catch (err) {
-            Logger.error(`characteristic facet backfill failed: ${String(err)}`, loggerCtx);
-        }
-    }
-
-    async ensureValues(ctx: RequestContext, rows: ProductCharacteristicRow[]): Promise<void> {
-        for (const [key, values] of this.missingByKey(rows)) {
-            // FacetService.create suffixes a clashing code (-2), so creation must be serialized.
+    // FacetService.create suffixes a clashing code (-2), so creation is serialized per key.
+    async valueIds(ctx: RequestContext, pairs: FacetPair[]): Promise<Map<string, ID>> {
+        const byKey = new Map<string, string[]>();
+        for (const { key, value } of pairs) byKey.set(key, [...(byKey.get(key) ?? []), value]);
+        const ids = new Map<string, ID>();
+        for (const [key, values] of byKey) {
+            const cached = this.known.get(key);
+            const fresh = cached && cached.expiresAt > Date.now() ? cached.values : undefined;
+            if (fresh && values.every(v => fresh.has(v))) {
+                for (const value of values) ids.set(pairKey({ key, value }), fresh.get(value)!);
+                continue;
+            }
             await withAggregateLock(
                 this.connection,
                 ctx,
@@ -67,38 +48,29 @@ export class CharacteristicFacetService implements OnApplicationBootstrap {
                 async txCtx => {
                     const facet = await this.ensureFacet(txCtx, key);
                     const existing = await this.facetValueService.findByFacetId(txCtx, facet.id);
-                    const known = new Set(existing.map(v => v.code));
+                    const known = new Map(existing.map(v => [v.code, v.id]));
                     for (const value of values) {
-                        if (known.has(value)) continue;
-                        await this.facetValueService.create(txCtx, facet as never, {
-                            facetId: String(facet.id),
-                            code: value,
-                            translations: [{ languageCode: LanguageCode.en, name: value }],
-                        });
-                        known.add(value);
+                        let id = known.get(value);
+                        if (id === undefined) {
+                            const created = await this.facetValueService.create(
+                                txCtx,
+                                facet as never,
+                                {
+                                    facetId: String(facet.id),
+                                    code: value,
+                                    translations: [{ languageCode: LanguageCode.en, name: value }],
+                                },
+                            );
+                            id = created.id;
+                            known.set(value, id);
+                        }
+                        ids.set(pairKey({ key, value }), id);
                     }
-                    this.known.set(key, {
-                        values: known,
-                        expiresAt: Date.now() + KNOWN_VALUES_TTL_MS,
-                    });
+                    this.known.set(key, { values: known, expiresAt: Date.now() + KNOWN_TTL_MS });
                 },
             );
         }
-    }
-
-    private missingByKey(rows: ProductCharacteristicRow[]): Map<string, Set<string>> {
-        const result = new Map<string, Set<string>>();
-        const now = Date.now();
-        for (const row of rows) {
-            if (row.key === MANUFACTURER_NAME_ATTRIBUTE_KEY || !row.normalizedValue) continue;
-            const cached = this.known.get(row.key);
-            const known = cached && cached.expiresAt > now ? cached.values : undefined;
-            for (const value of parseNormalized(row.normalizedValue)) {
-                if (known?.has(value)) continue;
-                result.set(row.key, (result.get(row.key) ?? new Set()).add(value));
-            }
-        }
-        return result;
+        return ids;
     }
 
     private async ensureFacet(ctx: RequestContext, key: string): Promise<Facet> {
@@ -111,11 +83,4 @@ export class CharacteristicFacetService implements OnApplicationBootstrap {
             translations: [{ languageCode: LanguageCode.en, name: key }],
         });
     }
-}
-
-function parseNormalized(json: string): string[] {
-    const parsed: unknown = JSON.parse(json);
-    return Array.isArray(parsed)
-        ? parsed.filter((v): v is string => typeof v === 'string' && v !== '')
-        : [];
 }

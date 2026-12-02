@@ -226,7 +226,6 @@ export const JOURNALED_ENTITIES: readonly string[] = [
     'Manufacturer',
     'ProductPhoto',
     'ProductVariantBarcode',
-    'ProductCharacteristic',
     'ProductManufacturerCode',
     'UnitRecord',
     'RegionRecord',
