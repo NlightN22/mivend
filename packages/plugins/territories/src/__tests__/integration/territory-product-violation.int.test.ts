@@ -55,6 +55,7 @@ beforeEach(async () => {
     await f.members.add(f.ctx, b, [cp1], '2026-01-01');
     await f.productRules.set(f.ctx, a, [brand(10)], '2026-01-01');
     await f.productRules.set(f.ctx, b, [brand(20)], '2026-01-01');
+    f.state.departments.set('2', 'dept-1');
     await f.write.setAssignee(f.ctx, b, '2', '2026-01-01');
 });
 
