@@ -16,7 +16,7 @@ import {
     actionTaskViolations,
     approvalBodyViolations,
 } from '../../request-contract/request-contract';
-import { buildTerritoryTaskBody } from '../../territory-task/territory-task-body';
+import { buildTerritoryTaskBody, toTaskItems } from '../../territory-task/territory-task-body';
 import { buildTransferRequestBody } from '../../transfer/transfer-request-body';
 import type { TransferFacts } from '../../transfer/transfer-request-body';
 import { bodyOptions, creditFacts } from '../fixtures/credit-facts';
@@ -175,7 +175,7 @@ const cases: Array<[string, () => unknown, string | null]> = [
             discount({
                 lines: [{ lineId: '1', productErpId: 'p', reference: 100, effective: 200 }],
             }),
-        'effectivePrice',
+        'percent',
     ],
     [
         'discount: no real discount',
@@ -330,8 +330,15 @@ describe('every request body satisfies the approvals contract table', () => {
 });
 
 describe('action task body', () => {
-    const task = (over: object): unknown => buildTerritoryTaskBody({ ...taskInput, ...over });
-    const item = taskInput.items[0];
+    const feed = {
+        counterpartyErpId: 'cp-1',
+        counterpartyName: 'Customer 1',
+        channelUuid: 'ch-1',
+        channelName: 'Channel 1',
+        daysWithout: 3,
+    };
+    const task = (over: object, items: Array<typeof feed> = [feed]): unknown =>
+        buildTerritoryTaskBody({ ...taskInput, ...over, items: toTaskItems(items) });
 
     it.each([
         ['valid', () => task({}), null],
@@ -342,14 +349,23 @@ describe('action task body', () => {
         ],
         [
             'empty names fall back to ids',
-            () => task({ items: [{ ...item, counterpartyName: '', channelName: ' ' }] }),
+            () => task({}, [{ ...feed, counterpartyName: '', channelName: ' ' }]),
             null,
         ],
-        ['negative days', () => task({ items: [{ ...item, daysWithoutTerritory: -4 }] }), null],
-        ['no items closes the task', () => task({ items: [] }), null],
+        ['negative days', () => task({}, [{ ...feed, daysWithout: -4 }]), null],
+        ['no items closes the task', () => task({}, []), null],
         [
             'huge names',
-            () => task({ items: [{ ...item, counterpartyName: huge, channelName: huge }] }),
+            () => task({}, [{ ...feed, counterpartyName: huge, channelName: huge }]),
+            null,
+        ],
+        [
+            '501 feed items are cut to 500',
+            () =>
+                task(
+                    {},
+                    Array.from({ length: 501 }, () => feed),
+                ),
             null,
         ],
         [
@@ -357,7 +373,6 @@ describe('action task body', () => {
             () => task({ subject: { kind: 'assignee', id: '' } }),
             'assignee',
         ],
-        ['501 items', () => task({ items: Array.from({ length: 501 }, () => item) }), 'items'],
     ] as Array<[string, () => unknown, string | null]>)('%s', (_n, build, flagged) => {
         const violations = actionTaskViolations(build());
         if (flagged === null) expect(violations).toEqual([]);
