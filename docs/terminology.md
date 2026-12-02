@@ -1,6 +1,6 @@
 # Terminology
 
-Fixed vocabulary for documents and payments. Use these terms in code, UI, docs and issues.
+Fixed vocabulary for documents and payments, and the UI names of the main entities. Use these terms in code, UI, docs and issues.
 
 ## Documents
 
@@ -18,7 +18,7 @@ Fixed vocabulary for documents and payments. Use these terms in code, UI, docs a
 
 ## UI names of the main entities (ru and en)
 
-One name per entity in every label: columns, filters, pickers, buttons, settings, toasts, both portals. The code name
+One name per entity in every label of the manager portal: columns, filters, pickers, buttons, settings, toasts. The storefront wording of the buyer's own organization is not decided yet (the buyer may read "Компания" / "Company" for their own company); the label sweep leaves the storefront alone until the owner decides. The code name
 may differ; the UI name does not. A new label is written from this table, never invented.
 
 | Entity (code) | Russian | English | Notes |
@@ -34,7 +34,7 @@ may differ; the UI name does not. A new label is written from this table, never 
 | Contract | Договор | Contract | "Контракт" only for an event contract (integration). |
 | Order | Заказ | Order | |
 | Proforma invoice | Счёт на оплату | Proforma invoice | Never bare "invoice" (see below). |
-| Sales invoice | Реализация | Sales invoice | The ERP's fact of sale. |
+| Sales invoice | Реализация | Sales invoice | The ERP's fact of sale. Not yet true in the UI: the English labels say "Realization" and "Sale documents"; the sweep changes them once the owner confirms this row. |
 | Payment | Платёж | Payment | |
 | Settlements | Взаиморасчёты | Settlements | |
 | Product | Товар | Product | |
