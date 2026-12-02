@@ -27,7 +27,7 @@ test.describe('counterparty INN guard (#225) @on:manager-general-director', () =
         });
 
         const table = page.locator('.mv-batch-result__table');
-        await expect(table).toContainText('INN is used by another counterparty with portal access');
+        await expect(table).toContainText('INN is used by another customer with portal access');
         await expect(table).toContainText('INN is missing in the ERP');
         await expect(footer.getByRole('button', { name: 'Run batch' })).toBeDisabled();
     });

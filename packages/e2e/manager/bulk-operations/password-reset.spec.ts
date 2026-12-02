@@ -17,7 +17,7 @@ test.describe('bulk password reset (#375) @on:manager-general-director', () => {
         const footer = page.locator('footer');
         await footer.getByRole('button', { name: 'Next' }).click();
         await expect(
-            page.getByText(/Sends each selected counterparty a new password link/),
+            page.getByText(/Sends each selected customer a new password link/),
         ).toBeVisible();
         await footer.getByRole('button', { name: 'Review' }).click();
         await expect(page.getByText(/1 of 2 records will change; 1 will be skipped/)).toBeVisible({

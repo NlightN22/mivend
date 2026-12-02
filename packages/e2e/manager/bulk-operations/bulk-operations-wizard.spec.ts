@@ -45,7 +45,7 @@ test.describe('bulk operations wizard (#337) @on:manager-general-director', () =
         await expect(page.locator('.mv-batch-result__table')).toBeVisible();
 
         await footer.getByRole('button', { name: 'Back' }).click();
-        await expect(page.getByText('What to do with the selected counterparties')).toBeVisible();
+        await expect(page.getByText('What to do with the selected customers')).toBeVisible();
     });
 
     test('the select step is the standard list: chips, Filter builder, Views and URL sync', async ({
@@ -63,7 +63,7 @@ test.describe('bulk operations wizard (#337) @on:manager-general-director', () =
         await page.getByTestId('filter-value').fill('zzz-no-such-inn');
         await page.getByRole('button', { name: 'Apply filter' }).click();
         await expect(page.getByTestId('filter-chip')).toHaveCount(1);
-        await expect(page.getByText('No counterparties match your filters')).toBeVisible();
+        await expect(page.getByText('No customers match your filters')).toBeVisible();
         await expect(page).toHaveURL(/filters=inn/);
 
         await page.reload();
