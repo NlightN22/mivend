@@ -4,7 +4,6 @@ import { useI18n } from 'vue-i18n';
 import {
     MvButton,
     MvSelect,
-    MvStatusBadge,
     MvAdvancedDataTable,
     useDataTableState,
     type AdvancedDataTableColumn,
@@ -45,7 +44,9 @@ const ALL_COLUMNS = computed<AdvancedDataTableColumn[]>(() => [
     {
         field: 'fullName',
         header: t('settingsAccess.users.columns.name'),
-        width: 200,
+        width: 110,
+        minWidth: 100,
+        priority: 10,
         required: true,
         filterConfig: { type: 'text', placeholder: t('settingsAccess.pending.filters.name') },
         mobile: { primary: true },
@@ -53,20 +54,26 @@ const ALL_COLUMNS = computed<AdvancedDataTableColumn[]>(() => [
     {
         field: 'email',
         header: t('settingsAccess.users.columns.email'),
-        width: 220,
+        width: 140,
+        minWidth: 120,
+        priority: 6,
         filterConfig: { type: 'none' },
     },
     {
         field: 'department',
         header: t('settingsAccess.users.columns.department'),
-        width: 160,
+        width: 90,
+        minWidth: 80,
+        priority: 3,
         filterConfig: { type: 'none' },
         ...entityFilter('department', { options: [], serverField: 'departmentId' }),
     },
     {
         field: 'position',
         header: t('settingsAccess.pending.columns.position'),
-        width: 180,
+        width: 130,
+        minWidth: 110,
+        priority: 7,
         filterConfig: { type: 'none' },
         filterType: 'select',
         filterField: 'positionErpId',
@@ -75,20 +82,17 @@ const ALL_COLUMNS = computed<AdvancedDataTableColumn[]>(() => [
     {
         field: 'role',
         header: t('positionRoles.createRole'),
-        width: 260,
+        width: 200,
+        minWidth: 180,
+        priority: 9,
         filterConfig: { type: 'none' },
-    },
-    {
-        field: 'status',
-        header: t('settingsAccess.users.columns.status'),
-        width: 110,
-        filterConfig: { type: 'none' },
-        mobile: { badge: true },
     },
     {
         field: 'action',
         header: t('settingsAccess.pending.columns.action'),
-        width: 170,
+        width: 210,
+        minWidth: 200,
+        priority: 10,
         filterConfig: { type: 'none' },
     },
 ]);
@@ -224,11 +228,6 @@ function chosenRoleId(row: Row): string {
                 {{ suggestionReason((data as Row).user.roleSuggestion) }}
             </div>
         </template>
-        <template #cell-status>
-            <MvStatusBadge variant="warning">{{
-                t('settingsAccess.pending.status')
-            }}</MvStatusBadge>
-        </template>
         <template #cell-action="{ data }">
             <MvButton
                 size="sm"
@@ -247,8 +246,10 @@ function chosenRoleId(row: Row): string {
     margin-top: 2px;
     font-size: 12px;
     color: var(--app-text-body2);
-    white-space: nowrap;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
     overflow: hidden;
-    text-overflow: ellipsis;
+    white-space: normal;
 }
 </style>

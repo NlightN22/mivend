@@ -26,26 +26,18 @@ const COLUMNS: AdvancedDataTableColumn[] = [
         get header() {
             return col('rule');
         },
-        width: 280,
+        width: 270,
+        minWidth: 200,
         required: true,
         filterConfig: NOT_FILTERED,
         mobile: { primary: true },
-    },
-    {
-        field: 'kind',
-        get header() {
-            return col('kind');
-        },
-        width: 160,
-        filterConfig: NOT_FILTERED,
-        mobile: { badge: true },
     },
     {
         field: 'role',
         get header() {
             return col('role');
         },
-        width: 180,
+        width: 150,
         filterConfig: NOT_FILTERED,
     },
     {
@@ -53,7 +45,7 @@ const COLUMNS: AdvancedDataTableColumn[] = [
         get header() {
             return col('priority');
         },
-        width: 100,
+        width: 115,
         filterConfig: NOT_FILTERED,
     },
     {
@@ -61,18 +53,10 @@ const COLUMNS: AdvancedDataTableColumn[] = [
         get header() {
             return col('matches');
         },
-        width: 150,
+        width: 115,
         filterConfig: NOT_FILTERED,
     },
-    {
-        field: 'holders',
-        get header() {
-            return col('holders');
-        },
-        width: 140,
-        filterConfig: NOT_FILTERED,
-    },
-    { field: 'actions', header: '', width: 200, align: 'end', filterConfig: NOT_FILTERED },
+    { field: 'actions', header: '', width: 210, align: 'end', filterConfig: NOT_FILTERED },
 ];
 
 const { state: tableState } = useDataTableState<{ [key: string]: unknown; search: string }>(
@@ -83,7 +67,7 @@ const { state: tableState } = useDataTableState<{ [key: string]: unknown; search
         hiddenColumns: [],
         sort: [],
         filters: { search: '' },
-        pageSize: 100,
+        pageSize: 50,
     },
     { columns: COLUMNS, allowedFilterKeys: ['search'], externallyOwned: { pageSize: true } },
 );
@@ -142,10 +126,16 @@ const page = ref(1);
         <template #toolbar-end>
             <MvButton @click="emit('add')">{{ t('positionRoles.add') }}</MvButton>
         </template>
-        <template #cell-kind="{ data }">
-            <MvStatusBadge :variant="(data as Row).kind === 'position' ? 'info' : 'neutral'">{{
-                t(`positionRoles.kind.${(data as Row).kind}`)
-            }}</MvStatusBadge>
+        <template #cell-rule="{ data }">
+            <div class="position-rules__rule">
+                <MvStatusBadge :variant="(data as Row).kind === 'position' ? 'info' : 'neutral'">{{
+                    t(`positionRoles.kind.${(data as Row).kind}`)
+                }}</MvStatusBadge>
+                <span>{{ (data as Row).rule }}</span>
+                <span v-if="(data as Row).kind === 'position'" class="position-rules__meta">{{
+                    t('positionRoles.columns.holders', { count: (data as Row).holders })
+                }}</span>
+            </div>
         </template>
         <template #cell-actions="{ data }">
             <div class="position-rules__actions">
@@ -164,6 +154,16 @@ const page = ref(1);
 </template>
 
 <style scoped>
+.position-rules__rule {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 8px;
+}
+.position-rules__meta {
+    font-size: 12px;
+    color: var(--app-text-body2);
+}
 .position-rules__actions {
     display: flex;
     gap: 8px;
