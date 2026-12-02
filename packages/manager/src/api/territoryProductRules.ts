@@ -13,8 +13,14 @@ export const MAX_RULES = 50;
 export const MAX_EXPLICIT_PRODUCTS = 500;
 export const MIN_NAME_PART = 3;
 
+export const CONDITION_KINDS = ['groups', 'brands', 'properties', 'namePart', 'products'] as const;
+export type ConditionKind = (typeof CONDITION_KINDS)[number];
+
+// `open` and `collapsed` are editor state only; they never reach the server input.
 export interface RuleDraft {
     key: string;
+    open: ConditionKind[];
+    collapsed: boolean;
     exclude: boolean;
     validTo: string;
     collectionIds: string[];
@@ -32,6 +38,8 @@ const nextKey = (): string => `rule-${++counter}`;
 export function emptyDraft(exclude = false): RuleDraft {
     return {
         key: nextKey(),
+        open: [],
+        collapsed: false,
         exclude,
         validTo: '',
         collectionIds: [],
@@ -44,8 +52,16 @@ export function emptyDraft(exclude = false): RuleDraft {
 
 export function draftFromRule(rule: TerritoryRuleItem): RuleDraft {
     const f = rule.filter;
+    const used: ConditionKind[] = [];
+    if (f.collectionIds?.length) used.push('groups');
+    if (f.manufacturerIds?.length) used.push('brands');
+    if (f.properties?.length) used.push('properties');
+    if (f.namePart) used.push('namePart');
+    if (f.productIds?.length) used.push('products');
     return {
         key: nextKey(),
+        open: used,
+        collapsed: true,
         exclude: rule.exclude,
         validTo: rule.validTo ?? '',
         collectionIds: f.collectionIds ?? [],

@@ -155,9 +155,11 @@ Details and the server design: `territories-product.md`. The create form has a t
 product territory is told its range is set on the card, which it opens on the Range tab. The list has a Type column and a
 type filter in the shared filter builder. A product territory card shows a Range tab (primary cards do not) and no Transfers
 tab or transfer action. The Range tab lists the saved rules (including or excluding, a summary of the filter, the period)
-and an editor with pickers for groups, brands, properties, a name part and explicit products, an end day per rule and the
-day the change starts. A debounced preview shows the effective products, the pairs, the limits and the conflicts; Save is
-off while the preview is pending, over a limit or in conflict. Adding members shows the server's conflict message. The page
+and an editor: the result block (products, pairs, conflicts, limits) sits on top, then two blocks, Include and Exclude, of
+collapsible rules. A rule shows only the conditions in use (group, brand, property, name part, specific products, added from a
+menu) as chips with names, AND between conditions and OR between rules; the end day is set on click. A bottom bar holds the day
+the change starts, View products (a paged list of the draft's products), Cancel and Save. The result is debounced and marked
+as recalculating; Save is off while it is pending, over a limit, in conflict or a rule is incomplete. Adding members shows the server's conflict message. The page
 "Product coverage" (`/territory-product-coverage`, `ReadTerritories`) is separate from "Coverage and control".
 
 ## Escalation

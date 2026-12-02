@@ -1,27 +1,30 @@
 <script setup lang="ts">
-import { onMounted, toRef, watch } from 'vue';
+import { computed, onMounted, ref, toRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import {
-    MvButton,
-    MvCheckbox,
-    MvDateField,
-    MvErrorState,
-    MvFormField,
-    MvNotice,
-    MvSkeleton,
-} from '@mivend/ui-kit';
+import { MvButton, MvCheckbox, MvErrorState, MvNotice, MvSkeleton } from '@mivend/ui-kit';
 import { formatDate } from '../../i18n/format';
 import { draftFromRule } from '../../api/territoryProductRules';
+import { splitBlocks } from '../../api/territoryRuleModel';
 import { useRangeLabels } from '../../composables/useRangeLabels';
 import { useTerritoryRangeEditor } from '../../composables/useTerritoryRangeEditor';
-import TerritoryRangePreview from './TerritoryRangePreview.vue';
-import TerritoryRuleEditor from './TerritoryRuleEditor.vue';
+import TerritoryProductListDialog from './TerritoryProductListDialog.vue';
+import TerritoryRangeActionBar from './TerritoryRangeActionBar.vue';
+import TerritoryRangeResult from './TerritoryRangeResult.vue';
+import TerritoryRuleBlock from './TerritoryRuleBlock.vue';
 import TerritoryRuleSummary from './TerritoryRuleSummary.vue';
 
 const props = defineProps<{ territoryId: string; canEdit: boolean }>();
 const { t } = useI18n();
 const editor = useTerritoryRangeEditor(toRef(props, 'territoryId'));
 const labels = useRangeLabels();
+const viewing = ref(false);
+
+const blocks = computed(() => splitBlocks(editor.drafts.value));
+const numbers = computed(() =>
+    Object.fromEntries(
+        [...blocks.value.include, ...blocks.value.exclude].map((d, i) => [d.key, i]),
+    ),
+);
 
 watch(editor.saved, rules => void labels.resolve(rules.map(draftFromRule)));
 onMounted(async () => {
@@ -56,43 +59,34 @@ async function startEdit(): Promise<void> {
                 :labels="labels"
             />
         </ul>
-        <p v-else class="range-tab__empty">{{ t('territoryProduct.range.noRules') }}</p>
+        <p v-else class="range-tab__hint">{{ t('territoryProduct.range.noRules') }}</p>
     </div>
     <form v-else class="range-tab" novalidate @submit.prevent="editor.save">
-        <p class="range-tab__hint">{{ t('territoryProduct.range.editHint') }}</p>
-        <TerritoryRuleEditor
-            v-for="(draft, index) in editor.drafts.value"
-            :key="draft.key"
-            :draft="draft"
-            :labels="labels"
-            :valid-from="editor.validFrom.value"
-            :index="index"
-            @update:draft="
-                editor.drafts.value = editor.drafts.value.map(d =>
-                    d.key === draft.key ? $event : d,
-                )
-            "
-            @remove="editor.removeRule(draft.key)"
-        />
-        <div class="range-tab__add">
-            <MvButton variant="secondary" native-type="button" @click="editor.addRule(false)">{{
-                t('territoryProduct.range.addInclude')
-            }}</MvButton>
-            <MvButton variant="secondary" native-type="button" @click="editor.addRule(true)">{{
-                t('territoryProduct.range.addExclude')
-            }}</MvButton>
-        </div>
-        <MvFormField
-            :label="t('territoryProduct.range.validFrom')"
-            :error="editor.dateInvalid.value ? t('territories.dateInvalid') : undefined"
-        >
-            <MvDateField v-model="editor.validFrom.value" />
-        </MvFormField>
-        <TerritoryRangePreview
+        <TerritoryRangeResult
             :preview="editor.preview.value"
             :pending="editor.previewPending.value"
             :failed="editor.previewFailed.value"
             :gate="editor.gate.value"
+        />
+        <TerritoryRuleBlock
+            kind="include"
+            :drafts="blocks.include"
+            :numbers="numbers"
+            :labels="labels"
+            :valid-from="editor.validFrom.value"
+            @update="editor.update"
+            @remove="editor.removeRule"
+            @add="editor.addRule(false)"
+        />
+        <TerritoryRuleBlock
+            kind="exclude"
+            :drafts="blocks.exclude"
+            :numbers="numbers"
+            :labels="labels"
+            :valid-from="editor.validFrom.value"
+            @update="editor.update"
+            @remove="editor.removeRule"
+            @add="editor.addRule(true)"
         />
         <MvNotice v-if="editor.clearsRange.value" variant="warning">
             <MvCheckbox
@@ -106,27 +100,38 @@ async function startEdit(): Promise<void> {
                 "
             />
         </MvNotice>
+        <MvNotice v-if="editor.dateInvalid.value" variant="warning">{{
+            t('territories.dateInvalid')
+        }}</MvNotice>
         <MvNotice v-if="editor.saveError.value" variant="warning">
             {{ t('territoryProduct.range.saveFailed') }}
             <span class="range-tab__detail">{{ editor.saveError.value }}</span>
         </MvNotice>
-        <div class="range-tab__actions">
-            <MvButton variant="secondary" native-type="button" @click="editor.cancel">{{
-                t('common.cancel')
-            }}</MvButton>
-            <MvButton
-                native-type="submit"
-                :loading="editor.saving.value"
-                :disabled="!editor.gate.value.allowed"
-                >{{ t('territoryProduct.range.save') }}</MvButton
-            >
-        </div>
         <p
-            v-if="!editor.gate.value.allowed && editor.gate.value.reason !== 'pending'"
-            class="range-tab__why"
+            v-if="
+                !editor.gate.value.allowed &&
+                !['pending', 'limit', 'conflicts', 'tooManyRules'].includes(
+                    editor.gate.value.reason,
+                )
+            "
+            class="range-tab__hint"
         >
             {{ t(`territoryProduct.range.blocked.${editor.gate.value.reason}`) }}
         </p>
+        <TerritoryRangeActionBar
+            v-model:valid-from="editor.validFrom.value"
+            :date-invalid="editor.dateInvalid.value"
+            :saving="editor.saving.value"
+            :can-save="editor.gate.value.allowed"
+            :can-view="!editor.dateInvalid.value && editor.drafts.value.length > 0"
+            @view="viewing = true"
+            @cancel="editor.cancel"
+        />
+        <TerritoryProductListDialog
+            v-if="viewing"
+            :load="editor.loadProducts"
+            @close="viewing = false"
+        />
     </form>
 </template>
 
@@ -135,12 +140,10 @@ async function startEdit(): Promise<void> {
     display: flex;
     flex-direction: column;
     gap: 14px;
-    max-width: 720px;
+    max-width: 960px;
 }
 
-.range-tab__hint,
-.range-tab__empty,
-.range-tab__why {
+.range-tab__hint {
     margin: 0;
     color: var(--app-text-body2);
     font-size: 14px;
@@ -156,17 +159,6 @@ async function startEdit(): Promise<void> {
     display: flex;
     flex-direction: column;
     gap: 10px;
-}
-
-.range-tab__add,
-.range-tab__actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-}
-
-.range-tab__actions {
-    justify-content: flex-end;
 }
 
 .range-tab__detail {

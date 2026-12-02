@@ -1,6 +1,7 @@
 import { computed, onBeforeUnmount, ref, watch, type ComputedRef, type Ref } from 'vue';
 import { useLatestRequest } from '@mivend/ui-kit';
 import {
+    fetchDraftProducts,
     fetchTerritoryRules,
     previewTerritoryRules,
     setTerritoryRules,
@@ -17,6 +18,7 @@ import {
     type TerritoryRuleItem,
     type TerritoryRulesPreview,
 } from '../api/territoryProductRules';
+import { replaceDraft } from '../api/territoryRuleModel';
 import { isIsoDay } from '../api/territories';
 
 const PREVIEW_DELAY_MS = 600;
@@ -37,6 +39,12 @@ export interface TerritoryRangeEditor {
     gate: ComputedRef<SaveGate>;
     saving: Ref<boolean>;
     saveError: Ref<string>;
+    loadProducts: (page: {
+        search: string;
+        skip: number;
+        take: number;
+    }) => ReturnType<typeof fetchDraftProducts>;
+    update: (draft: RuleDraft) => void;
     load: () => Promise<void>;
     startEdit: () => void;
     cancel: () => void;
@@ -126,25 +134,36 @@ export function useTerritoryRangeEditor(territoryId: Ref<string>): TerritoryRang
         editing.value = false;
     }
 
-    watch(
-        [drafts, validFrom],
-        () => {
-            if (!editing.value) return;
-            if (drafts.value.length > 0) emptyConfirmed.value = false;
-            clearTimeout(timer);
-            previewPending.value = true;
-            if (dateInvalid.value || drafts.value.some(d => draftIssue(d, validFrom.value))) {
-                cancelPreview();
-                preview.value = null;
-                previewPending.value = false;
-                return;
-            }
-            timer = setTimeout(() => void runPreview(), PREVIEW_DELAY_MS);
-        },
-        { deep: true },
+    const signature = computed(() =>
+        JSON.stringify([drafts.value.map(draftToInput), validFrom.value]),
     );
+    watch(drafts, () => {
+        if (editing.value && drafts.value.length > 0) emptyConfirmed.value = false;
+    });
+    watch(signature, () => {
+        if (!editing.value) return;
+        clearTimeout(timer);
+        previewPending.value = true;
+        if (dateInvalid.value || drafts.value.some(d => draftIssue(d, validFrom.value))) {
+            cancelPreview();
+            preview.value = null;
+            previewPending.value = false;
+            return;
+        }
+        timer = setTimeout(() => void runPreview(), PREVIEW_DELAY_MS);
+    });
     onBeforeUnmount(() => clearTimeout(timer));
 
+    const loadProducts = (page: { search: string; skip: number; take: number }) =>
+        fetchDraftProducts(
+            territoryId.value,
+            drafts.value.map(draftToInput),
+            validFrom.value,
+            page,
+        );
+    const update = (draft: RuleDraft): void => {
+        drafts.value = replaceDraft(drafts.value, draft);
+    };
     const addRule = (exclude: boolean): void => {
         drafts.value = [...drafts.value, emptyDraft(exclude)];
     };
@@ -190,6 +209,8 @@ export function useTerritoryRangeEditor(territoryId: Ref<string>): TerritoryRang
         gate,
         saving,
         saveError,
+        loadProducts,
+        update,
         load,
         startEdit,
         cancel,

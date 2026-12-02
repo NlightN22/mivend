@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { MvButton, MvMultiSelect, MvSelect } from '@mivend/ui-kit';
+import { MvButton, MvSelect } from '@mivend/ui-kit';
 import type { RangeFacet } from '../../api/territoryProduct';
+import RangeChips from './RangeChips.vue';
 
 const props = defineProps<{ values: string[]; facets: RangeFacet[] }>();
 const emit = defineEmits<{ 'update:values': [value: string[]]; remove: [] }>();
@@ -15,33 +16,56 @@ const facetOptions = computed(() => [
     { value: '', label: t('territoryProduct.range.property.choose') },
     ...props.facets.map(f => ({ value: f.id, label: f.name })),
 ]);
-const valueOptions = computed(() =>
-    (facet.value?.values ?? []).map(v => ({ value: v.id, label: v.name })),
+const addOptions = computed(() => [
+    { value: '', label: t('territoryProduct.range.property.addValue') },
+    ...(facet.value?.values ?? [])
+        .filter(v => !props.values.includes(v.id))
+        .map(v => ({ value: v.id, label: v.name })),
+]);
+const chosen = computed(() =>
+    props.values.map(id => ({
+        id,
+        label: facet.value?.values.find(v => v.id === id)?.name ?? `#${id}`,
+    })),
 );
 
 function pickFacet(id: string): void {
     facetId.value = id;
     emit('update:values', []);
 }
+const addValue = (id: string): void => {
+    if (id) emit('update:values', [...props.values, id]);
+};
 </script>
 
 <template>
     <div class="rule-property">
-        <MvSelect
-            :model-value="facetId"
-            :options="facetOptions"
-            :title="t('territoryProduct.range.property.label')"
-            @update:model-value="pickFacet"
+        <div class="rule-property__pickers">
+            <MvSelect
+                :model-value="facetId"
+                :options="facetOptions"
+                :title="t('territoryProduct.range.property.label')"
+                @update:model-value="pickFacet"
+            />
+            <MvSelect
+                v-if="facet"
+                model-value=""
+                :options="addOptions"
+                @update:model-value="addValue"
+            />
+            <MvButton variant="secondary" size="sm" @click="emit('remove')">{{
+                t('territoryProduct.range.property.remove')
+            }}</MvButton>
+        </div>
+        <RangeChips
+            :items="chosen"
+            @remove="
+                emit(
+                    'update:values',
+                    values.filter(v => v !== $event),
+                )
+            "
         />
-        <MvMultiSelect
-            v-if="facet"
-            :model-value="values"
-            :options="valueOptions"
-            @update:model-value="emit('update:values', $event)"
-        />
-        <MvButton variant="secondary" size="sm" @click="emit('remove')">{{
-            t('territoryProduct.range.property.remove')
-        }}</MvButton>
     </div>
 </template>
 
@@ -50,6 +74,13 @@ function pickFacet(id: string): void {
     display: flex;
     flex-direction: column;
     gap: 8px;
-    align-items: flex-start;
+    min-width: 0;
+}
+
+.rule-property__pickers {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
 }
 </style>

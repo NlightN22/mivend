@@ -85,4 +85,17 @@ describe('useTerritoryRangeEditor', () => {
         expect(editor.saveError.value).toBe('Customer 1 holds 3 products');
         expect(editor.editing.value).toBe(true);
     });
+
+    it('does not recount when a rule is only collapsed or opens an empty condition', async () => {
+        previewTerritoryRules.mockResolvedValue(ok());
+        const editor = useTerritoryRangeEditor(ref('5'));
+        editor.startEdit();
+        editor.addRule(false);
+        editor.update({ ...editor.drafts.value[0], manufacturerIds: ['7'] });
+        await flush();
+        expect(previewTerritoryRules).toHaveBeenCalledTimes(1);
+        editor.update({ ...editor.drafts.value[0], collapsed: true, open: ['brands', 'groups'] });
+        await flush();
+        expect(previewTerritoryRules).toHaveBeenCalledTimes(1);
+    });
 });
