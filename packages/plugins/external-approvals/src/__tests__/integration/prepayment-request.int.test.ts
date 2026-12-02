@@ -296,4 +296,31 @@ describe('PrepaymentApprovalService.request', () => {
         expect((await rowsOf(id)).map(r => r.version)).toEqual([1, 2]);
         expect(await guard.blocksSend(ctx, id)).toBe(true);
     });
+
+    it('a not-required answer releases the send for the current amount only and stops showing waiting', async () => {
+        const id = await seedOrder('ArrangingPayment', 100_000);
+        const { prepayment, guard } = services();
+        await prepayment.request(ctx, id);
+        await dataSource.query(
+            `UPDATE external_approval_request SET status = 'not-required', outcome = NULL WHERE "orderId" = $1`,
+            [id],
+        );
+        expect(await guard.blocksSend(ctx, id)).toBe(false);
+        expect((await prepayment.view(ctx, id)).state).toBe('approved');
+
+        await dataSource.query(`UPDATE "order" SET "subTotalWithTax" = 150000 WHERE id = $1`, [id]);
+        expect(await guard.blocksSend(ctx, id)).toBe(true);
+        expect(await prepayment.view(ctx, id)).toEqual({ canRequest: true, state: null });
+    });
+
+    it('a withdrawn not-required request blocks the send', async () => {
+        const id = await seedOrder('ArrangingPayment', 100_000);
+        const { prepayment, guard } = services();
+        await prepayment.request(ctx, id);
+        await dataSource.query(
+            `UPDATE external_approval_request SET status = 'not-required', "cancelKey" = $2 WHERE "orderId" = $1`,
+            [id, randomUUID()],
+        );
+        expect(await guard.blocksSend(ctx, id)).toBe(true);
+    });
 });

@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 
-let latest: Array<{ outcome: string | null; withdrawn: boolean }> = [];
+let latest: Array<{
+    outcome: string | null;
+    status?: string;
+    withdrawn: boolean;
+    current?: boolean;
+}> = [];
 vi.mock('shared', async importOriginal => ({
     ...(await importOriginal<object>()),
     ctxQuery: async () => latest,
@@ -53,6 +58,16 @@ describe('OrderCreditGuardService', () => {
         latest = [{ outcome: 'approved', withdrawn: false }];
         expect(await guard(required).blocksSend(ctx, 7)).toBe(false);
         latest = [{ outcome: 'approved', withdrawn: true }];
+        expect(await guard(required).blocksSend(ctx, 7)).toBe(true);
+    });
+
+    it('lets a not-required answer through only for the current amount and not when withdrawn', async () => {
+        const row = { outcome: null, status: 'not-required', withdrawn: false, current: true };
+        latest = [row];
+        expect(await guard(required).blocksSend(ctx, 7)).toBe(false);
+        latest = [{ ...row, current: false }];
+        expect(await guard(required).blocksSend(ctx, 7)).toBe(true);
+        latest = [{ ...row, withdrawn: true }];
         expect(await guard(required).blocksSend(ctx, 7)).toBe(true);
     });
 });

@@ -10,7 +10,7 @@ import {
 } from 'shared';
 
 import { CreditApprovalKind } from '../../credit-approval-kind';
-import { CREDIT_SKIP_REASON } from '../../order-credit-guard.service';
+import { CREDIT_SKIP_REASON, OrderCreditGuardService } from '../../order-credit-guard.service';
 import { OrderPaymentGuardService } from '../../order-payment-guard.service';
 import { CreditFactsService } from '../../credit-facts.service';
 import { ExternalApprovalRequestService } from '../../external-approval-request.service';
@@ -484,6 +484,32 @@ describe('placement trigger SQL and sweep', () => {
         expect(await guard.blocksSend(ctx, order.id)).toBe(true);
         await seed(3, 'approved', randomUUID());
         expect(await guard.blocksSend(ctx, order.id)).toBe(true);
+    });
+
+    it('the credit guard lets a not-required answer through for the current amount only', async () => {
+        const { id, uuid } = await seedOrder();
+        await requestService(() => uuid).ensureRequested(ctx, id);
+        const guard = new OrderCreditGuardService(connection as never, factsService());
+        expect(await guard.blocksSend(ctx, id)).toBe(true);
+        await dataSource.query(
+            `UPDATE external_approval_request SET status = 'not-required', outcome = NULL WHERE "orderId" = $1`,
+            [id],
+        );
+        expect(await guard.blocksSend(ctx, id)).toBe(false);
+        await dataSource.query(
+            `UPDATE external_approval_request SET "cancelKey" = $2 WHERE "orderId" = $1`,
+            [id, randomUUID()],
+        );
+        expect(await guard.blocksSend(ctx, id)).toBe(true);
+        await dataSource.query(
+            `UPDATE external_approval_request SET "cancelKey" = NULL WHERE "orderId" = $1`,
+            [id],
+        );
+        await dataSource.query(
+            `UPDATE "order" SET "subTotalWithTax" = "subTotalWithTax" + 500 WHERE id = $1`,
+            [id],
+        );
+        expect(await guard.blocksSend(ctx, id)).toBe(true);
     });
 
     it('the payment guard sums only settled payments of the order', async () => {

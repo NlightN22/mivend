@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-let existing: { outcome: string | null; current?: boolean } | undefined;
+let existing: { outcome: string | null; status?: string; current?: boolean } | undefined;
 vi.mock('shared', async importOriginal => ({
     ...(await importOriginal<object>()),
     ctxQuery: async () => (existing ? [{ current: true, ...existing }] : []),
@@ -49,6 +49,14 @@ describe('PrepaymentApprovalService', () => {
         expect(ensureRequested).toHaveBeenCalledTimes(1);
         existing = { outcome: 'rejected', current: false };
         expect((await service().request(ctx, 7)).state).toBe('rejected');
+        expect(ensureRequested).toHaveBeenCalledTimes(1);
+    });
+
+    it('shows a not-required answer as approved, and as absent for a changed amount', async () => {
+        existing = { outcome: null, status: 'not-required' };
+        expect((await service().request(ctx, 7)).state).toBe('approved');
+        existing = { outcome: null, status: 'not-required', current: false };
+        expect((await service().request(ctx, 7)).canRequest).toBe(false);
         expect(ensureRequested).toHaveBeenCalledTimes(1);
     });
 

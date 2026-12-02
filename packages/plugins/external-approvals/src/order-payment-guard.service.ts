@@ -34,6 +34,7 @@ export class OrderPaymentGuardService {
         const [latest] = await ctxQuery<
             Array<{
                 outcome: string | null;
+                status: string;
                 withdrawn: boolean;
                 reason: string | null;
                 current: boolean;
@@ -41,7 +42,7 @@ export class OrderPaymentGuardService {
         >(
             this.connection,
             ctx,
-            `SELECT outcome, ("cancelKey" IS NOT NULL) AS withdrawn,
+            `SELECT outcome, status, ("cancelKey" IS NOT NULL) AS withdrawn,
                     "requestBody" -> 'credit' ->> 'reason' AS reason,
                     ${BODY_AMOUNT_IS_CURRENT_SQL} AS current FROM external_approval_request
               WHERE "orderId" = $1 AND "approvalType" = $2 ORDER BY version DESC LIMIT 1`,
@@ -49,7 +50,7 @@ export class OrderPaymentGuardService {
         );
         const approved =
             latest?.withdrawn === false &&
-            latest.outcome === 'approved' &&
+            (latest.outcome === 'approved' || latest.status === 'not-required') &&
             latest.reason === 'prepayment' &&
             latest.current;
         return !approved;

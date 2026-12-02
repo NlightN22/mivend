@@ -80,18 +80,21 @@ export class PrepaymentApprovalService {
         ctx: RequestContext,
         orderId: ID,
     ): Promise<PrepaymentApprovalView['state']> {
-        const [row] = await ctxQuery<Array<{ outcome: string | null; current: boolean }>>(
+        const [row] = await ctxQuery<
+            Array<{ outcome: string | null; status: string; current: boolean }>
+        >(
             this.connection,
             ctx,
-            `SELECT outcome, ${BODY_AMOUNT_IS_CURRENT_SQL} AS current FROM external_approval_request
+            `SELECT outcome, status, ${BODY_AMOUNT_IS_CURRENT_SQL} AS current FROM external_approval_request
               WHERE "orderId" = $1 AND "approvalType" = $2 AND "cancelKey" IS NULL AND status <> 'failed'
                 AND "requestBody" -> 'credit' ->> 'reason' = 'prepayment'
               ORDER BY version DESC LIMIT 1`,
             [orderId, CREDIT_APPROVAL_TYPE],
         );
         if (!row) return null;
-        if (!row.current && (!row.outcome || row.outcome === 'approved')) return null;
-        if (row.outcome === 'approved') return 'approved';
+        const approved = row.outcome === 'approved' || row.status === 'not-required';
+        if (!row.current && (!row.outcome || approved)) return null;
+        if (approved) return 'approved';
         return row.outcome ? 'rejected' : 'waiting';
     }
 }
