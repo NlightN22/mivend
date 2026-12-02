@@ -48,7 +48,7 @@ describe('assertExtensionWithinCeiling', () => {
         } catch (error) {
             const e = error as { message: string; extensions: Record<string, unknown> };
             expect(e.extensions).toMatchObject({ code: 'RESERVATION_CEILING_EXCEEDED' });
-            expect(e.message).toMatch(/approvals service/);
+            expect(e.message).toMatch(/cannot exceed 14 days/);
         }
     });
 });

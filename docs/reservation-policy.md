@@ -26,7 +26,7 @@ The longest a reservation may last once it is confirmed depends on whether the o
 - "Prepaid" is the determination the order send guard uses: settled payments cover `totalWithTax`
   (`OrderPaymentGuardService.isPrepaid`, `external-approvals`). `plugin-reservation` reaches it through `OrderPrepaidPortRegistry`
   (`order-prepaid.port.ts`), filled by `OrderPrepaidAdapter`; with no port registered the order is not prepaid (the stricter ceiling).
-  The customer's credit terms play no part.
+  The customer's credit terms play no part: an unpaid order, including a prepayment customer's, has the 14-day ceiling until its payment is settled.
 - The ceiling is a control with a consequence ("refuse" for a person, "cut" for the system), kept in one place
   (`ReservationDaysCeilingService`), not in each caller.
 
@@ -40,7 +40,7 @@ The longest a reservation may last once it is confirmed depends on whether the o
 | `extendOrderReservation` | `assertExtendable` in `ReservationExtensionService`, under the lock, against the total from the original reservation (`expiresAt` + added days - `createdAt`, every active row) | `RESERVATION_CEILING_EXCEEDED` (a GraphQL error code); the manager portal shows a ru/en text that a longer extension needs an approval requested through the approvals service |
 
 Extension past the ceiling will go through the external approvals service as its own approval kind (the chain is not decided);
-no request is created today. The per-role limit on extra days (`manager.reservation-extension-days` check) is separate and
+no request is created today, so the refusal says only that the reservation cannot exceed the ceiling. The per-role limit on extra days (`manager.reservation-extension-days` check) is separate and
 applies before the ceiling. The manager card shows the ceiling as a hint (`orderReservationCeiling`).
 
 Prepayment is read inside the reserve lock but payments are not locked by it: a payment settled a moment later does not shorten or
@@ -49,5 +49,5 @@ lengthen a reserve already written; the next extension reads the new state.
 ## Removed
 
 `Order.reservationDays` (custom field, column `customFieldsReservationdays`) decided nothing and is dropped (migration
-`1791618500000-drop-order-reservation-days.ts`). The `confirmOrder(orderId, reservationDays)` argument is the days a manager
+`1791618800000-drop-order-reservation-days.ts`). The `confirmOrder(orderId, reservationDays)` argument is the days a manager
 chooses, not an order field. An order with no reserve rows is sent to the ERP with `reserveUntil` = now + `defaultReservationDays`.

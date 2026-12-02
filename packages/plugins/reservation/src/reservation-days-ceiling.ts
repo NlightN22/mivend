@@ -45,7 +45,7 @@ export function assertWithinCeiling(totalDays: number, ceiling: ReservationCeili
 export function assertExtensionWithinCeiling(totalDays: number, ceiling: ReservationCeiling): void {
     if (totalDays > ceiling.days) {
         throw new GraphQLError(
-            `A reservation for a ${ceiling.terms} order cannot exceed ${ceiling.days} days (requested ${totalDays}). A longer extension needs an approval, which is requested through the approvals service.`,
+            `A reservation for a ${ceiling.terms} order cannot exceed ${ceiling.days} days (requested ${totalDays}).`,
             { extensions: { code: RESERVATION_CEILING_EXCEEDED_CODE, ceilingDays: ceiling.days } },
         );
     }
