@@ -5,23 +5,24 @@ The model, the rules, the admin API, the portal section, the plan integration an
 
 ## Scope of the built model and the concept
 
-Built: the **primary** territory only. A counterparty is in exactly one current territory per channel, with start and end
-dates on members and assignees, and the "without territory" control. Not built: the **product (overlay)** territory, a
-second type with a product range, whose members may repeat a counterparty if the ranges do not overlap. The concept, the
-hard cuts (department x channel x counterparty x product x period) and the coverage KPIs are in
-`docs/territories-product.md` (#446). Today's rule "one open member per counterparty per channel" is the primary-territory
-rule of that concept; the product type will relax it only for territories with a product range.
+Built: the **primary** territory: a counterparty is in exactly one current territory per channel, with start and end
+dates on members and assignees, and the "without territory" control. Built on the server (#446, slice 1): the **product
+(overlay)** territory, a second type with product rules and a materialized range, whose members may repeat a counterparty
+if the product sets do not overlap. The concept, the hard cuts (department x channel x counterparty x product x period),
+the model, the limits and the API are in `docs/territories-product.md`. The rule "one open member per counterparty per
+channel" is the primary-territory rule (`territory_member.kind = 'primary'`); product members do not count in it, in the
+"without territory" control, in the coverage cards or in transfers (transfers are for primary territories only for now).
 
 ## Model
 
-- **Territory**: `uuid`, `name` (not unique; people never type or see a code, the territory is identified by its `uuid`), `departmentErpId`, `channelId` (sales channel), `status` (`active`, `inactive`). The
+- **Territory**: `uuid`, `type` (`primary` default, or `product`; set at creation, never changed), `name` (not unique; people never type or see a code, the territory is identified by its `uuid`), `departmentErpId`, `channelId` (sales channel), `status` (`active`, `inactive`). The
   channel is picked from the directory at creation and never changes afterwards.
 - **Sales channel**: `uuid`, `name` (unique ignoring case), `active`. The directory lives in System settings (right
   `ManageSalesChannels`); a channel is never deleted, only deactivated. A deactivated channel stays on its territories
   and cannot be chosen for a new one (the channel row is locked while a territory is created, so the two cannot race).
 - **Head**: `headAdministratorId` on the territory itself (an administrator id, journaled like every other column); it is listed, filterable (`headId`) and shown on the card.
 - **Territory member**: `uuid`, territory, `counterpartyId`, `channelId` (copied from the territory, immutable),
-  `validFrom`, `validTo` (null = open).
+  `validFrom`, `validTo` (null = open), `kind` (copied from the territory type).
 - **Territory assignee**: `uuid`, territory, `administratorId` (the manager), `validFrom`, `validTo` (null = open).
 - The counterparty is an ERP master and has no `uuid`; the member row points at its primary key, the manager at the
   administrator's primary key. Nothing leaves mivend yet, so no contract carries them.
@@ -33,7 +34,7 @@ rule of that concept; the product type will relax it only for territories with a
   and open the new one from the same date (no gap, no overlap). Nothing happens at the end of a period.
 - `validTo` must be after `validFrom`. A counterparty may not have two records of one channel that overlap in time;
   a record that is closed with a future `validTo` still blocks a new one that starts before it.
-- Invariants in the database: one open member per counterparty per channel (partial unique index on `validTo IS NULL`);
+- Invariants in the database: one open primary member per counterparty per channel (partial unique index on `validTo IS NULL AND kind = 'primary'`);
   one open assignee per territory; one record per counterparty, channel and start date. Overlap of closed ranges is
   checked by the service under the lock.
 - A counterparty is in exactly one current territory per channel. An active counterparty can only be moved (transfer);
@@ -114,7 +115,7 @@ the debt stays with the counterparty.
 ## Journal
 
 Every entity above is journaled by the change journal subscriber (`docs/change-journal.md`): who, what, before, after,
-when. The territory card Journal tab reads the territory, its members and its assignees together (`territoryJournal`, newest first, paginated, searchable, needs `ReadTerritories` and `ReadChangeJournal`); the territory scope decides, and `Territory`, `TerritoryMember`, `TerritoryAssignee`, `TerritoryTransferRequest` have their scope rule in the versioning registry (a transfer is visible through its source or its target territory; the card journal gathers it too).
+when. The territory card Journal tab reads the territory, its members and its assignees together (`territoryJournal`, newest first, paginated, searchable, needs `ReadTerritories` and `ReadChangeJournal`); the territory scope decides, and `Territory`, `TerritoryMember`, `TerritoryAssignee`, `TerritoryTransferRequest`, `TerritoryProductRule` have their scope rule in the versioning registry (a transfer is visible through its source or its target territory; the card journal gathers it too).
 
 ## Admin API
 

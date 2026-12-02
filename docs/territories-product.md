@@ -1,7 +1,7 @@
 # Territories: primary and product responsibility (concept)
 
-Concept and business rules, not a database or API design. It extends `docs/territories.md`. Status: in implementation (#446); the
-slices are listed under Design and must keep the principles below.
+Concept and business rules, plus the technical design of #446. It extends `docs/territories.md`. Status: slice 1 (server) is
+built; slices 2-4 are open. The slices are listed under Design and must keep the principles below.
 
 ## Situation
 
@@ -106,7 +106,7 @@ Decisions of the owner (2026-12-01) that fix the technical form; the slices belo
 A filter can match most of the catalogue, and the uniqueness table grows with members x products, so the size is
 bounded before anything is written:
 
-- A rule change is first previewed: `previewTerritoryProductRange` counts the effective products, the resulting
+- A rule change is first previewed: `previewTerritoryProductRules` counts the effective products, the resulting
   (member x product) pairs and the conflicts with a count capped at the limit plus one, so a huge filter costs one
   bounded query and nothing is saved.
 - Limits (constants in the plugin, documented here, raised only with the owner): 50 rules per territory, 500
@@ -118,6 +118,38 @@ bounded before anything is written:
   limit instead of writing a huge set.
 - The total size of `territory_counterparty_product` is shown in the coverage section of the portal (slice 3) so the
   growth is visible before it hurts.
+
+### Slice 1: what is built
+
+- Plugin `territories`, migration `1791618800000-territory-product-ranges.ts` (also creates `btree_gist`).
+- `territory.type`, `territory_member.kind`; the open-member unique index covers `kind = 'primary'` only. The primary
+  queries (add, fill, coverage cards, "without territory", the daily task feed, transfers) read primary members only.
+- `territory_product_rule`: `exclude`, `validFrom`, `validTo`, `filter` (jsonb). The filter has `collectionIds` (any),
+  `manufacturerIds` (any; the source is `product.customFieldsManufacturerid`), `properties` (one list of facet value
+  ids per property: OR inside, AND between; a value counts when set on the product or on a variant), `namePart`
+  (case-insensitive, any translation), `productIds`; the conditions of one rule are ANDed. Weight is left out: the
+  ERP weight is a field of the sales unit on the variant, not a product weight. Evaluation is in Postgres
+  (`product/product-rule-sql.ts`); the shared list filter engine does not fit, it filters list rows by operators on a
+  query builder, while a rule is a stored fixed-shape object producing periods.
+- `territory_product_range` (derived): included periods minus excluded periods per product with `range_agg` and
+  multirange subtraction. A change closes the open rules on the chosen day (a rule that has not started ends on its own
+  start day), opens the new ones from it, drops the range periods from that day and rebuilds them; periods before the
+  day are kept. The same CTE (`effectiveRangeCte`) serves the preview and the rebuild.
+- `territory_counterparty_product` (derived): member period x range period, with `channelId` in the key and the
+  exclusion constraint `EXC_territory_counterparty_product_overlap` on (counterparty, channel, product, daterange).
+  It is refreshed under the channel lock when members are added or closed and when rules change; a conflict is a
+  readable `UserInputError` (counterparty ERP id, number of products, the other territory, the overlap period) and a
+  `23P01` from the database is mapped to a generic overlap error as a backstop.
+- Closing a product member does not need a transfer (ending product responsibility returns the range to the primary
+  territory); a product member never needs the "inactive only" rule of the primary type.
+- Not in slice 1: transfers of product territories, the classification-change rebuild, coverage KPIs, the portal.
+
+### API (admin, `ReadTerritories` / `EditTerritories`, territory scope)
+
+`createTerritory(input.type)`; `Territory.type` and the list filter `type`; queries `territoryProductRules(territoryId,
+includeClosed)`, `previewTerritoryProductRules(territoryId, rules, validFrom)` (counts and conflicts, saves nothing),
+`territoryProductConflicts(territoryId)`; mutation `setTerritoryProductRules(territoryId, rules, validFrom)`. The change
+journal records `TerritoryProductRule`; the range and the slices are derived and not journaled.
 
 ### Slices
 
