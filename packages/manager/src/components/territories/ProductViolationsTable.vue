@@ -79,6 +79,8 @@ const rows = computed(() =>
     })),
 );
 type Row = (typeof rows.value)[number];
+const typeLabel = (type: string): string =>
+    t(`territoryProduct.productCoverage.types.${violationTypeKey(type)}`);
 </script>
 
 <template>
@@ -114,9 +116,9 @@ type Row = (typeof rows.value)[number];
                 c.loading.value ? '' : t('territoryProduct.productCoverage.empty')
             }}</template>
         </template>
-        <template #cell-type="{ data }">{{
-            t(`territoryProduct.productCoverage.types.${violationTypeKey((data as Row).type)}`)
-        }}</template>
+        <template #cell-type="{ data }">
+            <span :title="typeLabel((data as Row).type)">{{ typeLabel((data as Row).type) }}</span>
+        </template>
         <template #cell-status="{ data }">
             <MvStatusBadge
                 :variant="

@@ -16,15 +16,15 @@ const statusOptions = (): { value: string; label: string }[] =>
         label: tr(`territoryProduct.productCoverage.statuses.${value}`),
     }));
 
-// Widths sum 1340; the territory options are injected by the table.
+// Widths sum 1370; the territory options are injected by the table.
 export function buildProductViolationColumns(): AdvancedDataTableColumn[] {
     return [
         {
             field: 'type',
             header: col('type'),
             sortField: 'type',
-            width: 170,
-            minWidth: 140,
+            width: 200,
+            minWidth: 190,
             priority: 10,
             required: true,
             filterConfig: NOT_FILTERED,
