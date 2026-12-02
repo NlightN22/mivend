@@ -52,10 +52,10 @@ describe('other kinds respect the contract bounds', () => {
         expect(t).toMatchObject({ requestedTermDays: 1, overdueDays: 0, amount: 0 });
     });
 
-    it('discount percent stays within 0.01..100', () => {
-        expect(percentOf(100, 100)).toBe(0.01);
-        expect(percentOf(100, 150)).toBe(0.01);
+    it('discount percent never exceeds 100', () => {
         expect(percentOf(100, 0)).toBe(100);
+        expect(percentOf(100, -50)).toBe(100);
+        expect(percentOf(100, 90)).toBe(10);
     });
 });
 

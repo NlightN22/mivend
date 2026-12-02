@@ -24,7 +24,7 @@ export interface DiscountApprovalBody {
 // Work recomputes the percent from the prices it receives, so it is derived from the same rounded decimals.
 export function percentOf(referencePrice: number, effectivePrice: number): number {
     const percent = Math.round(((referencePrice - effectivePrice) / referencePrice) * 10000) / 100;
-    return Math.min(100, Math.max(0.01, percent));
+    return Math.min(100, percent);
 }
 
 export function buildDiscountRequestBody(
