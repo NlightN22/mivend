@@ -129,7 +129,7 @@ export default {
         loadFailedMessage: 'Повторите через минуту.',
         columns: {
             name: 'Клиент',
-            group: 'Группа',
+            group: 'Группа клиентов',
             daysWithout: 'Дней без территории',
         },
     },

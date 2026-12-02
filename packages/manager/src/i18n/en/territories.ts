@@ -127,7 +127,7 @@ export default {
         loadFailedMessage: 'Try again in a moment.',
         columns: {
             name: 'Customer',
-            group: 'Group',
+            group: 'Customer group',
             daysWithout: 'Days without territory',
         },
     },

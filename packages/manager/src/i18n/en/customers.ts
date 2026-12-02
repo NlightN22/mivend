@@ -42,7 +42,7 @@ export default {
             inn: 'INN',
             manager: 'Manager',
             branch: 'Branch',
-            group: 'Group',
+            group: 'Customer group',
             innStatus: 'INN check',
             portalState: 'Portal',
             contact: 'Contact person',

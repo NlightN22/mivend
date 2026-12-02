@@ -45,7 +45,7 @@ const customers: typeof en = {
             inn: 'ИНН',
             manager: 'Менеджер',
             branch: 'Филиал',
-            group: 'Группа',
+            group: 'Группа клиентов',
             innStatus: 'Проверка ИНН',
             portalState: 'Портал',
             contact: 'Контактное лицо',
