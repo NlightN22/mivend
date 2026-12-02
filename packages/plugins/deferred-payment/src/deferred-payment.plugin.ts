@@ -11,6 +11,7 @@ import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
 import { ErpOrderPlugin } from '@mivend/plugin-erp-order';
 import { PriceEntryPlugin } from '@mivend/plugin-price-entry';
 import { ReservationPlugin } from '@mivend/plugin-reservation';
+import { SettlementPlugin } from '@mivend/plugin-settlement';
 import { DEFAULT_DEFERRED_ORDER_MAX_AGE_DAYS } from './constants';
 import { OpenDeferredExposureService } from './open-deferred-exposure.service';
 import { DeferredCreditAssessmentService } from './deferred-credit-assessment.service';
@@ -22,6 +23,7 @@ import { CreditFlagAdminResolver, OrderCreditFlagResolver } from './api/admin.re
 import { OrderShippableAdminResolver, OrderShippableShopResolver } from './api/shippable.resolver';
 import { adminApiExtensions } from './api/admin.schema';
 import { shopApiExtensions } from './api/shop.schema';
+import { OverdueDaysAdapter } from './overdue-days.adapter';
 import { OrderShippableAmountService } from './order-shippable-amount.service';
 import { CreditPlacementService } from './credit-placement.service';
 
@@ -35,6 +37,7 @@ import { CreditPlacementService } from './credit-placement.service';
         ErpOrderPlugin,
         PriceEntryPlugin,
         ReservationPlugin,
+        SettlementPlugin,
     ],
     shopApiExtensions: {
         schema: shopApiExtensions,
@@ -49,11 +52,17 @@ import { CreditPlacementService } from './credit-placement.service';
         CreditPlacementService,
         OpenDeferredExposureService,
         DeferredCreditAssessmentService,
+        OverdueDaysAdapter,
         OrderShippableAmountService,
         CreditLimitCheckRegistrar,
         PlacementConfirmationCheckRegistrar,
     ],
-    exports: [CreditPlacementService, OpenDeferredExposureService, DeferredCreditAssessmentService],
+    exports: [
+        CreditPlacementService,
+        OpenDeferredExposureService,
+        DeferredCreditAssessmentService,
+        OverdueDaysAdapter,
+    ],
     configuration: (config: RuntimeVendureConfig) => {
         config.customFields.GlobalSettings = [
             ...(config.customFields.GlobalSettings ?? []),

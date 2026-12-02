@@ -356,7 +356,10 @@ describe('placement trigger SQL and sweep', () => {
             connection as never,
             { getForCustomer: async () => counterparty } as never,
             { sumUnconfirmedRubles: async () => 0 } as never,
-            { daysFor: async () => 0 } as never,
+            {
+                daysFor: async () => 0,
+                pictureFor: async () => ({ days: 0, amountKopecks: 0, documents: null }),
+            } as never,
             { assess: async () => null } as never,
         );
     }

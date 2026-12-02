@@ -4,6 +4,8 @@ export interface PlacementInput {
     form: PaymentForm;
     limitControlled: boolean;
     exceeded: boolean;
+    // The term control: overdue debt of a limit-controlled buyer holds the order like an excess does.
+    overdue?: boolean;
     // Kept in the input, no longer used: an over-limit order always goes to the manager route.
     allowExceeding?: boolean;
     acknowledged?: boolean;
@@ -17,6 +19,7 @@ export interface PlacementDecision {
     route: PlacementRoute;
     countsAgainstLimit: boolean;
     creditLimitExceeded: boolean;
+    creditOverdue: boolean;
     prepayment: boolean;
 }
 
@@ -30,14 +33,17 @@ export function decidePlacement(input: PlacementInput): PlacementDecision {
             route: 'after-payment',
             countsAgainstLimit: false,
             creditLimitExceeded: false,
+            creditOverdue: false,
             prepayment: false,
         };
     }
-    if (limitControlled && exceeded) {
+    const overdue = input.overdue === true;
+    if (limitControlled && (exceeded || overdue)) {
         return {
             route: 'manager-confirmation',
             countsAgainstLimit: true,
-            creditLimitExceeded: true,
+            creditLimitExceeded: exceeded,
+            creditOverdue: overdue,
             prepayment: false,
         };
     }
@@ -45,6 +51,7 @@ export function decidePlacement(input: PlacementInput): PlacementDecision {
         route: confirmationHold ? 'manager-confirmation' : 'erp-now',
         countsAgainstLimit: true,
         creditLimitExceeded: false,
+        creditOverdue: false,
         prepayment: !limitControlled,
     };
 }

@@ -53,7 +53,7 @@ export class SqlEditAssessment implements EditAssessment {
             .findOne({ where: { id: orderId }, relations: ['customer'] });
         if (!order) return false;
         const result = await this.assessment.assess(ctx, order);
-        return result !== null && result.limitControlled && result.exceeded;
+        return result !== null && result.limitControlled && (result.exceeded || result.overdue);
     }
 }
 

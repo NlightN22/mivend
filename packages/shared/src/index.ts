@@ -57,7 +57,7 @@ export type { MembershipTable } from './replace-membership';
 
 // Named re-exports, not `export *`: Vite/Rollup CJS interop can't detect the __exportStar loop
 // tsc must emit static `exports.foo = ...` assignments for browser-bundled consumers.
-export { CREDIT_LIMIT_EXCEEDED_KEY } from './creditLimit';
+export { CREDIT_LIMIT_EXCEEDED_KEY, CREDIT_OVERDUE_KEY } from './creditLimit';
 export {
     AWAITING_MANAGER_KEY,
     CARD_AMOUNT_CHANGED_CODE,

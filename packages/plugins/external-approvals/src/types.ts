@@ -1,3 +1,5 @@
+import type { OverdueDocumentFact } from '@mivend/plugin-deferred-payment';
+
 import type { ResultConsumerOptions } from './result-consumer-config';
 
 export const EXTERNAL_APPROVALS_OPTIONS = Symbol('EXTERNAL_APPROVALS_OPTIONS');
@@ -43,7 +45,20 @@ export interface CreditApprovalBody {
         orderAmount: number;
         overdueDays: number;
         reason?: CreditRequestReason;
+        triggers?: CreditTrigger[];
+        overdueAmount?: number;
+        overdueDocuments?: CreditOverdueDocument[];
     };
+}
+
+export type CreditTrigger = 'limit-exceeded' | 'overdue';
+
+export interface CreditOverdueDocument {
+    number: string;
+    date: string;
+    dueDate: string;
+    daysOverdue: number;
+    amount: number;
 }
 
 export type CreditRequestReason = 'prepayment';
@@ -61,5 +76,7 @@ export interface CreditFacts {
     creditBalanceRubles: number;
     openUnconfirmedRubles: number;
     overdueDays: number;
+    overdueAmountKopecks?: number;
+    overdueDocuments?: OverdueDocumentFact[];
     reason?: CreditRequestReason;
 }

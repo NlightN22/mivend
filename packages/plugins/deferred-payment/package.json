@@ -28,6 +28,7 @@
         "@mivend/plugin-erp-order": "workspace:*",
         "@mivend/plugin-price-entry": "workspace:*",
         "@mivend/plugin-reservation": "workspace:*",
+        "@mivend/plugin-settlement": "workspace:*",
         "@nestjs/graphql": "^13.0.0",
         "graphql": "^16.0.0",
         "graphql-tag": "^2.12.6",

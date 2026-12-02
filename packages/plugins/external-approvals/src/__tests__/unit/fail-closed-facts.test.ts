@@ -71,7 +71,10 @@ describe('credit facts fail closed', () => {
             { getRepository: () => ({ findOne: async () => ({ id: 7 }) }) } as never,
             { getForCustomer: async () => counterparty } as never,
             { sumUnconfirmedRubles: async () => 0 } as never,
-            { daysFor: async () => 0 } as never,
+            {
+                daysFor: async () => 0,
+                pictureFor: async () => ({ days: 0, amountKopecks: 0, documents: null }),
+            } as never,
             { assess: async () => assessed } as never,
         );
     const set = (over: object = {}): void => {
@@ -79,6 +82,7 @@ describe('credit facts fail closed', () => {
             ...base,
             uuid: 'u-1',
             overLimit: true,
+            excessPlaced: true,
             approvalState: 'NOT_REQUIRED',
             ...over,
         };

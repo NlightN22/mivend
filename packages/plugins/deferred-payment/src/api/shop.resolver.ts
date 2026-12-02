@@ -14,6 +14,8 @@ const EMPTY_PREVIEW: PlacementPreview = {
     limitControlled: false,
     hasPaymentTerm: false,
     excessKopecks: 0,
+    overdue: false,
+    overdueDays: 0,
     payableCardAmount: 0,
     acknowledgementRequired: false,
     availableForms: [],

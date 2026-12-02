@@ -45,7 +45,30 @@
                 "limit": { "type": "number" },
                 "currentDebt": { "type": "number" },
                 "orderAmount": { "type": "number" },
-                "overdueDays": { "type": "integer", "minimum": 0 }
+                "overdueDays": { "type": "integer", "minimum": 0 },
+                "triggers": {
+                    "type": "array",
+                    "minItems": 1,
+                    "uniqueItems": true,
+                    "items": { "enum": ["limit-exceeded", "overdue"] }
+                },
+                "overdueAmount": { "type": "number", "minimum": 0 },
+                "overdueDocuments": {
+                    "type": "array",
+                    "minItems": 1,
+                    "maxItems": 100,
+                    "items": {
+                        "type": "object",
+                        "required": ["number", "date", "dueDate", "daysOverdue", "amount"],
+                        "properties": {
+                            "number": { "type": "string", "maxLength": 64 },
+                            "date": { "type": "string", "format": "date" },
+                            "dueDate": { "type": "string", "format": "date" },
+                            "daysOverdue": { "type": "integer", "minimum": 1 },
+                            "amount": { "type": "number", "exclusiveMinimum": 0 }
+                        }
+                    }
+                }
             }
         },
         "lines": { "type": "array", "minItems": 1 }

@@ -16,6 +16,7 @@ import {
     CARD_AMOUNT_CHANGED_CODE,
     CREDIT_ACKNOWLEDGED_KEY,
     CREDIT_LIMIT_EXCEEDED_KEY,
+    CREDIT_OVERDUE_KEY,
     DEFAULT_PREPAYMENT_RESERVE_DAYS,
     EXPECTED_AMOUNT_KEY,
     PAYMENT_FORM_BY_METHOD_CODE,
@@ -59,6 +60,8 @@ const NO_LIMIT: DeferredCreditAssessment = {
     limitControlled: false,
     hasPaymentTerm: false,
     excessKopecks: 0,
+    overdue: false,
+    overdueDays: 0,
 };
 
 // Applies the credit policy to every payment form at placement; the exposure read and the
@@ -94,6 +97,7 @@ export class CreditPlacementService {
                 form,
                 limitControlled: assessment.limitControlled,
                 exceeded: assessment.exceeded,
+                overdue: assessment.overdue,
                 allowExceeding: assessment.allowExceedingCreditLimit,
                 acknowledged: inputMetadata[CREDIT_ACKNOWLEDGED_KEY] === true,
                 confirmationHold,
@@ -110,6 +114,7 @@ export class CreditPlacementService {
                     ...inputMetadata,
                     public: {
                         [CREDIT_LIMIT_EXCEEDED_KEY]: decision.creditLimitExceeded,
+                        [CREDIT_OVERDUE_KEY]: decision.creditOverdue,
                         [AWAITING_MANAGER_KEY]: decision.route === 'manager-confirmation',
                     },
                     [PLACEMENT_KEY]: {
@@ -146,7 +151,7 @@ export class CreditPlacementService {
         form: PaymentForm,
         assessment: DeferredCreditAssessment,
     ): Promise<{ code: string; hold: boolean } | null> {
-        if (form === 'card' || assessment.exceeded) return null;
+        if (form === 'card' || assessment.exceeded || assessment.overdue) return null;
         const methods = await ctxQueryBounded<{ code: string }>(
             this.connection,
             ctx,
@@ -195,7 +200,7 @@ export class CreditPlacementService {
             ...assessment,
             payableCardAmount:
                 payableAmountKopecks('card', order.totalWithTax, assessment.excessKopecks) / 100,
-            acknowledgementRequired: assessment.exceeded,
+            acknowledgementRequired: assessment.exceeded || assessment.overdue,
             availableForms: [...new Set(forms)],
         };
     }

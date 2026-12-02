@@ -69,7 +69,6 @@ import { OrderApprovalFlowService, SqlReserveForApproval } from './order-approva
 import { OrderEditReevaluationService, SqlEditAssessment } from './order-edit-reevaluation.service';
 import { SqlOrderFlowStore } from './order-flow.store';
 import { OrderPlacedApprovalListener } from './order-placed.listener';
-import { OverdueDaysAdapter } from './overdue-days.adapter';
 import { ApprovalResultService } from './approval-result.service';
 import { ResultConsumerBootstrapService } from './result-consumer.bootstrap';
 import { ResultRetentionService } from './result-retention';
@@ -138,7 +137,6 @@ declare module '@vendure/core' {
     providers: [
         { provide: EXTERNAL_APPROVALS_OPTIONS, useFactory: () => ExternalApprovalsPlugin.options },
         ApprovalsClient,
-        OverdueDaysAdapter,
         CreditFactsService,
         CreditApprovalKind,
         FloorFactsService,

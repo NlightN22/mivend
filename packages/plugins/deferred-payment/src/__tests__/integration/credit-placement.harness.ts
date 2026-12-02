@@ -30,7 +30,12 @@ interface TxCtx {
 // Only other plugins' services are stubbed; advisory lock needs a real transaction held to commit
 // Schema replica must mirror Vendure tables exactly, or the SQL under test diverges.
 interface UseCreditPlacementHarnessResult {
-    state: { maxAgeDays: number | null; allowExceeding: boolean; reserveDays: number };
+    state: {
+        maxAgeDays: number | null;
+        allowExceeding: boolean;
+        reserveDays: number;
+        overdueDays: number;
+    };
     run: (sql: string, params?: unknown[]) => Promise<Array<Record<string, unknown>>>;
     addBuyer: (
         creditLimit: number,
@@ -98,7 +103,12 @@ interface UseCreditPlacementHarnessResult {
 export function useCreditPlacementHarness(schemaName: string): UseCreditPlacementHarnessResult {
     const { schema, extra } = testSchemaOptions(schemaName);
     let dataSource: DataSource;
-    const state = { maxAgeDays: 7 as number | null, allowExceeding: false, reserveDays: 3 };
+    const state = {
+        maxAgeDays: 7 as number | null,
+        allowExceeding: false,
+        reserveDays: 3,
+        overdueDays: 0,
+    };
     const ctx = {} as RequestContext;
 
     const run = (sql: string, params: unknown[] = []): Promise<Array<Record<string, unknown>>> =>
@@ -170,6 +180,7 @@ export function useCreditPlacementHarness(schemaName: string): UseCreditPlacemen
             }),
         } as never,
         { forOrder: async (_ctx: unknown, order: Order) => order.totalWithTax } as never,
+        { daysFor: async () => state.overdueDays } as never,
     );
     const registry = new CheckRegistry();
     registry.registerSubjectType({
@@ -345,6 +356,7 @@ export function useCreditPlacementHarness(schemaName: string): UseCreditPlacemen
         recordFailure.mockClear();
         state.maxAgeDays = 7;
         state.allowExceeding = false;
+        state.overdueDays = 0;
         state.reserveDays = 3;
         await run(
             `TRUNCATE shipping_line, shipping_method, check_policy, payment, "order", customer, counterparty RESTART IDENTITY`,

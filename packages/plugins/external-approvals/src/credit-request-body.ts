@@ -1,5 +1,8 @@
+import { Logger } from '@nestjs/common';
+
+import { deriveCreditTriggers } from './credit-triggers';
 import { customerUrlFor, documentNumberOf, httpsLink } from './request-links';
-import { CREDIT_APPROVAL_TYPE } from './types';
+import { CREDIT_APPROVAL_TYPE, loggerCtx } from './types';
 import type { CreditApprovalBody, CreditFacts, UserRef } from './types';
 
 export interface CreditBodyOptions {
@@ -47,6 +50,34 @@ export function counterpartyPart(
     return { id: erpId.slice(0, 128), name: name.slice(0, 200), ...(url && { url }) };
 }
 
+export function creditSection(facts: CreditFacts): CreditApprovalBody['credit'] {
+    const credit: CreditApprovalBody['credit'] = {
+        limit: nonNegative(facts.creditLimitRubles),
+        currentDebt: nonNegative(
+            rublesToDecimal(facts.creditBalanceRubles + facts.openUnconfirmedRubles),
+        ),
+        orderAmount: nonNegative(kopecksToDecimal(facts.orderTotalKopecks)),
+        overdueDays: boundedDays(facts.overdueDays),
+        ...(facts.reason && { reason: facts.reason }),
+    };
+    const triggers = deriveCreditTriggers(credit);
+    if (triggers.length === 0) return credit;
+    credit.triggers = triggers;
+    if (triggers.includes('overdue') && facts.overdueAmountKopecks) {
+        credit.overdueAmount = kopecksToDecimal(facts.overdueAmountKopecks);
+        if (facts.overdueDocuments?.length) {
+            credit.overdueDocuments = facts.overdueDocuments.map(d => ({
+                number: d.number.slice(0, 64),
+                date: d.date,
+                dueDate: d.dueDate,
+                daysOverdue: d.daysOverdue,
+                amount: kopecksToDecimal(d.amountKopecks),
+            }));
+        }
+    }
+    return credit;
+}
+
 export function buildCreditRequestBody(
     facts: CreditFacts,
     version: number,
@@ -71,14 +102,6 @@ export function buildCreditRequestBody(
         currency: facts.currency,
         ...(documentUrl && { documentUrl }),
         participants: { manager },
-        credit: {
-            limit: nonNegative(facts.creditLimitRubles),
-            currentDebt: nonNegative(
-                rublesToDecimal(facts.creditBalanceRubles + facts.openUnconfirmedRubles),
-            ),
-            orderAmount: nonNegative(kopecksToDecimal(facts.orderTotalKopecks)),
-            overdueDays: boundedDays(facts.overdueDays),
-            ...(facts.reason && { reason: facts.reason }),
-        },
+        credit: creditSection(facts),
     };
 }

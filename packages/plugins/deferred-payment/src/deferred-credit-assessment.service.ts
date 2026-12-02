@@ -12,6 +12,7 @@ import { DEFAULT_PREPAYMENT_RESERVE_DAYS, isLimitControlled } from 'shared';
 import { CREDIT_LIMIT_CHECK_CODE } from './credit-limit.check';
 import { OpenDeferredExposureService } from './open-deferred-exposure.service';
 import { OrderShippableAmountService } from './order-shippable-amount.service';
+import { OverdueDaysAdapter } from './overdue-days.adapter';
 
 export interface DeferredCreditAssessment {
     exceeded: boolean;
@@ -26,6 +27,9 @@ export interface DeferredCreditAssessment {
     hasPaymentTerm: boolean;
     // Debt above the limit that exists before this order, in kopecks.
     excessKopecks: number;
+    // The term control: the oldest unpaid document is overdue by at least one day (limit-controlled buyers, credit.limit policy on).
+    overdue: boolean;
+    overdueDays: number;
 }
 
 // Single source of the over-limit decision, shared by the placement policy and the checkout preview.
@@ -39,6 +43,7 @@ export class DeferredCreditAssessmentService {
         private readonly tradingPointService: TradingPointService,
         private readonly checkPolicies: CheckPolicyService,
         private readonly shippable: OrderShippableAmountService,
+        private readonly overdueDays: OverdueDaysAdapter,
     ) {}
 
     // The order's own branch once placed; before placement, the preferred trading point's servicing branch.
@@ -87,6 +92,10 @@ export class DeferredCreditAssessmentService {
         );
         const available =
             Number(counterparty.creditLimit) - Number(counterparty.creditBalance) - open;
+        const overdueDays =
+            policy.enabled && limitControlled
+                ? await this.overdueDays.daysFor(ctx, String(counterparty.id))
+                : 0;
         return {
             exceeded: policy.enabled && limitControlled && !decision.withinLimit,
             availableCredit: Math.round(available),
@@ -98,6 +107,8 @@ export class DeferredCreditAssessmentService {
             limitControlled,
             hasPaymentTerm: Number(counterparty.paymentDelayDays) > 0,
             excessKopecks: limitControlled ? Math.max(0, Math.round(-available * 100)) : 0,
+            overdue: overdueDays >= 1,
+            overdueDays,
         };
     }
 }

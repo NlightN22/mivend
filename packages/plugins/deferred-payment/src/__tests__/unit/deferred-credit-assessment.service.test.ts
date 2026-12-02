@@ -13,6 +13,7 @@ const getPreferredForCustomer = vi.fn();
 const resolveServicingBranchId = vi.fn();
 const resolvePolicy = vi.fn();
 const shippableKopecks = vi.fn();
+const daysFor = vi.fn();
 const service = new DeferredCreditAssessmentService(
     { getForCustomer } as never,
     new CreditLimitCheckService(null as never, null as never),
@@ -21,6 +22,7 @@ const service = new DeferredCreditAssessmentService(
     { getPreferredForCustomer, resolveServicingBranchId } as never,
     { resolve: resolvePolicy } as never,
     { forOrder: shippableKopecks } as never,
+    { daysFor } as never,
 );
 const ctx = {} as RequestContext;
 const order = (
@@ -45,6 +47,8 @@ beforeEach(() => {
     getPreferredForCustomer.mockResolvedValue(null);
     shippableKopecks.mockReset();
     shippableKopecks.mockImplementation(async (_c: unknown, o: Order) => o.totalWithTax);
+    daysFor.mockReset();
+    daysFor.mockResolvedValue(0);
     resolvePolicy.mockReset();
     resolvePolicy.mockResolvedValue({ enabled: true, consequence: 'hold' });
 });
@@ -67,6 +71,8 @@ describe('DeferredCreditAssessmentService.assess', () => {
             limitControlled: true,
             hasPaymentTerm: true,
             excessKopecks: 0,
+            overdue: false,
+            overdueDays: 0,
         });
     });
 
@@ -109,6 +115,8 @@ describe('DeferredCreditAssessmentService.assess', () => {
             limitControlled: true,
             hasPaymentTerm: true,
             excessKopecks: 0,
+            overdue: false,
+            overdueDays: 0,
         });
         expect(sumUnconfirmedRubles).toHaveBeenCalledWith(ctx, 3, 9);
     });
@@ -228,6 +236,8 @@ describe('DeferredCreditAssessmentService.assess', () => {
                 limitControlled: false,
                 exceeded: false,
                 excessKopecks: 0,
+                overdue: false,
+                overdueDays: 0,
             });
         },
     );

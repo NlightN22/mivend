@@ -3,11 +3,11 @@ import { UserInputError } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
 import { TransactionalConnection } from '@vendure/core';
 import { CreditTermRequestPort } from '@mivend/plugin-counterparty';
+import { OverdueDaysAdapter } from '@mivend/plugin-deferred-payment';
 import { randomUUID } from 'crypto';
 import { ctxQuery } from 'shared';
 
 import { ExternalCreditTermApprovalRequest } from '../entities/external-credit-term-approval-request.entity';
-import { OverdueDaysAdapter } from '../overdue-days.adapter';
 import { DEFAULT_SOURCE_ID, EXTERNAL_APPROVALS_OPTIONS } from '../types';
 import type { ExternalApprovalsOptions } from '../types';
 import { buildCreditTermBody } from './credit-term-body';

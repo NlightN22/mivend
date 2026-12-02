@@ -3,6 +3,8 @@ import { gql } from 'graphql-tag';
 export const shopApiExtensions = gql`
     type DeferredCreditPreview {
         exceeded: Boolean!
+        "The buyer's debt is overdue: the order waits for a manager like an over-limit one."
+        overdue: Boolean!
         availableCredit: Float!
         orderAmount: Float!
         "What can ship now from warehouse stock; the credit limit is judged on it."

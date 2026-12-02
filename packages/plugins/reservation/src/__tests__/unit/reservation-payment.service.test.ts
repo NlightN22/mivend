@@ -111,6 +111,15 @@ describe('ReservationPaymentService', () => {
             );
         });
 
+        it('leaves an overdue-flagged order awaiting a manager even with the switch on', async () => {
+            autoReserveOnPlacement = true;
+            paymentRepo.find.mockResolvedValue([
+                { method: 'offline-terms', metadata: { public: { creditOverdue: true } } },
+            ]);
+            await service.handleOrderPlaced(ctx, placed() as never);
+            expect(reservationService.reserveOrder).not.toHaveBeenCalled();
+        });
+
         it('leaves an order flagged creditLimitExceeded awaiting a manager even with the switch on', async () => {
             autoReserveOnPlacement = true;
             paymentRepo.find.mockResolvedValue([

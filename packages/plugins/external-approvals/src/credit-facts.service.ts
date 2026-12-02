@@ -3,14 +3,16 @@ import { CounterpartyService } from '@mivend/plugin-counterparty';
 import {
     DeferredCreditAssessmentService,
     OpenDeferredExposureService,
+    OverdueDaysAdapter,
 } from '@mivend/plugin-deferred-payment';
 import { Order, TransactionalConnection } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
-import { PLACEMENT_KEY, ctxQuery } from 'shared';
+import { CREDIT_LIMIT_EXCEEDED_KEY, CREDIT_OVERDUE_KEY, PLACEMENT_KEY, ctxQuery } from 'shared';
 import type { ApprovalReasonCode } from 'shared';
 
 import type { ApprovalState } from './approval-state';
-import { OverdueDaysAdapter } from './overdue-days.adapter';
+import { creditSection } from './credit-request-body';
+import { deriveCreditTriggers } from './credit-triggers';
 import { loggerCtx } from './types';
 import type { CreditFacts, CreditRequestReason } from './types';
 
@@ -19,8 +21,13 @@ export const LATEST_PLACEMENT_SQL = `(SELECT p.metadata::jsonb FROM payment p
       AND p.metadata::jsonb ? '${PLACEMENT_KEY}'
     ORDER BY p."createdAt" DESC, p.id DESC LIMIT 1)`;
 
-export const OVER_LIMIT_PLACEMENT_SQL = `(${LATEST_PLACEMENT_SQL} -> 'public' ->> 'creditLimitExceeded') = 'true'
-    AND (${LATEST_PLACEMENT_SQL} -> '${PLACEMENT_KEY}' ->> 'route') = 'manager-confirmation'`;
+const heldBy = (key: string): string =>
+    `((${LATEST_PLACEMENT_SQL} -> 'public' ->> '${key}') = 'true'
+    AND (${LATEST_PLACEMENT_SQL} -> '${PLACEMENT_KEY}' ->> 'route') = 'manager-confirmation')`;
+
+export const EXCESS_PLACEMENT_SQL = heldBy(CREDIT_LIMIT_EXCEEDED_KEY);
+// Placed on the manager route by the amount control (excess) or the term control (overdue).
+export const OVER_LIMIT_PLACEMENT_SQL = `(${EXCESS_PLACEMENT_SQL} OR ${heldBy(CREDIT_OVERDUE_KEY)})`;
 
 export const UNPAID_SQL = `COALESCE((SELECT SUM(pay.amount) FROM payment pay
     WHERE pay."orderId" = o.id AND pay.state = 'Settled'), 0) < (o."subTotalWithTax" + o."shippingWithTax")`;
@@ -47,6 +54,7 @@ interface OrderRow {
     customerId: number | null;
     approvalState: ApprovalState;
     overLimit: boolean;
+    excessPlaced: boolean;
     route: string | null;
     unpaid: boolean;
 }
@@ -86,6 +94,7 @@ export class CreditFactsService {
                     (o."subTotalWithTax" + o."shippingWithTax") AS total,
                     o."customFieldsUuid" AS uuid, o."customFieldsApprovalstate" AS "approvalState",
                     COALESCE(${OVER_LIMIT_PLACEMENT_SQL}, false) AS "overLimit",
+                    COALESCE(${EXCESS_PLACEMENT_SQL}, false) AS "excessPlaced",
                     (${LATEST_PLACEMENT_SQL} -> '${PLACEMENT_KEY}' ->> 'route') AS route,
                     (${UNPAID_SQL}) AS unpaid
                FROM "order" o WHERE o.id = $1`,
@@ -99,7 +108,7 @@ export class CreditFactsService {
             const terms = await this.liveTerms(ctx, order);
             if (explicitPrepayment && terms && !terms.limitControlled && order.unpaid)
                 reason = 'prepayment';
-            else if (!(terms?.limitControlled && terms.exceeded)) {
+            else if (!(terms?.limitControlled && (terms.exceeded || terms.overdue))) {
                 return { required: false, reason: 'not an over-limit placement' };
             }
         }
@@ -125,25 +134,35 @@ export class CreditFactsService {
             };
         }
         const open = await this.exposure.sumUnconfirmedRubles(ctx, counterparty.id, order.id);
-        return {
-            required: true,
-            orderId: order.id,
-            approvalState: order.approvalState,
-            facts: {
-                orderUuid: order.uuid,
-                orderCode: order.code,
-                currency: order.currencyCode,
-                orderTotalKopecks: Number(order.total),
-                counterpartyId: Number(counterparty.id),
-                counterpartyErpId: counterparty.erpId,
-                counterpartyName: counterparty.legalName || counterparty.shortName,
-                managerErpId: counterparty.managerErpId,
-                creditLimitRubles: reason ? 0 : Number(counterparty.creditLimit),
-                creditBalanceRubles: Number(counterparty.creditBalance),
-                openUnconfirmedRubles: open,
-                overdueDays: await this.overdue.daysFor(ctx, String(counterparty.id)),
-                ...(reason && { reason }),
-            },
+        const picture = reason
+            ? null
+            : await this.overdue.pictureFor(ctx, String(counterparty.id), order.currencyCode);
+        const facts: CreditFacts = {
+            orderUuid: order.uuid,
+            orderCode: order.code,
+            currency: order.currencyCode,
+            orderTotalKopecks: Number(order.total),
+            counterpartyId: Number(counterparty.id),
+            counterpartyErpId: counterparty.erpId,
+            counterpartyName: counterparty.legalName || counterparty.shortName,
+            managerErpId: counterparty.managerErpId,
+            creditLimitRubles: reason ? 0 : Number(counterparty.creditLimit),
+            creditBalanceRubles: Number(counterparty.creditBalance),
+            openUnconfirmedRubles: open,
+            overdueDays:
+                picture?.days ?? (await this.overdue.daysFor(ctx, String(counterparty.id))),
+            ...(picture?.amountKopecks && { overdueAmountKopecks: picture.amountKopecks }),
+            ...(picture?.documents && { overdueDocuments: picture.documents }),
+            ...(reason && { reason }),
         };
+        // A term-only placement whose debt has since been paid has nothing left to approve.
+        if (
+            !reason &&
+            !order.excessPlaced &&
+            deriveCreditTriggers(creditSection(facts)).length === 0
+        ) {
+            return { required: false, reason: 'neither overdue nor over the limit' };
+        }
+        return { required: true, orderId: order.id, approvalState: order.approvalState, facts };
     }
 }
