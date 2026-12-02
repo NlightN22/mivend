@@ -1,12 +1,12 @@
 export default {
     page: {
         title: 'Customers',
-        titleManager: 'My Clients',
+        titleManager: 'My customers',
         breadcrumb: 'Customers',
         kpi: {
             activeClients: 'Active in ERP',
             creditUsed: 'Credit balance used',
-            creditUsedCaption: '{count} client above 80% | {count} clients above 80%',
+            creditUsedCaption: '{count} customer above 80% | {count} customers above 80%',
             expiringDiscounts: 'Discounts expiring soon',
         },
         attention: {

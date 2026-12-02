@@ -20,7 +20,7 @@ export default {
     },
     section: {
         orders: 'orders',
-        clients: 'clients',
+        clients: 'customers',
         approvals: 'approvals',
     },
     chips: {
@@ -33,11 +33,11 @@ export default {
         activeOrders: 'Active orders',
         awaitingShipment: 'Awaiting shipment / overdue',
         pendingApprovals: 'My pending approval requests',
-        myClients: 'My clients',
+        myClients: 'My customers',
         departmentOrders: 'Department orders',
-        departmentClients: 'Department clients',
+        departmentClients: 'Department customers',
         awaitingMyDecision: 'Awaiting my decision',
-        unassignedClients: 'Unassigned clients',
+        unassignedClients: 'Unassigned customers',
         placedLast24h: '{count} placed in the last 24h',
         overdue: '{count} overdue (>3 days)',
     },

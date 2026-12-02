@@ -9,20 +9,20 @@ import { formatDocumentNumber } from '../../helpers/e2e-order';
 // Expected cards per role must match api/dashboard-config.ts, not be hardcoded here.
 const CARDS_BY_ROLE: Record<string, { visible: string[]; hidden: string[] }> = {
     'manager-operator': {
-        visible: ['Department orders', 'Department clients'],
-        hidden: ['My pending approval requests', 'Awaiting my decision', 'My clients'],
+        visible: ['Department orders', 'Department customers'],
+        hidden: ['My pending approval requests', 'Awaiting my decision', 'My customers'],
     },
     'manager-manager': {
-        visible: ['Active orders', 'My pending approval requests', 'My clients'],
-        hidden: ['Awaiting my decision', 'Department orders', 'Department clients'],
+        visible: ['Active orders', 'My pending approval requests', 'My customers'],
+        hidden: ['Awaiting my decision', 'Department orders', 'Department customers'],
     },
     'manager-department-head': {
-        visible: ['Awaiting my decision', 'Department orders', 'Department clients'],
-        hidden: ['My pending approval requests', 'My clients'],
+        visible: ['Awaiting my decision', 'Department orders', 'Department customers'],
+        hidden: ['My pending approval requests', 'My customers'],
     },
     'manager-general-director': {
-        visible: ['Awaiting my decision', 'Department orders', 'Department clients'],
-        hidden: ['My pending approval requests', 'My clients'],
+        visible: ['Awaiting my decision', 'Department orders', 'Department customers'],
+        hidden: ['My pending approval requests', 'My customers'],
     },
 };
 

@@ -67,7 +67,7 @@ export default {
     grants: {
         title: 'Visibility grants',
         denied: "You don't have permission to manage visibility grants.",
-        info: "A grant adds the clients of one more manager to an administrator's own scope. It never removes access. A grant without a period is permanent; every change is recorded in the audit log.",
+        info: "A grant adds the customers of one more manager to an administrator's own scope. It never removes access. A grant without a period is permanent; every change is recorded in the audit log.",
         add: 'Add grant',
         loadFailed: 'Could not load visibility grants',
         saveFailed: 'Could not save the grant',
@@ -79,7 +79,7 @@ export default {
         columns: {
             grantee: 'Administrator',
             created: 'Created',
-            manager: 'Sees clients of',
+            manager: 'Sees customers of',
             period: 'Period',
             status: 'Status',
             reason: 'Reason',
@@ -97,13 +97,13 @@ export default {
         revoke: 'Revoke',
         revokeTitle: 'Revoke grant?',
         revokeText:
-            '{grantee} will no longer see the clients of {manager}. The grant stays in the list as revoked.',
+            '{grantee} will no longer see the customers of {manager}. The grant stays in the list as revoked.',
         reasonOptional: 'Reason (optional)',
         select: 'Select…',
         modalTitle: 'Add visibility grant',
         fields: {
             grantee: 'Administrator who gets access',
-            manager: 'Manager whose clients become visible',
+            manager: 'Manager whose customers become visible',
             from: 'From (optional)',
             until: 'Until, inclusive (optional, empty means permanent)',
             reason: 'Reason',

@@ -79,7 +79,7 @@ export default {
     },
     priceTypeGaps: {
         title: 'Price type gaps',
-        notice: 'These customers fall back to the branch default price type because the price type cannot be taken from their main contract. Fix the contract data in the ERP. A price type set manually for a client is not taken into account here.',
+        notice: 'These customers fall back to the branch default price type because the price type cannot be taken from their main contract. Fix the contract data in the ERP. A price type set manually for a customer is not taken into account here.',
         panel: 'Customers without a resolved price type',
         loadFailed: 'Could not load the list',
     },

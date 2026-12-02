@@ -53,7 +53,7 @@ export default {
             unassigned: {
                 label: 'Heads: customers without a territory',
                 description:
-                    'A daily task for the head of each department listing customers that have no territory in a channel.',
+                    "A daily task for the head of the customer's manager listing customers that have no territory in a channel.",
             },
         },
     },

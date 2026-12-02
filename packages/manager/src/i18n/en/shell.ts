@@ -70,7 +70,7 @@ export default {
     comingSoon: {
         title: 'Coming soon',
         text: "This section of the manager portal is not built yet — it's on the roadmap.",
-        newCustomer: 'New client',
+        newCustomer: 'New customer',
     },
     notFound: {
         text: 'This page does not exist.',
