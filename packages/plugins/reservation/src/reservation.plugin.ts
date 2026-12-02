@@ -43,6 +43,7 @@ import { StockLevelService } from './stock-level.service';
 import { OrderCancelResultService } from './order-cancel-result.service';
 import { OrderErpStatusService } from './order-erp-status.service';
 import { OrderCancellationPortRegistry } from './order-cancellation.port';
+import { OrderPrepaidPortRegistry } from './order-prepaid.port';
 import { OrderCancellationService } from './order-cancellation.service';
 import { OrderCancelEntryService } from './order-cancel-entry.service';
 import { adminCancelOrderSchema, shopCancelOrderSchema } from './order-cancel.schema';
@@ -147,6 +148,7 @@ import { RESERVATION_NOTIFICATION_TYPES } from './notification-types';
         HeldOrderExpiryService,
         RejectedOrderReleaseService,
         OrderCancellationPortRegistry,
+        OrderPrepaidPortRegistry,
         OrderCancellationService,
         OrderCancelEntryService,
         OrderCancelResultService,
@@ -177,6 +179,7 @@ import { RESERVATION_NOTIFICATION_TYPES } from './notification-types';
         ReservationOrderStateSyncService,
         StockLevelService,
         OrderCancellationPortRegistry,
+        OrderPrepaidPortRegistry,
         OrderCancellationService,
         OrderCancelResultService,
         ReservationSettings,
@@ -217,7 +220,7 @@ import { RESERVATION_NOTIFICATION_TYPES } from './notification-types';
         ],
     },
     configuration: (config: RuntimeVendureConfig) => {
-        addReservationCustomFields(config, ReservationPlugin.options);
+        addReservationCustomFields(config);
         config.orderOptions.process = [
             ...(config.orderOptions.process ?? []),
             orderCheckFlagProcess,

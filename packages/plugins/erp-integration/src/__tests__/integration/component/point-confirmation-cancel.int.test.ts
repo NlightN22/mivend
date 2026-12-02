@@ -38,7 +38,6 @@ class TestOrderCustomFields {
     @Column({ type: 'varchar', nullable: true }) cancelRequestStatus!: string | null;
     @Column({ type: 'varchar', nullable: true }) cancelReason!: string | null;
     @Column({ type: 'timestamp', nullable: true }) cancelRequestedAt!: Date | null;
-    @Column({ type: 'int', nullable: true }) reservationdays!: number | null;
 }
 
 @Entity('order')

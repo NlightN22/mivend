@@ -17,8 +17,6 @@ import { ReservationService } from '../../../reservation.service';
 class TestOrderCustomFields {
     @Column({ name: 'customFieldsReservationstate', type: 'varchar', nullable: true })
     reservationState!: string | null;
-    @Column({ name: 'customFieldsReservationdays', type: 'int', nullable: true })
-    reservationDays!: number | null;
     @Column({ name: 'customFieldsReservationfailurereason', type: 'varchar', nullable: true })
     reservationFailureReason!: string | null;
     @Column({ name: 'customFieldsReservationfailuredetail', type: 'text', nullable: true })
@@ -99,7 +97,6 @@ describe('reservation failure on the order (real Postgres)', () => {
             code: `ORD-${Math.random()}`,
             customFields: {
                 reservationState: 'AWAITING_CONFIRMATION',
-                reservationDays: 7,
             } as never,
         });
         orderId = order.id;
@@ -125,7 +122,6 @@ describe('reservation failure on the order (real Postgres)', () => {
         expect(order.customFields.reservationFailureDetail).toBe('SKU 574726: missing warehouseId');
         expect(order.customFields.reservationFailedAt).toBeInstanceOf(Date);
         expect(order.customFields.reservationState).toBe('AWAITING_CONFIRMATION');
-        expect(order.customFields.reservationDays).toBe(7);
     });
 
     it('keeps only the latest failure when it is recorded twice', async () => {
@@ -161,7 +157,6 @@ describe('reservation failure on the order (real Postgres)', () => {
         expect(order.customFields.reservationFailureReason).toBeNull();
         expect(order.customFields.reservationFailureDetail).toBeNull();
         expect(order.customFields.reservationFailedAt).toBeNull();
-        expect(order.customFields.reservationDays).toBe(7);
     });
 
     it('survives a non-RESERVED state change (the failure stays until a reserve succeeds)', async () => {

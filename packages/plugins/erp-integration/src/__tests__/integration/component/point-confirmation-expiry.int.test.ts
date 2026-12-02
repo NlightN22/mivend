@@ -25,8 +25,6 @@ class TestOrder {
     @Column({ type: 'varchar', default: 'ArrangingPayment' }) state!: string;
     @Column({ name: 'orderPlacedAt', type: 'timestamp', nullable: true })
     orderPlacedAt!: Date | null;
-    @Column({ name: 'customFieldsReservationdays', type: 'int', nullable: true })
-    reservationDays!: number | null;
 }
 
 @Entity('notification')
@@ -71,12 +69,10 @@ const notifications = {
 const waitingOrder = async (
     daysAgo: number,
     lastError = COURIER_POINT_UNCONFIRMED_SKIP_REASON,
-    reservationDays: number | null = null,
 ): Promise<TestOrder> => {
     const order = await dataSource.getRepository(TestOrder).save({
         code: `ORD-${randomUUID().slice(0, 6)}`,
         orderPlacedAt: new Date(Date.now() - daysAgo * 86_400_000),
-        reservationDays,
     } as TestOrder);
     await outbox().save(
         outbox().create({
@@ -128,16 +124,14 @@ afterAll(async () => {
 });
 
 describe('point-confirmation expiry', () => {
-    it('cancels a past-deadline order and leaves a within-deadline one (own days win over the default)', async () => {
+    it('cancels a past-deadline order and leaves a within-deadline one', async () => {
         const late = await waitingOrder(4);
         const fresh = await waitingOrder(2);
-        const longer = await waitingOrder(4, COURIER_POINT_UNCONFIRMED_SKIP_REASON, 10);
 
         expect(await service.expireDue()).toBe(1);
 
         expect(await stateOf(late.id)).toBe('Cancelled');
         expect(await stateOf(fresh.id)).toBe('ArrangingPayment');
-        expect(await stateOf(longer.id)).toBe('ArrangingPayment');
         expect(await service.expireDue()).toBe(0);
     });
 
@@ -160,18 +154,6 @@ describe('point-confirmation expiry', () => {
 
         expect(cancel).not.toHaveBeenCalled();
         expect(await stateOf(held.id)).toBe('ArrangingPayment');
-    });
-
-    it('does not cancel when the validity period is extended between the sweep read and the cancel', async () => {
-        const order = await waitingOrder(4);
-        beforeLockedCheck = async id => {
-            await dataSource.getRepository(TestOrder).update(Number(id), { reservationDays: 10 });
-        };
-
-        await service.expireDue();
-
-        expect(await stateOf(order.id)).toBe('ArrangingPayment');
-        expect(await dataSource.getRepository(TestNotification).count()).toBe(0);
     });
 
     it('does not cancel when the point got confirmed between the sweep read and the cancel', async () => {

@@ -1,6 +1,5 @@
 declare module '@vendure/core' {
     interface CustomOrderFields {
-        reservationDays?: number | null;
         reservationState?: OrderReservationState;
         // Why the last automatic reserve failed; cleared by any successful reserve (#199).
         reservationFailureReason?: ReservationFailureReason | null;
@@ -56,7 +55,7 @@ export const DEFAULT_PREPAID_RESERVATION_TTL_DAYS = 30;
 export const EXPIRY_POLL_INTERVAL_DEFAULT = 60_000;
 
 export interface ReservationPluginOptions {
-    // Staff-facing default shown when confirming an order — see Order.customFields.reservationDays.
+    // The reserve time of the non-prepaid automatic reserves and of an approved external approval.
     defaultReservationDays?: number;
     // How long an ERP-rejected order keeps its reserve before it is released (docs/order-contracts.md).
     rejectedOrderReleaseDays?: number;

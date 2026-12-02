@@ -33,7 +33,7 @@ const DUE_FROM = `FROM "order" o
                 AND o."customFieldsErporderid" IS NULL
                 AND NOT EXISTS (SELECT 1 FROM reservation r WHERE r."orderId" = o.id::text)
                 AND NOT EXISTS (SELECT 1 FROM payment p WHERE p."orderId" = o.id AND p.state = 'Settled')
-                AND o."orderPlacedAt" + make_interval(days => COALESCE(o."customFieldsReservationdays", $1::int)) <= now()`;
+                AND o."orderPlacedAt" + make_interval(days => $1::int) <= now()`;
 
 // An order held in the confirmation queue never gets a reserve, so it lives as long as one would from placement.
 @Injectable()

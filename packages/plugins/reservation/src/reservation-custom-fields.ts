@@ -1,31 +1,11 @@
 import { LanguageCode, RuntimeVendureConfig } from '@vendure/core';
 
 import { DEFAULT_STOCK_TIER_LOW_MAX, DEFAULT_STOCK_TIER_MEDIUM_MAX } from './stock-tier';
-import { DEFAULT_ORDER_RESERVATION_STATE, DEFAULT_RESERVATION_DAYS } from './types';
-import type { ReservationPluginOptions } from './types';
+import { DEFAULT_ORDER_RESERVATION_STATE } from './types';
 
-export function addReservationCustomFields(
-    config: RuntimeVendureConfig,
-    options: ReservationPluginOptions,
-): void {
+export function addReservationCustomFields(config: RuntimeVendureConfig): void {
     config.customFields.Order = [
         ...(config.customFields.Order ?? []),
-        {
-            name: 'reservationDays',
-            type: 'int' as const,
-            nullable: true,
-            defaultValue: options.defaultReservationDays ?? DEFAULT_RESERVATION_DAYS,
-            // Staff-only — never exposed to the customer-facing Shop API, per
-            // docs/architecture.md's reservation domain note.
-            public: false,
-            label: [{ languageCode: LanguageCode.en, value: 'Reservation period (days)' }],
-            description: [
-                {
-                    languageCode: LanguageCode.en,
-                    value: 'How many days stock is held for this order once confirmed by staff.',
-                },
-            ],
-        },
         {
             name: 'reservationState',
             type: 'string' as const,

@@ -1,7 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { RequestContext } from '@vendure/core';
 
-import { assertWithinCeiling, ceilingFor, totalDaysUntil } from '../../reservation-days-ceiling';
+import {
+    assertExtensionWithinCeiling,
+    assertWithinCeiling,
+    ceilingFor,
+    clampToCeiling,
+    totalDaysUntil,
+} from '../../reservation-days-ceiling';
 import { ReservationDaysCeilingService } from '../../reservation-days-ceiling.service';
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -9,14 +15,14 @@ const ctx = {} as RequestContext;
 
 describe('ceilingFor', () => {
     it('defaults to 180 days for prepayment and 14 for deferred payment', () => {
-        expect(ceilingFor(null, false)).toEqual({ terms: 'prepayment', days: 180 });
-        expect(ceilingFor(null, true)).toEqual({ terms: 'deferred', days: 14 });
+        expect(ceilingFor(null, true)).toEqual({ terms: 'prepayment', days: 180 });
+        expect(ceilingFor(null, false)).toEqual({ terms: 'deferred', days: 14 });
     });
 
     it('uses the branch settings when present', () => {
         const settings = { prepaymentMaxReservationDays: 90, deferredMaxReservationDays: 7 };
-        expect(ceilingFor(settings, false).days).toBe(90);
-        expect(ceilingFor(settings, true).days).toBe(7);
+        expect(ceilingFor(settings, true).days).toBe(90);
+        expect(ceilingFor(settings, false).days).toBe(7);
     });
 });
 
@@ -31,6 +37,31 @@ describe('assertWithinCeiling', () => {
     });
 });
 
+describe('assertExtensionWithinCeiling', () => {
+    const deferred = { terms: 'deferred', days: 14 } as const;
+
+    it('refuses past the ceiling with a code and a pointer to the approvals route', () => {
+        expect(() => assertExtensionWithinCeiling(14, deferred)).not.toThrow();
+        try {
+            assertExtensionWithinCeiling(15, deferred);
+            expect.unreachable();
+        } catch (error) {
+            const e = error as { message: string; extensions: Record<string, unknown> };
+            expect(e.extensions).toMatchObject({ code: 'RESERVATION_CEILING_EXCEEDED' });
+            expect(e.message).toMatch(/approvals service/);
+        }
+    });
+});
+
+describe('clampToCeiling', () => {
+    it('cuts an automatic TTL to the ceiling and leaves a shorter one', () => {
+        const deferred = { terms: 'deferred', days: 14 } as const;
+        expect(clampToCeiling(30, deferred)).toBe(14);
+        expect(clampToCeiling(14, deferred)).toBe(14);
+        expect(clampToCeiling(3, deferred)).toBe(3);
+    });
+});
+
 describe('totalDaysUntil', () => {
     it('counts from the original reservation and rounds away stamp drift', () => {
         const created = new Date('2026-01-01T00:00:00Z');
@@ -42,7 +73,7 @@ describe('totalDaysUntil', () => {
 
 describe('ReservationDaysCeilingService', () => {
     function build(options: {
-        counterparty: { creditLimit: number; paymentDelayDays: number } | null;
+        prepaid: boolean;
         settings?: unknown;
         rows?: Array<{ createdAt: Date; expiresAt: Date }>;
     }): ReservationDaysCeilingService {
@@ -53,54 +84,42 @@ describe('ReservationDaysCeilingService', () => {
         };
         return new ReservationDaysCeilingService(
             { getRepository: () => repo } as never,
-            { getForCustomer: async () => options.counterparty } as never,
+            { isPrepaid: async () => options.prepaid } as never,
             { resolveEffective: async () => options.settings ?? null } as never,
         );
     }
 
-    const order = { customerId: 'c1', customFields: { branchId: 'branch-a' } } as never;
-    const prepaid = { creditLimit: 0, paymentDelayDays: 0 };
-    const credit = { creditLimit: 1000, paymentDelayDays: 5 };
+    const order = { id: 'order-1', customFields: { branchId: 'branch-a' } } as never;
 
-    it('judges a no-limit buyer as prepayment and a limit-and-delay buyer as deferred', async () => {
-        await expect(
-            build({ counterparty: prepaid }).assertReservable(ctx, order, 180),
-        ).resolves.toBeUndefined();
-        await expect(
-            build({ counterparty: prepaid }).assertReservable(ctx, order, 181),
-        ).rejects.toThrow('180 days');
-        await expect(
-            build({ counterparty: credit }).assertReservable(ctx, order, 14),
-        ).resolves.toBeUndefined();
-        await expect(
-            build({ counterparty: credit }).assertReservable(ctx, order, 15),
-        ).rejects.toThrow('14 days');
+    it('allows 180 days for a prepaid order and refuses 181', async () => {
+        const service = build({ prepaid: true });
+        await expect(service.assertReservable(ctx, order, 180)).resolves.toBeUndefined();
+        await expect(service.assertReservable(ctx, order, 181)).rejects.toThrow('180 days');
     });
 
-    it('a limit without a payment delay is still prepayment', async () => {
-        const half = { creditLimit: 1000, paymentDelayDays: 0 };
-        await expect(
-            build({ counterparty: half }).assertReservable(ctx, order, 100),
-        ).resolves.toBeUndefined();
+    it('allows 14 days for a not prepaid order and refuses 15', async () => {
+        const service = build({ prepaid: false });
+        await expect(service.assertReservable(ctx, order, 14)).resolves.toBeUndefined();
+        await expect(service.assertReservable(ctx, order, 15)).rejects.toThrow('14 days');
     });
 
-    it('applies the stricter deferred ceiling when the order has no counterparty', async () => {
-        await expect(
-            build({ counterparty: null }).assertReservable(ctx, order, 15),
-        ).rejects.toThrow('14 days');
+    it('cuts an automatic TTL by the order state, not by who reserves', async () => {
+        expect(await build({ prepaid: false }).clampDays(ctx, order, 30)).toBe(14);
+        expect(await build({ prepaid: true }).clampDays(ctx, order, 30)).toBe(30);
+        expect(await build({ prepaid: true }).clampDays(ctx, order, 200)).toBe(180);
     });
 
     it('takes the ceiling from the branch settings', async () => {
         const settings = { deferredMaxReservationDays: 7 };
         await expect(
-            build({ counterparty: credit, settings }).assertReservable(ctx, order, 8),
+            build({ prepaid: false, settings }).assertReservable(ctx, order, 8),
         ).rejects.toThrow('7 days');
     });
 
     it('checks an extension against the total from the original reservation', async () => {
         const created = new Date('2026-01-01T00:00:00Z');
         const rows = [{ createdAt: created, expiresAt: new Date(created.getTime() + 10 * DAY) }];
-        const service = build({ counterparty: credit, rows });
+        const service = build({ prepaid: false, rows });
         await expect(service.assertExtendable(ctx, 'order-1', 4)).resolves.toBeUndefined();
         await expect(service.assertExtendable(ctx, 'order-1', 5)).rejects.toThrow('requested 15');
     });
@@ -112,7 +131,7 @@ describe('ReservationDaysCeilingService', () => {
             { createdAt: created, expiresAt: new Date(created.getTime() + 12 * DAY) },
         ];
         await expect(
-            build({ counterparty: credit, rows }).assertExtendable(ctx, 'order-1', 3),
+            build({ prepaid: false, rows }).assertExtendable(ctx, 'order-1', 3),
         ).rejects.toThrow('14 days');
     });
 });

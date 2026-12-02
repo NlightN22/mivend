@@ -110,7 +110,10 @@ describe('ReservationService', () => {
     let counterpartyService: { getForCustomer: ReturnType<typeof vi.fn> };
     let contractService: { resolveOrderContract: ReturnType<typeof vi.fn> };
     let orderChecks: { isHeld: ReturnType<typeof vi.fn> };
-    let ceilings: { assertReservable: ReturnType<typeof vi.fn> };
+    let ceilings: {
+        assertReservable: ReturnType<typeof vi.fn>;
+        clampDays: ReturnType<typeof vi.fn>;
+    };
     let service: ReservationService;
     const ctx = { activeUserId: 'user-1' } as unknown as RequestContext;
 
@@ -180,7 +183,10 @@ describe('ReservationService', () => {
         };
         productExternalIds = { 'product-1': 'ext-product-1', 'product-2': 'ext-product-2' };
         orderChecks = { isHeld: vi.fn(async () => false) };
-        ceilings = { assertReservable: vi.fn(async () => undefined) };
+        ceilings = {
+            assertReservable: vi.fn(async () => undefined),
+            clampDays: vi.fn(async (_c: unknown, _o: unknown, days: number) => Math.min(days, 14)),
+        };
         service = new ReservationService(
             connection as unknown as TransactionalConnection,
             eventBus as unknown as EventBus,
@@ -306,11 +312,38 @@ describe('ReservationService', () => {
             expect(eventBus.publish).not.toHaveBeenCalled();
         });
 
-        it('does not apply the staff ceiling to system TTLs of automatic triggers', async () => {
-            ceilings.assertReservable.mockRejectedValue(new Error('cannot exceed 14 days'));
-            await service.reserveOrder(ctx, 'order-1', 30, 'auto-trust-rule');
+        const heldDays = (): number => {
+            const row = reservationRepo.create.mock.calls[0][0] as {
+                reservedAt: Date;
+                expiresAt: Date;
+            };
+            return Math.round((row.expiresAt.getTime() - row.reservedAt.getTime()) / 86_400_000);
+        };
+
+        it.each(['auto-trust-rule', 'auto-prepaid'] as const)(
+            'cuts the %s TTL to the ceiling instead of refusing',
+            async trigger => {
+                await service.reserveOrder(ctx, 'order-1', 30, trigger);
+                expect(ceilings.assertReservable).not.toHaveBeenCalled();
+                expect(ceilings.clampDays).toHaveBeenCalledWith(
+                    expect.anything(),
+                    expect.anything(),
+                    30,
+                );
+                expect(heldDays()).toBe(14);
+            },
+        );
+
+        it('keeps a TTL under the ceiling as it is', async () => {
+            await service.reserveOrder(ctx, 'order-1', 3, 'auto-trust-rule');
+            expect(heldDays()).toBe(3);
+        });
+
+        it('leaves the external-approval TTL alone', async () => {
+            await service.reserveOrder(ctx, 'order-1', 3, 'external-approval');
             expect(ceilings.assertReservable).not.toHaveBeenCalled();
-            expect(reservationRepo.save).toHaveBeenCalled();
+            expect(ceilings.clampDays).not.toHaveBeenCalled();
+            expect(heldDays()).toBe(3);
         });
 
         it('locks the stock levels of all lines in one ordered statement before picking locations', async () => {

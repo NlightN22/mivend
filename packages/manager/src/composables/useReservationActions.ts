@@ -16,6 +16,9 @@ function approvalBlockMessage(e: unknown): string | null {
     if (!(e instanceof AdminApiError)) return null;
     if (e.code === 'APPROVAL_PENDING') return tr('orderDetail.reservation.approvalPending');
     if (e.code === 'APPROVAL_NOT_PASSED') return tr('orderDetail.reservation.approvalNotPassed');
+    if (e.code === 'RESERVATION_CEILING_EXCEEDED') {
+        return tr('orderDetail.reservation.ceilingExceeded');
+    }
     return null;
 }
 

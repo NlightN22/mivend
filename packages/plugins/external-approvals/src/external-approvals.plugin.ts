@@ -62,6 +62,7 @@ import { FloorFactsService } from './floor-facts.service';
 import { OrderCreditGuardService } from './order-credit-guard.service';
 import { OrderDiscountGuardService } from './order-discount-guard.service';
 import { OrderFloorGuardService } from './order-floor-guard.service';
+import { OrderPrepaidAdapter } from './order-prepaid.adapter';
 import { OrderPaymentGuardService } from './order-payment-guard.service';
 import { ExternalApprovalRequestService } from './external-approval-request.service';
 import { OrderApprovalFlowListener } from './order-approval-flow.listener';
@@ -146,6 +147,7 @@ declare module '@vendure/core' {
         DiscountApprovalKind,
         OrderDiscountGuardService,
         OrderPaymentGuardService,
+        OrderPrepaidAdapter,
         OrderCreditGuardService,
         {
             provide: APPROVAL_KINDS,

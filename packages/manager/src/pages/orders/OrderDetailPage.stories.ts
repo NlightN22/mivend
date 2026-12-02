@@ -28,7 +28,7 @@ function mockOrderDetailData(erpPaidAmount: number | null = null): void {
                     subTotalWithTax: 400000,
                     shippingWithTax: 50000,
                     totalWithTax: 450000,
-                    customFields: { reservationDays: 7, erpPaidAmount },
+                    customFields: { erpPaidAmount },
                     shippingLines: [{ shippingMethod: { code: 'pickup' } }],
                     lines: [
                         {

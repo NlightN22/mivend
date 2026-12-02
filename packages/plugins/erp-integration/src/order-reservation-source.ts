@@ -33,7 +33,9 @@ export class OrderReservationSource {
         if (reservations.length === 0) {
             return {
                 warehouseId: await this.fallbackWarehouse(ctx, order.customFields?.branchId),
-                reserveUntil: new Date(Date.now() + this.reservationDays(order) * DAY_MS),
+                reserveUntil: new Date(
+                    Date.now() + this.settings.defaultReservationDays() * DAY_MS,
+                ),
             };
         }
         // The earliest deadline: the ERP must never keep a reserve past ours.
@@ -57,11 +59,6 @@ export class OrderReservationSource {
             ([idA, qtyA], [idB, qtyB]) => qtyB - qtyA || (idA < idB ? -1 : 1),
         )[0];
         return { warehouseId: best?.[0] ?? null, reserveUntil };
-    }
-
-    private reservationDays(order: Order): number {
-        const days = order.customFields?.reservationDays;
-        return days && days > 0 ? days : this.settings.defaultReservationDays();
     }
 
     private async fallbackWarehouse(

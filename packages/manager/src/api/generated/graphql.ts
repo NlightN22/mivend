@@ -7479,7 +7479,6 @@ export type OrderCustomFields = {
     paymentStatus: Maybe<Scalars['String']['output']>;
     pendingCounterpartyErpId: Maybe<Scalars['String']['output']>;
     placedByAdministratorId: Maybe<Scalars['String']['output']>;
-    reservationDays: Maybe<Scalars['Int']['output']>;
     reservationFailedAt: Maybe<Scalars['DateTime']['output']>;
     reservationFailureDetail: Maybe<Scalars['String']['output']>;
     reservationFailureReason: Maybe<Scalars['String']['output']>;
@@ -7554,7 +7553,6 @@ export type OrderFilterParameter = {
     paymentStatus?: InputMaybe<StringOperators>;
     pendingCounterpartyErpId?: InputMaybe<StringOperators>;
     placedByAdministratorId?: InputMaybe<StringOperators>;
-    reservationDays?: InputMaybe<NumberOperators>;
     reservationFailedAt?: InputMaybe<DateOperators>;
     reservationFailureDetail?: InputMaybe<StringOperators>;
     reservationFailureReason?: InputMaybe<StringOperators>;
@@ -7963,7 +7961,6 @@ export type OrderSortParameter = {
     paymentStatus?: InputMaybe<SortOrder>;
     pendingCounterpartyErpId?: InputMaybe<SortOrder>;
     placedByAdministratorId?: InputMaybe<SortOrder>;
-    reservationDays?: InputMaybe<SortOrder>;
     reservationFailedAt?: InputMaybe<SortOrder>;
     reservationFailureDetail?: InputMaybe<SortOrder>;
     reservationFailureReason?: InputMaybe<SortOrder>;
@@ -16502,7 +16499,6 @@ export type OrderDetailQuery = {
                 metadata: any | null;
             }> | null;
             customFields: {
-                reservationDays: number | null;
                 reservationState: string | null;
                 branchId: string | null;
                 isExternal: boolean | null;
@@ -23105,7 +23101,6 @@ export const OrderDetailDocument = new TypedDocumentString(`
       shippingWithTax
       totalWithTax
       customFields {
-        reservationDays
         reservationState
         branchId
         isExternal

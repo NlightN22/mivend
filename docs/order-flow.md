@@ -30,17 +30,11 @@ confirmation" chip plus a first, reusable URL-sync composable
 the manager-portal-rules skill. `ReservationPanel.vue`'s confirm/release buttons are now
 gated on the `ConfirmOrder` permission in the UI too.
 
-Stage 4 is also done — `PaymentMethod.customFields.reservationTtlDays` override (falls back to
-30 days PREPAID / 7 days non-prepaid), an `OrderStateTransitionEvent` subscriber
-(`fromState === 'ArrangingPayment'` → `PaymentAuthorized`/`PaymentSettled`, mirroring Vendure's
-own `DefaultStockAllocationStrategy` guard) auto-reserves PREPAID orders via the same
-`reserveOrder()`. Manual path's stale TTL default corrected 3→7 days to match. Prepaid
+Stage 4 is also done (superseded since: the per-method TTL override and `paymentClassification` were replaced by the
+placement route, durations are in `docs/reservation-policy.md`). Prepaid
 reservations that expire without release are never silently freed — flagged once via
 `Reservation.interventionFlaggedAt` + `Logger.warn` (a real notifications surface is tracked as
-[#42](https://github.com/NlightN22/mivend/issues/42), not built here). Note:
-`online-stub`/`offline-terms` still need `paymentClassification` set via the native Admin UI
-(port 3000) before auto-reserve actually distinguishes prepaid orders — until then all orders
-correctly-but-unhelpfully enter the manual confirmation queue.
+[#42](https://github.com/NlightN22/mivend/issues/42), not built here).
 
 Stages 5–6 are also done:
 
@@ -89,7 +83,7 @@ doc — no work started, none planned until real usage data exists.
   "awaiting confirmation." Orders use Vendure's standard states.
 - **"Confirm" only exists as a manual staff action**: `ReservationService.confirmOrder`
   (`packages/plugins/reservation/src/reservation.service.ts`) creates one `Reservation` row
-  per order line (soft stock hold, TTL = `reservationDays`). It does **not** transition
+  per order line (a hold with a TTL, see `docs/reservation-policy.md`). It does **not** transition
   `Order.state`, and it does **not** touch Vendure's own `stockAllocated` — the two
   mechanisms currently have no defined relationship, which is a real gap (see "Two-stage
   reservation model" below).
@@ -269,7 +263,7 @@ Two concurrent reserves of one stock never over-reserve: the second gets only wh
 - **ERP payload:** it always carries the full ordered quantity of every line. The order-level `warehouseId`
   is the warehouse holding the most reserved quantity (ties by id); an order with no row uses the ERP id of
   the first stock location of its branch; with none the send is skipped (`order has no warehouse for the ERP`).
-  `reserveUntil` is the earliest row deadline, or now plus the order's `reservationDays` when there is no row.
+  `reserveUntil` is the earliest row deadline, or now plus `defaultReservationDays` when there is no row.
 - **Known gaps:** the ERP's own reserve is visible only through `erpAvailableQuantity`; the reserve-deadline
   sweeps work on rows, so an order with no row is not cancelled at its deadline by mivend. Line edits
   happen before the send and do not depend on the reserved quantity. `INSUFFICIENT_STOCK` stays in the
@@ -281,7 +275,7 @@ Two concurrent reserves of one stock never over-reserve: the second gets only wh
 ### Soft reservation while an order waits for approval (#437)
 
 An order whose `approvalState` is `AWAITING_APPROVAL` or `NEEDS_MANAGER_DECISION` holds its free stock internally
-for `softReservationMinutes` (plugin option, default 60), so another customer cannot buy the same stock meanwhile.
+for `softReservationMinutes` (plugin option, default 60 = 1 hour), so another customer cannot buy the same stock meanwhile.
 
 - **What is held:** the same per-line `min(ordered, free)` as the real reserve, written as `Reservation` rows with
   `status = 'soft'` (`creationMethod = 'soft-hold'`) right after the approval request is created. The order's
@@ -294,29 +288,12 @@ for `softReservationMinutes` (plugin option, default 60), so another customer ca
   cancel, a line or delivery edit (the approval flow creates a fresh hold), or expiry (the sweep flips due rows to
   `expired`, no side effects). A failed soft hold is logged and never fails the approval request.
 
-### Longest reservation staff may set (#437)
+### Durations and the ceiling
 
-A person types the days in `confirmOrder` (and the confirm form) and in `extendOrderReservation`; both are capped by a
-ceiling in branch settings, by the order's payment terms: `BranchSettings.prepaymentMaxReservationDays` (default 180) for
-prepayment, `deferredMaxReservationDays` (default 14) for deferred payment. Terms are the counterparty's, the same rule as
-the credit assessment (`isLimitControlled`: a credit limit and payment delay days together mean deferred, else prepayment; an
-order with no counterparty gets the stricter deferred ceiling). Settings come from `BranchSettingsService.resolveEffective`,
-defaults when none. Confirm is checked against the typed days; extend against the total from the original reservation
-(`expiresAt` + added days - `createdAt`, every active row). A breach is a `UserInputError` carrying the ceiling. System TTLs
-(card paid 30 days, `prepaymentReserveDays`, `defaultReservationDays`) are not staff input and are not capped. The manager
-card shows the ceiling as a hint next to the days field (`orderReservationCeiling`).
-
-Known: the ceiling does not apply to the automatic reserves (their days are system TTLs, a card-paid order gets 30 days), so extending such an order for a deferred-terms customer is always refused (30 days is already above the 14 day ceiling).
-
-### TTL (decided)
-
-Defaults: **30 days for prepaid** (card, `after-payment` route), **3 days for non-prepaid** (credit
-terms, manual confirmation, auto-reserve), `BranchSettings.prepaymentReserveDays` for prepayment orders.
-The non-prepaid default is the `ReservationPlugin.init({ defaultReservationDays })` option (read through
-`ReservationSettings.defaultReservationDays()`, never the constant); it also seeds `Order.customFields.reservationDays`, which
-staff can change per order before confirming. The ERP-rejection release timeout is a separate option,
-`rejectedOrderReleaseDays` (default 3), read through `ReservationSettings.rejectedOrderReleaseDays()`.
-Per-channel/per-customer-segment overrides are not needed for stage 1.
+Kinds, durations, the 14/180 day ceiling by prepaid state, and what is checked where: `docs/reservation-policy.md`. The
+non-prepaid default is the `ReservationPlugin.init({ defaultReservationDays })` option (3 days, read through
+`ReservationSettings.defaultReservationDays()`, never the constant). The ERP-rejection release timeout is a separate option,
+`rejectedOrderReleaseDays` (default 3). Per-channel/per-customer-segment overrides are not needed for stage 1.
 
 **On expiry**:
 
@@ -655,8 +632,7 @@ qty/location context, so the manager-portal UI can show exactly what's wrong per
 
 - Payment classification and the per-method TTL override were replaced by the placement route
   (#222 stage 2a, see above); the per-method custom fields no longer exist.
-- TTL: 30 days (card paid) / 3 days (credit terms, was 7 until 2026-10) / `prepaymentReserveDays` (default 3, branch
-  setting) for prepayment orders.
+- TTL: see `docs/reservation-policy.md` (kinds, durations, ceiling by prepaid state).
 - `safetyStock`: not needed — dropped from the ATP formula.
 - Audit: reuse Vendure's `HistoryEntry`/`ReadEntityHistory` — no new audit table.
 - `multiplicity` data: will arrive correctly once the ERP integration is live; current seed data

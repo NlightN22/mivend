@@ -22,7 +22,6 @@ query OrderDetail($code: String!) {
             shippingWithTax
             totalWithTax
             customFields {
-                reservationDays
                 reservationState
                 branchId
                 isExternal

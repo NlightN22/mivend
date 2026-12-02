@@ -248,7 +248,7 @@ page from.
 
 ## Domain decisions
 
-**Reservation:** soft reservation per warehouse. Default TTL is configurable; managers can extend up to a configured maximum without additional approval. Auto-release on expiry.
+**Reservation:** soft reservation per warehouse. Default TTL is configurable; the longest reservation is a ceiling by prepaid state (`docs/reservation-policy.md`); an extension past it needs an approval. Auto-release on expiry.
 
 **Pricing:** multiple price types per customer (e.g. wholesale, special). Price type is assigned per customer and resolved at order time. Discount rules (facet + time-window %) apply on top. See `docs/pricing.md` for the full resolution flow, from ERP import through catalog display to the price actually charged on an order.
 

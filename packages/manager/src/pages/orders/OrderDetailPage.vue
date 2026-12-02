@@ -45,12 +45,12 @@ const { consequences } = useFindingConsequences(
 const counterpartyId = computed(() => order.value?.counterparty?.id ?? null);
 const kpiData = useCustomerKpiData(counterpartyId);
 
-// Mirrors DEFAULT_RESERVATION_DAYS in packages/plugins/reservation/src/types.ts; the form's value until the order loads.
-const FALLBACK_RESERVATION_DAYS = 3;
+// The staff form's starting value; the server enforces the ceiling.
+const DEFAULT_CONFIRM_DAYS = 3;
 const reservation = useReservationActions({
     orderId: () => orderId.value,
     reservations,
-    defaultDays: () => order.value?.customFields.reservationDays ?? FALLBACK_RESERVATION_DAYS,
+    defaultDays: () => DEFAULT_CONFIRM_DAYS,
     onChanged: () => void data.reload(),
 });
 const editable = computed(

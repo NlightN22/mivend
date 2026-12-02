@@ -123,9 +123,12 @@ export class ReservationService {
                     if (order.state === 'Cancelled') {
                         throw new OrderNotEligibleError('Order is cancelled');
                     }
-                    // Only the days a person types; system TTLs (card paid, defaults) come from settings.
+                    // A person's days are refused above the ceiling; an automatic TTL is cut to it (external-approval keeps its own).
+                    let days = reservationDays;
                     if (trigger === 'manual') {
                         await this.ceilings.assertReservable(txCtx, order, reservationDays);
+                    } else if (trigger === 'auto-prepaid' || trigger === 'auto-trust-rule') {
+                        days = await this.ceilings.clampDays(txCtx, order, reservationDays);
                     }
                     // RESERVED without active rows is an order that got no stock: it must not grab stock after its send.
                     if (order.customFields?.reservationState === 'RESERVED') return [];
@@ -187,7 +190,7 @@ export class ReservationService {
                         txCtx,
                         order,
                         candidateLocationIds,
-                        { branchId, reservationDays, trigger, administratorId },
+                        { branchId, reservationDays: days, trigger, administratorId },
                     );
 
                     const saved = await reservationRepo.save(rows);

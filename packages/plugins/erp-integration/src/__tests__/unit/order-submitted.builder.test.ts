@@ -30,7 +30,6 @@ function makeOrder(
         tradingPointId?: string;
         deliveryAddress?: string;
         branchId?: string;
-        reservationDays?: number | null;
     } = {
         selectedContractId: 'contract-1',
     },
@@ -47,7 +46,6 @@ function makeOrder(
         tradingPointId?: string;
         deliveryAddress?: string;
         branchId?: string;
-        reservationDays?: number | null;
     };
     shippingLines: Array<{ shippingMethod: { code: string } }>;
     lines: TestLine[];
@@ -751,14 +749,14 @@ describe('OrderSubmittedBuilder', () => {
         expect(result.kind).toBe('send');
     });
 
-    it('an order with no reservation row is sent from the first branch warehouse, held for its reservation days', async () => {
+    it('an order with no reservation row is sent from the first branch warehouse, held for the default reservation days', async () => {
         vi.useFakeTimers();
         vi.setSystemTime(new Date('2026-10-01T00:00:00.000Z'));
         try {
             const builder = makeBuilder({
                 order: makeOrder(
                     [{ id: 'line-1', quantity: 1, productVariant: { productId: 'variant-1' } }],
-                    { selectedContractId: 'contract-1', branchId: 'branch-a', reservationDays: 5 },
+                    { selectedContractId: 'contract-1', branchId: 'branch-a' },
                 ),
                 reservations: [],
                 branchLocationIds: ['location-1', 'location-2'],
@@ -772,35 +770,8 @@ describe('OrderSubmittedBuilder', () => {
 
             expect(result.events[0].payload).toMatchObject({
                 warehouseId: 'wh-1',
-                reserveUntil: '2026-10-06T00:00:00.000Z',
+                reserveUntil: '2026-10-04T00:00:00.000Z',
             });
-        } finally {
-            vi.useRealTimers();
-        }
-    });
-
-    it('an unreserved order without a reservation-days value uses the default', async () => {
-        vi.useFakeTimers();
-        vi.setSystemTime(new Date('2026-10-01T00:00:00.000Z'));
-        try {
-            const builder = makeBuilder({
-                order: makeOrder(
-                    [{ id: 'line-1', quantity: 1, productVariant: { productId: 'variant-1' } }],
-                    { selectedContractId: 'contract-1', branchId: 'branch-a' },
-                ),
-                reservations: [],
-                branchLocationIds: ['location-1'],
-                warehouseErpIdByLocationId: { 'location-1': 'wh-1' },
-                productExternalIds: { 'variant-1': 'product-1' },
-                counterparty: { erpId: 'counterparty-1' },
-                priceType: null,
-            });
-
-            const result = (await build(builder)) as Extract<OutboundBuildResult, { kind: 'send' }>;
-
-            expect((result.events[0].payload as { reserveUntil: string }).reserveUntil).toBe(
-                '2026-10-04T00:00:00.000Z',
-            );
         } finally {
             vi.useRealTimers();
         }

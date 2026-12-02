@@ -18,8 +18,6 @@ class TestOrder {
     @PrimaryGeneratedColumn() id!: number;
     @Column({ type: 'varchar', default: 'ArrangingPayment' }) state!: string;
     @Column({ name: 'orderPlacedAt', type: 'timestamp', nullable: true }) placedAt!: Date | null;
-    @Column({ name: 'customFieldsReservationdays', type: 'int', nullable: true })
-    days!: number | null;
     @Column({ name: 'customFieldsReservationstate', type: 'varchar' })
     reservationState!: string;
     @Column({ name: 'customFieldsApprovalstate', type: 'varchar', nullable: true })
@@ -119,19 +117,15 @@ afterAll(async () => {
 });
 
 describe('held order expiry', () => {
-    it('cancels a past-deadline held order once; own days win over the default; a repeat sweep is a no-op', async () => {
+    it('cancels a past-deadline held order once; a repeat sweep is a no-op', async () => {
         const late = await held(4);
         const fresh = await held(2);
-        const longer = await held(4, { days: 10 });
-        const shorter = await held(2, { days: 1 });
 
-        expect((await service.expireDue()).cancelled).toBe(2);
+        expect((await service.expireDue()).cancelled).toBe(1);
         expect((await service.expireDue()).cancelled).toBe(0);
 
         expect(await stateOf(late.id)).toBe('Cancelled');
-        expect(await stateOf(shorter.id)).toBe('Cancelled');
         expect(await stateOf(fresh.id)).toBe('ArrangingPayment');
-        expect(await stateOf(longer.id)).toBe('ArrangingPayment');
     });
 
     it('leaves excluded orders alone', async () => {

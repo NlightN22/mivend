@@ -75,6 +75,14 @@ describe('OrderPaymentGuardService', () => {
         expect(await guard({ limitControlled: false }).blocksSend(ctx, 1)).toBe(false);
     });
 
+    it('is prepaid when settled payments cover the total, whatever the customer terms', async () => {
+        settled = '999';
+        expect(await guard({ limitControlled: true }).isPrepaid(ctx, 1)).toBe(false);
+        settled = '1000';
+        expect(await guard({ limitControlled: true }).isPrepaid(ctx, 1)).toBe(true);
+        expect(await guard(null, null).isPrepaid(ctx, 1)).toBe(false);
+    });
+
     it('does not touch a customer with a limit and a payment delay', async () => {
         settled = '0';
         expect(await guard({ limitControlled: true }).blocksSend(ctx, 1)).toBe(false);

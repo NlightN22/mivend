@@ -971,7 +971,7 @@ is exposed as `DeferredCreditAssessment.allowExceedingCreditLimit`; the storefro
 - Prepayment reserve: `BranchSettings.prepaymentReserveDays` (default 3, manager portal Branch settings -> Credit) is
   copied into `placement.reserveDays` at placement and becomes the reservation TTL, so it reaches the ERP as
   `reserveUntil`; expiry is the standard #194 auto-cancel. Orders on credit terms keep the non-prepaid default (3 days), paid card
-  orders 30 days.
+  orders 30 days; every automatic TTL is cut to the ceiling of `docs/reservation-policy.md`.
 - Vendure places an order only on an `Authorized` payment, so cash and bank transfer stay `Authorized` at placement
   (meaning "obligation accepted"); `Settled` is the payment fact. The previous `paymentClassification` /
   `reservationTtlDays` PaymentMethod fields are removed (columns dropped by the migration).

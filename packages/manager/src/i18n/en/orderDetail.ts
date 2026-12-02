@@ -57,6 +57,8 @@ export default {
             'The order is waiting for an external approval and cannot be confirmed yet.',
         approvalNotPassed:
             'The external approval did not pass. Change the order or cancel it; it cannot be confirmed by hand.',
+        ceilingExceeded:
+            'The reservation cannot be extended past the limit for this order. A longer extension needs an approval, which is requested through the approvals service.',
         extendFailed: 'Could not extend the reservation',
         releaseFailed: 'Could not release the reservation',
     },

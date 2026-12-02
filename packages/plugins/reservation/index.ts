@@ -44,6 +44,8 @@ export type {
 } from './src/order-cancel-result.service';
 export { OrderCancellationPortRegistry } from './src/order-cancellation.port';
 export type { OrderCancellationPort, CancelRequestSubject } from './src/order-cancellation.port';
+export { OrderPrepaidPortRegistry } from './src/order-prepaid.port';
+export type { OrderPrepaidPort } from './src/order-prepaid.port';
 export type { CancelSubmission } from './src/order-cancellation.decision';
 export { OrderChecksService } from './src/order-checks.service';
 export { OrderCheckStaleService } from './src/order-check-stale.service';

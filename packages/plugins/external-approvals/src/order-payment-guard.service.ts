@@ -15,6 +15,24 @@ export class OrderPaymentGuardService {
         private readonly assessment: DeferredCreditAssessmentService,
     ) {}
 
+    async isPrepaid(ctx: RequestContext, orderId: number | string): Promise<boolean> {
+        const order = await this.connection
+            .getRepository(ctx, Order)
+            .findOne({ where: { id: orderId } });
+        return order ? this.settledCoversTotal(ctx, order) : false;
+    }
+
+    private async settledCoversTotal(ctx: RequestContext, order: Order): Promise<boolean> {
+        const [row] = await ctxQuery<Array<{ settled: string }>>(
+            this.connection,
+            ctx,
+            `SELECT COALESCE(SUM(amount), 0) AS settled FROM payment
+              WHERE "orderId" = $1 AND state = 'Settled'`,
+            [order.id],
+        );
+        return Number(row?.settled ?? 0) >= order.totalWithTax;
+    }
+
     async blocksSend(ctx: RequestContext, orderId: number | string): Promise<boolean> {
         const order = await this.connection
             .getRepository(ctx, Order)
@@ -23,14 +41,7 @@ export class OrderPaymentGuardService {
         const terms = await this.assessment.assess(ctx, order);
         // No counterparty: the builder skips such an order right after the guards (no Counterparty / no customer).
         if (!terms || terms.limitControlled) return false;
-        const [row] = await ctxQuery<Array<{ settled: string }>>(
-            this.connection,
-            ctx,
-            `SELECT COALESCE(SUM(amount), 0) AS settled FROM payment
-              WHERE "orderId" = $1 AND state = 'Settled'`,
-            [orderId],
-        );
-        if (Number(row?.settled ?? 0) >= order.totalWithTax) return false;
+        if (await this.settledCoversTotal(ctx, order)) return false;
         const [latest] = await ctxQuery<
             Array<{
                 outcome: string | null;

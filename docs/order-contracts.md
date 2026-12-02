@@ -330,8 +330,8 @@ end, cancelled or shipped; posting it never refuses and silently does nothing fo
 
 An order held at placement in the confirmation queue (`reservationState` `AWAITING_CONFIRMATION`, no reservation row ever)
 would wait for staff indefinitely. `HeldOrderExpiryService` (plugin-reservation, a step of the `reservation-expiry`
-task, no new setting) gives it the reserve validity period counted from placement (`orderPlacedAt` plus the order's
-`reservationDays`, default `defaultReservationDays`) and cancels it through `OrderCancellationService` with the reason
+task, no new setting) gives it the reserve validity period counted from placement (`orderPlacedAt` plus
+`defaultReservationDays`) and cancels it through `OrderCancellationService` with the reason
 `held-order-expired` and `requestRegistered: false`. The sweep skips orders with any reservation, a settled payment, an
 ERP id, an ERP-owned order and `approvalState` `AWAITING_APPROVAL` (any other approval state does not protect the
 order). The due condition is re-checked under the cancel locks (`CancelOptions.stillDue`), so a staff confirmation that
@@ -508,8 +508,7 @@ with a point; otherwise it is a pickup and carries neither.
   a point without an ERP id is never sent anywhere. A courier order to such a point is skipped the same way, with the
   reason `trading point not confirmed by the ERP yet`, and the same `delivery.freight-trading-point` error finding. The
   periodic `HeldSendRedriveService` sweep rebuilds the row once the point has an ERP id. Pickup orders are unaffected.
-  Such a waiting order has the same validity period as a reservation: the order's `customFields.reservationDays`
-  (default `defaultReservationDays`), counted from placement (`orderPlacedAt`). Staff either get the point confirmed or
+  Such a waiting order has the same validity period as a reservation: `defaultReservationDays`, counted from placement (`orderPlacedAt`). Staff either get the point confirmed or
   switch the order to pickup with `setOrderDelivery` before it ends. Past the deadline `PointConfirmationExpiryService`
   (a step of the held-send re-drive task, only for skipped rows with the unconfirmed-point reason, not other held
   sends) cancels the order through `OrderCancellationService` with the reason `point-confirmation-expired`. When the

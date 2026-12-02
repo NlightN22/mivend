@@ -2,36 +2,42 @@ import { Injectable } from '@nestjs/common';
 import { ID } from '@vendure/common/lib/shared-types';
 import { Order, RequestContext, TransactionalConnection, UserInputError } from '@vendure/core';
 import { BranchSettingsService } from '@mivend/plugin-access-control';
-import { CounterpartyService } from '@mivend/plugin-counterparty';
-import { findBounded, isLimitControlled } from 'shared';
+import { findBounded } from 'shared';
 
 import { Reservation } from './entities/reservation.entity';
-import { assertWithinCeiling, ceilingFor, totalDaysUntil } from './reservation-days-ceiling';
+import { OrderPrepaidPortRegistry } from './order-prepaid.port';
+import {
+    assertExtensionWithinCeiling,
+    assertWithinCeiling,
+    ceilingFor,
+    clampToCeiling,
+    totalDaysUntil,
+} from './reservation-days-ceiling';
 import type { ReservationCeiling } from './reservation-days-ceiling';
 
-// The longest reservation staff may set, by the order's payment terms and its branch settings (#437).
+// The longest any reservation may last: by whether the order is prepaid and its branch settings (docs/reservation-policy.md).
 @Injectable()
 export class ReservationDaysCeilingService {
     constructor(
         private connection: TransactionalConnection,
-        private counterparties: CounterpartyService,
+        private prepaid: OrderPrepaidPortRegistry,
         private branchSettings: BranchSettingsService,
     ) {}
 
-    // An order with no counterparty has no limit control, so the stricter deferred ceiling applies.
     async forOrder(ctx: RequestContext, order: Order): Promise<ReservationCeiling> {
-        const counterparty = order.customerId
-            ? await this.counterparties.getForCustomer(ctx, order.customerId)
-            : null;
         const settings = await this.branchSettings.resolveEffective(
             ctx,
             order.customFields?.branchId ?? null,
         );
-        return ceilingFor(settings, counterparty ? isLimitControlled(counterparty) : true);
+        return ceilingFor(settings, await this.prepaid.isPrepaid(ctx, String(order.id)));
     }
 
     async assertReservable(ctx: RequestContext, order: Order, days: number): Promise<void> {
         assertWithinCeiling(days, await this.forOrder(ctx, order));
+    }
+
+    async clampDays(ctx: RequestContext, order: Order, days: number): Promise<number> {
+        return clampToCeiling(days, await this.forOrder(ctx, order));
     }
 
     // The total counts from the original reservation, not only the added days.
@@ -49,7 +55,7 @@ export class ReservationDaysCeilingService {
             where: { orderId: String(orderId), status: 'active' },
         });
         for (const row of rows) {
-            assertWithinCeiling(
+            assertExtensionWithinCeiling(
                 totalDaysUntil(row.createdAt, row.expiresAt, additionalDays),
                 ceiling,
             );

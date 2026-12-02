@@ -18,7 +18,7 @@ const DUE_FROM = `FROM integration_outbox x
                JOIN "order" o ON o.id::text = x.payload ->> 'orderId'
               WHERE x.event_type = 'order.confirmed' AND x.status = 'skipped' AND x.last_error = $1
                 AND o.state <> 'Cancelled'
-                AND o."orderPlacedAt" + make_interval(days => COALESCE(o."customFieldsReservationdays", $2::int)) <= now()`;
+                AND o."orderPlacedAt" + make_interval(days => $2::int) <= now()`;
 export const POINT_CONFIRMATION_EXPIRED_SOURCE = 'point-confirmation-expired';
 
 export interface WaitingOrder {

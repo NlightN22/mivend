@@ -8,6 +8,10 @@ describe('ReservationSettings', () => {
         expect(settings.rejectedOrderReleaseDays()).toBe(3);
     });
 
+    it('holds a checkout soft reserve for one hour by default', () => {
+        expect(new ReservationSettings({}).softReservationMinutes()).toBe(60);
+    });
+
     it('reads both plugin options independently', () => {
         const settings = new ReservationSettings({
             defaultReservationDays: 5,

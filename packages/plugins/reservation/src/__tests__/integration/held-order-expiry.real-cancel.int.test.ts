@@ -24,7 +24,6 @@ beforeAll(async () => {
     await h.dataSource.query(`
         ALTER TABLE reservation_test_order
             ADD COLUMN IF NOT EXISTS "orderPlacedAt" timestamp,
-            ADD COLUMN IF NOT EXISTS "customFieldsReservationdays" int,
             ADD COLUMN IF NOT EXISTS "customFieldsApprovalstate" varchar,
             ADD COLUMN IF NOT EXISTS "customFieldsIsexternal" boolean`);
     await h.dataSource.query(
