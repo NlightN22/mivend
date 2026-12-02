@@ -954,6 +954,18 @@ export const config: VendureConfig = {
                     'contact-info':
                         process.env.INTEGRATION_KAFKA_TOPIC_CONTACT_INFO ??
                         'erp.contact-info.events.v1',
+                    'property-values':
+                        process.env.INTEGRATION_KAFKA_TOPIC_PROPERTY_VALUES ??
+                        'erp.property-values.events.v1',
+                    'object-property':
+                        process.env.INTEGRATION_KAFKA_TOPIC_OBJECT_PROPERTY ??
+                        'erp.object-property.events.v1',
+                    'object-property-value':
+                        process.env.INTEGRATION_KAFKA_TOPIC_OBJECT_PROPERTY_VALUE ??
+                        'erp.object-property-value.events.v1',
+                    'multiple-property-value':
+                        process.env.INTEGRATION_KAFKA_TOPIC_MULTIPLE_PROPERTY_VALUE ??
+                        'erp.multiple-property-value.events.v1',
                 },
             },
             schemaRegistry: {
