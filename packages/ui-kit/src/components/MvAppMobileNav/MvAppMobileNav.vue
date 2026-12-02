@@ -42,6 +42,7 @@ const isMoreActive = computed(
 <template>
     <nav
         class="mv-app-mobile-nav mv-glass-liquid"
+        :style="{ '--mv-mobile-nav-count': items.length }"
         :aria-label="uiLabel('primaryMobileNav', 'Primary mobile navigation')"
     >
         <RouterLink
@@ -92,7 +93,7 @@ const isMoreActive = computed(
         bottom: 0;
         z-index: var(--mv-z-floating);
         display: grid;
-        grid-template-columns: repeat(5, minmax(0, 1fr));
+        grid-template-columns: repeat(var(--mv-mobile-nav-count, 5), minmax(0, 1fr));
         min-height: 62px;
         padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
         border-top: 1px solid var(--el-border-color);
