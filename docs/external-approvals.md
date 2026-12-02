@@ -43,7 +43,7 @@ built in `credit-request-body.ts`; the result event may carry `payload.creditTri
 Binding: an approval releases the send only while its request is the latest, not withdrawn, `credit.orderAmount` equals
 the order's current total and every control that fires now was already firing in the approved body (triggers derived
 from the stored numbers); fewer controls are covered. The overdue days and amount are not compared (they grow daily):
-a worse picture within the same controls does not re-ask, a new control or a changed total does. The sweep also
+a worse picture within the same controls does not re-ask, a new control or a changed total does. The owner accepted this: an approval covers the set of controls, not their size, so an order approved at a few overdue days can still go out after the overdue has grown into a higher level. The sweep also
 re-requests an approved order that is still waiting for the ERP and no longer fits its approval (new version).
 A term-only order whose debt was paid before the send has nothing to approve and is not held.
 
