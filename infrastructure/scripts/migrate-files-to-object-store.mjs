@@ -1,5 +1,5 @@
 // One-time copy of document PDFs and contract scans from the old volumes into the object store (#442).
-// Usage (cwd apps/server, S3_ENDPOINT and S3_FILES_* in the env):
+// Usage (cwd apps/server, S3_ENDPOINT, S3_BUCKET and the S3 key pair in the env; files bucket is S3_BUCKET-files):
 //   node migrate-files-to-object-store.mjs [--dry-run] [--documents-dir <dir>] [--contracts-dir <dir>]
 // Idempotent; never deletes or changes the source; exits 1 when any file failed.
 import { createRequire } from 'node:module';

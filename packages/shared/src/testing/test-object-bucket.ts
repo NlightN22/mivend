@@ -13,16 +13,14 @@ export interface TestObjectBucket {
     remove: () => Promise<void>;
 }
 
-// Needs the dev Garage (make up). A private bucket and key per run keep the test server's files away from every contour's bucket.
-export async function createTestObjectBucket(
-    name: string,
-    envPrefix: 'S3' | 'S3_FILES' = 'S3_FILES',
-): Promise<TestObjectBucket> {
-    const bucket = name.toLowerCase().replace(/_/g, '-');
+// Needs the dev Garage (make up). Per run: an asset bucket `name`, its files bucket `name-files` and one key for both.
+export async function createTestObjectBucket(name: string): Promise<TestObjectBucket> {
+    const assets = name.toLowerCase().replace(/_/g, '-');
+    const buckets = [assets, `${assets}-files`];
     const keyId = `GK${randomBytes(12).toString('hex')}`;
     const secret = randomBytes(32).toString('hex');
     const script = resolve(__dirname, '../../../../infrastructure/scripts/garage-init.sh');
-    await run('bash', [script, bucket, keyId, secret]);
+    for (const bucket of buckets) await run('bash', [script, bucket, keyId, secret]);
     const endpoint = process.env.S3_ENDPOINT || 'http://localhost:3900';
     const client = new S3Client({
         endpoint,
@@ -31,24 +29,26 @@ export async function createTestObjectBucket(
         credentials: { accessKeyId: keyId, secretAccessKey: secret },
     });
     const remove = async (): Promise<void> => {
-        for (;;) {
-            const page = await client.send(new ListObjectsV2Command({ Bucket: bucket }));
-            const keys = (page.Contents ?? []).map(o => ({ Key: o.Key }));
-            if (keys.length === 0) break;
-            await client.send(
-                new DeleteObjectsCommand({ Bucket: bucket, Delete: { Objects: keys } }),
-            );
+        for (const bucket of buckets) {
+            for (;;) {
+                const page = await client.send(new ListObjectsV2Command({ Bucket: bucket }));
+                const keys = (page.Contents ?? []).map(o => ({ Key: o.Key }));
+                if (keys.length === 0) break;
+                await client.send(
+                    new DeleteObjectsCommand({ Bucket: bucket, Delete: { Objects: keys } }),
+                );
+            }
+            await garage('bucket', 'delete', '--yes', bucket);
         }
-        await garage('bucket', 'delete', '--yes', bucket);
         await garage('key', 'delete', '--yes', keyId);
     };
     return {
         env: {
             S3_ENDPOINT: endpoint,
             S3_REGION: 'garage',
-            [`${envPrefix}_BUCKET`]: bucket,
-            [`${envPrefix}_ACCESS_KEY_ID`]: keyId,
-            [`${envPrefix}_SECRET_ACCESS_KEY`]: secret,
+            S3_BUCKET: assets,
+            S3_ACCESS_KEY_ID: keyId,
+            S3_SECRET_ACCESS_KEY: secret,
         },
         remove,
     };

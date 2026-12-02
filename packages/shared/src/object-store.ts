@@ -32,17 +32,22 @@ const isMissing = (e: unknown): boolean => {
     );
 };
 
+// Private files live in `${S3_BUCKET}-files`, never in S3_BUCKET itself: the asset server serves any key of its
+// own bucket without an access check. It is configured with S3_BUCKET only; the same key may reach both buckets.
+export const filesBucketName = (env: NodeJS.ProcessEnv): string => `${env.S3_BUCKET}-files`;
+
 export function createObjectStore(env: NodeJS.ProcessEnv = process.env): ObjectStore {
-    const bucket = env.S3_FILES_BUCKET;
-    const accessKeyId = env.S3_FILES_ACCESS_KEY_ID;
-    const secretAccessKey = env.S3_FILES_SECRET_ACCESS_KEY;
-    if (!env.S3_ENDPOINT || !bucket || !accessKeyId || !secretAccessKey)
+    const {
+        S3_ENDPOINT,
+        S3_BUCKET,
+        S3_ACCESS_KEY_ID: accessKeyId,
+        S3_SECRET_ACCESS_KEY: secretAccessKey,
+    } = env;
+    if (!S3_ENDPOINT || !S3_BUCKET || !accessKeyId || !secretAccessKey)
         throw new Error(
-            'S3_ENDPOINT, S3_FILES_BUCKET, S3_FILES_ACCESS_KEY_ID and S3_FILES_SECRET_ACCESS_KEY are required',
+            'S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY_ID and S3_SECRET_ACCESS_KEY are required',
         );
-    // The asset server serves any key of the asset bucket without an access check.
-    if (bucket === env.S3_BUCKET)
-        throw new Error('S3_FILES_BUCKET must be a private bucket, not the asset bucket S3_BUCKET');
+    const bucket = filesBucketName(env);
     const client = new S3Client({
         endpoint: env.S3_ENDPOINT,
         region: env.S3_REGION ?? 'garage',

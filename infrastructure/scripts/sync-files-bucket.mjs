@@ -1,5 +1,5 @@
 // Backup and restore of the private files bucket (document PDFs, contract scans) as plain files (#442).
-// Usage (cwd apps/server, S3_ENDPOINT and S3_FILES_* in the env): node sync-files-bucket.mjs backup|restore <dir> [--dry-run]
+// Usage (cwd apps/server, S3_ENDPOINT, S3_BUCKET and the S3 key pair in the env; files bucket is S3_BUCKET-files): node sync-files-bucket.mjs backup|restore <dir> [--dry-run]
 // backup mirrors every object into <dir>/<key>; restore puts every file under <dir> back. Both are idempotent,
 // verify sha256 and never remove anything on either side.
 import { createRequire } from 'node:module';

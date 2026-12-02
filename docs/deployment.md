@@ -342,16 +342,16 @@ multi-variant product lose their entry. The ERP models one variant per product, 
 ## Release step: files into the object store (#442)
 
 Document PDFs and contract scans moved from the volumes `document-pdfs` and `contract-files` into the bucket
-into the private files bucket `S3_FILES_BUCKET` (keys `document-pdfs/<uuid>.pdf` and `contract-files/<uuid>`; the script uses `S3_ENDPOINT` and `S3_FILES_*`). The new server reads only that bucket, so copy first.
+into the private bucket `<S3_BUCKET>-files` (keys `document-pdfs/<uuid>.pdf` and `contract-files/<uuid>`; the script uses `S3_ENDPOINT`, `S3_BUCKET` and the existing key). The new server reads only that bucket, so copy first.
 `infrastructure/scripts/migrate-files-to-object-store.mjs` (inside the server image) is idempotent, copies a file only
 when the object is missing or differs, verifies size and sha256 after each copy, prints one line per file and a count
 summary, exits 1 when any file failed, and never deletes or changes the source. `--dry-run` lists what would be copied.
 
 Run it from the new image with the old volumes mounted read-only, on the compose network (`<project>` is the compose
-project name, `S3_*` and `S3_FILES_*` come from the production `.env`):
+project name, `S3_*` come from the env file the compose project really uses; on the production host that is `/opt/mv/.env`, not `infrastructure/docker/.env.production`):
 
 ```sh
-docker run --rm --network <project>_default --env-file infrastructure/docker/.env.production \
+docker run --rm --network <project>_default --env-file /opt/mv/.env \
   -e S3_ENDPOINT=http://garage:3900 -w /app/apps/server \
   -v <project>_document-pdfs:/old/documents:ro -v <project>_contract-files:/old/contracts:ro \
   ghcr.io/<owner>/mivend-server:<new tag> \
@@ -361,7 +361,14 @@ docker run --rm --network <project>_default --env-file infrastructure/docker/.en
 
 Order, so that no file is unreadable at any moment:
 
-0. On an existing deployment create the files bucket and its key first: put `S3_FILES_BUCKET`, `S3_FILES_ACCESS_KEY_ID` (GK + 24 hex) and `S3_FILES_SECRET_ACCESS_KEY` (64 hex) into `.env.production` (generated on the host, never through chat) and run `make prod-init-storage`.
+0. No env change at all. Only create the private bucket `<S3_BUCKET>-files` and grant the existing key on it (idempotent). From a checkout, `make prod-init-storage` does it with `infrastructure/docker/.env.production`. On the production host the compose project keeps its env file as `/opt/mv/.env`, so run the equivalent by hand there:
+
+   ```sh
+   cd /opt/mv && set -a && . ./.env && set +a
+   G="docker compose exec -T garage /garage"
+   $G bucket info "$S3_BUCKET-files" >/dev/null 2>&1 || $G bucket create "$S3_BUCKET-files"
+   $G bucket allow --read --write --owner "$S3_BUCKET-files" --key "$S3_ACCESS_KEY_ID"
+   ```
 1. Dry-run, then the real run, while the old release still serves traffic (it keeps writing to the volumes).
 2. Stop the old server and workers, run the script once more (it copies only what the old release wrote since), then start the new release.
 3. Check the summary shows `failed: 0`, open one contract scan and one document PDF.
@@ -377,11 +384,11 @@ its test and the Makefile line. The compose file no longer declares them, so the
 
 ### Upgrade notes (#442)
 
-- New required server and worker variables: `S3_FILES_BUCKET`, `S3_FILES_ACCESS_KEY_ID`, `S3_FILES_SECRET_ACCESS_KEY`
-  (a second, private bucket and its own key; it must differ from `S3_BUCKET`, the server refuses to start otherwise).
-  `S3_*` (the asset bucket) is now required everywhere: the local `static/assets` fallback is gone.
-- Create the files bucket and key: `make prod-init-storage` now does both buckets; on other contours run
-  `infrastructure/scripts/garage-init.sh` once per bucket.
+- No new variables. The private files bucket is `${S3_BUCKET}-files`, reached with the existing key; create it before the
+  release (step 0 above). `S3_*` (endpoint, region, bucket, key) is now required everywhere: the local `static/assets`
+  fallback is gone.
+- Create the files bucket: `make prod-init-storage` does both buckets; on other contours run
+  `infrastructure/scripts/garage-init.sh` once per bucket with the same key.
 - `DOCUMENT_PDF_DIR` and `CONTRACT_FILE_DIR` are gone; the compose volumes `document-pdfs` and `contract-files` are
   no longer declared or mounted.
 - Every contour env file (central, branch, staging-integration, `.env.example` templates) carries the S3 block; a

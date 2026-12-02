@@ -57,8 +57,7 @@ export default async function setup(project: TestProject): Promise<() => Promise
         if (errors.length > 0) throw errors[0];
     };
     try {
-        buckets.push(await createTestObjectBucket(`${name}-assets`, 'S3'));
-        buckets.push(await createTestObjectBucket(`${name}-files`, 'S3_FILES'));
+        buckets.push(await createTestObjectBucket(name));
         const analyticsKey = randomBytes(12).toString('hex');
         const analyticsKeyFile = resolve(LOG_DIR, `analytics-${name}.key`);
         writeFileSync(analyticsKeyFile, analyticsKey);
@@ -97,7 +96,6 @@ export default async function setup(project: TestProject): Promise<() => Promise
             SEARCH_SERVICE_API_KEY_STOREFRONT: 'access-test',
             SEARCH_SERVICE_API_KEY_MANAGER: 'access-test',
             ...buckets[0].env,
-            ...buckets[1].env,
             // Only builds the acting hand-off link; no storefront is contacted.
             STOREFRONT_PUBLIC_URL: 'http://127.0.0.1:9',
             LEGAL_OPERATOR_NAME: 'Access Operator',

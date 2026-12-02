@@ -12,7 +12,7 @@ Read this before writing any code.
 - **No excess code.** Only implement what is required right now. No speculative abstractions, no "we might need this later."
 - **Research before implementing.** Before adding a library or choosing a pattern, verify it is the current best practice. Check Vendure docs, check npm trends, check GitHub issues. Don't assume.
 - **Clean separation.** Each layer has one responsibility. Resolvers do not contain business logic. Services do not build GraphQL responses. Entities do not have methods beyond simple accessors.
-- **Files.** Application files are stored only in the object store, never on a local or shared volume; private files go to the private files bucket, never the asset bucket the asset server serves (`.claude/skills/object-store-files/SKILL.md`).
+- **Files.** Application files are stored only in the object store, never on a local or shared volume; private files go to the derived bucket `${S3_BUCKET}-files`, never the asset bucket the asset server serves (`.claude/skills/object-store-files/SKILL.md`).
 - **Concurrency.** Any read-compute-write of shared rows follows `docs/concurrency.md` (lock inside a transaction, read under the lock, never swallow errors, concurrent-writer test).
 
 ---

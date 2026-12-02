@@ -351,13 +351,13 @@ prod-up:
 	$(COMPOSE_PROD) run --rm migrate
 	$(COMPOSE_PROD) up -d
 
-# Creates the photo bucket and the private files bucket, each with its own key, from .env.production (idempotent); prod-up runs it before the app starts.
+# Creates the photo bucket, the bucket S3_BUCKET-files and the key with access to both, from .env.production (idempotent); prod-up runs it before the app starts.
 prod-init-storage:
 	set -a; . infrastructure/docker/.env.production; set +a; \
 	GARAGE_CONTAINER=$$($(COMPOSE_PROD) ps -q garage) \
 	infrastructure/scripts/garage-init.sh "$$S3_BUCKET" "$$S3_ACCESS_KEY_ID" "$$S3_SECRET_ACCESS_KEY"; \
 	GARAGE_CONTAINER=$$($(COMPOSE_PROD) ps -q garage) \
-	infrastructure/scripts/garage-init.sh "$$S3_FILES_BUCKET" "$$S3_FILES_ACCESS_KEY_ID" "$$S3_FILES_SECRET_ACCESS_KEY"
+	infrastructure/scripts/garage-init.sh "$$S3_BUCKET-files" "$$S3_ACCESS_KEY_ID" "$$S3_SECRET_ACCESS_KEY"
 
 # Nightly dump, a mirror of the private files bucket and (until the old volume is removed) a contract-files volume archive to ./backups (copy them off the host); restore-check loads the latest dump into a scratch database.
 prod-backup:

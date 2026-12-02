@@ -17,14 +17,13 @@ vi.mock('@aws-sdk/client-s3', () => {
     };
 });
 
-import { createObjectStore, sha256Hex } from '../../object-store';
+import { createObjectStore, filesBucketName, sha256Hex } from '../../object-store';
 
 const env = {
     S3_ENDPOINT: 'http://s3.test',
     S3_BUCKET: 'assets',
-    S3_FILES_BUCKET: 'b',
-    S3_FILES_ACCESS_KEY_ID: 'k',
-    S3_FILES_SECRET_ACCESS_KEY: 's',
+    S3_ACCESS_KEY_ID: 'k',
+    S3_SECRET_ACCESS_KEY: 's',
 };
 
 beforeEach(() => send.mockReset());
@@ -32,25 +31,29 @@ beforeEach(() => send.mockReset());
 describe('createObjectStore', () => {
     it('refuses to build without an endpoint, a bucket and a key pair', () => {
         expect(() => createObjectStore({})).toThrow('are required');
-        expect(() => createObjectStore({ ...env, S3_FILES_ACCESS_KEY_ID: '' })).toThrow(
-            'are required',
-        );
-        expect(() => createObjectStore({ ...env, S3_FILES_SECRET_ACCESS_KEY: undefined })).toThrow(
+        expect(() => createObjectStore({ ...env, S3_BUCKET: '' })).toThrow('are required');
+        expect(() => createObjectStore({ ...env, S3_ACCESS_KEY_ID: '' })).toThrow('are required');
+        expect(() => createObjectStore({ ...env, S3_SECRET_ACCESS_KEY: undefined })).toThrow(
             'are required',
         );
     });
 
-    it('refuses the asset bucket, which the asset server serves without an access check', () => {
-        expect(() => createObjectStore({ ...env, S3_FILES_BUCKET: 'assets' })).toThrow(
-            'private bucket',
-        );
+    it('uses the derived files bucket, never the asset bucket the asset server serves', async () => {
+        expect(filesBucketName(env)).toBe('assets-files');
+        send.mockResolvedValue({});
+        await createObjectStore(env).put('k1', Buffer.from('x'));
+        expect(send.mock.calls[0][0].input.Bucket).toBe('assets-files');
     });
 
     it('stores the sha256 as object metadata on put', async () => {
         send.mockResolvedValue({});
         await createObjectStore(env).put('k1', Buffer.from('abc'), 'application/pdf');
         const input = send.mock.calls[0][0].input;
-        expect(input).toMatchObject({ Bucket: 'b', Key: 'k1', ContentType: 'application/pdf' });
+        expect(input).toMatchObject({
+            Bucket: 'assets-files',
+            Key: 'k1',
+            ContentType: 'application/pdf',
+        });
         expect(input.Metadata).toEqual({ sha256: sha256Hex(Buffer.from('abc')) });
     });
 
