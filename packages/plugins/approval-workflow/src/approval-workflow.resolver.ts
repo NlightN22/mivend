@@ -71,28 +71,6 @@ export class ApprovalRequestResolver {
         );
     }
 
-    // Gated on ReadOrder, not an approval permission: any role that sees the order list needs the flag.
-    // No department/branch scoping: callers only match these ids against their already-scoped orders.
-    @Query()
-    @Allow(Permission.ReadOrder)
-    async pendingPriceAdjustmentOrderIds(@Ctx() ctx: RequestContext): Promise<string[]> {
-        return this.approvalRequestQueryService.findPendingPriceAdjustmentOrderIds(ctx);
-    }
-
-    // Order detail page (docs/ai/manager-portal-pages/03-order-detail.md, "Price adjustment
-    // history") — same Permission.ReadOrder reasoning as above.
-    @Query()
-    @Allow(Permission.ReadOrder)
-    async priceAdjustmentRequestsForOrder(
-        @Ctx() ctx: RequestContext,
-        @Args() args: { orderId: ID },
-    ): Promise<ApprovalRequest[]> {
-        return this.approvalRequestQueryService.findPriceAdjustmentRequestsForOrder(
-            ctx,
-            args.orderId,
-        );
-    }
-
     // Gated on ReadCatalog to match discountRules: discount policy is company-wide, not per-branch.
     @Query()
     @Allow(Permission.ReadCatalog)

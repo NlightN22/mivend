@@ -69,7 +69,6 @@ export default {
         erpRequirements: 'ERP requirements',
     },
     attention: {
-        priceLimitExceeded: 'Price limit exceeded',
         shipmentOverdue: 'Shipment overdue',
     },
     list: {

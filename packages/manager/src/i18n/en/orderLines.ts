@@ -43,15 +43,12 @@ export default {
         hint: 'Price and discount start at the customer price.',
     },
     adjustment: {
-        pending: 'Pending approval',
-        approved: 'Approved adjustment',
         selfService: 'Self-service adjustment',
     },
     line: {
         discountPercent: 'Discount percent',
         unitPrice: 'Unit price',
         reasonForApproval: 'Reason for approval',
-        openApproval: 'Open the approval request',
         sellsThisLine: 'sells this line',
         contract: 'contract',
         noContract: 'no contract',
@@ -66,7 +63,6 @@ export default {
     problems: {
         notEnoughStock: 'Not enough stock: {available} available, {needed} needed',
         reservedPartly: 'Reserved {reserved} of {needed}; stock for the rest is not held',
-        approvalPrice: 'Requires approval: the price change waits for the approvers',
     },
     delete: {
         title: 'Delete positions?',

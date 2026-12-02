@@ -7,7 +7,6 @@ import { useOrderStatusesStore } from '../stores/orderStatuses';
 export interface OrdersViewCountsState {
     counts: Ref<OrdersViewCounts | null>;
     loading: Ref<boolean>;
-    pendingApprovalOrderIds: Ref<Set<string>>;
 }
 
 // Chip counts follow the list's search and conditions; a failure keeps the previous numbers.
@@ -18,7 +17,6 @@ export function useOrdersViewCounts(
 ): OrdersViewCountsState {
     const statuses = useOrderStatusesStore();
     const counts = ref<OrdersViewCounts | null>(null);
-    const pendingApprovalOrderIds = ref<Set<string>>(new Set());
 
     const { loading, run } = useLatestRequest(
         async () => {
@@ -33,7 +31,6 @@ export function useOrdersViewCounts(
         },
         result => {
             counts.value = result.counts;
-            pendingApprovalOrderIds.value = result.pendingApprovalOrderIds;
         },
     );
     function refresh(): void {
@@ -49,5 +46,5 @@ export function useOrdersViewCounts(
     );
     onMounted(refresh);
 
-    return { counts, loading, pendingApprovalOrderIds };
+    return { counts, loading };
 }

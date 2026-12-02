@@ -5,7 +5,6 @@ export default {
     page: {
         notFound: 'Order not found',
         backToOrders: 'Back to orders',
-        approvals: 'Approvals',
     },
     header: {
         order: 'Order {number}',
@@ -69,15 +68,6 @@ export default {
     checks: {
         loadFailed: 'Could not load ERP requirement checks',
         recomputeFailed: 'Could not recompute the checks',
-    },
-    approvals: {
-        waitingOn: 'Waiting on {role}',
-        pending: 'Pending',
-        approved: 'approved',
-        rejected: 'rejected',
-        price: 'Price: {line}',
-        requestNumber: 'request #{id}',
-        empty: 'No approval requests for this order.',
     },
     contract: {
         loadFailed: 'Could not load contracts',

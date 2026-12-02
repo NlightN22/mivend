@@ -96,21 +96,7 @@ export function lineProblems(
                 ...panel.reserve,
             ]),
         ],
-        [
-            'price',
-            cell(
-                of([BELOW_FLOOR_CODE]),
-                consequences,
-                row.adjustment?.label === tr('orderLines.adjustment.pending')
-                    ? [
-                          {
-                              tone: 'orange',
-                              text: tr('orderLines.problems.approvalPrice'),
-                          },
-                      ]
-                    : [],
-            ),
-        ],
+        ['price', cell(of([BELOW_FLOOR_CODE]), consequences, [])],
     ];
     for (const [key, problem] of entries) if (problem) cells[key] = problem;
     const stripe = worstTone(Object.values(cells).map(c => c.tone)) ?? 'ok';

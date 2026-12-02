@@ -20,7 +20,6 @@ import { orderLevelProblem } from '../../utils/orderLineProblems';
 import { orderNotes, type PanelNotes } from '../../utils/orderPanelNotes';
 import OrderExternalApproval from '../../components/order-detail/OrderExternalApproval.vue';
 import OrderPrepaymentRequest from '../../components/order-detail/OrderPrepaymentRequest.vue';
-import OrderApprovalsPanel from '../../components/order-detail/OrderApprovalsPanel.vue';
 import OrderCustomerSummary from '../../components/order-detail/OrderCustomerSummary.vue';
 import OrderHeader from '../../components/order-detail/OrderHeader.vue';
 import OrderChangesPanel from '../../components/order-detail/OrderChangesPanel.vue';
@@ -174,7 +173,6 @@ watch([orderId, reservations], () => {
                 :editable="editable"
                 :can-edit-lines="canEditLines"
                 :packages-only="order.packagesOnlySales"
-                :adjustment-requests="data.adjustmentRequests.value"
                 :findings="findings"
                 :consequences="consequences"
                 :reservations="reservations"
@@ -207,13 +205,6 @@ watch([orderId, reservations], () => {
 
         <div class="order-detail__below">
             <OrderHistory :history="order.statusHistory" />
-            <section v-if="data.adjustmentRequests.value.length">
-                <h2 class="order-detail__heading">{{ t('orderDetail.page.approvals') }}</h2>
-                <OrderApprovalsPanel
-                    :requests="data.adjustmentRequests.value"
-                    :lines="order.lines"
-                />
-            </section>
         </div>
     </div>
 </template>

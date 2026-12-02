@@ -46,7 +46,6 @@ function rowOf(
         findings,
         availability: new Map(),
         reservations,
-        requests: [],
         lineDiscount: server ? () => ({ percent: server() }) : undefined,
     })[0];
 }
@@ -69,7 +68,6 @@ describe('line reserve', () => {
             availability: new Map(),
             reservations: [],
             orderReserved: true,
-            requests: [],
         })[0];
         expect(row.reserved).toBe(0);
         expect(row.reserveShort).toBe(true);

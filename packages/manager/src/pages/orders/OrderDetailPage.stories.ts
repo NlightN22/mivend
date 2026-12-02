@@ -59,9 +59,6 @@ function mockOrderDetailData(erpPaidAmount: number | null = null): void {
     registerMock('TeamMembers', () => ({
         teamMembers: [{ id: '1', firstName: 'Alex', lastName: 'Manager', roleCodes: ['manager'] }],
     }));
-    registerMock('PriceAdjustmentRequestsForOrder', () => ({
-        priceAdjustmentRequestsForOrder: [],
-    }));
     registerMock('RelatedDocuments', () => ({ documents: { items: [] } }));
     registerMock('OrderReservations', () => ({ orderReservations: [] }));
     registerMock('OrderLineShortfalls', () => ({

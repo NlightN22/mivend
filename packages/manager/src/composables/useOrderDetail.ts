@@ -1,10 +1,8 @@
 import { computed, onMounted, ref, watch, type ComputedRef, type Ref } from 'vue';
 import {
     fetchOrderDetail,
-    fetchPriceAdjustmentRequestsForOrder,
     fetchRelatedDocuments,
     type OrderDetail,
-    type PriceAdjustmentRequestSummary,
     type RelatedDocument,
 } from '../api/orderDetail';
 import { fetchManagerOptions, type ManagerOption } from '../api/orders';
@@ -15,7 +13,6 @@ import { fetchOrderReservations, type OrderReservation } from '../api/reservatio
 export interface UseOrderDetail {
     order: Ref<OrderDetail | null>;
     managerName: ComputedRef<string | null>;
-    adjustmentRequests: Ref<PriceAdjustmentRequestSummary[]>;
     documents: Ref<RelatedDocument[]>;
     loading: Ref<boolean>;
     notFound: Ref<boolean>;
@@ -29,7 +26,6 @@ export interface UseOrderDetail {
 export function useOrderDetail(code: () => string): UseOrderDetail {
     const order = ref<OrderDetail | null>(null);
     const managers = ref<ManagerOption[]>([]);
-    const adjustmentRequests = ref<PriceAdjustmentRequestSummary[]>([]);
     const documents = ref<RelatedDocument[]>([]);
     const loading = ref(true);
     const notFound = ref(false);
@@ -58,19 +54,15 @@ export function useOrderDetail(code: () => string): UseOrderDetail {
             }
             order.value = detail;
             const counterpartyId = detail.counterparty?.id;
-            [
-                adjustmentRequests.value,
-                documents.value,
-                reservations.value,
-                shortfalls.value,
-                credit.value,
-            ] = await Promise.all([
-                fetchPriceAdjustmentRequestsForOrder(detail.id),
-                fetchRelatedDocuments(detail.id),
-                fetchOrderReservations(detail.id),
-                fetchOrderLineShortfalls(detail.id),
-                counterpartyId ? fetchCreditForCounterparty(counterpartyId) : Promise.resolve(null),
-            ]);
+            [documents.value, reservations.value, shortfalls.value, credit.value] =
+                await Promise.all([
+                    fetchRelatedDocuments(detail.id),
+                    fetchOrderReservations(detail.id),
+                    fetchOrderLineShortfalls(detail.id),
+                    counterpartyId
+                        ? fetchCreditForCounterparty(counterpartyId)
+                        : Promise.resolve(null),
+                ]);
         } finally {
             loading.value = false;
         }
@@ -78,15 +70,13 @@ export function useOrderDetail(code: () => string): UseOrderDetail {
 
     async function reload(): Promise<void> {
         if (!order.value) return;
-        const [detail, requests, reservationRows, shortfallRows] = await Promise.all([
+        const [detail, reservationRows, shortfallRows] = await Promise.all([
             fetchOrderDetail(order.value.code),
-            fetchPriceAdjustmentRequestsForOrder(order.value.id),
             fetchOrderReservations(order.value.id),
             fetchOrderLineShortfalls(order.value.id),
         ]);
         shortfalls.value = shortfallRows;
         order.value = detail;
-        adjustmentRequests.value = requests;
         reservations.value = reservationRows;
     }
 
@@ -96,7 +86,6 @@ export function useOrderDetail(code: () => string): UseOrderDetail {
     return {
         order,
         managerName,
-        adjustmentRequests,
         documents,
         loading,
         notFound,

@@ -41,7 +41,6 @@ export interface OrderRowContext {
     managers: ManagerOption[];
     branches: BranchOption[];
     isRejected: (erpStatus: string | null | undefined) => boolean;
-    pendingApprovalOrderIds: Set<string>;
 }
 
 function lookup<T extends { id: string }>(
@@ -76,8 +75,7 @@ function flagsFor(order: OrderListItem, ctx: OrderRowContext): OrderFlag[] {
     return flags;
 }
 
-function attentionFor(order: OrderListItem, ctx: OrderRowContext): string {
-    if (ctx.pendingApprovalOrderIds.has(order.id)) return tr('orders.attention.priceLimitExceeded');
+function attentionFor(order: OrderListItem): string {
     return order.state === 'PaymentSettled' ? tr('orders.attention.shipmentOverdue') : '';
 }
 
@@ -108,7 +106,7 @@ export function toOrderRows(items: OrderListItem[], ctx: OrderRowContext): Order
                   reservationRaw)
                 : tr('orders.reservation.none'),
             reservationVariant: ORDER_RESERVATION_STATE_BADGE_VARIANT[reservationRaw] ?? 'neutral',
-            attention: attentionFor(order, ctx),
+            attention: attentionFor(order),
         };
     });
 }

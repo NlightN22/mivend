@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
 import { activeAdministratorId } from './active-administrator-id';
-import { ID } from '@vendure/common/lib/shared-types';
 import { Permission } from '@vendure/common/lib/generated-types';
 import {
     AdministratorService,
@@ -8,7 +7,7 @@ import {
     RequestContext,
     TransactionalConnection,
 } from '@vendure/core';
-import { applyMemberFilter, getManyBounded, getRawManyBounded } from 'shared';
+import { applyMemberFilter } from 'shared';
 import { Brackets, SelectQueryBuilder } from 'typeorm';
 
 import { ApprovalRequest } from './entities/approval-request.entity';
@@ -16,7 +15,7 @@ import { ApprovalStep } from './entities/approval-step.entity';
 import { ApprovalListOptions } from './types';
 import { WorkflowDefinitionService } from './workflow-definition.service';
 import { applyPriceTypeGate } from './payload-price-type-gate';
-import { ApprovalScopeRegistry, payloadField } from './approval-scope.registry';
+import { ApprovalScopeRegistry } from './approval-scope.registry';
 import { applyListSort, runPage } from './approval-list-options';
 
 @Injectable()
@@ -54,36 +53,6 @@ export class ApprovalRequestQueryService {
             own().orderBy('request.createdAt', 'DESC').take(recentLimit).getMany(),
         ]);
         return { pendingCount, recent };
-    }
-
-    // Only priceAdjustmentApproval payloads reference a specific order;
-    // discountGrantApproval and creditTermApproval are standing-policy requests, not per-order.
-    async findPendingPriceAdjustmentOrderIds(ctx: RequestContext): Promise<string[]> {
-        const qb = this.connection
-            .getRepository(ctx, ApprovalRequest)
-            .createQueryBuilder('request')
-            .select(`${payloadField('orderId')}`, 'orderId')
-            .where('request.requestType = :type', { type: 'priceAdjustmentApproval' })
-            .andWhere('request.status = :pending', { pending: 'pending' });
-        await this.scope.apply(ctx, qb);
-        // Ceiling 5000: pending requests are at most about one per open order (~8k orders overall).
-        const rows = await getRawManyBounded<{ orderId: string | null }>(qb, 5000);
-        return [...new Set(rows.map(r => r.orderId).filter((id): id is string => !!id))];
-    }
-
-    // Returns all statuses, not just pending: the page shows history, not outstanding items.
-    async findPriceAdjustmentRequestsForOrder(
-        ctx: RequestContext,
-        orderId: ID,
-    ): Promise<ApprovalRequest[]> {
-        const qb = this.connection
-            .getRepository(ctx, ApprovalRequest)
-            .createQueryBuilder('request')
-            .where('request.requestType = :type', { type: 'priceAdjustmentApproval' })
-            .andWhere(`${payloadField('orderId')} = :forOrderId`, { forOrderId: String(orderId) })
-            .orderBy('request.createdAt', 'DESC');
-        await this.scope.apply(ctx, qb);
-        return getManyBounded(qb);
     }
 
     // DiscountRule rows exist only after approval, so pending/rejected entries must come from here.

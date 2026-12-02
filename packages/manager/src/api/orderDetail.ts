@@ -1,7 +1,6 @@
 import { adminApi } from './client';
 import {
     OrderDetailDocument,
-    PriceAdjustmentRequestsForOrderDocument,
     RelatedDocumentsDocument,
     type OrderDetailQuery,
 } from './generated/graphql';
@@ -75,22 +74,6 @@ export async function fetchOrderDetail(code: string): Promise<OrderDetail | null
     const result = await adminApi(OrderDetailDocument, { code });
     const order = result.visibleOrders.items[0];
     return order ? normalizeOrderDetail(order) : null;
-}
-
-export interface PriceAdjustmentRequestSummary {
-    id: string;
-    payload: string;
-    status: string;
-    currentStepRole: string | null;
-    createdAt: string;
-    decidedAt: string | null;
-}
-
-export async function fetchPriceAdjustmentRequestsForOrder(
-    orderId: string,
-): Promise<PriceAdjustmentRequestSummary[]> {
-    const result = await adminApi(PriceAdjustmentRequestsForOrderDocument, { orderId });
-    return result.priceAdjustmentRequestsForOrder;
 }
 
 export interface RelatedDocument {

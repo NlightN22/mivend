@@ -359,9 +359,6 @@ describe('ApprovalRequestService', () => {
         expect(result).toEqual({ pendingCount: 0, recent: [] });
     });
 
-    // findPendingPriceAdjustmentOrderIds/findPriceAdjustmentRequestsForOrder read the payload in SQL:
-    // real-Postgres coverage in __tests__/integration/approval-request.order-scope.test.ts.
-
     // Builds SQL via correlated subqueries; a mocked repository cannot exercise it meaningfully.
     // Real-Postgres coverage lives in __tests__/integration/approval-request.pagination.test.ts.
 

@@ -116,17 +116,6 @@ query OrderDetail($code: String!) {
     }
 }
 
-query PriceAdjustmentRequestsForOrder($orderId: ID!) {
-    priceAdjustmentRequestsForOrder(orderId: $orderId) {
-        id
-        payload
-        status
-        currentStepRole
-        createdAt
-        decidedAt
-    }
-}
-
 query RelatedDocuments($orderId: ID!) {
     documents(options: { take: 100 }, orderId: $orderId) {
         # bounded: documents of one order

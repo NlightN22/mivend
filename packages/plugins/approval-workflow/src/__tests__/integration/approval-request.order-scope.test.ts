@@ -128,35 +128,11 @@ function adjustment(orderId: string | null, status = 'pending'): Promise<TestApp
 }
 
 describe('ApprovalRequest order scope (integration, real Postgres)', () => {
-    it('pending order ids are deduplicated, pending only, and skip an unparsable payload', async () => {
-        await adjustment('order-1');
-        await adjustment('order-2');
-        await adjustment('order-1');
-        await adjustment('order-3', 'approved');
-        await adjustment(null);
-        const ids = await queryService.findPendingPriceAdjustmentOrderIds(ctxFor('admin-1'));
-        expect(ids.sort()).toEqual(['order-1', 'order-2']);
-    });
-
-    it("an order's requests list every status and skip an unparsable payload", async () => {
-        const approved = await adjustment('order-1', 'approved');
-        await adjustment('order-2');
-        const rejected = await adjustment('order-1', 'rejected');
-        await adjustment(null);
-        const rows = await queryService.findPriceAdjustmentRequestsForOrder(
-            ctxFor('admin-1'),
-            'order-1',
-        );
-        expect(rows.map(r => r.id).sort()).toEqual([approved.id, rejected.id].sort());
-    });
-
     it('every read drops the requests of orders outside the scope, counts included', async () => {
         const own = await adjustment('order-1');
         await adjustment('order-2');
         visibleOrders = ['order-1'];
         const ctx = ctxFor('admin-1');
-        expect(await queryService.findPendingPriceAdjustmentOrderIds(ctx)).toEqual(['order-1']);
-        expect(await queryService.findPriceAdjustmentRequestsForOrder(ctx, 'order-2')).toEqual([]);
         const inbox = await queryService.findAwaitingMyDecision(ctx);
         expect(inbox.items.map(r => r.id)).toEqual([own.id]);
         expect(inbox.totalItems).toBe(1);

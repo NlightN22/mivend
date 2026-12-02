@@ -7,7 +7,6 @@ const orderDetail: typeof en = {
     page: {
         notFound: 'Заказ не найден',
         backToOrders: 'К списку заказов',
-        approvals: 'Согласования',
     },
     header: {
         order: 'Заказ {number}',
@@ -70,15 +69,6 @@ const orderDetail: typeof en = {
     checks: {
         loadFailed: 'Не удалось загрузить проверки требований ERP',
         recomputeFailed: 'Не удалось пересчитать проверки',
-    },
-    approvals: {
-        waitingOn: 'Ожидает: {role}',
-        pending: 'На согласовании',
-        approved: 'согласовано',
-        rejected: 'отклонено',
-        price: 'Цена: {line}',
-        requestNumber: 'заявка №{id}',
-        empty: 'По этому заказу нет заявок на согласование.',
     },
     contract: {
         loadFailed: 'Не удалось загрузить договоры',

@@ -96,7 +96,6 @@ describe('orders list rows', () => {
         managers: [{ id: '4', name: 'Pat Manager', email: '', roleCodes: [] }],
         branches: [],
         isRejected: () => false,
-        pendingApprovalOrderIds: new Set<string>(),
     };
 
     it('resolves who placed the order to a manager name', () => {

@@ -52,8 +52,6 @@ import {
 import { OrderStatusProvisioningService } from './order-status-provisioning.service';
 import { OrderStatusReferenceResolver } from './order-status-reference.resolver';
 import { OrderStatusReferenceService } from './order-status-reference.service';
-import { OrdersAttentionResolver } from './orders-attention.resolver';
-import { OrdersAttentionService } from './orders-attention.service';
 import { OrderVisibilityService } from './order-visibility.service';
 import { OrderVisibilityAggregatesService } from './order-visibility-aggregates.service';
 import { OrderVisibilityAggregatesResolver } from './order-visibility-aggregates.resolver';
@@ -117,7 +115,6 @@ import { ErpDocumentSuggestService } from './erp-document-list/erp-document-sugg
         ErpDocumentLineSummaryService,
         OrderVisibilityAggregatesService,
         OrderCounterpartyLoader,
-        OrdersAttentionService,
         OrderTargetService,
         CoreOrderScopeService,
         { provide: 'APP_INTERCEPTOR', useClass: CoreOrderScopeInterceptor },
@@ -163,7 +160,6 @@ import { ErpDocumentSuggestService } from './erp-document-list/erp-document-sugg
             AdminOrderCounterpartyResolver,
             OrderStatusReferenceResolver,
             OrderVisibilityAggregatesResolver,
-            OrdersAttentionResolver,
             OrderStatusDictionaryResolver,
             DraftOrderDeliveryResolver,
             ScopedOrdersResolver,

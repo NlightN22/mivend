@@ -54,7 +54,6 @@ function problemsOf(
         findings,
         availability: new Map(),
         reservations: opts.reservations ?? [],
-        requests: [],
     })[0];
     return lineProblems(row, consequences);
 }

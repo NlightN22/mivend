@@ -4,7 +4,6 @@ const fetchOrderDetail = vi.fn();
 const fetchCredit = vi.fn();
 vi.mock('../../api/orderDetail', () => ({
     fetchOrderDetail: (...a: unknown[]) => fetchOrderDetail(...a),
-    fetchPriceAdjustmentRequestsForOrder: async () => [],
     fetchRelatedDocuments: async () => [],
 }));
 vi.mock('../../api/orders', () => ({

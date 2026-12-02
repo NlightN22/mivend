@@ -24,7 +24,6 @@ function mockOrdersData(): void {
         reservationFailed: { totalItems: 1 },
         erpRequirements: { totalItems: 0 },
         overdue: { totalItems: 3 },
-        ordersAttention: { pendingPriceAdjustmentOrderIds: [] },
     }));
     registerMock('TableViews', () => ({ tableViews: [] }));
 }
@@ -55,7 +54,6 @@ export const Empty: Story = {
                 reservationFailed: { totalItems: 0 },
                 erpRequirements: { totalItems: 0 },
                 overdue: { totalItems: 0 },
-                ordersAttention: { pendingPriceAdjustmentOrderIds: [] },
             }));
             registerMock('TableViews', () => ({ tableViews: [] }));
             await router.push('/orders');

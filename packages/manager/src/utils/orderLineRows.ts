@@ -1,5 +1,5 @@
 import { tr } from './lazyLabels';
-import type { OrderDetailLine, PriceAdjustmentRequestSummary } from '../api/orderDetail';
+import type { OrderDetailLine } from '../api/orderDetail';
 import type { OrderLineAvailability } from '../api/orderLineEdit';
 import type { OrderReservation } from '../api/reservation';
 import { findingsByLine, type OrderCheckFinding } from './orderCheckMessages';
@@ -13,7 +13,6 @@ import {
 export interface AdjustmentInfo {
     label: string;
     variant: 'neutral' | 'success' | 'warning' | 'danger' | 'info';
-    approvalRequestId: string | null;
 }
 
 export interface OrderLineRow {
@@ -32,39 +31,13 @@ export function discountPercent(listPrice: number, discountedPrice: number): num
     return Math.round(((listPrice - discountedPrice) / listPrice) * 1000) / 10;
 }
 
-function adjustmentsByLine(
-    lines: OrderDetailLine[],
-    requests: PriceAdjustmentRequestSummary[],
-): Map<string, AdjustmentInfo> {
+function adjustmentsByLine(lines: OrderDetailLine[]): Map<string, AdjustmentInfo> {
     const map = new Map<string, AdjustmentInfo>();
-    for (const request of requests) {
-        let lineId: string | undefined;
-        try {
-            lineId = (JSON.parse(request.payload) as { orderLineId?: string }).orderLineId;
-        } catch {
-            continue;
-        }
-        if (!lineId) continue;
-        if (request.status === 'pending') {
-            map.set(lineId, {
-                label: tr('orderLines.adjustment.pending'),
-                variant: 'warning',
-                approvalRequestId: request.id,
-            });
-        } else if (request.status === 'approved' && !map.has(lineId)) {
-            map.set(lineId, {
-                label: tr('orderLines.adjustment.approved'),
-                variant: 'success',
-                approvalRequestId: request.id,
-            });
-        }
-    }
     for (const line of lines) {
         if (!map.has(line.id) && line.customFields.manualUnitPrice !== null) {
             map.set(line.id, {
                 label: tr('orderLines.adjustment.selfService'),
                 variant: 'info',
-                approvalRequestId: null,
             });
         }
     }
@@ -78,7 +51,6 @@ export interface LineRowInputs {
     reservations: OrderReservation[];
     // The order is reserved even when no row exists: an order that got no stock at all.
     orderReserved?: boolean;
-    requests: PriceAdjustmentRequestSummary[];
     // The server's discount percent from the base price, per line.
     lineDiscount?: (line: OrderDetailLine) => { percent: number | null } | null;
 }
@@ -94,7 +66,7 @@ export function linePercent(
 
 export function buildLineRows(input: LineRowInputs): OrderLineRow[] {
     const byLine = findingsByLine(input.findings);
-    const adjustments = adjustmentsByLine(input.lines, input.requests);
+    const adjustments = adjustmentsByLine(input.lines);
     const reservationActive =
         input.orderReserved === true || input.reservations.some(r => r.status === 'active');
     return input.lines.map(line => {

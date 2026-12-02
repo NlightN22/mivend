@@ -12,8 +12,6 @@ export const adminApiSchema = gql`
         ): OrderList!
         "Sum of totalWithTax over the caller's visible orders matching options.filter"
         visibleOrdersAmount(options: OrderListOptions): Money!
-        "Orders needing attention in one request: pending price adjustment (waiting), overdue shipment (overdueRows) and their intersection (both)"
-        ordersAttention(overdueBefore: DateTime!): OrdersAttention!
         "Latest placed-order date per listed counterparty, visible orders only"
         lastOrderDates(counterpartyIds: [ID!]!): [CounterpartyLastOrder!]!
         orderStatuses: [OrderStatusInfo!]!
@@ -22,17 +20,6 @@ export const adminApiSchema = gql`
     extend type Order {
         "The order's own counterparty, else its customer's"
         counterparty: Counterparty
-    }
-
-    type OrdersAttention {
-        waiting: OrderList!
-        overdueRows: OrderList!
-        both: OrdersAttentionCount!
-        pendingPriceAdjustmentOrderIds: [String!]!
-    }
-
-    type OrdersAttentionCount {
-        totalItems: Int!
     }
 
     type CounterpartyLastOrder {

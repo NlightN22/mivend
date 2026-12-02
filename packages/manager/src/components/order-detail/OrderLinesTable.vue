@@ -5,7 +5,7 @@ import { useI18n } from 'vue-i18n';
 import { IconTrash } from '@tabler/icons-vue';
 import { MvButton, MvDocumentLines, MvNotice, useLineSelection } from '@mivend/ui-kit';
 import { removeOrderLine } from '../../api/orderLineEdit';
-import type { OrderDetailLine, PriceAdjustmentRequestSummary } from '../../api/orderDetail';
+import type { OrderDetailLine } from '../../api/orderDetail';
 import type { OrderReservation } from '../../api/reservation';
 import { formatLineQuantity } from '../../composables/lineSalesUnit';
 import { stepperMin } from '../../composables/orderLineStepper';
@@ -48,7 +48,6 @@ const props = defineProps<{
     editable: boolean;
     canEditLines: boolean;
     packagesOnly: boolean;
-    adjustmentRequests: PriceAdjustmentRequestSummary[];
     findings: OrderCheckFinding[];
     consequences: Map<string, FindingConsequence>;
     reservations: OrderReservation[];
@@ -99,7 +98,6 @@ const rows = computed<OrderDocRow[]>(() =>
         availability: edit.availability.value,
         reservations: props.reservations,
         orderReserved: props.orderReserved,
-        requests: props.adjustmentRequests,
         lineDiscount: line => edit.lineDiscounts.value.get(line.id) ?? null,
     }).map(row =>
         toDocRow(

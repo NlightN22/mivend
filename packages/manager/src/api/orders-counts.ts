@@ -5,14 +5,13 @@ import {
     type OrdersViewCountsQueryVariables,
 } from './generated/graphql';
 import { withoutManagerCondition } from './orders-filter';
-import { OVERDUE_AFTER_DAYS, buildOrdersListQuery } from './orders-list';
+import { buildOrdersListQuery } from './orders-list';
 import type { OrdersListFilters, OrdersView } from './orders-list';
 
 export type OrdersViewCounts = Record<OrdersView, number>;
 
 export interface OrdersViewCountsResult {
     counts: OrdersViewCounts;
-    pendingApprovalOrderIds: Set<string>;
 }
 
 // A chip's own view replaces the selected one; search and builder conditions stay, as in the list.
@@ -35,7 +34,6 @@ export function countsQueryVariables(
         customerId,
         managerId: presetManagerId,
         search,
-        overdueBefore: new Date(now.getTime() - OVERDUE_AFTER_DAYS * 86_400_000).toISOString(),
         all: forView('all'),
         awaitingConfirmation: forView('awaiting-confirmation'),
         processing: forView('processing'),
@@ -70,6 +68,5 @@ export async function fetchOrdersViewCounts(
             'erp-requirements': result.erpRequirements.totalItems,
             overdue: result.overdue.totalItems,
         },
-        pendingApprovalOrderIds: new Set(result.ordersAttention.pendingPriceAdjustmentOrderIds),
     };
 }

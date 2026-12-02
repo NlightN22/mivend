@@ -44,7 +44,7 @@ describe('useOrdersViewCounts loading flag', () => {
         const state = useOrdersViewCounts(undefined, filters);
         await flush();
         expect(state.loading.value).toBe(true);
-        resolve({ counts: { all: 3 }, pendingApprovalOrderIds: new Set() });
+        resolve({ counts: { all: 3 } });
         await flush();
         expect(state.loading.value).toBe(false);
         expect(state.counts.value).toEqual({ all: 3 });

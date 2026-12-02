@@ -38,9 +38,9 @@ export async function runAccessSeed(
     await seedHistory(baseUrl, superadmin, ids);
     await seedPortalCustomers(target);
     const ordering = await seedOrders(target, superadmin, ids.points);
-    const approvals = await seedApprovals(target, baseUrl, superadmin);
     await restorePlacementPolicy(baseUrl, superadmin);
     await seedPriceTypes(target, superadmin);
+    const approvals = await seedApprovals(target, baseUrl, superadmin);
     await seedCategories(target, superadmin);
     await seedSettlements(target);
     await seedErpDocuments(database);

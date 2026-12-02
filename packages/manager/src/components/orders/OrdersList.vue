@@ -37,7 +37,6 @@ const rows = computed(() =>
         managers: list.managers.value,
         branches: list.branches.value,
         isRejected: code => statuses.isRejected(code),
-        pendingApprovalOrderIds: viewCounts.pendingApprovalOrderIds.value,
     }),
 );
 

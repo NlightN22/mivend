@@ -21,7 +21,6 @@ describe('fetchOrdersViewCounts', () => {
             reservationFailed: total(3),
             erpRequirements: total(4),
             overdue: total(6),
-            ordersAttention: { pendingPriceAdjustmentOrderIds: ['5', '8'] },
         });
     });
 
@@ -43,7 +42,6 @@ describe('fetchOrdersViewCounts', () => {
         });
         expect(result.counts['awaiting-confirmation']).toBe(7);
         expect(result.counts.all).toBe(100);
-        expect(result.pendingApprovalOrderIds).toEqual(new Set(['5', '8']));
     });
 
     it('sends no filter for the All chip when nothing is selected', async () => {

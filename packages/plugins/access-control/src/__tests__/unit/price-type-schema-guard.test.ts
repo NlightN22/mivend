@@ -19,17 +19,12 @@ const INVENTORY: Record<string, string> = {
         'order line amount of the order own type',
     'acquiring/src/api/shop.schema.ts::linePriceWithTax': 'storefront: own order line amount',
     'acquiring/src/api/shop.schema.ts::unitPriceWithTax': 'storefront: own order line amount',
-    'approval-workflow/src/approval-workflow.plugin.ts::pendingPriceAdjustmentOrderIds':
-        'order ids only',
-    'approval-workflow/src/approval-workflow.plugin.ts::priceAdjustmentRequestsForOrder':
-        'requested price, floor never in payload',
     'counterparty/src/counterparty.schema.ts::priceType':
         'admin: CounterpartyPriceTypeResolver (null without access)',
     'counterparty/src/visibility/visibility.schema.ts::priceTypeGapCounterparties':
         'lists counterparties without a resolved type; exposes no price type',
     'counterparty/src/trading-point.schema.ts::priceType':
         'storefront: the customer own counterparty type',
-    'erp-order/src/api/admin.schema.ts::pendingPriceAdjustmentOrderIds': 'order ids only',
     'price-entry/src/order-line-discount.schema.ts::targetUnitPrice':
         'AdjustPriceWithinLimit: staff input of reduceOrderLineDiscount, not a read',
     'price-entry/src/discount-setup.schema.ts::priceTypeCode':

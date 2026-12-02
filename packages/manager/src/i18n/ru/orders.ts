@@ -71,7 +71,6 @@ const orders: typeof en = {
         erpRequirements: 'Требования ERP',
     },
     attention: {
-        priceLimitExceeded: 'Превышен лимит цены',
         shipmentOverdue: 'Отгрузка просрочена',
     },
     list: {

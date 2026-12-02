@@ -46,15 +46,12 @@ const orderLines: typeof en = {
         hint: 'Цена и скидка заполняются по цене клиента.',
     },
     adjustment: {
-        pending: 'Ждёт согласования',
-        approved: 'Согласованная корректировка',
         selfService: 'Самостоятельная корректировка',
     },
     line: {
         discountPercent: 'Процент скидки',
         unitPrice: 'Цена за единицу',
         reasonForApproval: 'Причина для согласования',
-        openApproval: 'Открыть заявку на согласование',
         sellsThisLine: 'продаёт эту позицию',
         contract: 'договор',
         noContract: 'нет договора',
@@ -70,7 +67,6 @@ const orderLines: typeof en = {
         notEnoughStock: 'Недостаточно остатка: доступно {available}, нужно {needed}',
         reservedPartly:
             'Зарезервировано {reserved} из {needed}; остаток под остальное не удерживается',
-        approvalPrice: 'Нужно согласование: изменение цены ждёт согласующих',
     },
     delete: {
         title: 'Удалить позиции?',
