@@ -112,7 +112,9 @@ export type Administrator = Node & {
     id: Scalars['ID']['output'];
     isActive: Scalars['Boolean']['output'];
     lastName: Scalars['String']['output'];
+    positionName: Maybe<Scalars['String']['output']>;
     roleCodes: Array<Scalars['String']['output']>;
+    roleSuggestion: Maybe<PositionRoleSuggestion>;
     updatedAt: Scalars['DateTime']['output'];
     user: User;
 };
@@ -136,6 +138,7 @@ export type AdministratorFilterParameter = {
     id?: InputMaybe<IdOperators>;
     isActive?: InputMaybe<BooleanOperators>;
     lastName?: InputMaybe<StringOperators>;
+    positionName?: InputMaybe<StringOperators>;
     sourceAdministratorId?: InputMaybe<StringOperators>;
     updatedAt?: InputMaybe<DateOperators>;
 };
@@ -183,6 +186,7 @@ export type AdministratorSortParameter = {
     firstName?: InputMaybe<SortOrder>;
     id?: InputMaybe<SortOrder>;
     lastName?: InputMaybe<SortOrder>;
+    positionName?: InputMaybe<SortOrder>;
     sourceAdministratorId?: InputMaybe<SortOrder>;
     updatedAt?: InputMaybe<SortOrder>;
 };
@@ -3177,6 +3181,7 @@ export type ErpUser = Node & {
     lastSeenAt: Scalars['DateTime']['output'];
     position: Maybe<Scalars['String']['output']>;
     positionErpId: Maybe<Scalars['String']['output']>;
+    roleSuggestion: Maybe<PositionRoleSuggestion>;
     status: Scalars['String']['output'];
 };
 
@@ -5186,6 +5191,7 @@ export type Mutation = {
     deletePaymentMethod: DeletionResponse;
     /** Delete multiple PaymentMethods */
     deletePaymentMethods: Array<DeletionResponse>;
+    deletePositionRoleRule: Scalars['Boolean']['output'];
     /** Delete a Product */
     deleteProduct: DeletionResponse;
     /** Delete a ProductOption */
@@ -5402,6 +5408,7 @@ export type Mutation = {
     /** Staff change of the delivery method and point of a placed order until it is sent to the ERP (#245); needs ConfirmOrder. */
     setOrderDelivery: Scalars['Boolean']['output'];
     setOrganizationLogo: Scalars['Boolean']['output'];
+    setPositionRoleRule: Scalars['Boolean']['output'];
     setPreferredTradingPoint: Scalars['Boolean']['output'];
     setReservationExtensionLimit: ReservationExtensionLimit;
     setRoleAccessScopeConfig: Scalars['Boolean']['output'];
@@ -6035,6 +6042,10 @@ export type MutationDeletePaymentMethodsArgs = {
     ids: Array<Scalars['ID']['input']>;
 };
 
+export type MutationDeletePositionRoleRuleArgs = {
+    id: Scalars['ID']['input'];
+};
+
 export type MutationDeleteProductArgs = {
     id: Scalars['ID']['input'];
 };
@@ -6609,6 +6620,10 @@ export type MutationSetOrderDeliveryArgs = {
 export type MutationSetOrganizationLogoArgs = {
     assetId: Scalars['ID']['input'];
     erpId: Scalars['String']['input'];
+};
+
+export type MutationSetPositionRoleRuleArgs = {
+    input: PositionRoleRuleInput;
 };
 
 export type MutationSetPreferredTradingPointArgs = {
@@ -8655,6 +8670,81 @@ export type PermissionDefinition = {
 
 export type PortalUserStatus = 'active' | 'inactive';
 
+export type PositionRoleConflict = {
+    holderCount: Scalars['Int']['output'];
+    name: Scalars['String']['output'];
+    positionErpId: Scalars['String']['output'];
+    votes: Array<PositionRoleVote>;
+};
+
+export type PositionRoleExactProposal = {
+    agreeCount: Scalars['Int']['output'];
+    currentRoleCode: Maybe<Scalars['String']['output']>;
+    holderCount: Scalars['Int']['output'];
+    name: Scalars['String']['output'];
+    positionErpId: Scalars['String']['output'];
+    roleCode: Scalars['String']['output'];
+};
+
+export type PositionRoleKeywordProposal = {
+    agreeCount: Scalars['Int']['output'];
+    ambiguousCount: Scalars['Int']['output'];
+    holderCount: Scalars['Int']['output'];
+    keyword: Scalars['String']['output'];
+    matchCount: Scalars['Int']['output'];
+    priority: Scalars['Int']['output'];
+    roleCode: Scalars['String']['output'];
+};
+
+export type PositionRoleProposal = {
+    conflicts: Array<PositionRoleConflict>;
+    keywords: Array<PositionRoleKeywordProposal>;
+    positions: Array<PositionRoleExactProposal>;
+};
+
+export type PositionRoleRule = {
+    holderCount: Scalars['Int']['output'];
+    id: Scalars['ID']['output'];
+    keyword: Maybe<Scalars['String']['output']>;
+    kind: Scalars['String']['output'];
+    matchCount: Scalars['Int']['output'];
+    positionErpId: Maybe<Scalars['String']['output']>;
+    positionName: Maybe<Scalars['String']['output']>;
+    priority: Scalars['Int']['output'];
+    roleCode: Scalars['String']['output'];
+};
+
+export type PositionRoleRuleInput = {
+    id?: InputMaybe<Scalars['ID']['input']>;
+    keyword?: InputMaybe<Scalars['String']['input']>;
+    kind: Scalars['String']['input'];
+    positionErpId?: InputMaybe<Scalars['String']['input']>;
+    priority?: InputMaybe<Scalars['Int']['input']>;
+    roleCode: Scalars['String']['input'];
+};
+
+export type PositionRoleRuleRef = {
+    id: Scalars['ID']['output'];
+    keyword: Maybe<Scalars['String']['output']>;
+    kind: Scalars['String']['output'];
+    positionErpId: Maybe<Scalars['String']['output']>;
+    priority: Scalars['Int']['output'];
+    roleCode: Scalars['String']['output'];
+};
+
+/** status is suggested, ambiguous (several rules of equal priority disagree) or none. */
+export type PositionRoleSuggestion = {
+    positionName: Maybe<Scalars['String']['output']>;
+    roleCode: Maybe<Scalars['String']['output']>;
+    rules: Array<PositionRoleRuleRef>;
+    status: Scalars['String']['output'];
+};
+
+export type PositionRoleVote = {
+    count: Scalars['Int']['output'];
+    roleCode: Scalars['String']['output'];
+};
+
 export type PowerOfAttorneyFilter = {
     _and?: InputMaybe<Array<PowerOfAttorneyFilter>>;
     contract?: InputMaybe<StringOperators>;
@@ -9770,6 +9860,9 @@ export type Query = {
     pendingSearchIndexUpdates: Scalars['Int']['output'];
     pendingTradingPointChanges: Array<TradingPointChange>;
     portalUsers: AdministratorList;
+    positionRoleProposal: PositionRoleProposal;
+    positionRoleRules: Array<PositionRoleRule>;
+    positionRoleSuggestionForName: PositionRoleSuggestion;
     positions: Array<ErpPosition>;
     /** Typeahead for the holder and contract filters, inside the rows the caller's own list shows. */
     powerOfAttorneyFilterSuggestions: Array<Scalars['String']['output']>;
@@ -10476,6 +10569,10 @@ export type QueryPortalUsersArgs = {
     excludeStatuses?: InputMaybe<Array<PortalUserStatus>>;
     options?: InputMaybe<AdministratorListOptions>;
     statuses?: InputMaybe<Array<PortalUserStatus>>;
+};
+
+export type QueryPositionRoleSuggestionForNameArgs = {
+    name: Scalars['String']['input'];
 };
 
 export type QueryPowerOfAttorneyFilterSuggestionsArgs = {
@@ -16748,6 +16845,98 @@ export type PaymentsPageQuery = {
     };
 };
 
+export type PositionRoleSuggestionFieldsFragment = {
+    status: string;
+    roleCode: string | null;
+    positionName: string | null;
+    rules: Array<{
+        id: string;
+        kind: string;
+        positionErpId: string | null;
+        keyword: string | null;
+        roleCode: string;
+        priority: number;
+    }>;
+};
+
+export type PositionRoleRulesQueryVariables = Exact<{ [key: string]: never }>;
+
+export type PositionRoleRulesQuery = {
+    positionRoleRules: Array<{
+        id: string;
+        kind: string;
+        positionErpId: string | null;
+        positionName: string | null;
+        keyword: string | null;
+        roleCode: string;
+        priority: number;
+        matchCount: number;
+        holderCount: number;
+    }>;
+};
+
+export type PositionRoleProposalQueryVariables = Exact<{ [key: string]: never }>;
+
+export type PositionRoleProposalQuery = {
+    positionRoleProposal: {
+        positions: Array<{
+            positionErpId: string;
+            name: string;
+            roleCode: string;
+            holderCount: number;
+            agreeCount: number;
+            currentRoleCode: string | null;
+        }>;
+        conflicts: Array<{
+            positionErpId: string;
+            name: string;
+            holderCount: number;
+            votes: Array<{ roleCode: string; count: number }>;
+        }>;
+        keywords: Array<{
+            keyword: string;
+            roleCode: string;
+            priority: number;
+            holderCount: number;
+            agreeCount: number;
+            matchCount: number;
+            ambiguousCount: number;
+        }>;
+    };
+};
+
+export type PositionRoleSuggestionForNameQueryVariables = Exact<{
+    name: Scalars['String']['input'];
+}>;
+
+export type PositionRoleSuggestionForNameQuery = {
+    positionRoleSuggestionForName: {
+        status: string;
+        roleCode: string | null;
+        positionName: string | null;
+        rules: Array<{
+            id: string;
+            kind: string;
+            positionErpId: string | null;
+            keyword: string | null;
+            roleCode: string;
+            priority: number;
+        }>;
+    };
+};
+
+export type SetPositionRoleRuleMutationVariables = Exact<{
+    input: PositionRoleRuleInput;
+}>;
+
+export type SetPositionRoleRuleMutation = { setPositionRoleRule: boolean };
+
+export type DeletePositionRoleRuleMutationVariables = Exact<{
+    id: Scalars['ID']['input'];
+}>;
+
+export type DeletePositionRoleRuleMutation = { deletePositionRoleRule: boolean };
+
 export type PowerOfAttorneyRowFieldsFragment = {
     id: string;
     number: string;
@@ -18657,7 +18846,21 @@ export type PortalUsersQuery = {
             emailAddress: string;
             isActive: boolean;
             roleCodes: Array<string>;
+            positionName: string | null;
             customFields: { departmentId: string | null } | null;
+            roleSuggestion: {
+                status: string;
+                roleCode: string | null;
+                positionName: string | null;
+                rules: Array<{
+                    id: string;
+                    kind: string;
+                    positionErpId: string | null;
+                    keyword: string | null;
+                    roleCode: string;
+                    priority: number;
+                }>;
+            } | null;
         }>;
     };
 };
@@ -18709,6 +18912,19 @@ export type PendingErpUsersPageQuery = {
             departmentId: string | null;
             positionErpId: string | null;
             position: string | null;
+            roleSuggestion: {
+                status: string;
+                roleCode: string | null;
+                positionName: string | null;
+                rules: Array<{
+                    id: string;
+                    kind: string;
+                    positionErpId: string | null;
+                    keyword: string | null;
+                    roleCode: string;
+                    priority: number;
+                }>;
+            } | null;
         }>;
     };
 };
@@ -19445,6 +19661,24 @@ export const PaymentListItemFieldsFragmentDoc = new TypedDocumentString(
     `,
     { fragmentName: 'PaymentListItemFields' },
 ) as unknown as TypedDocumentString<PaymentListItemFieldsFragment, unknown>;
+export const PositionRoleSuggestionFieldsFragmentDoc = new TypedDocumentString(
+    `
+    fragment PositionRoleSuggestionFields on PositionRoleSuggestion {
+  status
+  roleCode
+  positionName
+  rules {
+    id
+    kind
+    positionErpId
+    keyword
+    roleCode
+    priority
+  }
+}
+    `,
+    { fragmentName: 'PositionRoleSuggestionFields' },
+) as unknown as TypedDocumentString<PositionRoleSuggestionFieldsFragment, unknown>;
 export const PowerOfAttorneyRowFieldsFragmentDoc = new TypedDocumentString(
     `
     fragment PowerOfAttorneyRowFields on PowerOfAttorneyListItem {
@@ -23025,6 +23259,94 @@ export const PaymentsPageDocument = new TypedDocumentString(`
   proformaInvoiceNumber
   orderCode
 }`) as unknown as TypedDocumentString<PaymentsPageQuery, PaymentsPageQueryVariables>;
+export const PositionRoleRulesDocument = new TypedDocumentString(`
+    query PositionRoleRules {
+  positionRoleRules {
+    id
+    kind
+    positionErpId
+    positionName
+    keyword
+    roleCode
+    priority
+    matchCount
+    holderCount
+  }
+}
+    `) as unknown as TypedDocumentString<PositionRoleRulesQuery, PositionRoleRulesQueryVariables>;
+export const PositionRoleProposalDocument = new TypedDocumentString(`
+    query PositionRoleProposal {
+  positionRoleProposal {
+    positions {
+      positionErpId
+      name
+      roleCode
+      holderCount
+      agreeCount
+      currentRoleCode
+    }
+    conflicts {
+      positionErpId
+      name
+      holderCount
+      votes {
+        roleCode
+        count
+      }
+    }
+    keywords {
+      keyword
+      roleCode
+      priority
+      holderCount
+      agreeCount
+      matchCount
+      ambiguousCount
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<
+    PositionRoleProposalQuery,
+    PositionRoleProposalQueryVariables
+>;
+export const PositionRoleSuggestionForNameDocument = new TypedDocumentString(`
+    query PositionRoleSuggestionForName($name: String!) {
+  positionRoleSuggestionForName(name: $name) {
+    ...PositionRoleSuggestionFields
+  }
+}
+    fragment PositionRoleSuggestionFields on PositionRoleSuggestion {
+  status
+  roleCode
+  positionName
+  rules {
+    id
+    kind
+    positionErpId
+    keyword
+    roleCode
+    priority
+  }
+}`) as unknown as TypedDocumentString<
+    PositionRoleSuggestionForNameQuery,
+    PositionRoleSuggestionForNameQueryVariables
+>;
+export const SetPositionRoleRuleDocument = new TypedDocumentString(`
+    mutation SetPositionRoleRule($input: PositionRoleRuleInput!) {
+  setPositionRoleRule(input: $input)
+}
+    `) as unknown as TypedDocumentString<
+    SetPositionRoleRuleMutation,
+    SetPositionRoleRuleMutationVariables
+>;
+export const DeletePositionRoleRuleDocument = new TypedDocumentString(`
+    mutation DeletePositionRoleRule($id: ID!) {
+  deletePositionRoleRule(id: $id)
+}
+    `) as unknown as TypedDocumentString<
+    DeletePositionRoleRuleMutation,
+    DeletePositionRoleRuleMutationVariables
+>;
 export const PowersOfAttorneyPageDocument = new TypedDocumentString(`
     query PowersOfAttorneyPage($list: PowerOfAttorneyListInput) {
   page: visiblePowersOfAttorney(list: $list) {
@@ -24915,11 +25237,27 @@ export const PortalUsersDocument = new TypedDocumentString(`
         departmentId
       }
       roleCodes
+      positionName
+      roleSuggestion {
+        ...PositionRoleSuggestionFields
+      }
     }
     totalItems
   }
 }
-    `) as unknown as TypedDocumentString<PortalUsersQuery, PortalUsersQueryVariables>;
+    fragment PositionRoleSuggestionFields on PositionRoleSuggestion {
+  status
+  roleCode
+  positionName
+  rules {
+    id
+    kind
+    positionErpId
+    keyword
+    roleCode
+    priority
+  }
+}`) as unknown as TypedDocumentString<PortalUsersQuery, PortalUsersQueryVariables>;
 export const SetAdministratorActiveDocument = new TypedDocumentString(`
     mutation SetAdministratorActive($id: ID!, $isActive: Boolean!) {
   setAdministratorActive(administratorId: $id, isActive: $isActive)
@@ -24973,14 +25311,26 @@ export const PendingErpUsersPageDocument = new TypedDocumentString(`
       departmentId
       positionErpId
       position
+      roleSuggestion {
+        ...PositionRoleSuggestionFields
+      }
     }
     totalItems
   }
 }
-    `) as unknown as TypedDocumentString<
-    PendingErpUsersPageQuery,
-    PendingErpUsersPageQueryVariables
->;
+    fragment PositionRoleSuggestionFields on PositionRoleSuggestion {
+  status
+  roleCode
+  positionName
+  rules {
+    id
+    kind
+    positionErpId
+    keyword
+    roleCode
+    priority
+  }
+}`) as unknown as TypedDocumentString<PendingErpUsersPageQuery, PendingErpUsersPageQueryVariables>;
 export const CreateAdministratorFromErpUserDocument = new TypedDocumentString(`
     mutation CreateAdministratorFromErpUser($erpId: String!) {
   createAdministratorFromErpUser(erpId: $erpId) {
