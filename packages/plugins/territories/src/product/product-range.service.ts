@@ -7,7 +7,13 @@ import {
     MAX_EFFECTIVE_PRODUCTS,
     MAX_PAIRS_PER_TERRITORY,
 } from './product-limits';
-import { effectiveRangeCte, finalRangeCte, pairsSelectSql, SqlParams } from './product-rule-sql';
+import {
+    countedPairSql,
+    effectiveRangeCte,
+    finalRangeCte,
+    pairsSelectSql,
+    SqlParams,
+} from './product-rule-sql';
 import type { ProductConflictDto, ProductRuleRow } from './product-rule-types';
 
 const CONFLICT_SCAN = 1_000;
@@ -43,7 +49,7 @@ export class ProductRangeService {
             ctx,
             `WITH ${cte}
              SELECT (SELECT count(*) FROM (SELECT DISTINCT "productId" FROM final_range LIMIT ${MAX_EFFECTIVE_PRODUCTS + 1}) a)::int AS products,
-                    (SELECT count(*) FROM (${pairsSelectSql('final_range', territoryRef)} LIMIT ${MAX_PAIRS_PER_TERRITORY + 1}) b)::int AS pairs`,
+                    (SELECT count(*) FROM (SELECT 1 FROM (${pairsSelectSql('final_range', territoryRef)}) q WHERE ${countedPairSql('q')} LIMIT ${MAX_PAIRS_PER_TERRITORY + 1}) b)::int AS pairs`,
             params.values,
             1,
         );

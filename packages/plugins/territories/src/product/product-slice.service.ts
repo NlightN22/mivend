@@ -9,7 +9,7 @@ import {
 } from './product-conflict-rules';
 import { MAX_PAIRS_PER_TERRITORY } from './product-limits';
 import { ProductRangeService, type ConflictGroups } from './product-range.service';
-import { pairsSelectSql, SqlParams } from './product-rule-sql';
+import { countedPairSql, pairsSelectSql, SqlParams } from './product-rule-sql';
 import { assertPairsWithinLimit } from './product-rule-validation';
 
 const STORED_RANGE = (territoryRef: string): string =>
@@ -79,9 +79,9 @@ export class ProductSliceService {
             this.connection,
             ctx,
             `WITH ${cand}
-             SELECT ((SELECT count(*) FROM (SELECT 1 FROM cand LIMIT ${MAX_PAIRS_PER_TERRITORY + 1}) a)
+             SELECT ((SELECT count(*) FROM (SELECT 1 FROM cand WHERE ${countedPairSql('cand')} LIMIT ${MAX_PAIRS_PER_TERRITORY + 1}) a)
                    + (SELECT count(*) FROM (SELECT 1 FROM territory_counterparty_product
-                        WHERE "territoryId" = ${territoryRef}${
+                        WHERE "territoryId" = ${territoryRef} AND ${countedPairSql('territory_counterparty_product')}${
                             idsRef ? ` AND "counterpartyId" <> ALL(${idsRef}::int[])` : ''
                         } LIMIT ${MAX_PAIRS_PER_TERRITORY + 1}) b))::int AS n`,
             values,

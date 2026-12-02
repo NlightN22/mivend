@@ -1,8 +1,8 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
 // Product territories: type and member kind, product rules, the derived range and the uniqueness slices (#446).
-export class TerritoryProductRanges1791618800000 implements MigrationInterface {
-    name = 'TerritoryProductRanges1791618800000';
+export class TerritoryProductRanges1791619000000 implements MigrationInterface {
+    name = 'TerritoryProductRanges1791619000000';
 
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(`CREATE EXTENSION IF NOT EXISTS btree_gist`);

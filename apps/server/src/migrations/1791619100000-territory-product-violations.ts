@@ -1,8 +1,8 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
 // Product coverage violations found by the detection run when the ERP classification drifts from the materialized range (#446).
-export class TerritoryProductViolations1791618900000 implements MigrationInterface {
-    name = 'TerritoryProductViolations1791618900000';
+export class TerritoryProductViolations1791619100000 implements MigrationInterface {
+    name = 'TerritoryProductViolations1791619100000';
 
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(

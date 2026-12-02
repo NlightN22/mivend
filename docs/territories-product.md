@@ -112,7 +112,10 @@ bounded before anything is written:
 - Limits (constants in the plugin, documented here, raised only with the owner): 50 rules per territory, 500
   explicit products per rule, 10 000 effective products per territory, 500 000 (member x product) pairs per
   territory, a name part of at least 3 characters. Over a limit the change is refused with the counted size and
-  the limit; the owner narrows the filter or splits the territory.
+  the limit; the owner narrows the filter or splits the territory. Only current and future pairs (a slice with no end or
+  an end after today) count toward the pair limit; closed history rows are kept but free.
+- A conflict or a violation intentionally names the other territory and its counterparty ERP id to a head who may not
+  see that territory, because that is the information needed to resolve the clash.
 - A rebuild runs inside the limits in one transaction under the channel lock; a rebuild after an ERP classification
   change runs in the background, territory by territory, and records a violation when the new size would exceed a
   limit instead of writing a huge set.
@@ -121,7 +124,7 @@ bounded before anything is written:
 
 ### Slice 1: what is built
 
-- Plugin `territories`, migration `1791618800000-territory-product-ranges.ts` (also creates `btree_gist`).
+- Plugin `territories`, migration `1791619000000-territory-product-ranges.ts` (also creates `btree_gist`).
 - `territory.type`, `territory_member.kind`; the open-member unique index covers `kind = 'primary'` only. The primary
   queries (add, fill, coverage cards, "without territory", the daily task feed, transfers) read primary members only.
 - `territory_product_rule`: `exclude`, `validFrom`, `validTo`, `filter` (jsonb). The filter has `collectionIds` (any),
@@ -153,7 +156,7 @@ journal records `TerritoryProductRule`; the range and the slices are derived and
 
 ### Slice 2: what is built
 
-- Table `territory_product_violation` (migration `1791618900000-territory-product-violations.ts`, derived, excluded from the
+- Table `territory_product_violation` (migration `1791619100000-territory-product-violations.ts`, derived, excluded from the
   journal): `uuid`, `type` (`overlap`, `lost`, `over_limit`), `territoryId`, `otherTerritoryId`, `counterpartyId` (the first
   counterparty of an overlap), `productCount`, `dedupeKey`, `status` (`open`, `resolved`), `detectedAt`, `resolvedAt`. A
   partial unique index on `dedupeKey` where `status = 'open'` keeps one open row per key: `overlap:<territory>:<other>`,

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
     activeRules,
+    countedPairSql,
     effectiveRangeCte,
     filterConditionSql,
     SqlParams,
@@ -66,5 +67,11 @@ describe('effectiveRangeCte', () => {
         );
         expect(both).toContain("inc.mr - COALESCE(exc.mr, '{}'::datemultirange)");
         expect(both).toContain('range_agg(rng)');
+    });
+});
+
+describe('countedPairSql', () => {
+    it('counts only pairs that are open or end after today', () => {
+        expect(countedPairSql('q')).toBe('(q."validTo" IS NULL OR q."validTo" > CURRENT_DATE)');
     });
 });

@@ -95,3 +95,7 @@ export const pairsSelectSql = (range: string, territoryRef: string, extraWhere =
      JOIN ${range} r ON daterange(m."validFrom", m."validTo") && daterange(r."validFrom", r."validTo")
      CROSS JOIN LATERAL (SELECT daterange(m."validFrom", m."validTo") * daterange(r."validFrom", r."validTo") AS i) x
      WHERE m."territoryId" = ${territoryRef}${extraWhere}`;
+
+// Only pairs that are current or future count toward the pair limit; closed history is kept but free.
+export const countedPairSql = (alias: string): string =>
+    `(${alias}."validTo" IS NULL OR ${alias}."validTo" > CURRENT_DATE)`;

@@ -62,7 +62,7 @@ invalid index; the migration drops any existing one first, so re-running it reco
 
 **Trigram indexes (#345).** The `pg_trgm` indexes of migration `1791585000000` are migration-only: `synchronize` drops them on the contours, so measure the global search on a database where the migration ran after boot.
 
-**btree_gist (#446).** The exclusion constraint of `territory_counterparty_product` needs the `btree_gist` extension: migration `1791618800000` creates it for production, and on the synchronize contours `apps/server/src/dev-extensions.ts` creates it before Vendure bootstraps (main, worker and worker-email). The database user must be allowed to create trusted extensions (the database owner is).
+**btree_gist (#446).** The exclusion constraint of `territory_counterparty_product` needs the `btree_gist` extension: migration `1791619000000` creates it for production, and on the synchronize contours `apps/server/src/dev-extensions.ts` creates it before Vendure bootstraps (main, worker and worker-email). The database user must be allowed to create trusted extensions (the database owner is).
 
 **Renames (#223).** There is no production, so a rename is one plain migration (`RENAME`); a synchronize
 contour that sees the new name first drops and recreates the table, which is accepted for dev data. Do not add

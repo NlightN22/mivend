@@ -231,4 +231,20 @@ describe('preview and limits', () => {
         expect(await count('territory_product_range')).toBe(0);
         expect(await count('territory_counterparty_product')).toBe(0);
     }, 120_000);
+
+    it('does not count closed member history toward the pair limit', async () => {
+        await f.dataSource.query(
+            `WITH ins AS (INSERT INTO "product" ("customFieldsManufacturerid") SELECT NULL FROM generate_series(1, 10000) RETURNING id)
+             INSERT INTO "product_translation" ("baseId", "name") SELECT id, 'bulk item ' || id FROM ins`,
+        );
+        const ids: number[] = [];
+        for (let i = 0; i < 51; i += 1) ids.push(Number((await f.counterparty(true)).id));
+        await f.members.add(f.ctx, territory, ids, '2020-01-01');
+        await f.dataSource.query(`UPDATE "territory_member" SET "validTo" = '2020-06-01'`);
+        const rules = [include({ namePart: 'bulk item' })];
+        const preview = await f.productRules.preview(f.ctx, territory, rules, '2020-01-01');
+        expect(preview).toMatchObject({ effectiveProducts: 10000, overPairsLimit: false });
+        await f.productRules.set(f.ctx, territory, rules, '2020-01-01');
+        expect(await count('territory_counterparty_product')).toBe(510_000);
+    }, 120_000);
 });
