@@ -1,7 +1,7 @@
 # Territories: primary and product responsibility (concept)
 
-Concept and business rules, not a database or API design. It extends `docs/territories.md`. Status: not built; the
-implementation is split into separate issues that must keep the principles below.
+Concept and business rules, not a database or API design. It extends `docs/territories.md`. Status: in implementation (#446); the
+slices are listed under Design and must keep the principles below.
 
 ## Situation
 
@@ -73,10 +73,43 @@ A transfer request keeps its number, source and target, counterparties, reason, 
 a product move it shows the range transferred, and a partial range move must define both ranges and recheck overlaps.
 The approval chain belongs to the common approvals service.
 
+## Design (decided in #446)
+
+Decisions of the owner (2026-12-01) that fix the technical form; the slices below keep every principle above.
+
+- **Type.** `territory.type` is `primary` (default, existing rows) or `product`, set at creation and never changed.
+  A member copies the type of its territory (`kind`), like it copies the channel. The unique "one open member per
+  counterparty per channel" index applies to `kind = 'primary'` only; product members may repeat a counterparty.
+- **Rules (the editable source).** `territory_product_rule`: territory, `kind` (`brand`, `category`, `product`),
+  `exclude` flag, the target (a facet value id for brand and category, a product id), `validFrom`, optional `validTo`.
+  A change closes the old rule and opens a new one. A product matches a brand or category rule through its facet
+  values; the category is the exact facet value (no hierarchy until the classification has one).
+- **Materialized range.** `territory_product_range`: territory, product, `validFrom`, optional `validTo`, rebuilt for
+  one territory when its rules change (included rule periods minus excluded rule periods per product, computed with
+  date multiranges), and for the territories whose rules touch a facet value when the ERP classification changes.
+- **Uniqueness.** `territory_counterparty_product`: counterparty, product, territory, period, one row per member
+  period crossed with a range period, product territories only. A database exclusion constraint (`btree_gist`) on
+  (counterparty, product, daterange) makes an overlap impossible to save, also under concurrency; the service takes the
+  channel lock first so a conflict comes back as a readable error (counterparty, number of products, the territories,
+  the overlap period) and not as a constraint failure.
+- **Primary stays the remainder.** No rows are materialized for the primary territory: it owns what no product
+  territory of the counterparty owns on that date.
+- **Classification change.** The materialized set is never rewritten behind the owners. A reclassification that would
+  make two ranges overlap, or leave a product without a territory, is recorded as a product-coverage violation
+  (own table, own types, never mixed with the counterparty coverage) and the responsible are notified.
+
+### Slices
+
+1. Model and enforcement on the server: type, rules, the materialized range, the uniqueness table and constraint,
+   creation of a product territory, member add and close, range change, conflicts reported, tests (including two
+   concurrent writers).
+2. Coverage KPIs on the server: product overlap violations, the share of (counterparty x product) pairs with exactly
+   one responsible territory, the classification-change detection and the notification of the responsible.
+3. Manager portal: type on creation, the range editor, conflicts, the product coverage section.
+4. Plans and the fact split by sales lines (`docs/sales-planning.md`), versioned members and range on an approved plan.
+
 ## Open design points
 
-- Technical form of ranges and an efficient overlap check when ERP product data changes.
-- Versioning of members and range, historical facts, returns and corrections.
-- Approval routes for primary and product moves, partial range moves, department or channel changes.
-- Resolution of conflicts caused by outside classification changes.
-- Motivation credit model: separate credit is the base; keep it apart from the actual turnover.
+- The exact violation states and the notification target of a product-coverage violation (slice 2).
+- Relation to #445: the area of a head follows the reporting hierarchy.
+- Resolution of a product move between territories (partial range moves) and the approval routes (Work's business).
