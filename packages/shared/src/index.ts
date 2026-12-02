@@ -169,3 +169,6 @@ export * from './contactValidation';
 export * from './field-validation';
 export { ErpMirrorEntity } from './erp-mirror-entity';
 export { toAlphaCurrency } from './currency-code';
+export * from './object-store';
+export * from './testing/memory-object-store';
+export * from './testing/test-object-bucket';

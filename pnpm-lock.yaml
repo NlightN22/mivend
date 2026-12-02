@@ -2401,6 +2401,9 @@ importers:
 
   packages/shared:
     dependencies:
+      '@aws-sdk/client-s3':
+        specifier: ^3.1146.0
+        version: 3.1146.0
       dataloader:
         specifier: 2.2.3
         version: 2.2.3
