@@ -26,6 +26,10 @@ query PortalUsers(
                 departmentId
             }
             roleCodes
+            positionName
+            roleSuggestion {
+                ...PositionRoleSuggestionFields
+            }
         }
         totalItems
     }
@@ -71,6 +75,9 @@ query PendingErpUsersPage(
             departmentId
             positionErpId
             position
+            roleSuggestion {
+                ...PositionRoleSuggestionFields
+            }
         }
         totalItems
     }

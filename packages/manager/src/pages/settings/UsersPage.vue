@@ -244,11 +244,12 @@ async function onChangeRole(user: PortalUser, roleId: string): Promise<void> {
     }
 }
 
-async function onCreateAdministrator(erpId: string): Promise<void> {
+async function onCreateAdministrator(erpId: string, roleId: string): Promise<void> {
     actionError.value = '';
     creatingErpId.value = erpId;
     try {
-        await createAdministratorFromErpUser(erpId);
+        const administratorId = await createAdministratorFromErpUser(erpId);
+        if (roleId) await setAdministratorRoles(administratorId, [roleId]);
         await Promise.all([loadPending(), loadCounts()]);
     } catch (e) {
         actionError.value = e instanceof Error ? e.message : t('settingsAccess.users.createFailed');
@@ -333,6 +334,7 @@ onMounted(async () => {
             :department-name="departmentName"
             :position-options="positionOptions"
             :department-options="departmentOptions"
+            :roles="roles"
             @update:search="pendingSearchFilter = $event"
             :conditions="pendingConditions"
             @update:conditions="pendingConditions = $event"

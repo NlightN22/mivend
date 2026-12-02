@@ -15,6 +15,7 @@ const settingsSystem: typeof en = {
         visibilityGrants: 'Права видимости',
         branches: 'Филиалы',
         departmentBranch: 'Подразделения по филиалам',
+        positionRoles: 'Роли по должностям',
         planKpis: 'KPI планов',
         sliceSets: 'Наборы срезов',
         organizations: 'Организации',

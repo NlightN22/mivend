@@ -1,19 +1,23 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue';
+import { computed, reactive, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
     MvButton,
+    MvSelect,
     MvStatusBadge,
     MvAdvancedDataTable,
     useDataTableState,
     type AdvancedDataTableColumn,
 } from '@mivend/ui-kit';
 import type { FilterCondition } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
-import type { PendingErpUserRow } from '../../api/users';
+import type { AssignableRole, PendingErpUserRow } from '../../api/users';
+import { useRoleLabels } from '../../composables/useRoleLabels';
+import { isSuggested, suggestionReason } from '../../utils/positionRoleSuggestion';
 import { entityFilter } from '../../api/entityFilters';
 
 // ERP candidates with no manager-portal account yet; no status filter, the whole dataset is pending.
 const { t } = useI18n();
+const { roleName } = useRoleLabels();
 const props = defineProps<{
     users: PendingErpUserRow[];
     loading: boolean;
@@ -26,6 +30,7 @@ const props = defineProps<{
     positionOptions: { value: string; label: string }[];
     departmentOptions: { value: string; label: string }[];
     conditions: FilterCondition[];
+    roles: AssignableRole[];
 }>();
 
 const emit = defineEmits<{
@@ -33,7 +38,7 @@ const emit = defineEmits<{
     'update:conditions': [conditions: FilterCondition[]];
     'update:page': [page: number];
     'update:page-size': [size: number];
-    create: [erpId: string];
+    create: [erpId: string, roleId: string];
 }>();
 
 const ALL_COLUMNS = computed<AdvancedDataTableColumn[]>(() => [
@@ -66,6 +71,12 @@ const ALL_COLUMNS = computed<AdvancedDataTableColumn[]>(() => [
         filterType: 'select',
         filterField: 'positionErpId',
         filterOptions: [],
+    },
+    {
+        field: 'role',
+        header: t('positionRoles.createRole'),
+        width: 260,
+        filterConfig: { type: 'none' },
     },
     {
         field: 'status',
@@ -147,6 +158,7 @@ interface Row {
     email: string;
     department: string;
     position: string;
+    user: PendingErpUserRow;
 }
 const rows = computed<Row[]>(() =>
     props.users.map(u => ({
@@ -156,8 +168,22 @@ const rows = computed<Row[]>(() =>
         email: u.email ?? '—',
         department: props.departmentName(u.departmentId),
         position: u.position ?? '—',
+        user: u,
     })),
 );
+
+// A suggestion only pre-selects the role; the administrator is created with it after the human presses create.
+const chosen = reactive<Record<string, string>>({});
+const roleOptions = computed(() => [
+    { value: '', label: t('positionRoles.noRole') },
+    ...props.roles.map(r => ({ value: r.id, label: roleName(r.code) })),
+]);
+const roleIdOf = (code: string): string => props.roles.find(r => r.code === code)?.id ?? '';
+function chosenRoleId(row: Row): string {
+    if (row.erpId in chosen) return chosen[row.erpId];
+    const suggestion = row.user.roleSuggestion;
+    return isSuggested(suggestion) ? roleIdOf(suggestion.roleCode) : '';
+}
 </script>
 
 <template>
@@ -169,7 +195,7 @@ const rows = computed<Row[]>(() =>
         :total-items="totalItems"
         :page="page"
         data-key="id"
-        :row-height-px="49"
+        :row-height-px="68"
         :header-height-px="65"
         :conditions="conditions"
         :default-filters="BLANK_FILTERS"
@@ -183,6 +209,21 @@ const rows = computed<Row[]>(() =>
             <slot name="view-chips" />
         </template>
 
+        <template #cell-role="{ data }">
+            <MvSelect
+                :model-value="chosenRoleId(data as Row)"
+                :options="roleOptions"
+                :disabled="creatingErpId !== null"
+                @update:model-value="chosen[(data as Row).erpId] = $event"
+            />
+            <div
+                v-if="suggestionReason((data as Row).user.roleSuggestion)"
+                class="pending-role__reason"
+                :title="suggestionReason((data as Row).user.roleSuggestion)"
+            >
+                {{ suggestionReason((data as Row).user.roleSuggestion) }}
+            </div>
+        </template>
         <template #cell-status>
             <MvStatusBadge variant="warning">{{
                 t('settingsAccess.pending.status')
@@ -193,10 +234,21 @@ const rows = computed<Row[]>(() =>
                 size="sm"
                 :loading="creatingErpId === (data as Row).erpId"
                 :disabled="creatingErpId !== null && creatingErpId !== (data as Row).erpId"
-                @click="emit('create', (data as Row).erpId)"
+                @click="emit('create', (data as Row).erpId, chosenRoleId(data as Row))"
             >
                 {{ t('settingsAccess.pending.create') }}
             </MvButton>
         </template>
     </MvAdvancedDataTable>
 </template>
+
+<style scoped>
+.pending-role__reason {
+    margin-top: 2px;
+    font-size: 12px;
+    color: var(--app-text-body2);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+</style>

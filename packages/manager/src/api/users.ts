@@ -13,6 +13,7 @@ import {
     type AdministratorListOptions,
     type ErpUserListOptions,
 } from './generated/graphql';
+import type { PositionRoleSuggestion } from './positionRoleRules';
 import type { PortalUserLists } from './usersFilter';
 
 // Issue #119 Phase 2 — manager-portal Settings > Users (see access-control.plugin.ts's own
@@ -25,6 +26,8 @@ export interface PortalUser {
     isActive: boolean;
     departmentId: string | null;
     roleCodes: string[];
+    positionName: string | null;
+    roleSuggestion: PositionRoleSuggestion | null;
 }
 
 export async function fetchPortalUsers(
@@ -41,6 +44,8 @@ export async function fetchPortalUsers(
             isActive: a.isActive,
             departmentId: a.customFields?.departmentId ?? null,
             roleCodes: a.roleCodes,
+            positionName: a.positionName ?? null,
+            roleSuggestion: a.roleSuggestion ?? null,
         })),
         totalItems: result.portalUsers.totalItems,
     };
@@ -81,6 +86,7 @@ export interface PendingErpUserRow {
     departmentId: string | null;
     positionErpId: string | null;
     position: string | null;
+    roleSuggestion: PositionRoleSuggestion | null;
 }
 
 export async function fetchPendingErpUsers(
@@ -95,8 +101,9 @@ export async function fetchPendingErpUsers(
     return result.pendingErpUsers;
 }
 
-export async function createAdministratorFromErpUser(erpId: string): Promise<void> {
-    await adminApi(CreateAdministratorFromErpUserDocument, { erpId });
+export async function createAdministratorFromErpUser(erpId: string): Promise<string> {
+    return (await adminApi(CreateAdministratorFromErpUserDocument, { erpId }))
+        .createAdministratorFromErpUser.id;
 }
 
 export interface PortalUserCounts {

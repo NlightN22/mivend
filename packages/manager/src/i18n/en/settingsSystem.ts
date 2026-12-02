@@ -13,6 +13,7 @@ export default {
         visibilityGrants: 'Visibility grants',
         branches: 'Branches',
         departmentBranch: 'Departments to branch',
+        positionRoles: 'Default roles by position',
         planKpis: 'Plan KPIs',
         sliceSets: 'Slice sets',
         organizations: 'Organizations',

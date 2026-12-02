@@ -49,6 +49,11 @@ const GROUPS: Array<{ label: string; entries: SettingsNavEntry[] }> = [
                 visible: has => has('ManageAdministratorLifecycle'),
             },
             {
+                label: 'positionRoles',
+                to: '/settings/position-roles',
+                visible: has => has('ManageAccessControl'),
+            },
+            {
                 label: 'unsorted',
                 to: '/settings/unsorted',
                 visible: has => has('ManageVisibilityGrants') || has('ManageAccessControl'),

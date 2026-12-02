@@ -199,6 +199,12 @@ export const router = createRouter({
                             meta: { requiresAuth: true },
                         },
                         {
+                            path: 'position-roles',
+                            name: 'settings-position-roles',
+                            component: () => import('../pages/settings/PositionRolesPage.vue'),
+                            meta: { requiresAuth: true },
+                        },
+                        {
                             path: 'branches',
                             name: 'settings-branches',
                             component: () => import('../pages/settings/BranchSettingsPage.vue'),

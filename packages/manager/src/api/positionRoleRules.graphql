@@ -1,0 +1,72 @@
+fragment PositionRoleSuggestionFields on PositionRoleSuggestion {
+    status
+    roleCode
+    positionName
+    rules {
+        id
+        kind
+        positionErpId
+        keyword
+        roleCode
+        priority
+    }
+}
+
+query PositionRoleRules {
+    positionRoleRules {
+        id
+        kind
+        positionErpId
+        positionName
+        keyword
+        roleCode
+        priority
+        matchCount
+        holderCount
+    }
+}
+
+query PositionRoleProposal {
+    positionRoleProposal {
+        positions {
+            positionErpId
+            name
+            roleCode
+            holderCount
+            agreeCount
+            currentRoleCode
+        }
+        conflicts {
+            positionErpId
+            name
+            holderCount
+            votes {
+                roleCode
+                count
+            }
+        }
+        keywords {
+            keyword
+            roleCode
+            priority
+            holderCount
+            agreeCount
+            matchCount
+            ambiguousCount
+        }
+    }
+}
+
+query PositionRoleSuggestionForName($name: String!) {
+    positionRoleSuggestionForName(name: $name) {
+        ...PositionRoleSuggestionFields
+    }
+}
+
+mutation SetPositionRoleRule($input: PositionRoleRuleInput!) {
+    setPositionRoleRule(input: $input)
+}
+
+mutation DeletePositionRoleRule($id: ID!) {
+    deletePositionRoleRule(id: $id)
+}

@@ -19,6 +19,7 @@ import {
 } from '@mivend/ui-kit';
 import type { PortalUser } from '../../api/users';
 import type { RoleSummary } from '../../api/settings';
+import { roleMismatchText, suggestionReason } from '../../utils/positionRoleSuggestion';
 
 // Email is the identifying/searched column: unique per administrator, unlike the name.
 const { t } = useI18n();
@@ -204,6 +205,9 @@ const rows = computed<UserRow[]>(() =>
     })),
 );
 
+const mismatch = (user: PortalUser): string =>
+    roleMismatchText(user.roleCodes, user.roleSuggestion, roleName);
+
 // Only deactivation asks for confirmation, so the modal opens from the OFF direction only.
 const confirmTarget = ref<UserRow | null>(null);
 function onToggle(row: UserRow, next: boolean): void {
@@ -228,7 +232,7 @@ function confirmDeactivate(): void {
         :total-items="totalItems"
         :page="page"
         data-key="id"
-        :row-height-px="49"
+        :row-height-px="68"
         :header-height-px="65"
         :conditions="props.conditions"
         :extra-filter-columns="extraFilterColumns"
@@ -250,6 +254,14 @@ function confirmDeactivate(): void {
                 :disabled="savingRoleId === (data as UserRow).id"
                 @update:model-value="emit('change-role', (data as UserRow).user, $event)"
             />
+            <MvStatusBadge
+                v-if="mismatch((data as UserRow).user)"
+                variant="warning"
+                clamp
+                class="users-table__mismatch"
+                :title="suggestionReason((data as UserRow).user.roleSuggestion)"
+                >{{ mismatch((data as UserRow).user) }}</MvStatusBadge
+            >
         </template>
         <template #cell-status="{ data }">
             <MvStatusBadge :variant="(data as UserRow).isActive ? 'success' : 'neutral'">
@@ -305,6 +317,10 @@ function confirmDeactivate(): void {
     font-size: 13px;
     color: var(--el-text-color-secondary);
     line-height: 1.5;
+}
+
+.users-table__mismatch {
+    margin-top: 4px;
 }
 
 .users-table__actions {
