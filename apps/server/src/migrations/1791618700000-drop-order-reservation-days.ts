@@ -1,8 +1,8 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
 // Order.reservationDays decided nothing: the reserve time comes from the reservation kind and the ceiling.
-export class DropOrderReservationDays1791618500000 implements MigrationInterface {
-    name = 'DropOrderReservationDays1791618500000';
+export class DropOrderReservationDays1791618700000 implements MigrationInterface {
+    name = 'DropOrderReservationDays1791618700000';
 
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(
