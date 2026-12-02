@@ -27,6 +27,7 @@ export type { WarehouseRecordInput } from './src/warehouse.service';
 export { EmployeeService } from './src/employee.service';
 export type { EmployeeRecordInput } from './src/employee.service';
 export { UserEnrichmentService } from './src/user-enrichment.service';
+export { PositionRoleDefault } from './src/entities/position-role-default.entity';
 export { ErpUserService } from './src/erp-user.service';
 export type { UserEnrichmentInput, ManagerLinkResolution } from './src/user-enrichment.service';
 export { AdministratorLinkedEvent } from './src/administrator-linked.event';

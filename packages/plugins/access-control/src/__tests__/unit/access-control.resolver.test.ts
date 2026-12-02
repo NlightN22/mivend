@@ -16,7 +16,12 @@ import { CreditTermLimitService } from '../../credit-term-limit.service';
 import { DepartmentService } from '../../department.service';
 import { RoleScopeConfigService } from '../../role-scope-config.service';
 import { TeamAdministratorService } from '../../team-administrator.service';
+import { PositionRoleDefaultService } from '../../position-role-default.service';
 import { WarehouseService } from '../../warehouse.service';
+
+const noSuggestions = {
+    suggestForAdministrators: async () => new Map(),
+} as unknown as PositionRoleDefaultService;
 
 function mockAdministrator(
     id: string,
@@ -53,6 +58,7 @@ describe('AccessControlResolver.teamMembers', () => {
             {} as AdministratorProvisioningService,
             {} as AdministratorActivationService,
             teamAdministratorService as unknown as TeamAdministratorService,
+            noSuggestions,
         );
         teamAdministratorService.findTeam.mockResolvedValue([
             mockAdministrator('5', 'Petr', 'Manager', { departmentId: 'dept-purchasing' }, [
@@ -83,6 +89,7 @@ describe('AccessControlResolver.portalUsers', () => {
             {} as AdministratorProvisioningService,
             administratorActivationService as unknown as AdministratorActivationService,
             {} as TeamAdministratorService,
+            noSuggestions,
         );
         const ctx = {} as RequestContext;
         administratorActivationService.findAllWithStatus.mockResolvedValue({
@@ -115,6 +122,7 @@ describe('AccessControlResolver.resetAdministratorPassword', () => {
             administratorProvisioningService as unknown as AdministratorProvisioningService,
             {} as AdministratorActivationService,
             {} as TeamAdministratorService,
+            noSuggestions,
         );
         administratorProvisioningService.completePasswordReset.mockResolvedValue({ success: true });
 
@@ -138,6 +146,7 @@ describe('AccessControlResolver.resetAdministratorPassword', () => {
             administratorProvisioningService as unknown as AdministratorProvisioningService,
             {} as AdministratorActivationService,
             {} as TeamAdministratorService,
+            noSuggestions,
         );
         administratorProvisioningService.completePasswordReset.mockResolvedValue({
             success: false,
@@ -196,6 +205,7 @@ describe('branch mutations (#286)', () => {
             {} as AdministratorProvisioningService,
             {} as AdministratorActivationService,
             {} as TeamAdministratorService,
+            noSuggestions,
         );
         await resolver.renameBranch(ctx, { branchId: '1', name: 'North' });
         await resolver.setDefaultBranch(ctx, { branchId: '2' });

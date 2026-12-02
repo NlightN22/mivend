@@ -56,6 +56,9 @@ import { CreditTermLimit } from './entities/credit-term-limit.entity';
 import { Department } from './entities/department.entity';
 import { EmployeeManager } from './entities/employee-manager.entity';
 import { ErpPosition } from './entities/erp-position.entity';
+import { PositionRoleDefault } from './entities/position-role-default.entity';
+import { PositionRoleDefaultResolver } from './position-role-default.resolver';
+import { PositionRoleDefaultService } from './position-role-default.service';
 import { PositionService } from './position.service';
 import { ReportingHierarchyService } from './reporting-hierarchy.service';
 import { ErpUser } from './entities/erp-user.entity';
@@ -80,6 +83,7 @@ import { WarehouseService } from './warehouse.service';
         BranchSettings,
         CreditTermLimit,
         ErpUser,
+        PositionRoleDefault,
         ...departmentBranchBundle.entities,
         ...visibilityGrantBundle.entities,
     ],
@@ -104,6 +108,7 @@ import { WarehouseService } from './warehouse.service';
         CreditTermLimitService,
         UserEnrichmentService,
         ErpUserService,
+        PositionRoleDefaultService,
         AdministratorActivationService,
         AdministratorProvisioningService,
         AdministratorRolesService,
@@ -147,6 +152,7 @@ import { WarehouseService } from './warehouse.service';
             BranchFieldResolver,
             ErpUserResolver,
             AdministratorRolesResolver,
+            PositionRoleDefaultResolver,
             PriceTypeAdminResolver,
             SystemHealthResolver,
             ...departmentBranchBundle.resolvers,

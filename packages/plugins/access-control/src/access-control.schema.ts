@@ -2,6 +2,7 @@ import type { DocumentNode } from 'graphql';
 import gql from 'graphql-tag';
 
 import { departmentBranchSdl } from './department-branch.schema';
+import { positionRoleDefaultSdl } from './position-role-default.schema';
 import { priceTypeSdl } from './price-type.schema';
 import { systemHealthSdl } from './system-health.schema';
 import { teamDirectorySdl } from './team-directory.schema';
@@ -9,6 +10,7 @@ import { teamDirectorySdl } from './team-directory.schema';
 export const adminApiSchema: DocumentNode = gql`
     ${priceTypeSdl}
     ${departmentBranchSdl}
+    ${positionRoleDefaultSdl}
     ${systemHealthSdl}
     ${teamDirectorySdl}
 

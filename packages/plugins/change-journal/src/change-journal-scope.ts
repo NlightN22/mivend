@@ -141,6 +141,7 @@ export const JOURNALED_ENTITIES: readonly string[] = [
     'CreditTermLimit',
     'ErpUser',
     'DepartmentBranchMapping',
+    'PositionRoleDefault',
     'VisibilityGrant',
     'TwoFactorFactor',
     'ApprovalRequest',

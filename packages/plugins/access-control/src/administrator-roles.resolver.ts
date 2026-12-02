@@ -8,8 +8,12 @@ import { CustomPermission } from './custom-permission';
 export class AdministratorRolesResolver {
     constructor(private administratorRolesService: AdministratorRolesService) {}
 
+    // The default-roles-by-position page picks from the same list.
     @Query()
-    @Allow(CustomPermission.ManageAdministratorLifecycle.Permission)
+    @Allow(
+        CustomPermission.ManageAdministratorLifecycle.Permission,
+        CustomPermission.ManageAccessControl.Permission,
+    )
     async assignableAdministratorRoles(@Ctx() ctx: RequestContext): Promise<Role[]> {
         return this.administratorRolesService.assignableRoles(ctx);
     }

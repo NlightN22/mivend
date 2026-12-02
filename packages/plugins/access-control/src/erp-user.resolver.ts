@@ -6,6 +6,7 @@ import { CustomPermission } from './custom-permission';
 import { ErpPosition } from './entities/erp-position.entity';
 import { ErpUser } from './entities/erp-user.entity';
 import { ErpUserService } from './erp-user.service';
+import { PositionRoleDefaultService } from './position-role-default.service';
 import { PositionService } from './position.service';
 
 @Resolver()
@@ -13,6 +14,7 @@ export class ErpUserResolver {
     constructor(
         private erpUserService: ErpUserService,
         private positionService: PositionService,
+        private positionRoleDefaults: PositionRoleDefaultService,
     ) {}
 
     // Issue #119: unlinked ERP users awaiting a human decision — see ErpUser's own comment.
@@ -35,8 +37,15 @@ export class ErpUserResolver {
             ctx,
             page.items.flatMap(u => (u.positionErpId ? [u.positionErpId] : [])),
         );
+        const suggestions = await this.positionRoleDefaults.suggestForPositions(
+            ctx,
+            page.items.flatMap(u => (u.positionErpId ? [u.positionErpId] : [])),
+        );
         const items = page.items.map(u =>
-            Object.assign(u, { position: names.get(u.positionErpId ?? '') ?? null }),
+            Object.assign(u, {
+                position: names.get(u.positionErpId ?? '') ?? null,
+                roleSuggestion: suggestions.get(u.positionErpId ?? '') ?? null,
+            }),
         );
         return { items, totalItems: page.totalItems };
     }

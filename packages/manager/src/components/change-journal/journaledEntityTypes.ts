@@ -74,6 +74,7 @@ export const JOURNALED_ENTITY_TYPES: readonly string[] = [
     'CreditTermLimit',
     'ErpUser',
     'DepartmentBranchMapping',
+    'PositionRoleDefault',
     'VisibilityGrant',
     'TwoFactorFactor',
     'ApprovalRequest',

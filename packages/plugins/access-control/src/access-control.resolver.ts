@@ -27,6 +27,7 @@ import { CreditTermLimit } from './entities/credit-term-limit.entity';
 import { Department } from './entities/department.entity';
 import { Warehouse } from './entities/warehouse.entity';
 import { AccessScopeConfig, RoleScopeConfigService } from './role-scope-config.service';
+import { PositionRoleDefaultService } from './position-role-default.service';
 import { WarehouseService } from './warehouse.service';
 
 interface TeamMember {
@@ -49,6 +50,7 @@ export class AccessControlResolver {
         private administratorProvisioningService: AdministratorProvisioningService,
         private administratorActivationService: AdministratorActivationService,
         private teamAdministratorService: TeamAdministratorService,
+        private positionRoleDefaults: PositionRoleDefaultService,
     ) {}
 
     // Not subject to teamVisibility anonymization: pickers need real names to be usable.
@@ -307,13 +309,25 @@ export class AccessControlResolver {
             excludeStatuses?: ('active' | 'inactive')[];
         } & PortalUserMemberFilter,
     ): Promise<PaginatedList<Administrator>> {
-        return this.administratorActivationService.findAllWithStatus(
+        const page = await this.administratorActivationService.findAllWithStatus(
             ctx,
             args.options,
             args.statuses,
             args.excludeStatuses,
             args,
         );
+        const suggestions = await this.positionRoleDefaults.suggestForAdministrators(
+            ctx,
+            page.items.map(a => String(a.id)),
+        );
+        for (const admin of page.items) {
+            const s = suggestions.get(String(admin.id));
+            Object.assign(admin, {
+                roleSuggestion: s ?? null,
+                positionName: s?.positionName ?? null,
+            });
+        }
+        return page;
     }
 
     // Public: the caller has no session yet, so the token is the only security boundary.
