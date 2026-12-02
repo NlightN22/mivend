@@ -158,19 +158,12 @@ beforeAll(async () => {
     );
 });
 
+// The tests read fixed ids (product 1, facet values 1 and 2), so every test restarts the sequences.
 afterEach(async () => {
-    for (const table of [
-        'erp_property_relink_queue',
-        'erp_property_value_set',
-        'erp_property_value',
-        'erp_property',
-    ]) {
-        await dataSource.query(`DELETE FROM ${table}`);
-    }
-    await dataSource.query(`DELETE FROM product_facet_values_facet_value`);
-    await dataSource.query(`DELETE FROM facet_value`);
-    await dataSource.query(`DELETE FROM facet`);
-    await dataSource.query(`DELETE FROM product`);
+    await dataSource.query(
+        `TRUNCATE erp_property_relink_queue, erp_property_value_set, erp_property_value, erp_property,
+            product_facet_values_facet_value, facet_value, facet, product RESTART IDENTITY`,
+    );
 });
 
 afterAll(async () => {
