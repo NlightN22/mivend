@@ -495,6 +495,11 @@ describe('placement trigger SQL and sweep', () => {
             `UPDATE external_approval_request SET status = 'not-required', outcome = NULL WHERE "orderId" = $1`,
             [id],
         );
+        await dataSource.query(
+            `UPDATE "order" SET "subTotalWithTax" = (SELECT ROUND(("requestBody" -> 'credit' ->> 'orderAmount')::numeric * 100)
+                FROM external_approval_request WHERE "orderId" = $1), "shippingWithTax" = 0 WHERE id = $1`,
+            [id],
+        );
         expect(await guard.blocksSend(ctx, id)).toBe(false);
         await dataSource.query(
             `UPDATE external_approval_request SET "cancelKey" = $2 WHERE "orderId" = $1`,
