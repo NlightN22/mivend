@@ -1923,6 +1923,8 @@ export type CreateTerritoryInput = {
     /** Defaults to the creator. */
     headAdministratorId?: InputMaybe<Scalars['ID']['input']>;
     name: Scalars['String']['input'];
+    /** primary (default) or product; it cannot be changed afterwards. */
+    type?: InputMaybe<Scalars['String']['input']>;
     validFrom?: InputMaybe<Scalars['String']['input']>;
 };
 
@@ -5284,6 +5286,8 @@ export type Mutation = {
     reassignCounterpartyManager: Counterparty;
     /** Rebuilds the event of a skipped outbox row from its source data (issue #200). */
     rebuildSkippedIntegrationOutbox: RebuildSkippedOutcome;
+    /** Runs the detection for one product territory now (EditTerritories, territory scope). */
+    recheckTerritoryProductCoverage: Array<TerritoryProductViolation>;
     /** Recomputes the ERP-requirement checks of one visible order and returns its stored results (#237). Needs ReadCheckResults. */
     recomputeOrderChecks: Array<CheckResult>;
     /** Records a real Dispute/chargeback row for a payment — its own lifecycle, never folded into PaymentAttempt.paymentStatus. */
@@ -5425,6 +5429,8 @@ export type Mutation = {
     /** Watch or stop watching a group in a channel; repeating it changes nothing. */
     setTerritoryControl: Scalars['Boolean']['output'];
     setTerritoryHead: Territory;
+    /** Closes the current rules on the day, opens the given ones and rebuilds the range and the slices; refused over a limit or on a product overlap. */
+    setTerritoryProductRules: Array<TerritoryProductRule>;
     setTradingPointActive: TradingPoint;
     settlePayment: SettlePaymentResult;
     settleRefund: SettleRefundResult;
@@ -6247,6 +6253,10 @@ export type MutationRebuildSkippedIntegrationOutboxArgs = {
     id: Scalars['ID']['input'];
 };
 
+export type MutationRecheckTerritoryProductCoverageArgs = {
+    territoryId: Scalars['ID']['input'];
+};
+
 export type MutationRecomputeOrderChecksArgs = {
     orderId: Scalars['ID']['input'];
 };
@@ -6680,6 +6690,12 @@ export type MutationSetTerritoryControlArgs = {
 export type MutationSetTerritoryHeadArgs = {
     administratorId: Scalars['ID']['input'];
     territoryId: Scalars['ID']['input'];
+};
+
+export type MutationSetTerritoryProductRulesArgs = {
+    rules: Array<TerritoryProductRuleInput>;
+    territoryId: Scalars['ID']['input'];
+    validFrom?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type MutationSetTradingPointActiveArgs = {
@@ -9871,6 +9887,8 @@ export type Query = {
     /** Used for real-time previews of the contents of a Collection */
     previewCollectionVariants: ProductVariantList;
     previewTerritoryFill: TerritoryFillPreview;
+    /** Counts and conflicts of a rule set without saving anything (EditTerritories). */
+    previewTerritoryProductRules: TerritoryProductRulesPreview;
     priceAdjustmentRequestsForOrder: Array<ApprovalRequest>;
     priceEntriesForVariants: Array<VariantPriceEntry>;
     priceTypeCodes: Array<Scalars['String']['output']>;
@@ -9987,6 +10005,13 @@ export type Query = {
     /** Journal entries of the territory, its members and its assignees (ReadChangeJournal), newest first. */
     territoryJournal: ChangeJournalPage;
     territoryMembers: TerritoryMemberList;
+    /** Product overlaps the stored members and range would have with other product territories. */
+    territoryProductConflicts: TerritoryProductConflictList;
+    territoryProductCoverage: TerritoryProductCoverage;
+    /** Current and future rules of a product territory; includeClosed adds the closed ones. */
+    territoryProductRules: Array<TerritoryProductRule>;
+    /** Product coverage violations inside the caller's territory scope, newest first. */
+    territoryProductViolations: TerritoryProductViolationList;
     territoryTransferPreview: TerritoryTransferPreview;
     /** Requests where the territory is the source or the target, newest first. */
     territoryTransferRequests: TerritoryTransferRequestList;
@@ -10596,6 +10621,12 @@ export type QueryPreviewTerritoryFillArgs = {
     validFrom?: InputMaybe<Scalars['String']['input']>;
 };
 
+export type QueryPreviewTerritoryProductRulesArgs = {
+    rules: Array<TerritoryProductRuleInput>;
+    territoryId: Scalars['ID']['input'];
+    validFrom?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type QueryPriceAdjustmentRequestsForOrderArgs = {
     orderId: Scalars['ID']['input'];
 };
@@ -10906,6 +10937,19 @@ export type QueryTerritoryJournalArgs = {
 export type QueryTerritoryMembersArgs = {
     options?: InputMaybe<TerritoryMemberListOptions>;
     territoryId: Scalars['ID']['input'];
+};
+
+export type QueryTerritoryProductConflictsArgs = {
+    territoryId: Scalars['ID']['input'];
+};
+
+export type QueryTerritoryProductRulesArgs = {
+    includeClosed?: InputMaybe<Scalars['Boolean']['input']>;
+    territoryId: Scalars['ID']['input'];
+};
+
+export type QueryTerritoryProductViolationsArgs = {
+    options?: InputMaybe<TerritoryProductViolationListOptions>;
 };
 
 export type QueryTerritoryTransferPreviewArgs = {
@@ -12717,6 +12761,8 @@ export type Territory = {
     id: Scalars['ID']['output'];
     name: Scalars['String']['output'];
     status: Scalars['String']['output'];
+    /** primary or product; set at creation. */
+    type: Scalars['String']['output'];
     uuid: Scalars['String']['output'];
 };
 
@@ -12784,6 +12830,7 @@ export type TerritoryFilterParameter = {
     departmentErpId?: InputMaybe<StringOperators>;
     name?: InputMaybe<StringOperators>;
     status?: InputMaybe<StringOperators>;
+    type?: InputMaybe<StringOperators>;
 };
 
 export type TerritoryList = {
@@ -12823,6 +12870,137 @@ export type TerritoryMemberListOptions = {
     search?: InputMaybe<Scalars['String']['input']>;
     skip?: InputMaybe<Scalars['Int']['input']>;
     take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+/** Where one counterparty would hold products already held by another product territory. */
+export type TerritoryProductConflict = {
+    counterpartyErpId: Scalars['String']['output'];
+    counterpartyId: Scalars['ID']['output'];
+    /** First and last day of the overlap, the last one empty when open. */
+    from: Scalars['String']['output'];
+    otherTerritoryId: Scalars['ID']['output'];
+    otherTerritoryName: Scalars['String']['output'];
+    products: Scalars['Int']['output'];
+    to: Maybe<Scalars['String']['output']>;
+};
+
+export type TerritoryProductConflictList = {
+    items: Array<TerritoryProductConflict>;
+    totalItems: Scalars['Int']['output'];
+};
+
+/** Product coverage of the controlled counterparties; a pair is counterparty x channel x active product. */
+export type TerritoryProductCoverage = {
+    activeProducts: Scalars['Int']['output'];
+    controlledCounterparties: Scalars['Int']['output'];
+    /** Null when there are no pairs. */
+    coverageShare: Maybe<Scalars['Float']['output']>;
+    openLost: Scalars['Int']['output'];
+    openOverLimit: Scalars['Int']['output'];
+    openOverlap: Scalars['Int']['output'];
+    pairs: Scalars['Float']['output'];
+    /** Pairs with a product territory, or with a primary territory when no product territory holds the product. */
+    pairsWithOneTerritory: Scalars['Float']['output'];
+    pairsWithoutTerritory: Scalars['Float']['output'];
+    productTerritories: Scalars['Int']['output'];
+};
+
+export type TerritoryProductRule = {
+    exclude: Scalars['Boolean']['output'];
+    filter: TerritoryProductRuleFilter;
+    id: Scalars['ID']['output'];
+    territoryId: Scalars['ID']['output'];
+    uuid: Scalars['String']['output'];
+    validFrom: Scalars['String']['output'];
+    validTo: Maybe<Scalars['String']['output']>;
+};
+
+/** A bounded product filter: every given condition must hold; the lists are OR inside, the properties are ANDed. */
+export type TerritoryProductRuleFilter = {
+    /** Collection ids; a collection already holds the products of its subtree. */
+    collectionIds: Maybe<Array<Scalars['ID']['output']>>;
+    /** Manufacturer ids (the brand). */
+    manufacturerIds: Maybe<Array<Scalars['ID']['output']>>;
+    /** Case-insensitive part of the product name, at least 3 characters. */
+    namePart: Maybe<Scalars['String']['output']>;
+    productIds: Maybe<Array<Scalars['ID']['output']>>;
+    /** One list per property: facet value ids, OR inside a list, AND between lists. */
+    properties: Maybe<Array<Array<Scalars['ID']['output']>>>;
+};
+
+export type TerritoryProductRuleFilterInput = {
+    collectionIds?: InputMaybe<Array<Scalars['ID']['input']>>;
+    manufacturerIds?: InputMaybe<Array<Scalars['ID']['input']>>;
+    namePart?: InputMaybe<Scalars['String']['input']>;
+    productIds?: InputMaybe<Array<Scalars['ID']['input']>>;
+    properties?: InputMaybe<Array<Array<Scalars['ID']['input']>>>;
+};
+
+export type TerritoryProductRuleInput = {
+    /** An excluding rule removes its products from the included ones. */
+    exclude: Scalars['Boolean']['input'];
+    filter: TerritoryProductRuleFilterInput;
+    /** Optional end day; open by default. */
+    validTo?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type TerritoryProductRulesPreview = {
+    conflictCount: Scalars['Int']['output'];
+    conflicts: Array<TerritoryProductConflict>;
+    /** Counted up to the limit plus one. */
+    effectiveProducts: Scalars['Int']['output'];
+    overPairsLimit: Scalars['Boolean']['output'];
+    overProductsLimit: Scalars['Boolean']['output'];
+    /** Member x product pairs, counted up to the limit plus one. */
+    pairs: Scalars['Int']['output'];
+    pairsLimit: Scalars['Int']['output'];
+    productsLimit: Scalars['Int']['output'];
+};
+
+/** A product coverage violation found by the detection run (type: overlap, lost or over_limit; status: open or resolved). */
+export type TerritoryProductViolation = {
+    counterpartyErpId: Maybe<Scalars['String']['output']>;
+    /** The first counterparty of an overlap. */
+    counterpartyId: Maybe<Scalars['ID']['output']>;
+    counterpartyName: Maybe<Scalars['String']['output']>;
+    detectedAt: Scalars['String']['output'];
+    id: Scalars['ID']['output'];
+    otherTerritoryId: Maybe<Scalars['ID']['output']>;
+    otherTerritoryName: Maybe<Scalars['String']['output']>;
+    productCount: Scalars['Int']['output'];
+    resolvedAt: Maybe<Scalars['String']['output']>;
+    status: Scalars['String']['output'];
+    territoryId: Scalars['ID']['output'];
+    territoryName: Scalars['String']['output'];
+    type: Scalars['String']['output'];
+    uuid: Scalars['String']['output'];
+};
+
+export type TerritoryProductViolationFilterParameter = {
+    _and?: InputMaybe<Array<TerritoryProductViolationFilterParameter>>;
+    _or?: InputMaybe<Array<TerritoryProductViolationFilterParameter>>;
+    detectedAt?: InputMaybe<DateOperators>;
+    status?: InputMaybe<StringOperators>;
+    territoryId?: InputMaybe<StringOperators>;
+    type?: InputMaybe<StringOperators>;
+};
+
+export type TerritoryProductViolationList = {
+    items: Array<TerritoryProductViolation>;
+    totalItems: Scalars['Int']['output'];
+};
+
+export type TerritoryProductViolationListOptions = {
+    filter?: InputMaybe<TerritoryProductViolationFilterParameter>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    sort?: InputMaybe<TerritoryProductViolationSortParameter>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type TerritoryProductViolationSortParameter = {
+    detectedAt?: InputMaybe<SortOrder>;
+    productCount?: InputMaybe<SortOrder>;
+    type?: InputMaybe<SortOrder>;
 };
 
 export type TerritorySortParameter = {
