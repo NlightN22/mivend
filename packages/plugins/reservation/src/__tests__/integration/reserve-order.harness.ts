@@ -269,7 +269,10 @@ export function useReserveOrderHarness(
             { resolveOrderContract: async () => ({ erpId: 'contract-x' }) } as never,
             { requiredMultiple: async () => 1 } as never,
             { isHeld: async () => false } as never,
-            { assertReservable: async () => undefined } as never,
+            {
+                assertReservable: async () => undefined,
+                clampDays: async (_ctx: unknown, _order: unknown, days: number) => days,
+            } as never,
         );
         h.location = await h.dataSource.getRepository(TestStockLocation).save({});
         h.productVariant = await h.dataSource
