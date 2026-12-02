@@ -7,11 +7,12 @@ import { LIST_READ_CEILING } from './read-ceilings';
 import { loggerCtx } from './types';
 
 export const RELINK_BATCH_SIZE = 200;
+const MAX_QUIET_ATTEMPTS = 10;
 
 interface QueueRow {
     id: number;
     ownerId: string;
-    updatedAt: Date;
+    version: number;
 }
 
 // A definition change only records which owners to recompute (one set-based statement); the
@@ -39,29 +40,49 @@ export class PropertyRelinkQueueService {
             this.connection,
             ctx,
             // unbounded-ok: the LIMIT is the batch size
-            `SELECT id, "ownerId", "updatedAt" FROM erp_property_relink_queue ORDER BY id LIMIT $1`,
+            `SELECT id, "ownerId", version FROM erp_property_relink_queue
+              WHERE "nextAttemptAt" <= now() ORDER BY "nextAttemptAt", id LIMIT $1`,
             [limit],
         );
         let done = 0;
         for (const row of rows) {
             try {
                 await this.links.relinkOwner(ctx, row.ownerId);
-                // A re-queue during the relink bumps updatedAt, so that row stays queued.
+                // A re-queue during the relink bumps the version, so that row stays queued.
                 await ctxQuery(
                     this.connection,
                     ctx,
-                    `DELETE FROM erp_property_relink_queue WHERE id = $1 AND "updatedAt" = $2`,
-                    [row.id, row.updatedAt],
+                    `DELETE FROM erp_property_relink_queue WHERE id = $1 AND version = $2`,
+                    [row.id, row.version],
                 );
                 done += 1;
             } catch (error) {
-                Logger.warn(
-                    `property relink of ${row.ownerId} failed: ${String(error)}`,
-                    loggerCtx,
-                );
+                await this.backOff(ctx, row.id, row.ownerId, error);
             }
         }
         return done;
+    }
+
+    // A failing owner waits attempts^2 minutes (at most 6 hours) so it never starves the rest.
+    private async backOff(
+        ctx: RequestContext,
+        id: number,
+        ownerId: string,
+        error: unknown,
+    ): Promise<void> {
+        const [row] = await ctxQuery<Array<{ attempts: number }>>(
+            this.connection,
+            ctx,
+            `UPDATE erp_property_relink_queue
+                SET attempts = attempts + 1,
+                    "nextAttemptAt" = now() + LEAST(power(attempts + 1, 2), 360) * interval '1 minute'
+              WHERE id = $1 RETURNING attempts`,
+            [id],
+        );
+        const attempts = row?.attempts ?? 0;
+        const message = `property relink of ${ownerId} failed (attempt ${attempts}): ${String(error)}`;
+        if (attempts >= MAX_QUIET_ATTEMPTS) Logger.error(message, loggerCtx);
+        else Logger.warn(message, loggerCtx);
     }
 
     private async multiplesContaining(ctx: RequestContext, valueId: string): Promise<string[]> {
@@ -84,7 +105,9 @@ export class PropertyRelinkQueueService {
             ctx,
             `INSERT INTO erp_property_relink_queue ("ownerId")
              SELECT s."ownerId" FROM erp_property_value_set s WHERE s.rows @> $1::jsonb
-             ON CONFLICT ("ownerId") DO UPDATE SET "updatedAt" = now()`,
+             ON CONFLICT ("ownerId") DO UPDATE
+               SET version = erp_property_relink_queue.version + 1, "updatedAt" = now(),
+                   attempts = 0, "nextAttemptAt" = now()`,
             [JSON.stringify([ref])],
         );
     }

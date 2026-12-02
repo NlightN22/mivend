@@ -13,4 +13,14 @@ export class ErpPropertyRelinkQueue extends VendureEntity {
     @Index({ unique: true })
     @Column({ type: 'varchar' })
     ownerId!: string;
+
+    // Bumped by every re-queue, so a drain deletes only the version it relinked.
+    @Column({ type: 'int', default: 1 })
+    version!: number;
+
+    @Column({ type: 'int', default: 0 })
+    attempts!: number;
+
+    @Column({ type: 'timestamp', default: () => 'now()' })
+    nextAttemptAt!: Date;
 }

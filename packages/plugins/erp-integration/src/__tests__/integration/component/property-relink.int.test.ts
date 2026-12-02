@@ -178,15 +178,13 @@ describe('PropertyRelinkQueueService (real Postgres)', () => {
 
     it('queues owners through the multiple values a changed value belongs to', async () => {
         await seedCatalog();
-        await dataSource
-            .getRepository(ErpPropertyValue)
-            .save({
-                entityId: 'm',
-                propertyId: null,
-                name: 'M',
-                isActive: true,
-                memberIds: ['vA'],
-            });
+        await dataSource.getRepository(ErpPropertyValue).save({
+            entityId: 'm',
+            propertyId: null,
+            name: 'M',
+            isActive: true,
+            memberIds: ['vA'],
+        });
         const { queue } = services();
         await storeSet('via-multiple', [{ propertyId: 'p1', valueId: 'm' }]);
         await queue.enqueueValue(ctx, 'vA');
@@ -206,6 +204,29 @@ describe('PropertyRelinkQueueService (real Postgres)', () => {
         expect(await queue.drain(ctx)).toBe(1);
         expect(await dataSource.getRepository(ErpPropertyRelinkQueue).count()).toBe(0);
         expect(await linked()).toEqual([1]);
+    });
+
+    it('skips an owner that keeps failing in the next batch so the rest still drain', async () => {
+        await seedCatalog();
+        const connection = createTestConnection(dataSource);
+        const links = {
+            relinkOwner: async (_ctx: unknown, ownerId: string) => {
+                if (ownerId === 'bad') throw new Error('boom');
+            },
+        };
+        const queue = new PropertyRelinkQueueService(connection, links as never);
+        for (const owner of ['bad', 'good-1', 'good-2']) {
+            await storeSet(owner, [{ propertyId: 'p1', valueId: 'vA' }]);
+        }
+        await queue.enqueueValue(ctx, 'vA');
+
+        const first = await queue.drain(ctx, 2);
+        const second = await queue.drain(ctx, 2);
+        expect(first + second).toBe(2);
+        expect(await queue.drain(ctx, 2)).toBe(0);
+
+        const left = await dataSource.getRepository(ErpPropertyRelinkQueue).find();
+        expect(left.map(r => [r.ownerId, r.attempts])).toEqual([['bad', 1]]);
     });
 
     it('keeps a row that was queued again while its owner was being relinked', async () => {

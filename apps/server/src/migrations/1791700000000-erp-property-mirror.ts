@@ -31,7 +31,7 @@ export class ErpPropertyMirror1791700000000 implements MigrationInterface {
             `CREATE INDEX "IDX_erp_property_value_set_rows_gin" ON "erp_property_value_set" USING gin ("rows" jsonb_path_ops)`,
         );
         await queryRunner.query(
-            `CREATE TABLE "erp_property_relink_queue" ("createdAt" TIMESTAMP NOT NULL DEFAULT now(), "updatedAt" TIMESTAMP NOT NULL DEFAULT now(), "ownerId" character varying NOT NULL, "id" SERIAL NOT NULL, CONSTRAINT "PK_cb16dd01942f8273097d04b024d" PRIMARY KEY ("id"))`,
+            `CREATE TABLE "erp_property_relink_queue" ("createdAt" TIMESTAMP NOT NULL DEFAULT now(), "updatedAt" TIMESTAMP NOT NULL DEFAULT now(), "ownerId" character varying NOT NULL, "version" integer NOT NULL DEFAULT '1', "attempts" integer NOT NULL DEFAULT '0', "nextAttemptAt" TIMESTAMP NOT NULL DEFAULT now(), "id" SERIAL NOT NULL, CONSTRAINT "PK_cb16dd01942f8273097d04b024d" PRIMARY KEY ("id"))`,
         );
         await queryRunner.query(
             `CREATE UNIQUE INDEX "IDX_482b9b2842a5836715fd78c6ca" ON "erp_property_relink_queue" ("ownerId")`,
