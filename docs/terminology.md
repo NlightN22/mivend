@@ -16,6 +16,33 @@ Fixed vocabulary for documents and payments. Use these terms in code, UI, docs a
   older one is `superseded` (kept, still payable; "there is a newer version"). The version is the last part of the number
   `<order number>-<NN>-<version>`; user-facing statuses are Current / Superseded / Cancelled, never "paid".
 
+## UI names of the main entities (ru and en)
+
+One name per entity in every label: columns, filters, pickers, buttons, settings, toasts, both portals. The code name
+may differ; the UI name does not. A new label is written from this table, never invented.
+
+| Entity (code) | Russian | English | Notes |
+| --- | --- | --- | --- |
+| Counterparty | Клиент | Customer | Never "Компания", "Контрагент", "Company", "Client", "Counterparty" in business screens. ERP exchange and reconciliation screens may name the ERP object "Контрагент" / "Counterparty". |
+| Counterparty group | Группа клиентов | Customer group | A group always means the group and all subgroups (`docs/list-filters-inventory.md`). |
+| Our legal entity (Organization) | Организация | Organization | Not "Юрлицо", "Legal entity". |
+| Department | Подразделение | Department | ERP division; a reporting cut, not an access rule. |
+| Branch | Филиал | Branch | mivend's own entity. |
+| Manager (administrator) | Менеджер | Manager | "Менеджер клиента" / "Customer's manager", "Менеджер заказа" / "Order manager". |
+| Territory assignee | Ответственный | Assignee | Territories only. |
+| Trading point | Торговая точка | Trading point | "Point of sale" only for the ERP stream name. |
+| Contract | Договор | Contract | "Контракт" only for an event contract (integration). |
+| Order | Заказ | Order | |
+| Proforma invoice | Счёт на оплату | Proforma invoice | Never bare "invoice" (see below). |
+| Sales invoice | Реализация | Sales invoice | The ERP's fact of sale. |
+| Payment | Платёж | Payment | |
+| Settlements | Взаиморасчёты | Settlements | |
+| Product | Товар | Product | |
+| Warehouse | Склад | Warehouse | |
+| Price type | Тип цены | Price type | |
+| Sales channel | Канал продаж | Sales channel | |
+| Territory | Территория | Territory | |
+
 ## The word "invoice" alone
 
 **Do not use bare "invoice" anywhere** (code, UI, docs, issues, commits). Say *proforma invoice* or
