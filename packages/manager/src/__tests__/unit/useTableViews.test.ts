@@ -9,6 +9,8 @@ const api = vi.hoisted(() => ({
     deleteTableView: vi.fn(),
 }));
 vi.mock('../../api/tableViews', () => api);
+const route = vi.hoisted(() => ({ query: {} as Record<string, string> }));
+vi.mock('vue-router', () => ({ useRoute: () => route }));
 
 import { useTableViews, type TableViews } from '../../composables/useTableViews';
 import type { TableViewState } from '../../composables/tableViewState';
@@ -51,6 +53,7 @@ function setup(skipRestore = false): TableViews {
 
 beforeEach(() => {
     store.clear();
+    route.query = {};
     vi.clearAllMocks();
     state.value = { ...STATE, filters: { search: '', view: 'all', conditions: [] } };
     vi.stubGlobal('localStorage', {
@@ -101,6 +104,19 @@ describe('useTableViews', () => {
         await linked.init();
         expect(apply).not.toHaveBeenCalled();
         expect(linked.activeId.value).toBe('7');
+    });
+
+    it('keeps the page of the link instead of reopening the remembered view', async () => {
+        store.set('table-view:orders:admin-1', '7');
+        route.query = { page: '3' };
+        const v = setup();
+        await v.init();
+        expect(apply).not.toHaveBeenCalled();
+        expect(v.activeId.value).toBe('7');
+        apply.mockClear();
+        route.query = { extpage: '2' };
+        await setup().init();
+        expect(apply).not.toHaveBeenCalled();
     });
 
     it('ignores a remembered view that no longer exists', async () => {

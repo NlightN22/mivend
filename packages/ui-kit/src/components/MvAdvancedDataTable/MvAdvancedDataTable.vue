@@ -37,7 +37,7 @@ const props = withDefaults(
         loading: boolean;
         totalItems: number;
         dataKey: string;
-        // Used only by the mobile card view's pagination; the desktop paginator tracks its own cursor.
+        // The current page; the desktop paginator and the mobile card view both follow it.
         page: number;
         rowHeightPx: number;
         headerHeightPx: number;
@@ -112,6 +112,8 @@ const selection = useRowSelection<TRow>({
 });
 const { first, onPage } = useTablePaging({
     tableState,
+    page: () => props.page,
+    totalItems: () => props.totalItems,
     conditions,
     onResetPage: () => emit('reset-page'),
     onPageChange: page => emit('update:page', page),

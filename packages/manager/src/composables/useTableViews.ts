@@ -1,3 +1,4 @@
+import { useRoute } from 'vue-router';
 import { computed, ref, type ComputedRef, type Ref } from 'vue';
 import {
     deleteTableView,
@@ -167,10 +168,15 @@ export function useTableViews(options: UseTableViewsOptions): TableViews {
         await guarded(async () => void (await setTableViewDefault(id, value)));
     }
 
+    // A link with a page number points at one concrete page of the list, so the remembered view must not reset it.
+    const route = useRoute() as ReturnType<typeof useRoute> | undefined;
+    const linkHasPage = (): boolean =>
+        Object.keys(route?.query ?? {}).some(key => key.endsWith('page'));
+
     async function init(): Promise<void> {
         await load();
         const remembered = readChoice(choiceKey);
-        if (options.skipRestore?.()) {
+        if (options.skipRestore?.() || linkHasPage()) {
             if (views.value.some(v => v.id === remembered)) activeId.value = remembered;
             return;
         }
