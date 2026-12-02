@@ -15,6 +15,8 @@ import { territoryTransferSchema } from './api/transfer.schema';
 import { territoryViolationSchema } from './api/violation.schema';
 import { ProductConflictsService } from './product/product-conflicts.service';
 import { ProductRangeService } from './product/product-range.service';
+import { ManufacturerLookupService } from './product/manufacturer-lookup.service';
+import { ProductListPreviewService } from './product/product-list-preview.service';
 import { ProductRulesService } from './product/product-rules.service';
 import { ProductSliceService } from './product/product-slice.service';
 import { ProductCoverageService } from './product/product-coverage.service';
@@ -102,6 +104,8 @@ import { TransferRequestPort } from './transfer-request.port';
         TerritoryTransferTargetsService,
         TransferRequestPort,
         ProductRangeService,
+        ProductListPreviewService,
+        ManufacturerLookupService,
         ProductSliceService,
         ProductRulesService,
         ProductConflictsService,

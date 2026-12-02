@@ -1,5 +1,6 @@
 import { reactive, ref, type Ref } from 'vue';
 import {
+    brandsByIds,
     collectionsByIds,
     fetchRangeFacets,
     productsByIds,
@@ -20,7 +21,7 @@ export interface RangeLabels {
     valueName: (valueId: string) => string;
 }
 
-// Names of ids kept in rules; a brand has no lookup by id, so it is known only once seen in a search.
+// Names of the ids kept in rules, read once per id and remembered.
 export function useRangeLabels(): RangeLabels {
     const names = reactive<Record<LabelKind, Record<string, string>>>({
         collections: {},
@@ -32,13 +33,7 @@ export function useRangeLabels(): RangeLabels {
     const remember = (kind: LabelKind, options: RangeOption[]): void => {
         for (const o of options) names[kind][o.id] = o.label;
     };
-    const rememberProducts = (products: RangeProduct[]): void => {
-        remember('products', products);
-        remember(
-            'brands',
-            products.flatMap(p => (p.manufacturer ? [p.manufacturer] : [])),
-        );
-    };
+    const rememberProducts = (products: RangeProduct[]): void => remember('products', products);
 
     async function resolve(drafts: RuleDraft[]): Promise<void> {
         const missing = (kind: LabelKind, ids: string[]): string[] =>
@@ -51,6 +46,15 @@ export function useRangeLabels(): RangeLabels {
                     missing(
                         'collections',
                         drafts.flatMap(d => d.collectionIds),
+                    ),
+                ),
+            );
+            remember(
+                'brands',
+                await brandsByIds(
+                    missing(
+                        'brands',
+                        drafts.flatMap(d => d.manufacturerIds),
                     ),
                 ),
             );

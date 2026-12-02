@@ -3,9 +3,12 @@ import {
     PreviewTerritoryProductRulesDocument,
     SetTerritoryProductRulesDocument,
     TerritoryProductRulesDocument,
+    PreviewTerritoryProductListDocument,
+    TerritoryRangeBrandsDocument,
     TerritoryRangeCollectionsDocument,
     TerritoryRangeFacetsDocument,
     TerritoryRangeProductsDocument,
+    type PreviewTerritoryProductListQuery,
     type TerritoryProductRuleInput,
 } from './generated/graphql';
 import type { TerritoryRuleItem, TerritoryRulesPreview } from './territoryProductRules';
@@ -23,7 +26,6 @@ export interface RangeFacet {
 
 export interface RangeProduct extends RangeOption {
     code: string;
-    manufacturer: RangeOption | null;
 }
 
 const SEARCH_TAKE = 30;
@@ -97,21 +99,8 @@ export async function fetchRangeFacets(): Promise<RangeFacet[]> {
 const toProduct = (p: {
     id: string;
     name: string;
-    customFields: {
-        externalId: string | null;
-        manufacturer: { id: string; name: string | null } | null;
-    } | null;
-}): RangeProduct => ({
-    id: p.id,
-    label: p.name,
-    code: p.customFields?.externalId ?? '',
-    manufacturer: p.customFields?.manufacturer
-        ? {
-              id: p.customFields.manufacturer.id,
-              label: p.customFields.manufacturer.name ?? `#${p.customFields.manufacturer.id}`,
-          }
-        : null,
-});
+    customFields: { externalId: string | null } | null;
+}): RangeProduct => ({ id: p.id, label: p.name, code: p.customFields?.externalId ?? '' });
 
 export async function searchProducts(search: string): Promise<RangeProduct[]> {
     const { products } = await adminApi(TerritoryRangeProductsDocument, {
@@ -134,4 +123,35 @@ export async function productsByIds(ids: string[]): Promise<RangeProduct[]> {
         options: { filter: { id: { in: ids } }, take: ids.length },
     });
     return products.items.map(toProduct);
+}
+
+export async function searchBrands(search: string): Promise<RangeOption[]> {
+    const { manufacturers } = await adminApi(TerritoryRangeBrandsDocument, { search, take: 30 });
+    return manufacturers.map(b => ({ id: b.id, label: b.name }));
+}
+
+export async function brandsByIds(ids: string[]): Promise<RangeOption[]> {
+    if (!ids.length) return [];
+    const { manufacturers } = await adminApi(TerritoryRangeBrandsDocument, { ids });
+    return manufacturers.map(b => ({ id: b.id, label: b.name }));
+}
+
+export type DraftProductPage = PreviewTerritoryProductListQuery['previewTerritoryProductList'];
+
+export async function fetchDraftProducts(
+    territoryId: string,
+    rules: TerritoryProductRuleInput[],
+    validFrom: string,
+    page: { search: string; skip: number; take: number },
+): Promise<DraftProductPage> {
+    return (
+        await adminApi(PreviewTerritoryProductListDocument, {
+            territoryId,
+            rules,
+            validFrom: validFrom || undefined,
+            search: page.search || undefined,
+            skip: page.skip,
+            take: page.take,
+        })
+    ).previewTerritoryProductList;
 }

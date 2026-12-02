@@ -14,6 +14,7 @@ import {
     MAX_EFFECTIVE_PRODUCTS,
     MAX_PAIRS_PER_TERRITORY,
 } from './product-limits';
+import { ProductListPreviewService, type ProductListItemDto } from './product-list-preview.service';
 import { ProductRangeService } from './product-range.service';
 import { planRuleChange, type StoredRule } from './product-rule-versioning';
 import {
@@ -57,6 +58,7 @@ export class ProductRulesService {
         private readonly read: TerritoryReadService,
         private readonly ranges: ProductRangeService,
         private readonly slices: ProductSliceService,
+        private readonly lists: ProductListPreviewService,
     ) {}
 
     async list(
@@ -108,6 +110,28 @@ export class ProductRulesService {
             overPairsLimit: measure.pairs > MAX_PAIRS_PER_TERRITORY,
             conflicts: conflicts.items.slice(0, MAX_CONFLICT_GROUPS),
         };
+    }
+
+    async previewList(
+        ctx: RequestContext,
+        territoryId: number,
+        inputs: readonly ProductRuleInput[],
+        args: {
+            validFrom?: string | null;
+            search?: string | null;
+            skip?: number | null;
+            take?: number | null;
+        },
+    ): Promise<{ items: ProductListItemDto[]; totalItems: number }> {
+        await this.writableProduct(ctx, territoryId);
+        const paging = this.lists.paging(args);
+        const day = assertIsoDay(args.validFrom ?? todayIso(), 'validFrom');
+        const change = planRuleChange(
+            await this.stored(ctx, territoryId, day),
+            normalizeRules(inputs),
+            day,
+        );
+        return this.lists.list(ctx, territoryId, change.rows, day, paging);
     }
 
     async set(

@@ -71,7 +71,35 @@ export const territoryProductSchema: DocumentNode = gql`
         totalItems: Int!
     }
 
+    type TerritoryBrand {
+        id: ID!
+        name: String!
+    }
+
+    type TerritoryProductListItem {
+        id: ID!
+        name: String!
+        code: String
+        brandName: String
+    }
+
+    type TerritoryProductList {
+        items: [TerritoryProductListItem!]!
+        totalItems: Int!
+    }
+
     extend type Query {
+        "Brands a product rule can filter on: by ids (at most 200) or a name search; one page of at most 50."
+        manufacturers(search: String, ids: [ID!], take: Int): [TerritoryBrand!]!
+        "One page (take at most 50) of the effective products of a draft rule set; a search needs 3 characters (EditTerritories)."
+        previewTerritoryProductList(
+            territoryId: ID!
+            rules: [TerritoryProductRuleInput!]!
+            validFrom: String
+            search: String
+            skip: Int
+            take: Int
+        ): TerritoryProductList!
         "Current and future rules of a product territory; includeClosed adds the closed ones."
         territoryProductRules(territoryId: ID!, includeClosed: Boolean): [TerritoryProductRule!]!
         "Counts and conflicts of a rule set without saving anything (EditTerritories)."

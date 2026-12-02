@@ -10,6 +10,8 @@ import type {
     ProductRulesPreviewDto,
     TerritoryProductRuleDto,
 } from './product/product-rule-types';
+import { ManufacturerLookupService, type BrandDto } from './product/manufacturer-lookup.service';
+import type { ProductListItemDto } from './product/product-list-preview.service';
 import { ProductRulesService } from './product/product-rules.service';
 import { toRuleInputs, type RuleInputArgs } from './product/product-rule-args';
 
@@ -21,6 +23,7 @@ export class TerritoryProductResolver {
     constructor(
         private readonly rules: ProductRulesService,
         private readonly conflicts: ProductConflictsService,
+        private readonly brands: ManufacturerLookupService,
     ) {}
 
     @Query()
@@ -43,6 +46,37 @@ export class TerritoryProductResolver {
             entityId(args.territoryId),
             toRuleInputs(args.rules),
             args.validFrom,
+        );
+    }
+
+    @Query()
+    @Allow(READ)
+    manufacturers(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { search?: string; ids?: ID[]; take?: number },
+    ): Promise<BrandDto[]> {
+        return this.brands.list(ctx, args);
+    }
+
+    @Query()
+    @Allow(EDIT)
+    previewTerritoryProductList(
+        @Ctx() ctx: RequestContext,
+        @Args()
+        args: {
+            territoryId: ID;
+            rules: RuleInputArgs[];
+            validFrom?: string;
+            search?: string;
+            skip?: number;
+            take?: number;
+        },
+    ): Promise<{ items: ProductListItemDto[]; totalItems: number }> {
+        return this.rules.previewList(
+            ctx,
+            entityId(args.territoryId),
+            toRuleInputs(args.rules),
+            args,
         );
     }
 

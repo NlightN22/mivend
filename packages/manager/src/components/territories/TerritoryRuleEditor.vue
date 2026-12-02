@@ -10,7 +10,7 @@ import {
     MvPanel,
     MvSwitch,
 } from '@mivend/ui-kit';
-import { searchCollections, searchProducts } from '../../api/territoryProduct';
+import { searchBrands, searchCollections, searchProducts } from '../../api/territoryProduct';
 import {
     MAX_EXPLICIT_PRODUCTS,
     MIN_NAME_PART,
@@ -34,14 +34,6 @@ const patch = (change: Partial<RuleDraft>): void =>
     emit('update:draft', { ...props.draft, ...change });
 const issue = computed(() => draftIssue(props.draft, props.validFrom));
 
-const searchBrands = async (term: string): Promise<Array<{ id: string; label: string }>> => {
-    const products = await searchProducts(term);
-    props.labels.rememberProducts(products);
-    const seen = new Map(
-        products.flatMap(p => (p.manufacturer ? [[p.manufacturer.id, p.manufacturer]] : [])),
-    );
-    return [...seen.values()];
-};
 const searchProductOptions = async (
     term: string,
 ): Promise<Array<{ id: string; label: string }>> => {

@@ -9818,6 +9818,8 @@ export type Query = {
     legalNameAbbreviations: LegalNameAbbreviationList;
     /** Needs ReadManagerCard; null when the manager is outside the caller's scope. lostAfterDays is 60, 90 or 180. */
     managerCard: Maybe<ManagerCard>;
+    /** Brands a product rule can filter on: by ids (at most 200) or a name search; one page of at most 50. */
+    manufacturers: Array<TerritoryBrand>;
     me: Maybe<CurrentUser>;
     myApprovalRequestsSummary: ApprovalRequestsSummary;
     myApprovalsInbox: ApprovalsInbox;
@@ -9887,6 +9889,8 @@ export type Query = {
     /** Used for real-time previews of the contents of a Collection */
     previewCollectionVariants: ProductVariantList;
     previewTerritoryFill: TerritoryFillPreview;
+    /** One page (take at most 50) of the effective products of a draft rule set; a search needs 3 characters (EditTerritories). */
+    previewTerritoryProductList: TerritoryProductList;
     /** Counts and conflicts of a rule set without saving anything (EditTerritories). */
     previewTerritoryProductRules: TerritoryProductRulesPreview;
     priceAdjustmentRequestsForOrder: Array<ApprovalRequest>;
@@ -10454,6 +10458,12 @@ export type QueryManagerCardArgs = {
     lostAfterDays?: InputMaybe<Scalars['Int']['input']>;
 };
 
+export type QueryManufacturersArgs = {
+    ids?: InputMaybe<Array<Scalars['ID']['input']>>;
+    search?: InputMaybe<Scalars['String']['input']>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+};
+
 export type QueryMyApprovalRequestsSummaryArgs = {
     recentLimit?: InputMaybe<Scalars['Int']['input']>;
 };
@@ -10615,6 +10625,15 @@ export type QueryPreviewCollectionVariantsArgs = {
 
 export type QueryPreviewTerritoryFillArgs = {
     criteria?: InputMaybe<TerritoryFillCriteriaInput>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+    territoryId: Scalars['ID']['input'];
+    validFrom?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type QueryPreviewTerritoryProductListArgs = {
+    rules: Array<TerritoryProductRuleInput>;
+    search?: InputMaybe<Scalars['String']['input']>;
     skip?: InputMaybe<Scalars['Int']['input']>;
     take?: InputMaybe<Scalars['Int']['input']>;
     territoryId: Scalars['ID']['input'];
@@ -12780,6 +12799,11 @@ export type TerritoryAssigneeCandidate = {
     name: Scalars['String']['output'];
 };
 
+export type TerritoryBrand = {
+    id: Scalars['ID']['output'];
+    name: Scalars['String']['output'];
+};
+
 /** A group and channel the coverage control watches. */
 export type TerritoryControl = {
     channelId: Scalars['ID']['output'];
@@ -12903,6 +12927,18 @@ export type TerritoryProductCoverage = {
     pairsWithOneTerritory: Scalars['Float']['output'];
     pairsWithoutTerritory: Scalars['Float']['output'];
     productTerritories: Scalars['Int']['output'];
+};
+
+export type TerritoryProductList = {
+    items: Array<TerritoryProductListItem>;
+    totalItems: Scalars['Int']['output'];
+};
+
+export type TerritoryProductListItem = {
+    brandName: Maybe<Scalars['String']['output']>;
+    code: Maybe<Scalars['String']['output']>;
+    id: Scalars['ID']['output'];
+    name: Scalars['String']['output'];
 };
 
 export type TerritoryProductRule = {
@@ -18936,11 +18972,32 @@ export type TerritoryRangeProductsQuery = {
         items: Array<{
             id: string;
             name: string;
-            customFields: {
-                externalId: string | null;
-                manufacturer: { id: string; name: string | null } | null;
-            } | null;
+            customFields: { externalId: string | null } | null;
         }>;
+    };
+};
+
+export type TerritoryRangeBrandsQueryVariables = Exact<{
+    search?: InputMaybe<Scalars['String']['input']>;
+    ids?: InputMaybe<Array<Scalars['ID']['input']> | Scalars['ID']['input']>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+}>;
+
+export type TerritoryRangeBrandsQuery = { manufacturers: Array<{ id: string; name: string }> };
+
+export type PreviewTerritoryProductListQueryVariables = Exact<{
+    territoryId: Scalars['ID']['input'];
+    rules: Array<TerritoryProductRuleInput> | TerritoryProductRuleInput;
+    validFrom?: InputMaybe<Scalars['String']['input']>;
+    search?: InputMaybe<Scalars['String']['input']>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+}>;
+
+export type PreviewTerritoryProductListQuery = {
+    previewTerritoryProductList: {
+        totalItems: number;
+        items: Array<{ id: string; name: string; code: string | null; brandName: string | null }>;
     };
 };
 
@@ -25523,10 +25580,6 @@ export const TerritoryRangeProductsDocument = new TypedDocumentString(`
       name
       customFields {
         externalId
-        manufacturer {
-          id
-          name
-        }
       }
     }
   }
@@ -25534,6 +25587,40 @@ export const TerritoryRangeProductsDocument = new TypedDocumentString(`
     `) as unknown as TypedDocumentString<
     TerritoryRangeProductsQuery,
     TerritoryRangeProductsQueryVariables
+>;
+export const TerritoryRangeBrandsDocument = new TypedDocumentString(`
+    query TerritoryRangeBrands($search: String, $ids: [ID!], $take: Int) {
+  manufacturers(search: $search, ids: $ids, take: $take) {
+    id
+    name
+  }
+}
+    `) as unknown as TypedDocumentString<
+    TerritoryRangeBrandsQuery,
+    TerritoryRangeBrandsQueryVariables
+>;
+export const PreviewTerritoryProductListDocument = new TypedDocumentString(`
+    query PreviewTerritoryProductList($territoryId: ID!, $rules: [TerritoryProductRuleInput!]!, $validFrom: String, $search: String, $skip: Int, $take: Int) {
+  previewTerritoryProductList(
+    territoryId: $territoryId
+    rules: $rules
+    validFrom: $validFrom
+    search: $search
+    skip: $skip
+    take: $take
+  ) {
+    items {
+      id
+      name
+      code
+      brandName
+    }
+    totalItems
+  }
+}
+    `) as unknown as TypedDocumentString<
+    PreviewTerritoryProductListQuery,
+    PreviewTerritoryProductListQueryVariables
 >;
 export const TerritoryProductCoverageDocument = new TypedDocumentString(`
     query TerritoryProductCoverage {

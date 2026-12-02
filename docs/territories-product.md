@@ -204,9 +204,13 @@ counterparty coverage cards. The KPI "outside the plan" needs plans and is not i
   (`/territory-product-coverage`): KPI cards from `territoryProductCoverage`, the violations list (server paging, sort and
   filters by type, status, territory and detected date) and a per-territory Recheck behind `EditTerritories`; type and status
   labels are translated by code.
-- Pickers use existing admin queries (`collections`, `facets`, `products`); the server has no lookup of manufacturers, so
-  a brand is picked from the brands of matching products and a saved brand shows its id until it is seen again. Needs a
-  catalogue read right besides the territory rights.
+- Pickers use the admin queries `collections`, `facets` and `products` (they need a catalogue read right besides the territory
+  rights) and `manufacturers(search, ids, take)` of the territories plugin (`ReadTerritories`): `id` and `name` of the brands,
+  `take` capped at 50, `ids` at 200; by `ids` any brand (a saved rule keeps showing an inactive one), by search only active ones.
+- `previewTerritoryProductList(territoryId, rules, validFrom, search, skip, take)` (`EditTerritories`) returns one page
+  (`take` at most 50) of the effective products of a draft rule set (id, name, code, brand name) with `totalItems` capped at the
+  products limit plus one; a search needs 3 characters and matches the name or the code. It reads the same final-range CTE as the
+  preview counts and saves nothing.
 
 ### Slices
 

@@ -29,6 +29,8 @@ import { ViolationDriftService } from '../../product/violation-drift.service';
 import { ViolationNotificationService } from '../../product/violation-notification.service';
 import { ViolationReadService } from '../../product/violation-read.service';
 import { ProductRangeService } from '../../product/product-range.service';
+import { ManufacturerLookupService } from '../../product/manufacturer-lookup.service';
+import { ProductListPreviewService } from '../../product/product-list-preview.service';
 import { ProductRulesService } from '../../product/product-rules.service';
 import { ProductSliceService } from '../../product/product-slice.service';
 import { TerritoryMember } from '../../entities/territory-member.entity';
@@ -71,6 +73,7 @@ export interface Fixture {
     dataSource: DataSource;
     members: TerritoryMemberService;
     productRules: ProductRulesService;
+    brands: ManufacturerLookupService;
     slices: ProductSliceService;
     ranges: ProductRangeService;
     detection: ViolationDetectionService;
@@ -129,7 +132,8 @@ export interface Fixture {
 }
 
 const PRODUCT_TABLES_SQL = `
-CREATE TABLE "product" ("id" serial PRIMARY KEY, "deletedAt" timestamp, "enabled" boolean NOT NULL DEFAULT true, "${PRODUCT_MANUFACTURER_COLUMN}" integer);
+CREATE TABLE "product" ("id" serial PRIMARY KEY, "deletedAt" timestamp, "enabled" boolean NOT NULL DEFAULT true, "${PRODUCT_MANUFACTURER_COLUMN}" integer, "customFieldsExternalid" varchar);
+CREATE TABLE "manufacturer" ("id" serial PRIMARY KEY, "externalId" varchar NOT NULL, "name" varchar, "isActive" boolean NOT NULL DEFAULT true);
 CREATE TABLE "product_translation" ("id" serial PRIMARY KEY, "baseId" integer NOT NULL, "name" varchar NOT NULL);
 CREATE TABLE "product_variant" ("id" serial PRIMARY KEY, "productId" integer NOT NULL, "deletedAt" timestamp);
 CREATE TABLE "collection_product_variants_product_variant" ("collectionId" integer NOT NULL, "productVariantId" integer NOT NULL);
@@ -229,7 +233,14 @@ export async function createFixture(tag: string): Promise<Fixture> {
     const ranges = new ProductRangeService(connection);
     const slices = new ProductSliceService(connection, ranges);
     const members = new TerritoryMemberService(connection, scopes, counterparties, slices);
-    const productRules = new ProductRulesService(connection, scopes, read, ranges, slices);
+    const productRules = new ProductRulesService(
+        connection,
+        scopes,
+        read,
+        ranges,
+        slices,
+        new ProductListPreviewService(connection),
+    );
     const sent: Fixture['sent'] = [];
     const sender = {
         send: async (_ctx: unknown, input: Fixture['sent'][number]) => void sent.push(input),
@@ -257,6 +268,7 @@ export async function createFixture(tag: string): Promise<Fixture> {
         controls: new TerritoryControlService(connection),
         members,
         productRules,
+        brands: new ManufacturerLookupService(connection),
         slices,
         ranges,
         detection,
@@ -313,7 +325,7 @@ export async function createFixture(tag: string): Promise<Fixture> {
         state,
         reset: async () => {
             await dataSource.query(
-                'TRUNCATE "administrator", "employee_manager", "territory_control", "counterparty_group_erp", "territory_member", "territory_product_rule", "territory_product_range", "territory_counterparty_product", "territory_product_violation", "product_translation", "product_variant", "product", "collection_product_variants_product_variant", "product_facet_values_facet_value", "product_variant_facet_values_facet_value", "territory_assignee", "territory_transfer_request", "territory", "sales_channel", "counterparty", "department" RESTART IDENTITY CASCADE',
+                'TRUNCATE "administrator", "employee_manager", "territory_control", "counterparty_group_erp", "territory_member", "territory_product_rule", "territory_product_range", "territory_counterparty_product", "territory_product_violation", "product_translation", "product_variant", "product", "manufacturer", "collection_product_variants_product_variant", "product_facet_values_facet_value", "product_variant_facet_values_facet_value", "territory_assignee", "territory_transfer_request", "territory", "sales_channel", "counterparty", "department" RESTART IDENTITY CASCADE',
             );
             state.scope = { kind: 'all', administratorId: '1' };
             state.visible = null;
