@@ -9,7 +9,7 @@ describe('buildSettingsNav', () => {
     it('shows every section to a holder of all permissions, in four groups', () => {
         const groups = buildSettingsNav(() => true);
         expect(groups.map(g => g.label)).toEqual(['Access', 'Organization', 'Planning', 'System']);
-        expect(groups.flatMap(g => g.items)).toHaveLength(20);
+        expect(groups.flatMap(g => g.items)).toHaveLength(21);
     });
 
     it('hides permission-gated sections and drops groups left empty', () => {
