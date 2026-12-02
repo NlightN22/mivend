@@ -85,10 +85,11 @@ export class TerritoryTransferApplyService {
             .getRepository(txCtx, Territory)
             .findOneBy({ id: row.toTerritoryId });
         if (!target || target.status !== 'active') return ['The target territory is not active'];
+        if (target.type !== 'primary') return ['Only primary territories support transfers'];
         const members = this.connection.getRepository(txCtx, TerritoryMember);
         const records = await findBounded(
             members,
-            { where: { counterpartyId: In(ids), channelId: row.channelId } },
+            { where: { counterpartyId: In(ids), channelId: row.channelId, kind: 'primary' } },
             MEMBER_BATCH_LIMIT * 20,
         );
         const inactive = await findBounded(
@@ -117,6 +118,7 @@ export class TerritoryTransferApplyService {
                         territoryId: row.toTerritoryId,
                         counterpartyId,
                         channelId: row.channelId,
+                        kind: 'primary',
                         validFrom: day,
                         validTo: null,
                     }),

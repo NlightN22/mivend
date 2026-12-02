@@ -8,13 +8,22 @@ import { VersioningPlugin } from '@mivend/plugin-versioning';
 
 import { AdministratorDirectory } from './administrator-directory';
 import { territoriesApiExtensions } from './api/territories.schema';
+import { territoryProductSchema } from './api/product.schema';
 import { territoryTransferSchema } from './api/transfer.schema';
+import { ProductConflictsService } from './product/product-conflicts.service';
+import { ProductRangeService } from './product/product-range.service';
+import { ProductRulesService } from './product/product-rules.service';
+import { ProductSliceService } from './product/product-slice.service';
+import { TerritoryProductResolver } from './territory-product.resolver';
 import { EntityVersionScopeRegistrar } from './entity-version-scope.registrar';
 import { SalesChannel } from './entities/sales-channel.entity';
 import { TerritoryControl } from './entities/territory-control.entity';
 import { TerritoryControlService } from './territory-control.service';
 import { Territory } from './entities/territory.entity';
 import { TerritoryAssignee } from './entities/territory-assignee.entity';
+import { TerritoryCounterpartyProduct } from './entities/territory-counterparty-product.entity';
+import { TerritoryProductRange } from './entities/territory-product-range.entity';
+import { TerritoryProductRule } from './entities/territory-product-rule.entity';
 import { TerritoryMember } from './entities/territory-member.entity';
 import { TerritoryTransferRequest } from './entities/territory-transfer-request.entity';
 import { SalesChannelResolver } from './sales-channel.resolver';
@@ -52,6 +61,9 @@ import { TransferRequestPort } from './transfer-request.port';
         TerritoryMember,
         TerritoryAssignee,
         TerritoryTransferRequest,
+        TerritoryProductRule,
+        TerritoryProductRange,
+        TerritoryCounterpartyProduct,
     ],
     providers: [
         AdministratorDirectory,
@@ -72,6 +84,10 @@ import { TransferRequestPort } from './transfer-request.port';
         TerritoryTransferReadService,
         TerritoryTransferTargetsService,
         TransferRequestPort,
+        ProductRangeService,
+        ProductSliceService,
+        ProductRulesService,
+        ProductConflictsService,
     ],
     exports: [
         TerritoryReadService,
@@ -81,8 +97,17 @@ import { TransferRequestPort } from './transfer-request.port';
         TerritoryUnassignedFeedService,
     ],
     adminApiExtensions: {
-        schema: concatAST([territoriesApiExtensions, territoryTransferSchema]),
-        resolvers: [TerritoriesResolver, SalesChannelResolver, TerritoryTransferResolver],
+        schema: concatAST([
+            territoriesApiExtensions,
+            territoryTransferSchema,
+            territoryProductSchema,
+        ]),
+        resolvers: [
+            TerritoriesResolver,
+            SalesChannelResolver,
+            TerritoryTransferResolver,
+            TerritoryProductResolver,
+        ],
     },
     compatibility: '>0.0.0',
 })

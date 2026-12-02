@@ -4,7 +4,7 @@ import { Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
 
 import { SalesChannel } from './sales-channel.entity';
 
-import type { TerritoryStatus } from '../types';
+import type { TerritoryStatus, TerritoryType } from '../types';
 
 // The channel never changes after creation: members copy it to keep one current territory per channel.
 @Entity()
@@ -34,4 +34,8 @@ export class Territory extends UuidEntity {
 
     @Column({ type: 'varchar', default: 'active' })
     status!: TerritoryStatus;
+
+    // Set at creation, never changed; members copy it as their kind.
+    @Column({ type: 'varchar', default: 'primary' })
+    type!: TerritoryType;
 }

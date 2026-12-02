@@ -39,6 +39,9 @@ export const EXCLUDED_ENTITIES: Readonly<Record<string, string>> = {
     ConsistencySourceState: 'consistency sweep cursor',
     ExternalApprovalResult:
         'inbox bookkeeping of the result consumer; the decision is journaled on ExternalApprovalRequest',
+    TerritoryProductRange: 'derived from the product rules, rebuilt on every rule change',
+    TerritoryCounterpartyProduct:
+        'derived uniqueness slices of members and the range, rebuilt on every change',
     ExternalTerritoryTaskEpisode:
         'sender bookkeeping of the daily territory task, rewritten by the planner and the sender',
     ErpReconciliationIssue: 'computed reconciliation finding, rewritten by sweeps',
@@ -256,6 +259,7 @@ export const JOURNALED_ENTITIES: readonly string[] = [
     'Territory',
     'TerritoryMember',
     'TerritoryAssignee',
+    'TerritoryProductRule',
     'TerritoryTransferRequest',
     'LegalNameAbbreviation',
     'NotificationRetentionRule',

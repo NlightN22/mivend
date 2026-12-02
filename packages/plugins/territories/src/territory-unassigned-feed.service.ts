@@ -21,11 +21,11 @@ const BASE = `FROM ${CONTROLLED_GROUPS_SQL} cg
     JOIN "sales_channel" ch ON ch."id" = cg."channelId"
     JOIN "counterparty" c ON c."erpGroupLabel" = cg."groupErpId"
     LEFT JOIN (SELECT "counterpartyId", "channelId", MAX("validTo") AS "lastTo" FROM "territory_member"
-               GROUP BY "counterpartyId", "channelId") lm
+               WHERE "kind" = 'primary' GROUP BY "counterpartyId", "channelId") lm
       ON lm."counterpartyId" = c.id AND lm."channelId" = ch.id
     WHERE c."isActive" = true
       AND NOT EXISTS (SELECT 1 FROM "territory_member" om WHERE om."counterpartyId" = c.id
-            AND om."channelId" = ch.id AND (om."validTo" IS NULL OR om."validTo" > $1::date))`;
+            AND om."channelId" = ch.id AND om."kind" = 'primary' AND (om."validTo" IS NULL OR om."validTo" > $1::date))`;
 
 export interface UnassignedRecipient {
     kind: 'assignee' | 'department';

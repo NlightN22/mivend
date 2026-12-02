@@ -28,6 +28,7 @@ const fieldsFor = (today: string): Record<string, FieldSpec> => ({
         sql: `(SELECT "sc"."name" FROM "sales_channel" "sc" WHERE "sc"."id" = ${T}."channelId")`,
     },
     status: { kind: 'string', sql: `${T}."status"`, operators: ['eq', 'notEq', 'in', 'notIn'] },
+    type: { kind: 'string', sql: `${T}."type"`, operators: ['eq', 'notEq', 'in', 'notIn'] },
     assigneeId: {
         kind: 'string',
         sql: `(SELECT "fa"."administratorId" FROM "territory_assignee" "fa"

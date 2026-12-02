@@ -51,6 +51,8 @@ export const territoriesApiExtensions: DocumentNode = gql`
         channelId: ID!
         channelName: String!
         status: String!
+        "primary or product; set at creation."
+        type: String!
         headAdministratorId: ID!
         currentAssigneeId: ID
         currentMemberCount: Int!
@@ -145,6 +147,7 @@ export const territoriesApiExtensions: DocumentNode = gql`
         departmentErpId: StringOperators
         channelId: StringOperators
         status: StringOperators
+        type: StringOperators
         assigneeId: StringOperators
         createdAt: DateOperators
         _and: [TerritoryFilterParameter!]
@@ -207,6 +210,8 @@ export const territoriesApiExtensions: DocumentNode = gql`
         headAdministratorId: ID
         assigneeAdministratorId: ID
         validFrom: String
+        "primary (default) or product; it cannot be changed afterwards."
+        type: String
     }
 
     extend type Query {

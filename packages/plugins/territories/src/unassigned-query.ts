@@ -12,7 +12,7 @@ import type { Counterparty } from '@mivend/plugin-counterparty';
 
 export const OPEN_MEMBER_SQL = (alias: string, channelParam: string, todayParam: string): string =>
     `EXISTS (SELECT 1 FROM "territory_member" "${alias}" WHERE "${alias}"."counterpartyId" = c.id
-        AND "${alias}"."channelId" = ${channelParam} AND ("${alias}"."validTo" IS NULL OR "${alias}"."validTo" > ${todayParam}))`;
+        AND "${alias}"."channelId" = ${channelParam} AND "${alias}"."kind" = 'primary' AND ("${alias}"."validTo" IS NULL OR "${alias}"."validTo" > ${todayParam}))`;
 
 // The day the counterparty was last covered, or created: the clock of the grace period (joined once, see unassignedBase).
 export const SINCE_SQL = `GREATEST(c."createdAt"::date, COALESCE("lm"."lastTo", DATE '1970-01-01'))`;
@@ -50,7 +50,7 @@ export function unassignedBase(
 ): SelectQueryBuilder<Counterparty> {
     qb.leftJoin(
         `(SELECT "counterpartyId", MAX("validTo") AS "lastTo" FROM "territory_member"
-          WHERE "channelId" = ${Math.trunc(channelId)} GROUP BY "counterpartyId")`,
+          WHERE "channelId" = ${Math.trunc(channelId)} AND "kind" = 'primary' GROUP BY "counterpartyId")`,
         'lm',
         '"lm"."counterpartyId" = c.id',
     );

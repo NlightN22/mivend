@@ -1,0 +1,92 @@
+import { Injectable } from '@nestjs/common';
+import { RequestContext, TransactionalConnection } from '@vendure/core';
+import { ctxQuery, ctxQueryBounded } from 'shared';
+
+import {
+    assertNoConflicts,
+    isExclusionViolation,
+    overlapBackstopError,
+} from './product-conflict-rules';
+import { MAX_PAIRS_PER_TERRITORY } from './product-limits';
+import { ProductRangeService, type ConflictGroups } from './product-range.service';
+import { pairsSelectSql, SqlParams } from './product-rule-sql';
+import { assertPairsWithinLimit } from './product-rule-validation';
+
+const STORED_RANGE = (territoryRef: string): string =>
+    `(SELECT "productId", "validFrom", "validTo" FROM territory_product_range WHERE "territoryId" = ${territoryRef})`;
+
+// The uniqueness table of a product territory: member periods crossed with range periods.
+@Injectable()
+export class ProductSliceService {
+    constructor(
+        private readonly connection: TransactionalConnection,
+        private readonly ranges: ProductRangeService,
+    ) {}
+
+    // The caller holds the channel lock inside a transaction; it reads the members and the range under it.
+    async refresh(
+        ctx: RequestContext,
+        territoryId: number,
+        counterpartyIds: readonly number[] | null,
+    ): Promise<void> {
+        const params = new SqlParams();
+        const territoryRef = params.add(territoryId);
+        const idsRef = counterpartyIds ? params.add([...counterpartyIds]) : null;
+        const extra = idsRef ? ` AND m."counterpartyId" = ANY(${idsRef}::int[])` : '';
+        const cand = `cand AS (${pairsSelectSql(STORED_RANGE(territoryRef), territoryRef, extra)})`;
+        await ctxQuery(
+            this.connection,
+            ctx,
+            `DELETE FROM territory_counterparty_product WHERE "territoryId" = ${territoryRef}${
+                idsRef ? ` AND "counterpartyId" = ANY(${idsRef}::int[])` : ''
+            }`,
+            params.values,
+        );
+        const found = await this.ranges.conflictRows(ctx, cand, params.values);
+        assertNoConflicts(found.items, found.total);
+        await this.assertPairLimit(ctx, cand, params.values, territoryRef, idsRef);
+        try {
+            await ctxQuery(
+                this.connection,
+                ctx,
+                `WITH ${cand}
+                 INSERT INTO territory_counterparty_product
+                   ("counterpartyId", "channelId", "productId", "territoryId", "validFrom", "validTo")
+                 SELECT "counterpartyId", "channelId", "productId", "territoryId", "validFrom", "validTo" FROM cand`,
+                params.values,
+            );
+        } catch (error) {
+            if (isExclusionViolation(error)) throw overlapBackstopError();
+            throw error;
+        }
+    }
+
+    currentConflicts(ctx: RequestContext, territoryId: number): Promise<ConflictGroups> {
+        const params = new SqlParams();
+        const territoryRef = params.add(territoryId);
+        const cand = `cand AS (${pairsSelectSql(STORED_RANGE(territoryRef), territoryRef)})`;
+        return this.ranges.conflictRows(ctx, cand, params.values);
+    }
+
+    private async assertPairLimit(
+        ctx: RequestContext,
+        cand: string,
+        values: unknown[],
+        territoryRef: string,
+        idsRef: string | null,
+    ): Promise<void> {
+        const [row] = await ctxQueryBounded<{ n: number }>(
+            this.connection,
+            ctx,
+            `WITH ${cand}
+             SELECT ((SELECT count(*) FROM (SELECT 1 FROM cand LIMIT ${MAX_PAIRS_PER_TERRITORY + 1}) a)
+                   + (SELECT count(*) FROM (SELECT 1 FROM territory_counterparty_product
+                        WHERE "territoryId" = ${territoryRef}${
+                            idsRef ? ` AND "counterpartyId" <> ALL(${idsRef}::int[])` : ''
+                        } LIMIT ${MAX_PAIRS_PER_TERRITORY + 1}) b))::int AS n`,
+            values,
+            1,
+        );
+        assertPairsWithinLimit(row.n);
+    }
+}

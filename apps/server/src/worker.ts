@@ -1,6 +1,7 @@
 import { bootstrapWorker } from '@vendure/core';
 import { config } from './vendure-config';
 import { assertDatabaseLocale } from './db-locale-check';
+import { installDevExtensions } from './dev-extensions';
 import { carryOverOrderLineIdentity } from './order-line-identity-carryover';
 import { withBootstrapLock } from './bootstrap-lock';
 
@@ -21,6 +22,7 @@ for (const signal of ['SIGTERM', 'SIGINT'] as const) {
 }
 
 assertDatabaseLocale()
+    .then(installDevExtensions)
     .then(carryOverOrderLineIdentity)
     .then(() =>
         withBootstrapLock(() =>

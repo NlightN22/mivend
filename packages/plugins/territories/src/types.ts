@@ -3,6 +3,9 @@ import type { CounterpartyFilterParameter } from '@mivend/plugin-counterparty';
 export const TERRITORY_STATUSES = ['active', 'inactive'] as const;
 export type TerritoryStatus = (typeof TERRITORY_STATUSES)[number];
 
+export const TERRITORY_TYPES = ['primary', 'product'] as const;
+export type TerritoryType = (typeof TERRITORY_TYPES)[number];
+
 export interface TerritoryScope {
     kind: 'own' | 'team' | 'all';
     administratorId: string | null;
@@ -20,6 +23,7 @@ export interface TerritoryDto {
     channelId: string;
     channelName: string;
     status: TerritoryStatus;
+    type: TerritoryType;
     headAdministratorId: string;
     currentAssigneeId: string | null;
     currentMemberCount: number;
@@ -70,6 +74,8 @@ export interface CreateTerritoryInput {
     headAdministratorId?: string | null;
     assigneeAdministratorId?: string | null;
     validFrom?: string | null;
+    // Defaults to primary; never changed afterwards.
+    type?: TerritoryType | null;
 }
 
 export interface SalesChannelDto {

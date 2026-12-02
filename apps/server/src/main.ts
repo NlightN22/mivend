@@ -4,6 +4,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { config } from './vendure-config';
 import { mountNotificationSubscriptions } from './subscriptions';
 import { assertDatabaseLocale } from './db-locale-check';
+import { installDevExtensions } from './dev-extensions';
 import { carryOverOrderLineIdentity } from './order-line-identity-carryover';
 import { backfillTradingPointUuid } from './trading-point-uuid-backfill';
 import { withBootstrapLock } from './bootstrap-lock';
@@ -28,6 +29,7 @@ function mountApiDocs(app: INestApplication): void {
 }
 
 assertDatabaseLocale()
+    .then(installDevExtensions)
     .then(carryOverOrderLineIdentity)
     .then(backfillTradingPointUuid)
     .then(() =>

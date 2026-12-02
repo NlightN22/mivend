@@ -4,11 +4,13 @@ import { Column, Entity, Index, JoinColumn, ManyToOne } from 'typeorm';
 
 import { SalesChannel } from './sales-channel.entity';
 
+import type { TerritoryType } from '../types';
+
 // Valid on [validFrom, validTo); validTo null = open. The counterparty is an ERP master, so it is referenced by its id.
 @Entity()
 @Index('IDX_territory_member_open', ['counterpartyId', 'channelId'], {
     unique: true,
-    where: '"validTo" IS NULL',
+    where: `"validTo" IS NULL AND "kind" = 'primary'`,
 })
 @Index('IDX_territory_member_start', ['territoryId', 'counterpartyId', 'validFrom'], {
     unique: true,
@@ -28,6 +30,10 @@ export class TerritoryMember extends UuidEntity {
 
     @Column({ type: 'int' })
     channelId!: number;
+
+    // Copied from the territory type; only primary members are unique per counterparty and channel.
+    @Column({ type: 'varchar', default: 'primary' })
+    kind!: TerritoryType;
 
     @ManyToOne(() => SalesChannel, { nullable: false })
     @JoinColumn({ name: 'channelId' })

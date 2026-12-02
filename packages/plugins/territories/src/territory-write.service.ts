@@ -17,7 +17,7 @@ import { TerritoryAssignee } from './entities/territory-assignee.entity';
 import { AdministratorDirectory, type AssigneeCandidate } from './administrator-directory';
 import { canCreateTerritory } from './scope-rules';
 import { TerritoryScopeService } from './territory-scope.service';
-import type { CreateTerritoryInput, TerritoryScope } from './types';
+import { TERRITORY_TYPES, type CreateTerritoryInput, type TerritoryScope } from './types';
 
 export const assigneeLockKey = (territoryId: number): string => `territory:${territoryId}`;
 
@@ -32,6 +32,8 @@ export class TerritoryWriteService {
     async create(ctx: RequestContext, input: CreateTerritoryInput): Promise<Territory> {
         const name = input.name.trim();
         if (!name) throw new UserInputError('The name is required');
+        const type = input.type ?? 'primary';
+        if (!TERRITORY_TYPES.includes(type)) throw new UserInputError('Unknown territory type');
         const scope = await this.scopes.resolve(ctx);
         const validFrom = assertIsoDay(input.validFrom ?? todayIso(), 'validFrom');
         const headId = input.headAdministratorId ?? scope.administratorId;
@@ -56,6 +58,7 @@ export class TerritoryWriteService {
                     departmentErpId: department.erpId,
                     headAdministratorId: String(headId),
                     status: 'active',
+                    type,
                 }),
             );
             if (input.assigneeAdministratorId) {

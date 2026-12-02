@@ -18,6 +18,12 @@ import { SalesChannel } from '../../entities/sales-channel.entity';
 import { Territory } from '../../entities/territory.entity';
 import { TerritoryControl } from '../../entities/territory-control.entity';
 import { TerritoryAssignee } from '../../entities/territory-assignee.entity';
+import { TerritoryCounterpartyProduct } from '../../entities/territory-counterparty-product.entity';
+import { TerritoryProductRange } from '../../entities/territory-product-range.entity';
+import { TerritoryProductRule } from '../../entities/territory-product-rule.entity';
+import { ProductRangeService } from '../../product/product-range.service';
+import { ProductRulesService } from '../../product/product-rules.service';
+import { ProductSliceService } from '../../product/product-slice.service';
 import { TerritoryMember } from '../../entities/territory-member.entity';
 import { TerritoryTransferRequest } from '../../entities/territory-transfer-request.entity';
 import { SalesChannelService } from '../../sales-channel.service';
@@ -43,6 +49,9 @@ const ENTITIES = [
     TerritoryMember,
     TerritoryAssignee,
     TerritoryTransferRequest,
+    TerritoryProductRule,
+    TerritoryProductRange,
+    TerritoryCounterpartyProduct,
     Counterparty,
     Department,
     ChangeJournalEntry,
@@ -53,6 +62,12 @@ export interface Fixture {
     ctx: RequestContext;
     dataSource: DataSource;
     members: TerritoryMemberService;
+    productRules: ProductRulesService;
+    slices: ProductSliceService;
+    ranges: ProductRangeService;
+    product: (name: string, manufacturerId?: number) => Promise<number>;
+    collection: (productIds: number[]) => Promise<number>;
+    facetValue: (productIds: number[]) => Promise<number>;
     fill: TerritoryFillService;
     coverage: TerritoryCoverageService;
     channels: SalesChannelService;
@@ -96,13 +111,37 @@ export interface Fixture {
         departmentErpId: string,
         channelName: string,
         headId?: string,
+        type?: 'primary' | 'product',
     ) => Promise<Territory>;
+}
+
+const PRODUCT_TABLES_SQL = `
+CREATE TABLE "product" ("id" serial PRIMARY KEY, "deletedAt" timestamp, "customFieldsManufacturerid" integer);
+CREATE TABLE "product_translation" ("id" serial PRIMARY KEY, "baseId" integer NOT NULL, "name" varchar NOT NULL);
+CREATE TABLE "product_variant" ("id" serial PRIMARY KEY, "productId" integer NOT NULL, "deletedAt" timestamp);
+CREATE TABLE "collection_product_variants_product_variant" ("collectionId" integer NOT NULL, "productVariantId" integer NOT NULL);
+CREATE TABLE "product_facet_values_facet_value" ("productId" integer NOT NULL, "facetValueId" integer NOT NULL);
+CREATE TABLE "product_variant_facet_values_facet_value" ("productVariantId" integer NOT NULL, "facetValueId" integer NOT NULL);`;
+
+async function installExtension(): Promise<void> {
+    const bootstrap = new DataSource({ type: 'postgres', ...testDataSourceConnectionOptions() });
+    await bootstrap.initialize();
+    const runner = bootstrap.createQueryRunner();
+    try {
+        await runner.query('SELECT pg_advisory_lock(446001)');
+        await runner.query('CREATE EXTENSION IF NOT EXISTS btree_gist SCHEMA public');
+        await runner.query('SELECT pg_advisory_unlock(446001)');
+    } finally {
+        await runner.release();
+        await bootstrap.destroy();
+    }
 }
 
 export async function createFixture(tag: string): Promise<Fixture> {
     const { schema, extra } = testSchemaOptions(tag);
     setEntityIdStrategy(new AutoIncrementIdStrategy(), ENTITIES);
     await createTestSchema(schema);
+    await installExtension();
     const dataSource = new DataSource({
         type: 'postgres',
         ...testDataSourceConnectionOptions(),
@@ -116,6 +155,7 @@ export async function createFixture(tag: string): Promise<Fixture> {
         `CREATE TABLE "administrator" ("id" integer PRIMARY KEY, "deletedAt" timestamp, "customFieldsErpid" varchar(255));
          CREATE TABLE "employee_manager" ("id" serial PRIMARY KEY, "erpId" varchar NOT NULL, "managerErpIds" varchar[] NOT NULL DEFAULT '{}', "isActive" boolean NOT NULL DEFAULT true, "isDeleted" boolean NOT NULL DEFAULT false)`,
     );
+    await dataSource.query(PRODUCT_TABLES_SQL);
     const connection = createTestConnection(dataSource);
     const state: Fixture['state'] = {
         scope: { kind: 'all', administratorId: '1' },
@@ -164,6 +204,8 @@ export async function createFixture(tag: string): Promise<Fixture> {
     } as never;
     const scopes = new TerritoryScopeService(connection, accessScope, administrators, hierarchy);
     let sequence = 0;
+    let collectionSeq = 0;
+    let facetSeq = 0;
     const channelOf = async (name: string): Promise<SalesChannel> => {
         const repo = dataSource.getRepository(SalesChannel);
         return (
@@ -171,7 +213,10 @@ export async function createFixture(tag: string): Promise<Fixture> {
         );
     };
     const read = new TerritoryReadService(connection, scopes);
-    const members = new TerritoryMemberService(connection, scopes, counterparties);
+    const ranges = new ProductRangeService(connection);
+    const slices = new ProductSliceService(connection, ranges);
+    const members = new TerritoryMemberService(connection, scopes, counterparties, slices);
+    const productRules = new ProductRulesService(connection, scopes, read, ranges, slices);
     const port = { enqueued: [] as number[], cancelled: [] as number[] };
     const transferPort = {
         enqueue: async (_ctx: unknown, id: number) => void port.enqueued.push(id),
@@ -189,6 +234,38 @@ export async function createFixture(tag: string): Promise<Fixture> {
         channels: new SalesChannelService(connection),
         controls: new TerritoryControlService(connection),
         members,
+        productRules,
+        slices,
+        ranges,
+        product: async (name, manufacturerId) => {
+            const [{ id }] = await dataSource.query(
+                `INSERT INTO "product" ("customFieldsManufacturerid") VALUES ($1) RETURNING id`,
+                [manufacturerId ?? null],
+            );
+            await dataSource.query(
+                `INSERT INTO "product_translation" ("baseId", "name") VALUES ($1, $2)`,
+                [id, name],
+            );
+            await dataSource.query(`INSERT INTO "product_variant" ("productId") VALUES ($1)`, [id]);
+            return id as number;
+        },
+        collection: async productIds => {
+            collectionSeq += 1;
+            await dataSource.query(
+                `INSERT INTO "collection_product_variants_product_variant" ("collectionId", "productVariantId")
+                 SELECT $1, id FROM "product_variant" WHERE "productId" = ANY($2::int[])`,
+                [collectionSeq, productIds],
+            );
+            return collectionSeq;
+        },
+        facetValue: async productIds => {
+            facetSeq += 1;
+            await dataSource.query(
+                `INSERT INTO "product_facet_values_facet_value" ("productId", "facetValueId") SELECT unnest($1::int[]), $2`,
+                [productIds, facetSeq],
+            );
+            return facetSeq;
+        },
         coverage: new TerritoryCoverageService(connection, scopes),
         fill: new TerritoryFillService(connection, scopes, counterparties, members),
         write: new TerritoryWriteService(connection, scopes, directory),
@@ -210,7 +287,7 @@ export async function createFixture(tag: string): Promise<Fixture> {
         state,
         reset: async () => {
             await dataSource.query(
-                'TRUNCATE "administrator", "employee_manager", "territory_control", "counterparty_group_erp", "territory_member", "territory_assignee", "territory_transfer_request", "territory", "sales_channel", "counterparty", "department" RESTART IDENTITY CASCADE',
+                'TRUNCATE "administrator", "employee_manager", "territory_control", "counterparty_group_erp", "territory_member", "territory_product_rule", "territory_product_range", "territory_counterparty_product", "product_translation", "product_variant", "product", "collection_product_variants_product_variant", "product_facet_values_facet_value", "product_variant_facet_values_facet_value", "territory_assignee", "territory_transfer_request", "territory", "sales_channel", "counterparty", "department" RESTART IDENTITY CASCADE',
             );
             state.scope = { kind: 'all', administratorId: '1' };
             state.visible = null;
@@ -261,7 +338,7 @@ export async function createFixture(tag: string): Promise<Fixture> {
             channel.active = active;
             return dataSource.getRepository(SalesChannel).save(channel);
         },
-        territory: async (name, departmentErpId, channelName, headId = '1') => {
+        territory: async (name, departmentErpId, channelName, headId = '1', type = 'primary') => {
             const channel = await channelOf(channelName);
             return dataSource.getRepository(Territory).save(
                 new Territory({
@@ -269,6 +346,7 @@ export async function createFixture(tag: string): Promise<Fixture> {
                     departmentErpId,
                     channelId: Number(channel.id),
                     headAdministratorId: headId,
+                    type,
                 }),
             );
         },

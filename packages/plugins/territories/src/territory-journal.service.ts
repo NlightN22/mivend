@@ -54,6 +54,10 @@ export class TerritoryJournalService {
                 { entityType: 'Territory', entityIds: [String(territoryId)] },
                 { entityType: 'TerritoryMember', entityIds: await idsOf('territory_member') },
                 { entityType: 'TerritoryAssignee', entityIds: await idsOf('territory_assignee') },
+                {
+                    entityType: 'TerritoryProductRule',
+                    entityIds: await idsOf('territory_product_rule'),
+                },
                 { entityType: 'TerritoryTransferRequest', entityIds: transfers },
             ],
             page,

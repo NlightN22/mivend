@@ -20,10 +20,14 @@ export class TerritoryTransferTargetsService {
             .getRepository(ctx, Territory)
             .createQueryBuilder('t')
             .leftJoin(Department, 'd', '"d"."erpId" = "t"."departmentErpId"')
-            .where('"t"."channelId" = :channelId AND "t"."status" = :active', {
-                channelId,
-                active: 'active',
-            });
+            .where(
+                '"t"."channelId" = :channelId AND "t"."status" = :active AND "t"."type" = :primary',
+                {
+                    channelId,
+                    active: 'active',
+                    primary: 'primary',
+                },
+            );
         const term = options?.search?.trim();
         if (term) {
             qb.andWhere('"t"."name" ILIKE :term', { term: `%${term.replace(/[\\%_]/g, '\\$&')}%` });

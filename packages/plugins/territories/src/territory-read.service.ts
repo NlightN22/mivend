@@ -211,6 +211,7 @@ export class TerritoryReadService {
             channelId: String(row.channelId),
             channelName: channels.find(c => Number(c.id) === row.channelId)?.name ?? '',
             status: row.status,
+            type: row.type,
             headAdministratorId: row.headAdministratorId,
             currentAssigneeId:
                 assignees.find(a => a.territoryId === Number(row.id))?.administratorId ?? null,

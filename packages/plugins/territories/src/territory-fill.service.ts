@@ -10,13 +10,17 @@ import { clampSkip, clampTake, withAggregateLock } from 'shared';
 import type { SelectQueryBuilder } from 'typeorm';
 
 import { assertIsoDay, todayIso } from './date-rules';
+import type { Territory } from './entities/territory.entity';
 import { assertFillMatchesPreview, assertFillSize } from './fill-rules';
 import { channelLockKey, TerritoryMemberService } from './territory-member.service';
 import { TerritoryScopeService } from './territory-scope.service';
 import type { TerritoryFillCriteria, TerritoryFillPreviewDto } from './types';
 
+// Primary: taken by any primary territory of the channel. Product: taken only by this territory.
 const TAKEN_SQL = `EXISTS (SELECT 1 FROM "territory_member" "tm" WHERE "tm"."counterpartyId" = c.id
-    AND "tm"."channelId" = :fillChannel AND ("tm"."validTo" IS NULL OR "tm"."validTo" > :fillToday))`;
+    AND "tm"."channelId" = :fillChannel AND ("tm"."kind" = 'primary' AND :fillProduct = false
+        OR "tm"."territoryId" = :fillTerritory AND :fillProduct = true)
+    AND ("tm"."validTo" IS NULL OR "tm"."validTo" > :fillToday))`;
 
 // Fills a territory from the standard counterparty filters; the preview and the confirm share one query.
 @Injectable()
@@ -37,7 +41,7 @@ export class TerritoryFillService {
     ): Promise<TerritoryFillPreviewDto> {
         const day = assertIsoDay(validFromInput ?? todayIso(), 'validFrom');
         const territory = await this.scopes.loadWritable(ctx, territoryId);
-        const qb = await this.matching(ctx, criteria, territory.channelId, day);
+        const qb = await this.matching(ctx, criteria, territory, day);
         const totalMatching = await qb.clone().getCount();
         const addableCount = await qb.clone().andWhere(`NOT ${TAKEN_SQL}`).getCount();
         const take = clampTake(page.take ?? undefined);
@@ -80,7 +84,7 @@ export class TerritoryFillService {
             ctx,
             channelLockKey(territory.channelId),
             async txCtx => {
-                const qb = await this.matching(txCtx, criteria, territory.channelId, validFrom);
+                const qb = await this.matching(txCtx, criteria, territory, validFrom);
                 const rows = await qb
                     .andWhere(`NOT ${TAKEN_SQL}`)
                     .select('c.id', 'id')
@@ -103,7 +107,7 @@ export class TerritoryFillService {
     private async matching(
         ctx: RequestContext,
         criteria: TerritoryFillCriteria | null | undefined,
-        channelId: number,
+        territory: Territory,
         today: string,
     ): Promise<SelectQueryBuilder<Counterparty>> {
         assertCreditListAccess(ctx, criteria?.filter ?? undefined, undefined);
@@ -113,7 +117,9 @@ export class TerritoryFillService {
         });
         applyCounterpartyFilterParameter(qb, criteria?.filter ?? undefined);
         return qb.andWhere('c.isActive = true').setParameters({
-            fillChannel: channelId,
+            fillChannel: territory.channelId,
+            fillTerritory: Number(territory.id),
+            fillProduct: territory.type === 'product',
             fillToday: today,
         }) as SelectQueryBuilder<Counterparty>;
     }

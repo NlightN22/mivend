@@ -7,6 +7,7 @@ import { In } from 'typeorm';
 import { assertCloseDate, assertIsoDay, findOverlap, todayIso } from './date-rules';
 import { Territory } from './entities/territory.entity';
 import { TerritoryMember } from './entities/territory-member.entity';
+import { ProductSliceService } from './product/product-slice.service';
 import { TerritoryScopeService } from './territory-scope.service';
 
 export const MEMBER_BATCH_LIMIT = 500;
@@ -30,6 +31,7 @@ export class TerritoryMemberService {
         private readonly connection: TransactionalConnection,
         private readonly scopes: TerritoryScopeService,
         private readonly counterparties: CounterpartyService,
+        private readonly slices: ProductSliceService,
     ) {}
 
     async add(
@@ -40,7 +42,7 @@ export class TerritoryMemberService {
     ): Promise<TerritoryMember[]> {
         const ids = uniqueIds(counterpartyIds);
         const validFrom = assertIsoDay(validFromInput ?? todayIso(), 'validFrom');
-        const channelId = await this.writableChannel(ctx, territoryId);
+        const { channelId } = await this.scopes.loadWritable(ctx, territoryId);
         return withAggregateLock(this.connection, ctx, channelLockKey(channelId), txCtx =>
             this.addLocked(txCtx, territoryId, ids, validFrom),
         );
@@ -66,9 +68,15 @@ export class TerritoryMemberService {
                 `Inactive counterparties cannot be added: ${inactive.map(c => c.id).join(', ')}`,
             );
         }
+        const isProduct = territory.type === 'product';
+        // A primary member is unique per channel; a product member only per territory, the slices guard the products.
         const existing = await findBounded(
             this.connection.getRepository(txCtx, TerritoryMember),
-            { where: { counterpartyId: In(ids), channelId: territory.channelId } },
+            {
+                where: isProduct
+                    ? { counterpartyId: In(ids), territoryId }
+                    : { counterpartyId: In(ids), channelId: territory.channelId, kind: 'primary' },
+            },
             MEMBER_BATCH_LIMIT * 20,
         );
         const taken = ids.filter(id =>
@@ -79,21 +87,26 @@ export class TerritoryMemberService {
         );
         if (taken.length > 0) {
             throw new UserInputError(
-                `Counterparties already in a territory of this channel: ${taken.join(', ')}`,
+                isProduct
+                    ? `Counterparties already in this territory: ${taken.join(', ')}`
+                    : `Counterparties already in a territory of this channel: ${taken.join(', ')}`,
             );
         }
-        return this.connection.getRepository(txCtx, TerritoryMember).save(
+        const saved = await this.connection.getRepository(txCtx, TerritoryMember).save(
             ids.map(
                 counterpartyId =>
                     new TerritoryMember({
                         territoryId,
                         counterpartyId,
                         channelId: territory.channelId,
+                        kind: territory.type,
                         validFrom,
                         validTo: null,
                     }),
             ),
         );
+        if (isProduct) await this.slices.refresh(txCtx, territoryId, ids);
+        return saved;
     }
 
     async close(
@@ -104,8 +117,14 @@ export class TerritoryMemberService {
     ): Promise<TerritoryMember[]> {
         const ids = uniqueIds(counterpartyIds);
         const validTo = assertIsoDay(validToInput ?? todayIso(), 'validTo');
-        const channelId = await this.writableChannel(ctx, territoryId);
+        const { channelId } = await this.scopes.loadWritable(ctx, territoryId);
         return withAggregateLock(this.connection, ctx, channelLockKey(channelId), async txCtx => {
+            const isProduct =
+                (
+                    await this.connection
+                        .getRepository(txCtx, Territory)
+                        .findOneByOrFail({ id: territoryId })
+                ).type === 'product';
             const repo = this.connection.getRepository(txCtx, TerritoryMember);
             const open = await findBounded(
                 repo,
@@ -122,11 +141,13 @@ export class TerritoryMemberService {
                 );
             }
             const records = current as TerritoryMember[];
-            const active = await findBounded(
-                this.connection.getRepository(txCtx, Counterparty),
-                { where: { id: In(ids), isActive: true }, select: { id: true } },
-                MEMBER_BATCH_LIMIT,
-            );
+            const active = isProduct
+                ? []
+                : await findBounded(
+                      this.connection.getRepository(txCtx, Counterparty),
+                      { where: { id: In(ids), isActive: true }, select: { id: true } },
+                      MEMBER_BATCH_LIMIT,
+                  );
             if (active.length > 0) {
                 throw new UserInputError(
                     `An active counterparty can only be moved, not closed: ${active.map(c => c.id).join(', ')}`,
@@ -134,13 +155,10 @@ export class TerritoryMemberService {
             }
             for (const record of records) assertCloseDate(record, validTo);
             for (const record of records) record.validTo = validTo;
-            return repo.save(records);
+            const saved = await repo.save(records);
+            if (isProduct) await this.slices.refresh(txCtx, territoryId, ids);
+            return saved;
         });
-    }
-
-    private async writableChannel(ctx: RequestContext, territoryId: number): Promise<number> {
-        const territory = await this.scopes.loadWritable(ctx, territoryId);
-        return territory.channelId;
     }
 
     private async reloadActive(ctx: RequestContext, territoryId: number): Promise<Territory> {

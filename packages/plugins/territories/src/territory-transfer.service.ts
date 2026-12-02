@@ -175,6 +175,9 @@ export class TerritoryTransferService {
         if (from.status !== 'active' || to.status !== 'active') {
             throw new UserInputError('Both territories must be active');
         }
+        if (from.type !== 'primary' || to.type !== 'primary') {
+            throw new UserInputError('Only primary territories support transfers');
+        }
         if (from.channelId !== to.channelId) {
             throw new UserInputError('The territories belong to different sales channels');
         }

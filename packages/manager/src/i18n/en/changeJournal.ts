@@ -50,6 +50,7 @@ export default {
         Territory: 'Territory',
         TerritoryMember: 'Territory member',
         TerritoryAssignee: 'Territory assignee',
+        TerritoryProductRule: 'Territory product rule',
         TerritoryTransferRequest: 'Territory transfer request',
     },
     source: {

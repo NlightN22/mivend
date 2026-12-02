@@ -51,7 +51,7 @@ export class TerritoryCoverageService {
                   AND ($2::text[] IS NULL OR c."managerErpId" = ANY($2))
              LEFT JOIN "counterparty_group_erp" g ON g."erpId" = tc."groupErpId"
              LEFT JOIN (SELECT DISTINCT "counterpartyId", "channelId" FROM "territory_member"
-                        WHERE "validTo" IS NULL OR "validTo" > $1::date) o
+                        WHERE "kind" = 'primary' AND ("validTo" IS NULL OR "validTo" > $1::date)) o
                ON o."counterpartyId" = c.id AND o."channelId" = ch.id
              GROUP BY tc."groupErpId", g."name", ch."id", ch."name"
              ORDER BY "groupName", ch."name"`,

@@ -1,0 +1,154 @@
+import { Injectable } from '@nestjs/common';
+import { RequestContext, TransactionalConnection } from '@vendure/core';
+import { ctxQuery, ctxQueryBounded } from 'shared';
+
+import {
+    MAX_CONFLICT_GROUPS,
+    MAX_EFFECTIVE_PRODUCTS,
+    MAX_PAIRS_PER_TERRITORY,
+} from './product-limits';
+import { effectiveRangeCte, finalRangeCte, pairsSelectSql, SqlParams } from './product-rule-sql';
+import type { ProductConflictDto, ProductRuleRow } from './product-rule-types';
+
+const CONFLICT_SCAN = 1_000;
+
+export interface ProductMeasure {
+    effectiveProducts: number;
+    pairs: number;
+}
+
+export interface ConflictGroups {
+    items: ProductConflictDto[];
+    total: number;
+}
+
+// The effective product periods of a territory, from its rules, in Postgres.
+@Injectable()
+export class ProductRangeService {
+    constructor(private readonly connection: TransactionalConnection) {}
+
+    // Read-only; counts are capped at the limit plus one so a huge filter costs one bounded query.
+    async measure(
+        ctx: RequestContext,
+        territoryId: number,
+        rules: readonly ProductRuleRow[],
+        day: string,
+    ): Promise<ProductMeasure> {
+        const params = new SqlParams();
+        const territoryRef = params.add(territoryId);
+        const dayRef = params.add(day);
+        const cte = `${effectiveRangeCte(rules, day, params)},\n${finalRangeCte(territoryRef, dayRef)}`;
+        const [row] = await ctxQueryBounded<{ products: number; pairs: number }>(
+            this.connection,
+            ctx,
+            `WITH ${cte}
+             SELECT (SELECT count(*) FROM (SELECT DISTINCT "productId" FROM final_range LIMIT ${MAX_EFFECTIVE_PRODUCTS + 1}) a)::int AS products,
+                    (SELECT count(*) FROM (${pairsSelectSql('final_range', territoryRef)} LIMIT ${MAX_PAIRS_PER_TERRITORY + 1}) b)::int AS pairs`,
+            params.values,
+            1,
+        );
+        return { effectiveProducts: row.products, pairs: row.pairs };
+    }
+
+    // Pairs of the final range against the slices of the other territories of the counterparty.
+    async conflicts(
+        ctx: RequestContext,
+        territoryId: number,
+        rules: readonly ProductRuleRow[],
+        day: string,
+    ): Promise<ConflictGroups> {
+        const params = new SqlParams();
+        const territoryRef = params.add(territoryId);
+        const dayRef = params.add(day);
+        const cte = `${effectiveRangeCte(rules, day, params)},\n${finalRangeCte(territoryRef, dayRef)},
+            cand AS (${pairsSelectSql('final_range', territoryRef)})`;
+        return this.conflictRows(ctx, cte, params.values);
+    }
+
+    // Replaces the periods from `day` on with the ones the rules give; the periods before stay as they were.
+    async rebuild(
+        ctx: RequestContext,
+        territoryId: number,
+        rules: readonly ProductRuleRow[],
+        day: string,
+    ): Promise<void> {
+        const del = [territoryId, day];
+        await ctxQuery(
+            this.connection,
+            ctx,
+            `DELETE FROM territory_product_range WHERE "territoryId" = $1 AND "validFrom" >= $2::date`,
+            del,
+        );
+        await ctxQuery(
+            this.connection,
+            ctx,
+            `UPDATE territory_product_range SET "validTo" = $2::date
+             WHERE "territoryId" = $1 AND "validFrom" < $2::date AND ("validTo" IS NULL OR "validTo" > $2::date)`,
+            del,
+        );
+        const params = new SqlParams();
+        const territoryRef = params.add(territoryId);
+        await ctxQuery(
+            this.connection,
+            ctx,
+            `WITH ${effectiveRangeCte(rules, day, params)}
+             INSERT INTO territory_product_range ("territoryId", "productId", "validFrom", "validTo")
+             SELECT ${territoryRef}::int, "productId", "validFrom", "validTo" FROM eff_range`,
+            params.values,
+        );
+    }
+
+    // `cte` must define `cand` (the candidate pairs of one territory); used by the preview and the slice refresh.
+    async conflictRows(
+        ctx: RequestContext,
+        cte: string,
+        params: unknown[],
+    ): Promise<ConflictGroups> {
+        const rows = await ctxQueryBounded<{
+            counterpartyId: number;
+            erpId: string;
+            otherTerritoryId: number;
+            otherName: string;
+            products: number;
+            from: string;
+            to: string | null;
+            total: number;
+        }>(
+            this.connection,
+            ctx,
+            `WITH ${cte},
+             hits AS (
+                SELECT cand."counterpartyId", x."territoryId" AS "otherTerritoryId", cand."productId",
+                       daterange(x."validFrom", x."validTo") * daterange(cand."validFrom", cand."validTo") AS ov
+                FROM cand JOIN territory_counterparty_product x
+                  ON x."counterpartyId" = cand."counterpartyId" AND x."channelId" = cand."channelId"
+                 AND x."productId" = cand."productId" AND x."territoryId" <> cand."territoryId"
+                 AND daterange(x."validFrom", x."validTo") && daterange(cand."validFrom", cand."validTo")),
+             grouped AS (
+                SELECT "counterpartyId", "otherTerritoryId", count(DISTINCT "productId")::int AS products,
+                       min(lower(ov))::text AS "from",
+                       CASE WHEN bool_or(upper(ov) IS NULL) THEN NULL ELSE max(upper(ov))::text END AS "to"
+                FROM hits GROUP BY "counterpartyId", "otherTerritoryId" LIMIT ${CONFLICT_SCAN})
+             SELECT g."counterpartyId", c."erpId", g."otherTerritoryId", t."name" AS "otherName",
+                    g.products, g."from", g."to", (SELECT count(*) FROM grouped)::int AS total
+             FROM grouped g
+             JOIN counterparty c ON c.id = g."counterpartyId"
+             JOIN territory t ON t.id = g."otherTerritoryId"
+             ORDER BY g."counterpartyId", g."otherTerritoryId"`,
+            params,
+            CONFLICT_SCAN,
+        );
+        return {
+            total: rows[0]?.total ?? 0,
+            items: rows.slice(0, MAX_CONFLICT_GROUPS).map(row => ({
+                counterpartyId: String(row.counterpartyId),
+                counterpartyErpId: row.erpId,
+                otherTerritoryId: String(row.otherTerritoryId),
+                otherTerritoryName: row.otherName,
+                products: row.products,
+                from: row.from,
+                to: row.to,
+            })),
+        };
+    }
+}

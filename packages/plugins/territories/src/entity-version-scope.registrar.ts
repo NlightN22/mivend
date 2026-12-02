@@ -6,6 +6,7 @@ import { In } from 'typeorm';
 
 import { TerritoryAssignee } from './entities/territory-assignee.entity';
 import { TerritoryMember } from './entities/territory-member.entity';
+import { TerritoryProductRule } from './entities/territory-product-rule.entity';
 import { TerritoryTransferRequest } from './entities/territory-transfer-request.entity';
 import { TerritoryReadService } from './territory-read.service';
 
@@ -27,6 +28,9 @@ export class EntityVersionScopeRegistrar implements OnApplicationBootstrap {
         );
         this.registry.register('TerritoryAssignee', (ctx, ids) =>
             this.visibleChildren(ctx, ids, TerritoryAssignee),
+        );
+        this.registry.register('TerritoryProductRule', (ctx, ids) =>
+            this.visibleChildren(ctx, ids, TerritoryProductRule),
         );
         this.registry.register('TerritoryTransferRequest', (ctx, ids) =>
             this.visibleTransfers(ctx, ids),
@@ -68,7 +72,7 @@ export class EntityVersionScopeRegistrar implements OnApplicationBootstrap {
     private async visibleChildren(
         ctx: RequestContext,
         ids: string[],
-        entity: typeof TerritoryMember | typeof TerritoryAssignee,
+        entity: typeof TerritoryMember | typeof TerritoryAssignee | typeof TerritoryProductRule,
     ): Promise<Set<string>> {
         const numeric = ids.filter(id => /^\d+$/.test(id)).map(Number);
         if (numeric.length === 0) return new Set();

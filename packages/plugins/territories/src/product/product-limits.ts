@@ -1,0 +1,6 @@
+export const MAX_RULES_PER_TERRITORY = 50;
+export const MAX_EXPLICIT_PRODUCTS_PER_RULE = 500;
+export const MAX_EFFECTIVE_PRODUCTS = 10_000;
+export const MAX_PAIRS_PER_TERRITORY = 500_000;
+export const MIN_NAME_PART_LENGTH = 3;
+export const MAX_CONFLICT_GROUPS = 20;

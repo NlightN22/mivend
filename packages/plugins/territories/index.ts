@@ -21,3 +21,6 @@ export type {
     UnassignedFeedItem,
     UnassignedRecipient,
 } from './src/territory-unassigned-feed.service';
+export { TerritoryProductRule } from './src/entities/territory-product-rule.entity';
+export { TerritoryProductRange } from './src/entities/territory-product-range.entity';
+export { TerritoryCounterpartyProduct } from './src/entities/territory-counterparty-product.entity';
