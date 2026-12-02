@@ -1014,6 +1014,8 @@ export type DeferredCreditPreview = {
     /** Limit control applies: the counterparty has a credit limit and payment delay days. */
     limitControlled: Scalars['Boolean']['output'];
     orderAmount: Scalars['Float']['output'];
+    /** The buyer's debt is overdue: the order waits for a manager like an over-limit one. */
+    overdue: Scalars['Boolean']['output'];
     /** What an online card payment is created for: existing excess over the limit plus the order total. */
     payableCardAmount: Scalars['Float']['output'];
     /** What can ship now from warehouse stock; the credit limit is judged on it. */
@@ -3081,6 +3083,8 @@ export enum Permission {
     ApproveSecurityLimit = 'ApproveSecurityLimit',
     /** Authenticated means simply that the user is logged in */
     Authenticated = 'Authenticated',
+    /** May be chosen as the assignee (the responsible person) of a sales territory; the territory pickers list only holders of this right (#433) */
+    BeTerritoryAssignee = 'BeTerritoryAssignee',
     /** Cancel a pending order on behalf of a customer (refused once an order or sale exists in the ERP, see docs/order-contracts.md) */
     CancelOrder = 'CancelOrder',
     /** Confirm or release a manual order reservation (order-confirmation flow, see docs/order-flow.md) */
@@ -5659,6 +5663,7 @@ export type CreditPreviewQueryVariables = Exact<{ [key: string]: never }>;
 export type CreditPreviewQuery = {
     deferredCreditPreview: {
         exceeded: boolean;
+        overdue: boolean;
         availableCredit: number;
         orderAmount: number;
         shippableAmount: number;
@@ -7392,6 +7397,7 @@ export const CreditPreviewDocument = new TypedDocumentString(`
     query CreditPreview {
   deferredCreditPreview {
     exceeded
+    overdue
     availableCredit
     orderAmount
     shippableAmount

@@ -3434,6 +3434,8 @@ export type ExternalApprovalListItem = {
     /** Card in the approvals service; null until the service has answered with an approval id. */
     approvalUrl: Maybe<Scalars['String']['output']>;
     createdAt: Scalars['DateTime']['output'];
+    /** Controls of a credit request: limit-exceeded (amount) and/or overdue (term); null for other kinds. */
+    creditTriggers: Maybe<Array<Scalars['String']['output']>>;
     /** Order id or sales plan id. */
     documentId: Maybe<Scalars['ID']['output']>;
     /** Order code or plan part number. */
@@ -15934,6 +15936,7 @@ export type ExternalApprovalsQuery = {
             httpStatus: number | null;
             approvalUrl: string | null;
             failureKind: string | null;
+            creditTriggers: Array<string> | null;
         }>;
     };
 };
@@ -22497,6 +22500,7 @@ export const ExternalApprovalsDocument = new TypedDocumentString(`
       httpStatus
       approvalUrl
       failureKind
+      creditTriggers
     }
   }
 }
