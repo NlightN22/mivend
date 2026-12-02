@@ -5,7 +5,6 @@ import {
     Entity,
     EntityManager,
     EntityTarget,
-    Index,
     PrimaryGeneratedColumn,
 } from 'typeorm';
 import type { RequestContext, TransactionalConnection } from '@vendure/core';
