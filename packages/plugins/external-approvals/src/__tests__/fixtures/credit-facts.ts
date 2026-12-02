@@ -14,4 +14,7 @@ export const creditFacts: CreditFacts = {
     overdueDays: 12,
 };
 
+// Debt 95000.50 + order 12345.67 is above the limit 100000: the amount control fires.
+export const excessFacts: CreditFacts = { ...creditFacts, creditBalanceRubles: 90_000 };
+
 export const bodyOptions = { sourceId: 'mivend', managerPublicUrl: 'https://manager.example.com' };

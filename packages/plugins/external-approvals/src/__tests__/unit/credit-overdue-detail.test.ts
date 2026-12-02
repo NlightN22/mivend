@@ -47,7 +47,7 @@ describe('overdue detail of the credit body', () => {
     it('the full picture passes every rule of the approvals service and the schema', () => {
         const body = buildCreditRequestBody(full, 1, bodyOptions);
         expect(body.credit.overdueDocuments).toHaveLength(3);
-        expect(body.credit.overdueAmount).toBe(3);
+        expect(body.credit.overdueAmount).toBe(300);
         expect(workAccepts(body.credit)).toBe(true);
         expect(validate(body)).toBe(true);
     });

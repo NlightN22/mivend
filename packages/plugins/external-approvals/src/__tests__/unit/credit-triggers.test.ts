@@ -3,16 +3,16 @@ import addFormats from 'ajv-formats';
 import { describe, expect, it } from 'vitest';
 
 import createSchema from '../fixtures/create-approval.schema.json';
-import { bodyOptions, creditFacts } from '../fixtures/credit-facts';
+import { bodyOptions, creditFacts, excessFacts } from '../fixtures/credit-facts';
 import { buildCreditRequestBody } from '../../credit-request-body';
 import { approvalCovers, deriveCreditTriggers } from '../../credit-triggers';
 import type { OverdueDocumentFact } from '@mivend/plugin-deferred-payment';
 import type { CreditApprovalBody, CreditFacts } from '../../types';
 
 const validate = addFormats(new Ajv({ allErrors: true, strict: false })).compile(createSchema);
-const within: CreditFacts = { ...creditFacts, creditBalanceRubles: 0, openUnconfirmedRubles: 0 };
+const within: CreditFacts = { ...excessFacts, creditBalanceRubles: 0, openUnconfirmedRubles: 0 };
 const credit = (over: Partial<CreditFacts>): CreditApprovalBody['credit'] =>
-    buildCreditRequestBody({ ...creditFacts, ...over }, 1, bodyOptions).credit;
+    buildCreditRequestBody({ ...excessFacts, ...over }, 1, bodyOptions).credit;
 const doc = (n: number, amountKopecks = 100): OverdueDocumentFact => ({
     number: String(n),
     date: '2026-10-01',
@@ -23,9 +23,9 @@ const doc = (n: number, amountKopecks = 100): OverdueDocumentFact => ({
 
 describe('deriveCreditTriggers', () => {
     it.each([
-        ['excess only', { ...creditFacts, overdueDays: 0 }, ['limit-exceeded']],
+        ['excess only', { ...excessFacts, overdueDays: 0 }, ['limit-exceeded']],
         ['overdue only', within, ['overdue']],
-        ['both', creditFacts, ['limit-exceeded', 'overdue']],
+        ['both', excessFacts, ['limit-exceeded', 'overdue']],
         ['none', { ...within, overdueDays: 0 }, []],
         ['one day is overdue', { ...within, overdueDays: 1 }, ['overdue']],
     ])('%s', (_n, facts, expected) => {
@@ -51,7 +51,7 @@ describe('credit section of the body', () => {
     it('sends triggers, the overdue amount and the documents; the body is contract-valid', () => {
         const body = buildCreditRequestBody(
             {
-                ...creditFacts,
+                ...excessFacts,
                 overdueDays: 9,
                 overdueAmountKopecks: 300,
                 overdueDocuments: [doc(1, 100), doc(2, 200)],

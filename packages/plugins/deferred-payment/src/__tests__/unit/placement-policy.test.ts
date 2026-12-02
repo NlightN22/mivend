@@ -15,6 +15,7 @@ describe('decidePlacement', () => {
             route,
             countsAgainstLimit: counts,
             creditLimitExceeded: false,
+            creditOverdue: false,
             prepayment: false,
         });
     });
@@ -26,6 +27,7 @@ describe('decidePlacement', () => {
             route: 'after-payment',
             countsAgainstLimit: false,
             creditLimitExceeded: false,
+            creditOverdue: false,
             prepayment: false,
         });
     });

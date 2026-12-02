@@ -9,16 +9,16 @@ vi.mock('shared', async importOriginal => ({
 import type { CreditFactsResult } from '../../credit-facts.service';
 import { buildCreditRequestBody } from '../../credit-request-body';
 import { OrderCreditGuardService } from '../../order-credit-guard.service';
-import { bodyOptions, creditFacts } from '../fixtures/credit-facts';
+import { bodyOptions, excessFacts } from '../fixtures/credit-facts';
 
 const ctx = {} as never;
 const required = {
     required: true,
     orderId: 7,
     approvalState: 'NOT_REQUIRED',
-    facts: creditFacts,
+    facts: excessFacts,
 };
-const bothCredit = buildCreditRequestBody(creditFacts, 1, bodyOptions).credit;
+const bothCredit = buildCreditRequestBody(excessFacts, 1, bodyOptions).credit;
 const approved = { outcome: 'approved', withdrawn: false, current: true, credit: bothCredit };
 
 function guard(loaded: unknown): OrderCreditGuardService {
@@ -89,7 +89,7 @@ describe('OrderCreditGuardService', () => {
         latest = [approved];
         const overdueOnly = {
             ...required,
-            facts: { ...creditFacts, creditBalanceRubles: 0, openUnconfirmedRubles: 0 },
+            facts: { ...excessFacts, creditBalanceRubles: 0, openUnconfirmedRubles: 0 },
         };
         expect(await guard(overdueOnly).blocksSend(ctx, 7)).toBe(false);
     });
