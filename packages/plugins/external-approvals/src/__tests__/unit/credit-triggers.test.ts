@@ -6,13 +6,14 @@ import createSchema from '../fixtures/create-approval.schema.json';
 import { bodyOptions, creditFacts } from '../fixtures/credit-facts';
 import { buildCreditRequestBody } from '../../credit-request-body';
 import { approvalCovers, deriveCreditTriggers } from '../../credit-triggers';
-import type { CreditFacts } from '../../types';
+import type { OverdueDocumentFact } from '@mivend/plugin-deferred-payment';
+import type { CreditApprovalBody, CreditFacts } from '../../types';
 
 const validate = addFormats(new Ajv({ allErrors: true, strict: false })).compile(createSchema);
 const within: CreditFacts = { ...creditFacts, creditBalanceRubles: 0, openUnconfirmedRubles: 0 };
-const credit = (over: Partial<CreditFacts>) =>
+const credit = (over: Partial<CreditFacts>): CreditApprovalBody['credit'] =>
     buildCreditRequestBody({ ...creditFacts, ...over }, 1, bodyOptions).credit;
-const doc = (n: number, amountKopecks = 100) => ({
+const doc = (n: number, amountKopecks = 100): OverdueDocumentFact => ({
     number: String(n),
     date: '2026-10-01',
     dueDate: '2026-10-15',
