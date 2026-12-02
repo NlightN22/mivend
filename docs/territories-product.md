@@ -80,11 +80,13 @@ Decisions of the owner (2026-12-01) that fix the technical form; the slices belo
 - **Type.** `territory.type` is `primary` (default, existing rows) or `product`, set at creation and never changed.
   A member copies the type of its territory (`kind`), like it copies the channel. The unique "one open member per
   counterparty per channel" index applies to `kind = 'primary'` only; product members may repeat a counterparty.
-- **Rules (the editable source).** `territory_product_rule`: territory, `kind` (`brand`, `group`, `product`),
-  `exclude` flag, the target (a manufacturer id for a brand, a collection id for a group, a product id), `validFrom`, optional `validTo`.
-  A change closes the old rule and opens a new one. A product matches a brand rule through its manufacturer and a group rule through
-  its membership in the collection. The groups are the collection tree, and a collection already lists the products
-  of its subtree, so a group rule needs no separate subtree expansion.
+- **Rules (the editable source).** `territory_product_rule`: territory, `exclude` flag, `validFrom`, optional
+  `validTo`, and a product filter with the dimensions of the storefront catalog that the database can evaluate:
+  groups (collections, the subtree is already in the membership), brands (manufacturers), properties (facet values:
+  OR inside one property, AND between properties), a name part, the weight, and an explicit product list. A rule
+  is a filter, not a list of products; the effective set is computed from it. A change closes the old rule and opens
+  a new one. The filter is evaluated in Postgres by one function shared by the preview and the rebuild, never by the
+  search backend (it is not a source of truth and may lag).
 - **Materialized range.** `territory_product_range`: territory, product, `validFrom`, optional `validTo`, rebuilt for
   one territory when its rules change (included rule periods minus excluded rule periods per product, computed with
   date multiranges), and for the territories whose rules touch a manufacturer or collection when the ERP classification changes.
@@ -98,6 +100,24 @@ Decisions of the owner (2026-12-01) that fix the technical form; the slices belo
 - **Classification change.** The materialized set is never rewritten behind the owners. A reclassification that would
   make two ranges overlap, or leave a product without a territory, is recorded as a product-coverage violation
   (own table, own types, never mixed with the counterparty coverage) and the responsible are notified.
+
+### Limits (a rule that is too broad is refused, never saved)
+
+A filter can match most of the catalogue, and the uniqueness table grows with members x products, so the size is
+bounded before anything is written:
+
+- A rule change is first previewed: `previewTerritoryProductRange` counts the effective products, the resulting
+  (member x product) pairs and the conflicts with a count capped at the limit plus one, so a huge filter costs one
+  bounded query and nothing is saved.
+- Limits (constants in the plugin, documented here, raised only with the owner): 50 rules per territory, 500
+  explicit products per rule, 10 000 effective products per territory, 500 000 (member x product) pairs per
+  territory, a name part of at least 3 characters. Over a limit the change is refused with the counted size and
+  the limit; the owner narrows the filter or splits the territory.
+- A rebuild runs inside the limits in one transaction under the channel lock; a rebuild after an ERP classification
+  change runs in the background, territory by territory, and records a violation when the new size would exceed a
+  limit instead of writing a huge set.
+- The total size of `territory_counterparty_product` is shown in the coverage section of the portal (slice 3) so the
+  growth is visible before it hurts.
 
 ### Slices
 
