@@ -1,6 +1,6 @@
 // Seeds one unsent order whose lines show every flag of the manager order card (#320): stock shortage and a
 // failed automatic reserve, a price below the floor, a discount that ends below the floor, a discount over the
-// viewing employee's limit, a pending price approval, a contract the buyer lacks, and a credit finding at the total.
+// level limit, a pending price approval, a contract the buyer lacks, and a credit finding at the total.
 // Everything goes through erp-import and product mutations; idempotent. Local contour only.
 //
 // Run: node infrastructure/scripts/seed-order-flags.mjs (server running, `make seed-all` done; PORT defaults to 3000).
@@ -10,7 +10,6 @@ const IMPORT_TOKEN = process.env.ERP_IMPORT_TOKEN ?? 'dev-import-token-change-me
 const BUYER_EMAIL = 'ivan@autoservice-nord.example';
 const MANUFACTURER = 'seed-flags-mfr';
 const ORGANIZATION = 'org-seed-flags';
-const LIMIT_PERCENT = 80;
 // [sku, sale price, purchase price, stock, quantity, organization erp id]; the floor is purchase x 1.1.
 // Requested manual prices below are in minor units, so 100 here is 10000 there.
 const PRODUCTS = [
@@ -161,20 +160,12 @@ async function organizationIds(token) {
     return Object.fromEntries(organizationRequisites.map(o => [o.erpId, Number(o.id)]));
 }
 
-async function allowDiscounts(superToken) {
+async function managerIdOf(superToken) {
     const { administrators } = await admin(
         `{ administrators(options: { take: 50 }) { items { id emailAddress } } }`,
         undefined,
         superToken,
     );
-    for (const email of ['olga.depthead@mivend.dev', 'nikolai.director@mivend.dev']) {
-        const id = administrators.items.find(a => a.emailAddress === email).id;
-        await admin(
-            `mutation($a: ID!, $r: String!, $p: Float!) { setDiscountLimit(administratorId: $a, scopeKind: "manufacturer", scopeRef: $r, maxDiscountPercent: $p) { uuid } }`,
-            { a: id, r: MANUFACTURER, p: LIMIT_PERCENT },
-            superToken,
-        );
-    }
     return administrators.items.find(a => a.emailAddress === 'petr.manager@mivend.dev').id;
 }
 
@@ -215,7 +206,7 @@ async function requestPrice(orderId, lineId, price, token) {
     for (let attempt = 0; ; attempt++) {
         try {
             const { requestPriceAdjustment } = await admin(
-                `mutation($o: ID!, $l: ID!, $p: Int!) { requestPriceAdjustment(orderId: $o, orderLineId: $l, requestedPrice: $p, justification: "seed-order-flags") { decision approvalRequestId } }`,
+                `mutation($o: ID!, $l: ID!, $p: Int!) { requestPriceAdjustment(orderId: $o, orderLineId: $l, requestedPrice: $p, justification: "seed-order-flags") { decision } }`,
                 { o: orderId, l: lineId, p: price },
                 token,
             );
@@ -227,23 +218,14 @@ async function requestPrice(orderId, lineId, price, token) {
     }
 }
 
-// The manager has no limit row, so every request goes to approval, through the chain of approvers with a limit row.
-async function adjustPrices(orderId, lines, manager, approvers) {
+// A manual price is applied at once; the discount above the limit is judged by the approvals service.
+async function adjustPrices(orderId, lines, manager) {
     for (const [sku, price] of [
         ['FLAG-LIMIT-01', 15300],
         ['FLAG-DISCFLOOR-01', 10500],
-    ]) {
-        const request = await requestPrice(orderId, lines[sku], price, manager);
-        for (const approver of request.approvalRequestId ? approvers : []) {
-            const decided = await admin(
-                `mutation($r: ID!) { decidePriceAdjustmentRequest(requestId: $r, decision: "approved") { status } }`,
-                { r: request.approvalRequestId },
-                approver,
-            );
-            if (decided.decidePriceAdjustmentRequest.status === 'approved') break;
-        }
-    }
-    await requestPrice(orderId, lines['FLAG-PENDING-01'], 10500, manager);
+        ['FLAG-PENDING-01', 10500],
+    ])
+        await requestPrice(orderId, lines[sku], price, manager);
 }
 
 // A manager sees only the orders of his own counterparties, so an unowned buyer is given to him.
@@ -295,7 +277,6 @@ async function placeOrder(orderId, token) {
 async function main() {
     const superToken = await login('superadmin', 'superadmin');
     const director = await login('nikolai.director@mivend.dev', 'Password123!');
-    const head = await login('olga.depthead@mivend.dev', 'Password123!');
     const manager = await login('petr.manager@mivend.dev', 'Password123!');
     if (await alreadySeeded(director)) {
         console.log('The flags order already exists, skipped.');
@@ -303,7 +284,7 @@ async function main() {
     }
     await importOrganization();
     await importCatalog(await organizationIds(director));
-    const managerId = await allowDiscounts(superToken);
+    const managerId = await managerIdOf(superToken);
     await ensureManagerOwnsBuyer(superToken, managerId);
 
     const { customers } = await admin(
@@ -320,7 +301,7 @@ async function main() {
     );
     try {
         const lines = await addLines(orderId, director);
-        await adjustPrices(orderId, lines, manager, [head, director]);
+        await adjustPrices(orderId, lines, manager);
         const [lowered, left] = LOWERED_STOCK;
         const organization = PRODUCTS.find(p => p[0] === lowered)[5];
         await importBatch('seed-order-flags-lowered-stock-v2', [

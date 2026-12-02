@@ -102,7 +102,6 @@ export const PERMISSION_CATEGORIES: { key: string; permissionNames: string[] }[]
             'RequestDiscountGrantApproval',
             'RequestCreditTermApproval',
             'ApproveDiscountRequest',
-            'ManageDiscountLimits',
             'ApproveSecurityLimit',
         ],
     },

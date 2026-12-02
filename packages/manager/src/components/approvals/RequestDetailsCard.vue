@@ -3,17 +3,12 @@ import { formatDate } from '../../i18n/format';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useCurrency } from '../../composables/useCurrency';
-import type {
-    ApprovalRequestDetail,
-    OrderReference,
-    CounterpartyReference,
-} from '../../api/approvals';
+import type { ApprovalRequestDetail, CounterpartyReference } from '../../api/approvals';
 
 const { t } = useI18n();
 
 const props = defineProps<{
     request: ApprovalRequestDetail;
-    orderReference: OrderReference | null;
     counterpartyReference: CounterpartyReference | null;
 }>();
 
@@ -31,21 +26,6 @@ interface DetailRow {
 }
 
 const { formatMinorExact: money } = useCurrency();
-
-const orderLine = computed(() => {
-    if (props.request.requestType !== 'priceAdjustmentApproval') return null;
-    const orderLineId = payload.value.orderLineId as string | undefined;
-    return props.orderReference?.lines.find(l => l.id === orderLineId) ?? null;
-});
-
-const priceDeltaPercent = computed<number | null>(() => {
-    const line = orderLine.value;
-    const requestedPrice = payload.value.requestedPrice as number | undefined;
-    if (!line || requestedPrice == null || line.discountedUnitPriceWithTax === 0) return null;
-    return (
-        ((requestedPrice - line.discountedUnitPriceWithTax) / line.discountedUnitPriceWithTax) * 100
-    );
-});
 
 const stepRows = computed<DetailRow[]>(() => {
     const r = props.request;
@@ -73,22 +53,6 @@ const stepRows = computed<DetailRow[]>(() => {
 
 const rows = computed<DetailRow[]>(() => {
     const p = payload.value;
-    if (props.request.requestType === 'priceAdjustmentApproval') {
-        return [
-            {
-                label: t('approvals.details.order'),
-                value: props.orderReference?.code ?? `#${p.orderId as string}`,
-            },
-            {
-                label: t('approvals.details.customer'),
-                value: props.orderReference?.customerName ?? '—',
-            },
-            {
-                label: t('approvals.details.justification'),
-                value: (p.justification as string | null) ?? '—',
-            },
-        ];
-    }
     if (props.request.requestType === 'discountGrantApproval') {
         return [
             { label: t('approvals.details.priceType'), value: p.priceTypeCode as string },
@@ -142,32 +106,6 @@ const rows = computed<DetailRow[]>(() => {
 </script>
 
 <template>
-    <div v-if="orderLine" class="request-details__line">
-        <div class="request-details__line-product">
-            <div class="request-details__line-name">{{ orderLine.productName }}</div>
-            <div class="request-details__line-sku">
-                {{ orderLine.sku }} ·
-                {{ t('approvals.details.quantity', { n: orderLine.quantity }) }}
-            </div>
-        </div>
-        <div class="request-details__line-prices">
-            <span class="request-details__line-original">{{
-                money(orderLine.discountedUnitPriceWithTax)
-            }}</span>
-            <span>→</span>
-            <span class="request-details__line-requested">{{
-                money(payload.requestedPrice as number)
-            }}</span>
-            <span
-                v-if="priceDeltaPercent !== null"
-                class="request-details__line-delta"
-                :class="{ 'request-details__line-delta--negative': priceDeltaPercent < 0 }"
-            >
-                {{ priceDeltaPercent > 0 ? '+' : '' }}{{ priceDeltaPercent.toFixed(1) }}%
-            </span>
-        </div>
-    </div>
-
     <dl class="request-details">
         <div v-for="row in [...rows, ...stepRows]" :key="row.label" class="request-details__row">
             <dt>{{ row.label }}</dt>
@@ -177,53 +115,6 @@ const rows = computed<DetailRow[]>(() => {
 </template>
 
 <style scoped>
-.request-details__line {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 12px 0;
-    margin-bottom: 12px;
-    border-bottom: 1px solid var(--app-row-border);
-}
-
-.request-details__line-name {
-    font-weight: 700;
-    color: var(--app-text-deep);
-}
-
-.request-details__line-sku {
-    font-size: 12px;
-    color: var(--app-text-grey);
-    margin-top: 2px;
-}
-
-.request-details__line-prices {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-weight: 700;
-    white-space: nowrap;
-}
-
-.request-details__line-original {
-    color: var(--app-text-grey);
-    text-decoration: line-through;
-}
-
-.request-details__line-delta {
-    padding: 2px 8px;
-    border-radius: 999px;
-    background: var(--app-ok-bg);
-    color: var(--app-ok-fg);
-    font-size: 12px;
-}
-
-.request-details__line-delta--negative {
-    background: var(--app-danger-bg);
-    color: var(--app-danger-fg);
-}
-
 .request-details {
     display: grid;
     grid-template-columns: repeat(2, 1fr);
@@ -234,11 +125,6 @@ const rows = computed<DetailRow[]>(() => {
 @media (max-width: 600px) {
     .request-details {
         grid-template-columns: 1fr;
-    }
-
-    .request-details__line {
-        flex-direction: column;
-        align-items: flex-start;
     }
 }
 

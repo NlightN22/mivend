@@ -3,7 +3,6 @@ import {
     REQUEST_TYPE_LABEL,
     type ApprovalRequestSummary,
     type CounterpartyReference,
-    type OrderReference,
 } from '../../api/approvals';
 import type { ManagerOption } from '../../api/orders';
 import { APPROVAL_STATUS_LABEL } from './approvalsColumns';
@@ -25,9 +24,7 @@ export type ApprovalListRow = {
 
 export interface ApprovalRowContext {
     managers: ManagerOption[];
-    orders: Map<string, OrderReference>;
     counterparties: Map<string, CounterpartyReference>;
-    money: (minor: number) => string;
 }
 
 export const STATUS_VARIANT: Record<string, StatusBadgeVariant> = {
@@ -51,12 +48,6 @@ export function managerName(managers: ManagerOption[], id: string | null): strin
 
 function subjectOf(request: ApprovalRequestSummary, ctx: ApprovalRowContext): string {
     const p = parsePayload(request.payload);
-    if (request.requestType === 'priceAdjustmentApproval') {
-        const ref = ctx.orders.get(String(p.orderId));
-        return ref
-            ? tr('approvals.rows.order', { code: ref.code, customer: ref.customerName })
-            : tr('approvals.rows.orderId', { id: String(p.orderId) });
-    }
     if (request.requestType === 'discountGrantApproval') {
         return `${String(p.priceTypeCode)} · ${(p.facetValueCode as string | null) ?? tr('approvals.rows.allProducts')}`;
     }
@@ -69,10 +60,8 @@ function subjectOf(request: ApprovalRequestSummary, ctx: ApprovalRowContext): st
     return '—';
 }
 
-function requestedOf(request: ApprovalRequestSummary, ctx: ApprovalRowContext): string {
+function requestedOf(request: ApprovalRequestSummary): string {
     const p = parsePayload(request.payload);
-    if (request.requestType === 'priceAdjustmentApproval' && typeof p.requestedPrice === 'number')
-        return ctx.money(p.requestedPrice);
     if (request.requestType === 'discountGrantApproval' && p.percent != null)
         return `${String(p.percent)}%`;
     if (request.requestType.startsWith('creditTermApproval') && p.requestedExtraDays != null)
@@ -90,7 +79,7 @@ export function toApprovalRows(
             id: r.id,
             type: REQUEST_TYPE_LABEL[r.requestType] ?? r.requestType,
             subject: subjectOf(r, ctx),
-            requested: requestedOf(r, ctx),
+            requested: requestedOf(r),
             requestedBy: managerName(ctx.managers, r.requestedByAdministratorId),
             step:
                 r.status === 'pending'

@@ -23,7 +23,6 @@ const approvals: typeof en = {
     },
     status: { pending: 'На рассмотрении', approved: 'Согласована', rejected: 'Отклонена' },
     requestType: {
-        priceAdjustmentApproval: 'Корректировка цены',
         discountGrantApproval: 'Предоставление скидки',
         creditTermApproval: 'Продление срока оплаты',
         creditTermApprovalEscalated: 'Продление срока оплаты (эскалация)',
@@ -56,7 +55,6 @@ const approvals: typeof en = {
         currentStepValue: '{n} из {total} · {role}',
         escalated: 'Эскалация',
         escalatedValue: 'назначенному согласующему',
-        order: 'Заказ',
         customer: 'Клиент',
         justification: 'Обоснование',
         priceType: 'Тип цены',
@@ -69,11 +67,8 @@ const approvals: typeof en = {
         supersedesValue: 'Правило скидки №{id}',
         extraDays: 'Запрошено дополнительных дней',
         amount: 'Сумма',
-        quantity: 'кол-во {n}',
     },
     rows: {
-        order: 'Заказ {code} · {customer}',
-        orderId: 'Заказ {id}',
         allProducts: 'все товары',
         extraDays: '+{n} дн.',
         step: '{n} из {total} · {role}',
@@ -87,8 +82,6 @@ const approvals: typeof en = {
         escalateTo: 'Эскалировать…',
         selectPerson: 'Выберите сотрудника',
         confirmEscalation: 'Подтвердить эскалацию',
-        limitNotCovered:
-            'Ваш лимит скидки не покрывает эту заявку: вы можете её отклонить, но не согласовать.',
         approveOnly: 'Вы можете согласовать эту заявку, но не отклонить её.',
         notAllowed:
             'Решение по шагу {n} могут принять только {role} (или сотрудник, которому этот шаг передан).',

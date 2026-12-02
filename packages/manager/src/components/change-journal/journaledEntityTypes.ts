@@ -111,7 +111,6 @@ export const JOURNALED_ENTITY_TYPES: readonly string[] = [
     'DiscountGrant',
     'DiscountGrantRequest',
     'GrantedDiscount',
-    'DiscountLimit',
     'OrderLineIdentity',
     'RetroBonusRule',
     'RetroBonusRuleCounterparty',

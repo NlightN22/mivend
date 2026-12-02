@@ -5,10 +5,8 @@ import {
     escalateApprovalRequest,
     fetchApprovalDetail,
     fetchCounterpartyReferencesByErpId,
-    fetchOrderReferences,
     type ApprovalRequestDetail,
     type CounterpartyReference,
-    type OrderReference,
 } from '../api/approvals';
 import { fetchManagerOptions, type ManagerOption } from '../api/orders';
 import { decisionDisabledReason } from '../components/approvals/approvalDecision';
@@ -20,7 +18,6 @@ import { tr } from '../utils/lazyLabels';
 export interface ApprovalDetailState {
     request: Ref<ApprovalRequestDetail | null>;
     managers: Ref<ManagerOption[]>;
-    orderReference: Ref<OrderReference | null>;
     counterpartyReference: Ref<CounterpartyReference | null>;
     notFound: Ref<boolean>;
     error: Ref<string>;
@@ -37,20 +34,15 @@ export function useApprovalDetail(): ApprovalDetailState {
     const auth = useAuthStore();
     const request = ref<ApprovalRequestDetail | null>(null);
     const managers = ref<ManagerOption[]>([]);
-    const orderReference = ref<OrderReference | null>(null);
     const counterpartyReference = ref<CounterpartyReference | null>(null);
     const notFound = ref(false);
     const error = ref('');
     const submitting = ref(false);
 
     async function loadReferences(detail: ApprovalRequestDetail): Promise<void> {
-        orderReference.value = null;
         counterpartyReference.value = null;
         const p = parsePayload(detail.payload);
-        if (detail.requestType === 'priceAdjustmentApproval' && p.orderId) {
-            const refs = await fetchOrderReferences([String(p.orderId)]);
-            orderReference.value = refs.get(String(p.orderId)) ?? null;
-        } else if (detail.requestType.startsWith('creditTermApproval') && p.counterpartyErpId) {
+        if (detail.requestType.startsWith('creditTermApproval') && p.counterpartyErpId) {
             const refs = await fetchCounterpartyReferencesByErpId([String(p.counterpartyErpId)]);
             counterpartyReference.value = refs.get(String(p.counterpartyErpId)) ?? null;
         }
@@ -92,15 +84,6 @@ export function useApprovalDetail(): ApprovalDetailState {
     );
 
     const subject = computed<SubjectLink | null>(() => {
-        const order = orderReference.value;
-        if (order)
-            return {
-                label: tr('approvals.rows.order', {
-                    code: order.code,
-                    customer: order.customerName,
-                }),
-                to: `/orders/${order.code}`,
-            };
         const cp = counterpartyReference.value;
         if (cp) return { label: cp.shortName, to: `/customers/${cp.id}` };
         return null;
@@ -119,7 +102,6 @@ export function useApprovalDetail(): ApprovalDetailState {
     return {
         request,
         managers,
-        orderReference,
         counterpartyReference,
         notFound,
         error,

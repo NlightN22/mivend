@@ -17,12 +17,6 @@ describe('decisionDisabledReason', () => {
         ).toBe('');
     });
 
-    it('explains a discount-limit refusal when only rejecting is allowed', () => {
-        expect(decisionDisabledReason({ ...base, viewerCanApprove: false })).toContain(
-            'discount limit does not cover',
-        );
-    });
-
     it('names the step role when the viewer may do neither', () => {
         expect(
             decisionDisabledReason({ ...base, viewerCanApprove: false, viewerCanReject: false }),

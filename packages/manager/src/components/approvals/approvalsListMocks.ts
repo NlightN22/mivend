@@ -53,12 +53,20 @@ export const APPROVAL_MOCKS = [
         facetValueCode: null,
         percent: 7,
     }),
-    request('2', 'priceAdjustmentApproval', 'pending', { orderId: '1', requestedPrice: 9000 }),
+    request('2', 'discountGrantApproval', 'pending', {
+        priceTypeCode: 'price-type-wholesale',
+        facetValueCode: null,
+        percent: 3,
+    }),
     request('3', 'creditTermApproval', 'approved', {
         counterpartyErpId: 'customer-123',
         requestedExtraDays: 14,
     }),
-    request('4', 'priceAdjustmentApproval', 'rejected', { orderId: '1', requestedPrice: 5000 }),
+    request('4', 'discountGrantApproval', 'rejected', {
+        priceTypeCode: 'price-type-wholesale',
+        facetValueCode: null,
+        percent: 5,
+    }),
 ];
 
 function narrow(items: RequestMock[], o?: MockOptions): RequestMock[] {
@@ -97,7 +105,6 @@ export function mockApprovalsList(items: RequestMock[] = APPROVAL_MOCKS): void {
             mine: { allInvolved: paginate(narrow(items, v.mineOptions), v.mineOptions) },
         }),
     );
-    registerMock('ApprovalOrderReferences', () => ({ visibleOrders: { items: [] } }));
     registerMock('ApprovalCounterparties', () => ({
         counterparties: { items: [{ erpId: 'customer-123', shortName: 'customer-123' }] },
     }));

@@ -201,18 +201,13 @@ export async function seedStackData(): Promise<unknown> {
         reassignerToken,
     );
 
-    // A fresh DB has no WorkflowDefinition until seeded (company-wide grants and price adjustments use them).
+    // A fresh DB has no WorkflowDefinition until seeded (company-wide grants use them).
     if (adminToken) {
         const definitions = [
             {
                 requestType: 'discountGrantApproval',
                 displayName: 'Discount grant approval',
                 escalatesTo: [] as string[],
-            },
-            {
-                requestType: 'priceAdjustmentApproval',
-                displayName: 'Price adjustment approval',
-                escalatesTo: ['general-director'],
             },
         ];
         for (const { requestType, displayName, escalatesTo } of definitions) {

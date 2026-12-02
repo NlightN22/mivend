@@ -86,13 +86,10 @@ const dashboardParts: typeof en = {
     approvalStatus: {
         empty: 'Отправленных заявок пока нет',
         requestType: {
-            priceAdjustmentApproval: 'Заявка на корректировку цены',
             discountGrantApproval: 'Заявка на скидку',
             creditTermApproval: 'Заявка на срок оплаты',
         },
         requestTypeCount: {
-            priceAdjustmentApproval:
-                '{count} заявка на корректировку цены | {count} заявки на корректировку цены | {count} заявок на корректировку цены',
             discountGrantApproval:
                 '{count} заявка на скидку | {count} заявки на скидку | {count} заявок на скидку',
             creditTermApproval:

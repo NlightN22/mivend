@@ -84,13 +84,10 @@ export default {
     approvalStatus: {
         empty: 'No submitted requests yet',
         requestType: {
-            priceAdjustmentApproval: 'Price adjustment request',
             discountGrantApproval: 'Discount request',
             creditTermApproval: 'Payment term request',
         },
         requestTypeCount: {
-            priceAdjustmentApproval:
-                '{count} price adjustment request | {count} price adjustment requests',
             discountGrantApproval: '{count} discount request | {count} discount requests',
             creditTermApproval: '{count} payment term request | {count} payment term requests',
         },

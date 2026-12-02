@@ -21,7 +21,6 @@ export default {
     },
     status: { pending: 'Pending', approved: 'Approved', rejected: 'Rejected' },
     requestType: {
-        priceAdjustmentApproval: 'Price adjustment',
         discountGrantApproval: 'Discount grant',
         creditTermApproval: 'Payment term extension',
         creditTermApprovalEscalated: 'Payment term extension (escalated)',
@@ -54,7 +53,6 @@ export default {
         currentStepValue: '{n} of {total} · {role}',
         escalated: 'Escalated',
         escalatedValue: 'to a named approver',
-        order: 'Order',
         customer: 'Customer',
         justification: 'Justification',
         priceType: 'Price type',
@@ -67,11 +65,8 @@ export default {
         supersedesValue: 'Discount rule #{id}',
         extraDays: 'Extra days requested',
         amount: 'Amount',
-        quantity: 'qty {n}',
     },
     rows: {
-        order: 'Order {code} · {customer}',
-        orderId: 'Order {id}',
         allProducts: 'all products',
         extraDays: '+{n} days',
         step: '{n} of {total} · {role}',
@@ -85,8 +80,6 @@ export default {
         escalateTo: 'Escalate to...',
         selectPerson: 'Select a person',
         confirmEscalation: 'Confirm escalation',
-        limitNotCovered:
-            'Your discount limit does not cover this request, so you can reject it but not approve it.',
         approveOnly: 'You can approve this request but not reject it.',
         notAllowed: 'Only {role} (or the person this step was escalated to) can decide step {n}.',
         currentApprover: 'the current approver',

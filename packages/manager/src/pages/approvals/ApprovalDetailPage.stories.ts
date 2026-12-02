@@ -20,7 +20,7 @@ function mockDetailData(overrides: Record<string, unknown> = {}): void {
     registerMock('ApprovalDetail', () => ({
         approvalRequest: {
             id: '1',
-            requestType: 'priceAdjustmentApproval',
+            requestType: 'discountGrantApproval',
             status: 'pending',
             currentStepIndex: 0,
             currentStepRole: 'general-director',
@@ -29,31 +29,18 @@ function mockDetailData(overrides: Record<string, unknown> = {}): void {
             requestedByAdministratorId: '1',
             createdAt: new Date().toISOString(),
             decidedAt: null,
-            payload: JSON.stringify({ orderId: '1', orderLineId: '1', requestedPrice: 200000 }),
+            payload: JSON.stringify({
+                priceTypeCode: 'price-type-wholesale',
+                facetValueCode: null,
+                percent: 7,
+                validFrom: '2026-11-01',
+                validTo: '2026-12-01',
+            }),
             steps: [],
             escalatesTo: [],
             viewerCanApprove: true,
             viewerCanReject: true,
             ...overrides,
-        },
-    }));
-    registerMock('ApprovalOrderReferences', () => ({
-        visibleOrders: {
-            items: [
-                {
-                    id: '1',
-                    code: 'ORD-101',
-                    customer: { firstName: 'Ivan', lastName: 'Petrov' },
-                    lines: [
-                        {
-                            id: '1',
-                            quantity: 2,
-                            discountedUnitPriceWithTax: 200000,
-                            productVariant: { name: 'Brake pad set', sku: 'SKU-001' },
-                        },
-                    ],
-                },
-            ],
         },
     }));
 }

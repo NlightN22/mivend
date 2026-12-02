@@ -7,7 +7,7 @@ const managers = [{ id: '1', name: 'Alex', email: 'a@example.com', roleCodes: []
 function request(patch: Partial<ApprovalRequestDetail>): ApprovalRequestDetail {
     return {
         id: '5',
-        requestType: 'priceAdjustmentApproval',
+        requestType: 'discountGrantApproval',
         status: 'pending',
         currentStepIndex: 0,
         currentStepRole: 'DepartmentHead',

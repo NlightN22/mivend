@@ -39,7 +39,6 @@ const timeline = computed(() =>
                 <MvPanel :title="t('approvals.panels.details')">
                     <RequestDetailsCard
                         :request="d.request.value"
-                        :order-reference="d.orderReference.value"
                         :counterparty-reference="d.counterpartyReference.value"
                     />
                 </MvPanel>

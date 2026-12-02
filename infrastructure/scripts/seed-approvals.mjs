@@ -43,25 +43,13 @@ async function login(username, password) {
 }
 
 // The manager-portal role chains actually implemented (see docs/access-control.md layer 5 and
-// CreditTermGateService/PriceAdjustmentGateService) — not the older, more elaborate multi-
+// CreditTermGateService) — not the older, more elaborate multi-
 // department-head chain sketched in docs/ai/manager-portal-concept.md §4.1, which predates the
 // real 6-role model this codebase settled on.
 const WORKFLOWS = [
     {
         requestType: 'discountGrantApproval',
         displayName: 'Discount grant approval',
-        steps: [
-            {
-                order: 0,
-                role: 'department-head',
-                requiredPermission: 'ApproveDiscountRequest',
-                escalatesTo: ['general-director'],
-            },
-        ],
-    },
-    {
-        requestType: 'priceAdjustmentApproval',
-        displayName: 'Price adjustment approval',
         steps: [
             {
                 order: 0,
@@ -131,30 +119,6 @@ async function seedCreditTermPolicyRecipient(superToken) {
         superToken,
     );
     console.log('✔ Credit-term check policy recipient "department-head"');
-}
-
-async function createDraftOrderLine(token, customerId, variantId) {
-    const draft = await gql(`mutation { createDraftOrder { id } }`, undefined, token);
-    const orderId = draft.data.createDraftOrder.id;
-    await gql(
-        `mutation($orderId: ID!, $customerId: ID!) {
-            setCustomerForDraftOrder(orderId: $orderId, customerId: $customerId) { __typename }
-        }`,
-        { orderId, customerId },
-        token,
-    );
-    const added = await gql(
-        `mutation($orderId: ID!, $input: AddItemToDraftOrderInput!) {
-            addItemToDraftOrder(orderId: $orderId, input: $input) {
-                __typename
-                ... on Order { lines { id } }
-            }
-        }`,
-        { orderId, input: { productVariantId: variantId, quantity: 1 } },
-        token,
-    );
-    const lines = added.data.addItemToDraftOrder.lines;
-    return { orderId, orderLineId: lines[lines.length - 1].id };
 }
 
 // Per-request-type idempotency: fetch existing requests' justification text (part of the JSON
@@ -229,14 +193,6 @@ async function main() {
     if (!counterpartyByErpId.has('cnt-001')) {
         throw new Error('Seeded counterparty cnt-001 not found — run `make seed` first.');
     }
-
-    const variantsRes = await gql(
-        `{ productVariants(options: { take: 1 }) { items { id sku } } }`,
-        undefined,
-        directorToken,
-    );
-    const variant = variantsRes.data.productVariants.items[0];
-    if (!variant) throw new Error('No seeded product variants found — run `make seed` first.');
 
     const validFrom = new Date().toISOString();
     const validTo = new Date(Date.now() + 90 * 24 * 60 * 60 * 1000).toISOString();
@@ -379,52 +335,6 @@ async function main() {
             );
         }
         console.log(`✔ discountGrantApproval: ${s.decision ?? 'pending'} (${s.counterpartyErpId})`);
-    }
-
-    // --- priceAdjustmentApproval: varied justifications, real draft orders ---
-    // The requested price is far below any seeded floor, so every adjustment below goes
-    // through the approval workflow.
-    const priceAdjustmentScenarios = [
-        {
-            justification: 'Competitor is offering this SKU at a lower price locally',
-            decision: 'approved',
-        },
-        { justification: 'One-off deal to close a large order this week', decision: null },
-        { justification: 'Bulk purchase, requesting a per-unit discount', decision: 'approved' },
-        {
-            justification: 'Matching a price quoted by the customer from another supplier',
-            decision: null,
-        },
-    ];
-    const existingAdjustmentJustifications = await existingJustifications(
-        directorToken,
-        'priceAdjustmentApproval',
-    );
-    for (const s of priceAdjustmentScenarios) {
-        if (existingAdjustmentJustifications.has(s.justification)) continue;
-        const { orderId, orderLineId } = await createDraftOrderLine(
-            directorToken,
-            customer.id,
-            variant.id,
-        );
-        const res = await gql(
-            `mutation($orderId: ID!, $orderLineId: ID!, $requestedPrice: Int!, $justification: String) {
-                requestPriceAdjustment(orderId: $orderId, orderLineId: $orderLineId, requestedPrice: $requestedPrice, justification: $justification) {
-                    approvalRequestId
-                }
-            }`,
-            { orderId, orderLineId, requestedPrice: 100, justification: s.justification },
-            managerToken,
-        );
-        const requestId = res.data.requestPriceAdjustment.approvalRequestId;
-        if (s.decision) {
-            await gql(
-                `mutation($requestId: ID!) { decidePriceAdjustmentRequest(requestId: $requestId, decision: "approved") { id } }`,
-                { requestId },
-                deptHeadToken,
-            );
-        }
-        console.log(`✔ priceAdjustmentApproval: ${s.decision ?? 'pending'}`);
     }
 
     // --- creditTermApproval (within limit): varied counterparties/days/decisions ---

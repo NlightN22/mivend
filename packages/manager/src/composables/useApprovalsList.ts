@@ -1,10 +1,6 @@
 import { onMounted, ref, shallowRef, watch, type Ref } from 'vue';
 import { useLatestRequest } from '@mivend/ui-kit';
-import {
-    fetchCounterpartyReferencesByErpId,
-    fetchOrderReferences,
-    type ApprovalRequestSummary,
-} from '../api/approvals';
+import { fetchCounterpartyReferencesByErpId, type ApprovalRequestSummary } from '../api/approvals';
 import {
     fetchApprovalsList,
     type ApprovalsListFilters,
@@ -13,7 +9,6 @@ import {
 } from '../api/approvals-list';
 import { fetchManagerOptions, type ManagerOption } from '../api/orders';
 import { parsePayload, type ApprovalRowContext } from '../components/approvals/approvalsListRows';
-import { useCurrency } from './useCurrency';
 import { useUrlSyncedState } from './useUrlSyncedState';
 import {
     APPROVALS_URL_DEFAULTS,
@@ -40,26 +35,18 @@ export interface ApprovalsListState {
 // Names are resolved for the visible page only; the server filters on ids and codes.
 async function resolveReferences(
     items: ApprovalRequestSummary[],
-): Promise<Pick<ApprovalRowContext, 'orders' | 'counterparties'>> {
-    const orderIds = new Set<string>();
+): Promise<Pick<ApprovalRowContext, 'counterparties'>> {
     const erpIds = new Set<string>();
     for (const r of items) {
         const p = parsePayload(r.payload);
-        if (r.requestType === 'priceAdjustmentApproval' && p.orderId)
-            orderIds.add(String(p.orderId));
         if (p.counterpartyErpId) erpIds.add(String(p.counterpartyErpId));
     }
-    const [orders, counterparties] = await Promise.all([
-        fetchOrderReferences([...orderIds]),
-        fetchCounterpartyReferencesByErpId([...erpIds]),
-    ]);
-    return { orders, counterparties };
+    return { counterparties: await fetchCounterpartyReferencesByErpId([...erpIds]) };
 }
 
 // Filters, sort, page and page size live in the URL, so a filtered list is a shareable link.
 export function useApprovalsList(): ApprovalsListState {
     const { fromQuery, toQuery } = useUrlSyncedState(APPROVALS_URL_DEFAULTS);
-    const { formatMinorExact } = useCurrency();
 
     const items = ref<ApprovalRequestSummary[]>([]);
     const totalItems = ref(0);
@@ -67,9 +54,7 @@ export function useApprovalsList(): ApprovalsListState {
     const managers = ref<ManagerOption[]>([]);
     const context = ref<ApprovalRowContext>({
         managers: [],
-        orders: new Map(),
         counterparties: new Map(),
-        money: formatMinorExact,
     });
 
     const urlState: ApprovalsListUrlState = { ...APPROVALS_URL_DEFAULTS };

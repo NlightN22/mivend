@@ -70,12 +70,6 @@ query ApprovalDetail($id: ID!) {
     }
 }
 
-mutation DecidePriceAdjustmentRequest($requestId: ID!, $decision: String!, $comment: String) {
-    decidePriceAdjustmentRequest(requestId: $requestId, decision: $decision, comment: $comment) {
-        id
-    }
-}
-
 mutation DecideDiscountGrantRequest($requestId: ID!, $decision: String!, $comment: String) {
     decideDiscountGrantRequest(requestId: $requestId, decision: $decision, comment: $comment) {
         id
@@ -85,29 +79,6 @@ mutation DecideDiscountGrantRequest($requestId: ID!, $decision: String!, $commen
 mutation DecideCreditTermRequest($requestId: ID!, $decision: String!, $comment: String) {
     decideCreditTermRequest(requestId: $requestId, decision: $decision, comment: $comment) {
         id
-    }
-}
-
-query ApprovalOrderReferences($ids: [String!]!) {
-    visibleOrders(options: { take: 200, filter: { id: { in: $ids } } }) {
-        # bounded: by-id lookup for one inbox page
-        items {
-            id
-            code
-            customer {
-                firstName
-                lastName
-            }
-            lines {
-                id
-                quantity
-                discountedUnitPriceWithTax
-                productVariant {
-                    name
-                    sku
-                }
-            }
-        }
     }
 }
 
