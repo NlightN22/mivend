@@ -2,7 +2,7 @@ export default {
     orders: {
         title: 'Orders',
         description:
-            'Order amounts and counts per period, by customer, manager, point of sale or organization.',
+            'Order amounts and counts per period, by customer, manager, trading point or organization.',
         note: 'Read from the analytics service, which holds order turnover from the integration service (the amounts of orders, not sales documents). Rows stay inside the viewer scope; the same table is embedded in the customer and manager cards with the entity as a fixed filter.',
     },
     sales: {
