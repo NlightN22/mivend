@@ -130,10 +130,17 @@ export async function searchBrands(search: string): Promise<RangeOption[]> {
     return manufacturers.map(b => ({ id: b.id, label: b.name }));
 }
 
+const BRAND_LOOKUP_PAGE = 50;
+
 export async function brandsByIds(ids: string[]): Promise<RangeOption[]> {
-    if (!ids.length) return [];
-    const { manufacturers } = await adminApi(TerritoryRangeBrandsDocument, { ids });
-    return manufacturers.map(b => ({ id: b.id, label: b.name }));
+    const pages: string[][] = [];
+    for (let i = 0; i < ids.length; i += BRAND_LOOKUP_PAGE) {
+        pages.push(ids.slice(i, i + BRAND_LOOKUP_PAGE));
+    }
+    const answers = await Promise.all(
+        pages.map(page => adminApi(TerritoryRangeBrandsDocument, { ids: page, take: page.length })),
+    );
+    return answers.flatMap(a => a.manufacturers.map(b => ({ id: b.id, label: b.name })));
 }
 
 export type DraftProductPage = PreviewTerritoryProductListQuery['previewTerritoryProductList'];
