@@ -2,6 +2,8 @@ import { beforeAll, describe, expect, it } from 'vitest';
 
 import { DENIED, admin, seed, staff, staffToken } from '../harness/actors';
 import {
+    ALLOWED_PRICE_TYPES,
+    APPROVAL_PRICE_TYPE,
     APPROVAL_READERS,
     APPROVAL_REQUESTERS,
     VISIBLE_COUNTERPARTIES,
@@ -24,6 +26,10 @@ const grantsOf = (key: ApprovalKey): string[] => {
     return key === 'a-own' ? [ids.grants[key], ids.probe] : [ids.grants[key]];
 };
 const allSeeded = (): string[] => KEYS.flatMap(grantsOf).sort();
+const visibleTo = (actor: ActorKey): string[] =>
+    KEYS.filter(k => ALLOWED_PRICE_TYPES[actor]?.includes(APPROVAL_PRICE_TYPE[k]) ?? true)
+        .flatMap(grantsOf)
+        .sort();
 
 interface Page {
     totalItems: number;
@@ -50,7 +56,7 @@ const seededIn = (page: Page): string[] => {
         .sort();
 };
 
-// A company-wide grant request follows no order or branch: every reader of an allowed price type sees it.
+// A company-wide grant request follows no order or branch: it is gated by price type only.
 describe.each(APPROVAL_READERS)('company-wide grant requests for %s', (key: ActorKey) => {
     let token: string;
     const decider = staff(key).role !== 'manager';
@@ -59,11 +65,12 @@ describe.each(APPROVAL_READERS)('company-wide grant requests for %s', (key: Acto
         token = await staffToken(key);
     });
 
-    it('by id, every seeded request is visible', async () => {
+    it('by id, each request is visible exactly when its price type is allowed', async () => {
+        const expected = visibleTo(key);
         for (const id of allSeeded()) {
             const r = await admin<{ approvalRequest: { id: string } | null }>(token, ONE, { id });
             expect(r.errors).toEqual([]);
-            expect(r.data!.approvalRequest, `request ${id}`).not.toBeNull();
+            expect(r.data!.approvalRequest !== null, `request ${id}`).toBe(expected.includes(id));
         }
     });
 
@@ -72,7 +79,7 @@ describe.each(APPROVAL_READERS)('company-wide grant requests for %s', (key: Acto
         expect(awaiting.totalItems).toBe(awaiting.items.length);
         expect(involved.totalItems).toBe(involved.items.length);
         if (decider) {
-            expect(seededIn(awaiting)).toEqual(allSeeded());
+            expect(seededIn(awaiting)).toEqual(visibleTo(key));
         } else {
             const own = KEYS.filter(k => APPROVAL_REQUESTERS[k] === key).flatMap(grantsOf);
             expect(own.length, 'the manager requested something').toBeGreaterThan(0);
@@ -117,7 +124,7 @@ describe('deciding a grant request follows the permission', () => {
 
     it('a manager cannot decide a request, which stays pending', async () => {
         const { probe } = seed().approvals;
-        const r = await admin(await staffToken('manager-b'), DECIDE, { id: probe });
+        const r = await admin(await staffToken('manager-a'), DECIDE, { id: probe });
         expect(r.errors.join(' '), probe).toMatch(DENIED);
         expect(await status(probe)).toBe('pending');
     });

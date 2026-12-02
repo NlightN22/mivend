@@ -296,6 +296,10 @@ export const APPROVAL_REQUESTERS: Record<ApprovalKey, ActorKey> = {
     'a-own': 'manager-a',
     'b-own': 'manager-b',
 };
+export const APPROVAL_PRICE_TYPE: Record<ApprovalKey, string> = {
+    'a-own': PRICE_TYPES.a,
+    'b-own': PRICE_TYPES.b,
+};
 export const APPROVAL_READERS: ActorKey[] = [
     'manager-a',
     'manager-b',

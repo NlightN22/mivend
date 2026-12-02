@@ -2,7 +2,7 @@ import { gqlOk, login } from '../harness/graphql';
 import { postBatch, type ImportTarget } from './erp-import-seed';
 import {
     APPROVAL_REQUESTERS,
-    PRICE_TYPES,
+    APPROVAL_PRICE_TYPE,
     STAFF_PASSWORD,
     counterpartyErpId,
     staffEmail,
@@ -26,16 +26,16 @@ export async function seedApprovals(
     superadmin: string,
 ): Promise<ApprovalSeedIds> {
     const out = { grants: {}, creditTerms: {} } as ApprovalSeedIds;
-    // Company-wide grants stay on the internal workflow; the requesters are the same managers as before.
+    // Each manager files only for the price type of their own branch (the only one the role may request).
     const day = 24 * 3600 * 1000;
-    const file = async (token: string, label: string): Promise<void> => {
+    const file = async (token: string, label: string, priceTypeCode: string): Promise<void> => {
         await gqlOk(
             baseUrl,
             'admin-api',
             GRANT,
             {
                 i: {
-                    priceTypeCode: PRICE_TYPES.a,
+                    priceTypeCode,
                     percent: 1,
                     validFrom: new Date().toISOString(),
                     validTo: new Date(Date.now() + 30 * day).toISOString(),
@@ -52,8 +52,8 @@ export async function seedApprovals(
             staffEmail(APPROVAL_REQUESTERS[key]),
             STAFF_PASSWORD,
         );
-        await file(token, key);
-        if (key === 'a-own') await file(token, 'probe');
+        await file(token, key, APPROVAL_PRICE_TYPE[key]);
+        if (key === 'a-own') await file(token, 'probe', APPROVAL_PRICE_TYPE[key]);
     }
     const registry = await gqlOk<{
         discountRegistryPage: { items: { approvalRequestId: string; justification: string }[] };
