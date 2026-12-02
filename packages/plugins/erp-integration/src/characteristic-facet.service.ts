@@ -29,6 +29,10 @@ export class CharacteristicFacetService {
         private connection: TransactionalConnection,
     ) {}
 
+    forgetKnown(): void {
+        this.known.clear();
+    }
+
     // FacetService.create suffixes a clashing code (-2), so creation is serialized per key.
     async valueIds(ctx: RequestContext, pairs: FacetPair[]): Promise<Map<string, ID>> {
         const byKey = new Map<string, string[]>();

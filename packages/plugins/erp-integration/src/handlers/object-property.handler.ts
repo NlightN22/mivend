@@ -2,16 +2,16 @@ import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 
 import { ErpProperty } from '../entities/erp-property.entity';
-import { PropertyFacetLinkService } from '../property-facet-link.service';
+import { PropertyRelinkQueueService } from '../property-relink-queue.service';
 import { inboundApplied } from './inbound-stream-handler';
 import type { InboundOutcome, InboundStreamHandler } from './inbound-stream-handler';
 
-// Applies `object-property`: the property name is the facet key, so a change relinks its owners.
+// Applies `object-property`: the property name is the facet key, so a change queues its owners for a relink.
 @Injectable()
 export class ObjectPropertyStreamHandler implements InboundStreamHandler {
     constructor(
         private readonly connection: TransactionalConnection,
-        private readonly links: PropertyFacetLinkService,
+        private readonly links: PropertyRelinkQueueService,
     ) {}
 
     async apply(
@@ -27,7 +27,7 @@ export class ObjectPropertyStreamHandler implements InboundStreamHandler {
             return inboundApplied();
         }
         await repo.upsert({ entityId, name: name || stored?.name || '', isActive }, ['entityId']);
-        await this.links.relinkReferencing(ctx, { propertyId: entityId });
+        await this.links.enqueueProperty(ctx, entityId);
         return inboundApplied();
     }
 }

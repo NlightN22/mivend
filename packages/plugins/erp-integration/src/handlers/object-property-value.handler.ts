@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 
 import { ErpPropertyValue } from '../entities/erp-property-value.entity';
-import { PropertyFacetLinkService } from '../property-facet-link.service';
+import { PropertyRelinkQueueService } from '../property-relink-queue.service';
 import { inboundApplied } from './inbound-stream-handler';
 import type { InboundOutcome, InboundStreamHandler } from './inbound-stream-handler';
 
@@ -20,7 +20,7 @@ function memberIdsOf(payload: Record<string, unknown>): string[] | null {
 
 async function applyValue(
     connection: TransactionalConnection,
-    links: PropertyFacetLinkService,
+    links: PropertyRelinkQueueService,
     ctx: RequestContext,
     entityId: string,
     payload: Record<string, unknown>,
@@ -43,7 +43,7 @@ async function applyValue(
         return inboundApplied();
     }
     await repo.upsert(next, ['entityId']);
-    await links.relinkReferencingValue(ctx, entityId);
+    await links.enqueueValue(ctx, entityId);
     return inboundApplied();
 }
 
@@ -52,7 +52,7 @@ async function applyValue(
 export class ObjectPropertyValueStreamHandler implements InboundStreamHandler {
     constructor(
         private readonly connection: TransactionalConnection,
-        private readonly links: PropertyFacetLinkService,
+        private readonly links: PropertyRelinkQueueService,
     ) {}
 
     apply(
@@ -69,7 +69,7 @@ export class ObjectPropertyValueStreamHandler implements InboundStreamHandler {
 export class MultiplePropertyValueStreamHandler implements InboundStreamHandler {
     constructor(
         private readonly connection: TransactionalConnection,
-        private readonly links: PropertyFacetLinkService,
+        private readonly links: PropertyRelinkQueueService,
     ) {}
 
     apply(

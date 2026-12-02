@@ -1,5 +1,9 @@
 import type { PropertyValueSetRow } from './entities/erp-property-value-set.entity';
 
+// Free text rows stay in the stored set but are not facetable: distinct per product, they would
+// grow the facet values without bound. A facet value code is a varchar(255).
+export const MAX_FACET_VALUE_LENGTH = 255;
+
 export interface PropertyDef {
     name: string;
     isActive: boolean;
@@ -16,7 +20,7 @@ export interface FacetPair {
     value: string;
 }
 
-// A value id may be a plain value or a multiple value (one facet value per member); an id found
+// Catalog values only: a value id may be a plain value or a multiple value (one facet value per member); an id found
 // in no catalog (for example a manufacturer reference) gives nothing.
 export function resolveSetFacets(
     rows: PropertyValueSetRow[],
@@ -27,14 +31,14 @@ export function resolveSetFacets(
     const pairs: FacetPair[] = [];
     const add = (key: string, value: string | undefined): void => {
         const text = value?.trim();
-        if (!text || seen.has(`${key}\u0000${text}`)) return;
+        if (!text || text.length > MAX_FACET_VALUE_LENGTH || seen.has(`${key}\u0000${text}`))
+            return;
         seen.add(`${key}\u0000${text}`);
         pairs.push({ key, value: text });
     };
     for (const row of rows) {
         const property = properties.get(row.propertyId);
         if (!property?.isActive || !property.name.trim()) continue;
-        if (row.text !== undefined) add(property.name.trim(), row.text);
         if (!row.valueId) continue;
         const value = values.get(row.valueId);
         if (!value) continue;

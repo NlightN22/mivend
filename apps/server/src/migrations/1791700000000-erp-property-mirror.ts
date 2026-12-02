@@ -1,7 +1,7 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
-// #451: mirrors of the ERP property catalogs and the per-owner property value sets; the name-keyed
-// product_characteristic table (no readers, fed by a removed event field) is dropped.
+// #451: mirrors of the ERP property catalogs, the per-owner value sets and their relink queue;
+// the name-keyed product_characteristic table (no readers) is dropped.
 export class ErpPropertyMirror1791700000000 implements MigrationInterface {
     name = 'ErpPropertyMirror1791700000000';
 
@@ -30,10 +30,17 @@ export class ErpPropertyMirror1791700000000 implements MigrationInterface {
         await queryRunner.query(
             `CREATE INDEX "IDX_erp_property_value_set_rows_gin" ON "erp_property_value_set" USING gin ("rows" jsonb_path_ops)`,
         );
+        await queryRunner.query(
+            `CREATE TABLE "erp_property_relink_queue" ("createdAt" TIMESTAMP NOT NULL DEFAULT now(), "updatedAt" TIMESTAMP NOT NULL DEFAULT now(), "ownerId" character varying NOT NULL, "id" SERIAL NOT NULL, CONSTRAINT "PK_cb16dd01942f8273097d04b024d" PRIMARY KEY ("id"))`,
+        );
+        await queryRunner.query(
+            `CREATE UNIQUE INDEX "IDX_482b9b2842a5836715fd78c6ca" ON "erp_property_relink_queue" ("ownerId")`,
+        );
         await queryRunner.query(`DROP TABLE IF EXISTS "product_characteristic"`);
     }
 
     public async down(queryRunner: QueryRunner): Promise<void> {
+        await queryRunner.query(`DROP TABLE "erp_property_relink_queue"`);
         await queryRunner.query(`DROP TABLE "erp_property_value_set"`);
         await queryRunner.query(`DROP TABLE "erp_property_value"`);
         await queryRunner.query(`DROP TABLE "erp_property"`);

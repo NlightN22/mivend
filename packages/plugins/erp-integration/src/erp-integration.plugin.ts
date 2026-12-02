@@ -24,6 +24,8 @@ import { StockOrganizationReadService } from './stock-organization-read.service'
 import { ProductCategoryFlagService } from './product-category-flag.service';
 import { CharacteristicFacetService } from './characteristic-facet.service';
 import { PropertyFacetLinkService } from './property-facet-link.service';
+import { PropertyRelinkQueueService } from './property-relink-queue.service';
+import { createPropertyRelinkTask } from './property-relink.scheduled-task';
 import { ManufacturerFacetService } from './manufacturer-facet.service';
 import { ManufacturerService } from './manufacturer.service';
 import { ProductAncillaryDataService } from './product-ancillary-data.service';
@@ -228,6 +230,7 @@ import { POINT_CONFIRMATION_EXPIRED_SOURCE } from './order-checks/point-confirma
         ManufacturerFacetService,
         CharacteristicFacetService,
         PropertyFacetLinkService,
+        PropertyRelinkQueueService,
         ProductAncillaryDataService,
         ReconciliationSummaryClient,
         ReconciliationDiffClient,
@@ -305,6 +308,7 @@ import { POINT_CONFIRMATION_EXPIRED_SOURCE } from './order-checks/point-confirma
                 createIntegrationInboxContactTask(ErpIntegrationPlugin.options),
                 createIntegrationInboxSalesDocumentTask(ErpIntegrationPlugin.options),
                 createIntegrationInboxPropertyTask(ErpIntegrationPlugin.options),
+                createPropertyRelinkTask(ErpIntegrationPlugin.options),
                 createIntegrationInboxRetentionTask(ErpIntegrationPlugin.options),
                 createIntegrationInboxReplaySweepTask(ErpIntegrationPlugin.options),
                 createIntegrationOutboxTask(ErpIntegrationPlugin.options),

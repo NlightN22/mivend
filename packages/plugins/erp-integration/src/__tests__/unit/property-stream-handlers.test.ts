@@ -18,8 +18,8 @@ function setup(stored: unknown = null) {
     const connection = { getRepository: vi.fn().mockReturnValue(repo) };
     const links = {
         relinkOwner: vi.fn().mockResolvedValue(undefined),
-        relinkReferencing: vi.fn().mockResolvedValue(undefined),
-        relinkReferencingValue: vi.fn().mockResolvedValue(undefined),
+        enqueueProperty: vi.fn().mockResolvedValue(undefined),
+        enqueueValue: vi.fn().mockResolvedValue(undefined),
     };
     return { repo, connection: connection as never, links: links as never, spies: links };
 }
@@ -77,7 +77,7 @@ describe('ObjectPropertyStreamHandler', () => {
         expect(repo.upsert).toHaveBeenCalledWith({ entityId: 'pr', name: 'Type', isActive: true }, [
             'entityId',
         ]);
-        expect(spies.relinkReferencing).toHaveBeenCalledWith(ctx, { propertyId: 'pr' });
+        expect(spies.enqueueProperty).toHaveBeenCalledWith(ctx, 'pr');
     });
 
     it('does nothing when a redelivered event changes nothing', async () => {
@@ -91,7 +91,7 @@ describe('ObjectPropertyStreamHandler', () => {
             isActive: true,
         });
         expect(repo.upsert).not.toHaveBeenCalled();
-        expect(spies.relinkReferencing).not.toHaveBeenCalled();
+        expect(spies.enqueueProperty).not.toHaveBeenCalled();
     });
 
     it('marks a deleted property inactive and keeps its name', async () => {
@@ -119,7 +119,7 @@ describe('value handlers', () => {
             { entityId: 'v', propertyId: 'pr', name: 'Synthetic', isActive: true, memberIds: null },
             ['entityId'],
         );
-        expect(spies.relinkReferencingValue).toHaveBeenCalledWith(ctx, 'v');
+        expect(spies.enqueueValue).toHaveBeenCalledWith(ctx, 'v');
     });
 
     it('keeps the members of a multiple value in order', async () => {
@@ -156,6 +156,6 @@ describe('value handlers', () => {
             ownerId: 'pr',
         });
         expect(repo.upsert).not.toHaveBeenCalled();
-        expect(spies.relinkReferencingValue).not.toHaveBeenCalled();
+        expect(spies.enqueueValue).not.toHaveBeenCalled();
     });
 });

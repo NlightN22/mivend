@@ -1,12 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import type { ID } from '@vendure/common/lib/shared-types';
-import { Product, RequestContext, TransactionalConnection } from '@vendure/core';
+import { RequestContext, TransactionalConnection } from '@vendure/core';
 import {
     CHARACTERISTIC_FACET_PREFIX,
     ctxQuery,
     ctxQueryBounded,
     findBounded,
-    getRawManyBounded,
     withAggregateLock,
 } from 'shared';
 import { In } from 'typeorm';
@@ -15,7 +14,7 @@ import { CharacteristicFacetService, pairKey } from './characteristic-facet.serv
 import { ErpProperty } from './entities/erp-property.entity';
 import { ErpPropertyValue } from './entities/erp-property-value.entity';
 import { ErpPropertyValueSet } from './entities/erp-property-value-set.entity';
-import { BACKFILL_CEILING, LIST_READ_CEILING } from './read-ceilings';
+import { LIST_READ_CEILING } from './read-ceilings';
 import { referencedIds, resolveSetFacets } from './property-facet-resolver';
 import type { PropertyDef, ValueDef } from './property-facet-resolver';
 
@@ -29,60 +28,51 @@ export class PropertyFacetLinkService {
     ) {}
 
     async relinkOwner(ctx: RequestContext, ownerId: string): Promise<void> {
+        try {
+            await this.relinkLocked(ctx, ownerId);
+        } catch (error) {
+            // A rolled-back transaction may have taken the cached facet values with it.
+            this.facets.forgetKnown();
+            throw error;
+        }
+    }
+
+    private async relinkLocked(ctx: RequestContext, ownerId: string): Promise<void> {
         await withAggregateLock(
             this.connection,
             ctx,
             `product-properties:${ownerId}`,
             async txCtx => {
-                const productId = await this.findProductId(txCtx, ownerId);
-                if (productId === undefined) return;
                 const set = await this.connection
                     .getRepository(txCtx, ErpPropertyValueSet)
                     .findOne({ where: { ownerId } });
-                const desired = await this.desiredValueIds(txCtx, set?.rows ?? []);
+                if (!set) return;
+                const productId = await this.findProductId(txCtx, ownerId);
+                if (productId === undefined) return;
+                const desired = await this.desiredValueIds(txCtx, set.rows);
                 const current = await this.currentValueIds(txCtx, productId);
                 const add = [...desired].filter(id => !current.has(id)).map(Number);
                 const remove = [...current].filter(id => !desired.has(id)).map(Number);
-                if (add.length === 0 && remove.length === 0) return;
-                await this.connection
-                    .getRepository(txCtx, Product)
-                    .createQueryBuilder()
-                    .relation(Product, 'facetValues')
-                    .of(productId)
-                    .addAndRemove(add, remove);
+                if (add.length > 0) {
+                    await ctxQuery(
+                        this.connection,
+                        txCtx,
+                        `INSERT INTO product_facet_values_facet_value ("productId", "facetValueId")
+                         SELECT $1, unnest($2::int[]) ON CONFLICT DO NOTHING`,
+                        [productId, add],
+                    );
+                }
+                if (remove.length > 0) {
+                    await ctxQuery(
+                        this.connection,
+                        txCtx,
+                        `DELETE FROM product_facet_values_facet_value
+                          WHERE "productId" = $1 AND "facetValueId" = ANY($2::int[])`,
+                        [productId, remove],
+                    );
+                }
             },
         );
-    }
-
-    // Owners whose stored set mentions a changed definition (jsonb containment, GIN-indexed).
-    async relinkReferencing(
-        ctx: RequestContext,
-        ref: { propertyId: string } | { valueId: string },
-    ): Promise<void> {
-        const rows = await getRawManyBounded<{ ownerId: string }>(
-            this.connection
-                .getRepository(ctx, ErpPropertyValueSet)
-                .createQueryBuilder('s')
-                .select('s.ownerId', 'ownerId')
-                .where('s.rows @> :ref::jsonb', { ref: JSON.stringify([ref]) }),
-            BACKFILL_CEILING,
-        );
-        for (const { ownerId } of rows) await this.relinkOwner(ctx, ownerId);
-    }
-
-    // A value is mentioned by sets directly and through the multiple values it is a member of.
-    async relinkReferencingValue(ctx: RequestContext, valueId: string): Promise<void> {
-        const multiples = await getRawManyBounded<{ entityId: string }>(
-            this.connection
-                .getRepository(ctx, ErpPropertyValue)
-                .createQueryBuilder('v')
-                .select('v.entityId', 'entityId')
-                .where('v.memberIds @> :ref::jsonb', { ref: JSON.stringify([valueId]) }),
-            BACKFILL_CEILING,
-        );
-        for (const id of [valueId, ...multiples.map(m => m.entityId)]) {
-            await this.relinkReferencing(ctx, { valueId: id });
-        }
     }
 
     private async desiredValueIds(

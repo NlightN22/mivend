@@ -56,20 +56,33 @@ describe('resolveSetFacets', () => {
         expect(pairs).toEqual([]);
     });
 
-    it('keeps number, string and boolean rows as text and drops duplicates', () => {
+    it('does not link number, string and boolean rows: free text is stored but not facetable', () => {
         const pairs = resolveSetFacets(
             [
                 { propertyId: 'p1', text: '5' },
-                { propertyId: 'p1', text: '5' },
-                { propertyId: 'p1', text: 'true' },
+                { propertyId: 'p1', text: 'part-123' },
             ],
             properties,
             vals([]),
         );
-        expect(pairs).toEqual([
-            { key: 'Type', value: '5' },
-            { key: 'Type', value: 'true' },
-        ]);
+        expect(pairs).toEqual([]);
+    });
+
+    it('drops a value name longer than a facet value code and duplicates of one pair', () => {
+        const pairs = resolveSetFacets(
+            [
+                { propertyId: 'p1', valueId: 'long' },
+                { propertyId: 'p1', valueId: 'a' },
+                { propertyId: 'p1', valueId: 'a-again' },
+            ],
+            properties,
+            vals([
+                ['long', value('x'.repeat(256))],
+                ['a', value('A')],
+                ['a-again', value('A')],
+            ]),
+        );
+        expect(pairs).toEqual([{ key: 'Type', value: 'A' }]);
     });
 
     it('gives nothing for an empty set', () => {

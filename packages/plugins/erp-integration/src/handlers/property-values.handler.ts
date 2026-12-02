@@ -7,6 +7,7 @@ import { toSetRows } from '../property-facet-resolver';
 import { inboundApplied } from './inbound-stream-handler';
 import type { InboundOutcome, InboundStreamHandler } from './inbound-stream-handler';
 
+// The ERP's own metadata path of the product catalog (a contract value, not a project name).
 const PRODUCT_OWNER_TYPE = 'Справочник.Номенклатура';
 
 // Applies `property-values` (key = owner id): the whole set replaces the stored one, then the

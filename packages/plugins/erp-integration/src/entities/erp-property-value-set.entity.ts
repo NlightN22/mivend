@@ -5,6 +5,7 @@ import { Column, Entity, Index } from 'typeorm';
 // Raw property value set of one owner, resolved again when a definition arrives; the GIN index
 // on rows (jsonb containment lookups) exists in the migration only.
 @Entity()
+@Index('IDX_erp_property_value_set_rows_gin', { synchronize: false })
 export class ErpPropertyValueSet extends VendureEntity {
     constructor(input?: DeepPartial<ErpPropertyValueSet>) {
         super(input);
