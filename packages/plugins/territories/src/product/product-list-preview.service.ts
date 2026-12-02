@@ -48,7 +48,7 @@ export class ProductListPreviewService {
             this.connection,
             ctx,
             sql.count,
-            params.values,
+            params.values.slice(0, sql.countParamCount),
         );
         return { items, totalItems: row?.total ?? 0 };
     }

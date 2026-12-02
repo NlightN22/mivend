@@ -33,7 +33,7 @@ export function productListSql(
     cte: string,
     params: SqlParams,
     paging: ProductListPaging,
-): { page: string; count: string } {
+): { page: string; count: string; countParamCount: number } {
     const base = `SELECT p.id::text AS id, COALESCE(${NAME_SQL}, '') AS name,
             p."customFieldsExternalid" AS code, m."name" AS "brandName"
         FROM (SELECT DISTINCT "productId" FROM final_range) f
@@ -43,9 +43,11 @@ export function productListSql(
     const where = term
         ? `WHERE strpos(lower(s.name), ${term}) > 0 OR strpos(lower(COALESCE(s.code, '')), ${term}) > 0`
         : '';
+    const countParamCount = params.values.length;
     const skip = params.add(paging.skip);
     const take = params.add(paging.take);
     return {
+        countParamCount,
         page: `WITH ${cte} SELECT s.* FROM (${base}) s ${where} ORDER BY s.name, s.id OFFSET ${skip} LIMIT ${take}`,
         count: `WITH ${cte} SELECT count(*)::int AS total FROM (SELECT 1 FROM (${base}) s ${where} LIMIT ${MAX_EFFECTIVE_PRODUCTS + 1}) c`,
     };

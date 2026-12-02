@@ -35,6 +35,28 @@ describe('productListSql', () => {
     });
 });
 
+describe('productListSql parameter lists', () => {
+    const highest = (sql: string): number =>
+        Math.max(0, ...[...sql.matchAll(/\$(\d+)/g)].map(m => Number(m[1])));
+
+    it.each([{ search: 'Bolt' }, { search: '' }])(
+        'gives the count query exactly the placeholders it uses ($search)',
+        ({ search }) => {
+            const params = new SqlParams();
+            params.add(1);
+            params.add('2026-12-01');
+            const sql = productListSql('x AS (SELECT $1, $2)', params, {
+                search,
+                skip: 0,
+                take: 20,
+            });
+            expect(highest(sql.count)).toBe(sql.countParamCount);
+            expect(highest(sql.page)).toBe(params.values.length);
+            expect(sql.countParamCount).toBeLessThan(params.values.length);
+        },
+    );
+});
+
 describe('normalizeBrandArgs', () => {
     it('keeps valid distinct ids, caps them and the page', () => {
         const ids = Array.from({ length: 300 }, (_, i) => i + 1);
