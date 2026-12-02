@@ -1,11 +1,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Column, DataSource, Entity, PrimaryGeneratedColumn, type EntityManager } from 'typeorm';
 import type { RequestContext, TransactionalConnection } from '@vendure/core';
-import { existsSync, mkdtempSync, readdirSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { Readable } from 'node:stream';
 import {
+    createMemoryObjectStore,
     createTestSchema,
     dropTestSchema,
     testDataSourceConnectionOptions,
@@ -54,7 +52,7 @@ class TestCounterparty {
 
 let dataSource: DataSource;
 let service: ContractFileService;
-let dir: string;
+let store: ReturnType<typeof createMemoryObjectStore>;
 const visible = vi.fn(async (): Promise<unknown> => ({}));
 const ctx = {} as RequestContext;
 const TABLES: Record<string, unknown> = { Contract, ContractFile };
@@ -88,7 +86,7 @@ function upload(
     return service.upload(ctx, { contractId, kind, file: Promise.resolve(file) });
 }
 
-const filesOnDisk = (): string[] => (existsSync(dir) ? readdirSync(dir) : []);
+const storedUuids = (): string[] => store.keys().map(k => k.replace('contract-files/', ''));
 
 async function seedContract(
     counterpartyId: number,
@@ -123,7 +121,7 @@ async function unscannedCounterparties(): Promise<number[]> {
 }
 
 beforeAll(async () => {
-    dir = mkdtempSync(join(tmpdir(), 'contract-files-'));
+    store = createMemoryObjectStore();
     await createTestSchema(schema);
     dataSource = new DataSource({
         type: 'postgres',
@@ -137,19 +135,18 @@ beforeAll(async () => {
     service = new ContractFileService(
         connectionOver(dataSource),
         { findOneVisible: visible } as unknown as CounterpartyService,
-        new ContractFileStorageService({ dir }),
+        new ContractFileStorageService(store),
     );
 });
 
 afterAll(async () => {
     await dataSource.destroy();
     await dropTestSchema(schema);
-    rmSync(dir, { recursive: true, force: true });
 });
 
 beforeEach(async () => {
     visible.mockResolvedValue({});
-    rmSync(dir, { recursive: true, force: true });
+    for (const key of store.keys()) await store.delete(key);
     await dataSource.query('TRUNCATE contract_file, contract, counterparty RESTART IDENTITY');
 });
 
@@ -177,7 +174,7 @@ describe('ContractFileService', () => {
         );
         const rows = await dataSource.getRepository(ContractFile).find();
         expect(rows).toHaveLength(1);
-        expect(filesOnDisk()).toEqual([rows[0].uuid]);
+        expect(storedUuids()).toEqual([rows[0].uuid]);
     });
 
     it('accumulates files of other kinds and keeps the original file name', async () => {
@@ -186,15 +183,15 @@ describe('ContractFileService', () => {
         await upload('other', String(contract.id), 'b.pdf');
         const rows = await dataSource.getRepository(ContractFile).find({ order: { id: 'ASC' } });
         expect(rows.map(r => r.fileName)).toEqual(['a.pdf', 'b.pdf']);
-        expect(filesOnDisk()).toHaveLength(2);
+        expect(storedUuids()).toHaveLength(2);
     });
 
-    it('replacing the scan removes the previous file from disk', async () => {
+    it('replacing the scan removes the previous object', async () => {
         const contract = await oneContract();
         const first = await upload('scan', String(contract.id), 'first.pdf');
         const second = await upload('scan', String(contract.id), 'second.pdf');
-        expect(filesOnDisk()).toEqual([second.uuid]);
-        expect(filesOnDisk()).not.toContain(first.uuid);
+        expect(storedUuids()).toEqual([second.uuid]);
+        expect(storedUuids()).not.toContain(first.uuid);
     });
 
     it('refuses a contract of a counterparty the caller does not see, writing nothing', async () => {
@@ -202,7 +199,7 @@ describe('ContractFileService', () => {
         visible.mockResolvedValue(null);
         await expect(upload('scan', String(contract.id))).rejects.toThrow('Contract not found');
         expect(await dataSource.getRepository(ContractFile).count()).toBe(0);
-        expect(filesOnDisk()).toEqual([]);
+        expect(storedUuids()).toEqual([]);
     });
 
     it('rejects an unknown kind and a non-PDF, non-image file without writing', async () => {
@@ -211,7 +208,7 @@ describe('ContractFileService', () => {
         await expect(
             upload('other', String(contract.id), 'x.pdf', 'application/pdf', Buffer.from('<html>')),
         ).rejects.toThrow('PDF');
-        expect(filesOnDisk()).toEqual([]);
+        expect(storedUuids()).toEqual([]);
     });
 
     it('stores the type found in the content, not the declared one', async () => {
@@ -227,7 +224,7 @@ describe('ContractFileService', () => {
         const saved = await upload('scan', String(contract.id));
         expect(await service.remove(ctx, saved.uuid)).toBe(true);
         expect(await service.remove(ctx, saved.uuid)).toBe(false);
-        expect(filesOnDisk()).toEqual([]);
+        expect(storedUuids()).toEqual([]);
         expect(await dataSource.getRepository(ContractFile).count()).toBe(0);
     });
 
@@ -239,6 +236,6 @@ describe('ContractFileService', () => {
         } finally {
             await dataSource.query('ALTER TABLE contract_file_off RENAME TO contract_file');
         }
-        expect(filesOnDisk()).toEqual([]);
+        expect(storedUuids()).toEqual([]);
     });
 });

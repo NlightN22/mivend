@@ -1,40 +1,29 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { promises as fs } from 'fs';
-import path from 'path';
+import { OBJECT_STORE, type ObjectStore } from 'shared';
 
-import { CONTRACT_FILE_OPTIONS } from './contract-file.constants';
-import type { ResolvedContractFileOptions } from './contract-file.constants';
+import { CONTRACT_FILE_KEY_PREFIX } from './contract-file.constants';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-// Private directory, never served by AssetServerPlugin: files leave only through ContractFileController.
+// Private objects, never served by the bucket or AssetServerPlugin: files leave only through ContractFileController.
 @Injectable()
 export class ContractFileStorageService {
-    constructor(@Inject(CONTRACT_FILE_OPTIONS) private options: ResolvedContractFileOptions) {}
+    constructor(@Inject(OBJECT_STORE) private store: ObjectStore) {}
 
     async write(uuid: string, data: Buffer): Promise<void> {
-        const target = this.filePath(uuid);
-        await fs.mkdir(path.dirname(target), { recursive: true });
-        const tmp = `${target}.${process.pid}.${Date.now()}.tmp`;
-        await fs.writeFile(tmp, data);
-        await fs.rename(tmp, target);
+        await this.store.put(this.key(uuid), data);
     }
 
     async read(uuid: string): Promise<Buffer | null> {
-        try {
-            return await fs.readFile(this.filePath(uuid));
-        } catch (e) {
-            if ((e as NodeJS.ErrnoException).code === 'ENOENT') return null;
-            throw e;
-        }
+        return this.store.get(this.key(uuid));
     }
 
     async remove(uuid: string): Promise<void> {
-        await fs.rm(this.filePath(uuid), { force: true });
+        return this.store.delete(this.key(uuid));
     }
 
-    private filePath(uuid: string): string {
+    private key(uuid: string): string {
         if (!UUID_RE.test(uuid)) throw new Error(`Invalid contract file uuid: ${uuid}`);
-        return path.join(this.options.dir, uuid.toLowerCase());
+        return `${CONTRACT_FILE_KEY_PREFIX}${uuid.toLowerCase()}`;
     }
 }
