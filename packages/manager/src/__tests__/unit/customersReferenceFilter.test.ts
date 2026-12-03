@@ -54,7 +54,7 @@ describe('customers table reference column', () => {
                 ],
                 CUSTOMERS_FILTER_COLUMNS,
             ),
-        ).toEqual({ erpGroupLabel: { inGroup: ['g-root'] } });
+        ).toEqual({ shortName: { inGroup: ['g-root'] } });
     });
 
     it('keeps the enum columns on the picker without Not specified', () => {

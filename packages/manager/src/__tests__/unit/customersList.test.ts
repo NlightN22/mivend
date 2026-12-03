@@ -58,7 +58,7 @@ describe('conditionsToCustomersFilter', () => {
                 { columnKey: 'isActive', operator: 'isTrue', value: '' },
             ]),
         ).toEqual({
-            erpGroupLabel: { inGroup: ['group-a'] },
+            shortName: { inGroup: ['group-a'] },
             innStatus: { notIn: ['missing', 'duplicate'] },
             isActive: { eq: true },
         });

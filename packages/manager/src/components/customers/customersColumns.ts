@@ -108,7 +108,7 @@ export function buildCustomersColumns(
             filterSuggest: customerGroupSuggest(),
             filterGroupSuggest: customerGroupSuggest(),
             filterTokenValues: true,
-            filterField: 'erpGroupLabel',
+            filterField: 'shortName',
             filterOperators: ['inGroup', 'notInGroup'],
             mobile: { hidden: true },
         },
