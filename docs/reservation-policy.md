@@ -49,5 +49,5 @@ lengthen a reserve already written; the next extension reads the new state.
 ## Removed
 
 `Order.reservationDays` (custom field, column `customFieldsReservationdays`) decided nothing and is dropped (migration
-`1791700100000-drop-order-reservation-days.ts`). The `confirmOrder(orderId, reservationDays)` argument is the days a manager
+`1791700200000-drop-order-reservation-days.ts`). The `confirmOrder(orderId, reservationDays)` argument is the days a manager
 chooses, not an order field. An order with no reserve rows is sent to the ERP with `reserveUntil` = now + `defaultReservationDays`.
