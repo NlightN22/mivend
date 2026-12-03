@@ -72,6 +72,7 @@ describe('orders list rows', () => {
         orderPlacedAt: null,
         createdAt: '2026-11-01T10:00:00.000Z',
         creditLimitExceeded: false,
+        creditOverdue: false,
         customFields: {
             reservationState: null,
             reservationFailureReason: null,
@@ -122,5 +123,12 @@ describe('orders list rows', () => {
 
     it('flags a shipment-pending order as overdue attention', () => {
         expect(toOrderRows([order(null)], ctx)[0].attention).toBe('Shipment overdue');
+    });
+
+    it('flags an order held for overdue debt next to one over the limit', () => {
+        const held = { ...order(null), creditOverdue: true, creditLimitExceeded: true };
+        const labels = toOrderRows([held], ctx)[0].flags.map(f => f.label);
+        expect(labels).toEqual(['Credit limit exceeded', 'Overdue payment']);
+        expect(toOrderRows([order(null)], ctx)[0].flags).toEqual([]);
     });
 });

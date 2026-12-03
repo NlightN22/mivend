@@ -54,6 +54,9 @@ const customerName = computed(() => {
                 <MvStatusBadge v-if="order.creditLimitExceeded" variant="warning">
                     {{ t('orderDetail.header.creditLimitExceeded') }}
                 </MvStatusBadge>
+                <MvStatusBadge v-if="order.creditOverdue" variant="warning">
+                    {{ t('orderDetail.header.creditOverdue') }}
+                </MvStatusBadge>
                 <MvStatusBadge v-if="heldCase" variant="warning">
                     {{ t('orderDetail.header.awaitingConfirmation', { case: heldCase }) }}
                 </MvStatusBadge>

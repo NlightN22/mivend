@@ -29,6 +29,7 @@ export const MOCK_ORDERS = Array.from({ length: 24 }, (_, i) => {
         orderPlacedAt: createdAt,
         createdAt,
         creditLimitExceeded: i % 7 === 0,
+        creditOverdue: i % 11 === 0,
         customerKey: customer.key,
         customFields: {
             reservationState: RESERVATIONS[i % RESERVATIONS.length],

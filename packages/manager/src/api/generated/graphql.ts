@@ -7226,6 +7226,8 @@ export type Order = Node & {
     couponCodes: Array<Scalars['String']['output']>;
     createdAt: Scalars['DateTime']['output'];
     creditLimitExceeded: Scalars['Boolean']['output'];
+    /** The order is held for overdue debt. */
+    creditOverdue: Scalars['Boolean']['output'];
     currencyCode: CurrencyCode;
     customFields: Maybe<OrderCustomFields>;
     customer: Maybe<Customer>;
@@ -7512,6 +7514,8 @@ export type OrderFilterParameter = {
     counterpartyId?: InputMaybe<StringOperators>;
     createdAt?: InputMaybe<DateOperators>;
     creditLimitExceeded?: InputMaybe<BooleanOperators>;
+    /** The order is held for overdue debt. */
+    creditOverdue?: InputMaybe<BooleanOperators>;
     currencyCode?: InputMaybe<StringOperators>;
     customerLastName?: InputMaybe<StringOperators>;
     deliveryAddress?: InputMaybe<StringOperators>;
@@ -16481,6 +16485,7 @@ export type OrderDetailQuery = {
             orderPlacedAt: any | null;
             createdAt: any;
             creditLimitExceeded: boolean;
+            creditOverdue: boolean;
             shippableAmount: any;
             currencyCode: CurrencyCode;
             packagesOnlySales: boolean;
@@ -16847,6 +16852,7 @@ export type OrderListItemFieldsFragment = {
     orderPlacedAt: any | null;
     createdAt: any;
     creditLimitExceeded: boolean;
+    creditOverdue: boolean;
     customFields: {
         reservationState: string | null;
         reservationFailureReason: string | null;
@@ -16883,6 +16889,7 @@ export type OrdersPageQuery = {
             orderPlacedAt: any | null;
             createdAt: any;
             creditLimitExceeded: boolean;
+            creditOverdue: boolean;
             customFields: {
                 reservationState: string | null;
                 reservationFailureReason: string | null;
@@ -20034,6 +20041,7 @@ export const OrderListItemFieldsFragmentDoc = new TypedDocumentString(
   orderPlacedAt
   createdAt
   creditLimitExceeded
+  creditOverdue
   customFields {
     reservationState
     reservationFailureReason
@@ -23081,6 +23089,7 @@ export const OrderDetailDocument = new TypedDocumentString(`
       orderPlacedAt
       createdAt
       creditLimitExceeded
+      creditOverdue
       shippableAmount
       payments {
         id
@@ -23488,6 +23497,7 @@ export const OrdersPageDocument = new TypedDocumentString(`
   orderPlacedAt
   createdAt
   creditLimitExceeded
+  creditOverdue
   customFields {
     reservationState
     reservationFailureReason

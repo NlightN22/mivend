@@ -65,6 +65,8 @@ function flagsFor(order: OrderListItem, ctx: OrderRowContext): OrderFlag[] {
     const flags: OrderFlag[] = [];
     if (order.creditLimitExceeded)
         flags.push({ label: tr('orders.flags.creditLimitExceeded'), variant: 'warning' });
+    if (order.creditOverdue)
+        flags.push({ label: tr('orders.flags.creditOverdue'), variant: 'warning' });
     if (ctx.isRejected(order.customFields?.erpStatus))
         flags.push({ label: tr('orders.flags.rejectedByErp'), variant: 'danger' });
     if (order.customFields?.reservationFailureReason)

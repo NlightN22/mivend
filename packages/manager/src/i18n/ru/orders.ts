@@ -65,6 +65,7 @@ const orders: typeof en = {
     },
     flags: {
         creditLimitExceeded: 'Превышен кредитный лимит',
+        creditOverdue: 'Просроченный платёж',
         rejectedByErp: 'Отклонён ERP',
         reserveFailed: 'Резерв не удался',
         erpRequirements: 'Требования ERP',

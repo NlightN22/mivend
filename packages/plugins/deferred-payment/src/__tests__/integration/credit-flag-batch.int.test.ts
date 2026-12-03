@@ -94,4 +94,24 @@ describe('CreditFlagService.isOrderFlagged batching (integration, real Postgres)
         expect(before).toBe(false);
         expect(await service.isOrderFlagged(request(), 1)).toBe(true);
     });
+
+    it('flags an order held only for overdue debt as overdue and not as over the limit', async () => {
+        await dataSource.getRepository(TestPayment).save([
+            {
+                orderId: 20,
+                state: 'Authorized',
+                metadata: JSON.stringify({ public: { creditOverdue: 'true' } }),
+            },
+            {
+                orderId: 21,
+                state: 'Declined',
+                metadata: JSON.stringify({ public: { creditOverdue: 'true' } }),
+            },
+        ]);
+        const ctx = request();
+        expect(await service.isOrderOverdueHeld(ctx, 20)).toBe(true);
+        expect(await service.isOrderFlagged(ctx, 20)).toBe(false);
+        expect(await service.isOrderOverdueHeld(ctx, 21)).toBe(false);
+        expect(await service.isOrderOverdueHeld(ctx, 3)).toBe(false);
+    });
 });

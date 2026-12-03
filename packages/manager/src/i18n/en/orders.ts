@@ -63,6 +63,7 @@ export default {
     },
     flags: {
         creditLimitExceeded: 'Credit limit exceeded',
+        creditOverdue: 'Overdue payment',
         rejectedByErp: 'Rejected by ERP',
         reserveFailed: 'Reserve failed',
         erpRequirements: 'ERP requirements',

@@ -12,6 +12,12 @@ export class OrderCreditFlagResolver {
     creditLimitExceeded(@Ctx() ctx: RequestContext, @Parent() order: Order): Promise<boolean> {
         return this.creditFlagService.isOrderFlagged(ctx, order.id);
     }
+
+    @ResolveField()
+    @Allow(Permission.ReadOrder)
+    creditOverdue(@Ctx() ctx: RequestContext, @Parent() order: Order): Promise<boolean> {
+        return this.creditFlagService.isOrderOverdueHeld(ctx, order.id);
+    }
 }
 
 @Resolver()

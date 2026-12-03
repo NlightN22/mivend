@@ -10,6 +10,7 @@ export default {
     header: {
         order: 'Order {number}',
         creditLimitExceeded: 'Credit limit exceeded',
+        creditOverdue: 'Overdue payment',
         awaitingConfirmation: 'Awaiting confirmation: {case}',
         customer: 'Customer:',
         manager: 'Manager:',

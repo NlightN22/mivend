@@ -12,6 +12,7 @@ const orderDetail: typeof en = {
     header: {
         order: 'Заказ {number}',
         creditLimitExceeded: 'Превышен кредитный лимит',
+        creditOverdue: 'Просроченный платёж',
         awaitingConfirmation: 'Ждёт подтверждения: {case}',
         customer: 'Клиент:',
         manager: 'Менеджер:',
