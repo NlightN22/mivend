@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
-import { filterConditionSql, SqlParams } from '../../product/product-rule-sql';
+import {
+    filterConditionSql,
+    PRODUCT_MANUFACTURER_COLUMN,
+    SqlParams,
+} from '../../product/product-rule-sql';
 import { normalizeFilter } from '../../product/product-rule-validation';
 import {
     normalizeTyped,
@@ -72,7 +76,7 @@ describe('typed characteristic conditions', () => {
             { manufacturerIds: [3], characteristics: [{ key: 'a', kind: 'boolean', value: true }] },
             params,
         );
-        expect(sql).toContain('customFieldsManufacturerid');
+        expect(sql).toContain(PRODUCT_MANUFACTURER_COLUMN);
         expect(sql).toContain(`FROM ${TYPED_VALUE_TABLE} tv`);
         expect(params.values).toContain('a');
     });
