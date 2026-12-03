@@ -150,7 +150,7 @@ CREATE TABLE "collection_product_variants_product_variant" ("collectionId" integ
 CREATE TABLE "product_facet_values_facet_value" ("productId" integer NOT NULL, "facetValueId" integer NOT NULL);
 CREATE TABLE "product_variant_facet_values_facet_value" ("productVariantId" integer NOT NULL, "facetValueId" integer NOT NULL);
 CREATE TABLE "erp_property" ("id" serial PRIMARY KEY, "entityId" varchar NOT NULL, "name" varchar NOT NULL, "isActive" boolean NOT NULL DEFAULT true);
-CREATE TABLE "erp_property_typed_value" ("id" serial PRIMARY KEY, "ownerId" varchar NOT NULL, "propertyId" varchar NOT NULL, "kind" varchar NOT NULL, "valueKey" varchar NOT NULL, "textValue" text, "numberValue" numeric, "boolValue" boolean)
+CREATE TABLE "erp_property_typed_value" ("id" serial PRIMARY KEY, "ownerId" varchar NOT NULL, "propertyId" varchar NOT NULL, "kind" varchar NOT NULL, "valueKey" varchar NOT NULL, "textValue" text, "numberValue" numeric, "boolValue" boolean);
 CREATE TABLE "sales_plan" ("id" serial PRIMARY KEY, "territoryId" integer);`;
 
 async function installExtension(): Promise<void> {
