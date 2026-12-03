@@ -6,6 +6,7 @@ import { useAuthStore } from '../../stores/auth';
 import { useCatalogStore } from '../../stores/catalog';
 import { useCategoryPanel } from '../../composables/useCategoryPanel';
 import { useProductList } from '../../composables/useProductList';
+import { useSearchCapabilities } from '../../composables/useSearchCapabilities';
 import {
     MvCatalogFacets,
     MvCharacteristicFilters,
@@ -87,6 +88,9 @@ const characteristics = useCharacteristicFilters(
     clearCharacteristic,
 );
 
+// Typed controls and chips exist only when the service reports the capability (and then characteristicKinds).
+const { typedCharacteristicFilters } = useSearchCapabilities();
+
 const {
     chips: activeChips,
     remove: removeChip,
@@ -95,7 +99,7 @@ const {
     inStock: t('catalogFilters.inStock'),
     price: (min, max) =>
         t('catalogFilters.price', { range: `${formatBound(min)} – ${formatBound(max)}` }),
-    characteristic: characteristics.chipLabel,
+    characteristic: typedCharacteristicFilters.value ? characteristics.chipLabel : undefined,
 }));
 
 const { labels: facetLabels, groups: facetGroupsLabelled } = useCatalogFacetLabels(facetGroups);

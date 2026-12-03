@@ -111,6 +111,33 @@ describe('active filter chips for characteristics', () => {
     });
 });
 
+describe('invalid characteristic conditions', () => {
+    const inverted: CharacteristicCondition = { key: 'L', kind: 'number', min: 9, max: 2 };
+    const long: CharacteristicCondition = { key: 'M', kind: 'text', contains: 'x'.repeat(201) };
+
+    it('never sends or parses an inverted range, an over-long text or non-finite numbers', () => {
+        expect(toCharacteristicFilters([inverted, long], true)).toBeUndefined();
+        expect(parseConditions(JSON.stringify([inverted, long]))).toEqual([]);
+        expect(
+            parseConditions(
+                '[{"key":"L","kind":"number","min":1e999},{"key":"K","kind":"number","min":1,"max":1}]',
+            ).map(c => c.key),
+        ).toEqual(['K']);
+    });
+
+    it('shows no characteristic chips without a chip label (capability off)', () => {
+        const filters: FilterState = {
+            facetValueIds: [],
+            inStock: false,
+            priceMin: null,
+            priceMax: null,
+            characteristics: conditions,
+        };
+        const labels = { inStock: 'In stock', price: () => 'price' };
+        expect(buildActiveFilterChips(filters, [], labels)).toEqual([]);
+    });
+});
+
 describe('useProductList typed characteristic filters', () => {
     beforeEach(() => {
         shopApiMock.mockReset();

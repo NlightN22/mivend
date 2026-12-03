@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, watch } from 'vue';
+import { onBeforeUnmount, reactive, watch } from 'vue';
 
 export interface CharacteristicFilterField {
     key: string;
@@ -83,10 +83,18 @@ function onBound(key: string, part: 'min' | 'max', raw: string): void {
         const other = part === 'min' ? 'max' : 'min';
         const mine = parseBound(raw);
         const theirs = parseBound(local[slot(key, other)] ?? '');
+        if (mine != null && theirs != null && (part === 'min' ? mine > theirs : theirs > mine)) {
+            return;
+        }
         if (part === 'min') emit('number', key, mine, theirs);
         else emit('number', key, theirs, mine);
     });
 }
+
+onBeforeUnmount(() => {
+    timers.forEach(clearTimeout);
+    timers.clear();
+});
 
 function onContains(key: string, raw: string): void {
     local[slot(key, 'contains')] = raw;

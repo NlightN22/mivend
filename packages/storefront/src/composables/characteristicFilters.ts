@@ -12,6 +12,17 @@ export function isActiveCondition(c: CharacteristicCondition): boolean {
     return true;
 }
 
+const MAX_TEXT_LENGTH = 200;
+
+export function isValidCondition(c: CharacteristicCondition): boolean {
+    if (c.kind === 'number') {
+        const ok = (v: number | null): boolean => v == null || Number.isFinite(v);
+        return ok(c.min) && ok(c.max) && (c.min == null || c.max == null || c.min <= c.max);
+    }
+    if (c.kind === 'text') return c.contains.trim().length <= MAX_TEXT_LENGTH;
+    return true;
+}
+
 export function setCondition(
     list: CharacteristicCondition[],
     next: CharacteristicCondition,
@@ -37,7 +48,7 @@ export function toCharacteristicFilters(
     list: CharacteristicCondition[],
     supported: boolean,
 ): CharacteristicFilterInput[] | undefined {
-    const active = list.filter(isActiveCondition);
+    const active = list.filter(c => isActiveCondition(c) && isValidCondition(c));
     if (!supported || active.length === 0) return undefined;
     return active.map(c => {
         if (c.kind === 'number') {
@@ -61,13 +72,14 @@ function parseOne(raw: unknown): CharacteristicCondition | null {
         typeof v === 'number' && Number.isFinite(v) ? v : null;
     if (r.kind === 'number') {
         const c = { key: r.key, kind: 'number' as const, min: bound(r.min), max: bound(r.max) };
-        return isActiveCondition(c) ? c : null;
+        return isActiveCondition(c) && isValidCondition(c) ? c : null;
     }
     if (r.kind === 'boolean' && typeof r.value === 'boolean') {
         return { key: r.key, kind: 'boolean', value: r.value };
     }
     if (r.kind === 'text' && typeof r.contains === 'string' && r.contains.trim()) {
-        return { key: r.key, kind: 'text', contains: r.contains };
+        const c = { key: r.key, kind: 'text' as const, contains: r.contains };
+        return isValidCondition(c) ? c : null;
     }
     return null;
 }
