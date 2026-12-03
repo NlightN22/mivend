@@ -27,6 +27,7 @@ export default {
         groups: {
             category: 'Category',
             brand: 'Brand',
+            manufacturer: 'Manufacturer',
         },
     },
     catalogFilters: {

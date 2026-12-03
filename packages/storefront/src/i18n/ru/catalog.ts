@@ -29,6 +29,7 @@ const ru: typeof en = {
         groups: {
             category: 'Категория',
             brand: 'Бренд',
+            manufacturer: 'Производитель',
         },
     },
     catalogFilters: {
