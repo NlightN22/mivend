@@ -46,6 +46,7 @@ const ui: typeof en = {
     deletePosition: 'Удалить позицию',
     discardChanges: 'Отменить изменения',
     dismiss: 'Скрыть',
+    editField: 'Изменить',
     editLine: 'Изменить строку',
     collapse: 'Свернуть',
     failed: 'Ошибки',

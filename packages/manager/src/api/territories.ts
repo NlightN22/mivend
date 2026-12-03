@@ -4,6 +4,9 @@ import {
     AddTerritoryMembersDocument,
     CreateTerritoryDocument,
     SetTerritoryAssigneeDocument,
+    CloseTerritoryDocument,
+    DeleteTerritoryDocument,
+    RenameTerritoryDocument,
     SetTerritoryHeadDocument,
     TerritoryAssigneeCandidatesDocument,
     TerritoryAssigneeHistoryDocument,
@@ -92,6 +95,18 @@ export async function setTerritoryAssignee(
         administratorId,
         validFrom: validFrom || undefined,
     });
+}
+
+export async function renameTerritory(territoryId: string, name: string): Promise<void> {
+    await adminApi(RenameTerritoryDocument, { territoryId, name });
+}
+
+export async function closeTerritory(territoryId: string): Promise<void> {
+    await adminApi(CloseTerritoryDocument, { territoryId });
+}
+
+export async function deleteTerritory(territoryId: string): Promise<void> {
+    await adminApi(DeleteTerritoryDocument, { territoryId });
 }
 
 export async function setTerritoryHead(

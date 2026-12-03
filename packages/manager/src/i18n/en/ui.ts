@@ -44,6 +44,7 @@ export default {
     deletePosition: 'Delete position',
     discardChanges: 'Discard changes',
     dismiss: 'Dismiss',
+    editField: 'Edit',
     editLine: 'Edit line',
     collapse: 'Collapse',
     failed: 'Failed',

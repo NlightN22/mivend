@@ -5083,6 +5083,8 @@ export type Mutation = {
     /** Touches only the named lines below one line: upserts edit an existing line (lineId) or create a new one (key, parentLineId or parentKey, default the target), removeLineIds delete a line with what is below it. */
     changeSalesPlanLinesUnder: SalesPlanVersion;
     clearDepartmentBranch: Scalars['Boolean']['output'];
+    /** Closes a territory with no customers, range rules or transfers in progress; it stays in history. */
+    closeTerritory: Territory;
     closeTerritoryMembers: Array<TerritoryMember>;
     completeOidcSignIn: OidcSignInResult;
     completeTwoFactorRecovery: CompleteTwoFactorRecoveryResult;
@@ -5257,6 +5259,8 @@ export type Mutation = {
     deleteTaxRate: DeletionResponse;
     /** Delete multiple TaxRates */
     deleteTaxRates: Array<DeletionResponse>;
+    /** Deletes a territory nothing was ever recorded under (customers, range, transfers, violations, plans). */
+    deleteTerritory: Scalars['Boolean']['output'];
     /** Delete a Zone */
     deleteZone: DeletionResponse;
     /** Delete a Zone */
@@ -5362,6 +5366,8 @@ export type Mutation = {
     renameBranch: Branch;
     renameSalesChannel: SalesChannel;
     renameSalesSliceSet: SalesSliceSet;
+    /** The name is an optional field: it can be fixed at any time, plans already approved keep the name they froze. */
+    renameTerritory: Territory;
     /** Asks Integration Service to re-publish dead-lettered inbox entities (1 to 100 row ids); replayed rows become resolved. Needs RecoverIntegrationEvents. */
     replayFailedIntegrationInbox: Array<IntegrationInboxReplayResult>;
     /** Asks Integration Service to re-publish one photo (fresh download link) and resets its attempt counter (issue #181). */
@@ -5744,6 +5750,10 @@ export type MutationChangeSalesPlanLinesUnderArgs = {
 
 export type MutationClearDepartmentBranchArgs = {
     departmentErpId: Scalars['String']['input'];
+};
+
+export type MutationCloseTerritoryArgs = {
+    territoryId: Scalars['ID']['input'];
 };
 
 export type MutationCloseTerritoryMembersArgs = {
@@ -6170,6 +6180,10 @@ export type MutationDeleteTaxRatesArgs = {
     ids: Array<Scalars['ID']['input']>;
 };
 
+export type MutationDeleteTerritoryArgs = {
+    territoryId: Scalars['ID']['input'];
+};
+
 export type MutationDeleteZoneArgs = {
     id: Scalars['ID']['input'];
 };
@@ -6424,6 +6438,11 @@ export type MutationRenameSalesChannelArgs = {
 export type MutationRenameSalesSliceSetArgs = {
     id: Scalars['ID']['input'];
     name: Scalars['String']['input'];
+};
+
+export type MutationRenameTerritoryArgs = {
+    name: Scalars['String']['input'];
+    territoryId: Scalars['ID']['input'];
 };
 
 export type MutationReplayFailedIntegrationInboxArgs = {
@@ -18836,6 +18855,25 @@ export type SetTerritoryHeadMutationVariables = Exact<{
 
 export type SetTerritoryHeadMutation = { setTerritoryHead: { id: string } };
 
+export type RenameTerritoryMutationVariables = Exact<{
+    territoryId: Scalars['ID']['input'];
+    name: Scalars['String']['input'];
+}>;
+
+export type RenameTerritoryMutation = { renameTerritory: { id: string; name: string } };
+
+export type CloseTerritoryMutationVariables = Exact<{
+    territoryId: Scalars['ID']['input'];
+}>;
+
+export type CloseTerritoryMutation = { closeTerritory: { id: string; status: string } };
+
+export type DeleteTerritoryMutationVariables = Exact<{
+    territoryId: Scalars['ID']['input'];
+}>;
+
+export type DeleteTerritoryMutation = { deleteTerritory: boolean };
+
 export type TerritoryAssigneeCandidatesQueryVariables = Exact<{ [key: string]: never }>;
 
 export type TerritoryAssigneeCandidatesQuery = {
@@ -25502,6 +25540,27 @@ export const SetTerritoryHeadDocument = new TypedDocumentString(`
     SetTerritoryHeadMutation,
     SetTerritoryHeadMutationVariables
 >;
+export const RenameTerritoryDocument = new TypedDocumentString(`
+    mutation RenameTerritory($territoryId: ID!, $name: String!) {
+  renameTerritory(territoryId: $territoryId, name: $name) {
+    id
+    name
+  }
+}
+    `) as unknown as TypedDocumentString<RenameTerritoryMutation, RenameTerritoryMutationVariables>;
+export const CloseTerritoryDocument = new TypedDocumentString(`
+    mutation CloseTerritory($territoryId: ID!) {
+  closeTerritory(territoryId: $territoryId) {
+    id
+    status
+  }
+}
+    `) as unknown as TypedDocumentString<CloseTerritoryMutation, CloseTerritoryMutationVariables>;
+export const DeleteTerritoryDocument = new TypedDocumentString(`
+    mutation DeleteTerritory($territoryId: ID!) {
+  deleteTerritory(territoryId: $territoryId)
+}
+    `) as unknown as TypedDocumentString<DeleteTerritoryMutation, DeleteTerritoryMutationVariables>;
 export const TerritoryAssigneeCandidatesDocument = new TypedDocumentString(`
     query TerritoryAssigneeCandidates {
   territoryAssigneeCandidates {

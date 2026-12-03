@@ -8,6 +8,7 @@ import { entityId } from './entity-id';
 import { TerritoryCoverageService } from './territory-coverage.service';
 import { TerritoryFillService } from './territory-fill.service';
 import { TerritoryJournalService } from './territory-journal.service';
+import { TerritoryLifecycleService } from './territory-lifecycle.service';
 import { TerritoryMemberService } from './territory-member.service';
 import { TerritoryReadService } from './territory-read.service';
 import { TerritoryWriteService } from './territory-write.service';
@@ -53,6 +54,7 @@ export class TerritoriesResolver {
         private readonly fill: TerritoryFillService,
         private readonly coverage: TerritoryCoverageService,
         private readonly journal: TerritoryJournalService,
+        private readonly lifecycle: TerritoryLifecycleService,
     ) {}
 
     @Query()
@@ -210,6 +212,38 @@ export class TerritoriesResolver {
             args.validTo,
         );
         return rows.map(toMemberRef);
+    }
+
+    @Mutation()
+    @Transaction()
+    @Allow(EDIT)
+    async renameTerritory(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { territoryId: ID; name: string },
+    ): Promise<TerritoryDto | null> {
+        await this.lifecycle.rename(ctx, entityId(args.territoryId), args.name);
+        return this.read.get(ctx, entityId(args.territoryId));
+    }
+
+    @Mutation()
+    @Transaction()
+    @Allow(EDIT)
+    async closeTerritory(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { territoryId: ID },
+    ): Promise<TerritoryDto | null> {
+        await this.lifecycle.close(ctx, entityId(args.territoryId));
+        return this.read.get(ctx, entityId(args.territoryId));
+    }
+
+    @Mutation()
+    @Transaction()
+    @Allow(EDIT)
+    deleteTerritory(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { territoryId: ID },
+    ): Promise<boolean> {
+        return this.lifecycle.remove(ctx, entityId(args.territoryId));
     }
 
     @Mutation()

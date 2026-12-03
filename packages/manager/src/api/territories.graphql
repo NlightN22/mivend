@@ -132,6 +132,24 @@ mutation SetTerritoryHead($territoryId: ID!, $administratorId: ID!) {
     }
 }
 
+mutation RenameTerritory($territoryId: ID!, $name: String!) {
+    renameTerritory(territoryId: $territoryId, name: $name) {
+        id
+        name
+    }
+}
+
+mutation CloseTerritory($territoryId: ID!) {
+    closeTerritory(territoryId: $territoryId) {
+        id
+        status
+    }
+}
+
+mutation DeleteTerritory($territoryId: ID!) {
+    deleteTerritory(territoryId: $territoryId)
+}
+
 query TerritoryAssigneeCandidates {
     territoryAssigneeCandidates {
         id

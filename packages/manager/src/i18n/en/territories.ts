@@ -31,6 +31,25 @@ export default {
             members: 'Members',
         },
     },
+    rename: {
+        failed: 'The name was not saved. Try again.',
+    },
+    lifecycle: {
+        close: {
+            action: 'Close territory',
+            title: 'Close the territory',
+            hint: 'The territory leaves the active list and stays in history, plans and the journal. It can be closed when it has no customers, range rules or transfers in progress.',
+            confirm: 'Close',
+            failed: 'The territory cannot be closed: it still has customers, range rules or transfers in progress. Move the customers, clear the range and finish the transfers.',
+        },
+        delete: {
+            action: 'Delete territory',
+            title: 'Delete the territory',
+            hint: 'Only a territory nobody ever used can be deleted: no customers (even closed ones), range, transfers, violations or plans. Otherwise close it.',
+            confirm: 'Delete',
+            failed: 'The territory cannot be deleted: it was used. Close it instead.',
+        },
+    },
     head: {
         change: 'Change head',
         title: 'Change the territory head',

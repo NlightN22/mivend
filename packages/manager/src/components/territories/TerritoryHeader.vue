@@ -1,8 +1,11 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { MvButton, MvStatusBadge } from '@mivend/ui-kit';
+import { useRouter } from 'vue-router';
+import { MvButton, MvInlineEditField, MvStatusBadge } from '@mivend/ui-kit';
+import TerritoryLifecycleDialog from './TerritoryLifecycleDialog.vue';
 import TerritoryHeadDialog from './TerritoryHeadDialog.vue';
+import { renameTerritory } from '../../api/territories';
 import {
     TERRITORY_STATUS_VARIANT,
     territoryStatusKey,
@@ -14,7 +17,14 @@ import { useManagerFilterOptions } from '../../composables/useManagerFilterOptio
 const props = defineProps<{ territory: TerritoryCardData }>();
 const emit = defineEmits<{ changed: [] }>();
 const changing = ref(false);
+const lifecycle = ref<'close' | 'delete' | null>(null);
 const { t } = useI18n();
+const router = useRouter();
+const rename = async (name: string): Promise<void> => {
+    await renameTerritory(props.territory.id, name);
+    emit('changed');
+};
+const active = computed(() => territoryStatusKey(props.territory.status) === 'active');
 const departments = useDepartmentFilterOptions();
 const managers = useManagerFilterOptions();
 
@@ -42,7 +52,14 @@ const assignee = computed(() => {
             {{ territory.name }}
         </div>
         <div class="territory-header__title-row">
-            <h1 class="territory-header__title">{{ territory.name }}</h1>
+            <MvInlineEditField
+                :model-value="territory.name"
+                :can-edit="territory.canEdit"
+                :save="rename"
+                :error-text="t('territories.rename.failed')"
+            >
+                <h1 class="territory-header__title">{{ territory.name }}</h1>
+            </MvInlineEditField>
             <MvStatusBadge :variant="TERRITORY_STATUS_VARIANT[status]">{{
                 t(`territories.status.${status}`)
             }}</MvStatusBadge>
@@ -77,6 +94,24 @@ const assignee = computed(() => {
                 <dd>{{ assignee || t('territories.card.noAssignee') }}</dd>
             </div>
         </dl>
+        <div v-if="territory.canEdit" class="territory-header__actions">
+            <MvButton v-if="active" variant="secondary" size="sm" @click="lifecycle = 'close'">{{
+                t('territories.lifecycle.close.action')
+            }}</MvButton>
+            <MvButton variant="secondary" size="sm" @click="lifecycle = 'delete'">{{
+                t('territories.lifecycle.delete.action')
+            }}</MvButton>
+        </div>
+        <TerritoryLifecycleDialog
+            v-if="lifecycle"
+            :territory-id="territory.id"
+            :mode="lifecycle"
+            @cancel="lifecycle = null"
+            @done="
+                lifecycle === 'delete' ? router.push('/territories') : emit('changed');
+                lifecycle = null;
+            "
+        />
         <TerritoryHeadDialog
             v-if="changing"
             :territory-id="territory.id"
@@ -117,6 +152,13 @@ const assignee = computed(() => {
     margin: 0;
     font-size: 28px;
     letter-spacing: -0.03em;
+}
+
+.territory-header__actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
 }
 
 .territory-header__facts {

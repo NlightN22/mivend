@@ -42,6 +42,7 @@ import { TerritoryFillService } from '../../territory-fill.service';
 import { TerritoryMemberService } from '../../territory-member.service';
 import { TerritoryReadService } from '../../territory-read.service';
 import { TerritoryCompositionService } from '../../territory-composition.service';
+import { TerritoryLifecycleService } from '../../territory-lifecycle.service';
 import { TerritoryScopeService } from '../../territory-scope.service';
 import { TerritoryTransferApplyService } from '../../territory-transfer-apply.service';
 import { TerritoryTransferReadService } from '../../territory-transfer-read.service';
@@ -89,6 +90,7 @@ export interface Fixture {
     channels: SalesChannelService;
     controls: TerritoryControlService;
     write: TerritoryWriteService;
+    lifecycle: TerritoryLifecycleService;
     read: TerritoryReadService;
     composition: TerritoryCompositionService;
     transfers: TerritoryTransferService;
@@ -140,7 +142,8 @@ CREATE TABLE "collection_product_variants_product_variant" ("collectionId" integ
 CREATE TABLE "product_facet_values_facet_value" ("productId" integer NOT NULL, "facetValueId" integer NOT NULL);
 CREATE TABLE "product_variant_facet_values_facet_value" ("productVariantId" integer NOT NULL, "facetValueId" integer NOT NULL);
 CREATE TABLE "erp_property" ("id" serial PRIMARY KEY, "entityId" varchar NOT NULL, "name" varchar NOT NULL, "isActive" boolean NOT NULL DEFAULT true);
-CREATE TABLE "erp_property_typed_value" ("id" serial PRIMARY KEY, "ownerId" varchar NOT NULL, "propertyId" varchar NOT NULL, "kind" varchar NOT NULL, "valueKey" varchar NOT NULL, "textValue" text, "numberValue" numeric, "boolValue" boolean);`;
+CREATE TABLE "erp_property_typed_value" ("id" serial PRIMARY KEY, "ownerId" varchar NOT NULL, "propertyId" varchar NOT NULL, "kind" varchar NOT NULL, "valueKey" varchar NOT NULL, "textValue" text, "numberValue" numeric, "boolValue" boolean)
+CREATE TABLE "sales_plan" ("id" serial PRIMARY KEY, "territoryId" integer);`;
 
 async function installExtension(): Promise<void> {
     const bootstrap = new DataSource({ type: 'postgres', ...testDataSourceConnectionOptions() });
@@ -309,6 +312,7 @@ export async function createFixture(tag: string): Promise<Fixture> {
         coverage: new TerritoryCoverageService(connection, scopes),
         fill: new TerritoryFillService(connection, scopes, counterparties, members),
         write: new TerritoryWriteService(connection, scopes, directory),
+        lifecycle: new TerritoryLifecycleService(connection, scopes),
         read,
         composition: new TerritoryCompositionService(connection, read),
         transfers: new TerritoryTransferService(
@@ -327,7 +331,7 @@ export async function createFixture(tag: string): Promise<Fixture> {
         state,
         reset: async () => {
             await dataSource.query(
-                'TRUNCATE "administrator", "employee_manager", "territory_control", "counterparty_group_erp", "territory_member", "territory_product_rule", "territory_product_range", "territory_counterparty_product", "territory_product_violation", "product_translation", "product_variant", "product", "manufacturer", "collection_product_variants_product_variant", "product_facet_values_facet_value", "product_variant_facet_values_facet_value", "erp_property", "erp_property_typed_value", "territory_assignee", "territory_transfer_request", "territory", "sales_channel", "counterparty", "department" RESTART IDENTITY CASCADE',
+                'TRUNCATE "administrator", "employee_manager", "territory_control", "counterparty_group_erp", "territory_member", "territory_product_rule", "territory_product_range", "territory_counterparty_product", "territory_product_violation", "product_translation", "product_variant", "product", "manufacturer", "collection_product_variants_product_variant", "product_facet_values_facet_value", "product_variant_facet_values_facet_value", "erp_property", "erp_property_typed_value", "sales_plan", "territory_assignee", "territory_transfer_request", "territory", "sales_channel", "counterparty", "department" RESTART IDENTITY CASCADE',
             );
             state.scope = { kind: 'all', administratorId: '1' };
             state.visible = null;

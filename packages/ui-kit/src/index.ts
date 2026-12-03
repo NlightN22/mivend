@@ -314,6 +314,7 @@ export type { FontSizeToken } from './tokens/typography';
 export { formatDocumentNumber } from './utils/documentNumber';
 export { formatCompactCount, formatExactCount } from './utils/compactCount';
 export { UI_LOCALE_KEY, useUiLocale } from './utils/uiLocale';
+export { default as MvInlineEditField } from './components/MvInlineEditField/MvInlineEditField.vue';
 export { UI_LABELS_KEY, useUiLabels } from './utils/uiLabels';
 export { COMPACT_NAV_BREAKPOINT } from './styles/breakpoints';
 

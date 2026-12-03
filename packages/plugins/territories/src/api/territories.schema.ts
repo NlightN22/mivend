@@ -274,6 +274,12 @@ export const territoriesApiExtensions: DocumentNode = gql`
             counterpartyIds: [ID!]!
             validTo: String
         ): [TerritoryMember!]!
+        "The name is an optional field: it can be fixed at any time, plans already approved keep the name they froze."
+        renameTerritory(territoryId: ID!, name: String!): Territory!
+        "Closes a territory with no customers, range rules or transfers in progress; it stays in history."
+        closeTerritory(territoryId: ID!): Territory!
+        "Deletes a territory nothing was ever recorded under (customers, range, transfers, violations, plans)."
+        deleteTerritory(territoryId: ID!): Boolean!
         setTerritoryHead(territoryId: ID!, administratorId: ID!): Territory!
         setTerritoryAssignee(
             territoryId: ID!
