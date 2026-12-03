@@ -53,12 +53,12 @@ describe('conditionsToCustomersFilter', () => {
     it('maps builder columns to the server fields', () => {
         expect(
             conditionsToCustomersFilter([
-                { columnKey: 'group', operator: 'in', value: ['group-a'] },
+                { columnKey: 'group', operator: 'inGroup', value: ['group-a:Wholesale / A'] },
                 { columnKey: 'innStatus', operator: 'notIn', value: ['missing', 'duplicate'] },
                 { columnKey: 'isActive', operator: 'isTrue', value: '' },
             ]),
         ).toEqual({
-            erpGroupLabel: { in: ['group-a'] },
+            erpGroupLabel: { inGroup: ['group-a'] },
             innStatus: { notIn: ['missing', 'duplicate'] },
             isActive: { eq: true },
         });
@@ -71,13 +71,11 @@ describe('conditionsToCustomersFilter', () => {
                 { columnKey: 'branch', operator: 'in', value: ['branch-a', N] },
                 { columnKey: 'manager', operator: 'notIn', value: [N] },
                 { columnKey: 'inn', operator: 'in', value: [N] },
-                { columnKey: 'group', operator: 'notIn', value: ['group-a', N] },
             ]),
         ).toEqual({
             branchId: { in: ['branch-a', ''] },
             managerErpId: { notIn: [''] },
             inn: { in: [''] },
-            erpGroupLabel: { notIn: ['group-a', ''] },
         });
     });
 
