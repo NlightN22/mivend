@@ -21,6 +21,9 @@ import { SalesPlanSubjectsService } from './sales-plan-subjects.service';
 import { SalesPlanDepartmentsService } from './sales-plan-departments.service';
 import { SalesPlanLineWriterService } from './sales-plan-line-writer.service';
 import { KpiFactSourceService } from './kpi-fact-source.service';
+import { SalesPlanRangeAckService } from './sales-plan-range-ack.service';
+import { SalesPlanRangeResolver } from './sales-plan-range.resolver';
+import { SalesPlanRangeSuggestionService } from './sales-plan-range-suggestion.service';
 import { TerritoryRangeRowsService } from './territory-range-rows.service';
 import { SalesPlanVersionKpisService } from './sales-plan-version-kpis.service';
 import { SalesPlanKpiFreezeService } from './sales-plan-kpi-freeze.service';
@@ -71,6 +74,8 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         SalesPlanFactService,
         KpiFactSourceService,
         TerritoryRangeRowsService,
+        SalesPlanRangeAckService,
+        SalesPlanRangeSuggestionService,
         SalesPlanKpiService,
         SalesPlanKpiFreezeService,
         SalesPlanTerritoryService,
@@ -97,7 +102,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
     ],
     adminApiExtensions: {
         schema: adminApiExtensions,
-        resolvers: [SalesPlanningResolver, SalesPlanningKpiResolver],
+        resolvers: [SalesPlanningResolver, SalesPlanningKpiResolver, SalesPlanRangeResolver],
     },
     compatibility: '>0.0.0',
 })

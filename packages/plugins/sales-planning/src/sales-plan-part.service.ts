@@ -24,6 +24,7 @@ import { PlanPartRequestPort } from './plan-part-request.port';
 import type { SalesPlanPartDto } from './sales-plan-api.types';
 import { SalesPlanLinesService } from './sales-plan-lines.service';
 import { SalesPlanNamesService, subjectKey } from './sales-plan-names.service';
+import { SalesPlanRangeAckService } from './sales-plan-range-ack.service';
 import { SalesPlanScopeService, accessOf, type PlanScope } from './sales-plan-scope.service';
 import { planLockKey } from './sales-plan.service';
 import { PLAN_LINE_CEILING, planPartNumber, type PlanPartStatus } from './types';
@@ -45,6 +46,7 @@ export class SalesPlanPartService {
         private readonly lines: SalesPlanLinesService,
         private readonly names: SalesPlanNamesService,
         private readonly port: PlanPartRequestPort,
+        private readonly acks: SalesPlanRangeAckService,
     ) {}
 
     async hasParts(
@@ -141,7 +143,11 @@ export class SalesPlanPartService {
     }
 
     // Submits the part of the caller's own anchor line; sending it twice is one request, not two.
-    async submit(ctx: RequestContext, anchorLineId: number): Promise<number> {
+    async submit(
+        ctx: RequestContext,
+        anchorLineId: number,
+        acknowledged: readonly string[] = [],
+    ): Promise<number> {
         const scope = await this.scopes.resolve(ctx);
         const anchor = await this.connection
             .getRepository(ctx, SalesPlanLine)
@@ -151,12 +157,16 @@ export class SalesPlanPartService {
             .getRepository(ctx, SalesPlanVersion)
             .findOneByOrFail({ id: anchor.versionId });
         return withAggregateLock(this.connection, ctx, planLockKey(version.planId), txCtx =>
-            this.submitLocked(txCtx, scope, anchor.versionId, anchorLineId),
+            this.submitLocked(txCtx, scope, anchor.versionId, anchorLineId, acknowledged),
         );
     }
 
     // The whole-plan submit: the department package of every top line the caller owns.
-    async submitVersion(ctx: RequestContext, versionId: number): Promise<void> {
+    async submitVersion(
+        ctx: RequestContext,
+        versionId: number,
+        acknowledged: readonly string[] = [],
+    ): Promise<void> {
         const scope = await this.scopes.resolve(ctx);
         const version = await this.connection
             .getRepository(ctx, SalesPlanVersion)
@@ -171,7 +181,7 @@ export class SalesPlanPartService {
             const roots = tops.filter(line => line.parentLineId === null);
             if (roots.length === 0) throw new UserInputError('An empty plan cannot be submitted');
             for (const root of roots)
-                await this.submitLocked(txCtx, scope, versionId, root.id as number);
+                await this.submitLocked(txCtx, scope, versionId, root.id as number, acknowledged);
         });
     }
 
@@ -180,6 +190,7 @@ export class SalesPlanPartService {
         scope: PlanScope,
         versionId: number,
         anchorLineId: number,
+        acknowledged: readonly string[],
     ): Promise<number> {
         if (!scope.callerErpId || !scope.administratorId) {
             throw new UserInputError('Your account has no ERP user id to submit with');
@@ -217,6 +228,8 @@ export class SalesPlanPartService {
         if (block === 'NOT_OWNER') throw new ForbiddenError();
         if (block) throw new UserInputError(blockMessage(block));
         const anchor = lines.find(line => line.id === anchorLineId) as SalesPlanLine;
+        if (anchor.parentLineId === null)
+            await this.acks.acknowledge(ctx, plan, version, acknowledged);
         const part =
             existing ??
             new SalesPlanPart({

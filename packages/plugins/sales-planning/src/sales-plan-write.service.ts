@@ -187,8 +187,12 @@ export class SalesPlanWriteService {
     }
 
     // The whole-plan submit is the department package of every top line; the parts below go up on their own.
-    async submit(ctx: RequestContext, versionId: number): Promise<SalesPlanVersionDto> {
-        await this.parts.submitVersion(ctx, versionId);
+    async submit(
+        ctx: RequestContext,
+        versionId: number,
+        acknowledged: readonly string[] = [],
+    ): Promise<SalesPlanVersionDto> {
+        await this.parts.submitVersion(ctx, versionId, acknowledged);
         return this.versionDto(ctx, versionId);
     }
 

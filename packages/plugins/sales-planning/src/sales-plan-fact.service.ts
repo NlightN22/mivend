@@ -17,6 +17,7 @@ import { mapLimit } from './map-limit';
 import { levelOf } from './line-scope';
 import { factOfLines, outsideOfLines, sumTables, type FactTable } from './sales-plan-fact-calc';
 import { SalesPlanLinesService } from './sales-plan-lines.service';
+import { SalesPlanRangeAckService } from './sales-plan-range-ack.service';
 import { businessTimeZone, periodBounds } from './sales-plan-period';
 import { TerritoryRangeRowsService } from './territory-range-rows.service';
 import { windowsByCustomer } from './territory-range-split';
@@ -32,6 +33,8 @@ export interface SalesPlanFactRowDto {
     outsideFact: number | null;
     // Why there is no figure: unsupported filter or split, empty slice set, no fact source, no analytics right or analytics unavailable.
     unavailableReason: string | null;
+    // The earliest day a range change took customers from the territory and no revision covers it (ISO date).
+    rangeChangedOn: string | null;
     computedAt: Date;
 }
 
@@ -49,6 +52,7 @@ export class SalesPlanFactService {
         private readonly lines: SalesPlanLinesService,
         private readonly source: KpiFactSourceService,
         private readonly ranges: TerritoryRangeRowsService,
+        private readonly acks: SalesPlanRangeAckService,
     ) {}
 
     async fact(
@@ -96,6 +100,9 @@ export class SalesPlanFactService {
                 outcomes.set(line.id as number, outcome(line.id as number));
         }
         const computedAt = new Date();
+        const rangeChangedOn =
+            (await this.acks.pending(ctx, plan)).map(change => change.effectiveFrom).sort()[0] ??
+            null;
         return {
             versionId: String(versionId),
             basis: version.basis,
@@ -113,6 +120,7 @@ export class SalesPlanFactService {
                     gap: fact === null ? null : fact - line.amount,
                     outsideFact: fact === null ? null : outside,
                     unavailableReason: fact === null ? reason : null,
+                    rangeChangedOn,
                     computedAt,
                 };
             }),

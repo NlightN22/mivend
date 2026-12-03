@@ -201,7 +201,9 @@ beforeAll(async () => {
     port.register(async (_ctx, partId) => {
         enqueued.push(partId);
     });
-    parts = new SalesPlanPartService(connection, scopeService, linesService, names, port);
+    parts = new SalesPlanPartService(connection, scopeService, linesService, names, port, {
+        acknowledge: async () => undefined,
+    } as never);
     decisions = new SalesPlanPartDecisionService(connection, lifecycle);
     writer = new SalesPlanLineWriterService(connection, scopeService, read, guard, parts);
     write = new SalesPlanWriteService(

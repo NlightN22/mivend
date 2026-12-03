@@ -38,6 +38,10 @@ export const operationsSdl = `
         ): [SalesPlanCreatableDepartment!]!
         "Fact of the plan basis from the analytics service; rows of the top-level lines, or of the children of parentLineId."
         salesPlanFact(versionId: ID!, parentLineId: ID): SalesPlanFact!
+        "Product range changes that took responsibility from the primary territory of the plan and no revision covers yet (empty for other plans)."
+        salesPlanRangeChanges(planId: ID!): [SalesPlanRangeChange!]!
+        "Suggested amounts for the customer lines the pending range changes touch: the amount of the revision less the moved range's share of the last three months' fact. Nothing is saved; empty when the fact is unavailable."
+        salesPlanRangeSuggestions(versionId: ID!): [SalesPlanRangeSuggestion!]!
         salesPlanVersionDiff(fromVersionId: ID!, toVersionId: ID!): [SalesPlanVersionDiffRow!]!
     }
 
@@ -61,10 +65,10 @@ export const operationsSdl = `
             proposals: [SalesPlanLineProposalInput!]!
         ): SalesPlanVersion!
         reviseSalesPlan(planId: ID!, justification: String): SalesPlanVersion!
-        "Submits the part of a line the caller answers for; the parts below must be approved first. Sending it twice is one request."
-        submitSalesPlanPart(anchorLineId: ID!): SalesPlanPart!
+        "Submits the part of a line the caller answers for; the parts below must be approved first. Sending it twice is one request. The department part of a territory plan is refused with RANGE_CHANGES_NOT_ACKNOWLEDGED until every pending product range change is named in acknowledgedRangeChanges."
+        submitSalesPlanPart(anchorLineId: ID!, acknowledgedRangeChanges: [ID!]): SalesPlanPart!
         "Submits the department package of every top line the caller owns."
-        submitSalesPlanVersion(versionId: ID!): SalesPlanVersion!
+        submitSalesPlanVersion(versionId: ID!, acknowledgedRangeChanges: [ID!]): SalesPlanVersion!
         cancelSalesPlanDraft(versionId: ID!): SalesPlanVersion!
     }
 `;

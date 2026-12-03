@@ -6,11 +6,13 @@ import { linesSdl } from './lines.schema';
 import { operationsSdl } from './operations.schema';
 import { partsSdl } from './parts.schema';
 import { planSdl } from './plan.schema';
+import { rangeChangesSdl } from './range-changes.schema';
 
 export const adminApiExtensions: DocumentNode = gql`
     ${planSdl}
     ${linesSdl}
     ${kpisSdl}
     ${partsSdl}
+    ${rangeChangesSdl}
     ${operationsSdl}
 `;

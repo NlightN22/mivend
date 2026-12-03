@@ -79,6 +79,7 @@ function make(
         } as never,
         source,
         { rangesFor: async () => ranges } as never,
+        { pending: async () => [] } as never,
     );
     return { service, query, visibleScope, orders };
 }

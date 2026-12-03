@@ -44,6 +44,7 @@ interface Setup {
     // Extra KPI codes, each with a manager line.
     metrics?: string[];
     fetchImpl?: (...args: unknown[]) => Promise<unknown>;
+    pendingChanges?: Array<{ effectiveFrom: string }>;
 }
 
 function make(setup: Setup = {}): {
@@ -92,6 +93,7 @@ function make(setup: Setup = {}): {
         } as never,
         { fetch } as never,
         { rangesFor: async () => null } as never,
+        { pending: async () => setup.pendingChanges ?? [] } as never,
     );
     return { service, fetch };
 }
@@ -303,5 +305,15 @@ describe('salesPlanFact', () => {
         expect(
             rows.every(r => r.fact === null && r.unavailableReason === 'fact request too large'),
         ).toBe(true);
+    });
+
+    it('marks every row with the earliest uncovered range change day, and nothing when none is pending', async () => {
+        const marked = make({
+            pendingChanges: [{ effectiveFrom: '2026-12-10' }, { effectiveFrom: '2026-12-02' }],
+        });
+        const rows = (await marked.service.fact(ctx, 1, null, true)).rows;
+        expect(rows.every(r => r.rangeChangedOn === '2026-12-02')).toBe(true);
+        const plain = (await make().service.fact(ctx, 1, null, true)).rows;
+        expect(plain.every(r => r.rangeChangedOn === null)).toBe(true);
     });
 });

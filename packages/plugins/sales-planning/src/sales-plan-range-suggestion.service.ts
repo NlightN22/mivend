@@ -1,0 +1,128 @@
+import { Injectable } from '@nestjs/common';
+import { RequestContext } from '@vendure/core';
+import { newSliceCallBudget } from '@mivend/plugin-analytics';
+import { TerritoryRangeChangeService, type MovedPair } from '@mivend/plugin-territories';
+import { QueryTooLargeError } from 'shared';
+
+import { KpiFactSourceService, type SplitRead } from './kpi-fact-source.service';
+import { planFactFilters } from './kpi-rules';
+import { SUGGESTION_MONTHS, lastMonthsWindow, openRows, suggestedAmount } from './range-suggestion';
+import type { SalesPlanLine } from './entities/sales-plan-line.entity';
+import type { SalesPlanVersion } from './entities/sales-plan-version.entity';
+import { sumTables, type FactTable } from './sales-plan-fact-calc';
+import { SalesPlanLinesService } from './sales-plan-lines.service';
+import { SalesPlanRangeAckService } from './sales-plan-range-ack.service';
+import { businessTimeZone, periodBounds } from './sales-plan-period';
+import { todayIso } from './sales-plan-territory.service';
+import { windowsByCustomer, type SplitMode } from './territory-range-split';
+
+export interface RangeSuggestion {
+    lineId: string;
+    subjectId: string;
+    metric: string;
+    previousAmount: number;
+    suggestedAmount: number;
+}
+
+// Suggests, never saves: a line's amount less the share of the moved range in its customer's last months of fact.
+@Injectable()
+export class SalesPlanRangeSuggestionService {
+    constructor(
+        private readonly lines: SalesPlanLinesService,
+        private readonly acks: SalesPlanRangeAckService,
+        private readonly changes: TerritoryRangeChangeService,
+        private readonly source: KpiFactSourceService,
+    ) {}
+
+    // Any trouble with the fact gives no suggestion for the affected lines, never an error.
+    async suggest(
+        ctx: RequestContext,
+        versionId: number,
+        mayReadFact: boolean,
+    ): Promise<RangeSuggestion[]> {
+        const view = await this.lines.visibleLines(ctx, versionId);
+        if (
+            !view ||
+            !mayReadFact ||
+            view.version.status !== 'draft' ||
+            view.plan.territoryId === null
+        )
+            return [];
+        const pending = await this.acks.pending(ctx, view.plan);
+        if (pending.length === 0) return [];
+        let pairs: MovedPair[];
+        try {
+            pairs = await this.changes.movedPairs(
+                ctx,
+                view.plan.territoryId,
+                pending.map(change => change.uuid),
+            );
+        } catch (error) {
+            if (error instanceof QueryTooLargeError) return [];
+            throw error;
+        }
+        const moved = new Set(pairs.map(pair => pair.customerErpId));
+        const customers = view.shown.filter(
+            line => line.kind === 'customer' && moved.has(line.subjectId),
+        );
+        const read: SplitRead = { budget: newSliceCallBudget(), scope: null };
+        const out: RangeSuggestion[] = [];
+        for (const code of new Set(customers.map(line => line.metric))) {
+            out.push(...(await this.forMetric(ctx, view.version, code, customers, pairs, read)));
+        }
+        return read.budget.exceeded ? [] : out;
+    }
+
+    private async forMetric(
+        ctx: RequestContext,
+        version: SalesPlanVersion,
+        code: string,
+        customerLines: readonly SalesPlanLine[],
+        pairs: readonly MovedPair[],
+        read: SplitRead,
+    ): Promise<RangeSuggestion[]> {
+        const kpi = version.snapshot?.kpis[code];
+        const lines = customerLines.filter(line => line.metric === code);
+        if (!kpi || kpi.filters.length > 0) return [];
+        const window = lastMonthsWindow(todayIso(), SUGGESTION_MONTHS);
+        const verdict = planFactFilters(kpi, {}, 'orders', { ...window, members: {} });
+        if (!verdict.ok || verdict.plan.groupFilters.length > 0) return [];
+        const ids = [...new Set(lines.map(line => line.subjectId))];
+        const timeZone = businessTimeZone();
+        const windows = windowsByCustomer(openRows(pairs), window, timeZone);
+        const bounds = periodBounds(window.from, window.to, timeZone);
+        const read2 = async (mode: SplitMode): Promise<FactTable | null> => {
+            const table = await this.source.fetchSplit(
+                ctx,
+                mode,
+                bounds,
+                verdict.plan,
+                ids,
+                windows,
+                read,
+            );
+            return table && table.complete ? sumTables([table]) : null;
+        };
+        const movedFact = await read2('product');
+        const restFact = movedFact ? await read2('primary') : null;
+        if (!movedFact || !restFact) return [];
+        return lines.flatMap(line => {
+            const amount = suggestedAmount(
+                line.amount,
+                movedFact.values.get(line.subjectId) ?? 0,
+                restFact.values.get(line.subjectId) ?? 0,
+            );
+            return amount === null
+                ? []
+                : [
+                      {
+                          lineId: String(line.id),
+                          subjectId: line.subjectId,
+                          metric: code,
+                          previousAmount: line.amount,
+                          suggestedAmount: amount,
+                      },
+                  ];
+        });
+    }
+}

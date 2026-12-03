@@ -174,10 +174,10 @@ export class SalesPlanningResolver {
     @Allow(SUBMIT)
     async submitSalesPlanPart(
         @Ctx() ctx: RequestContext,
-        @Args() args: { anchorLineId: ID },
+        @Args() args: { anchorLineId: ID; acknowledgedRangeChanges?: string[] },
     ): Promise<SalesPlanPartDto> {
         const anchor = Number(args.anchorLineId);
-        await this.parts.submit(ctx, anchor);
+        await this.parts.submit(ctx, anchor, args.acknowledgedRangeChanges ?? []);
         return this.parts.partOf(ctx, anchor);
     }
 
@@ -266,9 +266,9 @@ export class SalesPlanningResolver {
     @Allow(SUBMIT)
     submitSalesPlanVersion(
         @Ctx() ctx: RequestContext,
-        @Args() args: { versionId: ID },
+        @Args() args: { versionId: ID; acknowledgedRangeChanges?: string[] },
     ): Promise<SalesPlanVersionDto> {
-        return this.write.submit(ctx, Number(args.versionId));
+        return this.write.submit(ctx, Number(args.versionId), args.acknowledgedRangeChanges ?? []);
     }
 
     @Mutation()

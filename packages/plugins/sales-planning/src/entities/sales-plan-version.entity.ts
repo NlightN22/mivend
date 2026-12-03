@@ -44,6 +44,10 @@ export class SalesPlanVersion extends UuidEntity {
     @Column({ type: 'varchar' })
     createdByAdministratorId!: string;
 
+    // Uuids of the territory range changes the author took into account when submitting this revision.
+    @Column({ type: 'jsonb', default: () => `'[]'` })
+    acknowledgedRangeChanges!: string[];
+
     @Column({ type: 'timestamp', nullable: true })
     submittedAt!: Date | null;
 
