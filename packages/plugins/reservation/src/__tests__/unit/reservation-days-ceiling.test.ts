@@ -2,7 +2,6 @@ import { describe, expect, it, vi } from 'vitest';
 import type { RequestContext } from '@vendure/core';
 
 import {
-    assertExtensionWithinCeiling,
     assertWithinCeiling,
     ceilingFor,
     clampToCeiling,
@@ -29,26 +28,18 @@ describe('ceilingFor', () => {
 describe('assertWithinCeiling', () => {
     const deferred = { terms: 'deferred', days: 14 } as const;
 
-    it('accepts the boundary and refuses one day over, naming the ceiling', () => {
+    it('accepts the boundary and refuses past the ceiling with a code the portal translates', () => {
         expect(() => assertWithinCeiling(14, deferred)).not.toThrow();
-        expect(() => assertWithinCeiling(15, deferred)).toThrow(
-            /deferred order cannot exceed 14 days/,
-        );
-    });
-});
-
-describe('assertExtensionWithinCeiling', () => {
-    const deferred = { terms: 'deferred', days: 14 } as const;
-
-    it('refuses past the ceiling with a code and a pointer to the approvals route', () => {
-        expect(() => assertExtensionWithinCeiling(14, deferred)).not.toThrow();
         try {
-            assertExtensionWithinCeiling(15, deferred);
+            assertWithinCeiling(15, deferred);
             expect.unreachable();
         } catch (error) {
             const e = error as { message: string; extensions: Record<string, unknown> };
-            expect(e.extensions).toMatchObject({ code: 'RESERVATION_CEILING_EXCEEDED' });
-            expect(e.message).toMatch(/cannot exceed 14 days/);
+            expect(e.extensions).toMatchObject({
+                code: 'RESERVATION_CEILING_EXCEEDED',
+                ceilingDays: 14,
+            });
+            expect(e.message).toMatch(/deferred order cannot exceed 14 days/);
         }
     });
 });

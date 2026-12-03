@@ -7,7 +7,6 @@ import { findBounded } from 'shared';
 import { Reservation } from './entities/reservation.entity';
 import { OrderPrepaidPortRegistry } from './order-prepaid.port';
 import {
-    assertExtensionWithinCeiling,
     assertWithinCeiling,
     ceilingFor,
     clampToCeiling,
@@ -55,7 +54,7 @@ export class ReservationDaysCeilingService {
             where: { orderId: String(orderId), status: 'active' },
         });
         for (const row of rows) {
-            assertExtensionWithinCeiling(
+            assertWithinCeiling(
                 totalDaysUntil(row.createdAt, row.expiresAt, additionalDays),
                 ceiling,
             );

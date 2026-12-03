@@ -34,7 +34,7 @@ The longest a reservation may last once it is confirmed depends on whether the o
 
 | Action | Check | Consequence |
 | --- | --- | --- |
-| `confirmOrder` (`manual`) | `assertReservable` in `ReservationService.reserveOrder`, under the `reserve-order:<id>` lock | `UserInputError` naming the ceiling; nothing reserved |
+| `confirmOrder` (`manual`) | `assertReservable` in `ReservationService.reserveOrder`, under the `reserve-order:<id>` lock | `RESERVATION_CEILING_EXCEEDED` (a GraphQL error code, the manager portal shows a ru/en text); nothing reserved |
 | Automatic reserve (`auto-trust-rule`, `auto-prepaid`) | `clampDays` in `reserveOrder`, same lock | The TTL is cut to the ceiling; the reserve is still made |
 | `external-approval`, `soft-hold` | None | Own duration |
 | `extendOrderReservation` | `assertExtendable` in `ReservationExtensionService`, under the lock, against the total from the original reservation (`expiresAt` + added days - `createdAt`, every active row) | `RESERVATION_CEILING_EXCEEDED` (a GraphQL error code); the manager portal shows a ru/en text that a longer extension needs an approval requested through the approvals service |

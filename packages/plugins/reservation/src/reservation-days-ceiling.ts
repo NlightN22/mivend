@@ -1,5 +1,4 @@
 import { GraphQLError } from 'graphql';
-import { UserInputError } from '@vendure/core';
 import {
     DEFAULT_DEFERRED_MAX_RESERVATION_DAYS,
     DEFAULT_PREPAYMENT_MAX_RESERVATION_DAYS,
@@ -33,16 +32,8 @@ export function ceilingFor(settings: CeilingSettings | null, prepaid: boolean): 
           };
 }
 
-export function assertWithinCeiling(totalDays: number, ceiling: ReservationCeiling): void {
-    if (totalDays > ceiling.days) {
-        throw new UserInputError(
-            `A reservation for a ${ceiling.terms} order cannot exceed ${ceiling.days} days (requested ${totalDays})`,
-        );
-    }
-}
-
 // The code lets the portal show the same text in both languages.
-export function assertExtensionWithinCeiling(totalDays: number, ceiling: ReservationCeiling): void {
+export function assertWithinCeiling(totalDays: number, ceiling: ReservationCeiling): void {
     if (totalDays > ceiling.days) {
         throw new GraphQLError(
             `A reservation for a ${ceiling.terms} order cannot exceed ${ceiling.days} days (requested ${totalDays}).`,
