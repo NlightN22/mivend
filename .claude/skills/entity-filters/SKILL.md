@@ -31,6 +31,8 @@ the field), `nullable: false`, `nullableLabelKey`, and, for `orderStatus` only, 
 | `product`, `manufacturer`, `warehouse` | analytics reports only, through `report: { lookup, groupsLookup }` | own | in, notIn (+ groups for product, manufacturer) |
 | `orderStatus` | enum: the list passes its fixed `options` | `state` | in, notIn |
 
+**Which key for which person** (a territory is `territoryHead` / `territoryAssignee`): "the manager of the counterparty" (the person responsible for the customer in the ERP) is `customerManager`, by ERP id; "the person who placed, owns the record" (a portal user) is `administrator`, by administrator id.
+
 `customerManager` is ONLY the counterparty's ERP manager. Portal staff (visibility grantee,
 order placedBy and assigned manager, approval requester, change author) is `administrator`.
 
