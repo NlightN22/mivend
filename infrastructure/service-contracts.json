@@ -2,7 +2,7 @@
     "search": {
         "probe": "openapi-path",
         "path": "/resolve-query",
-        "pinned": "e2e53c3d731720c5affce49c0ad8f7118e00b591d3770e880829c0e6de1e43ee"
+        "pinned": "09a248fe92fbeda47e34a155056009c7a2a6658f02db1096a60bda525ff2b7a8"
     },
     "analytics": { "probe": "git-tag", "pinned": "v0.11.0" },
     "work": {
