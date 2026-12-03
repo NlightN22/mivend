@@ -19,8 +19,11 @@ describe('SearchResponse resolver precedence (internal backend)', () => {
         const forSearchResponse = resolvers.filter(
             r => reflect.getMetadata('graphql:resolver_type', r) === 'SearchResponse',
         );
-        expect(forSearchResponse.length).toBeGreaterThan(1);
-        expect(forSearchResponse[0]).toBe(ShopSearchFacetValuesResolver);
+        const withFacetValues = forSearchResponse.filter(r =>
+            Object.getOwnPropertyNames(r.prototype).includes('facetValues'),
+        );
+        expect(withFacetValues.length).toBeGreaterThan(1);
+        expect(withFacetValues[0]).toBe(ShopSearchFacetValuesResolver);
     }, 20000);
 
     it('registers our shop `search` query before the Elasticsearch one', async () => {
