@@ -54,8 +54,8 @@ counterparty. Slices that overlap (brand and product group) are never summed as 
 
 ## KPIs and slice sets (#432)
 
-KPIs are data, not fixed measures; the owner defines them in settings (right `ManageSalesPlanKpis`: general director and superadmin; managers and heads
-only read KPI names and never choose brands or groups).
+KPIs are data, not fixed measures; the owner defines them in the Planning menu (KPIs, Slice sets; right `ManageSalesPlanKpis`: general director and superadmin). Every plan
+reader (`ReadSalesPlans`) sees the KPI list, the slice set list and their members read-only, and never changes or chooses them.
 
 - **Slice set**: a named list of members of one dimension (`brand` = manufacturer, `productGroup` = category collection, `customerGroup`
   = counterparty group, `priceType`, `organization`). A member has `validFrom`/`validTo`; both are whole months (first and last day), so a month has one
