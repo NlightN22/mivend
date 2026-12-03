@@ -29,7 +29,7 @@ partial view must say so (visible against total), as the manager card does.
 ## Orders report (#389)
 
 The first report, `orders`, reads order amounts from the analytics service over gRPC
-(`analytics.v1.OrderMetricsService/GetOrderTurnover`, contract v0.10.1, additive over v0.2.0). The data is order turnover taken from the
+(`analytics.v1.OrderMetricsService/GetOrderTurnover`, contract v0.12.1, additive over v0.2.0; `order_metrics.proto` is unchanged since v0.10.1). The data is order turnover taken from the
 integration service: the sum of order amounts, not sales documents; cancelled and deleted orders are not counted.
 
 - **One report, many places.** The table is one shared component with filters and a dimension (customer, order
@@ -96,6 +96,32 @@ integration service: the sum of order amounts, not sales documents; cancelled an
   the catalogs of that environment.
 - **Failure.** The report returns a state (`OK`, `NOT_CONFIGURED`, `TOO_LARGE`, `UNAVAILABLE`), never partial rows.
   A bad request is a user input error. The key never appears in logs or messages.
+
+## Slices by product range (contract v0.12.1)
+
+`analytics.v1.OrderSliceMetricsService/GetOrderTurnoverBySlices` returns order-line turnover per slice: customers (by id or
+counterparty group) x a product condition (products, manufacturers, manufacturer groups, categories; OR inside a list, AND
+between lists) or its complement (`negate_condition`) x a validity by order date. Rows are keyed by `(slice_id, period_start)`
+with `product_quantity`, `product_amount`, `lines_without_amount` and `order_count` (unset for a negated slice). The consumer's
+copy of the proto is `order-slices.proto.ts`; the client is `OrderSlicesClient` (same key file, address and credentials as
+the order client).
+
+`OrderSliceAnalyticsService.query` is the only entry point for other plugins:
+
+- **Scope.** The customer ids of every slice are intersected with the viewer's visible customers (as in the order report);
+  a slice left without customers is dropped and `limitedToVisibleCustomers` is set. Slices take ERP customer ids only: a
+  group-only slice cannot be cut to the viewer's scope, so it is not offered.
+- **Budgets.** At most 80 slices and 50,000 ids per call (the service allows 200 slices, 10,000 ids per list, 50,000 per
+  request, and answers `DEADLINE_EXCEEDED` after 25 s). A slice with more than 10,000 customers is split into disjoint
+  chunks and the rows are added back exactly (decimal strings, never floats). A condition list above 10,000 ids, or more
+  than 25 calls, answers `TOO_LARGE`; so does `RESOURCE_EXHAUSTED`. Calls run one after another; a failed call never
+  gives a partial total.
+- **Retry.** `ABORTED` (orders changed while a complement was calculated) is retried up to three attempts in all.
+- **States.** Same as the order report: `OK`, `NOT_CONFIGURED`, `TOO_LARGE`, `UNAVAILABLE`; `INVALID_ARGUMENT` is a user input error.
+- **Property conditions** (facet and characteristic filters) are not in the contract yet: ranges built from them reach
+  the service as the effective product ids of the territory range.
+
+The first consumer is the territory plan fact by product range (`docs/sales-planning.md`). No report page uses it yet.
 
 ## Sales report (#397)
 

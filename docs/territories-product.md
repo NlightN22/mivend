@@ -60,6 +60,11 @@ removes double counts. Example: a customer turnover of 1,000,000 with 200,000 in
 800,000 to the primary manager, 200,000 to the product one, 1,000,000 in total. Debt stays on the counterparty. Approved
 plans are not changed automatically when members or ranges change; the approved members and range are versioned.
 
+**Built (fact only).** `salesPlanFact` of a territory plan splits the customer fact by the ranges: a primary plan
+subtracts the lines in the ranges of the customer's product territories, a product plan counts only the lines in its own
+range, from the order lines of the analytics service (orders basis; `docs/sales-planning.md`, `docs/analytics.md`). The
+plan amounts are not split by range yet, and the sales (returns-netted) basis has no split.
+
 ## Life cycle and moves
 
 Members are kept continuously with a start and an optional end date. A new customer after plan approval is shown as

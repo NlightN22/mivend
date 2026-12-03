@@ -91,6 +91,7 @@ function make(setup: Setup = {}): {
             }),
         } as never,
         { fetch } as never,
+        { rangesFor: async () => null } as never,
     );
     return { service, fetch };
 }

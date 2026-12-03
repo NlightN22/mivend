@@ -14,9 +14,17 @@ import {
 } from './kpi-rules';
 import { mapLimit } from './map-limit';
 import { levelOf } from './line-scope';
-import { factOfLines, outsideOfLines, sumTables, type FactTable } from './sales-plan-fact-calc';
+import {
+    factOfLines,
+    outsideOfLines,
+    overlaySplit,
+    sumTables,
+    type FactTable,
+} from './sales-plan-fact-calc';
 import { SalesPlanLinesService } from './sales-plan-lines.service';
 import { businessTimeZone, periodBounds } from './sales-plan-period';
+import { TerritoryRangeRowsService } from './territory-range-rows.service';
+import { windowsByCustomer } from './territory-range-split';
 import type { PlanBasis } from './types';
 
 export interface SalesPlanFactRowDto {
@@ -27,7 +35,7 @@ export interface SalesPlanFactRowDto {
     gap: number | null;
     // Territory plans: the assignee's turnover outside the territory members; null elsewhere or when unknown.
     outsideFact: number | null;
-    // Why there is no figure: unsupported filter, empty slice set, no fact source, no analytics right or analytics unavailable.
+    // Why there is no figure: unsupported filter or split, empty slice set, no fact source, no analytics right or analytics unavailable.
     unavailableReason: string | null;
     computedAt: Date;
 }
@@ -45,6 +53,7 @@ export class SalesPlanFactService {
         private readonly connection: TransactionalConnection,
         private readonly lines: SalesPlanLinesService,
         private readonly source: KpiFactSourceService,
+        private readonly ranges: TerritoryRangeRowsService,
     ) {}
 
     async fact(
@@ -130,20 +139,39 @@ export class SalesPlanFactService {
             plans.push({ segment, filters: verdict.plan });
         }
         const territory = (plan.territoryId ?? null) !== null;
+        const customerIds = [
+            ...new Set(kpiLines.filter(l => l.kind === 'customer').map(l => l.subjectId)),
+        ];
+        const split = territory
+            ? await this.ranges.rangesFor(ctx, plan.territoryId as number, customerIds, {
+                  from: plan.periodStart,
+                  to: plan.periodEnd,
+              })
+            : null;
+        if (split && version.basis !== 'orders') return none('unsupported split');
+        if (split && plans.some(p => p.filters.groupFilters.length > 0))
+            return none('unsupported filter');
         const currencies = new Set<string>();
         const table = async (by: 'manager' | 'customer'): Promise<FactTable | null> => {
             const tables = await mapLimit(
-                plans.map(
-                    ({ segment, filters }) =>
-                        () =>
-                            this.source.fetch(
-                                ctx,
-                                version.basis,
-                                by,
-                                periodBounds(segment.from, segment.to, timeZone),
-                                filters,
-                            ),
-                ),
+                plans.map(({ segment, filters }) => async () => {
+                    const bounds = periodBounds(segment.from, segment.to, timeZone);
+                    const productPlan = split?.mode === 'product';
+                    const base =
+                        by === 'customer' && productPlan
+                            ? null
+                            : await this.source.fetch(ctx, version.basis, by, bounds, filters);
+                    if (by !== 'customer' || !split) return base;
+                    const part = await this.source.fetchSplit(
+                        ctx,
+                        split.mode,
+                        bounds,
+                        filters,
+                        windowsByCustomer(split.rows, segment, timeZone),
+                    );
+                    if (part?.currency) currencies.add(part.currency);
+                    return part ? overlaySplit(base, part, productPlan) : null;
+                }),
                 FACT_CONCURRENCY,
             );
             for (const entry of tables) if (entry?.currency) currencies.add(entry.currency);

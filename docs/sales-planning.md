@@ -102,7 +102,7 @@ A plan can belong to one territory (`docs/territories.md`): `createSalesPlan(ter
 creation, the creator by default) is the plan owner and author and the head line of the tree. The tree of a territory plan is the documented one: department,
 then the head, then the manager (the assignee), then customers (the members); every other rule of the tree is unchanged. The fact is counted by the territory
 members: a customer line reads its own figure, the manager line is the sum of its customer lines, the head line the sum of its managers, the department the sum
-of its heads; the assignee's turnover outside the members is shown separately (`SalesPlanFactRow.outsideFact`).
+of its heads; the assignee's turnover outside the members is shown separately (`SalesPlanFactRow.outsideFact`). The fact is split by product range, see "Fact and plan against fact".
 
 - **Lines are created with the plan**, per frozen KPI, all at zero: the department line, the head line (the ERP user id of the territory head), the manager line of the assignee on the **period start**
   (`subjectId` = the assignee's ERP user id), and one customer line per member on that date (counterparty ERP ids).
@@ -224,6 +224,25 @@ names the analytics measure (`turnover`), null means none (gross profit). The pe
 business time zone. A figure is `null`, never zero, when the service does not answer, when the caller lacks
 `ReadAnalytics`, and when the answer is limited to the caller's analytics scope and does not contain the key. Only the
 caller's visible lines get a row. `gap` is fact minus plan.
+
+**Fact by product range (territory plans, orders basis).** A territory plan counts a customer line over order lines split by
+the product ranges of product territories (`docs/territories-product.md`, "Plans and facts"), through the analytics slices
+call (`docs/analytics.md`). For a primary territory plan the customer's figure is all its lines minus the lines in the
+ranges of its product territories in the same channel; for a product territory plan it is the lines in the territory's own
+range. The ranges are read from `territory_counterparty_product` (member periods crossed with range periods, ERP product
+ids), cut by each fact segment. One slice per customer is sent (the call answers per slice, so a customer line cannot
+share a slice with other customers, so customers with identical ranges are not merged).
+Manager, head and department lines still sum their customer lines, and `outsideFact` is unchanged.
+
+- A territory whose members have no range inside the period takes the old path with no extra call: the result is the same.
+- The split figure is line amounts, the plain customer figure is the order header turnover unless the KPI has a product
+  or brand filter (line mode); a primary plan with some customers split and some not mixes the two bases.
+- The KPI's brand and organization filters go into every slice; a KPI with a product category or customer group filter
+  answers `unsupported filter` for a split plan.
+- Basis `sales` (returns netted) is not in the slices call: a split territory plan on that basis answers
+  `unsupported split`, never a number that double counts.
+- A viewer limited to some customers gets no figure for a split customer the analytics scope hides (never zero).
+- Not built: the plans themselves are not split by range (a plan amount stays one per member line); only the fact is.
 
 ## Stages
 

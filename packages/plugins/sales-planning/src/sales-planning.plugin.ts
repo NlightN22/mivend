@@ -21,6 +21,7 @@ import { SalesPlanSubjectsService } from './sales-plan-subjects.service';
 import { SalesPlanDepartmentsService } from './sales-plan-departments.service';
 import { SalesPlanLineWriterService } from './sales-plan-line-writer.service';
 import { KpiFactSourceService } from './kpi-fact-source.service';
+import { TerritoryRangeRowsService } from './territory-range-rows.service';
 import { SalesPlanVersionKpisService } from './sales-plan-version-kpis.service';
 import { SalesPlanKpiFreezeService } from './sales-plan-kpi-freeze.service';
 import { SalesPlanTerritoryService } from './sales-plan-territory.service';
@@ -69,6 +70,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         SalesPlanWriteService,
         SalesPlanFactService,
         KpiFactSourceService,
+        TerritoryRangeRowsService,
         SalesPlanKpiService,
         SalesPlanKpiFreezeService,
         SalesPlanTerritoryService,
