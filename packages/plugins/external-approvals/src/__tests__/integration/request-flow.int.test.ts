@@ -499,7 +499,7 @@ describe('placement trigger SQL and sweep', () => {
                 required: true,
                 orderId: id,
                 approvalState: 'NOT_REQUIRED',
-                facts: { ...creditFacts, orderUuid: uuid },
+                facts: { ...creditFacts, orderUuid: uuid, overdueDays: 0 },
             }),
         };
         const guard = new OrderCreditGuardService(connection as never, sameFacts as never);
