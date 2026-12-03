@@ -216,3 +216,11 @@ The account menu group "Documents" has exactly one page per document kind: profo
 behind the sidebar, the account dropdown and the mobile More sheet. Documents of any other type have
 no storefront page by design. The old `/documents` route only redirects to `/returns`, and the
 dashboard documents blocks show returns only.
+
+## Analytics report links
+
+The order and sales reports (`/analytics/orders`, `/analytics/sales`) keep their filters in the URL query, which wins
+over defaults on load: `from`, `to` (ISO dates), `granularity`, `dimension`, `mainManager=1`, and `conditions`
+(the filter builder text, `column:operator:value;...`). Link shortcuts, added as "is one of" conditions:
+`customers`, `brands`, `products` (comma-separated, each percent-encoded). The values are the NAMES the pickers use
+(the server resolves a name inside the viewer's scope), not ERP ids; `brands` and `products` exist on the order report only.

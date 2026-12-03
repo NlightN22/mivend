@@ -15,7 +15,8 @@ import {
     type SalesAnalyticsRow,
     type SalesDimension,
 } from '../api/salesAnalytics';
-import { useUrlSyncedState } from './useUrlSyncedState';
+import { urlConditionColumns } from '../api/analyticsUrlColumns';
+import { useAnalyticsUrlFilters } from './useAnalyticsUrlFilters';
 
 export interface SalesAnalyticsFilters {
     [key: string]: string;
@@ -57,9 +58,13 @@ export function useSalesAnalytics(urlPrefix = ''): UseSalesAnalytics {
     const correctionsWithoutEffect = ref(0);
     const unresolvedCurrencies = ref<string[]>([]);
     const failed = ref(false);
-    const page = ref(1);
-    const urlState = useUrlSyncedState(defaults, urlPrefix);
-    urlState.fromQuery(filters.value, page);
+    useAnalyticsUrlFilters({
+        filters,
+        conditions,
+        mainManagerOnly,
+        columns: urlConditionColumns(SALES_FILTER_KEYS, 'sales', SALES_GROUP_KEYS, false),
+        prefix: urlPrefix,
+    });
 
     const periodValid = computed(() => isValidPeriod(filters.value));
     const { loading, run } = useLatestRequest(
@@ -92,7 +97,6 @@ export function useSalesAnalytics(urlPrefix = ''): UseSalesAnalytics {
     watch(
         filters,
         () => {
-            urlState.toQuery(filters.value, page);
             void reload();
         },
         { deep: true },

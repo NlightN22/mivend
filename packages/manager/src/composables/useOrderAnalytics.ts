@@ -13,7 +13,9 @@ import {
 import { conditionsToEntityFilters, conditionsToGroupFilters } from '../api/orderAnalyticsFilter';
 import { conditionsToValueFilters } from '../api/orderAnalyticsValueFilter';
 import { isValidPeriod } from '../api/orderAnalyticsPeriod';
-import { useUrlSyncedState } from './useUrlSyncedState';
+import { urlConditionColumns } from '../api/analyticsUrlColumns';
+import { ENTITY_FILTER_KEYS, ORDER_GROUP_KEYS } from '../api/orderAnalyticsFilter';
+import { useAnalyticsUrlFilters } from './useAnalyticsUrlFilters';
 
 export interface OrderAnalyticsFilters {
     [key: string]: string;
@@ -57,9 +59,13 @@ export function useOrderAnalytics(options: {
     const state = ref<OrderAnalyticsState>('OK');
     const limited = ref(false);
     const failed = ref(false);
-    const page = ref(1);
-    const urlState = useUrlSyncedState(defaults, options.urlPrefix ?? '');
-    urlState.fromQuery(filters.value, page);
+    useAnalyticsUrlFilters({
+        filters,
+        conditions,
+        mainManagerOnly,
+        columns: urlConditionColumns(ENTITY_FILTER_KEYS, 'orders', ORDER_GROUP_KEYS, true),
+        prefix: options.urlPrefix,
+    });
 
     const periodValid = computed(() => isValidPeriod(filters.value));
     const { loading, run } = useLatestRequest(
@@ -93,7 +99,6 @@ export function useOrderAnalytics(options: {
     watch(
         filters,
         () => {
-            urlState.toQuery(filters.value, page);
             void reload();
         },
         { deep: true },
