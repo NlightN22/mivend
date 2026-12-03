@@ -179,7 +179,7 @@ export default {
     },
     uncovered: {
         title: 'Products without a territory',
-        hint: 'Customers of the watched groups and the controlled products no product territory of their channel serves.',
+        hint: 'Customers of the watched groups and the controlled products no product territory of their channel serves. A customer in two channels is counted in each of them.',
         cards: {
             products: 'Controlled products',
             pairs: 'Uncovered pairs',
