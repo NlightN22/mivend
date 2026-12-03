@@ -210,6 +210,7 @@ export type Channel = Node & {
     updatedAt: Scalars['DateTime']['output'];
 };
 
+/** Typed characteristic condition: text needs contains, number min and/or max, boolean value; exact values stay facetValueIds. */
 export type CharacteristicFilterInput = {
     contains?: InputMaybe<Scalars['String']['input']>;
     key: Scalars['String']['input'];
@@ -4166,6 +4167,7 @@ export type RoleList = PaginatedList & {
 export type SearchCapabilities = {
     priceRange: Scalars['Boolean']['output'];
     sortKeys: Array<Scalars['String']['output']>;
+    /** False on the internal backend, which accepts and ignores characteristicFilters. */
     typedCharacteristicFilters: Scalars['Boolean']['output'];
 };
 
