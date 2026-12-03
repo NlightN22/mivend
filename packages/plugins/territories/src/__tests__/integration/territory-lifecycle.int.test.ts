@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { EntityNotFoundError } from '@vendure/core';
 import { dropTestSchema } from 'shared';
 
 import { Territory } from '../../entities/territory.entity';
@@ -10,7 +11,7 @@ let f: Fixture;
 let territory: number;
 
 beforeAll(async () => {
-    f = await createFixture('territories_lifecycle');
+    f = await createFixture('territories_lifecycle', { journal: true });
 });
 
 beforeEach(async () => {
@@ -86,7 +87,9 @@ describe('composition of a deleted territory', () => {
     it('is refused, so a plan cannot be composed under a territory deleted while it waited', async () => {
         const id = Number((await f.territory('gone', 'dept-1', 'b2b')).id);
         await f.lifecycle.remove(f.ctx, id);
-        await expect(f.composition.on(f.ctx, id, '2026-01-01')).rejects.toThrow(/Territory/);
+        await expect(f.composition.on(f.ctx, id, '2026-01-01')).rejects.toBeInstanceOf(
+            EntityNotFoundError,
+        );
     });
 });
 

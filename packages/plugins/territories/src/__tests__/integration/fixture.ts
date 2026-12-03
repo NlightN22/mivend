@@ -159,7 +159,10 @@ async function installExtension(): Promise<void> {
     }
 }
 
-export async function createFixture(tag: string): Promise<Fixture> {
+export async function createFixture(
+    tag: string,
+    options: { journal?: boolean } = {},
+): Promise<Fixture> {
     const { schema, extra } = testSchemaOptions(tag);
     setEntityIdStrategy(new AutoIncrementIdStrategy(), ENTITIES);
     await createTestSchema(schema);
@@ -170,7 +173,7 @@ export async function createFixture(tag: string): Promise<Fixture> {
         schema,
         extra,
         entities: ENTITIES,
-        subscribers: [ChangeJournalSubscriber],
+        subscribers: options.journal ? [ChangeJournalSubscriber] : [],
         synchronize: true,
     });
     await dataSource.initialize();
