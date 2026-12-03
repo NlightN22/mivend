@@ -2,8 +2,8 @@
     "$schema": "http://json-schema.org/draft-07/schema#",
     "$id": "approval-request.schema.json",
     "x-source-contract": {
-        "file": "contracts/openapi/work-api.v1.yaml at Work main (contract 2.0.0, merge ca227a5)",
-        "sha256": "7e4edfee03091a23c48a09170ddbee422c2ecf84bdb7212c5239fbc28f568181"
+        "file": "contracts/openapi/work-api.v1.yaml at Work main (contract 2.1.0, commit fe7ea79)",
+        "sha256": "8421b191ec58cf55545d4fabf2c42f253e48933a227201dc26bfccc469f27b9f"
     },
     "title": "ApprovalRequestContract",
     "description": "Every bound the approvals service enforces on a request body (sizes, lengths, enums, signs, required parts per approval type). Cross-field rules live in request-cross-rules.ts. Update both only after the published contract changes.",
@@ -317,7 +317,7 @@
             "else": { "required": ["floorPrice"] }
         },
         "clientPurchases": {
-            "description": "Ahead of the published contract: not in contract 2.0.0, added by agreement with the approvals service owner; sent only because the service ignores unknown properties.",
+            "description": "Optional sales facts, defined in contract 2.1.0.",
             "type": "object",
             "required": ["periods"],
             "additionalProperties": false,

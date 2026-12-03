@@ -53,7 +53,7 @@ is overdue, never above `currentDebt`), a non-empty `counterparty.name` (legal n
 (from the line's reference price, never below 0, 0 when the reference is unknown); `territory.transfer` carries
 `counterpartiesCount` equal to the list size. The floor request reads the order once more (reference price via `LineDiscountService`); that runs in the order-placed subscriber and the ERP-submit guard, not in the checkout request. A body with an empty name or order number is not thrown on: it fails the schema at send time and ends as a `rejected-body` request. `discountLimitPercent` is never sent. `discount.above-limit` lines have no
 product name field in the published contract, so none is sent. `credit.term-extension` sends no `documentNumber`: the
-extension request has no human number. The request schema pins contract 2.0.0 (see `x-source-contract`).
+extension request has no human number. The request schema pins the released contract (see `x-source-contract`, now 2.1.0).
 
 ## Body facts
 
@@ -172,8 +172,8 @@ in price-entry: the floor and purchase price are computed server side, ERP-origi
   sent together in one request: a `below-floor` line carries `floorPrice`, a `no-floor` line carries none (the service
   refuses one that does) and always goes to the purchaser step, which decides the price. The multiplier never leaves Mivend,
   and `participants.purchaseResponsible` is omitted because the product master carries no purchase responsible.
-- Client purchase facts (#455), optional and ahead of the published contract (2.0.0 does not define them; Work confirmed by a test that unknown
-  properties are ignored (201), and our pinned request schema carries them as optional extras). `clientPurchases`
+- Client purchase facts (#455), optional and defined in the published contract from 2.1.0 (Work validates codes, ranges and the client link host, and
+  shows a "sales facts" block on the card). `clientPurchases`
   holds `clientUrl` (manager portal client card) and `periods[]` of `code` (`30d`, `6m`), `from`, `to` (ISO dates, `to`
   exclusive = the start of the day after the request date, UTC; `from` = `to` minus 30 days or 6 months), `amount` and
   `ordersCount`. `amount` is the analytics service's net sales of the client in RUB (sales minus returns plus
