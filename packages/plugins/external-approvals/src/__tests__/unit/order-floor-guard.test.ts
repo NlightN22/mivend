@@ -52,6 +52,23 @@ describe('OrderFloorGuardService', () => {
         expect(await guard(request()).blocksSend(ctx, 7)).toBe(false);
     });
 
+    it('still settles on a stored hash of a body without turnover links', async () => {
+        const withUrl = { sourceId: 'mivend', managerPublicUrl: 'https://manager.example.com' };
+        const { turnoverClientUrl, ...legacy } = buildFloorRequestBody(floorFacts, 0, withUrl);
+        expect(turnoverClientUrl).toBeDefined();
+        const stored = bodyHash(legacy);
+        latest = [{ bodyHash: stored, status: 'accepted', outcome: 'approved' }];
+        const g = new OrderFloorGuardService(
+            {} as never,
+            { load: async () => request() } as never,
+            {
+                instanceType: 'central',
+                ...withUrl,
+            },
+        );
+        expect(await g.blocksSend(ctx, 7)).toBe(false);
+    });
+
     it('blocks again when the price changed after the approval', async () => {
         latest = [{ bodyHash: 'older-body', status: 'accepted', outcome: 'approved' }];
         expect(await guard(request()).blocksSend(ctx, 7)).toBe(true);

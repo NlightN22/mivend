@@ -9,6 +9,7 @@ export interface FloorLineFacts {
     floorPrice: number | null;
     purchasePrice: number | null;
     manufacturerName?: string | null;
+    translatedName?: string | null;
     purchases?: LinePurchaseFact[];
 }
 

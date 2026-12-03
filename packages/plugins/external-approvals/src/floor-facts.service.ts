@@ -76,6 +76,7 @@ export class FloorFactsService {
             ...l,
             productId: products.get(l.productVariantId)?.externalId ?? null,
             productName: products.get(l.productVariantId)?.name ?? l.sku,
+            translatedName: products.get(l.productVariantId)?.name ?? null,
             manufacturerName: products.get(l.productVariantId)?.manufacturerName ?? null,
         }));
         const plan = planFloorRequest(withProduct);
@@ -121,6 +122,7 @@ export class FloorFactsService {
                     floorPrice: l.floorPrice,
                     purchasePrice: l.purchasePrice,
                     manufacturerName: l.manufacturerName,
+                    translatedName: l.translatedName,
                 })),
             },
         };

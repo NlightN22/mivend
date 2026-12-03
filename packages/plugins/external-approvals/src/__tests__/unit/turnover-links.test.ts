@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { approvalBodyViolations } from '../../request-contract/request-contract';
 import { buildCreditRequestBody } from '../../credit-request-body';
 import { creditFacts } from '../fixtures/credit-facts';
+import { bodyHash } from '../../canonical-json';
 import { buildFloorRequestBody } from '../../floor-request-body';
 import { buildTurnoverLinks } from '../../turnover-links';
 import { bodyOptions } from '../fixtures/credit-facts';
@@ -50,7 +51,16 @@ describe('buildTurnoverLinks', () => {
 describe('floor request body turnover links', () => {
     it('carries the links of the floor kind', () => {
         const body = buildFloorRequestBody(
-            { ...floorFacts, lines: [{ ...floorFacts.lines[0], manufacturerName: 'Brand A' }] },
+            {
+                ...floorFacts,
+                lines: [
+                    {
+                        ...floorFacts.lines[0],
+                        manufacturerName: 'Brand A',
+                        translatedName: 'Product 1',
+                    },
+                ],
+            },
             1,
             bodyOptions,
         );
@@ -66,5 +76,33 @@ describe('floor request body turnover links', () => {
         expect(credit).not.toHaveProperty('turnoverClientUrl');
         const foreign = { ...credit, turnoverClientUrl: `${base}/analytics/orders` };
         expect(approvalBodyViolations(foreign)).not.toEqual([]);
+    });
+
+    it('leaves the position link out when the line has no translated name', () => {
+        const body = buildFloorRequestBody(floorFacts, 1, bodyOptions);
+        expect(body.turnoverPositionUrl).toBeUndefined();
+    });
+
+    it('uses the counterparty name from the facts, which the customer filter resolves by exact name', () => {
+        const body = buildFloorRequestBody(
+            { ...floorFacts, counterpartyName: 'Customer 123 LLC' },
+            1,
+            bodyOptions,
+        );
+        expect(new URL(body.turnoverClientUrl as string).searchParams.getAll('customers')).toEqual([
+            'Customer 123 LLC',
+        ]);
+    });
+
+    it('keeps the body hash equal with and without the turnover links', () => {
+        const withLinks = buildFloorRequestBody(floorFacts, 1, bodyOptions);
+        const { turnoverClientUrl, turnoverBrandUrl, turnoverPositionUrl, ...without } = {
+            ...withLinks,
+            turnoverBrandUrl: 'https://manager.example.com/b',
+            turnoverPositionUrl: 'https://manager.example.com/p',
+        };
+        expect([turnoverClientUrl, turnoverBrandUrl, turnoverPositionUrl]).not.toContain(undefined);
+        expect(withLinks.turnoverClientUrl).toBeDefined();
+        expect(bodyHash(withLinks)).toBe(bodyHash(without));
     });
 });

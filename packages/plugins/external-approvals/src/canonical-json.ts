@@ -19,6 +19,9 @@ function stableSubset(body: unknown): unknown {
     const copy: Body = { ...(body as Body) };
     delete copy.documentNumber;
     delete copy.clientPurchases;
+    delete copy.turnoverClientUrl;
+    delete copy.turnoverBrandUrl;
+    delete copy.turnoverPositionUrl;
     if (Array.isArray(copy.lines)) {
         copy.lines = copy.lines.map((line: unknown) => {
             if (typeof line !== 'object' || line === null) return line;

@@ -79,7 +79,7 @@ export function buildFloorRequestBody(
         ...buildTurnoverLinks(options.managerPublicUrl, {
             customer: facts.counterpartyName,
             brands: facts.lines.map(l => l.manufacturerName),
-            products: facts.lines.map(l => l.productName),
+            products: facts.lines.map(l => l.translatedName ?? ''),
         }),
         ...(facts.clientPurchases && { clientPurchases: facts.clientPurchases }),
         lines: facts.lines.map(l => ({
