@@ -2744,21 +2744,6 @@ export type DiscountGrantRequestResult = {
     status: Scalars['String']['output'];
 };
 
-export type DiscountLimit = {
-    administratorId: Scalars['ID']['output'];
-    maxDiscountPercent: Scalars['Float']['output'];
-    /** all, manufacturer or category. */
-    scopeKind: Scalars['String']['output'];
-    /** Empty for all products, else a manufacturer or category ERP id. */
-    scopeRef: Scalars['String']['output'];
-    uuid: Scalars['String']['output'];
-};
-
-export type DiscountLimitScopeOption = {
-    name: Scalars['String']['output'];
-    ref: Scalars['String']['output'];
-};
-
 /** take defaults to 50 and is capped at 200. */
 export type DiscountListOptions = {
     skip?: InputMaybe<Scalars['Int']['input']>;
@@ -5166,7 +5151,6 @@ export type Mutation = {
     decideApprovalRequest: ApprovalRequest;
     decideCreditTermRequest: ApprovalRequest;
     decideDiscountGrantRequest: ApprovalRequest;
-    decidePriceAdjustmentRequest: ApprovalRequest;
     /** Delete an Administrator */
     deleteAdministrator: DeletionResponse;
     /** Delete multiple Administrators */
@@ -5330,7 +5314,6 @@ export type Mutation = {
     removeCouponCodeFromDraftOrder: Maybe<Order>;
     /** Remove Customers from a CustomerGroup */
     removeCustomersFromGroup: CustomerGroup;
-    removeDiscountLimit: Scalars['Boolean']['output'];
     /** Remove an OrderLine from the draft Order */
     removeDraftOrderLine: RemoveOrderItemsResult;
     /** Removes Facets from the specified Channel */
@@ -5417,7 +5400,6 @@ export type Mutation = {
     setCustomerForDraftOrder: SetCustomerForDraftOrderResult;
     setDefaultBranch: Branch;
     setDepartmentBranch: Scalars['Boolean']['output'];
-    setDiscountLimit: DiscountLimit;
     /** Sets the billing address for a draft Order */
     setDraftOrderBillingAddress: Order;
     /** Allows any custom fields to be set for the active order */
@@ -5965,12 +5947,6 @@ export type MutationDecideDiscountGrantRequestArgs = {
     requestId: Scalars['ID']['input'];
 };
 
-export type MutationDecidePriceAdjustmentRequestArgs = {
-    comment?: InputMaybe<Scalars['String']['input']>;
-    decision: Scalars['String']['input'];
-    requestId: Scalars['ID']['input'];
-};
-
 export type MutationDeleteAdministratorArgs = {
     id: Scalars['ID']['input'];
 };
@@ -6359,12 +6335,6 @@ export type MutationRemoveCustomersFromGroupArgs = {
     customerIds: Array<Scalars['ID']['input']>;
 };
 
-export type MutationRemoveDiscountLimitArgs = {
-    administratorId: Scalars['ID']['input'];
-    scopeKind: Scalars['String']['input'];
-    scopeRef?: InputMaybe<Scalars['String']['input']>;
-};
-
 export type MutationRemoveDraftOrderLineArgs = {
     orderId: Scalars['ID']['input'];
     orderLineId: Scalars['ID']['input'];
@@ -6606,13 +6576,6 @@ export type MutationSetDefaultBranchArgs = {
 export type MutationSetDepartmentBranchArgs = {
     branchId: Scalars['String']['input'];
     departmentErpId: Scalars['String']['input'];
-};
-
-export type MutationSetDiscountLimitArgs = {
-    administratorId: Scalars['ID']['input'];
-    maxDiscountPercent: Scalars['Float']['input'];
-    scopeKind: Scalars['String']['input'];
-    scopeRef?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type MutationSetDraftOrderBillingAddressArgs = {
@@ -7756,14 +7719,9 @@ export type OrderLineCustomFieldsInput = {
     organizationId?: InputMaybe<Scalars['Int']['input']>;
 };
 
-/**
- * The current admin's ceiling for one order line; no row of theirs is a 0% ceiling.
- * A null ceiling means the limit does not judge the line (a purely automatic discount).
- * The discount percent is measured from the line's price without any manual or order-dependent discount.
- */
-export type OrderLineDiscountLimit = {
+/** The discount of one order line in percent of the customer's price without any manual or order-dependent discount. */
+export type OrderLineDiscount = {
     discountPercent: Maybe<Scalars['Float']['output']>;
-    maxDiscountPercent: Maybe<Scalars['Float']['output']>;
     orderLineId: Scalars['ID']['output'];
 };
 
@@ -8091,25 +8049,6 @@ export type OrderTaxSummary = {
 };
 
 export type OrderType = 'Aggregate' | 'Regular' | 'Seller';
-
-export type OrdersAttention = {
-    both: OrdersAttentionCount;
-    overdueRows: OrderList;
-    pendingPriceAdjustmentOrderIds: Array<Scalars['String']['output']>;
-    waiting: OrderList;
-};
-
-export type OrdersAttentionOverdueRowsArgs = {
-    options?: InputMaybe<OrderListOptions>;
-};
-
-export type OrdersAttentionWaitingArgs = {
-    options?: InputMaybe<OrderListOptions>;
-};
-
-export type OrdersAttentionCount = {
-    totalItems: Scalars['Int']['output'];
-};
 
 export type OrganizationRequisites = {
     createdAt: Scalars['DateTime']['output'];
@@ -8439,7 +8378,7 @@ export type PaymentStateTransitionError = ErrorResult & {
 export type Permission =
     /** Adjust an order line price directly, as long as it stays at/above the floor price (layer 5 gate) */
     | 'AdjustPriceWithinLimit'
-    /** Decide a step of a priceAdjustmentApproval or discountGrantApproval chain (layer 5) */
+    /** Decide a step of a discountGrantApproval chain (layer 5) */
     | 'ApproveDiscountRequest'
     /** Decide a step of a securityLimitApproval chain (layer 5) */
     | 'ApproveSecurityLimit'
@@ -8563,8 +8502,6 @@ export type Permission =
     | 'ManageCounterpartyPortalAccess'
     /** Add/remove CounterpartyTeamMember rows (backup/observer) for a counterparty — same department/all scoping as ReassignCounterpartyManager, but for the additional team beyond the Owner */
     | 'ManageCounterpartyTeam'
-    /** Set the maximum order line discount per employee and product scope (layer 5) */
-    | 'ManageDiscountLimits'
     /** Read reconciliation discrepancies against Integration Service and manually trigger a re-check (issue #84) */
     | 'ManageErpIntegration'
     /** Maintain the directory of sales channels in system settings: create, rename, activate and deactivate (#433) */
@@ -9862,9 +9799,6 @@ export type Query = {
     departments: Array<Department>;
     discountFacetOptions: Array<DiscountFacetOption>;
     discountGrantsForCounterparty: DiscountGrantForCustomerList;
-    /** Selectable manufacturers or categories for a limit row; refs looks up names of known ids. */
-    discountLimitScopeOptions: Array<DiscountLimitScopeOption>;
-    discountLimits: Array<DiscountLimit>;
     discountRegistryPage: DiscountRegistryEntryList;
     discountRules: DiscountRuleList;
     discountSetupCounts: DiscountSetupCounts;
@@ -9960,7 +9894,7 @@ export type Query = {
     orderContracts: Array<OrderContractOption>;
     /** Stock that applies to each line, per warehouse and per organization (#233). Needs ReadOrder. */
     orderLineAvailability: Array<OrderLineAvailability>;
-    orderLineDiscountLimits: Array<OrderLineDiscountLimit>;
+    orderLineDiscounts: Array<OrderLineDiscount>;
     /** Price (for the given quantity, default 1) and stock of an article for this order's customer, refused like addOrderLineBySku. Needs ConfirmOrder and order visibility. */
     orderLineQuote: OrderLineQuote;
     /** Demand cut from the order by 'cut to available stock' (#233). Needs ReadOrder and order visibility. */
@@ -9975,8 +9909,6 @@ export type Query = {
     orderRetroBonus: OrderRetroBonus;
     orderStatuses: Array<OrderStatusInfo>;
     orders: OrderList;
-    /** Orders needing attention in one request: pending price adjustment (waiting), overdue shipment (overdueRows) and their intersection (both) */
-    ordersAttention: OrdersAttention;
     organizationRequisites: Array<OrganizationRequisites>;
     /** One payment card by id, scoped like visiblePayments; a foreign, unknown or malformed id is null. */
     payment: Maybe<PaymentCard>;
@@ -9989,7 +9921,6 @@ export type Query = {
     /** Seed-script idempotency helper only — see seed-payment-refunds.mjs. */
     paymentRefundExists: Scalars['Boolean']['output'];
     pendingErpUsers: ErpUserList;
-    pendingPriceAdjustmentOrderIds: Array<Scalars['String']['output']>;
     pendingSearchIndexUpdates: Scalars['Int']['output'];
     pendingTradingPointChanges: Array<TradingPointChange>;
     portalUsers: AdministratorList;
@@ -10010,7 +9941,6 @@ export type Query = {
     previewTerritoryProductList: TerritoryProductList;
     /** Counts and conflicts of a rule set without saving anything (EditTerritories). */
     previewTerritoryProductRules: TerritoryProductRulesPreview;
-    priceAdjustmentRequestsForOrder: Array<ApprovalRequest>;
     priceEntriesForVariants: Array<VariantPriceEntry>;
     priceTypeCodes: Array<Scalars['String']['output']>;
     /** Counterparties of the caller's scope whose price type cannot be resolved from the main contract (#192). */
@@ -10424,16 +10354,6 @@ export type QueryDiscountGrantsForCounterpartyArgs = {
     options?: InputMaybe<DiscountGrantForCustomerListOptions>;
 };
 
-export type QueryDiscountLimitScopeOptionsArgs = {
-    refs?: InputMaybe<Array<Scalars['String']['input']>>;
-    scopeKind: Scalars['String']['input'];
-    search?: InputMaybe<Scalars['String']['input']>;
-};
-
-export type QueryDiscountLimitsArgs = {
-    administratorId?: InputMaybe<Scalars['ID']['input']>;
-};
-
 export type QueryDiscountRegistryPageArgs = {
     options?: InputMaybe<DiscountRegistryListOptions>;
 };
@@ -10649,7 +10569,7 @@ export type QueryOrderLineAvailabilityArgs = {
     orderId: Scalars['ID']['input'];
 };
 
-export type QueryOrderLineDiscountLimitsArgs = {
+export type QueryOrderLineDiscountsArgs = {
     orderId: Scalars['ID']['input'];
 };
 
@@ -10689,10 +10609,6 @@ export type QueryOrderRetroBonusArgs = {
 
 export type QueryOrdersArgs = {
     options?: InputMaybe<OrderListOptions>;
-};
-
-export type QueryOrdersAttentionArgs = {
-    overdueBefore: Scalars['DateTime']['input'];
 };
 
 export type QueryPaymentArgs = {
@@ -10783,10 +10699,6 @@ export type QueryPreviewTerritoryProductRulesArgs = {
     rules: Array<TerritoryProductRuleInput>;
     territoryId: Scalars['ID']['input'];
     validFrom?: InputMaybe<Scalars['String']['input']>;
-};
-
-export type QueryPriceAdjustmentRequestsForOrderArgs = {
-    orderId: Scalars['ID']['input'];
 };
 
 export type QueryPriceEntriesForVariantsArgs = {
@@ -14270,14 +14182,6 @@ export type ApprovalDetailQuery = {
     } | null;
 };
 
-export type DecidePriceAdjustmentRequestMutationVariables = Exact<{
-    requestId: Scalars['ID']['input'];
-    decision: Scalars['String']['input'];
-    comment?: InputMaybe<Scalars['String']['input']>;
-}>;
-
-export type DecidePriceAdjustmentRequestMutation = { decidePriceAdjustmentRequest: { id: string } };
-
 export type DecideDiscountGrantRequestMutationVariables = Exact<{
     requestId: Scalars['ID']['input'];
     decision: Scalars['String']['input'];
@@ -14293,26 +14197,6 @@ export type DecideCreditTermRequestMutationVariables = Exact<{
 }>;
 
 export type DecideCreditTermRequestMutation = { decideCreditTermRequest: { id: string } };
-
-export type ApprovalOrderReferencesQueryVariables = Exact<{
-    ids: Array<Scalars['String']['input']> | Scalars['String']['input'];
-}>;
-
-export type ApprovalOrderReferencesQuery = {
-    visibleOrders: {
-        items: Array<{
-            id: string;
-            code: string;
-            customer: { firstName: string; lastName: string } | null;
-            lines: Array<{
-                id: string;
-                quantity: number;
-                discountedUnitPriceWithTax: any;
-                productVariant: { name: string; sku: string };
-            }>;
-        }>;
-    };
-};
 
 export type ApprovalCounterpartiesQueryVariables = Exact<{
     erpIds: Array<Scalars['String']['input']> | Scalars['String']['input'];
@@ -16764,21 +16648,6 @@ export type OrderDetailQuery = {
     };
 };
 
-export type PriceAdjustmentRequestsForOrderQueryVariables = Exact<{
-    orderId: Scalars['ID']['input'];
-}>;
-
-export type PriceAdjustmentRequestsForOrderQuery = {
-    priceAdjustmentRequestsForOrder: Array<{
-        id: string;
-        payload: string;
-        status: string;
-        currentStepRole: string | null;
-        createdAt: any;
-        decidedAt: any | null;
-    }>;
-};
-
 export type RelatedDocumentsQueryVariables = Exact<{
     orderId: Scalars['ID']['input'];
 }>;
@@ -16801,7 +16670,7 @@ export type OrderLineDiscountsQueryVariables = Exact<{
 }>;
 
 export type OrderLineDiscountsQuery = {
-    orderLineDiscountLimits: Array<{ orderLineId: string; discountPercent: number | null }>;
+    orderLineDiscounts: Array<{ orderLineId: string; discountPercent: number | null }>;
 };
 
 export type OrderLineAvailabilityFieldsFragment = {
@@ -17095,7 +16964,6 @@ export type OrdersViewCountsQueryVariables = Exact<{
     customerId?: InputMaybe<Scalars['ID']['input']>;
     managerId?: InputMaybe<Scalars['ID']['input']>;
     search?: InputMaybe<Scalars['String']['input']>;
-    overdueBefore: Scalars['DateTime']['input'];
     all?: InputMaybe<OrderListFilter>;
     awaitingConfirmation?: InputMaybe<OrderListFilter>;
     processing?: InputMaybe<OrderListFilter>;
@@ -17115,7 +16983,6 @@ export type OrdersViewCountsQuery = {
     reservationFailed: { totalItems: number };
     erpRequirements: { totalItems: number };
     overdue: { totalItems: number };
-    ordersAttention: { pendingPriceAdjustmentOrderIds: Array<string> };
 };
 
 export type TeamMembersQueryVariables = Exact<{ [key: string]: never }>;
@@ -21043,20 +20910,6 @@ fragment ApprovalRequestSummaryFields on ApprovalRequest {
     ...ApprovalStepFields
   }
 }`) as unknown as TypedDocumentString<ApprovalDetailQuery, ApprovalDetailQueryVariables>;
-export const DecidePriceAdjustmentRequestDocument = new TypedDocumentString(`
-    mutation DecidePriceAdjustmentRequest($requestId: ID!, $decision: String!, $comment: String) {
-  decidePriceAdjustmentRequest(
-    requestId: $requestId
-    decision: $decision
-    comment: $comment
-  ) {
-    id
-  }
-}
-    `) as unknown as TypedDocumentString<
-    DecidePriceAdjustmentRequestMutation,
-    DecidePriceAdjustmentRequestMutationVariables
->;
 export const DecideDiscountGrantRequestDocument = new TypedDocumentString(`
     mutation DecideDiscountGrantRequest($requestId: ID!, $decision: String!, $comment: String) {
   decideDiscountGrantRequest(
@@ -21084,32 +20937,6 @@ export const DecideCreditTermRequestDocument = new TypedDocumentString(`
     `) as unknown as TypedDocumentString<
     DecideCreditTermRequestMutation,
     DecideCreditTermRequestMutationVariables
->;
-export const ApprovalOrderReferencesDocument = new TypedDocumentString(`
-    query ApprovalOrderReferences($ids: [String!]!) {
-  visibleOrders(options: {take: 200, filter: {id: {in: $ids}}}) {
-    items {
-      id
-      code
-      customer {
-        firstName
-        lastName
-      }
-      lines {
-        id
-        quantity
-        discountedUnitPriceWithTax
-        productVariant {
-          name
-          sku
-        }
-      }
-    }
-  }
-}
-    `) as unknown as TypedDocumentString<
-    ApprovalOrderReferencesQuery,
-    ApprovalOrderReferencesQueryVariables
 >;
 export const ApprovalCounterpartiesDocument = new TypedDocumentString(`
     query ApprovalCounterparties($erpIds: [String!]!) {
@@ -23635,21 +23462,6 @@ export const OrderDetailDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<OrderDetailQuery, OrderDetailQueryVariables>;
-export const PriceAdjustmentRequestsForOrderDocument = new TypedDocumentString(`
-    query PriceAdjustmentRequestsForOrder($orderId: ID!) {
-  priceAdjustmentRequestsForOrder(orderId: $orderId) {
-    id
-    payload
-    status
-    currentStepRole
-    createdAt
-    decidedAt
-  }
-}
-    `) as unknown as TypedDocumentString<
-    PriceAdjustmentRequestsForOrderQuery,
-    PriceAdjustmentRequestsForOrderQueryVariables
->;
 export const RelatedDocumentsDocument = new TypedDocumentString(`
     query RelatedDocuments($orderId: ID!) {
   documents(options: {take: 100}, orderId: $orderId) {
@@ -23666,7 +23478,7 @@ export const RelatedDocumentsDocument = new TypedDocumentString(`
     `) as unknown as TypedDocumentString<RelatedDocumentsQuery, RelatedDocumentsQueryVariables>;
 export const OrderLineDiscountsDocument = new TypedDocumentString(`
     query OrderLineDiscounts($orderId: ID!) {
-  orderLineDiscountLimits(orderId: $orderId) {
+  orderLineDiscounts(orderId: $orderId) {
     orderLineId
     discountPercent
   }
@@ -23955,7 +23767,7 @@ export const OrdersPageDocument = new TypedDocumentString(`
   }
 }`) as unknown as TypedDocumentString<OrdersPageQuery, OrdersPageQueryVariables>;
 export const OrdersViewCountsDocument = new TypedDocumentString(`
-    query OrdersViewCounts($customerId: ID, $managerId: ID, $search: String, $overdueBefore: DateTime!, $all: OrderListFilter, $awaitingConfirmation: OrderListFilter, $processing: OrderListFilter, $awaitingShipment: OrderListFilter, $rejectedByErp: OrderListFilter, $reservationFailed: OrderListFilter, $erpRequirements: OrderListFilter, $overdue: OrderListFilter) {
+    query OrdersViewCounts($customerId: ID, $managerId: ID, $search: String, $all: OrderListFilter, $awaitingConfirmation: OrderListFilter, $processing: OrderListFilter, $awaitingShipment: OrderListFilter, $rejectedByErp: OrderListFilter, $reservationFailed: OrderListFilter, $erpRequirements: OrderListFilter, $overdue: OrderListFilter) {
   all: visibleOrders(
     list: {take: 0, filter: $all}
     customerId: $customerId
@@ -24019,9 +23831,6 @@ export const OrdersViewCountsDocument = new TypedDocumentString(`
     search: $search
   ) {
     totalItems
-  }
-  ordersAttention(overdueBefore: $overdueBefore) {
-    pendingPriceAdjustmentOrderIds
   }
 }
     `) as unknown as TypedDocumentString<OrdersViewCountsQuery, OrdersViewCountsQueryVariables>;
