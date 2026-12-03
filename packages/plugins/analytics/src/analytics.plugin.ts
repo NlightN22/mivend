@@ -14,6 +14,8 @@ import { OrderAnalyticsResolver } from './order-analytics/order-analytics.resolv
 import { OrderAnalyticsScopeService } from './order-analytics/order-analytics-scope.service';
 import { OrderAnalyticsService } from './order-analytics/order-analytics.service';
 import { OrderMetricsClient } from './order-analytics/order-metrics.client';
+import { OrderSliceAnalyticsService } from './order-slices/order-slice-analytics.service';
+import { OrderSlicesClient } from './order-slices/order-slices.client';
 import { SalesAnalyticsResolver } from './sales-analytics/sales-analytics.resolver';
 import { SalesAnalyticsService } from './sales-analytics/sales-analytics.service';
 import { SalesMetricsClient } from './sales-analytics/sales-metrics.client';
@@ -31,11 +33,13 @@ import type { AnalyticsPluginOptions } from './types';
         OrderAnalyticsEntityNamesService,
         OrderAnalyticsGroupsService,
         OrderAnalyticsService,
+        OrderSlicesClient,
+        OrderSliceAnalyticsService,
         OrderAnalyticsFilterValuesService,
         SalesMetricsClient,
         SalesAnalyticsService,
     ],
-    exports: [OrderAnalyticsService, SalesAnalyticsService],
+    exports: [OrderAnalyticsService, OrderSliceAnalyticsService, SalesAnalyticsService],
     adminApiExtensions: {
         schema: adminApiSchema,
         resolvers: [

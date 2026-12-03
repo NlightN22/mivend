@@ -2,26 +2,26 @@ import { Inject, Injectable } from '@nestjs/common';
 import * as grpc from '@grpc/grpc-js';
 import * as protoLoader from '@grpc/proto-loader';
 import * as protobuf from 'protobufjs';
-import { readFile } from 'node:fs/promises';
 
 import { ANALYTICS_PLUGIN_OPTIONS } from '../types';
 import type { AnalyticsPluginOptions } from '../types';
 import { ORDER_METRICS_PROTO, TIMESTAMP_PROTO } from './order-metrics.proto';
-import { OrderMetricsError } from './order-metrics.types';
+import {
+    channelCredentials,
+    fromTimestamp,
+    readBearerKey,
+    toClientError,
+    toTimestamp,
+} from './order-metrics-grpc';
+import type { WireTimestamp } from './order-metrics-grpc';
 import type {
     OrderFilterKind,
     OrderFilterValue,
-    OrderMetricsErrorKind,
     OrderMetricsRequest,
     OrderTurnoverRow,
 } from './order-metrics.types';
 
 const CALL_TIMEOUT_MS = 20_000;
-
-interface WireTimestamp {
-    seconds: string | number;
-    nanos: number;
-}
 
 interface WireRow {
     periodStart?: WireTimestamp | null;
@@ -59,20 +59,6 @@ type TurnoverClient = grpc.Client & {
     ListOrderTurnoverFilterValues: ValuesCall;
 };
 
-const toClientError = (error: grpc.ServiceError): OrderMetricsError =>
-    new OrderMetricsError(
-        ERROR_KINDS[error.code] ?? 'UNAVAILABLE',
-        `order metrics call failed with status ${error.code}`,
-    );
-
-const ERROR_KINDS: Record<number, OrderMetricsErrorKind> = {
-    [grpc.status.UNAUTHENTICATED]: 'UNAUTHENTICATED',
-    [grpc.status.INVALID_ARGUMENT]: 'INVALID_ARGUMENT',
-    [grpc.status.PERMISSION_DENIED]: 'PERMISSION_DENIED',
-    [grpc.status.RESOURCE_EXHAUSTED]: 'TOO_LARGE',
-    [grpc.status.DEADLINE_EXCEEDED]: 'TIMEOUT',
-};
-
 function loadServiceConstructor(): grpc.ServiceClientConstructor {
     const root = new protobuf.Root();
     protobuf.parse(TIMESTAMP_PROTO, root);
@@ -88,14 +74,6 @@ function loadServiceConstructor(): grpc.ServiceClientConstructor {
     return loaded.analytics.v1.OrderMetricsService;
 }
 
-const toTimestamp = (date: Date): WireTimestamp => ({
-    seconds: String(Math.floor(date.getTime() / 1000)),
-    nanos: (date.getTime() % 1000) * 1_000_000,
-});
-
-const fromTimestamp = (value?: WireTimestamp | null): Date | null =>
-    value ? new Date(Number(value.seconds) * 1000 + Math.floor(value.nanos / 1_000_000)) : null;
-
 // Server-side only: the key file path comes from the environment and its content never leaves this class.
 @Injectable()
 export class OrderMetricsClient {
@@ -106,7 +84,7 @@ export class OrderMetricsClient {
     ) {}
 
     async getOrderTurnover(request: OrderMetricsRequest): Promise<OrderTurnoverRow[]> {
-        const key = await this.readKey();
+        const key = await readBearerKey(this.options);
         const metadata = new grpc.Metadata();
         metadata.set('authorization', `Bearer ${key}`);
         const client = this.connection();
@@ -170,7 +148,7 @@ export class OrderMetricsClient {
         from?: Date,
         to?: Date,
     ): Promise<OrderFilterValue[]> {
-        const key = await this.readKey();
+        const key = await readBearerKey(this.options);
         const metadata = new grpc.Metadata();
         metadata.set('authorization', `Bearer ${key}`);
         const client = this.connection();
@@ -191,30 +169,12 @@ export class OrderMetricsClient {
         return response.values.map(v => ({ value: v.value, orderCount: Number(v.orderCount) }));
     }
 
-    private async readKey(): Promise<string> {
-        const { orderMetricsAddress, orderMetricsKeyFile } = this.options;
-        if (!orderMetricsAddress || !orderMetricsKeyFile) {
-            throw new OrderMetricsError('NOT_CONFIGURED', 'order metrics are not configured');
-        }
-        let key = '';
-        try {
-            key = (await readFile(orderMetricsKeyFile, 'utf8')).trim();
-        } catch {
-            throw new OrderMetricsError('NOT_CONFIGURED', 'order metrics key file is unreadable');
-        }
-        if (!key) throw new OrderMetricsError('NOT_CONFIGURED', 'order metrics key file is empty');
-        return key;
-    }
-
     private connection(): TurnoverClient {
         if (!this.client) {
             const Service = loadServiceConstructor();
             this.client = new Service(
                 this.options.orderMetricsAddress as string,
-                this.options.orderMetricsCredentials ??
-                    (this.options.orderMetricsInsecure
-                        ? grpc.credentials.createInsecure()
-                        : grpc.credentials.createSsl()),
+                channelCredentials(this.options),
             ) as unknown as TurnoverClient;
         }
         return this.client;

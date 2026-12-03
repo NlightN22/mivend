@@ -8,3 +8,9 @@ export { OrderAnalyticsService } from './src/order-analytics/order-analytics.ser
 export type { OrderAnalyticsResult } from './src/order-analytics/order-analytics.service';
 export { SalesAnalyticsService } from './src/sales-analytics/sales-analytics.service';
 export type { SalesAnalyticsResult } from './src/sales-analytics/sales-analytics.service';
+export { OrderSliceAnalyticsService } from './src/order-slices/order-slice-analytics.service';
+export type {
+    OrderSliceAnalyticsInput,
+    OrderSliceAnalyticsResult,
+} from './src/order-slices/order-slice-analytics.service';
+export type { SliceTurnoverRow, TurnoverSlice } from './src/order-slices/order-slices.types';

@@ -1,0 +1,155 @@
+import { Injectable } from '@nestjs/common';
+import { Logger, RequestContext, UserInputError } from '@vendure/core';
+import { QueryTooLargeError } from 'shared';
+
+import { loggerCtx } from '../types';
+import { OrderAnalyticsScopeService } from '../order-analytics/order-analytics-scope.service';
+import { OrderMetricsError } from '../order-analytics/order-metrics.types';
+import type { OrderGranularity } from '../order-analytics/order-metrics.types';
+import { sumDecimals } from '../order-analytics/order-turnover-merge';
+import { SalesCurrencyResolverService } from '../sales-analytics/sales-currency-resolver.service';
+import { OrderSlicesClient } from './order-slices.client';
+import { expandSlices, packCalls } from './order-slices-plan';
+import type { WireSlice } from './order-slices-plan';
+import { MAX_ABORT_ATTEMPTS } from './order-slices.types';
+import type { SliceTurnoverRow, TurnoverSlice } from './order-slices.types';
+
+export type OrderSliceAnalyticsState = 'OK' | 'NOT_CONFIGURED' | 'TOO_LARGE' | 'UNAVAILABLE';
+
+export interface OrderSliceAnalyticsInput {
+    from: Date;
+    to: Date;
+    granularity?: OrderGranularity;
+    timeZone?: string | null;
+    organizationIds?: string[];
+    // Customer ids are ERP ids; they are cut to the viewer's visible customers here.
+    slices: TurnoverSlice[];
+}
+
+export interface OrderSliceAnalyticsResult {
+    state: OrderSliceAnalyticsState;
+    rows: SliceTurnoverRow[];
+    limitedToVisibleCustomers: boolean;
+}
+
+const RETRY_DELAY_MS = 50;
+const sleep = (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms));
+
+const STATE_BY_ERROR: Record<string, OrderSliceAnalyticsState> = {
+    NOT_CONFIGURED: 'NOT_CONFIGURED',
+    TOO_LARGE: 'TOO_LARGE',
+};
+
+@Injectable()
+export class OrderSliceAnalyticsService {
+    constructor(
+        private readonly client: OrderSlicesClient,
+        private readonly scope: OrderAnalyticsScopeService,
+        private readonly currencies: SalesCurrencyResolverService,
+    ) {}
+
+    async query(
+        ctx: RequestContext,
+        input: OrderSliceAnalyticsInput,
+    ): Promise<OrderSliceAnalyticsResult> {
+        try {
+            const ids = input.slices.map(s => s.sliceId);
+            if (new Set(ids).size !== ids.length)
+                throw new UserInputError('slice ids must be unique');
+            const visible = await this.scope.visibleCustomerErpIds(ctx);
+            const allowed = visible === null ? null : new Set(visible);
+            const slices = input.slices
+                .map(slice => ({
+                    ...slice,
+                    customerIds: allowed
+                        ? slice.customerIds.filter(id => allowed.has(id))
+                        : slice.customerIds,
+                }))
+                .filter(slice => slice.customerIds.length > 0);
+            const limited = allowed !== null;
+            const calls = packCalls(expandSlices(slices));
+            const rows: SliceTurnoverRow[] = [];
+            for (const call of calls) rows.push(...(await this.callWithRetry(input, call)));
+            const toCode = await this.currencies.resolver(
+                ctx,
+                rows.map(r => r.currency),
+            );
+            return {
+                state: 'OK',
+                rows: mergeRows(rows.map(r => ({ ...r, currency: toCode(r.currency) }))),
+                limitedToVisibleCustomers: limited,
+            };
+        } catch (error) {
+            return this.failure(error);
+        }
+    }
+
+    private async callWithRetry(
+        input: OrderSliceAnalyticsInput,
+        call: WireSlice[],
+    ): Promise<SliceTurnoverRow[]> {
+        const origin = new Map(call.map(item => [item.slice.sliceId, item.origin]));
+        for (let attempt = 1; ; attempt += 1) {
+            try {
+                const rows = await this.client.getOrderTurnoverBySlices({
+                    from: input.from,
+                    to: input.to,
+                    granularity: input.granularity ?? 'NONE',
+                    timeZone: input.timeZone ?? '',
+                    organizationIds: input.organizationIds ?? [],
+                    slices: call.map(item => item.slice),
+                });
+                return rows.map(r => ({ ...r, sliceId: origin.get(r.sliceId) ?? r.sliceId }));
+            } catch (error) {
+                const retry =
+                    error instanceof OrderMetricsError &&
+                    error.kind === 'ABORTED' &&
+                    attempt < MAX_ABORT_ATTEMPTS;
+                if (!retry) throw error;
+                await sleep(RETRY_DELAY_MS * attempt);
+            }
+        }
+    }
+
+    private failure(error: unknown): OrderSliceAnalyticsResult {
+        const empty = { rows: [], limitedToVisibleCustomers: false };
+        if (error instanceof QueryTooLargeError) return { state: 'TOO_LARGE', ...empty };
+        if (error instanceof OrderMetricsError) {
+            if (error.kind === 'INVALID_ARGUMENT') throw new UserInputError(error.message);
+            const state = STATE_BY_ERROR[error.kind] ?? 'UNAVAILABLE';
+            if (state === 'UNAVAILABLE')
+                Logger.warn(`Order slice analytics: ${error.message}`, loggerCtx);
+            return { state, ...empty };
+        }
+        throw error;
+    }
+}
+
+// Chunks of one slice and codes of one currency add up exactly (decimal strings, never floats).
+function mergeRows(rows: SliceTurnoverRow[]): SliceTurnoverRow[] {
+    const merged = new Map<string, SliceTurnoverRow>();
+    for (const row of rows) {
+        const key = `${row.sliceId}|${row.periodStart?.getTime() ?? ''}|${row.currency}`;
+        const existing = merged.get(key);
+        merged.set(
+            key,
+            existing
+                ? {
+                      ...existing,
+                      orderCount:
+                          existing.orderCount === null || row.orderCount === null
+                              ? null
+                              : existing.orderCount + row.orderCount,
+                      productQuantity: sumDecimals(
+                          existing.productQuantity,
+                          row.productQuantity,
+                          3,
+                      ),
+                      productAmount: sumDecimals(existing.productAmount, row.productAmount, 2),
+                      linesWithoutAmount: existing.linesWithoutAmount + row.linesWithoutAmount,
+                  }
+                : row,
+        );
+    }
+    return [...merged.values()];
+}

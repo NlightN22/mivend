@@ -1,4 +1,4 @@
-// The consumer's copy of analytics.v1 order_metrics.proto (contract v0.10.1, go_package option dropped, example values removed from comments).
+// The consumer's copy of analytics.v1 order_metrics.proto (contract v0.10.1, unchanged in v0.12.1, go_package option dropped, example values removed from comments).
 // Keep it identical to the contract; update it together with the version note in docs/analytics.md.
 export const ORDER_METRICS_PROTO = `
 syntax = "proto3";

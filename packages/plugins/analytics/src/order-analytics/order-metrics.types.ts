@@ -76,6 +76,7 @@ export type OrderMetricsErrorKind =
     | 'PERMISSION_DENIED'
     | 'TOO_LARGE'
     | 'TIMEOUT'
+    | 'ABORTED'
     | 'UNAVAILABLE';
 
 export class OrderMetricsError extends Error {
