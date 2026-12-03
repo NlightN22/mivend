@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { toRef, watch } from 'vue';
+import { computed, toRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
     MvButton,
@@ -10,13 +10,21 @@ import {
     MvModal,
     MvNotice,
 } from '@mivend/ui-kit';
-import { CUSTOMERS_FILTER_COLUMNS } from '../../api/customersFilter';
+import { toFilterColumns } from '@mivend/ui-kit/src/components/MvAdvancedDataTable/advancedDataTableTypes';
+import { useBranchFilterOptions } from '../../composables/useBranchFilterOptions';
+import { useCustomerManagerFilterOptions } from '../../composables/useCustomerManagerFilterOptions';
+import { buildCustomersColumns } from '../customers/customersColumns';
 import { useTerritoryFill } from '../../composables/useTerritoryFill';
 
 const props = defineProps<{ territoryId: string }>();
 const emit = defineEmits<{ close: []; filled: [] }>();
 const { t } = useI18n();
 const fill = useTerritoryFill(toRef(props, 'territoryId'));
+const managers = useCustomerManagerFilterOptions();
+const branches = useBranchFilterOptions();
+const columns = computed(() =>
+    toFilterColumns(buildCustomersColumns({ managers: managers.value, branches: branches.value })),
+);
 
 watch([fill.conditions, fill.search], fill.reset);
 
@@ -39,7 +47,7 @@ async function confirm(): Promise<void> {
                     :placeholder="t('territories.add.searchPlaceholder')"
                 />
             </MvFormField>
-            <MvFilterBuilder v-model="fill.conditions.value" :columns="CUSTOMERS_FILTER_COLUMNS" />
+            <MvFilterBuilder v-model="fill.conditions.value" :columns="columns" />
             <div class="territory-fill__actions">
                 <MvButton native-type="submit" :loading="fill.previewing.value">{{
                     t('territories.fill.preview')
