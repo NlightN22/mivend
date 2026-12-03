@@ -6,7 +6,9 @@
     },
     "analytics": { "probe": "git-tag", "pinned": "v0.11.0" },
     "work": {
-        "probe": "file-sha256",
-        "pinned": "46621116d1444d4bd2894e66032f1bea0b4f4690e333fb6d9b4b4125a401837a"
+        "probe": "json-field",
+        "urlEnv": "WORK_CONTRACT_URL",
+        "field": "contractVersion",
+        "pinned": "1.1.0"
     }
 }

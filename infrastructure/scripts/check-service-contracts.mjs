@@ -42,13 +42,11 @@ const probes = {
         const tags = JSON.parse(await getText(`https://api.github.com/repos/${repo}/tags`));
         return { observed: drift.latestSemverTag(tags.map(t => t.name)) };
     },
-    async 'file-sha256'() {
-        const file = process.env.WORK_CONTRACT_FILE;
-        const url = process.env.WORK_CONTRACT_URL;
-        if (!file && !url)
-            return { observed: null, detail: 'WORK_CONTRACT_FILE or WORK_CONTRACT_URL not set' };
-        const text = file ? readFileSync(file, 'utf-8') : await getText(url);
-        return { observed: drift.sha256Hex(text) };
+    async 'json-field'(entry) {
+        const url = process.env[entry.urlEnv];
+        if (!url) return { observed: null, detail: `${entry.urlEnv} not set` };
+        const value = JSON.parse(await getText(url))[entry.field];
+        return { observed: typeof value === 'string' ? value : null };
     },
 };
 
