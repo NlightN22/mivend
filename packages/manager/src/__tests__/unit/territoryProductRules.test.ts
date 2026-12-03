@@ -59,6 +59,7 @@ describe('rule form to input mapping', () => {
                 collectionIds: ['3'],
                 manufacturerIds: null,
                 properties: [['5']],
+                characteristics: null,
                 namePart: null,
                 productIds: null,
             },

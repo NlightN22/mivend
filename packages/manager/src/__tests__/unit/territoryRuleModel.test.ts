@@ -21,6 +21,7 @@ const LABELS = {
     groups: 'Group',
     brands: 'Brand',
     properties: 'Property',
+    characteristics: 'Characteristic',
     namePart: 'Name',
     products: 'Products',
 };
@@ -29,6 +30,8 @@ const names = {
     brands: { '12': 'Maker One' },
     products: {},
     valueName: (id: string) => `SAE ${id}`,
+    yes: 'Yes',
+    no: 'No',
 };
 const more = (n: number): string => `+${n}`;
 const stored = (over: Partial<TerritoryRuleItem['filter']> = {}): TerritoryRuleItem => ({
