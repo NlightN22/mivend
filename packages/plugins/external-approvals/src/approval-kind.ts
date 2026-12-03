@@ -36,6 +36,8 @@ export interface ApprovalKind {
         orderId: number | string,
         explicitPrepayment?: boolean,
     ): Promise<ApprovalKindLoad>;
+    // Optional facts read only when a request is about to be stored; they never change the body hash.
+    enrich?(ctx: RequestContext, facts: unknown, options: ApprovalBodyOptions): Promise<unknown>;
     buildBody(facts: unknown, version: number, options: ApprovalBodyOptions): object;
     findUnrequested(ctx: RequestContext, limit: number): Promise<number[]>;
 }

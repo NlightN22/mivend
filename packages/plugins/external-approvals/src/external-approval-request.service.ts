@@ -107,7 +107,10 @@ export class ExternalApprovalRequestService {
             return 'unchanged';
         }
         const version = (latest?.version ?? 0) + 1;
-        const body = kind.buildBody(loaded.facts, version, bodyOptions);
+        const enriched = kind.enrich
+            ? await kind.enrich(txCtx, loaded.facts, bodyOptions)
+            : loaded.facts;
+        const body = kind.buildBody(enriched, version, bodyOptions);
         const inserted = await this.insertIgnoringDuplicate(txCtx, {
             orderId: loaded.orderId,
             orderUuid: loaded.orderUuid,

@@ -13,11 +13,20 @@ export function canonicalJson(value: unknown): string {
 
 type Body = Record<string, unknown>;
 
-// Fields added after requests were already sent (document number, customer link) never make a new version.
+// Fields added after requests were already sent (document number, customer link) and the purchase facts, which drift daily, never make a new version.
 function stableSubset(body: unknown): unknown {
     if (typeof body !== 'object' || body === null) return body;
     const copy: Body = { ...(body as Body) };
     delete copy.documentNumber;
+    delete copy.clientPurchases;
+    if (Array.isArray(copy.lines)) {
+        copy.lines = copy.lines.map((line: unknown) => {
+            if (typeof line !== 'object' || line === null) return line;
+            const rest: Body = { ...(line as Body) };
+            delete rest.purchases;
+            return rest;
+        });
+    }
     if (typeof copy.counterparty === 'object' && copy.counterparty !== null) {
         const counterparty: Body = { ...(copy.counterparty as Body) };
         delete counterparty.url;

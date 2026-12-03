@@ -48,6 +48,7 @@
             }
         },
         "credit": { "$ref": "#/$defs/credit" },
+        "clientPurchases": { "$ref": "#/$defs/clientPurchases" },
         "lines": { "type": "array", "maxItems": 500, "items": { "$ref": "#/$defs/floorLine" } },
         "salesPlan": { "$ref": "#/$defs/salesPlan" },
         "territoryTransfer": { "$ref": "#/$defs/territoryTransfer" },
@@ -112,6 +113,7 @@
                         "currency",
                         "documentUrl",
                         "participants",
+                        "clientPurchases",
                         "lines"
                     ]
                 }
@@ -303,11 +305,51 @@
                 "floorPrice": { "type": "number", "exclusiveMinimum": 0 },
                 "reason": { "enum": ["below-floor", "no-floor"] },
                 "discountPercent": { "type": "number" },
-                "discountLimitPercent": { "type": "number" }
+                "discountLimitPercent": { "type": "number" },
+                "purchases": {
+                    "type": "array",
+                    "maxItems": 2,
+                    "items": { "$ref": "#/$defs/linePurchase" }
+                }
             },
             "if": { "required": ["reason"], "properties": { "reason": { "const": "no-floor" } } },
             "then": { "not": { "required": ["floorPrice"] } },
             "else": { "required": ["floorPrice"] }
+        },
+        "clientPurchases": {
+            "description": "Ahead of the published contract: not in contract 2.0.0, added by agreement with the approvals service owner; sent only because the service ignores unknown properties.",
+            "type": "object",
+            "required": ["periods"],
+            "additionalProperties": false,
+            "properties": {
+                "clientUrl": { "$ref": "#/$defs/link" },
+                "periods": {
+                    "type": "array",
+                    "maxItems": 2,
+                    "items": {
+                        "type": "object",
+                        "required": ["code", "from", "to", "amount", "ordersCount"],
+                        "additionalProperties": false,
+                        "properties": {
+                            "code": { "enum": ["30d", "6m"] },
+                            "from": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+                            "to": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+                            "amount": { "type": "number" },
+                            "ordersCount": { "type": "integer", "minimum": 0 }
+                        }
+                    }
+                }
+            }
+        },
+        "linePurchase": {
+            "type": "object",
+            "required": ["period", "quantity", "amount"],
+            "additionalProperties": false,
+            "properties": {
+                "period": { "enum": ["30d", "6m"] },
+                "quantity": { "type": "number" },
+                "amount": { "type": "number" }
+            }
         },
         "discountLine": {
             "type": "object",

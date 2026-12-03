@@ -62,7 +62,13 @@ const creditKind: ApprovalKind = {
 };
 
 function floorKind(load: FloorLoad): FloorApprovalKind {
-    return new FloorApprovalKind({} as never, { load: async () => load } as never);
+    return new FloorApprovalKind(
+        {} as never,
+        { load: async () => load } as never,
+        {
+            enrich: async (_c: unknown, f: unknown) => f,
+        } as never,
+    );
 }
 
 const request: FloorLoad = {

@@ -15,6 +15,7 @@
     },
     "dependencies": {
         "@mivend/plugin-access-control": "workspace:*",
+        "@mivend/plugin-analytics": "workspace:*",
         "@mivend/plugin-counterparty": "workspace:*",
         "@mivend/plugin-deferred-payment": "workspace:*",
         "@mivend/plugin-erp-order": "workspace:*",

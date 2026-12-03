@@ -112,7 +112,13 @@ function floorKind(loadFor: (id: number, uuid: string) => FloorLoad): FloorAppro
             return { ...loadFor(orderId, o.u), approvalState: o.s };
         },
     };
-    return new FloorApprovalKind(connection as never, facts as never);
+    return new FloorApprovalKind(
+        connection as never,
+        facts as never,
+        {
+            enrich: async (_ctx: unknown, f: unknown) => f,
+        } as never,
+    );
 }
 
 const requestLoad =

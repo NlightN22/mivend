@@ -1,3 +1,5 @@
+import type { ClientPurchasesFact, LinePurchaseFact } from './floor-purchases';
+
 export interface FloorLineFacts {
     productId: string;
     productName: string;
@@ -6,6 +8,7 @@ export interface FloorLineFacts {
     referencePrice: number | null;
     floorPrice: number | null;
     purchasePrice: number | null;
+    purchases?: LinePurchaseFact[];
 }
 
 export interface FloorFacts {
@@ -17,6 +20,7 @@ export interface FloorFacts {
     counterpartyName: string;
     managerErpId: string;
     lines: FloorLineFacts[];
+    clientPurchases?: ClientPurchasesFact;
 }
 
 export const FLOOR_NO_PRODUCT_ID_CODE = 'FLOOR_PRODUCT_WITHOUT_ERP_ID' as const;

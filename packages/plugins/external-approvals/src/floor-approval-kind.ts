@@ -6,6 +6,7 @@ import { ctxQueryBounded } from 'shared';
 import type { ApprovalBodyOptions, ApprovalKind, ApprovalKindLoad } from './approval-kind';
 import type { FloorFacts } from './floor-facts';
 import { FloorFactsService } from './floor-facts.service';
+import { FloorPurchasesService } from './floor-purchases.service';
 import { buildFloorRequestBody } from './floor-request-body';
 import { FLOOR_APPROVAL_TYPE } from './types';
 
@@ -18,6 +19,7 @@ export class FloorApprovalKind implements ApprovalKind {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly factsService: FloorFactsService,
+        private readonly purchases: FloorPurchasesService,
     ) {}
 
     async load(ctx: RequestContext, orderId: number | string): Promise<ApprovalKindLoad> {
@@ -35,6 +37,14 @@ export class FloorApprovalKind implements ApprovalKind {
             };
         }
         return { ...loaded, required: true };
+    }
+
+    enrich(
+        ctx: RequestContext,
+        facts: FloorFacts,
+        options: ApprovalBodyOptions,
+    ): Promise<FloorFacts> {
+        return this.purchases.enrich(ctx, facts, options.managerPublicUrl);
     }
 
     buildBody(facts: FloorFacts, version: number, options: ApprovalBodyOptions): object {

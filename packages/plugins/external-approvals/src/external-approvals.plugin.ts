@@ -2,6 +2,7 @@ import { concatAST } from 'graphql';
 import { NotificationPlugin } from '@mivend/plugin-notification';
 import { LanguageCode, PluginCommonModule, VendurePlugin } from '@vendure/core';
 import type { RuntimeVendureConfig, Type } from '@vendure/core';
+import { AnalyticsPlugin } from '@mivend/plugin-analytics';
 import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
 import { DeferredPaymentPlugin } from '@mivend/plugin-deferred-payment';
 import { ErpOrderPlugin } from '@mivend/plugin-erp-order';
@@ -57,6 +58,7 @@ import { CreditApprovalKind } from './credit-approval-kind';
 import { CreditFactsService } from './credit-facts.service';
 import { DiscountApprovalKind } from './discount-approval-kind';
 import { DiscountFactsService } from './discount-facts.service';
+import { FloorPurchasesService } from './floor-purchases.service';
 import { FloorApprovalKind } from './floor-approval-kind';
 import { FloorFactsService } from './floor-facts.service';
 import { OrderCreditGuardService } from './order-credit-guard.service';
@@ -109,6 +111,7 @@ declare module '@vendure/core' {
 @VendurePlugin({
     imports: [
         PluginCommonModule,
+        AnalyticsPlugin,
         CounterpartyPlugin,
         DeferredPaymentPlugin,
         ErpOrderPlugin,
@@ -141,6 +144,7 @@ declare module '@vendure/core' {
         CreditFactsService,
         CreditApprovalKind,
         FloorFactsService,
+        FloorPurchasesService,
         FloorApprovalKind,
         OrderFloorGuardService,
         DiscountFactsService,

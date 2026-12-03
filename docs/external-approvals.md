@@ -172,6 +172,22 @@ in price-entry: the floor and purchase price are computed server side, ERP-origi
   sent together in one request: a `below-floor` line carries `floorPrice`, a `no-floor` line carries none (the service
   refuses one that does) and always goes to the purchaser step, which decides the price. The multiplier never leaves Mivend,
   and `participants.purchaseResponsible` is omitted because the product master carries no purchase responsible.
+- Client purchase facts (#455), optional and ahead of the published contract (2.0.0 does not define them; the approvals
+  service ignores unknown properties, and our pinned request schema carries them as optional extras). `clientPurchases`
+  holds `clientUrl` (manager portal client card) and `periods[]` of `code` (`30d`, `6m`), `from`, `to` (ISO dates, `to`
+  exclusive = the start of the day after the request date, UTC; `from` = `to` minus 30 days or 6 months), `amount` and
+  `ordersCount`. `amount` is the analytics service's net sales of the client in RUB (sales minus returns plus
+  corrections), VAT basis exactly as it reports (documents stating no basis count as VAT-inclusive; documents whose total
+  excludes VAT are not converted), `ordersCount` its count of realization documents. Each `lines[].purchases[]` has
+  `period`, `quantity` (base units: row quantity times unit coefficient, 1 when absent) and `amount` (RUB, VAT-inclusive
+  line amounts) of this client and product from our mirror of ERP documents: posted, not deletion-marked, not deleted
+  realizations (`goods-and-services-sale`, goods rows) minus customer returns (`customer-goods-return`) of the same
+  client and product, RUB documents only, one query for the whole order. There is no client-level quantity (mixed units).
+- The facts are read once, when a request is about to be stored (`ApprovalKind.enrich`, never in guards, sweeps or the
+  hash), with a 3 s budget; they never enter the body hash, so their daily drift creates no new version. A field that
+  cannot be read (timeout, analytics not configured or unavailable, SQL error) is absent, never zero; a successful read with
+  no purchases is a real zero. Lag: the realization stream is not reconciled upstream and an unposted document does not
+  reach us, so recent purchases can be missing; the analytics service has its own lag.
 - A product on a flagged line without an ERP id cannot be requested: the order is held (`approvalState`
   `NEEDS_MANAGER_DECISION`, `approvalReason` `FLOOR_PRODUCT_WITHOUT_ERP_ID`, no request).
 - The customer always completes the order: a missing assigned manager never refuses it at checkout. The order is placed and held (`FLOOR_NO_MANAGER`, `NEEDS_MANAGER_DECISION`) until a manager is assigned (the held re-evaluation sweep then requests the approval), or the order is changed or cancelled. The hard bans apply to the manager's approval step, not to the customer.

@@ -30,7 +30,18 @@ export interface FloorApprovalBody {
         floorPrice?: number;
         purchasePrice?: number;
         reason: 'below-floor' | 'no-floor';
+        purchases?: Array<{ period: string; quantity: number; amount: number }>;
     }>;
+    clientPurchases?: {
+        clientUrl?: string;
+        periods: Array<{
+            code: string;
+            from: string;
+            to: string;
+            amount: number;
+            ordersCount: number;
+        }>;
+    };
 }
 
 // Zero when the reference price is unknown or not above the price; the card compares it with the limit.
@@ -63,6 +74,7 @@ export function buildFloorRequestBody(
         ),
         currency: facts.currency,
         ...(documentUrl && { documentUrl }),
+        ...(facts.clientPurchases && { clientPurchases: facts.clientPurchases }),
         lines: facts.lines.map(l => ({
             productId: l.productId,
             productName: l.productName,
@@ -73,6 +85,13 @@ export function buildFloorRequestBody(
                 ? { reason: 'no-floor' as const }
                 : { reason: 'below-floor' as const, floorPrice: kopecksToDecimal(l.floorPrice) }),
             ...(l.purchasePrice !== null && { purchasePrice: kopecksToDecimal(l.purchasePrice) }),
+            ...(l.purchases && {
+                purchases: l.purchases.map(p => ({
+                    period: p.period,
+                    quantity: p.quantity,
+                    amount: kopecksToDecimal(p.amountKopecks),
+                })),
+            }),
         })),
     };
 }
