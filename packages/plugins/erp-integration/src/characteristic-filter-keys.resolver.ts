@@ -8,6 +8,7 @@ import { CharacteristicFilterKeysService } from './characteristic-filter-keys.se
 export class CharacteristicFilterKeysResolver {
     constructor(private readonly keys: CharacteristicFilterKeysService) {}
 
+    // Scans the typed table: an editor-time query, not for a hot path.
     @Query()
     @Allow(Permission.ReadCatalog)
     characteristicFilterKeys(@Ctx() ctx: RequestContext): Promise<CharacteristicFilterKey[]> {
