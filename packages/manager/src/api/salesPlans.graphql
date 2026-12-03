@@ -124,6 +124,7 @@ query SalesPlanRangeSuggestions($versionId: ID!) {
     salesPlanRangeSuggestions(versionId: $versionId) {
         lineId
         subjectId
+        subjectName
         metric
         previousAmount
         suggestedAmount

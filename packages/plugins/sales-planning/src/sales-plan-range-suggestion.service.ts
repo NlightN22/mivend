@@ -10,6 +10,7 @@ import { SUGGESTION_MONTHS, lastMonthsWindow, openRows, suggestedAmount } from '
 import type { SalesPlanLine } from './entities/sales-plan-line.entity';
 import type { SalesPlanVersion } from './entities/sales-plan-version.entity';
 import { sumTables, type FactTable } from './sales-plan-fact-calc';
+import { SalesPlanNamesService, subjectKey } from './sales-plan-names.service';
 import { SalesPlanLinesService } from './sales-plan-lines.service';
 import { SalesPlanRangeAckService } from './sales-plan-range-ack.service';
 import { businessTimeZone, periodBounds } from './sales-plan-period';
@@ -19,6 +20,7 @@ import { windowsByCustomer, type SplitMode } from './territory-range-split';
 export interface RangeSuggestion {
     lineId: string;
     subjectId: string;
+    subjectName: string | null;
     metric: string;
     previousAmount: number;
     suggestedAmount: number;
@@ -32,6 +34,7 @@ export class SalesPlanRangeSuggestionService {
         private readonly acks: SalesPlanRangeAckService,
         private readonly changes: TerritoryRangeChangeService,
         private readonly source: KpiFactSourceService,
+        private readonly names: SalesPlanNamesService,
     ) {}
 
     // Any trouble with the fact gives no suggestion for the affected lines, never an error.
@@ -83,7 +86,7 @@ export class SalesPlanRangeSuggestionService {
     ): Promise<RangeSuggestion[]> {
         const kpi = version.snapshot?.kpis[code];
         const lines = customerLines.filter(line => line.metric === code);
-        if (!kpi || kpi.filters.length > 0) return [];
+        if (!kpi || kpi.filters.length > 0 || version.basis !== 'orders') return [];
         const window = lastMonthsWindow(todayIso(), SUGGESTION_MONTHS);
         const verdict = planFactFilters(kpi, {}, 'orders', { ...window, members: {} });
         if (!verdict.ok || verdict.plan.groupFilters.length > 0) return [];
@@ -103,6 +106,7 @@ export class SalesPlanRangeSuggestionService {
             );
             return table && table.complete ? sumTables([table]) : null;
         };
+        const names = await this.names.subjects(ctx, lines);
         const movedFact = await read2('product');
         const restFact = movedFact ? await read2('primary') : null;
         if (!movedFact || !restFact) return [];
@@ -118,6 +122,7 @@ export class SalesPlanRangeSuggestionService {
                       {
                           lineId: String(line.id),
                           subjectId: line.subjectId,
+                          subjectName: names.get(subjectKey(line.kind, line.subjectId)) ?? null,
                           metric: code,
                           previousAmount: line.amount,
                           suggestedAmount: amount,

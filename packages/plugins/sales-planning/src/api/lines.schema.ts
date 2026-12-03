@@ -30,7 +30,7 @@ export const linesSdl = `
         outsideFact: Money
         "Why fact is null: unsupported filter, empty slice set, no fact source, no analytics right, mixed currencies, fact request too large or analytics unavailable."
         unavailableReason: String
-        "Primary territory plans: the earliest ISO date a product range took customers' products away from the territory while no revision covers it; the comparison with the plan before it is not like for like."
+        "Primary territory plans, top-level rows: the earliest ISO date a product range took customers' products away from the territory while no revision covers it; the comparison with the plan before it is not like for like."
         rangeChangedOn: String
         computedAt: DateTime!
     }

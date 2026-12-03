@@ -11658,7 +11658,7 @@ export type SalesPlanFactRow = {
     /** Territory plans, manager line: the assignee's turnover outside the territory members (whole turnover minus the members); null when unknown. */
     outsideFact: Maybe<Scalars['Money']['output']>;
     plan: Scalars['Money']['output'];
-    /** Primary territory plans: the earliest ISO date a product range took customers' products away from the territory while no revision covers it; the comparison with the plan before it is not like for like. */
+    /** Primary territory plans, top-level rows: the earliest ISO date a product range took customers' products away from the territory while no revision covers it; the comparison with the plan before it is not like for like. */
     rangeChangedOn: Maybe<Scalars['String']['output']>;
     /** Why fact is null: unsupported filter, empty slice set, no fact source, no analytics right, mixed currencies, fact request too large or analytics unavailable. */
     unavailableReason: Maybe<Scalars['String']['output']>;
@@ -11858,6 +11858,8 @@ export type SalesPlanRangeSuggestion = {
     metric: Scalars['String']['output'];
     previousAmount: Scalars['Money']['output'];
     subjectId: Scalars['String']['output'];
+    /** The customer's name when known; the id is shown otherwise. */
+    subjectName: Maybe<Scalars['String']['output']>;
     suggestedAmount: Scalars['Money']['output'];
 };
 
@@ -18091,6 +18093,7 @@ export type SalesPlanRangeSuggestionsQuery = {
     salesPlanRangeSuggestions: Array<{
         lineId: string;
         subjectId: string;
+        subjectName: string | null;
         metric: string;
         previousAmount: any;
         suggestedAmount: any;
@@ -24867,6 +24870,7 @@ export const SalesPlanRangeSuggestionsDocument = new TypedDocumentString(`
   salesPlanRangeSuggestions(versionId: $versionId) {
     lineId
     subjectId
+    subjectName
     metric
     previousAmount
     suggestedAmount

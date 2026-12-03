@@ -100,9 +100,11 @@ export class SalesPlanFactService {
                 outcomes.set(line.id as number, outcome(line.id as number));
         }
         const computedAt = new Date();
+        // Only the top level carries the mark, so expanding a line costs no extra read.
         const rangeChangedOn =
-            (await this.acks.pending(ctx, plan)).map(change => change.effectiveFrom).sort()[0] ??
-            null;
+            parentLineId === null
+                ? ((await this.acks.pending(ctx, plan)).map(c => c.effectiveFrom).sort()[0] ?? null)
+                : null;
         return {
             versionId: String(versionId),
             basis: version.basis,

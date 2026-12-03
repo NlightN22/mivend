@@ -24,6 +24,7 @@ const props = defineProps<{
     version: SalesPlanVersion | null;
     busy: boolean;
     actionError: boolean;
+    actionErrorCode?: string | null;
     // The caller's own top line when it is not the whole plan (a head or a manager).
     part?: { kind: string; name: string } | null;
     // Range changes the author has not ticked yet; the plan cannot go up meanwhile.
@@ -119,7 +120,11 @@ function confirmRevise(): void {
             t('salesPlans.card.submittedNote')
         }}</MvNotice>
         <MvNotice v-if="actionError" variant="warning">{{
-            t('salesPlans.card.actionFailed')
+            actionErrorCode === 'TOO_MANY_RANGE_CHANGES'
+                ? t('salesPlans.rangeChanges.tooMany')
+                : actionErrorCode === 'RANGE_CHANGES_NOT_ACKNOWLEDGED'
+                  ? t('salesPlans.rangeChanges.notAcknowledged')
+                  : t('salesPlans.card.actionFailed')
         }}</MvNotice>
     </header>
 

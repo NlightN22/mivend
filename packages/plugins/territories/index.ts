@@ -28,5 +28,9 @@ export { TerritoryProductControlRange } from './src/entities/territory-product-c
 export { TerritoryCounterpartyProduct } from './src/entities/territory-counterparty-product.entity';
 export { TerritoryProductViolation } from './src/entities/territory-product-violation.entity';
 export { TerritoryRangeChange } from './src/entities/territory-range-change.entity';
-export { TerritoryRangeChangeService } from './src/product/territory-range-change.service';
+export {
+    TerritoryRangeChangeService,
+    TooManyRangeChangesError,
+    TOO_MANY_RANGE_CHANGES,
+} from './src/product/territory-range-change.service';
 export type { RangeChangeSummary, MovedPair } from './src/product/territory-range-change.service';

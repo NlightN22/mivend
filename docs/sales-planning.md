@@ -262,7 +262,8 @@ covering revision acknowledged (`salesPlanRangeChanges(planId)`).
   line amount times the share left after the moved range in the customer's fact of the last three months (two bounded slice
   reads on one `SliceCallBudget`, product mode and primary mode). KPIs with slice filters, a non-orders basis, a fact the caller cannot read or a
   viewer-limited answer give no suggestion, never an error. Nothing is saved; the form applies it as an ordinary amount edit.
-- **Mark.** Every `salesPlanFact` row of such a plan carries `rangeChangedOn` (earliest uncovered effective date) until a revision covers it; informational, blocks nothing.
+- **Who sees what.** The list names the product territory to every reader of the plan, whether or not the reader sees that territory. At most 500 uncovered changes are listed; beyond that the card and the submit are refused with `TOO_MANY_RANGE_CHANGES` (translated in the portal) instead of a partial list. A change reads back only the pairs it gained (customer and product ids stored on the record), never later slices of the territory.
+- **Mark.** The top-level `salesPlanFact` rows of such a plan carry `rangeChangedOn` (earliest uncovered effective date) until a revision covers it; informational, blocks nothing.
 - The Work task for the plan owner is not built yet.
 
 ## Stages

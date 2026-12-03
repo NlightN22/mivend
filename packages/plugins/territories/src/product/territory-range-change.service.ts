@@ -1,9 +1,20 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
-import { ctxQueryBounded } from 'shared';
+import { GraphQLError } from 'graphql';
+import { ctxQueryBounded, QueryTooLargeError } from 'shared';
 
 export const MAX_RANGE_CHANGES = 500;
 export const MAX_MOVED_PAIRS = 100_000;
+export const TOO_MANY_RANGE_CHANGES = 'TOO_MANY_RANGE_CHANGES';
+
+// More pending changes than one card can list: an explicit refusal, translated by the client, never a partial list.
+export class TooManyRangeChangesError extends GraphQLError {
+    constructor() {
+        super('Too many product range changes to list', {
+            extensions: { code: TOO_MANY_RANGE_CHANGES, ceiling: MAX_RANGE_CHANGES },
+        });
+    }
+}
 
 export interface RangeChangeSummary {
     uuid: string;
@@ -26,7 +37,21 @@ export class TerritoryRangeChangeService {
     constructor(private readonly connection: TransactionalConnection) {}
 
     // Changes recorded after `since` that still hold pairs of the primary territory's members, minus the acknowledged ones.
-    summaries(
+    async summaries(
+        ctx: RequestContext,
+        primaryTerritoryId: number,
+        since: Date,
+        acknowledged: readonly string[],
+    ): Promise<RangeChangeSummary[]> {
+        try {
+            return await this.readSummaries(ctx, primaryTerritoryId, since, acknowledged);
+        } catch (error) {
+            if (error instanceof QueryTooLargeError) throw new TooManyRangeChangesError();
+            throw error;
+        }
+    }
+
+    private readSummaries(
         ctx: RequestContext,
         primaryTerritoryId: number,
         since: Date,
@@ -42,6 +67,7 @@ export class TerritoryRangeChangeService {
              JOIN territory p ON p."id" = $1 AND p."channelId" = ch."channelId" AND ch."territoryId" <> p."id"
              JOIN territory t ON t."id" = ch."territoryId"
              JOIN territory_counterparty_product x ON x."territoryId" = ch."territoryId"
+              AND x."counterpartyId" = ANY(ch."counterpartyIds") AND x."productId" = ANY(ch."productIds")
               AND (x."validTo" IS NULL OR x."validTo" > ch."effectiveFrom")
              JOIN territory_member m ON m."territoryId" = p."id" AND m."counterpartyId" = x."counterpartyId"
               AND daterange(m."validFrom", m."validTo") && daterange(x."validFrom", x."validTo")
@@ -66,6 +92,7 @@ export class TerritoryRangeChangeService {
             `SELECT DISTINCT c."erpId" AS "customerErpId", pr."customFieldsExternalid" AS "productErpId"
              FROM territory_range_change ch
              JOIN territory_counterparty_product x ON x."territoryId" = ch."territoryId"
+              AND x."counterpartyId" = ANY(ch."counterpartyIds") AND x."productId" = ANY(ch."productIds")
               AND (x."validTo" IS NULL OR x."validTo" > ch."effectiveFrom")
              JOIN territory_member m ON m."territoryId" = $1 AND m."counterpartyId" = x."counterpartyId"
               AND daterange(m."validFrom", m."validTo") && daterange(x."validFrom", x."validTo")

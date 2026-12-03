@@ -82,6 +82,7 @@ const part = computed(() => {
             :version="state.version.value"
             :busy="state.busy.value"
             :action-error="state.actionError.value"
+            :action-error-code="state.actionErrorCode.value"
             :part="part"
             @revise="state.revise"
             :submit-blocked="!rangeChanges.allTicked.value"
@@ -90,8 +91,9 @@ const part = computed(() => {
         />
 
         <SalesPlanRangeChanges
-            v-if="canWrite && rangeChanges.changes.value.length"
+            v-if="canWrite && (rangeChanges.changes.value.length || rangeChanges.tooMany.value)"
             :changes="rangeChanges.changes.value"
+            :too-many="rangeChanges.tooMany.value"
             :suggestions="rangeChanges.suggestions.value"
             :ticked="rangeChanges.ticked.value"
             :busy="editing.saving.value"

@@ -18,6 +18,8 @@ export const rangeChangesSdl = `
     type SalesPlanRangeSuggestion {
         lineId: ID!
         subjectId: String!
+        "The customer's name when known; the id is shown otherwise."
+        subjectName: String
         metric: String!
         previousAmount: Money!
         suggestedAmount: Money!

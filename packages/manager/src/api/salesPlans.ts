@@ -143,6 +143,7 @@ export interface SalesPlanRangeChange {
 export interface SalesPlanRangeSuggestion {
     lineId: string;
     subjectId: string;
+    subjectName: string | null;
     metric: string;
     previousAmount: number;
     suggestedAmount: number;

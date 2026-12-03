@@ -1,5 +1,6 @@
 import { computed, ref, watch, type ComputedRef, type Ref } from 'vue';
 import { useLatestRequest } from '@mivend/ui-kit';
+import { AdminApiError } from '../api/client';
 import {
     fetchSalesPlanRangeChanges,
     fetchSalesPlanRangeSuggestions,
@@ -9,6 +10,7 @@ import {
 
 export interface SalesPlanRangeChangesState {
     changes: Ref<SalesPlanRangeChange[]>;
+    tooMany: Ref<boolean>;
     suggestions: Ref<SalesPlanRangeSuggestion[]>;
     ticked: Ref<string[]>;
     allTicked: ComputedRef<boolean>;
@@ -25,12 +27,15 @@ export function useSalesPlanRangeChanges(
     const changes = ref<SalesPlanRangeChange[]>([]);
     const suggestions = ref<SalesPlanRangeSuggestion[]>([]);
     const ticked = ref<string[]>([]);
+    const tooMany = ref(false);
     const { run } = useLatestRequest(
         async () => {
             const plan = planId();
             const version = versionId();
-            if (!plan || !version || !active()) return { found: [], hints: [] };
+            if (!plan || !version || !active()) return { found: [], hints: [], many: false };
+            let many = false;
             const found = await fetchSalesPlanRangeChanges(plan).catch((e: unknown) => {
+                many = e instanceof AdminApiError && e.code === 'TOO_MANY_RANGE_CHANGES';
                 console.warn('[sales-plans] could not load the range changes:', e);
                 return [];
             });
@@ -38,9 +43,10 @@ export function useSalesPlanRangeChanges(
                 found.length === 0
                     ? []
                     : await fetchSalesPlanRangeSuggestions(version).catch(() => []);
-            return { found, hints };
+            return { found, hints, many };
         },
         result => {
+            tooMany.value = result?.many ?? false;
             changes.value = result?.found ?? [];
             suggestions.value = result?.hints ?? [];
             ticked.value = ticked.value.filter(id => changes.value.some(c => c.id === id));
@@ -50,9 +56,12 @@ export function useSalesPlanRangeChanges(
     watch([planId, versionId, active], reload, { immediate: true });
     return {
         changes,
+        tooMany,
         suggestions,
         ticked,
-        allTicked: computed(() => changes.value.every(c => ticked.value.includes(c.id))),
+        allTicked: computed(
+            () => !tooMany.value && changes.value.every(c => ticked.value.includes(c.id)),
+        ),
         toggle: (id, on) => {
             ticked.value = on
                 ? [...new Set([...ticked.value, id])]

@@ -21,4 +21,11 @@ export class TerritoryRangeChange extends UuidEntity {
 
     @Column({ type: 'int' })
     pairs!: number;
+
+    // The customers and products of the gained pairs; a change reads back only those, not later slices of the territory.
+    @Column({ type: 'int', array: true })
+    counterpartyIds!: number[];
+
+    @Column({ type: 'int', array: true })
+    productIds!: number[];
 }

@@ -7,6 +7,7 @@ import type { SalesPlanRangeChange, SalesPlanRangeSuggestion } from '../../api/s
 
 defineProps<{
     changes: SalesPlanRangeChange[];
+    tooMany: boolean;
     suggestions: SalesPlanRangeSuggestion[];
     ticked: string[];
     busy: boolean;
@@ -22,7 +23,10 @@ const { formatMinorExact } = useCurrency();
 
 <template>
     <MvPanel :title="t('salesPlans.rangeChanges.title')">
-        <MvNotice variant="warning">{{ t('salesPlans.rangeChanges.intro') }}</MvNotice>
+        <MvNotice v-if="tooMany" variant="warning">{{
+            t('salesPlans.rangeChanges.tooMany')
+        }}</MvNotice>
+        <MvNotice v-else variant="warning">{{ t('salesPlans.rangeChanges.intro') }}</MvNotice>
         <ul class="range-changes">
             <li v-for="change in changes" :key="change.id">
                 <MvCheckbox
@@ -47,7 +51,7 @@ const { formatMinorExact } = useCurrency();
                 <li v-for="hint in suggestions" :key="hint.lineId">
                     <span>{{
                         t('salesPlans.rangeChanges.suggestion', {
-                            customer: hint.subjectId,
+                            customer: hint.subjectName ?? hint.subjectId,
                             previous: formatMinorExact(Number(hint.previousAmount)),
                             suggested: formatMinorExact(Number(hint.suggestedAmount)),
                         })

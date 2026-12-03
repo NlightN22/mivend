@@ -36,6 +36,7 @@ beforeEach(async () => {
     cp = Number((await f.counterparty(true, 'dept-1')).id);
     await f.product('Bolt M8', 10);
     await f.product('Nut M8', 20);
+    await f.dataSource.query(`UPDATE "product" SET "customFieldsExternalid" = 'p-' || id`);
     await f.members.add(f.ctx, primary, [cp], '2026-01-01');
 });
 
@@ -95,5 +96,19 @@ describe('range changes', () => {
         const pairs = await f.rangeChanges.movedPairs(f.ctx, primary, [only.uuid]);
         expect(pairs).toHaveLength(1);
         expect(await f.rangeChanges.movedPairs(f.ctx, primary, [])).toEqual([]);
+    });
+
+    it('a later widening lists and moves only its own product, not the earlier one', async () => {
+        await f.members.add(f.ctx, product, [cp], '2026-01-01');
+        await f.productRules.set(f.ctx, product, [include(10)], '2026-01-01');
+        await f.productRules.set(f.ctx, product, [include(10), include(20)], '2026-03-01');
+        const listed = await f.rangeChanges.summaries(f.ctx, primary, OLD, []);
+        expect(listed.map(change => change.products)).toEqual([1, 1]);
+        const second = listed[1];
+        const pairs = await f.rangeChanges.movedPairs(f.ctx, primary, [second.uuid]);
+        expect(pairs).toHaveLength(1);
+        const first = await f.rangeChanges.movedPairs(f.ctx, primary, [listed[0].uuid]);
+        expect(first).toHaveLength(1);
+        expect(first[0].productErpId).not.toBe(pairs[0].productErpId);
     });
 });

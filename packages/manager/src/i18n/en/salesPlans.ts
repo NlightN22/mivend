@@ -201,6 +201,9 @@ export default {
             'The previous amount less the moved range share of the last three months of the same customer. Nothing is saved until you apply it.',
         suggestion: 'Customer {customer}: {previous}, suggested {suggested}',
         apply: 'Apply',
+        tooMany:
+            'Too many product range changes to list. Contact the developers; the plan cannot be sent until they are reviewed.',
+        notAcknowledged: 'A product range change is not ticked yet. Reload the page and tick it.',
     },
     diff: {
         title: 'Revision comparison',

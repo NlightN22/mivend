@@ -6,7 +6,7 @@ export class TerritoryRangeChange1791700800000 implements MigrationInterface {
 
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(
-            `CREATE TABLE "territory_range_change" ("createdAt" TIMESTAMP NOT NULL DEFAULT now(), "updatedAt" TIMESTAMP NOT NULL DEFAULT now(), "uuid" uuid NOT NULL, "id" SERIAL NOT NULL, "territoryId" integer NOT NULL, "channelId" integer NOT NULL, "effectiveFrom" date NOT NULL, "pairs" integer NOT NULL, CONSTRAINT "PK_5e4e7035fca115a25b83c5058c7" PRIMARY KEY ("id"))`,
+            `CREATE TABLE "territory_range_change" ("createdAt" TIMESTAMP NOT NULL DEFAULT now(), "updatedAt" TIMESTAMP NOT NULL DEFAULT now(), "uuid" uuid NOT NULL, "id" SERIAL NOT NULL, "territoryId" integer NOT NULL, "channelId" integer NOT NULL, "effectiveFrom" date NOT NULL, "pairs" integer NOT NULL, "counterpartyIds" integer array NOT NULL, "productIds" integer array NOT NULL, CONSTRAINT "PK_5e4e7035fca115a25b83c5058c7" PRIMARY KEY ("id"))`,
         );
         await queryRunner.query(
             `CREATE UNIQUE INDEX "IDX_59ebb0c6c82ce6a82ff44e7ee1" ON "territory_range_change" ("uuid")`,

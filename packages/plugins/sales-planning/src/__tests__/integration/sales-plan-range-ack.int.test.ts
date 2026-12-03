@@ -104,6 +104,8 @@ async function recordChange(
             channelId: 1,
             effectiveFrom: from,
             pairs: 1,
+            counterpartyIds: [counterpartyId],
+            productIds: [productId],
         }),
     );
     return saved.uuid;

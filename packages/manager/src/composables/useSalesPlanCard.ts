@@ -1,6 +1,7 @@
 import { computed, ref, watch, type ComputedRef, type Ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useLatestRequest } from '@mivend/ui-kit';
+import { AdminApiError } from '../api/client';
 import { fetchVersionKpis, type VersionKpi } from '../api/salesPlanKpis';
 import {
     cancelSalesPlanDraft,
@@ -24,6 +25,7 @@ export interface SalesPlanCardState {
     selectMetric: (code: string) => void;
     busy: Ref<boolean>;
     actionError: Ref<boolean>;
+    actionErrorCode: Ref<string | null>;
     revise: (justification: string) => Promise<void>;
     submit: (acknowledgedRangeChanges?: string[]) => Promise<void>;
     withdraw: () => Promise<void>;
@@ -37,6 +39,7 @@ export function useSalesPlanCard(planId: Ref<string>): SalesPlanCardState {
     const failed = ref(false);
     const busy = ref(false);
     const actionError = ref(false);
+    const actionErrorCode = ref<string | null>(null);
 
     const { loading, run } = useLatestRequest(
         async () => {
@@ -104,12 +107,14 @@ export function useSalesPlanCard(planId: Ref<string>): SalesPlanCardState {
     async function act(call: () => Promise<unknown>): Promise<void> {
         busy.value = true;
         actionError.value = false;
+        actionErrorCode.value = null;
         try {
             await call();
             await run();
         } catch (e) {
             console.warn('[sales-plans] the action failed:', e);
             actionError.value = true;
+            actionErrorCode.value = e instanceof AdminApiError ? (e.code ?? null) : null;
         } finally {
             busy.value = false;
         }
@@ -128,6 +133,7 @@ export function useSalesPlanCard(planId: Ref<string>): SalesPlanCardState {
         selectMetric: code => setQuery('metric', code),
         busy,
         actionError,
+        actionErrorCode,
         revise: justification =>
             act(async () => {
                 const created = await reviseSalesPlan(planId.value, justification);

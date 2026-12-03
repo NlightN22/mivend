@@ -20,12 +20,28 @@ const COVERING = ['draft', 'submitted', 'approved', 'superseded'];
 // Range changes that took responsibility from a primary territory since its plan was made, until a revision covers them.
 @Injectable()
 export class SalesPlanRangeAckService {
+    private readonly memo = new WeakMap<
+        RequestContext,
+        Map<number, Promise<RangeChangeSummary[]>>
+    >();
+
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly changes: TerritoryRangeChangeService,
     ) {}
 
-    async pending(ctx: RequestContext, plan: SalesPlan): Promise<RangeChangeSummary[]> {
+    // Read once per plan and request: a fact read or the card asks several times.
+    pending(ctx: RequestContext, plan: SalesPlan): Promise<RangeChangeSummary[]> {
+        const perRequest = this.memo.get(ctx) ?? new Map<number, Promise<RangeChangeSummary[]>>();
+        this.memo.set(ctx, perRequest);
+        const known = perRequest.get(plan.id as number);
+        if (known) return known;
+        const read = this.load(ctx, plan);
+        perRequest.set(plan.id as number, read);
+        return read;
+    }
+
+    private async load(ctx: RequestContext, plan: SalesPlan): Promise<RangeChangeSummary[]> {
         if (plan.territoryId === null) return [];
         const territory = await this.connection
             .getRepository(ctx, Territory)
@@ -49,7 +65,7 @@ export class SalesPlanRangeAckService {
         version: SalesPlanVersion,
         acknowledged: readonly string[],
     ): Promise<void> {
-        const pending = await this.pending(ctx, plan);
+        const pending = await this.load(ctx, plan);
         const missing = unacknowledged(pending, acknowledged);
         if (missing.length > 0) throw new RangeChangesNotAcknowledgedError(missing);
         if (pending.length === 0) return;
