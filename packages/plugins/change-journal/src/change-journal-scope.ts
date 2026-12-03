@@ -45,6 +45,7 @@ export const EXCLUDED_ENTITIES: Readonly<Record<string, string>> = {
     ExternalApprovalResult:
         'inbox bookkeeping of the result consumer; the decision is journaled on ExternalApprovalRequest',
     TerritoryProductRange: 'derived from the product rules, rebuilt on every rule change',
+    TerritoryProductControlRange: 'derived from the control rules, rebuilt on every rule change',
     TerritoryProductViolation:
         'derived detection findings, rewritten by every detection run and resolved on their own',
     TerritoryCounterpartyProduct:
@@ -268,6 +269,7 @@ export const JOURNALED_ENTITIES: readonly string[] = [
     'TerritoryMember',
     'TerritoryAssignee',
     'TerritoryProductRule',
+    'TerritoryProductControlRule',
     'TerritoryTransferRequest',
     'LegalNameAbbreviation',
     'NotificationRetentionRule',

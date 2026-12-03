@@ -53,6 +53,7 @@ const changeJournal: typeof en = {
         TerritoryMember: 'Клиент территории',
         TerritoryAssignee: 'Ответственный территории',
         TerritoryProductRule: 'Правило товаров территории',
+        TerritoryProductControlRule: 'Правило контролируемого диапазона канала',
         TerritoryTransferRequest: 'Заявка на передачу клиентов',
     },
     source: {
