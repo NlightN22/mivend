@@ -1,3 +1,4 @@
+import { typedConditionsSql } from './product-typed-characteristics';
 import type { ProductRuleFilter, ProductRuleRow } from './product-rule-types';
 
 export const PRODUCT_MANUFACTURER_COLUMN = 'customFieldsManufacturerid';
@@ -33,6 +34,7 @@ export const filterConditionSql = (filter: ProductRuleFilter, params: SqlParams)
               WHERE pv."productId" = p.id AND pv."deletedAt" IS NULL
                 AND pvf."facetValueId" = ANY(${ref}::int[])))`);
     }
+    if (filter.characteristics) parts.push(...typedConditionsSql(filter.characteristics, params));
     if (filter.namePart) {
         parts.push(`EXISTS (SELECT 1 FROM product_translation pt WHERE pt."baseId" = p.id
             AND strpos(lower(pt."name"), lower(${params.add(filter.namePart)})) > 0)`);

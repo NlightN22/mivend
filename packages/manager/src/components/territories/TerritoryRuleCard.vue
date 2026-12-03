@@ -35,7 +35,12 @@ const summary = computed(
     () =>
         ruleSummary(
             props.draft,
-            { ...props.labels.names, valueName: props.labels.valueName },
+            {
+                ...props.labels.names,
+                valueName: props.labels.valueName,
+                yes: t('territoryProduct.range.characteristic.yes'),
+                no: t('territoryProduct.range.characteristic.no'),
+            },
             Object.fromEntries(
                 CONDITION_KINDS.map(k => [k, t(`territoryProduct.range.kinds.${k}`)]),
             ) as Record<(typeof CONDITION_KINDS)[number], string>,

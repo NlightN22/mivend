@@ -10,6 +10,7 @@ import {
 import { MIN_NAME_PART, type ConditionKind, type RuleDraft } from '../../api/territoryProductRules';
 import type { RangeLabels } from '../../composables/useRangeLabels';
 import RangeSearchPicker from './RangeSearchPicker.vue';
+import TerritoryRuleCharacteristics from './TerritoryRuleCharacteristics.vue';
 import TerritoryRulePropertyRow from './TerritoryRulePropertyRow.vue';
 
 const props = defineProps<{ kind: ConditionKind; draft: RuleDraft; labels: RangeLabels }>();
@@ -86,6 +87,12 @@ const namePartShort = (): boolean =>
                 >{{ t('territoryProduct.range.property.add') }}</MvButton
             >
         </div>
+        <TerritoryRuleCharacteristics
+            v-else-if="kind === 'characteristics'"
+            :entries="draft.characteristics"
+            :keys="labels.characteristicKeys.value"
+            @update:entries="emit('patch', { characteristics: $event })"
+        />
         <template v-else>
             <MvInput
                 :model-value="draft.namePart"

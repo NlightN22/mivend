@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvStatusBadge } from '@mivend/ui-kit';
+import { describeCharacteristic } from '../../api/territoryRuleModel';
 import type { TerritoryRuleItem } from '../../api/territoryProductRules';
 import type { RangeLabels } from '../../composables/useRangeLabels';
 import { formatDate } from '../../i18n/format';
@@ -20,6 +21,27 @@ const parts = computed(() => {
         [
             'properties',
             (f.properties ?? []).map(v => v.map(props.labels.valueName).join(' / ')).join('; '),
+        ],
+        [
+            'characteristics',
+            (f.characteristics ?? [])
+                .map(c =>
+                    describeCharacteristic(
+                        {
+                            key: c.key,
+                            kind: c.kind as 'number' | 'boolean' | 'text',
+                            contains: c.contains ?? '',
+                            min: c.min == null ? '' : String(c.min),
+                            max: c.max == null ? '' : String(c.max),
+                            value: c.value ?? null,
+                        },
+                        {
+                            yes: t('territoryProduct.range.characteristic.yes'),
+                            no: t('territoryProduct.range.characteristic.no'),
+                        },
+                    ),
+                )
+                .join('; '),
         ],
         ['namePart', f.namePart ?? ''],
         ['products', list('products', f.productIds)],

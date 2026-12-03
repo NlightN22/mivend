@@ -6,6 +6,7 @@ import {
     PreviewTerritoryProductListDocument,
     TerritoryRangeBrandsDocument,
     TerritoryRangeCollectionsDocument,
+    CharacteristicFilterKeysDocument,
     TerritoryRangeFacetsDocument,
     TerritoryRangeProductsDocument,
     type PreviewTerritoryProductListQuery,
@@ -90,6 +91,24 @@ export async function collectionsByIds(ids: string[]): Promise<RangeOption[]> {
         id: c.id,
         label: collectionPath(c.breadcrumbs) || c.name,
     }));
+}
+
+export type CharacteristicKey = {
+    key: string;
+    kind: 'number' | 'boolean' | 'text';
+    min: number | null;
+    max: number | null;
+    sampleValues: string[];
+};
+
+// Keys of the typed kinds only: the reference ones are chosen through the property facets.
+export async function fetchCharacteristicKeys(): Promise<CharacteristicKey[]> {
+    const { characteristicFilterKeys } = await adminApi(CharacteristicFilterKeysDocument);
+    return characteristicFilterKeys.flatMap(k =>
+        k.kind === 'number' || k.kind === 'boolean' || k.kind === 'text'
+            ? [{ ...k, kind: k.kind }]
+            : [],
+    );
 }
 
 export async function fetchRangeFacets(): Promise<RangeFacet[]> {

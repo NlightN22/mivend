@@ -138,7 +138,9 @@ CREATE TABLE "product_translation" ("id" serial PRIMARY KEY, "baseId" integer NO
 CREATE TABLE "product_variant" ("id" serial PRIMARY KEY, "productId" integer NOT NULL, "deletedAt" timestamp);
 CREATE TABLE "collection_product_variants_product_variant" ("collectionId" integer NOT NULL, "productVariantId" integer NOT NULL);
 CREATE TABLE "product_facet_values_facet_value" ("productId" integer NOT NULL, "facetValueId" integer NOT NULL);
-CREATE TABLE "product_variant_facet_values_facet_value" ("productVariantId" integer NOT NULL, "facetValueId" integer NOT NULL);`;
+CREATE TABLE "product_variant_facet_values_facet_value" ("productVariantId" integer NOT NULL, "facetValueId" integer NOT NULL);
+CREATE TABLE "erp_property" ("id" serial PRIMARY KEY, "entityId" varchar NOT NULL, "name" varchar NOT NULL, "isActive" boolean NOT NULL DEFAULT true);
+CREATE TABLE "erp_property_typed_value" ("id" serial PRIMARY KEY, "ownerId" varchar NOT NULL, "propertyId" varchar NOT NULL, "kind" varchar NOT NULL, "valueKey" varchar NOT NULL, "textValue" text, "numberValue" numeric, "boolValue" boolean);`;
 
 async function installExtension(): Promise<void> {
     const bootstrap = new DataSource({ type: 'postgres', ...testDataSourceConnectionOptions() });
@@ -325,7 +327,7 @@ export async function createFixture(tag: string): Promise<Fixture> {
         state,
         reset: async () => {
             await dataSource.query(
-                'TRUNCATE "administrator", "employee_manager", "territory_control", "counterparty_group_erp", "territory_member", "territory_product_rule", "territory_product_range", "territory_counterparty_product", "territory_product_violation", "product_translation", "product_variant", "product", "manufacturer", "collection_product_variants_product_variant", "product_facet_values_facet_value", "product_variant_facet_values_facet_value", "territory_assignee", "territory_transfer_request", "territory", "sales_channel", "counterparty", "department" RESTART IDENTITY CASCADE',
+                'TRUNCATE "administrator", "employee_manager", "territory_control", "counterparty_group_erp", "territory_member", "territory_product_rule", "territory_product_range", "territory_counterparty_product", "territory_product_violation", "product_translation", "product_variant", "product", "manufacturer", "collection_product_variants_product_variant", "product_facet_values_facet_value", "product_variant_facet_values_facet_value", "erp_property", "erp_property_typed_value", "territory_assignee", "territory_transfer_request", "territory", "sales_channel", "counterparty", "department" RESTART IDENTITY CASCADE',
             );
             state.scope = { kind: 'all', administratorId: '1' };
             state.visible = null;

@@ -1,9 +1,16 @@
-import { CONDITION_KINDS, type ConditionKind, type RuleDraft } from './territoryProductRules';
+import {
+    CONDITION_KINDS,
+    emptyCharacteristic,
+    type CharacteristicDraft,
+    type ConditionKind,
+    type RuleDraft,
+} from './territoryProductRules';
 
 const FIELD: Record<ConditionKind, (d: RuleDraft) => boolean> = {
     groups: d => d.collectionIds.length > 0,
     brands: d => d.manufacturerIds.length > 0,
     properties: d => d.properties.some(list => list.length > 0),
+    characteristics: d => d.characteristics.length > 0,
     namePart: d => d.namePart.trim() !== '',
     products: d => d.productIds.length > 0,
 };
@@ -21,7 +28,15 @@ export const availableKinds = (d: RuleDraft): ConditionKind[] => {
 
 export function addCondition(d: RuleDraft, kind: ConditionKind): RuleDraft {
     const open = d.open.includes(kind) ? d.open : [...d.open, kind];
-    return { ...d, open, properties: kind === 'properties' ? [...d.properties, []] : d.properties };
+    return {
+        ...d,
+        open,
+        properties: kind === 'properties' ? [...d.properties, []] : d.properties,
+        characteristics:
+            kind === 'characteristics' && d.characteristics.length === 0
+                ? [emptyCharacteristic()]
+                : d.characteristics,
+    };
 }
 
 export function removeCondition(d: RuleDraft, kind: ConditionKind): RuleDraft {
@@ -29,6 +44,7 @@ export function removeCondition(d: RuleDraft, kind: ConditionKind): RuleDraft {
         groups: { collectionIds: [] },
         brands: { manufacturerIds: [] },
         properties: { properties: [] },
+        characteristics: { characteristics: [] },
         namePart: { namePart: '' },
         products: { productIds: [] },
     }[kind];
@@ -49,6 +65,20 @@ export interface SummaryNames {
     brands: Record<string, string>;
     products: Record<string, string>;
     valueName: (valueId: string) => string;
+    yes: string;
+    no: string;
+}
+
+// `Key 4 to 20`, `Key: text` or `Key: yes`, as people read a typed condition.
+export function describeCharacteristic(
+    c: CharacteristicDraft,
+    names: { yes: string; no: string },
+): string {
+    if (c.kind === 'boolean') return `${c.key}: ${c.value ? names.yes : names.no}`;
+    if (c.kind === 'text') return `${c.key}: «${c.contains.trim()}»`;
+    const [min, max] = [c.min.trim(), c.max.trim()];
+    const range = min && max ? `${min}–${max}` : min ? `≥ ${min}` : `≤ ${max}`;
+    return `${c.key}: ${range}`;
 }
 
 const SHOWN_NAMES = 3;
@@ -74,6 +104,10 @@ export function ruleSummary(
             .filter(list => list.length)
             .map(list => clip(list.map(names.valueName), more))
             .join('; '),
+        characteristics: clip(
+            d.characteristics.filter(c => c.key).map(c => describeCharacteristic(c, names)),
+            more,
+        ),
         namePart: d.namePart.trim(),
         products: clip(named(names.products, d.productIds), more),
     };

@@ -8,6 +8,14 @@ fragment TerritoryProductRuleFields on TerritoryProductRule {
         manufacturerIds
         properties
         namePart
+        characteristics {
+            key
+            kind
+            contains
+            min
+            max
+            value
+        }
         productIds
     }
 }
@@ -127,5 +135,16 @@ query PreviewTerritoryProductList(
             brandName
         }
         totalItems
+    }
+}
+
+query CharacteristicFilterKeys {
+    characteristicFilterKeys {
+        key
+        kind
+        count
+        min
+        max
+        sampleValues
     }
 }

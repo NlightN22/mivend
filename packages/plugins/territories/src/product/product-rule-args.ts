@@ -1,4 +1,8 @@
-import type { ProductRuleFilter, ProductRuleInput } from './product-rule-types';
+import type {
+    ProductRuleFilter,
+    ProductRuleInput,
+    TypedCharacteristic,
+} from './product-rule-types';
 
 type IdLike = string | number;
 
@@ -10,6 +14,7 @@ export interface RuleInputArgs {
         manufacturerIds?: IdLike[] | null;
         properties?: IdLike[][] | null;
         namePart?: string | null;
+        characteristics?: TypedCharacteristic[] | null;
         productIds?: IdLike[] | null;
     };
 }
@@ -24,6 +29,7 @@ export function toRuleInputs(args: readonly RuleInputArgs[]): ProductRuleInput[]
             manufacturerIds: nums(rule.filter.manufacturerIds),
             properties: rule.filter.properties?.map(values => values.map(Number)),
             namePart: rule.filter.namePart ?? undefined,
+            characteristics: rule.filter.characteristics ?? undefined,
             productIds: nums(rule.filter.productIds),
         };
         return { exclude: rule.exclude, validTo: rule.validTo ?? null, filter };

@@ -7,6 +7,7 @@ import {
     MAX_RULES_PER_TERRITORY,
     MIN_NAME_PART_LENGTH,
 } from './product-limits';
+import { normalizeTyped } from './product-typed-characteristics';
 import type { ProductRuleFilter, ProductRuleInput } from './product-rule-types';
 
 function ids(values: readonly number[] | null | undefined, field: string): number[] | undefined {
@@ -27,6 +28,9 @@ export function normalizeFilter(filter: ProductRuleFilter): ProductRuleFilter {
         .map(values => ids(values, 'properties'))
         .filter((values): values is number[] => values !== undefined);
     if (properties.length > 0) out.properties = properties;
+    if (filter.characteristics && filter.characteristics.length > 0) {
+        out.characteristics = normalizeTyped(filter.characteristics);
+    }
     const namePart = filter.namePart?.trim();
     if (namePart) {
         if ([...namePart].length < MIN_NAME_PART_LENGTH) {

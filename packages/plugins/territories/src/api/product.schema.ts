@@ -12,7 +12,32 @@ export const territoryProductSchema: DocumentNode = gql`
         properties: [[ID!]!]
         "Case-insensitive part of the product name, at least 3 characters."
         namePart: String
+        "Typed characteristic conditions: several on one key are ORed, different keys ANDed."
+        characteristics: [TerritoryTypedCharacteristic!]
         productIds: [ID!]
+    }
+
+    "A typed characteristic condition: text contains, an inclusive number range or a yes/no value."
+    type TerritoryTypedCharacteristic {
+        key: String!
+        kind: String!
+        contains: String
+        min: Float
+        max: Float
+        value: Boolean
+    }
+
+    input TerritoryTypedCharacteristicInput {
+        key: String!
+        "text | number | boolean"
+        kind: String!
+        "text: case-insensitive part, 1 to 200 characters."
+        contains: String
+        "number: inclusive bounds, at least one."
+        min: Float
+        max: Float
+        "boolean: required."
+        value: Boolean
     }
 
     input TerritoryProductRuleFilterInput {
@@ -20,6 +45,7 @@ export const territoryProductSchema: DocumentNode = gql`
         manufacturerIds: [ID!]
         properties: [[ID!]!]
         namePart: String
+        characteristics: [TerritoryTypedCharacteristicInput!]
         productIds: [ID!]
     }
 

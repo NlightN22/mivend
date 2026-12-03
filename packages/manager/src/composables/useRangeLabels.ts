@@ -2,8 +2,10 @@ import { reactive, ref, type Ref } from 'vue';
 import {
     brandsByIds,
     collectionsByIds,
+    fetchCharacteristicKeys,
     fetchRangeFacets,
     productsByIds,
+    type CharacteristicKey,
     type RangeFacet,
     type RangeOption,
     type RangeProduct,
@@ -15,6 +17,7 @@ export type LabelKind = 'collections' | 'brands' | 'products';
 export interface RangeLabels {
     names: Record<LabelKind, Record<string, string>>;
     facets: Ref<RangeFacet[]>;
+    characteristicKeys: Ref<CharacteristicKey[]>;
     remember: (kind: LabelKind, options: RangeOption[]) => void;
     rememberProducts: (products: RangeProduct[]) => void;
     resolve: (drafts: RuleDraft[]) => Promise<void>;
@@ -29,6 +32,7 @@ export function useRangeLabels(): RangeLabels {
         products: {},
     });
     const facets = ref<RangeFacet[]>([]);
+    const characteristicKeys = ref<CharacteristicKey[]>([]);
 
     const remember = (kind: LabelKind, options: RangeOption[]): void => {
         for (const o of options) names[kind][o.id] = o.label;
@@ -40,6 +44,9 @@ export function useRangeLabels(): RangeLabels {
             [...new Set(ids)].filter(id => !(id in names[kind]));
         try {
             if (!facets.value.length) facets.value = await fetchRangeFacets();
+            if (!characteristicKeys.value.length) {
+                characteristicKeys.value = await fetchCharacteristicKeys().catch(() => []);
+            }
             remember(
                 'collections',
                 await collectionsByIds(
@@ -79,5 +86,5 @@ export function useRangeLabels(): RangeLabels {
         return `#${valueId}`;
     }
 
-    return { names, facets, remember, rememberProducts, resolve, valueName };
+    return { names, facets, characteristicKeys, remember, rememberProducts, resolve, valueName };
 }
