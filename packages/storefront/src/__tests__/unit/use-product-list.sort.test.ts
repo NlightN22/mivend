@@ -10,7 +10,11 @@ vi.stubGlobal('localStorage', {
     removeItem: () => undefined,
 });
 
-function mockBackend(capabilities: { sortKeys: string[]; priceRange: boolean }): void {
+function mockBackend(capabilities: {
+    sortKeys: string[];
+    priceRange: boolean;
+    typedCharacteristicFilters?: boolean;
+}): void {
     shopApiMock.mockImplementation((document: { toString(): string }) => {
         const query = String(document);
         if (query.includes('SearchCapabilities')) {
@@ -39,7 +43,11 @@ describe('useProductList sort and price range follow the backend capabilities', 
     });
 
     it('sends the selected sort and the price range when the backend supports them', async () => {
-        mockBackend({ sortKeys: ['relevance', 'name_asc', 'price_desc'], priceRange: true });
+        mockBackend({
+            sortKeys: ['relevance', 'name_asc', 'price_desc'],
+            priceRange: true,
+            typedCharacteristicFilters: false,
+        });
         const { useProductList } = await import('../../composables/useProductList');
         const { load, sortKey, sortOptions } = useProductList({
             filters: ref({ ...priceFilters }),
@@ -60,7 +68,11 @@ describe('useProductList sort and price range follow the backend capabilities', 
     });
 
     it('omits the price range and offers only supported sorts when the backend lacks price support', async () => {
-        mockBackend({ sortKeys: ['relevance', 'name_asc', 'name_desc'], priceRange: false });
+        mockBackend({
+            sortKeys: ['relevance', 'name_asc', 'name_desc'],
+            priceRange: false,
+            typedCharacteristicFilters: false,
+        });
         const { useProductList } = await import('../../composables/useProductList');
         const { load, priceRangeSupported, sortOptions } = useProductList({
             filters: ref({ ...priceFilters }),
@@ -96,7 +108,11 @@ describe('useProductList term and category together', () => {
     });
 
     it('sends both the term and the collection slug, and flags category counts as loading', async () => {
-        mockBackend({ sortKeys: ['relevance'], priceRange: false });
+        mockBackend({
+            sortKeys: ['relevance'],
+            priceRange: false,
+            typedCharacteristicFilters: false,
+        });
         const { useProductList } = await import('../../composables/useProductList');
         const { load, categoryCountsLoading } = useProductList({
             query: ref('zic'),

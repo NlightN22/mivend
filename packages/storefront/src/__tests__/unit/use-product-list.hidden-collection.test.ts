@@ -30,7 +30,11 @@ function backend(collection: { id: string } | null): void {
         const query = String(document);
         if (query.includes('SearchCapabilities')) {
             return Promise.resolve({
-                searchCapabilities: { sortKeys: ['relevance'], priceRange: false },
+                searchCapabilities: {
+                    sortKeys: ['relevance'],
+                    priceRange: false,
+                    typedCharacteristicFilters: false,
+                },
             });
         }
         if (query.includes('CatalogCollectionBySlug')) return Promise.resolve({ collection });
@@ -94,7 +98,11 @@ describe('useProductList with a collection slug that does not resolve', () => {
             String(document).includes('CatalogCollectionBySlug')
                 ? Promise.reject(new Error('boom'))
                 : Promise.resolve({
-                      searchCapabilities: { sortKeys: ['relevance'], priceRange: false },
+                      searchCapabilities: {
+                          sortKeys: ['relevance'],
+                          priceRange: false,
+                          typedCharacteristicFilters: false,
+                      },
                   }),
         );
         vi.spyOn(console, 'error').mockImplementation(() => undefined);

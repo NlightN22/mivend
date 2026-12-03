@@ -8,12 +8,14 @@ import { useCategoryPanel } from '../../composables/useCategoryPanel';
 import { useProductList } from '../../composables/useProductList';
 import {
     MvCatalogFacets,
+    MvCharacteristicFilters,
     MvBreadcrumbs,
     MvActiveFilters,
     MvFilterSheet,
     useIsMobileViewport,
 } from '@mivend/ui-kit';
 import { useActiveFilterChips } from '../../composables/useActiveFilterChips';
+import { useCharacteristicFilters } from '../../composables/useCharacteristicFilters';
 import { useCatalogFacetLabels } from '../../composables/useCatalogFacetLabels';
 import ProductListView from '../../components/ProductListView.vue';
 import { resolveScopeLabel } from '../../composables/searchScope';
@@ -29,8 +31,16 @@ const { t, n } = useI18n();
 const authStore = useAuthStore();
 const catalogStore = useCatalogStore();
 
-const { searchQuery, filters, bindFacetGroups, toggleFacetValue, clearFacetValues, resetFilters } =
-    useCatalogFilterUrl();
+const {
+    searchQuery,
+    filters,
+    bindFacetGroups,
+    toggleFacetValue,
+    clearFacetValues,
+    setCharacteristic,
+    clearCharacteristic,
+    resetFilters,
+} = useCatalogFilterUrl();
 const searchHint = computed(() => {
     if (!searchQuery.value) return undefined;
     return t(authStore.isLoggedIn ? 'productList.memberSearchHint' : 'productList.guestSearchHint');
@@ -55,6 +65,7 @@ const {
     sortKey,
     sortOptions,
     priceRangeSupported,
+    characteristicKinds,
     load,
     loadMore,
 } = useProductList({
@@ -69,6 +80,13 @@ bindFacetGroups(facetGroups);
 
 const formatBound = (v: number | null): string => (v == null ? '' : n(v));
 
+const characteristics = useCharacteristicFilters(
+    characteristicKinds,
+    filters,
+    setCharacteristic,
+    clearCharacteristic,
+);
+
 const {
     chips: activeChips,
     remove: removeChip,
@@ -77,6 +95,7 @@ const {
     inStock: t('catalogFilters.inStock'),
     price: (min, max) =>
         t('catalogFilters.price', { range: `${formatBound(min)} – ${formatBound(max)}` }),
+    characteristic: characteristics.chipLabel,
 }));
 
 const { labels: facetLabels, groups: facetGroupsLabelled } = useCatalogFacetLabels(facetGroups);
@@ -180,7 +199,18 @@ onMounted(() => {
                     @update:price-max="filters = { ...filters, priceMax: $event }"
                     @navigate-category="navigateCategory"
                     @reset="resetFilters"
-                />
+                >
+                    <template #characteristics>
+                        <MvCharacteristicFilters
+                            :fields="characteristics.fields.value"
+                            :values="characteristics.values.value"
+                            :labels="characteristics.labels.value"
+                            @number="characteristics.onNumber"
+                            @boolean="characteristics.onBoolean"
+                            @text="characteristics.onText"
+                        />
+                    </template>
+                </MvCatalogFacets>
             </MvFilterSheet>
 
             <div class="catalog-page__main">

@@ -39,6 +39,14 @@ const ru: typeof en = {
         price: 'Цена: {range}',
         clearAll: 'Сбросить всё',
         remove: 'Убрать фильтр',
+        characteristic: {
+            from: 'От',
+            to: 'До',
+            any: 'Любое',
+            yes: 'Да',
+            no: 'Нет',
+            contains: 'Содержит',
+        },
     },
     sort: {
         relevance: 'По релевантности',

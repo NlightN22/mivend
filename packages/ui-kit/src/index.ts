@@ -139,6 +139,13 @@ export type { ProductRowLabels } from './components/MvProductRow/MvProductRow.vu
 export { default as MvCatalogFacets } from './components/MvCatalogFacets/MvCatalogFacets.vue';
 export type { CatalogFacetsLabels } from './components/MvCatalogFacets/MvCatalogFacets.vue';
 
+export { default as MvCharacteristicFilters } from './components/MvCharacteristicFilters/MvCharacteristicFilters.vue';
+export type {
+    CharacteristicFilterField,
+    CharacteristicFilterValue,
+    CharacteristicFiltersLabels,
+} from './components/MvCharacteristicFilters/MvCharacteristicFilters.vue';
+
 export { default as MvProductGallery } from './components/MvProductGallery/MvProductGallery.vue';
 
 export { default as MvProductMainCards } from './components/MvProductMainCards/MvProductMainCards.vue';

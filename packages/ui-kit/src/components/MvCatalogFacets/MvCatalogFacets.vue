@@ -201,6 +201,8 @@ function onMaxInput(e: Event): void {
             />
         </div>
 
+        <slot name="characteristics" />
+
         <div class="catalog-facets__block">
             <button class="catalog-facets__reset" type="button" @click="emit('reset')">
                 {{ text.reset }}

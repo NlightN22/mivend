@@ -3,6 +3,13 @@ import { useRoute, useRouter } from 'vue-router';
 import type { FacetGroup, FilterState } from '../../composables/useProductList';
 // Imports the TS source directly — see the comment in useProductList.ts for why 'shared''s
 // compiled package output breaks a Vite production build.
+import {
+    parseConditions,
+    removeCondition,
+    serializeConditions,
+    setCondition,
+    type CharacteristicCondition,
+} from '../../composables/characteristicFilters';
 import { resolveCategoryFacetValueId } from '../../../../shared/src/collectionTree';
 
 export interface CatalogFilterUrl {
@@ -11,6 +18,8 @@ export interface CatalogFilterUrl {
     bindFacetGroups: (facetGroups: Ref<FacetGroup[]>) => void;
     toggleFacetValue: (id: string) => void;
     clearFacetValues: (ids: string[]) => void;
+    setCharacteristic: (condition: CharacteristicCondition) => void;
+    clearCharacteristic: (key: string) => void;
     resetFilters: () => void;
 }
 
@@ -25,6 +34,7 @@ export function useCatalogFilterUrl(): CatalogFilterUrl {
             inStock: route.query.inStock === '1',
             priceMin: route.query.priceMin ? Number(route.query.priceMin) : null,
             priceMax: route.query.priceMax ? Number(route.query.priceMax) : null,
+            characteristics: parseConditions(route.query.cf),
         };
     }
 
@@ -54,8 +64,9 @@ export function useCatalogFilterUrl(): CatalogFilterUrl {
                 inStock: f.inStock ? '1' : undefined,
                 priceMin: f.priceMin ?? undefined,
                 priceMax: f.priceMax ?? undefined,
+                cf: serializeConditions(f.characteristics ?? []),
             };
-            const same = (['fv', 'inStock', 'priceMin', 'priceMax'] as const).every(
+            const same = (['fv', 'inStock', 'priceMin', 'priceMax', 'cf'] as const).every(
                 k => String(query[k] ?? '') === String(route.query[k] ?? ''),
             );
             if (same) return;
@@ -68,7 +79,13 @@ export function useCatalogFilterUrl(): CatalogFilterUrl {
 
     function resetFilters(): void {
         pendingCategorySlug.value = undefined;
-        filters.value = { facetValueIds: [], inStock: false, priceMin: null, priceMax: null };
+        filters.value = {
+            facetValueIds: [],
+            inStock: false,
+            priceMin: null,
+            priceMax: null,
+            characteristics: [],
+        };
     }
 
     function bindFacetGroups(facetGroups: Ref<FacetGroup[]>): void {
@@ -104,9 +121,13 @@ export function useCatalogFilterUrl(): CatalogFilterUrl {
     // Restore filters when navigating back via browser history.
     watch(
         () =>
-            [route.query.fv, route.query.inStock, route.query.priceMin, route.query.priceMax].join(
-                '|',
-            ),
+            [
+                route.query.fv,
+                route.query.inStock,
+                route.query.priceMin,
+                route.query.priceMax,
+                route.query.cf,
+            ].join('|'),
         () => {
             syncingFromUrl = true;
             filters.value = parseFiltersFromQuery();
@@ -129,6 +150,18 @@ export function useCatalogFilterUrl(): CatalogFilterUrl {
             filters.value = {
                 ...filters.value,
                 facetValueIds: filters.value.facetValueIds.filter(v => !ids.includes(v)),
+            };
+        },
+        setCharacteristic: condition => {
+            filters.value = {
+                ...filters.value,
+                characteristics: setCondition(filters.value.characteristics ?? [], condition),
+            };
+        },
+        clearCharacteristic: key => {
+            filters.value = {
+                ...filters.value,
+                characteristics: removeCondition(filters.value.characteristics ?? [], key),
             };
         },
         resetFilters,

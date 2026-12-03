@@ -42,6 +42,7 @@ query CatalogProducts(
     $skip: Int!
     $collectionSlug: String
     $facetValueFilters: [FacetValueFilterInput!]
+    $characteristicFilters: [CharacteristicFilterInput!]
     $inStock: Boolean
     $priceRangeWithTax: PriceRangeInput
     $sort: SearchResultSortParameter
@@ -54,6 +55,7 @@ query CatalogProducts(
             groupByProduct: true
             collectionSlug: $collectionSlug
             facetValueFilters: $facetValueFilters
+            characteristicFilters: $characteristicFilters
             inStock: $inStock
             priceRangeWithTax: $priceRangeWithTax
             sort: $sort
@@ -131,6 +133,15 @@ query CatalogFacets(
             }
             count
         }
+        characteristicKinds {
+            key
+            kind
+            count
+            min
+            max
+            trueCount
+            falseCount
+        }
         facetValues {
             facetValue {
                 id
@@ -150,5 +161,6 @@ query SearchCapabilities {
     searchCapabilities {
         sortKeys
         priceRange
+        typedCharacteristicFilters
     }
 }

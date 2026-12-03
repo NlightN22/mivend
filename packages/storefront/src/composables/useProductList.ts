@@ -9,7 +9,9 @@ import {
     CatalogProductsDocument,
     type CatalogFacetsQuery,
     type CatalogProductsQuery,
+    type CharacteristicKindFacet,
 } from '../api/generated/graphql';
+import { toCharacteristicFilters, type CharacteristicCondition } from './characteristicFilters';
 import { isCollectionVisible } from './collectionVisible';
 import { useViewMode } from './useViewMode';
 // Imports TS source, not compiled 'shared' CJS: Vite/Rollup can't interop its __exportStar
@@ -32,6 +34,7 @@ export interface FilterState {
     inStock: boolean;
     priceMin: number | null;
     priceMax: number | null;
+    characteristics?: CharacteristicCondition[];
 }
 
 interface UseProductListOptions {
@@ -60,6 +63,8 @@ export function useProductList(options: UseProductListOptions = {}): {
     sortKey: Ref<string>;
     sortOptions: Readonly<Ref<SortOption[]>>;
     priceRangeSupported: Ref<boolean>;
+    typedFiltersSupported: Ref<boolean>;
+    characteristicKinds: Ref<CharacteristicKindFacet[]>;
     loadMore: () => Promise<void>;
     load: () => Promise<void>;
 } {
@@ -69,6 +74,7 @@ export function useProductList(options: UseProductListOptions = {}): {
     const facetGroups = ref<FacetGroup[]>([]);
     const categoryCounts = ref(new Map<string, number>());
     const categoryCountsLoading = ref(false);
+    const characteristicKinds = ref<CharacteristicKindFacet[]>([]);
     const totalItems = ref(0);
     const hasCodeMatches = ref(false);
     const codeMatchesTruncated = ref(false);
@@ -82,6 +88,7 @@ export function useProductList(options: UseProductListOptions = {}): {
     const {
         sortOptions,
         priceRange: priceRangeSupported,
+        typedCharacteristicFilters: typedFiltersSupported,
         ready: capabilitiesReady,
     } = useSearchCapabilities();
     let currentSkip = 0;
@@ -107,6 +114,10 @@ export function useProductList(options: UseProductListOptions = {}): {
             collectionSlug: collectionSlug?.value,
             facetValueFilters: buildFacetValueFilters(facetValueIds, facetGroups.value),
             inStock: filters?.value.inStock ? true : undefined,
+            characteristicFilters: toCharacteristicFilters(
+                filters?.value.characteristics ?? [],
+                typedFiltersSupported.value,
+            ),
             priceRangeWithTax: buildPriceRange(),
             sort: buildSort(sortKey.value),
         });
@@ -125,6 +136,7 @@ export function useProductList(options: UseProductListOptions = {}): {
     function clearResults(failed: boolean): void {
         [loadError.value, loading.value] = [failed, false];
         [items.value, facetGroups.value, categoryCounts.value] = [[], [], new Map()];
+        characteristicKinds.value = [];
         [totalItems.value, hasMore.value, categoryCountsLoading.value] = [0, false, false];
         [hasCodeMatches.value, codeMatchesTruncated.value, textTotal] = [false, false, 0];
     }
@@ -162,6 +174,9 @@ export function useProductList(options: UseProductListOptions = {}): {
 
         const facetValues = facetsResult?.search.facetValues ?? productsResult.search.facetValues;
         facetGroups.value = orderFacetGroups(buildFacetGroups(facetValues));
+        characteristicKinds.value = typedFiltersSupported.value
+            ? (facetsResult?.search.characteristicKinds ?? [])
+            : [];
         categoryCounts.value = new Map(
             (facetsResult?.search.collections ?? []).map(c => [c.collection.slug, c.count]),
         );
@@ -230,6 +245,8 @@ export function useProductList(options: UseProductListOptions = {}): {
         sortKey,
         sortOptions,
         priceRangeSupported,
+        typedFiltersSupported,
+        characteristicKinds,
         loadMore,
         load,
     };

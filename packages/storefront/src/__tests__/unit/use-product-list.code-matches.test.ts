@@ -36,7 +36,13 @@ describe('useProductList code matches (#307)', () => {
         shopApiMock.mockImplementation((document: { toString(): string }) =>
             Promise.resolve(
                 String(document).includes('SearchCapabilities')
-                    ? { searchCapabilities: { sortKeys: ['relevance'], priceRange: false } }
+                    ? {
+                          searchCapabilities: {
+                              sortKeys: ['relevance'],
+                              priceRange: false,
+                              typedCharacteristicFilters: false,
+                          },
+                      }
                     : { search: { facetValues: [], collections: [], ...search } },
             ),
         );

@@ -21,7 +21,13 @@ describe('useProductList coalesces triggers from the same tick', () => {
         shopApiMock.mockImplementation((document: { toString(): string }) =>
             Promise.resolve(
                 String(document).includes('SearchCapabilities')
-                    ? { searchCapabilities: { sortKeys: ['relevance'], priceRange: false } }
+                    ? {
+                          searchCapabilities: {
+                              sortKeys: ['relevance'],
+                              priceRange: false,
+                              typedCharacteristicFilters: false,
+                          },
+                      }
                     : String(document).includes('CatalogCollectionBySlug')
                       ? { collection: { id: '1' } }
                       : { search: { totalItems: 0, items: [], facetValues: [] } },

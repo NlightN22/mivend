@@ -2,12 +2,18 @@ import { computed, type ComputedRef, type Ref } from 'vue';
 import type { ActiveFilter } from '@mivend/ui-kit';
 import type { FacetGroup } from '../../../shared/src/catalogFacets';
 import type { FilterState } from './useProductList';
+import {
+    isActiveCondition,
+    removeCondition,
+    type CharacteristicCondition,
+} from './characteristicFilters';
 
 const CATEGORY_FACET_CODE = 'category';
 
 export interface ChipLabels {
     inStock: string;
     price: (min: number | null, max: number | null) => string;
+    characteristic?: (condition: CharacteristicCondition) => string;
 }
 
 export function buildActiveFilterChips(
@@ -28,6 +34,10 @@ export function buildActiveFilterChips(
     if (filters.priceMin != null || filters.priceMax != null) {
         chips.push({ key: 'price', label: labels.price(filters.priceMin, filters.priceMax) });
     }
+    for (const c of filters.characteristics ?? []) {
+        if (!isActiveCondition(c) || !labels.characteristic) continue;
+        chips.push({ key: `cf:${c.key}`, label: labels.characteristic(c) });
+    }
     if (filters.inStock) chips.push({ key: 'inStock', label: labels.inStock });
     return chips;
 }
@@ -35,6 +45,12 @@ export function buildActiveFilterChips(
 export function removeFilterChip(filters: FilterState, key: string): FilterState {
     if (key === 'inStock') return { ...filters, inStock: false };
     if (key === 'price') return { ...filters, priceMin: null, priceMax: null };
+    if (key.startsWith('cf:')) {
+        return {
+            ...filters,
+            characteristics: removeCondition(filters.characteristics ?? [], key.slice(3)),
+        };
+    }
     if (key.startsWith('fv:')) {
         const id = key.slice(3);
         return { ...filters, facetValueIds: filters.facetValueIds.filter(v => v !== id) };
@@ -56,6 +72,7 @@ export function clearRefinementFilters(
         inStock: false,
         priceMin: null,
         priceMax: null,
+        characteristics: [],
     };
 }
 

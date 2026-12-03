@@ -210,6 +210,39 @@ export type Channel = Node & {
     updatedAt: Scalars['DateTime']['output'];
 };
 
+export type CharacteristicFilterInput = {
+    contains?: InputMaybe<Scalars['String']['input']>;
+    key: Scalars['String']['input'];
+    kind?: InputMaybe<CharacteristicFilterKind>;
+    max?: InputMaybe<Scalars['Float']['input']>;
+    min?: InputMaybe<Scalars['Float']['input']>;
+    value?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+export enum CharacteristicFilterKind {
+    Boolean = 'boolean',
+    Exact = 'exact',
+    Number = 'number',
+    Text = 'text',
+}
+
+export enum CharacteristicKind {
+    Boolean = 'boolean',
+    Number = 'number',
+    Reference = 'reference',
+    Text = 'text',
+}
+
+export type CharacteristicKindFacet = {
+    count: Scalars['Int']['output'];
+    falseCount?: Maybe<Scalars['Int']['output']>;
+    key: Scalars['String']['output'];
+    kind: CharacteristicKind;
+    max?: Maybe<Scalars['Float']['output']>;
+    min?: Maybe<Scalars['Float']['output']>;
+    trueCount?: Maybe<Scalars['Int']['output']>;
+};
+
 /** A notification a portal shows as a popup and keeps in the bell (#348). The owner is always the caller. */
 export type ClientNotificationInput = {
     kind: NotificationKind;
@@ -4133,6 +4166,7 @@ export type RoleList = PaginatedList & {
 export type SearchCapabilities = {
     priceRange: Scalars['Boolean']['output'];
     sortKeys: Array<Scalars['String']['output']>;
+    typedCharacteristicFilters: Scalars['Boolean']['output'];
 };
 
 /** Products matched by an article, part number, manufacturer code, cross reference or code prefix, disjoint and excluded from the full-text items. */
@@ -4142,6 +4176,7 @@ export type SearchCodeMatches = {
 };
 
 export type SearchInput = {
+    characteristicFilters?: InputMaybe<Array<CharacteristicFilterInput>>;
     collectionId?: InputMaybe<Scalars['ID']['input']>;
     collectionIds?: InputMaybe<Array<Scalars['ID']['input']>>;
     collectionSlug?: InputMaybe<Scalars['String']['input']>;
@@ -4163,6 +4198,7 @@ export type SearchReindexResponse = {
 };
 
 export type SearchResponse = {
+    characteristicKinds: Array<CharacteristicKindFacet>;
     collections: Array<CollectionResult>;
     crossMatches?: Maybe<SearchCodeMatches>;
     facetValues: Array<FacetValueResult>;
@@ -5184,6 +5220,9 @@ export type CatalogProductsQueryVariables = Exact<{
     skip: Scalars['Int']['input'];
     collectionSlug?: InputMaybe<Scalars['String']['input']>;
     facetValueFilters?: InputMaybe<Array<FacetValueFilterInput> | FacetValueFilterInput>;
+    characteristicFilters?: InputMaybe<
+        Array<CharacteristicFilterInput> | CharacteristicFilterInput
+    >;
     inStock?: InputMaybe<Scalars['Boolean']['input']>;
     priceRangeWithTax?: InputMaybe<PriceRangeInput>;
     sort?: InputMaybe<SearchResultSortParameter>;
@@ -5379,6 +5418,15 @@ export type CatalogFacetsQueryVariables = Exact<{
 export type CatalogFacetsQuery = {
     search: {
         collections: Array<{ count: number; collection: { slug: string } }>;
+        characteristicKinds: Array<{
+            key: string;
+            kind: CharacteristicKind;
+            count: number;
+            min?: number | null;
+            max?: number | null;
+            trueCount?: number | null;
+            falseCount?: number | null;
+        }>;
         facetValues: Array<{
             count: number;
             facetValue: {
@@ -5394,7 +5442,11 @@ export type CatalogFacetsQuery = {
 export type SearchCapabilitiesQueryVariables = Exact<{ [key: string]: never }>;
 
 export type SearchCapabilitiesQuery = {
-    searchCapabilities: { sortKeys: Array<string>; priceRange: boolean };
+    searchCapabilities: {
+        sortKeys: Array<string>;
+        priceRange: boolean;
+        typedCharacteristicFilters: boolean;
+    };
 };
 
 export type CatalogCollectionBySlugQueryVariables = Exact<{
@@ -6976,9 +7028,9 @@ export const TwoFactorRequiredDocument = new TypedDocumentString(`
 }
     `) as unknown as TypedDocumentString<TwoFactorRequiredQuery, TwoFactorRequiredQueryVariables>;
 export const CatalogProductsDocument = new TypedDocumentString(`
-    query CatalogProducts($term: String, $take: Int!, $skip: Int!, $collectionSlug: String, $facetValueFilters: [FacetValueFilterInput!], $inStock: Boolean, $priceRangeWithTax: PriceRangeInput, $sort: SearchResultSortParameter) {
+    query CatalogProducts($term: String, $take: Int!, $skip: Int!, $collectionSlug: String, $facetValueFilters: [FacetValueFilterInput!], $characteristicFilters: [CharacteristicFilterInput!], $inStock: Boolean, $priceRangeWithTax: PriceRangeInput, $sort: SearchResultSortParameter) {
   search(
-    input: {term: $term, take: $take, skip: $skip, groupByProduct: true, collectionSlug: $collectionSlug, facetValueFilters: $facetValueFilters, inStock: $inStock, priceRangeWithTax: $priceRangeWithTax, sort: $sort}
+    input: {term: $term, take: $take, skip: $skip, groupByProduct: true, collectionSlug: $collectionSlug, facetValueFilters: $facetValueFilters, characteristicFilters: $characteristicFilters, inStock: $inStock, priceRangeWithTax: $priceRangeWithTax, sort: $sort}
   ) {
     totalItems
     skuMatches {
@@ -7076,6 +7128,15 @@ export const CatalogFacetsDocument = new TypedDocumentString(`
       }
       count
     }
+    characteristicKinds {
+      key
+      kind
+      count
+      min
+      max
+      trueCount
+      falseCount
+    }
     facetValues {
       facetValue {
         id
@@ -7096,6 +7157,7 @@ export const SearchCapabilitiesDocument = new TypedDocumentString(`
   searchCapabilities {
     sortKeys
     priceRange
+    typedCharacteristicFilters
   }
 }
     `) as unknown as TypedDocumentString<SearchCapabilitiesQuery, SearchCapabilitiesQueryVariables>;

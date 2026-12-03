@@ -87,6 +87,7 @@ describe('clearRefinementFilters', () => {
             inStock: false,
             priceMin: null,
             priceMax: null,
+            characteristics: [],
         });
     });
 });

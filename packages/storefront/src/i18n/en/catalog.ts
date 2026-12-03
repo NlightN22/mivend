@@ -37,6 +37,14 @@ export default {
         price: 'Price: {range}',
         clearAll: 'Clear all',
         remove: 'Remove filter',
+        characteristic: {
+            from: 'From',
+            to: 'To',
+            any: 'Any',
+            yes: 'Yes',
+            no: 'No',
+            contains: 'Contains',
+        },
     },
     sort: {
         relevance: 'Relevance',
