@@ -44,6 +44,8 @@ import { TerritoryControlService } from './territory-control.service';
 import { Territory } from './entities/territory.entity';
 import { TerritoryAssignee } from './entities/territory-assignee.entity';
 import { TerritoryCounterpartyProduct } from './entities/territory-counterparty-product.entity';
+import { TerritoryRangeChange } from './entities/territory-range-change.entity';
+import { TerritoryRangeChangeService } from './product/territory-range-change.service';
 import { TerritoryProductRange } from './entities/territory-product-range.entity';
 import { TerritoryProductRule } from './entities/territory-product-rule.entity';
 import { TerritoryMember } from './entities/territory-member.entity';
@@ -90,6 +92,7 @@ import { TransferRequestPort } from './transfer-request.port';
         TerritoryProductControlRule,
         TerritoryProductControlRange,
         TerritoryCounterpartyProduct,
+        TerritoryRangeChange,
         TerritoryProductViolation,
     ],
     providers: [
@@ -126,8 +129,10 @@ import { TransferRequestPort } from './transfer-request.port';
         ProductCoverageService,
         ControlRulesService,
         ControlUncoveredService,
+        TerritoryRangeChangeService,
     ],
     exports: [
+        TerritoryRangeChangeService,
         TerritoryReadService,
         TerritoryCompositionService,
         TerritoryTransferApplyService,

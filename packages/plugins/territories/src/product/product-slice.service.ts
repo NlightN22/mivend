@@ -8,6 +8,7 @@ import {
     overlapBackstopError,
 } from './product-conflict-rules';
 import { MAX_PAIRS_PER_TERRITORY } from './product-limits';
+import { TerritoryRangeChange } from '../entities/territory-range-change.entity';
 import { ProductRangeService, type ConflictGroups } from './product-range.service';
 import { countedPairSql, pairsSelectSql, SqlParams } from './product-rule-sql';
 import { assertPairsWithinLimit } from './product-rule-validation';
@@ -34,6 +35,7 @@ export class ProductSliceService {
         const idsRef = counterpartyIds ? params.add([...counterpartyIds]) : null;
         const extra = idsRef ? ` AND m."counterpartyId" = ANY(${idsRef}::int[])` : '';
         const cand = `cand AS (${pairsSelectSql(STORED_RANGE(territoryRef), territoryRef, extra)})`;
+        const gained = await this.gainedPairs(ctx, cand, params.values);
         await ctxQuery(
             this.connection,
             ctx,
@@ -59,6 +61,49 @@ export class ProductSliceService {
             if (isExclusionViolation(error)) throw overlapBackstopError();
             throw error;
         }
+        if (gained.pairs > 0) await this.recordGain(ctx, territoryId, gained);
+    }
+
+    // Pairs of the new slices that the stored ones do not already cover: what the territory takes over from a primary one.
+    private async gainedPairs(
+        ctx: RequestContext,
+        cand: string,
+        values: unknown[],
+    ): Promise<{ from: string; pairs: number; channelId: number }> {
+        const [row] = await ctxQueryBounded<{
+            from: string | null;
+            pairs: number;
+            channelId: number | null;
+        }>(
+            this.connection,
+            ctx,
+            `WITH ${cand}
+             SELECT min(c."validFrom")::text AS "from", count(*)::int AS pairs, min(c."channelId") AS "channelId"
+             FROM cand c
+             WHERE NOT EXISTS (
+                SELECT 1 FROM territory_counterparty_product x
+                WHERE x."territoryId" = c."territoryId" AND x."counterpartyId" = c."counterpartyId"
+                  AND x."productId" = c."productId" AND x."validFrom" <= c."validFrom"
+                  AND (x."validTo" IS NULL OR (c."validTo" IS NOT NULL AND x."validTo" >= c."validTo")))`,
+            values,
+            1,
+        );
+        return { from: row.from ?? '', pairs: row.pairs, channelId: row.channelId ?? 0 };
+    }
+
+    private async recordGain(
+        ctx: RequestContext,
+        territoryId: number,
+        gained: { from: string; pairs: number; channelId: number },
+    ): Promise<void> {
+        await this.connection.getRepository(ctx, TerritoryRangeChange).save(
+            new TerritoryRangeChange({
+                territoryId,
+                channelId: gained.channelId,
+                effectiveFrom: gained.from,
+                pairs: gained.pairs,
+            }),
+        );
     }
 
     currentConflicts(ctx: RequestContext, territoryId: number): Promise<ConflictGroups> {

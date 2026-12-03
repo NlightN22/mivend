@@ -27,3 +27,6 @@ export { TerritoryProductControlRule } from './src/entities/territory-product-co
 export { TerritoryProductControlRange } from './src/entities/territory-product-control-range.entity';
 export { TerritoryCounterpartyProduct } from './src/entities/territory-counterparty-product.entity';
 export { TerritoryProductViolation } from './src/entities/territory-product-violation.entity';
+export { TerritoryRangeChange } from './src/entities/territory-range-change.entity';
+export { TerritoryRangeChangeService } from './src/product/territory-range-change.service';
+export type { RangeChangeSummary, MovedPair } from './src/product/territory-range-change.service';

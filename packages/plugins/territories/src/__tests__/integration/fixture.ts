@@ -20,6 +20,8 @@ import { Territory } from '../../entities/territory.entity';
 import { TerritoryControl } from '../../entities/territory-control.entity';
 import { TerritoryAssignee } from '../../entities/territory-assignee.entity';
 import { TerritoryCounterpartyProduct } from '../../entities/territory-counterparty-product.entity';
+import { TerritoryRangeChange } from '../../entities/territory-range-change.entity';
+import { TerritoryRangeChangeService } from '../../product/territory-range-change.service';
 import { TerritoryProductControlRange } from '../../entities/territory-product-control-range.entity';
 import { TerritoryProductControlRule } from '../../entities/territory-product-control-rule.entity';
 import { TerritoryProductRange } from '../../entities/territory-product-range.entity';
@@ -68,6 +70,7 @@ const ENTITIES = [
     TerritoryProductControlRule,
     TerritoryProductControlRange,
     TerritoryCounterpartyProduct,
+    TerritoryRangeChange,
     TerritoryProductViolation,
     Counterparty,
     Department,
@@ -82,6 +85,7 @@ export interface Fixture {
     productRules: ProductRulesService;
     brands: ManufacturerLookupService;
     slices: ProductSliceService;
+    rangeChanges: TerritoryRangeChangeService;
     ranges: ProductRangeService;
     detection: ViolationDetectionService;
     violations: ViolationReadService;
@@ -292,6 +296,7 @@ export async function createFixture(
         controls: new TerritoryControlService(connection),
         members,
         productRules,
+        rangeChanges: new TerritoryRangeChangeService(connection),
         brands: new ManufacturerLookupService(connection),
         slices,
         ranges,
@@ -352,7 +357,7 @@ export async function createFixture(
         state,
         reset: async () => {
             await dataSource.query(
-                'TRUNCATE "administrator", "employee_manager", "territory_control", "counterparty_group_erp", "territory_member", "territory_product_rule", "territory_product_range", "territory_product_control_rule", "territory_product_control_range", "territory_counterparty_product", "territory_product_violation", "product_translation", "product_variant", "product", "manufacturer", "collection_product_variants_product_variant", "product_facet_values_facet_value", "product_variant_facet_values_facet_value", "erp_property", "erp_property_typed_value", "sales_plan", "territory_assignee", "territory_transfer_request", "territory", "sales_channel", "counterparty", "department" RESTART IDENTITY CASCADE',
+                'TRUNCATE "administrator", "employee_manager", "territory_control", "counterparty_group_erp", "territory_member", "territory_product_rule", "territory_product_range", "territory_product_control_rule", "territory_product_control_range", "territory_counterparty_product", "territory_range_change", "territory_product_violation", "product_translation", "product_variant", "product", "manufacturer", "collection_product_variants_product_variant", "product_facet_values_facet_value", "product_variant_facet_values_facet_value", "erp_property", "erp_property_typed_value", "sales_plan", "territory_assignee", "territory_transfer_request", "territory", "sales_channel", "counterparty", "department" RESTART IDENTITY CASCADE',
             );
             state.scope = { kind: 'all', administratorId: '1' };
             state.visible = null;
