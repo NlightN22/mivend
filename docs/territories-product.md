@@ -225,6 +225,32 @@ counterparty coverage cards. The KPI "outside the plan" needs plans and is not i
 3. Manager portal: type on creation, the range editor, conflicts, the product coverage section.
 4. Plans and the fact split by sales lines (`docs/sales-planning.md`), versioned members and range on an approved plan.
 
+## Controlled product ranges (decided with the owner, 2026-12-03)
+
+Why: the product coverage page showed nothing because the system did not know which products of which customers must be
+served by a product territory. A **control** says it: *for the customers of the controlled groups of a channel, the
+products of this range need a product territory of that channel*. A pair (customer, product) of the control that no
+product territory of the channel serves today is an **uncovered pair**, the coverage problem the page reports. The
+primary territory still serves everything else; a control is a monitoring rule, it never assigns anything by itself.
+
+- **Rules.** One controlled range per channel, written with the same rules as a territory range (groups, brands, properties,
+  typed characteristics, name part, explicit products; include and exclude; validity; the same limits). Table
+  `territory_product_control_rule` (channelId, exclude, validFrom, validTo, filter jsonb, uuid) mirrors
+  `territory_product_rule`; the materialized range `territory_product_control_range` (channelId, productId, validFrom,
+  validTo) is rebuilt on every rule change with the shared `effectiveRangeCte`, under the channel lock. The editor, preview
+  and limits are the territory range ones, keyed by the channel instead of the territory.
+- **Who sets it.** The holder of the right that sets the controlled groups of a channel; it lives on the Sales channels page
+  (Planning menu) beside "Controlled groups".
+- **Uncovered pairs** are counted, never enumerated: controlled customers x products of the control range today, minus the
+  rows of `territory_counterparty_product` (channel, today) inside that set. The page lists customers with their number of
+  uncovered products (search by name, paging, a drill-down of the products of one customer) and shows the totals as cards:
+  controlled range products, uncovered pairs, customers with an uncovered product. Visibility follows the territory scope
+  (a head sees his team's customers).
+- **Preview before save** shows the number of products and uncovered pairs the draft would give; saving a range over the
+  limits is refused like a territory range.
+- **No notification or violation row in the first step**: the page is the control. A scheduled alert can follow when the
+  owner asks for it.
+
 ## Open design points
 
 - How the owners are guided to apply a pure gain of a reclassification (a product joining a range) is not decided; it is not a violation.
