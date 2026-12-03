@@ -182,6 +182,37 @@ export const router = createRouter({
                     meta: { requiresAuth: true, title: 'Notifications' },
                 },
                 {
+                    path: 'planning/kpis',
+                    name: 'plan-kpis',
+                    component: () => import('../pages/settings/PlanKpisPage.vue'),
+                    meta: { requiresAuth: true },
+                },
+                {
+                    path: 'planning/slice-sets',
+                    name: 'slice-sets',
+                    component: () => import('../pages/settings/SliceSetsPage.vue'),
+                    meta: { requiresAuth: true },
+                },
+                {
+                    path: 'planning/slice-sets/:code',
+                    name: 'slice-set-detail',
+                    component: () => import('../pages/settings/SliceSetDetailPage.vue'),
+                    meta: { requiresAuth: true },
+                },
+                {
+                    path: 'planning/channels',
+                    name: 'sales-channels',
+                    component: () => import('../pages/settings/SalesChannelsPage.vue'),
+                    meta: { requiresAuth: true },
+                },
+                { path: 'settings/plan-kpis', redirect: '/planning/kpis' },
+                { path: 'settings/slice-sets', redirect: '/planning/slice-sets' },
+                {
+                    path: 'settings/slice-sets/:code',
+                    redirect: to => `/planning/slice-sets/${to.params.code}`,
+                },
+                { path: 'settings/sales-channels', redirect: '/planning/channels' },
+                {
                     path: 'settings',
                     component: () => import('../pages/settings/SettingsLayout.vue'),
                     children: [
@@ -256,34 +287,10 @@ export const router = createRouter({
                             },
                         },
                         {
-                            path: 'plan-kpis',
-                            name: 'settings-plan-kpis',
-                            component: () => import('../pages/settings/PlanKpisPage.vue'),
-                            meta: { requiresAuth: true },
-                        },
-                        {
                             path: 'notifications',
                             name: 'settings-notifications',
                             component: () =>
                                 import('../pages/settings/NotificationSettingsPage.vue'),
-                            meta: { requiresAuth: true },
-                        },
-                        {
-                            path: 'sales-channels',
-                            name: 'settings-sales-channels',
-                            component: () => import('../pages/settings/SalesChannelsPage.vue'),
-                            meta: { requiresAuth: true },
-                        },
-                        {
-                            path: 'slice-sets',
-                            name: 'settings-slice-sets',
-                            component: () => import('../pages/settings/SliceSetsPage.vue'),
-                            meta: { requiresAuth: true },
-                        },
-                        {
-                            path: 'slice-sets/:code',
-                            name: 'settings-slice-set-detail',
-                            component: () => import('../pages/settings/SliceSetDetailPage.vue'),
                             meta: { requiresAuth: true },
                         },
                         {

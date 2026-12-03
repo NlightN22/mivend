@@ -6,10 +6,10 @@ function labels(has: (permission: string) => boolean): string[] {
 }
 
 describe('buildSettingsNav', () => {
-    it('shows every section to a holder of all permissions, in four groups', () => {
+    it('shows every section to a holder of all permissions, in three groups', () => {
         const groups = buildSettingsNav(() => true);
-        expect(groups.map(g => g.label)).toEqual(['Access', 'Organization', 'Planning', 'System']);
-        expect(groups.flatMap(g => g.items)).toHaveLength(21);
+        expect(groups.map(g => g.label)).toEqual(['Access', 'Organization', 'System']);
+        expect(groups.flatMap(g => g.items)).toHaveLength(18);
     });
 
     it('hides permission-gated sections and drops groups left empty', () => {
@@ -17,12 +17,8 @@ describe('buildSettingsNav', () => {
         expect(buildSettingsNav(() => false)).toEqual([]);
     });
 
-    it('shows the planning pages to a holder of ManageSalesPlanKpis alone', () => {
-        expect(labels(p => p === 'ManageSalesPlanKpis')).toEqual(['Plan KPIs', 'Slice sets']);
-    });
-
-    it('shows the sales channels page to a holder of ManageSalesChannels alone', () => {
-        expect(labels(p => p === 'ManageSalesChannels')).toEqual(['Sales channels']);
+    it('keeps the planning pages out of the settings menu', () => {
+        expect(labels(p => p === 'ManageSalesPlanKpis' || p === 'ManageSalesChannels')).toEqual([]);
     });
 
     it('shows Notifications to a holder of ReadSettings alone', () => {

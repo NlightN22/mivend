@@ -63,6 +63,29 @@ export function useNavItems(approvalsBadgeCount: Ref<number>): UseNavItems {
             ...(authStore.hasPermission('ReadSalesPlans')
                 ? [{ label: t('shell.nav.salesPlans'), path: '/sales-plans', icon: 'salesPlans' }]
                 : []),
+            ...(authStore.hasPermission('ReadSalesPlans')
+                ? [
+                      {
+                          label: t('shell.nav.planKpis'),
+                          path: '/planning/kpis',
+                          icon: 'salesPlans',
+                      },
+                      {
+                          label: t('shell.nav.sliceSets'),
+                          path: '/planning/slice-sets',
+                          icon: 'salesPlans',
+                      },
+                  ]
+                : []),
+            ...(authStore.hasPermission('ManageSalesChannels')
+                ? [
+                      {
+                          label: t('shell.nav.salesChannels'),
+                          path: '/planning/channels',
+                          icon: 'territories',
+                      },
+                  ]
+                : []),
             ...(authStore.hasPermission('ReadTerritories')
                 ? [
                       {
@@ -199,6 +222,20 @@ export function useNavItems(approvalsBadgeCount: Ref<number>): UseNavItems {
                 key: 'salesPlans',
                 label: t('shell.nav.salesPlans'),
                 path: '/sales-plans',
+            });
+        if (authStore.hasPermission('ReadSalesPlans'))
+            items.push({ key: 'planKpis', label: t('shell.nav.planKpis'), path: '/planning/kpis' });
+        if (authStore.hasPermission('ReadSalesPlans'))
+            items.push({
+                key: 'sliceSets',
+                label: t('shell.nav.sliceSets'),
+                path: '/planning/slice-sets',
+            });
+        if (authStore.hasPermission('ManageSalesChannels'))
+            items.push({
+                key: 'salesChannels',
+                label: t('shell.nav.salesChannels'),
+                path: '/planning/channels',
             });
         if (authStore.hasPermission('ReadTerritories'))
             items.push({

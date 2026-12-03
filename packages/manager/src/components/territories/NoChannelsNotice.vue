@@ -10,7 +10,7 @@ const canManage = useAuthStore().hasPermission('ManageSalesChannels');
     <div class="no-channels" role="status">
         <p class="no-channels__title">{{ t('territories.noChannels.title') }}</p>
         <p class="no-channels__hint">{{ t('territories.noChannels.hint') }}</p>
-        <router-link v-if="canManage" class="no-channels__link" to="/settings/sales-channels">
+        <router-link v-if="canManage" class="no-channels__link" to="/planning/channels">
             {{ t('territories.noChannels.action') }}
         </router-link>
     </div>

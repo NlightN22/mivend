@@ -96,26 +96,6 @@ const GROUPS: Array<{ label: string; entries: SettingsNavEntry[] }> = [
         ],
     },
     {
-        label: 'planning',
-        entries: [
-            {
-                label: 'salesChannels',
-                to: '/settings/sales-channels',
-                visible: has => has('ManageSalesChannels'),
-            },
-            {
-                label: 'planKpis',
-                to: '/settings/plan-kpis',
-                visible: has => has('ManageSalesPlanKpis'),
-            },
-            {
-                label: 'sliceSets',
-                to: '/settings/slice-sets',
-                visible: has => has('ManageSalesPlanKpis'),
-            },
-        ],
-    },
-    {
         label: 'system',
         entries: [
             {

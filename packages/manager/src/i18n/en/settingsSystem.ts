@@ -4,7 +4,6 @@ export default {
         groups: {
             access: 'Access',
             organization: 'Organization',
-            planning: 'Planning',
             system: 'System',
         },
         roles: 'Roles & access',
@@ -14,10 +13,7 @@ export default {
         branches: 'Branches',
         departmentBranch: 'Departments to branch',
         positionRoles: 'Default roles by position',
-        planKpis: 'Plan KPIs',
-        sliceSets: 'Slice sets',
         organizations: 'Organizations',
-        salesChannels: 'Sales channels',
         categoryVisibility: 'Category visibility',
         priceTypeGaps: 'Price type gaps',
         checkPolicies: 'Controls and policies',

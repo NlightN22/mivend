@@ -138,7 +138,7 @@ watch(
 );
 
 function open(code: string): void {
-    void router.push(`/settings/slice-sets/${encodeURIComponent(code)}`);
+    void router.push(`/planning/slice-sets/${encodeURIComponent(code)}`);
 }
 function onRowClick(event: AdvancedDataTableRowClickPayload<Row>): void {
     const target = event.originalEvent.target;
@@ -191,7 +191,7 @@ function onCreated(code: string): void {
         <template #cell-code="{ data }">
             <RouterLink
                 class="mv-cell-id mv-cell-link"
-                :to="`/settings/slice-sets/${encodeURIComponent((data as Row).code)}`"
+                :to="`/planning/slice-sets/${encodeURIComponent((data as Row).code)}`"
                 >{{ (data as Row).code }}</RouterLink
             >
         </template>

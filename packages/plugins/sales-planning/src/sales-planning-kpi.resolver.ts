@@ -55,7 +55,7 @@ export class SalesPlanningKpiResolver {
     }
 
     @Query()
-    @Allow(MANAGE)
+    @Allow(READ)
     salesSliceSets(
         @Ctx() ctx: RequestContext,
         @Args()
@@ -67,7 +67,7 @@ export class SalesPlanningKpiResolver {
     }
 
     @Query()
-    @Allow(MANAGE)
+    @Allow(READ)
     salesSliceSetMembers(
         @Ctx() ctx: RequestContext,
         @Args()

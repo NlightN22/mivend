@@ -6,7 +6,6 @@ const settingsSystem: typeof en = {
         groups: {
             access: 'Доступ',
             organization: 'Организация',
-            planning: 'Планирование',
             system: 'Система',
         },
         roles: 'Роли и доступ',
@@ -16,10 +15,7 @@ const settingsSystem: typeof en = {
         branches: 'Филиалы',
         departmentBranch: 'Подразделения по филиалам',
         positionRoles: 'Роли по должностям',
-        planKpis: 'KPI планов',
-        sliceSets: 'Наборы срезов',
         organizations: 'Организации',
-        salesChannels: 'Каналы продаж',
         categoryVisibility: 'Видимость категорий',
         priceTypeGaps: 'Пробелы типов цен',
         checkPolicies: 'Контроли и политики',

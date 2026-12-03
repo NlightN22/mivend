@@ -41,12 +41,12 @@ async function saveRename(): Promise<void> {
     <MvSkeleton v-else-if="card.loading.value && !card.set.value" />
     <div v-else-if="card.notFound.value" class="slice-set-page__missing">
         <h1>{{ t('salesKpis.sets.card.notFound') }}</h1>
-        <RouterLink to="/settings/slice-sets">{{ t('salesKpis.sets.card.back') }}</RouterLink>
+        <RouterLink to="/planning/slice-sets">{{ t('salesKpis.sets.card.back') }}</RouterLink>
     </div>
     <div v-else-if="card.set.value" class="slice-set-page">
         <header>
             <div class="slice-set-page__crumb">
-                <RouterLink to="/settings/slice-sets">{{
+                <RouterLink to="/planning/slice-sets">{{
                     t('salesKpis.sets.breadcrumb')
                 }}</RouterLink>
                 / {{ card.set.value.code }}
