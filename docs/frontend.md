@@ -221,6 +221,9 @@ dashboard documents blocks show returns only.
 
 The order and sales reports (`/analytics/orders`, `/analytics/sales`) keep their filters in the URL query, which wins
 over defaults on load: `from`, `to` (ISO dates), `granularity`, `dimension`, `mainManager=1`, and `conditions`
-(the filter builder text, `column:operator:value;...`). Link shortcuts, added as "is one of" conditions:
-`customers`, `brands`, `products` (comma-separated, each percent-encoded). The values are the NAMES the pickers use
-(the server resolves a name inside the viewer's scope), not ERP ids; `brands` and `products` exist on the order report only.
+(the filter builder text, `column:operator:value;...`). Link shortcuts: `customers`, `brands`, `products`, each a
+repeated param (`?customers=A&customers=B`) with ordinary single URL encoding; one value is one name, so commas and
+`%` stay inside it. A shortcut joins the same column's "is one of" condition from `conditions` (names merged, no
+repeats), or creates it. The values are the NAMES the pickers use (the server resolves a name inside the viewer's
+scope), not ERP ids; `brands` and `products` exist on the order report only. Shortcuts are rewritten into `conditions`
+on the first filter change.
