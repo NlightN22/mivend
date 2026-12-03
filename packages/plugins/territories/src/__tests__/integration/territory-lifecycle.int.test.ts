@@ -146,3 +146,27 @@ describe('close and delete against a concurrent writer', () => {
         }
     });
 });
+
+describe('the change journal sees the removal', () => {
+    const rows = async (type: string): Promise<Array<{ action: string; entityId: string }>> =>
+        f.dataSource.query(
+            `SELECT "action", "entityId" FROM "change_journal_entry" WHERE "entityType" = $1 ORDER BY id`,
+            [type],
+        );
+
+    it('records the deletion of the territory and of its assignee records, and the closing of an assignee', async () => {
+        await f.write.setAssignee(f.ctx, territory, '10', '2026-01-01');
+        await f.dataSource.query('TRUNCATE "change_journal_entry"');
+        await f.lifecycle.remove(f.ctx, territory);
+        expect((await rows('Territory')).map(r => r.action)).toContain('remove');
+        expect((await rows('TerritoryAssignee')).map(r => r.action)).toContain('remove');
+    });
+
+    it('records the close as an update of the territory and of the open assignee record', async () => {
+        await f.write.setAssignee(f.ctx, territory, '10', '2026-01-01');
+        await f.dataSource.query('TRUNCATE "change_journal_entry"');
+        await f.lifecycle.close(f.ctx, territory);
+        expect((await rows('Territory')).map(r => r.action)).toEqual(['update']);
+        expect((await rows('TerritoryAssignee')).map(r => r.action)).toEqual(['update']);
+    });
+});
