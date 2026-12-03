@@ -1,8 +1,6 @@
-import { Logger } from '@nestjs/common';
-
 import { deriveCreditTriggers } from './credit-triggers';
 import { customerUrlFor, documentNumberOf, httpsLink } from './request-links';
-import { CREDIT_APPROVAL_TYPE, loggerCtx } from './types';
+import { CREDIT_APPROVAL_TYPE } from './types';
 import type { CreditApprovalBody, CreditFacts, UserRef } from './types';
 
 export interface CreditBodyOptions {
