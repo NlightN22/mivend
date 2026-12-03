@@ -5448,7 +5448,7 @@ export type Mutation = {
     startOidcSignIn: OidcSignInStart;
     startTwoFactorEnrolment: StartTwoFactorEnrolmentResult;
     startTwoFactorSignIn: StartTwoFactorSignInResult;
-    /** Submits the part of a line the caller answers for; the parts below must be approved first. Sending it twice is one request. */
+    /** Submits the part of a line the caller answers for; the parts below must be approved first. Sending it twice is one request. The department part of a territory plan is refused with RANGE_CHANGES_NOT_ACKNOWLEDGED until every pending product range change is named in acknowledgedRangeChanges. */
     submitSalesPlanPart: SalesPlanPart;
     /** Submits the department package of every top line the caller owns. */
     submitSalesPlanVersion: SalesPlanVersion;
@@ -6740,10 +6740,12 @@ export type MutationStartTwoFactorSignInArgs = {
 };
 
 export type MutationSubmitSalesPlanPartArgs = {
+    acknowledgedRangeChanges?: InputMaybe<Array<Scalars['ID']['input']>>;
     anchorLineId: Scalars['ID']['input'];
 };
 
 export type MutationSubmitSalesPlanVersionArgs = {
+    acknowledgedRangeChanges?: InputMaybe<Array<Scalars['ID']['input']>>;
     versionId: Scalars['ID']['input'];
 };
 
@@ -10007,6 +10009,10 @@ export type Query = {
     salesPlanMetrics: Array<SalesPlanMetric>;
     /** The parts of a version the caller sees: one per visible department, head or manager line. */
     salesPlanParts: Array<SalesPlanPart>;
+    /** Product range changes that took responsibility from the primary territory of the plan and no revision covers yet (empty for other plans). */
+    salesPlanRangeChanges: Array<SalesPlanRangeChange>;
+    /** Suggested amounts for the customer lines the pending range changes touch: the amount of the revision less the moved range's share of the last three months' fact. Nothing is saved; empty when the fact is unavailable. */
+    salesPlanRangeSuggestions: Array<SalesPlanRangeSuggestion>;
     /** Plan counts per status of the latest version for the same search and filter (the status itself is ignored), for the chips. */
     salesPlanStatusCounts: Array<SalesPlanStatusCount>;
     /** Pick values for customer lines (at most 20): the customers the caller sees; other kinds are refused. subjectId is what the line stores. */
@@ -10875,6 +10881,14 @@ export type QuerySalesPlanPartsArgs = {
     versionId: Scalars['ID']['input'];
 };
 
+export type QuerySalesPlanRangeChangesArgs = {
+    planId: Scalars['ID']['input'];
+};
+
+export type QuerySalesPlanRangeSuggestionsArgs = {
+    versionId: Scalars['ID']['input'];
+};
+
 export type QuerySalesPlanStatusCountsArgs = {
     options?: InputMaybe<SalesPlanListOptions>;
 };
@@ -11644,6 +11658,8 @@ export type SalesPlanFactRow = {
     /** Territory plans, manager line: the assignee's turnover outside the territory members (whole turnover minus the members); null when unknown. */
     outsideFact: Maybe<Scalars['Money']['output']>;
     plan: Scalars['Money']['output'];
+    /** Primary territory plans: the earliest ISO date a product range took customers' products away from the territory while no revision covers it; the comparison with the plan before it is not like for like. */
+    rangeChangedOn: Maybe<Scalars['String']['output']>;
     /** Why fact is null: unsupported filter, empty slice set, no fact source, no analytics right, mixed currencies, fact request too large or analytics unavailable. */
     unavailableReason: Maybe<Scalars['String']['output']>;
 };
@@ -11821,6 +11837,29 @@ export type SalesPlanPartStatus =
     | 'returned'
     | 'submitted'
     | 'superseded';
+
+/** A product range change that took pairs of customers away from the primary territory of a plan; it stops being listed once a revision acknowledges it. */
+export type SalesPlanRangeChange = {
+    /** Customers of the plan's territory that now have products with the product territory. */
+    customers: Scalars['Int']['output'];
+    /** ISO date the products moved from. */
+    effectiveFrom: Scalars['String']['output'];
+    /** The change uuid; the key of the acknowledgement. */
+    id: Scalars['ID']['output'];
+    productTerritoryId: Scalars['ID']['output'];
+    productTerritoryName: Scalars['String']['output'];
+    products: Scalars['Int']['output'];
+    recordedAt: Scalars['DateTime']['output'];
+};
+
+/** A suggested amount for one customer line; the manager applies it or edits it, nothing is saved by the server. */
+export type SalesPlanRangeSuggestion = {
+    lineId: Scalars['ID']['output'];
+    metric: Scalars['String']['output'];
+    previousAmount: Scalars['Money']['output'];
+    subjectId: Scalars['String']['output'];
+    suggestedAmount: Scalars['Money']['output'];
+};
 
 export type SalesPlanSortParameter = {
     createdAt?: InputMaybe<SortOrder>;
@@ -18023,9 +18062,39 @@ export type SalesPlanFactQuery = {
             gap: any | null;
             outsideFact: any | null;
             unavailableReason: string | null;
+            rangeChangedOn: string | null;
             computedAt: any;
         }>;
     };
+};
+
+export type SalesPlanRangeChangesQueryVariables = Exact<{
+    planId: Scalars['ID']['input'];
+}>;
+
+export type SalesPlanRangeChangesQuery = {
+    salesPlanRangeChanges: Array<{
+        id: string;
+        productTerritoryId: string;
+        productTerritoryName: string;
+        effectiveFrom: string;
+        customers: number;
+        products: number;
+    }>;
+};
+
+export type SalesPlanRangeSuggestionsQueryVariables = Exact<{
+    versionId: Scalars['ID']['input'];
+}>;
+
+export type SalesPlanRangeSuggestionsQuery = {
+    salesPlanRangeSuggestions: Array<{
+        lineId: string;
+        subjectId: string;
+        metric: string;
+        previousAmount: any;
+        suggestedAmount: any;
+    }>;
 };
 
 export type SalesPlanVersionDiffQueryVariables = Exact<{
@@ -18066,6 +18135,7 @@ export type ReviseSalesPlanMutation = {
 
 export type SubmitSalesPlanVersionMutationVariables = Exact<{
     versionId: Scalars['ID']['input'];
+    acknowledgedRangeChanges?: InputMaybe<Array<Scalars['ID']['input']> | Scalars['ID']['input']>;
 }>;
 
 export type SubmitSalesPlanVersionMutation = {
@@ -24771,11 +24841,41 @@ export const SalesPlanFactDocument = new TypedDocumentString(`
       gap
       outsideFact
       unavailableReason
+      rangeChangedOn
       computedAt
     }
   }
 }
     `) as unknown as TypedDocumentString<SalesPlanFactQuery, SalesPlanFactQueryVariables>;
+export const SalesPlanRangeChangesDocument = new TypedDocumentString(`
+    query SalesPlanRangeChanges($planId: ID!) {
+  salesPlanRangeChanges(planId: $planId) {
+    id
+    productTerritoryId
+    productTerritoryName
+    effectiveFrom
+    customers
+    products
+  }
+}
+    `) as unknown as TypedDocumentString<
+    SalesPlanRangeChangesQuery,
+    SalesPlanRangeChangesQueryVariables
+>;
+export const SalesPlanRangeSuggestionsDocument = new TypedDocumentString(`
+    query SalesPlanRangeSuggestions($versionId: ID!) {
+  salesPlanRangeSuggestions(versionId: $versionId) {
+    lineId
+    subjectId
+    metric
+    previousAmount
+    suggestedAmount
+  }
+}
+    `) as unknown as TypedDocumentString<
+    SalesPlanRangeSuggestionsQuery,
+    SalesPlanRangeSuggestionsQueryVariables
+>;
 export const SalesPlanVersionDiffDocument = new TypedDocumentString(`
     query SalesPlanVersionDiff($fromVersionId: ID!, $toVersionId: ID!) {
   salesPlanVersionDiff(fromVersionId: $fromVersionId, toVersionId: $toVersionId) {
@@ -24810,8 +24910,11 @@ export const ReviseSalesPlanDocument = new TypedDocumentString(`
   createdAt
 }`) as unknown as TypedDocumentString<ReviseSalesPlanMutation, ReviseSalesPlanMutationVariables>;
 export const SubmitSalesPlanVersionDocument = new TypedDocumentString(`
-    mutation SubmitSalesPlanVersion($versionId: ID!) {
-  submitSalesPlanVersion(versionId: $versionId) {
+    mutation SubmitSalesPlanVersion($versionId: ID!, $acknowledgedRangeChanges: [ID!]) {
+  submitSalesPlanVersion(
+    versionId: $versionId
+    acknowledgedRangeChanges: $acknowledgedRangeChanges
+  ) {
     ...SalesPlanVersionFields
   }
 }

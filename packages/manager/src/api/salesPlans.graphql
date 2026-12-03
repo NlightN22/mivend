@@ -103,8 +103,30 @@ query SalesPlanFact($versionId: ID!) {
             gap
             outsideFact
             unavailableReason
+            rangeChangedOn
             computedAt
         }
+    }
+}
+
+query SalesPlanRangeChanges($planId: ID!) {
+    salesPlanRangeChanges(planId: $planId) {
+        id
+        productTerritoryId
+        productTerritoryName
+        effectiveFrom
+        customers
+        products
+    }
+}
+
+query SalesPlanRangeSuggestions($versionId: ID!) {
+    salesPlanRangeSuggestions(versionId: $versionId) {
+        lineId
+        subjectId
+        metric
+        previousAmount
+        suggestedAmount
     }
 }
 
@@ -125,8 +147,11 @@ mutation ReviseSalesPlan($planId: ID!, $justification: String) {
     }
 }
 
-mutation SubmitSalesPlanVersion($versionId: ID!) {
-    submitSalesPlanVersion(versionId: $versionId) {
+mutation SubmitSalesPlanVersion($versionId: ID!, $acknowledgedRangeChanges: [ID!]) {
+    submitSalesPlanVersion(
+        versionId: $versionId
+        acknowledgedRangeChanges: $acknowledgedRangeChanges
+    ) {
         ...SalesPlanVersionFields
     }
 }

@@ -26,6 +26,8 @@ const props = defineProps<{
     actionError: boolean;
     // The caller's own top line when it is not the whole plan (a head or a manager).
     part?: { kind: string; name: string } | null;
+    // Range changes the author has not ticked yet; the plan cannot go up meanwhile.
+    submitBlocked?: boolean;
 }>();
 const emit = defineEmits<{
     revise: [justification: string];
@@ -92,9 +94,13 @@ function confirmRevise(): void {
                     @click="emit('withdraw')"
                     >{{ t('salesPlans.card.withdraw') }}</MvButton
                 >
-                <MvButton v-if="isDraft && maySubmit" :loading="busy" @click="emit('submit')">{{
-                    t('salesPlans.card.submit')
-                }}</MvButton>
+                <MvButton
+                    v-if="isDraft && maySubmit"
+                    :loading="busy"
+                    :disabled="submitBlocked"
+                    @click="emit('submit')"
+                    >{{ t('salesPlans.card.submit') }}</MvButton
+                >
                 <MvButton v-if="canRevise" :disabled="busy" @click="reviseOpen = true">{{
                     t('salesPlans.card.revise')
                 }}</MvButton>

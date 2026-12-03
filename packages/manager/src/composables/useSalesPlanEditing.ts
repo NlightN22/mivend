@@ -5,6 +5,7 @@ export interface SalesPlanEditing {
     saving: Ref<boolean>;
     failed: Ref<boolean>;
     editAmount: (line: SalesPlanLine, minor: number) => Promise<void>;
+    setAmount: (lineId: string, minor: number) => Promise<void>;
     editProposal: (line: SalesPlanLine, minor: number) => Promise<void>;
 }
 
@@ -33,15 +34,16 @@ export function useSalesPlanEditing(
         }
     }
 
+    const setAmount = (lineId: string, minor: number): Promise<void> =>
+        save(version =>
+            updateSalesPlanLines(version, [{ lineId, targetAmount: minor, amount: minor }]),
+        );
+
     return {
         saving,
         failed,
-        editAmount: (line, minor) =>
-            save(version =>
-                updateSalesPlanLines(version, [
-                    { lineId: line.id, targetAmount: minor, amount: minor },
-                ]),
-            ),
+        editAmount: (line, minor) => setAmount(line.id, minor),
+        setAmount,
         editProposal: (line, minor) =>
             save(version => proposeSalesPlanLine(version, line.id, minor)),
     };

@@ -6,6 +6,8 @@ import {
     ReviseSalesPlanDocument,
     SalesPlanCardDocument,
     SalesPlanFactDocument,
+    SalesPlanRangeChangesDocument,
+    SalesPlanRangeSuggestionsDocument,
     SalesPlanLinesDocument,
     SalesPlanVersionDiffDocument,
     SubmitSalesPlanVersionDocument,
@@ -83,6 +85,8 @@ export interface SalesPlanFactRow {
     gap: number | null;
     // Why the fact is null, as the server words it; shown through utils/salesPlanFactReason.
     unavailableReason: string | null;
+    // ISO date a product range took customers from the territory and no revision covers yet.
+    rangeChangedOn: string | null;
     computedAt: string;
 }
 
@@ -119,8 +123,41 @@ export async function reviseSalesPlan(
     return data.reviseSalesPlan;
 }
 
-export async function submitSalesPlanVersion(versionId: string): Promise<SalesPlanVersion> {
-    return (await adminApi(SubmitSalesPlanVersionDocument, { versionId })).submitSalesPlanVersion;
+export async function submitSalesPlanVersion(
+    versionId: string,
+    acknowledgedRangeChanges: string[] = [],
+): Promise<SalesPlanVersion> {
+    return (await adminApi(SubmitSalesPlanVersionDocument, { versionId, acknowledgedRangeChanges }))
+        .submitSalesPlanVersion;
+}
+
+export interface SalesPlanRangeChange {
+    id: string;
+    productTerritoryId: string;
+    productTerritoryName: string;
+    effectiveFrom: string;
+    customers: number;
+    products: number;
+}
+
+export interface SalesPlanRangeSuggestion {
+    lineId: string;
+    subjectId: string;
+    metric: string;
+    previousAmount: number;
+    suggestedAmount: number;
+}
+
+export async function fetchSalesPlanRangeChanges(planId: string): Promise<SalesPlanRangeChange[]> {
+    return (await adminApi(SalesPlanRangeChangesDocument, { planId })).salesPlanRangeChanges;
+}
+
+// Never an error for the form: a failed read is just no suggestion.
+export async function fetchSalesPlanRangeSuggestions(
+    versionId: string,
+): Promise<SalesPlanRangeSuggestion[]> {
+    return (await adminApi(SalesPlanRangeSuggestionsDocument, { versionId }))
+        .salesPlanRangeSuggestions;
 }
 
 export async function cancelSalesPlanDraft(versionId: string): Promise<SalesPlanVersion> {

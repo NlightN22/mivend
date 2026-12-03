@@ -25,7 +25,7 @@ export interface SalesPlanCardState {
     busy: Ref<boolean>;
     actionError: Ref<boolean>;
     revise: (justification: string) => Promise<void>;
-    submit: () => Promise<void>;
+    submit: (acknowledgedRangeChanges?: string[]) => Promise<void>;
     withdraw: () => Promise<void>;
 }
 
@@ -133,7 +133,8 @@ export function useSalesPlanCard(planId: Ref<string>): SalesPlanCardState {
                 const created = await reviseSalesPlan(planId.value, justification);
                 setQuery('version', created.id);
             }),
-        submit: () => act(() => submitSalesPlanVersion(version.value?.id ?? '')),
+        submit: (acknowledged = []) =>
+            act(() => submitSalesPlanVersion(version.value?.id ?? '', acknowledged)),
         withdraw: () => act(() => cancelSalesPlanDraft(version.value?.id ?? '')),
     };
 }

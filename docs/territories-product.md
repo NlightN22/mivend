@@ -63,7 +63,12 @@ plans are not changed automatically when members or ranges change; the approved 
 **Built (fact only).** `salesPlanFact` of a territory plan splits the customer fact by the ranges: a primary plan
 subtracts the lines in the ranges of the customer's product territories, a product plan counts only the lines in its own
 range, from the order lines of the analytics service (orders basis; `docs/sales-planning.md`, `docs/analytics.md`). The
-plan amounts are not split by range yet, and the sales (returns-netted) basis has no split.
+plan amounts are not split by range (one amount per line), and the sales (returns-netted) basis has no split.
+
+**Range changes (#457).** A product territory that gains pairs (a range widened, a customer added) leaves a
+`territory_range_change` record. The plan revision of the primary territory must acknowledge it before the plan is
+submitted, gets a suggested amount for the affected customers, and the plan/fact row shows `rangeChangedOn` until a
+revision covers it (`docs/sales-planning.md`, "Range changes and the plan revision"). Approved plans are still never changed by themselves.
 
 ## Life cycle and moves
 

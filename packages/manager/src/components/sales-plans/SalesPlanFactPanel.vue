@@ -9,7 +9,7 @@ import {
     MvSkeleton,
     useHorizontalScrollFade,
 } from '@mivend/ui-kit';
-import { formatDateTime } from '../../i18n/format';
+import { formatDate, formatDateTime } from '../../i18n/format';
 import { useCurrency } from '../../composables/useCurrency';
 import { useSalesPlanFact } from '../../composables/useSalesPlanFact';
 import type { SalesPlanLine } from '../../api/salesPlans';
@@ -38,6 +38,9 @@ const rows = computed(() =>
             return line ? [{ ...r, name: line.subjectName ?? line.subjectId }] : [];
         }),
 );
+const rangeChangedOn = computed(
+    () => rows.value.find(r => r.rangeChangedOn)?.rangeChangedOn ?? null,
+);
 const computedAt = computed(() => rows.value[0]?.computedAt ?? null);
 const money = (value: number | null): string =>
     value === null ? t('salesPlans.fact.unavailable') : formatMinorExact(Number(value));
@@ -64,6 +67,9 @@ const factText = (row: { fact: number | null; unavailableReason: string | null }
             t('salesPlans.fact.empty')
         }}</MvNotice>
         <template v-else>
+            <MvNotice v-if="rangeChangedOn" variant="info">{{
+                t('salesPlans.fact.rangeChanged', { date: formatDate(rangeChangedOn) })
+            }}</MvNotice>
             <div class="sales-plan-fact__host">
                 <div ref="scrollEl" class="sales-plan-fact__scroll">
                     <table class="sales-plan-fact">

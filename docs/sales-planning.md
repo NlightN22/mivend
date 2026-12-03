@@ -249,6 +249,22 @@ share a slice with other customers, and customers with identical ranges are not 
 - A viewer limited to some customers gets no figure for a customer the analytics scope hides (never zero).
 - Not built: the plans themselves are not split by range (a plan amount stays one per member line); only the fact is.
 
+**Range changes and the plan revision (#457).** When a product territory gains (customer, product) pairs it did not hold,
+the slice refresh records a `territory_range_change` (uuid, product territory, channel, effective date, pairs). The plan of a
+primary territory lists the changes recorded since the plan was made that still hold pairs of its members, minus the ones a
+covering revision acknowledged (`salesPlanRangeChanges(planId)`).
+
+- **Acknowledgement.** Submitting the department part of a territory plan needs every listed change in
+  `acknowledgedRangeChanges` (`submitSalesPlanVersion`, `submitSalesPlanPart`); otherwise `RANGE_CHANGES_NOT_ACKNOWLEDGED` with the
+  missing uuids. The check and the stored uuids (`sales_plan_version.acknowledgedRangeChanges`) run under the plan lock; a
+  draft, submitted, approved or superseded revision covers its uuids, a withdrawn or rejected one does not, so nothing is listed again after a covering revision.
+- **Suggested number.** `salesPlanRangeSuggestions(versionId)`, draft only: for each customer line of an affected customer, the
+  line amount times the share left after the moved range in the customer's fact of the last three months (two bounded slice
+  reads on one `SliceCallBudget`, product mode and primary mode). KPIs with slice filters, a non-orders basis, a fact the caller cannot read or a
+  viewer-limited answer give no suggestion, never an error. Nothing is saved; the form applies it as an ordinary amount edit.
+- **Mark.** Every `salesPlanFact` row of such a plan carries `rangeChangedOn` (earliest uncovered effective date) until a revision covers it; informational, blocks nothing.
+- The Work task for the plan owner is not built yet.
+
 ## Stages
 
 | # | Stage | Result |

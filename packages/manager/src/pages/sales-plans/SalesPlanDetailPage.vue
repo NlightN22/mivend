@@ -6,6 +6,7 @@ import { MvErrorState, MvFilterChips, MvNotice, MvPanel, MvSkeleton } from '@miv
 import { useAuthStore } from '../../stores/auth';
 import { useSalesPlanCard } from '../../composables/useSalesPlanCard';
 import { useSalesPlanDiff } from '../../composables/useSalesPlanDiff';
+import { useSalesPlanRangeChanges } from '../../composables/useSalesPlanRangeChanges';
 import { useSalesPlanEditing } from '../../composables/useSalesPlanEditing';
 import type { SalesPlanLine } from '../../api/salesPlans';
 import { metricLabel } from '../../utils/salesPlanMetric';
@@ -13,6 +14,7 @@ import SalesPlanDiffPanel from '../../components/sales-plans/SalesPlanDiffPanel.
 import SalesPlanFactPanel from '../../components/sales-plans/SalesPlanFactPanel.vue';
 import SalesPlanHeader from '../../components/sales-plans/SalesPlanHeader.vue';
 import SalesPlanKpiInfo from '../../components/sales-plans/SalesPlanKpiInfo.vue';
+import SalesPlanRangeChanges from '../../components/sales-plans/SalesPlanRangeChanges.vue';
 import SalesPlanLineTree from '../../components/sales-plans/SalesPlanLineTree.vue';
 import SalesPlanVersions from '../../components/sales-plans/SalesPlanVersions.vue';
 
@@ -35,6 +37,15 @@ const canWrite = computed(
         authStore.hasPermission('EditSalesPlans') &&
         state.version.value?.status === 'draft',
 );
+const rangeChanges = useSalesPlanRangeChanges(
+    () => state.card.value?.plan.id ?? null,
+    () => state.version.value?.id ?? null,
+    () => canWrite.value,
+);
+async function applySuggestion(lineId: string, minor: number): Promise<void> {
+    await editing.setAmount(lineId, minor);
+    rangeChanges.reload();
+}
 const metricChips = computed(() =>
     state.kpis.value.map(m => ({
         key: m.code,
@@ -73,8 +84,19 @@ const part = computed(() => {
             :action-error="state.actionError.value"
             :part="part"
             @revise="state.revise"
-            @submit="state.submit"
+            :submit-blocked="!rangeChanges.allTicked.value"
+            @submit="state.submit(rangeChanges.ticked.value)"
             @withdraw="state.withdraw"
+        />
+
+        <SalesPlanRangeChanges
+            v-if="canWrite && rangeChanges.changes.value.length"
+            :changes="rangeChanges.changes.value"
+            :suggestions="rangeChanges.suggestions.value"
+            :ticked="rangeChanges.ticked.value"
+            :busy="editing.saving.value"
+            @toggle="rangeChanges.toggle"
+            @apply="applySuggestion"
         />
 
         <MvPanel :title="t('salesPlans.lines.title')">
