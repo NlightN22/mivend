@@ -51,7 +51,7 @@ Contract 2.0.0 requirements met by every body: `credit.limit-exceeded` always se
 is overdue, never above `currentDebt`), a non-empty `counterparty.name` (legal name, else short name, else the ERP id) and
 `documentNumber` (the order code, clipped to 100); `price.below-floor` lines carry `productName` and `discountPercent`
 (from the line's reference price, never below 0, 0 when the reference is unknown); `territory.transfer` carries
-`counterpartiesCount` equal to the list size. `discountLimitPercent` is never sent. `discount.above-limit` lines have no
+`counterpartiesCount` equal to the list size. The floor request reads the order once more (reference price via `LineDiscountService`); that runs in the order-placed subscriber and the ERP-submit guard, not in the checkout request. A body with an empty name or order number is not thrown on: it fails the schema at send time and ends as a `rejected-body` request. `discountLimitPercent` is never sent. `discount.above-limit` lines have no
 product name field in the published contract, so none is sent. `credit.term-extension` sends no `documentNumber`: the
 extension request has no human number. The request schema pins contract 2.0.0 (see `x-source-contract`).
 

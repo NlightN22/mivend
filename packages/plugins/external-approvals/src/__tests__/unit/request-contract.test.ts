@@ -159,6 +159,11 @@ const cases: Array<[string, () => unknown, string | null]> = [
     ['floor: valid', () => floor({}), null],
     ['floor: zero price line', () => floor({ lines: [{ ...line, unitPrice: 0 }] }), 'price'],
     ['floor: zero quantity line', () => floor({ lines: [{ ...line, quantity: 0 }] }), 'quantity'],
+    [
+        'floor: empty product name',
+        () => floor({ lines: [{ ...line, productName: '' }] }),
+        'productName',
+    ],
     ['floor: no lines', () => floor({ lines: [] }), 'lines'],
     ['floor: 501 lines', () => floor({ lines: Array.from({ length: 501 }, () => line) }), 'lines'],
     ['floor: zero floor price', () => floor({ lines: [{ ...line, floorPrice: 0 }] }), 'floorPrice'],
