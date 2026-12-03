@@ -13,7 +13,11 @@ export interface SearchCapabilities {
 export function capabilitiesFor(backend: SearchBackend): SearchCapabilities {
     const base = ['relevance', 'name_asc', 'name_desc'];
     return backend === 'external'
-        ? { sortKeys: [...base, 'price_asc', 'price_desc'], priceRange: true, typedCharacteristicFilters: true }
+        ? {
+              sortKeys: [...base, 'price_asc', 'price_desc'],
+              priceRange: true,
+              typedCharacteristicFilters: true,
+          }
         : { sortKeys: base, priceRange: false, typedCharacteristicFilters: false };
 }
 
