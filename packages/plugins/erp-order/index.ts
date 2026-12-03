@@ -69,3 +69,8 @@ export {
     OrderCorrectionServiceLineErp,
 } from './src/erp-documents/order-correction-line-erp.entity';
 export { OrderChangeResultErp } from './src/erp-documents/order-change-result-erp.entity';
+export { ClientProductPurchasesService } from './src/erp-documents/client-product-purchases.service';
+export type {
+    ProductPurchases,
+    PurchasePeriod,
+} from './src/erp-documents/client-product-purchases.service';

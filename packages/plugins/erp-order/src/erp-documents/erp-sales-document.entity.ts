@@ -10,6 +10,9 @@ import { ErpDocumentBase } from './erp-document-base';
 @Index(['dealId'])
 @Index(['basisDocumentId'])
 @Index(['customerOrderId'])
+@Index('IDX_erp_sales_document_counterparty_date', ['counterpartyId', 'date'], {
+    where: `"kind" IN ('goods-and-services-sale', 'customer-goods-return')`,
+})
 export class ErpSalesDocument extends ErpDocumentBase {
     @Column({ type: 'varchar' })
     kind!: string;

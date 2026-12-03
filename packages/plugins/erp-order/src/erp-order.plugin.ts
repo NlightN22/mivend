@@ -80,6 +80,7 @@ import {
     ShopOrderLineChangesResolver,
 } from './order-line-changes/order-line-changes.resolver';
 import { OrderLineChangesService } from './order-line-changes/order-line-changes.service';
+import { ClientProductPurchasesService } from './erp-documents/client-product-purchases.service';
 import { SalesDocumentSourcesService } from './order-line-changes/sales-document-sources.service';
 import { orderListSchema } from './api/order-list.schema';
 import { OrderListService } from './order-list.service';
@@ -106,6 +107,7 @@ import { ErpDocumentSuggestService } from './erp-document-list/erp-document-sugg
         OrderStatusHistoryService,
         OrderLineChangesService,
         SalesDocumentSourcesService,
+        ClientProductPurchasesService,
         OrderStatusReferenceService,
         OrderStatusProvisioningService,
         OrderVisibilityService,
@@ -128,6 +130,7 @@ import { ErpDocumentSuggestService } from './erp-document-list/erp-document-sugg
     exports: [
         ErpDocumentWriter,
         ErpOrderService,
+        ClientProductPurchasesService,
         OrderStatusHistoryService,
         OrderStatusReferenceService,
         OrderVisibilityService,
