@@ -33,6 +33,7 @@ describe('buildFloorRequestBody', () => {
                 productName: 'Product 1',
                 quantity: 3,
                 price: 99.99,
+                discountPercent: 0,
                 reason: 'below-floor',
                 floorPrice: 100.01,
                 purchasePrice: 80.05,
@@ -42,10 +43,21 @@ describe('buildFloorRequestBody', () => {
                 productName: 'Product 2',
                 quantity: 1,
                 price: 0.29,
+                discountPercent: 0,
                 reason: 'below-floor',
                 floorPrice: 0.3,
             },
         ]);
+    });
+
+    it('derives the line discount percent from the reference price, never negative', () => {
+        const lines = [
+            { ...floorFacts.lines[0], unitPrice: 9_000, referencePrice: 10_000 },
+            { ...floorFacts.lines[1], unitPrice: 29, referencePrice: 20 },
+        ];
+        const built = buildFloorRequestBody({ ...floorFacts, lines }, 1, bodyOptions);
+        expect(built.lines.map(l => l.discountPercent)).toEqual([10, 0]);
+        expect(validateCreate(built)).toBe(true);
     });
 
     it('never carries a multiplier or a purchase responsible', () => {

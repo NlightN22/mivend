@@ -3,6 +3,7 @@ export interface FloorLineFacts {
     productName: string;
     quantity: number;
     unitPrice: number;
+    referencePrice: number | null;
     floorPrice: number | null;
     purchasePrice: number | null;
 }

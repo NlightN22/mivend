@@ -43,6 +43,7 @@ describe('buildTransferRequestBody', () => {
             },
         });
         expect(body).not.toHaveProperty('currency');
+        expect(body.territoryTransfer.counterpartiesCount).toBe(facts.counterparties.length);
         expect(body.territoryTransfer.counterparties[0]).toEqual({
             id: 'cp-1',
             name: 'Customer 1',

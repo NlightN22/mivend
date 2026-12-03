@@ -45,17 +45,20 @@ export function counterpartyPart(
     base: string | undefined,
 ): CounterpartyPart {
     const url = counterpartyId === undefined ? undefined : customerUrlFor(base, counterpartyId);
-    return { id: erpId.slice(0, 128), name: name.slice(0, 200), ...(url && { url }) };
+    const label = name.trim().slice(0, 200) || erpId.slice(0, 200);
+    return { id: erpId.slice(0, 128), name: label, ...(url && { url }) };
 }
 
 // The approvals service answers 400 to an inconsistent picture; send only detail that passes its rules, never fail the request.
 function overdueDetail(
     facts: CreditFacts,
     currentDebt: number,
-): Pick<CreditApprovalBody['credit'], 'overdueAmount' | 'overdueDocuments'> {
-    const amountKopecks = facts.overdueAmountKopecks ?? 0;
+): Pick<CreditApprovalBody['credit'], 'overdueDocuments'> & { overdueAmount: number } {
+    const rawKopecks = Math.max(0, facts.overdueAmountKopecks ?? 0);
     const debtKopecks = Math.round(currentDebt * 100);
-    if (amountKopecks <= 0 || amountKopecks > debtKopecks) return {};
+    const amountKopecks = Math.min(rawKopecks, debtKopecks);
+    if (amountKopecks <= 0 || rawKopecks > debtKopecks)
+        return { overdueAmount: kopecksToDecimal(amountKopecks) };
     const documents = (facts.overdueDocuments ?? []).map(d => ({
         number: d.number.slice(0, 64),
         date: d.date,
@@ -78,7 +81,7 @@ function overdueDetail(
 }
 
 export function creditSection(facts: CreditFacts): CreditApprovalBody['credit'] {
-    const credit: CreditApprovalBody['credit'] = {
+    const base = {
         limit: nonNegative(facts.creditLimitRubles),
         currentDebt: nonNegative(
             rublesToDecimal(facts.creditBalanceRubles + facts.openUnconfirmedRubles),
@@ -87,12 +90,17 @@ export function creditSection(facts: CreditFacts): CreditApprovalBody['credit'] 
         overdueDays: boundedDays(facts.overdueDays),
         ...(facts.reason && { reason: facts.reason }),
     };
-    const triggers = deriveCreditTriggers(credit);
-    if (triggers.length === 0) return credit;
-    credit.triggers = triggers;
-    if (triggers.includes('overdue'))
-        Object.assign(credit, overdueDetail(facts, credit.currentDebt));
-    return credit;
+    const triggers = deriveCreditTriggers(base);
+    const detail = overdueDetail(facts, base.currentDebt);
+    return {
+        ...base,
+        ...(triggers.length > 0 && { triggers }),
+        overdueAmount: detail.overdueAmount,
+        ...(triggers.includes('overdue') &&
+            detail.overdueDocuments && {
+                overdueDocuments: detail.overdueDocuments,
+            }),
+    };
 }
 
 export function buildCreditRequestBody(
@@ -102,14 +110,14 @@ export function buildCreditRequestBody(
 ): CreditApprovalBody {
     const manager = initiatorFor(facts.managerErpId);
     const documentUrl = documentUrlFor(options.managerPublicUrl, facts.orderCode);
-    const documentNumber = documentNumberOf(facts.orderCode);
+    const documentNumber = documentNumberOf(facts.orderCode) ?? facts.orderCode.slice(0, 100);
     return {
         source: options.sourceId,
         approvalType: CREDIT_APPROVAL_TYPE,
         documentId: facts.orderUuid,
         documentVersion: version,
         initiator: manager,
-        ...(documentNumber && { documentNumber }),
+        documentNumber,
         counterparty: counterpartyPart(
             facts.counterpartyErpId,
             facts.counterpartyName,

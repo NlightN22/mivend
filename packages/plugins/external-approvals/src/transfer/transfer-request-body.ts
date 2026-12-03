@@ -31,6 +31,7 @@ export interface TransferRequestBody {
         number: string;
         fromTerritory: { id: string; name: string };
         toTerritory: { id: string; name: string };
+        counterpartiesCount: number;
         counterparties: Array<{ id: string; name: string }>;
         reason: string;
         effectiveDate: string;
@@ -66,6 +67,7 @@ export function buildTransferRequestBody(
                 id: facts.toTerritory.uuid,
                 name: clip(facts.toTerritory.name, facts.toTerritory.uuid),
             },
+            counterpartiesCount: facts.counterparties.length,
             counterparties: facts.counterparties.map(c => ({
                 id: c.erpId,
                 name: clip(c.name, c.erpId),

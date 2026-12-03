@@ -3,7 +3,7 @@
     "$id": "floor-approval.schema.json",
     "x-source-contract": {
         "file": "contracts/openapi/work-api.v1.yaml (schema CreateApproval/Line, price.below-floor, commit f0ab519)",
-        "sha256": "4ad9a9d833e2c7f63345fadde782990f3f19df5692437073fe1b2789494fb8ba"
+        "sha256": "d97cb0875f3e361807e05701838af98397766e43f801b62ead5cf93c19f1959e"
     },
     "title": "FloorApprovalLines",
     "description": "Manually maintained neutral copy of the price.below-floor request fields. The yaml itself was not available when the final contract shipped.",
@@ -18,7 +18,7 @@
             "items": {
                 "type": "object",
                 "additionalProperties": false,
-                "required": ["productId", "productName", "quantity", "price"],
+                "required": ["productId", "productName", "quantity", "price", "discountPercent"],
                 "if": {
                     "properties": { "reason": { "const": "no-floor" } },
                     "required": ["reason"]
@@ -30,6 +30,7 @@
                     "productName": { "type": "string" },
                     "quantity": { "type": "number", "exclusiveMinimum": 0 },
                     "price": { "type": "number", "minimum": 0 },
+                    "discountPercent": { "type": "number", "minimum": 0, "maximum": 100 },
                     "floorPrice": { "type": "number", "exclusiveMinimum": 0 },
                     "purchasePrice": { "type": "number", "minimum": 0 },
                     "reason": { "enum": ["below-floor", "no-floor"] }

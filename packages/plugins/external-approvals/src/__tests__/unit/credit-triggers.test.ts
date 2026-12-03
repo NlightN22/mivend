@@ -76,9 +76,9 @@ describe('credit section of the body', () => {
         expect(c).not.toHaveProperty('overdueDocuments');
     });
 
-    it('sends no overdue detail without overdue', () => {
+    it('sends no overdue documents without overdue', () => {
         const c = credit({ ...within, overdueDays: 0, overdueAmountKopecks: 500 });
-        expect(c).not.toHaveProperty('overdueAmount');
+        expect(c).not.toHaveProperty('overdueDocuments');
     });
 
     it('changes the hash when the overdue picture changes', async () => {

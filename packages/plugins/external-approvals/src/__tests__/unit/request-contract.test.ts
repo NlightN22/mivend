@@ -145,7 +145,17 @@ const cases: Array<[string, () => unknown, string | null]> = [
     ['credit: lowercase currency', () => credit({ currency: 'rub' }), 'currency'],
     ['credit: NaN amount', () => credit({ creditBalanceRubles: Number.NaN }), 'currentDebt'],
     ['credit: blank manager', () => credit({ managerErpId: ' ' }), 'manager'],
-    ['credit: blank order code drops the number', () => credit({ orderCode: ' ' }), null],
+    ['credit: blank order code has no number', () => credit({ orderCode: ' ' }), 'documentNumber'],
+    [
+        'credit: blank counterparty name falls back to the id',
+        () => credit({ counterpartyName: ' ' }),
+        null,
+    ],
+    [
+        'credit: nothing overdue still sends the amount',
+        () => credit({ overdueDays: 0, overdueAmountKopecks: undefined }),
+        null,
+    ],
     ['floor: valid', () => floor({}), null],
     ['floor: zero price line', () => floor({ lines: [{ ...line, unitPrice: 0 }] }), 'price'],
     ['floor: zero quantity line', () => floor({ lines: [{ ...line, quantity: 0 }] }), 'quantity'],
@@ -270,6 +280,15 @@ const cases: Array<[string, () => unknown, string | null]> = [
     ],
     ['plan: bad number', () => plan({ partNumber: 'x' }), 'number'],
     ['transfer: valid', () => transfer({}), null],
+    [
+        'transfer: count differs from the list',
+        () => {
+            const body = transfer({}) as { territoryTransfer: { counterpartiesCount: number } };
+            body.territoryTransfer.counterpartiesCount += 1;
+            return body;
+        },
+        'counterpartiesCount',
+    ],
     ['transfer: empty reason', () => transfer({ reason: '' }), 'reason'],
     ['transfer: huge reason', () => transfer({ reason: huge }), null],
     ['transfer: no counterparties', () => transfer({ counterparties: [] }), 'counterparties'],
@@ -309,7 +328,7 @@ describe('every request body satisfies the approvals contract table', () => {
                 managerPublicUrl: 'http://manager.example.com',
             }),
         ).not.toHaveProperty('documentUrl');
-        expect(credit({ orderCode: 'x'.repeat(101) })).not.toHaveProperty('documentNumber');
+        expect(credit({ orderCode: 'x'.repeat(101) }).documentNumber).toHaveLength(100);
         expect(grant({})).toMatchObject({ documentNumber: '0010000012' });
         expect(plan({})).toMatchObject({ documentNumber: 'PLAN-2026-01' });
     });

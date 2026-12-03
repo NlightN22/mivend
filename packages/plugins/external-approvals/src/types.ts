@@ -34,7 +34,7 @@ export interface CreditApprovalBody {
     documentId: string;
     documentVersion: number;
     initiator: UserRef;
-    documentNumber?: string;
+    documentNumber: string;
     counterparty: { id: string; name: string; url?: string };
     currency: string;
     documentUrl?: string;
@@ -46,7 +46,7 @@ export interface CreditApprovalBody {
         overdueDays: number;
         reason?: CreditRequestReason;
         triggers?: CreditTrigger[];
-        overdueAmount?: number;
+        overdueAmount: number;
         overdueDocuments?: CreditOverdueDocument[];
     };
 }

@@ -93,10 +93,7 @@ function transferRules(body: Rec): string[] {
     if (duplicates(counterparties.map(c => text(c.id)))) {
         problems.push('territoryTransfer.counterparties repeats a counterparty');
     }
-    if (
-        transfer.counterpartiesCount !== undefined &&
-        transfer.counterpartiesCount !== counterparties.length
-    ) {
+    if (transfer.counterpartiesCount !== counterparties.length) {
         problems.push('territoryTransfer.counterpartiesCount differs from the list size');
     }
     return problems;

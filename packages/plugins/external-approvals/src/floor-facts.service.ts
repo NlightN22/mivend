@@ -115,6 +115,7 @@ export class FloorFactsService {
                     productName: l.productName,
                     quantity: l.quantity,
                     unitPrice: l.unitPrice,
+                    referencePrice: l.referencePrice,
                     floorPrice: l.floorPrice,
                     purchasePrice: l.purchasePrice,
                 })),

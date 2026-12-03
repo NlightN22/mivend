@@ -5,6 +5,7 @@ import {
     kopecksToDecimal,
 } from './credit-request-body';
 import type { CounterpartyPart } from './credit-request-body';
+import { percentOf } from './discount-request-body';
 import { documentNumberOf } from './request-links';
 import type { FloorFacts } from './floor-facts';
 import { FLOOR_APPROVAL_TYPE } from './types';
@@ -25,10 +26,18 @@ export interface FloorApprovalBody {
         productName: string;
         quantity: number;
         price: number;
+        discountPercent: number;
         floorPrice?: number;
         purchasePrice?: number;
         reason: 'below-floor' | 'no-floor';
     }>;
+}
+
+// Zero when the reference price is unknown or not above the price; the card compares it with the limit.
+export function floorDiscountPercent(reference: number | null, price: number): number {
+    if (reference === null || reference <= 0) return 0;
+    const percent = percentOf(kopecksToDecimal(reference), kopecksToDecimal(price));
+    return Math.max(0, percent);
 }
 
 // Only the computed floor and purchase price leave; the multiplier never does.
@@ -59,6 +68,7 @@ export function buildFloorRequestBody(
             productName: l.productName,
             quantity: l.quantity,
             price: kopecksToDecimal(l.unitPrice),
+            discountPercent: floorDiscountPercent(l.referencePrice, l.unitPrice),
             ...(l.floorPrice === null
                 ? { reason: 'no-floor' as const }
                 : { reason: 'below-floor' as const, floorPrice: kopecksToDecimal(l.floorPrice) }),

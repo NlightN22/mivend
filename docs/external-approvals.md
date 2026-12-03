@@ -47,6 +47,14 @@ a worse picture within the same controls does not re-ask, a new control or a cha
 re-requests an approved order that is still waiting for the ERP and no longer fits its approval (new version).
 A term-only order whose debt was paid before the send has nothing to approve and is not held.
 
+Contract 2.0.0 requirements met by every body: `credit.limit-exceeded` always sends `credit.overdueAmount` (0 when nothing
+is overdue, never above `currentDebt`), a non-empty `counterparty.name` (legal name, else short name, else the ERP id) and
+`documentNumber` (the order code, clipped to 100); `price.below-floor` lines carry `productName` and `discountPercent`
+(from the line's reference price, never below 0, 0 when the reference is unknown); `territory.transfer` carries
+`counterpartiesCount` equal to the list size. `discountLimitPercent` is never sent. `discount.above-limit` lines have no
+product name field in the published contract, so none is sent. `credit.term-extension` sends no `documentNumber`: the
+extension request has no human number. The request schema pins contract 2.0.0 (see `x-source-contract`).
+
 ## Body facts
 
 `currentDebt` = counterparty credit balance + Mivend's own unconfirmed credit orders (the sum the credit limit check

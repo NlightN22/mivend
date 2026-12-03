@@ -74,13 +74,32 @@ describe('overdue detail of the credit body', () => {
         expect(workAccepts(c)).toBe(true);
     });
 
-    it('omits the amount and the documents when the overdue sum exceeds the debt, keeps days and triggers', () => {
+    it('caps the amount at the debt and omits the documents when the overdue sum exceeds it', () => {
         const c = credit({ creditBalanceRubles: 1, openUnconfirmedRubles: 0 });
-        expect(c).not.toHaveProperty('overdueAmount');
+        expect(c.overdueAmount).toBe(c.currentDebt);
         expect(c).not.toHaveProperty('overdueDocuments');
         expect(c.overdueDays).toBe(12);
         expect(c.triggers).toContain('overdue');
         expect(workAccepts(c)).toBe(true);
+    });
+
+    it('always carries overdueAmount, zero when nothing is overdue', () => {
+        const c = credit({ overdueDays: 0, overdueAmountKopecks: undefined, overdueDocuments: [] });
+        expect(c.overdueAmount).toBe(0);
+        expect(
+            validate(
+                buildCreditRequestBody(
+                    {
+                        ...full,
+                        overdueDays: 0,
+                        overdueAmountKopecks: undefined,
+                        overdueDocuments: [],
+                    },
+                    1,
+                    bodyOptions,
+                ),
+            ),
+        ).toBe(true);
     });
 
     it('sends no triggers for a prepayment request and when nothing applies', () => {
@@ -94,6 +113,6 @@ describe('overdue detail of the credit body', () => {
             overdueDocuments: undefined,
         });
         expect(none).not.toHaveProperty('triggers');
-        expect(none).not.toHaveProperty('overdueAmount');
+        expect(none.overdueAmount).toBe(0);
     });
 });
