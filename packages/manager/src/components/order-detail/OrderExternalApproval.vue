@@ -99,6 +99,7 @@ const reasonView = computed(() => (props.reason ? approvalReasonView(props.reaso
                 <span class="external-approval__hint">{{
                     t('externalApprovals.order.reason')
                 }}</span>
+                {{ ' ' }}
                 <template v-if="notAcceptedReason !== null">{{
                     t('externalApprovals.order.notAccepted', { reason: notAcceptedReason })
                 }}</template>
