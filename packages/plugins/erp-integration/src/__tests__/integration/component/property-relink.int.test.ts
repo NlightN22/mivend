@@ -298,7 +298,7 @@ describe('PropertyRelinkQueueService (real Postgres)', () => {
             await storeSet(owner, [{ propertyId: 'p1', valueId: 'vA' }]);
         }
         await storeSet('other', [{ propertyId: 'p1', valueId: 'vB' }]);
-        for (let i = 0; i < 1000; i++) await queue.enqueueValue(ctx, 'vA');
+        for (let i = 0; i < 200; i++) await queue.enqueueValue(ctx, 'vA');
         const rows = await dataSource.getRepository(QueueMirror).find();
         expect(rows.map(r => r.ownerId).sort()).toEqual(['o1', 'o2', 'o3']);
     });

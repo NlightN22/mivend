@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { Logger, RequestContext, TransactionalConnection } from '@vendure/core';
-import { CHARACTERISTIC_FACET_PREFIX, ctxQuery, ctxQueryBounded } from 'shared';
+import { CHARACTERISTIC_FACET_PREFIX, ctxQuery } from 'shared';
 
+import { ErpPropertyValueSet } from './entities/erp-property-value-set.entity';
 import { PropertyFacetLinkService } from './property-facet-link.service';
 import { loggerCtx } from './types';
 
@@ -22,13 +23,14 @@ export class PropertyLinkPatrolService {
     ) {}
 
     async patrol(ctx: RequestContext, size = PATROL_SLICE_SIZE): Promise<number> {
-        const owners = await ctxQueryBounded<{ id: number; ownerId: string }>(
-            this.connection,
-            ctx,
-            `SELECT id, "ownerId" FROM erp_property_value_set WHERE id > $1 ORDER BY id LIMIT ${size}`,
-            [this.afterId],
-            size,
-        );
+        const owners = await this.connection
+            .getRepository(ctx, ErpPropertyValueSet)
+            .createQueryBuilder('s')
+            .select(['s.id', 's.ownerId'])
+            .where('s.id > :after', { after: this.afterId })
+            .orderBy('s.id', 'ASC')
+            .take(size)
+            .getMany();
         let fixed = 0;
         for (const owner of owners) {
             try {
@@ -40,7 +42,7 @@ export class PropertyLinkPatrolService {
                     loggerCtx,
                 );
             }
-            this.afterId = owner.id;
+            this.afterId = Number(owner.id);
         }
         this.checked += owners.length;
         this.corrected += fixed;
