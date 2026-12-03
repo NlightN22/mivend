@@ -122,6 +122,25 @@ describe('FloorPurchasesService.enrich', () => {
     });
 });
 
+describe('analytics circuit breaker', () => {
+    it('skips analytics for a minute after a failed call, lines are still read', async () => {
+        vi.useFakeTimers();
+        vi.setSystemTime(NOW);
+        const sales = vi.fn(async () => null);
+        const lines = vi.fn(async () => []);
+        const svc = service(sales, lines);
+        await svc.enrich(ctx, base, url, NOW);
+        expect(sales).toHaveBeenCalledTimes(2);
+        await svc.enrich(ctx, base, url, NOW);
+        expect(sales).toHaveBeenCalledTimes(2);
+        expect(lines).toHaveBeenCalledTimes(2);
+        vi.setSystemTime(new Date(NOW.getTime() + 61_000));
+        await svc.enrich(ctx, base, url, NOW);
+        expect(sales).toHaveBeenCalledTimes(4);
+        vi.useRealTimers();
+    });
+});
+
 describe('floor request body with purchases', () => {
     const rows = [
         { productErpId: 'product-erp-1', period: '30d', quantity: 4, amountMinor: 40_050 },

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { TransactionalConnection } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
-import { ctxQueryBounded } from 'shared';
+import { ctxQuery, ctxQueryBounded } from 'shared';
 
 export interface PurchasePeriod {
     code: string;
@@ -57,15 +57,26 @@ export class ClientProductPurchasesService {
         productErpIds: string[],
         periods: PurchasePeriod[],
         to: Date,
+        timeoutMs: number,
     ): Promise<ProductPurchases[]> {
         if (productErpIds.length === 0 || periods.length === 0) return [];
-        const rows = await ctxQueryBounded<PurchaseRow>(this.connection, ctx, PURCHASES_SQL, [
+        const params = [
             counterpartyErpId,
             productErpIds,
             periods.map(p => p.code),
             periods.map(p => p.from),
             to,
-        ]);
+        ];
+        // Own short transaction: the server cancels a slow query and a failure cannot poison a caller's transaction.
+        const rows = await this.connection.withTransaction(ctx, async txCtx => {
+            await ctxQuery(
+                this.connection,
+                txCtx,
+                "select set_config('statement_timeout', $1, true)",
+                [`${timeoutMs}ms`],
+            );
+            return ctxQueryBounded<PurchaseRow>(this.connection, txCtx, PURCHASES_SQL, params);
+        });
         return rows.map(r => ({
             productErpId: r.productId,
             period: r.period,

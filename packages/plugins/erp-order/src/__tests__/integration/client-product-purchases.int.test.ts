@@ -37,6 +37,7 @@ beforeAll(async () => {
         `CREATE TABLE currency_record ("entityId" varchar, code varchar, "numericCode" varchar)`,
     );
     const connection = {
+        withTransaction: (c: unknown, work: (x: unknown) => Promise<unknown>) => work(c),
         getRepository: () => ({
             query: (sql: string, params?: unknown[]) => dataSource.query(sql, params),
         }),
@@ -113,7 +114,7 @@ async function doc(d: Doc): Promise<void> {
 }
 
 const read = (products = ['p1']): ReturnType<ClientProductPurchasesService['forProducts']> =>
-    service.forProducts(ctx, 'client-1', products, PERIODS, TO);
+    service.forProducts(ctx, 'client-1', products, PERIODS, TO, 2_000);
 
 describe('ClientProductPurchasesService.forProducts', () => {
     it('sums posted realizations per product and period, base units by coefficient', async () => {

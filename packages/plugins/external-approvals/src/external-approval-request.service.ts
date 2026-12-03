@@ -5,12 +5,14 @@ import type { RequestContext } from '@vendure/core';
 import { NumberingService } from '@mivend/plugin-numbering';
 import { SoftReservationService } from '@mivend/plugin-reservation';
 import { randomUUID } from 'crypto';
-import { ctxQuery, withAggregateLock } from 'shared';
+import { withAggregateLock } from 'shared';
 import type { ApprovalReasonCode } from 'shared';
 
 import { bodyHash } from './canonical-json';
 import { APPROVAL_KINDS } from './approval-kind';
-import type { ApprovalKind } from './approval-kind';
+import type { ApprovalBodyOptions, ApprovalKind } from './approval-kind';
+import { isUnchanged, latestRequest, prefetchEnriched } from './approval-prefetch';
+import type { Prefetched } from './approval-prefetch';
 import { ExternalApprovalRequest } from './entities/external-approval-request.entity';
 import { settleOrderApproval } from './order-approval-settle';
 import { stateAfter, writeOrderApprovalState } from './order-approval-state';
@@ -37,6 +39,14 @@ export class ExternalApprovalRequestService {
         skipTypes: ReadonlySet<string> = new Set(),
         explicitPrepayment = false,
     ): Promise<EnsureRequestedResult> {
+        const prefetched = await prefetchEnriched(
+            this.connection,
+            ctx,
+            this.kinds,
+            orderId,
+            skipTypes,
+            this.bodyOptions(),
+        );
         const result = await withAggregateLock(
             this.connection,
             ctx,
@@ -47,7 +57,14 @@ export class ExternalApprovalRequestService {
                 for (const kind of this.kinds) {
                     if (skipTypes.has(kind.approvalType)) continue;
                     results.push(
-                        await this.ensureKind(txCtx, kind, orderId, holds, explicitPrepayment),
+                        await this.ensureKind(
+                            txCtx,
+                            kind,
+                            orderId,
+                            holds,
+                            explicitPrepayment,
+                            prefetched.get(kind.approvalType),
+                        ),
                     );
                 }
                 if (!results.includes('created')) {
@@ -67,6 +84,13 @@ export class ExternalApprovalRequestService {
         return result;
     }
 
+    private bodyOptions(): ApprovalBodyOptions {
+        return {
+            sourceId: this.options.sourceId ?? DEFAULT_SOURCE_ID,
+            managerPublicUrl: this.options.managerPublicUrl,
+        };
+    }
+
     // Best effort, after the approval lock: a failed hold never blocks or fails the request.
     private async holdFreeStock(ctx: RequestContext, orderId: number | string): Promise<void> {
         try {
@@ -82,35 +106,25 @@ export class ExternalApprovalRequestService {
         orderId: number | string,
         holds: ApprovalReasonCode[],
         explicitPrepayment: boolean,
+        prefetched?: Prefetched,
     ): Promise<EnsureRequestedResult> {
         const loaded = await kind.load(txCtx, orderId, explicitPrepayment);
         if (!loaded.required) {
             if (loaded.managerDecision) holds.push(loaded.managerDecision.code);
             return 'skipped';
         }
-        const bodyOptions = {
-            sourceId: this.options.sourceId ?? DEFAULT_SOURCE_ID,
-            managerPublicUrl: this.options.managerPublicUrl,
-        };
+        const bodyOptions = this.bodyOptions();
         const hash = bodyHash(kind.buildBody(loaded.facts, 0, bodyOptions));
-        const [latest] = await ctxQuery<
-            Array<{ version: number; bodyHash: string; cancelled: boolean; status: string }>
-        >(
+        const latest = await latestRequest(
             this.connection,
             txCtx,
-            `SELECT version, "bodyHash", status, ("cancelKey" IS NOT NULL) AS cancelled FROM external_approval_request
-                  WHERE "orderUuid" = $1 AND "approvalType" = $2 ORDER BY version DESC LIMIT 1`,
-            [loaded.orderUuid, kind.approvalType],
+            loaded.orderUuid,
+            kind.approvalType,
         );
-        // A withdrawn or failed version cannot be resubmitted: the same body goes out as the next version.
-        if (latest?.bodyHash === hash && !latest.cancelled && latest.status !== 'failed') {
-            return 'unchanged';
-        }
+        if (isUnchanged(latest, hash)) return 'unchanged';
         const version = (latest?.version ?? 0) + 1;
-        const enriched = kind.enrich
-            ? await kind.enrich(txCtx, loaded.facts, bodyOptions)
-            : loaded.facts;
-        const body = kind.buildBody(enriched, version, bodyOptions);
+        const facts = prefetched?.hash === hash ? prefetched.facts : loaded.facts;
+        const body = kind.buildBody(facts, version, bodyOptions);
         const inserted = await this.insertIgnoringDuplicate(txCtx, {
             orderId: loaded.orderId,
             orderUuid: loaded.orderUuid,

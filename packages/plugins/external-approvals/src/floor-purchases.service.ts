@@ -10,6 +10,8 @@ import { customerUrlFor } from './request-links';
 import { loggerCtx } from './types';
 
 export const PURCHASE_LOOKUP_TIMEOUT_MS = 3_000;
+export const ANALYTICS_BREAKER_MS = 60_000;
+const SQL_TIMEOUT_MS = PURCHASE_LOOKUP_TIMEOUT_MS - 500;
 
 async function within<T>(work: Promise<T>): Promise<T | null> {
     let timer: NodeJS.Timeout | undefined;
@@ -32,6 +34,9 @@ async function within<T>(work: Promise<T>): Promise<T | null> {
 // A fact that cannot be read in time is left out, never zero; the request is never blocked by it.
 @Injectable()
 export class FloorPurchasesService {
+    // In-memory per process: after one failed analytics call it is skipped for a minute, so an outage costs no wait per order.
+    private analyticsOpenUntil = 0;
+
     constructor(
         private readonly sales: SalesClientTotalsService,
         private readonly purchases: ClientProductPurchasesService,
@@ -78,6 +83,7 @@ export class FloorPurchasesService {
         facts: FloorFacts,
         periods: ReturnType<typeof purchasePeriods>,
     ): Promise<ClientPeriodFact[]> {
+        if (Date.now() < this.analyticsOpenUntil) return [];
         const answers = await Promise.all(
             periods.map(p =>
                 within(this.sales.forCounterparty(ctx, facts.counterpartyErpId, p)).then(
@@ -92,6 +98,8 @@ export class FloorPurchasesService {
                 ),
             ),
         );
+        if (answers.some(a => a === null))
+            this.analyticsOpenUntil = Date.now() + ANALYTICS_BREAKER_MS;
         return answers.filter(
             (a): a is ClientPeriodFact => a !== null && Number.isFinite(a.amount),
         );
@@ -109,6 +117,7 @@ export class FloorPurchasesService {
                 [...new Set(facts.lines.map(l => l.productId))],
                 periods,
                 periods[0].to,
+                SQL_TIMEOUT_MS,
             ),
         );
         if (rows === null)
