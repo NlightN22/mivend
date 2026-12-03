@@ -39,7 +39,7 @@ const probes = {
         const repo = process.env.ANALYTICS_CONTRACTS_REPO;
         if (!repo)
             return { observed: null, detail: 'ANALYTICS_CONTRACTS_REPO (owner/name) not set' };
-        const tags = JSON.parse(await getText(`https://api.github.com/repos/${repo}/tags`));
+        const tags = JSON.parse(await getText(`https://api.github.com/repos/${repo}/tags?per_page=100`));
         return { observed: drift.latestSemverTag(tags.map(t => t.name)) };
     },
     async 'json-field'(entry) {
@@ -67,4 +67,5 @@ for (const r of results) {
         `${r.status.toUpperCase().padEnd(10)}${r.service}  pinned=${r.pinned ?? '-'}  observed=${r.observed ?? '-'}  ${r.detail}`,
     );
 }
+console.log(`${results.filter(r => r.status === 'unchecked').length} of ${results.length} services unchecked`);
 process.exit(results.some(r => r.status === 'drift') ? 1 : 0);
