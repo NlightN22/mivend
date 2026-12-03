@@ -13,6 +13,8 @@ import {
     finalRangeCte,
     pairsSelectSql,
     SqlParams,
+    TERRITORY_RANGE,
+    type RangeTable,
 } from './product-rule-sql';
 import type { ProductConflictDto, ProductRuleRow } from './product-rule-types';
 
@@ -74,34 +76,58 @@ export class ProductRangeService {
     // Replaces the periods from `day` on with the ones the rules give; the periods before stay as they were.
     async rebuild(
         ctx: RequestContext,
-        territoryId: number,
+        ownerId: number,
         rules: readonly ProductRuleRow[],
         day: string,
+        target: RangeTable = TERRITORY_RANGE,
     ): Promise<void> {
-        const del = [territoryId, day];
+        const del = [ownerId, day];
         await ctxQuery(
             this.connection,
             ctx,
-            `DELETE FROM territory_product_range WHERE "territoryId" = $1 AND "validFrom" >= $2::date`,
+            `DELETE FROM ${target.table} WHERE "${target.owner}" = $1 AND "validFrom" >= $2::date`,
             del,
         );
         await ctxQuery(
             this.connection,
             ctx,
-            `UPDATE territory_product_range SET "validTo" = $2::date
-             WHERE "territoryId" = $1 AND "validFrom" < $2::date AND ("validTo" IS NULL OR "validTo" > $2::date)`,
+            `UPDATE ${target.table} SET "validTo" = $2::date
+             WHERE "${target.owner}" = $1 AND "validFrom" < $2::date AND ("validTo" IS NULL OR "validTo" > $2::date)`,
             del,
         );
         const params = new SqlParams();
-        const territoryRef = params.add(territoryId);
+        const ownerRef = params.add(ownerId);
         await ctxQuery(
             this.connection,
             ctx,
             `WITH ${effectiveRangeCte(rules, day, params)}
-             INSERT INTO territory_product_range ("territoryId", "productId", "validFrom", "validTo")
-             SELECT ${territoryRef}::int, "productId", "validFrom", "validTo" FROM eff_range`,
+             INSERT INTO ${target.table} ("${target.owner}", "productId", "validFrom", "validTo")
+             SELECT ${ownerRef}::int, "productId", "validFrom", "validTo" FROM eff_range`,
             params.values,
         );
+    }
+
+    // Distinct products of a rule set, capped at the limit plus one.
+    async countProducts(
+        ctx: RequestContext,
+        ownerId: number,
+        rules: readonly ProductRuleRow[],
+        day: string,
+        target: RangeTable,
+    ): Promise<number> {
+        const params = new SqlParams();
+        const ownerRef = params.add(ownerId);
+        const dayRef = params.add(day);
+        const cte = `${effectiveRangeCte(rules, day, params)},\n${finalRangeCte(ownerRef, dayRef, target)}`;
+        const [row] = await ctxQueryBounded<{ products: number }>(
+            this.connection,
+            ctx,
+            `WITH ${cte} SELECT count(*)::int AS products
+             FROM (SELECT DISTINCT "productId" FROM final_range LIMIT ${MAX_EFFECTIVE_PRODUCTS + 1}) a`,
+            params.values,
+            1,
+        );
+        return row.products;
     }
 
     // `cte` must define `cand` (the candidate pairs of one territory); used by the preview and the slice refresh.

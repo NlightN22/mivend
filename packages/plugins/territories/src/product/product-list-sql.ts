@@ -26,7 +26,7 @@ export function normalizePaging(args: {
     return { search, skip, take };
 }
 
-const NAME_SQL = `(SELECT pt."name" FROM product_translation pt WHERE pt."baseId" = p.id ORDER BY pt.id LIMIT 1)`;
+export const NAME_SQL = `(SELECT pt."name" FROM product_translation pt WHERE pt."baseId" = p.id ORDER BY pt.id LIMIT 1)`;
 
 // `cte` ends in final_range; the page and the count read the same distinct products, both bounded.
 export function productListSql(

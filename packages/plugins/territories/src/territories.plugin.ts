@@ -10,9 +10,12 @@ import { VersioningPlugin } from '@mivend/plugin-versioning';
 
 import { AdministratorDirectory } from './administrator-directory';
 import { territoriesApiExtensions } from './api/territories.schema';
+import { productControlSchema } from './api/product-control.schema';
 import { territoryProductSchema } from './api/product.schema';
 import { territoryTransferSchema } from './api/transfer.schema';
 import { territoryViolationSchema } from './api/violation.schema';
+import { ControlRulesService } from './product/control-rules.service';
+import { ControlUncoveredService } from './product/control-uncovered.service';
 import { ProductConflictsService } from './product/product-conflicts.service';
 import { ProductRangeService } from './product/product-range.service';
 import { ManufacturerLookupService } from './product/manufacturer-lookup.service';
@@ -31,6 +34,9 @@ import { createProductViolationTask } from './product/violation.scheduled-task';
 import { TerritoryViolationResolver } from './territory-violation.resolver';
 import { TerritoryProductViolation } from './entities/territory-product-violation.entity';
 import { TerritoryProductResolver } from './territory-product.resolver';
+import { TerritoryProductControlResolver } from './territory-product-control.resolver';
+import { TerritoryProductControlRange } from './entities/territory-product-control-range.entity';
+import { TerritoryProductControlRule } from './entities/territory-product-control-rule.entity';
 import { EntityVersionScopeRegistrar } from './entity-version-scope.registrar';
 import { SalesChannel } from './entities/sales-channel.entity';
 import { TerritoryControl } from './entities/territory-control.entity';
@@ -81,6 +87,8 @@ import { TransferRequestPort } from './transfer-request.port';
         TerritoryTransferRequest,
         TerritoryProductRule,
         TerritoryProductRange,
+        TerritoryProductControlRule,
+        TerritoryProductControlRange,
         TerritoryCounterpartyProduct,
         TerritoryProductViolation,
     ],
@@ -116,6 +124,8 @@ import { TransferRequestPort } from './transfer-request.port';
         ViolationNotificationService,
         ViolationReadService,
         ProductCoverageService,
+        ControlRulesService,
+        ControlUncoveredService,
     ],
     exports: [
         TerritoryReadService,
@@ -130,6 +140,7 @@ import { TransferRequestPort } from './transfer-request.port';
             territoryTransferSchema,
             territoryProductSchema,
             territoryViolationSchema,
+            productControlSchema,
         ]),
         resolvers: [
             TerritoriesResolver,
@@ -137,6 +148,7 @@ import { TransferRequestPort } from './transfer-request.port';
             TerritoryTransferResolver,
             TerritoryProductResolver,
             TerritoryViolationResolver,
+            TerritoryProductControlResolver,
         ],
     },
     configuration: (config: RuntimeVendureConfig) => {

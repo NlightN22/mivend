@@ -23,5 +23,7 @@ export type {
 } from './src/territory-unassigned-feed.service';
 export { TerritoryProductRule } from './src/entities/territory-product-rule.entity';
 export { TerritoryProductRange } from './src/entities/territory-product-range.entity';
+export { TerritoryProductControlRule } from './src/entities/territory-product-control-rule.entity';
+export { TerritoryProductControlRange } from './src/entities/territory-product-control-range.entity';
 export { TerritoryCounterpartyProduct } from './src/entities/territory-counterparty-product.entity';
 export { TerritoryProductViolation } from './src/entities/territory-product-violation.entity';
