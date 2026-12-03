@@ -183,6 +183,11 @@ in price-entry: the floor and purchase price are computed server side, ERP-origi
   line amounts) of this client and product from our mirror of ERP documents: posted, not deletion-marked, not deleted
   realizations (`goods-and-services-sale`, goods rows) minus customer returns (`customer-goods-return`) of the same
   client and product, RUB documents only, one query for the whole order. There is no client-level quantity (mixed units).
+- Turnover links (#456, contract 2.3.0), `price.below-floor` only (other kinds get a 400): top-level optional
+  `turnoverClientUrl`, `turnoverBrandUrl`, `turnoverPositionUrl`, built from `MANAGER_PUBLIC_URL` as
+  `/analytics/orders` with repeated URL-encoded name params `customers`, plus `brands` (one brand shared by all lines)
+  or `products` (a request with a single line). A link whose name or base URL is missing, or longer than 1000
+  characters, is omitted; Work drops a foreign host silently.
 - The facts are read once, when a request is about to be stored (`ApprovalKind.enrich`, never in guards, sweeps or the
   hash), with a 3 s budget; they never enter the body hash, so their daily drift creates no new version. A field that
   cannot be read (timeout, analytics not configured or unavailable, SQL error) is absent, never zero; a successful read with

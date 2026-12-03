@@ -44,6 +44,7 @@ interface ProductRow {
     variantId: string;
     externalId: string | null;
     name: string | null;
+    manufacturerName: string | null;
 }
 
 @Injectable()
@@ -75,6 +76,7 @@ export class FloorFactsService {
             ...l,
             productId: products.get(l.productVariantId)?.externalId ?? null,
             productName: products.get(l.productVariantId)?.name ?? l.sku,
+            manufacturerName: products.get(l.productVariantId)?.manufacturerName ?? null,
         }));
         const plan = planFloorRequest(withProduct);
         if (plan.kind === 'none') return { outcome: 'none', reason: 'no line below the floor' };
@@ -118,6 +120,7 @@ export class FloorFactsService {
                     referencePrice: l.referencePrice,
                     floorPrice: l.floorPrice,
                     purchasePrice: l.purchasePrice,
+                    manufacturerName: l.manufacturerName,
                 })),
             },
         };
@@ -133,8 +136,10 @@ export class FloorFactsService {
             ctx,
             `SELECT pv.id::text AS "variantId", p."customFieldsExternalid" AS "externalId",
                     (SELECT pt.name FROM product_translation pt WHERE pt."baseId" = p.id
-                      ORDER BY (pt."languageCode" = $2) DESC, pt.id LIMIT 1) AS name
+                      ORDER BY (pt."languageCode" = $2) DESC, pt.id LIMIT 1) AS name,
+                    m.name AS "manufacturerName"
                FROM product_variant pv INNER JOIN product p ON p.id = pv."productId"
+               LEFT JOIN manufacturer m ON m.id = p."customFieldsManufacturerid"
               WHERE pv.id = ANY($1::int[])`,
             [variantIds, ctx.languageCode],
         );

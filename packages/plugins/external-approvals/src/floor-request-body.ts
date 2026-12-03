@@ -7,11 +7,13 @@ import {
 import type { CounterpartyPart } from './credit-request-body';
 import { percentOf } from './discount-request-body';
 import { documentNumberOf } from './request-links';
+import { buildTurnoverLinks } from './turnover-links';
+import type { TurnoverLinks } from './turnover-links';
 import type { FloorFacts } from './floor-facts';
 import { FLOOR_APPROVAL_TYPE } from './types';
 import type { UserRef } from './types';
 
-export interface FloorApprovalBody {
+export interface FloorApprovalBody extends TurnoverLinks {
     source: string;
     approvalType: typeof FLOOR_APPROVAL_TYPE;
     documentId: string;
@@ -74,6 +76,11 @@ export function buildFloorRequestBody(
         ),
         currency: facts.currency,
         ...(documentUrl && { documentUrl }),
+        ...buildTurnoverLinks(options.managerPublicUrl, {
+            customer: facts.counterpartyName,
+            brands: facts.lines.map(l => l.manufacturerName),
+            products: facts.lines.map(l => l.productName),
+        }),
         ...(facts.clientPurchases && { clientPurchases: facts.clientPurchases }),
         lines: facts.lines.map(l => ({
             productId: l.productId,
