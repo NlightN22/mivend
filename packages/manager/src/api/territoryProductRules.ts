@@ -8,6 +8,8 @@ import type {
 export type TerritoryRuleItem = TerritoryProductRulesQuery['territoryProductRules'][number];
 export type TerritoryRulesPreview =
     PreviewTerritoryProductRulesQuery['previewTerritoryProductRules'];
+// The preview both kinds of range show; a controlled range adds the uncovered pairs and has no pairs or conflicts.
+export type RangePreview = TerritoryRulesPreview & { uncoveredPairs?: number | null };
 export type TerritoryRuleConflict = TerritoryRulesPreview['conflicts'][number];
 
 export const MAX_RULES = 50;
@@ -178,7 +180,7 @@ export function draftIssue(draft: RuleDraft, validFrom: string): RuleDraftIssue 
 
 export type LimitState = 'ok' | 'products' | 'pairs' | 'both';
 
-export function limitState(preview: TerritoryRulesPreview | null): LimitState {
+export function limitState(preview: RangePreview | null): LimitState {
     if (!preview) return 'ok';
     if (preview.overProductsLimit && preview.overPairsLimit) return 'both';
     if (preview.overProductsLimit) return 'products';
@@ -193,7 +195,7 @@ export interface SaveGate {
 export function saveGate(
     drafts: RuleDraft[],
     validFrom: string,
-    preview: TerritoryRulesPreview | null,
+    preview: RangePreview | null,
     previewPending: boolean,
     emptyConfirmed = true,
 ): SaveGate {

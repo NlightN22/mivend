@@ -2,15 +2,12 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvNotice } from '@mivend/ui-kit';
-import {
-    limitState,
-    type SaveGate,
-    type TerritoryRulesPreview,
-} from '../../api/territoryProductRules';
+import { limitState, type SaveGate, type RangePreview } from '../../api/territoryProductRules';
 import { formatDate } from '../../i18n/format';
 
 const props = defineProps<{
-    preview: TerritoryRulesPreview | null;
+    preview: RangePreview | null;
+    kind?: 'territory' | 'channel';
     pending: boolean;
     failed: string;
     gate: SaveGate;
@@ -60,14 +57,26 @@ const period = (from: string, to: string | null): string =>
                         {{ n(preview.productsLimit) }}
                     </dd>
                 </div>
-                <div :class="{ 'range-result__over': overPairs }">
+                <div
+                    v-if="kind === 'channel'"
+                    :class="{ 'range-result__over': preview.uncoveredPairs }"
+                >
+                    <dt>{{ t('territoryProduct.range.result.uncovered') }}</dt>
+                    <dd>
+                        {{ preview.uncoveredPairs == null ? '—' : n(preview.uncoveredPairs) }}
+                    </dd>
+                </div>
+                <div v-if="kind !== 'channel'" :class="{ 'range-result__over': overPairs }">
                     <dt>{{ t('territoryProduct.range.result.pairs') }}</dt>
                     <dd>
                         {{ shown(preview.pairs, preview.pairsLimit, overPairs) }} /
                         {{ n(preview.pairsLimit) }}
                     </dd>
                 </div>
-                <div :class="{ 'range-result__over': preview.conflictCount > 0 }">
+                <div
+                    v-if="kind !== 'channel'"
+                    :class="{ 'range-result__over': preview.conflictCount > 0 }"
+                >
                     <dt>{{ t('territoryProduct.range.result.conflicts') }}</dt>
                     <dd>{{ n(preview.conflictCount) }}</dd>
                 </div>

@@ -5,6 +5,7 @@ import { DRAFT_LIST_PAGE_SIZE, useDraftProductList } from '../../composables/use
 import type { DraftProductPage } from '../../api/territoryProduct';
 
 const props = defineProps<{
+    title?: string;
     load: (page: { search: string; skip: number; take: number }) => Promise<DraftProductPage>;
 }>();
 const emit = defineEmits<{ close: [] }>();
@@ -14,7 +15,7 @@ const list = useDraftProductList(props.load);
 
 <template>
     <MvModal
-        :title="t('territoryProduct.range.list.title')"
+        :title="title ?? t('territoryProduct.range.list.title')"
         :close-label="t('territories.closeDialog')"
         @close="emit('close')"
     >

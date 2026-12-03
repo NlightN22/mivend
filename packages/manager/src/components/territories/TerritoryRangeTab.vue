@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, toRef, watch } from 'vue';
+import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvCheckbox, MvErrorState, MvNotice, MvSkeleton } from '@mivend/ui-kit';
 import { formatDate } from '../../i18n/format';
+import type { RangeSubject } from '../../api/rangeSubject';
 import { draftFromRule } from '../../api/territoryProductRules';
 import { splitBlocks } from '../../api/territoryRuleModel';
 import { useRangeLabels } from '../../composables/useRangeLabels';
@@ -13,11 +14,12 @@ import TerritoryRangeResult from './TerritoryRangeResult.vue';
 import TerritoryRuleBlock from './TerritoryRuleBlock.vue';
 import TerritoryRuleSummary from './TerritoryRuleSummary.vue';
 
-const props = defineProps<{ territoryId: string; canEdit: boolean }>();
+const props = defineProps<{ subject: RangeSubject; canEdit: boolean }>();
 const { t } = useI18n();
-const editor = useTerritoryRangeEditor(toRef(props, 'territoryId'));
+const editor = useTerritoryRangeEditor(computed(() => props.subject));
 const labels = useRangeLabels();
 const viewing = ref(false);
+const kind = computed(() => props.subject.kind);
 
 const blocks = computed(() => splitBlocks(editor.drafts.value));
 const numbers = computed(() =>
@@ -47,7 +49,7 @@ async function startEdit(): Promise<void> {
     />
     <MvSkeleton v-else-if="editor.loading.value && !editor.saved.value.length" />
     <div v-else-if="!editor.editing.value" class="range-tab">
-        <p class="range-tab__hint">{{ t('territoryProduct.range.hint') }}</p>
+        <p class="range-tab__hint">{{ t(`territoryProduct.range.hint.${kind}`) }}</p>
         <MvButton v-if="canEdit" class="range-tab__edit" @click="startEdit">{{
             t('territoryProduct.range.edit')
         }}</MvButton>
@@ -59,7 +61,7 @@ async function startEdit(): Promise<void> {
                 :labels="labels"
             />
         </ul>
-        <p v-else class="range-tab__hint">{{ t('territoryProduct.range.noRules') }}</p>
+        <p v-else class="range-tab__hint">{{ t(`territoryProduct.range.noRules.${kind}`) }}</p>
     </div>
     <form v-else class="range-tab" novalidate @submit.prevent="editor.save">
         <TerritoryRangeResult
@@ -67,6 +69,7 @@ async function startEdit(): Promise<void> {
             :pending="editor.previewPending.value"
             :failed="editor.previewFailed.value"
             :gate="editor.gate.value"
+            :kind="kind"
         />
         <TerritoryRuleBlock
             kind="include"

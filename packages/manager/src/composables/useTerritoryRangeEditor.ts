@@ -1,11 +1,7 @@
 import { computed, onBeforeUnmount, ref, watch, type ComputedRef, type Ref } from 'vue';
 import { useLatestRequest } from '@mivend/ui-kit';
-import {
-    fetchDraftProducts,
-    fetchTerritoryRules,
-    previewTerritoryRules,
-    setTerritoryRules,
-} from '../api/territoryProduct';
+import { rangeApi, type RangeSubject } from '../api/rangeSubject';
+import type { DraftProductPage } from '../api/territoryProduct';
 import {
     draftFromRule,
     draftIssue,
@@ -16,7 +12,7 @@ import {
     type RuleDraft,
     type SaveGate,
     type TerritoryRuleItem,
-    type TerritoryRulesPreview,
+    type RangePreview,
 } from '../api/territoryProductRules';
 import { replaceDraft } from '../api/territoryRuleModel';
 import { isIsoDay } from '../api/territories';
@@ -31,7 +27,7 @@ export interface TerritoryRangeEditor {
     drafts: Ref<RuleDraft[]>;
     validFrom: Ref<string>;
     dateInvalid: ComputedRef<boolean>;
-    preview: Ref<TerritoryRulesPreview | null>;
+    preview: Ref<RangePreview | null>;
     previewPending: Ref<boolean>;
     previewFailed: Ref<string>;
     emptyConfirmed: Ref<boolean>;
@@ -43,7 +39,7 @@ export interface TerritoryRangeEditor {
         search: string;
         skip: number;
         take: number;
-    }) => ReturnType<typeof fetchDraftProducts>;
+    }) => Promise<DraftProductPage>;
     update: (draft: RuleDraft) => void;
     load: () => Promise<void>;
     startEdit: () => void;
@@ -54,14 +50,15 @@ export interface TerritoryRangeEditor {
 }
 
 // The preview reruns a pause after each change and a stale answer never replaces a newer one.
-export function useTerritoryRangeEditor(territoryId: Ref<string>): TerritoryRangeEditor {
+export function useTerritoryRangeEditor(subject: Ref<RangeSubject>): TerritoryRangeEditor {
+    const api = (): ReturnType<typeof rangeApi> => rangeApi(subject.value);
     const saved = ref<TerritoryRuleItem[]>([]);
     const loading = ref(true);
     const loadFailed = ref(false);
     const editing = ref(false);
     const drafts = ref<RuleDraft[]>([]);
     const validFrom = ref('');
-    const preview = ref<TerritoryRulesPreview | null>(null);
+    const preview = ref<RangePreview | null>(null);
     const previewPending = ref(false);
     const previewFailed = ref('');
     const emptyConfirmed = ref(false);
@@ -88,11 +85,7 @@ export function useTerritoryRangeEditor(territoryId: Ref<string>): TerritoryRang
             try {
                 return {
                     ok: true as const,
-                    value: await previewTerritoryRules(
-                        territoryId.value,
-                        drafts.value.map(draftToInput),
-                        validFrom.value,
-                    ),
+                    value: await api().preview(drafts.value.map(draftToInput), validFrom.value),
                 };
             } catch (e) {
                 return { ok: false as const, message: serverMessage(e) || 'error' };
@@ -108,7 +101,7 @@ export function useTerritoryRangeEditor(territoryId: Ref<string>): TerritoryRang
     async function load(): Promise<void> {
         loading.value = true;
         try {
-            saved.value = await fetchTerritoryRules(territoryId.value);
+            saved.value = await api().fetchRules();
             loadFailed.value = false;
         } catch (e) {
             console.warn('[territories] could not load the rules:', e);
@@ -155,12 +148,7 @@ export function useTerritoryRangeEditor(territoryId: Ref<string>): TerritoryRang
     onBeforeUnmount(() => clearTimeout(timer));
 
     const loadProducts = (page: { search: string; skip: number; take: number }) =>
-        fetchDraftProducts(
-            territoryId.value,
-            drafts.value.map(draftToInput),
-            validFrom.value,
-            page,
-        );
+        api().products(drafts.value.map(draftToInput), validFrom.value, page);
     const update = (draft: RuleDraft): void => {
         drafts.value = replaceDraft(drafts.value, draft);
     };
@@ -176,11 +164,7 @@ export function useTerritoryRangeEditor(territoryId: Ref<string>): TerritoryRang
         saving.value = true;
         saveError.value = '';
         try {
-            await setTerritoryRules(
-                territoryId.value,
-                drafts.value.map(draftToInput),
-                validFrom.value,
-            );
+            await api().set(drafts.value.map(draftToInput), validFrom.value);
             editing.value = false;
             await load();
             return true;

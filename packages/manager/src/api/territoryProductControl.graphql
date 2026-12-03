@@ -1,0 +1,122 @@
+fragment ProductControlRuleFields on ProductControlRule {
+    id
+    exclude
+    validFrom
+    validTo
+    filter {
+        collectionIds
+        manufacturerIds
+        properties
+        namePart
+        characteristics {
+            key
+            kind
+            contains
+            min
+            max
+            value
+        }
+        productIds
+    }
+}
+
+query ProductControlRules($channelId: ID!, $includeClosed: Boolean) {
+    productControlRules(channelId: $channelId, includeClosed: $includeClosed) {
+        ...ProductControlRuleFields
+    }
+}
+
+query PreviewProductControlRules(
+    $channelId: ID!
+    $rules: [TerritoryProductRuleInput!]!
+    $validFrom: String
+) {
+    previewProductControlRules(channelId: $channelId, rules: $rules, validFrom: $validFrom) {
+        effectiveProducts
+        productsLimit
+        overProductsLimit
+        uncoveredPairs
+    }
+}
+
+mutation SetProductControlRules(
+    $channelId: ID!
+    $rules: [TerritoryProductRuleInput!]!
+    $validFrom: String
+) {
+    setProductControlRules(channelId: $channelId, rules: $rules, validFrom: $validFrom) {
+        ...ProductControlRuleFields
+    }
+}
+
+query PreviewProductControlList(
+    $channelId: ID!
+    $rules: [TerritoryProductRuleInput!]!
+    $validFrom: String
+    $search: String
+    $skip: Int
+    $take: Int
+) {
+    previewProductControlList(
+        channelId: $channelId
+        rules: $rules
+        validFrom: $validFrom
+        search: $search
+        skip: $skip
+        take: $take
+    ) {
+        items {
+            id
+            name
+            code
+            brandName
+        }
+        totalItems
+    }
+}
+
+query ProductControlSummary {
+    productControlSummary {
+        controlledProducts
+        controlledCustomers
+        uncoveredPairs
+        customersWithUncovered
+    }
+}
+
+query ProductUncoveredCustomers($channelId: ID, $search: String, $skip: Int, $take: Int) {
+    productUncoveredCustomers(channelId: $channelId, search: $search, skip: $skip, take: $take) {
+        items {
+            counterpartyId
+            counterpartyName
+            channelId
+            channelName
+            uncoveredProducts
+        }
+        totalItems
+    }
+}
+
+query ProductUncoveredProducts(
+    $counterpartyId: ID!
+    $channelId: ID!
+    $search: String
+    $skip: Int
+    $take: Int
+) {
+    productUncoveredProducts(
+        counterpartyId: $counterpartyId
+        channelId: $channelId
+        search: $search
+        skip: $skip
+        take: $take
+    ) {
+        items {
+            id
+            name
+            code
+            brandName
+        }
+        totalItems
+    }
+}

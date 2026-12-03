@@ -72,7 +72,7 @@ const { activeTab, selectTab } = useTabSync<Tab>(ALL_TABS, 'members');
         />
         <TerritoryRangeTab
             v-else-if="activeTab === 'range' && tabs.includes('range')"
-            :territory-id="id"
+            :subject="{ kind: 'territory', id }"
             :can-edit="card.territory.value.canEdit"
         />
         <TerritoryTransfersTab

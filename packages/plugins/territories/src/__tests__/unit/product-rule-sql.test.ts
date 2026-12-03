@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import {
     activeRules,
     countedPairSql,
+    CONTROL_RANGE,
     effectiveRangeCte,
+    finalRangeCte,
     filterConditionSql,
     SqlParams,
 } from '../../product/product-rule-sql';
@@ -73,5 +75,16 @@ describe('effectiveRangeCte', () => {
 describe('countedPairSql', () => {
     it('counts only pairs that are open or end after today', () => {
         expect(countedPairSql('q')).toBe('(q."validTo" IS NULL OR q."validTo" > CURRENT_DATE)');
+    });
+});
+
+describe('finalRangeCte', () => {
+    it('reads the territory range by default and the channel control range on request', () => {
+        expect(finalRangeCte('$1', '$2')).toContain(
+            'territory_product_range" WHERE "territoryId" = $1'.replace('range"', 'range'),
+        );
+        const control = finalRangeCte('$1', '$2', CONTROL_RANGE);
+        expect(control).toContain('FROM territory_product_control_range WHERE "channelId" = $1');
+        expect(control).not.toContain('territoryId');
     });
 });

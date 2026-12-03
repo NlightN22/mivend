@@ -20,9 +20,13 @@ import { Territory } from '../../entities/territory.entity';
 import { TerritoryControl } from '../../entities/territory-control.entity';
 import { TerritoryAssignee } from '../../entities/territory-assignee.entity';
 import { TerritoryCounterpartyProduct } from '../../entities/territory-counterparty-product.entity';
+import { TerritoryProductControlRange } from '../../entities/territory-product-control-range.entity';
+import { TerritoryProductControlRule } from '../../entities/territory-product-control-rule.entity';
 import { TerritoryProductRange } from '../../entities/territory-product-range.entity';
 import { TerritoryProductRule } from '../../entities/territory-product-rule.entity';
 import { TerritoryProductViolation } from '../../entities/territory-product-violation.entity';
+import { ControlRulesService } from '../../product/control-rules.service';
+import { ControlUncoveredService } from '../../product/control-uncovered.service';
 import { ProductCoverageService } from '../../product/product-coverage.service';
 import { ViolationDetectionService } from '../../product/violation-detection.service';
 import { ViolationDriftService } from '../../product/violation-drift.service';
@@ -61,6 +65,8 @@ const ENTITIES = [
     TerritoryTransferRequest,
     TerritoryProductRule,
     TerritoryProductRange,
+    TerritoryProductControlRule,
+    TerritoryProductControlRange,
     TerritoryCounterpartyProduct,
     TerritoryProductViolation,
     Counterparty,
@@ -80,6 +86,8 @@ export interface Fixture {
     detection: ViolationDetectionService;
     violations: ViolationReadService;
     productCoverage: ProductCoverageService;
+    controlRules: ControlRulesService;
+    controlUncovered: ControlUncoveredService;
     // Notifications the sender was asked to store, with the violation uuid as the source.
     sent: Array<{ recipientId: string; sourceId: string; sourceType: string }>;
     product: (name: string, manufacturerId?: number) => Promise<number>;
@@ -250,6 +258,13 @@ export async function createFixture(
         slices,
         new ProductListPreviewService(connection),
     );
+    const controlUncovered = new ControlUncoveredService(connection, scopes);
+    const controlRules = new ControlRulesService(
+        connection,
+        ranges,
+        new ProductListPreviewService(connection),
+        controlUncovered,
+    );
     const sent: Fixture['sent'] = [];
     const sender = {
         send: async (_ctx: unknown, input: Fixture['sent'][number]) => void sent.push(input),
@@ -283,6 +298,8 @@ export async function createFixture(
         detection,
         violations: new ViolationReadService(connection, scopes),
         productCoverage: new ProductCoverageService(connection, scopes),
+        controlRules,
+        controlUncovered,
         sent,
         product: async (name, manufacturerId) => {
             const [{ id }] = await dataSource.query(
@@ -335,7 +352,7 @@ export async function createFixture(
         state,
         reset: async () => {
             await dataSource.query(
-                'TRUNCATE "administrator", "employee_manager", "territory_control", "counterparty_group_erp", "territory_member", "territory_product_rule", "territory_product_range", "territory_counterparty_product", "territory_product_violation", "product_translation", "product_variant", "product", "manufacturer", "collection_product_variants_product_variant", "product_facet_values_facet_value", "product_variant_facet_values_facet_value", "erp_property", "erp_property_typed_value", "sales_plan", "territory_assignee", "territory_transfer_request", "territory", "sales_channel", "counterparty", "department" RESTART IDENTITY CASCADE',
+                'TRUNCATE "administrator", "employee_manager", "territory_control", "counterparty_group_erp", "territory_member", "territory_product_rule", "territory_product_range", "territory_product_control_rule", "territory_product_control_range", "territory_counterparty_product", "territory_product_violation", "product_translation", "product_variant", "product", "manufacturer", "collection_product_variants_product_variant", "product_facet_values_facet_value", "product_variant_facet_values_facet_value", "erp_property", "erp_property_typed_value", "sales_plan", "territory_assignee", "territory_transfer_request", "territory", "sales_channel", "counterparty", "department" RESTART IDENTITY CASCADE',
             );
             state.scope = { kind: 'all', administratorId: '1' };
             state.visible = null;

@@ -5440,6 +5440,8 @@ export type Mutation = {
     setOrganizationLogo: Scalars['Boolean']['output'];
     setPositionRoleRule: Scalars['Boolean']['output'];
     setPreferredTradingPoint: Scalars['Boolean']['output'];
+    /** Closes the current control rules of the channel on the day, opens the given ones and rebuilds the range. */
+    setProductControlRules: Array<ProductControlRule>;
     setReservationExtensionLimit: ReservationExtensionLimit;
     setRoleAccessScopeConfig: Scalars['Boolean']['output'];
     setSalesChannelActive: SalesChannel;
@@ -6677,6 +6679,12 @@ export type MutationSetPositionRoleRuleArgs = {
 
 export type MutationSetPreferredTradingPointArgs = {
     tradingPointId: Scalars['ID']['input'];
+};
+
+export type MutationSetProductControlRulesArgs = {
+    channelId: Scalars['ID']['input'];
+    rules: Array<TerritoryProductRuleInput>;
+    validFrom?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type MutationSetReservationExtensionLimitArgs = {
@@ -8948,6 +8956,33 @@ export type ProductVariantListArgs = {
     options?: InputMaybe<ProductVariantListOptions>;
 };
 
+export type ProductControlPreview = {
+    /** Counted up to the limit plus one. */
+    effectiveProducts: Scalars['Int']['output'];
+    overProductsLimit: Scalars['Boolean']['output'];
+    productsLimit: Scalars['Int']['output'];
+    /** Pairs of the visible controlled customers with a product no product territory serves today; null over the limit. */
+    uncoveredPairs: Maybe<Scalars['Float']['output']>;
+};
+
+export type ProductControlRule = {
+    channelId: Scalars['ID']['output'];
+    exclude: Scalars['Boolean']['output'];
+    filter: TerritoryProductRuleFilter;
+    id: Scalars['ID']['output'];
+    uuid: Scalars['String']['output'];
+    validFrom: Scalars['String']['output'];
+    validTo: Maybe<Scalars['String']['output']>;
+};
+
+/** Numbers of the controlled product ranges over the caller's visible customers. */
+export type ProductControlSummary = {
+    controlledCustomers: Scalars['Float']['output'];
+    controlledProducts: Scalars['Float']['output'];
+    customersWithUncovered: Scalars['Float']['output'];
+    uncoveredPairs: Scalars['Float']['output'];
+};
+
 export type ProductCrossReference = {
     id: Scalars['ID']['output'];
     oemBrand: Scalars['String']['output'];
@@ -9265,6 +9300,19 @@ export type ProductTranslationInput = {
     languageCode: LanguageCode;
     name?: InputMaybe<Scalars['String']['input']>;
     slug?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type ProductUncoveredCustomer = {
+    channelId: Scalars['ID']['output'];
+    channelName: Scalars['String']['output'];
+    counterpartyId: Scalars['ID']['output'];
+    counterpartyName: Scalars['String']['output'];
+    uncoveredProducts: Scalars['Int']['output'];
+};
+
+export type ProductUncoveredCustomerList = {
+    items: Array<ProductUncoveredCustomer>;
+    totalItems: Scalars['Int']['output'];
 };
 
 export type ProductVariant = Node & {
@@ -9930,6 +9978,10 @@ export type Query = {
     powerOfAttorneyFilterSuggestions: Array<Scalars['String']['output']>;
     /** Used for real-time previews of the contents of a Collection */
     previewCollectionVariants: ProductVariantList;
+    /** One page (take at most 50) of the products of a draft controlled range (ManageSalesChannels). */
+    previewProductControlList: TerritoryProductList;
+    /** Products and uncovered pairs of a draft controlled range, nothing saved (ManageSalesChannels). */
+    previewProductControlRules: ProductControlPreview;
     previewTerritoryFill: TerritoryFillPreview;
     /** One page (take at most 50) of the effective products of a draft rule set; a search needs 3 characters (EditTerritories). */
     previewTerritoryProductList: TerritoryProductList;
@@ -9945,11 +9997,18 @@ export type Query = {
     problemProductPhotos: ProductPhotoList;
     /** Get a Product either by id or slug. If neither id nor slug is specified, an error will result. */
     product: Maybe<Product>;
+    /** Current and future controlled range rules of a channel; includeClosed adds the closed ones. */
+    productControlRules: Array<ProductControlRule>;
+    productControlSummary: ProductControlSummary;
     productCrossReferences: Array<ProductCrossReference>;
     productOption: Maybe<ProductOption>;
     productOptionGroup: Maybe<ProductOptionGroup>;
     productOptionGroups: ProductOptionGroupList;
     productOptions: ProductOptionList;
+    /** Customers with the number of controlled products no product territory serves; a page of at most 50. */
+    productUncoveredCustomers: ProductUncoveredCustomerList;
+    /** The uncovered products of one controlled customer in a channel; a page of at most 50. */
+    productUncoveredProducts: TerritoryProductList;
     /** Get a ProductVariant by id */
     productVariant: Maybe<ProductVariant>;
     /** List ProductVariants either all or for the specific product. */
@@ -10665,6 +10724,21 @@ export type QueryPreviewCollectionVariantsArgs = {
     options?: InputMaybe<ProductVariantListOptions>;
 };
 
+export type QueryPreviewProductControlListArgs = {
+    channelId: Scalars['ID']['input'];
+    rules: Array<TerritoryProductRuleInput>;
+    search?: InputMaybe<Scalars['String']['input']>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+    validFrom?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type QueryPreviewProductControlRulesArgs = {
+    channelId: Scalars['ID']['input'];
+    rules: Array<TerritoryProductRuleInput>;
+    validFrom?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type QueryPreviewTerritoryFillArgs = {
     criteria?: InputMaybe<TerritoryFillCriteriaInput>;
     skip?: InputMaybe<Scalars['Int']['input']>;
@@ -10712,6 +10786,11 @@ export type QueryProductArgs = {
     slug?: InputMaybe<Scalars['String']['input']>;
 };
 
+export type QueryProductControlRulesArgs = {
+    channelId: Scalars['ID']['input'];
+    includeClosed?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
 export type QueryProductCrossReferencesArgs = {
     productId: Scalars['ID']['input'];
 };
@@ -10731,6 +10810,21 @@ export type QueryProductOptionGroupsArgs = {
 export type QueryProductOptionsArgs = {
     groupId?: InputMaybe<Scalars['ID']['input']>;
     options?: InputMaybe<ProductOptionListOptions>;
+};
+
+export type QueryProductUncoveredCustomersArgs = {
+    channelId?: InputMaybe<Scalars['ID']['input']>;
+    search?: InputMaybe<Scalars['String']['input']>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type QueryProductUncoveredProductsArgs = {
+    channelId: Scalars['ID']['input'];
+    counterpartyId: Scalars['ID']['input'];
+    search?: InputMaybe<Scalars['String']['input']>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    take?: InputMaybe<Scalars['Int']['input']>;
 };
 
 export type QueryProductVariantArgs = {
@@ -19135,6 +19229,164 @@ export type CharacteristicFilterKeysQuery = {
     }>;
 };
 
+export type ProductControlRuleFieldsFragment = {
+    id: string;
+    exclude: boolean;
+    validFrom: string;
+    validTo: string | null;
+    filter: {
+        collectionIds: Array<string> | null;
+        manufacturerIds: Array<string> | null;
+        properties: Array<Array<string>> | null;
+        namePart: string | null;
+        productIds: Array<string> | null;
+        characteristics: Array<{
+            key: string;
+            kind: string;
+            contains: string | null;
+            min: number | null;
+            max: number | null;
+            value: boolean | null;
+        }> | null;
+    };
+};
+
+export type ProductControlRulesQueryVariables = Exact<{
+    channelId: Scalars['ID']['input'];
+    includeClosed?: InputMaybe<Scalars['Boolean']['input']>;
+}>;
+
+export type ProductControlRulesQuery = {
+    productControlRules: Array<{
+        id: string;
+        exclude: boolean;
+        validFrom: string;
+        validTo: string | null;
+        filter: {
+            collectionIds: Array<string> | null;
+            manufacturerIds: Array<string> | null;
+            properties: Array<Array<string>> | null;
+            namePart: string | null;
+            productIds: Array<string> | null;
+            characteristics: Array<{
+                key: string;
+                kind: string;
+                contains: string | null;
+                min: number | null;
+                max: number | null;
+                value: boolean | null;
+            }> | null;
+        };
+    }>;
+};
+
+export type PreviewProductControlRulesQueryVariables = Exact<{
+    channelId: Scalars['ID']['input'];
+    rules: Array<TerritoryProductRuleInput> | TerritoryProductRuleInput;
+    validFrom?: InputMaybe<Scalars['String']['input']>;
+}>;
+
+export type PreviewProductControlRulesQuery = {
+    previewProductControlRules: {
+        effectiveProducts: number;
+        productsLimit: number;
+        overProductsLimit: boolean;
+        uncoveredPairs: number | null;
+    };
+};
+
+export type SetProductControlRulesMutationVariables = Exact<{
+    channelId: Scalars['ID']['input'];
+    rules: Array<TerritoryProductRuleInput> | TerritoryProductRuleInput;
+    validFrom?: InputMaybe<Scalars['String']['input']>;
+}>;
+
+export type SetProductControlRulesMutation = {
+    setProductControlRules: Array<{
+        id: string;
+        exclude: boolean;
+        validFrom: string;
+        validTo: string | null;
+        filter: {
+            collectionIds: Array<string> | null;
+            manufacturerIds: Array<string> | null;
+            properties: Array<Array<string>> | null;
+            namePart: string | null;
+            productIds: Array<string> | null;
+            characteristics: Array<{
+                key: string;
+                kind: string;
+                contains: string | null;
+                min: number | null;
+                max: number | null;
+                value: boolean | null;
+            }> | null;
+        };
+    }>;
+};
+
+export type PreviewProductControlListQueryVariables = Exact<{
+    channelId: Scalars['ID']['input'];
+    rules: Array<TerritoryProductRuleInput> | TerritoryProductRuleInput;
+    validFrom?: InputMaybe<Scalars['String']['input']>;
+    search?: InputMaybe<Scalars['String']['input']>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+}>;
+
+export type PreviewProductControlListQuery = {
+    previewProductControlList: {
+        totalItems: number;
+        items: Array<{ id: string; name: string; code: string | null; brandName: string | null }>;
+    };
+};
+
+export type ProductControlSummaryQueryVariables = Exact<{ [key: string]: never }>;
+
+export type ProductControlSummaryQuery = {
+    productControlSummary: {
+        controlledProducts: number;
+        controlledCustomers: number;
+        uncoveredPairs: number;
+        customersWithUncovered: number;
+    };
+};
+
+export type ProductUncoveredCustomersQueryVariables = Exact<{
+    channelId?: InputMaybe<Scalars['ID']['input']>;
+    search?: InputMaybe<Scalars['String']['input']>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+}>;
+
+export type ProductUncoveredCustomersQuery = {
+    productUncoveredCustomers: {
+        totalItems: number;
+        items: Array<{
+            counterpartyId: string;
+            counterpartyName: string;
+            channelId: string;
+            channelName: string;
+            uncoveredProducts: number;
+        }>;
+    };
+};
+
+export type ProductUncoveredProductsQueryVariables = Exact<{
+    counterpartyId: Scalars['ID']['input'];
+    channelId: Scalars['ID']['input'];
+    search?: InputMaybe<Scalars['String']['input']>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+}>;
+
+export type ProductUncoveredProductsQuery = {
+    productUncoveredProducts: {
+        totalItems: number;
+        items: Array<{ id: string; name: string; code: string | null; brandName: string | null }>;
+    };
+};
+
 export type TerritoryProductCoverageQueryVariables = Exact<{ [key: string]: never }>;
 
 export type TerritoryProductCoverageQuery = {
@@ -20567,6 +20819,32 @@ export const TerritoryProductConflictFieldsFragmentDoc = new TypedDocumentString
     `,
     { fragmentName: 'TerritoryProductConflictFields' },
 ) as unknown as TypedDocumentString<TerritoryProductConflictFieldsFragment, unknown>;
+export const ProductControlRuleFieldsFragmentDoc = new TypedDocumentString(
+    `
+    fragment ProductControlRuleFields on ProductControlRule {
+  id
+  exclude
+  validFrom
+  validTo
+  filter {
+    collectionIds
+    manufacturerIds
+    properties
+    namePart
+    characteristics {
+      key
+      kind
+      contains
+      min
+      max
+      value
+    }
+    productIds
+  }
+}
+    `,
+    { fragmentName: 'ProductControlRuleFields' },
+) as unknown as TypedDocumentString<ProductControlRuleFieldsFragment, unknown>;
 export const TerritoryTransferFieldsFragmentDoc = new TypedDocumentString(
     `
     fragment TerritoryTransferFields on TerritoryTransferRequest {
@@ -25829,6 +26107,164 @@ export const CharacteristicFilterKeysDocument = new TypedDocumentString(`
     `) as unknown as TypedDocumentString<
     CharacteristicFilterKeysQuery,
     CharacteristicFilterKeysQueryVariables
+>;
+export const ProductControlRulesDocument = new TypedDocumentString(`
+    query ProductControlRules($channelId: ID!, $includeClosed: Boolean) {
+  productControlRules(channelId: $channelId, includeClosed: $includeClosed) {
+    ...ProductControlRuleFields
+  }
+}
+    fragment ProductControlRuleFields on ProductControlRule {
+  id
+  exclude
+  validFrom
+  validTo
+  filter {
+    collectionIds
+    manufacturerIds
+    properties
+    namePart
+    characteristics {
+      key
+      kind
+      contains
+      min
+      max
+      value
+    }
+    productIds
+  }
+}`) as unknown as TypedDocumentString<ProductControlRulesQuery, ProductControlRulesQueryVariables>;
+export const PreviewProductControlRulesDocument = new TypedDocumentString(`
+    query PreviewProductControlRules($channelId: ID!, $rules: [TerritoryProductRuleInput!]!, $validFrom: String) {
+  previewProductControlRules(
+    channelId: $channelId
+    rules: $rules
+    validFrom: $validFrom
+  ) {
+    effectiveProducts
+    productsLimit
+    overProductsLimit
+    uncoveredPairs
+  }
+}
+    `) as unknown as TypedDocumentString<
+    PreviewProductControlRulesQuery,
+    PreviewProductControlRulesQueryVariables
+>;
+export const SetProductControlRulesDocument = new TypedDocumentString(`
+    mutation SetProductControlRules($channelId: ID!, $rules: [TerritoryProductRuleInput!]!, $validFrom: String) {
+  setProductControlRules(
+    channelId: $channelId
+    rules: $rules
+    validFrom: $validFrom
+  ) {
+    ...ProductControlRuleFields
+  }
+}
+    fragment ProductControlRuleFields on ProductControlRule {
+  id
+  exclude
+  validFrom
+  validTo
+  filter {
+    collectionIds
+    manufacturerIds
+    properties
+    namePart
+    characteristics {
+      key
+      kind
+      contains
+      min
+      max
+      value
+    }
+    productIds
+  }
+}`) as unknown as TypedDocumentString<
+    SetProductControlRulesMutation,
+    SetProductControlRulesMutationVariables
+>;
+export const PreviewProductControlListDocument = new TypedDocumentString(`
+    query PreviewProductControlList($channelId: ID!, $rules: [TerritoryProductRuleInput!]!, $validFrom: String, $search: String, $skip: Int, $take: Int) {
+  previewProductControlList(
+    channelId: $channelId
+    rules: $rules
+    validFrom: $validFrom
+    search: $search
+    skip: $skip
+    take: $take
+  ) {
+    items {
+      id
+      name
+      code
+      brandName
+    }
+    totalItems
+  }
+}
+    `) as unknown as TypedDocumentString<
+    PreviewProductControlListQuery,
+    PreviewProductControlListQueryVariables
+>;
+export const ProductControlSummaryDocument = new TypedDocumentString(`
+    query ProductControlSummary {
+  productControlSummary {
+    controlledProducts
+    controlledCustomers
+    uncoveredPairs
+    customersWithUncovered
+  }
+}
+    `) as unknown as TypedDocumentString<
+    ProductControlSummaryQuery,
+    ProductControlSummaryQueryVariables
+>;
+export const ProductUncoveredCustomersDocument = new TypedDocumentString(`
+    query ProductUncoveredCustomers($channelId: ID, $search: String, $skip: Int, $take: Int) {
+  productUncoveredCustomers(
+    channelId: $channelId
+    search: $search
+    skip: $skip
+    take: $take
+  ) {
+    items {
+      counterpartyId
+      counterpartyName
+      channelId
+      channelName
+      uncoveredProducts
+    }
+    totalItems
+  }
+}
+    `) as unknown as TypedDocumentString<
+    ProductUncoveredCustomersQuery,
+    ProductUncoveredCustomersQueryVariables
+>;
+export const ProductUncoveredProductsDocument = new TypedDocumentString(`
+    query ProductUncoveredProducts($counterpartyId: ID!, $channelId: ID!, $search: String, $skip: Int, $take: Int) {
+  productUncoveredProducts(
+    counterpartyId: $counterpartyId
+    channelId: $channelId
+    search: $search
+    skip: $skip
+    take: $take
+  ) {
+    items {
+      id
+      name
+      code
+      brandName
+    }
+    totalItems
+  }
+}
+    `) as unknown as TypedDocumentString<
+    ProductUncoveredProductsQuery,
+    ProductUncoveredProductsQueryVariables
 >;
 export const TerritoryProductCoverageDocument = new TypedDocumentString(`
     query TerritoryProductCoverage {

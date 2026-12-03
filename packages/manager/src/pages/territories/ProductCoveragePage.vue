@@ -1,6 +1,9 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '../../stores/auth';
+import { useProductUncovered } from '../../composables/useProductUncovered';
+import ProductUncoveredCards from '../../components/territories/ProductUncoveredCards.vue';
+import ProductUncoveredTable from '../../components/territories/ProductUncoveredTable.vue';
 import { useTerritoryProductCoverage } from '../../composables/useTerritoryProductCoverage';
 import ProductCoverageCards from '../../components/territories/ProductCoverageCards.vue';
 import ProductViolationsTable from '../../components/territories/ProductViolationsTable.vue';
@@ -8,6 +11,7 @@ import ProductViolationsTable from '../../components/territories/ProductViolatio
 const { t } = useI18n();
 const authStore = useAuthStore();
 const state = useTerritoryProductCoverage();
+const uncovered = useProductUncovered();
 </script>
 
 <template>
@@ -27,6 +31,19 @@ const state = useTerritoryProductCoverage();
             :coverage="state.coverage.value"
             :failed="state.coverageFailed.value"
             @retry="state.reloadCoverage"
+        />
+        <h2 class="product-coverage-page__subtitle">
+            {{ t('territoryProduct.uncovered.title') }}
+        </h2>
+        <p class="product-coverage-page__hint">{{ t('territoryProduct.uncovered.hint') }}</p>
+        <ProductUncoveredCards
+            :summary="uncovered.summary.value"
+            :failed="uncovered.summaryFailed.value"
+            @retry="uncovered.reloadSummary"
+        />
+        <ProductUncoveredTable
+            :state="uncovered"
+            :administrator-id="authStore.administrator?.id ?? 'anonymous'"
         />
         <h2 class="product-coverage-page__subtitle">
             {{ t('territoryProduct.productCoverage.violationsTitle') }}

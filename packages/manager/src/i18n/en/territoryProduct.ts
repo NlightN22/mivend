@@ -1,8 +1,16 @@
 export default {
     range: {
-        hint: 'The range of this territory: the products its customers are served for. Everything else stays with the primary territory.',
+        hint: {
+            territory:
+                'The range of this territory: the products its customers are served for. Everything else stays with the primary territory.',
+            channel:
+                'The controlled range of this channel: the products the customers of the watched groups must be served for by a product territory of the channel. It only monitors, it assigns nothing.',
+        },
         edit: 'Edit range',
-        noRules: 'No range rules yet: the territory holds no products.',
+        noRules: {
+            territory: 'No range rules yet: the territory holds no products.',
+            channel: 'No controlled range yet: nothing is monitored for products.',
+        },
         loadFailedTitle: 'The range could not load',
         loadFailedMessage: 'Try again in a moment.',
         ruleTitle: 'Rule {n}',
@@ -106,6 +114,7 @@ export default {
             failed: 'The result could not be built.',
             products: 'Products (limit)',
             pairs: 'Customer and product pairs (limit)',
+            uncovered: 'Uncovered pairs now',
             conflicts: 'Conflicts',
             moreThan: 'over {n}',
             conflictsHint:
@@ -163,5 +172,30 @@ export default {
             unknown: 'Other',
         },
         statuses: { open: 'Open', resolved: 'Resolved', unknown: 'Other' },
+    },
+    control: {
+        title: 'Controlled product range',
+        hint: 'Pick the products that customers of the watched groups need a product territory for. A pair of a customer and a product that no product territory of the channel serves is shown on the product coverage page.',
+    },
+    uncovered: {
+        title: 'Products without a territory',
+        hint: 'Customers of the watched groups and the controlled products no product territory of their channel serves.',
+        cards: {
+            products: 'Controlled products',
+            pairs: 'Uncovered pairs',
+            customers: 'Customers with an uncovered product',
+            pairsCaption: 'of {customers} controlled customers',
+        },
+        columns: { customer: 'Customer', channel: 'Channel', products: 'Uncovered products' },
+        search: 'Customer name…',
+        empty: 'No uncovered products',
+        failedTitle: 'The uncovered products could not load',
+        failedMessage: 'Try again in a moment.',
+        open: 'Show products',
+        drillTitle: '{customer}: products without a territory',
+        drillSearch: 'Name or code',
+        drillEmpty: 'Nothing is uncovered',
+        drillTotal: 'Products: {n}',
+        drillFailed: 'The products could not load',
     },
 };
