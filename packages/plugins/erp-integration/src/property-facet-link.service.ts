@@ -39,6 +39,7 @@ export class PropertyFacetLinkService {
     }
 
     private async relinkLocked(ctx: RequestContext, ownerId: string): Promise<number> {
+        if (await this.nothingToDo(ctx, ownerId)) return 0;
         return withAggregateLock(
             this.connection,
             ctx,
@@ -74,6 +75,18 @@ export class PropertyFacetLinkService {
                 return add.length + remove.length;
             },
         );
+    }
+
+    // Without a stored set there is only something to do when the product still carries characteristic links;
+    // checked before taking the lock because most products have no set.
+    private async nothingToDo(ctx: RequestContext, ownerId: string): Promise<boolean> {
+        const hasSet = await this.connection
+            .getRepository(ctx, ErpPropertyValueSet)
+            .findOne({ where: { ownerId }, select: { id: true } });
+        if (hasSet) return false;
+        const productId = await this.findProductId(ctx, ownerId);
+        if (productId === undefined) return true;
+        return (await this.currentValueIds(ctx, productId)).size === 0;
     }
 
     private async desiredValueIds(

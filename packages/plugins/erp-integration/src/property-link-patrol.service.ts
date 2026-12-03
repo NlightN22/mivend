@@ -14,6 +14,7 @@ export class PropertyLinkPatrolService {
     private afterId = 0;
     private checked = 0;
     private corrected = 0;
+    private failed = 0;
 
     constructor(
         private connection: TransactionalConnection,
@@ -30,7 +31,15 @@ export class PropertyLinkPatrolService {
         );
         let fixed = 0;
         for (const owner of owners) {
-            fixed += await this.links.relinkOwner(ctx, owner.ownerId);
+            try {
+                fixed += await this.links.relinkOwner(ctx, owner.ownerId);
+            } catch (error) {
+                this.failed += 1;
+                Logger.warn(
+                    `property link patrol skipped ${owner.ownerId}: ${String(error)}`,
+                    loggerCtx,
+                );
+            }
             this.afterId = owner.id;
         }
         this.checked += owners.length;
@@ -60,11 +69,12 @@ export class PropertyLinkPatrolService {
 
     private finishCycle(orphans: number): void {
         const fixed = this.corrected + orphans;
-        const message = `property link patrol cycle: ${this.checked} owners checked, ${fixed} links corrected (${orphans} orphan)`;
-        if (fixed > 0) Logger.warn(message, loggerCtx);
+        const message = `property link patrol cycle: ${this.checked} owners checked, ${fixed} links corrected (${orphans} orphan), ${this.failed} failed`;
+        if (fixed > 0 || this.failed > 0) Logger.warn(message, loggerCtx);
         else Logger.verbose(message, loggerCtx);
         this.afterId = 0;
         this.checked = 0;
         this.corrected = 0;
+        this.failed = 0;
     }
 }

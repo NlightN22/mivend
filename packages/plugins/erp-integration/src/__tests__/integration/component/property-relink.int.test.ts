@@ -250,6 +250,20 @@ describe('PropertyLinkPatrolService (real Postgres)', () => {
         expect(await patrol.patrol(ctx)).toBe(0);
     });
 
+    it('skips an owner whose relink throws and still repairs the following owners', async () => {
+        await seedCatalog();
+        const real = services().links;
+        const flaky = {
+            relinkOwner: (c: RequestContext, id: string) =>
+                id === 'bad' ? Promise.reject(new Error('boom')) : real.relinkOwner(c, id),
+        };
+        const patrol = new PropertyLinkPatrolService(testConnection(), flaky as never);
+        await storeSet('bad', [{ propertyId: 'p1', valueId: 'vB' }]);
+        await storeSet('owner-1', [{ propertyId: 'p1', valueId: 'vA' }]);
+        expect(await patrol.patrol(ctx)).toBe(1);
+        expect(await linked()).toEqual([1]);
+    });
+
     it('walks the sets in slices of the given size', async () => {
         await seedCatalog();
         await dataSource.query(`INSERT INTO product ("customFieldsExternalid") VALUES ('owner-2')`);
