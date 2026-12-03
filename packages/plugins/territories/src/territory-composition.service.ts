@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { EntityNotFoundError, RequestContext, TransactionalConnection } from '@vendure/core';
 import { ctxQueryBounded, withAggregateLock } from 'shared';
 
+import { Territory } from './entities/territory.entity';
 import { channelLockKey } from './territory-member.service';
 import { TerritoryReadService } from './territory-read.service';
 import { assigneeLockKey } from './territory-write.service';
@@ -30,8 +31,20 @@ export class TerritoryCompositionService {
             ctx,
             channelLockKey(Number(territory.channelId)),
             txCtx =>
-                withAggregateLock(this.connection, txCtx, assigneeLockKey(territoryId), inner =>
-                    this.readOn(inner, territory, day),
+                withAggregateLock(
+                    this.connection,
+                    txCtx,
+                    assigneeLockKey(territoryId),
+                    async inner => {
+                        if (
+                            !(await this.connection
+                                .getRepository(inner, Territory)
+                                .existsBy({ id: territoryId }))
+                        ) {
+                            throw new EntityNotFoundError('Territory', territoryId);
+                        }
+                        return this.readOn(inner, territory, day);
+                    },
                 ),
         );
     }

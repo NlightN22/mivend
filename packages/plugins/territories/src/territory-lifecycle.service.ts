@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { RequestContext, TransactionalConnection } from '@vendure/core';
-import { ctxQuery, withAggregateLock } from 'shared';
+import { EntityNotFoundError, RequestContext, TransactionalConnection } from '@vendure/core';
+import { ctxQuery, findBounded, withAggregateLock } from 'shared';
+import { IsNull } from 'typeorm';
 
 import { todayIso } from './date-rules';
 import { Territory } from './entities/territory.entity';
@@ -12,8 +13,11 @@ import {
     type TerritoryHistory,
     type TerritoryUsage,
 } from './territory-lifecycle-rules';
+import { channelLockKey } from './territory-member.service';
 import { TerritoryScopeService } from './territory-scope.service';
 import { assigneeLockKey } from './territory-write.service';
+
+const ASSIGNEE_RECORD_CEILING = 10_000;
 
 @Injectable()
 export class TerritoryLifecycleService {
@@ -40,44 +44,56 @@ export class TerritoryLifecycleService {
 
     // Closes the territory and its open assignee record from today; it stays in history, plans and journal.
     async close(ctx: RequestContext, territoryId: number): Promise<Territory> {
-        await this.scopes.loadWritable(ctx, territoryId);
-        return withAggregateLock(
-            this.connection,
-            ctx,
-            assigneeLockKey(territoryId),
-            async txCtx => {
-                const repo = this.connection.getRepository(txCtx, Territory);
-                const locked = await repo.findOneByOrFail({ id: territoryId });
-                const today = todayIso();
-                assertCanClose(locked.status, await this.usage(txCtx, territoryId, today));
-                await this.connection
-                    .getRepository(txCtx, TerritoryAssignee)
-                    .createQueryBuilder()
-                    .update()
-                    .set({ validTo: today })
-                    .where('"territoryId" = :territoryId AND "validTo" IS NULL', { territoryId })
-                    .execute();
-                locked.status = 'inactive';
-                return repo.save(locked);
-            },
-        );
+        return this.underChannelLock(ctx, territoryId, async txCtx => {
+            const repo = this.connection.getRepository(txCtx, Territory);
+            const locked = await repo.findOneByOrFail({ id: territoryId });
+            const today = todayIso();
+            assertCanClose(locked.status, await this.usage(txCtx, territoryId, today));
+            const assignees = this.connection.getRepository(txCtx, TerritoryAssignee);
+            const open = await findBounded(
+                assignees,
+                { where: { territoryId, validTo: IsNull() } },
+                ASSIGNEE_RECORD_CEILING,
+            );
+            await assignees.save(open.map(record => Object.assign(record, { validTo: today })));
+            locked.status = 'inactive';
+            return repo.save(locked);
+        });
     }
 
     // Only a territory nothing was ever recorded under: an assignee record alone does not count.
     async remove(ctx: RequestContext, territoryId: number): Promise<boolean> {
-        await this.scopes.loadWritable(ctx, territoryId);
+        return this.underChannelLock(ctx, territoryId, async txCtx => {
+            const [row] = await ctxQuery<Array<{ id: number }>>(
+                this.connection,
+                txCtx,
+                'SELECT id FROM territory WHERE id = $1 FOR UPDATE',
+                [territoryId],
+            );
+            if (!row) throw new EntityNotFoundError('Territory', territoryId);
+            assertCanDelete(await this.history(txCtx, territoryId));
+            const assignees = this.connection.getRepository(txCtx, TerritoryAssignee);
+            await assignees.remove(
+                await findBounded(assignees, { where: { territoryId } }, ASSIGNEE_RECORD_CEILING),
+            );
+            const repo = this.connection.getRepository(txCtx, Territory);
+            await repo.remove(await repo.findOneByOrFail({ id: territoryId }));
+            return true;
+        });
+    }
+
+    // The channel lock the members, range and transfers take, then the territory one: a writer past its checks cannot land beside a close or delete.
+    private async underChannelLock<T>(
+        ctx: RequestContext,
+        territoryId: number,
+        work: (txCtx: RequestContext) => Promise<T>,
+    ): Promise<T> {
+        const territory = await this.scopes.loadWritable(ctx, territoryId);
         return withAggregateLock(
             this.connection,
             ctx,
-            assigneeLockKey(territoryId),
-            async txCtx => {
-                assertCanDelete(await this.history(txCtx, territoryId));
-                await this.connection
-                    .getRepository(txCtx, TerritoryAssignee)
-                    .delete({ territoryId });
-                await this.connection.getRepository(txCtx, Territory).delete({ id: territoryId });
-                return true;
-            },
+            channelLockKey(Number(territory.channelId)),
+            outer => withAggregateLock(this.connection, outer, assigneeLockKey(territoryId), work),
         );
     }
 
