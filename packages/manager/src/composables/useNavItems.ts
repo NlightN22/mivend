@@ -68,12 +68,12 @@ export function useNavItems(approvalsBadgeCount: Ref<number>): UseNavItems {
                       {
                           label: t('shell.nav.planKpis'),
                           path: '/planning/kpis',
-                          icon: 'salesPlans',
+                          icon: 'planKpis',
                       },
                       {
                           label: t('shell.nav.sliceSets'),
                           path: '/planning/slice-sets',
-                          icon: 'salesPlans',
+                          icon: 'sliceSets',
                       },
                   ]
                 : []),
@@ -82,7 +82,7 @@ export function useNavItems(approvalsBadgeCount: Ref<number>): UseNavItems {
                       {
                           label: t('shell.nav.salesChannels'),
                           path: '/planning/channels',
-                          icon: 'territories',
+                          icon: 'salesChannels',
                       },
                   ]
                 : []),
@@ -101,7 +101,7 @@ export function useNavItems(approvalsBadgeCount: Ref<number>): UseNavItems {
                       {
                           label: t('shell.nav.territoryProductCoverage'),
                           path: '/territory-product-coverage',
-                          icon: 'territoryCoverage',
+                          icon: 'territoryProductCoverage',
                       },
                   ]
                 : []),
