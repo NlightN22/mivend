@@ -14,6 +14,7 @@ import { ErpProperty } from './entities/erp-property.entity';
 import { ErpPropertyValue } from './entities/erp-property-value.entity';
 import { ErpPropertyRelinkQueue } from './entities/erp-property-relink-queue.entity';
 import { ErpPropertyValueSet } from './entities/erp-property-value-set.entity';
+import { ErpPropertyTypedValue } from './entities/erp-property-typed-value.entity';
 import { ProductManufacturerCode } from './entities/product-manufacturer-code.entity';
 import { ErpReconciliationIssue } from './entities/erp-reconciliation-issue.entity';
 import { ErpReconciliationState } from './entities/erp-reconciliation-state.entity';
@@ -46,6 +47,7 @@ export const PLUGIN_ENTITIES = [
     ErpProperty,
     ErpPropertyValue,
     ErpPropertyValueSet,
+    ErpPropertyTypedValue,
     ErpPropertyRelinkQueue,
     ProductManufacturerCode,
     ErpReconciliationIssue,

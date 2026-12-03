@@ -24,6 +24,9 @@ import { StockOrganizationReadService } from './stock-organization-read.service'
 import { ProductCategoryFlagService } from './product-category-flag.service';
 import { CharacteristicFacetService } from './characteristic-facet.service';
 import { PropertyFacetLinkService } from './property-facet-link.service';
+import { PropertyTypedValueService } from './property-typed-value.service';
+import { CharacteristicFilterKeysService } from './characteristic-filter-keys.service';
+import { CharacteristicFilterKeysResolver } from './characteristic-filter-keys.resolver';
 import { PropertyLinkPatrolService } from './property-link-patrol.service';
 import { createPropertyLinkPatrolTask } from './property-link-patrol.scheduled-task';
 import { PropertyRelinkQueueService } from './property-relink-queue.service';
@@ -232,6 +235,8 @@ import { POINT_CONFIRMATION_EXPIRED_SOURCE } from './order-checks/point-confirma
         ManufacturerFacetService,
         CharacteristicFacetService,
         PropertyFacetLinkService,
+        PropertyTypedValueService,
+        CharacteristicFilterKeysService,
         PropertyRelinkQueueService,
         PropertyLinkPatrolService,
         ProductAncillaryDataService,
@@ -287,6 +292,7 @@ import { POINT_CONFIRMATION_EXPIRED_SOURCE } from './order-checks/point-confirma
             IntegrationInboxIssueResolver,
             IntegrationOutboxRecoveryResolver,
             ProductPhotoResolver,
+            CharacteristicFilterKeysResolver,
         ],
     },
     shopApiExtensions: {

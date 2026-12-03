@@ -1,6 +1,18 @@
 // GraphQL SDL fragment of the admin API extension (combined in admin.schema.ts).
 export const operations = `
+    type CharacteristicFilterKey {
+        key: String!
+        "number, boolean, text or reference"
+        kind: String!
+        count: Int!
+        min: Float
+        max: Float
+        sampleValues: [String!]!
+    }
+
     extend type Query {
+        "Characteristic keys usable as filters: kind, product count, number range and sample text values (issue #453)."
+        characteristicFilterKeys: [CharacteristicFilterKey!]!
         "Product photos still pending or failed, newest first (issue #181)."
         problemProductPhotos(options: ProductPhotoListOptions): ProductPhotoList!
         "Dead-lettered inbound Kafka events, newest first — for the manager-portal dashboard's integration-health panel (issue #76)."
