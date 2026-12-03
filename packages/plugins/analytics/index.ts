@@ -20,3 +20,5 @@ export type {
     SliceTurnoverRow,
     TurnoverSlice,
 } from './src/order-slices/order-slices.types';
+export { SalesClientTotalsService } from './src/sales-analytics/sales-client-totals.service';
+export type { ClientSalesTotals } from './src/sales-analytics/sales-client-totals.service';
