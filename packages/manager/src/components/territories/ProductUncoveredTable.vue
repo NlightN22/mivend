@@ -1,9 +1,20 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import { MvAdvancedDataTable, MvButton, MvErrorState, useDataTableState } from '@mivend/ui-kit';
+import {
+    MvAdvancedDataTable,
+    MvErrorState,
+    useDataTableState,
+    type AdvancedDataTableRowClickPayload,
+} from '@mivend/ui-kit';
+import { BLANK_UNCOVERED_FILTERS, type UncoveredFilters } from '../../api/productUncoveredList';
 import { fetchUncoveredProducts, type UncoveredCustomer } from '../../api/territoryProductControl';
-import type { ProductUncoveredState } from '../../composables/useProductUncovered';
+import type { ProductUncoveredState, UncoveredSort } from '../../composables/useProductUncovered';
+import { sortFromState, sortToState } from '../../composables/useCardTabTable';
+import { useSalesChannelFilterOptions } from '../../composables/useSalesChannelFilterOptions';
+import type { TableViewState } from '../../composables/tableViewState';
+import TableViewsMenu from '../TableViewsMenu.vue';
 import { buildProductUncoveredColumns } from './productUncoveredColumns';
 import TerritoryProductListDialog from './TerritoryProductListDialog.vue';
 
@@ -11,28 +22,54 @@ const props = defineProps<{ state: ProductUncoveredState; administratorId: strin
 const s = props.state;
 const { t } = useI18n();
 
-const columns = buildProductUncoveredColumns();
+const baseColumns = buildProductUncoveredColumns();
+const defaultSort: UncoveredSort = { field: 'uncovered', dir: 'DESC' };
+const channelOptions = useSalesChannelFilterOptions();
+const columns = computed(() =>
+    baseColumns.map(column =>
+        column.field === 'channel' ? { ...column, filterOptions: channelOptions.value } : column,
+    ),
+);
+
 const { state: tableState } = useDataTableState<{ [key: string]: unknown; search: string }>(
     `territory-uncovered-v1:${props.administratorId}`,
     {
-        columnOrder: columns.map(col => col.field),
-        columnWidths: Object.fromEntries(columns.map(col => [col.field, col.width])),
+        columnOrder: baseColumns.map(col => col.field),
+        columnWidths: Object.fromEntries(baseColumns.map(col => [col.field, col.width])),
         hiddenColumns: [],
-        sort: [],
-        filters: { search: s.search.value },
+        sort: sortToState(s.sort.value, baseColumns),
+        filters: { search: s.filters.value.search },
         pageSize: s.pageSize.value,
     },
     {
-        columns,
+        columns: baseColumns,
         allowedFilterKeys: [],
         externallyOwned: { pageSize: true, filterKeys: ['search'] },
     },
 );
+tableState.value.sort = sortToState(s.sort.value, baseColumns);
+
+function update(next: Partial<UncoveredFilters>): void {
+    s.filters.value = { ...s.filters.value, ...next };
+}
 watch(
     () => tableState.value.filters.search,
-    value => {
-        if (value !== s.search.value) s.search.value = String(value);
+    search => {
+        if (search !== s.filters.value.search) update({ search: String(search) });
     },
+);
+watch(
+    () => s.filters.value.search,
+    search => {
+        if (search !== tableState.value.filters.search) tableState.value.filters.search = search;
+    },
+);
+watch(
+    () => tableState.value.sort,
+    next => {
+        s.sort.value = sortFromState(next, baseColumns, defaultSort);
+    },
+    { deep: true },
 );
 watch(
     () => tableState.value.pageSize,
@@ -41,14 +78,6 @@ watch(
     },
 );
 
-interface Row {
-    customer: UncoveredCustomer;
-    products: number;
-}
-const rowOf = (data: unknown): Row => data as Row;
-const drill = ref<UncoveredCustomer | null>(null);
-const loadDrill = (page: { search: string; skip: number; take: number }) =>
-    fetchUncoveredProducts(drill.value as UncoveredCustomer, page);
 const rows = computed(() =>
     s.items.value.map(item => ({
         id: `${item.counterpartyId}:${item.channelId}`,
@@ -58,6 +87,36 @@ const rows = computed(() =>
         customer: item,
     })),
 );
+type Row = (typeof rows.value)[number];
+
+const drill = ref<UncoveredCustomer | null>(null);
+const loadDrill = (page: { search: string; skip: number; take: number }) =>
+    fetchUncoveredProducts(drill.value as UncoveredCustomer, page);
+const onRowClick = (event: AdvancedDataTableRowClickPayload<Row>): void => {
+    drill.value = event.row.customer;
+};
+
+const openedWithLink = ['usearch', 'ufilters', 'usortField', 'upageSize'].some(
+    k => k in useRoute().query,
+);
+function captureView(): TableViewState {
+    return {
+        filters: { ...s.filters.value, view: 'all' },
+        sort: { ...s.sort.value },
+        columnOrder: [...tableState.value.columnOrder],
+        hiddenColumns: [...tableState.value.hiddenColumns],
+    };
+}
+function applyView(state: TableViewState): void {
+    const sort = sortToState(state.sort as unknown as UncoveredSort, baseColumns);
+    tableState.value.sort = sort;
+    s.sort.value = sortFromState(sort, baseColumns, defaultSort);
+    s.filters.value = {
+        ...BLANK_UNCOVERED_FILTERS,
+        search: state.filters.search,
+        conditions: state.filters.conditions,
+    };
+}
 </script>
 
 <template>
@@ -72,17 +131,15 @@ const rows = computed(() =>
         :row-height-px="56"
         :header-height-px="65"
         :search="{ filterKey: 'search', placeholder: t('territoryProduct.uncovered.search') }"
+        :conditions="s.filters.value.conditions"
         :default-filters="{ search: '' }"
         :empty-message="t('territoryProduct.uncovered.empty')"
+        @update:conditions="update({ conditions: $event })"
         @update:page="s.page.value = $event"
         @reset-page="s.page.value = 1"
-        @clear-filters="s.search.value = ''"
+        @clear-filters="s.filters.value = { ...BLANK_UNCOVERED_FILTERS }"
+        @row-click="onRowClick"
     >
-        <template #cell-products="{ data }">
-            <MvButton variant="ghost" @click="drill = rowOf(data).customer">
-                {{ rowOf(data).products }}
-            </MvButton>
-        </template>
         <template #empty>
             <MvErrorState
                 v-if="s.failed.value"
@@ -91,8 +148,17 @@ const rows = computed(() =>
                 @retry="s.reload"
             />
             <template v-else>{{
-                s.loading.value ? '' : t('territoryProduct.uncovered.empty')
+                s.loading.value ? '' : t('territoryProduct.uncovered.noMatch')
             }}</template>
+        </template>
+        <template #toolbar-end>
+            <TableViewsMenu
+                views-key="territory-uncovered"
+                :owner-key="administratorId"
+                :capture="captureView"
+                :apply="applyView"
+                :skip-restore="() => openedWithLink"
+            />
         </template>
     </MvAdvancedDataTable>
     <TerritoryProductListDialog

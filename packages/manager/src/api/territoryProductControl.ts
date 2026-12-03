@@ -9,6 +9,7 @@ import {
     SetProductControlRulesDocument,
     type ProductControlSummaryQuery,
     type ProductUncoveredCustomersQuery,
+    type ProductUncoveredListOptions,
     type TerritoryProductRuleInput,
 } from './generated/graphql';
 import type { DraftProductPage } from './territoryProduct';
@@ -82,18 +83,11 @@ export async function fetchControlSummary(): Promise<ProductControlSummary> {
     return (await adminApi(ProductControlSummaryDocument)).productControlSummary;
 }
 
-export async function fetchUncoveredCustomers(args: {
-    search: string;
-    skip: number;
-    take: number;
-}): Promise<{ items: UncoveredCustomer[]; totalItems: number }> {
-    return (
-        await adminApi(ProductUncoveredCustomersDocument, {
-            search: args.search || undefined,
-            skip: args.skip,
-            take: args.take,
-        })
-    ).productUncoveredCustomers;
+export async function fetchUncoveredCustomers(
+    options: ProductUncoveredListOptions,
+): Promise<{ items: UncoveredCustomer[]; totalItems: number }> {
+    return (await adminApi(ProductUncoveredCustomersDocument, { options }))
+        .productUncoveredCustomers;
 }
 
 export async function fetchUncoveredProducts(

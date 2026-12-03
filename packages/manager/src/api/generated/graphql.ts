@@ -9315,6 +9315,29 @@ export type ProductUncoveredCustomerList = {
     totalItems: Scalars['Int']['output'];
 };
 
+export type ProductUncoveredFilterParameter = {
+    _and?: InputMaybe<Array<ProductUncoveredFilterParameter>>;
+    _or?: InputMaybe<Array<ProductUncoveredFilterParameter>>;
+    channelId?: InputMaybe<StringOperators>;
+    channelName?: InputMaybe<StringOperators>;
+    name?: InputMaybe<StringOperators>;
+    uncovered?: InputMaybe<NumberOperators>;
+};
+
+export type ProductUncoveredListOptions = {
+    filter?: InputMaybe<ProductUncoveredFilterParameter>;
+    /** Part of the customer name, at least 3 characters. */
+    search?: InputMaybe<Scalars['String']['input']>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    sort?: InputMaybe<ProductUncoveredSortParameter>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type ProductUncoveredSortParameter = {
+    name?: InputMaybe<SortOrder>;
+    uncovered?: InputMaybe<SortOrder>;
+};
+
 export type ProductVariant = Node & {
     assets: Array<Asset>;
     channels: Array<Channel>;
@@ -10813,10 +10836,7 @@ export type QueryProductOptionsArgs = {
 };
 
 export type QueryProductUncoveredCustomersArgs = {
-    channelId?: InputMaybe<Scalars['ID']['input']>;
-    search?: InputMaybe<Scalars['String']['input']>;
-    skip?: InputMaybe<Scalars['Int']['input']>;
-    take?: InputMaybe<Scalars['Int']['input']>;
+    options?: InputMaybe<ProductUncoveredListOptions>;
 };
 
 export type QueryProductUncoveredProductsArgs = {
@@ -19353,10 +19373,7 @@ export type ProductControlSummaryQuery = {
 };
 
 export type ProductUncoveredCustomersQueryVariables = Exact<{
-    channelId?: InputMaybe<Scalars['ID']['input']>;
-    search?: InputMaybe<Scalars['String']['input']>;
-    skip?: InputMaybe<Scalars['Int']['input']>;
-    take?: InputMaybe<Scalars['Int']['input']>;
+    options?: InputMaybe<ProductUncoveredListOptions>;
 }>;
 
 export type ProductUncoveredCustomersQuery = {
@@ -26223,13 +26240,8 @@ export const ProductControlSummaryDocument = new TypedDocumentString(`
     ProductControlSummaryQueryVariables
 >;
 export const ProductUncoveredCustomersDocument = new TypedDocumentString(`
-    query ProductUncoveredCustomers($channelId: ID, $search: String, $skip: Int, $take: Int) {
-  productUncoveredCustomers(
-    channelId: $channelId
-    search: $search
-    skip: $skip
-    take: $take
-  ) {
+    query ProductUncoveredCustomers($options: ProductUncoveredListOptions) {
+  productUncoveredCustomers(options: $options) {
     items {
       counterpartyId
       counterpartyName

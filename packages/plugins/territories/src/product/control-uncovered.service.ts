@@ -1,8 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { EntityNotFoundError, RequestContext, TransactionalConnection } from '@vendure/core';
-import { ctxQuery, ctxQueryBounded } from 'shared';
+import { ctxQuery, ctxQueryBounded, type ListFilter, type ListSort } from 'shared';
 
 import { todayIso } from '../date-rules';
+import { SalesChannel } from '../entities/sales-channel.entity';
+import { likeTerm } from '../sales-channel-rules';
 import { TerritoryScopeService } from '../territory-scope.service';
 import {
     draftRangeCte,
@@ -11,6 +13,13 @@ import {
     uncoveredCtes,
     type UncoveredScope,
 } from './control-uncovered-sql';
+import {
+    applyUncoveredFilter,
+    applyUncoveredSort,
+    customersSql,
+    TEAM,
+    TODAY,
+} from './control-uncovered-list-query';
 import { MAX_EFFECTIVE_PRODUCTS } from './product-limits';
 import { NAME_SQL, normalizePaging } from './product-list-sql';
 import type { ProductListItemDto } from './product-list-preview.service';
@@ -32,11 +41,12 @@ export interface UncoveredCustomerDto {
     uncoveredProducts: number;
 }
 
-interface ListArgs {
-    channelId?: number | null;
+export interface UncoveredListArgs {
     search?: string | null;
     skip?: number | null;
     take?: number | null;
+    filter?: ListFilter | null;
+    sort?: ListSort | null;
 }
 
 // Uncovered pairs of the controlled ranges: counted in Postgres, listed one bounded page at a time, never enumerated.
@@ -82,41 +92,40 @@ export class ControlUncoveredService {
 
     async customers(
         ctx: RequestContext,
-        args: ListArgs,
+        args: UncoveredListArgs,
     ): Promise<{ items: UncoveredCustomerDto[]; totalItems: number }> {
         const team = await this.team(ctx);
         if (team.none) return { items: [], totalItems: 0 };
         const paging = normalizePaging(args);
-        const params = new SqlParams();
-        const scope = newScope(params, todayIso(), team.ids, args.channelId ?? null);
-        const term = paging.search ? params.add(paging.search.toLowerCase()) : null;
-        const where = `u.uncovered > 0${term ? ` AND strpos(lower(u.name), ${term}) > 0` : ''}`;
-        const countParams = params.values.length;
-        const skip = params.add(paging.skip);
-        const take = params.add(paging.take);
-        const head = `WITH ${storedRangeCte(scope.todayRef, scope.channelRef)}, ${uncoveredCtes(scope)}`;
-        const rows = await ctxQuery<
-            Array<
-                Omit<UncoveredCustomerDto, 'counterpartyId' | 'channelId'> & {
-                    counterpartyId: number;
-                    channelId: number;
-                }
-            >
-        >(
-            this.connection,
-            ctx,
-            `${head} SELECT u."counterpartyId", u.name AS "counterpartyName", u."channelId", ch."name" AS "channelName",
-                    u.uncovered::int AS "uncoveredProducts"
-             FROM unc u JOIN sales_channel ch ON ch.id = u."channelId"
-             WHERE ${where} ORDER BY u.name, u."counterpartyId", u."channelId" OFFSET ${skip} LIMIT ${take}`,
-            params.values,
-        );
-        const [count] = await ctxQuery<Array<{ total: number }>>(
-            this.connection,
-            ctx,
-            `${head} SELECT count(*)::int AS total FROM unc u WHERE ${where}`,
-            params.values.slice(0, countParams),
-        );
+        const qb = this.connection
+            .getRepository(ctx, SalesChannel)
+            .manager.createQueryBuilder()
+            .select('u."counterpartyId"', 'counterpartyId')
+            .addSelect('u.name', 'counterpartyName')
+            .addSelect('u."channelId"', 'channelId')
+            .addSelect('u."channelName"', 'channelName')
+            .addSelect('u.uncovered', 'uncoveredProducts')
+            .from(`(${customersSql()})`, 'u')
+            .where('u.uncovered > 0')
+            .setParameters({ [TODAY]: todayIso(), [TEAM]: team.ids });
+        if (paging.search) {
+            qb.andWhere(`u.name ILIKE :ucSearch ESCAPE '\\'`, {
+                ucSearch: likeTerm(paging.search),
+            });
+        }
+        applyUncoveredFilter(qb, args.filter ?? undefined);
+        const count = await qb
+            .clone()
+            .select('count(*)::int', 'total')
+            .getRawOne<{ total: number }>();
+        applyUncoveredSort(qb, args.sort ?? undefined);
+        const rows = await qb.offset(paging.skip).limit(paging.take).getRawMany<{
+            counterpartyId: number;
+            counterpartyName: string;
+            channelId: number;
+            channelName: string;
+            uncoveredProducts: number;
+        }>();
         return {
             items: rows.map(row => ({
                 ...row,

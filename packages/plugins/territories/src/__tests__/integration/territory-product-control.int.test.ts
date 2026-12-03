@@ -134,8 +134,8 @@ describe('uncovered pairs', () => {
         });
         const page = await f.controlUncovered.customers(f.ctx, { take: 10 });
         expect(page.items.map(i => [i.counterpartyId, i.uncoveredProducts])).toEqual([
-            [String(c1), 2],
             [String(c2), 3],
+            [String(c1), 2],
         ]);
     });
 
@@ -161,7 +161,50 @@ describe('uncovered pairs', () => {
         expect(found.items.map(i => i.counterpartyId)).toEqual([String(c2)]);
         const second = await f.controlUncovered.customers(f.ctx, { skip: 1, take: 1 });
         expect(second).toMatchObject({ totalItems: 2 });
-        expect(second.items.map(i => i.counterpartyId)).toEqual([String(c2)]);
+        expect(second.items.map(i => i.counterpartyId)).toEqual([String(c1)]);
+    });
+
+    it('filters by channel and by the uncovered count, and sorts by name or count', async () => {
+        const other = Number((await f.channel('b2c')).id);
+        const inChannel = await f.controlUncovered.customers(f.ctx, {
+            filter: { channelId: { in: [String(channel)] } },
+            take: 10,
+        });
+        expect(inChannel.totalItems).toBe(2);
+        const elsewhere = await f.controlUncovered.customers(f.ctx, {
+            filter: { channelId: { eq: String(other) } },
+            take: 10,
+        });
+        expect(elsewhere).toEqual({ items: [], totalItems: 0 });
+        const many = await f.controlUncovered.customers(f.ctx, {
+            filter: { uncovered: { gte: 3 } },
+            take: 10,
+        });
+        expect(many.items.map(i => i.counterpartyId)).toEqual([String(c2)]);
+        const byName = await f.controlUncovered.customers(f.ctx, {
+            sort: { name: 'ASC' },
+            take: 10,
+        });
+        expect(byName.items.map(i => i.counterpartyId)).toEqual([String(c1), String(c2)]);
+        const byCount = await f.controlUncovered.customers(f.ctx, {
+            sort: { uncovered: 'ASC' },
+            take: 10,
+        });
+        expect(byCount.items.map(i => i.counterpartyId)).toEqual([String(c1), String(c2)]);
+    });
+
+    it('refuses a field outside the whitelist and hostile text stays a bound value', async () => {
+        await expect(
+            f.controlUncovered.customers(f.ctx, {
+                filter: { nope: { eq: 'x' } } as never,
+                take: 10,
+            }),
+        ).rejects.toThrow(/Unknown filter field/);
+        const hostile = await f.controlUncovered.customers(f.ctx, {
+            filter: { name: { contains: "'; DROP TABLE counterparty; --" } },
+            take: 10,
+        });
+        expect(hostile.totalItems).toBe(0);
     });
 
     it('drops a pair once a product territory serves it, and ignores products out of the range', async () => {

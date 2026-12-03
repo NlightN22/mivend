@@ -1,19 +1,42 @@
-import { onMounted, ref, watch, type Ref } from 'vue';
+import { onMounted, ref, shallowRef, watch, type Ref } from 'vue';
 import { useLatestRequest } from '@mivend/ui-kit';
+import { toFilterColumns } from '@mivend/ui-kit/src/components/MvAdvancedDataTable/advancedDataTableTypes';
+import {
+    conditionsFromQuery,
+    conditionsToQuery,
+} from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
+import { buildProductUncoveredColumns } from '../components/territories/productUncoveredColumns';
+import {
+    UNCOVERED_SORT_FIELDS,
+    toUncoveredOptions,
+    type UncoveredFilters,
+} from '../api/productUncoveredList';
 import {
     fetchControlSummary,
     fetchUncoveredCustomers,
     type ProductControlSummary,
     type UncoveredCustomer,
 } from '../api/territoryProductControl';
-import { MIN_NAME_PART } from '../api/territoryProductRules';
+import { useUrlSyncedState } from './useUrlSyncedState';
 
-const SEARCH_DELAY_MS = 350;
+const URL_DEFAULTS = {
+    search: '',
+    filters: '',
+    sortField: 'uncovered',
+    sortDir: 'DESC',
+    pageSize: '10',
+};
+
+export interface UncoveredSort {
+    field: string;
+    dir: 'ASC' | 'DESC';
+}
 
 export interface ProductUncoveredState {
     summary: Ref<ProductControlSummary | null>;
     summaryFailed: Ref<boolean>;
-    search: Ref<string>;
+    filters: Ref<UncoveredFilters>;
+    sort: Ref<UncoveredSort>;
     page: Ref<number>;
     pageSize: Ref<number>;
     items: Ref<UncoveredCustomer[]>;
@@ -24,25 +47,37 @@ export interface ProductUncoveredState {
     reloadSummary: () => Promise<void>;
 }
 
-// Cards and one bounded page of customers with uncovered products; a stale page never replaces a newer one.
+// Cards and one bounded server page; search, builder conditions, sort, page and page size live in the URL.
 export function useProductUncovered(): ProductUncoveredState {
+    const filterColumns = toFilterColumns(buildProductUncoveredColumns());
+    const { fromQuery, toQuery } = useUrlSyncedState(URL_DEFAULTS, 'u');
+    const url = { ...URL_DEFAULTS };
+    const page = ref(1);
+    fromQuery(url, page);
+
     const summary = ref<ProductControlSummary | null>(null);
     const summaryFailed = ref(false);
-    const search = ref('');
-    const page = ref(1);
-    const pageSize = ref(10);
+    const filters = shallowRef<UncoveredFilters>({
+        search: url.search,
+        conditions: conditionsFromQuery(url.filters, filterColumns),
+    });
+    const sort = ref<UncoveredSort>({
+        field: UNCOVERED_SORT_FIELDS.includes(url.sortField) ? url.sortField : 'uncovered',
+        dir: url.sortDir === 'ASC' ? 'ASC' : 'DESC',
+    });
+    const pageSize = ref(Number(url.pageSize) > 0 ? Number(url.pageSize) : 10);
     const items = ref<UncoveredCustomer[]>([]);
     const totalItems = ref(0);
     const failed = ref(false);
-    let timer: ReturnType<typeof setTimeout> | undefined;
 
     const { loading, run } = useLatestRequest(
         async () => {
             try {
                 return await fetchUncoveredCustomers({
-                    search: search.value.trim(),
-                    skip: (page.value - 1) * pageSize.value,
+                    ...toUncoveredOptions(filters.value, filterColumns),
+                    sort: { [sort.value.field]: sort.value.dir },
                     take: pageSize.value,
+                    skip: (page.value - 1) * pageSize.value,
                 });
             } catch (e) {
                 console.warn('[territories] could not load the uncovered customers:', e);
@@ -67,20 +102,22 @@ export function useProductUncovered(): ProductUncoveredState {
         }
     }
 
-    watch(search, () => {
-        clearTimeout(timer);
-        const term = search.value.trim();
-        if (term.length > 0 && term.length < MIN_NAME_PART) return;
-        timer = setTimeout(() => {
-            page.value = 1;
-            reload();
-        }, SEARCH_DELAY_MS);
-    });
-    watch(pageSize, () => {
+    watch([filters, sort, pageSize], () => {
         page.value = 1;
-        reload();
     });
-    watch(page, reload);
+    watch([filters, sort, pageSize, page], () => {
+        reload();
+        toQuery(
+            {
+                search: filters.value.search,
+                filters: conditionsToQuery(filters.value.conditions),
+                sortField: sort.value.field,
+                sortDir: sort.value.dir,
+                pageSize: String(pageSize.value),
+            },
+            page,
+        );
+    });
     onMounted(() => {
         reload();
         void reloadSummary();
@@ -89,7 +126,8 @@ export function useProductUncovered(): ProductUncoveredState {
     return {
         summary,
         summaryFailed,
-        search,
+        filters,
+        sort,
         page,
         pageSize,
         items,

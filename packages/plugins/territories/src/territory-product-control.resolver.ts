@@ -12,6 +12,7 @@ import {
     ControlUncoveredService,
     type ControlSummaryDto,
     type UncoveredCustomerDto,
+    type UncoveredListArgs as UncoveredListOptions,
 } from './product/control-uncovered.service';
 import type { ProductListItemDto } from './product/product-list-preview.service';
 import { toRuleInputs, type RuleInputArgs } from './product/product-rule-args';
@@ -79,12 +80,9 @@ export class TerritoryProductControlResolver {
     @Allow(READ)
     productUncoveredCustomers(
         @Ctx() ctx: RequestContext,
-        @Args() args: PageArgs & { channelId?: ID },
+        @Args() args: { options?: UncoveredListOptions },
     ): Promise<{ items: UncoveredCustomerDto[]; totalItems: number }> {
-        return this.uncovered.customers(ctx, {
-            ...args,
-            channelId: args.channelId ? entityId(args.channelId) : null,
-        });
+        return this.uncovered.customers(ctx, args.options ?? {});
     }
 
     @Query()

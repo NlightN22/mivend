@@ -42,6 +42,29 @@ export const productControlSchema: DocumentNode = gql`
         totalItems: Int!
     }
 
+    input ProductUncoveredFilterParameter {
+        name: StringOperators
+        channelId: StringOperators
+        channelName: StringOperators
+        uncovered: NumberOperators
+        _and: [ProductUncoveredFilterParameter!]
+        _or: [ProductUncoveredFilterParameter!]
+    }
+
+    input ProductUncoveredSortParameter {
+        name: SortOrder
+        uncovered: SortOrder
+    }
+
+    input ProductUncoveredListOptions {
+        take: Int
+        skip: Int
+        "Part of the customer name, at least 3 characters."
+        search: String
+        filter: ProductUncoveredFilterParameter
+        sort: ProductUncoveredSortParameter
+    }
+
     extend type Query {
         "Current and future controlled range rules of a channel; includeClosed adds the closed ones."
         productControlRules(channelId: ID!, includeClosed: Boolean): [ProductControlRule!]!
@@ -63,10 +86,7 @@ export const productControlSchema: DocumentNode = gql`
         productControlSummary: ProductControlSummary!
         "Customers with the number of controlled products no product territory serves; a page of at most 50."
         productUncoveredCustomers(
-            channelId: ID
-            search: String
-            skip: Int
-            take: Int
+            options: ProductUncoveredListOptions
         ): ProductUncoveredCustomerList!
         "The uncovered products of one controlled customer in a channel; a page of at most 50."
         productUncoveredProducts(
