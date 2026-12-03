@@ -172,8 +172,8 @@ in price-entry: the floor and purchase price are computed server side, ERP-origi
   sent together in one request: a `below-floor` line carries `floorPrice`, a `no-floor` line carries none (the service
   refuses one that does) and always goes to the purchaser step, which decides the price. The multiplier never leaves Mivend,
   and `participants.purchaseResponsible` is omitted because the product master carries no purchase responsible.
-- Client purchase facts (#455), optional and ahead of the published contract (2.0.0 does not define them; the approvals
-  service ignores unknown properties, and our pinned request schema carries them as optional extras). `clientPurchases`
+- Client purchase facts (#455), optional and ahead of the published contract (2.0.0 does not define them; Work confirmed by a test that unknown
+  properties are ignored (201), and our pinned request schema carries them as optional extras). `clientPurchases`
   holds `clientUrl` (manager portal client card) and `periods[]` of `code` (`30d`, `6m`), `from`, `to` (ISO dates, `to`
   exclusive = the start of the day after the request date, UTC; `from` = `to` minus 30 days or 6 months), `amount` and
   `ordersCount`. `amount` is the analytics service's net sales of the client in RUB (sales minus returns plus
@@ -188,6 +188,12 @@ in price-entry: the floor and purchase price are computed server side, ERP-origi
   cannot be read (timeout, analytics not configured or unavailable, SQL error) is absent, never zero; a successful read with
   no purchases is a real zero. Lag: the realization stream is not reconciled upstream and an unposted document does not
   reach us, so recent purchases can be missing; the analytics service has its own lag.
+- The facts are read outside the approval lock and transaction (`prefetchEnriched`, only when the body hash differs
+  from the latest version), so a slow or failing lookup never holds the lock or aborts the transaction; the line query
+  runs in its own short transaction with a `statement_timeout`. After one failed analytics call the analytics part is
+  skipped for 60 s in that process.
+- The migration builds the partial index on `erp_sales_document` non-concurrently (a short write lock on that table);
+  release applies migrations before the services take traffic.
 - A product on a flagged line without an ERP id cannot be requested: the order is held (`approvalState`
   `NEEDS_MANAGER_DECISION`, `approvalReason` `FLOOR_PRODUCT_WITHOUT_ERP_ID`, no request).
 - The customer always completes the order: a missing assigned manager never refuses it at checkout. The order is placed and held (`FLOOR_NO_MANAGER`, `NEEDS_MANAGER_DECISION`) until a manager is assigned (the held re-evaluation sweep then requests the approval), or the order is changed or cancelled. The hard bans apply to the manager's approval step, not to the customer.
