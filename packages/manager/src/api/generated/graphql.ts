@@ -1870,7 +1870,8 @@ export type CreateSalesPlanInput = {
 };
 
 export type CreateSalesSliceSetInput = {
-    code: Scalars['String']['input'];
+    /** Optional: generated from the name when empty. */
+    code?: InputMaybe<Scalars['String']['input']>;
     dimension: SalesSliceDimension;
     name: Scalars['String']['input'];
 };
@@ -11631,7 +11632,8 @@ export type SalesPlanKpiFilterInput = {
 
 export type SalesPlanKpiInput = {
     additive: Scalars['Boolean']['input'];
-    code: Scalars['String']['input'];
+    /** Optional on create (generated from the name); ignored on update. */
+    code?: InputMaybe<Scalars['String']['input']>;
     factSource?: InputMaybe<Scalars['String']['input']>;
     /** At most one set per dimension. */
     filters?: InputMaybe<Array<SalesPlanKpiFilterInput>>;

@@ -41,7 +41,6 @@ export interface KpiDraft {
 }
 
 export function kpiInput(draft: KpiDraft): {
-    code: string;
     name: string;
     unit: string;
     additive: boolean;
@@ -51,7 +50,6 @@ export function kpiInput(draft: KpiDraft): {
     validTo: string | null;
 } {
     return {
-        code: draft.code.trim(),
         name: draft.name.trim(),
         unit: 'money',
         additive: draft.additive,

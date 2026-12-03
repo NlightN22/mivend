@@ -51,18 +51,6 @@ async function submit(): Promise<void> {
                 t('salesKpis.kpis.form.editHint')
             }}</MvNotice>
             <MvFormField
-                :label="t('salesKpis.kpis.form.code')"
-                required
-                :error="message(form.errors.value.code)"
-            >
-                <MvInput
-                    v-model="form.draft.value.code"
-                    :disabled="form.editing"
-                    :error="!!form.errors.value.code"
-                    :maxlength="40"
-                />
-            </MvFormField>
-            <MvFormField
                 :label="t('salesKpis.kpis.form.name')"
                 required
                 :error="message(form.errors.value.name)"

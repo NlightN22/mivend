@@ -26,18 +26,6 @@ async function submit(): Promise<void> {
     <MvModal :title="t('salesKpis.sets.form.title')" @close="emit('close')">
         <form class="slice-set-form" novalidate @submit.prevent="submit">
             <MvFormField
-                :label="t('salesKpis.sets.form.code')"
-                required
-                :error="message(form.errors.value.code)"
-            >
-                <MvInput
-                    v-model="form.code.value"
-                    :error="!!form.errors.value.code"
-                    :maxlength="40"
-                    :placeholder="t('salesKpis.sets.form.codePlaceholder')"
-                />
-            </MvFormField>
-            <MvFormField
                 :label="t('salesKpis.sets.form.name')"
                 required
                 :error="message(form.errors.value.name)"

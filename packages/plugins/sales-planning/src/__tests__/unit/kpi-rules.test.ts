@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import {
     MAX_PLAN_MONTHS,
     assertCode,
+    generateCode,
+    resolveCode,
     assertWindow,
     factSegments,
     isMonthEnd,
@@ -192,5 +194,25 @@ describe('planFactFilters', () => {
             ok: false,
             reason: 'no fact source',
         });
+    });
+});
+
+describe('generated codes', () => {
+    it('transliterates the name and matches the code shape', () => {
+        const code = generateCode('Фокусные бренды, 2026!', () => 0.5);
+        expect(code).toMatch(/^fokusnye-brendy-2026-[a-z0-9]{5}$/);
+        expect(() => assertCode(code, 'KPI')).not.toThrow();
+        expect(generateCode('###', () => 0)).toBe('item-00000');
+    });
+
+    it('takes a free generated code, retries a collision and keeps a given code', async () => {
+        const taken = new Set<string>();
+        const exists = async (c: string): Promise<boolean> => taken.has(c);
+        const first = await resolveCode(null, 'Focus', 'KPI', exists);
+        taken.add(first);
+        expect(await resolveCode('own-code', 'Focus', 'KPI', exists)).toBe('own-code');
+        await expect(resolveCode(first, 'Focus', 'KPI', exists)).rejects.toThrow();
+        expect(await resolveCode(undefined, 'Focus', 'KPI', exists)).not.toBe(first);
+        await expect(resolveCode(null, 'Focus', 'KPI', async () => true)).rejects.toThrow();
     });
 });

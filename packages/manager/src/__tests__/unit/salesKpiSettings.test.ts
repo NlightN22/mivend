@@ -141,21 +141,17 @@ describe('KPI form', () => {
         ]);
     });
 
-    it('asks for a code in the right shape and a name before it sends anything', async () => {
+    it('asks for a name before it sends anything', async () => {
         const form: SalesPlanKpiForm = mount(() => useSalesPlanKpiForm(null));
         await settle();
         expect(await form.submit()).toBeNull();
-        expect(form.errors.value.code).toBe('codeRequired');
         expect(form.errors.value.name).toBe('nameRequired');
-        form.draft.value.code = 'Bad Code';
-        expect(form.errors.value.code).toBe('codeFormat');
         expect(kpiApi.createKpi).not.toHaveBeenCalled();
     });
 
     it('keeps one set per dimension and sends the choice with the draft', async () => {
         const form: SalesPlanKpiForm = mount(() => useSalesPlanKpiForm(null));
         await settle();
-        form.draft.value.code = 'focus';
         form.draft.value.name = 'Focus';
         form.choose('brand', 'brands-a');
         form.choose('productGroup', 'groups-a');
@@ -241,23 +237,17 @@ describe('adding slice members', () => {
 });
 
 describe('create slice set', () => {
-    it('checks the code shape, the name and the dimension before sending', async () => {
+    it('checks the name and the dimension before sending and leaves the code to the server', async () => {
         sliceApi.createSliceSet.mockReset().mockResolvedValue({ code: 'focus-brands' });
         const form: CreateSliceSetForm = mount(() => useCreateSliceSet());
         expect(await form.submit()).toBeNull();
         expect(form.errors.value).toEqual({
-            code: 'codeRequired',
             name: 'nameRequired',
             dimension: 'dimensionRequired',
         });
-        form.code.value = 'focus-brands';
         form.name.value = 'Focus brands';
         form.dimension.value = 'brand';
         expect(await form.submit()).toBe('focus-brands');
-        expect(sliceApi.createSliceSet).toHaveBeenCalledWith(
-            'focus-brands',
-            'Focus brands',
-            'brand',
-        );
+        expect(sliceApi.createSliceSet).toHaveBeenCalledWith('Focus brands', 'brand');
     });
 });

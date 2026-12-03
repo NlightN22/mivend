@@ -14,13 +14,13 @@ import {
     MAX_KPI_FILTERS,
     SUPPORTED_FACT_SOURCES,
     SUPPORTED_UNITS,
-    assertCode,
     assertWindow,
+    resolveCode,
 } from './kpi-rules';
 import type { SliceDimension } from './types';
 
 export interface SalesPlanKpiInput {
-    code: string;
+    code?: string | null;
     name: string;
     unit?: string | null;
     additive: boolean;
@@ -72,16 +72,24 @@ export class SalesPlanKpiService {
     }
 
     async create(ctx: RequestContext, input: SalesPlanKpiInput): Promise<SalesPlanKpiDto> {
-        assertCode(input.code, 'KPI');
-        return withAggregateLock(this.connection, ctx, kpiLockKey(input.code), async txCtx => {
+        const code = await resolveCode(
+            input.code,
+            input.name.trim(),
+            'KPI',
+            async candidate =>
+                !!(await this.connection
+                    .getRepository(ctx, SalesPlanMetric)
+                    .findOneBy({ code: candidate })),
+        );
+        return withAggregateLock(this.connection, ctx, kpiLockKey(code), async txCtx => {
             const repo = this.connection.getRepository(txCtx, SalesPlanMetric);
-            if (await repo.findOneBy({ code: input.code })) {
+            if (await repo.findOneBy({ code })) {
                 throw new UserInputError('A KPI with this code already exists');
             }
             const fields = await this.fields(txCtx, input);
             const saved = await repo.save(
                 new SalesPlanMetric({
-                    code: input.code,
+                    code,
                     ...fields,
                     active: true,
                     definitionVersion: 1,

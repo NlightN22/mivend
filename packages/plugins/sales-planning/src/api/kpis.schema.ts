@@ -64,7 +64,8 @@ export const kpisSdl = `
     }
 
     input CreateSalesSliceSetInput {
-        code: String!
+        "Optional: generated from the name when empty."
+        code: String
         name: String!
         dimension: SalesSliceDimension!
     }
@@ -103,7 +104,8 @@ export const kpisSdl = `
     }
 
     input SalesPlanKpiInput {
-        code: String!
+        "Optional on create (generated from the name); ignored on update."
+        code: String
         name: String!
         unit: String
         additive: Boolean!

@@ -8,7 +8,7 @@ import {
 import { clampSkip, clampTake, ctxQueryBounded, getPageAndCount } from 'shared';
 
 import { SalesSliceSet } from './entities/sales-slice-set.entity';
-import { assertCode } from './kpi-rules';
+import { resolveCode } from './kpi-rules';
 import { likeTerm } from './slice-subject-sources.service';
 import { SLICE_DIMENSIONS, type SliceDimension } from './types';
 
@@ -81,18 +81,20 @@ export class SliceSetService {
 
     async create(
         ctx: RequestContext,
-        input: { code: string; name: string; dimension: SliceDimension },
+        input: { code?: string | null; name: string; dimension: SliceDimension },
     ): Promise<SliceSetDto> {
-        assertCode(input.code, 'Set');
         if (!SLICE_DIMENSIONS.includes(input.dimension))
             throw new UserInputError('Unknown dimension');
         const name = input.name.trim();
         if (!name) throw new UserInputError('A set needs a name');
         const repo = this.connection.getRepository(ctx, SalesSliceSet);
-        if (await repo.findOneBy({ code: input.code })) {
-            throw new UserInputError('A set with this code already exists');
-        }
-        return this.toDto(await repo.save(new SalesSliceSet({ ...input, name })), 0);
+        const code = await resolveCode(
+            input.code,
+            name,
+            'Set',
+            async candidate => !!(await repo.findOneBy({ code: candidate })),
+        );
+        return this.toDto(await repo.save(new SalesSliceSet({ ...input, code, name })), 0);
     }
 
     async rename(ctx: RequestContext, setId: number, name: string): Promise<SliceSetDto> {

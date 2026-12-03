@@ -25,17 +25,12 @@ export default {
         },
         form: {
             title: 'New slice set',
-            code: 'Code',
-            codePlaceholder: 'focus-brands',
             name: 'Name',
             dimension: 'Dimension',
             dimensionPlaceholder: 'Choose a dimension',
             submit: 'Create set',
-            failed: 'The set was not created. The code may already exist.',
+            failed: 'The set was not created. Check the values and try again.',
             errors: {
-                codeRequired: 'Enter a code.',
-                codeFormat:
-                    'Use 2 to 40 lowercase letters, digits and dashes, starting with a letter or digit.',
                 nameRequired: 'Enter a name.',
                 dimensionRequired: 'Choose a dimension.',
             },
@@ -137,7 +132,6 @@ export default {
             editTitle: 'Edit KPI',
             editHint:
                 'Saving creates a new version of the definition. Plans already created keep the version they froze.',
-            code: 'Code',
             name: 'Name',
             additive: 'Additive: parts sum up to the whole',
             factSource: 'Fact source',
@@ -150,9 +144,6 @@ export default {
             validTo: 'Valid to month (empty = open)',
             failed: 'The KPI was not saved. Check the values and try again.',
             errors: {
-                codeRequired: 'Enter a code.',
-                codeFormat:
-                    'Use 2 to 40 lowercase letters, digits and dashes, starting with a letter or digit.',
                 nameRequired: 'Enter a name.',
             },
         },

@@ -109,11 +109,10 @@ export async function searchSliceSubjects(
 }
 
 export async function createSliceSet(
-    code: string,
     name: string,
     dimension: SalesSliceDimension,
 ): Promise<SliceSet> {
-    const data = await adminApi(CreateSalesSliceSetDocument, { input: { code, name, dimension } });
+    const data = await adminApi(CreateSalesSliceSetDocument, { input: { name, dimension } });
     return data.createSalesSliceSet;
 }
 

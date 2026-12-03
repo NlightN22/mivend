@@ -18,6 +18,76 @@ export function assertCode(code: string, what: string): void {
     }
 }
 
+const CYRILLIC: Record<string, string> = {
+    а: 'a',
+    б: 'b',
+    в: 'v',
+    г: 'g',
+    д: 'd',
+    е: 'e',
+    ё: 'e',
+    ж: 'zh',
+    з: 'z',
+    и: 'i',
+    й: 'y',
+    к: 'k',
+    л: 'l',
+    м: 'm',
+    н: 'n',
+    о: 'o',
+    п: 'p',
+    р: 'r',
+    с: 's',
+    т: 't',
+    у: 'u',
+    ф: 'f',
+    х: 'h',
+    ц: 'ts',
+    ч: 'ch',
+    ш: 'sh',
+    щ: 'sch',
+    ъ: '',
+    ы: 'y',
+    ь: '',
+    э: 'e',
+    ю: 'yu',
+    я: 'ya',
+};
+
+// The handle of a new set or KPI is made here, never typed: transliterated name plus a short random suffix.
+export function generateCode(name: string, random: () => number = Math.random): string {
+    const slug = [...name.toLowerCase()]
+        .map(ch => CYRILLIC[ch] ?? ch)
+        .join('')
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-+|-+$/g, '')
+        .slice(0, 30)
+        .replace(/-+$/g, '');
+    const suffix = Math.floor(random() * 36 ** 5)
+        .toString(36)
+        .padStart(5, '0');
+    return slug ? `${slug}-${suffix}` : `item-${suffix}`;
+}
+
+// A given code is validated; without one a free generated code is taken (collisions retry).
+export async function resolveCode(
+    given: string | null | undefined,
+    name: string,
+    what: string,
+    exists: (code: string) => Promise<boolean>,
+): Promise<string> {
+    if (given) {
+        assertCode(given, what);
+        if (await exists(given)) throw new UserInputError(`${what} with this code already exists`);
+        return given;
+    }
+    for (let attempt = 0; attempt < 5; attempt++) {
+        const code = generateCode(name);
+        if (!(await exists(code))) return code;
+    }
+    throw new UserInputError(`Could not generate a free code for the ${what}`);
+}
+
 export const isDay = (value: string): boolean =>
     DAY.test(value) && !Number.isNaN(Date.parse(value));
 

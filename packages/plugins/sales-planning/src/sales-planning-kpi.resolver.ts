@@ -93,7 +93,7 @@ export class SalesPlanningKpiResolver {
     @Allow(MANAGE)
     createSalesSliceSet(
         @Ctx() ctx: RequestContext,
-        @Args() args: { input: { code: string; name: string; dimension: SliceDimension } },
+        @Args() args: { input: { code?: string | null; name: string; dimension: SliceDimension } },
     ): Promise<SliceSetDto> {
         return this.sets.create(ctx, args.input);
     }

@@ -13,9 +13,8 @@ import {
     type SliceSetOption,
 } from '../api/salesSlices';
 import { monthRangeError, type MonthRangeError } from '../utils/salesMonths';
-import { SET_CODE_PATTERN } from './useCreateSliceSet';
 
-export type KpiFieldError = 'codeRequired' | 'codeFormat' | 'nameRequired';
+export type KpiFieldError = 'nameRequired';
 
 export interface SalesPlanKpiForm {
     draft: Ref<KpiDraft>;
@@ -25,7 +24,6 @@ export interface SalesPlanKpiForm {
     chosen: (dimension: SalesSliceDimension) => string;
     choose: (dimension: SalesSliceDimension, setCode: string) => void;
     errors: ComputedRef<{
-        code: KpiFieldError | null;
         name: KpiFieldError | null;
         range: MonthRangeError | null;
     }>;
@@ -84,13 +82,6 @@ export function useSalesPlanKpiForm(source: SalesPlanKpi | null): SalesPlanKpiFo
     }
 
     const errors = computed(() => ({
-        code: !attempted.value
-            ? null
-            : draft.value.code.trim() === ''
-              ? ('codeRequired' as const)
-              : !SET_CODE_PATTERN.test(draft.value.code.trim())
-                ? ('codeFormat' as const)
-                : null,
         name: attempted.value && draft.value.name.trim() === '' ? ('nameRequired' as const) : null,
         range:
             attempted.value || draft.value.validFromMonth || draft.value.validToMonth
@@ -102,7 +93,7 @@ export function useSalesPlanKpiForm(source: SalesPlanKpi | null): SalesPlanKpiFo
         attempted.value = true;
         failed.value = false;
         const e = errors.value;
-        if (e.code || e.name || e.range) return null;
+        if (e.name || e.range) return null;
         submitting.value = true;
         try {
             return source ? await updateKpi(draft.value) : await createKpi(draft.value);
