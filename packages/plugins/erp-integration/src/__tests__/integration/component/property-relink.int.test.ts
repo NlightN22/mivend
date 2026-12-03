@@ -20,6 +20,7 @@ import {
 import type { PropertyValueSetRow } from '../../../entities/erp-property-value-set.entity';
 import { pairKey } from '../../../characteristic-facet.service';
 import { PropertyFacetLinkService } from '../../../property-facet-link.service';
+import { PropertyLinkPatrolService } from '../../../property-link-patrol.service';
 import { PropertyRelinkQueueService } from '../../../property-relink-queue.service';
 import type { FacetPair } from '../../../property-facet-resolver';
 
@@ -200,13 +201,16 @@ describe('PropertyFacetLinkService.relinkOwner (real Postgres)', () => {
         expect(await linked()).toEqual([2]);
     });
 
-    it('does nothing for an owner without a stored set or without a product', async () => {
+    it('clears the links of an owner whose set is gone and ignores an owner without a product', async () => {
         await seedCatalog();
         const { links } = services();
+        await storeSet('owner-1', [{ propertyId: 'p1', valueId: 'vA' }]);
         await links.relinkOwner(ctx, 'owner-1');
-        await storeSet('ghost', [{ propertyId: 'p1', valueId: 'vA' }]);
-        await links.relinkOwner(ctx, 'ghost');
+        await dataSource.query(`DELETE FROM erp_property_value_set`);
+        expect(await links.relinkOwner(ctx, 'owner-1')).toBe(1);
         expect(await linked()).toEqual([]);
+        await storeSet('ghost', [{ propertyId: 'p1', valueId: 'vA' }]);
+        expect(await links.relinkOwner(ctx, 'ghost')).toBe(0);
     });
 
     it('leaves exactly the desired links when relinks of one owner run concurrently', async () => {
@@ -231,6 +235,44 @@ describe('PropertyFacetLinkService.relinkOwner (real Postgres)', () => {
             ),
         ]);
         expect(await linked()).toEqual([2]);
+    });
+});
+
+describe('PropertyLinkPatrolService (real Postgres)', () => {
+    it('repairs a missing and an extra link, then reports nothing on the next cycle', async () => {
+        await seedCatalog();
+        const { links } = services();
+        const patrol = new PropertyLinkPatrolService(testConnection(), links);
+        await storeSet('owner-1', [{ propertyId: 'p1', valueId: 'vA' }]);
+        await dataSource.query(`INSERT INTO product_facet_values_facet_value VALUES (1, 2)`);
+        expect(await patrol.patrol(ctx)).toBe(2);
+        expect(await linked()).toEqual([1]);
+        expect(await patrol.patrol(ctx)).toBe(0);
+    });
+
+    it('walks the sets in slices of the given size', async () => {
+        await seedCatalog();
+        await dataSource.query(`INSERT INTO product ("customFieldsExternalid") VALUES ('owner-2')`);
+        const patrol = new PropertyLinkPatrolService(testConnection(), services().links);
+        await storeSet('owner-1', [{ propertyId: 'p1', valueId: 'vA' }]);
+        await storeSet('owner-2', [{ propertyId: 'p1', valueId: 'vB' }]);
+        expect(await patrol.patrol(ctx, 1)).toBe(1);
+        expect(await patrol.patrol(ctx, 1)).toBe(1);
+        expect(await patrol.patrol(ctx, 1)).toBe(0);
+    });
+
+    it('removes characteristic links of a product with no set and keeps other facets', async () => {
+        await seedCatalog();
+        await dataSource.query(`INSERT INTO facet (code) VALUES ('manufacturer')`);
+        await dataSource.query(
+            `INSERT INTO facet_value ("facetId", code, "facetKey") VALUES (2, 'm1', null)`,
+        );
+        await dataSource.query(
+            `INSERT INTO product_facet_values_facet_value VALUES (1, 1), (1, 3)`,
+        );
+        const patrol = new PropertyLinkPatrolService(testConnection(), services().links);
+        await patrol.patrol(ctx);
+        expect(await linked()).toEqual([3]);
     });
 });
 

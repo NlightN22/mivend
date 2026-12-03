@@ -56,18 +56,6 @@ describe('resolveSetFacets', () => {
         expect(pairs).toEqual([]);
     });
 
-    it('does not link number, string and boolean rows: free text is stored but not facetable', () => {
-        const pairs = resolveSetFacets(
-            [
-                { propertyId: 'p1', text: '5' },
-                { propertyId: 'p1', text: 'part-123' },
-            ],
-            properties,
-            vals([]),
-        );
-        expect(pairs).toEqual([]);
-    });
-
     it('drops a value name longer than a facet value code and duplicates of one pair', () => {
         const pairs = resolveSetFacets(
             [
@@ -91,7 +79,7 @@ describe('resolveSetFacets', () => {
 });
 
 describe('toSetRows', () => {
-    it('reads reference, number, string and boolean values and ignores rows without a property', () => {
+    it('keeps reference values only and ignores number, string, boolean and rows without a property', () => {
         const rows = toSetRows([
             { lineNumber: 1, property: { id: 'p1' }, referenceValue: { id: 'v1', type: 't' } },
             { lineNumber: 2, property: { id: 'p2' }, numberValue: 12.5 },
@@ -100,12 +88,7 @@ describe('toSetRows', () => {
             { lineNumber: 5, referenceValue: { id: 'v9' } },
             { lineNumber: 6, property: { id: 'p5' } },
         ]);
-        expect(rows).toEqual([
-            { propertyId: 'p1', valueId: 'v1' },
-            { propertyId: 'p2', text: '12.5' },
-            { propertyId: 'p3', text: 'text' },
-            { propertyId: 'p4', text: 'false' },
-        ]);
+        expect(rows).toEqual([{ propertyId: 'p1', valueId: 'v1' }]);
     });
 
     it('is empty for a non-array', () => {
@@ -118,7 +101,7 @@ describe('referencedIds', () => {
         const ids = referencedIds([
             { propertyId: 'p1', valueId: 'v1' },
             { propertyId: 'p1', valueId: 'v2' },
-            { propertyId: 'p2', text: 'x' },
+            { propertyId: 'p2', valueId: 'v1' },
         ]);
         expect(ids).toEqual({ propertyIds: ['p1', 'p2'], valueIds: ['v1', 'v2'] });
     });

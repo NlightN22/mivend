@@ -13,6 +13,7 @@ const ctx = {} as RequestContext;
 function setup(stored: unknown = null) {
     const repo = {
         upsert: vi.fn().mockResolvedValue(undefined),
+        delete: vi.fn().mockResolvedValue(undefined),
         findOne: vi.fn().mockResolvedValue(stored),
     };
     const connection = { getRepository: vi.fn().mockReturnValue(repo) };
@@ -44,25 +45,25 @@ describe('PropertyValuesStreamHandler', () => {
         expect(spies.relinkOwner).toHaveBeenCalledWith(ctx, 'p');
     });
 
-    it('stores an empty set for a tombstone so the links are cleared', async () => {
+    it('keeps no set for a tombstone and clears the links', async () => {
         const { repo, connection, links, spies } = setup();
         await new PropertyValuesStreamHandler(connection, links).apply(ctx, 'p', {
             ...productSet,
             isDeleted: true,
         });
-        expect(repo.upsert).toHaveBeenCalledWith(expect.objectContaining({ rows: [] }), [
-            'ownerId',
-        ]);
+        expect(repo.upsert).not.toHaveBeenCalled();
+        expect(repo.delete).toHaveBeenCalledWith({ ownerId: 'p' });
         expect(spies.relinkOwner).toHaveBeenCalledWith(ctx, 'p');
     });
 
-    it('stores but does not link a set of another owner type', async () => {
+    it('keeps nothing and does not link a set of another owner type', async () => {
         const { repo, connection, links, spies } = setup();
         await new PropertyValuesStreamHandler(connection, links).apply(ctx, 'x', {
             owner: { id: 'x', type: 'Справочник.Другой' },
             rows: [],
         });
-        expect(repo.upsert).toHaveBeenCalled();
+        expect(repo.upsert).not.toHaveBeenCalled();
+        expect(repo.delete).toHaveBeenCalledWith({ ownerId: 'x' });
         expect(spies.relinkOwner).not.toHaveBeenCalled();
     });
 });

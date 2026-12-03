@@ -10,8 +10,8 @@ import type { InboundOutcome, InboundStreamHandler } from './inbound-stream-hand
 // The ERP's own metadata path of the product catalog (a contract value, not a project name).
 const PRODUCT_OWNER_TYPE = 'Справочник.Номенклатура';
 
-// Applies `property-values` (key = owner id): the whole set replaces the stored one, then the
-// owner's characteristic facet values are linked. An empty set or a tombstone clears them.
+// Applies `property-values` (key = owner id): a product's catalog rows replace the stored set and its
+// characteristic facet values are relinked. A tombstone, an empty set or another owner type keeps nothing.
 @Injectable()
 export class PropertyValuesStreamHandler implements InboundStreamHandler {
     constructor(
@@ -25,18 +25,17 @@ export class PropertyValuesStreamHandler implements InboundStreamHandler {
         payload: Record<string, unknown>,
     ): Promise<InboundOutcome> {
         const ownerType = (payload.owner as { type?: unknown } | undefined)?.type;
-        const rows = payload.isDeleted === true ? [] : toSetRows(payload.rows);
         const repo = this.connection.getRepository(ctx, ErpPropertyValueSet);
-        await repo.upsert(
-            {
-                ownerId: entityId,
-                ownerType: typeof ownerType === 'string' ? ownerType : null,
-                rows,
-            },
-            ['ownerId'],
-        );
-        if (typeof ownerType === 'string' && ownerType !== PRODUCT_OWNER_TYPE)
+        if (typeof ownerType === 'string' && ownerType !== PRODUCT_OWNER_TYPE) {
+            await repo.delete({ ownerId: entityId });
             return inboundApplied();
+        }
+        const rows = payload.isDeleted === true ? [] : toSetRows(payload.rows);
+        if (rows.length === 0) await repo.delete({ ownerId: entityId });
+        else
+            await repo.upsert({ ownerId: entityId, ownerType: PRODUCT_OWNER_TYPE, rows }, [
+                'ownerId',
+            ]);
         await this.links.relinkOwner(ctx, entityId);
         return inboundApplied();
     }

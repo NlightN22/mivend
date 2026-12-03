@@ -27,9 +27,10 @@ export class PropertyFacetLinkService {
         private facets: CharacteristicFacetService,
     ) {}
 
-    async relinkOwner(ctx: RequestContext, ownerId: string): Promise<void> {
+    // Returns how many links it had to add or remove (0 when the product was already right).
+    async relinkOwner(ctx: RequestContext, ownerId: string): Promise<number> {
         try {
-            await this.relinkLocked(ctx, ownerId);
+            return await this.relinkLocked(ctx, ownerId);
         } catch (error) {
             // A rolled-back transaction may have taken the cached facet values with it.
             this.facets.forgetKnown();
@@ -37,8 +38,8 @@ export class PropertyFacetLinkService {
         }
     }
 
-    private async relinkLocked(ctx: RequestContext, ownerId: string): Promise<void> {
-        await withAggregateLock(
+    private async relinkLocked(ctx: RequestContext, ownerId: string): Promise<number> {
+        return withAggregateLock(
             this.connection,
             ctx,
             `product-properties:${ownerId}`,
@@ -46,10 +47,9 @@ export class PropertyFacetLinkService {
                 const set = await this.connection
                     .getRepository(txCtx, ErpPropertyValueSet)
                     .findOne({ where: { ownerId } });
-                if (!set) return;
                 const productId = await this.findProductId(txCtx, ownerId);
-                if (productId === undefined) return;
-                const desired = await this.desiredValueIds(txCtx, set.rows);
+                if (productId === undefined) return 0;
+                const desired = await this.desiredValueIds(txCtx, set?.rows ?? []);
                 const current = await this.currentValueIds(txCtx, productId);
                 const add = [...desired].filter(id => !current.has(id)).map(Number);
                 const remove = [...current].filter(id => !desired.has(id)).map(Number);
@@ -71,6 +71,7 @@ export class PropertyFacetLinkService {
                         [productId, remove],
                     );
                 }
+                return add.length + remove.length;
             },
         );
     }
