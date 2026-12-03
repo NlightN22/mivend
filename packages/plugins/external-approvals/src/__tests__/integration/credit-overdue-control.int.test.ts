@@ -193,6 +193,24 @@ describe('the hold, the release and the binding', () => {
         expect((await bodies(id))[1].credit.triggers).toEqual(['limit-exceeded', 'overdue']);
     });
 
+    it('releases a not-required answer and does not ask again, but asks when a control is added', async () => {
+        const id = await seedOrder(OVERDUE);
+        await requests().ensureRequested(ctx, id);
+        await mirror.dataSource.query(
+            `UPDATE external_approval_request SET outcome = NULL, status = 'not-required' WHERE "orderId" = $1`,
+            [id],
+        );
+        await mirror.dataSource.query(
+            `INSERT INTO integration_outbox (event_type, status, last_error, payload)
+             VALUES ('order.confirmed', 'skipped', 'waiting for a credit limit approval', $1)`,
+            [JSON.stringify({ orderId: String(id) })],
+        );
+        expect(await guard().blocksSend(ctx, id)).toBe(false);
+        expect(await kind().findUnrequested(ctx, 50)).toEqual([]);
+        balance = 99_999;
+        expect(await guard().blocksSend(ctx, id)).toBe(true);
+    });
+
     it('re-requests with a new version when the overdue picture changes', async () => {
         const id = await seedOrder(OVERDUE);
         await requests().ensureRequested(ctx, id);

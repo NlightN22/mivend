@@ -51,7 +51,7 @@ export class CreditApprovalKind implements ApprovalKind {
             ctx,
             `SELECT o.id, ${BODY_AMOUNT_IS_CURRENT_SQL} AS current, r."requestBody" -> 'credit' AS credit
                FROM external_approval_request r JOIN "order" o ON o.id = r."orderId"
-              WHERE r."approvalType" = $1 AND r."cancelKey" IS NULL AND r.outcome = 'approved'
+              WHERE r."approvalType" = $1 AND r."cancelKey" IS NULL AND (r.outcome = 'approved' OR r.status = 'not-required')
                 AND o.state <> 'Cancelled' AND o."customFieldsErporderid" IS NULL
                 AND r.version = (SELECT max(m.version) FROM external_approval_request m
                                   WHERE m."orderUuid" = r."orderUuid" AND m."approvalType" = r."approvalType")
