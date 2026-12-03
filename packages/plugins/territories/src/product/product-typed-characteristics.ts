@@ -60,7 +60,7 @@ const escapeLike = (text: string): string => text.replace(/[\\%_]/g, c => `\\${c
 
 function entrySql(entry: TypedCharacteristic, params: SqlParams): string {
     if (entry.kind === 'text') {
-        return `(tv.kind = 'text' AND lower(tv."textValue") LIKE ${params.add(`%${escapeLike((entry.contains ?? '').toLowerCase())}%`)})`;
+        return `(tv.kind = 'text' AND lower(tv."textValue") LIKE lower(${params.add(`%${escapeLike(entry.contains ?? '')}%`)}))`;
     }
     if (entry.kind === 'number') {
         const parts = ["tv.kind = 'number'"];

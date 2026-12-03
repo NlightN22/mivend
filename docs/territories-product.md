@@ -129,7 +129,10 @@ bounded before anything is written:
   queries (add, fill, coverage cards, "without territory", the daily task feed, transfers) read primary members only.
 - `territory_product_rule`: `exclude`, `validFrom`, `validTo`, `filter` (jsonb). The filter has `collectionIds` (any),
   `manufacturerIds` (any; the source is `product.customFieldsManufacturerid`), `properties` (one list of facet value
-  ids per property: OR inside, AND between; a value counts when set on the product or on a variant), `namePart`
+  ids per property: OR inside, AND between; a value counts when set on the product or on a variant), `characteristics`
+  (typed entries `{key, kind: text|number|boolean, contains | min/max | value}` read from `erp_property_typed_value` joined
+  to `erp_property` by name; OR inside one key, AND between keys; the table is filled by the property values stream, so until
+  its backfill has run a typed include rule matches nothing and an exclude rule excludes nothing: create real rules after it), `namePart`
   (case-insensitive, any translation), `productIds`; the conditions of one rule are ANDed. Weight is left out: the
   ERP weight is a field of the sales unit on the variant, not a product weight. Evaluation is in Postgres
   (`product/product-rule-sql.ts`); the shared list filter engine does not fit, it filters list rows by operators on a
