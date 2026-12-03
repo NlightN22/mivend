@@ -12,6 +12,7 @@ vi.mock('../../api/territoryProduct', () => ({
     productsByIds: vi.fn(async () => []),
 }));
 
+import { fetchRangeFacets } from '../../api/territoryProduct';
 import { useRangeLabels } from '../../composables/useRangeLabels';
 import TerritoryRuleSummary from '../../components/territories/TerritoryRuleSummary.vue';
 
@@ -52,5 +53,15 @@ describe('names of a saved rule', () => {
         expect(text).toContain('Group 3');
         expect(text).toContain('Brand 12');
         expect(text).not.toContain('#12');
+    });
+
+    it('reads the heavy property directory only for a rule that has property values', async () => {
+        const labels = useRangeLabels();
+        vi.mocked(fetchRangeFacets).mockClear();
+        await labels.resolve([draftFromRule(rule)]);
+        expect(fetchRangeFacets).not.toHaveBeenCalled();
+        const withProperties = { ...rule, filter: { ...rule.filter, properties: [['5']] } };
+        await labels.resolve([draftFromRule(withProperties)]);
+        expect(fetchRangeFacets).toHaveBeenCalledTimes(1);
     });
 });

@@ -16,6 +16,7 @@ import TerritoryRulePropertyRow from './TerritoryRulePropertyRow.vue';
 const props = defineProps<{ kind: ConditionKind; draft: RuleDraft; labels: RangeLabels }>();
 const emit = defineEmits<{ patch: [change: Partial<RuleDraft>]; remove: [] }>();
 const { t } = useI18n();
+if (props.kind === 'properties') void props.labels.loadFacets();
 
 const productOptions = async (term: string): Promise<RangeOption[]> => {
     const products = await searchProducts(term);

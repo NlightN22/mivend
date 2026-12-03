@@ -21,6 +21,7 @@ export interface RangeLabels {
     remember: (kind: LabelKind, options: RangeOption[]) => void;
     rememberProducts: (products: RangeProduct[]) => void;
     resolve: (drafts: RuleDraft[]) => Promise<void>;
+    loadFacets: () => Promise<void>;
     valueName: (valueId: string) => string;
 }
 
@@ -49,12 +50,27 @@ export function useRangeLabels(): RangeLabels {
         }
     }
 
+    let facetsLoading: Promise<void> | null = null;
+    // The whole property directory is heavy on the server: read it only when a rule shows properties.
+    function loadFacets(): Promise<void> {
+        if (facets.value.length) return Promise.resolve();
+        facetsLoading ??= fetchRangeFacets()
+            .then(list => {
+                facets.value = list;
+            })
+            .catch(e => console.warn('[territories] could not load the property facets:', e))
+            .finally(() => {
+                facetsLoading = null;
+            });
+        return facetsLoading;
+    }
+
     async function resolve(drafts: RuleDraft[]): Promise<void> {
         void loadCharacteristicKeys();
         const missing = (kind: LabelKind, ids: string[]): string[] =>
             [...new Set(ids)].filter(id => !(id in names[kind]));
         try {
-            if (!facets.value.length) facets.value = await fetchRangeFacets();
+            if (drafts.some(d => d.properties.some(list => list.length))) await loadFacets();
             remember(
                 'collections',
                 await collectionsByIds(
@@ -94,5 +110,14 @@ export function useRangeLabels(): RangeLabels {
         return `#${valueId}`;
     }
 
-    return { names, facets, characteristicKeys, remember, rememberProducts, resolve, valueName };
+    return {
+        names,
+        facets,
+        characteristicKeys,
+        remember,
+        rememberProducts,
+        resolve,
+        loadFacets,
+        valueName,
+    };
 }
