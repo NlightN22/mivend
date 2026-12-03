@@ -118,20 +118,3 @@ export function sumTables(tables: readonly FactTable[]): FactTable {
         currency: tables.find(table => table.currency)?.currency ?? null,
     };
 }
-
-// Customers cut by product range take the split figure; the others keep the plain one. A product plan has no plain figure.
-export function overlaySplit(
-    base: FactTable | null,
-    split: FactTable,
-    productPlan: boolean,
-): FactTable | null {
-    if (productPlan) return split;
-    if (base === null) return null;
-    const values = new Map(base.values);
-    for (const [customer, value] of split.values) values.set(customer, value);
-    return {
-        values,
-        complete: base.complete && split.complete,
-        currency: base.currency ?? split.currency,
-    };
-}

@@ -5,6 +5,7 @@ import {
     OrderSliceAnalyticsService,
     SalesAnalyticsService,
 } from '@mivend/plugin-analytics';
+import type { SliceCallBudget, SliceScope } from '@mivend/plugin-analytics';
 
 import type { FactAmountRow, FactTable } from './sales-plan-fact-calc';
 import { dominantCurrency, minorByDimension } from './sales-plan-fact-calc';
@@ -13,6 +14,12 @@ import { businessTimeZone } from './sales-plan-period';
 import { customerFacts, splitSlices } from './territory-range-split';
 import type { RangeWindow, SplitMode } from './territory-range-split';
 import type { PlanBasis } from './types';
+
+// What the split reads of one fact read share: one call budget and one read of the viewer's scope.
+export interface SplitRead {
+    budget: SliceCallBudget;
+    scope: Promise<SliceScope> | null;
+}
 
 // One analytics call per KPI and level: the frozen slice filters go to the call, the amounts are read back in minor units.
 @Injectable()
@@ -76,12 +83,17 @@ export class KpiFactSourceService {
         mode: SplitMode,
         period: { from: Date; to: Date },
         filters: FactFilterPlan,
+        customers: readonly string[],
         windows: ReadonlyMap<string, RangeWindow[]>,
+        read: SplitRead,
     ): Promise<FactTable | null> {
-        const split = splitSlices(mode, windows, filters.manufacturerIds);
+        const split = splitSlices(mode, customers, windows, filters.manufacturerIds);
         if (split.length === 0) return { values: new Map(), complete: true, currency: null };
+        read.scope ??= this.slices.visibleScope(ctx);
         const result = await this.slices.query(ctx, {
             ...period,
+            scope: await read.scope,
+            budget: read.budget,
             granularity: 'NONE',
             timeZone: businessTimeZone(),
             organizationIds: filters.organizationIds,

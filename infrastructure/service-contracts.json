@@ -4,7 +4,7 @@
         "path": "/resolve-query",
         "pinned": "09a248fe92fbeda47e34a155056009c7a2a6658f02db1096a60bda525ff2b7a8"
     },
-    "analytics": { "probe": "git-tag", "pinned": "v0.11.0" },
+    "analytics": { "probe": "git-tag", "pinned": "v0.12.1" },
     "work": {
         "probe": "json-field",
         "urlEnv": "WORK_CONTRACT_URL",

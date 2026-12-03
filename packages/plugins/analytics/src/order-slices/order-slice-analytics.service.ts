@@ -11,8 +11,13 @@ import { SalesCurrencyResolverService } from '../sales-analytics/sales-currency-
 import { OrderSlicesClient } from './order-slices.client';
 import { expandSlices, packCalls } from './order-slices-plan';
 import type { WireSlice } from './order-slices-plan';
-import { MAX_ABORT_ATTEMPTS } from './order-slices.types';
-import type { SliceTurnoverRow, TurnoverSlice } from './order-slices.types';
+import { MAX_ABORT_ATTEMPTS, MAX_CALLS_PER_READ } from './order-slices.types';
+import type {
+    SliceCallBudget,
+    SliceScope,
+    SliceTurnoverRow,
+    TurnoverSlice,
+} from './order-slices.types';
 
 export type OrderSliceAnalyticsState = 'OK' | 'NOT_CONFIGURED' | 'TOO_LARGE' | 'UNAVAILABLE';
 
@@ -24,6 +29,9 @@ export interface OrderSliceAnalyticsInput {
     organizationIds?: string[];
     // Customer ids are ERP ids; they are cut to the viewer's visible customers here.
     slices: TurnoverSlice[];
+    // Shared by the queries of one read: the scope is read once, the call budget is spent across all of them.
+    scope?: SliceScope;
+    budget?: SliceCallBudget;
 }
 
 export interface OrderSliceAnalyticsResult {
@@ -48,6 +56,11 @@ export class OrderSliceAnalyticsService {
         private readonly currencies: SalesCurrencyResolverService,
     ) {}
 
+    async visibleScope(ctx: RequestContext): Promise<SliceScope> {
+        const visible = await this.scope.visibleCustomerErpIds(ctx);
+        return { visible: visible === null ? null : new Set(visible) };
+    }
+
     async query(
         ctx: RequestContext,
         input: OrderSliceAnalyticsInput,
@@ -56,8 +69,7 @@ export class OrderSliceAnalyticsService {
             const ids = input.slices.map(s => s.sliceId);
             if (new Set(ids).size !== ids.length)
                 throw new UserInputError('slice ids must be unique');
-            const visible = await this.scope.visibleCustomerErpIds(ctx);
-            const allowed = visible === null ? null : new Set(visible);
+            const allowed = (input.scope ?? (await this.visibleScope(ctx))).visible;
             const slices = input.slices
                 .map(slice => ({
                     ...slice,
@@ -68,6 +80,7 @@ export class OrderSliceAnalyticsService {
                 .filter(slice => slice.customerIds.length > 0);
             const limited = allowed !== null;
             const calls = packCalls(expandSlices(slices));
+            spend(input.budget, calls.length);
             const rows: SliceTurnoverRow[] = [];
             for (const call of calls) rows.push(...(await this.callWithRetry(input, call)));
             const toCode = await this.currencies.resolver(
@@ -123,6 +136,15 @@ export class OrderSliceAnalyticsService {
         }
         throw error;
     }
+}
+
+function spend(budget: SliceCallBudget | undefined, calls: number): void {
+    if (!budget) return;
+    if (calls > budget.remaining) {
+        budget.exceeded = true;
+        throw new QueryTooLargeError(MAX_CALLS_PER_READ);
+    }
+    budget.remaining -= calls;
 }
 
 // Chunks of one slice and codes of one currency add up exactly (decimal strings, never floats).

@@ -66,14 +66,15 @@ export interface SplitSlice {
 }
 
 // One slice per customer: the slices RPC answers per slice, so a customer line needs a slice of its own.
+// A primary plan reads every customer over order lines, split or not, so the whole plan stays on one basis.
 export function splitSlices(
     mode: SplitMode,
+    customers: readonly string[],
     windows: ReadonlyMap<string, RangeWindow[]>,
     manufacturerIds: readonly string[],
 ): SplitSlice[] {
     const out: SplitSlice[] = [];
-    let index = 0;
-    for (const [customer, list] of windows) {
+    customers.forEach((customer, index) => {
         const manufacturers = [...manufacturerIds];
         if (mode === 'primary') {
             out.push({
@@ -86,7 +87,7 @@ export function splitSlices(
                 },
             });
         }
-        list.forEach((w, k) =>
+        (windows.get(customer) ?? []).forEach((w, k) =>
             out.push({
                 customer,
                 kind: 'part',
@@ -99,8 +100,7 @@ export function splitSlices(
                 },
             }),
         );
-        index += 1;
-    }
+    });
     return out;
 }
 

@@ -116,12 +116,14 @@ the order client).
   chunks and the rows are added back exactly (decimal strings, never floats). A condition list above 10,000 ids, or more
   than 25 calls, answers `TOO_LARGE`; so does `RESOURCE_EXHAUSTED`. Calls run one after another; a failed call never
   gives a partial total.
+- **One read, many queries.** A caller can pass one shared scope (`visibleScope`, the visible customers read once) and one
+  call budget (`newSliceCallBudget`, 25 calls) to every query of a read; a query that would pass the budget answers `TOO_LARGE`.
 - **Retry.** `ABORTED` (orders changed while a complement was calculated) is retried up to three attempts in all.
 - **States.** Same as the order report: `OK`, `NOT_CONFIGURED`, `TOO_LARGE`, `UNAVAILABLE`; `INVALID_ARGUMENT` is a user input error.
 - **Property conditions** (facet and characteristic filters) are not in the contract yet: ranges built from them reach
   the service as the effective product ids of the territory range.
 
-The first consumer is the territory plan fact by product range (`docs/sales-planning.md`). No report page uses it yet.
+The first consumer is the territory plan fact by product range (`docs/sales-planning.md`); the contract pin in `infrastructure/service-contracts.json` is v0.12.1. No report page uses it yet.
 
 ## Sales report (#397)
 

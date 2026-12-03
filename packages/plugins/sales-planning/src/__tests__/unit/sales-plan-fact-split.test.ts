@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
+import { KpiFactSourceService } from '../../kpi-fact-source.service';
 import { SalesPlanFactService } from '../../sales-plan-fact.service';
 import type { TerritoryRanges } from '../../territory-range-rows.service';
 
@@ -18,25 +19,48 @@ const shown = [
     line(4, 3, 'customer', 'c1'),
     line(5, 3, 'customer', 'c2'),
 ];
+const kpi = {
+    name: 't',
+    unit: 'money',
+    additive: true,
+    factSource: 'turnover',
+    definitionVersion: 1,
+    filters: [],
+};
 
-function make(ranges: TerritoryRanges | null, basis: 'orders' | 'sales' = 'orders') {
-    const fetch = vi.fn(async (_c: unknown, _b: unknown, by: string) => ({
-        values: new Map(
-            by === 'customer'
-                ? [
-                      ['c1', 100],
-                      ['c2', 50],
-                  ]
-                : [['mgr-1', 500]],
-        ),
-        complete: true,
-        currency: 'RUB',
+// Slice ids follow the customer order of the plan: a0/a1 are all lines of c1/c2, p0.0 the range window of c1.
+const sliceAnswer = (state = 'OK', limited = false): ReturnType<typeof vi.fn> =>
+    vi.fn(async (_ctx: unknown, input: { slices: Array<{ sliceId: string }> }) => ({
+        state,
+        limitedToVisibleCustomers: limited,
+        rows: input.slices.map(s => ({
+            sliceId: s.sliceId,
+            currency: 'RUB',
+            productAmount: { a0: '1000.00', a1: '500.00', 'p0.0': '300.00' }[s.sliceId] ?? '0.00',
+        })),
     }));
-    const fetchSplit = vi.fn(async () => ({
-        values: new Map([['c1', 70]]),
-        complete: true,
-        currency: 'RUB',
-    }));
+
+interface Made {
+    service: SalesPlanFactService;
+    query: ReturnType<typeof vi.fn>;
+    visibleScope: ReturnType<typeof vi.fn>;
+    orders: { query: ReturnType<typeof vi.fn> };
+}
+
+function make(
+    ranges: TerritoryRanges | null,
+    basis: 'orders' | 'sales' = 'orders',
+    query = sliceAnswer(),
+): Made {
+    const orders = {
+        query: vi.fn(async () => ({ state: 'OK', rows: [], limitedToVisibleCustomers: false })),
+    };
+    const visibleScope = vi.fn(async () => ({ visible: null }));
+    const source = new KpiFactSourceService(
+        orders as never,
+        {} as never,
+        { query, visibleScope } as never,
+    );
     const service = new SalesPlanFactService(
         {
             getRepository: () => ({
@@ -49,30 +73,14 @@ function make(ranges: TerritoryRanges | null, basis: 'orders' | 'sales' = 'order
         } as never,
         {
             visibleLines: async () => ({
-                version: {
-                    planId: 1,
-                    basis,
-                    snapshot: {
-                        kpis: {
-                            turnover: {
-                                name: 't',
-                                unit: 'money',
-                                additive: true,
-                                factSource: 'turnover',
-                                definitionVersion: 1,
-                                filters: [],
-                            },
-                        },
-                        sets: {},
-                    },
-                },
+                version: { planId: 1, basis, snapshot: { kpis: { turnover: kpi }, sets: {} } },
                 shown,
             }),
         } as never,
-        { fetch, fetchSplit } as never,
+        source,
         { rangesFor: async () => ranges } as never,
     );
-    return { service, fetch, fetchSplit };
+    return { service, query, visibleScope, orders };
 }
 
 const ranges = (mode: 'primary' | 'product'): TerritoryRanges => ({
@@ -80,50 +88,92 @@ const ranges = (mode: 'primary' | 'product'): TerritoryRanges => ({
     rows: [{ customerErpId: 'c1', productErpId: 'p1', validFrom: '2026-01-01', validTo: null }],
 });
 const ctx = {} as never;
-const fact = async (s: ReturnType<typeof make>) =>
-    new Map((await s.service.fact(ctx, 1, 3, true)).rows.map(r => [r.lineId, r]));
+const facts = async (
+    s: Made,
+    parent: number | null = 3,
+): Promise<
+    Map<
+        string,
+        { fact: number | null; unavailableReason: string | null; outsideFact: number | null }
+    >
+> => new Map((await s.service.fact(ctx, 1, parent, true)).rows.map(r => [r.lineId, r]));
 
 describe('territory plan fact by product range', () => {
     it('keeps the plain path when no member has a product range', async () => {
         const s = make(null);
-        const rows = await fact(s);
-        expect(s.fetchSplit).not.toHaveBeenCalled();
-        expect(rows.get('4')?.fact).toBe(100);
+        await facts(s);
+        expect(s.query).not.toHaveBeenCalled();
+        expect(s.orders.query).toHaveBeenCalled();
     });
 
-    it('a primary plan takes the split figure for the cut customer and the plain one for the rest', async () => {
+    it('a primary plan reads every customer over lines: the one with a window and the one without share a basis', async () => {
         const s = make(ranges('primary'));
-        const rows = await fact(s);
-        expect(rows.get('4')?.fact).toBe(70);
-        expect(rows.get('5')?.fact).toBe(50);
-        expect(s.fetchSplit).toHaveBeenCalledWith(
-            ctx,
-            'primary',
-            expect.anything(),
-            expect.anything(),
-            expect.any(Map),
-        );
+        const rows = await facts(s);
+        expect(rows.get('4')?.fact).toBe(70_000);
+        expect(rows.get('5')?.fact).toBe(50_000);
+        const ids = s.query.mock.calls[0][1].slices.map((x: { sliceId: string }) => x.sliceId);
+        expect(ids).toEqual(['a0', 'p0.0', 'a1']);
+        expect(s.orders.query).not.toHaveBeenCalled();
     });
 
-    it('a product plan reads only the split and counts the others as zero', async () => {
+    it('the manager and head lines are the sums of the customer figures, never a separate manager-dimension call', async () => {
+        const s = make(ranges('primary'));
+        const rows = new Map([
+            ...(await facts(s, null)).entries(),
+            ...(await facts(s, 1)).entries(),
+            ...(await facts(s, 2)).entries(),
+        ]);
+        expect(rows.get('3')?.fact).toBe(120_000);
+        expect(rows.get('2')?.fact).toBe(120_000);
+        expect(rows.get('3')?.outsideFact).toBeNull();
+        expect(s.orders.query).not.toHaveBeenCalled();
+    });
+
+    it('a product plan counts only the range: the product manager gets the range, the customers without one zero', async () => {
         const s = make(ranges('product'));
-        const rows = await fact(s);
-        expect(rows.get('4')?.fact).toBe(70);
+        const rows = await facts(s);
+        expect(rows.get('4')?.fact).toBe(30_000);
         expect(rows.get('5')?.fact).toBe(0);
-        expect(s.fetch.mock.calls.every(call => call[2] === 'manager')).toBe(true);
+        expect(s.query.mock.calls[0][1].slices.map((x: { sliceId: string }) => x.sliceId)).toEqual([
+            'p0.0',
+        ]);
+        expect((await facts(s, 2)).get('3')?.fact).toBe(30_000);
     });
 
     it('the sales basis has no split: no figure and an explicit reason, no fake', async () => {
-        const rows = await fact(make(ranges('primary'), 'sales'));
+        const rows = await facts(make(ranges('primary'), 'sales'));
         expect(rows.get('4')).toMatchObject({ fact: null, unavailableReason: 'unsupported split' });
     });
 
     it('no figure when the slices answer is unavailable', async () => {
-        const s = make(ranges('primary'));
-        s.fetchSplit.mockResolvedValue(null as never);
-        expect((await fact(s)).get('4')).toMatchObject({
+        const rows = await facts(make(ranges('primary'), 'orders', sliceAnswer('UNAVAILABLE')));
+        expect(rows.get('4')).toMatchObject({
             fact: null,
             unavailableReason: 'analytics unavailable',
+        });
+    });
+
+    it('reads the viewer scope once per fact read, however many calls it makes', async () => {
+        const s = make(ranges('primary'));
+        await facts(s);
+        expect(s.visibleScope).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('split call budget', () => {
+    it('a read over the shared slice call budget answers too large for every figure, never a partial one', async () => {
+        const query = vi.fn(async (_ctx: unknown, input: { budget: { exceeded: boolean } }) => {
+            input.budget.exceeded = true;
+            return { state: 'TOO_LARGE', rows: [], limitedToVisibleCustomers: false };
+        });
+        const rows = await facts(make(ranges('primary'), 'orders', query as never));
+        expect(rows.get('4')).toMatchObject({
+            fact: null,
+            unavailableReason: 'fact request too large',
+        });
+        expect(rows.get('5')).toMatchObject({
+            fact: null,
+            unavailableReason: 'fact request too large',
         });
     });
 });

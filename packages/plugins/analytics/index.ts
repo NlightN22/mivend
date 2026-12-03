@@ -13,4 +13,10 @@ export type {
     OrderSliceAnalyticsInput,
     OrderSliceAnalyticsResult,
 } from './src/order-slices/order-slice-analytics.service';
-export type { SliceTurnoverRow, TurnoverSlice } from './src/order-slices/order-slices.types';
+export { newSliceCallBudget } from './src/order-slices/order-slices.types';
+export type {
+    SliceCallBudget,
+    SliceScope,
+    SliceTurnoverRow,
+    TurnoverSlice,
+} from './src/order-slices/order-slices.types';

@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { OrderMetricsError } from '../../order-analytics/order-metrics.types';
 import { OrderSliceAnalyticsService } from '../../order-slices/order-slice-analytics.service';
+import type { OrderSliceAnalyticsInput } from '../../order-slices/order-slice-analytics.service';
 import type { SliceTurnoverRow } from '../../order-slices/order-slices.types';
 
 const ctx = {} as RequestContext;
@@ -24,7 +25,9 @@ const row = (sliceId: string, amount: string): SliceTurnoverRow => ({
     productAmount: amount,
     linesWithoutAmount: 0,
 });
-const input = (slices: Array<{ sliceId: string; customerIds: string[] }>) => ({
+const input = (
+    slices: Array<{ sliceId: string; customerIds: string[] }>,
+): OrderSliceAnalyticsInput => ({
     from: new Date('2026-01-01T00:00:00Z'),
     to: new Date('2026-02-01T00:00:00Z'),
     slices,
@@ -129,5 +132,27 @@ describe('OrderSliceAnalyticsService', () => {
                 ]),
             ),
         ).rejects.toThrow(UserInputError);
+    });
+
+    it('spends one shared call budget over several queries and answers too large past it', async () => {
+        getOrderTurnoverBySlices.mockResolvedValue([]);
+        const budget = { remaining: 2, exceeded: false };
+        const one = (): OrderSliceAnalyticsInput => input([{ sliceId: 'a', customerIds: ['c1'] }]);
+        expect((await service.query(ctx, { ...one(), budget })).state).toBe('OK');
+        expect((await service.query(ctx, { ...one(), budget })).state).toBe('OK');
+        const third = await service.query(ctx, { ...one(), budget });
+        expect(third).toEqual({ state: 'TOO_LARGE', rows: [], limitedToVisibleCustomers: false });
+        expect(budget.exceeded).toBe(true);
+        expect(getOrderTurnoverBySlices).toHaveBeenCalledTimes(2);
+    });
+
+    it('reads the visible customers once for a shared scope', async () => {
+        visibleCustomerErpIds.mockResolvedValue(['c1']);
+        getOrderTurnoverBySlices.mockResolvedValue([]);
+        const scope = await service.visibleScope(ctx);
+        for (let i = 0; i < 3; i += 1) {
+            await service.query(ctx, { ...input([{ sliceId: 'a', customerIds: ['c1'] }]), scope });
+        }
+        expect(visibleCustomerErpIds).toHaveBeenCalledTimes(1);
     });
 });

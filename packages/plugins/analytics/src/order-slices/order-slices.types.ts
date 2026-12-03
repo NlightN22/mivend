@@ -40,3 +40,21 @@ export const MAX_IDS_PER_LIST = 10_000;
 export const MAX_IDS_PER_CALL = 50_000;
 export const MAX_CALLS_PER_QUERY = 25;
 export const MAX_ABORT_ATTEMPTS = 3;
+
+// One counter of slice calls for a whole read (all KPIs, months and levels); `exceeded` tells the caller why the answer is too large.
+export interface SliceCallBudget {
+    remaining: number;
+    exceeded: boolean;
+}
+
+export const MAX_CALLS_PER_READ = 25;
+
+export const newSliceCallBudget = (total: number = MAX_CALLS_PER_READ): SliceCallBudget => ({
+    remaining: total,
+    exceeded: false,
+});
+
+// The viewer's visible customers, read once and shared by every query of one read; null means no restriction.
+export interface SliceScope {
+    visible: ReadonlySet<string> | null;
+}

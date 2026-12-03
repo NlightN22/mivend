@@ -4,7 +4,8 @@ import { EntityNotFoundError, RequestContext, TransactionalConnection } from '@v
 import { SalesPlan } from './entities/sales-plan.entity';
 import type { SalesPlanLine } from './entities/sales-plan-line.entity';
 import type { SalesPlanVersion } from './entities/sales-plan-version.entity';
-import { KpiFactSourceService } from './kpi-fact-source.service';
+import { KpiFactSourceService, type SplitRead } from './kpi-fact-source.service';
+import { newSliceCallBudget } from '@mivend/plugin-analytics';
 import {
     MAX_FACT_CALLS,
     factSegments,
@@ -14,13 +15,7 @@ import {
 } from './kpi-rules';
 import { mapLimit } from './map-limit';
 import { levelOf } from './line-scope';
-import {
-    factOfLines,
-    outsideOfLines,
-    overlaySplit,
-    sumTables,
-    type FactTable,
-} from './sales-plan-fact-calc';
+import { factOfLines, outsideOfLines, sumTables, type FactTable } from './sales-plan-fact-calc';
 import { SalesPlanLinesService } from './sales-plan-lines.service';
 import { businessTimeZone, periodBounds } from './sales-plan-period';
 import { TerritoryRangeRowsService } from './territory-range-rows.service';
@@ -80,13 +75,23 @@ export class SalesPlanFactService {
                 : [];
             return total + segments.length * levels;
         }, 0);
+        const read: SplitRead = { budget: newSliceCallBudget(), scope: null };
         const outcomes = new Map<number, FactOutcome>();
         for (const code of kpiCodes) {
             const kpiLines = shown.filter(line => line.metric === code);
             const outcome =
                 calls > MAX_FACT_CALLS
                     ? () => ({ fact: null, reason: 'fact request too large', outside: null })
-                    : await this.forKpi(ctx, version, code, kpiLines, plan, timeZone, mayReadFact);
+                    : await this.forKpi(
+                          ctx,
+                          version,
+                          code,
+                          kpiLines,
+                          plan,
+                          timeZone,
+                          mayReadFact,
+                          read,
+                      );
             for (const line of kpiLines)
                 outcomes.set(line.id as number, outcome(line.id as number));
         }
@@ -124,6 +129,7 @@ export class SalesPlanFactService {
         plan: SalesPlan,
         timeZone: string,
         mayReadFact: boolean,
+        read: SplitRead,
     ): Promise<(lineId: number) => FactOutcome> {
         const none =
             (reason: string): ((lineId: number) => FactOutcome) =>
@@ -154,23 +160,20 @@ export class SalesPlanFactService {
         const currencies = new Set<string>();
         const table = async (by: 'manager' | 'customer'): Promise<FactTable | null> => {
             const tables = await mapLimit(
-                plans.map(({ segment, filters }) => async () => {
+                plans.map(({ segment, filters }) => () => {
                     const bounds = periodBounds(segment.from, segment.to, timeZone);
-                    const productPlan = split?.mode === 'product';
-                    const base =
-                        by === 'customer' && productPlan
-                            ? null
-                            : await this.source.fetch(ctx, version.basis, by, bounds, filters);
-                    if (by !== 'customer' || !split) return base;
-                    const part = await this.source.fetchSplit(
-                        ctx,
-                        split.mode,
-                        bounds,
-                        filters,
-                        windowsByCustomer(split.rows, segment, timeZone),
-                    );
-                    if (part?.currency) currencies.add(part.currency);
-                    return part ? overlaySplit(base, part, productPlan) : null;
+                    if (by === 'customer' && split) {
+                        return this.source.fetchSplit(
+                            ctx,
+                            split.mode,
+                            bounds,
+                            filters,
+                            customerIds,
+                            windowsByCustomer(split.rows, segment, timeZone),
+                            read,
+                        );
+                    }
+                    return this.source.fetch(ctx, version.basis, by, bounds, filters);
                 }),
                 FACT_CONCURRENCY,
             );
@@ -178,11 +181,12 @@ export class SalesPlanFactService {
             return tables.every((t): t is FactTable => t !== null) ? sumTables(tables) : null;
         };
         const [managers, customers] = await Promise.all([
-            kpiLines.some(line => line.kind !== 'customer') ? table('manager') : null,
+            kpiLines.some(line => line.kind !== 'customer') && !split ? table('manager') : null,
             kpiLines.some(line => line.kind === 'customer') || territory ? table('customer') : null,
         ]);
         // Months answered in different currencies are never added up.
         if (currencies.size > 1) return none('mixed currencies');
+        if (read.budget.exceeded) return none('fact request too large');
         const fact = factOfLines(
             kpiLines.map(line => ({
                 id: line.id as number,

@@ -231,17 +231,22 @@ call (`docs/analytics.md`). For a primary territory plan the customer's figure i
 ranges of its product territories in the same channel; for a product territory plan it is the lines in the territory's own
 range. The ranges are read from `territory_counterparty_product` (member periods crossed with range periods, ERP product
 ids), cut by each fact segment. One slice per customer is sent (the call answers per slice, so a customer line cannot
-share a slice with other customers, so customers with identical ranges are not merged).
-Manager, head and department lines still sum their customer lines, and `outsideFact` is unchanged.
+share a slice with other customers, and customers with identical ranges are not merged).
 
+- **One basis per plan.** When any member has a range in the period, every customer of the plan is read over order lines
+  through slices (a customer without a range gets its all-lines slice only), never over the order-header turnover. The
+  manager, head and department lines are the sums of the customer figures (no separate manager-dimension call), so the
+  product manager gets only the range and the primary manager the rest, and the whole plan has one definition. Because the
+  manager's whole turnover is not available over lines, `outsideFact` is empty (`null`) for such a plan.
 - A territory whose members have no range inside the period takes the old path with no extra call: the result is the same.
-- The split figure is line amounts, the plain customer figure is the order header turnover unless the KPI has a product
-  or brand filter (line mode); a primary plan with some customers split and some not mixes the two bases.
+- **Limits of one fact read.** All slice calls of one `salesPlanFact` read (all KPIs, months and levels) share one counter
+  of 25 calls; past it every figure answers `fact request too large`, never a part. The viewer's visible customers are read
+  once per fact read.
 - The KPI's brand and organization filters go into every slice; a KPI with a product category or customer group filter
   answers `unsupported filter` for a split plan.
 - Basis `sales` (returns netted) is not in the slices call: a split territory plan on that basis answers
   `unsupported split`, never a number that double counts.
-- A viewer limited to some customers gets no figure for a split customer the analytics scope hides (never zero).
+- A viewer limited to some customers gets no figure for a customer the analytics scope hides (never zero).
 - Not built: the plans themselves are not split by range (a plan amount stays one per member line); only the fact is.
 
 ## Stages
