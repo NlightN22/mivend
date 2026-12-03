@@ -43,7 +43,8 @@ export class OrderCreditGuardService {
         );
         const released =
             latest?.withdrawn === false &&
-            (latest.outcome === 'approved' || (latest.status === 'not-required' && latest.current)) &&
+            (latest.outcome === 'approved' ||
+                (latest.status === 'not-required' && latest.current)) &&
             latest.current &&
             latest.credit !== null &&
             approvalCovers(latest.credit, creditSection(loaded.facts));
