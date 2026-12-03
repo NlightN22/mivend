@@ -85,7 +85,6 @@ onMounted(() => {
             :page="page"
             :page-size="pageSize"
             :conditions="conditions"
-            :administrator-options="administrators"
             :search-filter="search"
             :administrator-id="authStore.administrator?.id ?? 'anonymous'"
             @update:filters="f => ((conditions = f.conditions), (search = f.search))"

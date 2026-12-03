@@ -9,8 +9,8 @@ import type { PortalUserStatus } from './generated/graphql';
 // Columns the portal users list can restore from the URL; options only matter for display.
 export const USERS_FILTER_COLUMNS: FilterColumn[] = [
     { key: 'status', label: 'status', type: 'select', operators: ['in', 'notIn'], options: [] },
-    entityColumn('department', { options: [], serverField: 'departmentId' }),
-    entityColumn('branch', { options: [], serverField: 'branchId' }),
+    entityColumn('department', { serverField: 'departmentId' }),
+    entityColumn('branch', { serverField: 'branchId' }),
 ];
 
 export interface PortalUserLists {

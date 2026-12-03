@@ -1,7 +1,5 @@
 import type { AdvancedDataTableColumn } from '@mivend/ui-kit';
 import { i18n } from '../../i18n';
-import type { BranchOption } from '../../api/orders';
-import { customerGroupSuggest, customerSuggest } from '../../api/customersSuggest';
 import { entityFilter } from '../../api/entityFilters';
 
 const NOT_FILTERED = { type: 'none' } as const;
@@ -10,10 +8,7 @@ const TEXT_OR_EMPTY = [...TEXT_OPERATORS, 'isNull', 'notNull'] as const;
 
 // Widths sum to 990 plus the selection column and fit a 1360px page; filtering is the toolbar
 // Filter builder. Readiness is the quick-filter chip row, not a builder column.
-export function buildActivationColumns(
-    branches: BranchOption[],
-    managers: Array<{ value: string; label: string }> = [],
-): AdvancedDataTableColumn[] {
+export function buildActivationColumns(): AdvancedDataTableColumn[] {
     return [
         {
             field: 'shortName',
@@ -24,10 +19,7 @@ export function buildActivationColumns(
             required: true,
             sortField: 'shortName',
             filterConfig: NOT_FILTERED,
-            ...entityFilter('customer', {
-                lookup: customerSuggest('shortName'),
-                groupsLookup: customerGroupSuggest(),
-            }),
+            ...entityFilter('customer'),
             mobile: { primary: true },
         },
         {
@@ -50,10 +42,7 @@ export function buildActivationColumns(
             priority: 6,
             sortField: 'managerErpId',
             filterConfig: NOT_FILTERED,
-            ...entityFilter('customerManager', {
-                options: managers,
-                serverField: 'managerErpId',
-            }),
+            ...entityFilter('customerManager', { serverField: 'managerErpId' }),
         },
         {
             field: 'branch',
@@ -62,10 +51,7 @@ export function buildActivationColumns(
             minWidth: 100,
             priority: 4,
             filterConfig: NOT_FILTERED,
-            ...entityFilter('branch', {
-                options: branches.map(b => ({ value: b.id, label: b.name })),
-                serverField: 'branchId',
-            }),
+            ...entityFilter('branch', { serverField: 'branchId' }),
         },
         {
             field: 'officialEmail',

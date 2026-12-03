@@ -23,9 +23,8 @@ import { sortFromState, sortToState } from './proformaInvoicesSort';
 import type { TableViewState } from '../../composables/tableViewState';
 import TableViewsMenu from '../TableViewsMenu.vue';
 import { buildProformaInvoicesColumns } from './proformaInvoicesColumns';
+import { withEntityColumnOptions } from '../../api/entityFilters';
 import { documentExtraFilterColumns } from '../../api/documentFilterExtras';
-import { useBranchFilterOptions } from '../../composables/useBranchFilterOptions';
-import { useOrganizationFilterOptions } from '../../composables/useOrganizationFilterOptions';
 import type { ProformaInvoiceRow } from './proformaInvoicesRows';
 
 const { t } = useI18n();
@@ -50,13 +49,8 @@ const visibleColumns = (): AdvancedDataTableColumn[] =>
 const COLUMNS = visibleColumns();
 // Display columns are rebuilt on a language switch; COLUMNS only feeds the persisted state.
 const displayColumns = computed(visibleColumns);
-const branchOptions = useBranchFilterOptions();
-const organizationOptions = useOrganizationFilterOptions();
 const extraFilterColumns = computed(() =>
-    documentExtraFilterColumns(
-        { branches: branchOptions.value, organizations: organizationOptions.value },
-        true,
-    ),
+    withEntityColumnOptions(documentExtraFilterColumns(true)),
 );
 
 const emit = defineEmits<{

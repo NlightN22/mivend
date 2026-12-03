@@ -30,7 +30,7 @@ const journal = useChangeJournal(request =>
 const { entries, totalItems, page, pageSize, loading, error, load } = journal;
 const { fromQuery, pushQuery } = useUrlSyncedState(URL_DEFAULTS);
 
-const columns = (): ReturnType<typeof journalPageColumns> => journalPageColumns(managers.value);
+const columns = (): ReturnType<typeof journalPageColumns> => journalPageColumns();
 
 function readUrl(): void {
     const parsed = { ...URL_DEFAULTS };
@@ -85,11 +85,7 @@ onMounted(async () => {
         <p class="change-journal-page__subtitle">{{ L.pageSubtitle }}</p>
 
         <MvPanel>
-            <ChangeJournalFilters
-                :model-value="conditions"
-                :managers="managers"
-                @update:model-value="onConditions"
-            />
+            <ChangeJournalFilters :model-value="conditions" @update:model-value="onConditions" />
         </MvPanel>
 
         <ChangeJournalList

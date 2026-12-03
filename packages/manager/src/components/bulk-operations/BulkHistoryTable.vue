@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from 'vue';
+import { computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import {
@@ -24,23 +24,15 @@ import type { TableViewState } from '../../composables/tableViewState';
 import { sortFromState, sortToState } from '../orders/ordersTableFilters';
 import TableViewsMenu from '../TableViewsMenu.vue';
 import { buildHistoryColumns } from './bulkHistoryColumns';
-import { fetchManagerOptions } from '../../api/orders';
+import { withEntityOptions } from '../../api/entityFilters';
 
 const props = defineProps<{ history: BulkHistoryState; administratorId: string }>();
 const history = props.history;
 const { t } = useI18n();
 
-const authors = ref<{ value: string; label: string }[]>([]);
-onMounted(() => {
-    fetchManagerOptions()
-        .then(list => (authors.value = list.map(m => ({ value: m.id, label: m.name }))))
-        .catch(e => console.warn('[bulk-history] could not load authors:', e));
-});
-
 const columns = computed(() =>
-    buildHistoryColumns(
-        history.operations.value.map(o => ({ value: o.type, label: o.title })),
-        authors.value,
+    withEntityOptions(
+        buildHistoryColumns(history.operations.value.map(o => ({ value: o.type, label: o.title }))),
     ),
 );
 const baseColumns = buildHistoryColumns([]);

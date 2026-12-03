@@ -21,6 +21,7 @@ import { sortFromState, sortToState } from './settlementsSort';
 import type { TableViewState } from '../../composables/tableViewState';
 import TableViewsMenu from '../TableViewsMenu.vue';
 import type { FilterOption } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterBuilderTypes';
+import { withEntityOptions } from '../../api/entityFilters';
 import { SETTLEMENTS_COLUMNS, SETTLEMENTS_DEFAULT_HIDDEN } from './settlementsColumns';
 import type { SettlementRow } from './settlementsRows';
 
@@ -37,7 +38,6 @@ const props = defineProps<{
     sort: SettlementsSort;
     administratorId: string;
     typeOptions: FilterOption[];
-    organizationOptions: FilterOption[];
     nested?: boolean;
     urlPrefix?: string;
 }>();
@@ -57,11 +57,9 @@ const emit = defineEmits<{
 }>();
 
 const filterColumns = computed(() =>
-    COLUMNS.map(c => {
-        if (c.field === 'type') return { ...c, filterOptions: props.typeOptions };
-        if (c.field === 'organization') return { ...c, filterOptions: props.organizationOptions };
-        return c;
-    }),
+    withEntityOptions(COLUMNS).map(c =>
+        c.field === 'type' ? { ...c, filterOptions: props.typeOptions } : c,
+    ),
 );
 
 const { state: tableState } = useDataTableState<{ [key: string]: unknown; search: string }>(

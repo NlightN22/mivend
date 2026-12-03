@@ -1,5 +1,4 @@
 import type { AdvancedDataTableColumn } from '@mivend/ui-kit';
-import { customerGroupSuggest, customerSuggest } from '../../api/customersSuggest';
 import { entityFilter } from '../../api/entityFilters';
 import { i18n } from '../../i18n';
 
@@ -48,10 +47,7 @@ export function buildErpDiscountsColumns(): AdvancedDataTableColumn[] {
             priority: 9,
             minWidth: 160,
             filterConfig: NOT_FILTERED,
-            ...entityFilter('customer', {
-                lookup: customerSuggest('shortName'),
-                groupsLookup: customerGroupSuggest(),
-            }),
+            ...entityFilter('customer'),
         },
         {
             field: 'percent',

@@ -2,7 +2,6 @@ import type { AdvancedDataTableColumn } from '@mivend/ui-kit';
 import { tr } from '../../utils/lazyLabels';
 import { ORDER_STATE_OPTIONS, ORDER_RESERVATION_STATE_OPTIONS } from '../../api/orders';
 import { entityFilter } from '../../api/entityFilters';
-import { customerGroupSuggest, customerSuggest } from '../../api/customersSuggest';
 
 const NON_BLANK_STATES = ORDER_STATE_OPTIONS.filter(o => o.value);
 const NON_BLANK_RESERVATIONS = ORDER_RESERVATION_STATE_OPTIONS.filter(o => o.value);
@@ -39,10 +38,7 @@ const COLUMNS: Omit<AdvancedDataTableColumn, 'header'>[] = [
         priority: 9,
         minWidth: 170,
         filterConfig: NOT_FILTERED,
-        ...entityFilter('customer', {
-            lookup: customerSuggest('shortName'),
-            groupsLookup: customerGroupSuggest(),
-        }),
+        ...entityFilter('customer'),
     },
     {
         field: 'manager',
@@ -50,7 +46,7 @@ const COLUMNS: Omit<AdvancedDataTableColumn, 'header'>[] = [
         minWidth: 100,
         priority: 6,
         filterConfig: NOT_FILTERED,
-        ...entityFilter('customerManager', { serverField: 'assignedManagerId' }),
+        ...entityFilter('administrator', { serverField: 'assignedManagerId' }),
     },
     {
         field: 'state',
@@ -59,7 +55,7 @@ const COLUMNS: Omit<AdvancedDataTableColumn, 'header'>[] = [
         priority: 5,
         minWidth: 180,
         filterConfig: NOT_FILTERED,
-        ...entityFilter('orderStatus', {}),
+        ...entityFilter('orderStatus'),
         mobile: { badge: true },
     },
     {
@@ -79,7 +75,7 @@ const COLUMNS: Omit<AdvancedDataTableColumn, 'header'>[] = [
         minWidth: 100,
         priority: 4,
         filterConfig: NOT_FILTERED,
-        ...entityFilter('orderManager', {
+        ...entityFilter('administrator', {
             serverField: 'placedByAdministratorId',
             nullableLabelKey: 'nullablePlacedByCustomer',
         }),
@@ -99,7 +95,7 @@ const COLUMNS: Omit<AdvancedDataTableColumn, 'header'>[] = [
         width: 140,
         priority: 2,
         filterConfig: NOT_FILTERED,
-        ...entityFilter('branch', { options: [], serverField: 'branchId' }),
+        ...entityFilter('branch', { serverField: 'branchId' }),
         mobile: { hidden: true },
     },
     {

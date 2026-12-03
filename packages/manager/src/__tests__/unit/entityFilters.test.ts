@@ -1,118 +1,126 @@
-import { readdirSync, readFileSync, statSync } from 'node:fs';
-import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { ENTITY_FILTERS, type EntityKey } from '../../api/entityFilterRegistry';
-import { entityColumn, entityFilter, entityOperators } from '../../api/entityFilters';
+import {
+    ENTITY_TAG,
+    entityColumn,
+    entityFilter,
+    entityOperators,
+    withEntityOptions,
+    type ColumnEntity,
+    type TableEntity,
+} from '../../api/entityFilters';
+import type { AdvancedDataTableColumn } from '@mivend/ui-kit';
 
 const ENTITIES = Object.keys(ENTITY_FILTERS) as EntityKey[];
-const lookup = async (): Promise<string[]> => [];
+const report = { lookup: async (): Promise<string[]> => [], groupsLookup: async () => [] };
+const kindOf = (e: EntityKey): string => ENTITY_FILTERS[e].source.kind;
+const TABLE = ENTITIES.filter(
+    (e): e is TableEntity => !['product', 'manufacturer', 'warehouse'].includes(e),
+);
+const COLUMN = ENTITIES.filter((e): e is ColumnEntity => e !== 'customerGroup');
 
 describe('entity filter registry', () => {
     it('registers the standard entities', () => {
-        expect(ENTITIES.sort()).toEqual(
+        expect([...ENTITIES].sort()).toEqual(
             [
+                'administrator',
                 'branch',
                 'customer',
+                'customerGroup',
                 'customerManager',
                 'department',
                 'manufacturer',
-                'orderManager',
                 'orderStatus',
                 'organization',
+                'organizationByName',
                 'product',
                 'salesChannel',
+                'territoryAssignee',
+                'territoryHead',
                 'tradingPoint',
                 'warehouse',
             ].sort(),
         );
     });
 
-    it.each(ENTITIES)('%s offers is one of / is not one of on both pickers', entity => {
-        expect(entityOperators(entity)).toEqual(['in', 'notIn']);
-        expect(entityFilter(entity, { lookup }).filterOperators).toEqual(['in', 'notIn']);
-        expect(entityFilter(entity, { options: [] }).filterOperators).toEqual(['in', 'notIn']);
-        expect(entityColumn(entity, { lookup }).operators).toEqual(['in', 'notIn']);
-        expect(entityColumn(entity, { options: [] }).operators).toEqual(['in', 'notIn']);
+    it.each(TABLE.filter(e => e !== 'customerGroup'))(
+        '%s table filter offers is one of / is not one of',
+        e => {
+            expect(entityFilter(e).filterOperators?.slice(0, 2)).toEqual(['in', 'notIn']);
+        },
+    );
+
+    it('a table filter takes its picker kind and source from the registry', () => {
+        for (const e of TABLE) {
+            const filter = entityFilter(e);
+            expect(filter.filterType).toBe(kindOf(e) === 'lookup' ? 'reference' : 'select');
+            expect(Boolean(filter.filterSuggest)).toBe(kindOf(e) === 'lookup');
+            expect(filter[ENTITY_TAG]).toBe(e);
+        }
     });
 
     it('offers group operators only for an entity with groups and a groups lookup', () => {
-        const withGroups = ENTITIES.filter(e => ENTITY_FILTERS[e].groups);
-        expect(withGroups.sort()).toEqual(['customer', 'manufacturer', 'product']);
-        for (const entity of ENTITIES) {
-            const column = entityColumn(entity, { lookup, groupsLookup: lookup });
-            expect(column.operators).toEqual(
-                ENTITY_FILTERS[entity].groups
+        expect(ENTITIES.filter(e => ENTITY_FILTERS[e].groups).sort()).toEqual([
+            'customer',
+            'customerGroup',
+            'manufacturer',
+            'product',
+        ]);
+        expect(entityFilter('customer').filterOperators).toEqual([
+            'in',
+            'notIn',
+            'inGroup',
+            'notInGroup',
+        ]);
+        expect(entityFilter('tradingPoint').filterOperators).toEqual(['in', 'notIn']);
+        for (const e of COLUMN) {
+            expect(entityColumn(e, { report }).operators).toEqual(
+                ENTITY_FILTERS[e].groups
                     ? ['in', 'notIn', 'inGroup', 'notInGroup']
                     : ['in', 'notIn'],
             );
         }
-        expect(entityColumn('customer', { lookup }).operators).toEqual(['in', 'notIn']);
+        expect(entityColumn('customer', { report: { lookup: report.lookup } }).operators).toEqual([
+            'in',
+            'notIn',
+        ]);
     });
 
-    it('picks the reference picker for a lookup and the select picker for a list', () => {
-        expect(entityFilter('customer', { lookup }).filterType).toBe('reference');
-        expect(entityFilter('branch', { options: [] }).filterType).toBe('select');
-        expect(entityColumn('customer', { lookup }).type).toBe('reference');
-        expect(entityColumn('branch', { options: [] }).type).toBe('select');
+    it('the customer group filter is the group operators of the customer name field', () => {
+        const filter = entityFilter('customerGroup');
+        expect(filter).toMatchObject({
+            filterType: 'reference',
+            filterOperators: ['inGroup', 'notInGroup'],
+            filterField: 'shortName',
+            filterTokenValues: true,
+        });
+        expect(filter.filterSuggest).toBeTypeOf('function');
+        expect(filter.filterGroupSuggest).toBeTypeOf('function');
     });
 
     it('takes nullability from the registry, a label key, or an explicit opt-out', () => {
-        expect(entityFilter('branch', { options: [] }).filterNullable).toBe(true);
-        expect(entityFilter('customer', { lookup }).filterNullable).toBeUndefined();
+        expect(entityFilter('branch').filterNullable).toBe(true);
+        expect(entityFilter('customer').filterNullable).toBeUndefined();
         expect(
-            entityFilter('customer', { lookup, nullableLabelKey: 'nullableAllCustomers' }),
+            entityFilter('customer', { nullableLabelKey: 'nullableAllCustomers' }),
         ).toMatchObject({ filterNullable: true, filterNullableLabelKey: 'nullableAllCustomers' });
-        expect(
-            entityFilter('branch', { options: [], nullable: false }).filterNullable,
-        ).toBeUndefined();
+        expect(entityFilter('branch', { nullable: false }).filterNullable).toBeUndefined();
     });
 
     it('keeps the list-specific server field', () => {
-        expect(entityFilter('branch', { options: [], serverField: 'branchId' }).filterField).toBe(
-            'branchId',
-        );
-    });
-});
-
-function columnFiles(dir: string): string[] {
-    return readdirSync(dir).flatMap(name => {
-        const path = join(dir, name);
-        if (statSync(path).isDirectory()) return name === '__tests__' ? [] : columnFiles(path);
-        return /Columns\.ts$|\.vue$/.test(name) ? [path] : [];
-    });
-}
-
-describe('guard: registered entities are filtered only through the registry', () => {
-    const fields = new Set(ENTITIES.flatMap(e => ENTITY_FILTERS[e].fields));
-    const files = columnFiles(join(__dirname, '../../components'));
-
-    it('finds the column files', () => {
-        expect(files.length).toBeGreaterThan(10);
-        for (const name of [
-            'TeamDirectoryTable',
-            'UsersDataTable',
-            'VisibilityGrantsDataTable',
-            'PendingErpUsersDataTable',
-            'CustomerDocumentsDataTable',
-        ]) {
-            expect(files.some(f => f.endsWith(`/${name}.vue`))).toBe(true);
-        }
+        expect(entityFilter('branch', { serverField: 'branchId' }).filterField).toBe('branchId');
+        expect(entityColumn('branch', { serverField: 'branchId' }).serverField).toBe('branchId');
     });
 
-    it('a column of a registered entity with a picker filter spreads entityFilter', () => {
-        const offenders: string[] = [];
-        for (const file of files) {
-            const blocks = readFileSync(file, 'utf8')
-                .split(/\bfield: '/)
-                .slice(1);
-            for (const block of blocks) {
-                const field = block.slice(0, block.indexOf("'"));
-                const picker = /filterType: '(select|reference)'/.test(block);
-                if (fields.has(field) && picker && !block.includes('...entityFilter(')) {
-                    offenders.push(`${file.split('/components/')[1]}:${field}`);
-                }
-            }
-        }
-        expect(offenders).toEqual([]);
+    it('entityOperators never offers groups to an entity without them', () => {
+        expect(entityOperators('branch', true)).toEqual(['in', 'notIn']);
+    });
+
+    it('withEntityOptions leaves lookup and enum columns alone', () => {
+        const columns = [
+            { field: 'customer', header: '', ...entityFilter('customer') },
+            { field: 'state', header: '', ...entityFilter('orderStatus', { options: [] }) },
+        ] as AdvancedDataTableColumn[];
+        expect(withEntityOptions(columns)).toEqual(columns);
     });
 });

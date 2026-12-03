@@ -2,14 +2,12 @@ import type { AdvancedDataTableColumn } from '@mivend/ui-kit';
 import { i18n } from '../../i18n';
 import { batchStatusOptions } from '../../api/bulkOperations';
 import { entityFilter } from '../../api/entityFilters';
-import type { FilterOption } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
 
 const NOT_FILTERED = { type: 'none' } as const;
 
 // Filtering is the toolbar Filter builder; the search box matches the batch number by prefix.
 export function buildHistoryColumns(
     operations: Array<{ value: string; label: string }>,
-    authors: FilterOption[] = [],
 ): AdvancedDataTableColumn[] {
     return [
         {
@@ -54,7 +52,7 @@ export function buildHistoryColumns(
             minWidth: 120,
             priority: 6,
             filterConfig: NOT_FILTERED,
-            ...entityFilter('orderManager', { options: authors, nullable: false }),
+            ...entityFilter('administrator', { nullable: false }),
         },
         {
             field: 'records',

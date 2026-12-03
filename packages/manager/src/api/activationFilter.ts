@@ -26,7 +26,7 @@ export const ACTIVATION_VIEWS = [
     ...READINESS_VALUES.map(value => ({ key: value })),
 ];
 
-export const ACTIVATION_FILTER_COLUMNS = toFilterColumns(buildActivationColumns([]));
+export const ACTIVATION_FILTER_COLUMNS = toFilterColumns(buildActivationColumns());
 
 export function readinessOfView(view: string): string | undefined {
     return READINESS_VALUES.find(v => v === view);

@@ -15,6 +15,7 @@ import { useEntityHistoryList } from '../../composables/useEntityHistoryList';
 import { useCardTabTable } from '../../composables/useCardTabTable';
 import TableViewsMenu from '../TableViewsMenu.vue';
 import EntityHistoryDetailModal from './EntityHistoryDetailModal.vue';
+import { withEntityOptions } from '../../api/entityFilters';
 import { HISTORY_DEFAULT_SORT, buildHistoryColumns } from './historyColumns';
 import { ACTION_BADGE_VARIANT, actionLabel, changeSummary } from './historyFormat';
 
@@ -42,19 +43,20 @@ const changedByName = (id: string | null): string => {
 };
 
 const columns = computed(() =>
-    buildHistoryColumns({
-        actions: Object.keys(ACTION_BADGE_VARIANT).map(value => ({
-            value,
-            label: actionLabel(value),
-        })),
-        objects: Array.from(new Set(props.refs.map(r => r.entityName))).map(value => ({
-            value,
-            label: entityLabel(value),
-        })),
-        changedBy: props.managers.map(m => ({ value: m.id, label: m.name })),
-    }),
+    withEntityOptions(
+        buildHistoryColumns({
+            actions: Object.keys(ACTION_BADGE_VARIANT).map(value => ({
+                value,
+                label: actionLabel(value),
+            })),
+            objects: Array.from(new Set(props.refs.map(r => r.entityName))).map(value => ({
+                value,
+                label: entityLabel(value),
+            })),
+        }),
+    ),
 );
-const baseColumns = buildHistoryColumns({ actions: [], objects: [], changedBy: [] });
+const baseColumns = buildHistoryColumns({ actions: [], objects: [] });
 
 const { tableState, captureView, applyView, openedWithLink } = useCardTabTable({
     storageKey: `customer-history-v1:${authStore.administrator?.id ?? 'anonymous'}`,

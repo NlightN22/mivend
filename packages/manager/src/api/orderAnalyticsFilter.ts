@@ -6,8 +6,7 @@ import {
     type FilterCondition,
 } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
 import { i18n } from '../i18n';
-import { entityColumn } from './entityFilters';
-import type { EntityKey } from './entityFilterRegistry';
+import { entityColumn, type ColumnEntity } from './entityFilters';
 import { suggestAnalyticsGroups, type OrderAnalyticsGroupFilter } from './analyticsGroups';
 import type { OrderAnalyticsFilterKind, OrderAnalyticsGroupKind } from './generated/graphql';
 import { suggestOrderAnalytics, type OrderAnalyticsEntityFilter } from './orderAnalytics';
@@ -23,11 +22,11 @@ export const ENTITY_FILTER_KEYS: Record<string, OrderAnalyticsFilterKind> = {
     manufacturer: 'MANUFACTURER',
 };
 
-const ANALYTICS_ENTITIES: Record<string, EntityKey> = {
+const ANALYTICS_ENTITIES: Record<string, ColumnEntity> = {
     customer: 'customer',
     organization: 'organization',
     pointOfSale: 'tradingPoint',
-    manager: 'orderManager',
+    manager: 'administrator',
     counterpartyManager: 'customerManager',
     product: 'product',
     manufacturer: 'manufacturer',
@@ -62,12 +61,14 @@ export function buildEntityFilterColumns(
         return entityColumn(entity, {
             key,
             label,
-            lookup,
             nullable: false,
-            groupsLookup:
-                groupKind && offeredGroups.includes(groupKind)
-                    ? prefix => suggestAnalyticsGroups(groupKind, prefix)
-                    : undefined,
+            report: {
+                lookup,
+                groupsLookup:
+                    groupKind && offeredGroups.includes(groupKind)
+                        ? (prefix: string) => suggestAnalyticsGroups(groupKind, prefix)
+                        : undefined,
+            },
         });
     });
 }

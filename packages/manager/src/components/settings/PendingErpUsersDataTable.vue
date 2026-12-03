@@ -12,7 +12,7 @@ import type { FilterCondition } from '@mivend/ui-kit/src/components/MvFilterBuil
 import type { AssignableRole, PendingErpUserRow } from '../../api/users';
 import { useRoleLabels } from '../../composables/useRoleLabels';
 import { isSuggested, suggestionReason } from '../../utils/positionRoleSuggestion';
-import { entityFilter } from '../../api/entityFilters';
+import { entityFilter, withEntityOptions } from '../../api/entityFilters';
 
 // ERP candidates with no manager-portal account yet; no status filter, the whole dataset is pending.
 const { t } = useI18n();
@@ -27,7 +27,6 @@ const props = defineProps<{
     creatingErpId: string | null;
     departmentName: (departmentId: string | null) => string;
     positionOptions: { value: string; label: string }[];
-    departmentOptions: { value: string; label: string }[];
     conditions: FilterCondition[];
     roles: AssignableRole[];
 }>();
@@ -66,7 +65,7 @@ const ALL_COLUMNS = computed<AdvancedDataTableColumn[]>(() => [
         minWidth: 80,
         priority: 3,
         filterConfig: { type: 'none' },
-        ...entityFilter('department', { options: [], serverField: 'departmentId' }),
+        ...entityFilter('department', { serverField: 'departmentId' }),
     },
     {
         field: 'position',
@@ -104,12 +103,8 @@ interface PendingFilterState {
 const BLANK_FILTERS: PendingFilterState = { fullName: '' };
 
 const columns = computed<AdvancedDataTableColumn[]>(() =>
-    ALL_COLUMNS.value.map(col =>
-        col.field === 'position'
-            ? { ...col, filterOptions: props.positionOptions }
-            : col.field === 'department'
-              ? { ...col, filterOptions: props.departmentOptions }
-              : col,
+    withEntityOptions(ALL_COLUMNS.value).map(col =>
+        col.field === 'position' ? { ...col, filterOptions: props.positionOptions } : col,
     ),
 );
 

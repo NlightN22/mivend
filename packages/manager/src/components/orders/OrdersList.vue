@@ -73,7 +73,6 @@ defineExpose({ filters: list.filters, applyFilters });
         :page-size="list.pageSize.value"
         :filters="list.filters.value"
         :sort="list.sort.value"
-        :managers="list.managers.value"
         :administrator-id="authStore.administrator?.id ?? 'anonymous'"
         :show-manager-column="showManagerColumn"
         :customer-preset="Boolean(customerId)"

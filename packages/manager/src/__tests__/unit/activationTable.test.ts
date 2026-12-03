@@ -21,10 +21,7 @@ import {
 } from '../../components/bulk-operations/activationReadiness';
 
 describe('activation table columns', () => {
-    const columns = buildActivationColumns([
-        { id: 'b1', erpId: 'e1', name: 'Branch A' },
-        { id: 'b2', erpId: 'e2', name: 'Branch B' },
-    ]);
+    const columns = buildActivationColumns();
 
     it('uses the filter builder only: no header funnels', () => {
         expect(columns.every(c => c.filterConfig.type === 'none')).toBe(true);
@@ -36,12 +33,9 @@ describe('activation table columns', () => {
         expect(columns.filter(c => c.mobile?.badge).map(c => c.field)).toEqual(['readiness']);
     });
 
-    it('branch filter lists every loaded branch and offers Not specified', () => {
+    it('branch filter is the registry branch picker and offers Not specified', () => {
         const branch = columns.find(c => c.field === 'branch');
-        expect(branch?.filterOptions).toEqual([
-            { value: 'b1', label: 'Branch A' },
-            { value: 'b2', label: 'Branch B' },
-        ]);
+        expect(branch).toMatchObject({ filterType: 'select', filterField: 'branchId' });
         expect(branch?.filterNullable).toBe(true);
     });
 
@@ -166,7 +160,7 @@ describe('readinessText', () => {
 
 describe('activation group filter', () => {
     it('offers the group operators on the customer name column', () => {
-        const name = buildActivationColumns([]).find(c => c.field === 'shortName');
+        const name = buildActivationColumns().find(c => c.field === 'shortName');
         expect(name?.filterOperators).toEqual(['in', 'notIn', 'inGroup', 'notInGroup']);
         expect(name?.filterGroupSuggest).toBeTypeOf('function');
     });

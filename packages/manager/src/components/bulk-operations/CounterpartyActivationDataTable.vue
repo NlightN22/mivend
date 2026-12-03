@@ -15,6 +15,7 @@ import type { ActivationCandidatesState } from '../../composables/useActivationC
 import type { TableViewState } from '../../composables/tableViewState';
 import ActivationQuickFilters from './ActivationQuickFilters.vue';
 import TableViewsMenu from '../TableViewsMenu.vue';
+import { withEntityOptions } from '../../api/entityFilters';
 import { buildActivationColumns, DEFAULT_HIDDEN_COLUMNS } from './activationColumns';
 import {
     READINESS_BADGE_VARIANT,
@@ -36,10 +37,8 @@ const emit = defineEmits<{ 'update:selectedIds': [ids: Set<string>] }>();
 const list = props.list;
 const { t } = useI18n();
 
-const baseColumns = buildActivationColumns([]);
-const columns = computed(() =>
-    buildActivationColumns(list.branches.value, list.managerOptions.value),
-);
+const baseColumns = buildActivationColumns();
+const columns = computed(() => withEntityOptions(baseColumns));
 
 const { state: tableState } = useDataTableState<{ [key: string]: unknown; shortName: string }>(
     `bulk-activation-select:${props.administratorId}`,

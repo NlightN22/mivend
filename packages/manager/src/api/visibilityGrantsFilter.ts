@@ -8,8 +8,8 @@ import { memberLists, orUndefined } from './memberLists';
 // Columns the grants list restores from the URL; the grantee and the manager are staff accounts.
 export const GRANTS_FILTER_COLUMNS: FilterColumn[] = [
     { key: 'status', label: 'status', type: 'select', operators: ['in', 'notIn'], options: [] },
-    entityColumn('orderManager', { key: 'granteeName', options: [], nullable: false }),
-    entityColumn('customerManager', { key: 'managerName', options: [], nullable: false }),
+    entityColumn('administrator', { key: 'granteeName', nullable: false }),
+    entityColumn('administrator', { key: 'managerName', nullable: false }),
 ];
 
 export interface GrantLists {

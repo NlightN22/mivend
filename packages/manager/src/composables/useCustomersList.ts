@@ -38,7 +38,6 @@ export interface CustomersListState {
     managers: Ref<ManagerOption[]>;
     managerOptions: Ref<FilterOption[]>;
     managerLabels: Ref<Map<string, string>>;
-    branchOptions: Ref<FilterOption[]>;
 }
 
 // Search, view, builder conditions, sort, page and page size live in the URL, so a filtered list is a link.
@@ -118,14 +117,12 @@ export function useCustomersList(
     const managers = ref<ManagerOption[]>([]);
     const managerOptions = ref<FilterOption[]>([]);
     const managerLabels = ref<Map<string, string>>(new Map());
-    const branchOptions = ref<FilterOption[]>([]);
     onMounted(() => {
         reload();
         refreshCounts();
         fetchBranchOptions()
             .then(list => {
                 branches.value = list;
-                branchOptions.value = list.map(b => ({ value: b.id, label: b.name }));
             })
             .catch(e => console.warn('[customers] could not load branches:', e));
         fetchManagerOptions()
@@ -159,6 +156,5 @@ export function useCustomersList(
         managers,
         managerOptions,
         managerLabels,
-        branchOptions,
     };
 }

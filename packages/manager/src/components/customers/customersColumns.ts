@@ -1,6 +1,6 @@
 import { i18n } from '../../i18n';
 import type { AdvancedDataTableColumn } from '@mivend/ui-kit';
-import { customerGroupSuggest, customerSuggest } from '../../api/customersSuggest';
+import { customerSuggest } from '../../api/customersSuggest';
 import type { FilterOption } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterBuilderTypes';
 import { entityFilter } from '../../api/entityFilters';
 
@@ -31,8 +31,7 @@ export function portalStateOptions(): FilterOption[] {
 }
 
 export interface CustomersColumnOptions {
-    managers?: FilterOption[];
-    branches?: FilterOption[];
+    managerFilter?: boolean;
 }
 
 // Group and INN status default to hidden via CUSTOMERS_DEFAULT_HIDDEN.
@@ -50,10 +49,7 @@ export function buildCustomersColumns(
             priority: 10,
             required: true,
             filterConfig: NOT_FILTERED,
-            ...entityFilter('customer', {
-                lookup: customerSuggest('shortName'),
-                groupsLookup: customerGroupSuggest(),
-            }),
+            ...entityFilter('customer'),
             mobile: { primary: true },
         },
         {
@@ -77,11 +73,8 @@ export function buildCustomersColumns(
             minWidth: 110,
             priority: 6,
             filterConfig: NOT_FILTERED,
-            ...(options.managers
-                ? entityFilter('customerManager', {
-                      options: options.managers,
-                      serverField: 'managerErpId',
-                  })
+            ...(options.managerFilter
+                ? entityFilter('customerManager', { serverField: 'managerErpId' })
                 : {}),
         },
         {
@@ -91,10 +84,7 @@ export function buildCustomersColumns(
             minWidth: 100,
             priority: 4,
             filterConfig: NOT_FILTERED,
-            ...entityFilter('branch', {
-                options: options.branches ?? [],
-                serverField: 'branchId',
-            }),
+            ...entityFilter('branch', { serverField: 'branchId' }),
             mobile: { hidden: true },
         },
         {
@@ -104,12 +94,7 @@ export function buildCustomersColumns(
             minWidth: 110,
             priority: 1,
             filterConfig: NOT_FILTERED,
-            filterType: 'reference',
-            filterSuggest: customerGroupSuggest(),
-            filterGroupSuggest: customerGroupSuggest(),
-            filterTokenValues: true,
-            filterField: 'shortName',
-            filterOperators: ['inGroup', 'notInGroup'],
+            ...entityFilter('customerGroup'),
             mobile: { hidden: true },
         },
         {

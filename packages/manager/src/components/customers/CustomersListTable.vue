@@ -11,7 +11,6 @@ import {
     useDataTableState,
     type AdvancedDataTableRowClickPayload,
 } from '@mivend/ui-kit';
-import type { FilterOption } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterBuilderTypes';
 import {
     BLANK_CUSTOMERS_FILTERS,
     restoreCustomersFilters,
@@ -22,6 +21,7 @@ import { CUSTOMERS_URL_DEFAULTS } from '../../composables/customersListUrl';
 import type { TableViewState } from '../../composables/tableViewState';
 import TableViewsMenu from '../TableViewsMenu.vue';
 import { sortFromState, sortToState } from '../bulk-operations/counterpartySort';
+import { withEntityOptions } from '../../api/entityFilters';
 import { buildCustomersColumns, CUSTOMERS_DEFAULT_HIDDEN } from './customersColumns';
 import { innStatusBadge, portalStateBadge, usageVariant, type CustomerRow } from './customersRows';
 
@@ -36,8 +36,7 @@ const props = defineProps<{
     sort: CustomersSort;
     administratorId: string;
     // Undefined hides the Manager filter (a manager's own book has nothing to choose).
-    managerOptions: FilterOption[] | undefined;
-    branchOptions: FilterOption[];
+    managerFilter: boolean;
     urlPrefix?: string;
 }>();
 
@@ -53,9 +52,9 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 
-const COLUMNS = buildCustomersColumns({ managers: [] });
+const COLUMNS = buildCustomersColumns({ managerFilter: true });
 const filterColumns = computed(() =>
-    buildCustomersColumns({ managers: props.managerOptions, branches: props.branchOptions }),
+    withEntityOptions(buildCustomersColumns({ managerFilter: props.managerFilter })),
 );
 
 const { state: tableState } = useDataTableState<{ [key: string]: unknown; search: string }>(

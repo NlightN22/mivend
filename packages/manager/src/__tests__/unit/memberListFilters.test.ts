@@ -8,7 +8,7 @@ import {
 import { memberLists } from '../../api/memberLists';
 import { conditionsToPortalUserLists, USERS_FILTER_COLUMNS } from '../../api/usersFilter';
 import { conditionsToGrantLists, GRANTS_FILTER_COLUMNS } from '../../api/visibilityGrantsFilter';
-import { documentExtraFilterColumns, NO_EXTRA_OPTIONS } from '../../api/documentFilterExtras';
+import { documentExtraFilterColumns } from '../../api/documentFilterExtras';
 import { PAYMENTS_FILTER_COLUMNS, conditionsToPaymentsFilter } from '../../api/paymentsFilter';
 import {
     PROFORMA_INVOICES_FILTER_COLUMNS,
@@ -105,12 +105,12 @@ describe('visibility grants list arguments', () => {
 
 describe('document lists organization and branch columns', () => {
     it('offers organization only where the list has no column of its own', () => {
-        expect(documentExtraFilterColumns(NO_EXTRA_OPTIONS, true).map(c => c.key)).toEqual([
+        expect(documentExtraFilterColumns(true).map(c => c.key)).toEqual([
             'organization',
             'tradingPoint',
             'branch',
         ]);
-        expect(documentExtraFilterColumns(NO_EXTRA_OPTIONS, false).map(c => c.key)).toEqual([
+        expect(documentExtraFilterColumns(false).map(c => c.key)).toEqual([
             'tradingPoint',
             'branch',
         ]);

@@ -1,29 +1,28 @@
 import { describe, expect, it, vi } from 'vitest';
 
-vi.mock('vue', async importOriginal => ({
-    ...(await importOriginal<typeof import('vue')>()),
-    onMounted: (fn: () => void) => fn(),
-}));
 const adminApi = vi.fn();
 vi.mock('../../api/client', () => ({ adminApi: (...args: unknown[]) => adminApi(...args) }));
 
-import { useTerritoryFilterPeople } from '../../composables/useTerritoryFilterPeople';
+import {
+    useTerritoryAssigneeFilterOptions,
+    useTerritoryHeadFilterOptions,
+} from '../../composables/useTerritoryFilterPeople';
 
 const flush = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 0));
 
-describe('useTerritoryFilterPeople', () => {
-    it('turns the server people into separate head and assignee options', async () => {
+describe('territory filter people', () => {
+    it('turns one server read into separate head and assignee options', async () => {
         adminApi.mockResolvedValue({
             territoryFilterPeople: {
                 heads: [{ id: '7', name: 'Anna' }],
                 assignees: [{ id: '8', name: 'Boris' }],
             },
         });
-        const people = useTerritoryFilterPeople();
+        const heads = useTerritoryHeadFilterOptions();
+        const assignees = useTerritoryAssigneeFilterOptions();
         await flush();
-        expect(people.value).toEqual({
-            heads: [{ value: '7', label: 'Anna' }],
-            assignees: [{ value: '8', label: 'Boris' }],
-        });
+        expect(heads.value).toEqual([{ value: '7', label: 'Anna' }]);
+        expect(assignees.value).toEqual([{ value: '8', label: 'Boris' }]);
+        expect(adminApi).toHaveBeenCalledTimes(1);
     });
 });

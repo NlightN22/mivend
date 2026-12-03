@@ -55,7 +55,7 @@ const COLUMNS: Omit<AdvancedDataTableColumn, 'header'>[] = [
         minWidth: 120,
         priority: 6,
         filterConfig: NOT_FILTERED,
-        ...entityFilter('orderManager', { options: [] }),
+        ...entityFilter('administrator'),
     },
     {
         field: 'step',

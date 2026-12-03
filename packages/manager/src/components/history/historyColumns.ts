@@ -9,10 +9,9 @@ const col = (field: string): string => tr(`changeJournal.history.columns.${field
 export interface HistoryColumnOptions {
     actions: FilterOption[];
     objects: FilterOption[];
-    changedBy: FilterOption[];
 }
 
-export const NO_HISTORY_OPTIONS: HistoryColumnOptions = { actions: [], objects: [], changedBy: [] };
+export const NO_HISTORY_OPTIONS: HistoryColumnOptions = { actions: [], objects: [] };
 export const HISTORY_DEFAULT_SORT = { field: 'createdAt', dir: 'DESC' } as const;
 
 // Identifying column first, creation date second; the server orders by date, newest first, so no column sorts.
@@ -69,7 +68,7 @@ export function buildHistoryColumns(options: HistoryColumnOptions): AdvancedData
             priority: 5,
             minWidth: 140,
             filterConfig: NOT_FILTERED,
-            ...entityFilter('orderManager', { options: options.changedBy }),
+            ...entityFilter('administrator'),
         },
     ];
 }

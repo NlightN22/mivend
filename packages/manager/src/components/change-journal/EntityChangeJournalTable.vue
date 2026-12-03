@@ -26,6 +26,7 @@ import {
     CHANGE_JOURNAL_LABELS as L,
 } from './changeJournalLabels';
 import JournalEntryDetailModal from './JournalEntryDetailModal.vue';
+import { withEntityOptions } from '../../api/entityFilters';
 import { JOURNAL_DEFAULT_SORT, NO_JOURNAL_OPTIONS, buildJournalColumns } from './journalTabFilter';
 
 // The change journal of one entity (the customer card tab). Requires ReadChangeJournal on the server,
@@ -56,11 +57,12 @@ const adminName = (id: string): string | null =>
     props.managers.find(m => m.id === id)?.name ?? null;
 
 const columns = computed(() =>
-    buildJournalColumns({
-        actions: Object.entries(ACTION_LABELS).map(([value, label]) => ({ value, label })),
-        actors: Object.entries(ACTOR_TYPE_LABELS).map(([value, label]) => ({ value, label })),
-        administrators: props.managers.map(m => ({ value: m.id, label: m.name })),
-    }),
+    withEntityOptions(
+        buildJournalColumns({
+            actions: Object.entries(ACTION_LABELS).map(([value, label]) => ({ value, label })),
+            actors: Object.entries(ACTOR_TYPE_LABELS).map(([value, label]) => ({ value, label })),
+        }),
+    ),
 );
 const ownerKey = authStore.administrator?.id ?? 'anonymous';
 const { tableState, captureView, applyView, openedWithLink } = useCardTabTable({

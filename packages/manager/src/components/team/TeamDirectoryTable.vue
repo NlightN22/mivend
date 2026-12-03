@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, watch } from 'vue';
-import { entityFilter } from '../../api/entityFilters';
+import { entityFilter, withEntityOptions } from '../../api/entityFilters';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
 import {
@@ -22,7 +22,6 @@ import {
     TEAM_FILTER_COLUMNS,
     TEAM_STATUS_BADGE_VARIANT,
     type BranchOption,
-    type DepartmentOption,
     type TeamDirectoryMember,
     type TeamFilters,
     type TeamMemberStatus,
@@ -37,7 +36,6 @@ const canOpenCards = useAuthStore().hasPermission('ReadManagerCard');
 // server filter, hence no filter UI.
 const props = defineProps<{
     members: TeamDirectoryMember[];
-    departments: DepartmentOption[];
     branches: BranchOption[];
     roleOptions: { value: string; label: string }[];
     loading: boolean;
@@ -56,63 +54,61 @@ const emit = defineEmits<{
     'manage-users': [];
 }>();
 
-const ALL_COLUMNS = computed<AdvancedDataTableColumn[]>(() => [
-    {
-        field: 'name',
-        header: t('team.columns.name'),
-        width: 200,
-        required: true,
-        filterConfig: { type: 'text', placeholder: t('team.filters.name') },
-        mobile: { primary: true },
-    },
-    {
-        field: 'department',
-        header: t('team.columns.department'),
-        width: 200,
-        filterConfig: { type: 'none' },
-        ...entityFilter('department', {
-            options: props.departments.map(d => ({ value: d.erpId, label: d.name })),
-        }),
-    },
-    {
-        field: 'position',
-        header: t('team.columns.position'),
-        width: 180,
-        filterConfig: { type: 'none' },
-    },
-    {
-        field: 'branch',
-        header: t('team.columns.branch'),
-        width: 160,
-        filterConfig: { type: 'none' },
-        ...entityFilter('branch', {
-            options: props.branches.map(b => ({ value: b.id, label: b.name })),
-        }),
-    },
-    {
-        field: 'roles',
-        header: t('team.columns.roles'),
-        width: 200,
-        filterConfig: { type: 'none' },
-        filterType: 'select',
-        filterOptions: props.roleOptions,
-        filterOperators: ['in', 'notIn'],
-        filterNullable: true,
-    },
-    {
-        field: 'erpId',
-        header: t('team.columns.erpId'),
-        width: 140,
-        filterConfig: { type: 'none' },
-    },
-    {
-        field: 'status',
-        header: t('team.columns.status'),
-        width: 130,
-        filterConfig: { type: 'none' },
-        mobile: { badge: true },
-    },
-]);
+const ALL_COLUMNS = computed<AdvancedDataTableColumn[]>(() =>
+    withEntityOptions([
+        {
+            field: 'name',
+            header: t('team.columns.name'),
+            width: 200,
+            required: true,
+            filterConfig: { type: 'text', placeholder: t('team.filters.name') },
+            mobile: { primary: true },
+        },
+        {
+            field: 'department',
+            header: t('team.columns.department'),
+            width: 200,
+            filterConfig: { type: 'none' },
+            ...entityFilter('department'),
+        },
+        {
+            field: 'position',
+            header: t('team.columns.position'),
+            width: 180,
+            filterConfig: { type: 'none' },
+        },
+        {
+            field: 'branch',
+            header: t('team.columns.branch'),
+            width: 160,
+            filterConfig: { type: 'none' },
+            ...entityFilter('branch'),
+        },
+        {
+            field: 'roles',
+            header: t('team.columns.roles'),
+            width: 200,
+            filterConfig: { type: 'none' },
+            filterType: 'select',
+            filterOptions: props.roleOptions,
+            filterOperators: ['in', 'notIn'],
+            filterNullable: true,
+        },
+        {
+            field: 'erpId',
+            header: t('team.columns.erpId'),
+            width: 140,
+            filterConfig: { type: 'none' },
+        },
+        {
+            field: 'status',
+            header: t('team.columns.status'),
+            width: 130,
+            filterConfig: { type: 'none' },
+            mobile: { badge: true },
+        },
+    ]),
+);
 
 interface TeamFilterState {
     [key: string]: unknown;

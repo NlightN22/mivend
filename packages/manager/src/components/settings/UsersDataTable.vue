@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type {
-    FilterCondition,
-    FilterOption,
-} from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
-import { entityColumn, entityFilter } from '../../api/entityFilters';
+import type { FilterCondition } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
+import {
+    entityColumn,
+    entityFilter,
+    withEntityColumnOptions,
+    withEntityOptions,
+} from '../../api/entityFilters';
 import { useRoleLabels } from '../../composables/useRoleLabels';
 import {
     MvButton,
@@ -31,8 +33,6 @@ const props = defineProps<{
     page: number;
     pageSize: number;
     conditions: FilterCondition[];
-    departmentOptions: FilterOption[];
-    branchOptions: FilterOption[];
     searchFilter: string;
     roles: RoleSummary[];
     savingRoleId: string | null;
@@ -49,78 +49,77 @@ const emit = defineEmits<{
     'resend-password-reset': [user: PortalUser];
 }>();
 
-const ALL_COLUMNS = computed<AdvancedDataTableColumn[]>(() => [
-    {
-        field: 'name',
-        header: t('settingsAccess.users.columns.name'),
-        width: 200,
-        priority: 10,
-        minWidth: 140,
-        filterConfig: { type: 'none' },
-        mobile: { primary: true },
-    },
-    {
-        field: 'emailAddress',
-        header: t('settingsAccess.users.columns.email'),
-        width: 220,
-        priority: 10,
-        minWidth: 180,
-        required: true,
-        filterConfig: { type: 'text', placeholder: t('settingsAccess.users.filters.email') },
-    },
-    {
-        field: 'department',
-        header: t('settingsAccess.users.columns.department'),
-        width: 160,
-        priority: 5,
-        minWidth: 110,
-        filterConfig: { type: 'none' },
-        ...entityFilter('department', {
-            options: props.departmentOptions,
-            serverField: 'departmentId',
-        }),
-    },
-    {
-        field: 'role',
-        header: t('settingsAccess.users.columns.role'),
-        width: 190,
-        priority: 9,
-        minWidth: 150,
-        filterConfig: { type: 'none' },
-    },
-    {
-        field: 'status',
-        header: t('settingsAccess.users.columns.status'),
-        width: 130,
-        priority: 9,
-        minWidth: 120,
-        filterConfig: { type: 'none' },
-        filterType: 'select',
-        filterOptions: [
-            { value: 'active', label: t('settingsAccess.users.status.active') },
-            { value: 'inactive', label: t('settingsAccess.users.status.inactive') },
-        ],
-        filterOperators: ['in', 'notIn'],
-        mobile: { badge: true },
-    },
-    {
-        field: 'active',
-        header: t('settingsAccess.users.columns.active'),
-        width: 90,
-        priority: 6,
-        minWidth: 90,
-        filterConfig: { type: 'none' },
-    },
-    {
-        field: 'actions',
-        header: '',
-        width: 170,
-        priority: 10,
-        minWidth: 150,
-        required: true,
-        filterConfig: { type: 'none' },
-    },
-]);
+const ALL_COLUMNS = computed<AdvancedDataTableColumn[]>(() =>
+    withEntityOptions([
+        {
+            field: 'name',
+            header: t('settingsAccess.users.columns.name'),
+            width: 200,
+            priority: 10,
+            minWidth: 140,
+            filterConfig: { type: 'none' },
+            mobile: { primary: true },
+        },
+        {
+            field: 'emailAddress',
+            header: t('settingsAccess.users.columns.email'),
+            width: 220,
+            priority: 10,
+            minWidth: 180,
+            required: true,
+            filterConfig: { type: 'text', placeholder: t('settingsAccess.users.filters.email') },
+        },
+        {
+            field: 'department',
+            header: t('settingsAccess.users.columns.department'),
+            width: 160,
+            priority: 5,
+            minWidth: 110,
+            filterConfig: { type: 'none' },
+            ...entityFilter('department', { serverField: 'departmentId' }),
+        },
+        {
+            field: 'role',
+            header: t('settingsAccess.users.columns.role'),
+            width: 190,
+            priority: 9,
+            minWidth: 150,
+            filterConfig: { type: 'none' },
+        },
+        {
+            field: 'status',
+            header: t('settingsAccess.users.columns.status'),
+            width: 130,
+            priority: 9,
+            minWidth: 120,
+            filterConfig: { type: 'none' },
+            filterType: 'select',
+            filterOptions: [
+                { value: 'active', label: t('settingsAccess.users.status.active') },
+                { value: 'inactive', label: t('settingsAccess.users.status.inactive') },
+            ],
+            filterOperators: ['in', 'notIn'],
+            mobile: { badge: true },
+        },
+        {
+            field: 'active',
+            header: t('settingsAccess.users.columns.active'),
+            width: 90,
+            priority: 6,
+            minWidth: 90,
+            filterConfig: { type: 'none' },
+        },
+        {
+            field: 'actions',
+            header: '',
+            width: 170,
+            priority: 10,
+            minWidth: 150,
+            required: true,
+            filterConfig: { type: 'none' },
+        },
+    ]),
+);
 
 interface UserFilterState {
     [key: string]: unknown;
@@ -129,9 +128,9 @@ interface UserFilterState {
 const BLANK_FILTERS: UserFilterState = { emailAddress: '' };
 
 // The branch has no column of its own: the rows do not show it.
-const extraFilterColumns = computed(() => [
-    entityColumn('branch', { options: props.branchOptions, serverField: 'branchId' }),
-]);
+const extraFilterColumns = computed(() =>
+    withEntityColumnOptions([entityColumn('branch', { serverField: 'branchId' })]),
+);
 
 function onConditions(next: FilterCondition[]): void {
     emit('update:filters', { conditions: next, search: tableState.value.filters.emailAddress });

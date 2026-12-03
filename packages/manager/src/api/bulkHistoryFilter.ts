@@ -46,7 +46,7 @@ export const HISTORY_FILTER_COLUMNS: FilterColumn[] = [
         operators: ['in', 'notIn'],
         serverField: 'status',
     },
-    entityColumn('orderManager', { key: 'createdBy', options: [], nullable: false }),
+    entityColumn('administrator', { key: 'createdBy', nullable: false }),
 ];
 
 function nextDay(date: string): string {

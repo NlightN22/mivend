@@ -20,8 +20,8 @@ import { ERP_DOCUMENTS_URL_DEFAULTS } from '../../composables/erpDocumentsListUr
 import type { TableViewState } from '../../composables/tableViewState';
 import TableViewsMenu from '../TableViewsMenu.vue';
 import { erpDocumentColumns, ERP_DOCUMENT_DEFAULT_HIDDEN } from './erpDocumentsColumns';
+import { withEntityColumnOptions, withEntityOptions } from '../../api/entityFilters';
 import { documentExtraFilterColumns } from '../../api/documentFilterExtras';
-import { useBranchFilterOptions } from '../../composables/useBranchFilterOptions';
 import { sortFromState, sortToState } from './erpDocumentsSort';
 import type { ErpDocumentTableRow } from './erpDocumentsRows';
 
@@ -50,9 +50,9 @@ const emit = defineEmits<{
 }>();
 
 const COLUMNS = erpDocumentColumns(props.kind);
-const branchOptions = useBranchFilterOptions();
+const columns = computed(() => withEntityOptions(COLUMNS));
 const extraFilterColumns = computed(() =>
-    documentExtraFilterColumns({ branches: branchOptions.value, organizations: [] }, false),
+    withEntityColumnOptions(documentExtraFilterColumns(false)),
 );
 
 const { state: tableState } = useDataTableState<{ [key: string]: unknown; search: string }>(
@@ -138,7 +138,7 @@ function applyView(state: TableViewState): void {
 <template>
     <MvAdvancedDataTable
         v-model:table-state="tableState"
-        :columns="COLUMNS"
+        :columns="columns"
         :extra-filter-columns="extraFilterColumns"
         :rows="rows"
         :loading="loading"

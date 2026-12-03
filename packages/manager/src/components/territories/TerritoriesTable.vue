@@ -22,8 +22,8 @@ import { TERRITORY_STATUS_VARIANT, territoryStatusKey } from '../../api/territor
 import type { TerritoriesListState, TerritoriesSort } from '../../composables/useTerritoriesList';
 import { sortFromState, sortToState } from '../../composables/useCardTabTable';
 import { useDepartmentFilterOptions } from '../../composables/useDepartmentFilterOptions';
-import { useSalesChannelFilterOptions } from '../../composables/useSalesChannelFilterOptions';
-import { useTerritoryFilterPeople } from '../../composables/useTerritoryFilterPeople';
+import { useManagerFilterOptions } from '../../composables/useManagerFilterOptions';
+import { withEntityOptions } from '../../api/entityFilters';
 import type { TableViewState } from '../../composables/tableViewState';
 import TableViewsMenu from '../TableViewsMenu.vue';
 import { buildTerritoryColumns } from './territoriesColumns';
@@ -37,21 +37,7 @@ const authStore = useAuthStore();
 const baseColumns = buildTerritoryColumns();
 const defaultSort: TerritoriesSort = { field: 'name', dir: 'ASC' };
 const departmentOptions = useDepartmentFilterOptions();
-const people = useTerritoryFilterPeople();
-const channelOptions = useSalesChannelFilterOptions();
-const columns = computed(() =>
-    baseColumns.map(column =>
-        column.field === 'department'
-            ? { ...column, filterOptions: departmentOptions.value }
-            : column.field === 'salesChannel'
-              ? { ...column, filterOptions: channelOptions.value }
-              : column.field === 'head'
-                ? { ...column, filterOptions: people.value.heads }
-                : column.field === 'assignee'
-                  ? { ...column, filterOptions: people.value.assignees }
-                  : column,
-    ),
-);
+const columns = computed(() => withEntityOptions(baseColumns));
 
 const { state: tableState } = useDataTableState<{ [key: string]: unknown; search: string }>(
     `territories-list-v1:${props.administratorId}`,
@@ -100,6 +86,7 @@ watch(
     },
 );
 
+const managerOptions = useManagerFilterOptions();
 const departmentName = (erpId: string): string =>
     departmentOptions.value.find(o => o.value === erpId)?.label ?? erpId;
 const personName = (id: string | null, name: string | null): string => (id ? name || `#${id}` : '');

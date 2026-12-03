@@ -54,11 +54,7 @@ export function buildTerritoryColumns(): AdvancedDataTableColumn[] {
             minWidth: 160,
             priority: 8,
             filterConfig: NOT_FILTERED,
-            ...entityFilter('department', {
-                options: [],
-                serverField: 'departmentErpId',
-                nullable: false,
-            }),
+            ...entityFilter('department', { serverField: 'departmentErpId', nullable: false }),
         },
         {
             field: 'salesChannel',
@@ -68,11 +64,7 @@ export function buildTerritoryColumns(): AdvancedDataTableColumn[] {
             minWidth: 130,
             priority: 6,
             filterConfig: NOT_FILTERED,
-            ...entityFilter('salesChannel', {
-                options: [],
-                serverField: 'channelId',
-                nullable: false,
-            }),
+            ...entityFilter('salesChannel', { serverField: 'channelId', nullable: false }),
         },
         {
             field: 'status',
@@ -94,11 +86,7 @@ export function buildTerritoryColumns(): AdvancedDataTableColumn[] {
             minWidth: 160,
             priority: 6,
             filterConfig: NOT_FILTERED,
-            ...entityFilter('customerManager', {
-                options: [],
-                serverField: 'headId',
-                nullable: false,
-            }),
+            ...entityFilter('territoryHead', { nullable: false }),
         },
         {
             field: 'assignee',
@@ -107,11 +95,7 @@ export function buildTerritoryColumns(): AdvancedDataTableColumn[] {
             minWidth: 160,
             priority: 5,
             filterConfig: NOT_FILTERED,
-            ...entityFilter('customerManager', {
-                options: [],
-                serverField: 'assigneeId',
-                nullable: false,
-            }),
+            ...entityFilter('territoryAssignee', { nullable: false }),
         },
         {
             field: 'members',

@@ -10,12 +10,10 @@ import {
     DEFAULT_TEAM_FILTERS,
     TEAM_STATUS_BADGE_VARIANT,
     fetchBranchOptions,
-    fetchDepartments,
     fetchTeamDirectoryPage,
     fetchTeamViewCounts,
     fetchRoleFilterOptions,
     type BranchOption,
-    type DepartmentOption,
     type TeamDirectoryMember,
     type TeamViewCounts,
 } from '../../api/team';
@@ -29,7 +27,6 @@ const page = ref(1);
 const pageSize = ref(20);
 const members = ref<TeamDirectoryMember[]>([]);
 const totalItems = ref(0);
-const departments = ref<DepartmentOption[]>([]);
 const branches = ref<BranchOption[]>([]);
 const roleOptions = ref<{ value: string; label: string }[]>([]);
 const error = ref('');
@@ -106,10 +103,7 @@ watch(
 onMounted(async () => {
     void refresh();
     try {
-        [departments.value, branches.value] = await Promise.all([
-            fetchDepartments(),
-            fetchBranchOptions(),
-        ]);
+        branches.value = await fetchBranchOptions();
         roleOptions.value = await fetchRoleFilterOptions().catch(() => []);
     } catch (e) {
         error.value = e instanceof Error ? e.message : t('team.errors.loadOptionsFailed');
@@ -128,7 +122,6 @@ onMounted(async () => {
 
         <TeamDirectoryTable
             :members="members"
-            :departments="departments"
             :branches="branches"
             :role-options="roleOptions"
             :loading="loading"

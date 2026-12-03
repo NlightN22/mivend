@@ -328,7 +328,7 @@ needs.
 - Do not write multi-line docstrings or comment blocks.
 - **Do not hardcode business enums or type lists in code.** Use database entities instead.
 - **Do not omit `"license": "GPL-3.0-or-later"` from any `package.json`.**
-- **Do not write a bespoke list filter engine or filter UI.** Every server list that filters or sorts uses the shared list filter engine (`packages/shared/src/list-filter-engine.ts`, extended there when it lacks a feature) and the standard filter builder in the portal; a second engine is a defect.
+- **Do not write a bespoke list filter engine or filter UI.** Every server list that filters or sorts uses the shared list filter engine (`packages/shared/src/list-filter-engine.ts`, extended there when it lacks a feature) and the standard filter builder in the portal; a second engine is a defect. Entity-valued filters (customer, group, manager, branch, ...) come only from the registry in `packages/manager/src/api/entityFilterRegistry.ts`, never from a list or suggest of the call site; see the `entity-filters` skill.
 - **Do not load a property (facet) directory with its values.** Names and values are two bounded server searches: use the shared
   facet value picker (`packages/manager/src/components/pickers/FacetValuePicker.vue`); a guard test refuses nested values.
 - **Do not add to `eslint-rules/lint-exceptions.json` or silence a checked lint rule on your own.** Exceptions need the owner's agreement in the chat; see the `lint-warnings` skill.

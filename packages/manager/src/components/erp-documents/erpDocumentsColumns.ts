@@ -1,7 +1,6 @@
 import type { AdvancedDataTableColumn } from '@mivend/ui-kit';
-import { customerGroupSuggest, customerSuggest } from '../../api/customersSuggest';
-import { erpDocumentSuggest } from '../../api/erpDocumentsSuggest';
 import { tr } from '../../utils/lazyLabels';
+import { erpDocumentSuggest } from '../../api/erpDocumentsSuggest';
 import type { ErpDocumentKind } from '../../api/erpDocumentKinds';
 import { entityFilter } from '../../api/entityFilters';
 
@@ -50,10 +49,7 @@ export const ERP_DOCUMENT_COLUMNS: AdvancedDataTableColumn[] = [
         priority: 9,
         minWidth: 150,
         filterConfig: NOT_FILTERED,
-        ...entityFilter('customer', {
-            lookup: customerSuggest('shortName'),
-            groupsLookup: customerGroupSuggest(),
-        }),
+        ...entityFilter('customer'),
     },
     {
         field: 'order',
@@ -103,7 +99,7 @@ export const ERP_DOCUMENT_COLUMNS: AdvancedDataTableColumn[] = [
         priority: 2,
         minWidth: 150,
         filterConfig: NOT_FILTERED,
-        ...entityFilter('organization', { lookup: erpDocumentSuggest('organization') }),
+        ...entityFilter('organizationByName'),
         mobile: { hidden: true },
     },
     {

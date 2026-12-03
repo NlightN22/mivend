@@ -82,7 +82,6 @@ function clearFilters(): void {
         :filters="list.filters.value"
         :sort="list.sort.value"
         :type-options="list.typeOptions.value"
-        :organization-options="list.organizationOptions.value"
         :nested="Boolean(props.counterpartyId)"
         :url-prefix="props.urlPrefix"
         :administrator-id="authStore.administrator?.id ?? 'anonymous'"

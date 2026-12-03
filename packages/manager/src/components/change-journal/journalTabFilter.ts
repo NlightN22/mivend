@@ -3,6 +3,7 @@ import type { FilterCondition } from '@mivend/ui-kit/src/components/MvFilterBuil
 import type { FilterOption } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterBuilderTypes';
 import type { ChangeJournalFilter } from '../../api/changeJournal';
 import { dateConditionRange, listConditionValues } from '../../utils/dateConditionRange';
+import { entityFilter } from '../../api/entityFilters';
 import { tr } from '../../utils/lazyLabels';
 
 const NOT_FILTERED = { type: 'none' } as const;
@@ -11,13 +12,11 @@ const col = (field: string): string => tr(`changeJournal.tab.columns.${field}`);
 export interface JournalColumnOptions {
     actions: FilterOption[];
     actors: FilterOption[];
-    administrators: FilterOption[];
 }
 
 export const NO_JOURNAL_OPTIONS: JournalColumnOptions = {
     actions: [],
     actors: [],
-    administrators: [],
 };
 export const JOURNAL_DEFAULT_SORT = { field: 'occurredAt', dir: 'DESC' } as const;
 
@@ -76,10 +75,7 @@ export function buildJournalColumns(options: JournalColumnOptions): AdvancedData
             priority: 3,
             minWidth: 140,
             filterConfig: NOT_FILTERED,
-            filterType: 'select',
-            filterOptions: options.administrators,
-            filterOperators: ['in', 'notIn'],
-            filterNullable: true,
+            ...entityFilter('administrator'),
             mobile: { hidden: true },
         },
         {

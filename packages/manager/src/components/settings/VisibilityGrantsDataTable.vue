@@ -2,11 +2,8 @@
 import { formatDate } from '../../i18n/format';
 import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import type {
-    FilterCondition,
-    FilterOption,
-} from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
-import { entityFilter } from '../../api/entityFilters';
+import type { FilterCondition } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
+import { entityFilter, withEntityOptions } from '../../api/entityFilters';
 import {
     MvAdvancedDataTable,
     MvButton,
@@ -39,7 +36,6 @@ const props = defineProps<{
     page: number;
     pageSize: number;
     conditions: FilterCondition[];
-    administratorOptions: FilterOption[];
     searchFilter: string;
     administratorId: string;
 }>();
@@ -50,68 +46,67 @@ const emit = defineEmits<{
     revoke: [grant: VisibilityGrantRow, reason: string];
 }>();
 
-const ALL_COLUMNS = computed<AdvancedDataTableColumn[]>(() => [
-    {
-        field: 'granteeName',
-        header: t('settingsAccess.grants.columns.grantee'),
-        width: 200,
-        required: true,
-        filterConfig: { type: 'text', placeholder: t('settingsAccess.grants.filters.grantee') },
-        ...entityFilter('orderManager', { options: props.administratorOptions, nullable: false }),
-        mobile: { primary: true },
-    },
-    {
-        field: 'createdAt',
-        header: t('settingsAccess.grants.columns.created'),
-        width: 130,
-        filterConfig: { type: 'none' },
-    },
-    {
-        field: 'managerName',
-        header: t('settingsAccess.grants.columns.manager'),
-        width: 200,
-        filterConfig: { type: 'none' },
-        ...entityFilter('customerManager', {
-            options: props.administratorOptions,
-            nullable: false,
-        }),
-    },
-    {
-        field: 'period',
-        header: t('settingsAccess.grants.columns.period'),
-        width: 190,
-        filterConfig: { type: 'none' },
-    },
-    {
-        field: 'status',
-        header: t('settingsAccess.grants.columns.status'),
-        width: 120,
-        filterConfig: { type: 'none' },
-        filterType: 'select',
-        filterOptions: VISIBILITY_STATUSES.map(value => ({ value, label: statusLabel(value) })),
-        filterOperators: ['in', 'notIn'],
-        mobile: { badge: true },
-    },
-    {
-        field: 'reason',
-        header: t('settingsAccess.grants.columns.reason'),
-        width: 240,
-        filterConfig: { type: 'none' },
-    },
-    {
-        field: 'grantedByName',
-        header: t('settingsAccess.grants.columns.grantedBy'),
-        width: 170,
-        filterConfig: { type: 'none' },
-    },
-    {
-        field: 'actions',
-        header: '',
-        width: 110,
-        filterConfig: { type: 'none' },
-        mobile: { hidden: false },
-    },
-]);
+const ALL_COLUMNS = computed<AdvancedDataTableColumn[]>(() =>
+    withEntityOptions([
+        {
+            field: 'granteeName',
+            header: t('settingsAccess.grants.columns.grantee'),
+            width: 200,
+            required: true,
+            filterConfig: { type: 'text', placeholder: t('settingsAccess.grants.filters.grantee') },
+            ...entityFilter('administrator', { nullable: false }),
+            mobile: { primary: true },
+        },
+        {
+            field: 'createdAt',
+            header: t('settingsAccess.grants.columns.created'),
+            width: 130,
+            filterConfig: { type: 'none' },
+        },
+        {
+            field: 'managerName',
+            header: t('settingsAccess.grants.columns.manager'),
+            width: 200,
+            filterConfig: { type: 'none' },
+            ...entityFilter('administrator', { nullable: false }),
+        },
+        {
+            field: 'period',
+            header: t('settingsAccess.grants.columns.period'),
+            width: 190,
+            filterConfig: { type: 'none' },
+        },
+        {
+            field: 'status',
+            header: t('settingsAccess.grants.columns.status'),
+            width: 120,
+            filterConfig: { type: 'none' },
+            filterType: 'select',
+            filterOptions: VISIBILITY_STATUSES.map(value => ({ value, label: statusLabel(value) })),
+            filterOperators: ['in', 'notIn'],
+            mobile: { badge: true },
+        },
+        {
+            field: 'reason',
+            header: t('settingsAccess.grants.columns.reason'),
+            width: 240,
+            filterConfig: { type: 'none' },
+        },
+        {
+            field: 'grantedByName',
+            header: t('settingsAccess.grants.columns.grantedBy'),
+            width: 170,
+            filterConfig: { type: 'none' },
+        },
+        {
+            field: 'actions',
+            header: '',
+            width: 110,
+            filterConfig: { type: 'none' },
+            mobile: { hidden: false },
+        },
+    ]),
+);
 
 interface Filters {
     [key: string]: unknown;

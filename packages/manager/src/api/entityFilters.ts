@@ -9,37 +9,61 @@ import type { AdvancedDataTableColumn } from '@mivend/ui-kit';
 import { i18n } from '../i18n';
 import { ENTITY_FILTERS, type EntityKey } from './entityFilterRegistry';
 
-export interface EntityFilterSource {
-    // Server lookup (reference picker) or a local list (select picker); the list owns its data source.
-    lookup?: FilterSuggest;
-    options?: FilterOption[];
+// A table filter takes no list or suggest of its own: the registry owns the source of every entity.
+export interface EntityFilterOptions {
+    // The list's own name of the server field when it differs from the registry's canonical one.
     serverField?: string;
-    groupsLookup?: FilterSuggest;
-    // The lookup returns `id:name` tokens for every operator (the filter is by id, people read the name).
-    tokenValues?: boolean;
     // A key of the `ui` messages for the null member; it implies a nullable column.
     nullableLabelKey?: string;
     // The list cannot express "Not specified" for this column.
     nullable?: false;
 }
 
-export interface EntityColumnOptions extends EntityFilterSource {
-    key?: string;
-    label?: string;
+export interface EnumEntityOptions extends EntityFilterOptions {
+    options?: FilterOption[];
 }
 
-export type EntityTableFilter = Pick<
-    AdvancedDataTableColumn,
-    | 'filterType'
-    | 'filterOperators'
-    | 'filterSuggest'
-    | 'filterGroupSuggest'
-    | 'filterTokenValues'
-    | 'filterOptions'
-    | 'filterField'
-    | 'filterNullable'
-    | 'filterNullableLabelKey'
->;
+// The analytics reports resolve typed names inside the viewer's scope, so they bring their own lookup.
+export interface ReportLookup {
+    lookup: FilterSuggest;
+    groupsLookup?: FilterSuggest;
+}
+
+export interface EntityColumnOptions extends EnumEntityOptions {
+    key?: string;
+    label?: string;
+    report?: ReportLookup;
+}
+
+export type EnumEntity = 'orderStatus';
+export type ReportEntity = 'product' | 'manufacturer' | 'warehouse';
+export type TableEntity = Exclude<EntityKey, ReportEntity>;
+export type ColumnEntity = Exclude<EntityKey, 'customerGroup'>;
+type OptionsOf<E extends EntityKey> = E extends EnumEntity
+    ? EnumEntityOptions
+    : EntityFilterOptions;
+
+export const ENTITY_TAG: unique symbol = Symbol('entity');
+
+export interface EntityTagged {
+    [ENTITY_TAG]?: EntityKey;
+}
+
+export type EntityTableFilter = EntityTagged &
+    Pick<
+        AdvancedDataTableColumn,
+        | 'filterType'
+        | 'filterOperators'
+        | 'filterSuggest'
+        | 'filterGroupSuggest'
+        | 'filterTokenValues'
+        | 'filterOptions'
+        | 'filterField'
+        | 'filterNullable'
+        | 'filterNullableLabelKey'
+    >;
+
+export type EntityBuilderColumn = FilterColumn & EntityTagged;
 
 export function entityOperators(entity: EntityKey, hasGroups = false): FilterOperator[] {
     const spec = ENTITY_FILTERS[entity];
@@ -51,52 +75,102 @@ export function entityOperators(entity: EntityKey, hasGroups = false): FilterOpe
     return operators;
 }
 
-const isNullable = (entity: EntityKey, source: EntityFilterSource): boolean =>
-    Boolean(source.nullableLabelKey) ||
-    (ENTITY_FILTERS[entity].nullable && source.nullable !== false);
+const isNullable = (entity: EntityKey, o: EntityFilterOptions): boolean =>
+    Boolean(o.nullableLabelKey) || (ENTITY_FILTERS[entity].nullable && o.nullable !== false);
 
 // Filter props a table column spreads in; the column keeps its own field, header and sort.
-export function entityFilter(entity: EntityKey, source: EntityFilterSource): EntityTableFilter {
+export function entityFilter<E extends TableEntity>(
+    entity: E,
+    ...[o = {}]: [OptionsOf<E>?]
+): EntityTableFilter {
+    const spec = ENTITY_FILTERS[entity];
+    const { source } = spec;
+    const common = {
+        [ENTITY_TAG]: entity,
+        filterField: o.serverField ?? (entity === 'customerGroup' ? spec.serverField : undefined),
+        filterNullable: isNullable(entity, o) || undefined,
+        filterNullableLabelKey: o.nullableLabelKey,
+    };
+    if (source.kind !== 'lookup') {
+        const list = (o as EnumEntityOptions).options;
+        return {
+            ...common,
+            filterType: 'select',
+            filterOperators: entityOperators(entity),
+            filterOptions: list ?? [],
+        };
+    }
     return {
-        filterType: source.lookup ? 'reference' : 'select',
-        filterOperators: entityOperators(entity, Boolean(source.groupsLookup)),
-        filterSuggest: source.lookup,
-        filterGroupSuggest: source.lookup ? source.groupsLookup : undefined,
-        filterTokenValues: source.lookup ? source.tokenValues : undefined,
-        filterOptions: source.lookup ? undefined : (source.options ?? []),
-        filterField: source.serverField,
-        filterNullable: isNullable(entity, source) || undefined,
-        filterNullableLabelKey: source.nullableLabelKey,
+        ...common,
+        filterType: 'reference',
+        filterOperators:
+            entity === 'customerGroup'
+                ? ['inGroup', 'notInGroup']
+                : entityOperators(entity, Boolean(source.groupsLookup)),
+        filterSuggest: source.lookup(),
+        filterGroupSuggest: source.groupsLookup?.(),
+        filterTokenValues: source.tokenValues,
     };
 }
 
-// A builder column (analytics adapters) built from the same declaration as the table columns.
-export function entityColumn(entity: EntityKey, source: EntityColumnOptions): FilterColumn {
+// A builder column (analytics, URL restore) built from the same registry entry as the table columns.
+export function entityColumn(
+    entity: ColumnEntity,
+    o: EntityColumnOptions = {},
+): EntityBuilderColumn {
     const spec = ENTITY_FILTERS[entity];
-    const key = source.key ?? entity;
-    const label = source.label ?? i18n.global.t(spec.labelKey);
-    if (source.lookup) {
-        return referenceColumn({
-            key,
-            label,
-            lookup: source.lookup,
-            serverField: source.serverField,
-            contains: false,
-            nullable: isNullable(entity, source) || undefined,
-            exclude: spec.exclude,
-            tokenValues: source.tokenValues,
-            groups:
-                spec.groups && source.groupsLookup ? { lookup: source.groupsLookup } : undefined,
-        });
+    const { source } = spec;
+    const key = o.key ?? entity;
+    const label = o.label ?? i18n.global.t(spec.labelKey);
+    const nullable = isNullable(entity, o) || undefined;
+    const lookup = o.report?.lookup ?? (source.kind === 'lookup' ? source.lookup() : undefined);
+    if (lookup) {
+        const groupsLookup = o.report
+            ? o.report.groupsLookup
+            : source.kind === 'lookup'
+              ? source.groupsLookup?.()
+              : undefined;
+        return {
+            ...referenceColumn({
+                key,
+                label,
+                lookup,
+                serverField: o.serverField,
+                contains: false,
+                nullable,
+                exclude: spec.exclude,
+                tokenValues: source.kind === 'lookup' ? source.tokenValues : undefined,
+                groups: spec.groups && groupsLookup ? { lookup: groupsLookup } : undefined,
+            }),
+            [ENTITY_TAG]: entity,
+        };
     }
     return {
         key,
         label,
         type: 'select',
         operators: entityOperators(entity),
-        options: source.options ?? [],
-        serverField: source.serverField,
-        nullable: isNullable(entity, source) || undefined,
-        nullableLabelKey: source.nullableLabelKey,
+        options: o.options ?? [],
+        serverField: o.serverField,
+        nullable,
+        nullableLabelKey: o.nullableLabelKey,
+        [ENTITY_TAG]: entity,
     };
+}
+
+// Fills the shared option lists of the tagged columns; call it inside the computed that builds the table columns.
+export function withEntityOptions<T extends AdvancedDataTableColumn & EntityTagged>(
+    columns: T[],
+): T[] {
+    return columns.map(c => {
+        const source = c[ENTITY_TAG] ? ENTITY_FILTERS[c[ENTITY_TAG]].source : undefined;
+        return source?.kind === 'options' ? { ...c, filterOptions: source.options().value } : c;
+    });
+}
+
+export function withEntityColumnOptions<T extends EntityBuilderColumn>(columns: T[]): T[] {
+    return columns.map(c => {
+        const source = c[ENTITY_TAG] ? ENTITY_FILTERS[c[ENTITY_TAG]].source : undefined;
+        return source?.kind === 'options' ? { ...c, options: source.options().value } : c;
+    });
 }

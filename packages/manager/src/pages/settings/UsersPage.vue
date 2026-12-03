@@ -11,7 +11,6 @@ import {
 import type { FilterColumn } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterBuilderTypes';
 import { entityColumn } from '../../api/entityFilters';
 import { conditionsToPortalUserLists, USERS_FILTER_COLUMNS } from '../../api/usersFilter';
-import { useBranchFilterOptions } from '../../composables/useBranchFilterOptions';
 import { listConditionValues } from '../../utils/dateConditionRange';
 import { useAuthStore } from '../../stores/auth';
 import UsersDataTable from '../../components/settings/UsersDataTable.vue';
@@ -40,7 +39,7 @@ const authStore = useAuthStore();
 type ViewKey = 'users' | 'pending';
 const PENDING_FILTER_COLUMNS: FilterColumn[] = [
     { key: 'position', label: 'position', type: 'select', serverField: 'positionErpId' },
-    entityColumn('department', { options: [], serverField: 'departmentId' }),
+    entityColumn('department', { serverField: 'departmentId' }),
 ];
 const view = ref<ViewKey>('users');
 const counts = ref({ users: 0, pending: 0 });
@@ -53,10 +52,6 @@ const viewChips = computed<FilterChip[]>(() => [
 ]);
 
 const departments = ref<DepartmentOption[]>([]);
-const branchOptions = useBranchFilterOptions();
-const departmentOptions = computed(() =>
-    departments.value.map(d => ({ value: d.erpId, label: d.name })),
-);
 function departmentName(departmentId: string | null): string {
     if (!departmentId) return '—';
     return departments.value.find(d => d.erpId === departmentId)?.name ?? departmentId;
@@ -299,8 +294,6 @@ onMounted(async () => {
             :page="page"
             :page-size="pageSize"
             :conditions="conditions"
-            :department-options="departmentOptions"
-            :branch-options="branchOptions"
             :search-filter="searchFilter"
             :roles="roles"
             :saving-role-id="savingRoleId"
@@ -333,7 +326,6 @@ onMounted(async () => {
             :creating-erp-id="creatingErpId"
             :department-name="departmentName"
             :position-options="positionOptions"
-            :department-options="departmentOptions"
             :roles="roles"
             @update:search="pendingSearchFilter = $event"
             :conditions="pendingConditions"

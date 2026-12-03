@@ -2,12 +2,12 @@ import { toVendureFilter } from '@mivend/ui-kit/src/components/MvFilterBuilder/f
 import type { FilterCondition } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
 import { toFilterColumns } from '@mivend/ui-kit/src/components/MvAdvancedDataTable/advancedDataTableTypes';
 import { ERP_DOCUMENT_COLUMNS } from '../components/erp-documents/erpDocumentsColumns';
-import { documentExtraFilterColumns, NO_EXTRA_OPTIONS } from './documentFilterExtras';
+import { documentExtraFilterColumns } from './documentFilterExtras';
 import type { ErpDocumentFilter } from './generated/graphql';
 
 export const ERP_DOCUMENT_FILTER_COLUMNS = [
     ...toFilterColumns(ERP_DOCUMENT_COLUMNS),
-    ...documentExtraFilterColumns(NO_EXTRA_OPTIONS, false),
+    ...documentExtraFilterColumns(false),
 ];
 
 export function conditionsToErpDocumentFilter(

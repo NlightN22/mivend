@@ -1,5 +1,4 @@
 import type { AdvancedDataTableColumn } from '@mivend/ui-kit';
-import { customerGroupSuggest, customerSuggest } from '../../api/customersSuggest';
 import { powerOfAttorneySuggest } from '../../api/erpDocumentsSuggest';
 import { tr } from '../../utils/lazyLabels';
 import { entityFilter } from '../../api/entityFilters';
@@ -101,10 +100,7 @@ export const POWER_OF_ATTORNEY_COLUMNS: AdvancedDataTableColumn[] = [
         priority: 5,
         minWidth: 150,
         filterConfig: NOT_FILTERED,
-        ...entityFilter('customer', {
-            lookup: customerSuggest('shortName'),
-            groupsLookup: customerGroupSuggest(),
-        }),
+        ...entityFilter('customer'),
     },
     {
         field: 'contract',

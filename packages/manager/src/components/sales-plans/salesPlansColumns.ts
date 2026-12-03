@@ -61,7 +61,7 @@ export const SALES_PLANS_COLUMNS: AdvancedDataTableColumn[] = [
         priority: 8,
         minWidth: 160,
         filterConfig: NOT_FILTERED,
-        ...entityFilter('department', { options: [], serverField: 'departmentErpId' }),
+        ...entityFilter('department', { serverField: 'departmentErpId' }),
     },
     {
         field: 'owner',
@@ -72,11 +72,7 @@ export const SALES_PLANS_COLUMNS: AdvancedDataTableColumn[] = [
         priority: 5,
         minWidth: 140,
         filterConfig: NOT_FILTERED,
-        ...entityFilter('customerManager', {
-            options: [],
-            serverField: 'departmentManagerId',
-            nullable: false,
-        }),
+        ...entityFilter('administrator', { serverField: 'departmentManagerId', nullable: false }),
         mobile: { hidden: true },
     },
     {

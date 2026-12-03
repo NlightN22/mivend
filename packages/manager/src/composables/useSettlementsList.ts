@@ -11,7 +11,6 @@ import {
     type SettlementListItem,
     type SettlementTypeCount,
 } from '../api/settlements';
-import { fetchOrganizations } from '../api/organizations';
 import { conditionsToSettlementsFilter } from '../api/settlementsFilter';
 import { useUrlSearchParam } from './useUrlSearchParam';
 import { useUrlSyncedState } from './useUrlSyncedState';
@@ -36,7 +35,6 @@ export interface SettlementsListState {
     counts: Ref<SettlementTypeCount[] | null>;
     countsLoading: Ref<boolean>;
     typeOptions: Ref<FilterOption[]>;
-    organizationOptions: Ref<FilterOption[]>;
 }
 
 // Search, type, customer, page and page size live in the URL, so a filtered list is a shareable link.
@@ -116,19 +114,6 @@ export function useSettlementsList(fixedCounterpartyId = '', urlPrefix = ''): Se
     };
     watch(counterpartyId, refreshTypeOptions);
 
-    const organizationOptions = ref<FilterOption[]>([]);
-    const refreshOrganizationOptions = (): void => {
-        fetchOrganizations()
-            .then(orgs => {
-                organizationOptions.value = orgs
-                    .map(o => ({ value: o.legalName, label: o.legalName }))
-                    .sort((a, b) => a.label.localeCompare(b.label));
-            })
-            .catch(e => {
-                console.warn('[settlements] could not load organizations:', e);
-            });
-    };
-
     useUrlSearchParam(filters, urlPrefix);
 
     watch([filters, sort, counterpartyId, pageSize], () => {
@@ -155,7 +140,6 @@ export function useSettlementsList(fixedCounterpartyId = '', urlPrefix = ''): Se
         reload();
         refreshCounts();
         refreshTypeOptions();
-        refreshOrganizationOptions();
     });
 
     return {
@@ -172,6 +156,5 @@ export function useSettlementsList(fixedCounterpartyId = '', urlPrefix = ''): Se
         counts,
         countsLoading,
         typeOptions,
-        organizationOptions,
     };
 }

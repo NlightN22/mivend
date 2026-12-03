@@ -7,7 +7,7 @@ import type { CustomerListItem } from '../../api/customers';
 import { AdvancedDataTableColumn } from '@mivend/ui-kit';
 
 const lastOrderColumn = (): AdvancedDataTableColumn | undefined =>
-    buildCustomersColumns({ managers: [] }).find(c => c.field === 'lastOrder');
+    buildCustomersColumns({ managerFilter: true }).find(c => c.field === 'lastOrder');
 
 describe('customers list: last order column', () => {
     it('is a sortable date filter column keyed to lastOrderAt', () => {

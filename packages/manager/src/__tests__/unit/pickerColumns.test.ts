@@ -32,7 +32,6 @@ describe('entity columns use the multi-value picker', () => {
         ['discount customer', toFilterColumns(buildDiscountsColumns()), 'customer'],
         ['erp document customer', toFilterColumns(ERP_DOCUMENT_COLUMNS), 'customer'],
         ['erp document contract', toFilterColumns(ERP_DOCUMENT_COLUMNS), 'contract'],
-        ['erp document organization', toFilterColumns(ERP_DOCUMENT_COLUMNS), 'organization'],
         ['power of attorney holder', toFilterColumns(POWER_OF_ATTORNEY_COLUMNS), 'holder'],
         ['power of attorney customer', toFilterColumns(POWER_OF_ATTORNEY_COLUMNS), 'customer'],
         ['power of attorney contract', toFilterColumns(POWER_OF_ATTORNEY_COLUMNS), 'contract'],

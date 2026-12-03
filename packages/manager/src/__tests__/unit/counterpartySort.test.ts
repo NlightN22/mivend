@@ -9,7 +9,7 @@ import {
 
 // The server sort key is the column's sortField, never the display field: they only coincide for some columns.
 // A key outside CounterpartySortParameter fails GraphQL validation and blanks the whole table.
-const COLUMNS = buildActivationColumns([]);
+const COLUMNS = buildActivationColumns();
 
 describe('activation sort mapping', () => {
     it('maps a column whose field differs from its sortField to the real server key', () => {

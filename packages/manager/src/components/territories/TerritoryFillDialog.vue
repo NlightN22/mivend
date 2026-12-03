@@ -11,8 +11,7 @@ import {
     MvNotice,
 } from '@mivend/ui-kit';
 import { toFilterColumns } from '@mivend/ui-kit/src/components/MvAdvancedDataTable/advancedDataTableTypes';
-import { useBranchFilterOptions } from '../../composables/useBranchFilterOptions';
-import { useCustomerManagerFilterOptions } from '../../composables/useCustomerManagerFilterOptions';
+import { withEntityOptions } from '../../api/entityFilters';
 import { buildCustomersColumns } from '../customers/customersColumns';
 import { useTerritoryFill } from '../../composables/useTerritoryFill';
 
@@ -20,10 +19,8 @@ const props = defineProps<{ territoryId: string }>();
 const emit = defineEmits<{ close: []; filled: [] }>();
 const { t } = useI18n();
 const fill = useTerritoryFill(toRef(props, 'territoryId'));
-const managers = useCustomerManagerFilterOptions();
-const branches = useBranchFilterOptions();
 const columns = computed(() =>
-    toFilterColumns(buildCustomersColumns({ managers: managers.value, branches: branches.value })),
+    toFilterColumns(withEntityOptions(buildCustomersColumns({ managerFilter: true }))),
 );
 
 watch([fill.conditions, fill.search], fill.reset);

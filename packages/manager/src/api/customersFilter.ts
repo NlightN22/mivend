@@ -4,7 +4,9 @@ import { toFilterColumns } from '@mivend/ui-kit/src/components/MvAdvancedDataTab
 import { buildCustomersColumns } from '../components/customers/customersColumns';
 import type { CounterpartyFilterParameter } from './generated/graphql';
 
-export const CUSTOMERS_FILTER_COLUMNS = toFilterColumns(buildCustomersColumns({ managers: [] }));
+export const CUSTOMERS_FILTER_COLUMNS = toFilterColumns(
+    buildCustomersColumns({ managerFilter: true }),
+);
 
 export function conditionsToCustomersFilter(
     conditions: FilterCondition[],

@@ -1,7 +1,5 @@
-import type { FilterColumn } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
-import type { ManagerOption } from '../../api/orders';
 import { journalUserSuggest } from '../../api/changeJournal';
-import { entityColumn } from '../../api/entityFilters';
+import { entityColumn, type EntityBuilderColumn } from '../../api/entityFilters';
 import {
     ACTOR_TYPE_LABELS,
     CHANGE_JOURNAL_LABELS as L,
@@ -13,7 +11,7 @@ const PICK = ['in', 'notIn'] as const;
 const toOptions = (labels: Record<string, string>): { value: string; label: string }[] =>
     Object.entries(labels).map(([value, label]) => ({ value, label }));
 
-export function journalPageColumns(managers: ManagerOption[]): FilterColumn[] {
+export function journalPageColumns(): EntityBuilderColumn[] {
     return [
         { key: 'occurredAt', label: L.filterDate, type: 'date' },
         {
@@ -41,10 +39,6 @@ export function journalPageColumns(managers: ManagerOption[]): FilterColumn[] {
             suggest: journalUserSuggest,
             nullable: true,
         },
-        entityColumn('orderManager', {
-            key: 'administrator',
-            label: L.filterAdministrator,
-            options: managers.map(m => ({ value: m.id, label: m.name })),
-        }),
+        entityColumn('administrator', { key: 'administrator', label: L.filterAdministrator }),
     ];
 }

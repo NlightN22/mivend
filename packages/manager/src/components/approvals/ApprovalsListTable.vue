@@ -2,6 +2,7 @@
 import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute, useRouter } from 'vue-router';
+import { withEntityOptions } from '../../api/entityFilters';
 import {
     MvStatusBadge,
     MvAdvancedDataTable,
@@ -11,7 +12,6 @@ import {
     type AdvancedDataTableColumn,
     type AdvancedDataTableRowClickPayload,
 } from '@mivend/ui-kit';
-import type { ManagerOption } from '../../api/orders';
 import {
     restoreApprovalsFilters,
     type ApprovalsListFilters,
@@ -40,7 +40,6 @@ const props = defineProps<{
     pageSize: number;
     filters: ApprovalsListFilters;
     sort: ApprovalsSort;
-    managers: ManagerOption[];
     administratorId: string;
 }>();
 
@@ -53,13 +52,7 @@ const emit = defineEmits<{
     retry: [];
 }>();
 
-const resolvedColumns = computed<AdvancedDataTableColumn[]>(() =>
-    ALL_COLUMNS.map(col =>
-        col.field === 'requestedBy'
-            ? { ...col, filterOptions: props.managers.map(m => ({ value: m.id, label: m.name })) }
-            : col,
-    ),
-);
+const resolvedColumns = computed<AdvancedDataTableColumn[]>(() => withEntityOptions(ALL_COLUMNS));
 
 const { state: tableState } = useDataTableState<ApprovalsTableFilters>(
     `approvals-list-v1:${props.administratorId}`,
