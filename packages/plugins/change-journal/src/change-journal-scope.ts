@@ -30,6 +30,8 @@ export const EXCLUDED_ENTITIES: Readonly<Record<string, string>> = {
     ErpPropertyRelinkQueue: TRANSPORT,
     ErpPropertyValueSet:
         'raw property value set per product (tens of thousands of rows, rewritten by every ERP event)',
+    ErpPropertyTypedValue:
+        'typed property values per product (high volume, rewritten by every ERP property event)',
     IncomingPaymentEvent: TRANSPORT,
     IdempotencyKey: 'idempotency bookkeeping of payment calls',
     KafkaConsumerStatus: 'consumer status mirror, rewritten continuously',
