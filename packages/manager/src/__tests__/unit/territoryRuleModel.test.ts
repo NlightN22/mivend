@@ -40,6 +40,7 @@ const stored = (over: Partial<TerritoryRuleItem['filter']> = {}): TerritoryRuleI
         collectionIds: null,
         manufacturerIds: null,
         properties: null,
+        characteristics: null,
         namePart: null,
         productIds: null,
         ...over,
@@ -50,7 +51,12 @@ describe('dynamic conditions', () => {
     it('shows only the used or just added conditions, in a fixed order', () => {
         const draft = draftFromRule(stored({ manufacturerIds: ['12'], namePart: 'bolt' }));
         expect(shownKinds(draft)).toEqual(['brands', 'namePart']);
-        expect(availableKinds(draft)).toEqual(['groups', 'properties', 'products']);
+        expect(availableKinds(draft)).toEqual([
+            'groups',
+            'properties',
+            'characteristics',
+            'products',
+        ]);
         const added = addCondition(draft, 'groups');
         expect(shownKinds(added)).toEqual(['groups', 'brands', 'namePart']);
     });

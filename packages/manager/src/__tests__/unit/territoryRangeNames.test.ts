@@ -6,6 +6,7 @@ import { draftFromRule, type TerritoryRuleItem } from '../../api/territoryProduc
 
 vi.mock('../../api/territoryProduct', () => ({
     fetchRangeFacets: vi.fn(async () => []),
+    fetchCharacteristicKeys: vi.fn(async () => []),
     collectionsByIds: vi.fn(async (ids: string[]) => ids.map(id => ({ id, label: `Group ${id}` }))),
     brandsByIds: vi.fn(async (ids: string[]) => ids.map(id => ({ id, label: `Brand ${id}` }))),
     productsByIds: vi.fn(async () => []),
@@ -23,6 +24,7 @@ const rule: TerritoryRuleItem = {
         collectionIds: ['3'],
         manufacturerIds: ['12'],
         properties: null,
+        characteristics: null,
         namePart: null,
         productIds: null,
     },

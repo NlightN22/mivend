@@ -58,13 +58,13 @@ const range = (at: number): string => {
             <template v-else-if="entry.kind === 'number'">
                 <MvInput
                     :model-value="entry.min"
-                    inputmode="decimal"
+                    inputmode="numeric"
                     :placeholder="t('territoryProduct.range.characteristic.min')"
                     @update:model-value="change(at, { min: String($event) })"
                 />
                 <MvInput
                     :model-value="entry.max"
-                    inputmode="decimal"
+                    inputmode="numeric"
                     :placeholder="t('territoryProduct.range.characteristic.max')"
                     @update:model-value="change(at, { max: String($event) })"
                 />
@@ -115,6 +115,15 @@ const range = (at: number): string => {
     flex-wrap: wrap;
     gap: 8px;
     align-items: center;
+}
+
+.rule-characteristics__row > :not(.rule-characteristics__hint) {
+    flex: 1 1 150px;
+    min-width: 0;
+}
+
+.rule-characteristics__row > button {
+    flex: 0 0 auto;
 }
 
 .rule-characteristics__hint {

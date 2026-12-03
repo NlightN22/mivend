@@ -39,14 +39,22 @@ export function useRangeLabels(): RangeLabels {
     };
     const rememberProducts = (products: RangeProduct[]): void => remember('products', products);
 
+    // Names of keys are display and choice help only: a failure leaves the list empty.
+    async function loadCharacteristicKeys(): Promise<void> {
+        if (characteristicKeys.value.length) return;
+        try {
+            characteristicKeys.value = await fetchCharacteristicKeys();
+        } catch (e) {
+            console.warn('[territories] could not load the characteristic keys:', e);
+        }
+    }
+
     async function resolve(drafts: RuleDraft[]): Promise<void> {
+        void loadCharacteristicKeys();
         const missing = (kind: LabelKind, ids: string[]): string[] =>
             [...new Set(ids)].filter(id => !(id in names[kind]));
         try {
             if (!facets.value.length) facets.value = await fetchRangeFacets();
-            if (!characteristicKeys.value.length) {
-                characteristicKeys.value = await fetchCharacteristicKeys().catch(() => []);
-            }
             remember(
                 'collections',
                 await collectionsByIds(

@@ -884,6 +884,16 @@ export type ChannelSortParameter = {
     updatedAt?: InputMaybe<SortOrder>;
 };
 
+export type CharacteristicFilterKey = {
+    count: Scalars['Int']['output'];
+    key: Scalars['String']['output'];
+    /** number, boolean, text or reference */
+    kind: Scalars['String']['output'];
+    max: Maybe<Scalars['Float']['output']>;
+    min: Maybe<Scalars['Float']['output']>;
+    sampleValues: Array<Scalars['String']['output']>;
+};
+
 export type CheckDefinition = {
     allowedConsequences: Array<Scalars['String']['output']>;
     code: Scalars['String']['output'];
@@ -9707,6 +9717,8 @@ export type Query = {
     changeJournalUserSuggestions: Array<Scalars['String']['output']>;
     channel: Maybe<Channel>;
     channels: ChannelList;
+    /** Characteristic keys usable as filters: kind, product count, number range and sample text values (issue #453). */
+    characteristicFilterKeys: Array<CharacteristicFilterKey>;
     checkDefinitions: Array<CheckDefinition>;
     checkPolicies: Array<CheckPolicy>;
     checkResults: Array<CheckResult>;
@@ -12965,6 +12977,8 @@ export type TerritoryProductRule = {
 
 /** A bounded product filter: every given condition must hold; the lists are OR inside, the properties are ANDed. */
 export type TerritoryProductRuleFilter = {
+    /** Typed characteristic conditions: several on one key are ORed, different keys ANDed. */
+    characteristics: Maybe<Array<TerritoryTypedCharacteristic>>;
     /** Collection ids; a collection already holds the products of its subtree. */
     collectionIds: Maybe<Array<Scalars['ID']['output']>>;
     /** Manufacturer ids (the brand). */
@@ -12977,6 +12991,7 @@ export type TerritoryProductRuleFilter = {
 };
 
 export type TerritoryProductRuleFilterInput = {
+    characteristics?: InputMaybe<Array<TerritoryTypedCharacteristicInput>>;
     collectionIds?: InputMaybe<Array<Scalars['ID']['input']>>;
     manufacturerIds?: InputMaybe<Array<Scalars['ID']['input']>>;
     namePart?: InputMaybe<Scalars['String']['input']>;
@@ -13122,6 +13137,29 @@ export type TerritoryTransferTargetOptions = {
     search?: InputMaybe<Scalars['String']['input']>;
     skip?: InputMaybe<Scalars['Int']['input']>;
     take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+/** A typed characteristic condition: text contains, an inclusive number range or a yes/no value. */
+export type TerritoryTypedCharacteristic = {
+    contains: Maybe<Scalars['String']['output']>;
+    key: Scalars['String']['output'];
+    kind: Scalars['String']['output'];
+    max: Maybe<Scalars['Float']['output']>;
+    min: Maybe<Scalars['Float']['output']>;
+    value: Maybe<Scalars['Boolean']['output']>;
+};
+
+export type TerritoryTypedCharacteristicInput = {
+    /** text: case-insensitive part, 1 to 200 characters. */
+    contains?: InputMaybe<Scalars['String']['input']>;
+    key: Scalars['String']['input'];
+    /** text | number | boolean */
+    kind: Scalars['String']['input'];
+    max?: InputMaybe<Scalars['Float']['input']>;
+    /** number: inclusive bounds, at least one. */
+    min?: InputMaybe<Scalars['Float']['input']>;
+    /** boolean: required. */
+    value?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
 export type TestEligibleShippingMethodsInput = {
@@ -18878,6 +18916,14 @@ export type TerritoryProductRuleFieldsFragment = {
         properties: Array<Array<string>> | null;
         namePart: string | null;
         productIds: Array<string> | null;
+        characteristics: Array<{
+            key: string;
+            kind: string;
+            contains: string | null;
+            min: number | null;
+            max: number | null;
+            value: boolean | null;
+        }> | null;
     };
 };
 
@@ -18908,6 +18954,14 @@ export type TerritoryProductRulesQuery = {
             properties: Array<Array<string>> | null;
             namePart: string | null;
             productIds: Array<string> | null;
+            characteristics: Array<{
+                key: string;
+                kind: string;
+                contains: string | null;
+                min: number | null;
+                max: number | null;
+                value: boolean | null;
+            }> | null;
         };
     }>;
 };
@@ -18957,6 +19011,14 @@ export type SetTerritoryProductRulesMutation = {
             properties: Array<Array<string>> | null;
             namePart: string | null;
             productIds: Array<string> | null;
+            characteristics: Array<{
+                key: string;
+                kind: string;
+                contains: string | null;
+                min: number | null;
+                max: number | null;
+                value: boolean | null;
+            }> | null;
         };
     }>;
 };
@@ -19020,6 +19082,19 @@ export type PreviewTerritoryProductListQuery = {
         totalItems: number;
         items: Array<{ id: string; name: string; code: string | null; brandName: string | null }>;
     };
+};
+
+export type CharacteristicFilterKeysQueryVariables = Exact<{ [key: string]: never }>;
+
+export type CharacteristicFilterKeysQuery = {
+    characteristicFilterKeys: Array<{
+        key: string;
+        kind: string;
+        count: number;
+        min: number | null;
+        max: number | null;
+        sampleValues: Array<string>;
+    }>;
 };
 
 export type TerritoryProductCoverageQueryVariables = Exact<{ [key: string]: never }>;
@@ -20426,6 +20501,14 @@ export const TerritoryProductRuleFieldsFragmentDoc = new TypedDocumentString(
     manufacturerIds
     properties
     namePart
+    characteristics {
+      key
+      kind
+      contains
+      min
+      max
+      value
+    }
     productIds
   }
 }
@@ -25509,6 +25592,14 @@ export const TerritoryProductRulesDocument = new TypedDocumentString(`
     manufacturerIds
     properties
     namePart
+    characteristics {
+      key
+      kind
+      contains
+      min
+      max
+      value
+    }
     productIds
   }
 }`) as unknown as TypedDocumentString<
@@ -25566,6 +25657,14 @@ export const SetTerritoryProductRulesDocument = new TypedDocumentString(`
     manufacturerIds
     properties
     namePart
+    characteristics {
+      key
+      kind
+      contains
+      min
+      max
+      value
+    }
     productIds
   }
 }`) as unknown as TypedDocumentString<
@@ -25656,6 +25755,21 @@ export const PreviewTerritoryProductListDocument = new TypedDocumentString(`
     `) as unknown as TypedDocumentString<
     PreviewTerritoryProductListQuery,
     PreviewTerritoryProductListQueryVariables
+>;
+export const CharacteristicFilterKeysDocument = new TypedDocumentString(`
+    query CharacteristicFilterKeys {
+  characteristicFilterKeys {
+    key
+    kind
+    count
+    min
+    max
+    sampleValues
+  }
+}
+    `) as unknown as TypedDocumentString<
+    CharacteristicFilterKeysQuery,
+    CharacteristicFilterKeysQueryVariables
 >;
 export const TerritoryProductCoverageDocument = new TypedDocumentString(`
     query TerritoryProductCoverage {
