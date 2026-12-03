@@ -20,6 +20,7 @@ import { ExternalSearchPlugin } from './external-search.plugin';
 import { SEARCH_API_KEY_ENV } from './search-access';
 import { SearchCapabilitiesResolver } from './search-capabilities';
 import { SearchResultAvailabilityResolver } from './search-result-availability.resolver';
+import { SearchCharacteristicKindsResolver } from './search-characteristic-kinds.resolver';
 import { SearchResultResolver } from './search.resolver';
 import { HAS_ORGANIZATION_FIELD, hasOrganizationMapping } from './sellable-filter';
 import { ShopSearchFacetValuesResolver } from './shop-search-facet-values.resolver';
@@ -55,6 +56,50 @@ const shopApiSchema = gql`
     type SearchCapabilities {
         sortKeys: [String!]!
         priceRange: Boolean!
+        "False on the internal backend, which accepts and ignores characteristicFilters."
+        typedCharacteristicFilters: Boolean!
+    }
+
+    enum CharacteristicFilterKind {
+        exact
+        text
+        number
+        boolean
+    }
+
+    enum CharacteristicKind {
+        number
+        boolean
+        text
+        reference
+    }
+
+    "Typed characteristic condition: text needs contains, number min and/or max, boolean value; exact values stay facetValueIds."
+    input CharacteristicFilterInput {
+        key: String!
+        kind: CharacteristicFilterKind
+        contains: String
+        min: Float
+        max: Float
+        value: Boolean
+    }
+
+    extend input SearchInput {
+        characteristicFilters: [CharacteristicFilterInput!]
+    }
+
+    type CharacteristicKindFacet {
+        key: String!
+        kind: CharacteristicKind!
+        count: Int!
+        min: Float
+        max: Float
+        trueCount: Int
+        falseCount: Int
+    }
+
+    extend type SearchResponse {
+        characteristicKinds: [CharacteristicKindFacet!]!
     }
 
     extend type Query {
@@ -151,6 +196,7 @@ function buildElasticsearchPlugin(): Type<unknown> {
         resolvers: [
             SearchResultResolver,
             SearchCapabilitiesResolver,
+            SearchCharacteristicKindsResolver,
             ShopSearchFacetValuesResolver,
         ],
     },

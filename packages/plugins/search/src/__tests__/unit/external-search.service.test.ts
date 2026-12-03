@@ -378,7 +378,13 @@ describe('ExternalSearchService.search', () => {
 
         const result = await service.search(ctx, { term: 'no-match-xyz' } as SearchInput);
 
-        expect(result).toEqual({ items: [], totalItems: 0, facetValues: [], collections: [] });
+        expect(result).toEqual({
+            items: [],
+            totalItems: 0,
+            facetValues: [],
+            collections: [],
+            characteristicKinds: [],
+        });
         expect(lookup.findByExternalIds).toHaveBeenCalledWith(ctx, [], false);
     });
 
@@ -450,6 +456,38 @@ describe('ExternalSearchService.search', () => {
         );
         expect(result.totalItems).toBe(410);
         expect(result.facetValues).toEqual([{ facetValue, count: 3 }]);
+    });
+
+    it('sends typed filters alone to search-service and returns the characteristic kinds', async () => {
+        const kinds = [{ key: 'Diameter', kind: 'number', count: 2, min: 1, max: 9 }];
+        const client = {
+            resolveQuery: vi.fn().mockResolvedValue({
+                items: [],
+                total: 0,
+                facets: { manufacturer: [], characteristicKinds: kinds },
+            }),
+        };
+        const service = new ExternalSearchService(
+            client as unknown as SearchServiceClient,
+            makeLookup(null) as unknown as ProductLookupService,
+            noFilters as never,
+            {} as never,
+            noPriceType as never,
+            noHidden as never,
+        );
+
+        const result = await service.search(ctx, {
+            characteristicFilters: [{ key: 'Diameter', kind: 'number', min: 1 }],
+        } as SearchInput);
+
+        expect(client.resolveQuery).toHaveBeenCalledWith(
+            expect.objectContaining({
+                filters: { characteristics: [{ key: 'Diameter', kind: 'number', min: 1 }] },
+            }),
+            'public',
+            undefined,
+        );
+        expect(result.characteristicKinds).toEqual(kinds);
     });
 
     it('lists the catalog from the local DB when there is no query, category or filter', async () => {

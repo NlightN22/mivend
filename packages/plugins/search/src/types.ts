@@ -1,6 +1,8 @@
 import type { SearchInput } from '@vendure/common/lib/generated-types';
 import { Logger } from '@vendure/core';
 
+import type { CharacteristicFilterInput } from './typed-characteristic-filters';
+
 export const loggerCtx = 'SearchPlugin';
 
 export type SearchBackend = 'internal' | 'external';
@@ -24,5 +26,6 @@ export function getSearchBackend(): SearchBackend {
 // ElasticsearchPlugin adds `inStock` to SearchInput; the external backend's schema does the same.
 export type ShopSearchInput = SearchInput & {
     inStock?: boolean | null;
+    characteristicFilters?: CharacteristicFilterInput[] | null;
     priceRangeWithTax?: { min: number; max: number } | null;
 };

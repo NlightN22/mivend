@@ -30,6 +30,17 @@ export interface ResolveQueryFacets {
     manufacturer: Array<{ value: string; count: number }>;
     category?: Array<{ value: string; count: number }>;
     characteristics?: Array<{ key: string; normalized: string; count: number }>;
+    characteristicKinds?: CharacteristicKindFacet[];
+}
+
+export interface CharacteristicKindFacet {
+    key: string;
+    kind: 'number' | 'boolean' | 'text' | 'reference';
+    count: number;
+    min?: number;
+    max?: number;
+    trueCount?: number;
+    falseCount?: number;
 }
 
 export interface ResolveQueryCodeGroup {

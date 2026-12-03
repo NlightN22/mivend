@@ -1,4 +1,8 @@
 import type { ResolvedSearchFilters } from './search-filter-resolver.service';
+import {
+    toTypedCharacteristicEntries,
+    type TypedCharacteristicEntry,
+} from './typed-characteristic-filters';
 import type { ShopSearchInput } from './types';
 
 export type SearchServiceSort = 'relevance' | 'name' | 'nameDesc' | 'priceAsc' | 'priceDesc';
@@ -13,7 +17,7 @@ export interface ResolveQueryRequest {
     filters?: {
         manufacturer?: string[];
         warehouseIds?: string[];
-        characteristics?: Array<{ key: string; normalized: string }>;
+        characteristics?: Array<{ key: string; normalized: string } | TypedCharacteristicEntry>;
         priceRange?: { min?: number; max?: number };
     };
     sort?: SearchServiceSort;
@@ -67,12 +71,14 @@ export function mapSearchInputToResolveQueryRequest(
     priceTypeId?: string | null,
 ): ResolveQueryRequest {
     const priceRange = mapPriceRange(input);
+    const characteristics = [
+        ...resolved.characteristics,
+        ...toTypedCharacteristicEntries(input.characteristicFilters),
+    ];
     const filters = {
         ...(priceRange ? { priceRange } : {}),
         ...(resolved.manufacturer.length > 0 ? { manufacturer: resolved.manufacturer } : {}),
-        ...(resolved.characteristics.length > 0
-            ? { characteristics: resolved.characteristics }
-            : {}),
+        ...(characteristics.length > 0 ? { characteristics } : {}),
         ...(resolved.warehouseIds ? { warehouseIds: resolved.warehouseIds } : {}),
     };
     const groupLimit = input.take === 0 || (input.skip ?? 0) > 0 ? 0 : CODE_GROUP_LIMIT;

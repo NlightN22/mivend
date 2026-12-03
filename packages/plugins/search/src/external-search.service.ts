@@ -9,7 +9,11 @@ import {
 import type { SearchInput } from '@vendure/common/lib/generated-types';
 import { HiddenCategoryProductsService } from '@mivend/plugin-access-control';
 
-import type { ResolveQueryCodeGroup, ResolveQueryResponseItem } from './search-service.client';
+import type {
+    CharacteristicKindFacet,
+    ResolveQueryCodeGroup,
+    ResolveQueryResponseItem,
+} from './search-service.client';
 import { ExternalCollectionResult, mapFacetsToCollections } from './category-facet-mapper';
 import { mapFacetsToFacetValues, ExternalFacetValueResult } from './facet-mapper';
 import {
@@ -65,6 +69,7 @@ export interface ExternalSearchResponse {
     prefixMatches?: ExternalCodeMatches;
     facetValues: ExternalFacetValueResult[];
     collections: ExternalCollectionResult[];
+    characteristicKinds?: CharacteristicKindFacet[];
 }
 
 // Collections carry counts only; the category tree must come from the Collection query.
@@ -164,6 +169,7 @@ export class ExternalSearchService {
             totalItems: response.total,
             facetValues: await mapFacetsToFacetValues(this.connection, ctx, response.facets),
             collections: await mapFacetsToCollections(this.connection, ctx, response.facets),
+            characteristicKinds: response.facets?.characteristicKinds ?? [],
         };
     }
 
