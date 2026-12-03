@@ -33,7 +33,10 @@ function facts(
     const connection = {
         getRepository: () => ({ find: vi.fn(async () => rows) }),
     };
-    const svc = new OrderFloorFactsService(connection as never, floors);
+    const discounts = {
+        forOrderId: vi.fn(async () => [{ lineId: '1', reference: 150 }]),
+    };
+    const svc = new OrderFloorFactsService(connection as never, floors, discounts as never);
     return svc.forOrder(ctx, '1');
 }
 
@@ -68,6 +71,17 @@ describe('OrderFloorFactsService', () => {
             sku: 'S1',
             quantity: 2,
         });
+    });
+
+    it('carries the reference price of a line and null when none is known', async () => {
+        const res = await facts(
+            floorService(purchaseType, [
+                ['1', 100],
+                ['2', 100],
+            ]),
+            [125, 125],
+        );
+        expect(res.map(r => r.referencePrice)).toEqual([150, null]);
     });
 
     it('treats a price an automatic discount pushed under the floor as below', async () => {

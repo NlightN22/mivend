@@ -35,6 +35,7 @@ beforeAll(async () => {
     service = new OrderFloorFactsService(
         connection,
         new FloorPriceService(connection, new PriceEntryService(connection)),
+        { forOrderId: async () => [] } as never,
     );
 });
 

@@ -4,6 +4,7 @@ import { ctxQuery, findBounded, KEYSET_CEILING } from 'shared';
 
 import { FloorPriceService } from './floor-price.service';
 import { lineUnitPrice } from './floor-rule';
+import { LineDiscountService } from './line-discount.service';
 
 export type FloorStatus = 'ok' | 'below-floor' | 'no-floor';
 
@@ -13,6 +14,7 @@ export interface LineFloorFact {
     sku: string;
     quantity: number;
     unitPrice: number;
+    referencePrice: number | null;
     floorPrice: number | null;
     purchasePrice: number | null;
     status: FloorStatus;
@@ -24,6 +26,7 @@ export class OrderFloorFactsService {
     constructor(
         private connection: TransactionalConnection,
         private floorPriceService: FloorPriceService,
+        private lineDiscounts: LineDiscountService,
     ) {}
 
     // An order that comes from the ERP is not checked: no facts.
@@ -46,6 +49,9 @@ export class OrderFloorFactsService {
             ctx,
             lines.map(l => String(l.productVariantId)),
         );
+        const references = new Map(
+            (await this.lineDiscounts.forOrderId(ctx, orderId)).map(d => [d.lineId, d.reference]),
+        );
         return lines.map(line => {
             const variantId = String(line.productVariantId);
             const d = details.get(variantId);
@@ -57,6 +63,7 @@ export class OrderFloorFactsService {
                 sku: line.productVariant.sku,
                 quantity: line.quantity,
                 unitPrice,
+                referencePrice: references.get(String(line.id)) ?? null,
                 floorPrice,
                 purchasePrice: d?.purchasePrice ?? null,
                 status:
