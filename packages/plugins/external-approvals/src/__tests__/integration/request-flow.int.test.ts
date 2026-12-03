@@ -494,7 +494,15 @@ describe('placement trigger SQL and sweep', () => {
     it('the credit guard lets a not-required answer through for the current amount only', async () => {
         const { id, uuid } = await seedOrder();
         await requestService(() => uuid).ensureRequested(ctx, id);
-        const guard = new OrderCreditGuardService(connection as never, factsService());
+        const sameFacts = {
+            load: async () => ({
+                required: true,
+                orderId: id,
+                approvalState: 'NOT_REQUIRED',
+                facts: { ...creditFacts, orderUuid: uuid },
+            }),
+        };
+        const guard = new OrderCreditGuardService(connection as never, sameFacts as never);
         expect(await guard.blocksSend(ctx, id)).toBe(true);
         await dataSource.query(
             `UPDATE external_approval_request SET status = 'not-required', outcome = NULL WHERE "orderId" = $1`,
