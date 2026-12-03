@@ -52,4 +52,21 @@ describe('useAnalyticsUrlFilters', () => {
         ]);
         expect(s.filters.value.from).toBe('2026-03-01');
     });
+
+    it.each([['A'], [['A', 'B']]])('drops the shortcut %j from the written query', async value => {
+        const s = mount({ customers: value, tab: 'x' });
+        s.mainManagerOnly.value = true;
+        await nextTick();
+        const query = replace.mock.calls[0][0].query;
+        expect(query).not.toHaveProperty('customers');
+        expect(query).toMatchObject({ tab: 'x', mainManager: '1' });
+        expect(query.conditions).toContain('customer:in:');
+    });
+
+    it('leaves no shortcut behind after the condition is removed', async () => {
+        const s = mount({ customers: 'A' });
+        s.conditions.value = [];
+        await nextTick();
+        expect(replace.mock.calls[0][0].query).toEqual({});
+    });
 });

@@ -23,7 +23,8 @@ export function useAnalyticsUrlFilters<F extends Record<string, string>>(options
 }): void {
     const { filters, conditions, mainManagerOnly } = options;
     const defaults = { ...filters.value } as F;
-    const all = { ...defaults, ...CONDITIONS_URL_DEFAULTS };
+    const shortcuts = Object.fromEntries(Object.keys(ALIAS_COLUMNS).map(k => [k, '']));
+    const all = { ...defaults, ...CONDITIONS_URL_DEFAULTS, ...shortcuts };
     const urlState = useUrlSyncedState(all, options.prefix ?? '');
     const page = ref(1);
     const read = { ...all };

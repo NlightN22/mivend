@@ -226,4 +226,4 @@ repeated param (`?customers=A&customers=B`) with ordinary single URL encoding; o
 `%` stay inside it. A shortcut joins the same column's "is one of" condition from `conditions` (names merged, no
 repeats), or creates it. The values are the NAMES the pickers use (the server resolves a name inside the viewer's
 scope), not ERP ids; `brands` and `products` exist on the order report only. Shortcuts are rewritten into `conditions`
-on the first filter change.
+on the first filter change, single or repeated, and no shortcut stays in the URL.
