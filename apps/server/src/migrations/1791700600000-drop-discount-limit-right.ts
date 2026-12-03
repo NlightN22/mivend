@@ -1,7 +1,7 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
-export class DropDiscountLimitRight1791700500000 implements MigrationInterface {
-    name = 'DropDiscountLimitRight1791700500000';
+export class DropDiscountLimitRight1791700600000 implements MigrationInterface {
+    name = 'DropDiscountLimitRight1791700600000';
 
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(
