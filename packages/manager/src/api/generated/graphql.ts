@@ -1406,6 +1406,11 @@ export type CounterpartyListOptions = {
     unassignedOnly?: InputMaybe<Scalars['Boolean']['input']>;
 };
 
+export type CounterpartyManagerOption = {
+    erpId: Scalars['String']['output'];
+    name: Scalars['String']['output'];
+};
+
 /**
  * Real ledger figures of one counterparty. Positive balance = the counterparty owes us. Totals and turnover are in
  * the currency field (the currency with the largest absolute balance); balances lists every currency.
@@ -9730,6 +9735,8 @@ export type Query = {
     /** Typeahead for the list filter: shortName | inn values among the counterparties the caller may list */
     counterpartyFilterSuggestions: Array<Scalars['String']['output']>;
     counterpartyGroups: Array<CounterpartyGroup>;
+    /** The managers (ERP id and name) of the counterparties the caller may list, for the manager filter */
+    counterpartyManagerOptions: Array<CounterpartyManagerOption>;
     /** Balance, turnover and open orders of one counterparty; null when it is outside the caller's scope; needs the credit right. */
     counterpartyMetrics: Maybe<CounterpartyMetrics>;
     counterpartyOverdue: Maybe<CounterpartyOverdue>;
@@ -14769,6 +14776,12 @@ export type CounterpartyActivationCountsQuery = {
     duplicate: { totalItems: number };
     inactive: { totalItems: number };
     activated: { totalItems: number };
+};
+
+export type CounterpartyManagerOptionsQueryVariables = Exact<{ [key: string]: never }>;
+
+export type CounterpartyManagerOptionsQuery = {
+    counterpartyManagerOptions: Array<{ erpId: string; name: string }>;
 };
 
 export type CounterpartyMetricsQueryVariables = Exact<{
@@ -21298,6 +21311,17 @@ export const CounterpartyActivationCountsDocument = new TypedDocumentString(`
     `) as unknown as TypedDocumentString<
     CounterpartyActivationCountsQuery,
     CounterpartyActivationCountsQueryVariables
+>;
+export const CounterpartyManagerOptionsDocument = new TypedDocumentString(`
+    query CounterpartyManagerOptions {
+  counterpartyManagerOptions {
+    erpId
+    name
+  }
+}
+    `) as unknown as TypedDocumentString<
+    CounterpartyManagerOptionsQuery,
+    CounterpartyManagerOptionsQueryVariables
 >;
 export const CounterpartyMetricsDocument = new TypedDocumentString(`
     query CounterpartyMetrics($counterpartyId: ID!) {

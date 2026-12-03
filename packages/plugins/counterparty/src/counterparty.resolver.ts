@@ -14,7 +14,10 @@ import { CustomPermission, PriceTypeAccessService } from '@mivend/plugin-access-
 import { Counterparty } from './entities/counterparty.entity';
 import { CounterpartyManagerAssignmentService } from './counterparty-manager-assignment.service';
 import { CounterpartyService } from './counterparty.service';
-import { CounterpartySuggestService } from './counterparty-suggest.service';
+import {
+    CounterpartySuggestService,
+    type CounterpartyManagerOption,
+} from './counterparty-suggest.service';
 import { CounterpartyBatchLoaders } from './counterparty-batch-loaders.service';
 import { hiddenOnAdmin } from './hidden-on-admin';
 import { CounterpartyVersionService } from './counterparty-version.service';
@@ -162,6 +165,12 @@ export class CounterpartyResolver {
         private versions: CounterpartyVersionService,
         private suggestions: CounterpartySuggestService,
     ) {}
+
+    @Query()
+    @Allow(Permission.ReadCustomer, CustomPermission.ReadCounterparty.Permission)
+    counterpartyManagerOptions(@Ctx() ctx: RequestContext): Promise<CounterpartyManagerOption[]> {
+        return this.suggestions.managerOptions(ctx);
+    }
 
     @Query()
     @Allow(Permission.ReadCustomer, CustomPermission.ReadCounterparty.Permission)

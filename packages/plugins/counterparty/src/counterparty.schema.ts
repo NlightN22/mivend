@@ -184,6 +184,11 @@ export const adminApiSchema = gql`
         highUsageCount: Int
     }
 
+    type CounterpartyManagerOption {
+        erpId: String!
+        name: String!
+    }
+
     type TradingPointSuggestion {
         id: ID!
         name: String!
@@ -193,6 +198,8 @@ export const adminApiSchema = gql`
         "Payment term extension requests of a counterparty the caller can see, newest first"
         creditTermExtensionRequests(counterpartyErpId: String!): [CreditTermExtensionRequest!]!
         suggestAddress(query: String!): [String!]!
+        "The managers (ERP id and name) of the counterparties the caller may list, for the manager filter"
+        counterpartyManagerOptions: [CounterpartyManagerOption!]!
         "Typeahead for the list filter: shortName | inn values among the counterparties the caller may list"
         counterpartyFilterSuggestions(
             field: String!

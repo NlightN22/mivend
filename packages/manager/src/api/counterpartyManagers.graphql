@@ -1,0 +1,6 @@
+query CounterpartyManagerOptions {
+    counterpartyManagerOptions {
+        erpId
+        name
+    }
+}

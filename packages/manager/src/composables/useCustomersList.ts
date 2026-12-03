@@ -9,7 +9,7 @@ import {
     type CustomersSort,
     type CustomersViewCounts,
 } from '../api/customersList';
-import { fetchManagerLookup, formatManagerName } from '../api/counterpartyPortalAccess';
+import { fetchCounterpartyManagerOptions } from '../api/counterpartyManagers';
 import { fetchBranchOptions, fetchManagerOptions } from '../api/orders';
 import type { BranchOption, ManagerOption } from '../api/orders';
 import type { CounterpartyFilterParameter } from '../api/generated/graphql';
@@ -134,17 +134,10 @@ export function useCustomersList(
             })
             .catch(e => console.warn('[customers] could not load managers:', e));
         if (withManagerFilter) {
-            fetchManagerLookup()
-                .then(lookup => {
-                    const byErpId = new Map<string, string>();
-                    for (const u of lookup.erpUsers)
-                        byErpId.set(u.erpId, formatManagerName(u.erpId, lookup));
-                    for (const a of lookup.administrators)
-                        if (a.erpId) byErpId.set(a.erpId, a.name);
-                    managerLabels.value = byErpId;
-                    managerOptions.value = [...byErpId]
-                        .map(([value, label]) => ({ value, label }))
-                        .sort((a, b) => a.label.localeCompare(b.label));
+            fetchCounterpartyManagerOptions()
+                .then(list => {
+                    managerOptions.value = list;
+                    managerLabels.value = new Map(list.map(o => [o.value, o.label]));
                 })
                 .catch(e => console.warn('[customers] could not load manager choices:', e));
         }
