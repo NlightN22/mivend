@@ -99,6 +99,7 @@ export class KpiFactSourceService {
             organizationIds: filters.organizationIds,
             slices: split.map(entry => entry.slice),
         });
+        if (result.state === 'TOO_LARGE') read.budget.exceeded = true;
         if (result.state !== 'OK') return null;
         const rows: FactAmountRow[] = result.rows.map(row => ({
             dimensionId: row.sliceId,

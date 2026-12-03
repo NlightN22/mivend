@@ -176,4 +176,17 @@ describe('split call budget', () => {
             unavailableReason: 'fact request too large',
         });
     });
+
+    it('a query too large on its own answers too large, not the generic unavailable reason', async () => {
+        const query = vi.fn(async () => ({
+            state: 'TOO_LARGE',
+            rows: [],
+            limitedToVisibleCustomers: false,
+        }));
+        const rows = await facts(make(ranges('primary'), 'orders', query as never));
+        expect(rows.get('4')).toMatchObject({
+            fact: null,
+            unavailableReason: 'fact request too large',
+        });
+    });
 });
