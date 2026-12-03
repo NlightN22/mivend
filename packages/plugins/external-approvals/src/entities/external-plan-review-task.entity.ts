@@ -69,6 +69,10 @@ export class ExternalPlanReviewTask extends UuidEntity {
     @Column({ type: 'timestamptz', nullable: true })
     firstFailedAt!: Date | null;
 
+    // How often the planner re-queued a failed send; it stops at a ceiling and the row stays failed.
+    @Column({ type: 'int', default: 0 })
+    plannerRequeues!: number;
+
     @Column({ type: 'timestamptz', nullable: true })
     lastSentAt!: Date | null;
 }

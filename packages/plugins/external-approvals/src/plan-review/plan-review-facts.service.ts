@@ -45,7 +45,7 @@ export class PlanReviewFactsService {
         };
     }
 
-    // Territory plans of non-product territories that have an approved version and a newer range change, or an open task.
+    // Plans with an approved version and a not yet acknowledged change that still reaches their members (the summaries join), or an open task.
     candidatePlanIds(ctx: RequestContext): Promise<Array<{ id: number }>> {
         return ctxQueryBounded<{ id: number }>(
             this.connection,
@@ -53,7 +53,17 @@ export class PlanReviewFactsService {
             `SELECT p.id FROM sales_plan p JOIN territory t ON t.id = p."territoryId" AND t.type <> 'product'
               WHERE (p."effectiveVersionId" IS NOT NULL AND EXISTS (
                         SELECT 1 FROM territory_range_change ch
-                         WHERE ch."channelId" = t."channelId" AND ch."createdAt" > p."createdAt"))
+                          JOIN territory_counterparty_product x ON x."territoryId" = ch."territoryId"
+                           AND x."counterpartyId" = ANY(ch."counterpartyIds") AND x."productId" = ANY(ch."productIds")
+                           AND (x."validTo" IS NULL OR x."validTo" > ch."effectiveFrom")
+                          JOIN territory_member m ON m."territoryId" = p."territoryId" AND m."counterpartyId" = x."counterpartyId"
+                           AND daterange(m."validFrom", m."validTo") && daterange(x."validFrom", x."validTo")
+                         WHERE ch."channelId" = t."channelId" AND ch."territoryId" <> p."territoryId"
+                           AND ch."createdAt" > p."createdAt"
+                           AND NOT EXISTS (
+                                SELECT 1 FROM sales_plan_version v2
+                                 WHERE v2."planId" = p.id AND v2.status IN ('draft', 'submitted', 'approved', 'superseded')
+                                   AND v2."acknowledgedRangeChanges" @> to_jsonb(ch.uuid::text))))
                  OR EXISTS (SELECT 1 FROM external_plan_review_task k WHERE k."planId" = p.id AND k.status = 'open')`,
             [],
             50_000,

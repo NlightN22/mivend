@@ -81,6 +81,12 @@ beforeAll(async () => {
         `CREATE TABLE "administrator" ("id" serial PRIMARY KEY, "customFieldsErpid" varchar)`,
     );
     await dataSource.query(
+        `CREATE TABLE "territory_member" ("id" serial PRIMARY KEY, "territoryId" int, "counterpartyId" int, "validFrom" date, "validTo" date)`,
+    );
+    await dataSource.query(
+        `CREATE TABLE "territory_counterparty_product" ("id" serial PRIMARY KEY, "counterpartyId" int, "productId" int, "territoryId" int, "validFrom" date, "validTo" date)`,
+    );
+    await dataSource.query(
         `CREATE TABLE "channel" ("id" serial PRIMARY KEY, "defaultCurrencyCode" varchar)`,
     );
     const connection = createTestConnection(dataSource);
@@ -116,7 +122,7 @@ beforeEach(async () => {
     createActionTask.mockResolvedValue({ status: 201, body: { state: 'open' } });
     pending = [change()];
     await dataSource.query(
-        `TRUNCATE external_plan_review_task, territory_range_change, sales_plan_line, sales_plan_version, sales_plan, territory, sales_channel, department, administrator, channel, notification_type_setting RESTART IDENTITY CASCADE`,
+        `TRUNCATE external_plan_review_task, territory_member, territory_counterparty_product, territory_range_change, sales_plan_line, sales_plan_version, sales_plan, territory, sales_channel, department, administrator, channel, notification_type_setting RESTART IDENTITY CASCADE`,
     );
     await dataSource.query(`INSERT INTO "channel" ("defaultCurrencyCode") VALUES ('RUB')`);
     await dataSource.query(`INSERT INTO "administrator" ("customFieldsErpid") VALUES ('head-1')`);
@@ -164,8 +170,18 @@ beforeEach(async () => {
         }),
     );
     await dataSource.query(
+        `INSERT INTO territory (uuid, name, "departmentErpId", "channelId", "headAdministratorId", type)
+         VALUES (gen_random_uuid(), 'Brand desk', 'dept-1', 1, '1', 'product')`,
+    );
+    await dataSource.query(
+        `INSERT INTO territory_member ("territoryId", "counterpartyId", "validFrom") VALUES (1, 1, '2026-01-01')`,
+    );
+    await dataSource.query(
+        `INSERT INTO territory_counterparty_product ("counterpartyId", "productId", "territoryId", "validFrom") VALUES (1, 1, 2, '2026-12-03')`,
+    );
+    await dataSource.query(
         `INSERT INTO territory_range_change (uuid, "territoryId", "channelId", "effectiveFrom", pairs, "counterpartyIds", "productIds")
-         VALUES ($1, 1, 1, '2026-12-03', 1, '{1}', '{1}')`,
+         VALUES ($1, 2, 1, '2026-12-03', 1, '{1}', '{1}')`,
         [CHANGE],
     );
     await settings.register(ctx, 'plan.review');
@@ -263,5 +279,42 @@ describe('plan review task: open, send, close on submit', () => {
         expect(await closer.tryHandle(ctx, event)).toBe('duplicate');
         await planner.planAll();
         expect(await rows()).toHaveLength(1);
+    });
+
+    it('a change that no longer reaches the plan members is not a candidate', async () => {
+        await dataSource.query(`UPDATE territory_member SET "territoryId" = 3`);
+        const facts = new PlanReviewFactsService(createTestConnection(dataSource));
+        expect(await facts.candidatePlanIds(ctx)).toEqual([]);
+    });
+
+    it('a terminal 4xx stays failed and is not resent by later planner passes', async () => {
+        createActionTask.mockResolvedValue({ status: 400, body: { detail: 'bad planReview' } });
+        await planner.planAll();
+        await sender.processDue();
+        await planner.planAll();
+        await planner.planAll();
+        await sender.processDue();
+        expect(createActionTask).toHaveBeenCalledTimes(1);
+        expect((await rows())[0]).toMatchObject({
+            sendStatus: 'failed',
+            revision: 1,
+            plannerRequeues: 0,
+        });
+    });
+
+    it('a failed close keeps its revision across planner passes', async () => {
+        await planner.planAll();
+        await sender.processDue();
+        pending = [];
+        createActionTask.mockResolvedValue({ status: 400, body: null });
+        await planner.planAll();
+        await sender.processDue();
+        await planner.planAll();
+        await planner.planAll();
+        expect((await rows())[0]).toMatchObject({
+            sendStatus: 'failed',
+            revision: 2,
+            pendingCloses: true,
+        });
     });
 });

@@ -3,13 +3,26 @@ export interface ReviewTaskState {
     ownerErpId: string;
     sendStatus: 'idle' | 'queued' | 'sent' | 'failed';
     pendingCloses: boolean;
+    // The service rejected the body itself (a 4xx that resending cannot fix).
+    rejected: boolean;
+    plannerRequeues: number;
+    failedForMs: number;
 }
+
+export const MAX_PLANNER_REQUEUES = 3;
+export const REQUEUE_AFTER_MS = 60 * 60_000;
+
+// A failed send is re-driven only when it may be transient, not too soon and not forever.
+const mayRequeue = (task: ReviewTaskState): boolean =>
+    !task.rejected &&
+    task.plannerRequeues < MAX_PLANNER_REQUEUES &&
+    task.failedForMs >= REQUEUE_AFTER_MS;
 
 export type ReviewDecision =
     | { kind: 'open' }
     | { kind: 'close' }
     | { kind: 'requeue' }
-    | { kind: 'skip'; reason: 'sent-already' | 'covered' | 'closing' | 'in-flight' };
+    | { kind: 'skip'; reason: 'sent-already' | 'covered' | 'closing' | 'in-flight' | 'failed' };
 
 // What one pass does for one (change, plan) pair, from its latest task row and whether the change is still pending.
 export function planReview(
@@ -21,14 +34,16 @@ export function planReview(
         if (latest.sendStatus === 'queued' || latest.sendStatus === 'sent') {
             return { kind: 'skip', reason: 'in-flight' };
         }
-        if (latest.pendingCloses && latest.sendStatus !== 'failed') {
-            return { kind: 'skip', reason: 'closing' };
+        if (latest.sendStatus === 'failed' && latest.pendingCloses) {
+            return mayRequeue(latest) ? { kind: 'requeue' } : { kind: 'skip', reason: 'failed' };
         }
+        if (latest.pendingCloses) return { kind: 'skip', reason: 'closing' };
         const ownerChanged = ownerErpId !== null && ownerErpId !== latest.ownerErpId;
         if (!pending || ownerChanged) return { kind: 'close' };
-        return latest.sendStatus === 'failed' && !latest.pendingCloses
-            ? { kind: 'requeue' }
-            : { kind: 'skip', reason: 'sent-already' };
+        if (latest.sendStatus === 'failed') {
+            return mayRequeue(latest) ? { kind: 'requeue' } : { kind: 'skip', reason: 'failed' };
+        }
+        return { kind: 'skip', reason: 'sent-already' };
     }
     if (latest) {
         const reassigned = ownerErpId !== null && ownerErpId !== latest.ownerErpId;

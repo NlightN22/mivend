@@ -6,6 +6,7 @@ import { SalesPlan, SalesPlanRangeAckService } from '@mivend/plugin-sales-planni
 import { TooManyRangeChangesError, type RangeChangeSummary } from '@mivend/plugin-territories';
 import { ctxQuery, ctxQueryBounded, withAggregateLock } from 'shared';
 
+import { isRejectedBodyStatus } from '../response-mapping';
 import { DEFAULT_SOURCE_ID, EXTERNAL_APPROVALS_OPTIONS, loggerCtx } from '../types';
 import type { ExternalApprovalsOptions } from '../types';
 import {
@@ -20,19 +21,23 @@ import { planReview, type ReviewTaskState } from './plan-review-plan';
 
 export const planReviewLockKey = (changeUuid: string): string => `plan-review:${changeUuid}`;
 
-interface TaskRow extends ReviewTaskState {
+interface TaskRow extends Omit<ReviewTaskState, 'rejected'> {
+    httpStatus: number | null;
     id: number;
     businessKey: string;
     revision: number;
     lastSentAt: Date | null;
 }
 
-const LATEST_SQL = `SELECT id, "businessKey", status, "ownerErpId", "sendStatus", "pendingCloses", revision, "lastSentAt"
+const LATEST_SQL = `SELECT id, "businessKey", status, "ownerErpId", "sendStatus", "pendingCloses", revision, "lastSentAt",
+    "httpStatus", "plannerRequeues", (extract(epoch FROM now() - "updatedAt") * 1000)::bigint AS "failedForMs"
     FROM external_plan_review_task WHERE "changeUuid" = $1 AND "planId" = $2 ORDER BY id DESC LIMIT 1`;
 
 // Decides under the change lock and only queues the request; the sender calls Work with no lock held.
 @Injectable()
 export class PlanReviewPlannerService {
+    private readonly warned = new Set<string>();
+
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly facts: PlanReviewFactsService,
@@ -111,7 +116,13 @@ export class PlanReviewPlannerService {
                     planId,
                 ]);
                 const decision = planReview(
-                    latest ?? null,
+                    latest
+                        ? {
+                              ...latest,
+                              rejected: isRejectedBodyStatus(latest.httpStatus),
+                              failedForMs: Number(latest.failedForMs),
+                          }
+                        : null,
                     change !== null,
                     facts?.ownerErpId ?? null,
                 );
@@ -120,7 +131,7 @@ export class PlanReviewPlannerService {
                     await this.touch(
                         txCtx,
                         latest.id,
-                        `"sendStatus" = 'queued', "nextRetryAt" = now(), "retryCount" = 0, "firstFailedAt" = NULL`,
+                        `"sendStatus" = 'queued', "nextRetryAt" = now(), "retryCount" = 0, "firstFailedAt" = NULL, "plannerRequeues" = "plannerRequeues" + 1`,
                     );
                     return true;
                 }
@@ -175,10 +186,14 @@ export class PlanReviewPlannerService {
         facts: PlanReviewPlanFacts | null,
     ): Promise<boolean> {
         if (!change || !facts?.ownerErpId || facts.planAmountMinor === null || !facts.currency) {
-            Logger.warn(
-                `Plan ${planId}: no owner, amount or currency for a review task`,
-                loggerCtx,
-            );
+            const key = `${planId}:${changeUuid}`;
+            if (!this.warned.has(key)) {
+                this.warned.add(key);
+                Logger.warn(
+                    `Plan ${planId}: no owner, amount or currency for a review task`,
+                    loggerCtx,
+                );
+            }
             return false;
         }
         const [{ n }] = await ctxQuery<Array<{ n: number }>>(

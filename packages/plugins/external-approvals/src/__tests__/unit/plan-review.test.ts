@@ -8,7 +8,12 @@ import {
     reviewIdempotencyKey,
     type PlanReviewFacts,
 } from '../../plan-review/plan-review-body';
-import { planReview, type ReviewTaskState } from '../../plan-review/plan-review-plan';
+import {
+    MAX_PLANNER_REQUEUES,
+    REQUEUE_AFTER_MS,
+    planReview,
+    type ReviewTaskState,
+} from '../../plan-review/plan-review-plan';
 import { actionTaskViolations } from '../../request-contract/request-contract';
 
 const facts: PlanReviewFacts = {
@@ -151,6 +156,9 @@ const state = (over: Partial<ReviewTaskState> = {}): ReviewTaskState => ({
     ownerErpId: 'head-1',
     sendStatus: 'idle',
     pendingCloses: false,
+    rejected: false,
+    plannerRequeues: 0,
+    failedForMs: 0,
     ...over,
 });
 
@@ -176,10 +184,47 @@ describe('planReview decision', () => {
         expect(planReview(state(), true, 'head-2')).toEqual({ kind: 'close' });
         expect(planReview(state({ status: 'closed' }), true, 'head-2')).toEqual({ kind: 'open' });
     });
-    it('does not reopen a closed task for the same owner, and requeues a failed send', () => {
+    it('does not reopen a closed task for the same owner', () => {
         expect(planReview(state({ status: 'closed' }), true, 'head-1').kind).toBe('skip');
-        expect(planReview(state({ sendStatus: 'failed' }), true, 'head-1')).toEqual({
-            kind: 'requeue',
+    });
+});
+
+describe('planReview failures have a ceiling', () => {
+    const failed = (over: Partial<ReviewTaskState> = {}): ReviewTaskState =>
+        state({ sendStatus: 'failed', failedForMs: REQUEUE_AFTER_MS, ...over });
+
+    it('requeues a transient failure only after the delay', () => {
+        expect(planReview(failed(), true, 'head-1')).toEqual({ kind: 'requeue' });
+        expect(planReview(failed({ failedForMs: 1000 }), true, 'head-1')).toEqual({
+            kind: 'skip',
+            reason: 'failed',
         });
+    });
+
+    it('terminal 4xx stays failed after several planner passes', () => {
+        for (let pass = 0; pass < 10; pass += 1) {
+            const row = failed({ rejected: true, plannerRequeues: pass });
+            expect(planReview(row, true, 'head-1')).toEqual({ kind: 'skip', reason: 'failed' });
+        }
+    });
+
+    it('stops requeuing a transient failure after the planner ceiling', () => {
+        const last = failed({ plannerRequeues: MAX_PLANNER_REQUEUES - 1 });
+        expect(planReview(last, true, 'head-1').kind).toBe('requeue');
+        expect(
+            planReview({ ...last, plannerRequeues: MAX_PLANNER_REQUEUES }, true, 'head-1').kind,
+        ).toBe('skip');
+    });
+
+    it('failed close does not change revision: re-queued as it is or left failed, never a new close', () => {
+        const closing = failed({ pendingCloses: true });
+        expect(planReview(closing, false, 'head-1')).toEqual({ kind: 'requeue' });
+        expect(planReview({ ...closing, rejected: true }, false, 'head-1')).toEqual({
+            kind: 'skip',
+            reason: 'failed',
+        });
+        expect(
+            planReview({ ...closing, plannerRequeues: MAX_PLANNER_REQUEUES }, false, 'head-1').kind,
+        ).toBe('skip');
     });
 });
