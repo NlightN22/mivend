@@ -264,7 +264,7 @@ covering revision acknowledged (`salesPlanRangeChanges(planId)`).
   viewer-limited answer give no suggestion, never an error. Nothing is saved; the form applies it as an ordinary amount edit.
 - **Who sees what.** The list names the product territory to every reader of the plan, whether or not the reader sees that territory. At most 500 uncovered changes are listed; beyond that the card and the submit are refused with `TOO_MANY_RANGE_CHANGES` (translated in the portal) instead of a partial list. A change reads back only the pairs it gained (customer and product ids stored on the record), never later slices of the territory. The read joins the stored customer ids and product ids as a cross product, so one refresh that gains (C1, A) and (C2, B) may also count (C1, B) or (C2, A) when the territory already held them; this is rare and far smaller than reading all pairs.
 - **Mark.** The top-level `salesPlanFact` rows of such a plan carry `rangeChangedOn` (earliest uncovered effective date) until a revision covers it; informational, blocks nothing.
-- The Work task for the plan owner is not built yet.
+- The plan owner also gets a Work task `plan.review` for each uncovered change; it closes when a revision covers the change (`docs/external-approvals.md`, "Plan review task").
 
 ## Stages
 

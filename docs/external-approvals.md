@@ -53,7 +53,7 @@ is overdue, never above `currentDebt`), a non-empty `counterparty.name` (legal n
 (from the line's reference price, never below 0, 0 when the reference is unknown); `territory.transfer` carries
 `counterpartiesCount` equal to the list size. The floor request reads the order once more (reference price via `LineDiscountService`); that runs in the order-placed subscriber and the ERP-submit guard, not in the checkout request. A body with an empty name or order number is not thrown on: it fails the schema at send time and ends as a `rejected-body` request. `discountLimitPercent` is never sent. `discount.above-limit` lines have no
 product name field in the published contract, so none is sent. `credit.term-extension` sends no `documentNumber`: the
-extension request has no human number. The request schema pins the released contract (see `x-source-contract`, now 2.2.0).
+extension request has no human number. The request schema pins the released contract (see `x-source-contract`, now 2.3.0, openapiSha256 49299c3008b8…, commit 8cc50f0).
 
 ## Body facts
 
@@ -472,7 +472,33 @@ Every notification type a plugin sends registers its code with `NotificationType
 row holds an enabling date. No date means nothing of that type is sent, a date means sent from that day on (server calendar
 day). Staff set it in System settings, Notifications (`notificationTypeSettings`, `setNotificationTypeEnabledFrom`, native
 `ReadSettings` / `UpdateSettings`, journaled); the screen labels a type by its code from the portal catalogues. The first
-type is `territory.unassigned`, registered by this plugin on a central start; its default is no date, so a fresh
+types are `territory.unassigned` and `plan.review`, registered by this plugin on a central start; its default is no date, so a fresh
 environment sends nothing. The daily planner reads the date under the department lock: a cleared date stops new
 revisions and new episodes but does not close open tasks and does not drop requests already queued. Other existing
 notification types are not on this scheme yet.
+
+## Plan review task (#457)
+
+When a product range takes customers' products from the primary territory of a plan that has an approved version, the plan
+owner gets one Work task of kind `plan.review` (contract 2.3.0): `POST /api/v1/action-tasks` with `businessKey` = the
+`territory_range_change` uuid, `assignee {system: erp, id}` = the ERP user id of the plan owner (the territory head by default),
+the department for display, and `planReview {planNumber, territoryName, productTerritoryName, rangeSummary, effectiveDate,
+planAmount {amount, currency}, revisionFormUrl}`; no items. `planAmount` is the amount of the top line of the approved
+version (the turnover KPI when there is one) in the channel's default currency; `revisionFormUrl` is
+`<MANAGER_PUBLIC_URL>/sales-plans/<plan id>` and is left out when that URL is not https (Work answers 400 for a foreign host).
+
+- State and outbox: `external_plan_review_task` (one row per change, plan and owner; revision only grows; pending body; retry
+  columns). A scheduled task (central only, every minute) reads, per plan with a newer range change or an open task, the
+  pending changes of `SalesPlanRangeAckService` and decides under the lock `plan-review:<change uuid>`; the sender
+  (every 15 s) claims rows with `FOR UPDATE SKIP LOCKED` and calls Work with no lock held, the same retry policy and
+  deterministic `Idempotency-Key` per business key and revision as the other kinds. A failure never touches the range save,
+  which only recorded the change.
+- Opening is controlled by the notification type `plan.review` (no enabling date, no new task; a cleared date does not close
+  open tasks). Closing is not gated.
+- Closing: when the change is no longer pending (a revision that covers it was submitted with its uuid, or its acknowledged
+  version is approved), the same POST with `closed: true` and the next revision (no `planReview`; outcome `auto-closed`). A
+  task Work never received is closed locally. If the plan owner changes while a task is open, the old task is closed and a
+  new one opens with business key `<change uuid>:<n>` (n = tasks of that change so far), because Work refuses the same key
+  with another assignee; one change that touches several plans likewise gets `<uuid>`, `<uuid>:1`, and so on.
+- An `action-task.closed` event of kind `plan.review` (the owner completed it) marks the row closed; a closed task is not
+  opened again for the same owner while the change stays pending.

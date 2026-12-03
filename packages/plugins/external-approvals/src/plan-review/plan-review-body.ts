@@ -1,0 +1,94 @@
+import { createHash } from 'crypto';
+
+import { minorToDecimal } from '../plan/plan-request-body';
+import { httpsLink } from '../request-links';
+
+export const PLAN_REVIEW_KIND = 'plan.review';
+const MAX_SUMMARY = 2000;
+const clip = (text: string, max: number): string => text.trim().slice(0, max);
+
+export interface PlanReviewFacts {
+    changeUuid: string;
+    planId: number;
+    planNumber: string;
+    ownerErpId: string;
+    departmentErpId: string;
+    departmentName: string | null;
+    territoryName: string;
+    productTerritoryName: string;
+    effectiveFrom: string;
+    products: number;
+    customers: number;
+    planAmountMinor: number;
+    currency: string;
+}
+
+export interface PlanReviewBody {
+    source: string;
+    kind: typeof PLAN_REVIEW_KIND;
+    businessKey: string;
+    revision: number;
+    assignee: { system: 'erp'; id: string };
+    department?: { id: string; name: string };
+    planReview?: Record<string, unknown>;
+    closed?: true;
+}
+
+// The first task of a change keeps the change uuid; each further one (another plan or owner) gets a counted suffix.
+export const planReviewKey = (changeUuid: string, earlierTasks: number): string =>
+    earlierTasks === 0 ? changeUuid : `${changeUuid}:${earlierTasks}`;
+
+export const reviewIdempotencyKey = (businessKey: string, revision: number): string =>
+    createHash('sha256').update(`${businessKey}\n${revision}`).digest('hex');
+
+export const rangeSummaryOf = (facts: PlanReviewFacts): string =>
+    clip(
+        `From ${facts.effectiveFrom}: ${facts.products} products of ${facts.customers} customers of the territory moved to "${facts.productTerritoryName}".`,
+        MAX_SUMMARY,
+    );
+
+export function buildPlanReviewBody(input: {
+    sourceId: string;
+    managerPublicUrl?: string;
+    businessKey: string;
+    revision: number;
+    facts: PlanReviewFacts;
+}): PlanReviewBody {
+    const { facts } = input;
+    const revisionFormUrl = httpsLink(input.managerPublicUrl, `/sales-plans/${facts.planId}`);
+    return {
+        source: input.sourceId,
+        kind: PLAN_REVIEW_KIND,
+        businessKey: input.businessKey,
+        revision: input.revision,
+        assignee: { system: 'erp', id: facts.ownerErpId },
+        ...(facts.departmentName && {
+            department: { id: facts.departmentErpId, name: clip(facts.departmentName, 200) },
+        }),
+        planReview: {
+            planNumber: facts.planNumber,
+            territoryName: clip(facts.territoryName, 200) || facts.planNumber,
+            productTerritoryName: clip(facts.productTerritoryName, 200) || facts.changeUuid,
+            rangeSummary: rangeSummaryOf(facts),
+            effectiveDate: facts.effectiveFrom,
+            planAmount: { amount: minorToDecimal(facts.planAmountMinor), currency: facts.currency },
+            ...(revisionFormUrl && { revisionFormUrl }),
+        },
+    };
+}
+
+export function buildPlanReviewCloseBody(input: {
+    sourceId: string;
+    businessKey: string;
+    revision: number;
+    ownerErpId: string;
+}): PlanReviewBody {
+    return {
+        source: input.sourceId,
+        kind: PLAN_REVIEW_KIND,
+        businessKey: input.businessKey,
+        revision: input.revision,
+        assignee: { system: 'erp', id: input.ownerErpId },
+        closed: true,
+    };
+}

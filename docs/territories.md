@@ -162,6 +162,12 @@ the change starts, View products (a paged list of the draft's products), Cancel 
 as recalculating; Save is off while it is pending, over a limit, in conflict or a rule is incomplete. Adding members shows the server's conflict message. The page
 "Product coverage" (`/territory-product-coverage`, `ReadTerritories`) is separate from "Coverage and control".
 
+## Plan review task
+
+A range change that takes products from a primary territory with an approved plan also sends the plan owner a Work task
+`plan.review` (business key = the change uuid); it closes when a revision covers the change. See `docs/external-approvals.md`
+"Plan review task" and `docs/sales-planning.md`.
+
 ## Escalation
 
 The external Work service owns the task, the head lookup and the escalation (to the general director after its

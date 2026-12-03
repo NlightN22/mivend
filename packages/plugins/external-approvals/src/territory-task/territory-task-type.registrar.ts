@@ -4,6 +4,7 @@ import { NotificationTypeSettingService } from '@mivend/plugin-notification';
 
 import { EXTERNAL_APPROVALS_OPTIONS, loggerCtx } from '../types';
 import type { ExternalApprovalsOptions } from '../types';
+import { PLAN_REVIEW_KIND } from '../plan-review/plan-review-body';
 import { TERRITORY_TASK_KIND } from './territory-task-body';
 
 export const TERRITORY_TASK_NOTIFICATION_TYPE = TERRITORY_TASK_KIND;
@@ -20,7 +21,9 @@ export class TerritoryTaskTypeRegistrar implements OnApplicationBootstrap {
     async onApplicationBootstrap(): Promise<void> {
         if (this.processContext.isWorker || this.options.instanceType !== 'central') return;
         try {
-            await this.settings.register(RequestContext.empty(), TERRITORY_TASK_NOTIFICATION_TYPE);
+            for (const code of [TERRITORY_TASK_NOTIFICATION_TYPE, PLAN_REVIEW_KIND]) {
+                await this.settings.register(RequestContext.empty(), code);
+            }
         } catch (error) {
             const text = error instanceof Error ? error.message : String(error);
             Logger.error(`Could not register the notification type: ${text}`, loggerCtx);

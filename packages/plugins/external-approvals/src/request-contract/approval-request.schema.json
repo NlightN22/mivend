@@ -2,8 +2,8 @@
     "$schema": "http://json-schema.org/draft-07/schema#",
     "$id": "approval-request.schema.json",
     "x-source-contract": {
-        "file": "contracts/openapi/work-api.v1.yaml at Work main (contract 2.2.0, commit e16ab95)",
-        "sha256": "45173993bc8b32dde0043104c144da135dd2f215f1a489d43ea700fb77f6557d"
+        "file": "contracts/openapi/work-api.v1.yaml at Work main (contract 2.3.0, commit 8cc50f0)",
+        "sha256": "49299c3008b8b5541f5364786b20b472e3822b7c57409b0c5e0af3e55df70489"
     },
     "title": "ApprovalRequestContract",
     "description": "Every bound the approvals service enforces on a request body (sizes, lengths, enums, signs, required parts per approval type). Cross-field rules live in request-cross-rules.ts. Update both only after the published contract changes.",
@@ -491,11 +491,11 @@
         },
         "actionTask": {
             "type": "object",
-            "required": ["source", "kind", "businessKey", "revision", "items"],
+            "required": ["source", "kind", "businessKey", "revision"],
             "additionalProperties": false,
             "properties": {
                 "source": { "$ref": "#/$defs/t64" },
-                "kind": { "enum": ["territory.unassigned"] },
+                "kind": { "enum": ["territory.unassigned", "plan.review"] },
                 "businessKey": { "$ref": "#/$defs/t128" },
                 "revision": { "type": "integer", "minimum": 0 },
                 "department": { "$ref": "#/$defs/idName" },
@@ -522,9 +522,70 @@
                         }
                     }
                 },
-                "documentUrl": { "$ref": "#/$defs/link" }
+                "documentUrl": { "$ref": "#/$defs/link" },
+                "closed": { "type": "boolean" },
+                "planReview": { "$ref": "#/$defs/planReview" }
             },
-            "anyOf": [{ "required": ["department"] }, { "required": ["assignee"] }]
+            "anyOf": [{ "required": ["department"] }, { "required": ["assignee"] }],
+            "allOf": [
+                {
+                    "if": { "properties": { "kind": { "const": "territory.unassigned" } } },
+                    "then": {
+                        "required": ["items"],
+                        "not": {
+                            "anyOf": [{ "required": ["planReview"] }, { "required": ["closed"] }]
+                        }
+                    }
+                },
+                {
+                    "if": { "properties": { "kind": { "const": "plan.review" } } },
+                    "then": {
+                        "required": ["assignee"],
+                        "properties": { "items": { "maxItems": 0 } },
+                        "anyOf": [
+                            { "required": ["planReview"] },
+                            {
+                                "required": ["closed"],
+                                "properties": { "closed": { "const": true } }
+                            }
+                        ]
+                    }
+                }
+            ]
+        },
+        "planReview": {
+            "type": "object",
+            "required": [
+                "planNumber",
+                "territoryName",
+                "productTerritoryName",
+                "rangeSummary",
+                "effectiveDate",
+                "planAmount"
+            ],
+            "additionalProperties": false,
+            "properties": {
+                "planNumber": { "$ref": "#/$defs/t100" },
+                "territoryName": { "$ref": "#/$defs/t200" },
+                "productTerritoryName": { "$ref": "#/$defs/t200" },
+                "rangeSummary": { "type": "string", "maxLength": 2000, "pattern": "\\S" },
+                "effectiveDate": { "$ref": "#/$defs/date" },
+                "planAmount": {
+                    "type": "object",
+                    "required": ["amount", "currency"],
+                    "additionalProperties": false,
+                    "properties": {
+                        "amount": {
+                            "oneOf": [
+                                { "type": "string", "pattern": "^-?\\d+(\\.\\d{1,2})?$" },
+                                { "type": "number" }
+                            ]
+                        },
+                        "currency": { "type": "string", "pattern": "^[A-Z]{3}$" }
+                    }
+                },
+                "revisionFormUrl": { "$ref": "#/$defs/link" }
+            }
         }
     }
 }

@@ -49,6 +49,13 @@ export default {
             description:
                 'Staff broadcast when a payment reconciliation finds a difference with the ERP.',
         },
+        plan: {
+            review: {
+                label: 'Plan owners: review the plan after a product range change',
+                description:
+                    "A task for the owner of a territory plan when a product range takes customers' products from the territory; it closes when a revision acknowledges the change.",
+            },
+        },
         territory: {
             unassigned: {
                 label: 'Heads: customers without a territory',

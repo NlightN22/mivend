@@ -52,6 +52,8 @@ export const EXCLUDED_ENTITIES: Readonly<Record<string, string>> = {
         'derived uniqueness slices of members and the range, rebuilt on every change',
     TerritoryRangeChange:
         'derived record of pairs a product territory gained, written by the slice refresh',
+    ExternalPlanReviewTask:
+        'sender bookkeeping of the plan review task, rewritten by the planner and the sender',
     ExternalTerritoryTaskEpisode:
         'sender bookkeeping of the daily territory task, rewritten by the planner and the sender',
     ErpReconciliationIssue: 'computed reconciliation finding, rewritten by sweeps',

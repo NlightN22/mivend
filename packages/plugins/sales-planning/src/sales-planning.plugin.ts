@@ -99,6 +99,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         SalesPlanPartService,
         SalesPlanPartDecisionService,
         PlanPartRequestPort,
+        SalesPlanRangeAckService,
     ],
     adminApiExtensions: {
         schema: adminApiExtensions,

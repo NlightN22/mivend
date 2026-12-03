@@ -9,6 +9,7 @@ import { computeOrderApproval } from './order-approval-aggregate';
 import { OrderApprovalResolvedEvent } from './order-approval-resolved.event';
 import { decideResult, lastDecisionComment } from './result-decision';
 import { PlanResultHandler } from './plan/plan-result.handler';
+import { PlanReviewCloseHandler } from './plan-review/plan-review-close.handler';
 import { TerritoryTaskCloseHandler } from './territory-task/territory-task-close.handler';
 import { GrantResultHandler } from './grant/grant-result.handler';
 import { CreditTermResultHandler } from './credit-term/credit-term-result.handler';
@@ -45,12 +46,15 @@ export class ApprovalResultService {
         private readonly grantResults: GrantResultHandler,
         private readonly creditTermResults: CreditTermResultHandler,
         private readonly taskCloses: TerritoryTaskCloseHandler,
+        private readonly reviewCloses: PlanReviewCloseHandler,
     ) {}
 
     async handle(message: ResultMessage): Promise<HandleOutcome> {
         const ctx = await this.requestContextService.create({ apiType: 'admin' });
         const closed = await this.taskCloses.tryHandle(ctx, message.value);
         if (closed) return closed;
+        const reviewClosed = await this.reviewCloses.tryHandle(ctx, message.value);
+        if (reviewClosed) return reviewClosed;
         const plan = await this.planResults.tryHandle(ctx, message.value);
         if (plan) return plan;
         const transfer = await this.transferResults.tryHandle(ctx, message.value);

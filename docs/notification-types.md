@@ -18,6 +18,7 @@ One list of what mivend sends as a notification, who gets it, what triggers it a
 | Code | Plugin | Recipient | Trigger |
 | --- | --- | --- | --- |
 | `territory.unassigned` | external-approvals | Head of the counterparty's manager in the reporting hierarchy (a Work task, by ERP user id) | Daily: counterparties without a territory in a channel (#433) |
+| `plan.review` | external-approvals | Owner of a territory plan (a Work task, by ERP user id) | A product range took customers' products from the primary territory of a plan with an approved version, until a revision acknowledges it (#457) |
 | `territory.product-violation` | territories | Head and current assignee of the territories involved | A new product coverage violation after an ERP classification change (#446) |
 | `reservation-intervention` | reservation | Staff broadcast | A prepaid reservation expired without release |
 | `reservation-erp-owned` | reservation | Staff broadcast | A reservation is active past its deadline while its order is in the ERP |

@@ -33,6 +33,11 @@ import { TransferApprovalRequestService } from './transfer/transfer-approval-req
 import { TransferCancelSenderService } from './transfer/transfer-cancel-sender.service';
 import { TransferRequestSenderService } from './transfer/transfer-request-sender.service';
 import { ExternalTerritoryTaskEpisode } from './entities/external-territory-task-episode.entity';
+import { ExternalPlanReviewTask } from './entities/external-plan-review-task.entity';
+import { PlanReviewCloseHandler } from './plan-review/plan-review-close.handler';
+import { PlanReviewFactsService } from './plan-review/plan-review-facts.service';
+import { PlanReviewPlannerService } from './plan-review/plan-review-planner.service';
+import { PlanReviewSenderService } from './plan-review/plan-review-sender.service';
 import { TerritoryTaskCloseHandler } from './territory-task/territory-task-close.handler';
 import { TerritoryTaskPlannerService } from './territory-task/territory-task-planner.service';
 import { TerritoryTaskTypeRegistrar } from './territory-task/territory-task-type.registrar';
@@ -86,6 +91,8 @@ import { RequestSweepService } from './request-sweep.service';
 import {
     createApprovalSenderTask,
     createApprovedReleaseSweepTask,
+    createPlanReviewPlanTask,
+    createPlanReviewSenderTask,
     createTerritoryTaskPlanTask,
     createTerritoryTaskSenderTask,
     createApprovalSweepTask,
@@ -131,6 +138,7 @@ declare module '@vendure/core' {
         ExternalGrantApprovalRequest,
         ExternalCreditTermApprovalRequest,
         ExternalTerritoryTaskEpisode,
+        ExternalPlanReviewTask,
     ],
     exports: [
         OrderFloorGuardService,
@@ -203,6 +211,10 @@ declare module '@vendure/core' {
         TerritoryTaskSenderService,
         TerritoryTaskCloseHandler,
         TerritoryTaskTypeRegistrar,
+        PlanReviewFactsService,
+        PlanReviewPlannerService,
+        PlanReviewSenderService,
+        PlanReviewCloseHandler,
     ],
     adminApiExtensions: {
         schema: concatAST([
@@ -232,6 +244,8 @@ declare module '@vendure/core' {
             createGrantApprovalSenderTask(ExternalApprovalsPlugin.options),
             createCreditTermApprovalSenderTask(ExternalApprovalsPlugin.options),
             createApprovedReleaseSweepTask(ExternalApprovalsPlugin.options),
+            createPlanReviewPlanTask(ExternalApprovalsPlugin.options),
+            createPlanReviewSenderTask(ExternalApprovalsPlugin.options),
             createTerritoryTaskPlanTask(ExternalApprovalsPlugin.options),
             createTerritoryTaskSenderTask(ExternalApprovalsPlugin.options),
         ];

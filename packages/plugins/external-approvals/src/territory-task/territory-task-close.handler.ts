@@ -17,7 +17,10 @@ interface ClosedEvent {
     outcome: string;
 }
 
-export function parseClosed(value: string | null): ClosedEvent | 'invalid' | null {
+export function parseClosed(
+    value: string | null,
+    kind: string = TERRITORY_TASK_KIND,
+): ClosedEvent | 'invalid' | null {
     if (!value) return null;
     let raw: unknown;
     try {
@@ -29,7 +32,7 @@ export function parseClosed(value: string | null): ClosedEvent | 'invalid' | nul
     const event = raw as Record<string, unknown>;
     if (event.eventType !== ACTION_TASK_CLOSED) return null;
     const payload = event.payload as Record<string, unknown> | undefined;
-    if (!payload || payload.kind !== TERRITORY_TASK_KIND) return null;
+    if (!payload || payload.kind !== kind) return null;
     const { businessKey, outcome } = payload;
     if (typeof businessKey !== 'string' || typeof outcome !== 'string') return 'invalid';
     return OUTCOMES.includes(outcome) ? { businessKey, outcome } : 'invalid';

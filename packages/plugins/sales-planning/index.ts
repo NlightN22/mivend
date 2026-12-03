@@ -23,3 +23,4 @@ export { SalesPlanLine } from './src/entities/sales-plan-line.entity';
 export { SalesPlanMetric } from './src/entities/sales-plan-metric.entity';
 export type { LineAllocation, LineDraft } from './src/line-tree';
 export * from './src/types';
+export { SalesPlanRangeAckService } from './src/sales-plan-range-ack.service';

@@ -9,6 +9,8 @@ import { PlanRequestSenderService } from './plan/plan-request-sender.service';
 import { GrantRequestSenderService } from './grant/grant-request-sender.service';
 import { CreditTermRequestSenderService } from './credit-term/credit-term-request-sender.service';
 import { TransferCancelSenderService } from './transfer/transfer-cancel-sender.service';
+import { PlanReviewPlannerService } from './plan-review/plan-review-planner.service';
+import { PlanReviewSenderService } from './plan-review/plan-review-sender.service';
 import { TerritoryTaskPlannerService } from './territory-task/territory-task-planner.service';
 import { TerritoryTaskSenderService } from './territory-task/territory-task-sender.service';
 import { TransferRequestSenderService } from './transfer/transfer-request-sender.service';
@@ -17,6 +19,7 @@ import { RequestSweepService } from './request-sweep.service';
 import type { ExternalApprovalsOptions } from './types';
 
 const SEND_EVERY_MS = 15_000;
+const PLAN_REVIEW_EVERY_MS = 60_000;
 const SWEEP_EVERY_MS = 5 * 60_000;
 const RETENTION_EVERY_MS = 6 * 60 * 60_000;
 
@@ -122,6 +125,31 @@ export function createCreditTermApprovalSenderTask(
         execute: async ({ injector }) => {
             if (options.instanceType !== 'central') return { skipped: true };
             return injector.get(CreditTermRequestSenderService).processDue();
+        },
+    });
+}
+
+export function createPlanReviewPlanTask(options: ExternalApprovalsOptions): ScheduledTask {
+    return new ScheduledTask({
+        id: 'external-approvals-plan-review-plan',
+        description:
+            'Queues review tasks for plan owners whose primary territory lost a product range, and closes the covered ones (central only).',
+        schedule: cronEveryMs(PLAN_REVIEW_EVERY_MS),
+        execute: async ({ injector }) => {
+            if (options.instanceType !== 'central') return { skipped: true };
+            return injector.get(PlanReviewPlannerService).planAll();
+        },
+    });
+}
+
+export function createPlanReviewSenderTask(options: ExternalApprovalsOptions): ScheduledTask {
+    return new ScheduledTask({
+        id: 'external-approvals-plan-review-sender',
+        description: 'Sends queued plan review tasks to the external task service (central only).',
+        schedule: cronEveryMs(SEND_EVERY_MS),
+        execute: async ({ injector }) => {
+            if (options.instanceType !== 'central') return { skipped: true };
+            return injector.get(PlanReviewSenderService).processDue();
         },
     });
 }
