@@ -27,16 +27,34 @@ describe('customers table reference column', () => {
         ).toEqual({ shortName: { notIn: ['Gamma'] } });
     });
 
-    it('puts INN, group, manager and branch on the picker, nullable', () => {
-        for (const key of ['inn', 'group', 'manager', 'branch']) {
+    it('puts INN, manager and branch on the picker, nullable', () => {
+        for (const key of ['inn', 'manager', 'branch']) {
             const c = CUSTOMERS_FILTER_COLUMNS.find(col => col.key === key)!;
             expect(c.operators).toEqual(['in', 'notIn']);
             expect(c.nullable).toBe(true);
         }
         expect(CUSTOMERS_FILTER_COLUMNS.find(c => c.key === 'inn')!.type).toBe('reference');
-        expect(CUSTOMERS_FILTER_COLUMNS.find(c => c.key === 'group')!.type).toBe('reference');
         expect(CUSTOMERS_FILTER_COLUMNS.find(c => c.key === 'manager')!.type).toBe('select');
         expect(CUSTOMERS_FILTER_COLUMNS.find(c => c.key === 'branch')!.type).toBe('select');
+    });
+
+    it('filters the customer group as a hierarchy: the whole subtree of the picked group', () => {
+        const group = CUSTOMERS_FILTER_COLUMNS.find(c => c.key === 'group')!;
+        expect(group.type).toBe('reference');
+        expect(group.operators).toEqual(['inGroup', 'notInGroup']);
+        expect(group.groupSuggest).toBeTypeOf('function');
+        expect(
+            toVendureFilter(
+                [
+                    {
+                        columnKey: 'group',
+                        operator: 'inGroup',
+                        value: ['g-root:Wholesale / Dealers'],
+                    },
+                ],
+                CUSTOMERS_FILTER_COLUMNS,
+            ),
+        ).toEqual({ erpGroupLabel: { inGroup: ['g-root'] } });
     });
 
     it('keeps the enum columns on the picker without Not specified', () => {
