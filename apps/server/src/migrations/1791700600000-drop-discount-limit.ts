@@ -1,8 +1,8 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
 // Limits moved to the external approvals service (#437); the local table decides nothing.
-export class DropDiscountLimit1791618600000 implements MigrationInterface {
-    name = 'DropDiscountLimit1791618600000';
+export class DropDiscountLimit1791700600000 implements MigrationInterface {
+    name = 'DropDiscountLimit1791700600000';
 
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(`DROP TABLE "discount_limit"`);
