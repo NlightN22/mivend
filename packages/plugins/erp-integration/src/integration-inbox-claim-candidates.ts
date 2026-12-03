@@ -12,6 +12,9 @@ export const AGED_AFTER_MS = 10 * 60 * 1000;
 
 const UNLISTED_LEVEL = 2147483647;
 
+// Each branch reads a wider pool than the batch, so a claimer that skips rows locked by a competitor still fills its batch.
+const POOL_FACTOR = 8;
+
 export function parkedReserve(limit: number): number {
     return limit > 1 ? Math.ceil(limit / PARKED_SHARE_DENOMINATOR) : 0;
 }
@@ -37,6 +40,17 @@ const LEVEL_EXPR = `COALESCE((SELECT l.level FROM unnest($2::text[], $3::int[]) 
 
 type IdRows = Array<{ id: string }>;
 
+const STALE_OR_PENDING = `(e.status = 'pending'
+    OR (e.status = 'processing' AND e.updated_at < now() - ($4 || ' milliseconds')::interval))`;
+
+// Locks the rows it returns and skips those a competing claimer holds, so concurrent claimers take disjoint rows.
+// The WHERE is rechecked on the locked row version, so a row a competitor just claimed and committed is dropped.
+function lockedTop(branches: string, order: string, stillClaimable: string): string {
+    return `SELECT e.id FROM integration_inbox_event e JOIN (${branches}) combined ON combined.id = e.id
+        WHERE e.eligible_at <= now() AND ${stillClaimable}
+        ${order} LIMIT $1 FOR UPDATE OF e SKIP LOCKED`;
+}
+
 // Params: $1 limit, $2 level names, $3 level values, $4 stale ms, $5.. per-stream values.
 // One equality lookup per stream, not an IN-list (docs/environments.md), so every branch stays index-friendly.
 function statusBranches(
@@ -48,12 +62,12 @@ function statusBranches(
     const branches = streamValues.map(
         (_, i) => `(SELECT id, eligible_at, ${LEVEL_EXPR} AS lvl FROM integration_inbox_event
             WHERE status = '${status}' AND stream = $${5 + i} AND eligible_at <= now() ${extra}
-            ORDER BY eligible_at ASC, id ASC LIMIT $1)`,
+            ORDER BY eligible_at ASC, id ASC LIMIT $1 * ${POOL_FACTOR})`,
     );
     if (unlisted) {
         branches.push(`(SELECT id, eligible_at, ${UNLISTED_LEVEL} AS lvl FROM integration_inbox_event
             WHERE status = '${status}' AND stream <> ALL($2::text[]) AND $3::int[] IS NOT NULL AND eligible_at <= now() ${extra}
-            ORDER BY eligible_at ASC, id ASC LIMIT $1)`);
+            ORDER BY eligible_at ASC, id ASC LIMIT $1 * ${POOL_FACTOR})`);
     }
     return branches.join(' UNION ALL ');
 }
@@ -73,7 +87,7 @@ export async function findClaimCandidateIds(
     // The unfiltered mode scans (indexes lead with stream); production callers always pass streams.
     const unlisted = !filtered;
     const base: unknown[] = [limit, names, [...levels.values()], staleMs, ...streamValues];
-    const order = 'ORDER BY lvl ASC, eligible_at ASC, id ASC LIMIT $1';
+    const order = 'ORDER BY combined.lvl ASC, combined.eligible_at ASC, combined.id ASC';
 
     // eligible_at <= now() is the #96 backoff guard — see markFailed/the entity's own comment.
     const streamFilter = filtered ? `AND stream = ANY($${base.length + 1}::text[])` : '';
@@ -81,12 +95,12 @@ export async function findClaimCandidateIds(
     const staleBranch = `(SELECT id, eligible_at, ${LEVEL_EXPR} AS lvl FROM integration_inbox_event
         WHERE status = 'processing' AND eligible_at <= now()
           AND updated_at < now() - ($4 || ' milliseconds')::interval ${streamFilter}
-        ORDER BY eligible_at ASC, id ASC LIMIT $1)`;
+        ORDER BY eligible_at ASC, id ASC LIMIT $1 * ${POOL_FACTOR})`;
     const pendingSql = `${statusBranches('pending', streamValues, unlisted)} UNION ALL ${staleBranch}`;
     const pending = await ctxQuery<IdRows>(
         connection,
         ctx,
-        `SELECT id FROM (${pendingSql}) combined ${order}`,
+        lockedTop(pendingSql, order, STALE_OR_PENDING),
         staleParams,
     );
 
@@ -99,7 +113,11 @@ export async function findClaimCandidateIds(
     const aged = await ctxQuery<IdRows>(
         connection,
         ctx,
-        `SELECT id FROM (${agedSql}) combined ORDER BY eligible_at ASC, id ASC LIMIT $1`,
+        lockedTop(
+            agedSql,
+            'ORDER BY combined.eligible_at ASC, combined.id ASC',
+            "e.status = 'pending'",
+        ),
         base,
     );
     // Postgres rejects an unreferenced bound parameter, so the parked branches reference $4 harmlessly.
@@ -112,7 +130,7 @@ export async function findClaimCandidateIds(
     const parked = await ctxQuery<IdRows>(
         connection,
         ctx,
-        `SELECT id FROM (${parkedSql}) combined ${order}`,
+        lockedTop(parkedSql, order, "e.status = 'dependency_missing'"),
         base,
     );
     return mergeCandidates(

@@ -161,8 +161,25 @@ describe('IntegrationInboxService (integration, real Postgres)', () => {
         expect(totalClaimed).toBe(1);
     });
 
+    it('concurrent claimers split a backlog instead of picking the same candidates', async () => {
+        await dataSource.query(
+            `INSERT INTO integration_inbox_event (stream, entity_id, version, source_event_id, payload, status, eligible_at)
+             SELECT 'stock', 's-' || g, '1', 'evt-split-' || g, '{}', 'pending', now() - (g || ' seconds')::interval
+             FROM generate_series(1, 40) g`,
+        );
+
+        const batches = await Promise.all(
+            Array.from({ length: 4 }, () =>
+                inboxService.claimBatch(testRequestContext, 10, ['stock']),
+            ),
+        );
+
+        expect(batches.map(batch => batch.length)).toEqual([10, 10, 10, 10]);
+        expect(new Set(batches.flat().map(row => row.id)).size).toBe(40);
+    });
+
     // #148 HIGH regression — see claimBatch's own comment and docs/environments.md's #148 note.
-    it('does not re-claim a row a competing sweep already claimed and committed between the two phases', async () => {
+    it('does not re-claim a row a stale candidate list still names after a competing sweep claimed it', async () => {
         const row = await inboxService.enqueue(testRequestContext, {
             stream: 'stock',
             entityId: 's-race',
@@ -174,14 +191,12 @@ describe('IntegrationInboxService (integration, real Postgres)', () => {
         const privateInbox = inboxService as unknown as {
             findClaimCandidateIds: (...args: unknown[]) => Promise<string[]>;
         };
-        const original = privateInbox.findClaimCandidateIds.bind(inboxService);
-        vi.spyOn(privateInbox, 'findClaimCandidateIds').mockImplementationOnce(async (...args) => {
-            const ids = await original(...args);
-            // A separate, already-committed transaction claims the row before phase 2 runs.
+        // Candidates are locked now, so a competitor cannot commit between the phases; a stale id list is what phase 2 must still reject.
+        vi.spyOn(privateInbox, 'findClaimCandidateIds').mockImplementationOnce(async () => {
             await dataSource
                 .getRepository(IntegrationInboxEvent)
                 .update(row.id, { status: 'processing' });
-            return ids;
+            return [String(row.id)];
         });
 
         const claimed = await inboxService.claimBatch(testRequestContext, 10, ['stock']);
