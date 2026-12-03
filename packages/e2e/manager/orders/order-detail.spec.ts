@@ -64,6 +64,70 @@ test('the customer summary shows the credit figures to every role that sees the 
     await expect(summary).toContainText('Available credit');
 });
 
+test.describe('a flagged cell of the shared e2e order @on:manager-general-director', () => {
+    // A line that asks for more than the stock has is flagged in its Available cell.
+    const SKU = 'E2E-FLT-001';
+    let token: string;
+
+    async function removeFlaggedLine(): Promise<void> {
+        const order = readE2eOrder();
+        const found = await adminGql<{
+            order: { lines: { id: string; productVariant: { sku: string } }[] };
+        }>(
+            `query($id: ID!) { order(id: $id) { lines { id productVariant { sku } } } }`,
+            { id: order.id },
+            token,
+        );
+        const extra = found.data.order.lines.find(l => l.productVariant.sku === SKU);
+        if (!extra) return;
+        await adminGql(
+            `mutation($o: ID!, $l: ID!) { removeOrderLine(orderId: $o, orderLineId: $l) }`,
+            { o: order.id, l: extra.id },
+            token,
+        );
+    }
+
+    test.beforeEach(async () => {
+        token = await adminTokenFor(
+            MANAGER_ACCOUNTS.generalDirector.username,
+            MANAGER_ACCOUNTS.generalDirector.password,
+        );
+        await releaseOrderReservation(token, readE2eOrder().id);
+        await removeFlaggedLine();
+        await adminGql(
+            `mutation($o: ID!, $s: String!, $q: Int!) { addOrderLineBySku(orderId: $o, sku: $s, quantity: $q) }`,
+            { o: readE2eOrder().id, s: SKU, q: 5000 },
+            token,
+        );
+    });
+
+    test.afterEach(async () => {
+        await removeFlaggedLine();
+    });
+
+    test('shows only an icon and opens a popover with what is wrong there', async ({ page }) => {
+        await page.goto(`/orders/${readE2eOrder().code}`);
+        await expect(page.getByRole('heading', { name: 'Order lines' })).toBeVisible({
+            timeout: 15000,
+        });
+
+        const flag = page.getByRole('button', { name: 'Show what is wrong here' }).first();
+        await expect(flag).toBeVisible();
+        await flag.click();
+        // The hover tooltip stays in the DOM hidden next to the opened popover, so scope to the visible popover.
+        await expect(page.locator('.mv-popover__popper:visible .flag-notes')).toContainText(
+            'Not enough stock',
+        );
+
+        for (const duplicated of ['Reservation failed', 'Cut for lack of stock', 'ERP document']) {
+            await expect(page.getByRole('heading', { name: duplicated })).toHaveCount(0);
+        }
+        await expect(
+            page.getByRole('button', { name: 'Cut lines to available stock' }),
+        ).toHaveCount(0);
+    });
+});
+
 test.describe('reservation of the shared e2e order', () => {
     // Every role project confirms the same order, so each test starts and ends unreserved.
     let token: string;
