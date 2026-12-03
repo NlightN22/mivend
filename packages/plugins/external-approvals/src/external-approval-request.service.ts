@@ -46,6 +46,7 @@ export class ExternalApprovalRequestService {
             orderId,
             skipTypes,
             this.bodyOptions(),
+            explicitPrepayment,
         );
         const result = await withAggregateLock(
             this.connection,

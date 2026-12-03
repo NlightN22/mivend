@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DataSource } from 'typeorm';
+import type { QueryRunner } from 'typeorm';
 import type { RequestContext, TransactionalConnection } from '@vendure/core';
 import {
     createTestSchema,
@@ -21,6 +22,7 @@ const PERIODS = [
 let dataSource: DataSource;
 let service: ClientProductPurchasesService;
 let seq = 0;
+let outer: QueryRunner | null = null;
 
 beforeAll(async () => {
     await createTestSchema(schema);
@@ -37,9 +39,21 @@ beforeAll(async () => {
         `CREATE TABLE currency_record ("entityId" varchar, code varchar, "numericCode" varchar)`,
     );
     const connection = {
-        withTransaction: (c: unknown, work: (x: unknown) => Promise<unknown>) => work(c),
+        withTransaction: async (c: unknown, work: (x: unknown) => Promise<unknown>) => {
+            const runner = outer;
+            if (!runner) return work(c);
+            await runner.query('SAVEPOINT purchases');
+            try {
+                const out = await work(c);
+                await runner.query('RELEASE SAVEPOINT purchases');
+                return out;
+            } catch (error) {
+                await runner.query('ROLLBACK TO SAVEPOINT purchases');
+                throw error;
+            }
+        },
         getRepository: () => ({
-            query: (sql: string, params?: unknown[]) => dataSource.query(sql, params),
+            query: (sql: string, params?: unknown[]) => (outer ?? dataSource).query(sql, params),
         }),
     } as unknown as TransactionalConnection;
     service = new ClientProductPurchasesService(connection);
@@ -179,5 +193,28 @@ describe('ClientProductPurchasesService.forProducts', () => {
                 .sort(),
         ).toEqual(['p1', 'p2']);
         expect(await read([])).toEqual([]);
+    });
+});
+
+describe('statement_timeout inside a caller transaction', () => {
+    const setting = async (): Promise<string> =>
+        (await (outer as QueryRunner).query(`select current_setting('statement_timeout') as v`))[0]
+            .v;
+
+    it('is restored after a read and after a failing read', async () => {
+        outer = dataSource.createQueryRunner();
+        await outer.startTransaction();
+        try {
+            const before = await setting();
+            await read();
+            expect(await setting()).toBe(before);
+            await outer.query('DROP TABLE currency_record');
+            await expect(read()).rejects.toThrow();
+            expect(await setting()).toBe(before);
+        } finally {
+            await outer.rollbackTransaction();
+            await outer.release();
+            outer = null;
+        }
     });
 });

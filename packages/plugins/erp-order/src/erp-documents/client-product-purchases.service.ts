@@ -67,15 +67,29 @@ export class ClientProductPurchasesService {
             periods.map(p => p.from),
             to,
         ];
-        // Own short transaction: the server cancels a slow query and a failure cannot poison a caller's transaction.
+        // Own transaction or a savepoint of the caller's: a failed statement is rolled back with its SET LOCAL, a good one restores the timeout.
         const rows = await this.connection.withTransaction(ctx, async txCtx => {
-            await ctxQuery(
+            const [{ previous }] = await ctxQuery<Array<{ previous: string }>>(
                 this.connection,
                 txCtx,
-                "select set_config('statement_timeout', $1, true)",
-                [`${timeoutMs}ms`],
+                "select current_setting('statement_timeout') as previous",
             );
-            return ctxQueryBounded<PurchaseRow>(this.connection, txCtx, PURCHASES_SQL, params);
+            const setTimeout = (value: string): Promise<unknown> =>
+                ctxQuery(
+                    this.connection,
+                    txCtx,
+                    "select set_config('statement_timeout', $1, true)",
+                    [value],
+                );
+            await setTimeout(`${timeoutMs}ms`);
+            const found = await ctxQueryBounded<PurchaseRow>(
+                this.connection,
+                txCtx,
+                PURCHASES_SQL,
+                params,
+            );
+            await setTimeout(previous);
+            return found;
         });
         return rows.map(r => ({
             productErpId: r.productId,

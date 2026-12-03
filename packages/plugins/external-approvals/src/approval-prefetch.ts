@@ -45,11 +45,12 @@ export async function prefetchEnriched(
     orderId: number | string,
     skipTypes: ReadonlySet<string>,
     options: ApprovalBodyOptions,
+    explicitPrepayment: boolean,
 ): Promise<Map<string, Prefetched>> {
     const found = new Map<string, Prefetched>();
     for (const kind of kinds) {
         if (!kind.enrich || skipTypes.has(kind.approvalType)) continue;
-        const loaded = await kind.load(ctx, orderId);
+        const loaded = await kind.load(ctx, orderId, explicitPrepayment);
         if (!loaded.required) continue;
         const hash = bodyHash(kind.buildBody(loaded.facts, 0, options));
         const latest = await latestRequest(connection, ctx, loaded.orderUuid, kind.approvalType);
