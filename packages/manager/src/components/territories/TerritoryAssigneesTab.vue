@@ -98,8 +98,8 @@ const options = computed(() => [
             >
                 <MvDateField v-model="state.validFrom.value" />
             </MvFormField>
-            <MvNotice v-if="state.saveFailed.value" variant="warning">{{
-                t('territories.assignees.saveFailed')
+            <MvNotice v-if="state.saveError.value" variant="warning">{{
+                t(state.saveError.value)
             }}</MvNotice>
             <div class="territory-assignees__actions">
                 <MvButton

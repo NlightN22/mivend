@@ -11,6 +11,14 @@ export default {
         journal: 'Journal',
     },
     closeDialog: 'Close',
+    errors: {
+        notInTeam: 'The chosen person is not in your team: pick yourself or somebody below you.',
+        unknownDepartment:
+            'The chosen department was not found. Reload the page and pick it again.',
+        channelInactive: 'The sales channel is not active. Pick another channel.',
+        cannotBeAssignee: 'The chosen person cannot be responsible for a territory.',
+        forbidden: 'You do not have permission for this action.',
+    },
     dateInvalid: 'Use a valid date',
     list: {
         searchPlaceholder: 'Search by name',
@@ -54,7 +62,7 @@ export default {
         change: 'Change head',
         title: 'Change the territory head',
         hint: 'The head owns the plans of the territory and is the head line of each plan.',
-        failed: 'The head could not be changed. The head must belong to the territory department.',
+        failed: 'The head could not be changed.',
         confirm: 'Save',
     },
     card: {
@@ -187,8 +195,7 @@ export default {
         administrator: 'Manager',
         adminRequired: 'Choose a manager',
         validFrom: 'Assigned from (empty: today)',
-        saveFailed:
-            'The assignee could not be changed. The manager must belong to the territory department.',
+        saveFailed: 'The assignee could not be changed.',
         save: 'Save',
     },
     create: {

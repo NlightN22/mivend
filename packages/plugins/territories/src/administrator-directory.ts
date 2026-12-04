@@ -34,6 +34,20 @@ export class AdministratorDirectory {
         return (person?.customFields as { erpId?: string | null } | undefined)?.erpId ?? null;
     }
 
+    // Live administrators of the given team (null = everybody).
+    people(ctx: RequestContext, administratorIds: string[] | null): Promise<AssigneeCandidate[]> {
+        return ctxQueryBounded<AssigneeCandidate>(
+            this.connection,
+            ctx,
+            `SELECT a."id"::text AS "id", trim(concat(a."firstName", ' ', a."lastName")) AS "name"
+             FROM "administrator" a
+             WHERE a."deletedAt" IS NULL AND ($1::text[] IS NULL OR a."id"::text = ANY($1::text[]))
+             ORDER BY "name", a."id"`,
+            [administratorIds],
+            CANDIDATE_CEILING,
+        );
+    }
+
     // Administrators of the given team (null = everybody) whose role holds the assignee right.
     candidates(
         ctx: RequestContext,

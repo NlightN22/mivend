@@ -4,6 +4,7 @@ import { useAuthStore } from '../stores/auth';
 import { fetchDepartments, type DepartmentOption } from '../api/team';
 import { fetchSalesChannels, type SalesChannel } from '../api/salesChannels';
 import { createTerritory, isIsoDay } from '../api/territories';
+import { territoryErrorKey } from './territoryErrors';
 
 export interface CreateTerritoryForm {
     departments: Ref<DepartmentOption[]>;
@@ -17,7 +18,8 @@ export interface CreateTerritoryForm {
     validFrom: Ref<string>;
     errors: ComputedRef<Record<'name' | 'department' | 'channel' | 'date', boolean>>;
     submitting: Ref<boolean>;
-    submitFailed: Ref<boolean>;
+    // Translation key of the refusal; empty when there is none.
+    submitError: Ref<string>;
     submit: () => Promise<void>;
 }
 
@@ -35,7 +37,7 @@ export function useCreateTerritory(): CreateTerritoryForm {
     const validFrom = ref('');
     const attempted = ref(false);
     const submitting = ref(false);
-    const submitFailed = ref(false);
+    const submitError = ref('');
 
     onMounted(() => {
         fetchDepartments()
@@ -64,7 +66,7 @@ export function useCreateTerritory(): CreateTerritoryForm {
 
     async function submit(): Promise<void> {
         attempted.value = true;
-        submitFailed.value = false;
+        submitError.value = '';
         if (hasErrors()) return;
         submitting.value = true;
         try {
@@ -84,7 +86,7 @@ export function useCreateTerritory(): CreateTerritoryForm {
             );
         } catch (e) {
             console.warn('[territories] could not create the territory:', e);
-            submitFailed.value = true;
+            submitError.value = territoryErrorKey(e, 'territories.create.submitFailed');
         } finally {
             submitting.value = false;
         }
@@ -102,7 +104,7 @@ export function useCreateTerritory(): CreateTerritoryForm {
         validFrom,
         errors,
         submitting,
-        submitFailed,
+        submitError,
         submit,
     };
 }

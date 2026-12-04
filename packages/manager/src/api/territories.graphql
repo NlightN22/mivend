@@ -156,3 +156,10 @@ query TerritoryAssigneeCandidates {
         name
     }
 }
+
+query TerritoryHeadCandidates {
+    territoryHeadCandidates {
+        id
+        name
+    }
+}

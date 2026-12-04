@@ -229,6 +229,8 @@ export const territoriesApiExtensions: DocumentNode = gql`
         territoryAssignees(territoryId: ID!): [TerritoryAssignee!]!
         "Administrators of the department and below who may be the assignee of a territory (EditTerritories, inside the caller scope)."
         territoryAssigneeCandidates: [TerritoryAssigneeCandidate!]!
+        "Who may head a territory: the caller and everybody below in the reporting hierarchy (EditTerritories)."
+        territoryHeadCandidates: [TerritoryAssigneeCandidate!]!
         "Journal entries of the territory, its members and its assignees (ReadChangeJournal), newest first."
         territoryJournal(
             territoryId: ID!

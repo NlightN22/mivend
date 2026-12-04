@@ -1,0 +1,46 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+const adminApi = vi.fn();
+vi.mock('../../api/client', async importOriginal => ({
+    ...(await importOriginal<typeof import('../../api/client')>()),
+    adminApi: (...args: unknown[]) => adminApi(...args),
+}));
+
+import { AdminApiError } from '../../api/client';
+import { fetchHeadCandidates } from '../../api/territories';
+import { TerritoryHeadCandidatesDocument } from '../../api/generated/graphql';
+import { territoryErrorKey } from '../../composables/territoryErrors';
+import en from '../../i18n/en/territories';
+import ru from '../../i18n/ru/territories';
+
+const refused = (code: string): AdminApiError => new AdminApiError('refused', { code });
+
+describe('territoryErrorKey', () => {
+    it.each([
+        ['TERRITORY_ADMINISTRATOR_NOT_IN_TEAM', 'notInTeam'],
+        ['TERRITORY_UNKNOWN_DEPARTMENT', 'unknownDepartment'],
+        ['TERRITORY_CHANNEL_INACTIVE', 'channelInactive'],
+        ['TERRITORY_CANNOT_BE_ASSIGNEE', 'cannotBeAssignee'],
+        ['FORBIDDEN', 'forbidden'],
+    ] as const)('explains %s in both languages', (code, name) => {
+        expect(territoryErrorKey(refused(code), 'fallback')).toBe(`territories.errors.${name}`);
+        expect(en.errors[name]).toBeTruthy();
+        expect(ru.errors[name]).toBeTruthy();
+    });
+
+    it('keeps the generic text for unknown errors', () => {
+        for (const error of [refused('USER_INPUT_ERROR'), refused('toString'), new Error('x')]) {
+            expect(territoryErrorKey(error, 'fallback')).toBe('fallback');
+        }
+    });
+});
+
+describe('head options', () => {
+    beforeEach(() => adminApi.mockReset());
+
+    it('offers exactly the head candidates of the server, not the branch team', async () => {
+        adminApi.mockResolvedValue({ territoryHeadCandidates: [{ id: '10', name: 'Bob Sub' }] });
+        expect(await fetchHeadCandidates()).toEqual([{ value: '10', label: 'Bob Sub' }]);
+        expect(adminApi).toHaveBeenCalledWith(TerritoryHeadCandidatesDocument);
+    });
+});

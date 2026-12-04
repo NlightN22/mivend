@@ -1,29 +1,29 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvFormField, MvModal, MvNotice, MvSelect } from '@mivend/ui-kit';
 import { setTerritoryHead } from '../../api/territories';
-import { useManagerFilterOptions } from '../../composables/useManagerFilterOptions';
+import { useHeadCandidates } from '../../composables/useHeadCandidates';
+import { territoryErrorKey } from '../../composables/territoryErrors';
 
 const props = defineProps<{ territoryId: string; current: string }>();
 const emit = defineEmits<{ close: []; changed: [] }>();
 const { t } = useI18n();
-const managers = useManagerFilterOptions();
-const options = computed(() => managers.value.map(o => ({ value: o.value, label: o.label })));
+const options = useHeadCandidates();
 const administratorId = ref(props.current);
 const saving = ref(false);
-const failed = ref(false);
+const failure = ref('');
 
 async function submit(): Promise<void> {
     if (!administratorId.value || administratorId.value === props.current) return emit('close');
     saving.value = true;
-    failed.value = false;
+    failure.value = '';
     try {
         await setTerritoryHead(props.territoryId, administratorId.value);
         emit('changed');
     } catch (e) {
         console.warn('[territories] could not change the head:', e);
-        failed.value = true;
+        failure.value = territoryErrorKey(e, 'territories.head.failed');
     } finally {
         saving.value = false;
     }
@@ -41,7 +41,7 @@ async function submit(): Promise<void> {
             <MvFormField :label="t('territories.list.columns.head')">
                 <MvSelect v-model="administratorId" :options="options" />
             </MvFormField>
-            <MvNotice v-if="failed" variant="warning">{{ t('territories.head.failed') }}</MvNotice>
+            <MvNotice v-if="failure" variant="warning">{{ t(failure) }}</MvNotice>
             <div class="territory-head-dialog__actions">
                 <MvButton variant="secondary" native-type="button" @click="emit('close')">{{
                     t('common.cancel')

@@ -97,6 +97,12 @@ export class TerritoriesResolver {
     }
 
     @Query()
+    @Allow(EDIT)
+    territoryHeadCandidates(@Ctx() ctx: RequestContext): Promise<AssigneeCandidate[]> {
+        return this.write.headCandidates(ctx);
+    }
+
+    @Query()
     @Allow(CustomPermission.ReadChangeJournal.Permission)
     territoryJournal(
         @Ctx() ctx: RequestContext,

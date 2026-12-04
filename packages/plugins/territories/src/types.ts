@@ -1,3 +1,4 @@
+import type { ID } from '@vendure/core';
 import type { CounterpartyFilterParameter } from '@mivend/plugin-counterparty';
 
 export const TERRITORY_STATUSES = ['active', 'inactive'] as const;
@@ -71,8 +72,8 @@ export interface CreateTerritoryInput {
     departmentErpId: string;
     channelId: string;
     // Defaults to the creator.
-    headAdministratorId?: string | null;
-    assigneeAdministratorId?: string | null;
+    headAdministratorId?: ID | null;
+    assigneeAdministratorId?: ID | null;
     validFrom?: string | null;
     // Defaults to primary; never changed afterwards.
     type?: TerritoryType | null;

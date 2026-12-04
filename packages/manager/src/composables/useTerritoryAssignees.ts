@@ -5,6 +5,7 @@ import {
     setTerritoryAssignee,
     type TerritoryAssigneeItem,
 } from '../api/territories';
+import { territoryErrorKey } from './territoryErrors';
 
 export interface TerritoryAssigneesState {
     items: Ref<TerritoryAssigneeItem[]>;
@@ -16,7 +17,7 @@ export interface TerritoryAssigneesState {
     adminMissing: Ref<boolean>;
     dateInvalid: Ref<boolean>;
     saving: Ref<boolean>;
-    saveFailed: Ref<boolean>;
+    saveError: Ref<string>;
     reload: () => Promise<void>;
     submit: () => Promise<void>;
 }
@@ -34,7 +35,7 @@ export function useTerritoryAssignees(
     const adminMissing = ref(false);
     const dateInvalid = ref(false);
     const saving = ref(false);
-    const saveFailed = ref(false);
+    const saveError = ref('');
 
     async function reload(): Promise<void> {
         loading.value = true;
@@ -51,7 +52,7 @@ export function useTerritoryAssignees(
     onMounted(() => void reload());
 
     async function submit(): Promise<void> {
-        saveFailed.value = false;
+        saveError.value = '';
         adminMissing.value = administratorId.value === '';
         dateInvalid.value = validFrom.value !== '' && !isIsoDay(validFrom.value);
         if (adminMissing.value || dateInvalid.value) return;
@@ -69,7 +70,7 @@ export function useTerritoryAssignees(
             onChanged();
         } catch (e) {
             console.warn('[territories] could not change the assignee:', e);
-            saveFailed.value = true;
+            saveError.value = territoryErrorKey(e, 'territories.assignees.saveFailed');
         } finally {
             saving.value = false;
         }
@@ -85,7 +86,7 @@ export function useTerritoryAssignees(
         adminMissing,
         dateInvalid,
         saving,
-        saveFailed,
+        saveError,
         reload,
         submit,
     };

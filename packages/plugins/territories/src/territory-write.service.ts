@@ -16,6 +16,7 @@ import { Territory } from './entities/territory.entity';
 import { TerritoryAssignee } from './entities/territory-assignee.entity';
 import { AdministratorDirectory, type AssigneeCandidate } from './administrator-directory';
 import { canCreateTerritory } from './scope-rules';
+import { TerritoryRefusalError } from './territory-errors';
 import { TerritoryScopeService } from './territory-scope.service';
 import { TERRITORY_TYPES, type CreateTerritoryInput, type TerritoryScope } from './types';
 
@@ -36,39 +37,35 @@ export class TerritoryWriteService {
         if (!TERRITORY_TYPES.includes(type)) throw new UserInputError('Unknown territory type');
         const scope = await this.scopes.resolve(ctx);
         const validFrom = assertIsoDay(input.validFrom ?? todayIso(), 'validFrom');
-        const headId = input.headAdministratorId ?? scope.administratorId;
+        // The API decodes ID inputs to numbers; team ids and stored ids are strings.
+        const headId = String(input.headAdministratorId || scope.administratorId || '');
+        const assigneeId = String(input.assigneeAdministratorId || '');
         if (!headId) throw new UserInputError('The head is required');
-        if (!canCreateTerritory(scope, String(headId))) throw new ForbiddenError();
+        if (!canCreateTerritory(scope, headId)) throw new ForbiddenError();
         return this.connection.withTransaction(ctx, async txCtx => {
             const department = await this.connection
                 .getRepository(txCtx, Department)
                 .findOneBy({ erpId: input.departmentErpId });
-            if (!department) throw new UserInputError('Unknown department');
+            if (!department) throw new TerritoryRefusalError('unknownDepartment');
             const channel = await this.connection.getRepository(txCtx, SalesChannel).findOne({
                 where: { id: entityId(input.channelId) },
                 lock: { mode: 'pessimistic_read' },
             });
             if (!channel) throw new UserInputError('Unknown sales channel');
-            if (!channel.active) throw new UserInputError('The sales channel is not active');
-            await this.assertInTeam(txCtx, scope, String(headId));
+            if (!channel.active) throw new TerritoryRefusalError('channelInactive');
+            await this.assertInTeam(txCtx, scope, headId);
             const territory = await this.connection.getRepository(txCtx, Territory).save(
                 new Territory({
                     name,
                     channelId: Number(channel.id),
                     departmentErpId: department.erpId,
-                    headAdministratorId: String(headId),
+                    headAdministratorId: headId,
                     status: 'active',
                     type,
                 }),
             );
-            if (input.assigneeAdministratorId) {
-                await this.assign(
-                    txCtx,
-                    Number(territory.id),
-                    input.assigneeAdministratorId,
-                    validFrom,
-                    scope,
-                );
+            if (assigneeId) {
+                await this.assign(txCtx, Number(territory.id), assigneeId, validFrom, scope);
             }
             return territory;
         });
@@ -117,7 +114,7 @@ export class TerritoryWriteService {
             throw new UserInputError('Unknown administrator');
         }
         if (scope.teamAdministratorIds && !scope.teamAdministratorIds.includes(administratorId)) {
-            throw new UserInputError('The administrator is not in your team');
+            throw new TerritoryRefusalError('notInTeam');
         }
     }
 
@@ -125,6 +122,13 @@ export class TerritoryWriteService {
         const scope = await this.scopes.resolve(ctx);
         if (scope.kind === 'own') throw new ForbiddenError();
         return this.directory.candidates(ctx, scope.teamAdministratorIds);
+    }
+
+    // Whom assertInTeam accepts as a head: the caller's team, everybody for the whole-company scope.
+    async headCandidates(ctx: RequestContext): Promise<AssigneeCandidate[]> {
+        const scope = await this.scopes.resolve(ctx);
+        if (scope.kind === 'own') throw new ForbiddenError();
+        return this.directory.people(ctx, scope.teamAdministratorIds);
     }
 
     // Only a holder of the assignee right can be responsible for a territory.
@@ -139,7 +143,7 @@ export class TerritoryWriteService {
             administratorId,
         );
         if (found.length === 0) {
-            throw new UserInputError('The administrator cannot be the assignee of a territory');
+            throw new TerritoryRefusalError('cannotBeAssignee');
         }
     }
 

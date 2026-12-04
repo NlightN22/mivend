@@ -10066,6 +10066,8 @@ export type Query = {
     territoryAssignees: Array<TerritoryAssignee>;
     territoryControls: Array<TerritoryControl>;
     territoryCoverage: Array<TerritoryCoverageCard>;
+    /** Who may head a territory: the caller and everybody below in the reporting hierarchy (EditTerritories). */
+    territoryHeadCandidates: Array<TerritoryAssigneeCandidate>;
     /** Journal entries of the territory, its members and its assignees (ReadChangeJournal), newest first. */
     territoryJournal: ChangeJournalPage;
     territoryMembers: TerritoryMemberList;
@@ -18936,6 +18938,12 @@ export type TerritoryAssigneeCandidatesQuery = {
     territoryAssigneeCandidates: Array<{ id: string; name: string }>;
 };
 
+export type TerritoryHeadCandidatesQueryVariables = Exact<{ [key: string]: never }>;
+
+export type TerritoryHeadCandidatesQuery = {
+    territoryHeadCandidates: Array<{ id: string; name: string }>;
+};
+
 export type TerritoryControlsQueryVariables = Exact<{ [key: string]: never }>;
 
 export type TerritoryControlsQuery = {
@@ -25784,6 +25792,17 @@ export const TerritoryAssigneeCandidatesDocument = new TypedDocumentString(`
     `) as unknown as TypedDocumentString<
     TerritoryAssigneeCandidatesQuery,
     TerritoryAssigneeCandidatesQueryVariables
+>;
+export const TerritoryHeadCandidatesDocument = new TypedDocumentString(`
+    query TerritoryHeadCandidates {
+  territoryHeadCandidates {
+    id
+    name
+  }
+}
+    `) as unknown as TypedDocumentString<
+    TerritoryHeadCandidatesQuery,
+    TerritoryHeadCandidatesQueryVariables
 >;
 export const TerritoryControlsDocument = new TypedDocumentString(`
     query TerritoryControls {

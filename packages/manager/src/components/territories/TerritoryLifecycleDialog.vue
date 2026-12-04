@@ -3,22 +3,23 @@ import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvModal, MvNotice } from '@mivend/ui-kit';
 import { closeTerritory, deleteTerritory } from '../../api/territories';
+import { territoryErrorKey } from '../../composables/territoryErrors';
 
 const props = defineProps<{ territoryId: string; mode: 'close' | 'delete' }>();
 const emit = defineEmits<{ cancel: []; done: [] }>();
 const { t } = useI18n();
 const saving = ref(false);
-const failed = ref(false);
+const failure = ref('');
 
 async function confirm(): Promise<void> {
     saving.value = true;
-    failed.value = false;
+    failure.value = '';
     try {
         await (props.mode === 'close' ? closeTerritory : deleteTerritory)(props.territoryId);
         emit('done');
     } catch (e) {
         console.warn(`[territories] could not ${props.mode} the territory:`, e);
-        failed.value = true;
+        failure.value = territoryErrorKey(e, `territories.lifecycle.${props.mode}.failed`);
     } finally {
         saving.value = false;
     }
@@ -33,9 +34,7 @@ async function confirm(): Promise<void> {
     >
         <div class="territory-lifecycle">
             <p>{{ t(`territories.lifecycle.${mode}.hint`) }}</p>
-            <MvNotice v-if="failed" variant="warning">{{
-                t(`territories.lifecycle.${mode}.failed`)
-            }}</MvNotice>
+            <MvNotice v-if="failure" variant="warning">{{ t(failure) }}</MvNotice>
             <div class="territory-lifecycle__actions">
                 <MvButton variant="secondary" native-type="button" @click="emit('cancel')">{{
                     t('common.cancel')
