@@ -307,12 +307,14 @@ Rules:
 
 ---
 
-## Development hosts are closed
+## The developer machine is closed
 
-Inbound on a development server: SSH with keys and port 80 for certificate renewal, nothing else. Services bind
-`127.0.0.1` and are reached by SSH tunnel; no public dev sites, permanent firewall rules or `0.0.0.0` publishes.
-Temporary opening only with the owner's word, one source address and a time limit. Procedure:
-`.claude/skills/dev-host-exposure/SKILL.md`.
+Applies only to the machine where code is written and Vite dev servers run. Inbound there: SSH with keys and port 80,
+nothing else; dev servers bind `127.0.0.1` and are reached by SSH tunnel; temporary opening only with the owner's word,
+one source address and a time limit. Procedure: `.claude/skills/dev-host-exposure/SKILL.md`.
+
+Integration, staging and production contours on other hosts are not covered: they publish what their data exchange
+needs.
 
 ---
 

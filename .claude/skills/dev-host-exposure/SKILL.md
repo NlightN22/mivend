@@ -1,11 +1,14 @@
 ---
 name: dev-host-exposure
-description: Use before starting, publishing or exposing anything on a development server (dev server, preview, API, database, nginx site, Docker port, firewall rule). Dev hosts are closed to the internet; access is by SSH tunnel; temporary opening is time-boxed and limited to one address.
+description: Use before starting, publishing or exposing anything on the developer VPS (where code is written and Vite runs) (dev server, preview, API, database, nginx site, Docker port, firewall rule). That host is closed to the internet; access is by SSH tunnel. Not for integration, staging or production hosts.
 ---
 
-# Development hosts are closed
+# The developer VPS is closed
 
-Rule: everything is denied unless it is needed for the host to work. Inbound on a dev host: SSH (keys only) and
+**Scope: only the developer VPS.** Integration, staging and dev contours on other hosts exchange data with other
+systems and publish what that exchange needs, the same way production does. This rule never closes their ports.
+
+Rule on that host: everything is denied unless it is needed for the host to work. Inbound: SSH (keys only) and
 port 80 for certificate renewal. Nothing else is published permanently. Born from a real compromise: a public Vite
 dev server gave remote code execution (CVE-2026-140097).
 

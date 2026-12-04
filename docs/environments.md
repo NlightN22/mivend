@@ -363,7 +363,7 @@ already watching plugins.
 
 ## Reaching a contour from outside this box
 
-Nothing of a development contour is published (AGENTS.md, "Development hosts are closed"; procedure:
+Nothing is published from the developer machine (AGENTS.md, "The developer machine is closed"; procedure:
 `.claude/skills/dev-host-exposure/SKILL.md`). Every contour binds `127.0.0.1`; reach it through an SSH tunnel, e.g.
 `ssh -N -L 5174:127.0.0.1:5174 -L 3000:127.0.0.1:3000 user@dev-host`.
 

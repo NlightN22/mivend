@@ -186,7 +186,7 @@ useUtcTimestamps();
 export const config: VendureConfig = {
     apiOptions: {
         port: parseInt(process.env.PORT ?? '3000'),
-        // Development listens on loopback only (AGENTS.md, closed dev hosts); containers set API_HOSTNAME.
+        // Development listens on loopback only (AGENTS.md, closed developer machine); containers set API_HOSTNAME.
         hostname:
             process.env.API_HOSTNAME ??
             (process.env.NODE_ENV === 'production' ? undefined : '127.0.0.1'),
