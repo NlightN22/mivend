@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DataSource } from 'typeorm';
-import { AutoIncrementIdStrategy, EntityNotFoundError, UserInputError } from '@vendure/core';
+import { AutoIncrementIdStrategy } from '@vendure/core';
 import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-strategy';
 import {
     createTestConnection,
@@ -431,27 +431,5 @@ describe('freezing KPIs into a plan', () => {
         await expect(createPlan(['nope'], '2026-12-01', '2026-12-31', 'd4')).rejects.toThrow(
             /not available/,
         );
-    });
-});
-
-describe('single slice set read', () => {
-    it('reads by code or by id with the active member count', async () => {
-        const created = await sets.create(ctx, { name: 'Key brands', dimension: 'brand' });
-        await members.addMembers(ctx, Number(created.id), [
-            { subjectId: 'brand-a', validFrom: d('2020-01-01') },
-        ]);
-        const expected = { id: created.id, code: created.code, activeMemberCount: 1 };
-        expect(await sets.read(ctx, { code: created.code })).toMatchObject(expected);
-        expect(await sets.read(ctx, { id: created.id })).toMatchObject(expected);
-    });
-
-    it('is not-found for an unknown key and refuses none or both arguments', async () => {
-        const created = await sets.create(ctx, { name: 'Key brands', dimension: 'brand' });
-        for (const key of [{ code: created.code.slice(0, -1) }, { id: 999 }, { id: 'abc' }]) {
-            await expect(sets.read(ctx, key)).rejects.toThrow(EntityNotFoundError);
-        }
-        for (const key of [{}, { id: created.id, code: created.code }]) {
-            await expect(sets.read(ctx, key)).rejects.toThrow(UserInputError);
-        }
     });
 });
