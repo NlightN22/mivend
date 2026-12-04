@@ -395,7 +395,6 @@ count is reported as `heldRefused` in the task result. The first sweep cancels t
   `order-changed`, so the handlers are unchanged; `change-result` (no consumer yet) and any unknown type are skipped with a
   warning; a header that disagrees with the oneof case is dead-lettered.
 - Replay from earliest is safe: the inbox is unique on `(stream, sourceEventId)`.
-  The old topics and the `INTEGRATION_KAFKA_TOPIC` producer option no longer exist.
 
 ### Order events topic and warehouse semantics (decided with the ERP side; supersedes the earlier `order.cancelled` idea)
 

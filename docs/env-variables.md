@@ -296,11 +296,3 @@ Vite dev servers and codegen; the production images are configured by container 
 | `GITHUB_PACKAGES_TOKEN` | unset | Read token of the package registry used by `.npmrc`. |
 | `GITHUB_REPOSITORY_OWNER` | repository owner | Image namespace of the dev compose file. |
 | `TEST_DB_PORT` | `5434` | Test database port when the default is taken; other test-only names are not listed. |
-
-
-## Removed names
-
-A process that finds one of these refuses to start.
-
-| Variable | Default | Meaning |
-| --- | --- | --- |
