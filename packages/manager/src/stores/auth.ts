@@ -2,6 +2,7 @@ import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import { clearPersonalUiState } from '../composables/clearPersonalUiState';
 import { resetDocumentTypeCodes } from '../composables/useDocumentTypeCodes';
+import { roleBadgeLabel } from '../utils/roleBadgeLabel';
 import { adminApi } from '../api/client';
 import { fetchProviderSignOutUrl } from '../api/oidc';
 import {
@@ -68,16 +69,8 @@ export const useAuthStore = defineStore('auth', () => {
     // First role is authoritative for the portal role badge — portal roles are configured
     // as one Vendure Role per Administrator (see docs/access-control.md), not combined.
     const roleCode = computed(() => administrator.value?.user.roles[0]?.code ?? null);
-    // Role.description is a full sentence for admin config UI, not a badge label.
-    // Derive the short label from the role code instead.
-    const roleLabel = computed(() =>
-        roleCode.value
-            ? roleCode.value
-                  .split('-')
-                  .map(word => word.charAt(0).toUpperCase() + word.slice(1))
-                  .join(' ')
-            : null,
-    );
+    // Role.description is a full sentence, so the badge label comes from the role code.
+    const roleLabel = computed(() => (roleCode.value ? roleBadgeLabel(roleCode.value) : null));
 
     // Union across roles defensively, though each Administrator normally has one role.
     // Check permissions directly, not role-code allowlists, which drift from Vendure's own grants.
