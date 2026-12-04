@@ -5072,6 +5072,7 @@ export type Mutation = {
     closeTerritoryMembers: Array<TerritoryMember>;
     completeOidcSignIn: OidcSignInResult;
     completeTwoFactorRecovery: CompleteTwoFactorRecoveryResult;
+    /** Files the typed term for approval; the order is reserved once approved. An already reserved order is only stamped and returned. */
     confirmOrder: Array<Reservation>;
     /** Marks the order's cash or bank-transfer payment (or the one given by paymentId) as received (Settled), recording who and when; a repeat is a no-op. */
     confirmPaymentReceived: Order;
@@ -5261,7 +5262,8 @@ export type Mutation = {
     endSalesSliceMember: SalesSliceMember;
     endSession: Scalars['Boolean']['output'];
     escalateApprovalRequest: ApprovalRequest;
-    extendOrderReservation: Array<Reservation>;
+    /** Files a new end date (YYYY-MM-DD) of the active reservation for approval. */
+    extendOrderReservation: ReservationTermRequest;
     /** Adds the previewed addable counterparties, at most fillCeiling by id; refused when their number changed since. */
     fillTerritoryFromFilters: Scalars['Int']['output'];
     flushBufferedJobs: Success;
@@ -5372,6 +5374,8 @@ export type Mutation = {
     resendEmailConfirmation: Scalars['Boolean']['output'];
     /** Staff action: resends the failed approval request of an order as the next version; needs ConfirmOrder. False when nothing failed. */
     resendOrderApprovalRequest: Scalars['Boolean']['output'];
+    /** Sends a failed request again as its next version. */
+    resendReservationTermRequest: ReservationTermRequest;
     resetAdministratorPassword: ResetAdministratorPasswordResult;
     resetCheckPolicyOverride: Scalars['Boolean']['output'];
     /** Marks an open ErpReconciliationIssue as resolved by a human, with a required free-text resolution note — never auto-resolved. */
@@ -5427,7 +5431,6 @@ export type Mutation = {
     setPreferredTradingPoint: Scalars['Boolean']['output'];
     /** Closes the current control rules of the channel on the day, opens the given ones and rebuilds the range. */
     setProductControlRules: Array<ProductControlRule>;
-    setReservationExtensionLimit: ReservationExtensionLimit;
     setRoleAccessScopeConfig: Scalars['Boolean']['output'];
     setSalesChannelActive: SalesChannel;
     setSalesPlanKpiActive: SalesPlanKpi;
@@ -5759,6 +5762,7 @@ export type MutationCompleteTwoFactorRecoveryArgs = {
 };
 
 export type MutationConfirmOrderArgs = {
+    justification?: InputMaybe<Scalars['String']['input']>;
     orderId: Scalars['ID']['input'];
     reservationDays: Scalars['Int']['input'];
 };
@@ -6196,7 +6200,8 @@ export type MutationEscalateApprovalRequestArgs = {
 };
 
 export type MutationExtendOrderReservationArgs = {
-    additionalDays: Scalars['Int']['input'];
+    justification: Scalars['String']['input'];
+    newEndDate: Scalars['String']['input'];
     orderId: Scalars['ID']['input'];
 };
 
@@ -6479,6 +6484,10 @@ export type MutationResendOrderApprovalRequestArgs = {
     orderId: Scalars['ID']['input'];
 };
 
+export type MutationResendReservationTermRequestArgs = {
+    requestId: Scalars['ID']['input'];
+};
+
 export type MutationResetAdministratorPasswordArgs = {
     password: Scalars['String']['input'];
     token: Scalars['String']['input'];
@@ -6659,11 +6668,6 @@ export type MutationSetProductControlRulesArgs = {
     channelId: Scalars['ID']['input'];
     rules: Array<TerritoryProductRuleInput>;
     validFrom?: InputMaybe<Scalars['String']['input']>;
-};
-
-export type MutationSetReservationExtensionLimitArgs = {
-    maxExtraDays: Scalars['Int']['input'];
-    roleCode: Scalars['String']['input'];
 };
 
 export type MutationSetRoleAccessScopeConfigArgs = {
@@ -7915,6 +7919,11 @@ export type OrderReservationDetail = {
     source: ReservationSource;
     status: Scalars['String']['output'];
     until: Maybe<Scalars['DateTime']['output']>;
+};
+
+export type OrderReservationEnd = {
+    endsAt: Scalars['DateTime']['output'];
+    orderId: Scalars['ID']['output'];
 };
 
 /** The retro bonus the customer's active rules promise on one order line; display only, never part of the price. */
@@ -9915,9 +9924,12 @@ export type Query = {
     /** Batched captured-payment total per order, for the manager portal's order-list Payment badge. Returns one summary per orderId requested, capturedAmount 0 if none captured yet. */
     orderPaymentSummaries: Array<OrderPaymentSummary>;
     orderPrepaymentApproval: OrderPrepaymentApproval;
-    orderReservationCeiling: ReservationCeiling;
     /** Every hold behind an order's lines: our own reservation rows and what the ERP reports. */
     orderReservationDetails: Array<OrderReservationDetail>;
+    /** Latest end of our active reservation for each of the visible orders that has one (up to 100 ids). */
+    orderReservationEnds: Array<OrderReservationEnd>;
+    /** Manual reservation term requests of one visible order, newest first. */
+    orderReservationTermRequests: Array<ReservationTermRequest>;
     orderReservations: Array<Reservation>;
     orderRetroBonus: OrderRetroBonus;
     orderStatuses: Array<OrderStatusInfo>;
@@ -9998,7 +10010,6 @@ export type Query = {
     rejectedOrderCount: Scalars['Int']['output'];
     /** Visible documents of all three types tied to an order and/or a counterparty (local ids). */
     relatedErpDocumentCounts: ErpDocumentCounts;
-    reservationExtensionLimit: Maybe<ReservationExtensionLimit>;
     retroBonusRules: Array<RetroBonusRule>;
     reverseGeocode: Maybe<Scalars['String']['output']>;
     role: Maybe<Role>;
@@ -10617,11 +10628,15 @@ export type QueryOrderPrepaymentApprovalArgs = {
     orderId: Scalars['ID']['input'];
 };
 
-export type QueryOrderReservationCeilingArgs = {
+export type QueryOrderReservationDetailsArgs = {
     orderId: Scalars['ID']['input'];
 };
 
-export type QueryOrderReservationDetailsArgs = {
+export type QueryOrderReservationEndsArgs = {
+    orderIds: Array<Scalars['ID']['input']>;
+};
+
+export type QueryOrderReservationTermRequestsArgs = {
     orderId: Scalars['ID']['input'];
 };
 
@@ -10830,10 +10845,6 @@ export type QueryRecentProductTaxCodeFlagsArgs = {
 export type QueryRelatedErpDocumentCountsArgs = {
     counterpartyId?: InputMaybe<Scalars['ID']['input']>;
     orderId?: InputMaybe<Scalars['ID']['input']>;
-};
-
-export type QueryReservationExtensionLimitArgs = {
-    roleCode: Scalars['String']['input'];
 };
 
 export type QueryRetroBonusRulesArgs = {
@@ -11423,17 +11434,6 @@ export type Reservation = {
     stockLocationId: Scalars['ID']['output'];
 };
 
-/** The longest reservation staff may set on the order: its payment terms (prepayment or deferred) and the ceiling in days. */
-export type ReservationCeiling = {
-    days: Scalars['Int']['output'];
-    terms: Scalars['String']['output'];
-};
-
-export type ReservationExtensionLimit = {
-    maxExtraDays: Scalars['Int']['output'];
-    roleCode: Scalars['String']['output'];
-};
-
 export type ReservationReconciliationIssue = {
     detectedAt: Scalars['DateTime']['output'];
     erpQuantity: Maybe<Scalars['Int']['output']>;
@@ -11453,6 +11453,31 @@ export type ReservationReconciliationIssueList = {
 };
 
 export type ReservationSource = 'ERP' | 'LOCAL';
+
+/** A manual reservation term sent to the approvals service (docs/reservation-policy.md). */
+export type ReservationTermRequest = {
+    /** For approved: applied, order-cancelled, no-active-reservation, already-longer, date-passed or reserve-refused. */
+    applyOutcome: Maybe<Scalars['String']['output']>;
+    /** Card in the approvals service; null until the service has answered with an approval id. */
+    approvalUrl: Maybe<Scalars['String']['output']>;
+    createdAt: Scalars['DateTime']['output'];
+    currentExpiresAt: Maybe<Scalars['DateTime']['output']>;
+    decidedAt: Maybe<Scalars['DateTime']['output']>;
+    /** For failed: delivery, rejected-body or total-above-cap. */
+    failureCode: Maybe<Scalars['String']['output']>;
+    id: Scalars['ID']['output'];
+    justification: Maybe<Scalars['String']['output']>;
+    /** confirm (first reservation by a manager) or extend (a later end date). */
+    kind: Scalars['String']['output'];
+    number: Scalars['String']['output'];
+    /** Days added to the current end date; for confirm the typed days. */
+    requestedDays: Scalars['Int']['output'];
+    /** submitted, approved, rejected, returned, cancelled or failed. */
+    status: Scalars['String']['output'];
+    statusReason: Maybe<Scalars['String']['output']>;
+    targetExpiresAt: Maybe<Scalars['DateTime']['output']>;
+    totalDays: Scalars['Int']['output'];
+};
 
 export type ResetAdministratorPasswordResult = {
     reason: Maybe<Scalars['String']['output']>;
@@ -17591,6 +17616,7 @@ export type OrderReservationsQuery = {
 export type ConfirmOrderMutationVariables = Exact<{
     orderId: Scalars['ID']['input'];
     reservationDays: Scalars['Int']['input'];
+    justification?: InputMaybe<Scalars['String']['input']>;
 }>;
 
 export type ConfirmOrderMutation = {
@@ -17612,38 +17638,100 @@ export type ReleaseOrderReservationMutationVariables = Exact<{
 
 export type ReleaseOrderReservationMutation = { releaseOrderReservation: number };
 
-export type ExtendOrderReservationMutationVariables = Exact<{
+export type ReservationTermRequestFieldsFragment = {
+    id: string;
+    number: string;
+    kind: string;
+    status: string;
+    requestedDays: number;
+    totalDays: number;
+    currentExpiresAt: any | null;
+    targetExpiresAt: any | null;
+    justification: string | null;
+    statusReason: string | null;
+    failureCode: string | null;
+    applyOutcome: string | null;
+    createdAt: any;
+    approvalUrl: string | null;
+};
+
+export type OrderReservationTermRequestsQueryVariables = Exact<{
     orderId: Scalars['ID']['input'];
-    additionalDays: Scalars['Int']['input'];
 }>;
 
-export type ExtendOrderReservationMutation = {
-    extendOrderReservation: Array<{
+export type OrderReservationTermRequestsQuery = {
+    orderReservationTermRequests: Array<{
         id: string;
-        orderLineId: string;
-        productVariantId: string;
-        quantity: number;
+        number: string;
+        kind: string;
         status: string;
-        reservedAt: any;
-        expiresAt: any;
-        releasedAt: any | null;
+        requestedDays: number;
+        totalDays: number;
+        currentExpiresAt: any | null;
+        targetExpiresAt: any | null;
+        justification: string | null;
+        statusReason: string | null;
+        failureCode: string | null;
+        applyOutcome: string | null;
+        createdAt: any;
+        approvalUrl: string | null;
     }>;
 };
 
-export type ReservationExtensionLimitQueryVariables = Exact<{
-    roleCode: Scalars['String']['input'];
+export type OrderReservationEndsQueryVariables = Exact<{
+    orderIds: Array<Scalars['ID']['input']> | Scalars['ID']['input'];
 }>;
 
-export type ReservationExtensionLimitQuery = {
-    reservationExtensionLimit: { roleCode: string; maxExtraDays: number } | null;
+export type OrderReservationEndsQuery = {
+    orderReservationEnds: Array<{ orderId: string; endsAt: any }>;
 };
 
-export type OrderReservationCeilingQueryVariables = Exact<{
+export type ExtendOrderReservationMutationVariables = Exact<{
     orderId: Scalars['ID']['input'];
+    newEndDate: Scalars['String']['input'];
+    justification: Scalars['String']['input'];
 }>;
 
-export type OrderReservationCeilingQuery = {
-    orderReservationCeiling: { terms: string; days: number };
+export type ExtendOrderReservationMutation = {
+    extendOrderReservation: {
+        id: string;
+        number: string;
+        kind: string;
+        status: string;
+        requestedDays: number;
+        totalDays: number;
+        currentExpiresAt: any | null;
+        targetExpiresAt: any | null;
+        justification: string | null;
+        statusReason: string | null;
+        failureCode: string | null;
+        applyOutcome: string | null;
+        createdAt: any;
+        approvalUrl: string | null;
+    };
+};
+
+export type ResendReservationTermRequestMutationVariables = Exact<{
+    requestId: Scalars['ID']['input'];
+}>;
+
+export type ResendReservationTermRequestMutation = {
+    resendReservationTermRequest: {
+        id: string;
+        number: string;
+        kind: string;
+        status: string;
+        requestedDays: number;
+        totalDays: number;
+        currentExpiresAt: any | null;
+        targetExpiresAt: any | null;
+        justification: string | null;
+        statusReason: string | null;
+        failureCode: string | null;
+        applyOutcome: string | null;
+        createdAt: any;
+        approvalUrl: string | null;
+    };
 };
 
 export type AvailableStockQueryVariables = Exact<{
@@ -20725,6 +20813,27 @@ export const OrderReservationFieldsFragmentDoc = new TypedDocumentString(
     `,
     { fragmentName: 'OrderReservationFields' },
 ) as unknown as TypedDocumentString<OrderReservationFieldsFragment, unknown>;
+export const ReservationTermRequestFieldsFragmentDoc = new TypedDocumentString(
+    `
+    fragment ReservationTermRequestFields on ReservationTermRequest {
+  id
+  number
+  kind
+  status
+  requestedDays
+  totalDays
+  currentExpiresAt
+  targetExpiresAt
+  justification
+  statusReason
+  failureCode
+  applyOutcome
+  createdAt
+  approvalUrl
+}
+    `,
+    { fragmentName: 'ReservationTermRequestFields' },
+) as unknown as TypedDocumentString<ReservationTermRequestFieldsFragment, unknown>;
 export const OrderContractOptionFieldsFragmentDoc = new TypedDocumentString(
     `
     fragment OrderContractOptionFields on OrderContractOption {
@@ -24571,8 +24680,12 @@ export const OrderReservationsDocument = new TypedDocumentString(`
   releasedAt
 }`) as unknown as TypedDocumentString<OrderReservationsQuery, OrderReservationsQueryVariables>;
 export const ConfirmOrderDocument = new TypedDocumentString(`
-    mutation ConfirmOrder($orderId: ID!, $reservationDays: Int!) {
-  confirmOrder(orderId: $orderId, reservationDays: $reservationDays) {
+    mutation ConfirmOrder($orderId: ID!, $reservationDays: Int!, $justification: String) {
+  confirmOrder(
+    orderId: $orderId
+    reservationDays: $reservationDays
+    justification: $justification
+  ) {
     ...OrderReservationFields
   }
 }
@@ -24594,46 +24707,95 @@ export const ReleaseOrderReservationDocument = new TypedDocumentString(`
     ReleaseOrderReservationMutation,
     ReleaseOrderReservationMutationVariables
 >;
-export const ExtendOrderReservationDocument = new TypedDocumentString(`
-    mutation ExtendOrderReservation($orderId: ID!, $additionalDays: Int!) {
-  extendOrderReservation(orderId: $orderId, additionalDays: $additionalDays) {
-    ...OrderReservationFields
+export const OrderReservationTermRequestsDocument = new TypedDocumentString(`
+    query OrderReservationTermRequests($orderId: ID!) {
+  orderReservationTermRequests(orderId: $orderId) {
+    ...ReservationTermRequestFields
   }
 }
-    fragment OrderReservationFields on Reservation {
+    fragment ReservationTermRequestFields on ReservationTermRequest {
   id
-  orderLineId
-  productVariantId
-  quantity
+  number
+  kind
   status
-  reservedAt
-  expiresAt
-  releasedAt
+  requestedDays
+  totalDays
+  currentExpiresAt
+  targetExpiresAt
+  justification
+  statusReason
+  failureCode
+  applyOutcome
+  createdAt
+  approvalUrl
+}`) as unknown as TypedDocumentString<
+    OrderReservationTermRequestsQuery,
+    OrderReservationTermRequestsQueryVariables
+>;
+export const OrderReservationEndsDocument = new TypedDocumentString(`
+    query OrderReservationEnds($orderIds: [ID!]!) {
+  orderReservationEnds(orderIds: $orderIds) {
+    orderId
+    endsAt
+  }
+}
+    `) as unknown as TypedDocumentString<
+    OrderReservationEndsQuery,
+    OrderReservationEndsQueryVariables
+>;
+export const ExtendOrderReservationDocument = new TypedDocumentString(`
+    mutation ExtendOrderReservation($orderId: ID!, $newEndDate: String!, $justification: String!) {
+  extendOrderReservation(
+    orderId: $orderId
+    newEndDate: $newEndDate
+    justification: $justification
+  ) {
+    ...ReservationTermRequestFields
+  }
+}
+    fragment ReservationTermRequestFields on ReservationTermRequest {
+  id
+  number
+  kind
+  status
+  requestedDays
+  totalDays
+  currentExpiresAt
+  targetExpiresAt
+  justification
+  statusReason
+  failureCode
+  applyOutcome
+  createdAt
+  approvalUrl
 }`) as unknown as TypedDocumentString<
     ExtendOrderReservationMutation,
     ExtendOrderReservationMutationVariables
 >;
-export const ReservationExtensionLimitDocument = new TypedDocumentString(`
-    query ReservationExtensionLimit($roleCode: String!) {
-  reservationExtensionLimit(roleCode: $roleCode) {
-    roleCode
-    maxExtraDays
+export const ResendReservationTermRequestDocument = new TypedDocumentString(`
+    mutation ResendReservationTermRequest($requestId: ID!) {
+  resendReservationTermRequest(requestId: $requestId) {
+    ...ReservationTermRequestFields
   }
 }
-    `) as unknown as TypedDocumentString<
-    ReservationExtensionLimitQuery,
-    ReservationExtensionLimitQueryVariables
->;
-export const OrderReservationCeilingDocument = new TypedDocumentString(`
-    query OrderReservationCeiling($orderId: ID!) {
-  orderReservationCeiling(orderId: $orderId) {
-    terms
-    days
-  }
-}
-    `) as unknown as TypedDocumentString<
-    OrderReservationCeilingQuery,
-    OrderReservationCeilingQueryVariables
+    fragment ReservationTermRequestFields on ReservationTermRequest {
+  id
+  number
+  kind
+  status
+  requestedDays
+  totalDays
+  currentExpiresAt
+  targetExpiresAt
+  justification
+  statusReason
+  failureCode
+  applyOutcome
+  createdAt
+  approvalUrl
+}`) as unknown as TypedDocumentString<
+    ResendReservationTermRequestMutation,
+    ResendReservationTermRequestMutationVariables
 >;
 export const AvailableStockDocument = new TypedDocumentString(`
     query AvailableStock($productVariantId: ID!, $orderId: ID) {

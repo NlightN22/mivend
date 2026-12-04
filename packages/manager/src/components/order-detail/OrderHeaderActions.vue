@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { MvActionMenu, MvButton, MvInput, MvModal, MvNotice, MvPopover } from '@mivend/ui-kit';
+import { MvActionMenu, MvButton, MvModal, MvNotice, MvPopover } from '@mivend/ui-kit';
 import type { RelatedDocument } from '../../api/orderDetail';
 import type { OrderHeaderCommands } from '../../composables/useOrderHeaderCommands';
 import type { useReservationActions } from '../../composables/useReservationActions';
 import OrderConfirmForm from './OrderConfirmForm.vue';
 import OrderDocumentsModal from './OrderDocumentsModal.vue';
+import OrderExtendForm from './OrderExtendForm.vue';
 import OrderProformaModal from './OrderProformaModal.vue';
 
 const { t } = useI18n();
@@ -60,8 +61,8 @@ function onMenu(key: string): void {
             </template>
             <OrderConfirmForm
                 v-model:days="reservation.form.days"
+                v-model:reason="reservation.form.reason"
                 :submitting="reservation.submitting.value"
-                :ceiling="reservation.ceiling.value"
                 @submit="submitConfirm"
             />
         </MvPopover>
@@ -96,8 +97,8 @@ function onMenu(key: string): void {
     >
         <OrderConfirmForm
             v-model:days="reservation.form.days"
+            v-model:reason="reservation.form.reason"
             :submitting="reservation.submitting.value"
-            :ceiling="reservation.ceiling.value"
             @submit="submitConfirm"
         />
     </MvModal>
@@ -106,32 +107,14 @@ function onMenu(key: string): void {
         :title="t('orderDetail.actions.extendReservation')"
         @close="extendOpen = false"
     >
-        <div class="header-actions__extend">
-            <label class="header-actions__label">
-                {{ t('orderDetail.actions.extendBy', { max: reservation.extensionMaxDays.value }) }}
-                <MvInput
-                    size="sm"
-                    type="number"
-                    :model-value="reservation.form.extendDays"
-                    @update:model-value="reservation.form.extendDays = $event"
-                />
-            </label>
-            <p
-                v-if="reservation.ceiling.value"
-                class="header-actions__hint"
-                data-testid="extend-ceiling-hint"
-            >
-                {{
-                    t('orderDetail.confirm.extendCeilingHint', {
-                        days: reservation.ceiling.value.days,
-                        terms: t(`orderDetail.confirm.terms.${reservation.ceiling.value.terms}`),
-                    })
-                }}
-            </p>
-            <MvButton :loading="reservation.submitting.value" @click="submitExtend">
-                {{ t('orderDetail.actions.extendReservation') }}
-            </MvButton>
-        </div>
+        <OrderExtendForm
+            v-model:end-date="reservation.form.endDate"
+            v-model:reason="reservation.form.extendReason"
+            :current="reservation.expiresAt.value"
+            :submitting="reservation.submitting.value"
+            :error="reservation.error.value"
+            @submit="submitExtend"
+        />
     </MvModal>
     <MvModal
         v-if="cancelOpen"
@@ -159,29 +142,6 @@ function onMenu(key: string): void {
 
 .header-actions__error {
     margin-top: 8px;
-}
-
-.header-actions__extend {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-
-.header-actions__hint {
-    margin: 0;
-    font-size: 12px;
-    color: var(--app-text-grey);
-}
-
-.header-actions__label {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    font-size: 11px;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
-    font-weight: 800;
-    color: var(--app-text-grey);
 }
 
 .header-actions__row {

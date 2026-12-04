@@ -1,4 +1,4 @@
-import { formatMoney } from '../../i18n/format';
+import { formatDate, formatMoney } from '../../i18n/format';
 import { tr } from '../../utils/lazyLabels';
 import type { StatusBadgeVariant } from '@mivend/ui-kit';
 import {
@@ -34,6 +34,7 @@ export type OrderListRow = {
     placedByMeta: string;
     reservation: string;
     reservationVariant: StatusBadgeVariant;
+    reservationUntil: string;
     attention: string;
 };
 
@@ -41,6 +42,7 @@ export interface OrderRowContext {
     managers: ManagerOption[];
     branches: BranchOption[];
     isRejected: (erpStatus: string | null | undefined) => boolean;
+    reservationEnds?: Map<string, string>;
 }
 
 function lookup<T extends { id: string }>(
@@ -79,6 +81,9 @@ function attentionFor(order: OrderListItem): string {
     return order.state === 'PaymentSettled' ? tr('orders.attention.shipmentOverdue') : '';
 }
 
+const untilLabel = (end: string | undefined): string =>
+    end ? tr('reservationTerm.list.until', { date: formatDate(end) }) : '';
+
 export function toOrderRows(items: OrderListItem[], ctx: OrderRowContext): OrderListRow[] {
     return items.map(order => {
         const counterparty = order.counterparty;
@@ -106,6 +111,7 @@ export function toOrderRows(items: OrderListItem[], ctx: OrderRowContext): Order
                   reservationRaw)
                 : tr('orders.reservation.none'),
             reservationVariant: ORDER_RESERVATION_STATE_BADGE_VARIANT[reservationRaw] ?? 'neutral',
+            reservationUntil: untilLabel(ctx.reservationEnds?.get(order.id)),
             attention: attentionFor(order),
         };
     });

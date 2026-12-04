@@ -51,7 +51,8 @@ export function useOrderHeaderCommands(deps: {
         () =>
             deps.reservation.canConfirm.value &&
             confirmable.value &&
-            !deps.reservation.reserved.value,
+            !deps.reservation.reserved.value &&
+            !deps.reservation.pending.value,
     );
     const actions = computed(() =>
         headerActions(
@@ -60,6 +61,7 @@ export function useOrderHeaderCommands(deps: {
                 confirmable: confirmable.value,
                 reserved: deps.reservation.reserved.value,
                 canExtend: deps.reservation.canExtend.value,
+                termPending: deps.reservation.pending.value,
                 canSeeChecks: deps.canSeeChecks(),
                 cancelVisible: cancelVisible.value,
                 canCut: deps.canCut(),

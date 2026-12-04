@@ -18,6 +18,7 @@ import { contractBlockedSkus } from '../../utils/orderLineChecks';
 import { toDocFlag } from '../../utils/orderDocFlags';
 import { orderLevelProblem } from '../../utils/orderLineProblems';
 import { orderNotes, type PanelNotes } from '../../utils/orderPanelNotes';
+import OrderReservationTerm from '../../components/order-detail/OrderReservationTerm.vue';
 import OrderExternalApproval from '../../components/order-detail/OrderExternalApproval.vue';
 import OrderPrepaymentRequest from '../../components/order-detail/OrderPrepaymentRequest.vue';
 import OrderCustomerSummary from '../../components/order-detail/OrderCustomerSummary.vue';
@@ -44,7 +45,7 @@ const { consequences } = useFindingConsequences(
 const counterpartyId = computed(() => order.value?.counterparty?.id ?? null);
 const kpiData = useCustomerKpiData(counterpartyId);
 
-// The staff form's starting value; the server enforces the ceiling.
+// The staff form's starting value; the approvals service decides the term.
 const DEFAULT_CONFIRM_DAYS = 3;
 const reservation = useReservationActions({
     orderId: () => orderId.value,
@@ -155,6 +156,8 @@ watch([orderId, reservations], () => {
             :detail="order.customFields.approvalDetail"
             @changed="data.reload"
         />
+
+        <OrderReservationTerm :reservation="reservation" />
 
         <OrderPrepaymentRequest
             :order-id="order.id"

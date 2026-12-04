@@ -4,6 +4,7 @@ import { MvFilterChips, type FilterChip } from '@mivend/ui-kit';
 import { useAuthStore } from '../../stores/auth';
 import { useOrderStatusesStore } from '../../stores/orderStatuses';
 import { useOrdersList } from '../../composables/useOrdersList';
+import { useReservationEnds } from '../../composables/useReservationEnds';
 import { useOrdersViewCounts } from '../../composables/useOrdersViewCounts';
 import {
     BLANK_ORDERS_FILTERS,
@@ -32,11 +33,14 @@ const viewCounts = useOrdersViewCounts(props.customerId, list.filters, props.man
 // Manager sees only their own customers, so a manager column and filter would be redundant.
 const showManagerColumn = computed(() => authStore.roleCode !== 'manager' && !props.managerId);
 
+const reservationEnds = useReservationEnds(list.items);
+
 const rows = computed(() =>
     toOrderRows(list.items.value, {
         managers: list.managers.value,
         branches: list.branches.value,
         isRejected: code => statuses.isRejected(code),
+        reservationEnds: reservationEnds.value,
     }),
 );
 

@@ -102,6 +102,7 @@ const customerName = computed(() => {
         </div>
         <OrderHeaderFields
             :order="order"
+            :reserved-until="reservation.expiresAt.value"
             :contract-locked="contractLocked"
             :blocked-skus="blockedSkus"
             :can-edit-delivery="canEditDelivery"

@@ -26,7 +26,6 @@ export default {
         documents: 'Documents',
         releaseReservation: 'Release reservation',
         extendReservation: 'Extend reservation',
-        extendBy: 'Extend by (days, up to {max})',
         cancelTitle: 'Cancel order?',
         cancelText: 'The order will be cancelled. This cannot be undone.',
         keepOrder: 'Keep order',
@@ -35,10 +34,6 @@ export default {
     },
     confirm: {
         period: 'Reservation period (days)',
-        ceilingHint: 'Up to {days} days for a {terms} order',
-        extendCeilingHint:
-            'The whole reservation, extensions included, is up to {days} days for a {terms} order',
-        terms: { prepayment: 'prepayment', deferred: 'deferred payment' },
     },
     refusal: {
         SHIPPED: 'The order has already shipped and cannot be cancelled.',
@@ -50,13 +45,11 @@ export default {
     actAsFailed: 'Could not start acting as the customer',
     reservation: {
         daysInvalid: 'Reservation period must be a positive number of days',
-        extendInvalid: 'Extension must be a positive number of days',
         confirmFailed: 'Could not confirm the order',
         approvalPending:
             'The order is waiting for an external approval and cannot be confirmed yet.',
         approvalNotPassed:
             'The external approval did not pass. Change the order or cancel it; it cannot be confirmed by hand.',
-        ceilingExceeded: 'The reservation cannot be longer than the limit for this order.',
         extendFailed: 'Could not extend the reservation',
         releaseFailed: 'Could not release the reservation',
     },
@@ -101,6 +94,7 @@ export default {
     },
     fields: {
         contract: 'Contract',
+        reservedUntil: 'Reserved until',
         delivery: 'Delivery',
         priceType: 'Price type',
         erpRegistration: 'ERP registration',

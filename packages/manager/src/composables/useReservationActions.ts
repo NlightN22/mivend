@@ -1,40 +1,32 @@
-import { tr } from '../utils/lazyLabels';
-import { computed, onMounted, reactive, ref, watch, type ComputedRef, type Ref } from 'vue';
+import { computed, reactive, ref, watch, type ComputedRef, type Ref } from 'vue';
 import {
     confirmOrder,
     extendOrderReservation,
-    fetchReservationCeiling,
-    fetchReservationExtensionLimit,
+    fetchReservationTermRequests,
     releaseOrderReservation,
+    resendReservationTermRequest,
     type OrderReservation,
-    type ReservationCeiling,
+    type ReservationTermRequest,
 } from '../api/reservation';
-import { AdminApiError } from '../api/client';
 import { useAuthStore } from '../stores/auth';
-
-function approvalBlockMessage(e: unknown): string | null {
-    if (!(e instanceof AdminApiError)) return null;
-    if (e.code === 'APPROVAL_PENDING') return tr('orderDetail.reservation.approvalPending');
-    if (e.code === 'APPROVAL_NOT_PASSED') return tr('orderDetail.reservation.approvalNotPassed');
-    if (e.code === 'RESERVATION_CEILING_EXCEEDED') {
-        return tr('orderDetail.reservation.ceilingExceeded');
-    }
-    return null;
-}
+import { reservationErrorMessage } from '../utils/reservationTerm';
+import { tr } from '../utils/lazyLabels';
 
 export interface UseReservationActions {
-    form: { days: string; extendDays: string };
+    form: { days: string; reason: string; endDate: string; extendReason: string };
     submitting: Ref<boolean>;
     error: Ref<string>;
-    extensionMaxDays: Ref<number | null>;
-    ceiling: Ref<ReservationCeiling | null>;
+    requests: Ref<ReservationTermRequest[]>;
+    pending: ComputedRef<boolean>;
     reserved: ComputedRef<boolean>;
-    expiresAt: ComputedRef<OrderReservation['expiresAt'] | null>;
+    expiresAt: ComputedRef<string | null>;
     canExtend: ComputedRef<boolean>;
     canConfirm: ComputedRef<boolean>;
     confirm: () => Promise<boolean>;
     extend: () => Promise<boolean>;
+    resend: (requestId: string) => Promise<boolean>;
     release: () => Promise<boolean>;
+    loadRequests: () => Promise<void>;
 }
 
 export function useReservationActions(options: {
@@ -44,11 +36,15 @@ export function useReservationActions(options: {
     onChanged: () => void;
 }): UseReservationActions {
     const authStore = useAuthStore();
-    const form = reactive({ days: String(options.defaultDays()), extendDays: '1' });
+    const form = reactive({
+        days: String(options.defaultDays()),
+        reason: '',
+        endDate: '',
+        extendReason: '',
+    });
     const submitting = ref(false);
     const error = ref('');
-    const extensionMaxDays = ref<number | null>(null);
-    const ceiling = ref<ReservationCeiling | null>(null);
+    const requests = ref<ReservationTermRequest[]>([]);
 
     watch(options.defaultDays, days => {
         form.days = String(days);
@@ -56,67 +52,64 @@ export function useReservationActions(options: {
 
     const active = computed(() => options.reservations.value.filter(r => r.status === 'active'));
     const reserved = computed(() => active.value.length > 0);
-    // All lines share one expiresAt (see ReservationService.confirmOrder), so any active row works.
-    const expiresAt = computed(() => active.value[0]?.expiresAt ?? null);
-    // A role with no configured limit gets no extend action (absence is strict, see fetchReservationExtensionLimit).
-    const canExtend = computed(() => extensionMaxDays.value !== null);
+    // The latest end of the active rows, the one an extension counts from.
+    const expiresAt = computed(() => {
+        const ends = active.value.map(r => r.expiresAt as string).sort();
+        return ends[ends.length - 1] ?? null;
+    });
+    const pending = computed(() => requests.value.some(r => r.status === 'submitted'));
+    const canExtend = computed(() => authStore.hasPermission('UpdateOrder'));
     const canConfirm = computed(() => authStore.hasPermission('ConfirmOrder'));
 
-    // The order id is empty until the order has loaded, so the ceiling is read when it arrives.
-    watch(
-        options.orderId,
-        async id => {
-            ceiling.value = id ? await fetchReservationCeiling(id).catch(() => null) : null;
-        },
-        { immediate: true },
-    );
-
-    onMounted(async () => {
-        const roleCode = authStore.roleCode;
-        if (!roleCode) return;
-        const limit = await fetchReservationExtensionLimit(roleCode);
-        extensionMaxDays.value = limit?.maxExtraDays ?? null;
-    });
+    async function loadRequests(): Promise<void> {
+        const id = options.orderId();
+        requests.value = id ? await fetchReservationTermRequests(id).catch(() => []) : [];
+    }
+    // The order id is empty until the order has loaded.
+    watch(options.orderId, () => void loadRequests(), { immediate: true });
 
     async function run(action: () => Promise<unknown>, failure: string): Promise<boolean> {
         submitting.value = true;
         error.value = '';
         try {
             await action();
+            await loadRequests();
             options.onChanged();
             return true;
         } catch (e) {
-            error.value = approvalBlockMessage(e) ?? (e instanceof Error ? e.message : failure);
+            error.value = reservationErrorMessage(e, failure);
             return false;
         } finally {
             submitting.value = false;
         }
     }
 
-    function positiveDays(value: string, message: string): number | null {
-        const days = Number(value);
-        if (Number.isInteger(days) && days > 0) return days;
-        error.value = message;
-        return null;
-    }
-
     async function confirm(): Promise<boolean> {
-        const days = positiveDays(form.days, tr('orderDetail.reservation.daysInvalid'));
-        if (days === null) return false;
+        const days = Number(form.days);
+        if (!Number.isInteger(days) || days <= 0) {
+            error.value = tr('orderDetail.reservation.daysInvalid');
+            return false;
+        }
         return run(
-            () => confirmOrder(options.orderId(), days),
+            () => confirmOrder(options.orderId(), days, form.reason.trim()),
             tr('orderDetail.reservation.confirmFailed'),
         );
     }
 
     async function extend(): Promise<boolean> {
-        const days = positiveDays(form.extendDays, tr('orderDetail.reservation.extendInvalid'));
-        if (days === null) return false;
+        const reason = form.extendReason.trim();
+        if (!form.endDate || !reason) {
+            error.value = tr('reservationTerm.extend.incomplete');
+            return false;
+        }
         return run(
-            () => extendOrderReservation(options.orderId(), days),
+            () => extendOrderReservation(options.orderId(), form.endDate, reason),
             tr('orderDetail.reservation.extendFailed'),
         );
     }
+
+    const resend = (requestId: string): Promise<boolean> =>
+        run(() => resendReservationTermRequest(requestId), tr('reservationTerm.card.resendFailed'));
 
     const release = (): Promise<boolean> =>
         run(
@@ -128,14 +121,16 @@ export function useReservationActions(options: {
         form,
         submitting,
         error,
-        extensionMaxDays,
-        ceiling,
+        requests,
+        pending,
         reserved,
         expiresAt,
         canExtend,
         canConfirm,
         confirm,
         extend,
+        resend,
         release,
+        loadRequests,
     };
 }

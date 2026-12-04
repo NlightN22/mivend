@@ -2,7 +2,11 @@ import { test, expect, type Page } from '@playwright/test';
 import { readE2eOrder } from '../../helpers/e2e-order';
 import { adminGql } from '../../helpers/api';
 import { adminTokenFor } from '../../helpers/api-tokens';
-import { releaseOrderReservation } from '../../helpers/manager-order';
+import {
+    cancelTestOrder,
+    createConfirmedOrder,
+    releaseOrderReservation,
+} from '../../helpers/manager-order';
 import { MANAGER_ACCOUNTS } from '../../fixtures/accounts';
 
 test('order detail shows the header fields, the customer summary, the lines table and the history below @read-only', async ({
@@ -128,54 +132,52 @@ test.describe('a flagged cell of the shared e2e order @on:manager-general-direct
     });
 });
 
-test.describe('reservation of the shared e2e order', () => {
-    // Every role project confirms the same order, so each test starts and ends unreserved.
+test.describe('reservation term of an own e2e order', () => {
+    // A filed term request cannot be withdrawn, so every run places its own order and cancels it.
     let token: string;
+    let order: { id: string; code: string };
 
     test.beforeEach(async () => {
+        // Placing an own order through the acting checkout takes most of the default timeout.
+        test.setTimeout(90_000);
         token = await adminTokenFor(
             MANAGER_ACCOUNTS.operator.username,
             MANAGER_ACCOUNTS.operator.password,
         );
-        const order = readE2eOrder();
-        await releaseOrderReservation(token, order.id);
-        const lines = await adminGql<{
-            order: { lines: { quantity: number; productVariant: { id: string; sku: string } }[] };
+        const shared = await adminGql<{
+            order: { customer: { id: string }; lines: { productVariant: { id: string } }[] };
         }>(
-            `query($id: ID!) { order(id: $id) { lines { quantity productVariant { id sku } } } }`,
-            { id: order.id },
+            `query($id: ID!) { order(id: $id) { customer { id } lines { productVariant { id } } } }`,
+            { id: readE2eOrder().id },
             token,
         );
-        for (const line of lines.data.order.lines) {
-            const stock = await adminGql<{ availableStock: number }>(
-                `query($v: ID!, $o: ID) { availableStock(productVariantId: $v, orderId: $o) }`,
-                { v: line.productVariant.id, o: order.id },
-                token,
-            );
-            if (stock.data.availableStock < line.quantity) {
-                throw new Error(
-                    `${line.productVariant.sku}: available ${stock.data.availableStock} < ${line.quantity}; stale reservations hold the e2e stock`,
-                );
-            }
-        }
+        order = await createConfirmedOrder(
+            token,
+            shared.data.order.customer.id,
+            shared.data.order.lines[0]!.productVariant.id,
+        );
+        await releaseOrderReservation(token, order.id);
     });
 
     test.afterEach(async () => {
-        await releaseOrderReservation(token, readE2eOrder().id);
+        await cancelTestOrder(token, order.id);
     });
 
-    test('confirming an order creates a reservation shown in the Reserve column', async ({
+    // Only the operator is linked to an ERP user in the seed, which filing a term needs.
+    test('confirming an order sends the typed term for approval and reserves nothing yet @on:manager-operator', async ({
         page,
     }) => {
-        await page.goto(`/orders/${readE2eOrder().code}`);
+        await page.goto(`/orders/${order.code}`);
         const reserve = page.locator('.doc-row td[data-label="Reserve"]').first();
         await expect(reserve).toContainText(/^\s*0 \/ \d+/, { timeout: 15000 });
         await page.getByRole('button', { name: 'Confirm order' }).click();
         await page.getByRole('button', { name: 'Confirm', exact: true }).click();
 
-        await expect(reserve).toHaveText(/^\s*(\d+) \/ \1\s*$/);
-        await page.getByRole('button', { name: 'More actions' }).click();
-        await expect(page.getByRole('menuitem', { name: 'Release reservation' })).toBeVisible();
+        const term = page.getByTestId('reservation-term');
+        await expect(term).toContainText('Waiting for approval');
+        await expect(term).toContainText('Confirmation: reservation for 3 days');
+        await expect(reserve).toContainText(/^\s*0 \/ \d+/);
+        await expect(page.getByRole('button', { name: 'Confirm order' })).toHaveCount(0);
     });
 });
 

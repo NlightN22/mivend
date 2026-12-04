@@ -5,6 +5,7 @@ const base: HeaderActionInputs = {
     canConfirm: true,
     confirmable: true,
     reserved: false,
+    termPending: false,
     canExtend: true,
     canSeeChecks: true,
     cancelVisible: true,

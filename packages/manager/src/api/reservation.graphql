@@ -15,8 +15,12 @@ query OrderReservations($orderId: ID!) {
     }
 }
 
-mutation ConfirmOrder($orderId: ID!, $reservationDays: Int!) {
-    confirmOrder(orderId: $orderId, reservationDays: $reservationDays) {
+mutation ConfirmOrder($orderId: ID!, $reservationDays: Int!, $justification: String) {
+    confirmOrder(
+        orderId: $orderId
+        reservationDays: $reservationDays
+        justification: $justification
+    ) {
         ...OrderReservationFields
     }
 }
@@ -25,23 +29,49 @@ mutation ReleaseOrderReservation($orderId: ID!) {
     releaseOrderReservation(orderId: $orderId)
 }
 
-mutation ExtendOrderReservation($orderId: ID!, $additionalDays: Int!) {
-    extendOrderReservation(orderId: $orderId, additionalDays: $additionalDays) {
-        ...OrderReservationFields
+fragment ReservationTermRequestFields on ReservationTermRequest {
+    id
+    number
+    kind
+    status
+    requestedDays
+    totalDays
+    currentExpiresAt
+    targetExpiresAt
+    justification
+    statusReason
+    failureCode
+    applyOutcome
+    createdAt
+    approvalUrl
+}
+
+query OrderReservationTermRequests($orderId: ID!) {
+    orderReservationTermRequests(orderId: $orderId) {
+        ...ReservationTermRequestFields
     }
 }
 
-query ReservationExtensionLimit($roleCode: String!) {
-    reservationExtensionLimit(roleCode: $roleCode) {
-        roleCode
-        maxExtraDays
+query OrderReservationEnds($orderIds: [ID!]!) {
+    orderReservationEnds(orderIds: $orderIds) {
+        orderId
+        endsAt
     }
 }
 
-query OrderReservationCeiling($orderId: ID!) {
-    orderReservationCeiling(orderId: $orderId) {
-        terms
-        days
+mutation ExtendOrderReservation($orderId: ID!, $newEndDate: String!, $justification: String!) {
+    extendOrderReservation(
+        orderId: $orderId
+        newEndDate: $newEndDate
+        justification: $justification
+    ) {
+        ...ReservationTermRequestFields
+    }
+}
+
+mutation ResendReservationTermRequest($requestId: ID!) {
+    resendReservationTermRequest(requestId: $requestId) {
+        ...ReservationTermRequestFields
     }
 }
 

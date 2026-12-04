@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import { formatDate } from '../../i18n/format';
 import type { OrderDetail } from '../../api/orderDetail';
 import { isNotRegisteredInErp } from '../../composables/isNotRegisteredInErp';
 import OrderContractPanel from './OrderContractPanel.vue';
@@ -10,6 +11,7 @@ import ErpDocumentsLink from '../erp-documents/ErpDocumentsLink.vue';
 const { t } = useI18n();
 defineProps<{
     order: OrderDetail;
+    reservedUntil: string | null;
     contractLocked: boolean;
     blockedSkus: string[];
     canEditDelivery: boolean;
@@ -19,6 +21,10 @@ defineEmits<{ changed: [] }>();
 
 <template>
     <dl class="order-fields">
+        <div v-if="reservedUntil" class="order-fields__cell">
+            <dt>{{ t('orderDetail.fields.reservedUntil') }}</dt>
+            <dd data-testid="order-reserved-until">{{ formatDate(reservedUntil) }}</dd>
+        </div>
         <div class="order-fields__cell">
             <dt>{{ t('orderDetail.fields.contract') }}</dt>
             <dd>

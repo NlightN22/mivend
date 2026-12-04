@@ -4,15 +4,17 @@ import {
     ConfirmOrderDocument,
     ExtendOrderReservationDocument,
     OrderContractsDocument,
-    OrderReservationCeilingDocument,
+    OrderReservationEndsDocument,
+    OrderReservationTermRequestsDocument,
+    ResendReservationTermRequestDocument,
     OrderReservationDetailsDocument,
     OrderReservationsDocument,
     SetOrderContractDocument,
     ReleaseOrderReservationDocument,
-    ReservationExtensionLimitDocument,
     type OrderContractOptionFieldsFragment,
     type OrderReservationDetailsQuery,
     type OrderReservationFieldsFragment,
+    type ReservationTermRequestFieldsFragment,
 } from './generated/graphql';
 
 export type OrderReservationDetail =
@@ -38,8 +40,13 @@ export async function fetchOrderReservations(orderId: string): Promise<OrderRese
 export async function confirmOrder(
     orderId: string,
     reservationDays: number,
+    justification: string,
 ): Promise<OrderReservation[]> {
-    const result = await adminApi(ConfirmOrderDocument, { orderId, reservationDays });
+    const result = await adminApi(ConfirmOrderDocument, {
+        orderId,
+        reservationDays,
+        justification: justification || null,
+    });
     return result.confirmOrder as OrderReservation[];
 }
 
@@ -48,36 +55,40 @@ export async function releaseOrderReservation(orderId: string): Promise<number> 
     return result.releaseOrderReservation;
 }
 
+export type ReservationTermRequest = ReservationTermRequestFieldsFragment;
+
 export async function extendOrderReservation(
     orderId: string,
-    additionalDays: number,
-): Promise<OrderReservation[]> {
-    const result = await adminApi(ExtendOrderReservationDocument, { orderId, additionalDays });
-    return result.extendOrderReservation as OrderReservation[];
+    newEndDate: string,
+    justification: string,
+): Promise<ReservationTermRequest> {
+    const result = await adminApi(ExtendOrderReservationDocument, {
+        orderId,
+        newEndDate,
+        justification,
+    });
+    return result.extendOrderReservation;
 }
 
-export interface ReservationExtensionLimit {
-    roleCode: string;
-    maxExtraDays: number;
+export async function fetchReservationTermRequests(
+    orderId: string,
+): Promise<ReservationTermRequest[]> {
+    return (await adminApi(OrderReservationTermRequestsDocument, { orderId }))
+        .orderReservationTermRequests;
 }
 
-// Null means no limit for the role, so the UI must hide extend rather than show a form
-// that is always rejected; absence is strict in ReservationService.extendReservation.
-export async function fetchReservationExtensionLimit(
-    roleCode: string,
-): Promise<ReservationExtensionLimit | null> {
-    const result = await adminApi(ReservationExtensionLimitDocument, { roleCode });
-    return result.reservationExtensionLimit ?? null;
+export async function resendReservationTermRequest(
+    requestId: string,
+): Promise<ReservationTermRequest> {
+    return (await adminApi(ResendReservationTermRequestDocument, { requestId }))
+        .resendReservationTermRequest;
 }
 
-export interface ReservationCeiling {
-    terms: 'prepayment' | 'deferred';
-    days: number;
-}
-
-export async function fetchReservationCeiling(orderId: string): Promise<ReservationCeiling> {
-    const result = await adminApi(OrderReservationCeilingDocument, { orderId });
-    return result.orderReservationCeiling as ReservationCeiling;
+// Order id to the latest end of its active reservation; orders without one are absent.
+export async function fetchReservationEnds(orderIds: string[]): Promise<Map<string, string>> {
+    if (orderIds.length === 0) return new Map();
+    const result = await adminApi(OrderReservationEndsDocument, { orderIds });
+    return new Map(result.orderReservationEnds.map(e => [e.orderId, e.endsAt as string]));
 }
 
 export async function fetchAvailableStock(

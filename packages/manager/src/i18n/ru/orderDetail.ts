@@ -28,7 +28,6 @@ const orderDetail: typeof en = {
         documents: 'Документы',
         releaseReservation: 'Снять резерв',
         extendReservation: 'Продлить резерв',
-        extendBy: 'Продлить на (дней, не более {max})',
         cancelTitle: 'Отменить заказ?',
         cancelText: 'Заказ будет отменён. Это действие нельзя отменить.',
         keepOrder: 'Не отменять',
@@ -37,10 +36,6 @@ const orderDetail: typeof en = {
     },
     confirm: {
         period: 'Срок резерва (дней)',
-        ceilingHint: 'Не более {days} дней для заказа с условием: {terms}',
-        extendCeilingHint:
-            'Весь резерв вместе с продлениями не более {days} дней для заказа с условием: {terms}',
-        terms: { prepayment: 'предоплата', deferred: 'отсрочка платежа' },
     },
     refusal: {
         SHIPPED: 'Заказ уже отгружен, отменить его нельзя.',
@@ -52,12 +47,10 @@ const orderDetail: typeof en = {
     actAsFailed: 'Не удалось начать работу от имени клиента',
     reservation: {
         daysInvalid: 'Срок резерва должен быть целым положительным числом дней',
-        extendInvalid: 'Срок продления должен быть целым положительным числом дней',
         confirmFailed: 'Не удалось подтвердить заказ',
         approvalPending: 'Заказ ждёт внешнего согласования, подтвердить его пока нельзя.',
         approvalNotPassed:
             'Внешнее согласование не пройдено. Измените заказ или отмените его; подтвердить вручную нельзя.',
-        ceilingExceeded: 'Резерв не может быть дольше предела для этого заказа.',
         extendFailed: 'Не удалось продлить резерв',
         releaseFailed: 'Не удалось снять резерв',
     },
@@ -102,6 +95,7 @@ const orderDetail: typeof en = {
     },
     fields: {
         contract: 'Договор',
+        reservedUntil: 'Резерв до',
         delivery: 'Доставка',
         priceType: 'Тип цены',
         erpRegistration: 'Регистрация в ERP',
