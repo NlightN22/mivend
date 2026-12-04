@@ -89,8 +89,6 @@ async function submit(): Promise<void> {
     display: flex;
     flex-direction: column;
     gap: 12px;
-    padding: 16px 20px 20px;
-    overflow-y: auto;
 }
 
 .territory-add__list {
