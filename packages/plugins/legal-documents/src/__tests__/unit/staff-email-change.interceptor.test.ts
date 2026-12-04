@@ -3,7 +3,13 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('@nestjs/graphql', () => ({ GqlExecutionContext: { create: (c: never) => c } }));
 vi.mock('@vendure/core', () => ({
+    EventBus: class {},
+    UserService: class {},
+    CustomerService: class {},
+    VendureEvent: class {},
+    TransactionalConnection: class {},
     internal_getRequestContext: (_r: unknown, c: { ctx: unknown }) => c.ctx,
+    VendureEntity: class {},
 }));
 
 import { StaffEmailChangeInterceptor } from '../../staff-email-change.interceptor';

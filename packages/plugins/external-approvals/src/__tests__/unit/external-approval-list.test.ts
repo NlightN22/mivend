@@ -6,7 +6,10 @@ vi.mock('@mivend/plugin-erp-order', () => ({
     OrderVisibilityService: class {},
     orderCounterpartyJoinSql: () => 'true',
 }));
-vi.mock('@mivend/plugin-sales-planning', () => ({ SalesPlanReadService: class {} }));
+vi.mock('@mivend/plugin-sales-planning', () => ({
+    SalesPlanPartVisibilityService: class {},
+    SalesPlanReadService: class {},
+}));
 
 import { approvalCardUrl } from '../../list/approval-card-url';
 import { applyListFilter, applyListSort } from '../../list/external-approval-list-query';
