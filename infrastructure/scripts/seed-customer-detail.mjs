@@ -737,9 +737,37 @@ function spreadOrderPlacedDates(dbContainer, dbName) {
     );
 }
 
+// A manual term is decided by the approvals service, which a dev contour lacks: the import record applies an approved one.
+async function applyApprovedTerm(token, orderId, days) {
+    const found = await adminGql(
+        `query($id: ID!) { order(id: $id) { code } }`,
+        { id: orderId },
+        token,
+    );
+    const res = await fetch(`${BASE_URL}/erp/import/batch`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${TOKEN}` },
+        body: JSON.stringify({
+            exchangeId: `seed-customer-detail-term-${orderId}-${Date.now()}`,
+            records: [
+                {
+                    type: 'approvedReservationTerm',
+                    data: { orderCode: found.data.order.code, days },
+                },
+            ],
+        }),
+    });
+    const result = await res.json();
+    if (!res.ok || result.failed > 0) {
+        throw new Error(
+            `reservation of order ${orderId} failed: ${JSON.stringify(result.errors ?? result)}`,
+        );
+    }
+}
+
 // Gives the Orders tab's Reservation column real variety — RESERVED/RELEASED/EXPIRED/FAILED, not
 // just NOT_REQUIRED (prepaid orders) and AWAITING_CONFIRMATION (the default nobody ever advanced).
-// Uses the real reservation.resolver.ts mutations (confirmOrder/releaseOrderReservation) — no
+// Reserves through the approvedReservationTerm import record and releases through releaseOrderReservation — no
 // Order.state precondition, reservation.service.ts's reserveOrder only needs order.lines.
 async function topUpReservationVariety(directorToken, customerId, organizationId) {
     // FAILED target kept at 1, not higher: markReservationFailed's write to
@@ -784,7 +812,7 @@ async function topUpReservationVariety(directorToken, customerId, organizationId
     );
 
     // AWAITING_CONFIRMATION orders with lines are the raw material for RESERVED/RELEASED/EXPIRED —
-    // confirmOrder just needs order.lines populated, no Order.state precondition.
+    // a reserve just needs order.lines populated, no Order.state precondition.
     const candidates = items.filter(
         o => o.customFields.reservationState === 'AWAITING_CONFIRMATION' && o.lines.length > 0,
     );
@@ -792,21 +820,13 @@ async function topUpReservationVariety(directorToken, customerId, organizationId
 
     const reservedToCreate = Math.max(0, targets.RESERVED - (byState.RESERVED ?? 0));
     for (let i = 0; i < reservedToCreate && idx < candidates.length; i++, idx++) {
-        await adminGql(
-            `mutation($orderId: ID!, $days: Int!) { confirmOrder(orderId: $orderId, reservationDays: $days) { id } }`,
-            { orderId: candidates[idx].id, days: 14 },
-            directorToken,
-        );
+        await applyApprovedTerm(directorToken, candidates[idx].id, 14);
     }
 
     const releasedToCreate = Math.max(0, targets.RELEASED - (byState.RELEASED ?? 0));
     const releaseTargetIds = [];
     for (let i = 0; i < releasedToCreate && idx < candidates.length; i++, idx++) {
-        await adminGql(
-            `mutation($orderId: ID!, $days: Int!) { confirmOrder(orderId: $orderId, reservationDays: $days) { id } }`,
-            { orderId: candidates[idx].id, days: 14 },
-            directorToken,
-        );
+        await applyApprovedTerm(directorToken, candidates[idx].id, 14);
         releaseTargetIds.push(candidates[idx].id);
     }
     for (const orderId of releaseTargetIds) {
@@ -820,11 +840,7 @@ async function topUpReservationVariety(directorToken, customerId, organizationId
     const expiredToCreate = Math.max(0, targets.EXPIRED - existingExpired);
     const expireTargetIds = [];
     for (let i = 0; i < expiredToCreate && idx < candidates.length; i++, idx++) {
-        await adminGql(
-            `mutation($orderId: ID!, $days: Int!) { confirmOrder(orderId: $orderId, reservationDays: $days) { id } }`,
-            { orderId: candidates[idx].id, days: 1 },
-            directorToken,
-        );
+        await applyApprovedTerm(directorToken, candidates[idx].id, 1);
         expireTargetIds.push(candidates[idx].id);
     }
     if (expireTargetIds.length) {
@@ -966,11 +982,7 @@ async function topUpReservationVariety(directorToken, customerId, organizationId
                 let orderA;
                 try {
                     orderA = await checkoutOneOrderAsAdmin(directorToken, customerId, [variantId]);
-                    await adminGql(
-                        `mutation($orderId: ID!, $days: Int!) { confirmOrder(orderId: $orderId, reservationDays: $days) { id } }`,
-                        { orderId: orderA, days: 14 },
-                        directorToken,
-                    );
+                    await applyApprovedTerm(directorToken, orderA, 14);
                 } catch (err) {
                     console.warn(`  … FAILED-reservation seed order A failed: ${err.message}`);
                     continue;
@@ -990,11 +1002,7 @@ async function topUpReservationVariety(directorToken, customerId, organizationId
                         customerId,
                         Array(PAIR_STOCK - 1).fill(variantId),
                     );
-                    await adminGql(
-                        `mutation($orderId: ID!, $days: Int!) { confirmOrder(orderId: $orderId, reservationDays: $days) { id } }`,
-                        { orderId: orderB, days: 14 },
-                        directorToken,
-                    );
+                    await applyApprovedTerm(directorToken, orderB, 14);
                     console.warn(
                         `  … order B unexpectedly succeeded instead of failing (order ${orderB})`,
                     );

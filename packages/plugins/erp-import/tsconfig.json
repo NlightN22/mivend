@@ -16,6 +16,7 @@
         { "path": "../erp-integration" },
         { "path": "../settlement" },
         { "path": "../retro-bonus" },
+        { "path": "../reservation" },
         { "path": "../customer-pricing" }
     ]
 }

@@ -1128,6 +1128,9 @@ importers:
       '@mivend/plugin-price-entry':
         specifier: workspace:*
         version: link:../price-entry
+      '@mivend/plugin-reservation':
+        specifier: workspace:*
+        version: link:../reservation
       '@mivend/plugin-retro-bonus':
         specifier: workspace:*
         version: link:../retro-bonus

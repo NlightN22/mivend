@@ -244,6 +244,12 @@ export interface ErpUserRecord {
     fullName?: string | null;
 }
 
+// The effect of an approved manual reservation term, for contours with no approvals service.
+export interface ApprovedReservationTermRecord {
+    orderCode: string;
+    days: number;
+}
+
 export type ImportRecord =
     | { type: 'product'; data: ProductRecord }
     | { type: 'price'; data: PriceRecord }
@@ -265,6 +271,7 @@ export type ImportRecord =
     | { type: 'departmentBranch'; data: DepartmentBranchRecordInput }
     | { type: 'employee'; data: EmployeeRecordInput }
     | { type: 'erpUser'; data: ErpUserRecord }
+    | { type: 'approvedReservationTerm'; data: ApprovedReservationTermRecord }
     | { type: 'warehouse'; data: WarehouseRecord }
     | { type: 'contract'; data: ContractRecord }
     | { type: 'orderStatus'; data: OrderStatusRecord }

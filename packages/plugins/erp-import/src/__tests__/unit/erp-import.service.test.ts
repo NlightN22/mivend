@@ -165,6 +165,7 @@ describe('ErpImportService', () => {
                 typeof import('../../handlers/credit-term-extension.handler').CreditTermExtensionHandler
             >,
             {} as never,
+            {} as never,
         );
     });
 
@@ -318,6 +319,7 @@ describe('ErpImportService', () => {
             makeHandler() as unknown as InstanceType<
                 typeof import('../../handlers/credit-term-extension.handler').CreditTermExtensionHandler
             >,
+            {} as never,
             {} as never,
         );
         const body: BatchImportBody = {

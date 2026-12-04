@@ -34,6 +34,8 @@ import { BranchHandler } from './handlers/branch.handler';
 import { DepartmentBranchHandler } from './handlers/department-branch.handler';
 import { EmployeeHandler } from './handlers/employee.handler';
 import { ErpUserHandler } from './handlers/erp-user.handler';
+import { ApprovedReservationTermHandler } from './handlers/approved-reservation-term.handler';
+import { ReservationPlugin } from '@mivend/plugin-reservation';
 import { WarehouseHandler } from './handlers/warehouse.handler';
 import { StockOrganizationHandler } from './handlers/stock-organization.handler';
 import { StorageLocationHandler } from './handlers/storage-location.handler';
@@ -58,6 +60,7 @@ import { CustomerPricingPlugin } from '@mivend/plugin-customer-pricing';
         SettlementPlugin,
         CustomerPricingPlugin,
         RetroBonusPlugin,
+        ReservationPlugin,
     ],
     entities: [ImportRun, ImportRunError],
     controllers: [ErpImportController],
@@ -83,6 +86,7 @@ import { CustomerPricingPlugin } from '@mivend/plugin-customer-pricing';
         DepartmentBranchHandler,
         EmployeeHandler,
         ErpUserHandler,
+        ApprovedReservationTermHandler,
         WarehouseHandler,
         ContractHandler,
         OrderStatusHandler,
