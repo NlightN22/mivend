@@ -8,6 +8,7 @@ import { assertCloseDate, assertIsoDay, findOverlap, todayIso } from './date-rul
 import { Territory } from './entities/territory.entity';
 import { TerritoryMember } from './entities/territory-member.entity';
 import { ProductSliceService } from './product/product-slice.service';
+import { TerritoryRefusalError } from './territory-errors';
 import { TerritoryScopeService } from './territory-scope.service';
 
 export const MEMBER_BATCH_LIMIT = 500;
@@ -50,6 +51,43 @@ export class TerritoryMemberService {
 
     // The caller holds the channel lock inside a transaction.
     async addLocked(
+        txCtx: RequestContext,
+        territoryId: number,
+        ids: readonly number[],
+        validFrom: string,
+    ): Promise<TerritoryMember[]> {
+        const saved = await this.insertLocked(txCtx, territoryId, ids, validFrom);
+        await this.refreshSlices(txCtx, saved, ids);
+        return saved;
+    }
+
+    // Any number of ids in one locked transaction, checked and saved in batches; the slices refresh once for the set.
+    async addAllLocked(
+        txCtx: RequestContext,
+        territoryId: number,
+        ids: readonly number[],
+        validFrom: string,
+    ): Promise<number> {
+        const saved: TerritoryMember[] = [];
+        for (let start = 0; start < ids.length; start += MEMBER_BATCH_LIMIT) {
+            const batch = ids.slice(start, start + MEMBER_BATCH_LIMIT);
+            saved.push(...(await this.insertLocked(txCtx, territoryId, batch, validFrom)));
+        }
+        await this.refreshSlices(txCtx, saved, ids);
+        return saved.length;
+    }
+
+    private async refreshSlices(
+        txCtx: RequestContext,
+        saved: readonly TerritoryMember[],
+        ids: readonly number[],
+    ): Promise<void> {
+        if (saved[0]?.kind === 'product') {
+            await this.slices.refresh(txCtx, saved[0].territoryId, ids);
+        }
+    }
+
+    private async insertLocked(
         txCtx: RequestContext,
         territoryId: number,
         ids: readonly number[],
@@ -105,7 +143,6 @@ export class TerritoryMemberService {
                     }),
             ),
         );
-        if (isProduct) await this.slices.refresh(txCtx, territoryId, ids);
         return saved;
     }
 
@@ -165,7 +202,7 @@ export class TerritoryMemberService {
         const territory = await this.connection
             .getRepository(ctx, Territory)
             .findOneByOrFail({ id: territoryId });
-        if (territory.status !== 'active') throw new UserInputError('The territory is not active');
+        if (territory.status !== 'active') throw new TerritoryRefusalError('territoryInactive');
         return territory;
     }
 }

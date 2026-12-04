@@ -10,6 +10,8 @@ export type TerritoryFillPreview = TerritoryFillPreviewQuery['previewTerritoryFi
 export type TerritoryFillItem = TerritoryFillPreview['items'][number];
 
 export const FILL_PREVIEW_TAKE = 50;
+// A confirm may add thousands of members in one transaction.
+const FILL_TIMEOUT_MS = 120_000;
 
 export async function previewTerritoryFill(
     territoryId: string,
@@ -34,11 +36,10 @@ export async function fillTerritoryFromFilters(
     validFrom?: string,
 ): Promise<number> {
     return (
-        await adminApi(FillTerritoryFromFiltersDocument, {
-            territoryId,
-            criteria,
-            expectedCount,
-            validFrom: validFrom || undefined,
-        })
+        await adminApi(
+            FillTerritoryFromFiltersDocument,
+            { territoryId, criteria, expectedCount, validFrom: validFrom || undefined },
+            { single: { timeoutMs: FILL_TIMEOUT_MS } },
+        )
     ).fillTerritoryFromFilters;
 }

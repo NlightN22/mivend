@@ -50,8 +50,8 @@ async function confirm(): Promise<void> {
                     t('territories.fill.preview')
                 }}</MvButton>
             </div>
-            <MvNotice v-if="fill.failed.value === 'preview'" variant="warning">{{
-                t('territories.fill.previewFailed')
+            <MvNotice v-if="fill.failed.value?.at === 'preview'" variant="warning">{{
+                t(fill.failed.value.key)
             }}</MvNotice>
 
             <template v-if="fill.preview.value">
@@ -89,8 +89,11 @@ async function confirm(): Promise<void> {
                 >
                     <MvDateField v-model="fill.validFrom.value" />
                 </MvFormField>
-                <MvNotice v-if="fill.failed.value === 'confirm'" variant="warning">{{
-                    t('territories.fill.confirmFailed')
+                <MvNotice v-if="fill.overCeiling.value" variant="warning">{{
+                    t('territories.fill.overCeiling', { max: fill.preview.value.fillCeiling })
+                }}</MvNotice>
+                <MvNotice v-if="fill.failed.value?.at === 'confirm'" variant="warning">{{
+                    t(fill.failed.value.key)
                 }}</MvNotice>
                 <div class="territory-fill__actions">
                     <MvButton variant="secondary" native-type="button" @click="emit('close')">{{
@@ -99,7 +102,7 @@ async function confirm(): Promise<void> {
                     <MvButton
                         native-type="button"
                         :loading="fill.saving.value"
-                        :disabled="fill.preview.value.addableCount === 0"
+                        :disabled="fill.preview.value.addableCount === 0 || fill.overCeiling.value"
                         @click="confirm"
                         >{{
                             t('territories.fill.confirm', { n: fill.preview.value.addableCount })

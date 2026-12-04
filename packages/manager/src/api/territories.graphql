@@ -118,6 +118,7 @@ query TerritoryFillPreview(
     ) {
         totalMatching
         addableCount
+        fillCeiling
         takenCount
         items {
             id

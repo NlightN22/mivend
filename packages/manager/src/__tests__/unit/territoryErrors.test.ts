@@ -21,6 +21,11 @@ describe('territoryErrorKey', () => {
         ['TERRITORY_UNKNOWN_DEPARTMENT', 'unknownDepartment'],
         ['TERRITORY_CHANNEL_INACTIVE', 'channelInactive'],
         ['TERRITORY_CANNOT_BE_ASSIGNEE', 'cannotBeAssignee'],
+        ['TERRITORY_INACTIVE', 'territoryInactive'],
+        ['TERRITORY_FILL_NOTHING', 'fillNothing'],
+        ['TERRITORY_FILL_OVER_CEILING', 'fillOverCeiling'],
+        ['TERRITORY_FILL_SET_CHANGED', 'fillSetChanged'],
+        ['TERRITORY_FILL_PRODUCT_REFUSED', 'fillProductRefused'],
         ['FORBIDDEN', 'forbidden'],
     ] as const)('explains %s in both languages', (code, name) => {
         expect(territoryErrorKey(refused(code), 'fallback')).toBe(`territories.errors.${name}`);

@@ -1,8 +1,16 @@
-import { UserInputError } from '@vendure/core';
 import { describe, expect, it } from 'vitest';
 
-import { assertFillMatchesPreview, assertFillSize } from '../../fill-rules';
-import { MEMBER_BATCH_LIMIT } from '../../territory-member.service';
+import { assertFillMatchesPreview, assertFillSize, FILL_CEILING } from '../../fill-rules';
+import { TERRITORY_ERROR_CODES } from '../../territory-errors';
+
+const codeOf = (run: () => void): unknown => {
+    try {
+        run();
+    } catch (error) {
+        return (error as { extensions?: { code?: string } }).extensions?.code;
+    }
+    return null;
+};
 
 describe('fill rules', () => {
     it('accepts a confirm whose count equals the preview', () => {
@@ -10,12 +18,16 @@ describe('fill rules', () => {
     });
 
     it('refuses a confirm when the set changed since the preview', () => {
-        expect(() => assertFillMatchesPreview(3, 4)).toThrow(UserInputError);
+        expect(codeOf(() => assertFillMatchesPreview(3, 4))).toBe(
+            TERRITORY_ERROR_CODES.fillSetChanged,
+        );
     });
 
-    it('refuses an empty fill and one over the batch limit', () => {
-        expect(() => assertFillSize(0)).toThrow(/No counterparty/);
-        expect(() => assertFillSize(MEMBER_BATCH_LIMIT + 1)).toThrow(/narrow/);
-        expect(() => assertFillSize(MEMBER_BATCH_LIMIT)).not.toThrow();
+    it('accepts up to the ceiling and refuses an empty fill and one over it', () => {
+        expect(codeOf(() => assertFillSize(FILL_CEILING))).toBeNull();
+        expect(codeOf(() => assertFillSize(0))).toBe(TERRITORY_ERROR_CODES.fillNothing);
+        expect(codeOf(() => assertFillSize(FILL_CEILING + 1))).toBe(
+            TERRITORY_ERROR_CODES.fillOverCeiling,
+        );
     });
 });

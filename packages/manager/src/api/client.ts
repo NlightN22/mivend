@@ -50,11 +50,16 @@ async function fetchWithRetry(
     url: string,
     init: RequestInit,
     callerSignal?: AbortSignal,
+    single?: { timeoutMs: number },
 ): Promise<Response> {
+    const attempts = single ? 0 : RETRY_ATTEMPTS;
     let lastError: unknown;
-    for (let attempt = 0; attempt <= RETRY_ATTEMPTS; attempt++) {
+    for (let attempt = 0; attempt <= attempts; attempt++) {
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+        const timeoutId = setTimeout(
+            () => controller.abort(),
+            single?.timeoutMs ?? REQUEST_TIMEOUT_MS,
+        );
         const abort = (): void => controller.abort();
         callerSignal?.addEventListener('abort', abort, { once: true });
         if (callerSignal?.aborted) abort();
@@ -64,7 +69,7 @@ async function fetchWithRetry(
             // A caller-side abort is final, never retried.
             if (callerSignal?.aborted) throw err;
             lastError = err;
-            if (attempt < RETRY_ATTEMPTS) {
+            if (attempt < attempts) {
                 await sleep(RETRY_BASE_DELAY_MS * 2 ** attempt);
             }
         } finally {
@@ -90,7 +95,8 @@ export async function adminApi<
 >(
     document: TypedDocumentLike<TResult, TVariables> | string,
     variables?: TVariables,
-    options?: { signal?: AbortSignal },
+    // `single`: a long write that must not be aborted early or sent twice.
+    options?: { signal?: AbortSignal; single?: { timeoutMs: number } },
 ): Promise<TResult> {
     const query = typeof document === 'string' ? document : document.toString();
     const response = await fetchWithRetry(
@@ -102,6 +108,7 @@ export async function adminApi<
             body: JSON.stringify({ query, variables }),
         },
         options?.signal,
+        options?.single,
     );
 
     const authToken = response.headers?.get(AUTH_TOKEN_HEADER);

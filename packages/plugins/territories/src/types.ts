@@ -106,6 +106,7 @@ export interface TerritoryFillCriteria {
 export interface TerritoryFillPreviewDto {
     totalMatching: number;
     addableCount: number;
+    fillCeiling: number;
     takenCount: number;
     items: Array<{ id: string; erpId: string; name: string; takenInChannel: boolean }>;
 }

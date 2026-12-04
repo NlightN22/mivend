@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { dropTestSchema } from 'shared';
 
 import { TerritoryMember } from '../../entities/territory-member.entity';
+import { FILL_CEILING } from '../../fill-rules';
 import { MEMBER_BATCH_LIMIT } from '../../territory-member.service';
 import { createFixture, type Fixture } from './fixture';
 
@@ -13,6 +14,22 @@ let b2c: number;
 
 const countIn = (territoryId: number): Promise<number> =>
     f.dataSource.getRepository(TerritoryMember).countBy({ territoryId });
+
+const seedCounterparties = (n: number): Promise<unknown> =>
+    f.dataSource.query(
+        `INSERT INTO counterparty ("erpId", "legalName", "shortName", "isActive")
+         SELECT 'bulk-' || i, 'Bulk ' || i, 'Bulk ' || i, true FROM generate_series(1, $1) i`,
+        [n],
+    );
+
+// Product territories over the same manufacturer, so a counterparty may sit in only one of them.
+const productTerritory = async (name: string, nth = 1): Promise<number> => {
+    if (nth === 1) await f.product('oil', 10);
+    const id = Number((await f.territory(name, 'dept-1', 'b2b', '1', 'product')).id);
+    const rule = { exclude: false, filter: { manufacturerIds: [10] }, validTo: null };
+    await f.productRules.set(f.ctx, id, [rule], '2026-01-01');
+    return id;
+};
 
 beforeAll(async () => {
     f = await createFixture('territories_fill');
@@ -90,11 +107,62 @@ describe('territory fill by filters', () => {
         expect(await f.fill.confirm(f.ctx, b2bA, {}, 1, '2026-03-01')).toBe(1);
     });
 
-    it('refuses an expected count over the batch limit before querying', async () => {
-        await f.counterparty(true);
-        await expect(f.fill.confirm(f.ctx, b2bA, {}, MEMBER_BATCH_LIMIT + 1)).rejects.toThrow(
-            /at most/,
+    it('adds a set larger than one batch in one confirm', async () => {
+        const total = MEMBER_BATCH_LIMIT + 286;
+        await seedCounterparties(total);
+        const preview = await f.fill.preview(f.ctx, b2bA, {}, { take: 0 });
+        expect(preview).toMatchObject({ addableCount: total, fillCeiling: FILL_CEILING });
+        expect(await f.fill.confirm(f.ctx, b2bA, {}, total)).toBe(total);
+        expect(await countIn(b2bA)).toBe(total);
+    });
+
+    it('adds nothing when a later batch fails', async () => {
+        const total = MEMBER_BATCH_LIMIT + 5;
+        await seedCounterparties(total);
+        await f.dataSource.query(
+            `CREATE FUNCTION fill_fail() RETURNS trigger LANGUAGE plpgsql AS
+             $$ BEGIN IF NEW."counterpartyId" = ${total} THEN RAISE EXCEPTION 'later batch'; END IF; RETURN NEW; END $$;
+             CREATE TRIGGER fill_fail BEFORE INSERT ON territory_member FOR EACH ROW EXECUTE FUNCTION fill_fail()`,
         );
+        try {
+            await expect(f.fill.confirm(f.ctx, b2bA, {}, total)).rejects.toThrow(/later batch/);
+        } finally {
+            await f.dataSource.query(
+                'DROP TRIGGER fill_fail ON territory_member; DROP FUNCTION fill_fail()',
+            );
+        }
+        expect(await countIn(b2bA)).toBe(0);
+    });
+
+    it('refreshes the product slices of a large product fill as one range change', async () => {
+        const product = await productTerritory('p');
+        const total = MEMBER_BATCH_LIMIT + 3;
+        await seedCounterparties(total);
+        expect(await f.fill.confirm(f.ctx, product, {}, total, '2026-02-01')).toBe(total);
+        const [{ slices }] = await f.dataSource.query(
+            'SELECT count(*)::int AS slices FROM territory_counterparty_product',
+        );
+        expect(slices).toBe(total);
+        expect(await f.dataSource.query('SELECT pairs FROM territory_range_change')).toEqual([
+            { pairs: total },
+        ]);
+    });
+
+    it('refuses a product fill that overlaps in a later batch and leaves nothing', async () => {
+        const holder = await productTerritory('p');
+        const target = await productTerritory('q', 2);
+        const total = MEMBER_BATCH_LIMIT + 3;
+        await seedCounterparties(total);
+        await f.members.add(f.ctx, holder, [total], '2026-01-01');
+        await expect(f.fill.confirm(f.ctx, target, {}, total, '2026-02-01')).rejects.toMatchObject({
+            extensions: { code: 'TERRITORY_FILL_PRODUCT_REFUSED' },
+        });
+        expect(await countIn(target)).toBe(0);
+    });
+
+    it('refuses an expected count over the ceiling before querying', async () => {
+        await f.counterparty(true);
+        await expect(f.fill.confirm(f.ctx, b2bA, {}, FILL_CEILING + 1)).rejects.toThrow(/at most/);
         expect(await countIn(b2bA)).toBe(0);
     });
 

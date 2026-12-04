@@ -12950,6 +12950,8 @@ export type TerritoryFillCriteriaInput = {
 
 export type TerritoryFillPreview = {
     addableCount: Scalars['Int']['output'];
+    /** The largest number one confirm may add. */
+    fillCeiling: Scalars['Int']['output'];
     items: Array<TerritoryFillPreviewItem>;
     takenCount: Scalars['Int']['output'];
     totalMatching: Scalars['Int']['output'];
@@ -18920,6 +18922,7 @@ export type TerritoryFillPreviewQuery = {
     previewTerritoryFill: {
         totalMatching: number;
         addableCount: number;
+        fillCeiling: number;
         takenCount: number;
         items: Array<{ id: string; erpId: string; name: string; takenInChannel: boolean }>;
     };
@@ -25788,6 +25791,7 @@ export const TerritoryFillPreviewDocument = new TypedDocumentString(`
   ) {
     totalMatching
     addableCount
+    fillCeiling
     takenCount
     items {
       id

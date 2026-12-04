@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { RequestContext, TransactionalConnection } from '@vendure/core';
+import { RequestContext, TransactionalConnection, UserInputError } from '@vendure/core';
 import {
     applyCounterpartyFilterParameter,
     assertCreditListAccess,
@@ -11,7 +11,8 @@ import type { SelectQueryBuilder } from 'typeorm';
 
 import { assertIsoDay, todayIso } from './date-rules';
 import type { Territory } from './entities/territory.entity';
-import { assertFillMatchesPreview, assertFillSize } from './fill-rules';
+import { assertFillMatchesPreview, assertFillSize, FILL_CEILING } from './fill-rules';
+import { TerritoryRefusalError } from './territory-errors';
 import { channelLockKey, TerritoryMemberService } from './territory-member.service';
 import { TerritoryScopeService } from './territory-scope.service';
 import type { TerritoryFillCriteria, TerritoryFillPreviewDto } from './types';
@@ -59,6 +60,7 @@ export class TerritoryFillService {
         return {
             totalMatching,
             addableCount,
+            fillCeiling: FILL_CEILING,
             takenCount: totalMatching - addableCount,
             items: rows.map(row => ({
                 id: String(row.id),
@@ -92,16 +94,31 @@ export class TerritoryFillService {
                     .limit(expectedCount + 1)
                     .getRawMany<{ id: number }>();
                 assertFillMatchesPreview(expectedCount, rows.length);
-                assertFillSize(rows.length);
-                const added = await this.members.addLocked(
+                return this.addAll(
                     txCtx,
-                    territoryId,
+                    territory,
                     rows.map(row => Number(row.id)),
                     validFrom,
                 );
-                return added.length;
             },
         );
+    }
+
+    // The visible set is already free and active, so a user error left here is a product overlap or pair limit.
+    private async addAll(
+        txCtx: RequestContext,
+        territory: Territory,
+        ids: number[],
+        validFrom: string,
+    ): Promise<number> {
+        try {
+            return await this.members.addAllLocked(txCtx, Number(territory.id), ids, validFrom);
+        } catch (error) {
+            if (territory.type === 'product' && error instanceof UserInputError) {
+                throw new TerritoryRefusalError('fillProductRefused', error.message);
+            }
+            throw error;
+        }
     }
 
     private async matching(

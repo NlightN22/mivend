@@ -208,6 +208,8 @@ export const territoriesApiExtensions: DocumentNode = gql`
     type TerritoryFillPreview {
         totalMatching: Int!
         addableCount: Int!
+        "The largest number one confirm may add."
+        fillCeiling: Int!
         takenCount: Int!
         items: [TerritoryFillPreviewItem!]!
     }

@@ -1,4 +1,4 @@
-import { ref, type Ref } from 'vue';
+import { computed, ref, type Ref } from 'vue';
 import type { FilterCondition } from '@mivend/ui-kit/src/components/MvFilterBuilder/filterLogic';
 import { conditionsToCustomersFilter } from '../api/customersFilter';
 import { isIsoDay } from '../api/territories';
@@ -8,6 +8,8 @@ import {
     type TerritoryFillPreview,
 } from '../api/territoryFill';
 import type { TerritoryFillCriteriaInput } from '../api/generated/graphql';
+import { ApiNetworkError } from '../api/client';
+import { territoryErrorKey } from './territoryErrors';
 
 // The preview is a snapshot: any change to the conditions drops it, so a confirm always follows a matching preview.
 export interface TerritoryFillState {
@@ -17,7 +19,9 @@ export interface TerritoryFillState {
     preview: Ref<TerritoryFillPreview | null>;
     previewing: Ref<boolean>;
     saving: Ref<boolean>;
-    failed: Ref<'preview' | 'confirm' | null>;
+    // Translation key of the last refusal, by the request that failed.
+    failed: Ref<{ at: 'preview' | 'confirm'; key: string } | null>;
+    overCeiling: Ref<boolean>;
     dateInvalid: Ref<boolean>;
     reset: () => void;
     runPreview: () => Promise<void>;
@@ -31,7 +35,10 @@ export function useTerritoryFill(territoryId: Ref<string>): TerritoryFillState {
     const preview = ref<TerritoryFillPreview | null>(null);
     const previewing = ref(false);
     const saving = ref(false);
-    const failed = ref<'preview' | 'confirm' | null>(null);
+    const failed = ref<{ at: 'preview' | 'confirm'; key: string } | null>(null);
+    const overCeiling = computed(
+        () => !!preview.value && preview.value.addableCount > preview.value.fillCeiling,
+    );
     const dateInvalid = ref(false);
 
     const criteria = (): TerritoryFillCriteriaInput => ({
@@ -55,7 +62,10 @@ export function useTerritoryFill(territoryId: Ref<string>): TerritoryFillState {
             );
         } catch (e) {
             console.warn('[territories] could not preview the fill:', e);
-            failed.value = 'preview';
+            failed.value = {
+                at: 'preview',
+                key: territoryErrorKey(e, 'territories.fill.previewFailed'),
+            };
         } finally {
             previewing.value = false;
         }
@@ -63,7 +73,8 @@ export function useTerritoryFill(territoryId: Ref<string>): TerritoryFillState {
 
     async function confirm(): Promise<boolean> {
         dateInvalid.value = validFrom.value !== '' && !isIsoDay(validFrom.value);
-        if (!preview.value || dateInvalid.value || preview.value.addableCount === 0) return false;
+        if (!preview.value || dateInvalid.value || overCeiling.value) return false;
+        if (preview.value.addableCount === 0) return false;
         saving.value = true;
         failed.value = null;
         try {
@@ -76,7 +87,12 @@ export function useTerritoryFill(territoryId: Ref<string>): TerritoryFillState {
             return true;
         } catch (e) {
             console.warn('[territories] could not fill the territory:', e);
-            failed.value = 'confirm';
+            // No answer: the fill may still be running or done, so the text must not claim either.
+            const fallback =
+                e instanceof ApiNetworkError
+                    ? 'territories.fill.confirmNoAnswer'
+                    : 'territories.fill.confirmFailed';
+            failed.value = { at: 'confirm', key: territoryErrorKey(e, fallback) };
             return false;
         } finally {
             saving.value = false;
@@ -91,6 +107,7 @@ export function useTerritoryFill(territoryId: Ref<string>): TerritoryFillState {
         previewing,
         saving,
         failed,
+        overCeiling,
         dateInvalid,
         reset,
         runPreview,

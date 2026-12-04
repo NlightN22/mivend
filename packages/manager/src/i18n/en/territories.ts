@@ -12,6 +12,12 @@ export default {
     },
     closeDialog: 'Close',
     errors: {
+        territoryInactive: 'The territory is not active.',
+        fillNothing: 'No customer can be added by these conditions.',
+        fillOverCeiling: 'Too many customers to add at once. Narrow the conditions.',
+        fillSetChanged: 'The set of customers changed since the preview. Build the preview again.',
+        fillProductRefused:
+            'Nothing was added: these customers overlap another product territory on the same products, or the territory would exceed its limit. Narrow the conditions.',
         notInTeam: 'The chosen person is not in your team: pick yourself or somebody below you.',
         unknownDepartment:
             'The chosen department was not found. Reload the page and pick it again.',
@@ -171,8 +177,10 @@ export default {
         taken: 'already in a territory',
         more: 'And {n} more are not shown.',
         confirm: 'Add {n}',
-        confirmFailed:
-            'The territory could not be filled. The set may have changed: build the preview again.',
+        confirmFailed: 'The territory could not be filled. Try again in a moment.',
+        confirmNoAnswer:
+            'No answer from the server. Check the members of the territory before trying again.',
+        overCeiling: 'More than {max} customers would be added at once. Narrow the conditions.',
     },
     add: {
         title: 'Add customers',

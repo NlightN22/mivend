@@ -132,6 +132,13 @@ Queries `salesChannels` (directory, optional `activeOnly`), `territories` (list,
 and answers the counts plus a page of the matches, marking those already in a territory of the channel. The confirm
 `fillTerritoryFromFilters` repeats the same query under the channel lock and refuses when the addable count differs
 from the previewed one; it adds through the member add path. The create flow opens the fill dialog on the new territory.
+One confirm adds the whole previewed set, up to `fillCeiling` (10 000, returned by the preview; the portal disables the
+confirm above it and says why). The members are checked and saved in batches of 500 inside the one channel-lock
+transaction, so it is all or nothing; a product territory refreshes its slices once for the whole set (one range change).
+The limit of 500 per request stays for manual add, close and transfer. Refusals carry codes the portal translates:
+`TERRITORY_FILL_SET_CHANGED`, `TERRITORY_FILL_NOTHING`, `TERRITORY_FILL_OVER_CEILING`, `TERRITORY_FILL_PRODUCT_REFUSED`
+(product overlap or pair limit), `TERRITORY_INACTIVE`, `FORBIDDEN`. The portal sends the confirm once with a 120 s
+timeout; if no answer comes it asks to check the members instead of repeating.
 
 ## Coverage and control
 
