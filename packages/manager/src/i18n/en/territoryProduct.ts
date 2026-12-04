@@ -60,6 +60,7 @@ export default {
             search: 'Search a property',
             valueSearch: 'Search a value',
             change: 'Change',
+            unresolved: 'Property names are not loaded; remove the values to choose again',
             remove: 'Remove property',
         },
         blocked: {

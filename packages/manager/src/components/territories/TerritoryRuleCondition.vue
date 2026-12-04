@@ -22,6 +22,14 @@ const productOptions = async (term: string): Promise<RangeOption[]> => {
     props.labels.rememberProducts(products);
     return products.map(p => ({ id: p.id, label: p.code ? `${p.label} (${p.code})` : p.label }));
 };
+// Each row keeps its own key: removing one must not hand its picker state to the next.
+let nextRowKey = props.draft.properties.length;
+const rowKeys = props.draft.properties.map((_, i) => i);
+const keyOfRow = (at: number): number => (rowKeys[at] ??= nextRowKey++);
+function removeProperty(at: number): void {
+    rowKeys.splice(at, 1);
+    emit('patch', { properties: props.draft.properties.filter((_, i) => i !== at) });
+}
 const setProperty = (at: number, values: string[]): void =>
     emit('patch', { properties: props.draft.properties.map((v, i) => (i === at ? values : v)) });
 const namePartShort = (): boolean =>
@@ -74,13 +82,13 @@ const namePartShort = (): boolean =>
         <div v-else-if="kind === 'properties'" class="rule-condition__properties">
             <FacetValuePicker
                 v-for="(values, at) in draft.properties"
-                :key="at"
+                :key="keyOfRow(at)"
                 :model-value="values"
                 :names="labels.names.properties"
                 :initial-facet="labels.facetOf(values)"
                 @update:model-value="setProperty(at, $event)"
                 @found="labels.rememberFacetValues($event)"
-                @remove="emit('patch', { properties: draft.properties.filter((_, i) => i !== at) })"
+                @remove="removeProperty(at)"
             />
             <MvButton
                 variant="secondary"

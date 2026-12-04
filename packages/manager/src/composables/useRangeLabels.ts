@@ -64,6 +64,7 @@ export function useRangeLabels(): RangeLabels {
         void loadCharacteristicKeys();
         const missing = (kind: LabelKind, ids: string[]): string[] =>
             [...new Set(ids)].filter(id => !(id in names[kind]));
+        // Its own attempt: a failure here must not cost the other names.
         try {
             rememberFacetValues(
                 await facetValuesByIds(
@@ -73,6 +74,10 @@ export function useRangeLabels(): RangeLabels {
                     ),
                 ),
             );
+        } catch (e) {
+            console.warn('[territories] could not resolve the property values:', e);
+        }
+        try {
             remember(
                 'collections',
                 await collectionsByIds(

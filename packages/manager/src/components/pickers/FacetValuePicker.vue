@@ -9,6 +9,7 @@ import {
     type RangeOption,
 } from '../../api/territoryProduct';
 import { useDebouncedSearch } from '../../composables/useDebouncedSearch';
+import RangeChips from '../territories/RangeChips.vue';
 import RangeSearchPicker from '../territories/RangeSearchPicker.vue';
 
 const props = defineProps<{
@@ -23,7 +24,18 @@ const emit = defineEmits<{
 }>();
 const { t } = useI18n();
 
-const facet = ref<RangeOption | null>(props.initialFacet);
+const picked = ref<RangeOption | null>(null);
+// Stored values decide the property, also when their names arrive after the row is mounted.
+const facet = computed(() => (props.modelValue.length ? props.initialFacet : null) ?? picked.value);
+const unresolved = computed(() => !facet.value && props.modelValue.length > 0);
+const chips = computed(() =>
+    props.modelValue.map(id => ({ id, label: props.names[id] ?? `#${id}` })),
+);
+const removeValue = (id: string): void =>
+    emit(
+        'update:modelValue',
+        props.modelValue.filter(v => v !== id),
+    );
 const lookup = useDebouncedSearch<RangeOption[]>(searchFacets, []);
 const searchValues = computed(() => async (term: string): Promise<RangeOption[]> => {
     const found = await searchFacetValues(facet.value?.id ?? '', term);
@@ -32,11 +44,11 @@ const searchValues = computed(() => async (term: string): Promise<RangeOption[]>
 });
 
 function pick(option: RangeOption): void {
-    facet.value = option;
+    picked.value = option;
     lookup.term.value = '';
 }
 function reset(): void {
-    facet.value = null;
+    picked.value = null;
     emit('update:modelValue', []);
 }
 </script>
@@ -50,6 +62,9 @@ function reset(): void {
                     t('territoryProduct.range.property.change')
                 }}</MvButton>
             </template>
+            <span v-else-if="unresolved" class="facet-picker__unresolved">{{
+                t('territoryProduct.range.property.unresolved')
+            }}</span>
             <MvInput
                 v-else
                 v-model="lookup.term.value"
@@ -62,7 +77,10 @@ function reset(): void {
                 @click="emit('remove')"
             />
         </div>
-        <ul v-if="!facet && lookup.results.value.length" class="facet-picker__results">
+        <ul
+            v-if="!facet && !unresolved && lookup.results.value.length"
+            class="facet-picker__results"
+        >
             <li v-for="item in lookup.results.value" :key="item.id">
                 <button type="button" class="facet-picker__option" @click="pick(item)">
                     {{ item.label }}
@@ -70,11 +88,12 @@ function reset(): void {
             </li>
         </ul>
         <p
-            v-else-if="!facet && lookup.term.value.trim() && !lookup.loading.value"
+            v-else-if="!facet && !unresolved && lookup.term.value.trim() && !lookup.loading.value"
             class="facet-picker__empty"
         >
             {{ t('territoryProduct.range.noResults') }}
         </p>
+        <RangeChips v-if="unresolved" :items="chips" @remove="removeValue" />
         <RangeSearchPicker
             v-if="facet"
             :model-value="modelValue"
@@ -131,6 +150,7 @@ function reset(): void {
     background: var(--app-surface-hover, var(--el-fill-color-light));
 }
 
+.facet-picker__unresolved,
 .facet-picker__empty {
     margin: 0;
     font-size: 13px;

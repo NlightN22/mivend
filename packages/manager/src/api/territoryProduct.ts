@@ -30,6 +30,8 @@ export interface RangeProduct extends RangeOption {
 }
 
 const SEARCH_TAKE = 30;
+// The admin API refuses a larger page.
+const ADMIN_LIST_LIMIT = 1000;
 
 export async function fetchTerritoryRules(
     territoryId: string,
@@ -138,11 +140,15 @@ export async function searchFacetValues(
 }
 
 export async function facetValuesByIds(ids: string[]): Promise<RangeFacetValue[]> {
-    if (!ids.length) return [];
-    const { facetValues } = await adminApi(TerritoryRangeFacetValuesDocument, {
-        options: { take: ids.length, filter: { id: { in: ids } } },
-    });
-    return facetValues.items.map(toFacetValue);
+    const found: RangeFacetValue[] = [];
+    for (let from = 0; from < ids.length; from += ADMIN_LIST_LIMIT) {
+        const chunk = ids.slice(from, from + ADMIN_LIST_LIMIT);
+        const { facetValues } = await adminApi(TerritoryRangeFacetValuesDocument, {
+            options: { take: chunk.length, filter: { id: { in: chunk } } },
+        });
+        found.push(...facetValues.items.map(toFacetValue));
+    }
+    return found;
 }
 
 const toProduct = (p: {
