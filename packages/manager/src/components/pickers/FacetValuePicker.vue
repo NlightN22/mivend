@@ -129,11 +129,17 @@ function reset(): void {
     list-style: none;
     margin: 0;
     padding: 4px;
-    max-height: 200px;
+    max-height: min(336px, 50vh);
     overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--app-text-grey) transparent;
     border: 1px solid var(--el-border-color);
     border-radius: var(--app-radius-md, 12px);
-    background: var(--app-surface);
+    /* Shade at the bottom edge while more rows are below; the scrolling cover hides it at the end. */
+    background:
+        linear-gradient(transparent, var(--app-surface) 70%) bottom / 100% 36px no-repeat local,
+        linear-gradient(transparent, var(--el-border-color)) bottom / 100% 24px no-repeat scroll,
+        var(--app-surface);
 }
 
 .facet-picker__option {
@@ -142,12 +148,16 @@ function reset(): void {
     border: 0;
     background: transparent;
     color: var(--app-text);
-    text-align: left;
+    font: inherit;
+    font-size: 14px;
+    text-align: start;
     cursor: pointer;
+    border-radius: 8px;
 }
 
-.facet-picker__option:hover {
-    background: var(--app-surface-hover, var(--el-fill-color-light));
+.facet-picker__option:hover,
+.facet-picker__option:focus-visible {
+    background: var(--app-ghost-hover);
 }
 
 .facet-picker__unresolved,

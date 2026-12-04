@@ -19,6 +19,22 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const { formatMinorExact } = useCurrency();
+
+const changeText = (change: SalesPlanRangeChange): string =>
+    t(
+        'salesPlans.rangeChanges.line',
+        {
+            n: change.products,
+            date: formatDate(change.effectiveFrom),
+            customers: t(
+                'salesPlans.rangeChanges.lineCustomers',
+                { n: change.customers },
+                change.customers,
+            ),
+            territory: change.productTerritoryName,
+        },
+        change.products,
+    );
 </script>
 
 <template>
@@ -28,20 +44,19 @@ const { formatMinorExact } = useCurrency();
         }}</MvNotice>
         <MvNotice v-else variant="warning">{{ t('salesPlans.rangeChanges.intro') }}</MvNotice>
         <ul class="range-changes">
-            <li v-for="change in changes" :key="change.id">
+            <li v-for="change in changes" :key="change.id" class="range-changes__change">
                 <MvCheckbox
+                    multiline
                     :model-value="ticked.includes(change.id)"
-                    :label="t('salesPlans.rangeChanges.taken')"
                     @update:model-value="emit('toggle', change.id, $event)"
-                />
-                <span>{{
-                    t('salesPlans.rangeChanges.line', {
-                        date: formatDate(change.effectiveFrom),
-                        products: change.products,
-                        customers: change.customers,
-                        territory: change.productTerritoryName,
-                    })
-                }}</span>
+                >
+                    <span class="range-changes__text">
+                        {{ changeText(change) }}
+                        <span class="range-changes__sr-only">{{
+                            t('salesPlans.rangeChanges.taken')
+                        }}</span>
+                    </span>
+                </MvCheckbox>
             </li>
         </ul>
         <template v-if="suggestions.length">
@@ -84,6 +99,28 @@ const { formatMinorExact } = useCurrency();
     flex-wrap: wrap;
     color: var(--app-text-body2);
     font-size: 14px;
+}
+.range-changes .range-changes__change {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    border: 1px solid var(--el-border-color);
+    border-radius: var(--app-radius-md, 12px);
+}
+.range-changes__change > * {
+    padding: 10px 12px;
+}
+.range-changes__text {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+.range-changes__sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
 }
 .range-changes__subtitle {
     margin: 18px 0 0;

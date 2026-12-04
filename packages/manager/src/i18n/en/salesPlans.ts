@@ -212,7 +212,8 @@ export default {
         title: 'Product range changes to take into account',
         intro: 'Products of some customers of this territory moved to a product territory. Tick each change once the plan takes it into account; the plan cannot be sent until all are ticked.',
         taken: 'Taken into account in this plan',
-        line: 'From {date}: {products} products of {customers} customers moved to "{territory}"',
+        line: 'From {date}: {n} product of {customers} moved to "{territory}" | From {date}: {n} products of {customers} moved to "{territory}"',
+        lineCustomers: '{n} customer | {n} customers',
         suggestions: 'Suggested amounts',
         suggestionHint:
             'The previous amount less the moved range share of the last three months of the same customer. Nothing is saved until you apply it.',
