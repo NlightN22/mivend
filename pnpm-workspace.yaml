@@ -17,7 +17,9 @@ minimumReleaseAgeExclude:
     - '@nlightn22/event-contracts'
 overrides:
     # CVE-2026-140097: no Vite 8 below the fixed releases.
-    'vite@>=8.1.0 <8.1.7': '^8.1.7'
+    'vite@>=8.0.0 <8.1.7': '^8.1.7'
+    'vite@>=8.2.0 <8.2.5': '^8.2.5'
+    'vite@>=8.3.0 <8.3.7': '^8.3.7'
     # 2026-09-12 incident: graphql-upload@17 (a transitive dep, likely pulled in via
     # @nestjs/graphql/@vendure/dashboard) resolves @types/express@5.0.6 alongside every plugin's
     # own explicit ^4.17.0 pin (plugin-sync/erp-import/documents/erp-order/popular-products) —

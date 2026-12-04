@@ -390,9 +390,8 @@ prod-down:
 # Occasional real-build sanity check: production Docker images for the three frontends, run
 # directly on this host (--network host, not the compose network) against the staging-integration
 # backend's real data (:3010) — for "we made a pile of changes, let's see how this actually
-# behaves in a production build" checks, not a permanent dev workflow. Reachable externally at
-# https://devhost.example.com:8024 (storefront) / :8025 (manager) / :8026 (dashboard) — see
-# docs/environments.md's "Production preview" section. `preview-build` requires a GitHub Packages
+# behaves in a production build" checks, not a permanent dev workflow. Listens on 127.0.0.1 only; reach it by SSH
+# tunnel (docs/environments.md, "Production preview"). `preview-build` requires a GitHub Packages
 # read token in ~/.npmrc for the dashboard image (see packages/dashboard/Dockerfile's own comment).
 
 PREVIEW_API_TARGET ?= http://127.0.0.1:3010
@@ -405,12 +404,12 @@ preview-build:
 
 preview-up:
 	docker run -d --name mivend-storefront-preview --network host \
-		-e API_TARGET=$(PREVIEW_API_TARGET) -e LISTEN_PORT=18024 mivend-storefront:preview
+		-e API_TARGET=$(PREVIEW_API_TARGET) -e LISTEN_PORT=127.0.0.1:18024 mivend-storefront:preview
 	docker run -d --name mivend-manager-preview --network host \
-		-e API_TARGET=$(PREVIEW_API_TARGET) -e LISTEN_PORT=18025 mivend-manager:preview
+		-e API_TARGET=$(PREVIEW_API_TARGET) -e LISTEN_PORT=127.0.0.1:18025 mivend-manager:preview
 	docker run -d --name mivend-dashboard-preview --network host \
-		-e API_TARGET=$(PREVIEW_API_TARGET) -e LISTEN_PORT=18026 mivend-dashboard:preview
-	@echo "Preview containers up: https://devhost.example.com:8024 (storefront) / :8025 (manager) / :8026 (dashboard)"
+		-e API_TARGET=$(PREVIEW_API_TARGET) -e LISTEN_PORT=127.0.0.1:18026 mivend-dashboard:preview
+	@echo "Preview containers up on 127.0.0.1: 18024 (storefront) / 18025 (manager) / 18026 (dashboard)"
 
 preview-down:
 	-docker rm -f mivend-storefront-preview mivend-manager-preview mivend-dashboard-preview

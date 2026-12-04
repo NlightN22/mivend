@@ -303,9 +303,8 @@ Postgres containers require `DB_ICU_LOCALE` (e.g. `ru-RU`) to start. See `docs/e
 "Database locale" section.
 
 Dev defaults: local `:3000`/`:5173`/`:5174`/`:5175`; staging-integration
-`:3010`/`:5183`/`:5184`/`:5185`; branch uses `apps/server/.env.branch`. Public HTTPS:
-`devhost.example.com:8003-8006` (local), `:8013-8016` (staging-integration), `:8024-8026`
-(production preview).
+`:3010`/`:5183`/`:5184`/`:5185`; branch uses `apps/server/.env.branch`. Nothing is
+published from a dev host (loopback + SSH tunnel; production preview on `127.0.0.1:18024-18026`).
 
 ## Do not redo / do not forget
 
