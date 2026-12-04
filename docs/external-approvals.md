@@ -491,6 +491,29 @@ Applying an approved result is `CreditTermApplyService.applyExtension`, the same
 Dev and test seeds use the erp-import record type `creditTermExtension` (`erpId` stable key, `counterpartyErpId`, `requestedExtraDays`, optional `requestedAmount`,
 `justification`, `decision`), which settles through the same apply code and sends nothing.
 
+## Reservation term approvals (`reservation.extension`, #357)
+
+Every reservation term a manager types, at order confirmation or as a later end date, is decided by the approvals
+service (`docs/reservation-policy.md`, "Manual terms"); mivend holds no threshold. `ReservationTermService`
+(plugin-reservation) writes the `reservation_term_request` row (its `uuid` is the `documentId`, `number` is
+`<order code>-NN`) and, in the same transaction, one `external_reservation_approval_request` row through
+`ReservationTermRequestPort` (unique `(documentUuid, documentVersion)`; a branch instance answers that the service is not
+connected). Sender, retry and result routing are the credit-term ones.
+
+Body (contract 2.7.0, agreed but not yet published): `approvalType` `reservation.extension`, `documentId`,
+`documentVersion`, `documentNumber`, `initiator` the filing staff member's ERP id, `counterparty {id, name, url?}`,
+optional https `documentUrl` (the order), and `reservationExtension`: `customer {id, name}`, `currentExpiry` (omitted for a
+first reservation), `requestedDays` (days added; the typed days for a confirmation), `totalDays` (1..365, from the first
+reserve), `prepaid`, optional `justification`. No currency, participants, role or ceiling.
+
+Answers: an automatic approval (`auto: true`, `initiator-is-approver`) counts as accepted and is applied by the result
+event that follows. A 400 naming `reservation.total-above-cap` fails the request with `total-above-cap` and the service's
+text. An unreachable service is retried for 24 h, then the request is `failed` and can be sent again.
+
+Filing needs the staff login's ERP user id. Dev and test seeds link the demo operator with the erp-import record type
+`erpUser` (`erpId`, `email`, optional `fullName`; the ERP user stream's own link by email). Test contours have no approvals
+service, so their requests stay `submitted`.
+
 ## Notification types and the enabling date
 
 Every notification type a plugin sends registers its code with `NotificationTypeSettingService` (plugin `notification`); the

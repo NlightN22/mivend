@@ -7,47 +7,56 @@ One source for how long stock stays held and who may lengthen it. Decided 2026-1
 | Kind (`creationMethod`) | Started by | Duration | Ceiling applies |
 | --- | --- | --- | --- |
 | `soft-hold` | An order waiting for an external approval (`soft-reservation.service.ts`) | 1 hour: `ReservationSettings.softReservationMinutes()`, default `DEFAULT_SOFT_RESERVATION_MINUTES = 60` (`types.ts`) | No: it is internal (`status = 'soft'`), never sent to the ERP, released when the real reserve is made |
-| `manual` | A manager's `confirmOrder` | The days the manager types | Yes, refused above it |
+| `manual` | A manager's `confirmOrder`, applied when the approvals service approves the typed term | The days the manager types | No: the approvals service decides |
 | `auto-trust-rule` | The placement route `erp-now`, or `autoReserveOnPlacement` | `placement.reserveDays` (branch `prepaymentReserveDays`), else `defaultReservationDays` (3) | Yes, cut to it |
 | `auto-prepaid` | A settled card payment (`after-payment` route) | `DEFAULT_PREPAID_RESERVATION_TTL_DAYS = 30` | Yes, cut to it |
 | `external-approval` | An approved external approval | `defaultReservationDays` (3) | No, left as is |
 
 Before an order is confirmed nothing but the soft hold holds stock, whatever the payment form. An order in the manager queue
 (`AWAITING_CONFIRMATION`) holds no stock and is cancelled after `defaultReservationDays` from placement
-(`held-order-expiry.service.ts`).
+(`held-order-expiry.service.ts`), unless a manual term request of the order is waiting for its decision.
 
-## The ceiling
+## Automatic ceiling
 
-The longest a reservation may last once it is confirmed depends on whether the order is prepaid, not on who reserves:
+Bounds automatic reserves only (`auto-trust-rule`, `auto-prepaid`), never a person's term:
 
 - Not prepaid: `BranchSettings.deferredMaxReservationDays`, default 14 (`DEFAULT_DEFERRED_MAX_RESERVATION_DAYS`, `shared/src/paymentPolicy.ts`).
 - Prepaid: `BranchSettings.prepaymentMaxReservationDays`, default 180 (`DEFAULT_PREPAYMENT_MAX_RESERVATION_DAYS`).
-- Settings come from `BranchSettingsService.resolveEffective` for the order's branch; defaults when none (`reservation-days-ceiling.ts`, `ceilingFor`).
+- Settings come from `BranchSettingsService.resolveEffective` for the order's branch (`ReservationDaysCeilingService.clampDays`).
 - "Prepaid" is the determination the order send guard uses: settled payments cover `totalWithTax`
   (`OrderPaymentGuardService.isPrepaid`, `external-approvals`). `plugin-reservation` reaches it through `OrderPrepaidPortRegistry`
-  (`order-prepaid.port.ts`), filled by `OrderPrepaidAdapter`; with no port registered the order is not prepaid (the stricter ceiling).
-  The customer's credit terms play no part: an unpaid order, including a prepayment customer's, has the 14-day ceiling until its payment is settled.
-- The ceiling is a control with a consequence ("refuse" for a person, "cut" for the system), kept in one place
-  (`ReservationDaysCeilingService`), not in each caller.
+  (`order-prepaid.port.ts`), filled by `OrderPrepaidAdapter`; with no port registered the order is not prepaid.
 
-## What is checked where
+## Manual terms (#357)
 
-| Action | Check | Consequence |
-| --- | --- | --- |
-| `confirmOrder` (`manual`) | `assertReservable` in `ReservationService.reserveOrder`, under the `reserve-order:<id>` lock | `RESERVATION_CEILING_EXCEEDED` (a GraphQL error code, the manager portal shows a ru/en text); nothing reserved |
-| Automatic reserve (`auto-trust-rule`, `auto-prepaid`) | `clampDays` in `reserveOrder`, same lock | The TTL is cut to the ceiling; the reserve is still made |
-| `external-approval`, `soft-hold` | None | Own duration |
-| `extendOrderReservation` | `assertExtendable` in `ReservationExtensionService`, under the lock, against the total from the original reservation (`expiresAt` + added days - `createdAt`, every active row) | `RESERVATION_CEILING_EXCEEDED` (a GraphQL error code); the manager portal shows a ru/en text that a longer extension needs an approval requested through the approvals service |
+Mivend holds no threshold, role ceiling or approver for a term a person chooses: every one is the approvals service kind
+`reservation.extension` (`docs/external-approvals.md`). Both cases file a `reservation_term_request`
+(`plugin-reservation/src/term`) and change nothing until the result:
 
-Extension past the ceiling will go through the external approvals service as its own approval kind (the chain is not decided);
-no request is created today, so the refusal says only that the reservation cannot exceed the ceiling. The per-role limit on extra days (`manager.reservation-extension-days` check) is separate and
-applies before the ceiling. The manager card shows the ceiling as a hint (`orderReservationCeiling`).
+| Action | Right | Checked at filing | On approval |
+| --- | --- | --- | --- |
+| `confirmOrder(orderId, reservationDays, justification)` | `ConfirmOrder`, order scope | the gates of `reserveOrder` (approval state, eligibility, check holds, pack size, ERP export data) | `reserveOrder(..., 'manual')` with the typed days; an order reserved meanwhile is only lengthened |
+| `extendOrderReservation(orderId, newEndDate, justification)` | `UpdateOrder`, order scope | an active reservation; the date after today and after the current end; a reason | the active rows end at the date, `interventionFlaggedAt` is cleared |
 
-Prepayment is read inside the reserve lock but payments are not locked by it: a payment settled a moment later does not shorten or
-lengthen a reserve already written; the next extension reads the new state.
+- An order that already holds an automatic reserve is confirmed without a request: only the staff-confirmation stamp is set.
+- One open request per order; a login without an ERP user id cannot file.
+- The new end keeps the time of day of the current one; dates are the server's calendar days.
+- `totalDays` is the length after the change counted from the order's first reserve (release and re-reserve included, the
+  soft hold excluded). The only local bound is the contract's wire limit of 365; Work's own cap comes back as a failed
+  request (`total-above-cap`).
+- Statuses: `submitted`, `approved` (with `applyOutcome`: `applied`, `order-cancelled`, `no-active-reservation`,
+  `already-longer`, `date-passed`, `reserve-refused`), `rejected`, `returned`, `cancelled`, `failed` (`failureCode`
+  `delivery`, `rejected-body`, `total-above-cap`). A failed request, the cap refusal excepted, is sent again by
+  `resendReservationTermRequest` as the next version.
+- Applying runs under the `reserve-order:<orderId>` lock and only moves a `submitted` request of the same version, so a
+  redelivered result applies once. Filing and applying write order history notes; the request row is journaled with the actor.
+- The expiry sweep is not delayed by an open extension request: a non-prepaid reserve that runs out while it waits is
+  expired as usual and the approval then changes nothing.
+- The expiry notifications are keyed by reservation and end date, so a lengthened reserve is announced again.
 
 ## Removed
 
 `Order.reservationDays` (custom field, column `customFieldsReservationdays`) decided nothing and is dropped (migration
 `1791700200000-drop-order-reservation-days.ts`). The `confirmOrder(orderId, reservationDays)` argument is the days a manager
-chooses, not an order field. An order with no reserve rows is sent to the ERP with `reserveUntil` = now + `defaultReservationDays`.
+chooses, not an order field. The per-role limit (`manager.reservation-extension-days`, table `reservation_extension_limit`),
+the `extend-reservation` stage and the refusal above the ceiling are removed (migration `1791701000000`). An order with no reserve rows is sent to the ERP with `reserveUntil` = now + `defaultReservationDays`.

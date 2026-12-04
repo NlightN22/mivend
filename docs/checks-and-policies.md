@@ -31,7 +31,7 @@ in-flight request the caller builds (`{ roleCode, branchId, params }`, `ManagerA
 subject type is **ephemeral**: it has no loader, lock or visibility, and its results are never stored
 (there is nothing to open later, recompute or mark stale), so the caller evaluates it with
 `ChecksService.evaluate` and acts on the strongest consequence instead of `runChecks`. Stages are the
-action requested: `extend-reservation`, `extend-credit-term`, `adjust-price`. Allowed consequences:
+action requested: `extend-credit-term`, `adjust-price`. Allowed consequences:
 `info`, `warn`, `block`, plus `require-approval` at the two stages that have an approval executor.
 `branchId` is the actor's branch, so a branch override applies to managers of that branch. The checks
 are registered by the plugins that own the rule (rule text: `docs/access-control.md`, layer 5).
@@ -134,7 +134,7 @@ and checks are registered by the plugins that own them (the one exception is the
   global, global rows created lazily like a run), runs the enabled providers on the caller's subject and returns
   the same `{ findings, strongestConsequence }`, with no lock and no `check_result` write. `runChecks` and
   `markStale` refuse an ephemeral type, `evaluate` refuses a stored one. The caller's own read-compute-write
-  (for example the reservation extension) takes its own lock per `docs/concurrency.md`; a policy edited between
+  (for example a price adjustment) takes its own lock per `docs/concurrency.md`; a policy edited between
   evaluate and act applies to the next request. Providers get the policy `recipient` in `CheckContext`, so a
   control can name the role whose limit applies as data (the credit-term check) instead of a role code in code.
   The `manager` subject is registered by `ChecksPlugin` itself (`ManagerSubjectRegistrar`): its three

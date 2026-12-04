@@ -32,7 +32,7 @@ control, reason given).
 
 | # | Control | Where | On failure now | Target | Status |
 |---|---|---|---|---|---|
-| 12 | Reservation extension limit per role (max extra days), fail closed without a row | provider `manager.reservation-extension-days` (plugin-reservation); `ReservationExtensionService` evaluates it | policy `block` (default): extension refused | `manager.reservation-extension-days`, stage `extend-reservation` | done (#242) |
+| 12 | Removed in #357: every manual reservation term is the external `reservation.extension` approval; the per-role limit, its check and table are dropped, no local refusal by ceiling | n/a | n/a | n/a | n/a |
 | 13 | Credit-term limit (days, amount), gate hard-codes the `department-head` role | approvals service kind `credit.term-extension` (#437); the route table and its thresholds live there, the local check and policy are removed | the approvals service decides, no local decision | none locally (`CreditTermLimit` per role stays as role data, unused by the route) | done (#437); rows filed before stay on the internal workflow |
 | 14 | Price adjustment below the floor price (no floor = approval) | provider `manager.price-adjustment-floor` (plugin-price-entry); `PriceAdjustmentService` evaluates it; the gate service is gone | policy `require-approval` (default): approval request | `manager.price-adjustment-floor`, stage `adjust-price` | done (#242) |
 | 15 | Discount grant needs justification and approval | `DiscountGrantService`; customer-scoped grants: the external `discount.grant` approval (#437), company-wide ones: approval-workflow | justification missing = validation error; a login without an ERP id cannot file; the approval chain is judged by the approvals service (limit table) | the consequence is `require-approval`; an approval that ends after `validTo` creates no grant | stays outside (input validation) + executor |
@@ -60,7 +60,7 @@ should be able to relax. No finding, no policy.
 | --- | --- | --- |
 | `BranchSettings.enforceMultiplicity` | branch override of `order.multiplicity` (`cart`, `pre-reserve`, `on-edit`) | migration `1791519000000` carries the data; the branch settings form only points to the tab |
 | `BranchSettings.allowExceedingCreditLimit` | branch override of `credit.limit` at `checkout` (`warn` = was on, `hold` = was off) | same migration |
-| Role editor: reservation extension limit, credit-term limit | stay data per role | the reservation limit's consequence is the policy of the `manager` checks (#242); the credit-term limit no longer drives a route (#437) |
+| Role editor: credit-term limit | stays data per role | it no longer drives a route (#437); the reservation extension limit is removed (#357) |
 | Stay in branch settings | `packagesOnly`, `prepaymentReserveDays`, `prepaymentMaxReservationDays`, `deferredMaxReservationDays`, `proformaPaymentTermDays`, default/visible price types and warehouses | parameters and scope defaults |
 
 ## Duplicates

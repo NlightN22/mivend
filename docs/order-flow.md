@@ -70,7 +70,7 @@ Stages 5–6 are also done:
   of scope for this round.
 
 `ReservationService` was split into six focused services during this round
-(`ReservationService`, `ReservationPaymentService`, `ReservationExtensionService`,
+(`ReservationService`, `ReservationPaymentService`, `ReservationTermService` (#357),
 `ReservationErpSyncService`, `ReservationExpiryService`, `ReservationAvailabilityService`) to
 stay under AGENTS.md's ~300-line guideline.
 
@@ -81,8 +81,8 @@ doc — no work started, none planned until real usage data exists.
 
 - Vendure's order state machine is unmodified — no custom `OrderProcess`, no state named
   "awaiting confirmation." Orders use Vendure's standard states.
-- **"Confirm" only exists as a manual staff action**: `ReservationService.confirmOrder`
-  (`packages/plugins/reservation/src/reservation.service.ts`) creates one `Reservation` row
+- **"Confirm" is a manual staff action** that files the typed term for approval (#357, `docs/reservation-policy.md`);
+  once approved, `ReservationService.reserveOrder` creates one `Reservation` row
   per order line (a hold with a TTL, see `docs/reservation-policy.md`). It does **not** transition
   `Order.state`, and it does **not** touch Vendure's own `stockAllocated` — the two
   mechanisms currently have no defined relationship, which is a real gap (see "Two-stage
@@ -295,7 +295,7 @@ for `softReservationMinutes` (plugin option, default 60 = 1 hour), so another cu
 
 ### Durations and the ceiling
 
-Kinds, durations, the 14/180 day ceiling by prepaid state, and what is checked where: `docs/reservation-policy.md`. The
+Kinds, durations, the automatic 14/180 day ceiling by prepaid state, manual terms, and what is checked where: `docs/reservation-policy.md`. The
 non-prepaid default is the `ReservationPlugin.init({ defaultReservationDays })` option (3 days, read through
 `ReservationSettings.defaultReservationDays()`, never the constant). The ERP-rejection release timeout is a separate option,
 `rejectedOrderReleaseDays` (default 3). Per-channel/per-customer-segment overrides are not needed for stage 1.
