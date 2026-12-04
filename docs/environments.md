@@ -5,6 +5,8 @@ what caused the incident in issue #68 (a plain `make dev` connected `KafkaConsum
 Integration Service's real staging Kafka broker, `integration.example.com`, and wrote real inbound
 events into the same Postgres that `make seed-all`'s synthetic `erp-import` data lives in).
 
+Every environment variable, its default and where it is read: [env-variables.md](env-variables.md).
+
 ## Axis 1: `INSTANCE_TYPE` — identity (central hub vs. branch)
 
 Pre-existing, unrelated to issue #68. `INSTANCE_TYPE=central|branch` answers "who am I in the
@@ -79,7 +81,7 @@ what the runner image actually has (`apps/server/Dockerfile`'s runner stage copi
 generate/revert during development) is not what runs there. Local/staging-integration never need
 any of this — `synchronize: true`.
 
-**First boot / superadmin (#285).** Every process bootstraps Vendure's non-atomic superadmin check-then-create, so `main.ts`, `worker.ts` and `worker-email.ts` wrap bootstrap in `withBootstrapLock` (advisory lock held until bootstrap finishes; processes take turns, a waiter logs once and fails after `BOOTSTRAP_LOCK_TIMEOUT_MS`, default 10 minutes). Production also has the `administrator."emailAddress"` partial unique index (migration `1791535000000`); synchronize contours drop it at boot, so only the lock protects them. Manual cleanup of an existing duplicate: `docs/deployment.md` "First boot and duplicate superadmin".
+**First boot / superadmin (#285).** Every process bootstraps Vendure's non-atomic superadmin check-then-create, so `main.ts`, `worker.ts` and `worker-email.ts` wrap bootstrap in `withBootstrapLock` (advisory lock held until bootstrap finishes; processes take turns, a waiter logs once and fails after `BOOTSTRAP_LOCK_TIMEOUT_MS`, default 5 minutes). Production also has the `administrator."emailAddress"` partial unique index (migration `1791535000000`); synchronize contours drop it at boot, so only the lock protects them. Manual cleanup of an existing duplicate: `docs/deployment.md` "First boot and duplicate superadmin".
 
 Migration-seeded data is absent there too. Payment term extensions are decided by the approvals service, so a contour without it has no route for them; its seeds use the `creditTermExtension` record.
 
@@ -546,8 +548,8 @@ branch and staging-integration contours keep it `false`, so seeds, e2e logins an
 password keep working. An account that has enrolled a device is always asked for the code, whatever the flag says.
 `TWO_FACTOR_ENCRYPTION_KEY` (optional, 64 hex characters) is the AES-256-GCM key for stored secrets; unset, it is derived
 from `COOKIE_SECRET`, so rotating `COOKIE_SECRET` without the dedicated key makes every stored secret unreadable. Both
-variables are in the three `apps/server/.env.*.example` files, in `x-server-env` of `infrastructure/docker/docker-compose.yml`
-(defaults `false` and empty) and in `.env.production.example`. The Vendure Dashboard asks for the code the same way (its
+variables are in `x-server-env` of `infrastructure/docker/docker-compose.yml`
+(defaults `false` and empty) and in `.env.production.example`; the contour templates leave the defaults. The Vendure Dashboard asks for the code the same way (its
 login page is replaced by an extension, so a Dashboard dev server must be restarted to pick it up). Contract, recovery and the
 operational reset script: docs/two-factor.md.
 
@@ -567,8 +569,8 @@ expired and ended sessions. Ended sessions are only listed nowhere (`mySessions`
 references the `session` table, so deleting them loses no history. The session cache is in-process (Vendure's
 default, no Redis): another server process may accept an ended token until its cache entry expires
 (`sessionCacheTTL`, 300 s). The new-device sign-in e-mail needs no variable; policy details: docs/access-control.md
-"Session policy". All five variables are in the three `apps/server/.env.*.example` files, in `x-server-env` of
-`infrastructure/docker/docker-compose.yml` and in `infrastructure/docker/.env.production.example`.
+"Session policy". The variables are in `x-server-env` of `infrastructure/docker/docker-compose.yml` and in
+`infrastructure/docker/.env.production.example`; the contour templates set only the two caps.
 
 ## CORS and CSRF prevention (#331)
 
