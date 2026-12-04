@@ -4,7 +4,7 @@ import type { RequestContext, TransactionalConnection } from '@vendure/core';
 import { WarehouseService } from '../../warehouse.service';
 
 function createRawQueryBuilderMock(): {
-    getRawMany: ReturnType<typeof vi.fn<[], Promise<unknown[]>>>;
+    getRawMany: ReturnType<typeof vi.fn<(...args: []) => Promise<unknown[]>>>;
 } {
     return { getRawMany: vi.fn(async () => [] as unknown[]) };
 }

@@ -6,7 +6,9 @@ import { SearchPriceTypeService } from '../../search-price-type.service';
 const ctx = {} as RequestContext;
 interface MakeResult {
     service: SearchPriceTypeService;
-    branch: { resolveEffective: Mock<[], Promise<{ defaultPriceTypeId: string } | null>> };
+    branch: {
+        resolveEffective: Mock<(...args: []) => Promise<{ defaultPriceTypeId: string } | null>>;
+    };
 }
 
 function make(opts: {

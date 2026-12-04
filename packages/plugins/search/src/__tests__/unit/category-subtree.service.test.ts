@@ -2,7 +2,7 @@ import { describe, expect, it, Mock, vi } from 'vitest';
 
 import { CategorySubtreeService } from '../../category-subtree.service';
 interface BuildResult {
-    query: Mock<[_sql: string, _params?: unknown[] | undefined], Promise<unknown[]>>;
+    query: Mock<(...args: [_sql: string, _params?: unknown[] | undefined]) => Promise<unknown[]>>;
     service: CategorySubtreeService;
 }
 

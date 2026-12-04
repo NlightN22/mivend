@@ -40,11 +40,15 @@ describe('PaymentAttemptService.payProformaInvoice', () => {
         return { findOne, findOneForUpdate, updateStatus: vi.fn() };
     }
 
-    function createMockSettlementEntryService(): { allocate: Mock<[], Promise<never[]>> } {
+    function createMockSettlementEntryService(): {
+        allocate: Mock<(...args: []) => Promise<never[]>>;
+    } {
         return { allocate: vi.fn(async () => []) };
     }
 
-    function createMockReconciliationIssueService(): { report: Mock<[], Promise<{ id: number }>> } {
+    function createMockReconciliationIssueService(): {
+        report: Mock<(...args: []) => Promise<{ id: number }>>;
+    } {
         return { report: vi.fn(async () => ({ id: 1 })) };
     }
 

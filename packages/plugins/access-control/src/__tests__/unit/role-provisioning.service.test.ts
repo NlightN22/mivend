@@ -6,8 +6,8 @@ import { RoleScopeConfigService } from '../../role-scope-config.service';
 import { DEFAULT_ROLES } from '../../default-roles';
 interface CreateMockRepoResult {
     findOne: Mock;
-    create: Mock<[x: unknown], unknown>;
-    save: Mock<[x: unknown], Promise<unknown>>;
+    create: Mock<(...args: [x: unknown]) => unknown>;
+    save: Mock<(...args: [x: unknown]) => Promise<unknown>>;
 }
 
 function createMockRepo(): CreateMockRepoResult {

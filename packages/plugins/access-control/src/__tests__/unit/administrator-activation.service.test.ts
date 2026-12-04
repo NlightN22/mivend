@@ -199,7 +199,7 @@ describe('AdministratorActivationService', () => {
             alias: string;
             withDeleted: Mock;
             andWhere: Mock;
-            getManyAndCount: Mock<[], Promise<(number | { id: string }[])[]>>;
+            getManyAndCount: Mock<(...args: []) => Promise<(number | { id: string }[])[]>>;
         }
 
         function mockQb(): MockQbResult {

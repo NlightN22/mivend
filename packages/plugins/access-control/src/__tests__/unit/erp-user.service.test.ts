@@ -15,7 +15,7 @@ function createMockRepo(): Record<string, ReturnType<typeof vi.fn>> {
 interface MockQbResult {
     alias: string;
     andWhere: Mock;
-    getManyAndCount: Mock<[], Promise<(number | unknown[])[]>>;
+    getManyAndCount: Mock<(...args: []) => Promise<(number | unknown[])[]>>;
 }
 
 function mockQb(rows: unknown[], total: number): MockQbResult {

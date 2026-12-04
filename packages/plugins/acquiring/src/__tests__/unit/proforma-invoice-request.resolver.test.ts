@@ -9,7 +9,7 @@ import {
 const ctx = { activeUserId: 'u1' } as unknown as RequestContext;
 interface ShopResult {
     resolver: ProformaInvoiceRequestShopResolver;
-    issuing: { requestForOrder: Mock<[], Promise<never[]>> };
+    issuing: { requestForOrder: Mock<(...args: []) => Promise<never[]>> };
 }
 
 function shop(
@@ -62,7 +62,7 @@ describe('requestProformaInvoices (shop)', () => {
 describe('requestProformaInvoicesForOrder (admin)', () => {
     interface AdminResult {
         resolver: ProformaInvoiceRequestAdminResolver;
-        issuing: { requestForOrder: Mock<[], Promise<never[]>> };
+        issuing: { requestForOrder: Mock<(...args: []) => Promise<never[]>> };
     }
 
     function admin(visible: unknown): AdminResult {

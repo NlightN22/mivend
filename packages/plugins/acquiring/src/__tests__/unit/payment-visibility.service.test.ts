@@ -16,10 +16,11 @@ interface MockQueryBuilderResult {
     addOrderBy: Mock;
     offset: Mock;
     limit: Mock;
-    getCount: Mock<[], Promise<number>>;
+    getCount: Mock<(...args: []) => Promise<number>>;
     getRawAndEntities: Mock<
-        [],
-        Promise<{ entities: Record<string, unknown>[]; raw: Record<string, unknown>[] }>
+        (
+            ...args: []
+        ) => Promise<{ entities: Record<string, unknown>[]; raw: Record<string, unknown>[] }>
     >;
 }
 

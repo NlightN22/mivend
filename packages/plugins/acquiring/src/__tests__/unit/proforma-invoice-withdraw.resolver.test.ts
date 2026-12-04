@@ -5,8 +5,8 @@ import { ProformaInvoiceAdminResolver } from '../../proforma-invoice.resolver';
 
 interface BuildResult {
     resolver: ProformaInvoiceAdminResolver;
-    withdraw: Mock<[], Promise<{ id: number; status: string }>>;
-    close: Mock<[], Promise<undefined>>;
+    withdraw: Mock<(...args: []) => Promise<{ id: number; status: string }>>;
+    close: Mock<(...args: []) => Promise<undefined>>;
 }
 
 function build(orderState: string): BuildResult {

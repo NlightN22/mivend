@@ -17,24 +17,6 @@ export class TestCustomer {
     counterpartyId!: string | null;
 }
 
-@Entity('order_line')
-export class TestLine {
-    @PrimaryGeneratedColumn() id!: number;
-    @Column({ type: 'int' }) orderId!: number;
-    @ManyToOne(() => TestOrder, { createForeignKeyConstraints: false })
-    @JoinColumn({ name: 'orderId' })
-    order!: TestOrder;
-}
-
-@Entity('fulfillment')
-export class TestFulfillment {
-    @PrimaryGeneratedColumn() id!: number;
-    @Column({ type: 'int' }) orderId!: number;
-    @ManyToOne(() => TestOrder, { createForeignKeyConstraints: false })
-    @JoinColumn({ name: 'orderId' })
-    order!: TestOrder;
-}
-
 @Entity('order')
 export class TestOrder {
     @PrimaryGeneratedColumn() id!: number;
@@ -64,6 +46,24 @@ export class TestOrder {
     customer!: TestCustomer | null;
     @OneToMany(() => TestLine, l => l.order) lines!: TestLine[];
     @OneToMany(() => TestFulfillment, f => f.order) fulfillments!: TestFulfillment[];
+}
+
+@Entity('order_line')
+export class TestLine {
+    @PrimaryGeneratedColumn() id!: number;
+    @Column({ type: 'int' }) orderId!: number;
+    @ManyToOne(() => TestOrder, { createForeignKeyConstraints: false })
+    @JoinColumn({ name: 'orderId' })
+    order!: TestOrder;
+}
+
+@Entity('fulfillment')
+export class TestFulfillment {
+    @PrimaryGeneratedColumn() id!: number;
+    @Column({ type: 'int' }) orderId!: number;
+    @ManyToOne(() => TestOrder, { createForeignKeyConstraints: false })
+    @JoinColumn({ name: 'orderId' })
+    order!: TestOrder;
 }
 
 export const counterpartySchema = new EntitySchema({

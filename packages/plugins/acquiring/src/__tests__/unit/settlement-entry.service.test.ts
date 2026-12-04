@@ -54,8 +54,8 @@ describe('SettlementEntryService.allocate', () => {
         orderBy: Mock;
         take: Mock;
         setLock: Mock;
-        getMany: Mock<[], Promise<unknown>>;
-        getOne: Mock<[], Promise<unknown>>;
+        getMany: Mock<(...args: []) => Promise<unknown>>;
+        getOne: Mock<(...args: []) => Promise<unknown>>;
     }
 
     function createChainableQb(result: unknown): CreateChainableQbResult {
@@ -78,15 +78,14 @@ describe('SettlementEntryService.allocate', () => {
 
     interface CreateMockProformaInvoiceRepoResult {
         createQueryBuilder: Mock<
-            [],
-            {
+            (...args: []) => {
                 where: Mock;
                 andWhere: Mock;
                 orderBy: Mock;
                 take: Mock;
                 setLock: Mock;
-                getMany: Mock<[], Promise<unknown>>;
-                getOne: Mock<[], Promise<unknown>>;
+                getMany: Mock<(...args: []) => Promise<unknown>>;
+                getOne: Mock<(...args: []) => Promise<unknown>>;
             }
         >;
     }
@@ -110,19 +109,18 @@ describe('SettlementEntryService.allocate', () => {
 
     interface CreateMockSettlementRepoResult {
         createQueryBuilder: Mock<
-            [],
-            {
+            (...args: []) => {
                 select: Mock;
                 addSelect: Mock;
                 where: Mock;
                 andWhere: Mock;
                 groupBy: Mock;
                 limit: Mock;
-                getRawMany: Mock<[], Promise<never[]>>;
+                getRawMany: Mock<(...args: []) => Promise<never[]>>;
             }
         >;
         create: Mock;
-        save: Mock<[entity: unknown], Promise<{ id: number }>>;
+        save: Mock<(...args: [entity: unknown]) => Promise<{ id: number }>>;
     }
 
     function createMockSettlementRepo(): CreateMockSettlementRepoResult {

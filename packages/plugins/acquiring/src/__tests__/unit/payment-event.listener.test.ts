@@ -8,7 +8,9 @@ import { PaymentEventListener } from '../../payment-event.listener';
 const mockCtx = {} as unknown as RequestContext;
 
 interface CreateMockEventBusResult {
-    ofType: Mock<[type: unknown], { subscribe: (fn: (event: unknown) => void) => void }>;
+    ofType: Mock<
+        (...args: [type: unknown]) => { subscribe: (fn: (event: unknown) => void) => void }
+    >;
     emit(type: unknown, event: unknown): void;
 }
 
@@ -29,7 +31,9 @@ function createMockEventBus(): CreateMockEventBusResult {
 }
 
 describe('PaymentEventListener', () => {
-    function createMockInboxService(): { enqueue: Mock<unknown[], Promise<{ id: number }>> } {
+    function createMockInboxService(): {
+        enqueue: Mock<(...args: unknown[]) => Promise<{ id: number }>>;
+    } {
         return {
             enqueue: vi.fn(async (..._args: unknown[]) => ({ id: 99 })),
         };

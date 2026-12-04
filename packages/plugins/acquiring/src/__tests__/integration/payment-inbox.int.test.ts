@@ -132,7 +132,9 @@ let settlementEntryService: SettlementEntryService;
 let paymentAttemptService: PaymentAttemptService;
 let inboxService: InboxService;
 
-function createMockReconciliationIssueService(): { report: Mock<[], Promise<{ id: number }>> } {
+function createMockReconciliationIssueService(): {
+    report: Mock<(...args: []) => Promise<{ id: number }>>;
+} {
     return { report: vi.fn(async () => ({ id: 1 })) };
 }
 let reconciliationIssueService: ReturnType<typeof createMockReconciliationIssueService>;

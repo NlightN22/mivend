@@ -7,9 +7,9 @@ import { PaymentReconciliationIssueService } from '../../payment-reconciliation-
 // report() emits both, so the existing issue row is never replaced.
 describe('PaymentReconciliationIssueService.report — Notification wiring', () => {
     interface CreateMockRepoResult {
-        create: Mock<[fields: unknown], unknown>;
-        save: Mock<[row: unknown], Promise<unknown>>;
-        findOne: Mock<[], Promise<{ id: number; orderId: number }>>;
+        create: Mock<(...args: [fields: unknown]) => unknown>;
+        save: Mock<(...args: [row: unknown]) => Promise<unknown>>;
+        findOne: Mock<(...args: []) => Promise<{ id: number; orderId: number }>>;
     }
 
     function createMockRepo(): CreateMockRepoResult {
@@ -20,7 +20,7 @@ describe('PaymentReconciliationIssueService.report — Notification wiring', () 
         };
     }
 
-    function createMockNotificationService(): { send: Mock<[], Promise<object>> } {
+    function createMockNotificationService(): { send: Mock<(...args: []) => Promise<object>> } {
         return { send: vi.fn(async () => ({})) };
     }
 

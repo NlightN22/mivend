@@ -13,8 +13,9 @@ interface MakeResult {
     ctx: RequestContext;
     service: PriceTypeAccessService;
     query: Mock<
-        [],
-        Promise<{ id: string; code: string; externalId: string; visibility: string }[]>
+        (
+            ...args: []
+        ) => Promise<{ id: string; code: string; externalId: string; visibility: string }[]>
     >;
 }
 

@@ -42,29 +42,6 @@ class TestAdminCustomFields {
     departmentId!: string | null;
 }
 
-@Entity('administrator')
-class TestAdministrator {
-    @PrimaryGeneratedColumn()
-    id!: number;
-
-    @Column({ type: 'varchar' }) firstName!: string;
-    @Column({ type: 'varchar' }) lastName!: string;
-    @Column({ type: 'varchar' }) emailAddress!: string;
-
-    @DeleteDateColumn({ type: 'timestamp', nullable: true })
-    deletedAt!: Date | null;
-
-    @Column({ type: 'int', nullable: true })
-    userId!: number | null;
-
-    @Column(() => TestAdminCustomFields)
-    customFields!: TestAdminCustomFields;
-
-    @OneToOne(() => TestUser)
-    @JoinColumn({ name: 'userId' })
-    user?: TestUser;
-}
-
 @Entity('role')
 class TestRole {
     @PrimaryGeneratedColumn()
@@ -86,6 +63,29 @@ class TestUser {
     @ManyToMany(() => TestRole)
     @JoinTable()
     roles?: TestRole[];
+}
+
+@Entity('administrator')
+class TestAdministrator {
+    @PrimaryGeneratedColumn()
+    id!: number;
+
+    @Column({ type: 'varchar' }) firstName!: string;
+    @Column({ type: 'varchar' }) lastName!: string;
+    @Column({ type: 'varchar' }) emailAddress!: string;
+
+    @DeleteDateColumn({ type: 'timestamp', nullable: true })
+    deletedAt!: Date | null;
+
+    @Column({ type: 'int', nullable: true })
+    userId!: number | null;
+
+    @Column(() => TestAdminCustomFields)
+    customFields!: TestAdminCustomFields;
+
+    @OneToOne(() => TestUser)
+    @JoinColumn({ name: 'userId' })
+    user?: TestUser;
 }
 
 @Entity('erp_user')
@@ -290,7 +290,7 @@ describe('UserEnrichmentService.linkAndEnrich (real DB)', () => {
 
 describe('AdministratorActivationService.setActive (real DB)', () => {
     let service: AdministratorActivationService;
-    let softDelete: Mock<[ctx: unknown, id: number], Promise<void>>;
+    let softDelete: Mock<(...args: [ctx: unknown, id: number]) => Promise<void>>;
 
     beforeAll(() => {
         const connection = makeConnectionShim();
