@@ -3,7 +3,7 @@ import { Parent, ResolveField, Resolver } from '@nestjs/graphql';
 import { Ctx, RequestContext, TransactionalConnection } from '@vendure/core';
 import type { ReservationTermRequest } from '@mivend/plugin-reservation';
 import { gql } from 'graphql-tag';
-import { ctxQuery } from 'shared';
+import { ctxQueryBounded } from 'shared';
 
 import { approvalCardUrl } from '../list/approval-card-url';
 import { EXTERNAL_APPROVALS_OPTIONS } from '../types';
@@ -29,13 +29,13 @@ export class ReservationTermUrlResolver {
         @Ctx() ctx: RequestContext,
         @Parent() request: ReservationTermRequest,
     ): Promise<string | null> {
-        // unbounded-ok: (termRequestId, documentVersion) names one outbox row of the request.
-        const [row] = await ctxQuery<Array<{ approvalId: string | null }>>(
+        const [row] = await ctxQueryBounded<{ approvalId: string | null }>(
             this.connection,
             ctx,
             `SELECT "approvalId" FROM external_reservation_approval_request
               WHERE "termRequestId" = $1 AND "documentVersion" = $2`,
             [request.id, request.version],
+            1,
         );
         return approvalCardUrl(this.options.baseUrl, row?.approvalId);
     }
