@@ -283,7 +283,7 @@ One scale for every `MvAdvancedDataTable` cell (classes in `AdvancedDataTableGri
   in one format (`-2,075.00 RUB`); give it a `minWidth` equal to its `width`.
 - `mv-cell-link` removes the link colour and underlines on hover and is `width: fit-content` (a clamped link must never fill the cell: a click outside its text has to reach the row click); `MvStatusBadge clamp` wraps a long badge to two lines.
 - Cells are middle-aligned; the default cell text clamps to two lines. Every column declares `width` (and `minWidth` for
-  columns that must not shrink); the table is `table-layout: fixed` and reserves the scrollbar gutter, so columns stay put
+  columns that must not shrink); the table is `table-layout: fixed` and fills the full width (no reserved scrollbar gutter), so columns stay put
   between pages and sorts. Skeleton rows use the list's `rowHeightPx`.
 - Chip rows take at most two rows on every viewport; chips that do not fit are hidden behind a `More N` button (N = hidden chips) that expands all of them, and `Collapse` at the end folds back (`MvFilterChips`, measured with a `ResizeObserver`; hidden chips stay measurable but out of layout and tab order); the selected chip is never hidden; counts of 10,000 and
   more are shown as `309.9k` with the exact value in the title. ERP-provided type names are shown as received.
