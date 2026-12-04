@@ -21,7 +21,7 @@ export default {
         submit: 'Send for approval',
         incomplete: 'Enter the new end date and a reason',
     },
-    list: { until: 'until {date}' },
+    list: { until: 'Reserved until {date}' },
     status: {
         submitted: 'Waiting for approval',
         approved: 'Approved',

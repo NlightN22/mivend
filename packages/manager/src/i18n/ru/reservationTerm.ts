@@ -23,7 +23,7 @@ const reservationTerm: typeof en = {
         submit: 'Отправить на согласование',
         incomplete: 'Укажите новую дату окончания и причину',
     },
-    list: { until: 'до {date}' },
+    list: { until: 'Резерв до {date}' },
     status: {
         submitted: 'На согласовании',
         approved: 'Согласовано',

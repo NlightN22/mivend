@@ -258,6 +258,9 @@ function onRowClick(event: AdvancedDataTableRowClickPayload<OrderListRow>): void
                     >+{{ (data as OrderListRow).flags.length }}</span
                 >
             </div>
+            <div v-if="(data as OrderListRow).reservationUntil" class="mv-cell-meta">
+                {{ (data as OrderListRow).reservationUntil }}
+            </div>
         </template>
 
         <template #cell-placedBy="{ data }">
@@ -271,9 +274,6 @@ function onRowClick(event: AdvancedDataTableRowClickPayload<OrderListRow>): void
             <MvStatusBadge :variant="(data as OrderListRow).reservationVariant">{{
                 (data as OrderListRow).reservation
             }}</MvStatusBadge>
-            <div v-if="(data as OrderListRow).reservationUntil" class="orders-list__until">
-                {{ (data as OrderListRow).reservationUntil }}
-            </div>
         </template>
     </MvAdvancedDataTable>
 </template>

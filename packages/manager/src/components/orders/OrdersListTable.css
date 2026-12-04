@@ -10,10 +10,3 @@
     align-items: center;
     gap: 4px;
 }
-
-.orders-list__until {
-    margin-top: 2px;
-    font-size: 12px;
-    color: var(--app-text-grey);
-    white-space: nowrap;
-}
