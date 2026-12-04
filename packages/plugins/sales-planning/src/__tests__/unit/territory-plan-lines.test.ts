@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { LineDraft } from '../../line-tree';
+import { carriesAmounts, dropConfirmation, splitRetake } from '../../composition-drop';
 import { validateLineTree } from '../../line-tree';
 import { planWarnings } from '../../sales-plan-mapping';
 import { reconcileTerritoryLines, territoryLines } from '../../territory-plan-lines';
@@ -90,6 +91,27 @@ describe('reconcile with a new head', () => {
         ]);
         expect(subjects(next, 'customer')).toEqual(['c1', 'c2']);
         expect(() => validateLineTree(next)).not.toThrow();
+    });
+});
+
+describe('splitRetake', () => {
+    it('reports every line that would not be stored, including those below a line that left', () => {
+        const lines = territoryLines(['turnover'], base).map(l => ({ ...l, amount: 5 }));
+        const second = { ...lines[2], key: 'm2', subjectId: 'mgr-9' };
+        const below = { ...lines[3], key: 'c9', parentKey: 'm2', subjectId: 'c9' };
+        const existing = [...lines, second, below];
+        const split = splitRetake(existing, reconcileTerritoryLines(existing, ['turnover'], base));
+        expect(split.dropped.map(l => l.key)).toEqual(['m2', 'c9']);
+        expect(split.lines).toHaveLength(lines.length);
+    });
+
+    it('counts any entered figure and ties the confirmation to the figures, not their order', () => {
+        const [a, b] = territoryLines(['turnover'], base);
+        expect(carriesAmounts(a)).toBe(false);
+        expect(carriesAmounts({ ...a, proposalAmount: 1 })).toBe(true);
+        expect(carriesAmounts({ ...a, targetAmount: 1 })).toBe(true);
+        expect(dropConfirmation([a, b])).toBe(dropConfirmation([b, a]));
+        expect(dropConfirmation([a])).not.toBe(dropConfirmation([{ ...a, amount: 1 }]));
     });
 });
 

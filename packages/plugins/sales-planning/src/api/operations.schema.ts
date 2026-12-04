@@ -67,8 +67,8 @@ export const operationsSdl = `
         reviseSalesPlan(planId: ID!, justification: String): SalesPlanVersion!
         "Submits the part of a line the caller answers for; the parts below must be approved first. Sending it twice is one request. The department part of a territory plan is refused with RANGE_CHANGES_NOT_ACKNOWLEDGED until every pending product range change is named in acknowledgedRangeChanges."
         submitSalesPlanPart(anchorLineId: ID!, acknowledgedRangeChanges: [ID!]): SalesPlanPart!
-        "Retakes the composition of a territory plan draft on max(period start, today); refused once a part exists."
-        refreshSalesPlanComposition(versionId: ID!): SalesPlanVersion!
+        "Retakes the composition of a territory plan draft on max(period start, today); refused once a part exists. When lines with amounts would leave, nothing changes and COMPOSITION_DROPS_LINES lists them (extensions dropped, total, confirmation); sending that confirmation back as confirmDrop accepts exactly that loss."
+        refreshSalesPlanComposition(versionId: ID!, confirmDrop: String): SalesPlanVersion!
         "Submits the department package of every top line the caller owns."
         submitSalesPlanVersion(versionId: ID!, acknowledgedRangeChanges: [ID!]): SalesPlanVersion!
         cancelSalesPlanDraft(versionId: ID!): SalesPlanVersion!

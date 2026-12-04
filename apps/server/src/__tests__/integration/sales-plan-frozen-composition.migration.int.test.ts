@@ -44,7 +44,7 @@ beforeAll(async () => {
         INSERT INTO "sales_plan_version" VALUES
             (1, 1, 'approved', '{}'), (2, 1, 'draft', '{"members":["c2"]}'), (3, 1, 'superseded', '{"members":["c1"]}'),
             (4, 2, 'submitted', '{"members":["c1"]}'), (5, 3, 'approved', '{}');
-        INSERT INTO "sales_plan_line" VALUES (1, 'customer', 'c1'), (1, 'manager', 'c2'), (5, 'customer', 'c1');`);
+        INSERT INTO "sales_plan_line" VALUES (1, 'customer', 'c1'), (1, 'manager', 'c2'), (5, 'customer', 'c1'), (2, 'customer', 'c1');`);
 });
 
 afterAll(async () => {
@@ -66,6 +66,7 @@ describe('frozen plan composition migration (integration, real Postgres)', () =>
         expect(ranges).toEqual(
             [
                 [1, 'c1', 'p1', 2],
+                [2, 'c1', 'p1', 2],
                 [2, 'c2', 'p2', 2],
                 [4, 'c1', 'p1', 2],
             ].map(([versionId, customerErpId, productErpId, productTerritoryId]) => ({

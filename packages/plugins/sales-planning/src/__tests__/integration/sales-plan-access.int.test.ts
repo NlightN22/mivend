@@ -224,6 +224,7 @@ beforeAll(async () => {
         guard,
         parts,
         {} as never,
+        names,
     );
     subjects = new SalesPlanSubjectsService(counterparties);
     departments = new SalesPlanDepartmentsService(connection, scopeService, read);

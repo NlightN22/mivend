@@ -25,6 +25,7 @@ const make = (scope: PlanScope, ownDepartment: string | null = 'dept-1'): SalesP
         {} as never,
         {} as never,
         {} as never,
+        {} as never,
     );
 
 const args = {

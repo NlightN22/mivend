@@ -4,11 +4,11 @@ import { ctxQuery, ctxQueryBounded } from 'shared';
 
 export interface FreezeScope {
     territoryId: number;
-    members: readonly string[];
+    customers: readonly string[];
     period: { from: string; to: string };
 }
 
-// Parameters: $1 territory, $2 member ERP ids, $3 period start, $4 period end (inclusive).
+// Parameters: $1 territory, $2 customer ERP ids, $3 period start, $4 period end (inclusive).
 const LIVE_RANGES = `
     SELECT c."erpId" AS "customerErpId", p."customFieldsExternalid" AS "productErpId",
            cp."territoryId" AS "productTerritoryId", cp."validFrom", cp."validTo"
@@ -31,7 +31,7 @@ const coverage = (source: string): string => `
 
 const params = (scope: FreezeScope): unknown[] => [
     scope.territoryId,
-    [...scope.members],
+    [...scope.customers],
     scope.period.from,
     scope.period.to,
 ];
@@ -79,7 +79,7 @@ export class PlanRangeFreezeService {
             this.connection,
             ctx,
             `WITH live AS (${coverage(LIVE_RANGES)}),
-                  frozen AS (${coverage(`SELECT * FROM "sales_plan_version_range" WHERE "versionId" = $5 AND $1::int > 0 AND $2::text[] IS NOT NULL`)})
+                  frozen AS (${coverage(`SELECT * FROM "sales_plan_version_range" WHERE "versionId" = $5 AND $1::int > 0 AND "customerErpId" = ANY($2::text[])`)})
              SELECT EXISTS (SELECT * FROM live EXCEPT SELECT * FROM frozen)
                  OR EXISTS (SELECT * FROM frozen EXCEPT SELECT * FROM live) AS differs`,
             [...params(scope), versionId],

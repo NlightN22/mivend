@@ -12,7 +12,7 @@ import { diffLines, type DiffLine, type DiffRow } from './sales-plan-diff';
 import { SalesPlanNamesService, subjectKey } from './sales-plan-names.service';
 import { SalesPlanReadService } from './sales-plan-read.service';
 import { SalesPlanScopeService, accessOf } from './sales-plan-scope.service';
-import { additiveKpis } from './sales-plan.service';
+import { additiveKpis } from './plan-kpi-lines';
 import { PLAN_LINE_CEILING, type PlanSnapshot } from './types';
 
 export interface VisibleLines {

@@ -6,11 +6,13 @@ import {
     UserInputError,
 } from '@vendure/core';
 import { TerritoryCompositionService } from '@mivend/plugin-territories';
-import { QueryTooLargeError } from 'shared';
+import { findBounded, QueryTooLargeError } from 'shared';
 
+import { splitRetake } from './composition-drop';
 import { compositionChanged } from './composition-errors';
-import { sameComposition } from './composition-rules';
+import { frozenCustomers, sameComposition } from './composition-rules';
 import type { SalesPlan } from './entities/sales-plan.entity';
+import { SalesPlanLine } from './entities/sales-plan-line.entity';
 import type { SalesPlanVersion } from './entities/sales-plan-version.entity';
 import type { LineDraft } from './line-tree';
 import { MAX_FROZEN_MEMBER_IDS } from './kpi-rules';
@@ -97,7 +99,7 @@ export class SalesPlanTerritoryService {
         plan: SalesPlan,
         source: PlanSnapshot,
         lines: readonly LineDraft[],
-    ): Promise<{ snapshot: PlanSnapshot; lines: LineDraft[] }> {
+    ): Promise<{ snapshot: PlanSnapshot; lines: LineDraft[]; dropped: LineDraft[] }> {
         const metrics = Object.keys(source.kpis);
         const today = todayIso();
         const day = today > plan.periodStart ? today : plan.periodStart;
@@ -110,7 +112,7 @@ export class SalesPlanTerritoryService {
         );
         return {
             snapshot: { ...source, ...composed.snapshot },
-            lines: reconcileTerritoryLines(lines, metrics, composed.composition),
+            ...splitRetake(lines, reconcileTerritoryLines(lines, metrics, composed.composition)),
         };
     }
 
@@ -120,8 +122,9 @@ export class SalesPlanTerritoryService {
         plan: SalesPlan,
         versionId: number,
         snapshot: PlanSnapshot,
+        lines: ReadonlyArray<{ kind: string; subjectId: string }>,
     ): Promise<void> {
-        await this.ranges.capture(ctx, versionId, freezeScope(plan, snapshot));
+        await this.ranges.capture(ctx, versionId, freezeScope(plan, snapshot, lines));
     }
 
     async dropRanges(ctx: RequestContext, versionId: number): Promise<void> {
@@ -143,9 +146,18 @@ export class SalesPlanTerritoryService {
             Object.keys(snapshot.kpis),
             snapshot.sets,
         );
+        const customerLines = await findBounded(
+            this.connection.getRepository(ctx, SalesPlanLine),
+            { where: { versionId: version.id as number, kind: 'customer' } },
+            PLAN_LINE_CEILING,
+        );
         const same =
             sameComposition(snapshot, live.snapshot) &&
-            (await this.ranges.matches(ctx, version.id as number, freezeScope(plan, snapshot)));
+            (await this.ranges.matches(
+                ctx,
+                version.id as number,
+                freezeScope(plan, snapshot, customerLines),
+            ));
         if (!same) throw compositionChanged();
     }
 
@@ -157,9 +169,13 @@ export class SalesPlanTerritoryService {
     }
 }
 
-const freezeScope = (plan: SalesPlan, snapshot: PlanSnapshot): FreezeScope => ({
+const freezeScope = (
+    plan: SalesPlan,
+    snapshot: PlanSnapshot,
+    lines: ReadonlyArray<{ kind: string; subjectId: string }>,
+): FreezeScope => ({
     territoryId: plan.territoryId as number,
-    members: snapshot.members ?? [],
+    customers: frozenCustomers(snapshot, lines),
     period: { from: plan.periodStart, to: plan.periodEnd },
 });
 

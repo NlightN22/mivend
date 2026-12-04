@@ -10,10 +10,12 @@ import { AccessScopeService } from '@mivend/plugin-access-control';
 import { TerritoryReadService } from '@mivend/plugin-territories';
 import { withAggregateLock } from 'shared';
 
+import { CompositionDropsLinesError } from './composition-errors';
 import { SalesPlan } from './entities/sales-plan.entity';
 import { SalesPlanVersion } from './entities/sales-plan-version.entity';
 import { writesWholePlan } from './line-scope';
 import type { LineDraft } from './line-tree';
+import { SalesPlanNamesService, subjectKey } from './sales-plan-names.service';
 import type { SalesPlanVersionDto } from './sales-plan-api.types';
 import { toVersionDto } from './sales-plan-mapping';
 import { SalesPlanCustomerGuardService } from './sales-plan-customer-guard.service';
@@ -57,6 +59,7 @@ export class SalesPlanWriteService {
         private readonly customers: SalesPlanCustomerGuardService,
         private readonly parts: SalesPlanPartService,
         private readonly territories: TerritoryReadService,
+        private readonly names: SalesPlanNamesService,
     ) {}
 
     // A department head plans for the own department and below, the company-wide scope for any; a manager creates none.
@@ -186,10 +189,29 @@ export class SalesPlanWriteService {
         return this.versionDto(ctx, versionId);
     }
 
-    async refreshComposition(ctx: RequestContext, versionId: number): Promise<SalesPlanVersionDto> {
+    async refreshComposition(
+        ctx: RequestContext,
+        versionId: number,
+        confirmDrop: string | null = null,
+    ): Promise<SalesPlanVersionDto> {
         await this.ownedVersion(ctx, versionId);
-        await this.plans.refreshComposition(ctx, versionId);
+        try {
+            await this.plans.refreshComposition(ctx, versionId, confirmDrop);
+        } catch (error) {
+            if (error instanceof CompositionDropsLinesError) await this.nameDropped(ctx, error);
+            throw error;
+        }
         return this.versionDto(ctx, versionId);
+    }
+
+    private async nameDropped(
+        ctx: RequestContext,
+        error: CompositionDropsLinesError,
+    ): Promise<void> {
+        const names = await this.names.subjects(ctx, error.dropped);
+        for (const line of error.dropped) {
+            line.subjectName = names.get(subjectKey(line.kind, line.subjectId)) ?? null;
+        }
     }
 
     // The whole-plan submit is the department package of every top line; the parts below go up on their own.

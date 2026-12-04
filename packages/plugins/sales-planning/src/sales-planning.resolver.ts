@@ -266,9 +266,9 @@ export class SalesPlanningResolver {
     @Allow(EDIT)
     refreshSalesPlanComposition(
         @Ctx() ctx: RequestContext,
-        @Args() args: { versionId: ID },
+        @Args() args: { versionId: ID; confirmDrop?: string },
     ): Promise<SalesPlanVersionDto> {
-        return this.write.refreshComposition(ctx, Number(args.versionId));
+        return this.write.refreshComposition(ctx, Number(args.versionId), args.confirmDrop ?? null);
     }
 
     @Mutation()

@@ -15,6 +15,15 @@ export function assertMembersOnly(
     }
 }
 
+// The customers whose ranges a version freezes: its members and the customer lines it kept from before.
+export function frozenCustomers(
+    snapshot: PlanSnapshot,
+    lines: ReadonlyArray<{ kind: string; subjectId: string }>,
+): string[] {
+    const own = lines.filter(line => line.kind === 'customer').map(line => line.subjectId);
+    return [...new Set([...(snapshot.members ?? []), ...own])];
+}
+
 export function sameComposition(
     frozen: PlanSnapshot,
     live: Pick<PlanSnapshot, 'head' | 'assignee' | 'members'>,

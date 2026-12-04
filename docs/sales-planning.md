@@ -125,7 +125,10 @@ of its heads; the assignee's turnover outside the members is shown separately (`
   is read again: head, assignee, members, and the days of the period each (customer, product, product territory) range covers. A difference refuses the submit with
   `COMPOSITION_CHANGED`; later parts of the same version are not checked. A member who joins after `composedOn` is a mid-period change and waits for a revision.
 - **Refresh.** `refreshSalesPlanComposition(versionId)` (`EditSalesPlans`, plan owner) retakes the composition of a draft like a revision does; once a part exists it
-  is refused with `COMPOSITION_LOCKED`. A territory plan refuses new customer lines outside the frozen members (`CUSTOMER_OUTSIDE_COMPOSITION`).
+  is refused with `COMPOSITION_LOCKED` (withdraw the draft, then revise).
+  When lines with entered figures would leave, nothing changes and `COMPOSITION_DROPS_LINES` lists them; the same call with the returned
+  confirmation as `confirmDrop` accepts exactly that loss. Customer lines kept outside the members are frozen with their ranges too.
+  A territory plan refuses new customer lines outside the frozen members (`CUSTOMER_OUTSIDE_COMPOSITION`).
 - **Backfill (best effort).** Territory versions that were `draft`, `submitted` or `approved` at the migration got ranges and rules from the live data of that moment,
   for the snapshot members and the customer lines; what the ranges were when they were approved cannot be restored. Versions in other statuses have no frozen rows, so their fact is not split.
 - **Access.** Creating and revising a territory plan is gated by the plan access (department scope, plan visibility), never by the caller's territory visibility: the composition is read

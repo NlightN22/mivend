@@ -4,19 +4,19 @@ import { NumberingService } from '@mivend/plugin-numbering';
 import { findBounded, withAggregateLock } from 'shared';
 
 import { SalesPlan } from './entities/sales-plan.entity';
-import { compositionLocked } from './composition-errors';
+import { assertDropConfirmed, compositionLocked } from './composition-errors';
 import { assertMembersOnly } from './composition-rules';
 import { SalesPlanLine } from './entities/sales-plan-line.entity';
 import { SalesPlanPart } from './entities/sales-plan-part.entity';
 import { SalesPlanVersion } from './entities/sales-plan-version.entity';
 import { allocateLines, validateLineTree, type LineAllocation, type LineDraft } from './line-tree';
 import { insertLevels, loadDrafts } from './line-writer';
+import { additiveKpis, assertKnownKpis } from './plan-kpi-lines';
 import { SalesPlanKpiFreezeService } from './sales-plan-kpi-freeze.service';
 import { SalesPlanTerritoryService } from './sales-plan-territory.service';
 import {
     OPEN_VERSION_STATUSES,
     PLAN_LINE_CEILING,
-    type FrozenKpi,
     type PlanBasis,
     type PlanSnapshot,
 } from './types';
@@ -99,16 +99,18 @@ export class SalesPlanService {
                 },
             });
             if (composed) {
+                const lines = this.territories.linesFor(Object.keys(frozen.kpis), composed);
                 await this.territories.freezeRanges(
                     txCtx,
                     plan,
                     version.id as number,
                     version.snapshot as PlanSnapshot,
+                    lines,
                 );
                 await insertLevels(
                     this.connection.getRepository(txCtx, SalesPlanLine),
                     version.id as number,
-                    this.territories.linesFor(Object.keys(frozen.kpis), composed),
+                    lines,
                 );
             }
             return { plan, version };
@@ -210,6 +212,7 @@ export class SalesPlanService {
                     plan,
                     next.id as number,
                     revised.snapshot,
+                    revised.lines,
                 );
             }
             await insertLevels(
@@ -221,8 +224,12 @@ export class SalesPlanService {
         });
     }
 
-    // Retakes the composition of a draft nobody has submitted a part of yet, keeping the amounts of lines that stay.
-    async refreshComposition(ctx: RequestContext, versionId: number): Promise<void> {
+    // Retakes the composition of a draft without parts; lines with amounts leave only against the confirmation of exactly them.
+    async refreshComposition(
+        ctx: RequestContext,
+        versionId: number,
+        confirmDrop: string | null = null,
+    ): Promise<void> {
         const planId = await this.planIdOf(ctx, versionId);
         await withAggregateLock(this.connection, ctx, planLockKey(planId), async txCtx => {
             const versions = this.connection.getRepository(txCtx, SalesPlanVersion);
@@ -240,10 +247,11 @@ export class SalesPlanService {
             if (await parts.existsBy({ versionId })) throw compositionLocked();
             const drafts = await loadDrafts(this.connection, txCtx, versionId);
             const next = await this.territories.retake(txCtx, plan, version.snapshot, drafts);
+            assertDropConfirmed(next.dropped, confirmDrop);
             version.snapshot = next.snapshot;
             await versions.save(version);
             await this.territories.dropRanges(txCtx, versionId);
-            await this.territories.freezeRanges(txCtx, plan, versionId, next.snapshot);
+            await this.territories.freezeRanges(txCtx, plan, versionId, next.snapshot, next.lines);
             const lines = this.connection.getRepository(txCtx, SalesPlanLine);
             await lines.delete({ versionId });
             await insertLevels(lines, versionId, next.lines);
@@ -281,19 +289,3 @@ export class SalesPlanService {
         return version.planId;
     }
 }
-
-export const additiveKpis = (snapshot: PlanSnapshot | null): Set<string> =>
-    new Set(
-        Object.entries(snapshot?.kpis ?? {})
-            .filter(([, kpi]) => kpi.additive)
-            .map(([code]) => code),
-    );
-
-// A line belongs to a KPI the plan froze; anything else is a typo or a KPI the plan did not pick.
-export function assertKnownKpis(snapshot: PlanSnapshot | null, lines: readonly LineDraft[]): void {
-    const known = snapshot?.kpis ?? {};
-    const missing = [...new Set(lines.map(line => line.metric))].filter(code => !(code in known));
-    if (missing.length) throw new Error(`Unknown plan metric ${missing.join(', ')}`);
-}
-
-export type { FrozenKpi };
