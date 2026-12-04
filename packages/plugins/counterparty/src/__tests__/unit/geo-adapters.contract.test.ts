@@ -18,7 +18,6 @@ const cases: Case[] = [
         name: 'open',
         make: f =>
             new OpenAdapter({
-                apiKey: '',
                 fetch: f as unknown as GeoFetch,
                 userAgent: 'test-agent',
             }),
@@ -73,7 +72,6 @@ describe('provider specifics', () => {
     it('open sends the configured User-Agent and declares a 1 req/s interval', async () => {
         const fetch = vi.fn().mockResolvedValue(json([]));
         const adapter = new OpenAdapter({
-            apiKey: '',
             fetch: fetch as unknown as GeoFetch,
             userAgent: 'test-agent',
         });

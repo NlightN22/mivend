@@ -12,7 +12,6 @@ export interface GeoSuggestion {
 export type GeoFetch = (url: string, init?: RequestInit) => Promise<Response>;
 
 export interface GeoProviderConfig {
-    apiKey: string;
     fetch: GeoFetch;
     baseUrl?: string;
     userAgent?: string;

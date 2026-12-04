@@ -123,14 +123,11 @@ export class GeoService {
             .filter(Boolean);
         for (const key of keys) {
             const prefix = geoEnvPrefix(key);
-            const apiKey = process.env[`${prefix}_API_KEY`] ?? '';
             const provider = createGeoProvider(key, {
-                apiKey,
                 fetch: (url, init) => fetch(url, init),
                 baseUrl: process.env[`${prefix}_URL`] || undefined,
                 userAgent: process.env.GEO_PROVIDER_USER_AGENT || undefined,
             });
-            if (key !== 'open' && !provider.browserOnly && !apiKey) continue;
             states.set(key, {
                 provider,
                 publicKey: process.env[`${prefix}_BROWSER_KEY`] || null,
