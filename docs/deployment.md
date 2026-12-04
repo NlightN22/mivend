@@ -125,7 +125,7 @@ superadmin are not affected: the superadmin is always local. The provider's own 
 | `OIDC_ISSUER_URL` | Issuer, exactly as the provider publishes it in its discovery document (`<issuer>/.well-known/openid-configuration`). |
 | `OIDC_CLIENT_ID` | Client id of the confidential client. |
 | `OIDC_CLIENT_SECRET` | Client secret (client authentication by HTTP basic). |
-| `OIDC_REDIRECT_URI` | `<MANAGER_PUBLIC_URL>/oidc/callback`, registered at the provider as the only valid redirect. |
+| `OIDC_REDIRECT_URI` | Optional, defaults to `<MANAGER_PUBLIC_URL>/oidc/callback`; that address is registered at the provider as the only valid redirect. |
 
 All four unset disables the feature and the manager login page shows no button. The button reads "Войти с помощью <issuer host>" (below an "или" divider) and shows `<issuer origin>/favicon.ico` as a small decorative icon, hidden if it fails to load; nothing to configure for either. A partial set fails boot.
 
@@ -212,7 +212,7 @@ Five layers, none of them a single point of failure.
 | `SIGN_IN_THROTTLE_BASE_LOCK_SECONDS` | no | `30` | First lock; doubles per further failure. |
 | `SIGN_IN_THROTTLE_MAX_LOCK_SECONDS` | no | `900` | Longest lock. |
 | `SIGN_IN_THROTTLE_RESET_AFTER_SECONDS` | no | `3600` | A counter without a failure for this long restarts; must be at least the max lock. |
-| `SIGN_IN_TRUSTED_PROXY_HOPS` | no | `2` | Proxies in front of the server (counted from the right of `X-Forwarded-For`). |
+| `SIGN_IN_TRUSTED_PROXY_HOPS` | no | `TRUSTED_PROXY_HOPS`, else `2` | Proxies in front of the server (counted from the right of `X-Forwarded-For`). `TRUSTED_PROXY_HOPS` sets this and the search one together. |
 | `SIGN_IN_CAPTCHA_AFTER_FAILURES` | no | `3` | Failures before the widget is required. |
 | `CAPTCHA_PROVIDER` | no | empty | `widget` enables the CAPTCHA; then the five variables below are required (wrong or partial values fail boot). |
 | `CAPTCHA_SITE_KEY`, `CAPTCHA_SECRET_KEY` | with provider | empty | Public key rendered into the widget; secret sent only to the verify endpoint. |

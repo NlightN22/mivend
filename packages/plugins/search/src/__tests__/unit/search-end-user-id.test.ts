@@ -42,6 +42,14 @@ describe('searchEndUserId', () => {
         process.env.SEARCH_TRUSTED_PROXY_HOPS = '1';
         expect(searchEndUserId(req('spoofed-1, 203.0.113.5, 10.0.0.9'))).not.toBe(id);
         delete process.env.SEARCH_TRUSTED_PROXY_HOPS;
+        process.env.TRUSTED_PROXY_HOPS = '1';
+        const shared = searchEndUserId(req('spoofed-1, 203.0.113.5, 10.0.0.9'));
+        process.env.SEARCH_TRUSTED_PROXY_HOPS = '2';
+        const overridden = searchEndUserId(req('spoofed-1, 203.0.113.5, 10.0.0.9'));
+        delete process.env.SEARCH_TRUSTED_PROXY_HOPS;
+        delete process.env.TRUSTED_PROXY_HOPS;
+        expect(shared).not.toBe(id);
+        expect(overridden).toBe(id);
     });
 
     it('falls back to req.ip when the chain is shorter than the trusted hops', () => {

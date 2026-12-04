@@ -24,15 +24,21 @@ function clientIp(ctx: RequestContext): string | null {
     const req = ctx.req as { headers?: Record<string, unknown>; ip?: string } | undefined;
     const forwarded = req?.headers?.['x-forwarded-for'];
     const parts = typeof forwarded === 'string' ? forwarded.split(',').map(p => p.trim()) : [];
-    const raw = Number(process.env.SEARCH_TRUSTED_PROXY_HOPS);
-    const hops = Number.isInteger(raw) && raw > 0 ? raw : DEFAULT_TRUSTED_PROXY_HOPS;
+    const hops =
+        positiveInteger(process.env.SEARCH_TRUSTED_PROXY_HOPS) ??
+        positiveInteger(process.env.TRUSTED_PROXY_HOPS) ??
+        DEFAULT_TRUSTED_PROXY_HOPS;
     const ip = (parts.length >= hops ? parts[parts.length - hops] : '') || req?.ip;
     return ip ? `ip:${ip}` : null;
 }
 
+function positiveInteger(value: string | undefined): number | undefined {
+    const raw = Number(value);
+    return Number.isInteger(raw) && raw > 0 ? raw : undefined;
+}
+
 // Applies to both backends; the external ceiling (2000) must never be reachable by browsing.
 export function assertSearchDepth(skip: number | null | undefined): void {
-    const raw = Number(process.env.SEARCH_MAX_OFFSET);
-    const max = Number.isInteger(raw) && raw > 0 ? raw : DEFAULT_MAX_OFFSET;
+    const max = positiveInteger(process.env.SEARCH_MAX_OFFSET) ?? DEFAULT_MAX_OFFSET;
     if ((skip ?? 0) > max) throw new SearchOffsetTooLargeError();
 }

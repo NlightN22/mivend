@@ -88,7 +88,11 @@ export function signInProtectionOptionsFromEnv(env: Env): SignInProtectionOption
                 maxLockMs,
             },
             resetAfterMs,
-            trustedProxyHops: positiveInt(env, 'SIGN_IN_TRUSTED_PROXY_HOPS', 2),
+            trustedProxyHops: positiveInt(
+                env,
+                'SIGN_IN_TRUSTED_PROXY_HOPS',
+                positiveInt(env, 'TRUSTED_PROXY_HOPS', 2),
+            ),
             cleanupPollIntervalMs: 60 * 60 * SECOND_MS,
         },
         captcha: {

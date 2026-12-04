@@ -47,4 +47,12 @@ describe('signInProtectionOptionsFromEnv', () => {
             }).breach.checker,
         ).not.toBeNull();
     });
+
+    it('takes the proxy hops from the shared variable unless the specific one is set', () => {
+        const hops = (env: Record<string, string>): number =>
+            signInProtectionOptionsFromEnv(env).throttle.trustedProxyHops;
+        expect(hops({})).toBe(2);
+        expect(hops({ TRUSTED_PROXY_HOPS: '3', SIGN_IN_TRUSTED_PROXY_HOPS: '' })).toBe(3);
+        expect(hops({ TRUSTED_PROXY_HOPS: '3', SIGN_IN_TRUSTED_PROXY_HOPS: '1' })).toBe(1);
+    });
 });

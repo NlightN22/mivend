@@ -10,9 +10,12 @@ const KEYS = [
 ] as const;
 
 // All four unset disables the feature; a partial set fails boot rather than half-enabling sign-in.
+// An unset redirect URI follows MANAGER_PUBLIC_URL.
 export function oidcOptionsFromEnv(env: Env): OidcPluginOptions | null {
     const values = KEYS.map(([name]) => (env[name] ?? '').trim());
     if (values.every(value => value === '')) return null;
+    const portal = (env.MANAGER_PUBLIC_URL ?? '').trim().replace(/\/+$/, '');
+    if (values[3] === '' && portal !== '') values[3] = `${portal}/oidc/callback`;
     const missing = KEYS.filter((_, index) => values[index] === '').map(([name]) => name);
     if (missing.length > 0) throw new Error(`OIDC sign-in needs ${missing.join(', ')}`);
     const [issuer, clientId, clientSecret, redirectUri] = values;
