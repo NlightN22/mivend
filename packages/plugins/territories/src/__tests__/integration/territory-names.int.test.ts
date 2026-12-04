@@ -55,3 +55,37 @@ describe('territory person names', () => {
         });
     });
 });
+
+describe('territory filter people', () => {
+    const serve = (territoryId: number, administratorId: string, validTo: string | null) =>
+        f.dataSource.getRepository(TerritoryAssignee).save(
+            new TerritoryAssignee({
+                territoryId,
+                administratorId,
+                validFrom: '2020-01-01',
+                validTo,
+            }),
+        );
+
+    it('lists the heads and current assignees of visible territories only, each once', async () => {
+        const north = Number((await f.territory('north', 'dept-1', 'b2b', '7')).id);
+        await f.territory('north-2', 'dept-1', 'b2c', '7');
+        const south = Number((await f.territory('south', 'dept-1', 'retail', '99')).id);
+        await serve(north, '8', '2021-01-01');
+        await serve(south, '8', null);
+        expect(await f.people.filterPeople(f.ctx)).toEqual({
+            heads: [
+                { id: '99', name: '#99' },
+                { id: '7', name: 'Anna Head' },
+            ],
+            assignees: [{ id: '8', name: 'Boris Former' }],
+        });
+        f.state.scope = { kind: 'own', administratorId: '8' };
+        expect(await f.people.filterPeople(f.ctx)).toEqual({
+            heads: [{ id: '99', name: '#99' }],
+            assignees: [{ id: '8', name: 'Boris Former' }],
+        });
+        f.state.scope = { kind: 'own', administratorId: '3' };
+        expect(await f.people.filterPeople(f.ctx)).toEqual({ heads: [], assignees: [] });
+    });
+});

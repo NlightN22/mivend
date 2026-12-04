@@ -9,6 +9,7 @@ import { TerritoryCoverageService } from './territory-coverage.service';
 import { TerritoryFillService } from './territory-fill.service';
 import { TerritoryJournalService } from './territory-journal.service';
 import { TerritoryLifecycleService } from './territory-lifecycle.service';
+import { TerritoryPeopleService, type TerritoryFilterPeople } from './territory-people.service';
 import { TerritoryMemberService } from './territory-member.service';
 import { TerritoryReadService } from './territory-read.service';
 import { TerritoryWriteService } from './territory-write.service';
@@ -55,6 +56,7 @@ export class TerritoriesResolver {
         private readonly coverage: TerritoryCoverageService,
         private readonly journal: TerritoryJournalService,
         private readonly lifecycle: TerritoryLifecycleService,
+        private readonly people: TerritoryPeopleService,
     ) {}
 
     @Query()
@@ -70,6 +72,12 @@ export class TerritoriesResolver {
     @Allow(READ)
     territory(@Ctx() ctx: RequestContext, @Args() args: { id: ID }): Promise<TerritoryDto | null> {
         return this.read.get(ctx, entityId(args.id));
+    }
+
+    @Query()
+    @Allow(READ)
+    territoryFilterPeople(@Ctx() ctx: RequestContext): Promise<TerritoryFilterPeople> {
+        return this.people.filterPeople(ctx);
     }
 
     @Query()

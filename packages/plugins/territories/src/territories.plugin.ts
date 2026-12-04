@@ -64,6 +64,7 @@ import { TerritoryScopeService } from './territory-scope.service';
 import { TerritoryTransferApplyService } from './territory-transfer-apply.service';
 import { TerritoryTransferReadService } from './territory-transfer-read.service';
 import { TerritoryTransferResolver } from './territory-transfer.resolver';
+import { TerritoryPeopleService } from './territory-people.service';
 import { TerritoryTransferTargetsService } from './territory-transfer-targets.service';
 import { TerritoryTransferService } from './territory-transfer.service';
 import { TerritoryLifecycleService } from './territory-lifecycle.service';
@@ -115,6 +116,7 @@ import { TransferRequestPort } from './transfer-request.port';
         TerritoryTransferApplyService,
         TerritoryTransferReadService,
         TerritoryTransferTargetsService,
+        TerritoryPeopleService,
         TransferRequestPort,
         ProductRangeService,
         ProductListPreviewService,

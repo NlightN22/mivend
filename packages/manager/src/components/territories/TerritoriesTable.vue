@@ -23,7 +23,7 @@ import type { TerritoriesListState, TerritoriesSort } from '../../composables/us
 import { sortFromState, sortToState } from '../../composables/useCardTabTable';
 import { useDepartmentFilterOptions } from '../../composables/useDepartmentFilterOptions';
 import { useSalesChannelFilterOptions } from '../../composables/useSalesChannelFilterOptions';
-import { useManagerFilterOptions } from '../../composables/useManagerFilterOptions';
+import { useTerritoryFilterPeople } from '../../composables/useTerritoryFilterPeople';
 import type { TableViewState } from '../../composables/tableViewState';
 import TableViewsMenu from '../TableViewsMenu.vue';
 import { buildTerritoryColumns } from './territoriesColumns';
@@ -37,7 +37,7 @@ const authStore = useAuthStore();
 const baseColumns = buildTerritoryColumns();
 const defaultSort: TerritoriesSort = { field: 'name', dir: 'ASC' };
 const departmentOptions = useDepartmentFilterOptions();
-const managerOptions = useManagerFilterOptions();
+const people = useTerritoryFilterPeople();
 const channelOptions = useSalesChannelFilterOptions();
 const columns = computed(() =>
     baseColumns.map(column =>
@@ -45,9 +45,11 @@ const columns = computed(() =>
             ? { ...column, filterOptions: departmentOptions.value }
             : column.field === 'salesChannel'
               ? { ...column, filterOptions: channelOptions.value }
-              : column.field === 'assignee' || column.field === 'head'
-                ? { ...column, filterOptions: managerOptions.value }
-                : column,
+              : column.field === 'head'
+                ? { ...column, filterOptions: people.value.heads }
+                : column.field === 'assignee'
+                  ? { ...column, filterOptions: people.value.assignees }
+                  : column,
     ),
 );
 

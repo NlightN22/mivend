@@ -10066,6 +10066,8 @@ export type Query = {
     territoryAssignees: Array<TerritoryAssignee>;
     territoryControls: Array<TerritoryControl>;
     territoryCoverage: Array<TerritoryCoverageCard>;
+    /** Heads and current assignees of the territories the caller sees, for the list filters (ReadTerritories). */
+    territoryFilterPeople: TerritoryFilterPeople;
     /** Who may head a territory: the caller and everybody below in the reporting hierarchy (EditTerritories). */
     territoryHeadCandidates: Array<TerritoryAssigneeCandidate>;
     /** Journal entries of the territory, its members and its assignees (ReadChangeJournal), newest first. */
@@ -12973,6 +12975,11 @@ export type TerritoryFilterParameter = {
     name?: InputMaybe<StringOperators>;
     status?: InputMaybe<StringOperators>;
     type?: InputMaybe<StringOperators>;
+};
+
+export type TerritoryFilterPeople = {
+    assignees: Array<TerritoryAssigneeCandidate>;
+    heads: Array<TerritoryAssigneeCandidate>;
 };
 
 export type TerritoryList = {
@@ -18786,6 +18793,15 @@ export type TerritoriesPageQuery = {
             currentMemberCount: number;
             canEdit: boolean;
         }>;
+    };
+};
+
+export type TerritoryFilterPeopleQueryVariables = Exact<{ [key: string]: never }>;
+
+export type TerritoryFilterPeopleQuery = {
+    territoryFilterPeople: {
+        heads: Array<{ id: string; name: string }>;
+        assignees: Array<{ id: string; name: string }>;
     };
 };
 
@@ -25619,6 +25635,23 @@ export const TerritoriesPageDocument = new TypedDocumentString(`
   currentMemberCount
   canEdit
 }`) as unknown as TypedDocumentString<TerritoriesPageQuery, TerritoriesPageQueryVariables>;
+export const TerritoryFilterPeopleDocument = new TypedDocumentString(`
+    query TerritoryFilterPeople {
+  territoryFilterPeople {
+    heads {
+      id
+      name
+    }
+    assignees {
+      id
+      name
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<
+    TerritoryFilterPeopleQuery,
+    TerritoryFilterPeopleQueryVariables
+>;
 export const TerritoryCardDocument = new TypedDocumentString(`
     query TerritoryCard($id: ID!) {
   territory(id: $id) {

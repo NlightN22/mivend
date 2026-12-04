@@ -88,6 +88,11 @@ export const territoriesApiExtensions: DocumentNode = gql`
         name: String!
     }
 
+    type TerritoryFilterPeople {
+        heads: [TerritoryAssigneeCandidate!]!
+        assignees: [TerritoryAssigneeCandidate!]!
+    }
+
     type TerritoryAssignee {
         id: ID!
         uuid: String!
@@ -226,6 +231,8 @@ export const territoriesApiExtensions: DocumentNode = gql`
         counterpartyGroups(search: String, take: Int): [CounterpartyGroup!]!
         territories(options: TerritoryListOptions): TerritoryList!
         territory(id: ID!): Territory
+        "Heads and current assignees of the territories the caller sees, for the list filters (ReadTerritories)."
+        territoryFilterPeople: TerritoryFilterPeople!
         territoryMembers(
             territoryId: ID!
             options: TerritoryMemberListOptions

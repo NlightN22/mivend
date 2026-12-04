@@ -46,6 +46,7 @@ import { TerritoryControlService } from '../../territory-control.service';
 import { TerritoryCoverageService } from '../../territory-coverage.service';
 import { TerritoryFillService } from '../../territory-fill.service';
 import { TerritoryMemberService } from '../../territory-member.service';
+import { TerritoryPeopleService } from '../../territory-people.service';
 import { TerritoryReadService } from '../../territory-read.service';
 import { TerritoryCompositionService } from '../../territory-composition.service';
 import { TerritoryLifecycleService } from '../../territory-lifecycle.service';
@@ -104,6 +105,7 @@ export interface Fixture {
     write: TerritoryWriteService;
     lifecycle: TerritoryLifecycleService;
     read: TerritoryReadService;
+    people: TerritoryPeopleService;
     composition: TerritoryCompositionService;
     transfers: TerritoryTransferService;
     transferApply: TerritoryTransferApplyService;
@@ -345,6 +347,11 @@ export async function createFixture(
         write: new TerritoryWriteService(connection, scopes, directory),
         lifecycle: new TerritoryLifecycleService(connection, scopes),
         read,
+        people: new TerritoryPeopleService(
+            connection,
+            scopes,
+            new AdministratorDirectory(connection),
+        ),
         composition: new TerritoryCompositionService(connection, read),
         transfers: new TerritoryTransferService(
             connection,

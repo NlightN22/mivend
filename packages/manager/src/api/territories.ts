@@ -11,6 +11,7 @@ import {
     TerritoryAssigneeCandidatesDocument,
     TerritoryAssigneeHistoryDocument,
     TerritoryCardDocument,
+    TerritoryFilterPeopleDocument,
     TerritoryHeadCandidatesDocument,
     TerritoryJournalDocument,
     TerritoryMembersPageDocument,
@@ -73,6 +74,15 @@ export async function fetchAssigneeCandidates(): Promise<Array<{ value: string; 
 export async function fetchHeadCandidates(): Promise<Array<{ value: string; label: string }>> {
     const data = await adminApi(TerritoryHeadCandidatesDocument);
     return data.territoryHeadCandidates.map(c => ({ value: c.id, label: c.name }));
+}
+
+export async function fetchTerritoryFilterPeople(): Promise<
+    Record<'heads' | 'assignees', Array<{ value: string; label: string }>>
+> {
+    const { heads, assignees } = (await adminApi(TerritoryFilterPeopleDocument))
+        .territoryFilterPeople;
+    const option = (p: { id: string; name: string }) => ({ value: p.id, label: p.name });
+    return { heads: heads.map(option), assignees: assignees.map(option) };
 }
 
 export async function createTerritory(input: CreateTerritoryInput): Promise<string> {

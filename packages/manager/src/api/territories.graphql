@@ -24,6 +24,19 @@ query TerritoriesPage($options: TerritoryListOptions) {
     }
 }
 
+query TerritoryFilterPeople {
+    territoryFilterPeople {
+        heads {
+            id
+            name
+        }
+        assignees {
+            id
+            name
+        }
+    }
+}
+
 query TerritoryCard($id: ID!) {
     territory(id: $id) {
         ...TerritoryFields
