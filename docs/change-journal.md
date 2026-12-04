@@ -10,6 +10,10 @@ Plugin: `packages/plugins/change-journal`.
 
 ## What is recorded
 
+Writing many rows: see the skill `.claude/skills/bulk-writes/SKILL.md`. The entries of one TypeORM operation (all
+rows of a `save` of an array) are written together: a single entry as a plain insert, more as one
+`INSERT ... SELECT FROM unnest` per 1000, before the operation runs its next statement.
+
 `ChangeJournalSubscriber` is a TypeORM subscriber on every entity. For each `insert`, `update`,
 `soft-remove`, `recover` and `remove` of a journaled entity it writes one row with the change's own
 `EntityManager`, so the entry commits and rolls back with the change (`docs/concurrency.md`). A
