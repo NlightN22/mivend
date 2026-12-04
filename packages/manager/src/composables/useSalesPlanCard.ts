@@ -2,11 +2,11 @@ import { computed, ref, watch, type ComputedRef, type Ref } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useLatestRequest } from '@mivend/ui-kit';
 import { AdminApiError } from '../api/client';
+import { useCompositionRefresh, type PendingDrop } from './useCompositionRefresh';
 import { fetchVersionKpis, type VersionKpi } from '../api/salesPlanKpis';
 import {
     cancelSalesPlanDraft,
     fetchSalesPlanCard,
-    refreshSalesPlanComposition,
     reviseSalesPlan,
     submitSalesPlanVersion,
     type SalesPlanCard,
@@ -30,7 +30,9 @@ export interface SalesPlanCardState {
     revise: (justification: string) => Promise<void>;
     submit: (acknowledgedRangeChanges?: string[]) => Promise<void>;
     withdraw: () => Promise<void>;
-    refreshComposition: () => Promise<void>;
+    refreshComposition: (confirmDrop?: string) => Promise<void>;
+    pendingDrop: Ref<PendingDrop | null>;
+    dismissDrop: () => void;
 }
 
 // The opened revision and metric live in the URL, so a link shows the same table.
@@ -105,6 +107,9 @@ export function useSalesPlanCard(planId: Ref<string>): SalesPlanCardState {
         void router.replace({ query: { ...route.query, [key]: value } });
     };
 
+    const composition = useCompositionRefresh();
+    watch(() => version.value?.id, composition.dismiss);
+
     // A failed action leaves the page as it was and shows one retryable message.
     async function act(call: () => Promise<unknown>): Promise<void> {
         busy.value = true;
@@ -144,6 +149,9 @@ export function useSalesPlanCard(planId: Ref<string>): SalesPlanCardState {
         submit: (acknowledged = []) =>
             act(() => submitSalesPlanVersion(version.value?.id ?? '', acknowledged)),
         withdraw: () => act(() => cancelSalesPlanDraft(version.value?.id ?? '')),
-        refreshComposition: () => act(() => refreshSalesPlanComposition(version.value?.id ?? '')),
+        refreshComposition: confirmDrop =>
+            act(() => composition.refresh(version.value?.id ?? '', confirmDrop)),
+        pendingDrop: composition.pending,
+        dismissDrop: composition.dismiss,
     };
 }

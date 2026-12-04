@@ -10,6 +10,7 @@ import { useSalesPlanRangeChanges } from '../../composables/useSalesPlanRangeCha
 import { useSalesPlanEditing } from '../../composables/useSalesPlanEditing';
 import type { SalesPlanLine } from '../../api/salesPlans';
 import { metricLabel } from '../../utils/salesPlanMetric';
+import SalesPlanDropConfirm from '../../components/sales-plans/SalesPlanDropConfirm.vue';
 import SalesPlanDiffPanel from '../../components/sales-plans/SalesPlanDiffPanel.vue';
 import SalesPlanFactPanel from '../../components/sales-plans/SalesPlanFactPanel.vue';
 import SalesPlanHeader from '../../components/sales-plans/SalesPlanHeader.vue';
@@ -44,8 +45,8 @@ const rangeChanges = useSalesPlanRangeChanges(
 );
 // A refresh keeps the version id, so the tables below are remounted to read the new lines.
 const composed = ref(0);
-async function refreshComposition(): Promise<void> {
-    await state.refreshComposition();
+async function refreshComposition(confirmDrop?: string): Promise<void> {
+    await state.refreshComposition(confirmDrop);
     composed.value += 1;
     rangeChanges.reload();
 }
@@ -95,7 +96,16 @@ const part = computed(() => {
             :submit-blocked="!rangeChanges.allTicked.value"
             @submit="state.submit(rangeChanges.ticked.value)"
             @withdraw="state.withdraw"
-            @refresh="refreshComposition"
+            @refresh="refreshComposition()"
+        />
+
+        <SalesPlanDropConfirm
+            v-if="state.pendingDrop.value"
+            :pending="state.pendingDrop.value"
+            :kpis="state.kpis.value"
+            :busy="state.busy.value"
+            @confirm="refreshComposition(state.pendingDrop.value.confirmation)"
+            @close="state.dismissDrop"
         />
 
         <SalesPlanRangeChanges

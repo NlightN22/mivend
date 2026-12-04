@@ -5303,7 +5303,7 @@ export type Mutation = {
     recordWitnessedPayment: Scalars['Boolean']['output'];
     /** Raise the manual unit price of a placed order line toward its price without a discount. Never deepens a discount. */
     reduceOrderLineDiscount: Scalars['Boolean']['output'];
-    /** Retakes the composition of a territory plan draft on max(period start, today); refused once a part exists. */
+    /** Retakes the composition of a territory plan draft on max(period start, today); refused once a part exists. When lines with amounts would leave, nothing changes and COMPOSITION_DROPS_LINES lists them (extensions dropped, total, confirmation); sending that confirmation back as confirmDrop accepts exactly that loss. */
     refreshSalesPlanComposition: SalesPlanVersion;
     refundOrder: RefundOrderResult;
     reindex: Job;
@@ -6306,6 +6306,7 @@ export type MutationReduceOrderLineDiscountArgs = {
 };
 
 export type MutationRefreshSalesPlanCompositionArgs = {
+    confirmDrop?: InputMaybe<Scalars['String']['input']>;
     versionId: Scalars['ID']['input'];
 };
 
@@ -18169,6 +18170,7 @@ export type ReviseSalesPlanMutation = {
 
 export type RefreshSalesPlanCompositionMutationVariables = Exact<{
     versionId: Scalars['ID']['input'];
+    confirmDrop?: InputMaybe<Scalars['String']['input']>;
 }>;
 
 export type RefreshSalesPlanCompositionMutation = {
@@ -24998,8 +25000,8 @@ export const ReviseSalesPlanDocument = new TypedDocumentString(`
   createdAt
 }`) as unknown as TypedDocumentString<ReviseSalesPlanMutation, ReviseSalesPlanMutationVariables>;
 export const RefreshSalesPlanCompositionDocument = new TypedDocumentString(`
-    mutation RefreshSalesPlanComposition($versionId: ID!) {
-  refreshSalesPlanComposition(versionId: $versionId) {
+    mutation RefreshSalesPlanComposition($versionId: ID!, $confirmDrop: String) {
+  refreshSalesPlanComposition(versionId: $versionId, confirmDrop: $confirmDrop) {
     ...SalesPlanVersionFields
   }
 }

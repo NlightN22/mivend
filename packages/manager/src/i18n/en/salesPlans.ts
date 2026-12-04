@@ -195,7 +195,16 @@ export default {
         refresh: 'Refresh composition',
         changed:
             'The territory composition changed since this draft was composed. The plan owner refreshes the composition, then it can be submitted.',
-        locked: 'A part was already submitted, so the composition can no longer be refreshed. Revise the plan instead.',
+        locked: 'Parts of this draft were already submitted, so its composition cannot be refreshed. Withdraw the draft (a part under approval must be decided first), then revise the plan.',
+        drop: {
+            title: 'Lines with amounts will be removed',
+            intro: 'The territory composition no longer includes these lines. Refreshing removes them together with their amounts, and this cannot be undone.',
+            amount: 'plan {value}',
+            targetAmount: 'target {value}',
+            proposalAmount: 'proposal {value}',
+            more: 'And {count} more lines.',
+            confirm: 'Remove and refresh',
+        },
         outside:
             'This customer is not part of the composition of the territory plan. Refresh the composition if the customer joined the territory.',
     },

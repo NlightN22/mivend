@@ -132,8 +132,11 @@ export async function submitSalesPlanVersion(
         .submitSalesPlanVersion;
 }
 
-export async function refreshSalesPlanComposition(versionId: string): Promise<void> {
-    await adminApi(RefreshSalesPlanCompositionDocument, { versionId });
+export async function refreshSalesPlanComposition(
+    versionId: string,
+    confirmDrop: string | null = null,
+): Promise<void> {
+    await adminApi(RefreshSalesPlanCompositionDocument, { versionId, confirmDrop });
 }
 
 export interface SalesPlanRangeChange {

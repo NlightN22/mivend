@@ -8,9 +8,11 @@ const QUERY_TOO_LARGE_CODE = 'QUERY_TOO_LARGE';
 // GraphQL error from the server; `code` comes from the error extensions.
 export class AdminApiError extends Error {
     readonly code?: string;
+    readonly extensions?: Record<string, unknown>;
 
     constructor(message: string, extensions?: Record<string, unknown>) {
         super(message);
+        this.extensions = extensions;
         this.code = typeof extensions?.code === 'string' ? extensions.code : undefined;
     }
 }
