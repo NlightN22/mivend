@@ -1,5 +1,4 @@
 import path from 'path';
-import { readFileSync } from 'fs';
 import {
     BigIntMoneyStrategy,
     DefaultJobQueuePlugin,
@@ -20,6 +19,7 @@ import { FreightShippingPlugin } from '@mivend/plugin-freight-shipping';
 import { PickupShippingPlugin } from '@mivend/plugin-pickup-shipping';
 import { OnlinePaymentPlugin, onlineStubPaymentHandler } from '@mivend/plugin-online-payment';
 import { assetUrlPrefix } from './asset-url-prefix';
+import { integrationKafkaEnv } from './integration-kafka-env';
 import { AssetServerPlugin, configureS3AssetStorage } from '@vendure/asset-server-plugin';
 import { EmailPlugin } from '@vendure/email-plugin';
 import { createEmailHandlers } from './email-handlers';
@@ -104,7 +104,7 @@ const branchNames = (process.env.BOOTSTRAP_BRANCH_NAMES ?? 'Main')
     .map(name => name.trim())
     .filter(Boolean);
 const integrationKafkaEnabled = process.env.INTEGRATION_KAFKA_ENABLED === 'true';
-const orderEventsTopic = process.env.INTEGRATION_KAFKA_TOPIC_ORDER_EVENTS ?? 'erp.order.events.v1';
+const integrationKafka = integrationKafkaEnv(process.env);
 // Issue #68 contour model: the legacy direct-REST ERP intake and the real Kafka/Integration
 // Service path are mutually exclusive per contour. Closed by default: only exactly 'true' mounts it.
 const erpImportEnabled = process.env.ERP_IMPORT_ENABLED === 'true';
@@ -724,253 +724,15 @@ export const config: VendureConfig = {
             kafkaEnabled: integrationKafkaEnabled,
             defaultVatCode: process.env.INTEGRATION_DEFAULT_VAT_CODE || undefined,
             kafka: {
-                brokers: (process.env.INTEGRATION_KAFKA_BROKERS ?? 'localhost:9094').split(','),
+                brokers: integrationKafka.brokers,
                 clientId: requiredKafkaId('INTEGRATION_KAFKA_CLIENT_ID'),
-                ssl: process.env.INTEGRATION_KAFKA_CA_PATH
-                    ? {
-                          ca: [
-                              readFileSync(
-                                  path.resolve(__dirname, process.env.INTEGRATION_KAFKA_CA_PATH),
-                                  'utf-8',
-                              ),
-                          ],
-                      }
-                    : undefined,
-                sasl:
-                    process.env.INTEGRATION_KAFKA_SASL_USERNAME &&
-                    process.env.INTEGRATION_KAFKA_SASL_PASSWORD
-                        ? {
-                              mechanism: 'scram-sha-512',
-                              username: process.env.INTEGRATION_KAFKA_SASL_USERNAME,
-                              password: process.env.INTEGRATION_KAFKA_SASL_PASSWORD,
-                          }
-                        : undefined,
+                ssl: integrationKafka.ssl,
+                sasl: integrationKafka.sasl,
             },
             kafkaConsumer: {
-                brokers: (process.env.INTEGRATION_KAFKA_BROKERS ?? 'localhost:9094').split(','),
+                ...integrationKafka,
                 clientId: requiredKafkaId('INTEGRATION_KAFKA_CONSUMER_CLIENT_ID'),
                 groupId: requiredKafkaId('INTEGRATION_KAFKA_CONSUMER_GROUP_ID'),
-                ssl: process.env.INTEGRATION_KAFKA_CA_PATH
-                    ? {
-                          ca: [
-                              readFileSync(
-                                  path.resolve(__dirname, process.env.INTEGRATION_KAFKA_CA_PATH),
-                                  'utf-8',
-                              ),
-                          ],
-                      }
-                    : undefined,
-                sasl:
-                    process.env.INTEGRATION_KAFKA_SASL_USERNAME &&
-                    process.env.INTEGRATION_KAFKA_SASL_PASSWORD
-                        ? {
-                              mechanism: 'scram-sha-512',
-                              username: process.env.INTEGRATION_KAFKA_SASL_USERNAME,
-                              password: process.env.INTEGRATION_KAFKA_SASL_PASSWORD,
-                          }
-                        : undefined,
-                // Topic names follow <writer>.<entity>.events.v1 (upstream#201).
-                topics: {
-                    category:
-                        process.env.INTEGRATION_KAFKA_TOPIC_CATEGORY ?? 'erp.category.events.v1',
-                    organization:
-                        process.env.INTEGRATION_KAFKA_TOPIC_ORGANIZATION ??
-                        'erp.organization.events.v1',
-                    warehouse:
-                        process.env.INTEGRATION_KAFKA_TOPIC_WAREHOUSE ?? 'erp.warehouse.events.v1',
-                    'price-type':
-                        process.env.INTEGRATION_KAFKA_TOPIC_PRICE_TYPE ??
-                        'erp.price-type.events.v1',
-                    'vat-rate':
-                        process.env.INTEGRATION_KAFKA_TOPIC_VAT_RATE ?? 'erp.vat-rate.events.v1',
-                    product: process.env.INTEGRATION_KAFKA_TOPIC_PRODUCT ?? 'erp.product.events.v1',
-                    offer: process.env.INTEGRATION_KAFKA_TOPIC_OFFER ?? 'erp.offer.events.v1',
-                    price: process.env.INTEGRATION_KAFKA_TOPIC_PRICE ?? 'erp.price.events.v1',
-                    stock: process.env.INTEGRATION_KAFKA_TOPIC_STOCK ?? 'erp.stock.events.v1',
-                    // Sole source of ProductVariant.customFields.organizationId (ERP storage-location register).
-                    'storage-location':
-                        process.env.INTEGRATION_KAFKA_TOPIC_STORAGE_LOCATION ??
-                        'erp.storage-location.events.v1',
-                    // Quantity dimension deliberately deferred; not a second organizationId source.
-                    'stock-organization':
-                        process.env.INTEGRATION_KAFKA_TOPIC_STOCK_ORGANIZATION ??
-                        'erp.stock-organization.events.v1',
-                    // All ERP order events (registration result, changed, cancel result) share one
-                    // topic, routed by the message header `type`; see kafka-consumer.service.ts.
-                    'order-registration-result': orderEventsTopic,
-                    'order-changed': orderEventsTopic,
-                    'order-cancel-result': orderEventsTopic,
-                    'order-change-result': orderEventsTopic,
-                    department:
-                        process.env.INTEGRATION_KAFKA_TOPIC_DEPARTMENT ??
-                        'erp.department.events.v1',
-                    counterparty:
-                        process.env.INTEGRATION_KAFKA_TOPIC_COUNTERPARTY ??
-                        'erp.counterparty.events.v1',
-                    // upstream#129: register-driven creditBalance, independent of
-                    // counterparty above — see CounterpartyCreditBalanceStreamHandler.
-                    'counterparty-credit-balance':
-                        process.env.INTEGRATION_KAFKA_TOPIC_COUNTERPARTY_CREDIT_BALANCE ??
-                        'erp.counterparty-credit-balance.events.v1',
-                    // Issue #109: Administrator enrichment (erpId/departmentId), also the
-                    // resolution target for CounterpartyChanged's manager_id/manager_ids.
-                    user: process.env.INTEGRATION_KAFKA_TOPIC_USER ?? 'erp.user.events.v1',
-                    // Issue #107: per-product gift/percent promo rules — see PromoRuleStreamHandler.
-                    'promo-rule':
-                        process.env.INTEGRATION_KAFKA_TOPIC_PROMO_RULE ??
-                        'erp.promo-rule.events.v1',
-                    // Issue #100: the ERP's "Точка продаж" (point of sale) — feeds TradingPoint
-                    // in @mivend/plugin-counterparty. See PointOfSaleStreamHandler.
-                    'point-of-sale':
-                        process.env.INTEGRATION_KAFKA_TOPIC_POINT_OF_SALE ??
-                        'erp.point-of-sale.events.v1',
-                    // Issue #105: the ERP's "Договор" (contract) — feeds Contract in
-                    // @mivend/plugin-counterparty. See ContractStreamHandler.
-                    contract:
-                        process.env.INTEGRATION_KAFKA_TOPIC_CONTRACT ?? 'erp.contract.events.v1',
-                    // Issue #103: the ERP's packaging/sales-unit reference feed (UnitChanged). See
-                    // UnitStreamHandler and docs/order-flow.md's mivend#103 section.
-                    unit: process.env.INTEGRATION_KAFKA_TOPIC_UNIT ?? 'erp.unit.events.v1',
-                    // Issue #164: manufacturer reference directory (names for the catalog facet).
-                    manufacturer:
-                        process.env.INTEGRATION_KAFKA_TOPIC_MANUFACTURER ??
-                        'erp.manufacturer.events.v1',
-                    region: process.env.INTEGRATION_KAFKA_TOPIC_REGION ?? 'erp.region.events.v1',
-                    'legal-form':
-                        process.env.INTEGRATION_KAFKA_TOPIC_LEGAL_FORM ??
-                        'erp.legal-form.events.v1',
-                    'counterparty-contact':
-                        process.env.INTEGRATION_KAFKA_TOPIC_COUNTERPARTY_CONTACT ??
-                        'erp.counterparty-contact.events.v1',
-                    // #332: people and contact channels.
-                    individual:
-                        process.env.INTEGRATION_KAFKA_TOPIC_INDIVIDUAL ??
-                        'erp.individual.events.v1',
-                    'contact-person':
-                        process.env.INTEGRATION_KAFKA_TOPIC_CONTACT_PERSON ??
-                        'erp.contact-person.events.v1',
-                    'personal-contact':
-                        process.env.INTEGRATION_KAFKA_TOPIC_PERSONAL_CONTACT ??
-                        'erp.personal-contact.events.v1',
-                    'counterparty-group':
-                        process.env.INTEGRATION_KAFKA_TOPIC_COUNTERPARTY_GROUP ??
-                        'erp.counterparty-group.events.v1',
-                    'employee-manager':
-                        process.env.INTEGRATION_KAFKA_TOPIC_EMPLOYEE_MANAGER ??
-                        'erp.employee-manager.events.v1',
-                    'product-group':
-                        process.env.INTEGRATION_KAFKA_TOPIC_PRODUCT_GROUP ??
-                        'erp.product-group.events.v1',
-                    'point-of-sale-type':
-                        process.env.INTEGRATION_KAFKA_TOPIC_POINT_OF_SALE_TYPE ??
-                        'erp.point-of-sale-type.events.v1',
-                    setting: process.env.INTEGRATION_KAFKA_TOPIC_SETTING ?? 'erp.setting.events.v1',
-                    bank: process.env.INTEGRATION_KAFKA_TOPIC_BANK ?? 'erp.bank.events.v1',
-                    'bank-account':
-                        process.env.INTEGRATION_KAFKA_TOPIC_BANK_ACCOUNT ??
-                        'erp.bank-account.events.v1',
-                    // Issue #181: normalized product photos (metadata + pre-signed URL).
-                    'product-photo':
-                        process.env.INTEGRATION_KAFKA_TOPIC_PRODUCT_PHOTO ??
-                        'erp.product-photo.events.v1',
-                    // Issue #290: one event per ERP discount setup document. See DiscountSetupStreamHandler.
-                    'discount-setup':
-                        process.env.INTEGRATION_KAFKA_TOPIC_DISCOUNT_SETUP ??
-                        'erp.discount-setup.events.v1',
-                    // Issue #101: shipment-time confirmed discount facts. See GrantedDiscountStreamHandler.
-                    'granted-discount':
-                        process.env.INTEGRATION_KAFKA_TOPIC_GRANTED_DISCOUNT ??
-                        'erp.granted-discount.events.v1',
-                    // Issue #290: one event per ERP retro-bonus setup document. See RetroBonusSetupStreamHandler.
-                    'retro-bonus-setup':
-                        process.env.INTEGRATION_KAFKA_TOPIC_RETRO_BONUS_SETUP ??
-                        'erp.retro-bonus-setup.events.v1',
-                    position:
-                        process.env.INTEGRATION_KAFKA_TOPIC_POSITION ?? 'erp.position.events.v1',
-                    'granted-retro-bonus':
-                        process.env.INTEGRATION_KAFKA_TOPIC_GRANTED_RETRO_BONUS ??
-                        'erp.granted-retro-bonus.events.v1',
-                    // Issue #224: receivables history. See SettlementDocumentStreamHandler.
-                    'settlement-document':
-                        process.env.INTEGRATION_KAFKA_TOPIC_SETTLEMENT_DOCUMENT ??
-                        'erp.settlement-document.events.v1',
-                    'settlement-balance':
-                        process.env.INTEGRATION_KAFKA_TOPIC_SETTLEMENT_BALANCE ??
-                        'erp.settlement-balance.events.v1',
-                    // Issue #227: document type reference, see SettlementDocumentTypeStreamHandler.
-                    'settlement-document-type':
-                        process.env.INTEGRATION_KAFKA_TOPIC_SETTLEMENT_DOCUMENT_TYPE ??
-                        'erp.settlement-document-type.events.v1',
-                    // sp#200: order status reference, see OrderStatusStreamHandler.
-                    'order-status':
-                        process.env.INTEGRATION_KAFKA_TOPIC_ORDER_STATUS ??
-                        'erp.order-status.events.v1',
-                    // #254: stored as received, see CustomerClaimStreamHandler and its siblings.
-                    'customer-claim':
-                        process.env.INTEGRATION_KAFKA_TOPIC_CUSTOMER_CLAIM ??
-                        'erp.customer-claim.events.v1',
-                    'sales-correction':
-                        process.env.INTEGRATION_KAFKA_TOPIC_SALES_CORRECTION ??
-                        'erp.sales-correction.events.v1',
-                    'order-correction':
-                        process.env.INTEGRATION_KAFKA_TOPIC_ORDER_CORRECTION ??
-                        'erp.order-correction.events.v1',
-                    // #394: sales-chain documents, one generic mirror, see SalesDocumentStreamHandler.
-                    'goods-and-services-sale':
-                        process.env.INTEGRATION_KAFKA_TOPIC_GOODS_AND_SERVICES_SALE ??
-                        'erp.goods-and-services-sale.events.v1',
-                    'customer-goods-return':
-                        process.env.INTEGRATION_KAFKA_TOPIC_CUSTOMER_GOODS_RETURN ??
-                        'erp.customer-goods-return.events.v1',
-                    'customer-order-closing':
-                        process.env.INTEGRATION_KAFKA_TOPIC_CUSTOMER_ORDER_CLOSING ??
-                        'erp.customer-order-closing.events.v1',
-                    'customer-proforma-invoice':
-                        process.env.INTEGRATION_KAFKA_TOPIC_CUSTOMER_PROFORMA_INVOICE ??
-                        'erp.customer-proforma-invoice.events.v1',
-                    'issued-vat-invoice':
-                        process.env.INTEGRATION_KAFKA_TOPIC_ISSUED_VAT_INVOICE ??
-                        'erp.issued-vat-invoice.events.v1',
-                    'incoming-payment-order':
-                        process.env.INTEGRATION_KAFKA_TOPIC_INCOMING_PAYMENT_ORDER ??
-                        'erp.incoming-payment-order.events.v1',
-                    'cash-receipt-order':
-                        process.env.INTEGRATION_KAFKA_TOPIC_CASH_RECEIPT_ORDER ??
-                        'erp.cash-receipt-order.events.v1',
-                    'customer-card-payment':
-                        process.env.INTEGRATION_KAFKA_TOPIC_CUSTOMER_CARD_PAYMENT ??
-                        'erp.customer-card-payment.events.v1',
-                    'debt-correction':
-                        process.env.INTEGRATION_KAFKA_TOPIC_DEBT_CORRECTION ??
-                        'erp.debt-correction.events.v1',
-                    'warehouse-order':
-                        process.env.INTEGRATION_KAFKA_TOPIC_WAREHOUSE_ORDER ??
-                        'erp.warehouse-order.events.v1',
-                    'tl-warehouse-work-result':
-                        process.env.INTEGRATION_KAFKA_TOPIC_TL_WAREHOUSE_WORK_RESULT ??
-                        'erp.tl-warehouse-work-result.events.v1',
-                    // #391: derived order state, currency reference and contact sets (event-contracts 0.99.0).
-                    'order-state':
-                        process.env.INTEGRATION_KAFKA_TOPIC_ORDER_STATE ??
-                        'erp.order-state.events.v1',
-                    currency:
-                        process.env.INTEGRATION_KAFKA_TOPIC_CURRENCY ?? 'erp.currency.events.v1',
-                    'contact-info':
-                        process.env.INTEGRATION_KAFKA_TOPIC_CONTACT_INFO ??
-                        'erp.contact-info.events.v1',
-                    'property-values':
-                        process.env.INTEGRATION_KAFKA_TOPIC_PROPERTY_VALUES ??
-                        'erp.property-values.events.v1',
-                    'object-property':
-                        process.env.INTEGRATION_KAFKA_TOPIC_OBJECT_PROPERTY ??
-                        'erp.object-property.events.v1',
-                    'object-property-value':
-                        process.env.INTEGRATION_KAFKA_TOPIC_OBJECT_PROPERTY_VALUE ??
-                        'erp.object-property-value.events.v1',
-                    'multiple-property-value':
-                        process.env.INTEGRATION_KAFKA_TOPIC_MULTIPLE_PROPERTY_VALUE ??
-                        'erp.multiple-property-value.events.v1',
-                },
             },
             schemaRegistry: {
                 url: process.env.INTEGRATION_SCHEMA_REGISTRY_URL ?? 'http://localhost:8081',

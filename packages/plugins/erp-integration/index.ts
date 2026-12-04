@@ -11,6 +11,7 @@ export { ManufacturerService } from './src/manufacturer.service';
 export type { IntegrationInboxEventStatus } from './src/entities/integration-inbox-event.entity';
 export { encodeConfluentMessage } from './src/wire-format';
 export { BranchStockLocationStrategy } from './src/branch-stock-location.strategy';
+export { ALL_INBOUND_STREAMS } from './src/types';
 export type {
     ErpIntegrationPluginOptions,
     KafkaConfig,
