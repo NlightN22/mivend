@@ -4,9 +4,9 @@ import { dropTestSchema } from 'shared';
 
 import { firstDayOfNextMonth } from '../../effective-date.rules';
 import { todayIso } from '../../date-rules';
-import { TerritoryMember } from '../../entities/territory-member.entity';
 import { TerritoryTransferRequest } from '../../entities/territory-transfer-request.entity';
 import { createFixture, type Fixture } from './fixture';
+import { transferHelpers } from './transfer-helpers';
 
 // Real Postgres: the channel lock, the open-member index and the status guard decide who wins when moves race.
 const DAY = '2099-01-01';
@@ -15,20 +15,7 @@ let from: number;
 let toSameHead: number;
 let toOtherHead: number;
 
-const membersOf = (counterpartyId: number): Promise<TerritoryMember[]> =>
-    f.dataSource
-        .getRepository(TerritoryMember)
-        .find({ where: { counterpartyId }, order: { id: 'ASC' } });
-const openTerritory = async (counterpartyId: number): Promise<number | undefined> =>
-    (await membersOf(counterpartyId)).find(m => m.validTo === null)?.territoryId;
-const statusOf = async (id: number): Promise<string> =>
-    (await f.dataSource.getRepository(TerritoryTransferRequest).findOneByOrFail({ id })).status;
-
-async function member(territoryId: number, active = true): Promise<number> {
-    const cp = Number((await f.counterparty(active)).id);
-    await f.members.add(f.ctx, territoryId, [cp], '2026-01-01');
-    return cp;
-}
+const { membersOf, openTerritory, statusOf, member, approve } = transferHelpers(() => f);
 
 async function draft(toId: number, counterpartyIds: number[]): Promise<number> {
     const row = await f.transfers.create(f.ctx, {
@@ -40,14 +27,6 @@ async function draft(toId: number, counterpartyIds: number[]): Promise<number> {
     });
     return Number(row.id);
 }
-
-const approve = (transferId: number): ReturnType<typeof f.transferApply.applyDecision> =>
-    f.transferApply.applyDecision(f.ctx, {
-        transferId,
-        version: 1,
-        outcome: 'approved',
-        comment: null,
-    });
 
 beforeAll(async () => {
     f = await createFixture('territories_transfer');

@@ -1,0 +1,104 @@
+import { DataSource } from 'typeorm';
+import { type RequestContext } from '@vendure/core';
+import type { AccessScope } from '@mivend/plugin-access-control';
+import { Counterparty } from '@mivend/plugin-counterparty';
+
+import { SalesChannel } from '../../entities/sales-channel.entity';
+import { Territory } from '../../entities/territory.entity';
+import { TerritoryRangeChangeService } from '../../product/territory-range-change.service';
+import { ControlRulesService } from '../../product/control-rules.service';
+import { ControlUncoveredService } from '../../product/control-uncovered.service';
+import { ProductCoverageService } from '../../product/product-coverage.service';
+import { ViolationDetectionService } from '../../product/violation-detection.service';
+import { ViolationReadService } from '../../product/violation-read.service';
+import { ProductRangeService } from '../../product/product-range.service';
+import { ManufacturerLookupService } from '../../product/manufacturer-lookup.service';
+import { ProductSliceService } from '../../product/product-slice.service';
+import { SalesChannelService } from '../../sales-channel.service';
+import { TerritoryControlService } from '../../territory-control.service';
+import { TerritoryCoverageService } from '../../territory-coverage.service';
+import { TerritoryPeopleService } from '../../territory-people.service';
+import { TerritoryReadService } from '../../territory-read.service';
+import { TerritoryCompositionService } from '../../territory-composition.service';
+import { TerritoryLifecycleService } from '../../territory-lifecycle.service';
+import { TerritoryTransferApplyService } from '../../territory-transfer-apply.service';
+import { TerritoryTransferReadService } from '../../territory-transfer-read.service';
+import { TerritoryTransferTargetsService } from '../../territory-transfer-targets.service';
+import {
+    type DatedFill,
+    type DatedMembers,
+    type DatedRules,
+    type DatedTransfers,
+    type DatedWrite,
+} from './dated-services';
+
+export interface Fixture {
+    schema: string;
+    ctx: RequestContext;
+    dataSource: DataSource;
+    members: DatedMembers;
+    productRules: DatedRules;
+    brands: ManufacturerLookupService;
+    slices: ProductSliceService;
+    rangeChanges: TerritoryRangeChangeService;
+    ranges: ProductRangeService;
+    detection: ViolationDetectionService;
+    violations: ViolationReadService;
+    productCoverage: ProductCoverageService;
+    controlRules: ControlRulesService;
+    controlUncovered: ControlUncoveredService;
+    // Notifications the sender was asked to store, with the violation uuid as the source.
+    sent: Array<{ recipientId: string; sourceId: string; sourceType: string }>;
+    product: (name: string, manufacturerId?: number) => Promise<number>;
+    collection: (productIds: number[]) => Promise<number>;
+    facetValue: (productIds: number[]) => Promise<number>;
+    fill: DatedFill;
+    coverage: TerritoryCoverageService;
+    channels: SalesChannelService;
+    controls: TerritoryControlService;
+    write: DatedWrite;
+    lifecycle: TerritoryLifecycleService;
+    read: TerritoryReadService;
+    people: TerritoryPeopleService;
+    composition: TerritoryCompositionService;
+    transfers: DatedTransfers;
+    transferApply: TerritoryTransferApplyService;
+    transferRead: TerritoryTransferReadService;
+    targets: TerritoryTransferTargetsService;
+    // Transfer ids the port was asked to send or cancel.
+    port: { enqueued: number[]; cancelled: number[] };
+    // Mutable test knobs: the caller's scope, the counterparties it sees (null = all), the administrators' departments.
+    state: {
+        scope: AccessScope;
+        visible: number[] | null;
+        departments: Map<string, string | null>;
+        // Administrator id to the administrator ids of the team below and including them (default: only themselves).
+        teams: Map<string, string[]>;
+        // ERP user ids of a team when it holds people without an administrator (default: `erp-<administrator id>`).
+        teamErpIds: Map<string, string[]>;
+        // true reads the team from the real hierarchy tables instead of `teams`.
+        realHierarchy: boolean;
+        erpIds: Map<string, string>;
+        // Administrators whose role lacks the assignee right.
+        notAssignees: Set<string>;
+        // The latest end of the approved plans running today, as sales planning would report it.
+        planEnd: string | null;
+    };
+    reset: () => Promise<void>;
+    counterparty: (
+        isActive: boolean,
+        departmentId?: string,
+        groupErpId?: string,
+        managerId?: string,
+    ) => Promise<Counterparty>;
+    // Registers the ERP group and watches it in the channel.
+    watch: (groupErpId: string, channelName: string) => Promise<void>;
+    channel: (name: string, active?: boolean) => Promise<SalesChannel>;
+    territory: (
+        name: string,
+        departmentErpId: string,
+        channelName: string,
+        headId?: string,
+        type?: 'primary' | 'product',
+    ) => Promise<Territory>;
+}
