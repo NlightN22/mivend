@@ -1,7 +1,8 @@
 import { definePreset } from '@primevue/themes';
 import Aura from '@primevue/themes/aura';
+import { primeDarkScheme, primeDarkTable } from './primevue-dark';
 
-// Only primary color ramp and border radius are remapped; the rest keeps Aura defaults.
+// Aura's dark surfaces are neutral zinc; point them at the portal's own dark roles.
 // Ties the PrimeVue table to tokens.css so it doesn't look foreign in the portal.
 export const mivendPrimeVuePreset = definePreset(Aura, {
     semantic: {
@@ -18,5 +19,7 @@ export const mivendPrimeVuePreset = definePreset(Aura, {
             900: 'var(--el-color-primary-dark-2)',
             950: 'var(--el-color-primary-dark-2)',
         },
+        colorScheme: { dark: primeDarkScheme },
     },
+    components: { datatable: { colorScheme: { dark: primeDarkTable } } },
 });
