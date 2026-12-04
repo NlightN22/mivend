@@ -215,6 +215,7 @@ async function confirmDelete(): Promise<void> {
             <OrderLineStockInfo
                 :view="row.row.view"
                 :sources="edit.availability.value.get(row.id) ?? null"
+                :tone="row.flags?.available?.tone"
             />
         </template>
         <template #cell-reserve="{ row }">

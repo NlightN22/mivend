@@ -313,6 +313,14 @@ overrides included), not from the check's own severity, except where no policy a
 (for example the ERP registration) is a header badge whose detail text opens in a popover. First used by the manager
 order card.
 
+## Problem tones
+
+The colour of a problem (row stripe, flag icon, cell, popover) comes only from the consequence of what is flagged:
+block or hold is red (`danger`), require approval is orange, warn and info are yellow (`warning`); no problem, no icon.
+The manager portal maps it in one place, `utils/problemTone.ts` (`toneOfConsequence`); order problem code writes no
+tone by hand (`problemToneLiterals.test.ts`). A flagged condition should be a server check with a policy
+(`docs/checks-and-policies.md`); the ones the portal still derives itself are listed in issue #463.
+
 ## Document lines kit
 
 `MvDocumentLines` (`packages/ui-kit/src/components/MvDocumentLines/`) is the lines table of every document card:

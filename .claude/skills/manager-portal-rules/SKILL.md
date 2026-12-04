@@ -98,3 +98,5 @@ over anything below that overlaps with it.
 
 Use `components/pickers/FacetValuePicker.vue` (search the property, then search its values; chips with a bounded list).
 Never query `facets { values }`; labels of stored ids are read by id (`facetValuesByIds`).
+
+5. **Problem colours follow the policy consequence.** Never write a tone by hand; see `docs/ui-standards.md` "Problem tones".

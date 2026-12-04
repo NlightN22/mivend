@@ -1,11 +1,12 @@
 import { tr } from './lazyLabels';
+import { toneOfConsequence, type ProblemTone } from './problemTone';
 import type { FindingConsequence } from './findingConsequence';
 import type { OrderCheckFinding } from './orderCheckMessages';
 import { BELOW_FLOOR_CODE, CONTRACT_CODE, STOCK_CODE, listedFindings } from './orderLineChecks';
 import type { OrderLineRow } from './orderLineRows';
 import type { LineNotes, Note } from './orderPanelNotes';
 
-export type ProblemTone = 'danger' | 'orange' | 'warning';
+export type { ProblemTone } from './problemTone';
 export type CellKey = 'qty' | 'available' | 'reserve' | 'price' | 'discount';
 export type Stripe = ProblemTone | 'ok';
 
@@ -35,10 +36,8 @@ export function findingTone(
     consequences: Map<string, FindingConsequence>,
 ): ProblemTone {
     const consequence = consequences.get(finding.id)?.consequence;
-    if (consequence === 'hold' || consequence === 'block') return 'danger';
-    if (consequence === 'require-approval') return 'orange';
-    if (consequence) return 'warning';
-    return finding.severity === 'error' ? 'danger' : 'warning';
+    if (consequence) return toneOfConsequence(consequence);
+    return toneOfConsequence(finding.severity === 'error' ? 'block' : 'warn');
 }
 
 function cell(
@@ -64,7 +63,7 @@ export function lineProblems(
         row.view.stockShort && !of([STOCK_CODE]).length
             ? [
                   {
-                      tone: 'danger' as const,
+                      tone: toneOfConsequence('warn'),
                       text: tr('orderLines.problems.notEnoughStock', {
                           available: row.view.available ?? 0,
                           needed: row.view.needed,
@@ -85,7 +84,7 @@ export function lineProblems(
                 ...(row.reserveShort
                     ? [
                           {
-                              tone: 'warning' as const,
+                              tone: toneOfConsequence('warn'),
                               text: tr('orderLines.problems.reservedPartly', {
                                   reserved: row.reserved,
                                   needed: row.view.needed,

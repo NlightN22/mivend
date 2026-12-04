@@ -2,7 +2,7 @@ import { formatDateTime } from '../i18n/format';
 import { tr } from './lazyLabels';
 import type { OrderLineShortfallRow } from '../api/orderLineEdit';
 import { RESERVATION_FAILURE_LABEL } from '../api/orders';
-import type { ProblemTone } from './orderLineProblems';
+import { toneOfConsequence, type ProblemTone } from './problemTone';
 
 export interface ReservationFailure {
     reason: string;
@@ -47,7 +47,7 @@ function failureNotes(failure: ReservationFailure, parts: string[]): Note[] {
         ...(when ? [when] : []),
         tr('orderLines.notes.autoReserveFailed'),
     ];
-    return texts.map(text => ({ tone: 'danger', text }));
+    return texts.map(text => ({ tone: toneOfConsequence('hold'), text }));
 }
 
 function shortfallNote(row: OrderLineShortfallRow): string {
@@ -72,7 +72,7 @@ export function lineNotes(src: PanelNotes, sku: string): LineNotes {
         reserve: src.failure && parts.length ? failureNotes(src.failure, parts) : [],
         available: src.shortfalls
             .filter(r => r.sku === sku)
-            .map(r => ({ tone: 'warning', text: shortfallNote(r) })),
+            .map(r => ({ tone: toneOfConsequence('warn'), text: shortfallNote(r) })),
     };
 }
 
@@ -87,7 +87,7 @@ export function orderNotes(src: PanelNotes, skus: string[]): Note[] {
     for (const row of src.shortfalls) {
         if (row.sku && skus.includes(row.sku)) continue;
         notes.push({
-            tone: 'warning',
+            tone: toneOfConsequence('warn'),
             text: tr('orderLines.notes.unknownProductNote', {
                 sku: row.sku ?? tr('orderLines.notes.unknownProduct'),
                 note: shortfallNote(row),

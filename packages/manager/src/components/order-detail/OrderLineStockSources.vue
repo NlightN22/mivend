@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import type { OrderLineAvailability } from '../../api/orderLineEdit';
+import type { ProblemTone } from '../../utils/problemTone';
 
 const { t } = useI18n();
-defineProps<{ availability: OrderLineAvailability }>();
+defineProps<{ availability: OrderLineAvailability; tone: ProblemTone }>();
 </script>
 
 <template>
-    <div class="sources">
+    <div class="sources" :class="`sources--${tone}`">
         <p class="sources__head">
             {{
                 t('orderLines.line.neededFits', {
@@ -57,9 +58,21 @@ defineProps<{ availability: OrderLineAvailability }>();
     font-weight: 700;
 }
 
+.sources--danger {
+    --sources-tone: var(--app-danger-fg);
+}
+
+.sources--orange {
+    --sources-tone: var(--app-orange-fg);
+}
+
+.sources--warning {
+    --sources-tone: var(--app-warn-fg);
+}
+
 .sources__limit {
     margin: 0 0 4px;
-    color: var(--el-color-danger);
+    color: var(--sources-tone);
 }
 
 .sources__list {
@@ -92,7 +105,7 @@ defineProps<{ availability: OrderLineAvailability }>();
 }
 
 .sources__bad {
-    color: var(--el-color-danger);
+    color: var(--sources-tone);
     font-weight: 700;
 }
 </style>

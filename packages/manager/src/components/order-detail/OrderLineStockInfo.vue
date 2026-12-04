@@ -2,12 +2,13 @@
 import { useI18n } from 'vue-i18n';
 import { MvTooltip } from '@mivend/ui-kit';
 import type { LineCheckView } from '../../utils/orderLineChecks';
+import { toneOfConsequence, type ProblemTone } from '../../utils/problemTone';
 import type { OrderLineAvailability } from '../../api/orderLineEdit';
 import OrderLineOrgList from './OrderLineOrgList.vue';
 import OrderLineStockSources from './OrderLineStockSources.vue';
 
 const { t } = useI18n();
-defineProps<{ view: LineCheckView; sources: OrderLineAvailability | null }>();
+defineProps<{ view: LineCheckView; sources: OrderLineAvailability | null; tone?: ProblemTone }>();
 </script>
 
 <template>
@@ -23,7 +24,11 @@ defineProps<{ view: LineCheckView; sources: OrderLineAvailability | null }>();
                 })
             }}
         </p>
-        <OrderLineStockSources v-if="sources" :availability="sources" />
+        <OrderLineStockSources
+            v-if="sources"
+            :availability="sources"
+            :tone="tone ?? toneOfConsequence('warn')"
+        />
         <OrderLineOrgList v-else-if="view.orgRows.length" :rows="view.orgRows" mode="stock" />
     </MvTooltip>
 </template>
