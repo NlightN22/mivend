@@ -64,7 +64,7 @@ const FIELDS: Record<string, FieldSpec> = {
     contractDeleted: { kind: 'boolean', sql: '"t"."isDeleted"', operators: ['eq'] },
 };
 
-const CONFIG: ListQueryConfig = {
+export const CONFIG: ListQueryConfig = {
     fields: FIELDS,
     sortable: ['number', 'holder', 'validFrom', 'validUntil', 'customer'],
     paramPrefix: 'poaf',

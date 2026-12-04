@@ -54,7 +54,7 @@ function recipientValues(visible: VisibleCounterparties | null, column: string):
 const STATUS_CASE_SQL = `(CASE WHEN ${STATUS_SQL.inactive} THEN 'inactive' WHEN ${STATUS_SQL.expired} THEN 'expired'
     WHEN ${STATUS_SQL.upcoming} THEN 'upcoming' WHEN ${STATUS_SQL['expiring-soon']} THEN 'expiring-soon' ELSE 'running' END)`;
 
-function filterConfig(visible: VisibleCounterparties | null): ListQueryConfig {
+export function filterConfig(visible: VisibleCounterparties | null): ListQueryConfig {
     const fields: Record<string, FieldSpec> = {
         customer: {
             kind: 'string',

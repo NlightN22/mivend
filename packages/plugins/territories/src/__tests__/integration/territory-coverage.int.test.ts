@@ -131,6 +131,14 @@ describe('territory coverage', () => {
         expect(sorted.items[0].id).toBe(String(old));
     });
 
+    it('sorts by the counterparty group name', async () => {
+        await f.counterparty(true, 'dept-1', 'grp-2');
+        await f.counterparty(true, 'dept-1', 'grp-1');
+        await f.watch('grp-2', 'b2b');
+        const list = await f.coverage.withoutTerritory(f.ctx, b2b, { sort: { groupName: 'ASC' } });
+        expect(list.items.map(i => i.groupErpId)).toEqual(['grp-1', 'grp-2']);
+    });
+
     it('limits a head to the counterparties whose ERP manager is in the own team, a manager without an administrator included, and gives a manager nothing', async () => {
         await f.counterparty(true, 'dept-1', 'grp-1', '7');
         await f.counterparty(true, 'dept-2', 'grp-1', '8');

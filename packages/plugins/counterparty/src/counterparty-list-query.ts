@@ -103,7 +103,7 @@ const FIELDS: Record<string, FieldSpec> = {
     },
 };
 
-const CONFIG: ListQueryConfig = {
+export const CONFIG: ListQueryConfig = {
     fields: FIELDS,
     sortable: [],
     paramPrefix: 'cf',

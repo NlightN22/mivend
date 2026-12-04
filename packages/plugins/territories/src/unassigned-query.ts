@@ -29,7 +29,7 @@ const fieldsFor = (today: string): Record<string, FieldSpec> => ({
     },
 });
 
-const configFor = (today: string): ListQueryConfig => ({
+export const configFor = (today: string): ListQueryConfig => ({
     fields: fieldsFor(today),
     sortable: ['name', 'groupName', 'daysWithout'],
     paramPrefix: 'unassignedFilter',

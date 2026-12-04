@@ -47,7 +47,7 @@ const FIELDS: Record<string, FieldSpec> = {
     },
 };
 
-const CONFIG: ListQueryConfig = {
+export const CONFIG: ListQueryConfig = {
     fields: FIELDS,
     sortable: ['number', 'createdAt', 'amount', 'status', 'channel', 'customer'],
     paramPrefix: 'payFilter',

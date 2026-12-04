@@ -93,6 +93,7 @@ const rows = computed(() =>
                 v-if="c.failed.value"
                 :title="t('territories.coverage.loadFailedTitle')"
                 :message="t('territories.coverage.loadFailedMessage')"
+                :retry-label="t('common.retry')"
                 @retry="c.reload"
             />
             <template v-else>{{ c.loading.value ? '' : t('territories.coverage.empty') }}</template>

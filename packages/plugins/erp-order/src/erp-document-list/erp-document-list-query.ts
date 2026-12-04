@@ -70,7 +70,7 @@ const FIELDS: Record<string, FieldSpec> = {
     comment: { kind: 'string', sql: '"t"."comment"', operators: TEXT },
 };
 
-function configFor(kind: ErpDocumentKind): ListQueryConfig {
+export function configFor(kind: ErpDocumentKind): ListQueryConfig {
     const fields = { ...FIELDS };
     if (!ERP_DOCUMENT_KINDS[kind].hasContract) delete fields.contract;
     return {

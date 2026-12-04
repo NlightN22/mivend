@@ -29,7 +29,7 @@ const FIELDS: Record<string, FieldSpec> = {
     approvalId: { kind: 'string', sql: `${R}."approvalId"` },
 };
 
-const CONFIG: ListQueryConfig = {
+export const CONFIG: ListQueryConfig = {
     fields: FIELDS,
     sortable: ['type', 'documentNumber', 'subject', 'createdAt', 'state'],
     paramPrefix: 'extApprovalFilter',

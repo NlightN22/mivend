@@ -12960,8 +12960,10 @@ export type TerritoryFilterParameter = {
     _or?: InputMaybe<Array<TerritoryFilterParameter>>;
     assigneeId?: InputMaybe<StringOperators>;
     channelId?: InputMaybe<StringOperators>;
+    channelName?: InputMaybe<StringOperators>;
     createdAt?: InputMaybe<DateOperators>;
     departmentErpId?: InputMaybe<StringOperators>;
+    headId?: InputMaybe<StringOperators>;
     name?: InputMaybe<StringOperators>;
     status?: InputMaybe<StringOperators>;
     type?: InputMaybe<StringOperators>;
@@ -13441,7 +13443,7 @@ export type UnassignedCounterpartyListOptions = {
 
 export type UnassignedCounterpartySortParameter = {
     daysWithout?: InputMaybe<SortOrder>;
-    departmentErpId?: InputMaybe<SortOrder>;
+    groupName?: InputMaybe<SortOrder>;
     name?: InputMaybe<SortOrder>;
 };
 

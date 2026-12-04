@@ -44,7 +44,7 @@ const fieldsFor = (today: string): Record<string, FieldSpec> => ({
     createdAt: { kind: 'date', sql: `${T}."createdAt"` },
 });
 
-const configFor = (today: string): ListQueryConfig => ({
+export const configFor = (today: string): ListQueryConfig => ({
     fields: fieldsFor(today),
     sortable: ['name', 'channelName', 'status', 'createdAt'],
     paramPrefix: 'territoryFilter',

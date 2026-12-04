@@ -58,7 +58,7 @@ export function ownerSql(scope: PlanScope): { sql: string; params: Record<string
     };
 }
 
-const configFor = (ownerColumn: string): ListQueryConfig => ({
+export const configFor = (ownerColumn: string): ListQueryConfig => ({
     fields: { ...FIELDS, departmentManagerId: { kind: 'string', sql: ownerColumn } },
     sortable: ['number', 'department', 'status', 'periodStart', 'createdAt'],
     paramPrefix: 'planFilter',

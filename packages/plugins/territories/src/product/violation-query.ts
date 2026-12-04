@@ -24,7 +24,7 @@ const FIELDS: Record<string, FieldSpec> = {
     detectedAt: { kind: 'date', sql: `${V}."detectedAt"` },
 };
 
-const CONFIG: ListQueryConfig = {
+export const CONFIG: ListQueryConfig = {
     fields: FIELDS,
     sortable: ['detectedAt', 'type', 'productCount'],
     paramPrefix: 'violationFilter',

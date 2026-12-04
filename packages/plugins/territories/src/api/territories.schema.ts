@@ -125,7 +125,7 @@ export const territoriesApiExtensions: DocumentNode = gql`
 
     input UnassignedCounterpartySortParameter {
         name: SortOrder
-        departmentErpId: SortOrder
+        groupName: SortOrder
         daysWithout: SortOrder
     }
 
@@ -149,6 +149,8 @@ export const territoriesApiExtensions: DocumentNode = gql`
         status: StringOperators
         type: StringOperators
         assigneeId: StringOperators
+        headId: StringOperators
+        channelName: StringOperators
         createdAt: DateOperators
         _and: [TerritoryFilterParameter!]
         _or: [TerritoryFilterParameter!]

@@ -53,7 +53,7 @@ const FIELDS: Record<string, FieldSpec> = {
     status: { kind: 'string', sql: REGISTRY_STATUS_SQL },
 };
 
-const CONFIG: ListQueryConfig = {
+export const CONFIG: ListQueryConfig = {
     fields: FIELDS,
     sortable: [
         'number',

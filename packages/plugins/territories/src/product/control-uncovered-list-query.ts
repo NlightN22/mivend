@@ -36,7 +36,7 @@ const FIELDS: Record<string, FieldSpec> = {
     uncovered: { kind: 'number', sql: 'u.uncovered' },
 };
 
-const CONFIG: ListQueryConfig = {
+export const CONFIG: ListQueryConfig = {
     fields: FIELDS,
     sortable: ['name', 'uncovered'],
     paramPrefix: 'uncoveredFilter',

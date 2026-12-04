@@ -52,7 +52,7 @@ const FIELDS: Record<string, FieldSpec> = {
     proformaInvoiceNumber: { kind: 'string', sql: PROFORMA_NUMBER_SQL },
 };
 
-const CONFIG: ListQueryConfig = {
+export const CONFIG: ListQueryConfig = {
     fields: FIELDS,
     sortable: ['typeLabel', 'number', 'date', 'amount', 'customer'],
     paramPrefix: 'setFilter',
