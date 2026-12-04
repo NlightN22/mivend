@@ -10,9 +10,6 @@ let f: Fixture;
 
 beforeAll(async () => {
     f = await createFixture('territories_create_assignee');
-    await f.dataSource.query(
-        `ALTER TABLE "administrator" ADD "firstName" varchar, ADD "lastName" varchar`,
-    );
 });
 
 beforeEach(async () => {

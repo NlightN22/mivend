@@ -61,6 +61,7 @@ describe('preview and create', () => {
         expect(await f.transfers.preview(f.ctx, from, toOtherHead)).toEqual({
             requiresApproval: true,
             receivingHeadAdministratorId: '2',
+            receivingHeadName: 'Person 2',
         });
     });
 
@@ -262,6 +263,7 @@ describe('targets', () => {
         expect(await f.transfers.preview(f.ctx, from, far)).toEqual({
             requiresApproval: true,
             receivingHeadAdministratorId: '5',
+            receivingHeadName: 'Person 5',
         });
     });
 });
