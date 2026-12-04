@@ -28,11 +28,7 @@ export function buildProductUncoveredColumns(): AdvancedDataTableColumn[] {
             minWidth: 140,
             priority: 8,
             filterConfig: NOT_FILTERED,
-            ...entityFilter('salesChannel', {
-                options: [],
-                serverField: 'channelId',
-                nullable: false,
-            }),
+            ...entityFilter('salesChannel', { serverField: 'channelId', nullable: false }),
         },
         {
             field: 'products',

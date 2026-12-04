@@ -86,7 +86,7 @@ export function buildTerritoryColumns(): AdvancedDataTableColumn[] {
             minWidth: 160,
             priority: 6,
             filterConfig: NOT_FILTERED,
-            ...entityFilter('territoryHead', { nullable: false }),
+            ...entityFilter('territoryHead', { serverField: 'headId', nullable: false }),
         },
         {
             field: 'assignee',
@@ -95,7 +95,7 @@ export function buildTerritoryColumns(): AdvancedDataTableColumn[] {
             minWidth: 160,
             priority: 5,
             filterConfig: NOT_FILTERED,
-            ...entityFilter('territoryAssignee', { nullable: false }),
+            ...entityFilter('territoryAssignee', { serverField: 'assigneeId', nullable: false }),
         },
         {
             field: 'members',

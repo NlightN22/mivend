@@ -12,7 +12,7 @@ import { BLANK_UNCOVERED_FILTERS, type UncoveredFilters } from '../../api/produc
 import { fetchUncoveredProducts, type UncoveredCustomer } from '../../api/territoryProductControl';
 import type { ProductUncoveredState, UncoveredSort } from '../../composables/useProductUncovered';
 import { sortFromState, sortToState } from '../../composables/useCardTabTable';
-import { useSalesChannelFilterOptions } from '../../composables/useSalesChannelFilterOptions';
+import { withEntityOptions } from '../../api/entityFilters';
 import type { TableViewState } from '../../composables/tableViewState';
 import TableViewsMenu from '../TableViewsMenu.vue';
 import { buildProductUncoveredColumns } from './productUncoveredColumns';
@@ -24,12 +24,7 @@ const { t } = useI18n();
 
 const baseColumns = buildProductUncoveredColumns();
 const defaultSort: UncoveredSort = { field: 'uncovered', dir: 'DESC' };
-const channelOptions = useSalesChannelFilterOptions();
-const columns = computed(() =>
-    baseColumns.map(column =>
-        column.field === 'channel' ? { ...column, filterOptions: channelOptions.value } : column,
-    ),
-);
+const columns = computed(() => withEntityOptions(baseColumns));
 
 const { state: tableState } = useDataTableState<{ [key: string]: unknown; search: string }>(
     `territory-uncovered-v1:${props.administratorId}`,

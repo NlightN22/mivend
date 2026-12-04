@@ -22,7 +22,6 @@ import { TERRITORY_STATUS_VARIANT, territoryStatusKey } from '../../api/territor
 import type { TerritoriesListState, TerritoriesSort } from '../../composables/useTerritoriesList';
 import { sortFromState, sortToState } from '../../composables/useCardTabTable';
 import { useDepartmentFilterOptions } from '../../composables/useDepartmentFilterOptions';
-import { useManagerFilterOptions } from '../../composables/useManagerFilterOptions';
 import { withEntityOptions } from '../../api/entityFilters';
 import type { TableViewState } from '../../composables/tableViewState';
 import TableViewsMenu from '../TableViewsMenu.vue';
@@ -86,7 +85,6 @@ watch(
     },
 );
 
-const managerOptions = useManagerFilterOptions();
 const departmentName = (erpId: string): string =>
     departmentOptions.value.find(o => o.value === erpId)?.label ?? erpId;
 const personName = (id: string | null, name: string | null): string => (id ? name || `#${id}` : '');
