@@ -17,6 +17,7 @@ const EXPIRY_LOCK_KEY = 'inbox-expiry';
 // Keeps the newest version per entity, except version-guarded streams past the floor window (#414).
 // SQL order matches isVersionNewer only for all-numeric (<=30 digits) or all-string versions; slices end at `reached_horizon`.
 // A deleted order-changed / order-state floor row first hands its version to the order (OrderEventVersionService).
+// No cand-to-newest join: the planner expects one row there and picks a quadratic nested loop.
 export const EXPIRY_SLICE_SQL = `WITH slice AS (
        SELECT id, stream, entity_id, version, status, payload, created_at FROM integration_inbox_event
         WHERE id > $1::bigint ORDER BY id LIMIT $2
@@ -33,8 +34,8 @@ export const EXPIRY_SLICE_SQL = `WITH slice AS (
             ORDER BY CASE WHEN n.version ~ '^[0-9]{1,30}$' THEN n.version::numeric END DESC NULLS LAST,
                      n.version COLLATE "C" DESC, n.id DESC LIMIT 1) x
      ), floor_rows AS (
-       SELECT c.stream, c.entity_id, c.version FROM cand c JOIN newest w ON w.stream = c.stream AND w.entity_id = c.entity_id AND w.keep_id = c.id
-        WHERE c.stream IN ('order-changed', 'order-state')
+       SELECT c.stream, c.entity_id, c.version FROM cand c
+        WHERE c.id IN (SELECT keep_id FROM newest) AND c.stream IN ('order-changed', 'order-state')
           AND c.created_at < now() - make_interval(days => $5::int)
      ), stamp AS (
        UPDATE "order" o SET
@@ -54,8 +55,8 @@ export const EXPIRY_SLICE_SQL = `WITH slice AS (
        RETURNING o.id
      ), del AS (
        DELETE FROM integration_inbox_event
-        WHERE id IN (SELECT c.id FROM cand c JOIN newest w ON w.stream = c.stream AND w.entity_id = c.entity_id
-                      WHERE c.id <> w.keep_id
+        WHERE id IN (SELECT c.id FROM cand c
+                      WHERE c.id NOT IN (SELECT keep_id FROM newest)
                          OR (c.stream = ANY($4::text[]) AND c.created_at < now() - make_interval(days => $5::int)))
        RETURNING id
      )
