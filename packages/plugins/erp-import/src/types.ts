@@ -237,6 +237,13 @@ export interface CounterpartyDiscountRuleRecord {
     validTo?: string | null;
 }
 
+// Links a staff login to its ERP user, as the ERP user stream does.
+export interface ErpUserRecord {
+    erpId: string;
+    email: string;
+    fullName?: string | null;
+}
+
 export type ImportRecord =
     | { type: 'product'; data: ProductRecord }
     | { type: 'price'; data: PriceRecord }
@@ -257,6 +264,7 @@ export type ImportRecord =
     | { type: 'branch'; data: BranchRecordInput }
     | { type: 'departmentBranch'; data: DepartmentBranchRecordInput }
     | { type: 'employee'; data: EmployeeRecordInput }
+    | { type: 'erpUser'; data: ErpUserRecord }
     | { type: 'warehouse'; data: WarehouseRecord }
     | { type: 'contract'; data: ContractRecord }
     | { type: 'orderStatus'; data: OrderStatusRecord }

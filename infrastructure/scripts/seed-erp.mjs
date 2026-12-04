@@ -1597,6 +1597,22 @@ async function main() {
         for (const e of employeeResult.errors) console.warn(`    [${e.index}] ${e.message}`);
     }
 
+    // The operator files approval requests in the portal, which needs an ERP user id.
+    const erpUserResult = await postBatch(`seed-erp-users-${run}`, [
+        {
+            type: 'erpUser',
+            data: {
+                erpId: 'emp-001',
+                email: 'ivan.operator@mivend.dev',
+                fullName: 'Operator Ivan',
+            },
+        },
+    ]);
+    console.log(`  → ERP user links status=${erpUserResult.status} failed=${erpUserResult.failed}`);
+    if (erpUserResult.errors?.length > 0) {
+        for (const e of erpUserResult.errors) console.warn(`    [${e.index}] ${e.message}`);
+    }
+
     // After the branch batch: every branch needs a settings row before the visibility step.
     console.log('Ensuring BranchSettings for every branch (default price type RETAIL)...');
     await ensureBranchSettingsSeeded();

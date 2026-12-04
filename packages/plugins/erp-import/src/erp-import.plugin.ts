@@ -33,6 +33,7 @@ import { PositionHandler } from './handlers/position.handler';
 import { BranchHandler } from './handlers/branch.handler';
 import { DepartmentBranchHandler } from './handlers/department-branch.handler';
 import { EmployeeHandler } from './handlers/employee.handler';
+import { ErpUserHandler } from './handlers/erp-user.handler';
 import { WarehouseHandler } from './handlers/warehouse.handler';
 import { StockOrganizationHandler } from './handlers/stock-organization.handler';
 import { StorageLocationHandler } from './handlers/storage-location.handler';
@@ -81,6 +82,7 @@ import { CustomerPricingPlugin } from '@mivend/plugin-customer-pricing';
         BranchHandler,
         DepartmentBranchHandler,
         EmployeeHandler,
+        ErpUserHandler,
         WarehouseHandler,
         ContractHandler,
         OrderStatusHandler,

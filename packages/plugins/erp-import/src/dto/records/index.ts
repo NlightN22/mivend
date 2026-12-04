@@ -17,6 +17,7 @@ export { PositionRecordDto } from './position-record.dto';
 export { BranchRecordDto } from './branch-record.dto';
 export { DepartmentBranchRecordDto } from './department-branch-record.dto';
 export { EmployeeRecordDto } from './employee-record.dto';
+export { ErpUserRecordDto } from './erp-user-record.dto';
 export { ContractRecordDto } from './contract-record.dto';
 export { OrderStatusRecordDto } from './order-status-record.dto';
 export { WarehouseRecordDto } from './warehouse-record.dto';
