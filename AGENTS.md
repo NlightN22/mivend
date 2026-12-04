@@ -307,6 +307,15 @@ Rules:
 
 ---
 
+## Development hosts are closed
+
+Inbound on a development server: SSH with keys and port 80 for certificate renewal, nothing else. Services bind
+`127.0.0.1` and are reached by SSH tunnel; no public dev sites, permanent firewall rules or `0.0.0.0` publishes.
+Temporary opening only with the owner's word, one source address and a time limit. Procedure:
+`.claude/skills/dev-host-exposure/SKILL.md`.
+
+---
+
 ## What not to do
 
 - Do not add error handling for scenarios that cannot happen.

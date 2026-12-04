@@ -1,0 +1,24 @@
+#!/bin/sh
+# Temporary inbound access to one TCP port from one address. Rules are not persisted: reboot or ufw reload closes them.
+set -eu
+usage() { echo "usage: dev-expose open <port> <source-ip> [minutes<=60] | close <port> <source-ip> | status"; exit 2; }
+rule() { echo "ufw-user-input -p tcp --dport $1 -s $2 -m comment --comment dev-expose -j ACCEPT"; }
+case "${1:-}" in
+open)
+  [ $# -ge 3 ] || usage; p=$2; ip=$3; m=${4:-30}
+  case "$p" in *[!0-9]*|'') usage;; esac
+  case "$m" in *[!0-9]*|'') usage;; esac
+  case "$ip" in */*|0.0.0.0|::|*[!0-9.]*) echo "refused: one explicit IPv4 address only"; exit 1;; esac
+  [ "$m" -ge 1 ] && [ "$m" -le 60 ] || { echo "refused: 1..60 minutes"; exit 1; }
+  systemd-run --quiet --collect --unit="dev-expose-$p-$(date +%s)" --on-active="${m}min" /usr/local/sbin/dev-expose close "$p" "$ip"
+  # shellcheck disable=SC2046
+  iptables -I $(rule "$p" "$ip")
+  logger -t dev-expose "open $p for $ip, $m min"; echo "open: tcp/$p from $ip for $m min";;
+close)
+  [ $# -eq 3 ] || usage
+  while iptables -D $(rule "$2" "$3") 2>/dev/null; do :; done
+  logger -t dev-expose "closed $2 for $3"; echo "closed: tcp/$2 from $3";;
+status)
+  iptables -S ufw-user-input | grep dev-expose || echo "nothing temporarily open";;
+*) usage;;
+esac

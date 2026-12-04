@@ -35,7 +35,7 @@ export default defineConfig(() => {
         },
         server: {
             port: parseInt(process.env.VITE_PORT ?? '5174'),
-            host: '0.0.0.0',
+            host: '127.0.0.1',
             allowedHosts: true,
             proxy: {
                 '/admin-api': {

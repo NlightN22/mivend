@@ -1,0 +1,12 @@
+[Unit]
+Description=Drop inbound connections from the public interface to published Docker ports
+After=docker.service
+PartOf=docker.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'i=$(ip route show default | awk "{print \\$5; exit}"); for t in iptables ip6tables; do $t -C DOCKER-USER -i "$i" -m conntrack --ctstate NEW -j DROP 2>/dev/null || $t -I DOCKER-USER -i "$i" -m conntrack --ctstate NEW -j DROP 2>/dev/null || true; done'
+
+[Install]
+WantedBy=multi-user.target docker.service
