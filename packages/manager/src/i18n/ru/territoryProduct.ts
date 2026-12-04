@@ -56,8 +56,10 @@ export default {
         },
         property: {
             label: 'Свойство',
-            choose: 'Выберите свойство',
             add: 'Добавить свойство',
+            search: 'Найти свойство',
+            valueSearch: 'Найти значение',
+            change: 'Сменить',
             remove: 'Удалить свойство',
         },
         blocked: {

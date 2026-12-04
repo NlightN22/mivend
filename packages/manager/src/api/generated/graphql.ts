@@ -19168,11 +19168,21 @@ export type TerritoryRangeCollectionsQuery = {
     };
 };
 
-export type TerritoryRangeFacetsQueryVariables = Exact<{ [key: string]: never }>;
+export type TerritoryRangeFacetNamesQueryVariables = Exact<{
+    options?: InputMaybe<FacetListOptions>;
+}>;
 
-export type TerritoryRangeFacetsQuery = {
-    facets: {
-        items: Array<{ id: string; name: string; values: Array<{ id: string; name: string }> }>;
+export type TerritoryRangeFacetNamesQuery = {
+    facets: { items: Array<{ id: string; name: string }> };
+};
+
+export type TerritoryRangeFacetValuesQueryVariables = Exact<{
+    options?: InputMaybe<FacetValueListOptions>;
+}>;
+
+export type TerritoryRangeFacetValuesQuery = {
+    facetValues: {
+        items: Array<{ id: string; name: string; facet: { id: string; name: string } }>;
     };
 };
 
@@ -26033,13 +26043,26 @@ export const TerritoryRangeCollectionsDocument = new TypedDocumentString(`
     TerritoryRangeCollectionsQuery,
     TerritoryRangeCollectionsQueryVariables
 >;
-export const TerritoryRangeFacetsDocument = new TypedDocumentString(`
-    query TerritoryRangeFacets {
-  facets(options: {take: 200}) {
+export const TerritoryRangeFacetNamesDocument = new TypedDocumentString(`
+    query TerritoryRangeFacetNames($options: FacetListOptions) {
+  facets(options: $options) {
     items {
       id
       name
-      values {
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<
+    TerritoryRangeFacetNamesQuery,
+    TerritoryRangeFacetNamesQueryVariables
+>;
+export const TerritoryRangeFacetValuesDocument = new TypedDocumentString(`
+    query TerritoryRangeFacetValues($options: FacetValueListOptions) {
+  facetValues(options: $options) {
+    items {
+      id
+      name
+      facet {
         id
         name
       }
@@ -26047,8 +26070,8 @@ export const TerritoryRangeFacetsDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<
-    TerritoryRangeFacetsQuery,
-    TerritoryRangeFacetsQueryVariables
+    TerritoryRangeFacetValuesQuery,
+    TerritoryRangeFacetValuesQueryVariables
 >;
 export const TerritoryRangeProductsDocument = new TypedDocumentString(`
     query TerritoryRangeProducts($options: ProductListOptions) {

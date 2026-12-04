@@ -7,7 +7,8 @@ import {
     TerritoryRangeBrandsDocument,
     TerritoryRangeCollectionsDocument,
     CharacteristicFilterKeysDocument,
-    TerritoryRangeFacetsDocument,
+    TerritoryRangeFacetNamesDocument,
+    TerritoryRangeFacetValuesDocument,
     TerritoryRangeProductsDocument,
     type PreviewTerritoryProductListQuery,
     type TerritoryProductRuleInput,
@@ -19,10 +20,9 @@ export interface RangeOption {
     label: string;
 }
 
-export interface RangeFacet {
-    id: string;
-    name: string;
-    values: Array<{ id: string; name: string }>;
+export interface RangeFacetValue extends RangeOption {
+    facetId: string;
+    facetName: string;
 }
 
 export interface RangeProduct extends RangeOption {
@@ -111,8 +111,38 @@ export async function fetchCharacteristicKeys(): Promise<CharacteristicKey[]> {
     );
 }
 
-export async function fetchRangeFacets(): Promise<RangeFacet[]> {
-    return (await adminApi(TerritoryRangeFacetsDocument)).facets.items;
+export async function searchFacets(search: string): Promise<RangeOption[]> {
+    const { facets } = await adminApi(TerritoryRangeFacetNamesDocument, {
+        options: { take: SEARCH_TAKE, filter: { name: { contains: search } } },
+    });
+    return facets.items.map(f => ({ id: f.id, label: f.name }));
+}
+
+const toFacetValue = (v: {
+    id: string;
+    name: string;
+    facet: { id: string; name: string };
+}): RangeFacetValue => ({ id: v.id, label: v.name, facetId: v.facet.id, facetName: v.facet.name });
+
+export async function searchFacetValues(
+    facetId: string,
+    search: string,
+): Promise<RangeFacetValue[]> {
+    const { facetValues } = await adminApi(TerritoryRangeFacetValuesDocument, {
+        options: {
+            take: SEARCH_TAKE,
+            filter: { facetId: { eq: facetId }, name: { contains: search } },
+        },
+    });
+    return facetValues.items.map(toFacetValue);
+}
+
+export async function facetValuesByIds(ids: string[]): Promise<RangeFacetValue[]> {
+    if (!ids.length) return [];
+    const { facetValues } = await adminApi(TerritoryRangeFacetValuesDocument, {
+        options: { take: ids.length, filter: { id: { in: ids } } },
+    });
+    return facetValues.items.map(toFacetValue);
 }
 
 const toProduct = (p: {

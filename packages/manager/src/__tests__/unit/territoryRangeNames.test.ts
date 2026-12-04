@@ -5,14 +5,16 @@ import { i18n, setLocale } from '../../i18n';
 import { draftFromRule, type TerritoryRuleItem } from '../../api/territoryProductRules';
 
 vi.mock('../../api/territoryProduct', () => ({
-    fetchRangeFacets: vi.fn(async () => []),
+    facetValuesByIds: vi.fn(async (ids: string[]) =>
+        ids.map(id => ({ id, label: `Value ${id}`, facetId: '9', facetName: 'Viscosity' })),
+    ),
     fetchCharacteristicKeys: vi.fn(async () => []),
     collectionsByIds: vi.fn(async (ids: string[]) => ids.map(id => ({ id, label: `Group ${id}` }))),
     brandsByIds: vi.fn(async (ids: string[]) => ids.map(id => ({ id, label: `Brand ${id}` }))),
     productsByIds: vi.fn(async () => []),
 }));
 
-import { fetchRangeFacets } from '../../api/territoryProduct';
+import { facetValuesByIds } from '../../api/territoryProduct';
 import { useRangeLabels } from '../../composables/useRangeLabels';
 import TerritoryRuleSummary from '../../components/territories/TerritoryRuleSummary.vue';
 
@@ -55,13 +57,15 @@ describe('names of a saved rule', () => {
         expect(text).not.toContain('#12');
     });
 
-    it('reads the heavy property directory only for a rule that has property values', async () => {
+    it('reads only the property values a rule holds, by id, never the whole directory', async () => {
         const labels = useRangeLabels();
-        vi.mocked(fetchRangeFacets).mockClear();
+        vi.mocked(facetValuesByIds).mockClear();
         await labels.resolve([draftFromRule(rule)]);
-        expect(fetchRangeFacets).not.toHaveBeenCalled();
+        expect(facetValuesByIds).toHaveBeenCalledWith([]);
         const withProperties = { ...rule, filter: { ...rule.filter, properties: [['5']] } };
         await labels.resolve([draftFromRule(withProperties)]);
-        expect(fetchRangeFacets).toHaveBeenCalledTimes(1);
+        expect(facetValuesByIds).toHaveBeenLastCalledWith(['5']);
+        expect(labels.valueName('5')).toBe('Viscosity: Value 5');
+        expect(labels.facetOf(['5'])).toEqual({ id: '9', label: 'Viscosity' });
     });
 });

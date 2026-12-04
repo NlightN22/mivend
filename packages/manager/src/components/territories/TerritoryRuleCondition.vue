@@ -11,12 +11,11 @@ import { MIN_NAME_PART, type ConditionKind, type RuleDraft } from '../../api/ter
 import type { RangeLabels } from '../../composables/useRangeLabels';
 import RangeSearchPicker from './RangeSearchPicker.vue';
 import TerritoryRuleCharacteristics from './TerritoryRuleCharacteristics.vue';
-import TerritoryRulePropertyRow from './TerritoryRulePropertyRow.vue';
+import FacetValuePicker from '../pickers/FacetValuePicker.vue';
 
 const props = defineProps<{ kind: ConditionKind; draft: RuleDraft; labels: RangeLabels }>();
 const emit = defineEmits<{ patch: [change: Partial<RuleDraft>]; remove: [] }>();
 const { t } = useI18n();
-if (props.kind === 'properties') void props.labels.loadFacets();
 
 const productOptions = async (term: string): Promise<RangeOption[]> => {
     const products = await searchProducts(term);
@@ -73,12 +72,14 @@ const namePartShort = (): boolean =>
             @found="labels.remember('products', $event)"
         />
         <div v-else-if="kind === 'properties'" class="rule-condition__properties">
-            <TerritoryRulePropertyRow
+            <FacetValuePicker
                 v-for="(values, at) in draft.properties"
                 :key="at"
-                :values="values"
-                :facets="labels.facets.value"
-                @update:values="setProperty(at, $event)"
+                :model-value="values"
+                :names="labels.names.properties"
+                :initial-facet="labels.facetOf(values)"
+                @update:model-value="setProperty(at, $event)"
+                @found="labels.rememberFacetValues($event)"
                 @remove="emit('patch', { properties: draft.properties.filter((_, i) => i !== at) })"
             />
             <MvButton

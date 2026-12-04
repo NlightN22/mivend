@@ -79,13 +79,21 @@ query TerritoryRangeCollections($options: CollectionListOptions) {
     }
 }
 
-query TerritoryRangeFacets {
-    facets(options: { take: 200 }) {
-        # bounded: the admin-defined property directory, a small list
+query TerritoryRangeFacetNames($options: FacetListOptions) {
+    facets(options: $options) {
         items {
             id
             name
-            values {
+        }
+    }
+}
+
+query TerritoryRangeFacetValues($options: FacetValueListOptions) {
+    facetValues(options: $options) {
+        items {
+            id
+            name
+            facet {
                 id
                 name
             }

@@ -3,25 +3,25 @@ import {
     brandsByIds,
     collectionsByIds,
     fetchCharacteristicKeys,
-    fetchRangeFacets,
+    facetValuesByIds,
     productsByIds,
     type CharacteristicKey,
-    type RangeFacet,
+    type RangeFacetValue,
     type RangeOption,
     type RangeProduct,
 } from '../api/territoryProduct';
 import type { RuleDraft } from '../api/territoryProductRules';
 
-export type LabelKind = 'collections' | 'brands' | 'products';
+export type LabelKind = 'collections' | 'brands' | 'products' | 'properties';
 
 export interface RangeLabels {
     names: Record<LabelKind, Record<string, string>>;
-    facets: Ref<RangeFacet[]>;
     characteristicKeys: Ref<CharacteristicKey[]>;
     remember: (kind: LabelKind, options: RangeOption[]) => void;
     rememberProducts: (products: RangeProduct[]) => void;
     resolve: (drafts: RuleDraft[]) => Promise<void>;
-    loadFacets: () => Promise<void>;
+    rememberFacetValues: (values: RangeFacetValue[]) => void;
+    facetOf: (valueIds: string[]) => RangeOption | null;
     valueName: (valueId: string) => string;
 }
 
@@ -31,8 +31,9 @@ export function useRangeLabels(): RangeLabels {
         collections: {},
         brands: {},
         products: {},
+        properties: {},
     });
-    const facets = ref<RangeFacet[]>([]);
+    const facetNames = reactive<Record<string, RangeOption>>({});
     const characteristicKeys = ref<CharacteristicKey[]>([]);
 
     const remember = (kind: LabelKind, options: RangeOption[]): void => {
@@ -50,27 +51,28 @@ export function useRangeLabels(): RangeLabels {
         }
     }
 
-    let facetsLoading: Promise<void> | null = null;
-    // The whole property directory is heavy on the server: read it only when a rule shows properties.
-    function loadFacets(): Promise<void> {
-        if (facets.value.length) return Promise.resolve();
-        facetsLoading ??= fetchRangeFacets()
-            .then(list => {
-                facets.value = list;
-            })
-            .catch(e => console.warn('[territories] could not load the property facets:', e))
-            .finally(() => {
-                facetsLoading = null;
-            });
-        return facetsLoading;
-    }
+    const rememberFacetValues = (values: RangeFacetValue[]): void => {
+        for (const v of values) {
+            names.properties[v.id] = v.label;
+            facetNames[v.id] = { id: v.facetId, label: v.facetName };
+        }
+    };
+    const facetOf = (valueIds: string[]): RangeOption | null =>
+        valueIds.map(id => facetNames[id]).find(Boolean) ?? null;
 
     async function resolve(drafts: RuleDraft[]): Promise<void> {
         void loadCharacteristicKeys();
         const missing = (kind: LabelKind, ids: string[]): string[] =>
             [...new Set(ids)].filter(id => !(id in names[kind]));
         try {
-            if (drafts.some(d => d.properties.some(list => list.length))) await loadFacets();
+            rememberFacetValues(
+                await facetValuesByIds(
+                    missing(
+                        'properties',
+                        drafts.flatMap(d => d.properties.flat()),
+                    ),
+                ),
+            );
             remember(
                 'collections',
                 await collectionsByIds(
@@ -103,21 +105,18 @@ export function useRangeLabels(): RangeLabels {
     }
 
     function valueName(valueId: string): string {
-        for (const facet of facets.value) {
-            const value = facet.values.find(v => v.id === valueId);
-            if (value) return `${facet.name}: ${value.name}`;
-        }
-        return `#${valueId}`;
+        const value = names.properties[valueId];
+        return value ? `${facetNames[valueId]?.label ?? ''}: ${value}` : `#${valueId}`;
     }
 
     return {
         names,
-        facets,
         characteristicKeys,
         remember,
         rememberProducts,
         resolve,
-        loadFacets,
+        rememberFacetValues,
+        facetOf,
         valueName,
     };
 }

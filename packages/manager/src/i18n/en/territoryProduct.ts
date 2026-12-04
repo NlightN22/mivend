@@ -56,8 +56,10 @@ export default {
         },
         property: {
             label: 'Property',
-            choose: 'Choose a property',
             add: 'Add a property',
+            search: 'Search a property',
+            valueSearch: 'Search a value',
+            change: 'Change',
             remove: 'Remove property',
         },
         blocked: {

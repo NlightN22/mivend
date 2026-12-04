@@ -93,3 +93,8 @@ over anything below that overlaps with it.
    yet (`localizeReport` for the analytics catalog, the default role labels). A page that shows text in
    one language only is a defect: switch the language and screenshot the changed page in ru and en (both
    color modes) before calling it done; see Step 6 of `frontend-page-design`.
+
+## Choosing property values
+
+Use `components/pickers/FacetValuePicker.vue` (search the property, then search its values; chips with a bounded list).
+Never query `facets { values }`; labels of stored ids are read by id (`facetValuesByIds`).
