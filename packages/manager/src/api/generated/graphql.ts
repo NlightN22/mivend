@@ -10061,7 +10061,7 @@ export type Query = {
     teamMembers: Array<TeamMember>;
     territories: TerritoryList;
     territory: Maybe<Territory>;
-    /** Administrators of the department and below who may be the assignee of a territory (EditTerritories, inside the caller scope). */
+    /** Administrators of the reporting team (the caller and everybody below) who may be the assignee of a territory (EditTerritories). */
     territoryAssigneeCandidates: Array<TerritoryAssigneeCandidate>;
     territoryAssignees: Array<TerritoryAssignee>;
     territoryControls: Array<TerritoryControl>;

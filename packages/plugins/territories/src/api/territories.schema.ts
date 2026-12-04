@@ -227,7 +227,7 @@ export const territoriesApiExtensions: DocumentNode = gql`
             options: TerritoryMemberListOptions
         ): TerritoryMemberList!
         territoryAssignees(territoryId: ID!): [TerritoryAssignee!]!
-        "Administrators of the department and below who may be the assignee of a territory (EditTerritories, inside the caller scope)."
+        "Administrators of the reporting team (the caller and everybody below) who may be the assignee of a territory (EditTerritories)."
         territoryAssigneeCandidates: [TerritoryAssigneeCandidate!]!
         "Who may head a territory: the caller and everybody below in the reporting hierarchy (EditTerritories)."
         territoryHeadCandidates: [TerritoryAssigneeCandidate!]!
