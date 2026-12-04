@@ -11,7 +11,8 @@ export interface ReviewChange extends RangeChangeSummary {
 
 const CEILING = 50_000;
 
-// An approved transfer reaching a period that was still ahead at the decision, until a later revision is submitted.
+// An approved transfer into a period then ahead, until a revision verifies its composition after the decision.
+// The first part submission verifies it; the part's createdAt survives resubmits, the version's submittedAt comes only at the end.
 const PENDING = (join: string, planFilter: string): string => `FROM sales_plan p
     JOIN territory_transfer_request r ON r.status = 'approved'
      AND (r."fromTerritoryId" = p."territoryId" OR r."toTerritoryId" = p."territoryId")
@@ -19,8 +20,9 @@ const PENDING = (join: string, planFilter: string): string => `FROM sales_plan p
     ${join}
     WHERE p."effectiveVersionId" IS NOT NULL ${planFilter}
       AND NOT EXISTS (SELECT 1 FROM sales_plan_version v
-           WHERE v."planId" = p.id AND v.status IN ('submitted', 'approved', 'superseded')
-             AND v."submittedAt" > r."decidedAt")`;
+           WHERE v."planId" = p.id AND v.status IN ('draft', 'submitted', 'approved', 'superseded')
+             AND (SELECT min(pt."createdAt") FROM sales_plan_part pt
+                   WHERE pt."versionId" = v.id) > r."decidedAt")`;
 
 const OTHER_SIDE = `JOIN territory other ON other.id =
     CASE WHEN r."toTerritoryId" = p."territoryId" THEN r."fromTerritoryId" ELSE r."toTerritoryId" END`;
