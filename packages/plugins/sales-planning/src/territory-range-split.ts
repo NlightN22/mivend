@@ -12,6 +12,13 @@ export interface RangeRow {
 
 export type SplitMode = 'primary' | 'product';
 
+// The KPI filters every slice carries, in ERP ids; an empty list means the KPI does not filter by it.
+export interface SplitBase {
+    manufacturerIds: readonly string[];
+    productCategoryIds: readonly string[];
+    customerGroupIds: readonly string[];
+}
+
 export interface RangeWindow {
     productIds: string[];
     validFrom: Date;
@@ -71,19 +78,24 @@ export function splitSlices(
     mode: SplitMode,
     customers: readonly string[],
     windows: ReadonlyMap<string, RangeWindow[]>,
-    manufacturerIds: readonly string[],
+    base: SplitBase,
 ): SplitSlice[] {
     const out: SplitSlice[] = [];
     customers.forEach((customer, index) => {
-        const manufacturers = [...manufacturerIds];
+        const condition = {
+            manufacturerIds: [...base.manufacturerIds],
+            productCategoryIds: [...base.productCategoryIds],
+        };
+        // The customer id stays beside the groups (AND), so the viewer scope still cuts the slice.
+        const who = { customerIds: [customer], customerGroupIds: [...base.customerGroupIds] };
         if (mode === 'primary') {
             out.push({
                 customer,
                 kind: 'all',
                 slice: {
                     sliceId: `a${index}`,
-                    customerIds: [customer],
-                    condition: { manufacturerIds: manufacturers },
+                    ...who,
+                    condition,
                 },
             });
         }
@@ -93,8 +105,8 @@ export function splitSlices(
                 kind: 'part',
                 slice: {
                     sliceId: `p${index}.${k}`,
-                    customerIds: [customer],
-                    condition: { productIds: w.productIds, manufacturerIds: manufacturers },
+                    ...who,
+                    condition: { ...condition, productIds: w.productIds },
                     validFrom: w.validFrom,
                     validTo: w.validTo,
                 },

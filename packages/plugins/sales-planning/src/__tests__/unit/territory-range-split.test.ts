@@ -1,13 +1,18 @@
 import { describe, expect, it } from 'vitest';
 
 import { customerFacts, splitSlices, windowsByCustomer } from '../../territory-range-split';
-import type { RangeRow } from '../../territory-range-split';
+import type { RangeRow, SplitBase } from '../../territory-range-split';
 
 const row = (c: string, p: string, from: string, to: string | null): RangeRow => ({
     customerErpId: c,
     productErpId: p,
     validFrom: from,
     validTo: to,
+});
+const base = (manufacturerIds: string[] = []): SplitBase => ({
+    manufacturerIds,
+    productCategoryIds: [],
+    customerGroupIds: [],
 });
 const segment = { from: '2026-12-01', to: '2026-12-31' };
 
@@ -44,9 +49,13 @@ describe('splitSlices and customerFacts', () => {
     const windows = windowsByCustomer([row('c1', 'p1', '2026-01-01', null)], segment, 'UTC');
 
     it('a primary plan reads all lines of the customer minus its range: 1,000,000 splits 800,000 and 200,000', () => {
-        const slices = splitSlices('primary', ['c1'], windows, ['m1']);
+        const slices = splitSlices('primary', ['c1'], windows, base(['m1']));
         expect(slices.map(s => s.slice.sliceId)).toEqual(['a0', 'p0.0']);
-        expect(slices[1].slice.condition).toEqual({ productIds: ['p1'], manufacturerIds: ['m1'] });
+        expect(slices[1].slice.condition).toEqual({
+            productIds: ['p1'],
+            manufacturerIds: ['m1'],
+            productCategoryIds: [],
+        });
         const minor = new Map([
             ['a0', 100_000_000],
             ['p0.0', 20_000_000],
@@ -54,7 +63,7 @@ describe('splitSlices and customerFacts', () => {
         const primary = customerFacts('primary', slices, minor, new Set(['c1']), true);
         const product = customerFacts(
             'product',
-            splitSlices('product', ['c1'], windows, []),
+            splitSlices('product', ['c1'], windows, base()),
             minor,
             new Set(['c1']),
             true,
@@ -65,18 +74,18 @@ describe('splitSlices and customerFacts', () => {
     });
 
     it('a customer the limited answer has no row for gets no figure', () => {
-        const slices = splitSlices('primary', ['c1'], windows, []);
+        const slices = splitSlices('primary', ['c1'], windows, base());
         expect(customerFacts('primary', slices, new Map(), new Set(), false).size).toBe(0);
         expect(customerFacts('primary', slices, new Map(), new Set(), true).get('c1')).toBe(0);
     });
 
     it('a primary plan reads the customer with and without a window over lines on the same basis', () => {
-        const slices = splitSlices('primary', ['c1', 'c2'], windows, ['m1']);
+        const slices = splitSlices('primary', ['c1', 'c2'], windows, base(['m1']));
         const all = slices.filter(s => s.kind === 'all');
         expect(all.map(s => s.customer)).toEqual(['c1', 'c2']);
         expect(all.map(s => s.slice.condition)).toEqual([
-            { manufacturerIds: ['m1'] },
-            { manufacturerIds: ['m1'] },
+            { manufacturerIds: ['m1'], productCategoryIds: [] },
+            { manufacturerIds: ['m1'], productCategoryIds: [] },
         ]);
         expect(slices.filter(s => s.kind === 'part').map(s => s.customer)).toEqual(['c1']);
         const minor = new Map([
@@ -89,8 +98,37 @@ describe('splitSlices and customerFacts', () => {
     });
 
     it('a product plan has slices only for customers with a window', () => {
-        expect(splitSlices('product', ['c1', 'c2'], windows, []).map(s => s.customer)).toEqual([
+        expect(splitSlices('product', ['c1', 'c2'], windows, base()).map(s => s.customer)).toEqual([
             'c1',
         ]);
     });
+});
+
+describe('splitSlices with several filters', () => {
+    const windows = windowsByCustomer([row('c1', 'p1', '2026-01-01', null)], segment, 'UTC');
+    const filtered: SplitBase = {
+        manufacturerIds: ['m1'],
+        productCategoryIds: ['cat1', 'cat2'],
+        customerGroupIds: ['g1'],
+    };
+
+    it.each(['primary', 'product'] as const)(
+        'a %s plan puts brands, categories and groups on every slice, beside the customer',
+        mode => {
+            const slices = splitSlices(mode, ['c1'], windows, filtered);
+            expect(slices.map(s => s.kind)).toEqual(
+                mode === 'primary' ? ['all', 'part'] : ['part'],
+            );
+            for (const { slice, kind } of slices) {
+                expect(slice.customerIds).toEqual(['c1']);
+                expect(slice.customerGroupIds).toEqual(['g1']);
+                expect(slice.condition).toEqual({
+                    manufacturerIds: ['m1'],
+                    productCategoryIds: ['cat1', 'cat2'],
+                    ...(kind === 'part' ? { productIds: ['p1'] } : {}),
+                });
+                expect(slice.negateCondition).toBeUndefined();
+            }
+        },
+    );
 });

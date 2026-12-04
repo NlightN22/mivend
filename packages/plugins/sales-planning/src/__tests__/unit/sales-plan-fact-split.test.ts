@@ -47,10 +47,37 @@ interface Made {
     orders: { query: ReturnType<typeof vi.fn> };
 }
 
+const resolved = (over: object = {}): ReturnType<typeof vi.fn> =>
+    vi.fn(async () => ({
+        state: 'OK',
+        productCategoryIds: [],
+        customerGroupIds: [],
+        empty: false,
+        ...over,
+    }));
+
+// A frozen KPI with a product category set and a customer group set.
+const filteredKpi = {
+    ...kpi,
+    filters: [{ setCode: 'cats' }, { setCode: 'groups' }],
+};
+const sets = {
+    cats: {
+        dimension: 'productGroup',
+        runs: [{ from: '2026-12', to: '2026-12', members: ['11'] }],
+    },
+    groups: {
+        dimension: 'customerGroup',
+        runs: [{ from: '2026-12', to: '2026-12', members: ['22'] }],
+    },
+};
+
 function make(
     ranges: TerritoryRanges | null,
     basis: 'orders' | 'sales' = 'orders',
     query = sliceAnswer(),
+    resolveGroups = resolved(),
+    frozen: { kpi: object; sets: object } = { kpi, sets: {} },
 ): Made {
     const orders = {
         query: vi.fn(async () => ({ state: 'OK', rows: [], limitedToVisibleCustomers: false })),
@@ -59,7 +86,7 @@ function make(
     const source = new KpiFactSourceService(
         orders as never,
         {} as never,
-        { query, visibleScope } as never,
+        { query, visibleScope, resolveGroups } as never,
     );
     const service = new SalesPlanFactService(
         {
@@ -73,7 +100,11 @@ function make(
         } as never,
         {
             visibleLines: async () => ({
-                version: { planId: 1, basis, snapshot: { kpis: { turnover: kpi }, sets: {} } },
+                version: {
+                    planId: 1,
+                    basis,
+                    snapshot: { kpis: { turnover: frozen.kpi }, sets: frozen.sets },
+                },
                 shown,
             }),
         } as never,
@@ -189,5 +220,64 @@ describe('split call budget', () => {
             fact: null,
             unavailableReason: 'fact request too large',
         });
+    });
+});
+
+describe('split fact with category and customer group filters', () => {
+    const filtered = (
+        mode: 'primary' | 'product',
+        resolveGroups: ReturnType<typeof vi.fn>,
+        basis: 'orders' | 'sales' = 'orders',
+    ): Made => make(ranges(mode), basis, sliceAnswer(), resolveGroups, { kpi: filteredKpi, sets });
+    const both = { productCategoryIds: ['cat-erp'], customerGroupIds: ['group-erp'] };
+
+    it.each(['primary', 'product'] as const)(
+        'a %s plan resolves the frozen members and filters every slice',
+        async mode => {
+            const resolveGroups = resolved(both);
+            const s = filtered(mode, resolveGroups);
+            expect((await facts(s)).get('4')?.fact).toBe(mode === 'primary' ? 70_000 : 30_000);
+            expect(resolveGroups.mock.calls[0][1]).toEqual([
+                { kind: 'PRODUCT_CATEGORY', ids: ['11'] },
+                { kind: 'CUSTOMER_GROUP', ids: ['22'] },
+            ]);
+            for (const slice of s.query.mock.calls[0][1].slices) {
+                expect(slice.customerIds).toHaveLength(1);
+                expect(slice.customerGroupIds).toEqual(['group-erp']);
+                expect(slice.condition.productCategoryIds).toEqual(['cat-erp']);
+            }
+        },
+    );
+
+    it.each(['primary', 'product'] as const)(
+        'a %s plan whose group filter resolves to nothing asks nothing and gives no figure',
+        async mode => {
+            const s = filtered(mode, resolved({ customerGroupIds: ['group-erp'], empty: true }));
+            const rows = await facts(s);
+            expect(rows.get('4')?.fact).toBeNull();
+            expect(rows.get('5')?.fact).toBeNull();
+            expect(s.query).not.toHaveBeenCalled();
+            expect(s.orders.query).not.toHaveBeenCalled();
+        },
+    );
+
+    it('a group list over the cap answers too large and asks nothing', async () => {
+        const s = filtered(
+            'primary',
+            vi.fn(async () => ({ state: 'TOO_LARGE' })),
+        );
+        expect((await facts(s)).get('4')).toMatchObject({
+            fact: null,
+            unavailableReason: 'fact request too large',
+        });
+        expect(s.query).not.toHaveBeenCalled();
+    });
+
+    it('the sales basis stays unsupported with these filters', async () => {
+        const s = make(ranges('primary'), 'sales', sliceAnswer(), resolved(both), {
+            kpi: { ...kpi, filters: [{ setCode: 'groups' }] },
+            sets,
+        });
+        expect((await facts(s)).get('4')).toMatchObject({ unavailableReason: 'unsupported split' });
     });
 });

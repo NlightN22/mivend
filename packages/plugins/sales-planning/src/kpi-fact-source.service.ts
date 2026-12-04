@@ -87,7 +87,18 @@ export class KpiFactSourceService {
         windows: ReadonlyMap<string, RangeWindow[]>,
         read: SplitRead,
     ): Promise<FactTable | null> {
-        const split = splitSlices(mode, customers, windows, filters.manufacturerIds);
+        const groups = await this.slices.resolveGroups(ctx, filters.groupFilters);
+        if (groups.state !== 'OK') {
+            read.budget.exceeded = true;
+            return null;
+        }
+        // A group filter that resolves to nothing gives no figure, as in the plain fact; never an unfiltered read.
+        if (groups.empty) return { values: new Map(), complete: false, currency: null };
+        const split = splitSlices(mode, customers, windows, {
+            manufacturerIds: filters.manufacturerIds,
+            productCategoryIds: groups.productCategoryIds,
+            customerGroupIds: groups.customerGroupIds,
+        });
         if (split.length === 0) return { values: new Map(), complete: true, currency: null };
         read.scope ??= this.slices.visibleScope(ctx);
         const result = await this.slices.query(ctx, {

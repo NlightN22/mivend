@@ -165,8 +165,6 @@ export class SalesPlanFactService {
               })
             : null;
         if (split && version.basis !== 'orders') return none('unsupported split');
-        if (split && plans.some(p => p.filters.groupFilters.length > 0))
-            return none('unsupported filter');
         const currencies = new Set<string>();
         const table = async (by: 'manager' | 'customer'): Promise<FactTable | null> => {
             const tables = await mapLimit(

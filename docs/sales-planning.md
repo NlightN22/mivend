@@ -244,8 +244,10 @@ share a slice with other customers, and customers with identical ranges are not 
 - **Limits of one fact read.** All slice calls of one `salesPlanFact` read (all KPIs, months and levels) share one counter
   of 25 calls; past it every figure answers `fact request too large`, never a part. The viewer's visible customers are read
   once per fact read.
-- The KPI's brand and organization filters go into every slice; a KPI with a product category or customer group filter
-  answers `unsupported filter` for a split plan.
+- The KPI's brand, product category, customer group and organization filters go into every slice (brands and categories
+  in the product condition together with the range products, customer groups beside the customer id; the service expands
+  category and group subtrees, as in the plain fact). A category or group filter whose members resolve to nothing gives
+  no figure, never an unfiltered one; more than 1000 groups answers `fact request too large`.
 - Basis `sales` (returns netted) is not in the slices call: a split territory plan on that basis answers
   `unsupported split`, never a number that double counts.
 - A viewer limited to some customers gets no figure for a customer the analytics scope hides (never zero).
