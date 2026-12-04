@@ -191,6 +191,14 @@ export default {
         loadFailedMessage: 'The plan is shown without it. Try again later.',
         computedAt: 'Fact computed at {time}',
     },
+    composition: {
+        refresh: 'Refresh composition',
+        changed:
+            'The territory composition changed since this draft was composed. The plan owner refreshes the composition, then it can be submitted.',
+        locked: 'A part was already submitted, so the composition can no longer be refreshed. Revise the plan instead.',
+        outside:
+            'This customer is not part of the composition of the territory plan. Refresh the composition if the customer joined the territory.',
+    },
     rangeChanges: {
         title: 'Product range changes to take into account',
         intro: 'Products of some customers of this territory moved to a product territory. Tick each change once the plan takes it into account; the plan cannot be sent until all are ticked.',

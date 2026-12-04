@@ -6,6 +6,7 @@ import { fetchVersionKpis, type VersionKpi } from '../api/salesPlanKpis';
 import {
     cancelSalesPlanDraft,
     fetchSalesPlanCard,
+    refreshSalesPlanComposition,
     reviseSalesPlan,
     submitSalesPlanVersion,
     type SalesPlanCard,
@@ -29,6 +30,7 @@ export interface SalesPlanCardState {
     revise: (justification: string) => Promise<void>;
     submit: (acknowledgedRangeChanges?: string[]) => Promise<void>;
     withdraw: () => Promise<void>;
+    refreshComposition: () => Promise<void>;
 }
 
 // The opened revision and metric live in the URL, so a link shows the same table.
@@ -142,5 +144,6 @@ export function useSalesPlanCard(planId: Ref<string>): SalesPlanCardState {
         submit: (acknowledged = []) =>
             act(() => submitSalesPlanVersion(version.value?.id ?? '', acknowledged)),
         withdraw: () => act(() => cancelSalesPlanDraft(version.value?.id ?? '')),
+        refreshComposition: () => act(() => refreshSalesPlanComposition(version.value?.id ?? '')),
     };
 }

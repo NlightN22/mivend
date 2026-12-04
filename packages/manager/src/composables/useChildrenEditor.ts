@@ -1,4 +1,5 @@
 import { computed, ref, type ComputedRef, type Ref } from 'vue';
+import { AdminApiError } from '../api/client';
 import { useDebouncedSearch } from './useDebouncedSearch';
 import { changeLinesUnder, searchSubjects, type SubjectOption } from '../api/salesPlanChildren';
 import { fetchSalesPlanLines, SALES_PLAN_LINES_PAGE, type SalesPlanLine } from '../api/salesPlans';
@@ -19,6 +20,8 @@ export interface ChildrenEditor {
     hasMore: Ref<boolean>;
     saving: Ref<boolean>;
     saveFailed: Ref<boolean>;
+    // The refused customer is not part of the frozen composition of the territory plan.
+    outsideComposition: Ref<boolean>;
     dirty: ComputedRef<boolean>;
     term: Ref<string>;
     matches: Ref<SubjectOption[]>;
@@ -50,6 +53,7 @@ export function useChildrenEditor(
     const hasMore = ref(false);
     const saving = ref(false);
     const saveFailed = ref(false);
+    const outsideComposition = ref(false);
     const {
         term,
         results: matches,
@@ -146,6 +150,7 @@ export function useChildrenEditor(
     async function save(): Promise<boolean> {
         saving.value = true;
         saveFailed.value = false;
+        outsideComposition.value = false;
         const upserts = [
             ...stored.value
                 .filter(line => edited.value.has(line.id) && !removed.value.has(line.id))
@@ -171,7 +176,9 @@ export function useChildrenEditor(
             return true;
         } catch (e) {
             console.warn('[sales-plans] could not save the lines:', e);
-            saveFailed.value = true;
+            outsideComposition.value =
+                e instanceof AdminApiError && e.code === 'CUSTOMER_OUTSIDE_COMPOSITION';
+            saveFailed.value = !outsideComposition.value;
             return false;
         } finally {
             saving.value = false;
@@ -185,6 +192,7 @@ export function useChildrenEditor(
         hasMore,
         saving,
         saveFailed,
+        outsideComposition,
         dirty,
         term,
         matches,

@@ -42,6 +42,13 @@ const rangeChanges = useSalesPlanRangeChanges(
     () => state.version.value?.id ?? null,
     () => canWrite.value,
 );
+// A refresh keeps the version id, so the tables below are remounted to read the new lines.
+const composed = ref(0);
+async function refreshComposition(): Promise<void> {
+    await state.refreshComposition();
+    composed.value += 1;
+    rangeChanges.reload();
+}
 async function applySuggestion(lineId: string, minor: number): Promise<void> {
     await editing.setAmount(lineId, minor);
     rangeChanges.reload();
@@ -88,6 +95,7 @@ const part = computed(() => {
             :submit-blocked="!rangeChanges.allTicked.value"
             @submit="state.submit(rangeChanges.ticked.value)"
             @withdraw="state.withdraw"
+            @refresh="refreshComposition"
         />
 
         <SalesPlanRangeChanges
@@ -117,6 +125,7 @@ const part = computed(() => {
             }}</MvNotice>
             <SalesPlanLineTree
                 v-if="state.version.value && state.metric.value"
+                :key="composed"
                 ref="tree"
                 :version-id="state.version.value.id"
                 :metric="state.metric.value"
@@ -131,6 +140,7 @@ const part = computed(() => {
 
         <SalesPlanFactPanel
             v-if="state.version.value && activeMetric"
+            :key="composed"
             :version-id="state.version.value.id"
             :metric="activeMetric"
             :lines="topLines"

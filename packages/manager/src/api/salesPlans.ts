@@ -3,6 +3,7 @@ import { adminApi } from './client';
 import {
     CancelSalesPlanDraftDocument,
     ProposeSalesPlanLinesDocument,
+    RefreshSalesPlanCompositionDocument,
     ReviseSalesPlanDocument,
     SalesPlanCardDocument,
     SalesPlanFactDocument,
@@ -129,6 +130,10 @@ export async function submitSalesPlanVersion(
 ): Promise<SalesPlanVersion> {
     return (await adminApi(SubmitSalesPlanVersionDocument, { versionId, acknowledgedRangeChanges }))
         .submitSalesPlanVersion;
+}
+
+export async function refreshSalesPlanComposition(versionId: string): Promise<void> {
+    await adminApi(RefreshSalesPlanCompositionDocument, { versionId });
 }
 
 export interface SalesPlanRangeChange {

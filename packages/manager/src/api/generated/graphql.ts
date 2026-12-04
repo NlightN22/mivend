@@ -5303,6 +5303,8 @@ export type Mutation = {
     recordWitnessedPayment: Scalars['Boolean']['output'];
     /** Raise the manual unit price of a placed order line toward its price without a discount. Never deepens a discount. */
     reduceOrderLineDiscount: Scalars['Boolean']['output'];
+    /** Retakes the composition of a territory plan draft on max(period start, today); refused once a part exists. */
+    refreshSalesPlanComposition: SalesPlanVersion;
     refundOrder: RefundOrderResult;
     reindex: Job;
     rejectTradingPointChange: TradingPointChange;
@@ -6301,6 +6303,10 @@ export type MutationReduceOrderLineDiscountArgs = {
     orderId: Scalars['ID']['input'];
     orderLineId: Scalars['ID']['input'];
     targetUnitPrice: Scalars['Int']['input'];
+};
+
+export type MutationRefreshSalesPlanCompositionArgs = {
+    versionId: Scalars['ID']['input'];
 };
 
 export type MutationRefundOrderArgs = {
@@ -18161,6 +18167,25 @@ export type ReviseSalesPlanMutation = {
     };
 };
 
+export type RefreshSalesPlanCompositionMutationVariables = Exact<{
+    versionId: Scalars['ID']['input'];
+}>;
+
+export type RefreshSalesPlanCompositionMutation = {
+    refreshSalesPlanComposition: {
+        id: string;
+        planId: string;
+        versionNumber: number;
+        number: string;
+        status: SalesPlanVersionStatus;
+        basis: SalesPlanBasis;
+        justification: string | null;
+        submittedAt: any | null;
+        decidedAt: any | null;
+        createdAt: any;
+    };
+};
+
 export type SubmitSalesPlanVersionMutationVariables = Exact<{
     versionId: Scalars['ID']['input'];
     acknowledgedRangeChanges?: InputMaybe<Array<Scalars['ID']['input']> | Scalars['ID']['input']>;
@@ -24972,6 +24997,27 @@ export const ReviseSalesPlanDocument = new TypedDocumentString(`
   decidedAt
   createdAt
 }`) as unknown as TypedDocumentString<ReviseSalesPlanMutation, ReviseSalesPlanMutationVariables>;
+export const RefreshSalesPlanCompositionDocument = new TypedDocumentString(`
+    mutation RefreshSalesPlanComposition($versionId: ID!) {
+  refreshSalesPlanComposition(versionId: $versionId) {
+    ...SalesPlanVersionFields
+  }
+}
+    fragment SalesPlanVersionFields on SalesPlanVersion {
+  id
+  planId
+  versionNumber
+  number
+  status
+  basis
+  justification
+  submittedAt
+  decidedAt
+  createdAt
+}`) as unknown as TypedDocumentString<
+    RefreshSalesPlanCompositionMutation,
+    RefreshSalesPlanCompositionMutationVariables
+>;
 export const SubmitSalesPlanVersionDocument = new TypedDocumentString(`
     mutation SubmitSalesPlanVersion($versionId: ID!, $acknowledgedRangeChanges: [ID!]) {
   submitSalesPlanVersion(

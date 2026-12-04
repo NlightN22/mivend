@@ -105,6 +105,9 @@ async function save(): Promise<void> {
             <MvNotice v-if="editor.saveFailed.value" variant="warning">{{
                 t('salesPlans.editor.saveFailed')
             }}</MvNotice>
+            <MvNotice v-if="editor.outsideComposition.value" variant="warning">{{
+                t('salesPlans.composition.outside')
+            }}</MvNotice>
             <MvButton
                 v-if="editor.hasMore.value"
                 variant="ghost"

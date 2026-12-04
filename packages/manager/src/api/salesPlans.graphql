@@ -148,6 +148,12 @@ mutation ReviseSalesPlan($planId: ID!, $justification: String) {
     }
 }
 
+mutation RefreshSalesPlanComposition($versionId: ID!) {
+    refreshSalesPlanComposition(versionId: $versionId) {
+        ...SalesPlanVersionFields
+    }
+}
+
 mutation SubmitSalesPlanVersion($versionId: ID!, $acknowledgedRangeChanges: [ID!]) {
     submitSalesPlanVersion(
         versionId: $versionId

@@ -34,6 +34,7 @@ const emit = defineEmits<{
     revise: [justification: string];
     submit: [];
     withdraw: [];
+    refresh: [];
 }>();
 
 const { t } = useI18n();
@@ -51,6 +52,16 @@ const canRevise = computed(
 );
 // Only changing an approved version needs a reason; the others carry the earlier one over.
 const needsJustification = computed(() => status.value === 'approved');
+
+const ACTION_ERRORS: Record<string, string> = {
+    TOO_MANY_RANGE_CHANGES: 'salesPlans.rangeChanges.tooMany',
+    RANGE_CHANGES_NOT_ACKNOWLEDGED: 'salesPlans.rangeChanges.notAcknowledged',
+    COMPOSITION_CHANGED: 'salesPlans.composition.changed',
+    COMPOSITION_LOCKED: 'salesPlans.composition.locked',
+};
+const actionErrorKey = computed(
+    () => ACTION_ERRORS[props.actionErrorCode ?? ''] ?? 'salesPlans.card.actionFailed',
+);
 
 const reviseOpen = ref(false);
 const justification = ref('');
@@ -96,6 +107,13 @@ function confirmRevise(): void {
                     >{{ t('salesPlans.card.withdraw') }}</MvButton
                 >
                 <MvButton
+                    v-if="isDraft && mayEdit && plan.territoryId"
+                    variant="secondary"
+                    :disabled="busy"
+                    @click="emit('refresh')"
+                    >{{ t('salesPlans.composition.refresh') }}</MvButton
+                >
+                <MvButton
                     v-if="isDraft && maySubmit"
                     :loading="busy"
                     :disabled="submitBlocked"
@@ -119,13 +137,7 @@ function confirmRevise(): void {
         <MvNotice v-if="status === 'submitted'" variant="info">{{
             t('salesPlans.card.submittedNote')
         }}</MvNotice>
-        <MvNotice v-if="actionError" variant="warning">{{
-            actionErrorCode === 'TOO_MANY_RANGE_CHANGES'
-                ? t('salesPlans.rangeChanges.tooMany')
-                : actionErrorCode === 'RANGE_CHANGES_NOT_ACKNOWLEDGED'
-                  ? t('salesPlans.rangeChanges.notAcknowledged')
-                  : t('salesPlans.card.actionFailed')
-        }}</MvNotice>
+        <MvNotice v-if="actionError" variant="warning">{{ t(actionErrorKey) }}</MvNotice>
     </header>
 
     <MvModal
