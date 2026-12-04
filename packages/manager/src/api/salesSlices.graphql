@@ -36,12 +36,9 @@ query SalesSliceSetOptions {
     }
 }
 
-# bounded: a code search, the exact code is picked on the client from at most 50 hits
 query SalesSliceSetCard($code: String!) {
-    salesSliceSets(options: { take: 50, search: $code }) {
-        items {
-            ...SalesSliceSetFields
-        }
+    salesSliceSet(code: $code) {
+        ...SalesSliceSetFields
     }
 }
 

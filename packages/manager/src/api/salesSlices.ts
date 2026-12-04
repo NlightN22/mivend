@@ -1,4 +1,4 @@
-import { adminApi } from './client';
+import { AdminApiError, adminApi } from './client';
 import {
     AddSalesSliceMembersDocument,
     CreateSalesSliceSetDocument,
@@ -62,10 +62,13 @@ export async function fetchSliceSetOptions(): Promise<SliceSetOption[]> {
     return (await adminApi(SalesSliceSetOptionsDocument, {})).salesSliceSets.items;
 }
 
-// There is no by-code query, so the exact code is picked from a code search.
 export async function fetchSliceSetByCode(code: string): Promise<SliceSet | null> {
-    const data = await adminApi(SalesSliceSetCardDocument, { code });
-    return data.salesSliceSets.items.find(item => item.code === code) ?? null;
+    try {
+        return (await adminApi(SalesSliceSetCardDocument, { code })).salesSliceSet;
+    } catch (e) {
+        if (e instanceof AdminApiError && e.code === 'ENTITY_NOT_FOUND') return null;
+        throw e;
+    }
 }
 
 export interface SliceMembersQuery {

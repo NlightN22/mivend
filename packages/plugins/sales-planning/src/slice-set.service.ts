@@ -79,6 +79,24 @@ export class SliceSetService {
         };
     }
 
+    async read(
+        ctx: RequestContext,
+        key: { id?: string | number | null; code?: string | null },
+    ): Promise<SliceSetDto> {
+        const byId = key.id !== undefined && key.id !== null;
+        const byCode = key.code !== undefined && key.code !== null;
+        if (byId === byCode) throw new UserInputError('Pass exactly one of id or code');
+        const id = Number(key.id);
+        const where = byCode ? { code: key.code as string } : { id };
+        const set =
+            byId && !Number.isInteger(id)
+                ? null
+                : await this.connection.getRepository(ctx, SalesSliceSet).findOneBy(where);
+        if (!set) throw new EntityNotFoundError('SalesSliceSet', String(key.code ?? key.id));
+        const counts = await this.activeCounts(ctx, [set.id as number]);
+        return this.toDto(set, counts.get(set.id as number) ?? 0);
+    }
+
     async create(
         ctx: RequestContext,
         input: { code?: string | null; name: string; dimension: SliceDimension },

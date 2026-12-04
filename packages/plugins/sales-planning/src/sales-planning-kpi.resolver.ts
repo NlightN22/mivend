@@ -68,6 +68,15 @@ export class SalesPlanningKpiResolver {
 
     @Query()
     @Allow(READ)
+    salesSliceSet(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { id?: ID; code?: string },
+    ): Promise<SliceSetDto> {
+        return this.sets.read(ctx, args);
+    }
+
+    @Query()
+    @Allow(READ)
     salesSliceSetMembers(
         @Ctx() ctx: RequestContext,
         @Args()

@@ -10023,6 +10023,8 @@ export type Query = {
     salesPlanVersions: Array<SalesPlanVersion>;
     /** Plans visible to the caller (own lines for a manager, the department subtree for a head, all for a director). */
     salesPlans: SalesPlanList;
+    /** One set by exactly one of id or code; an unknown one is a not-found error. */
+    salesSliceSet: SalesSliceSet;
     salesSliceSetMembers: SalesSliceMemberPage;
     salesSliceSets: SalesSliceSetPage;
     /** Picker for the members of a set: names from the real masters, at most 20. */
@@ -10918,6 +10920,11 @@ export type QuerySalesPlanVersionsArgs = {
 
 export type QuerySalesPlansArgs = {
     options?: InputMaybe<SalesPlanListOptions>;
+};
+
+export type QuerySalesSliceSetArgs = {
+    code?: InputMaybe<Scalars['String']['input']>;
+    id?: InputMaybe<Scalars['ID']['input']>;
 };
 
 export type QuerySalesSliceSetMembersArgs = {
@@ -18317,15 +18324,13 @@ export type SalesSliceSetCardQueryVariables = Exact<{
 }>;
 
 export type SalesSliceSetCardQuery = {
-    salesSliceSets: {
-        items: Array<{
-            id: string;
-            code: string;
-            name: string;
-            dimension: SalesSliceDimension;
-            activeMemberCount: number;
-            createdAt: any;
-        }>;
+    salesSliceSet: {
+        id: string;
+        code: string;
+        name: string;
+        dimension: SalesSliceDimension;
+        activeMemberCount: number;
+        createdAt: any;
     };
 };
 
@@ -25134,10 +25139,8 @@ export const SalesSliceSetOptionsDocument = new TypedDocumentString(`
 >;
 export const SalesSliceSetCardDocument = new TypedDocumentString(`
     query SalesSliceSetCard($code: String!) {
-  salesSliceSets(options: {take: 50, search: $code}) {
-    items {
-      ...SalesSliceSetFields
-    }
+  salesSliceSet(code: $code) {
+    ...SalesSliceSetFields
   }
 }
     fragment SalesSliceSetFields on SalesSliceSet {

@@ -12,6 +12,7 @@ const gate = (method: keyof SalesPlanningKpiResolver): unknown =>
 describe('KPI and slice set permissions', () => {
     it('lets a plan reader read the slice set list and its members, nothing more', () => {
         expect(gate('salesSliceSets')).toEqual(READ);
+        expect(gate('salesSliceSet')).toEqual(READ);
         expect(gate('salesSliceSetMembers')).toEqual(READ);
     });
 

@@ -141,6 +141,8 @@ export const kpisSdl = `
         "The KPIs a version froze, with the size of their sets."
         salesPlanVersionKpis(versionId: ID!): [SalesPlanVersionKpi!]!
         salesSliceSets(options: SalesSliceSetListOptions): SalesSliceSetPage!
+        "One set by exactly one of id or code; an unknown one is a not-found error."
+        salesSliceSet(id: ID, code: String): SalesSliceSet!
         salesSliceSetMembers(setId: ID!, options: SalesSliceMemberListOptions): SalesSliceMemberPage!
         "Picker for the members of a set: names from the real masters, at most 20."
         salesSliceSubjectOptions(
