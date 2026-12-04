@@ -363,30 +363,26 @@ already watching plugins.
 
 ## Reaching a contour from outside this box
 
-Every contour's server/worker/storefront/manager bind to `0.0.0.0` (or `localhost`, for the
-Postgres/RabbitMQ it shares — see "Database isolation" above), but the only thing actually
-reachable from outside this box is **nginx** (`/etc/nginx/sites-enabled/mivend.conf`, TLS on
-`devhost.example.com`) plus `ufw` allowing exactly the ports nginx listens on — see this box's
-`publish-service` skill (the shared box-level one) for the
-port-per-service-behind-nginx convention this follows. Internal ports are never reachable
-directly from outside (no `ufw allow` for them).
+Nothing of a development contour is published (AGENTS.md, "Development hosts are closed"; procedure:
+`.claude/skills/dev-host-exposure/SKILL.md`). Every contour binds `127.0.0.1`; reach it through an SSH tunnel, e.g.
+`ssh -N -L 5174:127.0.0.1:5174 -L 3000:127.0.0.1:3000 user@dev-host`.
 
-| Service          | Contour             | Internal (`localhost`) | External (`https://devhost.example.com:<port>`) |
-| ---------------- | ------------------- | ---------------------- | ------------------------------------------------ |
-| API (Admin+Shop) | local               | `3000`                 | `8003`                                           |
-| Storefront       | local               | `5173`                 | `8004`                                           |
-| Manager          | local               | `5174`                 | `8005`                                           |
-| Dashboard        | local               | `5175`                 | `8006`                                           |
-| API (Admin+Shop) | staging-integration | `3010`                 | `8013`                                           |
-| Storefront       | staging-integration | `5183`                 | `8014`                                           |
-| Manager          | staging-integration | `5184`                 | `8015`                                           |
-| Dashboard        | staging-integration | `5185`                 | `8016`                                           |
-| API (Admin+Shop) | e2e (during a run)  | `3020`                 | not published                                    |
-| Storefront       | e2e (during a run)  | `5193`                 | not published                                    |
-| Manager          | e2e (during a run)  | `5194`                 | not published                                    |
-| Storefront       | **prod preview**    | `18024`                | `8024`                                           |
-| Manager          | **prod preview**    | `18025`                | `8025`                                           |
-| Dashboard        | **prod preview**    | `18026`                | `8026`                                           |
+| Service          | Contour             | Port on `127.0.0.1` |
+| ---------------- | ------------------- | ------------------- |
+| API (Admin+Shop) | local               | `3000`              |
+| Storefront       | local               | `5173`              |
+| Manager          | local               | `5174`              |
+| Dashboard        | local               | `5175`              |
+| API (Admin+Shop) | staging-integration | `3010`              |
+| Storefront       | staging-integration | `5183`              |
+| Manager          | staging-integration | `5184`              |
+| Dashboard        | staging-integration | `5185`              |
+| API (Admin+Shop) | e2e (during a run)  | `3020`              |
+| Storefront       | e2e (during a run)  | `5193`              |
+| Manager          | e2e (during a run)  | `5194`              |
+| Storefront       | prod preview        | `18024`             |
+| Manager          | prod preview        | `18025`             |
+| Dashboard        | prod preview        | `18026`             |
 
 ### Production preview (issue #115)
 
@@ -407,10 +403,9 @@ this has to be a port nothing else already owns. `18024`/`18025`/`18026` were pi
 free ports at the time; they carry no other meaning and aren't part of the local/staging-
 integration internal-port sequence.
 
-Published externally the same way as the other contours (`/etc/nginx/sites-enabled/mivend.conf`
-proxies `8024`/`8025`/`8026` → `127.0.0.1:18024`/`18025`/`18026`, `ufw allow`ed) — unlike those,
-these three ports are **not tied to a `make dev`/`make dev-staging-integration` process**, so they
-stay up independently and only go down via `make preview-down` (or a manual `docker rm -f`).
+The preview is reached by SSH tunnel like every contour. Its containers are not tied to a dev process, so they stay up
+until `make preview-down`. They use the host network: check with `ss -ltn` that nothing listens beyond loopback, the
+firewall is what keeps them closed.
 
 **Real gotcha hit setting this up**: `API_TARGET=http://localhost:3010` hangs inside the
 container — nginx resolves `localhost` via IPv6 first and the backend doesn't answer on `::1`.
@@ -453,13 +448,7 @@ own `metricSummary` query: without it, the Dashboard's Insights page has no serv
 `dashboardMetricSummary` GraphQL field to query and its order-metrics chart silently renders
 empty (no error surfaced beyond a 400 in the browser console).
 
-Step of 10 between contours is deliberate — the next real contour after staging-integration (or a
-branch instance that ever needs its own external access, which it doesn't today per
-`docs/architecture.md`'s "Storefront hosting: Central-only, not per-branch") would normally take
-the next free decade (`8023`-`8026`), but `8024`/`8025`/`8026` are already spoken for by the
-production-preview ports above (not a real contour, see "Production preview" below) — the next
-real contour should use `8033`-`8036` instead, or reclaim `8023`/`8027`-`8029` if the preview
-setup is ever retired.
+Step of 10 between contours is deliberate; the next contour takes the next free decade.
 
 `packages/storefront/vite.config.ts`/`packages/manager/vite.config.ts` read `VITE_API_TARGET`
 (and `VITE_PORT`) as plain env vars rather than hardcoding `localhost:3000` — the root
@@ -468,11 +457,6 @@ set them explicitly. `--mode staging-integration` is passed on the Vite CLI pure
 is identifiable by `infrastructure/scripts/dev-kill-staging-integration.sh` (and excluded by
 `dev-kill.sh`'s local-only kill) — Vite's own `.env.<mode>` file loading isn't used, since
 `.env.*` is repo-wide gitignored and there's no secret here worth fighting that for.
-
-Adding the nginx `server{}` blocks + `ufw allow` rules for a new contour is a one-off manual step
-on this box (not part of this repo) — follow `publish-service`'s steps exactly, including its
-"verify from outside this box" step (a `curl` from this box to its own public domain silently
-loops back via `lo` and proves nothing).
 
 ## Open follow-up
 

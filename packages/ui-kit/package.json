@@ -7,7 +7,7 @@
     "main": "./src/index.ts",
     "scripts": {
         "storybook": "storybook dev -p 6006",
-        "storybook:host": "storybook dev -p 6006 --host 0.0.0.0",
+        "storybook:host": "storybook dev -p 6006 --host 127.0.0.1",
         "build-storybook": "storybook build",
         "type-check": "vue-tsc --noEmit"
     },

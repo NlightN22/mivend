@@ -34,7 +34,6 @@ export default defineConfig(() => {
         server: {
             port: parseInt(process.env.VITE_PORT ?? '5173'),
             host: '127.0.0.1',
-            allowedHosts: true,
             proxy: {
                 '/shop-api': {
                     target: apiTarget,

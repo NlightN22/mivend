@@ -88,14 +88,15 @@ services:
         volumes:
             - ../../:/app
         ports:
-            - '3000:3000'
-            - '3002:3002'
+            - '127.0.0.1:3000:3000'
+            - '127.0.0.1:3002:3002'
         environment:
             INSTANCE_TYPE: central
             INSTANCE_ID: central
             PORT: '3000'
             ADMIN_UI_PORT: '3002'
             NODE_ENV: development
+            API_HOSTNAME: 0.0.0.0
             DB_HOST: postgres-central
             DB_PORT: '5432'
             DB_USERNAME: postgres
@@ -116,7 +117,7 @@ services:
     storybook:
         image: nginx:alpine
         ports:
-            - '6006:80'
+            - '127.0.0.1:6006:80'
         volumes:
             - ../../packages/ui-kit/storybook-static:/usr/share/nginx/html:ro
         profiles:

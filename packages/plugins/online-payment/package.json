@@ -21,6 +21,6 @@
         "@nestjs/common": "^11.0.0",
         "@vendure/core": "^3.7.3",
         "typescript": "^5.4.0",
-        "vitest": "^1.0.0"
+        "vitest": "^4.1.9"
     }
 }

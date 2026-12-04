@@ -54,9 +54,8 @@ side by side without colliding. Full design, rationale, and setup steps:
 | staging-integration | `make dev-staging-integration` | `apps/server/.env.central.staging-integration` | `mivend_central_staging_integration`     | `3010`   | `5183`     | `5184`  |
 
 (Branch has no storefront/manager by design — both are central-only, see
-`docs/architecture.md`'s "Storefront hosting: Central-only, not per-branch".) External access
-from outside this box (nginx + ufw port mapping per contour) is documented in
-`docs/environments.md`'s "Reaching a contour from outside this box".
+`docs/architecture.md`'s "Storefront hosting: Central-only, not per-branch".) Nothing is published
+from a development host; access is by SSH tunnel (`docs/environments.md`, "Reaching a contour from outside this box").
 
 ## Building
 

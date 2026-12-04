@@ -7,7 +7,7 @@
     "scripts": {
         "dev": "vite",
         "storybook": "storybook dev -p 6018",
-        "storybook:host": "storybook dev -p 6018 --host 0.0.0.0",
+        "storybook:host": "storybook dev -p 6018 --host 127.0.0.1",
         "build-storybook": "storybook build",
         "build": "vue-tsc && vite build",
         "preview": "vite preview",

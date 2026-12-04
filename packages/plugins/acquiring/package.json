@@ -35,6 +35,6 @@
         "graphql": "^16.0.0",
         "typeorm": "^0.3.0",
         "typescript": "^5.4.0",
-        "vitest": "^1.0.0"
+        "vitest": "^4.1.9"
     }
 }
