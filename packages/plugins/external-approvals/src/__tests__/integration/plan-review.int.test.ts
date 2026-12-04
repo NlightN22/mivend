@@ -260,6 +260,23 @@ describe('plan review task: open, send, close on submit', () => {
         expect((await rows())[0]).toMatchObject({ status: 'closed', closedOutcome: 'auto-closed' });
     });
 
+    it('leaves a row the sender claimed between the planner read and its local close', async () => {
+        await planner.planAll();
+        pending = [];
+        const sender = dataSource.createQueryRunner();
+        await sender.connect();
+        await sender.startTransaction();
+        // The claim is uncommitted: the planner still reads 'queued' and its close waits on the row lock.
+        await sender.query(`UPDATE external_plan_review_task SET "sendStatus" = 'sent'`);
+        const planning = planner.planAll();
+        await new Promise(resolve => setTimeout(resolve, 500));
+        await sender.commitTransaction();
+        await sender.release();
+        await planning;
+        expect((await rows())[0]).toMatchObject({ status: 'open', sendStatus: 'sent' });
+        expect((await rows())[0].pendingBody).not.toBeNull();
+    });
+
     it('two concurrent planning passes create one task', async () => {
         await Promise.all([planner.planAll(), planner.planAll()]);
         expect(await rows()).toHaveLength(1);
