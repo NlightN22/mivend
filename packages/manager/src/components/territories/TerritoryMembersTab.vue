@@ -143,7 +143,6 @@ watch(
         :territory-id="territoryId"
         @close="filling = false"
         @filled="
-            filling = false;
             state.reload();
             emit('changed');
         "

@@ -160,11 +160,32 @@ describe('territory fill by filters', () => {
         expect(await countIn(target)).toBe(0);
     });
 
-    it('refuses an expected count over the ceiling before querying', async () => {
-        await f.counterparty(true);
-        await expect(f.fill.confirm(f.ctx, b2bA, {}, FILL_CEILING + 1)).rejects.toThrow(/at most/);
+    it('fills a set over the ceiling in repeated confirms, lowest ids first', async () => {
+        const rest = 3;
+        const total = FILL_CEILING + rest;
+        await seedCounterparties(total);
+        const start = '2099-01-01';
+        const preview = (day?: string): ReturnType<typeof f.fill.preview> =>
+            f.fill.preview(f.ctx, b2bA, {}, { take: 0 }, day);
+
+        await expect(f.fill.confirm(f.ctx, b2bA, {}, FILL_CEILING, start)).rejects.toThrow(
+            /preview again/,
+        );
         expect(await countIn(b2bA)).toBe(0);
-    });
+
+        expect(await f.fill.confirm(f.ctx, b2bA, {}, total, start)).toBe(FILL_CEILING);
+        const [{ last }] = await f.dataSource.query(
+            'SELECT max("counterpartyId")::int AS last FROM territory_member',
+        );
+        expect(last).toBe(FILL_CEILING);
+        // Members that start later are taken for the start day and for any earlier one.
+        expect((await preview(start)).addableCount).toBe(rest);
+        expect((await preview()).addableCount).toBe(rest);
+
+        expect(await f.fill.confirm(f.ctx, b2bA, {}, rest, start)).toBe(rest);
+        expect((await preview(start)).addableCount).toBe(0);
+        expect(await countIn(b2bA)).toBe(total);
+    }, 120_000);
 
     it('lets one of two concurrent fills win and the other fail', async () => {
         await f.counterparty(true);

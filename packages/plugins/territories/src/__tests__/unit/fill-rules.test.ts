@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { assertFillMatchesPreview, assertFillSize, FILL_CEILING } from '../../fill-rules';
+import { assertFillMatchesPreview, assertFillNotEmpty } from '../../fill-rules';
 import { TERRITORY_ERROR_CODES } from '../../territory-errors';
 
 const codeOf = (run: () => void): unknown => {
@@ -23,11 +23,8 @@ describe('fill rules', () => {
         );
     });
 
-    it('accepts up to the ceiling and refuses an empty fill and one over it', () => {
-        expect(codeOf(() => assertFillSize(FILL_CEILING))).toBeNull();
-        expect(codeOf(() => assertFillSize(0))).toBe(TERRITORY_ERROR_CODES.fillNothing);
-        expect(codeOf(() => assertFillSize(FILL_CEILING + 1))).toBe(
-            TERRITORY_ERROR_CODES.fillOverCeiling,
-        );
+    it('refuses an empty fill only: a set of any size may be confirmed', () => {
+        expect(codeOf(() => assertFillNotEmpty(0))).toBe(TERRITORY_ERROR_CODES.fillNothing);
+        expect(codeOf(() => assertFillNotEmpty(1_000_000))).toBeNull();
     });
 });

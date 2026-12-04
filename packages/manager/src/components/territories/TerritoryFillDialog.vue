@@ -26,7 +26,10 @@ const columns = computed(() =>
 watch([fill.conditions, fill.search], fill.reset);
 
 async function confirm(): Promise<void> {
-    if (await fill.confirm()) emit('filled');
+    const outcome = await fill.confirm();
+    if (outcome === 'failed') return;
+    emit('filled');
+    if (outcome === 'done') emit('close');
 }
 </script>
 
@@ -52,6 +55,10 @@ async function confirm(): Promise<void> {
             </div>
             <MvNotice v-if="fill.failed.value?.at === 'preview'" variant="warning">{{
                 t(fill.failed.value.key)
+            }}</MvNotice>
+
+            <MvNotice v-if="fill.added.value !== null" variant="success">{{
+                t('territories.fill.added', { n: fill.added.value })
             }}</MvNotice>
 
             <template v-if="fill.preview.value">
@@ -89,24 +96,25 @@ async function confirm(): Promise<void> {
                 >
                     <MvDateField v-model="fill.validFrom.value" />
                 </MvFormField>
-                <MvNotice v-if="fill.overCeiling.value" variant="warning">{{
-                    t('territories.fill.overCeiling', { max: fill.preview.value.fillCeiling })
+                <MvNotice v-if="fill.remaining.value > 0" variant="info">{{
+                    t('territories.fill.partial', {
+                        max: fill.preview.value.fillCeiling,
+                        rest: fill.remaining.value,
+                    })
                 }}</MvNotice>
                 <MvNotice v-if="fill.failed.value?.at === 'confirm'" variant="warning">{{
                     t(fill.failed.value.key)
                 }}</MvNotice>
                 <div class="territory-fill__actions">
                     <MvButton variant="secondary" native-type="button" @click="emit('close')">{{
-                        t('common.cancel')
+                        t(fill.added.value === null ? 'common.cancel' : 'territories.closeDialog')
                     }}</MvButton>
                     <MvButton
                         native-type="button"
                         :loading="fill.saving.value"
-                        :disabled="fill.preview.value.addableCount === 0 || fill.overCeiling.value"
+                        :disabled="fill.batch.value === 0"
                         @click="confirm"
-                        >{{
-                            t('territories.fill.confirm', { n: fill.preview.value.addableCount })
-                        }}</MvButton
+                        >{{ t('territories.fill.confirm', { n: fill.batch.value }) }}</MvButton
                     >
                 </div>
             </template>

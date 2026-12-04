@@ -23,7 +23,6 @@ describe('territoryErrorKey', () => {
         ['TERRITORY_CANNOT_BE_ASSIGNEE', 'cannotBeAssignee'],
         ['TERRITORY_INACTIVE', 'territoryInactive'],
         ['TERRITORY_FILL_NOTHING', 'fillNothing'],
-        ['TERRITORY_FILL_OVER_CEILING', 'fillOverCeiling'],
         ['TERRITORY_FILL_SET_CHANGED', 'fillSetChanged'],
         ['TERRITORY_FILL_PRODUCT_REFUSED', 'fillProductRefused'],
         ['FORBIDDEN', 'forbidden'],

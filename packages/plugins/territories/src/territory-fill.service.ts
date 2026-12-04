@@ -11,7 +11,7 @@ import type { SelectQueryBuilder } from 'typeorm';
 
 import { assertIsoDay, todayIso } from './date-rules';
 import type { Territory } from './entities/territory.entity';
-import { assertFillMatchesPreview, assertFillSize, FILL_CEILING } from './fill-rules';
+import { assertFillMatchesPreview, assertFillNotEmpty, FILL_CEILING } from './fill-rules';
 import { TerritoryRefusalError } from './territory-errors';
 import { channelLockKey, TerritoryMemberService } from './territory-member.service';
 import { TerritoryScopeService } from './territory-scope.service';
@@ -80,7 +80,7 @@ export class TerritoryFillService {
     ): Promise<number> {
         const validFrom = assertIsoDay(validFromInput ?? todayIso(), 'validFrom');
         const territory = await this.scopes.loadWritable(ctx, territoryId);
-        assertFillSize(expectedCount);
+        assertFillNotEmpty(expectedCount);
         return withAggregateLock(
             this.connection,
             ctx,
@@ -90,10 +90,12 @@ export class TerritoryFillService {
                 const rows = await qb
                     .andWhere(`NOT ${TAKEN_SQL}`)
                     .select('c.id', 'id')
+                    // Counted by the same statement, so the guard covers the whole set, not only the slice.
+                    .addSelect('COUNT(*) OVER()', 'total')
                     .orderBy('c.id', 'ASC')
-                    .limit(expectedCount + 1)
-                    .getRawMany<{ id: number }>();
-                assertFillMatchesPreview(expectedCount, rows.length);
+                    .limit(FILL_CEILING)
+                    .getRawMany<{ id: number; total: string }>();
+                assertFillMatchesPreview(expectedCount, Number(rows[0]?.total ?? 0));
                 return this.addAll(
                     txCtx,
                     territory,

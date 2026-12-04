@@ -9,7 +9,6 @@ const REASONS = new Map<string, string>(
         TERRITORY_CANNOT_BE_ASSIGNEE: 'territories.errors.cannotBeAssignee',
         TERRITORY_INACTIVE: 'territories.errors.territoryInactive',
         TERRITORY_FILL_NOTHING: 'territories.errors.fillNothing',
-        TERRITORY_FILL_OVER_CEILING: 'territories.errors.fillOverCeiling',
         TERRITORY_FILL_SET_CHANGED: 'territories.errors.fillSetChanged',
         TERRITORY_FILL_PRODUCT_REFUSED: 'territories.errors.fillProductRefused',
         FORBIDDEN: 'territories.errors.forbidden',

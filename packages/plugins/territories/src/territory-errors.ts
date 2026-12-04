@@ -8,7 +8,6 @@ export const TERRITORY_ERROR_CODES = {
     cannotBeAssignee: 'TERRITORY_CANNOT_BE_ASSIGNEE',
     territoryInactive: 'TERRITORY_INACTIVE',
     fillNothing: 'TERRITORY_FILL_NOTHING',
-    fillOverCeiling: 'TERRITORY_FILL_OVER_CEILING',
     fillSetChanged: 'TERRITORY_FILL_SET_CHANGED',
     fillProductRefused: 'TERRITORY_FILL_PRODUCT_REFUSED',
 } as const;
@@ -20,7 +19,6 @@ const MESSAGES: Record<keyof typeof TERRITORY_ERROR_CODES, string> = {
     cannotBeAssignee: 'The administrator cannot be the assignee of a territory',
     territoryInactive: 'The territory is not active',
     fillNothing: 'No counterparty can be added by this filter',
-    fillOverCeiling: 'The filter adds too many counterparties at once: narrow it',
     fillSetChanged: 'The set changed since the preview: preview again',
     fillProductRefused: 'The product territory cannot take these counterparties',
 };

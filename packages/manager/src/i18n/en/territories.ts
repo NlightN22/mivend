@@ -14,7 +14,6 @@ export default {
     errors: {
         territoryInactive: 'The territory is not active.',
         fillNothing: 'No customer can be added by these conditions.',
-        fillOverCeiling: 'Too many customers to add at once. Narrow the conditions.',
         fillSetChanged: 'The set of customers changed since the preview. Build the preview again.',
         fillProductRefused:
             'Nothing was added: these customers overlap another product territory on the same products, or the territory would exceed its limit. Narrow the conditions.',
@@ -173,14 +172,16 @@ export default {
         hint: 'Set the conditions, check the preview, then confirm. Customers already in a territory of this channel are skipped.',
         preview: 'Preview',
         previewFailed: 'The preview could not be built. Try again in a moment.',
-        summary: 'Will be added: {addable}. Already in a territory of this channel: {taken}.',
+        summary: 'Can be added: {addable}. Already in a territory of this channel: {taken}.',
         taken: 'already in a territory',
         more: 'And {n} more are not shown.',
         confirm: 'Add {n}',
         confirmFailed: 'The territory could not be filled. Try again in a moment.',
         confirmNoAnswer:
             'No answer from the server. Check the members of the territory before trying again.',
-        overCeiling: 'More than {max} customers would be added at once. Narrow the conditions.',
+        partial:
+            'One confirm adds at most {max}. Remaining after this one: {rest}; you can continue right after.',
+        added: 'Added {n}. The preview shows what is left.',
     },
     add: {
         title: 'Add customers',

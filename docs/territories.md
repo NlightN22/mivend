@@ -128,19 +128,22 @@ Queries `salesChannels` (directory, optional `activeOnly`), `territories` (list,
 
 ## Fill by filters and settings
 
-`previewTerritoryFill` takes the standard counterparty conditions (inside the caller's counterparty scope, active only)
-and answers the counts plus a page of the matches, marking those already in a territory of the channel. The confirm
-`fillTerritoryFromFilters` repeats the same query under the channel lock and refuses when the addable count differs
-from the previewed one; it adds through the member add path. The create flow opens the fill dialog on the new territory.
-One confirm adds the whole previewed set, up to `fillCeiling` (10 000, returned by the preview; the portal disables the
-confirm above it and says why). The members are checked and saved in batches of 500 inside the one channel-lock
-transaction, so it is all or nothing; a product territory refreshes its slices once for the whole set (one range change).
-The limit of 500 per request stays for manual add, close and transfer. Refusals carry codes the portal translates:
-`TERRITORY_FILL_SET_CHANGED`, `TERRITORY_FILL_NOTHING`, `TERRITORY_FILL_OVER_CEILING`, `TERRITORY_FILL_PRODUCT_REFUSED`
-(product overlap or pair limit), `TERRITORY_INACTIVE`, `FORBIDDEN`. The portal sends the confirm once with a 120 s
-timeout; with no server answer (timeout, 502/503/504) it asks to check the members instead of repeating. The portal
-nginx template gives `/admin-api` `proxy_read_timeout 130s`; a proxy in front of it (host nginx, default 60 s) needs
-the same, otherwise a long fill ends with that "no answer" text while the server still commits.
+`previewTerritoryFill` takes the standard counterparty conditions (inside the caller's counterparty scope, active
+only) and answers the counts plus a page of the matches, marking those already in a territory of the channel. The
+confirm `fillTerritoryFromFilters` repeats the same query under the channel lock and refuses when the addable count
+differs from the previewed one; it adds through the member add path. The create flow opens the fill dialog on the new
+territory. One confirm adds at most `fillCeiling` (10 000, returned by the preview), the lowest counterparty ids
+first. The guard compares `expectedCount` with the whole addable set. Above the ceiling the button names the number it
+adds, the dialog the number that remains, and after success it stays open with a fresh preview, so the user continues
+until nothing is left. Members already added are not addable again, a later start day included (their record has no
+end). The members are checked and saved in batches of 500 inside the one channel-lock transaction, so each confirm is
+all or nothing; a product territory refreshes its slices once for the whole set (one range change). The limit of 500
+per request stays for manual add, close and transfer. Refusals carry codes the portal translates:
+`TERRITORY_FILL_SET_CHANGED`, `TERRITORY_FILL_NOTHING`, `TERRITORY_FILL_PRODUCT_REFUSED` (product overlap or pair
+limit), `TERRITORY_INACTIVE`, `FORBIDDEN`. The portal sends the confirm once with a 120 s timeout; with no server
+answer (timeout, 502/503/504) it asks to check the members instead of repeating. The portal nginx template gives
+`/admin-api` `proxy_read_timeout 130s`; a proxy in front of it (host nginx, default 60 s) needs the same, otherwise a
+long fill ends with that "no answer" text while the server still commits.
 
 ## Coverage and control
 

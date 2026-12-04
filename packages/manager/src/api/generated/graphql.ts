@@ -5263,7 +5263,7 @@ export type Mutation = {
     endSession: Scalars['Boolean']['output'];
     escalateApprovalRequest: ApprovalRequest;
     extendOrderReservation: Array<Reservation>;
-    /** Adds the counterparties the preview showed as addable; refused when their number changed since. */
+    /** Adds the previewed addable counterparties, at most fillCeiling by id; refused when their number changed since. */
     fillTerritoryFromFilters: Scalars['Int']['output'];
     flushBufferedJobs: Success;
     generateContract: Scalars['Boolean']['output'];
@@ -12950,7 +12950,7 @@ export type TerritoryFillCriteriaInput = {
 
 export type TerritoryFillPreview = {
     addableCount: Scalars['Int']['output'];
-    /** The largest number one confirm may add. */
+    /** The most one confirm adds; a larger set is filled by repeating the preview and the confirm. */
     fillCeiling: Scalars['Int']['output'];
     items: Array<TerritoryFillPreviewItem>;
     takenCount: Scalars['Int']['output'];

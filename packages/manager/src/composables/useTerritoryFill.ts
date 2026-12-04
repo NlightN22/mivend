@@ -11,6 +11,8 @@ import type { TerritoryFillCriteriaInput } from '../api/generated/graphql';
 import { AdminApiError } from '../api/client';
 import { territoryErrorKey } from './territoryErrors';
 
+export type TerritoryFillOutcome = 'done' | 'more' | 'failed';
+
 // The preview is a snapshot: any change to the conditions drops it, so a confirm always follows a matching preview.
 export interface TerritoryFillState {
     conditions: Ref<FilterCondition[]>;
@@ -21,11 +23,15 @@ export interface TerritoryFillState {
     saving: Ref<boolean>;
     // Translation key of the last refusal, by the request that failed.
     failed: Ref<{ at: 'preview' | 'confirm'; key: string } | null>;
-    overCeiling: Ref<boolean>;
+    // How many the next confirm adds, and how many of the previewed set stay for later ones.
+    batch: Ref<number>;
+    remaining: Ref<number>;
+    // Added by the last confirm that left a remainder.
+    added: Ref<number | null>;
     dateInvalid: Ref<boolean>;
     reset: () => void;
     runPreview: () => Promise<void>;
-    confirm: () => Promise<boolean>;
+    confirm: () => Promise<TerritoryFillOutcome>;
 }
 
 export function useTerritoryFill(territoryId: Ref<string>): TerritoryFillState {
@@ -36,9 +42,11 @@ export function useTerritoryFill(territoryId: Ref<string>): TerritoryFillState {
     const previewing = ref(false);
     const saving = ref(false);
     const failed = ref<{ at: 'preview' | 'confirm'; key: string } | null>(null);
-    const overCeiling = computed(
-        () => !!preview.value && preview.value.addableCount > preview.value.fillCeiling,
+    const batch = computed(() =>
+        preview.value ? Math.min(preview.value.addableCount, preview.value.fillCeiling) : 0,
     );
+    const remaining = computed(() => (preview.value?.addableCount ?? 0) - batch.value);
+    const added = ref<number | null>(null);
     const dateInvalid = ref(false);
 
     const criteria = (): TerritoryFillCriteriaInput => ({
@@ -49,6 +57,7 @@ export function useTerritoryFill(territoryId: Ref<string>): TerritoryFillState {
     function reset(): void {
         preview.value = null;
         failed.value = null;
+        added.value = null;
     }
 
     async function runPreview(): Promise<void> {
@@ -71,20 +80,24 @@ export function useTerritoryFill(territoryId: Ref<string>): TerritoryFillState {
         }
     }
 
-    async function confirm(): Promise<boolean> {
+    async function confirm(): Promise<TerritoryFillOutcome> {
         dateInvalid.value = validFrom.value !== '' && !isIsoDay(validFrom.value);
-        if (!preview.value || dateInvalid.value || overCeiling.value) return false;
-        if (preview.value.addableCount === 0) return false;
+        if (!preview.value || dateInvalid.value || saving.value) return 'failed';
+        const expected = preview.value.addableCount;
+        if (expected === 0) return 'failed';
         saving.value = true;
         failed.value = null;
         try {
-            await fillTerritoryFromFilters(
+            const count = await fillTerritoryFromFilters(
                 territoryId.value,
                 criteria(),
-                preview.value.addableCount,
+                expected,
                 validFrom.value || undefined,
             );
-            return true;
+            if (count >= expected) return 'done';
+            await runPreview();
+            added.value = count;
+            return 'more';
         } catch (e) {
             console.warn('[territories] could not fill the territory:', e);
             // Without a server answer (timeout, gateway error) the fill may still run or be done.
@@ -93,7 +106,7 @@ export function useTerritoryFill(territoryId: Ref<string>): TerritoryFillState {
                     ? 'territories.fill.confirmFailed'
                     : 'territories.fill.confirmNoAnswer';
             failed.value = { at: 'confirm', key: territoryErrorKey(e, fallback) };
-            return false;
+            return 'failed';
         } finally {
             saving.value = false;
         }
@@ -107,7 +120,9 @@ export function useTerritoryFill(territoryId: Ref<string>): TerritoryFillState {
         previewing,
         saving,
         failed,
-        overCeiling,
+        batch,
+        remaining,
+        added,
         dateInvalid,
         reset,
         runPreview,

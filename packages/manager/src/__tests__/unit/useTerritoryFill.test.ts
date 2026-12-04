@@ -36,13 +36,20 @@ describe('useTerritoryFill', () => {
         expect(Number(seconds) * 1000).toBeGreaterThan(FILL_TIMEOUT_MS);
     });
 
-    it('does not send a confirm for a set over the ceiling', async () => {
-        adminApi.mockResolvedValue(preview(1001));
+    it('fills a set over the ceiling step by step with a fresh preview in between', async () => {
+        adminApi
+            .mockResolvedValueOnce(preview(1500))
+            .mockResolvedValueOnce({ fillTerritoryFromFilters: 1000 })
+            .mockResolvedValueOnce(preview(500))
+            .mockResolvedValueOnce({ fillTerritoryFromFilters: 500 });
         const fill = useTerritoryFill(ref('1'));
         await fill.runPreview();
-        expect(fill.overCeiling.value).toBe(true);
-        expect(await fill.confirm()).toBe(false);
-        expect(adminApi).toHaveBeenCalledTimes(1);
+        expect([fill.batch.value, fill.remaining.value]).toEqual([1000, 500]);
+        expect(await fill.confirm()).toBe('more');
+        expect(adminApi.mock.calls[1][1]).toMatchObject({ expectedCount: 1500 });
+        expect([fill.added.value, fill.batch.value, fill.remaining.value]).toEqual([1000, 500, 0]);
+        expect(await fill.confirm()).toBe('done');
+        expect(adminApi.mock.calls[3][1]).toMatchObject({ expectedCount: 500 });
     });
 
     it('sends the confirm once, with a long timeout', async () => {
@@ -51,7 +58,7 @@ describe('useTerritoryFill', () => {
             .mockResolvedValue({ fillTerritoryFromFilters: 786 });
         const fill = useTerritoryFill(ref('1'));
         await fill.runPreview();
-        expect(await fill.confirm()).toBe(true);
+        expect(await fill.confirm()).toBe('done');
         expect(adminApi.mock.calls[1][1]).toMatchObject({ expectedCount: 786 });
         expect(adminApi.mock.calls[1][2]).toEqual({ single: { timeoutMs: 120_000 } });
     });
@@ -68,7 +75,7 @@ describe('useTerritoryFill', () => {
         adminApi.mockResolvedValueOnce(preview(2)).mockRejectedValue(error);
         const fill = useTerritoryFill(ref('1'));
         await fill.runPreview();
-        expect(await fill.confirm()).toBe(false);
+        expect(await fill.confirm()).toBe('failed');
         expect(fill.failed.value).toEqual({ at: 'confirm', key: `territories.${key}` });
     });
 });

@@ -208,7 +208,7 @@ export const territoriesApiExtensions: DocumentNode = gql`
     type TerritoryFillPreview {
         totalMatching: Int!
         addableCount: Int!
-        "The largest number one confirm may add."
+        "The most one confirm adds; a larger set is filled by repeating the preview and the confirm."
         fillCeiling: Int!
         takenCount: Int!
         items: [TerritoryFillPreviewItem!]!
@@ -279,7 +279,7 @@ export const territoriesApiExtensions: DocumentNode = gql`
             counterpartyIds: [ID!]!
             validFrom: String
         ): [TerritoryMember!]!
-        "Adds the counterparties the preview showed as addable; refused when their number changed since."
+        "Adds the previewed addable counterparties, at most fillCeiling by id; refused when their number changed since."
         fillTerritoryFromFilters(
             territoryId: ID!
             criteria: TerritoryFillCriteriaInput
