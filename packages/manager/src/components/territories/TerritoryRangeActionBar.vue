@@ -120,28 +120,23 @@ const editing = ref(false);
 
     .range-actions__from,
     .range-actions__buttons {
-        flex-wrap: nowrap;
         width: 100%;
     }
 
     .range-actions__from {
         font-size: 13px;
-        white-space: nowrap;
+    }
+
+    /* Buttons keep their label width and move to the next line when the row is full. */
+    .range-actions__buttons {
+        justify-content: flex-end;
+        gap: 6px;
     }
 
     .range-actions__buttons > * {
         flex: 1 1 auto;
-        min-width: 0;
+        margin-left: 0;
         padding-inline: 8px;
-    }
-
-    .range-actions__buttons > :last-child {
-        flex: 0 0 auto;
-    }
-
-    .range-actions__buttons {
-        justify-content: flex-end;
-        gap: 6px;
     }
 }
 </style>
