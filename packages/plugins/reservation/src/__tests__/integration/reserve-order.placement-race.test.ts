@@ -138,7 +138,7 @@ describe('auto-reserve on placement vs manual confirm (real Postgres)', () => {
 
         await Promise.all([
             paymentService().handleOrderPlaced(mockCtx, placed),
-            h.service.confirmOrder(mockCtx, id, 7),
+            h.service.reserveOrder(mockCtx, id, 7, 'manual'),
         ]);
 
         const active = await h.dataSource

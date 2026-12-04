@@ -2,7 +2,6 @@ export { ReservationPlugin } from './src/reservation.plugin';
 export { ReservationService } from './src/reservation.service';
 export { SoftReservationService } from './src/soft-reservation.service';
 export { ReservationPaymentService } from './src/reservation-payment.service';
-export { ReservationExtensionService } from './src/reservation-extension.service';
 export { ReservationErpSyncService } from './src/reservation-erp-sync.service';
 export { ReservationWriteOffSyncService } from './src/reservation-write-off-sync.service';
 export { ReservationOrderStateSyncService } from './src/reservation-order-state-sync.service';
@@ -19,7 +18,6 @@ export type {
 export { ReservationExpiryService } from './src/reservation-expiry.service';
 export { freeQuantity } from './src/free-stock';
 export { ReservationAvailabilityService } from './src/reservation-availability.service';
-export { ReservationExtensionLimitService } from './src/reservation-extension-limit.service';
 export {
     OrderReservedEvent,
     OrderStaffConfirmedEvent,
@@ -28,7 +26,6 @@ export {
 } from './src/reservation.events';
 export { Reservation } from './src/entities/reservation.entity';
 export type { ReservationStatus } from './src/entities/reservation.entity';
-export { ReservationExtensionLimit } from './src/entities/reservation-extension-limit.entity';
 export type { ReservationPluginOptions } from './src/types';
 export { DEFAULT_RESERVATION_DAYS } from './src/types';
 export { StockLevelService } from './src/stock-level.service';
@@ -75,3 +72,9 @@ export { LINE_PRICE_CHECK, type LinePriceCheck, type LinePriceQuote } from './sr
 export { ReservationFailureService } from './src/reservation-failure.service';
 export { ApprovalPendingError } from './src/reservation-errors';
 export { isExpectedReservationError } from './src/reservation-failure';
+export { ReservationTermRequest } from './src/entities/reservation-term-request.entity';
+export { ReservationTermRequestPort } from './src/term/reservation-term-request.port';
+export { ReservationTermApplyService } from './src/term/reservation-term-apply.service';
+export type { ReservationTermDecision } from './src/term/reservation-term-apply.service';
+export { ReservationTermService } from './src/term/reservation-term.service';
+export type { ReservationTermFailureCode } from './src/term/reservation-term.types';

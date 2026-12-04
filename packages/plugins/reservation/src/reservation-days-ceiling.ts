@@ -1,4 +1,3 @@
-import { GraphQLError } from 'graphql';
 import {
     DEFAULT_DEFERRED_MAX_RESERVATION_DAYS,
     DEFAULT_PREPAYMENT_MAX_RESERVATION_DAYS,
@@ -6,8 +5,6 @@ import {
 
 // 'prepayment' is an order whose settled payments cover its total; 'deferred' is every other order.
 export type ReservationTerms = 'prepayment' | 'deferred';
-
-export const RESERVATION_CEILING_EXCEEDED_CODE = 'RESERVATION_CEILING_EXCEEDED';
 
 export interface ReservationCeiling {
     terms: ReservationTerms;
@@ -32,24 +29,7 @@ export function ceilingFor(settings: CeilingSettings | null, prepaid: boolean): 
           };
 }
 
-// The code lets the portal show the same text in both languages.
-export function assertWithinCeiling(totalDays: number, ceiling: ReservationCeiling): void {
-    if (totalDays > ceiling.days) {
-        throw new GraphQLError(
-            `A reservation for a ${ceiling.terms} order cannot exceed ${ceiling.days} days (requested ${totalDays}).`,
-            { extensions: { code: RESERVATION_CEILING_EXCEEDED_CODE, ceilingDays: ceiling.days } },
-        );
-    }
-}
-
 // The days an automatic reserve may hold: its own TTL, cut to the ceiling.
 export function clampToCeiling(days: number, ceiling: ReservationCeiling): number {
     return Math.min(days, ceiling.days);
-}
-
-const DAY_MS = 24 * 60 * 60 * 1000;
-
-// Whole days from the reservation's creation to the given expiry; ms drift between the two stamps is rounded away.
-export function totalDaysUntil(createdAt: Date, expiresAt: Date, additionalDays = 0): number {
-    return Math.round((expiresAt.getTime() - createdAt.getTime()) / DAY_MS) + additionalDays;
 }

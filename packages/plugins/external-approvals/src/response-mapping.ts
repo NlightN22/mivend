@@ -27,7 +27,10 @@ export function mapResponse(status: number, body: unknown): ApprovalsOutcome {
         const json = (body && typeof body === 'object' ? body : {}) as Record<string, unknown>;
         const approvalId = typeof json.approvalId === 'string' ? json.approvalId : null;
         if (json.state === 'not-required') return { kind: 'not-required', approvalId };
-        if (json.state === 'in-progress' && approvalId) return { kind: 'accepted', approvalId };
+        // An automatic approval may already read as approved; its result event still follows and is what applies it.
+        if ((json.state === 'in-progress' || json.auto === true) && approvalId) {
+            return { kind: 'accepted', approvalId };
+        }
         // A replay may carry no body: the earlier request was accepted, its id arrives with the result.
         if (status === 200 && json.state === undefined) return { kind: 'accepted', approvalId };
         return { kind: 'terminal', httpStatus: status, error: 'unexpected success response' };

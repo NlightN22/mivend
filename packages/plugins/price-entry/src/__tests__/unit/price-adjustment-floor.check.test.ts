@@ -56,11 +56,7 @@ describe('PriceAdjustmentFloorCheck default policy', () => {
         registry.registerSubjectType({
             type: MANAGER_SUBJECT_TYPE,
             ephemeral: true,
-            stages: [
-                MANAGER_STAGES.extendReservation,
-                MANAGER_STAGES.extendCreditTerm,
-                MANAGER_STAGES.adjustPrice,
-            ],
+            stages: [MANAGER_STAGES.extendCreditTerm, MANAGER_STAGES.adjustPrice],
             allowedConsequences: ['info', 'warn', 'block'],
             stageConsequences: {
                 [MANAGER_STAGES.extendCreditTerm]: ['require-approval'],

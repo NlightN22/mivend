@@ -24,7 +24,7 @@ interface DueRow {
 }
 
 type Cursor = { placedAt: string; id: string };
-// Never reserved, placed, not with the ERP, not paid, and no open external approval request.
+// Never reserved, placed, not with the ERP, not paid, and no open approval or reservation term request.
 const DUE_FROM = `FROM "order" o
               WHERE o.state <> 'Cancelled' AND o."orderPlacedAt" IS NOT NULL
                 AND o."customFieldsReservationstate" = 'AWAITING_CONFIRMATION'
@@ -32,6 +32,8 @@ const DUE_FROM = `FROM "order" o
                 AND COALESCE(o."customFieldsIsexternal", false) = false
                 AND o."customFieldsErporderid" IS NULL
                 AND NOT EXISTS (SELECT 1 FROM reservation r WHERE r."orderId" = o.id::text)
+                AND NOT EXISTS (SELECT 1 FROM reservation_term_request t
+                                 WHERE t."orderId" = o.id::text AND t.status = 'submitted')
                 AND NOT EXISTS (SELECT 1 FROM payment p WHERE p."orderId" = o.id AND p.state = 'Settled')
                 AND o."orderPlacedAt" + make_interval(days => $1::int) <= now()`;
 

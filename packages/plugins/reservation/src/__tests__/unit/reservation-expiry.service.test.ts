@@ -188,12 +188,15 @@ describe('ReservationExpiryService.expireDueReservations', () => {
         expect(count).toBe(0);
         expect(txReservationRepo.update).toHaveBeenCalledTimes(1);
         expect(txReservationRepo.update).toHaveBeenCalledWith(
-            { id: 'res-2', status: 'active' },
+            { id: 'res-2', status: 'active', expiresAt: expect.anything() },
             { interventionFlaggedAt: expect.any(Date) },
         );
         expect(notificationService.send).toHaveBeenCalledWith(
             expect.anything(),
-            expect.objectContaining({ sourceType: 'reservation-erp-owned', sourceId: 'res-2' }),
+            expect.objectContaining({
+                sourceType: 'reservation-erp-owned',
+                sourceId: `res-2:${old.expiresAt.getTime()}`,
+            }),
         );
     });
 
@@ -266,7 +269,7 @@ describe('ReservationExpiryService.expireDueReservations', () => {
                 recipientType: 'administrator-broadcast',
                 kind: 'error',
                 sourceType: 'reservation-intervention',
-                sourceId: 'res-1',
+                sourceId: `res-1:${new Date('2026-01-01').getTime()}`,
             }),
         );
     });
@@ -322,7 +325,7 @@ describe('ReservationExpiryService.expireDueReservations', () => {
         expect(notificationService.send).toHaveBeenCalledTimes(2);
         expect(txReservationRepo.update).toHaveBeenCalledTimes(1);
         expect(txReservationRepo.update).toHaveBeenCalledWith(
-            { id: 'res-2', status: 'active' },
+            { id: 'res-2', status: 'active', expiresAt: expect.anything() },
             expect.anything(),
         );
     });

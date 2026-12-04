@@ -34,6 +34,13 @@ class TestReservation {
     @Column({ type: 'varchar' }) orderId!: string;
 }
 
+@Entity('reservation_term_request')
+class TestTermRequest {
+    @PrimaryGeneratedColumn() id!: number;
+    @Column({ type: 'varchar' }) orderId!: string;
+    @Column({ type: 'varchar' }) status!: string;
+}
+
 @Entity('payment')
 class TestPayment {
     @PrimaryGeneratedColumn() id!: number;
@@ -92,7 +99,7 @@ beforeAll(async () => {
         ...testDataSourceConnectionOptions(),
         schema,
         extra,
-        entities: [TestOrder, TestReservation, TestPayment],
+        entities: [TestOrder, TestReservation, TestPayment, TestTermRequest],
         synchronize: true,
     });
     await dataSource.initialize();
@@ -108,7 +115,9 @@ beforeAll(async () => {
 afterEach(async () => {
     cancelCalls = 0;
     beforeLockedCheck = undefined;
-    await dataSource.query('TRUNCATE "order", reservation, payment RESTART IDENTITY');
+    await dataSource.query(
+        'TRUNCATE "order", reservation, payment, reservation_term_request RESTART IDENTITY',
+    );
 });
 
 afterAll(async () => {
@@ -137,6 +146,10 @@ describe('held order expiry', () => {
         const approval = await held(9, { approvalState: 'AWAITING_APPROVAL' });
         const external = await held(9, { isExternal: true });
         const registered = await held(9, { erpOrderId: 'erp-1' });
+        const requested = await held(9);
+        await dataSource
+            .getRepository(TestTermRequest)
+            .save({ orderId: String(requested.id), status: 'submitted' });
         const paid = await held(9);
         await dataSource.getRepository(TestPayment).save({ orderId: paid.id, state: 'Settled' });
         const cart = await held(0, { placedAt: null });
@@ -144,9 +157,27 @@ describe('held order expiry', () => {
         expect((await service.expireDue()).cancelled).toBe(0);
 
         expect(cancelCalls).toBe(0);
-        for (const o of [reserved, withReservation, approval, external, registered, paid, cart]) {
+        for (const o of [
+            reserved,
+            withReservation,
+            approval,
+            external,
+            registered,
+            requested,
+            paid,
+            cart,
+        ]) {
             expect(await stateOf(o.id)).toBe('ArrangingPayment');
         }
+    });
+
+    it('cancels an order whose reservation term request is already decided', async () => {
+        const order = await held(9);
+        await dataSource
+            .getRepository(TestTermRequest)
+            .save({ orderId: String(order.id), status: 'rejected' });
+
+        expect((await service.expireDue()).cancelled).toBe(1);
     });
 
     it('cancels an order whose approval is decided (not awaiting)', async () => {

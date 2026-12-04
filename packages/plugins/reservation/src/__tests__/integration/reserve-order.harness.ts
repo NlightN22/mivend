@@ -270,7 +270,6 @@ export function useReserveOrderHarness(
             { requiredMultiple: async () => 1 } as never,
             { isHeld: async () => false } as never,
             {
-                assertReservable: async () => undefined,
                 clampDays: async (_ctx: unknown, _order: unknown, days: number) => days,
             } as never,
         );

@@ -53,6 +53,14 @@ import { CreditTermApprovalRequestService } from './credit-term/credit-term-requ
 import { CreditTermRequestSenderService } from './credit-term/credit-term-request-sender.service';
 import { CreditTermResultHandler } from './credit-term/credit-term-result.handler';
 import { TransferResultHandler } from './transfer/transfer-result.handler';
+import { ExternalReservationApprovalRequest } from './entities/external-reservation-approval-request.entity';
+import { ReservationTermApprovalRequestService } from './reservation-term/reservation-term-request.service';
+import { ReservationTermResultHandler } from './reservation-term/reservation-term-result.handler';
+import { ReservationTermSenderService } from './reservation-term/reservation-term-sender.service';
+import {
+    ReservationTermUrlResolver,
+    reservationTermUrlSchema,
+} from './reservation-term/reservation-term-url.resolver';
 import { TransferApprovalUrlResolver } from './transfer/transfer-approval-url.resolver';
 import { PlanApprovalRequestService } from './plan/plan-approval-request.service';
 import { PlanFactsService } from './plan/plan-facts.service';
@@ -104,6 +112,7 @@ import {
     createTransferApprovalSenderTask,
     createGrantApprovalSenderTask,
     createCreditTermApprovalSenderTask,
+    createReservationTermSenderTask,
     createResultRetentionTask,
 } from './scheduled-tasks';
 import { EXTERNAL_APPROVALS_OPTIONS } from './types';
@@ -132,6 +141,7 @@ import type { ExternalApprovalsOptions } from './types';
         ExternalTransferApprovalRequest,
         ExternalGrantApprovalRequest,
         ExternalCreditTermApprovalRequest,
+        ExternalReservationApprovalRequest,
         ExternalTerritoryTaskEpisode,
         ExternalPlanReviewTask,
     ],
@@ -203,6 +213,9 @@ import type { ExternalApprovalsOptions } from './types';
         CreditTermApprovalRequestService,
         CreditTermRequestSenderService,
         CreditTermResultHandler,
+        ReservationTermApprovalRequestService,
+        ReservationTermSenderService,
+        ReservationTermResultHandler,
         TerritoryTaskPlannerService,
         TerritoryTaskSenderService,
         TerritoryTaskCloseHandler,
@@ -219,6 +232,7 @@ import type { ExternalApprovalsOptions } from './types';
             externalApprovalListSchema,
             prepaymentApprovalSchema,
             approvalResendSchema,
+            reservationTermUrlSchema,
         ]),
         resolvers: [
             ApprovalHealthResolver,
@@ -226,6 +240,7 @@ import type { ExternalApprovalsOptions } from './types';
             TransferApprovalUrlResolver,
             PrepaymentApprovalResolver,
             ApprovalResendResolver,
+            ReservationTermUrlResolver,
         ],
     },
     configuration: (config: RuntimeVendureConfig) => {
@@ -240,6 +255,7 @@ import type { ExternalApprovalsOptions } from './types';
             createTransferApprovalSenderTask(ExternalApprovalsPlugin.options),
             createGrantApprovalSenderTask(ExternalApprovalsPlugin.options),
             createCreditTermApprovalSenderTask(ExternalApprovalsPlugin.options),
+            createReservationTermSenderTask(ExternalApprovalsPlugin.options),
             createApprovedReleaseSweepTask(ExternalApprovalsPlugin.options),
             createPlanReviewPlanTask(ExternalApprovalsPlugin.options),
             createPlanReviewSenderTask(ExternalApprovalsPlugin.options),

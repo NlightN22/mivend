@@ -136,7 +136,6 @@ describe('manager subject type', () => {
             stage: string,
         ): readonly ('info' | 'warn' | 'hold' | 'block' | 'require-approval')[] =>
             registry.allowedConsequences(def, stage);
-        expect(allowed('extend-reservation')).toEqual(['info', 'warn', 'block']);
         expect(allowed('extend-credit-term')).toContain('require-approval');
         expect(allowed('adjust-price')).toContain('require-approval');
         expect(def.ephemeral).toBe(true);

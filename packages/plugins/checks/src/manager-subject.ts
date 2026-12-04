@@ -1,7 +1,6 @@
 export const MANAGER_SUBJECT_TYPE = 'manager';
 
 export const MANAGER_STAGES = {
-    extendReservation: 'extend-reservation',
     extendCreditTerm: 'extend-credit-term',
     adjustPrice: 'adjust-price',
 } as const;

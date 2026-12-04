@@ -23,7 +23,6 @@ import {
     ReservationReleasedEvent,
 } from './reservation.events';
 import {
-    ApprovalPendingError,
     ErpExportDataMissingError,
     InvalidMultiplicityError,
     OrderNotEligibleError,
@@ -31,7 +30,7 @@ import {
 import { ReservationDaysCeilingService } from './reservation-days-ceiling.service';
 import { OrderReservationState, ReservationCreationMethod } from './types';
 import { findBounded, withAggregateLock } from 'shared';
-import { findErpExportGaps, findMultiplicityViolations } from './reservation-preflight';
+import { assertApprovalOpen, assertOrderSellable, loadReservableOrder } from './reservation-gates';
 import { writeOrderReservationState } from './reservation-order-state';
 import { releaseSoftRows } from './soft-reservation';
 
@@ -47,20 +46,6 @@ export class ReservationService {
         private orderChecks: OrderChecksService,
         private ceilings: ReservationDaysCeilingService,
     ) {}
-
-    async confirmOrder(
-        ctx: RequestContext,
-        orderId: ID,
-        reservationDays: number,
-    ): Promise<Reservation[]> {
-        return this.reserveOrder(
-            ctx,
-            orderId,
-            reservationDays,
-            'manual',
-            ctx.activeUserId ?? undefined,
-        );
-    }
 
     // Single transactional stock-check + write path for every trigger; idempotent per order;
     // reserves what is free, a shortfall is not an error (docs/order-flow.md "Reserve what is free").
@@ -82,11 +67,7 @@ export class ReservationService {
                 `reserve-order:${orderId}`,
                 async txCtx => {
                     const reservationRepo = this.connection.getRepository(txCtx, Reservation);
-                    const approvalState = await this.readApprovalState(txCtx, orderId);
-                    if (approvalState === 'AWAITING_APPROVAL') throw new ApprovalPendingError();
-                    if (approvalState === 'NEEDS_MANAGER_DECISION') {
-                        throw new ApprovalPendingError('APPROVAL_NOT_PASSED');
-                    }
+                    await assertApprovalOpen(this.connection, txCtx, orderId);
 
                     const existingActive = await findBounded(reservationRepo, {
                         where: { orderId: String(orderId), status: 'active' },
@@ -107,27 +88,10 @@ export class ReservationService {
                         return existingActive;
                     }
 
-                    const order = await this.connection.getRepository(txCtx, Order).findOne({
-                        where: { id: orderId },
-                        relations: ['lines', 'lines.productVariant'],
-                    });
-                    if (!order) {
-                        throw new OrderNotEligibleError('Order not found');
-                    }
-                    if (order.customFields?.isExternal === true) {
-                        throw new OrderNotEligibleError('Orders from the ERP are managed there');
-                    }
-                    if (order.lines.length === 0) {
-                        throw new OrderNotEligibleError('Order has no lines');
-                    }
-                    if (order.state === 'Cancelled') {
-                        throw new OrderNotEligibleError('Order is cancelled');
-                    }
-                    // A person's days are refused above the ceiling; an automatic TTL is cut to it (external-approval keeps its own).
+                    const order = await loadReservableOrder(this.connection, txCtx, orderId);
+                    // An automatic TTL is cut to the ceiling; a manual term was decided by the approvals service.
                     let days = reservationDays;
-                    if (trigger === 'manual') {
-                        await this.ceilings.assertReservable(txCtx, order, reservationDays);
-                    } else if (trigger === 'auto-prepaid' || trigger === 'auto-trust-rule') {
+                    if (trigger === 'auto-prepaid' || trigger === 'auto-trust-rule') {
                         days = await this.ceilings.clampDays(txCtx, order, reservationDays);
                     }
                     // RESERVED without active rows is an order that got no stock: it must not grab stock after its send.
@@ -144,37 +108,17 @@ export class ReservationService {
                         return [];
                     }
 
-                    // Defense in depth: same step as the moq OrderInterceptor (docs/order-flow.md).
-                    const multiplicityViolations = await findMultiplicityViolations(
-                        this.packagingPolicyService,
-                        txCtx,
-                        order,
-                    );
-                    if (multiplicityViolations.length > 0) {
-                        throw new InvalidMultiplicityError(multiplicityViolations);
-                    }
-
-                    const branchId = order.customFields.branchId ?? null;
-                    const candidateLocationIds = branchId
-                        ? await this.availabilityService.findBranchStockLocationIds(txCtx, branchId)
-                        : [];
-                    const gaps = await findErpExportGaps(
+                    const { branchId, candidateLocationIds } = await assertOrderSellable(
                         {
                             connection: this.connection,
+                            availabilityService: this.availabilityService,
                             counterpartyService: this.counterpartyService,
                             contractService: this.contractService,
+                            packagingPolicyService: this.packagingPolicyService,
                         },
                         txCtx,
                         order,
-                        candidateLocationIds,
                     );
-                    if (gaps.missingCustomerId || gaps.missingContract || gaps.lines.length > 0) {
-                        throw new ErpExportDataMissingError(
-                            gaps.missingCustomerId,
-                            gaps.lines,
-                            gaps.missingContract,
-                        );
-                    }
 
                     // The own hold must not compete with the real allocation; a failure above keeps it.
                     await releaseSoftRows(this.connection, txCtx, orderId);
@@ -213,14 +157,6 @@ export class ReservationService {
             }
             throw error;
         }
-    }
-
-    // Plain string: the field belongs to the external approvals plugin, which depends on this one.
-    private async readApprovalState(ctx: RequestContext, orderId: ID): Promise<string | undefined> {
-        const order = await this.connection
-            .getRepository(ctx, Order)
-            .findOne({ where: { id: orderId }, select: ['id', 'customFields'] });
-        return (order?.customFields as { approvalState?: string } | undefined)?.approvalState;
     }
 
     // Same lock as reserveOrder, so a release cannot slip between its active check and its insert.
@@ -286,7 +222,7 @@ export class ReservationService {
     }
 
     // Same lock as reserveOrder, so a concurrent successful reserve is not overwritten with FAILED.
-    private async markReservationFailed(ctx: RequestContext, orderId: ID): Promise<void> {
+    async markReservationFailed(ctx: RequestContext, orderId: ID): Promise<void> {
         await withAggregateLock(this.connection, ctx, `reserve-order:${orderId}`, async txCtx => {
             const active = await this.connection
                 .getRepository(txCtx, Reservation)

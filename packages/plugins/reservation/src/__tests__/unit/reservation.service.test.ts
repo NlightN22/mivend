@@ -111,7 +111,6 @@ describe('ReservationService', () => {
     let contractService: { resolveOrderContract: ReturnType<typeof vi.fn> };
     let orderChecks: { isHeld: ReturnType<typeof vi.fn> };
     let ceilings: {
-        assertReservable: ReturnType<typeof vi.fn>;
         clampDays: ReturnType<typeof vi.fn>;
     };
     let service: ReservationService;
@@ -184,7 +183,6 @@ describe('ReservationService', () => {
         productExternalIds = { 'product-1': 'ext-product-1', 'product-2': 'ext-product-2' };
         orderChecks = { isHeld: vi.fn(async () => false) };
         ceilings = {
-            assertReservable: vi.fn(async () => undefined),
             clampDays: vi.fn(async (_c: unknown, _o: unknown, days: number) => Math.min(days, 14)),
         };
         service = new ReservationService(
@@ -216,9 +214,9 @@ describe('ReservationService', () => {
 
         it('refuses a staff confirmation while the approval is pending, without a failure state', async () => {
             orderRepo.findOne.mockResolvedValue(withApproval('AWAITING_APPROVAL'));
-            await expect(service.confirmOrder(ctx, 'order-1', 3)).rejects.toBeInstanceOf(
-                ApprovalPendingError,
-            );
+            await expect(
+                service.reserveOrder(ctx, 'order-1', 3, 'manual', ctx.activeUserId),
+            ).rejects.toBeInstanceOf(ApprovalPendingError);
             expect(reservationRepo.save).not.toHaveBeenCalled();
             expect(orderRepo.update).not.toHaveBeenCalled();
         });
@@ -232,7 +230,7 @@ describe('ReservationService', () => {
 
         it('refuses every trigger after a failed approval: no manager override', async () => {
             orderRepo.findOne.mockResolvedValue(withApproval('NEEDS_MANAGER_DECISION'));
-            const refused = service.confirmOrder(ctx, 'order-1', 3);
+            const refused = service.reserveOrder(ctx, 'order-1', 3, 'manual', ctx.activeUserId);
             await expect(refused).rejects.toBeInstanceOf(ApprovalPendingError);
             await expect(refused).rejects.toMatchObject({ approvalCode: 'APPROVAL_NOT_PASSED' });
             await expect(
@@ -246,7 +244,7 @@ describe('ReservationService', () => {
             'allows a confirmation in %s',
             async approvalState => {
                 orderRepo.findOne.mockResolvedValue(withApproval(approvalState));
-                await service.confirmOrder(ctx, 'order-1', 3);
+                await service.reserveOrder(ctx, 'order-1', 3, 'manual', ctx.activeUserId);
                 expect(reservationRepo.save).toHaveBeenCalled();
             },
         );
@@ -264,7 +262,7 @@ describe('ReservationService', () => {
 
     describe('reserveOrder / confirmOrder', () => {
         it('creates one reservation per order line with a shared expiry and publishes ReservationConfirmedEvent + OrderReservedEvent', async () => {
-            await service.confirmOrder(ctx, 'order-1', 3);
+            await service.reserveOrder(ctx, 'order-1', 3, 'manual', ctx.activeUserId);
 
             expect(reservationRepo.save).toHaveBeenCalledWith([
                 expect.objectContaining({
@@ -300,18 +298,6 @@ describe('ReservationService', () => {
             expect(eventBus.publish.mock.calls[2][0]).toBeInstanceOf(OrderReservedEvent);
         });
 
-        it('refuses a staff confirmation longer than the ceiling, reserving nothing', async () => {
-            ceilings.assertReservable.mockRejectedValue(new Error('cannot exceed 14 days'));
-            await expect(service.confirmOrder(ctx, 'order-1', 15)).rejects.toThrow('14 days');
-            expect(ceilings.assertReservable).toHaveBeenCalledWith(
-                expect.anything(),
-                expect.objectContaining({ id: order.id }),
-                15,
-            );
-            expect(reservationRepo.save).not.toHaveBeenCalled();
-            expect(eventBus.publish).not.toHaveBeenCalled();
-        });
-
         const heldDays = (): number => {
             const row = reservationRepo.create.mock.calls[0][0] as {
                 reservedAt: Date;
@@ -324,7 +310,6 @@ describe('ReservationService', () => {
             'cuts the %s TTL to the ceiling instead of refusing',
             async trigger => {
                 await service.reserveOrder(ctx, 'order-1', 30, trigger);
-                expect(ceilings.assertReservable).not.toHaveBeenCalled();
                 expect(ceilings.clampDays).toHaveBeenCalledWith(
                     expect.anything(),
                     expect.anything(),
@@ -341,14 +326,13 @@ describe('ReservationService', () => {
 
         it('leaves the external-approval TTL alone', async () => {
             await service.reserveOrder(ctx, 'order-1', 3, 'external-approval');
-            expect(ceilings.assertReservable).not.toHaveBeenCalled();
             expect(ceilings.clampDays).not.toHaveBeenCalled();
             expect(heldDays()).toBe(3);
         });
 
         it('locks the stock levels of all lines in one ordered statement before picking locations', async () => {
             vi.mocked(lockStockLevelsInOrder).mockClear();
-            await service.confirmOrder(ctx, 'order-1', 3);
+            await service.reserveOrder(ctx, 'order-1', 3, 'manual', ctx.activeUserId);
 
             expect(lockStockLevelsInOrder).toHaveBeenCalledTimes(1);
             expect(vi.mocked(lockStockLevelsInOrder).mock.calls[0][2]).toEqual([
@@ -368,7 +352,7 @@ describe('ReservationService', () => {
                 },
             });
 
-            await service.confirmOrder(ctx, 'order-1', 3);
+            await service.reserveOrder(ctx, 'order-1', 3, 'manual', ctx.activeUserId);
 
             const [, { customFields }] = orderRepo.update.mock.calls.at(-1) as [
                 unknown,
@@ -410,23 +394,23 @@ describe('ReservationService', () => {
             expect(customFields.reservationState).toBe('AWAITING_CONFIRMATION');
 
             orderChecks.isHeld.mockResolvedValue(false);
-            await expect(service.confirmOrder(ctx, 'order-1', 3)).rejects.toBeInstanceOf(
-                ErpExportDataMissingError,
-            );
+            await expect(
+                service.reserveOrder(ctx, 'order-1', 3, 'manual', ctx.activeUserId),
+            ).rejects.toBeInstanceOf(ErpExportDataMissingError);
             expect(reservationRepo.save).not.toHaveBeenCalled();
         });
 
         it('a staff confirmation does not waive a hold: it is refused and reserves nothing', async () => {
             orderChecks.isHeld.mockResolvedValue(true);
 
-            await expect(service.confirmOrder(ctx, 'order-1', 3)).rejects.toBeInstanceOf(
-                OrderNotEligibleError,
-            );
+            await expect(
+                service.reserveOrder(ctx, 'order-1', 3, 'manual', ctx.activeUserId),
+            ).rejects.toBeInstanceOf(OrderNotEligibleError);
             expect(reservationRepo.save).not.toHaveBeenCalled();
         });
 
         it('a staff confirmation of an order with no hold reserves it', async () => {
-            await service.confirmOrder(ctx, 'order-1', 3);
+            await service.reserveOrder(ctx, 'order-1', 3, 'manual', ctx.activeUserId);
 
             expect(orderChecks.isHeld).toHaveBeenCalledWith(expect.anything(), 'order-1');
             expect(reservationRepo.save).toHaveBeenCalled();
@@ -436,7 +420,13 @@ describe('ReservationService', () => {
             const existing = [{ id: 'res-1', status: 'active' }];
             reservationRepo.find.mockResolvedValue(existing);
 
-            const result = await service.confirmOrder(ctx, 'order-1', 3);
+            const result = await service.reserveOrder(
+                ctx,
+                'order-1',
+                3,
+                'manual',
+                ctx.activeUserId,
+            );
 
             expect(result).toBe(existing);
             expect(reservationRepo.save).not.toHaveBeenCalled();
@@ -456,8 +446,8 @@ describe('ReservationService', () => {
                 execute,
             });
 
-            await service.confirmOrder(ctx, 'order-1', 3);
-            await service.confirmOrder(ctx, 'order-1', 3);
+            await service.reserveOrder(ctx, 'order-1', 3, 'manual', ctx.activeUserId);
+            await service.reserveOrder(ctx, 'order-1', 3, 'manual', ctx.activeUserId);
 
             const events = eventBus.publish.mock.calls.map(([event]) => event);
             expect(events).toHaveLength(1);
@@ -474,21 +464,25 @@ describe('ReservationService', () => {
         });
 
         it('rejects a non-positive reservationDays', async () => {
-            await expect(service.confirmOrder(ctx, 'order-1', 0)).rejects.toThrow(UserInputError);
-            await expect(service.confirmOrder(ctx, 'order-1', -1)).rejects.toThrow(UserInputError);
+            await expect(
+                service.reserveOrder(ctx, 'order-1', 0, 'manual', ctx.activeUserId),
+            ).rejects.toThrow(UserInputError);
+            await expect(
+                service.reserveOrder(ctx, 'order-1', -1, 'manual', ctx.activeUserId),
+            ).rejects.toThrow(UserInputError);
         });
 
         it('rejects when the order does not exist', async () => {
             orderRepo.findOne.mockResolvedValue(null);
-            await expect(service.confirmOrder(ctx, 'missing', 3)).rejects.toThrow(
-                OrderNotEligibleError,
-            );
+            await expect(
+                service.reserveOrder(ctx, 'missing', 3, 'manual', ctx.activeUserId),
+            ).rejects.toThrow(OrderNotEligibleError);
         });
 
         it('reserves the free part of a short line and still marks the order RESERVED', async () => {
             stockLevelRepo.createQueryBuilder = shortStockQuery(1);
 
-            await service.confirmOrder(ctx, 'order-1', 3);
+            await service.reserveOrder(ctx, 'order-1', 3, 'manual', ctx.activeUserId);
 
             expect(reservationRepo.save).toHaveBeenCalledWith([
                 expect.objectContaining({ orderLineId: 'line-1', quantity: 1 }),
@@ -507,7 +501,9 @@ describe('ReservationService', () => {
         it('an order with no free stock at all is RESERVED with no rows and no confirmed events', async () => {
             stockLevelRepo.createQueryBuilder = shortStockQuery(-3);
 
-            await expect(service.confirmOrder(ctx, 'order-1', 3)).resolves.toEqual([]);
+            await expect(
+                service.reserveOrder(ctx, 'order-1', 3, 'manual', ctx.activeUserId),
+            ).resolves.toEqual([]);
 
             expect(reservationRepo.save).toHaveBeenCalledWith([]);
             expect(orderRepo.update).not.toHaveBeenCalledWith(
@@ -527,7 +523,9 @@ describe('ReservationService', () => {
                 customFields: { branchId: 'branch-1', reservationState: 'RESERVED' },
             });
 
-            await expect(service.confirmOrder(ctx, 'order-1', 3)).resolves.toEqual([]);
+            await expect(
+                service.reserveOrder(ctx, 'order-1', 3, 'manual', ctx.activeUserId),
+            ).resolves.toEqual([]);
 
             expect(reservationRepo.save).not.toHaveBeenCalled();
         });
@@ -550,7 +548,7 @@ describe('ReservationService', () => {
             orderRepo.findOne.mockResolvedValue(orderWithMultiplicity);
 
             const error = await service
-                .confirmOrder(ctx, 'order-1', 3)
+                .reserveOrder(ctx, 'order-1', 3, 'manual', ctx.activeUserId)
                 .catch((e: unknown) => e as InvalidMultiplicityError);
 
             expect(error).toBeInstanceOf(InvalidMultiplicityError);
@@ -583,7 +581,9 @@ describe('ReservationService', () => {
                 ],
             });
 
-            await expect(service.confirmOrder(ctx, 'order-1', 3)).resolves.toBeDefined();
+            await expect(
+                service.reserveOrder(ctx, 'order-1', 3, 'manual', ctx.activeUserId),
+            ).resolves.toBeDefined();
         });
 
         it('lets the pack rule replace multiplicity, agreeing with the order interceptor (#219)', async () => {
@@ -604,7 +604,9 @@ describe('ReservationService', () => {
                 ],
             });
 
-            await expect(service.confirmOrder(ctx, 'order-1', 3)).resolves.toBeDefined();
+            await expect(
+                service.reserveOrder(ctx, 'order-1', 3, 'manual', ctx.activeUserId),
+            ).resolves.toBeDefined();
         });
 
         it('treats null/0/negative multiplicity as no constraint', async () => {
@@ -625,7 +627,9 @@ describe('ReservationService', () => {
             };
             orderRepo.findOne.mockResolvedValue(orderWithBadData);
 
-            await expect(service.confirmOrder(ctx, 'order-1', 3)).resolves.toBeDefined();
+            await expect(
+                service.reserveOrder(ctx, 'order-1', 3, 'manual', ctx.activeUserId),
+            ).resolves.toBeDefined();
         });
 
         // reserveOrder() checks the same data the order.confirmed event needs; a reservation
@@ -634,7 +638,7 @@ describe('ReservationService', () => {
             counterpartyService.getForCustomer.mockResolvedValue(null);
 
             const error = await service
-                .confirmOrder(ctx, 'order-1', 3)
+                .reserveOrder(ctx, 'order-1', 3, 'manual', ctx.activeUserId)
                 .catch((e: unknown) => e as ErpExportDataMissingError);
 
             expect(error).toBeInstanceOf(ErpExportDataMissingError);
@@ -651,9 +655,9 @@ describe('ReservationService', () => {
         it('refuses an order with no lines and writes nothing', async () => {
             orderRepo.findOne.mockResolvedValue({ ...order, lines: [] });
 
-            await expect(service.confirmOrder(ctx, 'order-1', 3)).rejects.toThrow(
-                'Order has no lines',
-            );
+            await expect(
+                service.reserveOrder(ctx, 'order-1', 3, 'manual', ctx.activeUserId),
+            ).rejects.toThrow('Order has no lines');
             expect(reservationRepo.save).not.toHaveBeenCalled();
         });
 
@@ -663,9 +667,9 @@ describe('ReservationService', () => {
                 customFields: { ...order.customFields, isExternal: true },
             });
 
-            await expect(service.confirmOrder(ctx, 'order-1', 3)).rejects.toThrow(
-                OrderNotEligibleError,
-            );
+            await expect(
+                service.reserveOrder(ctx, 'order-1', 3, 'manual', ctx.activeUserId),
+            ).rejects.toThrow(OrderNotEligibleError);
             expect(reservationRepo.save).not.toHaveBeenCalled();
             expect(eventBus.publish).not.toHaveBeenCalled();
         });
@@ -674,7 +678,7 @@ describe('ReservationService', () => {
             contractService.resolveOrderContract.mockResolvedValue(null);
 
             const error = await service
-                .confirmOrder(ctx, 'order-1', 3)
+                .reserveOrder(ctx, 'order-1', 3, 'manual', ctx.activeUserId)
                 .catch((e: unknown) => e as ErpExportDataMissingError);
 
             expect(error).toBeInstanceOf(ErpExportDataMissingError);
@@ -686,7 +690,7 @@ describe('ReservationService', () => {
             orderRepo.findOne.mockResolvedValue({ ...order, customerId: null });
 
             const error = await service
-                .confirmOrder(ctx, 'order-1', 3)
+                .reserveOrder(ctx, 'order-1', 3, 'manual', ctx.activeUserId)
                 .catch((e: unknown) => e as ErpExportDataMissingError);
 
             expect(error).toBeInstanceOf(ErpExportDataMissingError);
@@ -698,7 +702,7 @@ describe('ReservationService', () => {
             warehouseService.findBranchStockLocationIds.mockResolvedValue([]);
 
             const error = await service
-                .confirmOrder(ctx, 'order-1', 3)
+                .reserveOrder(ctx, 'order-1', 3, 'manual', ctx.activeUserId)
                 .catch((e: unknown) => e as ErpExportDataMissingError);
 
             expect(error).toBeInstanceOf(ErpExportDataMissingError);
@@ -715,7 +719,7 @@ describe('ReservationService', () => {
             };
 
             const error = await service
-                .confirmOrder(ctx, 'order-1', 3)
+                .reserveOrder(ctx, 'order-1', 3, 'manual', ctx.activeUserId)
                 .catch((e: unknown) => e as ErpExportDataMissingError);
 
             expect(error).toBeInstanceOf(ErpExportDataMissingError);
@@ -738,7 +742,7 @@ describe('ReservationService', () => {
             });
 
             const error = await service
-                .confirmOrder(ctx, 'order-1', 3)
+                .reserveOrder(ctx, 'order-1', 3, 'manual', ctx.activeUserId)
                 .catch((e: unknown) => e as ErpExportDataMissingError);
 
             expect(error).toBeInstanceOf(ErpExportDataMissingError);
@@ -784,7 +788,7 @@ describe('ReservationService', () => {
                 return builder;
             });
 
-            await service.confirmOrder(ctx, 'order-1', 3);
+            await service.reserveOrder(ctx, 'order-1', 3, 'manual', ctx.activeUserId);
 
             expect(reservationRepo.save).toHaveBeenCalledWith(
                 expect.arrayContaining([

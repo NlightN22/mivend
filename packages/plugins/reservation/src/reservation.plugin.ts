@@ -20,8 +20,14 @@ import { NotificationPlugin, registerNotificationTypes } from '@mivend/plugin-no
 
 import { ErpOrderReserve } from './entities/erp-order-reserve.entity';
 import { OrderCheckFailure } from './entities/order-check-failure.entity';
-import { ReservationExtensionLimit } from './entities/reservation-extension-limit.entity';
 import { Reservation } from './entities/reservation.entity';
+import { ReservationTermRequest } from './entities/reservation-term-request.entity';
+import { ReservationEndsService } from './term/reservation-ends.service';
+import { ReservationTermApplyService } from './term/reservation-term-apply.service';
+import { ReservationTermRequestPort } from './term/reservation-term-request.port';
+import { ReservationTermResolver } from './term/reservation-term.resolver';
+import { adminReservationTermSchema } from './term/reservation-term.schema';
+import { ReservationTermService } from './term/reservation-term.service';
 import { ReservationReconciliationIssue } from './entities/reservation-reconciliation-issue.entity';
 import { OrderCheckStaleService } from './order-check-stale.service';
 import { OrderCheckSubjectLoader } from './order-check-subject-loader.service';
@@ -61,7 +67,6 @@ import { RejectedOrderReleaseService } from './rejected-order-release.service';
 import { createReservationExpiryTask } from './reservation-expiry.scheduled-task';
 import { createOrderCheckFailurePruneTask } from './order-check-failure-prune.scheduled-task';
 import { ErpOrderReserveService } from './erp-order-reserve.service';
-import { ReservationExtensionLimitService } from './reservation-extension-limit.service';
 import { OrderLineReservationResolver, ReservationViewResolver } from './reservation-view.resolver';
 import { adminReservationViewSchema, shopReservationViewSchema } from './reservation-view.schema';
 import { OrderLineShortfall } from './entities/order-line-shortfall.entity';
@@ -83,8 +88,6 @@ import { adminOrderLineEditSchema } from './order-line-edit.schema';
 import { OrderLineEditService } from './order-line-edit.service';
 import { OrderLineShortfallService } from './order-line-shortfall.service';
 import { ReservationViewService } from './reservation-view.service';
-import { ReservationExtensionCheck } from './reservation-extension.check';
-import { ReservationExtensionService } from './reservation-extension.service';
 import { ReservationFailureService } from './reservation-failure.service';
 import { ReservationPaymentService } from './reservation-payment.service';
 import { ReservationReconciliationIssueService } from './reservation-reconciliation-issue.service';
@@ -109,7 +112,7 @@ import { RESERVATION_NOTIFICATION_TYPES } from './notification-types';
     ],
     entities: [
         Reservation,
-        ReservationExtensionLimit,
+        ReservationTermRequest,
         ReservationReconciliationIssue,
         ErpOrderReserve,
         OrderCheckFailure,
@@ -128,6 +131,10 @@ import { RESERVATION_NOTIFICATION_TYPES } from './notification-types';
         OrderLineStockSyncService,
         OrderLineEditGuard,
         ReservationDaysCeilingService,
+        ReservationTermRequestPort,
+        ReservationTermService,
+        ReservationTermApplyService,
+        ReservationEndsService,
         OrderLineAvailabilityPortRegistry,
         OrderCheckSubjectLoader,
         OrderCheckSubjectRegistrar,
@@ -140,8 +147,6 @@ import { RESERVATION_NOTIFICATION_TYPES } from './notification-types';
         SoftReservationService,
         ReservationFailureService,
         ReservationPaymentService,
-        ReservationExtensionService,
-        ReservationExtensionCheck,
         ReservationErpSyncService,
         ReservationReconciliationIssueService,
         ReservationWriteOffSyncService,
@@ -158,7 +163,6 @@ import { RESERVATION_NOTIFICATION_TYPES } from './notification-types';
         OrderErpStatusService,
         ReservationAvailabilityService,
         StockLevelService,
-        ReservationExtensionLimitService,
         ErpOrderReserveService,
         ReservationViewService,
         ReservationSettings,
@@ -187,6 +191,8 @@ import { RESERVATION_NOTIFICATION_TYPES } from './notification-types';
         OrderCancelResultService,
         ReservationSettings,
         ReservationFailureService,
+        ReservationTermRequestPort,
+        ReservationTermApplyService,
     ],
     shopApiExtensions: {
         schema: gql`
@@ -204,6 +210,7 @@ import { RESERVATION_NOTIFICATION_TYPES } from './notification-types';
     adminApiExtensions: {
         schema: gql`
             ${adminApiSchema}
+            ${adminReservationTermSchema}
             ${adminCancelOrderSchema}
             ${adminReservationViewSchema}
             ${adminOrderChecksSchema}
@@ -212,6 +219,7 @@ import { RESERVATION_NOTIFICATION_TYPES } from './notification-types';
         `,
         resolvers: [
             ReservationResolver,
+            ReservationTermResolver,
             OrderChecksResolver,
             OrderLineEditResolver,
             OrderDeliveryEditResolver,

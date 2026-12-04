@@ -42,7 +42,7 @@ describe('order cancel vs competing writers (real Postgres)', () => {
         const confirm = async (): Promise<void> => {
             await new Promise(resolve => setTimeout(resolve, 20));
             try {
-                await h.service.confirmOrder(mockCtx, order.id, 7);
+                await h.service.reserveOrder(mockCtx, order.id, 7, 'manual');
             } catch (error) {
                 expect(error).toBeInstanceOf(OrderNotEligibleError);
             }

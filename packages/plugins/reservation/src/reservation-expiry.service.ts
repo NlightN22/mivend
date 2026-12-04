@@ -24,6 +24,10 @@ const ERP_OWNED_GRACE_MS = 24 * 60 * 60 * 1000;
 
 const SWEEP_BATCH_SIZE = 200;
 
+// The end date is part of the key, so a lengthened reserve is announced again when its new end passes.
+export const expirySourceId = (row: Reservation): string =>
+    `${String(row.id)}:${row.expiresAt.getTime()}`;
+
 // Called by the reservation-expiry ScheduledTask with a fresh RequestContext. Cancel flow: docs/order-contracts.md.
 @Injectable()
 export class ReservationExpiryService {
@@ -115,7 +119,7 @@ export class ReservationExpiryService {
                         recipientType: 'administrator-broadcast',
                         kind: 'error',
                         sourceType: RESERVATION_NOTIFICATION_TYPES.intervention,
-                        sourceId: String(row.id),
+                        sourceId: expirySourceId(row),
                         orderId: row.orderId,
                         title: 'Prepaid reservation needs manual intervention',
                         message: `Reservation ${String(row.id)} (order ${row.orderId}) expired at ${row.expiresAt.toISOString()} without release.`,
@@ -202,7 +206,7 @@ export class ReservationExpiryService {
         rows: Reservation[],
     ): Promise<void> {
         await this.connection.withTransaction(ctx, async txCtx => {
-            await this.connection.getRepository(txCtx, Reservation).update(
+            const { affected } = await this.connection.getRepository(txCtx, Reservation).update(
                 {
                     id: In(rows.map(row => row.id)),
                     status: 'active',
@@ -210,6 +214,8 @@ export class ReservationExpiryService {
                 },
                 { status: 'expired' },
             );
+            // Lengthened or released meanwhile: the order keeps its state.
+            if (affected === 0) return;
             const order = await this.connection
                 .getRepository(txCtx, Order)
                 .findOne({ where: { id: orderId } });
@@ -231,18 +237,20 @@ export class ReservationExpiryService {
                     recipientType: 'administrator-broadcast',
                     kind: 'warning',
                     sourceType: RESERVATION_NOTIFICATION_TYPES.erpOwned,
-                    sourceId: String(row.id),
+                    sourceId: expirySourceId(row),
                     orderId: row.orderId,
                     title: 'Reservation past its deadline, order is in the ERP',
                     message: `Reservation ${String(row.id)} (order ${row.orderId}) is still active after its deadline; the order is registered or in progress in the ERP.`,
                 });
                 await this.connection.withTransaction(ctx, txCtx =>
-                    this.connection
-                        .getRepository(txCtx, Reservation)
-                        .update(
-                            { id: row.id, status: 'active' },
-                            { interventionFlaggedAt: new Date() },
-                        ),
+                    this.connection.getRepository(txCtx, Reservation).update(
+                        {
+                            id: row.id,
+                            status: 'active',
+                            expiresAt: LessThanOrEqual(new Date()),
+                        },
+                        { interventionFlaggedAt: new Date() },
+                    ),
                 );
             } catch (error) {
                 Logger.error(

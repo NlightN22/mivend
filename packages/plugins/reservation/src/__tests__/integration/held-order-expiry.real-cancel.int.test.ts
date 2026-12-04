@@ -33,6 +33,9 @@ beforeAll(async () => {
         'CREATE OR REPLACE VIEW reservation AS SELECT * FROM reservation_test_reservation',
     );
     await h.dataSource.query(
+        'CREATE TABLE IF NOT EXISTS reservation_term_request ("orderId" varchar, status varchar)',
+    );
+    await h.dataSource.query(
         'CREATE OR REPLACE VIEW payment AS SELECT id, state, "orderId"::uuid AS "orderId" FROM reservation_test_payment',
     );
 });
@@ -129,7 +132,7 @@ describe('held order expiry with the real OrderCancellationService (real Postgre
         const confirm = async (): Promise<void> => {
             await new Promise(resolve => setTimeout(resolve, 20));
             try {
-                await h.service.confirmOrder(mockCtx, id, 7);
+                await h.service.reserveOrder(mockCtx, id, 7, 'manual');
             } catch (error) {
                 expect(error).toBeInstanceOf(OrderNotEligibleError);
             }

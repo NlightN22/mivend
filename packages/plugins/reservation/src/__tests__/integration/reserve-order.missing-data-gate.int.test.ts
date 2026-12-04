@@ -27,7 +27,6 @@ function serviceWith(held: boolean): ReservationService {
             isHeld: async () => held,
         } as never,
         {
-            assertReservable: async () => undefined,
             clampDays: async (_ctx: unknown, _order: unknown, days: number) => days,
         } as never,
     );
