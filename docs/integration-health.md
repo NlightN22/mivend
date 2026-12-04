@@ -215,6 +215,10 @@ Accepting a replay request proves nothing about the data, so the row is not clos
 4. Every transition is one conditional UPDATE on `status = 'replay_requested'`, so the sweep and the
    processor racing for a row produce exactly one terminal state.
 
+The same sweep also closes a `failed` row (`resolved`, reason in `outcome_reason`) once a later received row of the
+same stream and entity was `applied` with the same or a newer version: the target already holds newer data, so there is
+nothing to recover. A `noop`, a `superseded` row or an older applied version does not close it. Up to 1000 per run.
+
 The Inbound table shows the red Failed badge for open failed rows and, next to it, a muted badge
 with a refresh icon for `replay_requested` rows (tooltip "replay requested, waiting for the entity
 to be processed"); both link to the Inbox issues list filtered by that status.

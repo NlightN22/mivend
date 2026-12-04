@@ -3,6 +3,7 @@ import { cronEveryMs } from 'shared';
 
 import { IntegrationInboxProcessorService } from './integration-inbox-processor.service';
 import { IntegrationInboxReplayStateService } from './integration-inbox-replay-state.service';
+import { IntegrationInboxSupersededService } from './integration-inbox-superseded.service';
 import { IntegrationInboxExpiryService } from './integration-inbox-expiry.service';
 import {
     IntegrationInboxRetentionService,
@@ -297,7 +298,7 @@ export function createIntegrationInboxReplaySweepTask(
     return new ScheduledTask({
         id: 'erp-integration-inbox-replay-sweep',
         description:
-            'Returns replay_requested inbox rows to failed when the replayed event failed or never arrived (central hub only).',
+            'Returns unanswered replay_requested inbox rows to failed and closes failed rows a later applied version made obsolete (central hub only).',
         schedule: cronEveryMs(REPLAY_SWEEP_INTERVAL_MS),
         execute: async ({ injector }) => {
             if (options.instanceType !== 'central') return { skipped: true };
@@ -305,7 +306,16 @@ export function createIntegrationInboxReplaySweepTask(
             if (expired > 0) {
                 Logger.verbose(`Inbox replay sweep: ${expired} row(s) back to failed`, loggerCtx);
             }
-            return { expired };
+            const superseded = await injector
+                .get(IntegrationInboxSupersededService)
+                .resolveSupersededFailures();
+            if (superseded > 0) {
+                Logger.verbose(
+                    `Inbox replay sweep: ${superseded} obsolete failure(s) closed`,
+                    loggerCtx,
+                );
+            }
+            return { expired, superseded };
         },
     });
 }

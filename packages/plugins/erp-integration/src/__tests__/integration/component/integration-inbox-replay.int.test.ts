@@ -14,6 +14,7 @@ import { IntegrationInboxEvent } from '../../../entities/integration-inbox-event
 import { IntegrationInboxReplayService } from '../../../integration-inbox-replay.service';
 import { IntegrationInboxReplayStateService } from '../../../integration-inbox-replay-state.service';
 import { IntegrationInboxService } from '../../../integration-inbox.service';
+import { IntegrationInboxSupersededService } from '../../../integration-inbox-superseded.service';
 import type { ResyncReplayClient } from '../../../resync-replay.client';
 import type { InboundStream } from '../../../types';
 
@@ -290,5 +291,49 @@ describe('timeout sweep', () => {
             if (final === 'failed')
                 expect(await lastErrorOf(id)).toContain('replay did not resolve');
         }
+    });
+});
+
+describe('failed rows made obsolete by a later applied version', () => {
+    const sweep = (): Promise<number> =>
+        new IntegrationInboxSupersededService(
+            createTestConnection(dataSource),
+            testRequestContextService,
+        ).resolveSupersededFailures();
+
+    async function row(
+        entityId: string,
+        version: string,
+        status: 'failed' | 'processed',
+        outcome: 'applied' | 'noop' | null = null,
+    ): Promise<number> {
+        const saved = await inbox.enqueue(testRequestContext, {
+            stream: 'order-changed',
+            entityId,
+            version,
+            sourceEventId: `obsolete-${++counter}`,
+            payload: {},
+        });
+        await dataSource.getRepository(IntegrationInboxEvent).update(saved.id, { status, outcome });
+        return saved.id;
+    }
+
+    it('closes it when a later row of the entity applied a newer version, once', async () => {
+        const failed = await row('e1', '2026-01-01T10:00:00.000Z', 'failed');
+        await row('e1', '2026-01-01T11:00:00.000Z', 'processed', 'applied');
+        expect(await sweep()).toBe(1);
+        expect(await statusOf(failed)).toBe('resolved');
+        expect(await sweep()).toBe(0);
+    });
+
+    it('keeps it when only an older version, a noop or another entity was processed later', async () => {
+        const older = await row('e2', '10', 'failed');
+        await row('e2', '9', 'processed', 'applied');
+        const noop = await row('e3', '1', 'failed');
+        await row('e3', '2', 'processed', 'noop');
+        const other = await row('e4', '1', 'failed');
+        await row('e5', '2', 'processed', 'applied');
+        expect(await sweep()).toBe(0);
+        for (const id of [older, noop, other]) expect(await statusOf(id)).toBe('failed');
     });
 });

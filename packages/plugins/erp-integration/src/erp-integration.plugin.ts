@@ -147,6 +147,7 @@ import { IntegrationEventListResolver } from './integration-event-list.resolver'
 import { IntegrationInboxIssueResolver } from './integration-inbox-issue.resolver';
 import { IntegrationEventListService } from './integration-event-list.service';
 import { IntegrationInboxReplayStateService } from './integration-inbox-replay-state.service';
+import { IntegrationInboxSupersededService } from './integration-inbox-superseded.service';
 import { IntegrationInboxReplayService } from './integration-inbox-replay.service';
 import { OrderLinesEditAdapter } from './order-lines-edit.adapter';
 import { OrderCancellationAdapter } from './order-cancellation.adapter';
@@ -259,6 +260,7 @@ import { POINT_CONFIRMATION_EXPIRED_SOURCE } from './order-checks/point-confirma
         IntegrationEventListService,
         IntegrationInboxReplayService,
         IntegrationInboxReplayStateService,
+        IntegrationInboxSupersededService,
         OutboundGateway,
         IntegrationOutboxRecoveryService,
         OrderSubmittedBuilder,
