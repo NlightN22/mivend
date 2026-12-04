@@ -91,14 +91,12 @@ export class ReservationTermCancelService implements OnApplicationBootstrap {
 
     // The safety net for a lost cancel event.
     private async cancelMissed(ctx: RequestContext): Promise<void> {
-        const missed = await ctxQueryBounded<{ orderId: string }>(
+        const missed = await ctxQuery<Array<{ orderId: string }>>(
             this.connection,
             ctx,
             `SELECT t."orderId" FROM reservation_term_request t
                JOIN "order" o ON o.id::text = t."orderId"
               WHERE t.status = 'submitted' AND o.state = 'Cancelled' ORDER BY t.id LIMIT ${BATCH_SIZE}`,
-            [],
-            BATCH_SIZE,
         );
         for (const row of missed) await this.cancelForOrder(ctx, row.orderId);
     }
