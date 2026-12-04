@@ -25,15 +25,15 @@ Values and contour rules: [environments.md](environments.md), [deployment.md](de
 | `DB_PASSWORD` | `postgres` | yes | Database password (secret). |
 | `DB_NAME` | `mivend` | yes | Database name, different per contour. |
 | `DB_EXPECTED_LOCALE` | none, required in production | yes | ICU locale checked at boot; compose fills it from `DB_ICU_LOCALE`. |
-| `DB_POOL_SIZE` | `10` | no | Connection pool size per process. |
-| `DB_POOL_ACQUIRE_TIMEOUT_MS` | `15000` | no | Wait for a pool connection before the request fails. |
+| `DB_POOL_SIZE` | `10` | yes | Connection pool size per process. |
+| `DB_POOL_ACQUIRE_TIMEOUT_MS` | `15000` | yes | Wait for a pool connection before the request fails. |
 | `BOOTSTRAP_LOCK_TIMEOUT_MS` | `300000` | yes | Wait for another process to finish bootstrap. |
 | `BOOTSTRAP_BRANCH_NAMES` | `Main` | yes | Comma-separated branches created at bootstrap; the first is the default. |
 | `DEFAULT_PRICE_TYPE_CODE` | `RETAIL` | no | Price type used when none is assigned. |
 | `DEFAULT_CURRENCY_CODE` | `RUB` | no | Currency of bootstrapped entities. |
 | `RABBITMQ_URL` | unset | yes | Broker of the hub and branch sync (secret: holds the password). |
-| `SLOW_REQUEST_LOG_MS` | `500` | no | GraphQL operations slower than this are logged. |
-| `EVENT_LOOP_LAG_LOG_MS` | `1000` | no | Event loop lag that is logged. |
+| `SLOW_REQUEST_LOG_MS` | `500` | yes | GraphQL operations slower than this are logged. |
+| `EVENT_LOOP_LAG_LOG_MS` | `1000` | yes | Event loop lag that is logged. |
 | `PDF_BROWSER_IDLE_MS` | `300000` | no | Tuning knob: idle time before the PDF browser closes. |
 | `PUPPETEER_EXECUTABLE_PATH` | bundled browser | no | Chromium path; set by the server image. |
 | `SUPERADMIN_USERNAME` | `superadmin` | yes | First administrator login. |
@@ -161,7 +161,6 @@ server secret under that prefix.
 | `INTEGRATION_KAFKA_SASL_USERNAME` | unset | yes | SASL user. |
 | `INTEGRATION_KAFKA_SASL_PASSWORD` | unset | yes | SASL password (secret). |
 | `INTEGRATION_KAFKA_CA_PATH` | unset | yes | CA file of the broker. |
-| `INTEGRATION_KAFKA_TOPIC_ORDER_EVENTS` | `erp.order.events.v1` | no | Topic of all ERP order events. |
 | `INTEGRATION_SCHEMA_REGISTRY_URL` | `http://localhost:8081` | yes | Schema registry. |
 | `INTEGRATION_SERVICE_BASE_URL` | unset | yes | Reconciliation and ops REST API. |
 | `INTEGRATION_SERVICE_API_KEY` | unset | yes | Read key (secret). |
@@ -188,10 +187,6 @@ server secret under that prefix.
 | `EXTERNAL_APPROVALS_KAFKA_SASL_PASSWORD_FILE` | unset | yes | Path of the password file. |
 | `EXTERNAL_APPROVALS_KAFKA_SASL_PASSWORD` | unset | no | Inline form of the password (secret), development only. |
 
-Each inbound stream also accepts a topic override `INTEGRATION_KAFKA_TOPIC_<STREAM>` (the stream name in upper case,
-`-` as `_`); the default is `erp.<stream>.events.v1`. Streams: `ALL_INBOUND_STREAMS` in
-`packages/plugins/erp-integration/src/types.ts`. The four order streams share `INTEGRATION_KAFKA_TOPIC_ORDER_EVENTS`.
-No override is passed by the production compose file.
 
 
 ## Local-only surfaces and payment methods
@@ -309,5 +304,3 @@ A process that finds one of these refuses to start.
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `SESSION_MAX_ACTIVE_PER_USER` | removed | Use the customer and staff caps. |
-| `SESSION_DAILY_RESET_TIME_ZONE` | removed | Use `TZ`. |

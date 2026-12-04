@@ -15,6 +15,10 @@ x-server-env: &server-env
     DB_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD is required}
     DB_NAME: ${POSTGRES_DB:?POSTGRES_DB is required}
     DB_EXPECTED_LOCALE: ${DB_ICU_LOCALE:?DB_ICU_LOCALE must be set explicitly (e.g. ru-RU) — see docs/environments.md}
+    DB_POOL_SIZE: ${DB_POOL_SIZE:-10}
+    DB_POOL_ACQUIRE_TIMEOUT_MS: ${DB_POOL_ACQUIRE_TIMEOUT_MS:-15000}
+    SLOW_REQUEST_LOG_MS: ${SLOW_REQUEST_LOG_MS:-500}
+    EVENT_LOOP_LAG_LOG_MS: ${EVENT_LOOP_LAG_LOG_MS:-1000}
     INSTANCE_TYPE: ${INSTANCE_TYPE:?INSTANCE_TYPE must be central or branch}
     INSTANCE_ID: ${INSTANCE_ID:?INSTANCE_ID is required (unique per instance, e.g. central or branch-a)}
     INSTANCE_NUMBER_CODE: ${INSTANCE_NUMBER_CODE:?INSTANCE_NUMBER_CODE is required (exactly 3 digits, unique per instance)}

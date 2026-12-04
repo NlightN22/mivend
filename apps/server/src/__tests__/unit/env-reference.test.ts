@@ -1,7 +1,5 @@
-import { ALL_INBOUND_STREAMS } from '@mivend/plugin-erp-integration';
 import { describe, expect, it } from 'vitest';
 
-import { topicEnvName, TOPIC_ENV_PREFIX } from '../../integration-kafka-env';
 import { codeReads, interpolated, INFRA_CONSUMERS, read } from './env-scan';
 
 const REFERENCE = 'docs/env-variables.md';
@@ -33,8 +31,6 @@ const GEO_DYNAMIC = /^GEO_[A-Z_]+?_(URL|BROWSER_[A-Z_]+)$/;
 // Read by people, docker compose itself or the test harness, so no scanned file reads them.
 const MANUAL = ['COMPOSE_PROFILES', 'GITHUB_TOKEN', 'TEST_DB_PORT'];
 
-const topicNames = new Set(ALL_INBOUND_STREAMS.map(topicEnvName));
-
 interface Row {
     name: string;
     compose: string | null;
@@ -65,13 +61,8 @@ const rows = referenceRows();
 const documented = new Set(rows.map(row => row.name));
 const infra = new Set(INFRA_CONSUMERS.flatMap(path => [...interpolated(path)]));
 const consumed = (name: string): boolean =>
-    reads.names.has(name) ||
-    infra.has(name) ||
-    MANUAL.includes(name) ||
-    GEO_DYNAMIC.test(name) ||
-    topicNames.has(name);
-const isDocumented = (name: string): boolean =>
-    documented.has(name) || (name.startsWith(TOPIC_ENV_PREFIX) && topicNames.has(name));
+    reads.names.has(name) || infra.has(name) || MANUAL.includes(name) || GEO_DYNAMIC.test(name);
+const isDocumented = (name: string): boolean => documented.has(name);
 
 describe('environment variable reference', () => {
     it('scans the readers it relies on', () => {

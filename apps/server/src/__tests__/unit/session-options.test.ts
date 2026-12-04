@@ -46,12 +46,6 @@ describe('sessionOptionsFromEnv', () => {
         );
     });
 
-    it('refuses an unknown time zone', () => {
-        expect(() => sessionOptionsFromEnv({ SESSION_DAILY_RESET_TIME_ZONE: 'UTC' })).toThrow(
-            /SESSION_DAILY_RESET_TIME_ZONE/,
-        );
-    });
-
     it.each(['true', 'TRUE', '1'])('reads "%s" as an enabled reset', value => {
         expect(
             sessionOptionsFromEnv({ SESSION_DAILY_RESET_ENABLED: value }).dailyReset.enabled,
@@ -67,12 +61,6 @@ describe('sessionOptionsFromEnv', () => {
     it('refuses a garbage reset flag', () => {
         expect(() => sessionOptionsFromEnv({ SESSION_DAILY_RESET_ENABLED: 'yes' })).toThrow(
             /SESSION_DAILY_RESET_ENABLED/,
-        );
-    });
-
-    it('refuses the removed single cap with a pointer to the new variables', () => {
-        expect(() => sessionOptionsFromEnv({ SESSION_MAX_ACTIVE_PER_USER: '20' })).toThrow(
-            /SESSION_MAX_ACTIVE_CUSTOMER/,
         );
     });
 });

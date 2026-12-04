@@ -14,18 +14,6 @@ describe('integrationKafkaEnv', () => {
         expect(sasl).toBeUndefined();
     });
 
-    it('keeps the explicit override variables', () => {
-        const { topics } = integrationKafkaEnv({
-            INTEGRATION_KAFKA_TOPIC_PRICE_TYPE: 'custom.price-type',
-            INTEGRATION_KAFKA_TOPIC_ORDER_EVENTS: 'custom.order',
-        });
-        expect(topics['price-type']).toBe('custom.price-type');
-        expect(topics['order-registration-result']).toBe('custom.order');
-        expect(topics['order-cancel-result']).toBe('custom.order');
-        expect(topics['order-change-result']).toBe('custom.order');
-        expect(topics.price).toBe('erp.price.events.v1');
-    });
-
     it('authenticates only when both SASL values are set', () => {
         expect(integrationKafkaEnv({ INTEGRATION_KAFKA_SASL_USERNAME: 'a' }).sasl).toBeUndefined();
         expect(

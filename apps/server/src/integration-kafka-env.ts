@@ -12,21 +12,13 @@ const ORDER_EVENT_STREAMS: ReadonlySet<string> = new Set([
     'order-change-result',
 ]);
 
-export const TOPIC_ENV_PREFIX = 'INTEGRATION_KAFKA_TOPIC_';
-
-export const topicEnvName = (stream: string): string | undefined =>
-    ORDER_EVENT_STREAMS.has(stream)
-        ? undefined
-        : `${TOPIC_ENV_PREFIX}${stream.toUpperCase().replace(/-/g, '_')}`;
-
-// Topic names follow <writer>.<entity>.events.v1; each stream has an optional env override.
-function inboundTopics(env: Env): KafkaConsumerConfig['topics'] {
-    const orderTopic = env.INTEGRATION_KAFKA_TOPIC_ORDER_EVENTS ?? 'erp.order.events.v1';
+// Topic names follow <writer>.<entity>.events.v1.
+function inboundTopics(): KafkaConsumerConfig['topics'] {
     return Object.fromEntries(
-        ALL_INBOUND_STREAMS.map(stream => {
-            const name = topicEnvName(stream);
-            return [stream, name ? (env[name] ?? `erp.${stream}.events.v1`) : orderTopic];
-        }),
+        ALL_INBOUND_STREAMS.map(stream => [
+            stream,
+            ORDER_EVENT_STREAMS.has(stream) ? 'erp.order.events.v1' : `erp.${stream}.events.v1`,
+        ]),
     ) as KafkaConsumerConfig['topics'];
 }
 
@@ -41,6 +33,6 @@ export function integrationKafkaEnv(
         brokers: (env.INTEGRATION_KAFKA_BROKERS ?? 'localhost:9094').split(','),
         ssl: caPath ? { ca: [readFileSync(path.resolve(__dirname, caPath), 'utf-8')] } : undefined,
         sasl: username && password ? { mechanism: 'scram-sha-512', username, password } : undefined,
-        topics: inboundTopics(env),
+        topics: inboundTopics(),
     };
 }

@@ -32,16 +32,6 @@ function flag(env: NodeJS.ProcessEnv, name: string): boolean {
 }
 
 export function sessionOptionsFromEnv(env: NodeJS.ProcessEnv): SessionOptions {
-    if (env.SESSION_MAX_ACTIVE_PER_USER !== undefined) {
-        throw new Error(
-            'SESSION_MAX_ACTIVE_PER_USER was removed: set SESSION_MAX_ACTIVE_CUSTOMER and SESSION_MAX_ACTIVE_STAFF instead',
-        );
-    }
-    if (env.SESSION_DAILY_RESET_TIME_ZONE !== undefined) {
-        throw new Error(
-            'SESSION_DAILY_RESET_TIME_ZONE was removed: the daily reset uses the process time zone, set TZ instead',
-        );
-    }
     return {
         sessionDuration: env.SESSION_DURATION || '30d',
         maxActiveSessionsCustomer: positiveInt(env, 'SESSION_MAX_ACTIVE_CUSTOMER', 2),
