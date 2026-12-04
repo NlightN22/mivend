@@ -111,6 +111,10 @@ Decisions of the owner (2026-12-01) that fix the technical form; the slices belo
   make two ranges overlap, or leave a product without a territory, is recorded as a product-coverage violation
   (own table, own types, never mixed with the counterparty coverage) and the responsible are notified.
 
+**Shared selection (#460, planned).** This rule shape becomes the one product selection of territories and KPI slice sets,
+with separate owner tables; territory facts will send conditions only while re-evaluation equals the saved range, otherwise
+ids (`docs/product-selection.md`). Today facts use the ids of the saved range.
+
 ### Limits (a rule that is too broad is refused, never saved)
 
 A filter can match most of the catalogue, and the uniqueness table grows with members x products, so the size is

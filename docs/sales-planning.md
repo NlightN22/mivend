@@ -60,10 +60,12 @@ reader (`ReadSalesPlans`) sees the KPI list, the slice set list and their member
 - **Slice set**: a named list of members of one dimension (`brand` = manufacturer, `productGroup` = category collection, `customerGroup`
   = counterparty group, `priceType`, `organization`). A member has `validFrom`/`validTo`; both are whole months (first and last day), so a month has one
   set of members and rotation is just dated rows (a member can leave and return, never overlapping itself). A member that has started is ended, not removed, and an end cannot lie before the end of the current month (a past month is never rewritten).
-  Names are resolved from the real masters. A set is edited by the owner only; every change is journaled.
+  Names are resolved from the real masters. One set is read by `salesSliceSet(id | code)` (exactly one argument; unknown = not found). A set is edited by the owner only; every change is journaled.
 - **KPI definition**: code, name, unit (`money`, the only one so far), additive flag, fact source (`turnover`: orders or sales net of returns by the plan basis,
   null = no fact yet), at most one slice set per dimension as filters, a validity window, an active flag and a definition version that every edit bumps.
   `turnover` and `gross-profit` are KPIs like any other (gross profit has no fact source yet).
+- **Planned (#460), not implemented:** product slice sets become dated include/exclude product rules (the territory rule
+  shape) and a plan version freezes those rules instead of member ids (`docs/product-selection.md`). The bullets here describe what is built.
 - **Plan creation** takes `kpiCodes` (1 to 20 active KPIs whose window overlaps the period; a plan covers at most 36 months) and freezes them: the definitions
   and, once per set (however many KPIs share it), the members of the set **for each month** of the period, stored as runs `{from, to, members}` of consecutive
   months with identical members, not as their union (a year with an unchanged set is one run). One plan stores at most 50,000 member ids in all its

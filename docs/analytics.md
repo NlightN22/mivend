@@ -120,10 +120,12 @@ the order client).
   call budget (`newSliceCallBudget`, 25 calls) to every query of a read; a query that would pass the budget answers `TOO_LARGE`.
 - **Retry.** `ABORTED` (orders changed while a complement was calculated) is retried up to three attempts in all.
 - **States.** Same as the order report: `OK`, `NOT_CONFIGURED`, `TOO_LARGE`, `UNAVAILABLE`; `INVALID_ARGUMENT` is a user input error.
-- **Property conditions** (facet and characteristic filters) are not in the contract yet: ranges built from them reach
-  the service as the effective product ids of the territory range.
+- **Property conditions** (`property_filters`) are in the contract since v0.13.0, but the consumer copy here is older and
+  mivend does not send them: ranges built from properties reach the service as the effective product ids of the territory
+  range. `GetGrossProfit` has no property or product id filters, `GetOrderTurnover` has no property filters. A slice takes
+  one condition or its complement. Planned use: `docs/product-selection.md` (#460).
 
-The first consumer is the territory plan fact by product range (`docs/sales-planning.md`); the contract pin in `infrastructure/service-contracts.json` is v0.12.1. No report page uses it yet.
+The first consumer is the territory plan fact by product range (`docs/sales-planning.md`); the reviewed contract pin in `infrastructure/service-contracts.json` is v0.13.1, the proto copy is v0.12.1. No report page uses it yet.
 
 ## Sales report (#397)
 
