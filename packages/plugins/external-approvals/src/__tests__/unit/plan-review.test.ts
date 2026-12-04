@@ -174,6 +174,11 @@ describe('planReview decision', () => {
             reason: 'sent-already',
         });
         expect(planReview(state({ sendStatus: 'queued' }), true, 'head-1').kind).toBe('skip');
+        expect(planReview(state({ sendStatus: 'queued' }), false, 'head-1').kind).toBe('skip');
+        const untried = state({ sendStatus: 'queued', untried: true });
+        expect(planReview(untried, true, 'head-1').kind).toBe('skip');
+        expect(planReview(untried, false, 'head-1').kind).toBe('close');
+        expect(planReview(untried, true, 'head-2').kind).toBe('close');
     });
     it('closes when a covering revision removed the change from the pending list', () => {
         expect(planReview(state(), false, 'head-1')).toEqual({ kind: 'close' });

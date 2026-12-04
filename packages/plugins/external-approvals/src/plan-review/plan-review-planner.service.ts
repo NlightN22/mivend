@@ -23,6 +23,7 @@ export const planReviewLockKey = (changeUuid: string): string => `plan-review:${
 
 interface TaskRow extends Omit<ReviewTaskState, 'rejected'> {
     httpStatus: number | null;
+    retryCount: number;
     id: number;
     businessKey: string;
     revision: number;
@@ -30,7 +31,7 @@ interface TaskRow extends Omit<ReviewTaskState, 'rejected'> {
 }
 
 const LATEST_SQL = `SELECT id, "businessKey", status, "ownerErpId", "sendStatus", "pendingCloses", revision, "lastSentAt",
-    "httpStatus", "plannerRequeues", (extract(epoch FROM now() - "updatedAt") * 1000)::bigint AS "failedForMs"
+    "httpStatus", "plannerRequeues", "retryCount", (extract(epoch FROM now() - "updatedAt") * 1000)::bigint AS "failedForMs"
     FROM external_plan_review_task WHERE "changeUuid" = $1 AND "planId" = $2 ORDER BY id DESC LIMIT 1`;
 
 // Decides under the change lock and only queues the request; the sender calls Work with no lock held.
@@ -120,6 +121,11 @@ export class PlanReviewPlannerService {
                         ? {
                               ...latest,
                               rejected: isRejectedBodyStatus(latest.httpStatus),
+                              untried:
+                                  latest.sendStatus === 'queued' &&
+                                  latest.lastSentAt === null &&
+                                  latest.retryCount === 0 &&
+                                  latest.plannerRequeues === 0,
                               failedForMs: Number(latest.failedForMs),
                           }
                         : null,
@@ -153,10 +159,14 @@ export class PlanReviewPlannerService {
     // A task Work never received is closed here; one it knows gets a closing revision.
     private async close(ctx: RequestContext, latest: TaskRow): Promise<boolean> {
         if (latest.lastSentAt === null) {
-            await this.touch(
+            // The sender claims without this lock: a row it took meanwhile is left to the next pass.
+            await ctxQuery(
+                this.connection,
                 ctx,
-                latest.id,
-                `status = 'closed', "closedOutcome" = 'auto-closed', "sendStatus" = 'idle', "pendingBody" = NULL, "pendingCloses" = false, "nextRetryAt" = NULL`,
+                `UPDATE external_plan_review_task SET status = 'closed', "closedOutcome" = 'auto-closed',
+                    "sendStatus" = 'idle', "pendingBody" = NULL, "pendingCloses" = false, "nextRetryAt" = NULL,
+                    "updatedAt" = now() WHERE id = $1 AND "sendStatus" <> 'sent'`,
+                [latest.id],
             );
             return false;
         }

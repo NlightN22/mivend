@@ -5,6 +5,8 @@ export interface ReviewTaskState {
     pendingCloses: boolean;
     // The service rejected the body itself (a 4xx that resending cannot fix).
     rejected: boolean;
+    // Queued and never claimed for sending, so Work cannot have it.
+    untried?: boolean;
     plannerRequeues: number;
     failedForMs: number;
 }
@@ -31,6 +33,8 @@ export function planReview(
     ownerErpId: string | null,
 ): ReviewDecision {
     if (latest && latest.status === 'open') {
+        const ownerChanged = ownerErpId !== null && ownerErpId !== latest.ownerErpId;
+        if (latest.untried && (!pending || ownerChanged)) return { kind: 'close' };
         if (latest.sendStatus === 'queued' || latest.sendStatus === 'sent') {
             return { kind: 'skip', reason: 'in-flight' };
         }
@@ -38,7 +42,6 @@ export function planReview(
             return mayRequeue(latest) ? { kind: 'requeue' } : { kind: 'skip', reason: 'failed' };
         }
         if (latest.pendingCloses) return { kind: 'skip', reason: 'closing' };
-        const ownerChanged = ownerErpId !== null && ownerErpId !== latest.ownerErpId;
         if (!pending || ownerChanged) return { kind: 'close' };
         if (latest.sendStatus === 'failed') {
             return mayRequeue(latest) ? { kind: 'requeue' } : { kind: 'skip', reason: 'failed' };
