@@ -24,6 +24,7 @@ import { SalesPlanSubjectsService } from './sales-plan-subjects.service';
 import { SalesPlanDepartmentsService } from './sales-plan-departments.service';
 import { SalesPlanLineWriterService } from './sales-plan-line-writer.service';
 import { KpiFactSourceService } from './kpi-fact-source.service';
+import { SalesPlanPeriodSourceService } from './sales-plan-period-source.service';
 import { SalesPlanRangeAckService } from './sales-plan-range-ack.service';
 import { SalesPlanRangeResolver } from './sales-plan-range.resolver';
 import { SalesPlanRangeSuggestionService } from './sales-plan-range-suggestion.service';
@@ -96,6 +97,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         SalesPlanPartDecisionService,
         PlanPartRequestPort,
         SalesPlanCustomerGuardService,
+        SalesPlanPeriodSourceService,
     ],
     exports: [
         SalesPlanService,

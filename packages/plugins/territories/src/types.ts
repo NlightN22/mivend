@@ -77,7 +77,6 @@ export interface CreateTerritoryInput {
     // Defaults to the creator.
     headAdministratorId?: ID | null;
     assigneeAdministratorId?: ID | null;
-    validFrom?: string | null;
     // Defaults to primary; never changed afterwards.
     type?: TerritoryType | null;
 }
@@ -104,6 +103,7 @@ export interface TerritoryFillCriteria {
 }
 
 export interface TerritoryFillPreviewDto {
+    effectiveDate: string;
     totalMatching: number;
     addableCount: number;
     fillCeiling: number;

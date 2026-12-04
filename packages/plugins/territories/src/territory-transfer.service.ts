@@ -11,7 +11,7 @@ import { findBounded, getManyBounded } from 'shared';
 import { In } from 'typeorm';
 
 import { AdministratorDirectory } from './administrator-directory';
-import { assertIsoDay } from './date-rules';
+import { EffectiveDateService } from './effective-date.service';
 import { entityId } from './entity-id';
 import { Territory } from './entities/territory.entity';
 import { TerritoryMember } from './entities/territory-member.entity';
@@ -20,7 +20,7 @@ import { TerritoryScopeService } from './territory-scope.service';
 import { TerritoryTransferApplyService } from './territory-transfer-apply.service';
 import { MEMBER_BATCH_LIMIT } from './territory-member.service';
 import { TransferRequestPort } from './transfer-request.port';
-import { assertEffectiveDate, needsApproval } from './transfer-rules';
+import { planMove } from './transfer-rules';
 import type { CreateTransferInput, TransferPreviewDto } from './transfer-types';
 
 const MAX_REASON = 4000;
@@ -40,17 +40,17 @@ export class TerritoryTransferService {
         private readonly directory: AdministratorDirectory,
         private readonly apply: TerritoryTransferApplyService,
         private readonly port: TransferRequestPort,
+        private readonly dates: EffectiveDateService,
     ) {}
 
     async preview(ctx: RequestContext, fromId: number, toId: number): Promise<TransferPreviewDto> {
         const { from, to } = await this.pair(ctx, fromId, toId);
-        const approval = needsApproval(from.headAdministratorId, to.headAdministratorId);
-        const head = approval ? to.headAdministratorId : null;
-        const names = await this.directory.names(ctx, head ? [head] : []);
+        const head = to.headAdministratorId;
+        const names = await this.directory.names(ctx, [head]);
         return {
-            requiresApproval: approval,
+            effectiveDate: await this.dates.boundary(ctx, [Number(from.id), Number(to.id)]),
             receivingHeadAdministratorId: head,
-            receivingHeadName: head ? (names.get(head) ?? null) : null,
+            receivingHeadName: names.get(head) ?? null,
         };
     }
 
@@ -62,9 +62,6 @@ export class TerritoryTransferService {
         if (!reason || reason.length > MAX_REASON) {
             throw new UserInputError(`The reason is required, at most ${MAX_REASON} characters`);
         }
-        const effectiveDate = assertEffectiveDate(
-            assertIsoDay(input.effectiveDate, 'effectiveDate'),
-        );
         const ids = [...new Set(input.counterpartyIds.map(entityId))];
         if (ids.length === 0 || ids.length > MEMBER_BATCH_LIMIT) {
             throw new UserInputError(`Choose from 1 to ${MEMBER_BATCH_LIMIT} counterparties`);
@@ -77,7 +74,11 @@ export class TerritoryTransferService {
         const actor = (await this.scopes.resolve(ctx)).administratorId;
         if (!actor) throw new UserInputError('Your account is not an administrator');
         return this.connection.withTransaction(ctx, async txCtx => {
-            const snapshot = await this.snapshot(txCtx, from, ids);
+            const effectiveDate = await this.dates.boundary(txCtx, [
+                Number(from.id),
+                Number(to.id),
+            ]);
+            const snapshot = await this.snapshot(txCtx, from, ids, effectiveDate);
             return this.connection.getRepository(txCtx, TerritoryTransferRequest).save(
                 new TerritoryTransferRequest({
                     number: await this.numbering.next(txCtx, 'territory-transfer'),
@@ -88,10 +89,6 @@ export class TerritoryTransferService {
                     reason,
                     effectiveDate,
                     status: 'draft',
-                    requiresApproval: needsApproval(
-                        from.headAdministratorId,
-                        to.headAdministratorId,
-                    ),
                     version: 1,
                     initiatorAdministratorId: actor,
                 }),
@@ -105,19 +102,13 @@ export class TerritoryTransferService {
             const row = await this.apply.lockRow(txCtx, id);
             if (row.status !== 'draft')
                 throw new UserInputError(`The request is already ${row.status}`);
-            assertEffectiveDate(row.effectiveDate);
-            const { from, to } = await this.pair(txCtx, row.fromTerritoryId, row.toTerritoryId);
-            row.requiresApproval = needsApproval(from.headAdministratorId, to.headAdministratorId);
-            const repo = this.connection.getRepository(txCtx, TerritoryTransferRequest);
-            if (!row.requiresApproval) {
-                await this.apply.moveNow(txCtx, row);
-                row.status = 'approved';
-                row.decidedAt = new Date();
-                return repo.save(row);
-            }
+            const { to } = await this.pair(txCtx, row.fromTerritoryId, row.toTerritoryId);
+            row.effectiveDate = await this.apply.moveDay(txCtx, row);
             await this.resolveParticipants(txCtx, row, to);
             row.status = 'submitted';
-            const saved = await repo.save(row);
+            const saved = await this.connection
+                .getRepository(txCtx, TerritoryTransferRequest)
+                .save(row);
             await this.port.enqueue(txCtx, Number(saved.id));
             return saved;
         });
@@ -143,17 +134,11 @@ export class TerritoryTransferService {
         row: TerritoryTransferRequest,
         to: Territory,
     ): Promise<void> {
-        if (to.headAdministratorId === row.initiatorAdministratorId) {
-            throw new UserInputError(
-                'You head the receiving territory: ask the head of the source territory to submit the transfer',
-            );
-        }
         const initiator = await this.directory.erpIdOf(ctx, row.initiatorAdministratorId);
         const head = await this.directory.erpIdOf(ctx, to.headAdministratorId);
         if (!initiator) throw new UserInputError('Your account has no ERP user id to submit with');
         if (!head)
             throw new UserInputError('The head of the receiving territory has no ERP user id');
-        if (initiator === head) throw new UserInputError('The receiving head must differ from you');
         row.receivingHeadAdministratorId = to.headAdministratorId;
         row.initiatorErpId = initiator;
         row.receivingHeadErpId = head;
@@ -191,6 +176,7 @@ export class TerritoryTransferService {
         ctx: RequestContext,
         from: Territory,
         ids: number[],
+        day: string,
     ): Promise<TerritoryTransferRequest['counterparties']> {
         const qb = await this.counterparties.visibleFilteredQb(ctx, {});
         const visible = await getManyBounded(
@@ -204,17 +190,18 @@ export class TerritoryTransferService {
                 `An inactive counterparty is closed, not moved: ${inactive.map(c => c.id).join(', ')}`,
             );
         }
-        const current = await findBounded(
+        const records = await findBounded(
             this.connection.getRepository(ctx, TerritoryMember),
-            { where: { territoryId: Number(from.id), counterpartyId: In(ids) } },
+            { where: { channelId: from.channelId, kind: 'primary', counterpartyId: In(ids) } },
             MEMBER_BATCH_LIMIT * 20,
         );
-        const notMembers = ids.filter(
-            id => !current.some(m => m.counterpartyId === id && m.validTo === null),
+        const { problems } = planMove(
+            records.map(r => ({ ...r, id: Number(r.id) })),
+            ids,
+            Number(from.id),
+            day,
         );
-        if (notMembers.length > 0) {
-            throw new UserInputError(`Not current members of the source: ${notMembers.join(', ')}`);
-        }
+        if (problems.length > 0) throw new UserInputError(problems.join('; '));
         return visible.map(c => ({
             counterpartyId: Number(c.id),
             erpId: c.erpId,

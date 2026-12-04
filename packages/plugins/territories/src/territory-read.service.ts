@@ -93,7 +93,10 @@ export class TerritoryReadService {
                 { day },
             );
         } else if (!options?.includeClosed) {
-            qb.andWhere('"m"."validTo" IS NULL');
+            // Not ended: the running records and the scheduled ones.
+            qb.andWhere('("m"."validTo" IS NULL OR "m"."validTo" > :notEnded)', {
+                notEnded: todayIso(),
+            });
         }
         const term = options?.search?.trim();
         if (term) {

@@ -1,17 +1,20 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection, UserInputError } from '@vendure/core';
-import { Counterparty, CounterpartyService } from '@mivend/plugin-counterparty';
+import { CounterpartyService } from '@mivend/plugin-counterparty';
 import { findBounded, getManyBounded, withAggregateLock } from 'shared';
 import { In } from 'typeorm';
 
-import { assertCloseDate, assertIsoDay, findOverlap, todayIso } from './date-rules';
+import { findOverlap } from './date-rules';
+import { EffectiveDateService } from './effective-date.service';
 import { Territory } from './entities/territory.entity';
 import { TerritoryMember } from './entities/territory-member.entity';
+import { closeMembers } from './member-close';
+import { MEMBER_BATCH_LIMIT } from './member-limits';
 import { ProductSliceService } from './product/product-slice.service';
 import { TerritoryRefusalError } from './territory-errors';
 import { TerritoryScopeService } from './territory-scope.service';
 
-export const MEMBER_BATCH_LIMIT = 500;
+export { MEMBER_BATCH_LIMIT };
 export const channelLockKey = (channelId: number): string => `territory-channel:${channelId}`;
 
 function uniqueIds(ids: readonly number[]): number[] {
@@ -33,20 +36,44 @@ export class TerritoryMemberService {
         private readonly scopes: TerritoryScopeService,
         private readonly counterparties: CounterpartyService,
         private readonly slices: ProductSliceService,
+        private readonly dates: EffectiveDateService,
     ) {}
 
     async add(
         ctx: RequestContext,
         territoryId: number,
         counterpartyIds: readonly number[],
-        validFromInput?: string | null,
     ): Promise<TerritoryMember[]> {
         const ids = uniqueIds(counterpartyIds);
-        const validFrom = assertIsoDay(validFromInput ?? todayIso(), 'validFrom');
         const { channelId } = await this.scopes.loadWritable(ctx, territoryId);
-        return withAggregateLock(this.connection, ctx, channelLockKey(channelId), txCtx =>
-            this.addLocked(txCtx, territoryId, ids, validFrom),
-        );
+        return withAggregateLock(this.connection, ctx, channelLockKey(channelId), async txCtx => {
+            const territory = await this.reloadActive(txCtx, territoryId);
+            return this.addLocked(
+                txCtx,
+                territoryId,
+                ids,
+                await this.startDay(txCtx, territory, ids),
+            );
+        });
+    }
+
+    // A first assignment counts from today; a product range waits for the next plan period.
+    startDay(ctx: RequestContext, territory: Territory, ids: readonly number[]): Promise<string> {
+        return territory.type === 'product'
+            ? this.dates.productBoundary(ctx, territory, ids)
+            : Promise.resolve(this.dates.today());
+    }
+
+    // What the portal shows before a change that waits for the next plan period; the write recomputes it.
+    async nextEffectiveDate(
+        ctx: RequestContext,
+        territoryId: number,
+        counterpartyIds: readonly number[] | null,
+    ): Promise<string> {
+        const territory = await this.scopes.loadWritable(ctx, territoryId);
+        if (territory.type !== 'product') return this.dates.boundary(ctx, [territoryId]);
+        const ids = counterpartyIds?.length ? uniqueIds(counterpartyIds) : null;
+        return this.dates.productBoundary(ctx, territory, ids);
     }
 
     // The caller holds the channel lock inside a transaction.
@@ -150,51 +177,20 @@ export class TerritoryMemberService {
         ctx: RequestContext,
         territoryId: number,
         counterpartyIds: readonly number[],
-        validToInput?: string | null,
     ): Promise<TerritoryMember[]> {
         const ids = uniqueIds(counterpartyIds);
-        const validTo = assertIsoDay(validToInput ?? todayIso(), 'validTo');
         const { channelId } = await this.scopes.loadWritable(ctx, territoryId);
         return withAggregateLock(this.connection, ctx, channelLockKey(channelId), async txCtx => {
-            const isProduct =
-                (
-                    await this.connection
-                        .getRepository(txCtx, Territory)
-                        .findOneByOrFail({ id: territoryId })
-                ).type === 'product';
-            const repo = this.connection.getRepository(txCtx, TerritoryMember);
-            const open = await findBounded(
-                repo,
-                { where: { territoryId, counterpartyId: In(ids) } },
-                MEMBER_BATCH_LIMIT * 20,
-            );
-            const current = ids.map(id =>
-                open.find(m => m.counterpartyId === id && m.validTo === null),
-            );
-            const missing = ids.filter((_, index) => !current[index]);
-            if (missing.length > 0) {
-                throw new UserInputError(
-                    `Not current members of this territory: ${missing.join(', ')}`,
-                );
-            }
-            const records = current as TerritoryMember[];
-            const active = isProduct
-                ? []
-                : await findBounded(
-                      this.connection.getRepository(txCtx, Counterparty),
-                      { where: { id: In(ids), isActive: true }, select: { id: true } },
-                      MEMBER_BATCH_LIMIT,
-                  );
-            if (active.length > 0) {
-                throw new UserInputError(
-                    `An active counterparty can only be moved, not closed: ${active.map(c => c.id).join(', ')}`,
-                );
-            }
-            for (const record of records) assertCloseDate(record, validTo);
-            for (const record of records) record.validTo = validTo;
-            const saved = await repo.save(records);
+            const territory = await this.connection
+                .getRepository(txCtx, Territory)
+                .findOneByOrFail({ id: territoryId });
+            const isProduct = territory.type === 'product';
+            const day = isProduct
+                ? await this.dates.productBoundary(txCtx, territory, ids)
+                : this.dates.today();
+            const closed = await closeMembers(this.connection, txCtx, territory, ids, day);
             if (isProduct) await this.slices.refresh(txCtx, territoryId, ids);
-            return saved;
+            return closed;
         });
     }
 

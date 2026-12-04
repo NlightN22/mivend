@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { dropTestSchema } from 'shared';
 
+import { todayIso } from '../../date-rules';
 import { TerritoryMember } from '../../entities/territory-member.entity';
 import { FILL_CEILING } from '../../fill-rules';
 import { MEMBER_BATCH_LIMIT } from '../../territory-member.service';
@@ -96,15 +97,16 @@ describe('territory fill by filters', () => {
         await expect(f.fill.confirm(f.ctx, b2bA, {}, 0)).rejects.toThrow();
     });
 
-    it('counts the taken ones as of the chosen start day, like the confirm', async () => {
+    it('counts a counterparty as taken until its record has ended', async () => {
         const cp = Number((await f.counterparty(true)).id);
-        await f.members.add(f.ctx, b2bB, [cp], '2026-01-01');
-        await f.dataSource
-            .getRepository(TerritoryMember)
-            .update({ counterpartyId: cp }, { validTo: '2026-03-01' });
-        expect((await f.fill.preview(f.ctx, b2bA, {}, {}, '2026-02-01')).addableCount).toBe(0);
-        expect((await f.fill.preview(f.ctx, b2bA, {}, {}, '2026-03-01')).addableCount).toBe(1);
-        expect(await f.fill.confirm(f.ctx, b2bA, {}, 1, '2026-03-01')).toBe(1);
+        await f.members.add(f.ctx, b2bB, [cp], '2020-01-01');
+        const repo = f.dataSource.getRepository(TerritoryMember);
+        await repo.update({ counterpartyId: cp }, { validTo: '2999-03-01' });
+        expect((await f.fill.preview(f.ctx, b2bA, {}, {})).addableCount).toBe(0);
+        await repo.update({ counterpartyId: cp }, { validTo: '2020-03-01' });
+        const preview = await f.fill.preview(f.ctx, b2bA, {}, {});
+        expect(preview).toMatchObject({ addableCount: 1, effectiveDate: todayIso() });
+        expect(await f.fill.confirm(f.ctx, b2bA, {}, 1)).toBe(1);
     });
 
     it('adds a set larger than one batch in one confirm', async () => {

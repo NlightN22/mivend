@@ -3,7 +3,7 @@ import { RequestContextService, TransactionalConnection } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
 import { NotificationTypeSettingService } from '@mivend/plugin-notification';
 import { SalesPlan, SalesPlanRangeAckService } from '@mivend/plugin-sales-planning';
-import { TooManyRangeChangesError, type RangeChangeSummary } from '@mivend/plugin-territories';
+import { TooManyRangeChangesError } from '@mivend/plugin-territories';
 import { ctxQuery, ctxQueryBounded, withAggregateLock } from 'shared';
 
 import { isRejectedBodyStatus } from '../response-mapping';
@@ -17,6 +17,7 @@ import {
     reviewIdempotencyKey,
 } from './plan-review-body';
 import { PlanReviewFactsService, type PlanReviewPlanFacts } from './plan-review-facts.service';
+import { PlanReviewTransfersService, type ReviewChange } from './plan-review-transfers.service';
 import { planReview, type ReviewTaskState } from './plan-review-plan';
 
 export const planReviewLockKey = (changeUuid: string): string => `plan-review:${changeUuid}`;
@@ -43,6 +44,7 @@ export class PlanReviewPlannerService {
         private readonly connection: TransactionalConnection,
         private readonly facts: PlanReviewFactsService,
         private readonly acks: SalesPlanRangeAckService,
+        private readonly transfers: PlanReviewTransfersService,
         private readonly settings: NotificationTypeSettingService,
         private readonly requestContextService: RequestContextService,
         @Inject(EXTERNAL_APPROVALS_OPTIONS) private readonly options: ExternalApprovalsOptions,
@@ -50,10 +52,14 @@ export class PlanReviewPlannerService {
 
     async planAll(): Promise<{ plans: number; queued: number }> {
         const ctx = await this.requestContextService.create({ apiType: 'admin' });
-        const plans = await this.facts.candidatePlanIds(ctx);
+        const ids = [
+            ...(await this.facts.candidatePlanIds(ctx)),
+            ...(await this.transfers.candidatePlanIds(ctx)),
+        ].map(row => Number(row.id));
+        const plans = [...new Set(ids)];
         let queued = 0;
         const failures: number[] = [];
-        for (const { id } of plans) {
+        for (const id of plans) {
             try {
                 queued += await this.planPlan(ctx, id);
             } catch (error) {
@@ -71,9 +77,12 @@ export class PlanReviewPlannerService {
     private async planPlan(ctx: RequestContext, planId: number): Promise<number> {
         const plan = await this.connection.getRepository(ctx, SalesPlan).findOneBy({ id: planId });
         if (!plan) return 0;
-        let pending: RangeChangeSummary[];
+        let pending: ReviewChange[];
         try {
-            pending = await this.acks.pending(ctx, plan);
+            pending = [
+                ...(await this.acks.pending(ctx, plan)),
+                ...(await this.transfers.pending(ctx, planId)),
+            ];
         } catch (error) {
             if (error instanceof TooManyRangeChangesError) {
                 Logger.warn(`Plan ${planId}: too many range changes for review tasks`, loggerCtx);
@@ -104,7 +113,7 @@ export class PlanReviewPlannerService {
         ctx: RequestContext,
         planId: number,
         changeUuid: string,
-        change: RangeChangeSummary | null,
+        change: ReviewChange | null,
         facts: PlanReviewPlanFacts | null,
     ): Promise<boolean> {
         return withAggregateLock(
@@ -192,7 +201,7 @@ export class PlanReviewPlannerService {
         ctx: RequestContext,
         planId: number,
         changeUuid: string,
-        change: RangeChangeSummary | null,
+        change: ReviewChange | null,
         facts: PlanReviewPlanFacts | null,
     ): Promise<boolean> {
         if (!change || !facts?.ownerErpId || facts.planAmountMinor === null || !facts.currency) {
@@ -227,6 +236,7 @@ export class PlanReviewPlannerService {
                 departmentName: facts.departmentName,
                 territoryName: facts.territoryName,
                 productTerritoryName: change.productTerritoryName,
+                transfer: change.transfer,
                 effectiveFrom: change.effectiveFrom,
                 products: change.products,
                 customers: change.customers,

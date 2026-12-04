@@ -37,6 +37,8 @@ import { TerritoryProductResolver } from './territory-product.resolver';
 import { TerritoryProductControlResolver } from './territory-product-control.resolver';
 import { TerritoryProductControlRange } from './entities/territory-product-control-range.entity';
 import { TerritoryProductControlRule } from './entities/territory-product-control-rule.entity';
+import { EffectiveDateService } from './effective-date.service';
+import { PlanPeriodPort } from './plan-period.port';
 import { EntityVersionScopeRegistrar } from './entity-version-scope.registrar';
 import { SalesChannel } from './entities/sales-channel.entity';
 import { TerritoryControl } from './entities/territory-control.entity';
@@ -118,6 +120,8 @@ import { TransferRequestPort } from './transfer-request.port';
         TerritoryTransferTargetsService,
         TerritoryPeopleService,
         TransferRequestPort,
+        PlanPeriodPort,
+        EffectiveDateService,
         ProductRangeService,
         ProductListPreviewService,
         ManufacturerLookupService,
@@ -139,6 +143,7 @@ import { TransferRequestPort } from './transfer-request.port';
         TerritoryCompositionService,
         TerritoryTransferApplyService,
         TransferRequestPort,
+        PlanPeriodPort,
         TerritoryUnassignedFeedService,
     ],
     adminApiExtensions: {

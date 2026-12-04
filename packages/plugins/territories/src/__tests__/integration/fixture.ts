@@ -57,6 +57,19 @@ import { TerritoryTransferTargetsService } from '../../territory-transfer-target
 import { TerritoryTransferService } from '../../territory-transfer.service';
 import { TerritoryWriteService } from '../../territory-write.service';
 import { TransferRequestPort } from '../../transfer-request.port';
+import {
+    type DatedFill,
+    type DatedMembers,
+    type DatedRules,
+    type DatedTransfers,
+    type DatedWrite,
+    datedFill,
+    datedMembers,
+    datedRules,
+    datedTransfers,
+    datedWrite,
+    pinnedDates,
+} from './dated-services';
 
 const ENTITIES = [
     SalesChannel,
@@ -82,8 +95,8 @@ export interface Fixture {
     schema: string;
     ctx: RequestContext;
     dataSource: DataSource;
-    members: TerritoryMemberService;
-    productRules: ProductRulesService;
+    members: DatedMembers;
+    productRules: DatedRules;
     brands: ManufacturerLookupService;
     slices: ProductSliceService;
     rangeChanges: TerritoryRangeChangeService;
@@ -98,16 +111,16 @@ export interface Fixture {
     product: (name: string, manufacturerId?: number) => Promise<number>;
     collection: (productIds: number[]) => Promise<number>;
     facetValue: (productIds: number[]) => Promise<number>;
-    fill: TerritoryFillService;
+    fill: DatedFill;
     coverage: TerritoryCoverageService;
     channels: SalesChannelService;
     controls: TerritoryControlService;
-    write: TerritoryWriteService;
+    write: DatedWrite;
     lifecycle: TerritoryLifecycleService;
     read: TerritoryReadService;
     people: TerritoryPeopleService;
     composition: TerritoryCompositionService;
-    transfers: TerritoryTransferService;
+    transfers: DatedTransfers;
     transferApply: TerritoryTransferApplyService;
     transferRead: TerritoryTransferReadService;
     targets: TerritoryTransferTargetsService;
@@ -127,6 +140,8 @@ export interface Fixture {
         erpIds: Map<string, string>;
         // Administrators whose role lacks the assignee right.
         notAssignees: Set<string>;
+        // The latest end of the approved plans running today, as sales planning would report it.
+        planEnd: string | null;
     };
     reset: () => Promise<void>;
     counterparty: (
@@ -205,6 +220,7 @@ export async function createFixture(
         teamErpIds: new Map(),
         realHierarchy: false,
         notAssignees: new Set(),
+        planEnd: null,
         erpIds: new Map([
             ['1', 'erp-1'],
             ['2', 'erp-2'],
@@ -260,7 +276,8 @@ export async function createFixture(
     );
     const ranges = new ProductRangeService(connection);
     const slices = new ProductSliceService(connection, ranges);
-    const members = new TerritoryMemberService(connection, scopes, counterparties, slices);
+    const dates = pinnedDates(connection, () => state.planEnd);
+    const members = new TerritoryMemberService(connection, scopes, counterparties, slices, dates);
     const productRules = new ProductRulesService(
         connection,
         scopes,
@@ -268,6 +285,7 @@ export async function createFixture(
         ranges,
         slices,
         new ProductListPreviewService(connection),
+        dates,
     );
     const controlUncovered = new ControlUncoveredService(connection, scopes);
     const controlRules = new ControlRulesService(
@@ -294,15 +312,15 @@ export async function createFixture(
     const numbering = {
         next: async () => `001${String(++transferNumber).padStart(7, '0')}`,
     } as never;
-    const transferApply = new TerritoryTransferApplyService(connection);
+    const transferApply = new TerritoryTransferApplyService(connection, dates);
     return {
         schema,
         ctx: testRequestContext,
         dataSource,
         channels: new SalesChannelService(connection),
         controls: new TerritoryControlService(connection),
-        members,
-        productRules,
+        members: datedMembers(dates, members),
+        productRules: datedRules(dates, productRules),
         rangeChanges: new TerritoryRangeChangeService(connection),
         brands: new ManufacturerLookupService(connection),
         slices,
@@ -343,8 +361,11 @@ export async function createFixture(
             return facetSeq;
         },
         coverage: new TerritoryCoverageService(connection, scopes),
-        fill: new TerritoryFillService(connection, scopes, counterparties, members),
-        write: new TerritoryWriteService(connection, scopes, directory),
+        fill: datedFill(
+            dates,
+            new TerritoryFillService(connection, scopes, counterparties, members),
+        ),
+        write: datedWrite(dates, new TerritoryWriteService(connection, scopes, directory, dates)),
         lifecycle: new TerritoryLifecycleService(connection, scopes),
         read,
         people: new TerritoryPeopleService(
@@ -353,14 +374,18 @@ export async function createFixture(
             new AdministratorDirectory(connection),
         ),
         composition: new TerritoryCompositionService(connection, read),
-        transfers: new TerritoryTransferService(
-            connection,
-            scopes,
-            counterparties,
-            numbering,
-            directory,
-            transferApply,
-            transferPort,
+        transfers: datedTransfers(
+            dates,
+            new TerritoryTransferService(
+                connection,
+                scopes,
+                counterparties,
+                numbering,
+                directory,
+                transferApply,
+                transferPort,
+                dates,
+            ),
         ),
         transferApply,
         transferRead: new TerritoryTransferReadService(connection, read),
@@ -378,6 +403,7 @@ export async function createFixture(
             state.teamErpIds.clear();
             state.realHierarchy = false;
             state.notAssignees.clear();
+            state.planEnd = null;
             state.erpIds = new Map([
                 ['1', 'erp-1'],
                 ['2', 'erp-2'],

@@ -17,6 +17,7 @@ export interface PlanReviewFacts {
     territoryName: string;
     productTerritoryName: string;
     effectiveFrom: string;
+    transfer?: 'in' | 'out';
     products: number;
     customers: number;
     planAmountMinor: number;
@@ -41,11 +42,17 @@ export const planReviewKey = (changeUuid: string, earlierTasks: number): string 
 export const reviewIdempotencyKey = (businessKey: string, revision: number): string =>
     createHash('sha256').update(`${businessKey}\n${revision}`).digest('hex');
 
+const summaryOf = (facts: PlanReviewFacts): string => {
+    if (!facts.transfer) {
+        return `From ${facts.effectiveFrom}: ${facts.products} products of ${facts.customers} customers of the territory moved to "${facts.productTerritoryName}".`;
+    }
+    const direction =
+        facts.transfer === 'in' ? 'into the territory from' : 'out of the territory to';
+    return `From ${facts.effectiveFrom}: ${facts.customers} customers move ${direction} "${facts.productTerritoryName}".`;
+};
+
 export const rangeSummaryOf = (facts: PlanReviewFacts): string =>
-    clip(
-        `From ${facts.effectiveFrom}: ${facts.products} products of ${facts.customers} customers of the territory moved to "${facts.productTerritoryName}".`,
-        MAX_SUMMARY,
-    );
+    clip(summaryOf(facts), MAX_SUMMARY);
 
 export function buildPlanReviewBody(input: {
     sourceId: string;

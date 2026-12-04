@@ -1,0 +1,56 @@
+import { Injectable } from '@nestjs/common';
+import { TransactionalConnection } from '@vendure/core';
+import type { RequestContext } from '@vendure/core';
+import type { RangeChangeSummary } from '@mivend/plugin-territories';
+import { ctxQueryBounded } from 'shared';
+
+export interface ReviewChange extends RangeChangeSummary {
+    // Set for an approved territory transfer; the named territory is then the other side of the move.
+    transfer?: 'in' | 'out';
+}
+
+const CEILING = 50_000;
+
+// An approved transfer reaching a period that was still ahead at the decision, until a later revision is submitted.
+const PENDING = (join: string, planFilter: string): string => `FROM sales_plan p
+    JOIN territory_transfer_request r ON r.status = 'approved'
+     AND (r."fromTerritoryId" = p."territoryId" OR r."toTerritoryId" = p."territoryId")
+     AND r."effectiveDate" <= p."periodEnd" AND p."periodStart" > r."decidedAt"::date
+    ${join}
+    WHERE p."effectiveVersionId" IS NOT NULL ${planFilter}
+      AND NOT EXISTS (SELECT 1 FROM sales_plan_version v
+           WHERE v."planId" = p.id AND v.status IN ('submitted', 'approved', 'superseded')
+             AND v."submittedAt" > r."decidedAt")`;
+
+const OTHER_SIDE = `JOIN territory other ON other.id =
+    CASE WHEN r."toTerritoryId" = p."territoryId" THEN r."fromTerritoryId" ELSE r."toTerritoryId" END`;
+
+@Injectable()
+export class PlanReviewTransfersService {
+    constructor(private readonly connection: TransactionalConnection) {}
+
+    pending(ctx: RequestContext, planId: number): Promise<ReviewChange[]> {
+        return ctxQueryBounded<ReviewChange>(
+            this.connection,
+            ctx,
+            `SELECT r.uuid, other.id AS "productTerritoryId", other.name AS "productTerritoryName",
+                    r."effectiveDate"::text AS "effectiveFrom", r."decidedAt" AS "recordedAt",
+                    jsonb_array_length(r.counterparties) AS customers, 0 AS products,
+                    CASE WHEN r."toTerritoryId" = p."territoryId" THEN 'in' ELSE 'out' END AS transfer
+             ${PENDING(OTHER_SIDE, 'AND p.id = $1')}
+             ORDER BY r.id`,
+            [planId],
+            CEILING,
+        );
+    }
+
+    candidatePlanIds(ctx: RequestContext): Promise<Array<{ id: number }>> {
+        return ctxQueryBounded<{ id: number }>(
+            this.connection,
+            ctx,
+            `SELECT DISTINCT p.id ${PENDING('', '')}`,
+            [],
+            CEILING,
+        );
+    }
+}

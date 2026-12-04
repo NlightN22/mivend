@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { RequestContext, TransactionalConnection, UserInputError } from '@vendure/core';
+import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { Counterparty } from '@mivend/plugin-counterparty';
 import { findBounded, withAggregateLock } from 'shared';
 import { In } from 'typeorm';
@@ -7,8 +7,10 @@ import { In } from 'typeorm';
 import { Territory } from './entities/territory.entity';
 import { TerritoryMember } from './entities/territory-member.entity';
 import { TerritoryTransferRequest } from './entities/territory-transfer-request.entity';
+import { EffectiveDateService } from './effective-date.service';
+import { rolledForward } from './effective-date.rules';
 import { channelLockKey, MEMBER_BATCH_LIMIT } from './territory-member.service';
-import { applyDateFor, planMove } from './transfer-rules';
+import { planMove } from './transfer-rules';
 import type { TransferOutcome } from './transfer-types';
 
 export interface TransferDecision {
@@ -24,7 +26,16 @@ export type TransferDecisionResult = { applied: true } | { applied: false; reaso
 // Moves the members and settles the request status; every method runs under the channel lock of the request.
 @Injectable()
 export class TerritoryTransferApplyService {
-    constructor(private readonly connection: TransactionalConnection) {}
+    constructor(
+        private readonly connection: TransactionalConnection,
+        private readonly dates: EffectiveDateService,
+    ) {}
+
+    // The boundary of now, or the later date the request already names.
+    async moveDay(ctx: RequestContext, row: TerritoryTransferRequest): Promise<string> {
+        const boundary = await this.dates.boundary(ctx, [row.fromTerritoryId, row.toTerritoryId]);
+        return rolledForward(row.effectiveDate ?? boundary, boundary);
+    }
 
     // Takes the lock of the channel the request moves counterparties in, then runs the work in its transaction.
     async withTransferLock<T>(
@@ -42,12 +53,6 @@ export class TerritoryTransferApplyService {
         return this.connection
             .getRepository(txCtx, TerritoryTransferRequest)
             .findOneOrFail({ where: { id: transferId }, lock: { mode: 'pessimistic_write' } });
-    }
-
-    // The immediate path: a problem is the caller's error and rolls everything back.
-    async moveNow(txCtx: RequestContext, row: TerritoryTransferRequest): Promise<void> {
-        const problems = await this.move(txCtx, row);
-        if (problems.length > 0) throw new UserInputError(problems.join('; '));
     }
 
     async applyDecision(
@@ -80,7 +85,7 @@ export class TerritoryTransferApplyService {
     // Returns what stops the move; nothing is written when there is a problem.
     private async move(txCtx: RequestContext, row: TerritoryTransferRequest): Promise<string[]> {
         const ids = row.counterparties.map(c => c.counterpartyId);
-        const day = applyDateFor(row.effectiveDate);
+        const day = await this.moveDay(txCtx, row);
         const target = await this.connection
             .getRepository(txCtx, Territory)
             .findOneBy({ id: row.toTerritoryId });
@@ -108,6 +113,8 @@ export class TerritoryTransferApplyService {
             ...plan.problems,
         ];
         if (problems.length > 0) return problems;
+        // The request keeps the day the move really starts on.
+        row.effectiveDate = day;
         const closing = records.filter(record => plan.closeIds.includes(Number(record.id)));
         for (const record of closing) record.validTo = day;
         await members.save(closing);

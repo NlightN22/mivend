@@ -22,12 +22,11 @@ export interface CreateTransferInput {
     toTerritoryId: string;
     counterpartyIds: string[];
     reason: string;
-    effectiveDate: string;
 }
 
 export interface TransferPreviewDto {
-    requiresApproval: boolean;
-    receivingHeadAdministratorId: string | null;
+    effectiveDate: string;
+    receivingHeadAdministratorId: string;
     receivingHeadName: string | null;
 }
 
@@ -50,7 +49,6 @@ export interface TransferRequestDto {
     reason: string;
     effectiveDate: string;
     status: TransferStatus;
-    requiresApproval: boolean;
     approvalId: string | null;
     statusReason: string | null;
     initiatorAdministratorId: string;

@@ -14,6 +14,8 @@ export type {
     TransferDecisionResult,
 } from './src/territory-transfer-apply.service';
 export { TransferRequestPort } from './src/transfer-request.port';
+export { PlanPeriodPort, type PlanPeriodReader } from './src/plan-period.port';
+export { EffectiveDateService } from './src/effective-date.service';
 export { channelLockKey } from './src/territory-member.service';
 export * from './src/transfer-types';
 export { TerritoryUnassignedFeedService } from './src/territory-unassigned-feed.service';

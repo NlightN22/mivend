@@ -137,6 +137,10 @@ of its heads; the assignee's turnover outside the members is shown separately (`
 
 Territories (the unit a plan is set on, with dated members and an assignee): `docs/territories.md`.
 
+Territory changes never reach inside an approved running period (#446): the territories plugin dates them with the
+latest end of the approved plans that cover today, which this plugin reports through `PlanPeriodPort`
+(`docs/territories.md`, "Effective dates"). A transfer into an approved future period raises `plan.review`.
+
 ## Parts
 
 Approval goes level by level, each through the common approvals service (`docs/external-approvals.md`); no sign-off step lives in mivend.

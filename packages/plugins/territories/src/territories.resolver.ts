@@ -136,15 +136,21 @@ export class TerritoriesResolver {
             criteria?: TerritoryFillCriteria;
             take?: number;
             skip?: number;
-            validFrom?: string;
         },
     ): Promise<TerritoryFillPreviewDto> {
-        return this.fill.preview(
+        return this.fill.preview(ctx, entityId(args.territoryId), args.criteria, args);
+    }
+
+    @Query()
+    @Allow(EDIT)
+    territoryNextEffectiveDate(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { territoryId: ID; counterpartyIds?: ID[] },
+    ): Promise<string> {
+        return this.members.nextEffectiveDate(
             ctx,
             entityId(args.territoryId),
-            args.criteria,
-            args,
-            args.validFrom,
+            args.counterpartyIds?.map(Number) ?? null,
         );
     }
 
@@ -179,13 +185,12 @@ export class TerritoriesResolver {
     @Allow(EDIT)
     async addTerritoryMembers(
         @Ctx() ctx: RequestContext,
-        @Args() args: { territoryId: ID; counterpartyIds: ID[]; validFrom?: string },
+        @Args() args: { territoryId: ID; counterpartyIds: ID[] },
     ): Promise<TerritoryMemberDto[]> {
         const rows = await this.members.add(
             ctx,
             entityId(args.territoryId),
             args.counterpartyIds.map(Number),
-            args.validFrom,
         );
         return rows.map(toMemberRef);
     }
@@ -200,7 +205,6 @@ export class TerritoriesResolver {
             territoryId: ID;
             criteria?: TerritoryFillCriteria;
             expectedCount: number;
-            validFrom?: string;
         },
     ): Promise<number> {
         return this.fill.confirm(
@@ -208,7 +212,6 @@ export class TerritoriesResolver {
             entityId(args.territoryId),
             args.criteria,
             args.expectedCount,
-            args.validFrom,
         );
     }
 
@@ -217,13 +220,12 @@ export class TerritoriesResolver {
     @Allow(EDIT)
     async closeTerritoryMembers(
         @Ctx() ctx: RequestContext,
-        @Args() args: { territoryId: ID; counterpartyIds: ID[]; validTo?: string },
+        @Args() args: { territoryId: ID; counterpartyIds: ID[] },
     ): Promise<TerritoryMemberDto[]> {
         const rows = await this.members.close(
             ctx,
             entityId(args.territoryId),
             args.counterpartyIds.map(Number),
-            args.validTo,
         );
         return rows.map(toMemberRef);
     }
@@ -276,13 +278,12 @@ export class TerritoriesResolver {
     @Allow(EDIT)
     async setTerritoryAssignee(
         @Ctx() ctx: RequestContext,
-        @Args() args: { territoryId: ID; administratorId: ID; validFrom?: string },
+        @Args() args: { territoryId: ID; administratorId: ID },
     ): Promise<TerritoryAssigneeDto> {
         const row = await this.write.setAssignee(
             ctx,
             entityId(args.territoryId),
             String(args.administratorId),
-            args.validFrom,
         );
         return (await this.read.assigneeDtos(ctx, [row]))[0];
     }

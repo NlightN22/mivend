@@ -59,6 +59,8 @@ export interface ProductConflictDto {
 }
 
 export interface ProductRulesPreviewDto {
+    // The day the change would start.
+    effectiveDate: string;
     effectiveProducts: number;
     pairs: number;
     conflictCount: number;

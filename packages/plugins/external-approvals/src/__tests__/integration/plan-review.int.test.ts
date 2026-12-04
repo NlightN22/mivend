@@ -8,7 +8,12 @@ import {
 } from '@mivend/plugin-notification';
 import { Department } from '@mivend/plugin-access-control';
 import { SalesPlan, SalesPlanLine, SalesPlanVersion } from '@mivend/plugin-sales-planning';
-import { SalesChannel, Territory, TerritoryRangeChange } from '@mivend/plugin-territories';
+import {
+    SalesChannel,
+    Territory,
+    TerritoryRangeChange,
+    TerritoryTransferRequest,
+} from '@mivend/plugin-territories';
 import {
     createTestConnection,
     createTestSchema,
@@ -22,6 +27,7 @@ import type { ApprovalsClient } from '../../approvals.client';
 import { ExternalPlanReviewTask } from '../../entities/external-plan-review-task.entity';
 import { PlanReviewCloseHandler } from '../../plan-review/plan-review-close.handler';
 import { PlanReviewFactsService } from '../../plan-review/plan-review-facts.service';
+import { PlanReviewTransfersService } from '../../plan-review/plan-review-transfers.service';
 import { PlanReviewPlannerService } from '../../plan-review/plan-review-planner.service';
 import { PlanReviewSenderService } from '../../plan-review/plan-review-sender.service';
 
@@ -34,6 +40,7 @@ const ENTITIES = [
     SalesChannel,
     Territory,
     TerritoryRangeChange,
+    TerritoryTransferRequest,
     SalesPlan,
     SalesPlanVersion,
     SalesPlanLine,
@@ -96,6 +103,7 @@ beforeAll(async () => {
         connection,
         new PlanReviewFactsService(connection),
         { pending: async () => pending } as never,
+        new PlanReviewTransfersService(connection),
         settings,
         requestContextService as never,
         {
@@ -122,7 +130,7 @@ beforeEach(async () => {
     createActionTask.mockResolvedValue({ status: 201, body: { state: 'open' } });
     pending = [change()];
     await dataSource.query(
-        `TRUNCATE external_plan_review_task, territory_member, territory_counterparty_product, territory_range_change, sales_plan_line, sales_plan_version, sales_plan, territory, sales_channel, department, administrator, channel, notification_type_setting RESTART IDENTITY CASCADE`,
+        `TRUNCATE external_plan_review_task, territory_member, territory_counterparty_product, territory_range_change, sales_plan_line, sales_plan_version, sales_plan, territory, sales_channel, department, administrator, channel, notification_type_setting, territory_transfer_request RESTART IDENTITY CASCADE`,
     );
     await dataSource.query(`INSERT INTO "channel" ("defaultCurrencyCode") VALUES ('RUB')`);
     await dataSource.query(`INSERT INTO "administrator" ("customFieldsErpid") VALUES ('head-1')`);

@@ -8,7 +8,6 @@ import {
     SalesChannel,
     Territory,
     TerritoryMember,
-    TerritoryTransferApplyService,
     TerritoryTransferRequest,
     TransferRequestPort,
 } from '@mivend/plugin-territories';
@@ -26,6 +25,7 @@ import { ExternalTransferApprovalRequest } from '../../entities/external-transfe
 import { TransferApprovalRequestService } from '../../transfer/transfer-approval-request.service';
 import { TransferResultHandler } from '../../transfer/transfer-result.handler';
 import { approvalEvent, IDEMPOTENCY_KEY } from '../fixtures/approval-event';
+import { transferApply } from '../fixtures/transfer-apply';
 
 // Real Postgres: the unique document version, the channel lock and the status guard decide who wins when requests or results race.
 let dataSource: DataSource;
@@ -64,7 +64,7 @@ beforeAll(async () => {
         sourceId: 'mivend',
     });
     requests.onApplicationBootstrap();
-    results = new TransferResultHandler(connection, new TerritoryTransferApplyService(connection));
+    results = new TransferResultHandler(connection, transferApply(connection));
 });
 
 afterAll(async () => {
@@ -129,7 +129,6 @@ async function submittedTransfer(): Promise<Seed> {
             reason: 'Rebalance',
             effectiveDate: '2099-01-01',
             status: 'submitted',
-            requiresApproval: true,
             version: 1,
             initiatorAdministratorId: '1',
             initiatorErpId: 'erp-1',

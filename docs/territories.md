@@ -45,6 +45,30 @@ channel" is the primary-territory rule (`territory_member.kind = 'primary'`); pr
   channel, inside the caller's counterparty scope. A later stage notifies the head from it; nothing is notified in stage 1.
 - Closed client: when the source marks a counterparty inactive its record is closed with `closeTerritoryMembers`.
 
+## Effective dates
+
+Nobody picks a date for a territory change (owner, 2026-12-04): nothing is backdated and nothing changes inside the
+current plan period. `EffectiveDateService` dates every writer; the next plan period starts the day after the latest end
+of the approved plans of the affected territories that cover today, and on the first day of next month with none
+(`PlanPeriodPort`, declared here and implemented by sales-planning; unconnected, nothing is dated).
+
+| Change | Starts |
+| --- | --- |
+| First assignment of an unassigned customer to a primary territory (add, fill) | today |
+| Closing an inactive customer (every running or scheduled primary record of the channel) | today |
+| Assignee change (creation included) | today |
+| Transfer between territories | next plan period (source and target) |
+| Product member add, fill or close; product range rules | next plan period (the product territory and the primary territories of the customers concerned) |
+| Controlled product ranges of a channel | the chosen day, unchanged |
+
+- A record that has not started when it is closed or replaced is removed (a same-day assignee correction included).
+- A date fixed earlier is checked again at submit and at the approval: if it is not after today or before the boundary of
+  that moment, the change rolls to the boundary, never to today. The request keeps the day the move really started.
+- Future-dated records are normal. "Current" is `validFrom <= today < validTo`; the member list shows every record that
+  has not ended (the scheduled ones marked), a running membership with a scheduled end cannot be moved again, and a
+  territory with any of them cannot be closed. A range rule closed before it started is hidden.
+- The coverage views count a customer with a running or scheduled primary record as covered.
+
 ## Rules added by the audit
 
 - Adding members looks counterparties up through the caller's counterparty visibility; an invisible id answers exactly like an unknown one.
@@ -96,24 +120,24 @@ the debt stays with the counterparty.
 - **Rights and scope.** `EditTerritories`; the author must be able to change the source territory (department scope); the
   target may be any active territory of the channel, whatever its department (the picker `territoryTransferTargets(channelId)` lists name, department and head only, searchable by name, needs `EditTerritories`). Both territories must be active and in one channel; every counterparty must be an
   active counterparty and a current member of the source.
-- **One head on both sides.** When the source and the target territory have the same head the move is applied in the
-  submit transaction and the approvals service is not called.
-- **Another head receives.** The request goes to the approvals service as type `territory.transfer` (`docs/external-approvals.md`,
-  "Territory transfer approvals"): the receiving head (head of the target territory) decides, a rejection ends the request,
-  and the members move only on an approved result. A requester who is the head of the target territory but not of the
-  source gets an error: ask the head of the source territory to submit. Both ERP user ids must exist.
+- **Approval.** Every request goes to the approvals service as type `territory.transfer` (`docs/external-approvals.md`,
+  "Territory transfer approvals"), also when one head leads both territories or the author heads the receiving one: who
+  decides, and whether it is automatic (initiator is the approver), is the service's business and its result is
+  authoritative. The receiving head is the head of the target territory; both ERP user ids must exist.
 - **The move.** Under the channel lock (`territory-channel:<channelId>`, the same key as adding members) the open record in the source is
   closed with `validTo` = the move day and a new record opens in the target from the same day (no gap, no overlap). The day is
-  the effective date, or the day of the approval when that is later. The result of an approval is applied once per request
+  the boundary fixed at submit, or the boundary of the approval when that is later. The result of an approval is applied once per request
   (a repeat, another version or a request that is no longer submitted changes nothing); a move that cannot be applied any
-  more (a counterparty left the source or became inactive meanwhile) sets the request to `failed` with the reason and moves
-  nobody. The immediate path reports such a problem to the author and changes nothing.
+  more (a counterparty left the source, has a scheduled move or became inactive meanwhile) sets the request to `failed` with the reason and moves
+  nobody.
+- **Approved future periods.** A move into a period whose plan is already approved is accepted and raises `plan.review`
+  (`docs/external-approvals.md`, "Plan review task").
 - **Withdrawing.** A draft or a submitted request is cancelled by its author; a submitted one also calls the cancel endpoint
   of the approvals service. A result that arrives afterwards changes nothing.
 - **API.** `createTerritoryTransferRequest`, `submitTerritoryTransferRequest`, `cancelTerritoryTransferRequest`;
-  queries `territoryTransferPreview` (whether an approval is needed) and `territoryTransferRequests(territoryId)` (as source or target).
-- **Portal.** The Members tab has the action "Transfer" for the selected members (target of the same channel, date, reason, a
-  preview of whether an approval is needed); the card has a Transfers tab with the status and the link to the approval.
+  queries `territoryTransferPreview` (the receiving head and the day) and `territoryTransferRequests(territoryId)` (as source or target).
+- **Portal.** The Members tab has the action "Transfer" for the selected members (target of the same channel, reason, a
+  preview of the day and the receiving head); the card has a Transfers tab with the status and the link to the approval.
   Closing an active member by hand is gone from the portal; `closeTerritoryMembers` stays for the closed counterparties of the source.
 
 ## Journal
@@ -123,12 +147,12 @@ when. The territory card Journal tab reads the territory, its members and its as
 
 ## Admin API
 
-Queries `salesChannels` (directory, optional `activeOnly`), `territories` (list, shared list filter engine; filter `channelId`, sort `channelName`), `territory`, `territoryMembers` (option `search`: counterparty name, ERP id or tax number), `territoryJournal`, `counterpartiesWithoutTerritory`; mutations `createSalesChannel`, `renameSalesChannel`, `setSalesChannelActive` (names are checked under the lock `sales-channel-names`), `createTerritory(channelId, headAdministratorId)`, `setTerritoryHead`,
+Queries `territoryNextEffectiveDate(territoryId, counterpartyIds)` (`EditTerritories`), `salesChannels` (directory, optional `activeOnly`), `territories` (list, shared list filter engine; filter `channelId`, sort `channelName`), `territory`, `territoryMembers` (option `search`: counterparty name, ERP id or tax number), `territoryJournal`, `counterpartiesWithoutTerritory`; mutations `createSalesChannel`, `renameSalesChannel`, `setSalesChannelActive` (names are checked under the lock `sales-channel-names`), `createTerritory(channelId, headAdministratorId)`, `setTerritoryHead`,
 `addTerritoryMembers`, `closeTerritoryMembers`, `setTerritoryAssignee`, the transfer operations above. Lists are paginated on the server.
 
 ## Fill by filters and settings
 
-`previewTerritoryFill` takes the standard counterparty conditions (inside the caller's counterparty scope, active
+`previewTerritoryFill` (it also answers the day the members would start) takes the standard counterparty conditions (inside the caller's counterparty scope, active
 only) and answers the counts plus a page of the matches, marking those already in a territory of the channel. The
 confirm `fillTerritoryFromFilters` repeats the same query under the channel lock and refuses when the addable count
 differs from the previewed one; it adds through the member add path. The create flow opens the fill dialog on the new

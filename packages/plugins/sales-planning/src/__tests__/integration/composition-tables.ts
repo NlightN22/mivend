@@ -1,6 +1,50 @@
 import { DataSource } from 'typeorm';
+import { Counterparty, CounterpartyGroupErp } from '@mivend/plugin-counterparty';
+import {
+    SalesChannel,
+    Territory,
+    TerritoryMember,
+    TerritoryAssignee,
+    TerritoryProductRule,
+    TerritoryProductRange,
+    TerritoryCounterpartyProduct,
+    TerritoryRangeChange,
+    TerritoryTransferRequest,
+} from '@mivend/plugin-territories';
+import { SalesPlan } from '../../entities/sales-plan.entity';
+import { SalesPlanVersion } from '../../entities/sales-plan-version.entity';
+import { SalesPlanVersionRange } from '../../entities/sales-plan-version-range.entity';
+import { SalesPlanVersionRule } from '../../entities/sales-plan-version-rule.entity';
+import { SalesPlanLine } from '../../entities/sales-plan-line.entity';
+import { SalesPlanMetric } from '../../entities/sales-plan-metric.entity';
+import { SalesPlanPart } from '../../entities/sales-plan-part.entity';
+import { SalesSliceSet } from '../../entities/sales-slice-set.entity';
+import { SalesSliceSetMember } from '../../entities/sales-slice-set-member.entity';
 import { testDataSourceConnectionOptions } from 'shared';
 import { PRODUCT_MANUFACTURER_COLUMN } from '@mivend/plugin-territories/dist/src/product/product-rule-sql';
+
+export const ENTITIES = [
+    SalesChannel,
+    Territory,
+    TerritoryMember,
+    TerritoryAssignee,
+    TerritoryProductRule,
+    TerritoryProductRange,
+    TerritoryCounterpartyProduct,
+    TerritoryRangeChange,
+    TerritoryTransferRequest,
+    Counterparty,
+    CounterpartyGroupErp,
+    SalesPlan,
+    SalesPlanVersion,
+    SalesPlanVersionRange,
+    SalesPlanVersionRule,
+    SalesPlanLine,
+    SalesPlanMetric,
+    SalesPlanPart,
+    SalesSliceSet,
+    SalesSliceSetMember,
+];
 
 // The catalogue and people tables the territory writers read, without their Vendure entities.
 export const TABLES_SQL = `

@@ -394,17 +394,18 @@ places the order; it is held with `CREDIT_NO_MANAGER` / `FLOOR_NO_MANAGER` until
 
 ## Territory transfer approvals (`territory.transfer`)
 
-A territory transfer request (`docs/territories.md`, "Transfers") needs an approval only when the target territory has another head;
-one head on both sides moves without a call. The pattern is the sales plan one: `TerritoryTransferService.submit` writes the status and,
+Every territory transfer request (`docs/territories.md`, "Transfers") goes to the service; mivend never decides that no
+approval is needed. The pattern is the sales plan one: `TerritoryTransferService.submit` writes the status and,
 in the same transaction, one `external_transfer_approval_request` row through `TransferRequestPort` (unique `(documentUuid, documentVersion)`;
 a branch instance answers that the service is not connected). The sender task (every 15 s, central only) posts outside any transaction with the
 order flow's mapping and retry; a terminal answer or an exhausted budget returns the request (`returned`, the reason as the comment) and
-`not-required` approves it.
+`not-required` approves it. An automatic approval (the initiator is the approver) arrives as an ordinary result.
 
 Body: `approvalType` `territory.transfer`, `documentId` the request `uuid`, `documentVersion` 1, `initiator` and
-`participants.receivingHead` as ERP user ids (they must differ), optional https `documentUrl`
+`participants.receivingHead` as ERP user ids (they may be the same person), optional https `documentUrl`
 (`<MANAGER_PUBLIC_URL>/territories/<source territory id>`), no currency, and `territoryTransfer`: `number`, `fromTerritory` and `toTerritory`
-(`{id: territory uuid, name}`), `counterparties` (`{id: ERP id, name}`, at most 500), `reason`, `effectiveDate`.
+(`{id: territory uuid, name}`), `counterparties` (`{id: ERP id, name}`, at most 500), `reason`, `effectiveDate` (the start of the next plan period, computed by mivend at submit; the move may start later when
+the approval is late).
 
 The result (`approval.completed`) is found by `approvalId` or `causationId` (the request key or the cancel key), applied under the channel lock of the request and stored in
 `external_approval_result` like the other kinds: approved moves the members, rejected, returned and cancelled leave them; another version or a
@@ -483,6 +484,10 @@ revisions and new episodes but does not close open tasks and does not drop reque
 notification types are not on this scheme yet.
 
 ## Plan review task (#457)
+
+A territory transfer raises the same task (#446): an approved transfer whose day falls before the end of a plan of the
+source or target territory whose period was still ahead at the decision, while no revision of that plan has been
+submitted since. `businessKey` is the transfer uuid, `productTerritoryName` the other territory, `rangeSummary` says how many customers move in or out.
 
 When a product range takes customers' products from the primary territory of a plan that has an approved version, the plan
 owner gets one Work task of kind `plan.review` (contract 2.3.0): `POST /api/v1/action-tasks` with `businessKey` = the

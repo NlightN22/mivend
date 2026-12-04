@@ -25,7 +25,6 @@ export const territoryTransferSchema: DocumentNode = gql`
         effectiveDate: String!
         "draft, submitted, approved, rejected, returned, cancelled or failed."
         status: String!
-        requiresApproval: Boolean!
         approvalId: String
         statusReason: String
         initiatorAdministratorId: ID!
@@ -38,10 +37,11 @@ export const territoryTransferSchema: DocumentNode = gql`
         totalItems: Int!
     }
 
-    "A move needs an approval when the two territories have different heads."
+    "Every move goes to the approvals service; the head of the target territory decides."
     type TerritoryTransferPreview {
-        requiresApproval: Boolean!
-        receivingHeadAdministratorId: ID
+        "The day the members would move: the start of the next plan period."
+        effectiveDate: String!
+        receivingHeadAdministratorId: ID!
         receivingHeadName: String
     }
 
@@ -69,8 +69,6 @@ export const territoryTransferSchema: DocumentNode = gql`
         toTerritoryId: ID!
         counterpartyIds: [ID!]!
         reason: String!
-        "Calendar day YYYY-MM-DD, not in the past."
-        effectiveDate: String!
     }
 
     input TerritoryTransferListOptions {
@@ -99,7 +97,7 @@ export const territoryTransferSchema: DocumentNode = gql`
         createTerritoryTransferRequest(
             input: CreateTerritoryTransferInput!
         ): TerritoryTransferRequest!
-        "Moves at once when one head leads both territories, otherwise sends the request for approval."
+        "Sends the request to the approvals service; its result, automatic or not, moves the members."
         submitTerritoryTransferRequest(id: ID!): TerritoryTransferRequest!
         cancelTerritoryTransferRequest(id: ID!): TerritoryTransferRequest!
     }

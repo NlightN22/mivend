@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { ForbiddenError } from '@vendure/core';
 import { dropTestSchema } from 'shared';
 
+import { todayIso } from '../../date-rules';
 import { TerritoryAssignee } from '../../entities/territory-assignee.entity';
 import { TerritoryMember } from '../../entities/territory-member.entity';
 import { createFixture, type Fixture } from './fixture';
@@ -163,5 +164,21 @@ describe('database invariants', () => {
         await expect(assignees.save(person('8', '2026-02-01'))).rejects.toThrow(
             /IDX_territory_assignee_open/,
         );
+    });
+});
+
+describe('dates nobody picks', () => {
+    it('adds a primary member from today and a product member from the next plan period', async () => {
+        const cp = Number((await f.counterparty(true)).id);
+        const product = Number((await f.territory('range', 'dept-1', 'b2b', '1', 'product')).id);
+        expect((await f.members.add(f.ctx, b2bA, [cp]))[0].validFrom).toBe(todayIso());
+        f.state.planEnd = '2999-03-31';
+        expect((await f.members.add(f.ctx, product, [cp]))[0].validFrom).toBe('2999-04-01');
+        expect(await f.members.nextEffectiveDate(f.ctx, product, [cp])).toBe('2999-04-01');
+        // Closing a product member that has not started withdraws it.
+        await f.members.close(f.ctx, product, [cp]);
+        expect(
+            await f.dataSource.query(`SELECT 1 FROM territory_member WHERE kind = 'product'`),
+        ).toEqual([]);
     });
 });

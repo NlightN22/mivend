@@ -5,6 +5,7 @@ import { dropTestSchema } from 'shared';
 
 import { SalesChannel } from '../../entities/sales-channel.entity';
 import { Territory } from '../../entities/territory.entity';
+import { todayIso } from '../../date-rules';
 import { TerritoryAssignee } from '../../entities/territory-assignee.entity';
 import { createFixture, type Fixture } from './fixture';
 
@@ -64,9 +65,22 @@ describe('setTerritoryAssignee', () => {
         await expect(f.write.setAssignee(f.ctx, territory, '13', '2026-06-01')).rejects.toThrow(
             /not in your team/,
         );
-        await expect(f.write.setAssignee(f.ctx, territory, '11', '2026-01-01')).rejects.toThrow(
-            /after the start/,
-        );
+    });
+
+    it('corrects a change of the same day and replaces a scheduled record from today', async () => {
+        await f.write.setAssignee(f.ctx, territory, '10', '2020-01-01');
+        await f.write.setAssignee(f.ctx, territory, '11', '2999-01-01');
+        await f.write.setAssignee(f.ctx, territory, '11');
+        const today = todayIso();
+        expect((await history()).map(r => [r.administratorId, r.validFrom, r.validTo])).toEqual([
+            ['10', '2020-01-01', today],
+            ['11', today, null],
+        ]);
+        await f.write.setAssignee(f.ctx, territory, '10');
+        expect((await history()).map(r => [r.administratorId, r.validTo])).toEqual([
+            ['10', today],
+            ['10', null],
+        ]);
     });
 });
 

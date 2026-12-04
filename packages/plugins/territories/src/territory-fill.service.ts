@@ -9,7 +9,7 @@ import {
 import { clampSkip, clampTake, withAggregateLock } from 'shared';
 import type { SelectQueryBuilder } from 'typeorm';
 
-import { assertIsoDay, todayIso } from './date-rules';
+import { todayIso } from './date-rules';
 import type { Territory } from './entities/territory.entity';
 import { assertFillMatchesPreview, assertFillNotEmpty, FILL_CEILING } from './fill-rules';
 import { TerritoryRefusalError } from './territory-errors';
@@ -38,11 +38,9 @@ export class TerritoryFillService {
         territoryId: number,
         criteria: TerritoryFillCriteria | null | undefined,
         page: { take?: number | null; skip?: number | null },
-        validFromInput?: string | null,
     ): Promise<TerritoryFillPreviewDto> {
-        const day = assertIsoDay(validFromInput ?? todayIso(), 'validFrom');
         const territory = await this.scopes.loadWritable(ctx, territoryId);
-        const qb = await this.matching(ctx, criteria, territory, day);
+        const qb = await this.matching(ctx, criteria, territory);
         const totalMatching = await qb.clone().getCount();
         const addableCount = await qb.clone().andWhere(`NOT ${TAKEN_SQL}`).getCount();
         const take = clampTake(page.take ?? undefined);
@@ -57,7 +55,13 @@ export class TerritoryFillService {
                       .offset(clampSkip(page.skip ?? undefined))
                       .limit(take)
                       .getRawMany<{ id: number; erpId: string; name: string; taken: boolean }>();
+        const effectiveDate = await this.members.startDay(
+            ctx,
+            territory,
+            territory.type === 'product' ? (await this.addable(qb)).ids : [],
+        );
         return {
+            effectiveDate,
             totalMatching,
             addableCount,
             fillCeiling: FILL_CEILING,
@@ -76,9 +80,7 @@ export class TerritoryFillService {
         territoryId: number,
         criteria: TerritoryFillCriteria | null | undefined,
         expectedCount: number,
-        validFromInput?: string | null,
     ): Promise<number> {
-        const validFrom = assertIsoDay(validFromInput ?? todayIso(), 'validFrom');
         const territory = await this.scopes.loadWritable(ctx, territoryId);
         assertFillNotEmpty(expectedCount);
         return withAggregateLock(
@@ -86,24 +88,27 @@ export class TerritoryFillService {
             ctx,
             channelLockKey(territory.channelId),
             async txCtx => {
-                const qb = await this.matching(txCtx, criteria, territory, validFrom);
-                const rows = await qb
-                    .andWhere(`NOT ${TAKEN_SQL}`)
-                    .select('c.id', 'id')
-                    // Counted by the same statement, so the guard covers the whole set, not only the slice.
-                    .addSelect('COUNT(*) OVER()', 'total')
-                    .orderBy('c.id', 'ASC')
-                    .limit(FILL_CEILING)
-                    .getRawMany<{ id: number; total: string }>();
-                assertFillMatchesPreview(expectedCount, Number(rows[0]?.total ?? 0));
-                return this.addAll(
-                    txCtx,
-                    territory,
-                    rows.map(row => Number(row.id)),
-                    validFrom,
-                );
+                const found = await this.addable(await this.matching(txCtx, criteria, territory));
+                assertFillMatchesPreview(expectedCount, found.total);
+                const day = await this.members.startDay(txCtx, territory, found.ids);
+                return this.addAll(txCtx, territory, found.ids, day);
             },
         );
+    }
+
+    // The first addable ids up to the ceiling, counted by the same statement so the guard covers the whole set.
+    private async addable(
+        qb: SelectQueryBuilder<Counterparty>,
+    ): Promise<{ ids: number[]; total: number }> {
+        const rows = await qb
+            .clone()
+            .andWhere(`NOT ${TAKEN_SQL}`)
+            .select('c.id', 'id')
+            .addSelect('COUNT(*) OVER()', 'total')
+            .orderBy('c.id', 'ASC')
+            .limit(FILL_CEILING)
+            .getRawMany<{ id: number; total: string }>();
+        return { ids: rows.map(row => Number(row.id)), total: Number(rows[0]?.total ?? 0) };
     }
 
     // The visible set is already free and active, so a user error left here is a product overlap or pair limit.
@@ -127,7 +132,6 @@ export class TerritoryFillService {
         ctx: RequestContext,
         criteria: TerritoryFillCriteria | null | undefined,
         territory: Territory,
-        today: string,
     ): Promise<SelectQueryBuilder<Counterparty>> {
         assertCreditListAccess(ctx, criteria?.filter ?? undefined, undefined);
         const qb = await this.counterparties.visibleFilteredQb(ctx, {
@@ -139,7 +143,7 @@ export class TerritoryFillService {
             fillChannel: territory.channelId,
             fillTerritory: Number(territory.id),
             fillProduct: territory.type === 'product',
-            fillToday: today,
+            fillToday: todayIso(),
         }) as SelectQueryBuilder<Counterparty>;
     }
 }

@@ -14,6 +14,7 @@ function setup(): { write: TerritoryWriteService; saved: Row[] } {
     const repository = {
         findOneBy: async (where: Row) => ('erpId' in where ? { erpId: 'dept-1' } : null),
         findOne: async () => ({ id: 3, active: true }),
+        find: async () => [],
         query: async () => [],
         save: async (row: Row) => {
             saved.push(row);
@@ -40,11 +41,12 @@ function setup(): { write: TerritoryWriteService; saved: Row[] } {
         connection as never,
         scopes as unknown as TerritoryScopeService,
         directory as unknown as AdministratorDirectory,
+        { today: () => '2026-01-01' } as never,
     );
     return { write, saved };
 }
 
-const input = { name: 'T', departmentErpId: 'dept-1', channelId: '3', validFrom: '2026-01-01' };
+const input = { name: 'T', departmentErpId: 'dept-1', channelId: '3' };
 const ctx = {} as RequestContext;
 
 describe('createTerritory with decoded (numeric) ids', () => {

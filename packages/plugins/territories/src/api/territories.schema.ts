@@ -206,6 +206,8 @@ export const territoriesApiExtensions: DocumentNode = gql`
     }
 
     type TerritoryFillPreview {
+        "The day the members would start."
+        effectiveDate: String!
         totalMatching: Int!
         addableCount: Int!
         "The most one confirm adds; a larger set is filled by repeating the preview and the confirm."
@@ -222,7 +224,6 @@ export const territoriesApiExtensions: DocumentNode = gql`
         "Defaults to the creator."
         headAdministratorId: ID
         assigneeAdministratorId: ID
-        validFrom: String
         "primary (default) or product; it cannot be changed afterwards."
         type: String
     }
@@ -256,9 +257,9 @@ export const territoriesApiExtensions: DocumentNode = gql`
             criteria: TerritoryFillCriteriaInput
             take: Int
             skip: Int
-            "The day the members would start; the taken rule is evaluated as of it. Default: today."
-            validFrom: String
         ): TerritoryFillPreview!
+        "The day a change that waits for the next plan period would start; with counterparties, their primary plans count too (EditTerritories)."
+        territoryNextEffectiveDate(territoryId: ID!, counterpartyIds: [ID!]): String!
         territoryCoverage: [TerritoryCoverageCard!]!
         "Active counterparties with no current territory in the channel, inside the department scope of the caller."
         counterpartiesWithoutTerritory(
@@ -274,23 +275,16 @@ export const territoriesApiExtensions: DocumentNode = gql`
         "Watch or stop watching a group in a channel; repeating it changes nothing."
         setTerritoryControl(groupErpId: String!, channelId: ID!, controlled: Boolean!): Boolean!
         createTerritory(input: CreateTerritoryInput!): Territory!
-        addTerritoryMembers(
-            territoryId: ID!
-            counterpartyIds: [ID!]!
-            validFrom: String
-        ): [TerritoryMember!]!
+        "A primary member starts today, a product member at the start of the next plan period."
+        addTerritoryMembers(territoryId: ID!, counterpartyIds: [ID!]!): [TerritoryMember!]!
         "Adds the previewed addable counterparties, at most fillCeiling by id; refused when their number changed since."
         fillTerritoryFromFilters(
             territoryId: ID!
             criteria: TerritoryFillCriteriaInput
             expectedCount: Int!
-            validFrom: String
         ): Int!
-        closeTerritoryMembers(
-            territoryId: ID!
-            counterpartyIds: [ID!]!
-            validTo: String
-        ): [TerritoryMember!]!
+        "An inactive customer leaves a primary territory today; a product member ends at the next plan period."
+        closeTerritoryMembers(territoryId: ID!, counterpartyIds: [ID!]!): [TerritoryMember!]!
         "The name is an optional field: it can be fixed at any time, plans already approved keep the name they froze."
         renameTerritory(territoryId: ID!, name: String!): Territory!
         "Closes a territory with no customers, range rules or transfers in progress; it stays in history."
@@ -298,10 +292,7 @@ export const territoriesApiExtensions: DocumentNode = gql`
         "Deletes a territory nothing was ever recorded under (customers, range, transfers, violations, plans)."
         deleteTerritory(territoryId: ID!): Boolean!
         setTerritoryHead(territoryId: ID!, administratorId: ID!): Territory!
-        setTerritoryAssignee(
-            territoryId: ID!
-            administratorId: ID!
-            validFrom: String
-        ): TerritoryAssignee!
+        "The new assignee counts from today."
+        setTerritoryAssignee(territoryId: ID!, administratorId: ID!): TerritoryAssignee!
     }
 `;

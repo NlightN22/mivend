@@ -80,6 +80,8 @@ export const territoryProductSchema: DocumentNode = gql`
     }
 
     type TerritoryProductRulesPreview {
+        "The day the rules would start: the next plan period."
+        effectiveDate: String!
         "Counted up to the limit plus one."
         effectiveProducts: Int!
         "Member x product pairs, counted up to the limit plus one."
@@ -121,7 +123,6 @@ export const territoryProductSchema: DocumentNode = gql`
         previewTerritoryProductList(
             territoryId: ID!
             rules: [TerritoryProductRuleInput!]!
-            validFrom: String
             search: String
             skip: Int
             take: Int
@@ -132,18 +133,16 @@ export const territoryProductSchema: DocumentNode = gql`
         previewTerritoryProductRules(
             territoryId: ID!
             rules: [TerritoryProductRuleInput!]!
-            validFrom: String
         ): TerritoryProductRulesPreview!
         "Product overlaps the stored members and range would have with other product territories."
         territoryProductConflicts(territoryId: ID!): TerritoryProductConflictList!
     }
 
     extend type Mutation {
-        "Closes the current rules on the day, opens the given ones and rebuilds the range and the slices; refused over a limit or on a product overlap."
+        "Closes the current rules at the start of the next plan period, opens the given ones and rebuilds the range and the slices; refused over a limit or on a product overlap."
         setTerritoryProductRules(
             territoryId: ID!
             rules: [TerritoryProductRuleInput!]!
-            validFrom: String
         ): [TerritoryProductRule!]!
     }
 `;

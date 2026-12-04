@@ -102,7 +102,6 @@ export function toDto({ request: r, fromName, toName }: NamedRow): TransferReque
         reason: r.reason,
         effectiveDate: r.effectiveDate,
         status: r.status,
-        requiresApproval: r.requiresApproval,
         approvalId: r.approvalId,
         statusReason: r.statusReason,
         initiatorAdministratorId: r.initiatorAdministratorId,

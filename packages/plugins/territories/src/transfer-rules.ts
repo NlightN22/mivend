@@ -1,6 +1,4 @@
-import { UserInputError } from '@vendure/core';
-
-import { assertIsoDay, findOverlap, todayIso } from './date-rules';
+import { findOverlap } from './date-rules';
 import type { DatedRecord } from './date-rules';
 
 export interface MoveRecord extends DatedRecord {
@@ -12,22 +10,6 @@ export interface MoveRecord extends DatedRecord {
 export interface MovePlan {
     closeIds: number[];
     problems: string[];
-}
-
-// A head responsible for both territories moves counterparties without an approval.
-export function needsApproval(fromHeadId: string, toHeadId: string): boolean {
-    return fromHeadId !== toHeadId;
-}
-
-// An approval that arrives after the date moves the counterparties on the day it is applied.
-export function applyDateFor(effectiveDate: string, today: string = todayIso()): string {
-    return effectiveDate > today ? effectiveDate : today;
-}
-
-export function assertEffectiveDate(value: string, today: string = todayIso()): string {
-    assertIsoDay(value, 'effectiveDate');
-    if (value < today) throw new UserInputError('The effective date cannot be in the past');
-    return value;
 }
 
 // Close the open record in the source territory at the day and open the new one from it: no gap, no overlap.

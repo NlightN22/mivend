@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { applyDateFor, assertEffectiveDate, needsApproval, planMove } from '../../transfer-rules';
+import { planMove } from '../../transfer-rules';
 import type { MoveRecord } from '../../transfer-rules';
 
 const record = (over: Partial<MoveRecord>): MoveRecord => ({
@@ -10,28 +10,6 @@ const record = (over: Partial<MoveRecord>): MoveRecord => ({
     validFrom: '2026-01-01',
     validTo: null,
     ...over,
-});
-
-describe('needsApproval', () => {
-    it('is false only for one head on both sides', () => {
-        expect(needsApproval('1', '1')).toBe(false);
-        expect(needsApproval('1', '2')).toBe(true);
-    });
-});
-
-describe('applyDateFor', () => {
-    it('keeps a future date and moves a passed one to today', () => {
-        expect(applyDateFor('2026-12-10', '2026-12-01')).toBe('2026-12-10');
-        expect(applyDateFor('2026-11-01', '2026-12-01')).toBe('2026-12-01');
-        expect(applyDateFor('2026-12-01', '2026-12-01')).toBe('2026-12-01');
-    });
-});
-
-describe('assertEffectiveDate', () => {
-    it('accepts today and later, refuses the past', () => {
-        expect(assertEffectiveDate('2026-12-01', '2026-12-01')).toBe('2026-12-01');
-        expect(() => assertEffectiveDate('2026-11-30', '2026-12-01')).toThrow(/past/);
-    });
 });
 
 describe('planMove', () => {

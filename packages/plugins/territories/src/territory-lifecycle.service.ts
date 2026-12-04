@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { EntityNotFoundError, RequestContext, TransactionalConnection } from '@vendure/core';
 import { ctxQuery, findBounded, withAggregateLock } from 'shared';
-import { IsNull } from 'typeorm';
 
 import { todayIso } from './date-rules';
 import { Territory } from './entities/territory.entity';
@@ -50,12 +49,19 @@ export class TerritoryLifecycleService {
             const today = todayIso();
             assertCanClose(locked.status, await this.usage(txCtx, territoryId, today));
             const assignees = this.connection.getRepository(txCtx, TerritoryAssignee);
-            const open = await findBounded(
+            const records = await findBounded(
                 assignees,
-                { where: { territoryId, validTo: IsNull() } },
+                { where: { territoryId } },
                 ASSIGNEE_RECORD_CEILING,
             );
-            await assignees.save(open.map(record => Object.assign(record, { validTo: today })));
+            const live = records.filter(r => r.validTo === null || r.validTo > today);
+            // A record that has not covered a whole day yet is removed, the rest end today.
+            await assignees.remove(live.filter(r => r.validFrom >= today));
+            await assignees.save(
+                records
+                    .filter(r => r.validFrom < today && (r.validTo === null || r.validTo > today))
+                    .map(record => Object.assign(record, { validTo: today })),
+            );
             locked.status = 'inactive';
             return repo.save(locked);
         });
@@ -109,7 +115,8 @@ export class TerritoryLifecycleService {
                (SELECT count(*)::int FROM territory_member
                  WHERE "territoryId" = $1 AND ("validTo" IS NULL OR "validTo" > $2::date)) AS members,
                (SELECT count(*)::int FROM territory_product_rule
-                 WHERE "territoryId" = $1 AND ("validTo" IS NULL OR "validTo" > $2::date)) AS rules,
+                 WHERE "territoryId" = $1
+                   AND ("validTo" IS NULL OR ("validTo" > $2::date AND "validTo" > "validFrom"))) AS rules,
                (SELECT count(*)::int FROM territory_transfer_request
                  WHERE ("fromTerritoryId" = $1 OR "toTerritoryId" = $1)
                    AND status IN ('draft', 'submitted')) AS transfers`,

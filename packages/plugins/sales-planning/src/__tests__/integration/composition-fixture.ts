@@ -1,18 +1,13 @@
 import { DataSource } from 'typeorm';
 import { AutoIncrementIdStrategy, type RequestContext } from '@vendure/core';
 import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-strategy';
-import { Counterparty, CounterpartyGroupErp } from '@mivend/plugin-counterparty';
+import { Counterparty } from '@mivend/plugin-counterparty';
 import {
     SalesChannel,
     Territory,
-    TerritoryAssignee,
     TerritoryCompositionService,
-    TerritoryCounterpartyProduct,
-    TerritoryMember,
-    TerritoryProductRange,
-    TerritoryProductRule,
-    TerritoryRangeChange,
     TerritoryReadService,
+    TerritoryTransferApplyService,
 } from '@mivend/plugin-territories';
 import { AdministratorDirectory } from '@mivend/plugin-territories/dist/src/administrator-directory';
 import { ProductRangeService } from '@mivend/plugin-territories/dist/src/product/product-range.service';
@@ -28,52 +23,25 @@ import {
     testSchemaOptions,
 } from 'shared';
 
-import { SalesPlan } from '../../entities/sales-plan.entity';
-import { SalesPlanLine } from '../../entities/sales-plan-line.entity';
-import { SalesPlanMetric } from '../../entities/sales-plan-metric.entity';
-import { SalesPlanPart } from '../../entities/sales-plan-part.entity';
-import { SalesPlanVersion } from '../../entities/sales-plan-version.entity';
-import { SalesPlanVersionRange } from '../../entities/sales-plan-version-range.entity';
-import { SalesPlanVersionRule } from '../../entities/sales-plan-version-rule.entity';
-import { SalesSliceSet } from '../../entities/sales-slice-set.entity';
-import { SalesSliceSetMember } from '../../entities/sales-slice-set-member.entity';
 import { PlanRangeFreezeService } from '../../plan-range-freeze.service';
 import { SalesPlanKpiFreezeService } from '../../sales-plan-kpi-freeze.service';
 import { SalesPlanPartService } from '../../sales-plan-part.service';
 import { SalesPlanTerritoryService } from '../../sales-plan-territory.service';
 import { SalesPlanService } from '../../sales-plan.service';
 import { TerritoryRangeRowsService } from '../../territory-range-rows.service';
-import { installExtension, TABLES_SQL } from './composition-tables';
+import { SalesPlanLine } from '../../entities/sales-plan-line.entity';
+import { ENTITIES, installExtension, TABLES_SQL } from './composition-tables';
+import { pinnedDates, type PinnedDates } from './pinned-dates';
 
 export const PERIOD = { from: '2999-12-01', to: '2999-12-31' };
-
-const ENTITIES = [
-    SalesChannel,
-    Territory,
-    TerritoryMember,
-    TerritoryAssignee,
-    TerritoryProductRule,
-    TerritoryProductRange,
-    TerritoryCounterpartyProduct,
-    TerritoryRangeChange,
-    Counterparty,
-    CounterpartyGroupErp,
-    SalesPlan,
-    SalesPlanVersion,
-    SalesPlanVersionRange,
-    SalesPlanVersionRule,
-    SalesPlanLine,
-    SalesPlanMetric,
-    SalesPlanPart,
-    SalesSliceSet,
-    SalesSliceSetMember,
-];
 
 export interface CompositionFixture {
     schema: string;
     ctx: RequestContext;
     dataSource: DataSource;
     connection: ReturnType<typeof createTestConnection>;
+    dates: PinnedDates;
+    transfers: TerritoryTransferApplyService;
     plans: SalesPlanService;
     rows: TerritoryRangeRowsService;
     primary: number;
@@ -120,8 +88,17 @@ export async function createCompositionFixture(tag: string): Promise<Composition
     );
     const ranges = new ProductRangeService(connection);
     const slices = new ProductSliceService(connection, ranges);
-    const members = new TerritoryMemberService(connection, scopes, counterparties, slices);
-    const rules = new ProductRulesService(connection, scopes, read, ranges, slices, {} as never);
+    const dates = pinnedDates(connection);
+    const members = new TerritoryMemberService(connection, scopes, counterparties, slices, dates);
+    const rules = new ProductRulesService(
+        connection,
+        scopes,
+        read,
+        ranges,
+        slices,
+        {} as never,
+        dates,
+    );
     const administrators = {
         getRepository: (_c: unknown, entity: unknown) =>
             typeof entity === 'function' && entity.name === 'Administrator'
@@ -169,6 +146,8 @@ export async function createCompositionFixture(tag: string): Promise<Composition
         ctx,
         dataSource,
         connection,
+        dates,
+        transfers: new TerritoryTransferApplyService(connection, dates),
         plans,
         rows: new TerritoryRangeRowsService(connection),
         get primary() {
@@ -178,16 +157,15 @@ export async function createCompositionFixture(tag: string): Promise<Composition
             return ids.channel;
         },
         setBrand: (brand, from = PERIOD.from, at = ctx) =>
-            rules.set(
-                at,
-                ids.product,
-                [{ exclude: false, filter: { manufacturerIds: [brand] } }],
-                from,
+            dates.on(from, () =>
+                rules.set(at, ids.product, [
+                    { exclude: false, filter: { manufacturerIds: [brand] } },
+                ]),
             ),
         addMember: async (customer, at = ctx, from = '2026-01-01') => {
             const id = ids.customers[customer - 1];
-            await members.add(at, ids.primary, [id], from);
-            await members.add(at, ids.product, [id], from);
+            await dates.on(from, () => members.add(at, ids.primary, [id]));
+            await dates.on(from, () => members.add(at, ids.product, [id]));
         },
         createPlan: async () => {
             const { plan, version } = await plans.createPlan(ctx, {

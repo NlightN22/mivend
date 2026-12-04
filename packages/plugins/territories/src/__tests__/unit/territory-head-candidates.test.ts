@@ -12,6 +12,7 @@ function setup(scope: Partial<TerritoryScope>) {
         {} as never,
         { resolve: async () => scope } as unknown as TerritoryScopeService,
         { people } as unknown as AdministratorDirectory,
+        {} as never,
     );
     return { write, people };
 }

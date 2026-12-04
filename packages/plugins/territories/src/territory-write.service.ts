@@ -7,10 +7,10 @@ import {
 } from '@vendure/core';
 import { Department } from '@mivend/plugin-access-control';
 import { withAggregateLock } from 'shared';
-import { IsNull } from 'typeorm';
 
 import { entityId } from './entity-id';
-import { assertCloseDate, assertIsoDay, todayIso } from './date-rules';
+import { assignFromDay } from './assignee-change';
+import { EffectiveDateService } from './effective-date.service';
 import { SalesChannel } from './entities/sales-channel.entity';
 import { Territory } from './entities/territory.entity';
 import { TerritoryAssignee } from './entities/territory-assignee.entity';
@@ -28,6 +28,7 @@ export class TerritoryWriteService {
         private readonly connection: TransactionalConnection,
         private readonly scopes: TerritoryScopeService,
         private readonly directory: AdministratorDirectory,
+        private readonly dates: EffectiveDateService,
     ) {}
 
     async create(ctx: RequestContext, input: CreateTerritoryInput): Promise<Territory> {
@@ -36,7 +37,6 @@ export class TerritoryWriteService {
         const type = input.type ?? 'primary';
         if (!TERRITORY_TYPES.includes(type)) throw new UserInputError('Unknown territory type');
         const scope = await this.scopes.resolve(ctx);
-        const validFrom = assertIsoDay(input.validFrom ?? todayIso(), 'validFrom');
         // The API decodes ID inputs to numbers; team ids and stored ids are strings.
         const headId = String(input.headAdministratorId || scope.administratorId || '');
         const assigneeId = String(input.assigneeAdministratorId || '');
@@ -65,7 +65,7 @@ export class TerritoryWriteService {
                 }),
             );
             if (assigneeId) {
-                await this.assign(txCtx, Number(territory.id), assigneeId, validFrom, scope);
+                await this.assign(txCtx, Number(territory.id), assigneeId, scope);
             }
             return territory;
         });
@@ -96,12 +96,10 @@ export class TerritoryWriteService {
         ctx: RequestContext,
         territoryId: number,
         administratorId: string,
-        validFromInput?: string | null,
     ): Promise<TerritoryAssignee> {
         await this.scopes.loadWritable(ctx, territoryId);
         const scope = await this.scopes.resolve(ctx);
-        const validFrom = assertIsoDay(validFromInput ?? todayIso(), 'validFrom');
-        return this.assign(ctx, territoryId, administratorId, validFrom, scope);
+        return this.assign(ctx, territoryId, administratorId, scope);
     }
 
     // The head or the manager must be the caller or somebody below them in the reporting hierarchy.
@@ -147,12 +145,10 @@ export class TerritoryWriteService {
         }
     }
 
-    // Closes the open record at the date and opens the new one from it: no gap, no overlap.
     private assign(
         ctx: RequestContext,
         territoryId: number,
         administratorId: string,
-        validFrom: string,
         scope: TerritoryScope,
     ): Promise<TerritoryAssignee> {
         return withAggregateLock(
@@ -160,23 +156,13 @@ export class TerritoryWriteService {
             ctx,
             assigneeLockKey(territoryId),
             async txCtx => {
-                const repo = this.connection.getRepository(txCtx, TerritoryAssignee);
                 await this.assertInTeam(txCtx, scope, administratorId);
                 await this.assertMayBeAssignee(txCtx, administratorId, scope);
-                const open = await repo.findOneBy({ territoryId, validTo: IsNull() });
-                if (open) {
-                    if (open.administratorId === administratorId) return open;
-                    assertCloseDate(open, validFrom);
-                    open.validTo = validFrom;
-                    await repo.save(open);
-                }
-                return repo.save(
-                    new TerritoryAssignee({
-                        territoryId,
-                        administratorId,
-                        validFrom,
-                        validTo: null,
-                    }),
+                return assignFromDay(
+                    this.connection.getRepository(txCtx, TerritoryAssignee),
+                    territoryId,
+                    administratorId,
+                    this.dates.today(),
                 );
             },
         );

@@ -38,9 +38,6 @@ export class TerritoryTransferRequest extends UuidEntity {
     @Column({ type: 'varchar', default: 'draft' })
     status!: TransferStatus;
 
-    @Column({ type: 'boolean', default: true })
-    requiresApproval!: boolean;
-
     @Column({ type: 'int', default: 1 })
     version!: number;
 

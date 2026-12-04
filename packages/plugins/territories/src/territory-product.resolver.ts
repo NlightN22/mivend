@@ -39,14 +39,9 @@ export class TerritoryProductResolver {
     @Allow(EDIT)
     previewTerritoryProductRules(
         @Ctx() ctx: RequestContext,
-        @Args() args: { territoryId: ID; rules: RuleInputArgs[]; validFrom?: string },
+        @Args() args: { territoryId: ID; rules: RuleInputArgs[] },
     ): Promise<ProductRulesPreviewDto> {
-        return this.rules.preview(
-            ctx,
-            entityId(args.territoryId),
-            toRuleInputs(args.rules),
-            args.validFrom,
-        );
+        return this.rules.preview(ctx, entityId(args.territoryId), toRuleInputs(args.rules));
     }
 
     @Query()
@@ -66,7 +61,6 @@ export class TerritoryProductResolver {
         args: {
             territoryId: ID;
             rules: RuleInputArgs[];
-            validFrom?: string;
             search?: string;
             skip?: number;
             take?: number;
@@ -94,9 +88,9 @@ export class TerritoryProductResolver {
     @Allow(EDIT)
     setTerritoryProductRules(
         @Ctx() ctx: RequestContext,
-        @Args() args: { territoryId: ID; rules: RuleInputArgs[]; validFrom?: string },
+        @Args() args: { territoryId: ID; rules: RuleInputArgs[] },
     ): Promise<TerritoryProductRuleDto[]> {
         const inputs: ProductRuleInput[] = toRuleInputs(args.rules);
-        return this.rules.set(ctx, entityId(args.territoryId), inputs, args.validFrom);
+        return this.rules.set(ctx, entityId(args.territoryId), inputs);
     }
 }

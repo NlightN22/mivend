@@ -76,8 +76,8 @@ Members are kept continuously with a start and an optional end date. A new custo
 outside the plan. An active customer is never left without a primary territory; closing without a move is only for a
 closed or inactive customer. A move between primary territories does not end product assignments (a change of department
 or channel needs a compatibility check). Product moves are controlled and checked for range overlap; ending product
-responsibility returns the range to the primary territory. Changes take effect on a set date, by default the start of
-the next period. History of assignments, ranges and members must restore responsibility on any date.
+responsibility returns the range to the primary territory. Changes take effect from the start of the next plan period
+(`docs/territories.md`, "Effective dates"); nobody picks the date. History of assignments, ranges and members must restore responsibility on any date.
 
 A transfer request keeps its number, source and target, counterparties, reason, effective date, status and approver; for
 a product move it shows the range transferred, and a partial range move must define both ranges and recheck overlaps.
@@ -152,7 +152,7 @@ bounded before anything is written:
   (`product/product-rule-sql.ts`); the shared list filter engine does not fit, it filters list rows by operators on a
   query builder, while a rule is a stored fixed-shape object producing periods.
 - `territory_product_range` (derived): included periods minus excluded periods per product with `range_agg` and
-  multirange subtraction. A change closes the open rules on the chosen day (a rule that has not started ends on its own
+  multirange subtraction. A change closes the open rules on the start of the next plan period (a rule that has not started ends on its own
   start day), opens the new ones from it, drops the range periods from that day and rebuilds them; periods before the
   day are kept. The same CTE (`effectiveRangeCte`) serves the preview and the rebuild.
 - `territory_counterparty_product` (derived): member period x range period, with `channelId` in the key and the
@@ -167,8 +167,8 @@ bounded before anything is written:
 ### API (admin, `ReadTerritories` / `EditTerritories`, territory scope)
 
 `createTerritory(input.type)`; `Territory.type` and the list filter `type`; queries `territoryProductRules(territoryId,
-includeClosed)`, `previewTerritoryProductRules(territoryId, rules, validFrom)` (counts and conflicts, saves nothing),
-`territoryProductConflicts(territoryId)`; mutation `setTerritoryProductRules(territoryId, rules, validFrom)`. The change
+includeClosed)`, `previewTerritoryProductRules(territoryId, rules)` (counts and conflicts, saves nothing),
+`territoryProductConflicts(territoryId)`; mutation `setTerritoryProductRules(territoryId, rules)`. The change
 journal records `TerritoryProductRule`; the range and the slices are derived and not journaled.
 
 ### Slice 2: what is built
@@ -224,7 +224,7 @@ counterparty coverage cards. The KPI "outside the plan" needs plans and is not i
 - Pickers use the admin queries `collections`, `facets` and `products` (they need a catalogue read right besides the territory
   rights) and `manufacturers(search, ids, take)` of the territories plugin (`ReadTerritories`): `id` and `name` of the brands,
   `take` capped at 50, `ids` at 200; by `ids` any brand (a saved rule keeps showing an inactive one), by search only active ones.
-- `previewTerritoryProductList(territoryId, rules, validFrom, search, skip, take)` (`EditTerritories`) returns one page
+- `previewTerritoryProductList(territoryId, rules, search, skip, take)` (`EditTerritories`) returns one page
   (`take` at most 50) of the effective products of a draft rule set (id, name, code, brand name) with `totalItems` capped at the
   products limit plus one; a search needs 3 characters and matches the name or the code. It reads the same final-range CTE as the
   preview counts and saves nothing.

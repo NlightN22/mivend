@@ -36,6 +36,7 @@ import { ExternalTerritoryTaskEpisode } from './entities/external-territory-task
 import { ExternalPlanReviewTask } from './entities/external-plan-review-task.entity';
 import { PlanReviewCloseHandler } from './plan-review/plan-review-close.handler';
 import { PlanReviewFactsService } from './plan-review/plan-review-facts.service';
+import { PlanReviewTransfersService } from './plan-review/plan-review-transfers.service';
 import { PlanReviewPlannerService } from './plan-review/plan-review-planner.service';
 import { PlanReviewSenderService } from './plan-review/plan-review-sender.service';
 import { TerritoryTaskCloseHandler } from './territory-task/territory-task-close.handler';
@@ -212,6 +213,7 @@ declare module '@vendure/core' {
         TerritoryTaskCloseHandler,
         TerritoryTaskTypeRegistrar,
         PlanReviewFactsService,
+        PlanReviewTransfersService,
         PlanReviewPlannerService,
         PlanReviewSenderService,
         PlanReviewCloseHandler,

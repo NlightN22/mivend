@@ -3,7 +3,8 @@ import { RequestContext, TransactionalConnection, UserInputError } from '@vendur
 import { findBounded, withAggregateLock } from 'shared';
 import { Brackets } from 'typeorm';
 
-import { assertIsoDay, todayIso } from '../date-rules';
+import { todayIso } from '../date-rules';
+import { EffectiveDateService } from '../effective-date.service';
 import { Territory } from '../entities/territory.entity';
 import { TerritoryProductRule } from '../entities/territory-product-rule.entity';
 import { TerritoryReadService } from '../territory-read.service';
@@ -59,6 +60,7 @@ export class ProductRulesService {
         private readonly ranges: ProductRangeService,
         private readonly slices: ProductSliceService,
         private readonly lists: ProductListPreviewService,
+        private readonly dates: EffectiveDateService,
     ) {}
 
     async list(
@@ -78,7 +80,10 @@ export class ProductRulesService {
                 new Brackets(w =>
                     w
                         .where('"r"."validTo" IS NULL')
-                        .orWhere('"r"."validTo" > :today', { today: todayIso() }),
+                        // A rule closed before it started never applied.
+                        .orWhere('"r"."validTo" > :today AND "r"."validTo" > "r"."validFrom"', {
+                            today: todayIso(),
+                        }),
                 ),
             );
         }
@@ -89,10 +94,9 @@ export class ProductRulesService {
         ctx: RequestContext,
         territoryId: number,
         inputs: readonly ProductRuleInput[],
-        validFromInput?: string | null,
     ): Promise<ProductRulesPreviewDto> {
-        await this.writableProduct(ctx, territoryId);
-        const day = assertIsoDay(validFromInput ?? todayIso(), 'validFrom');
+        const territory = await this.writableProduct(ctx, territoryId);
+        const day = await this.dates.productBoundary(ctx, territory, null);
         const change = planRuleChange(
             await this.stored(ctx, territoryId, day),
             normalizeRules(inputs),
@@ -101,6 +105,7 @@ export class ProductRulesService {
         const measure = await this.ranges.measure(ctx, territoryId, change.rows, day);
         const conflicts = await this.ranges.conflicts(ctx, territoryId, change.rows, day);
         return {
+            effectiveDate: day,
             effectiveProducts: measure.effectiveProducts,
             pairs: measure.pairs,
             conflictCount: conflicts.total,
@@ -117,15 +122,14 @@ export class ProductRulesService {
         territoryId: number,
         inputs: readonly ProductRuleInput[],
         args: {
-            validFrom?: string | null;
             search?: string | null;
             skip?: number | null;
             take?: number | null;
         },
     ): Promise<{ items: ProductListItemDto[]; totalItems: number }> {
-        await this.writableProduct(ctx, territoryId);
+        const territory = await this.writableProduct(ctx, territoryId);
         const paging = this.lists.paging(args);
-        const day = assertIsoDay(args.validFrom ?? todayIso(), 'validFrom');
+        const day = await this.dates.productBoundary(ctx, territory, null);
         const change = planRuleChange(
             await this.stored(ctx, territoryId, day),
             normalizeRules(inputs),
@@ -138,10 +142,8 @@ export class ProductRulesService {
         ctx: RequestContext,
         territoryId: number,
         inputs: readonly ProductRuleInput[],
-        validFromInput?: string | null,
     ): Promise<TerritoryProductRuleDto[]> {
         const territory = await this.writableProduct(ctx, territoryId);
-        const day = assertIsoDay(validFromInput ?? todayIso(), 'validFrom');
         const normalized = normalizeRules(inputs);
         return withAggregateLock(
             this.connection,
@@ -153,6 +155,7 @@ export class ProductRulesService {
                     .findOneByOrFail({ id: territoryId });
                 if (fresh.status !== 'active')
                     throw new UserInputError('The territory is not active');
+                const day = await this.dates.productBoundary(txCtx, fresh, null);
                 const change = planRuleChange(
                     await this.stored(txCtx, territoryId, day),
                     normalized,

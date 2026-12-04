@@ -2,6 +2,8 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { EntityNotFoundError } from '@vendure/core';
 import { dropTestSchema } from 'shared';
 
+import { firstDayOfNextMonth } from '../../effective-date.rules';
+import { todayIso } from '../../date-rules';
 import { TerritoryMember } from '../../entities/territory-member.entity';
 import { TerritoryTransferRequest } from '../../entities/territory-transfer-request.entity';
 import { createFixture, type Fixture } from './fixture';
@@ -39,6 +41,14 @@ async function draft(toId: number, counterpartyIds: number[]): Promise<number> {
     return Number(row.id);
 }
 
+const approve = (transferId: number): ReturnType<typeof f.transferApply.applyDecision> =>
+    f.transferApply.applyDecision(f.ctx, {
+        transferId,
+        version: 1,
+        outcome: 'approved',
+        comment: null,
+    });
+
 beforeAll(async () => {
     f = await createFixture('territories_transfer');
 });
@@ -56,13 +66,17 @@ afterAll(async () => {
 });
 
 describe('preview and create', () => {
-    it('needs an approval only when the territories have different heads', async () => {
-        expect((await f.transfers.preview(f.ctx, from, toSameHead)).requiresApproval).toBe(false);
+    it('names the receiving head and the day: the next month, or after the approved period', async () => {
+        const next = firstDayOfNextMonth(todayIso());
         expect(await f.transfers.preview(f.ctx, from, toOtherHead)).toEqual({
-            requiresApproval: true,
+            effectiveDate: next,
             receivingHeadAdministratorId: '2',
             receivingHeadName: 'Person 2',
         });
+        f.state.planEnd = '2099-03-31';
+        expect((await f.transfers.preview(f.ctx, from, toSameHead)).effectiveDate).toBe(
+            '2099-04-01',
+        );
     });
 
     it('keeps a numeric number and a snapshot, and refuses non-members, inactive ones and another channel', async () => {
@@ -74,7 +88,7 @@ describe('preview and create', () => {
         expect(row.number).toMatch(/^\d+$/);
         expect(row.counterparties).toHaveLength(1);
         const stranger = Number((await f.counterparty(true)).id);
-        await expect(draft(toOtherHead, [stranger])).rejects.toThrow(/Not current members/);
+        await expect(draft(toOtherHead, [stranger])).rejects.toThrow(/not a current member/);
         const inactive = await member(from);
         await f.dataSource.query(
             `UPDATE "counterparty" SET "isActive" = false WHERE id = ${inactive}`,
@@ -90,38 +104,29 @@ describe('preview and create', () => {
     });
 });
 
-describe('the same head: immediate move', () => {
-    it('closes the old record and opens the new one on the same day, without calling the service', async () => {
+describe('one head on both sides', () => {
+    it('still goes to the service; the automatic result moves at the boundary', async () => {
         const cp = await member(from);
         const id = await draft(toSameHead, [cp]);
         await f.transfers.submit(f.ctx, id);
+        expect(await statusOf(id)).toBe('submitted');
+        expect(f.port.enqueued).toEqual([id]);
+        expect(await openTerritory(cp)).toBe(from);
+        await approve(id);
         const rows = await membersOf(cp);
-        expect(rows).toHaveLength(2);
         expect(rows[0]).toMatchObject({ territoryId: from, validTo: DAY });
         expect(rows[1]).toMatchObject({ territoryId: toSameHead, validFrom: DAY, validTo: null });
-        expect(await statusOf(id)).toBe('approved');
-        expect(f.port.enqueued).toEqual([]);
     });
 
-    it('rolls everything back when one counterparty cannot move', async () => {
-        const ok = await member(from);
-        const bad = await member(from);
-        await f.dataSource.query(
-            `UPDATE territory_member SET "validFrom" = '2099-06-01' WHERE "counterpartyId" = $1`,
-            [bad],
-        );
-        const id = await draft(toSameHead, [ok, bad]);
-        await expect(f.transfers.submit(f.ctx, id)).rejects.toThrow(/joined the source/);
-        expect(await openTerritory(ok)).toBe(from);
-        expect(await statusOf(id)).toBe('draft');
-    });
-
-    it('submitting twice moves once', async () => {
+    it('lets the head of the receiving territory submit', async () => {
         const cp = await member(from);
-        const id = await draft(toSameHead, [cp]);
+        f.state.scope = { kind: 'all', administratorId: '2' };
+        const id = await draft(toOtherHead, [cp]);
         await f.transfers.submit(f.ctx, id);
-        await expect(f.transfers.submit(f.ctx, id)).rejects.toThrow(/already approved/);
-        expect(await membersOf(cp)).toHaveLength(2);
+        const row = await f.dataSource
+            .getRepository(TerritoryTransferRequest)
+            .findOneByOrFail({ id });
+        expect(row).toMatchObject({ initiatorErpId: 'erp-2', receivingHeadErpId: 'erp-2' });
     });
 });
 
@@ -139,15 +144,11 @@ describe('another head: approval', () => {
         expect(row).toMatchObject({ initiatorErpId: 'erp-1', receivingHeadErpId: 'erp-2' });
     });
 
-    it('refuses a missing ERP id and a requester who heads the receiving territory', async () => {
+    it('refuses a missing ERP id', async () => {
         const cp = await member(from);
         f.state.erpIds.delete('2');
         const id = await draft(toOtherHead, [cp]);
         await expect(f.transfers.submit(f.ctx, id)).rejects.toThrow(/no ERP user id/);
-        f.state.erpIds.set('2', 'erp-2');
-        f.state.scope = { kind: 'all', administratorId: '2' };
-        const own = await draft(toOtherHead, [cp]);
-        await expect(f.transfers.submit(f.ctx, own)).rejects.toThrow(/submit the transfer/);
         expect(f.port.enqueued).toEqual([]);
     });
 
@@ -215,22 +216,12 @@ describe('another head: approval', () => {
         expect(await membersOf(cp)).toHaveLength(1);
     });
 
-    it('two approvals racing for one counterparty: one moves it, the other fails', async () => {
+    it('two scheduled moves of one counterparty racing: one is applied, the other fails', async () => {
         const cp = await member(from);
         const first = await draft(toOtherHead, [cp]);
         const second = await draft(toSameHead, [cp]);
         await f.transfers.submit(f.ctx, first);
-        await f.dataSource.query(`UPDATE territory SET "headAdministratorId" = '2' WHERE id = $1`, [
-            toSameHead,
-        ]);
         await f.transfers.submit(f.ctx, second);
-        const approve = (transferId: number): ReturnType<typeof f.transferApply.applyDecision> =>
-            f.transferApply.applyDecision(f.ctx, {
-                transferId,
-                version: 1,
-                outcome: 'approved',
-                comment: null,
-            });
         await Promise.all([approve(first), approve(second)]);
         const statuses = [await statusOf(first), await statusOf(second)].sort();
         expect(statuses).toEqual(['approved', 'failed']);
@@ -257,11 +248,11 @@ describe('targets', () => {
         expect((await f.targets.list(f.ctx, channelId, { search: 'fa' })).items).toHaveLength(1);
     });
 
-    it('a transfer to a territory of another department needs the approval of its head', async () => {
+    it('a transfer to a territory of another department names its head', async () => {
         const far = Number((await f.territory('Far', 'dept-9', 'b2b', '5')).id);
         f.state.scope = { kind: 'department', administratorId: '1' };
         expect(await f.transfers.preview(f.ctx, from, far)).toEqual({
-            requiresApproval: true,
+            effectiveDate: firstDayOfNextMonth(todayIso()),
             receivingHeadAdministratorId: '5',
             receivingHeadName: 'Person 5',
         });
