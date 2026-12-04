@@ -367,6 +367,10 @@ Nothing is published from the developer machine (AGENTS.md, "The developer machi
 `.claude/skills/dev-host-exposure/SKILL.md`). Every contour binds `127.0.0.1`; reach it through an SSH tunnel, e.g.
 `ssh -N -L 5174:127.0.0.1:5174 -L 3000:127.0.0.1:3000 user@dev-host`.
 
+Loopback is the default. A contour on another host that must be reached for its data exchange sets `API_HOSTNAME`
+(API server; unset means `127.0.0.1` unless `NODE_ENV=production`) and `VITE_HOST` (storefront, manager and dashboard
+Vite servers) to the address to listen on. Never set them on the developer machine.
+
 | Service          | Contour             | Port on `127.0.0.1` |
 | ---------------- | ------------------- | ------------------- |
 | API (Admin+Shop) | local               | `3000`              |
