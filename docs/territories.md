@@ -138,7 +138,9 @@ transaction, so it is all or nothing; a product territory refreshes its slices o
 The limit of 500 per request stays for manual add, close and transfer. Refusals carry codes the portal translates:
 `TERRITORY_FILL_SET_CHANGED`, `TERRITORY_FILL_NOTHING`, `TERRITORY_FILL_OVER_CEILING`, `TERRITORY_FILL_PRODUCT_REFUSED`
 (product overlap or pair limit), `TERRITORY_INACTIVE`, `FORBIDDEN`. The portal sends the confirm once with a 120 s
-timeout; if no answer comes it asks to check the members instead of repeating.
+timeout; with no server answer (timeout, 502/503/504) it asks to check the members instead of repeating. The portal
+nginx template gives `/admin-api` `proxy_read_timeout 130s`; a proxy in front of it (host nginx, default 60 s) needs
+the same, otherwise a long fill ends with that "no answer" text while the server still commits.
 
 ## Coverage and control
 

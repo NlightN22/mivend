@@ -8,7 +8,7 @@ import {
     type TerritoryFillPreview,
 } from '../api/territoryFill';
 import type { TerritoryFillCriteriaInput } from '../api/generated/graphql';
-import { ApiNetworkError } from '../api/client';
+import { AdminApiError } from '../api/client';
 import { territoryErrorKey } from './territoryErrors';
 
 // The preview is a snapshot: any change to the conditions drops it, so a confirm always follows a matching preview.
@@ -87,11 +87,11 @@ export function useTerritoryFill(territoryId: Ref<string>): TerritoryFillState {
             return true;
         } catch (e) {
             console.warn('[territories] could not fill the territory:', e);
-            // No answer: the fill may still be running or done, so the text must not claim either.
+            // Without a server answer (timeout, gateway error) the fill may still run or be done.
             const fallback =
-                e instanceof ApiNetworkError
-                    ? 'territories.fill.confirmNoAnswer'
-                    : 'territories.fill.confirmFailed';
+                e instanceof AdminApiError
+                    ? 'territories.fill.confirmFailed'
+                    : 'territories.fill.confirmNoAnswer';
             failed.value = { at: 'confirm', key: territoryErrorKey(e, fallback) };
             return false;
         } finally {

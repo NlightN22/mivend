@@ -11,7 +11,7 @@ export type TerritoryFillItem = TerritoryFillPreview['items'][number];
 
 export const FILL_PREVIEW_TAKE = 50;
 // A confirm may add thousands of members in one transaction.
-const FILL_TIMEOUT_MS = 120_000;
+export const FILL_TIMEOUT_MS = 120_000;
 
 export async function previewTerritoryFill(
     territoryId: string,
