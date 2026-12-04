@@ -32,25 +32,50 @@ export function useCreateTerritory(): CreateTerritoryForm {
     const departmentErpId = ref('');
     const channels = ref<SalesChannel[]>([]);
     const channelId = ref('');
-    const headId = ref(useAuthStore().administrator?.id ?? '');
+    const own = useAuthStore().administrator;
+    const headId = ref(own?.id ?? '');
     const assigneeId = ref('');
     const validFrom = ref('');
     const attempted = ref(false);
     const submitting = ref(false);
     const submitError = ref('');
 
-    onMounted(() => {
+    const loadDepartments = (): Promise<void> =>
         fetchDepartments()
             .then(list => {
                 departments.value = list;
             })
             .catch(e => console.warn('[territories] could not load the departments:', e));
+    const loadChannels = (): Promise<void> =>
         fetchSalesChannels({ activeOnly: true })
             .then(list => {
                 channels.value = list;
             })
             .catch(e => console.warn('[territories] could not load the channels:', e));
+
+    // The own department is only a starting value: any department may be picked.
+    async function preselectDepartment(): Promise<void> {
+        await loadDepartments();
+        const mine = own?.customFields.departmentId;
+        if (!departmentErpId.value && departments.value.some(d => d.erpId === mine)) {
+            departmentErpId.value = mine ?? '';
+        }
+    }
+    onMounted(() => {
+        void preselectDepartment();
+        void loadChannels();
     });
+
+    // A refused choice is stale: drop it and offer the current directory.
+    async function dropRefused(reason: string): Promise<void> {
+        if (reason === 'territories.errors.channelInactive') {
+            channelId.value = '';
+            await loadChannels();
+        } else if (reason === 'territories.errors.unknownDepartment') {
+            departmentErpId.value = '';
+            await loadDepartments();
+        }
+    }
 
     const errors = computed(() => ({
         name: attempted.value && name.value.trim() === '',
@@ -87,6 +112,7 @@ export function useCreateTerritory(): CreateTerritoryForm {
         } catch (e) {
             console.warn('[territories] could not create the territory:', e);
             submitError.value = territoryErrorKey(e, 'territories.create.submitFailed');
+            await dropRefused(submitError.value);
         } finally {
             submitting.value = false;
         }
