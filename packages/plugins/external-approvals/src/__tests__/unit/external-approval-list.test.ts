@@ -115,7 +115,7 @@ describe('ExternalApprovalListService scope', () => {
         );
         await all.svc.list(all.ctx, { take: 0 });
         expect(all.where[0][0]).toBe(
-            `("r"."type" = 'order' OR "r"."type" IN ('plan', 'plan-cancel'))`,
+            `("r"."type" IN ('order', 'reservation') OR "r"."type" IN ('plan', 'plan-cancel'))`,
         );
         const none = service(
             [],
