@@ -108,13 +108,19 @@ beforeAll(async () => {
     await dataSource.query(`CREATE TABLE external_plan_approval_request (
         id SERIAL PRIMARY KEY, uuid uuid NOT NULL, "partId" int, status varchar NOT NULL, outcome varchar,
         "approvalId" varchar, "httpStatus" int, "createdAt" timestamp NOT NULL DEFAULT now())`);
+    await dataSource.query(
+        `CREATE TABLE reservation_term_request (id SERIAL PRIMARY KEY, "orderId" varchar, number varchar)`,
+    );
+    await dataSource.query(`CREATE TABLE external_reservation_approval_request (
+        id SERIAL PRIMARY KEY, uuid uuid NOT NULL, "termRequestId" int, status varchar NOT NULL, outcome varchar,
+        "approvalId" varchar, "httpStatus" int, "createdAt" timestamp NOT NULL DEFAULT now())`);
 });
 
 beforeEach(async () => {
     visibleOrders = null;
     visibleParts = { wholePlanIds: null, anchorLineIds: [] };
     await dataSource.query(
-        `TRUNCATE "order", customer, counterparty, department, sales_plan, sales_plan_part, external_approval_request, external_plan_approval_request, external_plan_cancel_request, sales_plan_cancellation, sales_plan_line RESTART IDENTITY`,
+        `TRUNCATE "order", customer, counterparty, department, sales_plan, sales_plan_part, external_approval_request, external_plan_approval_request, external_plan_cancel_request, sales_plan_cancellation, sales_plan_line, reservation_term_request, external_reservation_approval_request RESTART IDENTITY`,
     );
     await dataSource.query(`INSERT INTO counterparty ("shortName") VALUES ('customer-123')`);
     await dataSource.query(`INSERT INTO department ("erpId", name) VALUES ('dep-1', 'branch-a')`);
@@ -140,6 +146,32 @@ describe('ExternalApprovalListService on Postgres', () => {
         expect(page.items[0].approvalUrl).toBe('https://approvals.example.com/approvals/ap-1');
         expect(page.items[1].approvalUrl).toBeNull();
         expect(page.items[0]).not.toHaveProperty('lastError');
+    });
+
+    it('lists a reservation term request under its order and inside the order scope only', async () => {
+        const mine = await orderRequest('40', 'accepted');
+        const foreign = await orderRequest('41', 'accepted');
+        for (const orderId of [mine, foreign]) {
+            const [{ id }] = await dataSource.query(
+                `INSERT INTO reservation_term_request ("orderId", number) VALUES ($1, $2) RETURNING id`,
+                [String(orderId), `${orderId}-01`],
+            );
+            await dataSource.query(
+                `INSERT INTO external_reservation_approval_request (uuid, "termRequestId", status) VALUES ($1, $2, 'accepted')`,
+                [randomUUID(), id],
+            );
+        }
+        visibleOrders = {
+            sql: 'SELECT CAST(:ownerOrderId AS TEXT)',
+            params: { ownerOrderId: mine },
+        };
+        visibleParts = { wholePlanIds: [], anchorLineIds: [] };
+
+        const page = await service().list(ctx, { filter: { type: { eq: 'reservation' } } });
+
+        expect(page.items.map(i => [i.documentNumber, i.requestNumber, i.state])).toEqual([
+            ['40', `${mine}-01`, 'waiting'],
+        ]);
     });
 
     it('filters by state and counts with take 0', async () => {

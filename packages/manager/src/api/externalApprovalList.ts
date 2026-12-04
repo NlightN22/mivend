@@ -37,7 +37,7 @@ export const EXTERNAL_STATES = [
     'failed',
     'not-required',
 ] as const;
-export const EXTERNAL_TYPES = ['order', 'plan', 'plan-cancel'] as const;
+export const EXTERNAL_TYPES = ['order', 'plan', 'plan-cancel', 'reservation'] as const;
 
 export const EXTERNAL_VIEWS = [
     { key: 'all', state: '' },
@@ -69,7 +69,8 @@ export const externalTypeLabelKey = (type: string): string =>
 
 // The document the request belongs to: an order opens by its code, a plan by its id.
 export function externalDocumentPath(item: ExternalApprovalItem): string | null {
-    if (item.type === 'order' && item.documentNumber) return `/orders/${item.documentNumber}`;
+    if ((item.type === 'order' || item.type === 'reservation') && item.documentNumber)
+        return `/orders/${item.documentNumber}`;
     if ((item.type === 'plan' || item.type === 'plan-cancel') && item.documentId)
         return `/sales-plans/${item.documentId}`;
     return null;

@@ -4,9 +4,9 @@ export const externalApprovalListSchema = gql`
     type ExternalApprovalListItem {
         "The request uuid."
         id: ID!
-        "order or plan."
+        "order, plan or reservation (a manual reservation term of an order)."
         type: String!
-        "Order id or sales plan id."
+        "Order id (orders and reservation terms) or sales plan id."
         documentId: ID
         "Order code or plan part number."
         documentNumber: String

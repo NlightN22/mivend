@@ -15,7 +15,7 @@ import type {
     ResultStatusRow,
 } from './approval-health-shaping';
 
-// The counts and the oldest waiting request include the sales plan part requests; the problem list stays about orders.
+// The counts and the oldest waiting request include every kind; the problem list stays about order approvals.
 // One bounded branch per problem kind; the outer query keeps the oldest rows and one extra as the truncation signal.
 const PROBLEMS_SQL = `
     SELECT * FROM (
@@ -54,6 +54,7 @@ export class ApprovalHealthService {
                     UNION ALL SELECT status, outcome FROM external_transfer_approval_request
                     UNION ALL SELECT status, outcome FROM external_grant_approval_request
                     UNION ALL SELECT status, outcome FROM external_credit_term_approval_request
+                    UNION ALL SELECT status, outcome FROM external_reservation_approval_request
                     UNION ALL SELECT "sendStatus", NULL::text FROM external_territory_task_episode
                      WHERE "sendStatus" <> 'idle'
                     UNION ALL SELECT "sendStatus", NULL::text FROM external_plan_review_task
@@ -74,7 +75,8 @@ export class ApprovalHealthService {
                          UNION ALL SELECT status, "sentAt", "createdAt" FROM external_plan_cancel_request
                          UNION ALL SELECT status, "sentAt", "createdAt" FROM external_transfer_approval_request
                          UNION ALL SELECT status, "sentAt", "createdAt" FROM external_grant_approval_request
-                         UNION ALL SELECT status, "sentAt", "createdAt" FROM external_credit_term_approval_request) r
+                         UNION ALL SELECT status, "sentAt", "createdAt" FROM external_credit_term_approval_request
+                         UNION ALL SELECT status, "sentAt", "createdAt" FROM external_reservation_approval_request) r
                   WHERE status = 'accepted'`,
             ),
             ctxQueryBounded<ApprovalProblemRow>(

@@ -7,7 +7,7 @@ const STATE_SQL = `CASE q."status"
     WHEN 'not-required' THEN 'not-required'
     ELSE 'queued' END`;
 
-// One row per request of either kind; the scope and the client filter narrow this derived table.
+// One row per request of the listed kinds; the scope and the client filter narrow this derived table.
 export const APPROVAL_UNION_SQL = `(
     SELECT 'order' AS "type", q."uuid"::text AS "uuid", o."id"::text AS "documentId",
         o."code" AS "documentNumber", counterparty."shortName" AS "subject",
@@ -34,4 +34,12 @@ export const APPROVAL_UNION_SQL = `(
     JOIN "sales_plan_cancellation" c ON c."id" = q."cancellationId"
     JOIN "sales_plan" pl ON pl."id" = c."planId"
     LEFT JOIN "department" d ON d."erpId" = pl."departmentErpId"
+    UNION ALL
+    SELECT 'reservation', q."uuid"::text, o."id"::text, o."code", counterparty."shortName",
+        t."number", q."createdAt", ${STATE_SQL}, q."approvalId", q."httpStatus", NULL::int, NULL::jsonb
+    FROM "external_reservation_approval_request" q
+    JOIN "reservation_term_request" t ON t."id" = q."termRequestId"
+    JOIN "order" o ON o."id"::text = t."orderId"
+    LEFT JOIN "customer" customer ON customer."id" = o."customerId"
+    LEFT JOIN "counterparty" counterparty ON ${orderCounterpartyJoinSql('o')}
 )`;

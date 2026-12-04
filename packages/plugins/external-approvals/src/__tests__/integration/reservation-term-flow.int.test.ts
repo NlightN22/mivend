@@ -22,6 +22,8 @@ import { ExternalApprovalResult } from '../../entities/external-approval-result.
 import { ExternalReservationApprovalRequest } from '../../entities/external-reservation-approval-request.entity';
 import { ReservationTermApprovalRequestService } from '../../reservation-term/reservation-term-request.service';
 import { ReservationTermResultHandler } from '../../reservation-term/reservation-term-result.handler';
+import { ReservationTermCancelService } from '../../reservation-term/reservation-term-cancel.service';
+import { ReservationTermUrlResolver } from '../../reservation-term/reservation-term-url.resolver';
 import { ReservationTermSenderService } from '../../reservation-term/reservation-term-sender.service';
 import { approvalEvent, APPROVAL_ID } from '../fixtures/approval-event';
 
@@ -48,6 +50,9 @@ let dataSource: DataSource;
 let requests: ReservationTermApprovalRequestService;
 let sender: ReservationTermSenderService;
 let results: ReservationTermResultHandler;
+let cancels: ReservationTermCancelService;
+let urls: ReservationTermUrlResolver;
+const cancelCalls: string[] = [];
 
 beforeAll(async () => {
     setEntityIdStrategy(new AutoIncrementIdStrategy(), ENTITIES);
@@ -98,6 +103,23 @@ beforeAll(async () => {
         { create: async () => ctx } as never,
     );
     results = new ReservationTermResultHandler(connection, apply);
+    cancels = new ReservationTermCancelService(
+        connection,
+        {
+            cancelApproval: async (approvalId: string) => {
+                cancelCalls.push(approvalId);
+                return { status: 200, body: { state: 'cancelled' } };
+            },
+        } as never,
+        apply,
+        { create: async () => ctx } as never,
+        {} as never,
+        { instanceType: 'central' },
+    );
+    urls = new ReservationTermUrlResolver(connection, {
+        instanceType: 'central',
+        baseUrl: 'https://approvals.example.com/api',
+    });
 });
 
 afterAll(async () => {
@@ -111,6 +133,7 @@ let termUuid: string;
 
 beforeEach(async () => {
     beforeAnswer = null;
+    cancelCalls.length = 0;
     answer.status = 201;
     answer.body = { approvalId: APPROVAL_ID, state: 'in-progress' };
     await dataSource.query(
@@ -257,5 +280,58 @@ describe('reservation term approval flow (real Postgres)', () => {
 
         expect((await term()).status).toBe('submitted');
         expect((await outbox())[0]).toMatchObject({ status: 'queued', retryCount: 1 });
+    });
+
+    it('links the card of the current version once the service has answered with an id', async () => {
+        expect(await urls.approvalUrl(ctx, await term())).toBeNull();
+
+        await sender.processDue();
+
+        expect(await urls.approvalUrl(ctx, await term())).toBe(
+            `https://approvals.example.com/approvals/${APPROVAL_ID}`,
+        );
+    });
+
+    it('a cancelled order ends a request that never left, with no call', async () => {
+        expect(await cancels.cancelForOrder(ctx, (await term()).orderId)).toBe(true);
+
+        await sender.processDue();
+        await cancels.processDue();
+
+        expect((await term()).status).toBe('cancelled');
+        expect((await outbox())[0]).toMatchObject({ status: 'completed', outcome: 'cancelled' });
+        expect(cancelCalls).toEqual([]);
+    });
+
+    it('withdraws an accepted request once, also when the order cancel was missed', async () => {
+        await sender.processDue();
+        const before = await expiresAt();
+        await dataSource.query(`UPDATE "order" SET state = 'Cancelled'`);
+
+        await Promise.all([cancels.processDue(), cancels.processDue()]);
+        await cancels.processDue();
+
+        expect(cancelCalls).toEqual([APPROVAL_ID]);
+        expect((await term()).status).toBe('cancelled');
+        const [row] = await outbox();
+        expect(row).toMatchObject({ status: 'completed', outcome: 'cancelled' });
+        const own = result('approved', {
+            causationId: row!.cancelKey,
+            eventType: 'approval.cancelled',
+            payload: { outcome: 'cancelled' },
+        });
+        expect(await results.tryHandle(ctx, own)).toBe('applied');
+        expect(await expiresAt()).toBe(before);
+    });
+
+    it('a late approval of a withdrawn request changes nothing', async () => {
+        await sender.processDue();
+        const before = await expiresAt();
+        await cancels.cancelForOrder(ctx, (await term()).orderId);
+
+        await results.tryHandle(ctx, result('approved'));
+
+        expect((await term()).status).toBe('cancelled');
+        expect(await expiresAt()).toBe(before);
     });
 });

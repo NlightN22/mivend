@@ -56,7 +56,7 @@ export class ReservationTermSenderService {
                 txCtx,
                 `WITH due AS (
                     SELECT id FROM external_reservation_approval_request
-                     WHERE status IN ('queued', 'sent') AND "nextRetryAt" <= $1
+                     WHERE status IN ('queued', 'sent') AND "nextRetryAt" <= $1 AND "cancelKey" IS NULL
                      ORDER BY "nextRetryAt" ASC LIMIT ${BATCH_SIZE} FOR UPDATE SKIP LOCKED),
                  claimed AS (
                  UPDATE external_reservation_approval_request r

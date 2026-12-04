@@ -56,6 +56,7 @@ import { TransferResultHandler } from './transfer/transfer-result.handler';
 import { ExternalReservationApprovalRequest } from './entities/external-reservation-approval-request.entity';
 import { ReservationTermApprovalRequestService } from './reservation-term/reservation-term-request.service';
 import { ReservationTermResultHandler } from './reservation-term/reservation-term-result.handler';
+import { ReservationTermCancelService } from './reservation-term/reservation-term-cancel.service';
 import { ReservationTermSenderService } from './reservation-term/reservation-term-sender.service';
 import {
     ReservationTermUrlResolver,
@@ -215,6 +216,7 @@ import type { ExternalApprovalsOptions } from './types';
         CreditTermResultHandler,
         ReservationTermApprovalRequestService,
         ReservationTermSenderService,
+        ReservationTermCancelService,
         ReservationTermResultHandler,
         TerritoryTaskPlannerService,
         TerritoryTaskSenderService,

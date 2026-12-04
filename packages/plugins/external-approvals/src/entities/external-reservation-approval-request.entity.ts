@@ -68,4 +68,23 @@ export class ExternalReservationApprovalRequest extends UuidEntity {
 
     @Column({ type: 'timestamptz', nullable: true })
     completedAt!: Date | null;
+
+    // Set when the order was cancelled under an open request; the sender then calls the cancel endpoint.
+    @Column({ type: 'uuid', nullable: true })
+    cancelKey!: string | null;
+
+    @Column({ type: 'timestamptz', nullable: true })
+    cancelRequestedAt!: Date | null;
+
+    @Column({ type: 'timestamptz', nullable: true })
+    cancelNextRetryAt!: Date | null;
+
+    @Column({ type: 'timestamptz', nullable: true })
+    cancelledAt!: Date | null;
+
+    @Column({ type: 'int', default: 0 })
+    cancelRetryCount!: number;
+
+    @Column({ type: 'text', nullable: true })
+    cancelError!: string | null;
 }

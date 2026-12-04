@@ -19,12 +19,13 @@ interface TermRequestRow {
     documentUuid: string;
     documentVersion: number;
     status: string;
+    cancelKey: string | null;
 }
 
-const COLUMNS = `id, uuid, "termRequestId", "documentUuid", "documentVersion", status`;
+const COLUMNS = `id, uuid, "termRequestId", "documentUuid", "documentVersion", status, "cancelKey"::text AS "cancelKey"`;
 const FIND = `SELECT ${COLUMNS} FROM external_reservation_approval_request
     WHERE "approvalId" = $1
-       OR ($2::text IS NOT NULL AND "idempotencyKey"::text = $2)
+       OR ($2::text IS NOT NULL AND ("idempotencyKey"::text = $2 OR "cancelKey"::text = $2))
     ORDER BY COALESCE("approvalId" = $1, false) DESC, "documentVersion" DESC LIMIT 1`;
 
 export type ReservationTermResultOutcome = 'applied' | 'stale' | 'rejected' | 'duplicate';
@@ -56,6 +57,13 @@ export class ReservationTermResultHandler {
                 `SELECT ${COLUMNS} FROM external_reservation_approval_request WHERE id = $1`,
                 [found.id],
             );
+            if (event.payload.outcome === 'cancelled' && request.cancelKey === event.causationId) {
+                const note = 'cancelled by this system';
+                if (!(await this.insert(txCtx, event, request, 'applied', note)))
+                    return 'duplicate';
+                await this.touch(txCtx, request, event, 'cancelled', null);
+                return 'applied';
+            }
             const problem = this.problemOf(event, request);
             if (problem) {
                 if (problem.status === 'stale') Logger.warn(problem.reason, loggerCtx);

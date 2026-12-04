@@ -46,7 +46,7 @@ type Row = Omit<ExternalApprovalListItem, 'id' | 'approvalUrl' | 'failureKind'> 
     approvalId: string | null;
 };
 
-// Order rows follow the caller's order scope, plan rows their anchor line's sales plan scope; each kind also needs its read right.
+// Order and reservation term rows follow the caller's order scope, plan rows their anchor line's sales plan scope; each kind also needs its read right.
 @Injectable()
 export class ExternalApprovalListService {
     constructor(
@@ -111,8 +111,8 @@ export class ExternalApprovalListService {
             const visible = await this.orders.visibleIdsSql(ctx);
             parts.push(
                 visible
-                    ? `("r"."type" = 'order' AND "r"."documentId" IN (${visible.sql}))`
-                    : `"r"."type" = 'order'`,
+                    ? `("r"."type" IN ('order', 'reservation') AND "r"."documentId" IN (${visible.sql}))`
+                    : `"r"."type" IN ('order', 'reservation')`,
             );
             Object.assign(params, visible?.params);
         }

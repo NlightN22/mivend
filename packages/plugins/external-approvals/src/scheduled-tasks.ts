@@ -9,6 +9,7 @@ import { PlanRequestSenderService } from './plan/plan-request-sender.service';
 import { PlanCancelSenderService } from './plan-cancel/plan-cancel-sender.service';
 import { GrantRequestSenderService } from './grant/grant-request-sender.service';
 import { CreditTermRequestSenderService } from './credit-term/credit-term-request-sender.service';
+import { ReservationTermCancelService } from './reservation-term/reservation-term-cancel.service';
 import { ReservationTermSenderService } from './reservation-term/reservation-term-sender.service';
 import { TransferCancelSenderService } from './transfer/transfer-cancel-sender.service';
 import { PlanReviewPlannerService } from './plan-review/plan-review-planner.service';
@@ -137,11 +138,12 @@ export function createCreditTermApprovalSenderTask(
 export function createReservationTermSenderTask(options: ExternalApprovalsOptions): ScheduledTask {
     return new ScheduledTask({
         id: 'external-approvals-reservation-term-sender',
-        description: 'Sends queued reservation term approval requests (central only).',
+        description: 'Sends queued reservation term approval requests and cancels (central only).',
         schedule: cronEveryMs(SEND_EVERY_MS),
         execute: async ({ injector }) => {
             if (options.instanceType !== 'central') return { skipped: true };
-            return injector.get(ReservationTermSenderService).processDue();
+            const sent = await injector.get(ReservationTermSenderService).processDue();
+            return { ...sent, ...(await injector.get(ReservationTermCancelService).processDue()) };
         },
     });
 }

@@ -512,9 +512,15 @@ event that follows; otherwise the service has one approval step at the covering 
 `reservation.total-above-cap` on `reservationExtension.totalDays` (above the director cap) fails the request with
 `total-above-cap` and the service's text. An unreachable service is retried for 24 h, then the request is `failed` and can be sent again.
 
+Cancelling the order closes its open request (`ReservationTermCancelService`, on the order state event, with a sweep for a
+missed one): the document becomes `cancelled`; a row that never left ends locally, otherwise the sender calls the cancel
+endpoint with its own key, retrying like the order cancels, and the service's `approval.cancelled` for that key changes
+nothing. The requests appear in the External approvals tab (type `reservation`, order scope) and in the health counts.
+
 Filing needs the staff login's ERP user id. Dev and test seeds link the demo operator with the erp-import record type
 `erpUser` (`erpId`, `email`, optional `fullName`; the ERP user stream's own link by email). Test contours have no approvals
-service, so their requests stay `submitted`.
+service, so their requests stay `submitted`. A seed that needs a reserved order uses the record
+`approvedReservationTerm` (`orderCode`, `days`), which applies what an approval would and sends nothing.
 
 ## Notification types and the enabling date
 

@@ -117,6 +117,7 @@ export default {
             order: 'Order',
             plan: 'Sales plan part',
             'plan-cancel': 'Sales plan cancellation',
+            reservation: 'Reservation term',
             unknown: 'Unknown',
         },
         state: {
