@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { useRoute } from 'vue-router';
+import { RouterLink, useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import {
     MvAdvancedDataTable,
@@ -140,6 +140,14 @@ function applyView(state: TableViewState): void {
         @clear-filters="s.filters.value = { ...BLANK_UNCOVERED_FILTERS }"
         @row-click="onRowClick"
     >
+        <template #cell-name="{ data }">
+            <RouterLink
+                class="mv-cell-id mv-cell-link"
+                :to="`/customers/${(data as Row).customer.counterpartyId}`"
+                @click.stop
+                >{{ (data as Row).name }}</RouterLink
+            >
+        </template>
         <template #empty>
             <MvErrorState
                 v-if="s.failed.value"

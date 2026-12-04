@@ -2,8 +2,7 @@
 import { formatMoney, moneyTag } from '../../i18n/format';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { IconTrash } from '@tabler/icons-vue';
-import { MvButton, MvDocumentLines, MvNotice, useLineSelection } from '@mivend/ui-kit';
+import { MvDocumentLines, MvNotice, useLineSelection, MvEntityActionButton } from '@mivend/ui-kit';
 import { removeOrderLine } from '../../api/orderLineEdit';
 import type { OrderDetailLine } from '../../api/orderDetail';
 import type { OrderReservation } from '../../api/reservation';
@@ -167,14 +166,13 @@ async function confirmDelete(): Promise<void> {
             <OrderAddRow :add="adder" :busy="edit.busy.value" :currency-symbol="symbol" />
         </template>
         <template #bulk="{ count }">
-            <MvButton
-                variant="danger"
+            <MvEntityActionButton
                 size="sm"
                 :disabled="edit.busy.value || count >= lines.length || !count"
                 @click="pendingDelete = [...selection.selected.value]"
-            >
-                <IconTrash :size="14" /> {{ t('orderLines.lines.delete') }}
-            </MvButton>
+                action="delete"
+                :label="t('orderLines.lines.delete')"
+            />
         </template>
         <template #notices>
             <OrderLinesEditBar

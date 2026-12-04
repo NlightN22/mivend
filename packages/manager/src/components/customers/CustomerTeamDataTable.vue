@@ -3,7 +3,6 @@ import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import {
-    MvButton,
     MvStatusBadge,
     MvAdvancedDataTable,
     MvDateTimeCell,
@@ -11,6 +10,7 @@ import {
     useDataTableState,
     useUrlSyncedState,
     type FilterChip,
+    MvEntityActionButton,
 } from '@mivend/ui-kit';
 import TableViewsMenu from '../TableViewsMenu.vue';
 import type { TableViewState } from '../../composables/tableViewState';
@@ -160,15 +160,14 @@ function applyView(state: TableViewState): void {
             }}</MvStatusBadge>
         </template>
         <template #cell-actions="{ data }">
-            <MvButton
+            <MvEntityActionButton
                 v-if="!(data as TeamRow).isOwner && canManage && (data as TeamRow).administratorId"
-                variant="danger"
                 size="sm"
                 :disabled="saving"
                 @click="emit('remove', (data as TeamRow).administratorId as string)"
-            >
-                {{ t('customers.team.remove') }}
-            </MvButton>
+                action="remove"
+                :label="t('customers.team.remove')"
+            />
         </template>
     </MvAdvancedDataTable>
 </template>

@@ -1,6 +1,13 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import { MvButton, MvEmailInput, MvFormField, MvNameInput, MvPhoneInput } from '@mivend/ui-kit';
+import {
+    MvButton,
+    MvEmailInput,
+    MvFormField,
+    MvNameInput,
+    MvPhoneInput,
+    MvEntityActionButton,
+} from '@mivend/ui-kit';
 import type { useContactRows } from '../../composables/useContactRows';
 
 defineProps<{ contacts: ReturnType<typeof useContactRows> }>();
@@ -58,14 +65,13 @@ const { t } = useI18n();
                     @blur="row.touched.email = true"
                 />
             </MvFormField>
-            <MvButton
+            <MvEntityActionButton
                 class="tp-contacts__remove"
-                variant="danger"
                 size="sm"
                 @click="contacts.remove(index)"
-            >
-                {{ t('customers.tradingPoints.contacts.remove') }}
-            </MvButton>
+                action="remove"
+                :label="t('customers.tradingPoints.contacts.remove')"
+            />
         </div>
         <p v-if="!contacts.rows.length" class="tp-contacts__empty">
             {{ t('customers.tradingPoints.contacts.empty') }}

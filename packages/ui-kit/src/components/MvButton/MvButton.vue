@@ -6,7 +6,9 @@ export type ButtonVariant =
     | 'buy'
     | 'ghost'
     | 'subtle'
-    | 'danger';
+    | 'danger'
+    | 'caution'
+    | 'destructive';
 export type ButtonSize = 'sm' | 'md' | 'lg';
 
 interface Props {
@@ -197,6 +199,28 @@ function handleClick(event: MouseEvent): void {
 }
 .mv-button--danger:active:not(:disabled) {
     background: var(--app-danger-btn-active);
+}
+
+.mv-button--caution,
+.mv-button--destructive {
+    background: var(--app-surface);
+    border: 1.5px solid currentColor;
+}
+.mv-button--caution {
+    color: var(--app-warn-fg);
+}
+.mv-button--caution:hover:not(:disabled) {
+    background: var(--app-warn-bg);
+}
+.mv-button--destructive {
+    color: var(--app-danger-fg);
+}
+.mv-button--destructive:hover:not(:disabled) {
+    background: var(--app-danger-bg);
+}
+.mv-button--caution:active:not(:disabled),
+.mv-button--destructive:active:not(:disabled) {
+    box-shadow: inset 0 0 0 1px currentColor;
 }
 
 .mv-button--disabled,

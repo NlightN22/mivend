@@ -11,6 +11,7 @@ import {
     useDataTableState,
     type AdvancedDataTableColumn,
     type StatusBadgeVariant,
+    MvEntityActionButton,
 } from '@mivend/ui-kit';
 import { tr } from '../../utils/lazyLabels';
 import { formatMonth } from '../../utils/salesMonths';
@@ -219,13 +220,13 @@ async function confirmEnd(month: string): Promise<void> {
                     @click="ending = (data as Row).member"
                     >{{ t('salesKpis.members.end.open') }}</MvButton
                 >
-                <MvButton
+                <MvEntityActionButton
                     v-if="(data as Row).state === 'notStarted'"
-                    variant="secondary"
                     size="sm"
                     @click="card.removeMember((data as Row).member)"
-                    >{{ t('salesKpis.members.remove') }}</MvButton
-                >
+                    action="remove"
+                    :label="t('salesKpis.members.remove')"
+                />
             </template>
         </template>
     </MvAdvancedDataTable>

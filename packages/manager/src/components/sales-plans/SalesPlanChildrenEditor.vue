@@ -1,7 +1,15 @@
 <script setup lang="ts">
 import { onMounted, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { MvButton, MvErrorState, MvInput, MvModal, MvNotice, MvSkeleton } from '@mivend/ui-kit';
+import {
+    MvButton,
+    MvErrorState,
+    MvInput,
+    MvModal,
+    MvNotice,
+    MvSkeleton,
+    MvEntityActionButton,
+} from '@mivend/ui-kit';
 import { useChildrenEditor } from '../../composables/useChildrenEditor';
 import { minorToInputText, parseMajorToMinor } from '../../utils/salesPlanAmounts';
 import type { SalesPlanLine } from '../../api/salesPlans';
@@ -86,9 +94,12 @@ async function save(): Promise<void> {
                         @update:model-value="typed[row.key] = $event"
                         @change="commit(row.key)"
                     />
-                    <MvButton variant="ghost" size="sm" @click="editor.remove(row.key)">{{
-                        t('salesPlans.editor.remove')
-                    }}</MvButton>
+                    <MvEntityActionButton
+                        size="sm"
+                        @click="editor.remove(row.key)"
+                        action="remove"
+                        :label="t('salesPlans.editor.remove')"
+                    />
                 </li>
             </ul>
             <MvNotice v-if="editor.saveFailed.value" variant="warning">{{

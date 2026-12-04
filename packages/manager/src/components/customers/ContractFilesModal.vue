@@ -1,7 +1,14 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { MvButton, MvDateTimeCell, MvModal, MvNotice, MvSelect } from '@mivend/ui-kit';
+import {
+    MvButton,
+    MvDateTimeCell,
+    MvModal,
+    MvNotice,
+    MvSelect,
+    MvEntityActionButton,
+} from '@mivend/ui-kit';
 import {
     CONTRACT_FILE_KINDS,
     deleteContractFile,
@@ -65,15 +72,14 @@ function upload(): void {
                             · <MvDateTimeCell :value="f.createdAt as string" />
                         </span>
                     </div>
-                    <MvButton
+                    <MvEntityActionButton
                         v-if="canManage"
-                        variant="danger"
                         size="sm"
                         :disabled="busy"
                         @click="run(() => deleteContractFile(f.uuid))"
-                    >
-                        {{ t('customers.contracts.delete') }}
-                    </MvButton>
+                        action="delete"
+                        :label="t('customers.contracts.delete')"
+                    />
                 </li>
             </ul>
 

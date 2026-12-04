@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { MvButton, MvSelect } from '@mivend/ui-kit';
+import { MvSelect, MvEntityActionButton } from '@mivend/ui-kit';
 import type { RangeFacet } from '../../api/territoryProduct';
 import RangeChips from './RangeChips.vue';
 
@@ -53,9 +53,12 @@ const addValue = (id: string): void => {
                 :options="addOptions"
                 @update:model-value="addValue"
             />
-            <MvButton variant="secondary" size="sm" @click="emit('remove')">{{
-                t('territoryProduct.range.property.remove')
-            }}</MvButton>
+            <MvEntityActionButton
+                size="sm"
+                @click="emit('remove')"
+                action="remove"
+                :label="t('territoryProduct.range.property.remove')"
+            />
         </div>
         <RangeChips
             :items="chosen"

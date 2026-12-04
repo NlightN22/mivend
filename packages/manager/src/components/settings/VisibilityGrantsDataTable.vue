@@ -15,6 +15,7 @@ import {
     MvStatusBadge,
     useDataTableState,
     type AdvancedDataTableColumn,
+    MvEntityActionButton,
 } from '@mivend/ui-kit';
 import {
     VISIBILITY_STATUSES,
@@ -204,14 +205,13 @@ const revocable = (row: Row): boolean => row.status === 'active' || row.status =
             </MvStatusBadge>
         </template>
         <template #cell-actions="{ data }">
-            <MvButton
+            <MvEntityActionButton
                 v-if="revocable(data as Row)"
-                variant="secondary"
                 size="sm"
                 @click="revokeTarget = data as Row"
-            >
-                {{ t('settingsAccess.grants.revoke') }}
-            </MvButton>
+                action="revoke"
+                :label="t('settingsAccess.grants.revoke')"
+            />
         </template>
     </MvAdvancedDataTable>
 

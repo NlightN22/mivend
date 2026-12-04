@@ -7,6 +7,7 @@ import {
     MvStatusBadge,
     useDataTableState,
     type AdvancedDataTableColumn,
+    MvEntityActionButton,
 } from '@mivend/ui-kit';
 import type { PositionRoleRuleRow } from '../../api/positionRoleRules';
 import { useRoleLabels } from '../../composables/useRoleLabels';
@@ -145,9 +146,12 @@ const page = ref(1);
                     @click="emit('edit', (data as Row).source)"
                     >{{ t('positionRoles.edit') }}</MvButton
                 >
-                <MvButton variant="ghost" size="sm" @click="emit('remove', (data as Row).id)">{{
-                    t('positionRoles.delete')
-                }}</MvButton>
+                <MvEntityActionButton
+                    size="sm"
+                    @click="emit('remove', (data as Row).id)"
+                    action="delete"
+                    :label="t('positionRoles.delete')"
+                />
             </div>
         </template>
     </MvAdvancedDataTable>

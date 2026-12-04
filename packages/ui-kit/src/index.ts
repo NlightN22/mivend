@@ -41,6 +41,10 @@ export { default as MvStatusTag } from './components/MvStatusTag/MvStatusTag.vue
 export type { StatusTagVariant } from './components/MvStatusTag/MvStatusTag.vue';
 
 export { default as MvCopyButton } from './components/MvCopyButton/MvCopyButton.vue';
+export {
+    default as MvEntityActionButton,
+    type EntityAction,
+} from './components/MvEntityActionButton/MvEntityActionButton.vue';
 export { default as MvLanguageSwitcher } from './components/MvLanguageSwitcher/MvLanguageSwitcher.vue';
 export type { LanguageOption } from './components/MvLanguageSwitcher/MvLanguageSwitcher.vue';
 export { default as MvIconStat } from './components/MvIconStat/MvIconStat.vue';

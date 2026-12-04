@@ -2,7 +2,7 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
-import { MvButton, MvInlineEditField, MvStatusBadge } from '@mivend/ui-kit';
+import { MvButton, MvInlineEditField, MvStatusBadge, MvEntityActionButton } from '@mivend/ui-kit';
 import TerritoryLifecycleDialog from './TerritoryLifecycleDialog.vue';
 import TerritoryHeadDialog from './TerritoryHeadDialog.vue';
 import { renameTerritory } from '../../api/territories';
@@ -95,12 +95,19 @@ const assignee = computed(() => {
             </div>
         </dl>
         <div v-if="territory.canEdit" class="territory-header__actions">
-            <MvButton v-if="active" variant="secondary" size="sm" @click="lifecycle = 'close'">{{
-                t('territories.lifecycle.close.action')
-            }}</MvButton>
-            <MvButton variant="secondary" size="sm" @click="lifecycle = 'delete'">{{
-                t('territories.lifecycle.delete.action')
-            }}</MvButton>
+            <MvEntityActionButton
+                v-if="active"
+                size="sm"
+                @click="lifecycle = 'close'"
+                action="close"
+                :label="t('territories.lifecycle.close.action')"
+            />
+            <MvEntityActionButton
+                size="sm"
+                @click="lifecycle = 'delete'"
+                action="delete"
+                :label="t('territories.lifecycle.delete.action')"
+            />
         </div>
         <TerritoryLifecycleDialog
             v-if="lifecycle"

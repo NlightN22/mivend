@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { MvButton, MvInput, MvSelect } from '@mivend/ui-kit';
+import { MvButton, MvInput, MvSelect, MvEntityActionButton } from '@mivend/ui-kit';
 import type { CharacteristicKey } from '../../api/territoryProduct';
 import {
     characteristicValid,
@@ -75,8 +75,7 @@ const range = (at: number): string => {
                 :options="yesNo"
                 @update:model-value="change(at, { value: $event === '' ? null : $event === 'yes' })"
             />
-            <MvButton
-                variant="secondary"
+            <MvEntityActionButton
                 size="sm"
                 @click="
                     emit(
@@ -84,8 +83,9 @@ const range = (at: number): string => {
                         entries.filter((_, i) => i !== at),
                     )
                 "
-                >{{ t('territoryProduct.range.characteristic.remove') }}</MvButton
-            >
+                action="remove"
+                :label="t('territoryProduct.range.characteristic.remove')"
+            />
             <p v-if="entry.kind === 'number' && range(at)" class="rule-characteristics__hint">
                 {{ t('territoryProduct.range.characteristic.range', { range: range(at) }) }}
             </p>
