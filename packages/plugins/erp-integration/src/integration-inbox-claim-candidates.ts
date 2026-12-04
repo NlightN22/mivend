@@ -12,7 +12,7 @@ export const AGED_AFTER_MS = 10 * 60 * 1000;
 
 const UNLISTED_LEVEL = 2147483647;
 
-// Each branch reads a wider pool than the batch, so a claimer that skips rows locked by a competitor still fills its batch.
+// The pool is wider than the batch, so a claimer that skips rows locked by a competitor still fills its batch.
 const POOL_FACTOR = 8;
 
 export function parkedReserve(limit: number): number {
@@ -20,8 +20,12 @@ export function parkedReserve(limit: number): number {
 }
 
 // Pending/stale take the batch minus the parked rows that fit the reserve; spare slots flow either way.
+export function agedReserve(limit: number): number {
+    return limit > 1 ? Math.ceil(limit / AGED_SHARE_DENOMINATOR) : 0;
+}
+
 export function mergeAged(aged: string[], leveled: string[], limit: number): string[] {
-    const reserve = limit > 1 ? Math.ceil(limit / AGED_SHARE_DENOMINATOR) : 0;
+    const reserve = agedReserve(limit);
     const head = aged.slice(0, reserve);
     const taken = new Set(head);
     return [...head, ...leveled.filter(id => !taken.has(id))].slice(0, limit);
@@ -45,10 +49,12 @@ const STALE_OR_PENDING = `(e.status = 'pending'
 
 // Locks the rows it returns and skips those a competing claimer holds, so concurrent claimers take disjoint rows.
 // The WHERE is rechecked on the locked row version, so a row a competitor just claimed and committed is dropped.
-function lockedTop(branches: string, order: string, stillClaimable: string): string {
-    return `SELECT e.id FROM integration_inbox_event e JOIN (${branches}) combined ON combined.id = e.id
+function lockedTop(branches: string, order: string, stillClaimable: string, take: string): string {
+    return `SELECT e.id FROM integration_inbox_event e
+        JOIN (SELECT combined.id, combined.lvl, combined.eligible_at FROM (${branches}) combined
+              ${order} LIMIT ${take} * ${POOL_FACTOR}) combined ON combined.id = e.id
         WHERE e.eligible_at <= now() AND ${stillClaimable}
-        ${order} LIMIT $1 FOR UPDATE OF e SKIP LOCKED`;
+        ${order} LIMIT ${take} FOR UPDATE OF e SKIP LOCKED`;
 }
 
 // Params: $1 limit, $2 level names, $3 level values, $4 stale ms, $5.. per-stream values.
@@ -100,7 +106,7 @@ export async function findClaimCandidateIds(
     const pending = await ctxQuery<IdRows>(
         connection,
         ctx,
-        lockedTop(pendingSql, order, STALE_OR_PENDING),
+        lockedTop(pendingSql, order, STALE_OR_PENDING, '$1'),
         staleParams,
     );
 
@@ -110,16 +116,27 @@ export async function findClaimCandidateIds(
         unlisted,
         `AND eligible_at < now() - interval '${AGED_AFTER_MS} milliseconds' AND $4::bigint >= 0`,
     );
-    const aged = await ctxQuery<IdRows>(
-        connection,
-        ctx,
-        lockedTop(
-            agedSql,
-            'ORDER BY combined.eligible_at ASC, combined.id ASC',
-            "e.status = 'pending'",
-        ),
-        base,
+    const aged =
+        agedReserve(limit) === 0
+            ? []
+            : await ctxQuery<IdRows>(
+                  connection,
+                  ctx,
+                  lockedTop(
+                      agedSql,
+                      'ORDER BY combined.eligible_at ASC, combined.id ASC',
+                      "e.status = 'pending'",
+                      String(agedReserve(limit)),
+                  ),
+                  base,
+              );
+    const leveled = mergeAged(
+        aged.map(r => r.id),
+        pending.map(r => r.id),
+        limit,
     );
+    // Parked rows lock only what the merge can still take: the reserve, or the slots the other rows leave free.
+    const parkedTake = Math.max(parkedReserve(limit), limit - leveled.length, 1);
     // Postgres rejects an unreferenced bound parameter, so the parked branches reference $4 harmlessly.
     const parkedSql = statusBranches(
         'dependency_missing',
@@ -130,15 +147,11 @@ export async function findClaimCandidateIds(
     const parked = await ctxQuery<IdRows>(
         connection,
         ctx,
-        lockedTop(parkedSql, order, "e.status = 'dependency_missing'"),
+        lockedTop(parkedSql, order, "e.status = 'dependency_missing'", String(parkedTake)),
         base,
     );
     return mergeCandidates(
-        mergeAged(
-            aged.map(r => r.id),
-            pending.map(r => r.id),
-            limit,
-        ),
+        leveled,
         parked.map(r => r.id),
         limit,
     );

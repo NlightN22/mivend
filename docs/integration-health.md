@@ -118,8 +118,12 @@ over non-cancelled orders with a stored failing finding, `{ checkCode, reason, o
 - A quarter of every batch (`AGED_SHARE_DENOMINATOR`) is taken oldest-first across all levels and unlisted streams, for
   pending rows eligible for more than `AGED_AFTER_MS` (10 min), so a refilled lower level cannot starve a higher one.
 - Callers pass a stream list; the unfiltered claim (no list) scans the table and exists for tests only.
-- The candidate queries lock the rows they return (`FOR UPDATE OF e SKIP LOCKED` over a pool eight times the batch per stream, enough for eight concurrent claimers), inside the claim
-  transaction, so concurrent claimers take disjoint rows instead of all picking the same first rows and finding them taken (#458).
+- The candidate queries lock the rows they return (`FOR UPDATE OF e SKIP LOCKED`) inside the claim transaction, so concurrent
+  claimers take disjoint rows instead of all picking the same first rows (#458). Each query locks only what the merge can
+  use: the batch for pending and stale rows, the aged share for aged rows, the reserve (or the slots left free) for parked
+  rows; at most about one and a half batches are locked per claim, and the extra rows are released at commit. Every stream
+  branch reads a pool eight times the batch, so one hot stream serves about five concurrent claimers of a full batch; more
+  streams raise that.
 - A parked row is not released early when its parent arrives: it waits for its own retry timer (at most 30 min
   after the first 24 h), now with a guaranteed share of each batch.
 

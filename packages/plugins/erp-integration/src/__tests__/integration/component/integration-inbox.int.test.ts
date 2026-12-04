@@ -179,6 +179,47 @@ describe('IntegrationInboxService (integration, real Postgres)', () => {
     });
 
     // #148 HIGH regression — see claimBatch's own comment and docs/environments.md's #148 note.
+    it('keeps the candidate rows locked until the claim transaction ends', async () => {
+        const row = await inboxService.enqueue(testRequestContext, {
+            stream: 'stock',
+            entityId: 's-locked',
+            version: '1',
+            sourceEventId: 'evt-locked',
+            payload: {},
+        });
+        const privateInbox = inboxService as unknown as {
+            findClaimCandidateIds: (...args: unknown[]) => Promise<string[]>;
+        };
+        const original = privateInbox.findClaimCandidateIds.bind(inboxService);
+        let competitorClaim: Awaited<ReturnType<typeof inboxService.claimBatch>> = [];
+        let competitorWrite: unknown;
+        vi.spyOn(privateInbox, 'findClaimCandidateIds').mockImplementationOnce(async (...args) => {
+            const ids = await original(...args);
+            competitorClaim = await inboxService.claimBatch(testRequestContext, 10, ['stock']);
+            const runner = dataSource.createQueryRunner();
+            try {
+                await runner.startTransaction();
+                await runner.query("SET LOCAL lock_timeout = '300ms'");
+                await runner.query(
+                    'UPDATE integration_inbox_event SET attempts = 9 WHERE id = $1',
+                    [row.id],
+                );
+            } catch (error) {
+                competitorWrite = error;
+            } finally {
+                await runner.rollbackTransaction().catch(() => undefined);
+                await runner.release();
+            }
+            return ids;
+        });
+
+        const claimed = await inboxService.claimBatch(testRequestContext, 10, ['stock']);
+
+        expect(claimed.map(event => event.id)).toEqual([row.id]);
+        expect(competitorClaim).toHaveLength(0);
+        expect((competitorWrite as { code?: string } | undefined)?.code).toBe('55P03');
+    });
+
     it('does not re-claim a row a stale candidate list still names after a competing sweep claimed it', async () => {
         const row = await inboxService.enqueue(testRequestContext, {
             stream: 'stock',
