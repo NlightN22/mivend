@@ -27,6 +27,16 @@ export const SLICE_DIMENSIONS = [
 ] as const;
 export type SliceDimension = (typeof SLICE_DIMENSIONS)[number];
 
+export const PLAN_CANCELLATION_STATUSES = [
+    'pending',
+    'approved',
+    'rejected',
+    'returned',
+    'stale',
+] as const;
+export type PlanCancellationStatus = (typeof PLAN_CANCELLATION_STATUSES)[number];
+export const MAX_CANCELLATION_REASON = 2_000;
+
 export type DecisionOutcome = 'approved' | 'rejected' | 'returned' | 'cancelled';
 
 // A slice set as the plan froze it: the members valid in the plan period, once per set, in runs of months with the same members.

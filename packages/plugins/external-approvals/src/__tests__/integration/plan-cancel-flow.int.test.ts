@@ -1,0 +1,172 @@
+import { describe, expect, it } from 'vitest';
+import { testRequestContext as ctx } from 'shared';
+
+import { usePlanCancelHarness } from './plan-cancel-harness';
+
+// Real Postgres: the plan lock and the one-open index decide who wins when requests and results race.
+const h = usePlanCancelHarness('external_plan_cancel');
+
+const requests = (): Promise<
+    Array<{ status: string; documentVersion: number; lastError: string }>
+> =>
+    h.dataSource.query(
+        `SELECT status, "documentVersion", "lastError" FROM external_plan_cancel_request ORDER BY id`,
+    );
+const plan = (): Promise<{ effective: number | null; version: string }> =>
+    h.one(
+        `SELECT p."effectiveVersionId" AS effective, v.status AS version
+           FROM sales_plan p JOIN sales_plan_version v ON v."planId" = p.id AND v."versionNumber" = 1`,
+    );
+const cancellation = (): Promise<{ status: string; comment: string | null; auto: boolean }> =>
+    h.one(`SELECT status, comment, auto FROM sales_plan_cancellation ORDER BY id DESC LIMIT 1`);
+
+describe('asking to cancel an approved plan', () => {
+    it('writes one request for a double submit, with the contract body, and keeps the plan active', async () => {
+        const s = await h.seedPlan();
+        const [a, b] = await Promise.all([
+            h.service.request(ctx, s.planId, ' Why '),
+            h.service.request(ctx, s.planId, 'Why'),
+        ]);
+        expect(a.id).toBe(b.id);
+        expect(await requests()).toMatchObject([{ status: 'queued', documentVersion: 1 }]);
+        const { requestBody } = await h.one<{ requestBody: unknown }>(
+            `SELECT "requestBody" FROM external_plan_cancel_request`,
+        );
+        expect(requestBody).toMatchObject({
+            documentId: s.uuid,
+            initiator: { system: 'erp', id: 'head-1' },
+            currency: 'RUB',
+            salesPlanCancellation: {
+                reason: 'Why',
+                totals: [{ metric: 'turnover', amount: '1000.00' }],
+                composition: { customerCount: 1 },
+            },
+        });
+        expect(await plan()).toEqual({ effective: s.versionId, version: 'approved' });
+        expect((await h.service.state(ctx, s.planId, true)).canCancel).toBe(false);
+    });
+
+    it('refuses a blank or long reason, a finished period, no active version and a foreign scope', async () => {
+        const s = await h.seedPlan();
+        await expect(h.service.request(ctx, s.planId, '  ')).rejects.toThrow(/reason/);
+        await expect(h.service.request(ctx, s.planId, 'x'.repeat(2001))).rejects.toThrow(/reason/);
+        h.scope = { kind: 'own', administratorId: '2', callerErpId: 'other' };
+        await expect(h.service.request(ctx, s.planId, 'Why')).rejects.toThrow(
+            /not currently authorized|forbidden/i,
+        );
+        expect((await h.service.state(ctx, s.planId, true)).canCancel).toBe(false);
+        h.scope = { kind: 'all', administratorId: '1', callerErpId: 'head-1' };
+        expect((await h.service.state(ctx, s.planId, false)).canCancel).toBe(false);
+        await h.dataSource.query(`UPDATE sales_plan SET "periodEnd" = '2020-01-01'`);
+        await expect(h.service.request(ctx, s.planId, 'Why')).rejects.toThrow(/period is over/);
+        await h.dataSource.query(`UPDATE sales_plan SET "effectiveVersionId" = NULL`);
+        await expect(h.service.request(ctx, s.planId, 'Why')).rejects.toThrow(/approved, active/);
+        expect(await requests()).toHaveLength(0);
+    });
+});
+
+describe('the result of a cancellation', () => {
+    it('applies an approval that arrives before the HTTP answer is recorded, once', async () => {
+        const s = await h.seedPlan();
+        await h.service.request(ctx, s.planId, 'Why');
+        h.createApproval.mockImplementation(async () => {
+            const value = await h.message({ payload: { auto: true, decisions: [] } });
+            await expect(h.results.tryHandle(ctx, value)).resolves.toBe('applied');
+            await expect(h.results.tryHandle(ctx, value)).resolves.toBe('duplicate');
+            return { status: 201, body: { state: 'in-progress', approvalId: 'late' } };
+        });
+        await h.sender.processDue();
+        expect(await plan()).toEqual({ effective: null, version: 'cancelled' });
+        expect(await cancellation()).toMatchObject({ status: 'approved', auto: true });
+        expect((await requests())[0].status).toBe('completed');
+    });
+
+    it('keeps the plan active on a rejection, with the comment, and sends the next request as version 2', async () => {
+        const s = await h.seedPlan();
+        await h.service.request(ctx, s.planId, 'Why');
+        const decisions = [
+            {
+                step: 's1',
+                userId: 'u',
+                action: 'reject' as const,
+                comment: 'Keep it',
+                decidedAt: '2026-01-01T10:00:00Z',
+            },
+        ];
+        await h.results.tryHandle(
+            ctx,
+            await h.message({ payload: { outcome: 'rejected', decisions } }),
+        );
+        expect(await plan()).toEqual({ effective: s.versionId, version: 'approved' });
+        expect(await cancellation()).toMatchObject({ status: 'rejected', comment: 'Keep it' });
+        await h.service.request(ctx, s.planId, 'Again');
+        expect((await requests()).map(r => r.documentVersion)).toEqual([1, 2]);
+    });
+
+    it('stores a result for another version as stale and changes nothing', async () => {
+        const s = await h.seedPlan();
+        await h.service.request(ctx, s.planId, 'Why');
+        await expect(h.results.tryHandle(ctx, await h.message({ entityVersion: 9 }))).resolves.toBe(
+            'stale',
+        );
+        expect((await cancellation()).status).toBe('pending');
+    });
+
+    it('is stale when a newer revision became effective meanwhile', async () => {
+        const s = await h.seedPlan();
+        await h.service.request(ctx, s.planId, 'Why');
+        await h.dataSource.query(`UPDATE sales_plan SET "effectiveVersionId" = 999`);
+        await expect(h.results.tryHandle(ctx, await h.message())).resolves.toBe('stale');
+        expect((await cancellation()).status).toBe('stale');
+        expect((await plan()).version).toBe('approved');
+    });
+
+    it('serialises with the approval of a newer revision: one effective version or none', async () => {
+        const s = await h.seedPlan();
+        await h.service.request(ctx, s.planId, 'Why');
+        const { id: next } = await h.one<{ id: number }>(
+            `INSERT INTO sales_plan_version (uuid, "planId", "versionNumber", status, basis, "createdByAdministratorId")
+             VALUES (gen_random_uuid(), $1, 2, 'submitted', 'orders', '1') RETURNING id`,
+            [s.planId],
+        );
+        const value = await h.message();
+        await Promise.all([
+            h.results.tryHandle(ctx, value),
+            h.lifecycle.applyDecision(ctx, {
+                versionId: next,
+                entityVersion: 2,
+                outcome: 'approved',
+                decidedBy: 'x',
+            }),
+        ]);
+        expect((await plan()).effective).toBe(next);
+        const outcome = (await cancellation()).status;
+        expect((await plan()).version).toBe(outcome === 'stale' ? 'superseded' : 'cancelled');
+    });
+});
+
+describe('delivering the request', () => {
+    it('returns the cancellation with the reason on a terminal answer and leaves the plan active', async () => {
+        const s = await h.seedPlan();
+        await h.service.request(ctx, s.planId, 'Why');
+        h.createApproval.mockResolvedValue({ status: 400, body: { detail: 'unknown type' } });
+        await h.sender.processDue();
+        expect(await cancellation()).toMatchObject({
+            status: 'returned',
+            comment: expect.stringContaining('400'),
+        });
+        expect((await plan()).effective).toBe(s.versionId);
+    });
+
+    it('retries a server error with the same body and key', async () => {
+        const s = await h.seedPlan();
+        await h.service.request(ctx, s.planId, 'Why');
+        h.createApproval.mockResolvedValue({ status: 503, body: {} });
+        await h.sender.processDue();
+        await h.dataSource.query(`UPDATE external_plan_cancel_request SET "nextRetryAt" = now()`);
+        await h.sender.processDue();
+        expect(h.createApproval.mock.calls[1]).toEqual(h.createApproval.mock.calls[0]);
+        expect((await requests())[0].status).toBe('queued');
+        expect((await cancellation()).status).toBe('pending');
+    });
+});

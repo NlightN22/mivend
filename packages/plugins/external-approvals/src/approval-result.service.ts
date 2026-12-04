@@ -8,6 +8,7 @@ import type { ApprovalState } from './approval-state';
 import { computeOrderApproval } from './order-approval-aggregate';
 import { OrderApprovalResolvedEvent } from './order-approval-resolved.event';
 import { decideResult, lastDecisionComment } from './result-decision';
+import { PlanCancelResultHandler } from './plan-cancel/plan-cancel-result.handler';
 import { PlanResultHandler } from './plan/plan-result.handler';
 import { PlanReviewCloseHandler } from './plan-review/plan-review-close.handler';
 import { TerritoryTaskCloseHandler } from './territory-task/territory-task-close.handler';
@@ -42,6 +43,7 @@ export class ApprovalResultService {
         private readonly eventBus: EventBus,
         private readonly requestContextService: RequestContextService,
         private readonly planResults: PlanResultHandler,
+        private readonly planCancels: PlanCancelResultHandler,
         private readonly transferResults: TransferResultHandler,
         private readonly grantResults: GrantResultHandler,
         private readonly creditTermResults: CreditTermResultHandler,
@@ -57,6 +59,8 @@ export class ApprovalResultService {
         if (reviewClosed) return reviewClosed;
         const plan = await this.planResults.tryHandle(ctx, message.value);
         if (plan) return plan;
+        const cancel = await this.planCancels.tryHandle(ctx, message.value);
+        if (cancel) return cancel;
         const transfer = await this.transferResults.tryHandle(ctx, message.value);
         if (transfer) return transfer;
         const grant = await this.grantResults.tryHandle(ctx, message.value);

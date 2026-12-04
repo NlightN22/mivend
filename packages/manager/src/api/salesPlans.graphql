@@ -11,6 +11,7 @@ fragment SalesPlanListFields on SalesPlan {
     effectiveVersionId
     canEdit
     canEditLines
+    canRevise
     createdAt
     latestVersion {
         id
@@ -207,5 +208,32 @@ mutation ChangeSalesPlanLinesUnder(
 query SalesPlanCapabilities {
     salesPlanCapabilities {
         canCreate
+    }
+}
+
+fragment SalesPlanCancellationFields on SalesPlanCancellation {
+    id
+    number
+    versionId
+    status
+    reason
+    comment
+    auto
+    createdAt
+    decidedAt
+}
+
+query SalesPlanCancellationState($planId: ID!) {
+    salesPlanCancellationState(planId: $planId) {
+        canCancel
+        cancellation {
+            ...SalesPlanCancellationFields
+        }
+    }
+}
+
+mutation RequestSalesPlanCancellation($planId: ID!, $reason: String!) {
+    requestSalesPlanCancellation(planId: $planId, reason: $reason) {
+        ...SalesPlanCancellationFields
     }
 }

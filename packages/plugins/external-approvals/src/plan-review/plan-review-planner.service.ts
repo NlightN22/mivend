@@ -79,10 +79,14 @@ export class PlanReviewPlannerService {
         if (!plan) return 0;
         let pending: ReviewChange[];
         try {
-            pending = [
-                ...(await this.acks.pending(ctx, plan)),
-                ...(await this.transfers.pending(ctx, planId)),
-            ];
+            // A plan without an effective version (cancelled) has nothing to review: open tasks close.
+            pending =
+                plan.effectiveVersionId === null
+                    ? []
+                    : [
+                          ...(await this.acks.pending(ctx, plan)),
+                          ...(await this.transfers.pending(ctx, planId)),
+                      ];
         } catch (error) {
             if (error instanceof TooManyRangeChangesError) {
                 Logger.warn(`Plan ${planId}: too many range changes for review tasks`, loggerCtx);

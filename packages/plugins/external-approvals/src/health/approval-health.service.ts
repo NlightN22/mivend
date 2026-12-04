@@ -50,6 +50,7 @@ export class ApprovalHealthService {
                 `SELECT status, outcome, COUNT(*)::int AS count FROM (
                     SELECT status, outcome FROM external_approval_request
                     UNION ALL SELECT status, outcome FROM external_plan_approval_request
+                    UNION ALL SELECT status, outcome FROM external_plan_cancel_request
                     UNION ALL SELECT status, outcome FROM external_transfer_approval_request
                     UNION ALL SELECT status, outcome FROM external_grant_approval_request
                     UNION ALL SELECT status, outcome FROM external_credit_term_approval_request
@@ -70,6 +71,7 @@ export class ApprovalHealthService {
                 `SELECT EXTRACT(EPOCH FROM now() - MIN(COALESCE("sentAt", "createdAt")))::int AS seconds
                    FROM (SELECT status, "sentAt", "createdAt" FROM external_approval_request
                          UNION ALL SELECT status, "sentAt", "createdAt" FROM external_plan_approval_request
+                         UNION ALL SELECT status, "sentAt", "createdAt" FROM external_plan_cancel_request
                          UNION ALL SELECT status, "sentAt", "createdAt" FROM external_transfer_approval_request
                          UNION ALL SELECT status, "sentAt", "createdAt" FROM external_grant_approval_request
                          UNION ALL SELECT status, "sentAt", "createdAt" FROM external_credit_term_approval_request) r

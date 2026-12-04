@@ -25,4 +25,13 @@ export const APPROVAL_UNION_SQL = `(
     LEFT JOIN "sales_plan_part" pt ON pt."id" = q."partId"
     LEFT JOIN "sales_plan" pl ON pl."id" = pt."planId"
     LEFT JOIN "department" d ON d."erpId" = pl."departmentErpId"
+    UNION ALL
+    SELECT 'plan-cancel', q."uuid"::text, pl."id"::text, c."number", d."name",
+        NULL, q."createdAt", ${STATE_SQL}, q."approvalId", q."httpStatus",
+        (SELECT l."id" FROM "sales_plan_line" l WHERE l."versionId" = c."versionId"
+            AND l."parentLineId" IS NULL ORDER BY l."id" LIMIT 1), NULL::jsonb
+    FROM "external_plan_cancel_request" q
+    JOIN "sales_plan_cancellation" c ON c."id" = q."cancellationId"
+    JOIN "sales_plan" pl ON pl."id" = c."planId"
+    LEFT JOIN "department" d ON d."erpId" = pl."departmentErpId"
 )`;

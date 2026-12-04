@@ -1,0 +1,66 @@
+import { Injectable } from '@nestjs/common';
+import { TransactionalConnection } from '@vendure/core';
+import type { RequestContext } from '@vendure/core';
+import { planVersionNumber } from '@mivend/plugin-sales-planning';
+import { ctxQuery, ctxQueryBounded } from 'shared';
+
+import { CANCEL_TOTAL_METRICS, type PlanCancelFacts } from './plan-cancel-body';
+
+type FactsRow = Omit<
+    PlanCancelFacts,
+    'versionNumber' | 'totals' | 'initiatorErpId' | 'currency'
+> & {
+    versionId: number;
+    planNumber: string;
+    revisionOfPlan: number;
+    initiatorErpId: string | null;
+    currency: string | null;
+};
+
+const FACTS_SQL = `SELECT c.id AS "cancellationId", c.number AS "cancellationNumber", c.revision, c.reason,
+        c."versionId", v.uuid AS "versionUuid", v."versionNumber" AS "revisionOfPlan", pl.id AS "planId",
+        pl.number AS "planNumber", pl."periodStart"::text AS "periodStart", pl."periodEnd"::text AS "periodEnd",
+        pl."departmentErpId", d.name AS "departmentName", a."customFieldsErpid" AS "initiatorErpId",
+        (SELECT "defaultCurrencyCode" FROM channel ORDER BY id LIMIT 1) AS currency,
+        (SELECT count(DISTINCT l."subjectId")::int FROM sales_plan_line l
+          WHERE l."versionId" = c."versionId" AND l.kind = 'customer') AS "customerCount",
+        CASE WHEN pl."territoryId" IS NULL THEN NULL ELSE
+            (SELECT count(DISTINCT r."productTerritoryId")::int FROM sales_plan_version_range r
+              WHERE r."versionId" = c."versionId") END AS "productTerritoryCount"
+    FROM sales_plan_cancellation c
+    JOIN sales_plan pl ON pl.id = c."planId"
+    JOIN sales_plan_version v ON v.id = c."versionId"
+    LEFT JOIN department d ON d."erpId" = pl."departmentErpId"
+    LEFT JOIN administrator a ON a.id::text = c."initiatorAdministratorId"
+    WHERE c.id = $1`;
+
+const TOTALS_SQL = `SELECT metric, sum(amount)::text AS amount FROM sales_plan_line
+    WHERE "versionId" = $1 AND "parentLineId" IS NULL AND metric = ANY($2::text[])
+    GROUP BY metric ORDER BY metric DESC`;
+
+// Reads the plan tables of the sales-planning plugin directly, like the part approval request does.
+@Injectable()
+export class PlanCancelFactsService {
+    constructor(private readonly connection: TransactionalConnection) {}
+
+    // Null when the initiator has no ERP user id or there is no currency to send.
+    async load(ctx: RequestContext, cancellationId: number): Promise<PlanCancelFacts | null> {
+        const [row] = await ctxQuery<FactsRow[]>(this.connection, ctx, FACTS_SQL, [cancellationId]);
+        if (!row?.initiatorErpId || !row.currency) return null;
+        const { versionId, planNumber, revisionOfPlan, ...facts } = row;
+        const totals = await ctxQueryBounded<{ metric: string; amount: string }>(
+            this.connection,
+            ctx,
+            TOTALS_SQL,
+            [versionId, [...CANCEL_TOTAL_METRICS]],
+            CANCEL_TOTAL_METRICS.length,
+        );
+        return {
+            ...facts,
+            initiatorErpId: row.initiatorErpId,
+            currency: row.currency,
+            versionNumber: planVersionNumber(planNumber, revisionOfPlan),
+            totals: totals.map(t => ({ metric: t.metric, amountMinor: Number(t.amount) })),
+        };
+    }
+}

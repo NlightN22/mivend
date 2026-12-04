@@ -3,7 +3,7 @@ import type { DecisionOutcome, PlanVersionStatus } from './types';
 const TRANSITIONS: Record<PlanVersionStatus, readonly PlanVersionStatus[]> = {
     draft: ['submitted', 'cancelled'],
     submitted: ['approved', 'returned', 'rejected', 'cancelled'],
-    approved: ['superseded'],
+    approved: ['superseded', 'cancelled'],
     returned: [],
     rejected: [],
     cancelled: [],

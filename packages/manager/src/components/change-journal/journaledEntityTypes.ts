@@ -167,6 +167,8 @@ export const JOURNALED_ENTITY_TYPES: readonly string[] = [
     'CheckPolicy',
     'ExternalApprovalRequest',
     'ExternalPlanApprovalRequest',
+    'ExternalPlanCancelRequest',
+    'SalesPlanCancellation',
     'ExternalTransferApprovalRequest',
     'ExternalGrantApprovalRequest',
     'ExternalCreditTermApprovalRequest',

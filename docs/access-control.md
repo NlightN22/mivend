@@ -269,7 +269,7 @@ Saved views are capped (name 80, pageKey 64 of `[A-Za-z0-9._-]`, filters 16 KB J
 ### Sales plans (#418)
 
 `ReadSalesPlans` opens plans, `EditSalesPlans` changes a draft, `SubmitSalesPlans` (department head, general director) sends it to
-the approvals service. Visibility and writes follow the plan tree, not only the role: a person sees the own line (a `head` or
+the approvals service. The same right asks to cancel an approved plan (`requestSalesPlanCancellation`), for the plan owner and the `all` scope only; the deciders are chosen by the service (#446). Visibility and writes follow the plan tree, not only the role: a person sees the own line (a `head` or
 `manager` line carrying their ERP user id, or the department line of their own department inside a parent plan) and everything
 below it, the plan owner and the `all` scope see the whole plan, and the head of a parent department reads the plan of a
 department below. Nothing above the own line is shown. The `salesPlan` scope (manager `own`, department head `department`,

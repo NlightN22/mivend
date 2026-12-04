@@ -47,9 +47,7 @@ const status = computed(() => latest.value.status as SalesPlanStatus);
 const mayEdit = computed(() => plan.value.canEdit && authStore.hasPermission('EditSalesPlans'));
 const maySubmit = computed(() => plan.value.canEdit && authStore.hasPermission('SubmitSalesPlans'));
 const isDraft = computed(() => status.value === 'draft');
-const canRevise = computed(
-    () => mayEdit.value && ['approved', 'returned', 'rejected', 'cancelled'].includes(status.value),
-);
+const canRevise = computed(() => plan.value.canRevise && authStore.hasPermission('EditSalesPlans'));
 // Only changing an approved version needs a reason; the others carry the earlier one over.
 const needsJustification = computed(() => status.value === 'approved');
 
@@ -121,7 +119,7 @@ function confirmRevise(): void {
                     >{{ t('salesPlans.card.submit') }}</MvButton
                 >
                 <MvButton v-if="canRevise" :disabled="busy" @click="reviseOpen = true">{{
-                    t('salesPlans.card.revise')
+                    t(`salesPlans.card.${status === 'cancelled' ? 'createVersion' : 'revise'}`)
                 }}</MvButton>
             </div>
         </div>

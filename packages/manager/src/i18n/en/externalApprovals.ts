@@ -113,7 +113,12 @@ export default {
             returned: 'Returned',
             failed: 'Failed to send',
         },
-        type: { order: 'Order', plan: 'Sales plan part', unknown: 'Unknown' },
+        type: {
+            order: 'Order',
+            plan: 'Sales plan part',
+            'plan-cancel': 'Sales plan cancellation',
+            unknown: 'Unknown',
+        },
         state: {
             queued: 'Queued for sending',
             waiting: 'Waiting',

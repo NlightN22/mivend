@@ -53,7 +53,7 @@ is overdue, never above `currentDebt`), a non-empty `counterparty.name` (legal n
 (from the line's reference price, never below 0, 0 when the reference is unknown); `territory.transfer` carries
 `counterpartiesCount` equal to the list size. The floor request reads the order once more (reference price via `LineDiscountService`); that runs in the order-placed subscriber and the ERP-submit guard, not in the checkout request. A body with an empty name or order number is not thrown on: it fails the schema at send time and ends as a `rejected-body` request. `discountLimitPercent` is never sent. `discount.above-limit` lines have no
 product name field in the published contract, so none is sent. `credit.term-extension` sends no `documentNumber`: the
-extension request has no human number. The request schema pins the released contract (see `x-source-contract`, now 3.0.0, openapiSha256 3063debdbe10…, commit f191f00). It lists only the kinds mivend sends; `reservation.extension` follows 3.0.0 (`totalDays` required, no sender yet) and `sales-plan.cancellation` follows 2.5.0.
+extension request has no human number. The request schema pins the released contract (see `x-source-contract`, now 3.0.0, openapiSha256 3063debdbe10…, commit f191f00). It lists only the kinds mivend sends or is about to send; `reservation.extension` follows 3.0.0 (`totalDays` required, no sender yet) and `sales-plan.cancellation` follows 2.5.0.
 
 ## Body facts
 
@@ -271,6 +271,25 @@ with an error and the part goes back to its author with that reason.
 The health view (`externalApprovalHealth`) counts the plan part requests with the order ones in the request counts and the oldest waiting
 age; its problem list stays about orders (it carries an order id and code), so a failed part request is visible to its author as a returned part
 with the reason and not in that list.
+
+## Sales plan cancellation (`sales-plan.cancellation`, #446)
+
+An approved, active plan is cancelled only through the service (the head of sales or the general director decide; mivend adds
+no approver logic). `requestSalesPlanCancellation` writes the `sales_plan_cancellation` row (a numeric `number` from its own
+sequence, one `pending` row per effective version) and, in the same transaction under the plan lock, one
+`external_plan_cancel_request` row. Asking again while it waits returns the same request.
+
+Body: `documentId` the uuid of the effective plan version, `documentVersion` 1, 2, ... per request of that version,
+`documentNumber` the cancellation number, `initiator`, optional https `documentUrl`, `currency` only with totals, and
+`salesPlanCancellation`: `number` (`<plan>-NN`), `period`, `department`, `scope` (kind `department`), `reason`, `totals`
+(the top lines of the `turnover` and `gross-profit` KPIs, omitted when the plan has neither), `composition`
+(`customerCount`: distinct customer lines; `productTerritoryCount`: territory plans only, from the frozen ranges), `planUrl`.
+
+Sender, retry and result routing are the plan part ones. `approved` cancels the version, clears `effectiveVersionId` and the
+next planner pass closes open `plan.review` tasks; the redo is the normal `reviseSalesPlan`. `rejected` keeps the plan active
+with the comment; `returned`, `cancelled` and a terminal send error mark the request `returned`. An approval for a version
+that is no longer effective is `stale`. The event may arrive before the HTTP answer; `auto` is stored on the cancellation.
+The external tab lists these rows as type `plan-cancel`, visible like the whole plan.
 
 ## External tab and card link (#435)
 

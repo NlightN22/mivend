@@ -172,7 +172,7 @@ A **part** is the unit one person submits: the anchor line (a `manager`, `head` 
 | `draft` | Editable within the editor's scope. | `submitted` |
 | `submitted` | Sent to the approvals service, frozen. | `approved`, `returned`, `rejected`, `cancelled` |
 | `returned` | Sent back with comments. | a new `draft` revision |
-| `approved` | Immutable; the one effective version of the plan. | `superseded` by a newer approved version |
+| `approved` | Immutable; the one effective version of the plan. | `superseded` by a newer approved version, `cancelled` by an approved cancellation |
 | `rejected`, `cancelled`, `superseded` | Closed. | none |
 
 - A revision is a new draft copied from the latest version, whatever closed it (approved, returned, rejected or withdrawn),
@@ -185,6 +185,15 @@ A **part** is the unit one person submits: the anchor line (a `manager`, `head` 
 - If the approvals service is unreachable the version stays `submitted` and the request waits in the outbox; a plan is a delay,
   never an error for the user.
 - Every change of a target, a transition and an approval is audited (change journal).
+
+## Cancelling an approved plan (#446)
+
+The plan owner or the company-wide scope with `SubmitSalesPlans` asks to cancel the effective version, with a reason
+(1..2000), while `periodEnd` is today or later. The version stays effective until the approvals service approves it
+(`docs/external-approvals.md`, "Sales plan cancellation"). Approved: the version becomes `cancelled`, the plan has no
+effective version, and `reviseSalesPlan` makes the new draft (the only way to redo a plan; no justification is needed).
+GraphQL: `salesPlanCancellationState(planId)`, `requestSalesPlanCancellation(planId, reason)`; `SalesPlan.canRevise` tells
+whether a new revision may be started. The reason and the comment are shown to readers of the whole plan only.
 
 ## Access
 

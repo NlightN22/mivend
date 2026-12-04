@@ -5363,6 +5363,8 @@ export type Mutation = {
     requestPriceAdjustment: PriceAdjustmentResult;
     /** Issues (or returns the unchanged) current proforma invoice snapshots of a placed, not cancelled order; changed content makes a new version. Idempotent per order content. */
     requestProformaInvoicesForOrder: Array<ProformaInvoice>;
+    /** Asking again while a request waits returns that request. */
+    requestSalesPlanCancellation: SalesPlanCancellation;
     requestTwoFactorRecovery: RequestTwoFactorRecoveryResult;
     /** Returns outbox rows that gave up publishing (status failed) to pending so the next sweep retries them. Returns how many moved (issue #200). */
     requeueFailedIntegrationOutbox: Scalars['Int']['output'];
@@ -6450,6 +6452,11 @@ export type MutationRequestPriceAdjustmentArgs = {
 
 export type MutationRequestProformaInvoicesForOrderArgs = {
     orderId: Scalars['ID']['input'];
+};
+
+export type MutationRequestSalesPlanCancellationArgs = {
+    planId: Scalars['ID']['input'];
+    reason: Scalars['String']['input'];
 };
 
 export type MutationRequestTwoFactorRecoveryArgs = {
@@ -10001,6 +10008,7 @@ export type Query = {
     salesAnalytics: SalesAnalytics;
     salesChannels: SalesChannelList;
     salesPlan: Maybe<SalesPlan>;
+    salesPlanCancellationState: SalesPlanCancellationState;
     salesPlanCapabilities: SalesPlanCapabilities;
     /** Departments the caller may create a plan for, with the plan of the period when one exists; empty for a manager. */
     salesPlanCreatableDepartments: Array<SalesPlanCreatableDepartment>;
@@ -10863,6 +10871,10 @@ export type QuerySalesPlanArgs = {
     id: Scalars['ID']['input'];
 };
 
+export type QuerySalesPlanCancellationStateArgs = {
+    planId: Scalars['ID']['input'];
+};
+
 export type QuerySalesPlanCreatableDepartmentsArgs = {
     periodEnd: Scalars['DateTime']['input'];
     periodStart: Scalars['DateTime']['input'];
@@ -11623,6 +11635,8 @@ export type SalesPlan = {
     canEdit: Scalars['Boolean']['output'];
     /** True when the caller may change lines of this draft, each line says which (editable, proposable, canAddChildren). */
     canEditLines: Scalars['Boolean']['output'];
+    /** True when the caller may start a new revision: the whole plan is theirs and no revision is open. */
+    canRevise: Scalars['Boolean']['output'];
     createdAt: Scalars['DateTime']['output'];
     departmentErpId: Scalars['String']['output'];
     departmentName: Maybe<Scalars['String']['output']>;
@@ -11646,6 +11660,36 @@ export type SalesPlan = {
 };
 
 export type SalesPlanBasis = 'orders' | 'sales';
+
+/** A request to cancel the approved version; only the approvals service decides it. */
+export type SalesPlanCancellation = {
+    /** The service settled it without a step. */
+    auto: Scalars['Boolean']['output'];
+    comment: Maybe<Scalars['String']['output']>;
+    createdAt: Scalars['DateTime']['output'];
+    decidedAt: Maybe<Scalars['DateTime']['output']>;
+    id: Scalars['ID']['output'];
+    /** Digits only. */
+    number: Scalars['String']['output'];
+    /** Shown to readers of the whole plan only, like the comment. */
+    reason: Maybe<Scalars['String']['output']>;
+    status: SalesPlanCancellationStatus;
+    versionId: Scalars['ID']['output'];
+};
+
+export type SalesPlanCancellationState = {
+    /** True for the plan owner or the company-wide scope with the submit right, while an approved version is active, the period is not over and nothing waits. */
+    canCancel: Scalars['Boolean']['output'];
+    /** The newest request of the plan. */
+    cancellation: Maybe<SalesPlanCancellation>;
+};
+
+export type SalesPlanCancellationStatus =
+    | 'approved'
+    | 'pending'
+    | 'rejected'
+    | 'returned'
+    | 'stale';
 
 /** What the caller may do in the plan registry, for hiding controls. */
 export type SalesPlanCapabilities = {
@@ -17936,6 +17980,7 @@ export type SalesPlanListFieldsFragment = {
     effectiveVersionId: string | null;
     canEdit: boolean;
     canEditLines: boolean;
+    canRevise: boolean;
     createdAt: any;
     latestVersion: {
         id: string;
@@ -17996,6 +18041,7 @@ export type SalesPlansPageQuery = {
             effectiveVersionId: string | null;
             canEdit: boolean;
             canEditLines: boolean;
+            canRevise: boolean;
             createdAt: any;
             latestVersion: {
                 id: string;
@@ -18037,6 +18083,7 @@ export type SalesPlanCardQuery = {
         effectiveVersionId: string | null;
         canEdit: boolean;
         canEditLines: boolean;
+        canRevise: boolean;
         createdAt: any;
         latestVersion: {
             id: string;
@@ -18308,6 +18355,58 @@ export type ChangeSalesPlanLinesUnderMutation = {
 export type SalesPlanCapabilitiesQueryVariables = Exact<{ [key: string]: never }>;
 
 export type SalesPlanCapabilitiesQuery = { salesPlanCapabilities: { canCreate: boolean } };
+
+export type SalesPlanCancellationFieldsFragment = {
+    id: string;
+    number: string;
+    versionId: string;
+    status: SalesPlanCancellationStatus;
+    reason: string | null;
+    comment: string | null;
+    auto: boolean;
+    createdAt: any;
+    decidedAt: any | null;
+};
+
+export type SalesPlanCancellationStateQueryVariables = Exact<{
+    planId: Scalars['ID']['input'];
+}>;
+
+export type SalesPlanCancellationStateQuery = {
+    salesPlanCancellationState: {
+        canCancel: boolean;
+        cancellation: {
+            id: string;
+            number: string;
+            versionId: string;
+            status: SalesPlanCancellationStatus;
+            reason: string | null;
+            comment: string | null;
+            auto: boolean;
+            createdAt: any;
+            decidedAt: any | null;
+        } | null;
+    };
+};
+
+export type RequestSalesPlanCancellationMutationVariables = Exact<{
+    planId: Scalars['ID']['input'];
+    reason: Scalars['String']['input'];
+}>;
+
+export type RequestSalesPlanCancellationMutation = {
+    requestSalesPlanCancellation: {
+        id: string;
+        number: string;
+        versionId: string;
+        status: SalesPlanCancellationStatus;
+        reason: string | null;
+        comment: string | null;
+        auto: boolean;
+        createdAt: any;
+        decidedAt: any | null;
+    };
+};
 
 export type SalesSliceSetFieldsFragment = {
     id: string;
@@ -20697,6 +20796,7 @@ export const SalesPlanListFieldsFragmentDoc = new TypedDocumentString(
   effectiveVersionId
   canEdit
   canEditLines
+  canRevise
   createdAt
   latestVersion {
     id
@@ -20747,6 +20847,22 @@ export const SalesPlanLineFieldsFragmentDoc = new TypedDocumentString(
     `,
     { fragmentName: 'SalesPlanLineFields' },
 ) as unknown as TypedDocumentString<SalesPlanLineFieldsFragment, unknown>;
+export const SalesPlanCancellationFieldsFragmentDoc = new TypedDocumentString(
+    `
+    fragment SalesPlanCancellationFields on SalesPlanCancellation {
+  id
+  number
+  versionId
+  status
+  reason
+  comment
+  auto
+  createdAt
+  decidedAt
+}
+    `,
+    { fragmentName: 'SalesPlanCancellationFields' },
+) as unknown as TypedDocumentString<SalesPlanCancellationFieldsFragment, unknown>;
 export const SalesSliceSetFieldsFragmentDoc = new TypedDocumentString(
     `
     fragment SalesSliceSetFields on SalesSliceSet {
@@ -24829,6 +24945,7 @@ export const SalesPlansPageDocument = new TypedDocumentString(`
   effectiveVersionId
   canEdit
   canEditLines
+  canRevise
   createdAt
   latestVersion {
     id
@@ -24874,6 +24991,7 @@ export const SalesPlanCardDocument = new TypedDocumentString(`
   effectiveVersionId
   canEdit
   canEditLines
+  canRevise
   createdAt
   latestVersion {
     id
@@ -25159,6 +25277,49 @@ export const SalesPlanCapabilitiesDocument = new TypedDocumentString(`
     `) as unknown as TypedDocumentString<
     SalesPlanCapabilitiesQuery,
     SalesPlanCapabilitiesQueryVariables
+>;
+export const SalesPlanCancellationStateDocument = new TypedDocumentString(`
+    query SalesPlanCancellationState($planId: ID!) {
+  salesPlanCancellationState(planId: $planId) {
+    canCancel
+    cancellation {
+      ...SalesPlanCancellationFields
+    }
+  }
+}
+    fragment SalesPlanCancellationFields on SalesPlanCancellation {
+  id
+  number
+  versionId
+  status
+  reason
+  comment
+  auto
+  createdAt
+  decidedAt
+}`) as unknown as TypedDocumentString<
+    SalesPlanCancellationStateQuery,
+    SalesPlanCancellationStateQueryVariables
+>;
+export const RequestSalesPlanCancellationDocument = new TypedDocumentString(`
+    mutation RequestSalesPlanCancellation($planId: ID!, $reason: String!) {
+  requestSalesPlanCancellation(planId: $planId, reason: $reason) {
+    ...SalesPlanCancellationFields
+  }
+}
+    fragment SalesPlanCancellationFields on SalesPlanCancellation {
+  id
+  number
+  versionId
+  status
+  reason
+  comment
+  auto
+  createdAt
+  decidedAt
+}`) as unknown as TypedDocumentString<
+    RequestSalesPlanCancellationMutation,
+    RequestSalesPlanCancellationMutationVariables
 >;
 export const SalesSliceSetsPageDocument = new TypedDocumentString(`
     query SalesSliceSetsPage($options: SalesSliceSetListOptions) {

@@ -84,6 +84,17 @@ beforeEach(async () => {
 });
 
 describe('plan review task: open, send, close on submit', () => {
+    it('closes the sent task of a plan whose effective version was cancelled', async () => {
+        await planner.planAll();
+        await sender.processDue();
+        await dataSource.query(`UPDATE sales_plan SET "effectiveVersionId" = NULL`);
+        await planner.planAll();
+        await sender.processDue();
+        expect(createActionTask).toHaveBeenCalledTimes(2);
+        expect(createActionTask.mock.calls[1][0]).toMatchObject({ closed: true });
+        expect(await rows()).toHaveLength(1);
+    });
+
     it('queues one open task for a pending change and does not queue it twice', async () => {
         await planner.planAll();
         await planner.planAll();

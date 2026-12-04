@@ -6,7 +6,7 @@
         "sha256": "3063debdbe108022541d28d03fa8cfc335fd97f8939efa2d3bd722552e82b5a0"
     },
     "title": "ApprovalRequestContract",
-    "description": "Every bound the approvals service enforces on a request body (sizes, lengths, enums, signs, required parts per approval type). Cross-field rules live in request-cross-rules.ts. Update both only after the published contract changes. Only the kinds mivend sends are listed.",
+    "description": "Every bound the approvals service enforces on a request body (sizes, lengths, enums, signs, required parts per approval type). Cross-field rules live in request-cross-rules.ts. Update both only after the published contract changes. Only the kinds mivend sends or is about to send are listed.",
     "type": "object",
     "required": ["source", "approvalType", "documentId", "documentVersion", "initiator"],
     "additionalProperties": false,

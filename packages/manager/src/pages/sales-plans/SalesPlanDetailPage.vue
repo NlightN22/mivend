@@ -10,6 +10,7 @@ import { useSalesPlanRangeChanges } from '../../composables/useSalesPlanRangeCha
 import { useSalesPlanEditing } from '../../composables/useSalesPlanEditing';
 import type { SalesPlanLine } from '../../api/salesPlans';
 import { metricLabel } from '../../utils/salesPlanMetric';
+import SalesPlanCancellation from '../../components/sales-plans/SalesPlanCancellation.vue';
 import SalesPlanDropConfirm from '../../components/sales-plans/SalesPlanDropConfirm.vue';
 import SalesPlanDiffPanel from '../../components/sales-plans/SalesPlanDiffPanel.vue';
 import SalesPlanFactPanel from '../../components/sales-plans/SalesPlanFactPanel.vue';
@@ -97,6 +98,13 @@ const part = computed(() => {
             @submit="state.submit(rangeChanges.ticked.value)"
             @withdraw="state.withdraw"
             @refresh="refreshComposition()"
+        />
+
+        <SalesPlanCancellation
+            :key="state.card.value.plan.latestVersion.id"
+            :plan-id="state.card.value.plan.id"
+            :effective-version-id="state.card.value.plan.effectiveVersionId"
+            @changed="state.reload"
         />
 
         <SalesPlanDropConfirm

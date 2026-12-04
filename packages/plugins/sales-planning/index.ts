@@ -11,6 +11,16 @@ export {
     type PartDecisionResult,
 } from './src/sales-plan-part-decision.service';
 export { PlanPartRequestPort, type PlanPartEnqueuer } from './src/plan-part-request.port';
+export {
+    PlanCancellationRequestPort,
+    type PlanCancellationEnqueuer,
+} from './src/plan-cancellation-request.port';
+export {
+    SalesPlanCancellationDecisionService,
+    type CancellationDecisionResult,
+} from './src/sales-plan-cancellation-decision.service';
+export { SalesPlanCancellationService } from './src/sales-plan-cancellation.service';
+export { SalesPlanCancellation } from './src/entities/sales-plan-cancellation.entity';
 export { SalesPlanPart } from './src/entities/sales-plan-part.entity';
 export {
     SalesPlanLifecycleService,

@@ -114,7 +114,9 @@ describe('ExternalApprovalListService scope', () => {
             null,
         );
         await all.svc.list(all.ctx, { take: 0 });
-        expect(all.where[0][0]).toBe(`("r"."type" = 'order' OR "r"."type" = 'plan')`);
+        expect(all.where[0][0]).toBe(
+            `("r"."type" = 'order' OR "r"."type" IN ('plan', 'plan-cancel'))`,
+        );
         const none = service(
             [],
             { wholePlanIds: [1], anchorLineIds: [] },
@@ -132,7 +134,7 @@ describe('ExternalApprovalListService scope', () => {
         );
         await svc.list(ctx, { take: 0 });
         expect(where[0][0]).toBe(
-            `(("r"."type" = 'plan' AND ("r"."anchorLineId" IN (:...scopeAnchorIds))))`,
+            `(("r"."type" IN ('plan', 'plan-cancel') AND ("r"."anchorLineId" IN (:...scopeAnchorIds))))`,
         );
     });
 

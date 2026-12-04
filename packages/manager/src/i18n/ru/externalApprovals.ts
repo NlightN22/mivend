@@ -113,7 +113,12 @@ export default {
             returned: 'Возвращены',
             failed: 'Не отправлены',
         },
-        type: { order: 'Заказ', plan: 'Часть плана продаж', unknown: 'Неизвестно' },
+        type: {
+            order: 'Заказ',
+            plan: 'Часть плана продаж',
+            'plan-cancel': 'Отмена плана продаж',
+            unknown: 'Неизвестно',
+        },
         state: {
             queued: 'В очереди на отправку',
             waiting: 'Ожидает',

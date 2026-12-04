@@ -1,7 +1,7 @@
 import type { SalesPlan } from './entities/sales-plan.entity';
 import type { SalesPlanVersion } from './entities/sales-plan-version.entity';
 import type { SalesPlanDto, SalesPlanVersionDto } from './sales-plan-api.types';
-import { planVersionNumber, type PlanSnapshot } from './types';
+import { OPEN_VERSION_STATUSES, planVersionNumber, type PlanSnapshot } from './types';
 
 const asDate = (day: string | Date): Date =>
     day instanceof Date ? day : new Date(`${day}T00:00:00.000Z`);
@@ -62,6 +62,7 @@ export function toPlanDto(
         latestVersion: toVersionDto(plan, latest, may.wholeRead),
         canEdit: may.whole && latest.status === 'draft',
         canEditLines: may.lines && latest.status === 'draft',
+        canRevise: may.whole && !OPEN_VERSION_STATUSES.includes(latest.status),
         createdAt: plan.createdAt,
     };
 }

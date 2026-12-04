@@ -69,6 +69,8 @@ export const planSdl = `
         canEdit: Boolean!
         "True when the caller may change lines of this draft, each line says which (editable, proposable, canAddChildren)."
         canEditLines: Boolean!
+        "True when the caller may start a new revision: the whole plan is theirs and no revision is open."
+        canRevise: Boolean!
         createdAt: DateTime!
     }
 

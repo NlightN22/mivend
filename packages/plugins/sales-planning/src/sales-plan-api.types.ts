@@ -1,5 +1,6 @@
 import type {
     PlanBasis,
+    PlanCancellationStatus,
     PlanLineKind,
     PlanPartKind,
     PlanPartStatus,
@@ -38,6 +39,7 @@ export interface SalesPlanDto {
     latestVersion: SalesPlanVersionDto;
     canEdit: boolean;
     canEditLines: boolean;
+    canRevise: boolean;
     createdAt: Date;
 }
 
@@ -88,4 +90,21 @@ export interface SalesPlanPartDto {
     returnComment: string | null;
     canSubmit: boolean;
     blockedReason: string | null;
+}
+
+export interface SalesPlanCancellationDto {
+    id: string;
+    number: string;
+    versionId: string;
+    status: PlanCancellationStatus;
+    reason: string | null;
+    comment: string | null;
+    auto: boolean;
+    createdAt: Date;
+    decidedAt: Date | null;
+}
+
+export interface SalesPlanCancellationStateDto {
+    canCancel: boolean;
+    cancellation: SalesPlanCancellationDto | null;
 }

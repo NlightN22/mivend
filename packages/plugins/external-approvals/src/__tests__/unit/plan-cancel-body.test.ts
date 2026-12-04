@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest';
+
+import { buildPlanCancelBody, type PlanCancelFacts } from '../../plan-cancel/plan-cancel-body';
+import { approvalBodyViolations } from '../../request-contract/request-contract';
+
+const facts: PlanCancelFacts = {
+    cancellationId: 1,
+    cancellationNumber: '0010000007',
+    revision: 2,
+    reason: 'The range moved',
+    versionUuid: '6f1c2b9e-1d2a-4c3b-9e8f-0a1b2c3d4e5f',
+    versionNumber: '0010000001-03',
+    planId: 5,
+    periodStart: '2026-01-01',
+    periodEnd: '2026-12-31',
+    departmentErpId: 'dep-1',
+    departmentName: 'Department 1',
+    initiatorErpId: 'staff-1',
+    currency: 'RUB',
+    totals: [
+        { metric: 'turnover', amountMinor: 123456 },
+        { metric: 'gross-profit', amountMinor: -50 },
+    ],
+    customerCount: 4,
+    productTerritoryCount: 2,
+};
+const options = { sourceId: 'mivend', managerPublicUrl: 'https://manager.example.com' };
+
+describe('sales-plan.cancellation body', () => {
+    it('carries the revision, the totals with a currency, the composition and the plan link', () => {
+        const body = buildPlanCancelBody(facts, options);
+        expect(approvalBodyViolations(body)).toEqual([]);
+        expect(body).toMatchObject({
+            approvalType: 'sales-plan.cancellation',
+            documentId: facts.versionUuid,
+            documentVersion: 2,
+            documentNumber: '0010000007',
+            currency: 'RUB',
+            salesPlanCancellation: {
+                number: '0010000001-03',
+                totals: [
+                    { metric: 'turnover', amount: '1234.56' },
+                    { metric: 'gross-profit', amount: '-0.50' },
+                ],
+                composition: { customerCount: 4, productTerritoryCount: 2 },
+                planUrl: 'https://manager.example.com/sales-plans/5',
+            },
+        });
+    });
+
+    it('sends no currency without totals, no territory count without a territory, no insecure link', () => {
+        const body = buildPlanCancelBody(
+            { ...facts, totals: [], productTerritoryCount: null },
+            { sourceId: 'mivend', managerPublicUrl: 'http://127.0.0.1:5000' },
+        );
+        expect(approvalBodyViolations(body)).toEqual([]);
+        expect(body).not.toHaveProperty('currency');
+        expect(body).not.toHaveProperty('documentUrl');
+        expect(body.salesPlanCancellation).not.toHaveProperty('totals');
+        expect(body.salesPlanCancellation).not.toHaveProperty('planUrl');
+        expect(body.salesPlanCancellation.composition).toEqual({ customerCount: 4 });
+    });
+});

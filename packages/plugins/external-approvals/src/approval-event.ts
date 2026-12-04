@@ -32,6 +32,7 @@ export interface ApprovalEvent {
         outcome: ApprovalResultOutcome;
         decisions: ApprovalDecision[];
         reason?: string;
+        auto?: boolean;
     };
 }
 

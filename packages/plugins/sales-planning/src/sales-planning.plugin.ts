@@ -7,6 +7,11 @@ import { TerritoriesPlugin } from '@mivend/plugin-territories';
 
 import { adminApiExtensions } from './api/admin.schema';
 import { SalesPlan } from './entities/sales-plan.entity';
+import { SalesPlanCancellation } from './entities/sales-plan-cancellation.entity';
+import { PlanCancellationRequestPort } from './plan-cancellation-request.port';
+import { SalesPlanCancellationDecisionService } from './sales-plan-cancellation-decision.service';
+import { SalesPlanCancellationResolver } from './sales-plan-cancellation.resolver';
+import { SalesPlanCancellationService } from './sales-plan-cancellation.service';
 import { SalesPlanLine } from './entities/sales-plan-line.entity';
 import { SalesPlanMetric } from './entities/sales-plan-metric.entity';
 import { SalesPlanPart } from './entities/sales-plan-part.entity';
@@ -65,6 +70,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         SalesPlanLine,
         SalesPlanMetric,
         SalesPlanPart,
+        SalesPlanCancellation,
         SalesSliceSet,
         SalesSliceSetMember,
     ],
@@ -98,6 +104,9 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         PlanPartRequestPort,
         SalesPlanCustomerGuardService,
         SalesPlanPeriodSourceService,
+        SalesPlanCancellationService,
+        SalesPlanCancellationDecisionService,
+        PlanCancellationRequestPort,
     ],
     exports: [
         SalesPlanService,
@@ -108,10 +117,17 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         SalesPlanPartDecisionService,
         PlanPartRequestPort,
         SalesPlanRangeAckService,
+        SalesPlanCancellationDecisionService,
+        PlanCancellationRequestPort,
     ],
     adminApiExtensions: {
         schema: adminApiExtensions,
-        resolvers: [SalesPlanningResolver, SalesPlanningKpiResolver, SalesPlanRangeResolver],
+        resolvers: [
+            SalesPlanningResolver,
+            SalesPlanningKpiResolver,
+            SalesPlanRangeResolver,
+            SalesPlanCancellationResolver,
+        ],
     },
     compatibility: '>0.0.0',
 })

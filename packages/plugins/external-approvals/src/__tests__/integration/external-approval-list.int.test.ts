@@ -92,6 +92,15 @@ beforeAll(async () => {
     await dataSource.query(
         `CREATE TABLE sales_plan_part (id SERIAL PRIMARY KEY, "planId" int, number varchar, "anchorLineId" int)`,
     );
+    await dataSource.query(
+        `CREATE TABLE sales_plan_line (id SERIAL PRIMARY KEY, "versionId" int, "parentLineId" int)`,
+    );
+    await dataSource.query(
+        `CREATE TABLE sales_plan_cancellation (id SERIAL PRIMARY KEY, number varchar, "planId" int, "versionId" int)`,
+    );
+    await dataSource.query(`CREATE TABLE external_plan_cancel_request (
+        id SERIAL PRIMARY KEY, uuid uuid NOT NULL, "cancellationId" int, status varchar NOT NULL, outcome varchar,
+        "approvalId" varchar, "httpStatus" int, "createdAt" timestamp NOT NULL DEFAULT now())`);
     await dataSource.query(`CREATE TABLE external_approval_request (
         id SERIAL PRIMARY KEY, uuid uuid NOT NULL, "orderId" int NOT NULL, number varchar NOT NULL,
         status varchar NOT NULL, outcome varchar, "approvalId" varchar, "httpStatus" int, "requestBody" jsonb NOT NULL DEFAULT '{}',
@@ -105,7 +114,7 @@ beforeEach(async () => {
     visibleOrders = null;
     visibleParts = { wholePlanIds: null, anchorLineIds: [] };
     await dataSource.query(
-        `TRUNCATE "order", customer, counterparty, department, sales_plan, sales_plan_part, external_approval_request, external_plan_approval_request RESTART IDENTITY`,
+        `TRUNCATE "order", customer, counterparty, department, sales_plan, sales_plan_part, external_approval_request, external_plan_approval_request, external_plan_cancel_request, sales_plan_cancellation, sales_plan_line RESTART IDENTITY`,
     );
     await dataSource.query(`INSERT INTO counterparty ("shortName") VALUES ('customer-123')`);
     await dataSource.query(`INSERT INTO department ("erpId", name) VALUES ('dep-1', 'branch-a')`);
@@ -169,6 +178,28 @@ describe('ExternalApprovalListService on Postgres', () => {
         const page = await service().list(ctx, {});
         expect(page.items.map(i => i.documentNumber)).toEqual(['30']);
         expect(page.totalItems).toBe(1);
+    });
+
+    it('shows a plan cancellation like the whole plan: by its top line, never by a line below', async () => {
+        const planId = await planRequest('PLAN-01', 'accepted', null, undefined, 77);
+        const [{ id: top }] = await dataSource.query(
+            `INSERT INTO sales_plan_line ("versionId") VALUES (5) RETURNING id`,
+        );
+        const [{ id: cancellation }] = await dataSource.query(
+            `INSERT INTO sales_plan_cancellation (number, "planId", "versionId") VALUES ('0010000009', $1, 5) RETURNING id`,
+            [planId],
+        );
+        await dataSource.query(
+            `INSERT INTO external_plan_cancel_request (uuid, "cancellationId", status) VALUES ($1, $2, 'accepted')`,
+            [randomUUID(), cancellation],
+        );
+        visibleOrders = { sql: 'SELECT NULL WHERE false', params: {} };
+        visibleParts = { wholePlanIds: [], anchorLineIds: [Number(top) + 100] };
+        expect((await service().list(ctx, {})).totalItems).toBe(0);
+        visibleParts = { wholePlanIds: [], anchorLineIds: [top] };
+        expect((await service().list(ctx, {})).items).toMatchObject([
+            { type: 'plan-cancel', documentNumber: '0010000009', documentId: String(planId) },
+        ]);
     });
 
     it('answers hostile filter input as a bound value and rejects unknown fields', async () => {

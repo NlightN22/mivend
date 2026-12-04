@@ -6,6 +6,7 @@ import { ResultRetentionService } from './result-retention';
 import { RequestCancelSenderService } from './request-cancel-sender.service';
 import { RequestSenderService } from './request-sender.service';
 import { PlanRequestSenderService } from './plan/plan-request-sender.service';
+import { PlanCancelSenderService } from './plan-cancel/plan-cancel-sender.service';
 import { GrantRequestSenderService } from './grant/grant-request-sender.service';
 import { CreditTermRequestSenderService } from './credit-term/credit-term-request-sender.service';
 import { TransferCancelSenderService } from './transfer/transfer-cancel-sender.service';
@@ -79,11 +80,14 @@ export function createApprovedReleaseSweepTask(options: ExternalApprovalsOptions
 export function createPlanApprovalSenderTask(options: ExternalApprovalsOptions): ScheduledTask {
     return new ScheduledTask({
         id: 'external-approvals-plan-sender',
-        description: 'Sends queued sales plan part approval requests (central only).',
+        description:
+            'Sends queued sales plan part approval and cancellation requests (central only).',
         schedule: cronEveryMs(SEND_EVERY_MS),
         execute: async ({ injector }) => {
             if (options.instanceType !== 'central') return { skipped: true };
-            return injector.get(PlanRequestSenderService).processDue();
+            const parts = await injector.get(PlanRequestSenderService).processDue();
+            const cancels = await injector.get(PlanCancelSenderService).processDue();
+            return { claimed: parts.claimed + cancels.claimed };
         },
     });
 }

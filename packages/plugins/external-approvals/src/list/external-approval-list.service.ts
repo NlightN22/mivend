@@ -118,7 +118,8 @@ export class ExternalApprovalListService {
         }
         if (ctx.userHasPermissions([CustomPermission.ReadSalesPlans.Permission])) {
             const visible = await this.plans.visibleParts(ctx);
-            if (visible.wholePlanIds === null) parts.push(`"r"."type" = 'plan'`);
+            const planTypes = `"r"."type" IN ('plan', 'plan-cancel')`;
+            if (visible.wholePlanIds === null) parts.push(planTypes);
             else {
                 const ors: string[] = [];
                 if (visible.wholePlanIds.length > 0) {
@@ -129,7 +130,7 @@ export class ExternalApprovalListService {
                     ors.push('"r"."anchorLineId" IN (:...scopeAnchorIds)');
                     params.scopeAnchorIds = visible.anchorLineIds;
                 }
-                if (ors.length > 0) parts.push(`("r"."type" = 'plan' AND (${ors.join(' OR ')}))`);
+                if (ors.length > 0) parts.push(`(${planTypes} AND (${ors.join(' OR ')}))`);
             }
         }
         qb.andWhere(parts.length ? `(${parts.join(' OR ')})` : '1 = 0', params);

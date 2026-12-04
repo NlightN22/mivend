@@ -73,7 +73,7 @@ export default {
         approved: 'Approved',
         returned: 'Returned',
         rejected: 'Rejected',
-        cancelled: 'Withdrawn',
+        cancelled: 'Cancelled',
         superseded: 'Superseded',
     },
     metrics: {
@@ -92,6 +92,25 @@ export default {
         ASSIGNEE_WITHOUT_ERP_ID:
             'The territory assignee has no ERP user: the plan has no manager line.',
     },
+    cancellation: {
+        title: 'Plan cancellation',
+        action: 'Cancel plan',
+        confirm: 'Send for approval',
+        reason: 'Reason for cancelling the plan',
+        reasonRequired: 'Give a reason.',
+        note: 'The plan stays active until the cancellation is approved.',
+        pending: 'Cancellation {number} is waiting for approval. The plan stays active until then.',
+        approved: 'The plan was cancelled (request {number}). Create a new version to plan again.',
+        approvedAuto:
+            'The plan was cancelled, approved automatically (request {number}). Create a new version to plan again.',
+        rejected: 'Cancellation {number} was rejected. The plan stays active.',
+        returned: 'Cancellation {number} was returned without a decision. The plan stays active.',
+        reasonLabel: 'Reason: {text}',
+        commentLabel: 'Comment: {text}',
+        failed: 'Could not send the cancellation. Check the connection and try again.',
+        loadFailed: 'Could not load the cancellation state.',
+        retry: 'Retry',
+    },
     card: {
         breadcrumb: 'Sales plans',
         copyNumber: 'Copy plan number',
@@ -99,6 +118,7 @@ export default {
         withdraw: 'Withdraw draft',
         submit: 'Send for approval',
         revise: 'Revise',
+        createVersion: 'Create new version',
         reviseTitle: 'New revision of the plan',
         reviseConfirm: 'Create revision',
         justification: 'Reason for the revision',

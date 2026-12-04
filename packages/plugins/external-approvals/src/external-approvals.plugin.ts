@@ -1,6 +1,6 @@
 import { concatAST } from 'graphql';
 import { NotificationPlugin } from '@mivend/plugin-notification';
-import { LanguageCode, PluginCommonModule, VendurePlugin } from '@vendure/core';
+import { PluginCommonModule, VendurePlugin } from '@vendure/core';
 import type { RuntimeVendureConfig, Type } from '@vendure/core';
 import { AnalyticsPlugin } from '@mivend/plugin-analytics';
 import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
@@ -24,10 +24,11 @@ import { PrepaymentApprovalService } from './prepayment/prepayment-approval.serv
 import { ApprovalHealthResolver } from './health/approval-health.resolver';
 import { approvalHealthSchema } from './health/approval-health.schema';
 import { ApprovalHealthService } from './health/approval-health.service';
-import { DEFAULT_APPROVAL_STATE } from './approval-state';
+import { APPROVAL_ORDER_FIELDS } from './approval-order-fields';
 import { ExternalApprovalRequest } from './entities/external-approval-request.entity';
 import { ExternalApprovalResult } from './entities/external-approval-result.entity';
 import { ExternalPlanApprovalRequest } from './entities/external-plan-approval-request.entity';
+import { ExternalPlanCancelRequest, PLAN_CANCEL_PROVIDERS } from './plan-cancel/providers';
 import { ExternalTransferApprovalRequest } from './entities/external-transfer-approval-request.entity';
 import { TransferApprovalRequestService } from './transfer/transfer-approval-request.service';
 import { TransferCancelSenderService } from './transfer/transfer-cancel-sender.service';
@@ -108,14 +109,6 @@ import {
 import { EXTERNAL_APPROVALS_OPTIONS } from './types';
 import type { ExternalApprovalsOptions } from './types';
 
-declare module '@vendure/core' {
-    interface CustomOrderFields {
-        approvalState?: string;
-        approvalReason?: string | null;
-        approvalDetail?: string | null;
-    }
-}
-
 @VendurePlugin({
     imports: [
         PluginCommonModule,
@@ -135,6 +128,7 @@ declare module '@vendure/core' {
         ExternalApprovalRequest,
         ExternalApprovalResult,
         ExternalPlanApprovalRequest,
+        ExternalPlanCancelRequest,
         ExternalTransferApprovalRequest,
         ExternalGrantApprovalRequest,
         ExternalCreditTermApprovalRequest,
@@ -198,6 +192,7 @@ declare module '@vendure/core' {
         PlanApprovalRequestService,
         PlanRequestSenderService,
         PlanResultHandler,
+        ...PLAN_CANCEL_PROVIDERS,
         TransferApprovalRequestService,
         TransferRequestSenderService,
         TransferCancelSenderService,
@@ -253,37 +248,7 @@ declare module '@vendure/core' {
         ];
         config.customFields.Order = [
             ...(config.customFields.Order ?? []),
-            {
-                name: 'approvalState',
-                type: 'string' as const,
-                nullable: false,
-                defaultValue: DEFAULT_APPROVAL_STATE,
-                public: false,
-                readonly: true,
-                label: [{ languageCode: LanguageCode.en, value: 'Approval state' }],
-                description: [
-                    {
-                        languageCode: LanguageCode.en,
-                        value: 'NOT_REQUIRED | AWAITING_APPROVAL | NEEDS_MANAGER_DECISION | APPROVED — see docs/order-flow.md.',
-                    },
-                ],
-            },
-            {
-                name: 'approvalReason',
-                type: 'text' as const,
-                nullable: true,
-                public: false,
-                readonly: true,
-                label: [{ languageCode: LanguageCode.en, value: 'Approval reason' }],
-            },
-            {
-                name: 'approvalDetail',
-                type: 'text' as const,
-                nullable: true,
-                public: false,
-                readonly: true,
-                label: [{ languageCode: LanguageCode.en, value: 'Approval detail' }],
-            },
+            ...APPROVAL_ORDER_FIELDS,
         ];
         return config;
     },
