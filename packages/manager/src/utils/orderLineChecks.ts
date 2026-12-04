@@ -12,7 +12,6 @@ export interface OrgRow {
 export interface LineCheckView {
     needed: number;
     available: number | null;
-    stockShort: boolean;
     stockTitle: string | null;
     contractOk: boolean;
     allowed: number;
@@ -22,10 +21,11 @@ export interface LineCheckView {
 
 export const CONTRACT_CODE = 'erp.contract-with-storage-organization';
 export const STOCK_CODE = 'erp.organization-stock';
+export const WAREHOUSE_STOCK_CODE = 'order.warehouse-stock';
 const CONTRACT_UNRESOLVED_CODE = 'order.contract-unresolved';
 // Line findings of these checks are drawn in the Available and Price cells; every other finding is listed as text.
 export const BELOW_FLOOR_CODE = 'order.below-floor-price';
-const COLUMN_CODES = new Set([CONTRACT_CODE, STOCK_CODE, BELOW_FLOOR_CODE]);
+const COLUMN_CODES = new Set([CONTRACT_CODE, STOCK_CODE, WAREHOUSE_STOCK_CODE, BELOW_FLOOR_CODE]);
 
 export function isBelowFloor(findings: OrderCheckFinding[]): boolean {
     return findings.some(f => f.checkCode === BELOW_FLOOR_CODE);
@@ -70,7 +70,6 @@ export function lineCheckView(
     return {
         needed,
         available: stock ? (stock.facts.available ?? 0) : (warehouseAvailable ?? null),
-        stockShort: !!stock || (warehouseAvailable !== undefined && warehouseAvailable < quantity),
         stockTitle: stock ? findingTitle(stock.messageKey) : null,
         contractOk,
         allowed: contractOk ? needed : 0,

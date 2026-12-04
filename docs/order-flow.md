@@ -257,6 +257,10 @@ shortfall is a warning, and the order goes on to the ERP. An order that got no s
 `RESERVED`, with no rows, and is not reserved again later (`RESERVED` without rows is a finished attempt).
 Two concurrent reserves of one stock never over-reserve: the second gets only what is left.
 
+- **Warning:** the check `order.warehouse-stock` (default `warn`; stages checkout, pre-reserve, pre-send-to-erp,
+  on-edit) flags a line whose own reserve (active or taken over by the ERP) plus the best free branch location is
+  below the ordered quantity. No branch or branch warehouse gives no finding. Stored results are recomputed at
+  those stages, not on every stock change.
 - **Manager portal:** the order card shows `Reserve x / y` per line and the "Reserved x of y" warning from
   the rows and the order state (an unreserved line shows 0). This is not the `OrderLineShortfall` feature
   (staff trimmed demand).

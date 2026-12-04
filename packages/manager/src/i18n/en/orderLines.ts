@@ -60,7 +60,6 @@ export default {
         organizationsStock: 'Organizations (stock)',
     },
     problems: {
-        notEnoughStock: 'Not enough stock: {available} available, {needed} needed',
         reservedPartly: 'Reserved {reserved} of {needed}; stock for the rest is not held',
     },
     delete: {
@@ -98,6 +97,7 @@ export default {
         requireApproval: 'Needs approval',
     },
     checkTitles: {
+        warehouseStockShort: 'The warehouses cannot cover the ordered quantity',
         contractMissing: 'No contract with the organization that sells this line',
         stockShort: 'The organization that sells this line has less stock than needed',
         lineWithoutOrganization: 'This item has no seller organization',
@@ -112,6 +112,7 @@ export default {
         noFloor: 'The product has no known floor price',
     },
     checkDetail: {
+        warehouseStock: '{sku}: {available} available, {needed} needed',
         line: 'Line',
         multiplicity: '{sku}: {quantity} is not a multiple of {multiple}',
         credit: 'Order {amount}, available credit {credit}',

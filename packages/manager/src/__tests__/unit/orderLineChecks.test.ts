@@ -41,16 +41,10 @@ describe('order line check view', () => {
         expect(v).toMatchObject({
             needed: 2,
             available: 5,
-            stockShort: false,
             contractOk: true,
             allowed: 2,
             orgRows: [],
         });
-    });
-
-    it('flags short warehouse stock even without a finding', () => {
-        expect(lineCheckView(2, 1, []).stockShort).toBe(true);
-        expect(lineCheckView(2, undefined, []).stockShort).toBe(false);
     });
 
     it('shows allowed 0 and every organization with the selling one marked', () => {
@@ -79,7 +73,7 @@ describe('order line check view', () => {
                 },
             }),
         ]);
-        expect(v).toMatchObject({ needed: 4, available: 1, stockShort: true, contractOk: true });
+        expect(v).toMatchObject({ needed: 4, available: 1, contractOk: true });
         expect(v.orgRows.map(r => r.stock)).toEqual([1, 50]);
     });
 

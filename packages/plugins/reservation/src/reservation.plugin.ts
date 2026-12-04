@@ -27,6 +27,7 @@ import { OrderCheckStaleService } from './order-check-stale.service';
 import { OrderCheckSubjectLoader } from './order-check-subject-loader.service';
 import { OrderCheckSubjectRegistrar } from './order-check-subject.registrar';
 import { OrderExportDataRegistrar } from './order-export-data.registrar';
+import { OrderWarehouseStockRegistrar } from './order-warehouse-stock.registrar';
 import { orderCheckFlagProcess } from './order-check-flag.process';
 import { OrderChecksListener } from './order-checks.listener';
 import { OrderChecksResolver } from './order-checks.resolver';
@@ -131,6 +132,7 @@ import { RESERVATION_NOTIFICATION_TYPES } from './notification-types';
         OrderCheckSubjectLoader,
         OrderCheckSubjectRegistrar,
         OrderExportDataRegistrar,
+        OrderWarehouseStockRegistrar,
         OrderChecksService,
         OrderCheckStaleService,
         OrderChecksListener,

@@ -41,6 +41,7 @@ export interface OrderCheckFinding {
 const TITLE_KEYS: Record<string, string> = {
     'erp.contract-with-storage-organization.missing': 'contractMissing',
     'erp.organization-stock.short': 'stockShort',
+    'order.warehouse-stock.short': 'warehouseStockShort',
     'order.line-without-organization.missing': 'lineWithoutOrganization',
     'order.contract-unresolved.missing': 'contractUnresolved',
     'erp.export-data-missing.customer': 'customerExportMissing',
@@ -61,6 +62,13 @@ export function findingDetail(f: OrderCheckFinding): string | null {
             sku: facts.sku ?? tr('orderLines.checkDetail.line'),
             quantity: facts.quantity,
             multiple: facts.requiredMultiple,
+        });
+    }
+    if (f.messageKey === 'order.warehouse-stock.short') {
+        return tr('orderLines.checkDetail.warehouseStock', {
+            sku: facts.sku ?? tr('orderLines.checkDetail.line'),
+            available: facts.available,
+            needed: facts.needed,
         });
     }
     if (f.messageKey === 'credit.limit.exceeded') {

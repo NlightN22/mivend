@@ -1,4 +1,3 @@
-import type { OrderLineAvailability } from '../../api/orderLineEdit';
 import { describe, expect, it } from 'vitest';
 import type { OrderDetailLine } from '../../api/orderDetail';
 import type { OrderReservation } from '../../api/reservation';
@@ -47,18 +46,13 @@ function problemsOf(
     opts: {
         reservations?: OrderReservation[];
         l?: OrderDetailLine;
-        available?: number;
     } = {},
     consequences = new Map<string, FindingConsequence>(),
 ): LineProblems {
     const row = buildLineRows({
         lines: [opts.l ?? line()],
         findings,
-        availability: new Map(
-            opts.available === undefined
-                ? []
-                : [['l1', { available: opts.available } as OrderLineAvailability]],
-        ),
+        availability: new Map(),
         reservations: opts.reservations ?? [],
     })[0];
     return lineProblems(row, consequences);
@@ -107,7 +101,7 @@ describe('line problems', () => {
     });
 
     it('shows a warehouse shortage as a warning, since it blocks nothing', () => {
-        const p = problemsOf([], { available: 0 });
+        const p = problemsOf([finding('order.warehouse-stock', { severity: 'warning' })]);
         expect(p.cells.available?.tone).toBe('warning');
         expect(p.stripe).toBe('warning');
     });

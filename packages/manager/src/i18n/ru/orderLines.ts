@@ -63,7 +63,6 @@ const orderLines: typeof en = {
         organizationsStock: 'Организации (остаток)',
     },
     problems: {
-        notEnoughStock: 'Недостаточно остатка: доступно {available}, нужно {needed}',
         reservedPartly:
             'Зарезервировано {reserved} из {needed}; остаток под остальное не удерживается',
     },
@@ -102,6 +101,7 @@ const orderLines: typeof en = {
         requireApproval: 'Нужно согласование',
     },
     checkTitles: {
+        warehouseStockShort: 'На складах меньше, чем заказано',
         contractMissing: 'Нет договора с организацией, которая продаёт эту позицию',
         stockShort: 'У организации, которая продаёт эту позицию, остаток меньше нужного',
         lineWithoutOrganization: 'У этой позиции нет организации-продавца',
@@ -116,6 +116,7 @@ const orderLines: typeof en = {
         noFloor: 'Для товара не известна минимальная цена',
     },
     checkDetail: {
+        warehouseStock: '{sku}: доступно {available}, нужно {needed}',
         line: 'Позиция',
         multiplicity: '{sku}: {quantity} не кратно {multiple}',
         credit: 'Заказ {amount}, доступный кредит {credit}',

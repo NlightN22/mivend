@@ -2,7 +2,13 @@ import { tr } from './lazyLabels';
 import { toneOfConsequence, type ProblemTone } from './problemTone';
 import type { FindingConsequence } from './findingConsequence';
 import type { OrderCheckFinding } from './orderCheckMessages';
-import { BELOW_FLOOR_CODE, CONTRACT_CODE, STOCK_CODE, listedFindings } from './orderLineChecks';
+import {
+    BELOW_FLOOR_CODE,
+    CONTRACT_CODE,
+    STOCK_CODE,
+    WAREHOUSE_STOCK_CODE,
+    listedFindings,
+} from './orderLineChecks';
 import type { OrderLineRow } from './orderLineRows';
 import type { LineNotes, Note } from './orderPanelNotes';
 
@@ -59,24 +65,16 @@ export function lineProblems(
 ): LineProblems {
     const of = (codes: string[]): OrderCheckFinding[] =>
         row.findings.filter(f => codes.includes(f.checkCode));
-    const stockNote =
-        row.view.stockShort && !of([STOCK_CODE]).length
-            ? [
-                  {
-                      tone: toneOfConsequence('warn'),
-                      text: tr('orderLines.problems.notEnoughStock', {
-                          available: row.view.available ?? 0,
-                          needed: row.view.needed,
-                      }),
-                  },
-              ]
-            : [];
     const cells: LineProblems['cells'] = {};
     const entries: Array<[CellKey, CellProblem | null]> = [
         ['qty', cell(listedFindings(row.findings), consequences, [])],
         [
             'available',
-            cell(of([STOCK_CODE, CONTRACT_CODE]), consequences, [...stockNote, ...panel.available]),
+            cell(
+                of([STOCK_CODE, WAREHOUSE_STOCK_CODE, CONTRACT_CODE]),
+                consequences,
+                panel.available,
+            ),
         ],
         [
             'reserve',

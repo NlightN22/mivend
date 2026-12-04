@@ -67,6 +67,7 @@ export { planSplit } from './src/order-line-split';
 export { OrderLinesEditPortRegistry } from './src/order-line-edit.port';
 export type { OrderLinesEditPort } from './src/order-line-edit.port';
 export { OrderExportDataRegistrar } from './src/order-export-data.registrar';
+export { OrderWarehouseStockRegistrar } from './src/order-warehouse-stock.registrar';
 export { ReservationSettings } from './src/reservation-settings';
 export { OrderLineEditService } from './src/order-line-edit.service';
 export type { OrderLineEditKind } from './src/order-line-edit.events';

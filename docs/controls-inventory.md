@@ -1,5 +1,7 @@
 # Controls inventory (#241)
 
+What is still outside the policies: `docs/controls-outside-policies.md` (#463).
+
 Every control that exists in the code today, classified against `docs/checks-and-policies.md`.
 Order controls were migrated in #241 (state per row below); the manager controls are #242.
 Rule text of a concrete control stays in its domain doc; this file only classifies.
@@ -18,9 +20,10 @@ control, reason given).
 | 4 | No usable order contract (#205) | provider `order.contract-unresolved` (plugin-acquiring); `contractOrderGuard` only stamps | finding; checkout is not refused | `order.contract-unresolved`: same stages | as left | migrated |
 | 5 | ERP export data gaps: customer id, product id, warehouse id | provider `erp.export-data-missing` (plugin-reservation); `findErpExportGaps` stays as the reserve's transactional gate | finding; the reserve still refuses an unexportable order | `erp.export-data-missing`: same stages | as left | migrated (hard gate stays) |
 | 6 | Quantity multiplicity (#103, #219) | provider `order.multiplicity` (plugin-moq); the interceptor and the line editor read the `cart` policy; the reserve keeps its defense-in-depth check | cart: quantity refused when the policy blocks; findings otherwise | `order.multiplicity`: `cart` block, `pre-reserve` hold, `on-edit` warn; all off by default, a branch override turns it on | as left | migrated |
-| 7 | Warehouse stock at reserve | `reserveOrder` (`InsufficientStockError`); free stock also computed by `OrderLineAvailabilityService` (#233) and ATP | reserve fails, reservation state FAILED | the order page describes it (`erp.organization-stock` and the availability columns); the reserve gate stays | n/a | stays outside (hard transactional gate) |
+| 7 | Warehouse stock at reserve | `reserveOrder`; free stock also computed by `OrderLineAvailabilityService` (#233) and ATP | reserves what is free (#437), see row 7a | the order page describes it (`erp.organization-stock` and the availability columns); the reserve gate stays | n/a | stays outside (hard transactional gate) |
+| 7a | Warehouse stock shortage shown on the order (#463) | provider `order.warehouse-stock` (plugin-reservation) | `warn` | `order.warehouse-stock`: checkout, pre-reserve, pre-send-to-erp, on-edit | `warn` | provider |
 | 8 | Credit limit exceeded (#222); also the term control (any overdue debt, #449), same provider, same hold, one request kind | provider `credit.limit` (plugin-deferred-payment); the placement decision reads the `checkout` policy of the order's branch; the customer's explicit acknowledgement step is unchanged | `hold`: manager confirmation; `warn`/`info`: `erp-now` after the acknowledgement; disabled: no limit control | `credit.limit`: `checkout` hold, `on-edit` warn | as left | migrated |
-| 9 | Freight needs an active trading point | provider `delivery.freight-trading-point` (plugin-freight-shipping); the guard is gone | finding; checkout is not refused | same stages as row 3 | as left | migrated |
+| 9 | Freight needs an active trading point | provider `delivery.freight-trading-point` (plugin-freight-shipping); `freightPointGuard` (plugin-erp-order) still refuses | finding, and placement or payment is refused without a usable point | same stages as row 3 | as left | migrated |
 | 10 | Staff confirmation hold | `OrderChecksService.isHeld`, `OrderSendHoldService` | n/a, consumer of policies | part of the framework | n/a | provider (framework) |
 | 11 | ERP rejects a registered order (#204) | inbound ERP result handling | order marked rejected, shown on the order | later: finding `erp.registration-rejected` (display only) | `info` | stays outside for now (an inbound fact, not a pre-check) |
 | 17 | Removed in #437: the discount over the employee's limit is judged by the external `discount.above-limit` approval (hold before the ERP send), no local check; the `DiscountLimit` table, API and right are dropped | n/a | n/a | n/a | n/a |
