@@ -79,11 +79,14 @@ export class OrderSlicesClient {
                     slices: request.slices.map(slice => ({
                         sliceId: slice.sliceId,
                         customerIds: slice.customerIds,
+                        customerGroupIds: slice.customerGroupIds ?? [],
                         condition: {
                             productIds: slice.condition?.productIds ?? [],
                             manufacturerIds: slice.condition?.manufacturerIds ?? [],
                             manufacturerGroupIds: slice.condition?.manufacturerGroupIds ?? [],
                             productCategoryIds: slice.condition?.productCategoryIds ?? [],
+                            // An absent min, max or boolValue key stays unset on the wire.
+                            propertyFilters: slice.condition?.propertyFilters ?? [],
                         },
                         negateCondition: slice.negateCondition ?? false,
                         ...(slice.validFrom ? { validFrom: toTimestamp(slice.validFrom) } : {}),

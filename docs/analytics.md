@@ -29,7 +29,7 @@ partial view must say so (visible against total), as the manager card does.
 ## Orders report (#389)
 
 The first report, `orders`, reads order amounts from the analytics service over gRPC
-(`analytics.v1.OrderMetricsService/GetOrderTurnover`, contract v0.12.1, additive over v0.2.0; `order_metrics.proto` is unchanged since v0.10.1). The data is order turnover taken from the
+(`analytics.v1.OrderMetricsService/GetOrderTurnover`, contract v0.13.1, additive over v0.2.0; `order_metrics.proto` is unchanged since v0.10.1 apart from comments). The data is order turnover taken from the
 integration service: the sum of order amounts, not sales documents; cancelled and deleted orders are not counted.
 
 - **One report, many places.** The table is one shared component with filters and a dimension (customer, order
@@ -97,7 +97,7 @@ integration service: the sum of order amounts, not sales documents; cancelled an
 - **Failure.** The report returns a state (`OK`, `NOT_CONFIGURED`, `TOO_LARGE`, `UNAVAILABLE`), never partial rows.
   A bad request is a user input error. The key never appears in logs or messages.
 
-## Slices by product range (contract v0.12.1)
+## Slices by product range (contract v0.13.1)
 
 `analytics.v1.OrderSliceMetricsService/GetOrderTurnoverBySlices` returns order-line turnover per slice: customers (by id or
 counterparty group) x a product condition (products, manufacturers, manufacturer groups, categories; OR inside a list, AND
@@ -120,12 +120,16 @@ the order client).
   call budget (`newSliceCallBudget`, 25 calls) to every query of a read; a query that would pass the budget answers `TOO_LARGE`.
 - **Retry.** `ABORTED` (orders changed while a complement was calculated) is retried up to three attempts in all.
 - **States.** Same as the order report: `OK`, `NOT_CONFIGURED`, `TOO_LARGE`, `UNAVAILABLE`; `INVALID_ARGUMENT` is a user input error.
-- **Property conditions** (`property_filters`) are in the contract since v0.13.0, but the consumer copy here is older and
-  mivend does not send them: ranges built from properties reach the service as the effective product ids of the territory
-  range. `GetGrossProfit` has no property or product id filters, `GetOrderTurnover` has no property filters. A slice takes
+- **Groups.** Category and customer group ids are expanded with their subtree by the service, as in the order report.
+  `resolveGroups` translates our own ids to ERP ids with the report's caps (1000 per list); a requested filter that
+  resolves to no group is reported as `empty` and must never be sent as an unrestricted condition. Customer groups always
+  go beside customer ids (AND).
+- **Property conditions** (`property_filters`, v0.13.0, limits v0.13.1) are in the client; value ids count toward the id
+  limits. No consumer sends them: territory ranges built from property rules reach the service as effective product ids.
+  `GetGrossProfit` has no property or product id filters, `GetOrderTurnover` has no property filters. A slice takes
   one condition or its complement. Planned use: `docs/product-selection.md` (#460).
 
-The first consumer is the territory plan fact by product range (`docs/sales-planning.md`); the reviewed contract pin in `infrastructure/service-contracts.json` is v0.13.1, the proto copy is v0.12.1. No report page uses it yet.
+The first consumer is the territory plan fact by product range (`docs/sales-planning.md`); the contract pin in `infrastructure/service-contracts.json` is v0.13.1. No report page uses it yet.
 
 ## Sales report (#397)
 

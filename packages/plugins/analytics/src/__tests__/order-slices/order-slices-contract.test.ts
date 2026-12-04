@@ -13,7 +13,7 @@ const fieldIds = (message: string): Record<string, number> => {
     return Object.fromEntries(Object.values(type.fields).map(f => [f.name, f.id]));
 };
 
-describe('analytics contract v0.12.1 consumer copy of order_slices', () => {
+describe('analytics contract v0.13.1 consumer copy of order_slices', () => {
     it('carries the slice request and row fields', () => {
         expect(fieldIds('GetOrderTurnoverBySlicesRequest')).toEqual({
             from: 1,
@@ -37,6 +37,15 @@ describe('analytics contract v0.12.1 consumer copy of order_slices', () => {
             manufacturerIds: 2,
             manufacturerGroupIds: 3,
             productCategoryIds: 4,
+            propertyFilters: 5,
+        });
+        expect(fieldIds('PropertyFilter')).toEqual({
+            propertyId: 1,
+            valueIds: 2,
+            contains: 3,
+            min: 4,
+            max: 5,
+            boolValue: 6,
         });
         expect(fieldIds('SliceTurnoverRow')).toEqual({
             sliceId: 1,

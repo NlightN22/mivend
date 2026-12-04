@@ -19,16 +19,22 @@ const conditionLists = (c: Partial<SliceCondition> | undefined): string[][] => [
     c?.manufacturerIds ?? [],
     c?.manufacturerGroupIds ?? [],
     c?.productCategoryIds ?? [],
+    ...(c?.propertyFilters ?? []).map(filter => filter.valueIds ?? []),
+];
+
+const idLists = (slice: TurnoverSlice): string[][] => [
+    slice.customerGroupIds ?? [],
+    ...conditionLists(slice.condition),
 ];
 
 const idCount = (slice: TurnoverSlice): number =>
-    slice.customerIds.length + conditionLists(slice.condition).reduce((t, l) => t + l.length, 0);
+    slice.customerIds.length + idLists(slice).reduce((t, l) => t + l.length, 0);
 
 // A slice with more customers than one list takes becomes several: customers are disjoint, so the rows add up exactly.
 export function expandSlices(slices: readonly TurnoverSlice[]): WireSlice[] {
     const wire: WireSlice[] = [];
     for (const slice of slices) {
-        if (conditionLists(slice.condition).some(list => list.length > MAX_IDS_PER_LIST)) {
+        if (idLists(slice).some(list => list.length > MAX_IDS_PER_LIST)) {
             throw new QueryTooLargeError(MAX_IDS_PER_LIST);
         }
         for (let i = 0; i < slice.customerIds.length; i += MAX_IDS_PER_LIST) {

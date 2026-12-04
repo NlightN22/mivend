@@ -3,6 +3,8 @@ import { Logger, RequestContext, UserInputError } from '@vendure/core';
 import { QueryTooLargeError } from 'shared';
 
 import { loggerCtx } from '../types';
+import { resolveGroupFilters } from '../order-analytics/order-analytics-group-filters';
+import { OrderAnalyticsGroupsService } from '../order-analytics/order-analytics-groups.service';
 import { OrderAnalyticsScopeService } from '../order-analytics/order-analytics-scope.service';
 import { OrderMetricsError } from '../order-analytics/order-metrics.types';
 import type { OrderGranularity } from '../order-analytics/order-metrics.types';
@@ -19,6 +21,12 @@ import type {
     TurnoverSlice,
 } from './order-slices.types';
 
+export interface SliceGroupFilter {
+    kind: 'PRODUCT_CATEGORY' | 'CUSTOMER_GROUP';
+    // Our own entity ids, as a slice set stores them.
+    ids: string[];
+}
+
 export type OrderSliceAnalyticsState = 'OK' | 'NOT_CONFIGURED' | 'TOO_LARGE' | 'UNAVAILABLE';
 
 export interface OrderSliceAnalyticsInput {
@@ -33,6 +41,11 @@ export interface OrderSliceAnalyticsInput {
     scope?: SliceScope;
     budget?: SliceCallBudget;
 }
+
+// The ERP ids of picked groups; `empty` when a requested filter resolved to no group, which must never mean "no filter".
+export type SliceGroups =
+    | { state: 'OK'; productCategoryIds: string[]; customerGroupIds: string[]; empty: boolean }
+    | { state: 'TOO_LARGE' };
 
 export interface OrderSliceAnalyticsResult {
     state: OrderSliceAnalyticsState;
@@ -54,7 +67,28 @@ export class OrderSliceAnalyticsService {
         private readonly client: OrderSlicesClient,
         private readonly scope: OrderAnalyticsScopeService,
         private readonly currencies: SalesCurrencyResolverService,
+        private readonly groups: OrderAnalyticsGroupsService,
     ) {}
+
+    // The same translation and caps as the order report; the service expands the subtrees.
+    async resolveGroups(ctx: RequestContext, filters: SliceGroupFilter[]): Promise<SliceGroups> {
+        try {
+            const resolved = await resolveGroupFilters(ctx, this.groups, filters, [
+                'PRODUCT_CATEGORY',
+                'CUSTOMER_GROUP',
+            ]);
+            const { productCategoryIds, customerGroupIds } = resolved;
+            const empty = filters.some(
+                ({ kind }) =>
+                    (kind === 'PRODUCT_CATEGORY' ? productCategoryIds : customerGroupIds).length ===
+                    0,
+            );
+            return { state: 'OK', productCategoryIds, customerGroupIds, empty };
+        } catch (error) {
+            if (error instanceof QueryTooLargeError) return { state: 'TOO_LARGE' };
+            throw error;
+        }
+    }
 
     async visibleScope(ctx: RequestContext): Promise<SliceScope> {
         const visible = await this.scope.visibleCustomerErpIds(ctx);

@@ -5,11 +5,24 @@ export interface SliceCondition {
     manufacturerIds: string[];
     manufacturerGroupIds: string[];
     productCategoryIds: string[];
+    propertyFilters: SlicePropertyFilter[];
+}
+
+// Exactly one condition kind per entry (valueIds, contains, min/max or boolValue); the service rejects anything else.
+export interface SlicePropertyFilter {
+    propertyId: string;
+    valueIds?: string[];
+    contains?: string;
+    min?: number;
+    max?: number;
+    boolValue?: boolean;
 }
 
 export interface TurnoverSlice {
     sliceId: string;
     customerIds: string[];
+    // Narrows customerIds (AND, subtree); never offered alone, so the viewer scope always applies.
+    customerGroupIds?: string[];
     condition?: Partial<SliceCondition>;
     negateCondition?: boolean;
     validFrom?: Date | null;

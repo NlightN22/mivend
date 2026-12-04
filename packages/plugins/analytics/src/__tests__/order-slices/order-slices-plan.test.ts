@@ -39,4 +39,27 @@ describe('slice plan', () => {
         const many = expandSlices(Array.from({ length: 80 * 25 + 1 }, (_, i) => slice(`s${i}`)));
         expect(() => packCalls(many)).toThrow(QueryTooLargeError);
     });
+
+    it('counts customer groups and property value ids against the list and call limits', () => {
+        const heavy = (sliceId: string): TurnoverSlice => ({
+            sliceId,
+            customerIds: ['c'],
+            customerGroupIds: ids(4000, 'g'),
+            condition: { propertyFilters: [{ propertyId: 'x', valueIds: ids(5000, 'v') }] },
+        });
+        const calls = packCalls(expandSlices(Array.from({ length: 6 }, (_, i) => heavy(`s${i}`))));
+        expect(calls.map(c => c.length)).toEqual([5, 1]);
+        const over = ids(10_001, 'v');
+        expect(() => expandSlices([{ ...slice('s'), customerGroupIds: over }])).toThrow(
+            QueryTooLargeError,
+        );
+        expect(() =>
+            expandSlices([
+                {
+                    ...slice('s'),
+                    condition: { propertyFilters: [{ propertyId: 'x', valueIds: over }] },
+                },
+            ]),
+        ).toThrow(QueryTooLargeError);
+    });
 });

@@ -3,6 +3,7 @@ import * as protoLoader from '@grpc/proto-loader';
 import * as protobuf from 'protobufjs';
 
 import { ORDER_METRICS_PROTO, TIMESTAMP_PROTO } from '../order-analytics/order-metrics.proto';
+import { ORDER_SLICES_PROTO } from '../order-slices/order-slices.proto';
 import { SALES_METRICS_PROTO } from '../sales-analytics/sales-metrics.proto';
 
 export interface EchoOrderMetricsServer {
@@ -10,12 +11,13 @@ export interface EchoOrderMetricsServer {
     stop: () => Promise<void>;
 }
 
-// Test double of the analytics service: one row whose dimension id is the JSON of what the server asked for (orders and sales).
+// Test double of the analytics service: one row whose dimension id is the JSON of what the server asked for (orders, sales; slices: one row per slice, the asked slice in `currency`).
 export async function startEchoOrderMetricsServer(key: string): Promise<EchoOrderMetricsServer> {
     const root = new protobuf.Root();
     protobuf.parse(TIMESTAMP_PROTO, root);
     protobuf.parse(ORDER_METRICS_PROTO, root);
     protobuf.parse(SALES_METRICS_PROTO, root);
+    protobuf.parse(ORDER_SLICES_PROTO, root);
     const loaded = grpc.loadPackageDefinition(
         protoLoader.fromJSON(root.toJSON(), { longs: String, enums: String, defaults: true }),
     ) as unknown as {
@@ -23,6 +25,7 @@ export async function startEchoOrderMetricsServer(key: string): Promise<EchoOrde
             v1: {
                 OrderMetricsService: grpc.ServiceClientConstructor;
                 SalesMetricsService: grpc.ServiceClientConstructor;
+                OrderSliceMetricsService: grpc.ServiceClientConstructor;
             };
         };
     };
@@ -103,6 +106,26 @@ export async function startEchoOrderMetricsServer(key: string): Promise<EchoOrde
                 ],
                 correctionsWithoutEffect: '0',
                 unresolvedCurrencies: [],
+            });
+        },
+    });
+    server.addService(loaded.analytics.v1.OrderSliceMetricsService.service, {
+        GetOrderTurnoverBySlices: (
+            call: grpc.ServerUnaryCall<{ slices: Array<{ sliceId: string }> }, unknown>,
+            cb: grpc.sendUnaryData<object>,
+        ) => {
+            if (call.metadata.get('authorization')[0] !== `Bearer ${key}`) {
+                cb({ code: grpc.status.UNAUTHENTICATED, name: 'Unauthenticated', message: '' });
+                return;
+            }
+            cb(null, {
+                rows: call.request.slices.map(slice => ({
+                    sliceId: slice.sliceId,
+                    currency: JSON.stringify(slice),
+                    productQuantity: '0.000',
+                    productAmount: '0.00',
+                    linesWithoutAmount: '0',
+                })),
             });
         },
     });

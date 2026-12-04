@@ -12,10 +12,13 @@ export { OrderSliceAnalyticsService } from './src/order-slices/order-slice-analy
 export type {
     OrderSliceAnalyticsInput,
     OrderSliceAnalyticsResult,
+    SliceGroupFilter,
+    SliceGroups,
 } from './src/order-slices/order-slice-analytics.service';
 export { newSliceCallBudget } from './src/order-slices/order-slices.types';
 export type {
     SliceCallBudget,
+    SlicePropertyFilter,
     SliceScope,
     SliceTurnoverRow,
     TurnoverSlice,

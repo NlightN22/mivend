@@ -10,10 +10,12 @@ import type { SliceTurnoverRow } from '../../order-slices/order-slices.types';
 const ctx = {} as RequestContext;
 const getOrderTurnoverBySlices = vi.fn();
 const visibleCustomerErpIds = vi.fn();
+const erpIds = vi.fn();
 const service = new OrderSliceAnalyticsService(
     { getOrderTurnoverBySlices } as never,
     { visibleCustomerErpIds } as never,
     { resolver: async () => (v: string) => v } as never,
+    { erpIds } as never,
 );
 
 const row = (sliceId: string, amount: string): SliceTurnoverRow => ({
@@ -154,5 +156,51 @@ describe('OrderSliceAnalyticsService', () => {
             await service.query(ctx, { ...input([{ sliceId: 'a', customerIds: ['c1'] }]), scope });
         }
         expect(visibleCustomerErpIds).toHaveBeenCalledTimes(1);
+    });
+});
+
+describe('OrderSliceAnalyticsService groups', () => {
+    it('keeps the viewer cut on a slice with customer groups', async () => {
+        visibleCustomerErpIds.mockResolvedValue(['c1']);
+        getOrderTurnoverBySlices.mockResolvedValue([]);
+        await service.query(ctx, {
+            ...input([]),
+            slices: [
+                { sliceId: 'a', customerIds: ['c1', 'c2'], customerGroupIds: ['g'] },
+                { sliceId: 'b', customerIds: ['c2'], customerGroupIds: ['g'] },
+            ],
+        });
+        const sent = getOrderTurnoverBySlices.mock.calls[0][0].slices;
+        expect(sent).toHaveLength(1);
+        expect(sent[0]).toMatchObject({ customerIds: ['c1'], customerGroupIds: ['g'] });
+    });
+
+    const filters = [
+        { kind: 'PRODUCT_CATEGORY' as const, ids: ['1'] },
+        { kind: 'CUSTOMER_GROUP' as const, ids: ['2'] },
+    ];
+
+    it('translates the group ids and marks a filter that resolves to nothing as empty', async () => {
+        erpIds.mockImplementation(async (_c: unknown, kind: string) => [`erp-${kind}`]);
+        expect(await service.resolveGroups(ctx, filters)).toEqual({
+            state: 'OK',
+            productCategoryIds: ['erp-PRODUCT_CATEGORY'],
+            customerGroupIds: ['erp-CUSTOMER_GROUP'],
+            empty: false,
+        });
+        erpIds.mockImplementation(async (_c: unknown, kind: string) =>
+            kind === 'CUSTOMER_GROUP' ? [] : ['x'],
+        );
+        expect(await service.resolveGroups(ctx, filters)).toMatchObject({ empty: true });
+        expect(
+            await service.resolveGroups(ctx, [{ kind: 'CUSTOMER_GROUP', ids: [] }]),
+        ).toMatchObject({ empty: true });
+    });
+
+    it('answers too large over the cap of the order report', async () => {
+        const many = Array.from({ length: 1001 }, (_, i) => String(i));
+        expect(await service.resolveGroups(ctx, [{ kind: 'CUSTOMER_GROUP', ids: many }])).toEqual({
+            state: 'TOO_LARGE',
+        });
     });
 });

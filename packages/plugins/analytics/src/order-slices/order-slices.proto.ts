@@ -1,4 +1,4 @@
-// The consumer's copy of analytics.v1 order_slices.proto (contract v0.12.1, go_package option dropped).
+// The consumer's copy of analytics.v1 order_slices.proto (contract v0.13.1, go_package option dropped, the ERP product name removed from comments).
 // Keep it identical to the contract; update it together with the version note in docs/analytics.md.
 export const ORDER_SLICES_PROTO = `
 syntax = "proto3";
@@ -43,6 +43,37 @@ message ProductCondition {
   repeated string manufacturer_ids = 2;
   repeated string manufacturer_group_ids = 3;
   repeated string product_category_ids = 4;
+  // Product property conditions: entries with the same property_id are ORed
+  // (whatever their kinds), entries of different properties are ANDed, and the
+  // result is ANDed with the other lists. At most 50 entries (INVALID_ARGUMENT
+  // above); each value_ids list has at most 10000 ids and the value ids count
+  // toward the 50000 ids of the request (RESOURCE_EXHAUSTED). A product
+  // matches an entry when one of its values of that property satisfies it (see
+  // PropertyFilter). Unknown property or value ids match nothing. Properties of a
+  // product are loaded from the platform stream; until the history is loaded the
+  // result misses products whose set has not arrived.
+  repeated PropertyFilter property_filters = 5;
+}
+
+// One condition on one property of a product, the key is the ERP property id.
+// Exactly one condition kind per entry, otherwise INVALID_ARGUMENT:
+//  - value_ids: reference values, a match on any of them (OR);
+//  - contains: a text value contains the string, case-insensitive (Unicode
+//    letters), 1 to 200 characters (runes);
+//  - min and/or max: a number value inside the inclusive range, at least one bound,
+//    finite, min <= max;
+//  - bool_value: a boolean value equals it (set explicitly, false included).
+// A kind matches only values of its own kind. Only text values up to 100
+// characters are stored; contains never matches a longer one. New condition kinds are added later as new
+// fields of this message.
+message PropertyFilter {
+  // The id of the property (ERP property id); required.
+  string property_id = 1;
+  repeated string value_ids = 2;
+  string contains = 3;
+  optional double min = 4;
+  optional double max = 5;
+  optional bool bool_value = 6;
 }
 
 message TurnoverSlice {
