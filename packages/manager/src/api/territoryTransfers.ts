@@ -61,7 +61,6 @@ export interface TransferDraft {
     toTerritoryId: string;
     counterpartyIds: string[];
     reason: string;
-    effectiveDate: string;
 }
 
 // Create then submit; a failed submit leaves a draft the author can cancel from the list.

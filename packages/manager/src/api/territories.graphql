@@ -82,22 +82,14 @@ mutation CreateTerritory($input: CreateTerritoryInput!) {
     }
 }
 
-mutation AddTerritoryMembers($territoryId: ID!, $counterpartyIds: [ID!]!, $validFrom: String) {
-    addTerritoryMembers(
-        territoryId: $territoryId
-        counterpartyIds: $counterpartyIds
-        validFrom: $validFrom
-    ) {
+mutation AddTerritoryMembers($territoryId: ID!, $counterpartyIds: [ID!]!) {
+    addTerritoryMembers(territoryId: $territoryId, counterpartyIds: $counterpartyIds) {
         id
     }
 }
 
-mutation SetTerritoryAssignee($territoryId: ID!, $administratorId: ID!, $validFrom: String) {
-    setTerritoryAssignee(
-        territoryId: $territoryId
-        administratorId: $administratorId
-        validFrom: $validFrom
-    ) {
+mutation SetTerritoryAssignee($territoryId: ID!, $administratorId: ID!) {
+    setTerritoryAssignee(territoryId: $territoryId, administratorId: $administratorId) {
         id
     }
 }
@@ -107,15 +99,9 @@ query TerritoryFillPreview(
     $criteria: TerritoryFillCriteriaInput
     $take: Int
     $skip: Int
-    $validFrom: String
 ) {
-    previewTerritoryFill(
-        territoryId: $territoryId
-        criteria: $criteria
-        take: $take
-        skip: $skip
-        validFrom: $validFrom
-    ) {
+    previewTerritoryFill(territoryId: $territoryId, criteria: $criteria, take: $take, skip: $skip) {
+        effectiveDate
         totalMatching
         addableCount
         fillCeiling
@@ -133,13 +119,11 @@ mutation FillTerritoryFromFilters(
     $territoryId: ID!
     $criteria: TerritoryFillCriteriaInput
     $expectedCount: Int!
-    $validFrom: String
 ) {
     fillTerritoryFromFilters(
         territoryId: $territoryId
         criteria: $criteria
         expectedCount: $expectedCount
-        validFrom: $validFrom
     )
 }
 
@@ -179,4 +163,8 @@ query TerritoryHeadCandidates {
         id
         name
     }
+}
+
+query TerritoryNextEffectiveDate($territoryId: ID!, $counterpartyIds: [ID!]) {
+    territoryNextEffectiveDate(territoryId: $territoryId, counterpartyIds: $counterpartyIds)
 }

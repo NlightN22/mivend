@@ -99,22 +99,26 @@ export default {
         showClosed: 'Show closed',
         add: 'Add customers',
         transfer: 'Transfer to another territory',
+        scheduled: '{date} (scheduled)',
         columns: { name: 'Customer', erpId: 'ERP id', validFrom: 'From', validTo: 'Until' },
+    },
+    effective: {
+        membersToday: 'The customers join from today.',
+        assigneeToday: 'The new assignee counts from today; earlier days do not change.',
+        starts: 'The customers join from {date}.',
+        nextPeriod:
+            'The change takes effect on {date}, the start of the next plan period. Nothing changes before it.',
     },
     transfer: {
         title: 'Transfer customers',
         hint: 'Customers selected: {n}. They move to the chosen territory of the same channel.',
         targetPlaceholder: 'Choose a territory',
         target: 'Target territory',
-        effectiveDate: 'Effective date',
         reason: 'Reason',
-        needsApproval:
-            'The target territory has another head, {head}: the transfer goes for approval and the customers move only when it is approved.',
-        immediate:
-            'One head leads both territories: the customers move at once, no approval is needed.',
+        approval:
+            'The request goes to the approvals service: the head of the target territory, {head}, decides, or it is approved automatically.',
         confirm: 'Send for approval',
-        confirmNow: 'Transfer',
-        failed: 'The transfer could not be requested. Check the customers, the date and that you and the target head have ERP users.',
+        failed: 'The transfer could not be requested. Check the customers and that you and the target head have ERP users.',
     },
     transfers: {
         empty: 'No transfers yet',
@@ -189,7 +193,6 @@ export default {
         searchPlaceholder: 'Name or tax number',
         noResults: 'Nothing found',
         picked: 'Chosen: {n}',
-        validFrom: 'Member from (empty: today)',
         submit: 'Add',
         failed: 'The customers could not be added. One may already be in a territory of this channel.',
     },
@@ -203,7 +206,6 @@ export default {
         columns: { name: 'Manager', validFrom: 'From', validTo: 'Until' },
         administrator: 'Manager',
         adminRequired: 'Choose a manager',
-        validFrom: 'Assigned from (empty: today)',
         saveFailed: 'The assignee could not be changed.',
         save: 'Save',
     },
@@ -216,7 +218,6 @@ export default {
         departmentRequired: 'Choose a department',
         channelRequired: 'Choose a channel',
         channelPlaceholder: 'Choose a channel',
-        validFrom: 'Assigned from (empty: today)',
         submitFailed: 'The territory could not be created.',
         submit: 'Create',
     },

@@ -1,7 +1,6 @@
 import { onMounted, ref, type Ref } from 'vue';
 import {
     fetchTerritoryAssignees,
-    isIsoDay,
     setTerritoryAssignee,
     type TerritoryAssigneeItem,
 } from '../api/territories';
@@ -13,9 +12,7 @@ export interface TerritoryAssigneesState {
     failed: Ref<boolean>;
     changeOpen: Ref<boolean>;
     administratorId: Ref<string>;
-    validFrom: Ref<string>;
     adminMissing: Ref<boolean>;
-    dateInvalid: Ref<boolean>;
     saving: Ref<boolean>;
     saveError: Ref<string>;
     reload: () => Promise<void>;
@@ -31,9 +28,7 @@ export function useTerritoryAssignees(
     const failed = ref(false);
     const changeOpen = ref(false);
     const administratorId = ref('');
-    const validFrom = ref('');
     const adminMissing = ref(false);
-    const dateInvalid = ref(false);
     const saving = ref(false);
     const saveError = ref('');
 
@@ -54,18 +49,12 @@ export function useTerritoryAssignees(
     async function submit(): Promise<void> {
         saveError.value = '';
         adminMissing.value = administratorId.value === '';
-        dateInvalid.value = validFrom.value !== '' && !isIsoDay(validFrom.value);
-        if (adminMissing.value || dateInvalid.value) return;
+        if (adminMissing.value) return;
         saving.value = true;
         try {
-            await setTerritoryAssignee(
-                territoryId.value,
-                administratorId.value,
-                validFrom.value || undefined,
-            );
+            await setTerritoryAssignee(territoryId.value, administratorId.value);
             changeOpen.value = false;
             administratorId.value = '';
-            validFrom.value = '';
             await reload();
             onChanged();
         } catch (e) {
@@ -82,9 +71,7 @@ export function useTerritoryAssignees(
         failed,
         changeOpen,
         administratorId,
-        validFrom,
         adminMissing,
-        dateInvalid,
         saving,
         saveError,
         reload,

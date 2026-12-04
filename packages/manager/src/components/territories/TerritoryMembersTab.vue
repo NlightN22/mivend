@@ -40,14 +40,19 @@ const { state: tableState } = useDataTableState<{ [key: string]: unknown }>(
     { columns, allowedFilterKeys: [], externallyOwned: { pageSize: true, filterKeys: ['search'] } },
 );
 
+const today = new Date().toLocaleDateString('en-CA');
 const rows = computed(() =>
     state.items.value.map(m => ({
         id: m.counterpartyId,
         name: m.counterpartyName,
         erpId: m.counterpartyErpId,
-        validFrom: formatDate(m.validFrom),
+        validFrom:
+            m.validFrom > today
+                ? t('territories.members.scheduled', { date: formatDate(m.validFrom) })
+                : formatDate(m.validFrom),
         validTo: m.validTo ? formatDate(m.validTo) : '—',
-        open: m.validTo === null,
+        // Only a running membership with no scheduled end can be moved.
+        open: m.validTo === null && m.validFrom <= today,
     })),
 );
 type Row = (typeof rows.value)[number];
@@ -130,6 +135,7 @@ watch(
     <TerritoryAddMembersDialog
         v-if="adding"
         :territory-id="territoryId"
+        :territory-type="territoryType"
         @close="adding = false"
         @added="
             adding = false;

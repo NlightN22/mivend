@@ -35,7 +35,7 @@ onMounted(async () => {
 });
 
 async function startEdit(): Promise<void> {
-    editor.startEdit();
+    await editor.startEdit();
     await labels.resolve(editor.drafts.value);
 }
 </script>
@@ -62,8 +62,14 @@ async function startEdit(): Promise<void> {
             />
         </ul>
         <p v-else class="range-tab__hint">{{ t(`territoryProduct.range.noRules.${kind}`) }}</p>
+        <MvNotice v-if="editor.saveError.value" variant="warning">{{
+            editor.saveError.value
+        }}</MvNotice>
     </div>
     <form v-else class="range-tab" novalidate @submit.prevent="editor.save">
+        <MvNotice v-if="editor.dateFixed.value" variant="info">{{
+            t('territories.effective.nextPeriod', { date: formatDate(editor.validFrom.value) })
+        }}</MvNotice>
         <TerritoryRangeResult
             :preview="editor.preview.value"
             :pending="editor.previewPending.value"
@@ -123,6 +129,7 @@ async function startEdit(): Promise<void> {
         </p>
         <TerritoryRangeActionBar
             v-model:valid-from="editor.validFrom.value"
+            :date-fixed="editor.dateFixed.value"
             :date-invalid="editor.dateInvalid.value"
             :saving="editor.saving.value"
             :can-save="editor.gate.value.allowed"

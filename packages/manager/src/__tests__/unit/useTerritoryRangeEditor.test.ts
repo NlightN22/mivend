@@ -10,6 +10,11 @@ vi.mock('../../api/territoryProduct', () => ({
     setTerritoryRules: (...args: unknown[]) => setTerritoryRules(...args),
 }));
 
+vi.mock('../../api/territories', async original => ({
+    ...(await original<typeof import('../../api/territories')>()),
+    fetchNextEffectiveDate: async () => '2027-01-01',
+}));
+
 import { useTerritoryRangeEditor } from '../../composables/useTerritoryRangeEditor';
 
 const ok = (over: Partial<TerritoryRulesPreview> = {}): TerritoryRulesPreview => ({
@@ -38,7 +43,7 @@ describe('useTerritoryRangeEditor', () => {
     it('previews a pause after the change and keeps Save off until it is clean', async () => {
         previewTerritoryRules.mockResolvedValue(ok());
         const editor = useTerritoryRangeEditor(ref({ kind: 'territory' as const, id: '5' }));
-        editor.startEdit();
+        await editor.startEdit();
         editor.addRule(false);
         editor.drafts.value = [{ ...editor.drafts.value[0], manufacturerIds: ['7'] }];
         await vi.advanceTimersByTimeAsync(0);
@@ -55,7 +60,7 @@ describe('useTerritoryRangeEditor', () => {
             .mockReturnValueOnce(new Promise(r => (resolveFirst = r)))
             .mockResolvedValueOnce(ok({ effectiveProducts: 2 }));
         const editor = useTerritoryRangeEditor(ref({ kind: 'territory' as const, id: '5' }));
-        editor.startEdit();
+        await editor.startEdit();
         editor.addRule(false);
         editor.drafts.value = [{ ...editor.drafts.value[0], manufacturerIds: ['7'] }];
         await flush();
@@ -70,7 +75,7 @@ describe('useTerritoryRangeEditor', () => {
     it('does not save over a limit and shows the server message when the save fails', async () => {
         previewTerritoryRules.mockResolvedValue(ok({ overPairsLimit: true }));
         const editor = useTerritoryRangeEditor(ref({ kind: 'territory' as const, id: '5' }));
-        editor.startEdit();
+        await editor.startEdit();
         editor.addRule(false);
         editor.drafts.value = [{ ...editor.drafts.value[0], manufacturerIds: ['7'] }];
         await flush();
@@ -89,7 +94,7 @@ describe('useTerritoryRangeEditor', () => {
     it('does not recount when a rule is only collapsed or opens an empty condition', async () => {
         previewTerritoryRules.mockResolvedValue(ok());
         const editor = useTerritoryRangeEditor(ref({ kind: 'territory' as const, id: '5' }));
-        editor.startEdit();
+        await editor.startEdit();
         editor.addRule(false);
         editor.update({ ...editor.drafts.value[0], manufacturerIds: ['7'] });
         await flush();

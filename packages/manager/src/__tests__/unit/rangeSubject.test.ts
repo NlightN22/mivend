@@ -16,6 +16,7 @@ const { territory, control } = vi.hoisted(() => ({
 }));
 vi.mock('../../api/territoryProduct', () => territory);
 vi.mock('../../api/territoryProductControl', () => control);
+vi.mock('../../api/territories', () => ({ fetchNextEffectiveDate: async () => '2027-01-01' }));
 
 import { rangeApi } from '../../api/rangeSubject';
 
@@ -33,14 +34,17 @@ describe('rangeApi', () => {
         await api.set([], '');
         await api.products([], '', page);
         expect(territory.fetchTerritoryRules).toHaveBeenCalledWith('5');
-        expect(territory.previewTerritoryRules).toHaveBeenCalledWith('5', [], '2026-01-01');
-        expect(territory.setTerritoryRules).toHaveBeenCalledWith('5', [], '');
-        expect(territory.fetchDraftProducts).toHaveBeenCalledWith('5', [], '', page);
+        // The server dates a territory change: no day is sent.
+        expect(territory.previewTerritoryRules).toHaveBeenCalledWith('5', []);
+        expect(territory.setTerritoryRules).toHaveBeenCalledWith('5', []);
+        expect(territory.fetchDraftProducts).toHaveBeenCalledWith('5', [], page);
+        expect(await api.nextDate?.()).toBe('2027-01-01');
         expect(control.fetchControlRules).not.toHaveBeenCalled();
     });
 
     it('routes a channel subject to the control operations keyed by the channel id', async () => {
         const api = rangeApi({ kind: 'channel', id: '9' });
+        expect(api.nextDate).toBeUndefined();
         await api.fetchRules();
         await api.preview([], '');
         await api.set([], '2026-02-01');

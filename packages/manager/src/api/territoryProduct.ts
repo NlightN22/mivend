@@ -44,27 +44,16 @@ export async function fetchTerritoryRules(
 export async function previewTerritoryRules(
     territoryId: string,
     rules: TerritoryProductRuleInput[],
-    validFrom: string,
 ): Promise<TerritoryRulesPreview> {
-    return (
-        await adminApi(PreviewTerritoryProductRulesDocument, {
-            territoryId,
-            rules,
-            validFrom: validFrom || undefined,
-        })
-    ).previewTerritoryProductRules;
+    return (await adminApi(PreviewTerritoryProductRulesDocument, { territoryId, rules }))
+        .previewTerritoryProductRules;
 }
 
 export async function setTerritoryRules(
     territoryId: string,
     rules: TerritoryProductRuleInput[],
-    validFrom: string,
 ): Promise<void> {
-    await adminApi(SetTerritoryProductRulesDocument, {
-        territoryId,
-        rules,
-        validFrom: validFrom || undefined,
-    });
+    await adminApi(SetTerritoryProductRulesDocument, { territoryId, rules });
 }
 
 // The root collection comes first in the breadcrumbs and carries no information.
@@ -203,14 +192,12 @@ export type DraftProductPage = PreviewTerritoryProductListQuery['previewTerritor
 export async function fetchDraftProducts(
     territoryId: string,
     rules: TerritoryProductRuleInput[],
-    validFrom: string,
     page: { search: string; skip: number; take: number },
 ): Promise<DraftProductPage> {
     return (
         await adminApi(PreviewTerritoryProductListDocument, {
             territoryId,
             rules,
-            validFrom: validFrom || undefined,
             search: page.search || undefined,
             skip: page.skip,
             take: page.take,

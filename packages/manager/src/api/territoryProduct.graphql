@@ -36,12 +36,8 @@ query TerritoryProductRules($territoryId: ID!, $includeClosed: Boolean) {
     }
 }
 
-query PreviewTerritoryProductRules(
-    $territoryId: ID!
-    $rules: [TerritoryProductRuleInput!]!
-    $validFrom: String
-) {
-    previewTerritoryProductRules(territoryId: $territoryId, rules: $rules, validFrom: $validFrom) {
+query PreviewTerritoryProductRules($territoryId: ID!, $rules: [TerritoryProductRuleInput!]!) {
+    previewTerritoryProductRules(territoryId: $territoryId, rules: $rules) {
         effectiveProducts
         pairs
         productsLimit
@@ -55,12 +51,8 @@ query PreviewTerritoryProductRules(
     }
 }
 
-mutation SetTerritoryProductRules(
-    $territoryId: ID!
-    $rules: [TerritoryProductRuleInput!]!
-    $validFrom: String
-) {
-    setTerritoryProductRules(territoryId: $territoryId, rules: $rules, validFrom: $validFrom) {
+mutation SetTerritoryProductRules($territoryId: ID!, $rules: [TerritoryProductRuleInput!]!) {
+    setTerritoryProductRules(territoryId: $territoryId, rules: $rules) {
         ...TerritoryProductRuleFields
     }
 }
@@ -123,7 +115,6 @@ query TerritoryRangeBrands($search: String, $ids: [ID!], $take: Int) {
 query PreviewTerritoryProductList(
     $territoryId: ID!
     $rules: [TerritoryProductRuleInput!]!
-    $validFrom: String
     $search: String
     $skip: Int
     $take: Int
@@ -131,7 +122,6 @@ query PreviewTerritoryProductList(
     previewTerritoryProductList(
         territoryId: $territoryId
         rules: $rules
-        validFrom: $validFrom
         search: $search
         skip: $skip
         take: $take

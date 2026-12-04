@@ -1,15 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import {
-    MvButton,
-    MvDateField,
-    MvFormField,
-    MvInput,
-    MvModal,
-    MvNotice,
-    MvSelect,
-} from '@mivend/ui-kit';
+import { MvButton, MvFormField, MvInput, MvModal, MvNotice, MvSelect } from '@mivend/ui-kit';
+import { formatDate } from '../../i18n/format';
 import { useTerritoryTransferDialog } from '../../composables/useTerritoryTransferDialog';
 
 const props = defineProps<{ territoryId: string; channelId: string; counterpartyIds: string[] }>();
@@ -44,24 +37,21 @@ async function submit(): Promise<void> {
             <MvFormField :label="t('territories.transfer.target')">
                 <MvSelect v-model="form.targetId.value" :options="targetOptions" />
             </MvFormField>
-            <MvFormField
-                :label="t('territories.transfer.effectiveDate')"
-                :error="
-                    form.effectiveDate.value && form.dateInvalid.value
-                        ? t('territories.dateInvalid')
-                        : undefined
-                "
-            >
-                <MvDateField v-model="form.effectiveDate.value" />
-            </MvFormField>
             <MvFormField :label="t('territories.transfer.reason')">
                 <MvInput v-model="form.reason.value" />
             </MvFormField>
-            <MvNotice v-if="form.preview.value" variant="info">{{
-                form.preview.value.requiresApproval
-                    ? t('territories.transfer.needsApproval', { head: headName })
-                    : t('territories.transfer.immediate')
-            }}</MvNotice>
+            <MvNotice v-if="form.preview.value" variant="info">
+                <p class="territory-transfer__line">
+                    {{
+                        t('territories.effective.nextPeriod', {
+                            date: formatDate(form.preview.value.effectiveDate),
+                        })
+                    }}
+                </p>
+                <p class="territory-transfer__line">
+                    {{ t('territories.transfer.approval', { head: headName }) }}
+                </p>
+            </MvNotice>
             <MvNotice v-if="form.failed.value" variant="warning">{{
                 t('territories.transfer.failed')
             }}</MvNotice>
@@ -73,11 +63,7 @@ async function submit(): Promise<void> {
                     native-type="submit"
                     :loading="form.saving.value"
                     :disabled="!form.canSubmit.value"
-                    >{{
-                        form.preview.value?.requiresApproval === false
-                            ? t('territories.transfer.confirmNow')
-                            : t('territories.transfer.confirm')
-                    }}</MvButton
+                    >{{ t('territories.transfer.confirm') }}</MvButton
                 >
             </div>
         </form>
@@ -89,6 +75,10 @@ async function submit(): Promise<void> {
     display: flex;
     flex-direction: column;
     gap: 12px;
+}
+
+.territory-transfer__line {
+    margin: 0;
 }
 
 .territory-transfer__actions {

@@ -26,6 +26,8 @@ export interface TerritoryRangeEditor {
     editing: Ref<boolean>;
     drafts: Ref<RuleDraft[]>;
     validFrom: Ref<string>;
+    // The day is dictated by the plan periods and cannot be picked.
+    dateFixed: ComputedRef<boolean>;
     dateInvalid: ComputedRef<boolean>;
     preview: Ref<RangePreview | null>;
     previewPending: Ref<boolean>;
@@ -42,7 +44,7 @@ export interface TerritoryRangeEditor {
     }) => Promise<DraftProductPage>;
     update: (draft: RuleDraft) => void;
     load: () => Promise<void>;
-    startEdit: () => void;
+    startEdit: () => Promise<void>;
     cancel: () => void;
     addRule: (exclude: boolean) => void;
     removeRule: (key: string) => void;
@@ -111,9 +113,22 @@ export function useTerritoryRangeEditor(subject: Ref<RangeSubject>): TerritoryRa
         }
     }
 
-    function startEdit(): void {
-        drafts.value = saved.value.map(draftFromRule);
-        validFrom.value = '';
+    const dateFixed = computed(() => subject.value.kind === 'territory');
+
+    async function startEdit(): Promise<void> {
+        let day = '';
+        try {
+            day = (await api().nextDate?.()) ?? '';
+        } catch (e) {
+            console.warn('[territories] could not date the change:', e);
+            saveError.value = serverMessage(e) || 'error';
+            return;
+        }
+        // Rules that end by the day are not part of the set that starts on it.
+        drafts.value = saved.value
+            .filter(rule => !day || !rule.validTo || rule.validTo > day)
+            .map(draftFromRule);
+        validFrom.value = day;
         preview.value = null;
         saveError.value = '';
         emptyConfirmed.value = false;
@@ -184,6 +199,7 @@ export function useTerritoryRangeEditor(subject: Ref<RangeSubject>): TerritoryRa
         editing,
         drafts,
         validFrom,
+        dateFixed,
         dateInvalid,
         preview,
         previewPending,

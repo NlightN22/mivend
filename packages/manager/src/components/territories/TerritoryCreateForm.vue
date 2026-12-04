@@ -2,15 +2,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRouter } from 'vue-router';
-import {
-    MvButton,
-    MvDateField,
-    MvFormField,
-    MvInput,
-    MvNotice,
-    MvPanel,
-    MvSelect,
-} from '@mivend/ui-kit';
+import { MvButton, MvFormField, MvInput, MvNotice, MvPanel, MvSelect } from '@mivend/ui-kit';
 import { useCreateTerritory } from '../../composables/useCreateTerritory';
 import { useAssigneeCandidates } from '../../composables/useAssigneeCandidates';
 import { useHeadCandidates } from '../../composables/useHeadCandidates';
@@ -79,13 +71,9 @@ const required = (flag: boolean, key: string): string | undefined =>
             <MvFormField :label="t('territories.list.columns.assignee')">
                 <MvSelect v-model="form.assigneeId.value" :options="assigneeOptions" />
             </MvFormField>
-            <MvFormField
-                v-if="form.assigneeId.value"
-                :label="t('territories.create.validFrom')"
-                :error="form.errors.value.date ? t('territories.dateInvalid') : undefined"
-            >
-                <MvDateField v-model="form.validFrom.value" />
-            </MvFormField>
+            <MvNotice v-if="form.assigneeId.value" variant="info">{{
+                t('territories.effective.assigneeToday')
+            }}</MvNotice>
             <MvNotice v-if="form.submitError.value" variant="warning">{{
                 t(form.submitError.value)
             }}</MvNotice>

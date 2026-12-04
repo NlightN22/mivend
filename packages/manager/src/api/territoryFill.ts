@@ -16,7 +16,6 @@ export const FILL_TIMEOUT_MS = 120_000;
 export async function previewTerritoryFill(
     territoryId: string,
     criteria: TerritoryFillCriteriaInput,
-    validFrom?: string,
 ): Promise<TerritoryFillPreview> {
     return (
         await adminApi(TerritoryFillPreviewDocument, {
@@ -24,7 +23,6 @@ export async function previewTerritoryFill(
             criteria,
             take: FILL_PREVIEW_TAKE,
             skip: 0,
-            validFrom,
         })
     ).previewTerritoryFill;
 }
@@ -33,12 +31,11 @@ export async function fillTerritoryFromFilters(
     territoryId: string,
     criteria: TerritoryFillCriteriaInput,
     expectedCount: number,
-    validFrom?: string,
 ): Promise<number> {
     return (
         await adminApi(
             FillTerritoryFromFiltersDocument,
-            { territoryId, criteria, expectedCount, validFrom: validFrom || undefined },
+            { territoryId, criteria, expectedCount },
             { single: { timeoutMs: FILL_TIMEOUT_MS } },
         )
     ).fillTerritoryFromFilters;

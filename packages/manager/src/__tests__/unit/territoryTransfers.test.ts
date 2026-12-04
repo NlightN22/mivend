@@ -7,7 +7,10 @@ vi.mock('../../api/client', () => ({
         return {
             createTerritoryTransferRequest: { id: '7' },
             submitTerritoryTransferRequest: { status: 'submitted' },
-            territoryTransferPreview: { requiresApproval: true, receivingHeadAdministratorId: '2' },
+            territoryTransferPreview: {
+                effectiveDate: '2027-01-01',
+                receivingHeadAdministratorId: '2',
+            },
         };
     }),
 }));
@@ -45,7 +48,6 @@ describe('requestTerritoryTransfer', () => {
             toTerritoryId: '2',
             counterpartyIds: ['10'],
             reason: 'Rebalance',
-            effectiveDate: '2026-12-10',
         });
         expect(status).toBe('submitted');
         expect(calls.vars[1]).toEqual({ id: '7' });
@@ -53,22 +55,18 @@ describe('requestTerritoryTransfer', () => {
 });
 
 describe('transfer dialog state', () => {
-    it('can be submitted only with a target, a valid date and a reason', () => {
+    it('can be submitted only with a target and a reason: the date is not the caller choice', () => {
         const form = useTerritoryTransferDialog({ id: '1', channelId: '3' }, ['10']);
         expect(form.canSubmit.value).toBe(false);
         form.targetId.value = '2';
-        form.effectiveDate.value = '2026-12-10';
         expect(form.canSubmit.value).toBe(false);
         form.reason.value = ' Rebalance ';
         expect(form.canSubmit.value).toBe(true);
-        form.effectiveDate.value = '10.12.2026';
-        expect(form.canSubmit.value).toBe(false);
     });
 
     it('does not submit without counterparties', () => {
         const form = useTerritoryTransferDialog({ id: '1', channelId: '3' }, []);
         form.targetId.value = '2';
-        form.effectiveDate.value = '2026-12-10';
         form.reason.value = 'x';
         expect(form.canSubmit.value).toBe(false);
     });

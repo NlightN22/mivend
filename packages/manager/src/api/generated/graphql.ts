@@ -1941,13 +1941,10 @@ export type CreateTerritoryInput = {
     name: Scalars['String']['input'];
     /** primary (default) or product; it cannot be changed afterwards. */
     type?: InputMaybe<Scalars['String']['input']>;
-    validFrom?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type CreateTerritoryTransferInput = {
     counterpartyIds: Array<Scalars['ID']['input']>;
-    /** Calendar day YYYY-MM-DD, not in the past. */
-    effectiveDate: Scalars['String']['input'];
     fromTerritoryId: Scalars['ID']['input'];
     reason: Scalars['String']['input'];
     toTerritoryId: Scalars['ID']['input'];
@@ -5022,6 +5019,7 @@ export type Mutation = {
     addOrderLineBySku: Scalars['Boolean']['output'];
     /** Adds up to 500 members; whole months, no overlap with the same member. */
     addSalesSliceMembers: Array<SalesSliceMember>;
+    /** A primary member starts today, a product member at the start of the next plan period. */
     addTerritoryMembers: Array<TerritoryMember>;
     /** Adjusts a draft OrderLine. If custom fields are defined on the OrderLine entity, a third argument 'customFields' of type `OrderLineCustomFieldsInput` will be available. */
     adjustDraftOrderLine: UpdateOrderItemsResult;
@@ -5070,6 +5068,7 @@ export type Mutation = {
     clearDepartmentBranch: Scalars['Boolean']['output'];
     /** Closes a territory with no customers, range rules or transfers in progress; it stays in history. */
     closeTerritory: Territory;
+    /** An inactive customer leaves a primary territory today; a product member ends at the next plan period. */
     closeTerritoryMembers: Array<TerritoryMember>;
     completeOidcSignIn: OidcSignInResult;
     completeTwoFactorRecovery: CompleteTwoFactorRecoveryResult;
@@ -5435,11 +5434,12 @@ export type Mutation = {
     /** Set multiple key-value pairs in a transaction (each automatically scoped) */
     setSettingsStoreValues: Array<SetSettingsStoreValueResult>;
     setTableViewDefault: Maybe<SavedTableView>;
+    /** The new assignee counts from today. */
     setTerritoryAssignee: TerritoryAssignee;
     /** Watch or stop watching a group in a channel; repeating it changes nothing. */
     setTerritoryControl: Scalars['Boolean']['output'];
     setTerritoryHead: Territory;
-    /** Closes the current rules on the day, opens the given ones and rebuilds the range and the slices; refused over a limit or on a product overlap. */
+    /** Closes the current rules at the start of the next plan period, opens the given ones and rebuilds the range and the slices; refused over a limit or on a product overlap. */
     setTerritoryProductRules: Array<TerritoryProductRule>;
     setTradingPointActive: TradingPoint;
     settlePayment: SettlePaymentResult;
@@ -5454,7 +5454,7 @@ export type Mutation = {
     submitSalesPlanPart: SalesPlanPart;
     /** Submits the department package of every top line the caller owns. */
     submitSalesPlanVersion: SalesPlanVersion;
-    /** Moves at once when one head leads both territories, otherwise sends the request for approval. */
+    /** Sends the request to the approvals service; its result, automatic or not, moves the members. */
     submitTerritoryTransferRequest: TerritoryTransferRequest;
     transitionFulfillmentToState: TransitionFulfillmentToStateResult;
     transitionOrderToState: Maybe<TransitionOrderToStateResult>;
@@ -5616,7 +5616,6 @@ export type MutationAddSalesSliceMembersArgs = {
 export type MutationAddTerritoryMembersArgs = {
     counterpartyIds: Array<Scalars['ID']['input']>;
     territoryId: Scalars['ID']['input'];
-    validFrom?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type MutationAdjustDraftOrderLineArgs = {
@@ -5745,7 +5744,6 @@ export type MutationCloseTerritoryArgs = {
 export type MutationCloseTerritoryMembersArgs = {
     counterpartyIds: Array<Scalars['ID']['input']>;
     territoryId: Scalars['ID']['input'];
-    validTo?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type MutationCompleteOidcSignInArgs = {
@@ -6204,7 +6202,6 @@ export type MutationFillTerritoryFromFiltersArgs = {
     criteria?: InputMaybe<TerritoryFillCriteriaInput>;
     expectedCount: Scalars['Int']['input'];
     territoryId: Scalars['ID']['input'];
-    validFrom?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type MutationFlushBufferedJobsArgs = {
@@ -6693,7 +6690,6 @@ export type MutationSetTableViewDefaultArgs = {
 export type MutationSetTerritoryAssigneeArgs = {
     administratorId: Scalars['ID']['input'];
     territoryId: Scalars['ID']['input'];
-    validFrom?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type MutationSetTerritoryControlArgs = {
@@ -6710,7 +6706,6 @@ export type MutationSetTerritoryHeadArgs = {
 export type MutationSetTerritoryProductRulesArgs = {
     rules: Array<TerritoryProductRuleInput>;
     territoryId: Scalars['ID']['input'];
-    validFrom?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type MutationSetTradingPointActiveArgs = {
@@ -10084,6 +10079,8 @@ export type Query = {
     /** Journal entries of the territory, its members and its assignees (ReadChangeJournal), newest first. */
     territoryJournal: ChangeJournalPage;
     territoryMembers: TerritoryMemberList;
+    /** The day a change that waits for the next plan period would start; with counterparties, their primary plans count too (EditTerritories). */
+    territoryNextEffectiveDate: Scalars['String']['output'];
     /** Product overlaps the stored members and range would have with other product territories. */
     territoryProductConflicts: TerritoryProductConflictList;
     territoryProductCoverage: TerritoryProductCoverage;
@@ -10704,7 +10701,6 @@ export type QueryPreviewTerritoryFillArgs = {
     skip?: InputMaybe<Scalars['Int']['input']>;
     take?: InputMaybe<Scalars['Int']['input']>;
     territoryId: Scalars['ID']['input'];
-    validFrom?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type QueryPreviewTerritoryProductListArgs = {
@@ -10713,13 +10709,11 @@ export type QueryPreviewTerritoryProductListArgs = {
     skip?: InputMaybe<Scalars['Int']['input']>;
     take?: InputMaybe<Scalars['Int']['input']>;
     territoryId: Scalars['ID']['input'];
-    validFrom?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type QueryPreviewTerritoryProductRulesArgs = {
     rules: Array<TerritoryProductRuleInput>;
     territoryId: Scalars['ID']['input'];
-    validFrom?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type QueryPriceEntriesForVariantsArgs = {
@@ -11057,6 +11051,11 @@ export type QueryTerritoryJournalArgs = {
 
 export type QueryTerritoryMembersArgs = {
     options?: InputMaybe<TerritoryMemberListOptions>;
+    territoryId: Scalars['ID']['input'];
+};
+
+export type QueryTerritoryNextEffectiveDateArgs = {
+    counterpartyIds?: InputMaybe<Array<Scalars['ID']['input']>>;
     territoryId: Scalars['ID']['input'];
 };
 
@@ -12966,6 +12965,8 @@ export type TerritoryFillCriteriaInput = {
 
 export type TerritoryFillPreview = {
     addableCount: Scalars['Int']['output'];
+    /** The day the members would start. */
+    effectiveDate: Scalars['String']['output'];
     /** The most one confirm adds; a larger set is filled by repeating the preview and the confirm. */
     fillCeiling: Scalars['Int']['output'];
     items: Array<TerritoryFillPreviewItem>;
@@ -13129,6 +13130,8 @@ export type TerritoryProductRuleInput = {
 export type TerritoryProductRulesPreview = {
     conflictCount: Scalars['Int']['output'];
     conflicts: Array<TerritoryProductConflict>;
+    /** The day the rules would start: the next plan period. */
+    effectiveDate: Scalars['String']['output'];
     /** Counted up to the limit plus one. */
     effectiveProducts: Scalars['Int']['output'];
     overPairsLimit: Scalars['Boolean']['output'];
@@ -13203,11 +13206,12 @@ export type TerritoryTransferListOptions = {
     take?: InputMaybe<Scalars['Int']['input']>;
 };
 
-/** A move needs an approval when the two territories have different heads. */
+/** Every move goes to the approvals service; the head of the target territory decides. */
 export type TerritoryTransferPreview = {
-    receivingHeadAdministratorId: Maybe<Scalars['ID']['output']>;
+    /** The day the members would move: the start of the next plan period. */
+    effectiveDate: Scalars['String']['output'];
+    receivingHeadAdministratorId: Scalars['ID']['output'];
     receivingHeadName: Maybe<Scalars['String']['output']>;
-    requiresApproval: Scalars['Boolean']['output'];
 };
 
 /** Moves counterparties between two territories of one channel; the approval id is the external service's id. */
@@ -13226,7 +13230,6 @@ export type TerritoryTransferRequest = {
     number: Scalars['String']['output'];
     reason: Scalars['String']['output'];
     receivingHeadAdministratorId: Maybe<Scalars['ID']['output']>;
-    requiresApproval: Scalars['Boolean']['output'];
     /** draft, submitted, approved, rejected, returned, cancelled or failed. */
     status: Scalars['String']['output'];
     statusReason: Maybe<Scalars['String']['output']>;
@@ -18933,7 +18936,6 @@ export type CreateTerritoryMutation = { createTerritory: { id: string } };
 export type AddTerritoryMembersMutationVariables = Exact<{
     territoryId: Scalars['ID']['input'];
     counterpartyIds: Array<Scalars['ID']['input']> | Scalars['ID']['input'];
-    validFrom?: InputMaybe<Scalars['String']['input']>;
 }>;
 
 export type AddTerritoryMembersMutation = { addTerritoryMembers: Array<{ id: string }> };
@@ -18941,7 +18943,6 @@ export type AddTerritoryMembersMutation = { addTerritoryMembers: Array<{ id: str
 export type SetTerritoryAssigneeMutationVariables = Exact<{
     territoryId: Scalars['ID']['input'];
     administratorId: Scalars['ID']['input'];
-    validFrom?: InputMaybe<Scalars['String']['input']>;
 }>;
 
 export type SetTerritoryAssigneeMutation = { setTerritoryAssignee: { id: string } };
@@ -18951,11 +18952,11 @@ export type TerritoryFillPreviewQueryVariables = Exact<{
     criteria?: InputMaybe<TerritoryFillCriteriaInput>;
     take?: InputMaybe<Scalars['Int']['input']>;
     skip?: InputMaybe<Scalars['Int']['input']>;
-    validFrom?: InputMaybe<Scalars['String']['input']>;
 }>;
 
 export type TerritoryFillPreviewQuery = {
     previewTerritoryFill: {
+        effectiveDate: string;
         totalMatching: number;
         addableCount: number;
         fillCeiling: number;
@@ -18968,7 +18969,6 @@ export type FillTerritoryFromFiltersMutationVariables = Exact<{
     territoryId: Scalars['ID']['input'];
     criteria?: InputMaybe<TerritoryFillCriteriaInput>;
     expectedCount: Scalars['Int']['input'];
-    validFrom?: InputMaybe<Scalars['String']['input']>;
 }>;
 
 export type FillTerritoryFromFiltersMutation = { fillTerritoryFromFilters: number };
@@ -19010,6 +19010,13 @@ export type TerritoryHeadCandidatesQueryVariables = Exact<{ [key: string]: never
 export type TerritoryHeadCandidatesQuery = {
     territoryHeadCandidates: Array<{ id: string; name: string }>;
 };
+
+export type TerritoryNextEffectiveDateQueryVariables = Exact<{
+    territoryId: Scalars['ID']['input'];
+    counterpartyIds?: InputMaybe<Array<Scalars['ID']['input']> | Scalars['ID']['input']>;
+}>;
+
+export type TerritoryNextEffectiveDateQuery = { territoryNextEffectiveDate: string };
 
 export type TerritoryControlsQueryVariables = Exact<{ [key: string]: never }>;
 
@@ -19138,7 +19145,6 @@ export type TerritoryProductRulesQuery = {
 export type PreviewTerritoryProductRulesQueryVariables = Exact<{
     territoryId: Scalars['ID']['input'];
     rules: Array<TerritoryProductRuleInput> | TerritoryProductRuleInput;
-    validFrom?: InputMaybe<Scalars['String']['input']>;
 }>;
 
 export type PreviewTerritoryProductRulesQuery = {
@@ -19165,7 +19171,6 @@ export type PreviewTerritoryProductRulesQuery = {
 export type SetTerritoryProductRulesMutationVariables = Exact<{
     territoryId: Scalars['ID']['input'];
     rules: Array<TerritoryProductRuleInput> | TerritoryProductRuleInput;
-    validFrom?: InputMaybe<Scalars['String']['input']>;
 }>;
 
 export type SetTerritoryProductRulesMutation = {
@@ -19250,7 +19255,6 @@ export type TerritoryRangeBrandsQuery = { manufacturers: Array<{ id: string; nam
 export type PreviewTerritoryProductListQueryVariables = Exact<{
     territoryId: Scalars['ID']['input'];
     rules: Array<TerritoryProductRuleInput> | TerritoryProductRuleInput;
-    validFrom?: InputMaybe<Scalars['String']['input']>;
     search?: InputMaybe<Scalars['String']['input']>;
     skip?: InputMaybe<Scalars['Int']['input']>;
     take?: InputMaybe<Scalars['Int']['input']>;
@@ -19492,7 +19496,6 @@ export type TerritoryTransferFieldsFragment = {
     reason: string;
     effectiveDate: string;
     status: string;
-    requiresApproval: boolean;
     statusReason: string | null;
     approvalUrl: string | null;
     receivingHeadAdministratorId: string | null;
@@ -19518,7 +19521,6 @@ export type TerritoryTransfersPageQuery = {
             reason: string;
             effectiveDate: string;
             status: string;
-            requiresApproval: boolean;
             statusReason: string | null;
             approvalUrl: string | null;
             receivingHeadAdministratorId: string | null;
@@ -19534,8 +19536,8 @@ export type TerritoryTransferPreviewQueryVariables = Exact<{
 
 export type TerritoryTransferPreviewQuery = {
     territoryTransferPreview: {
-        requiresApproval: boolean;
-        receivingHeadAdministratorId: string | null;
+        effectiveDate: string;
+        receivingHeadAdministratorId: string;
         receivingHeadName: string | null;
     };
 };
@@ -19564,7 +19566,6 @@ export type SubmitTerritoryTransferRequestMutation = {
         reason: string;
         effectiveDate: string;
         status: string;
-        requiresApproval: boolean;
         statusReason: string | null;
         approvalUrl: string | null;
         receivingHeadAdministratorId: string | null;
@@ -20906,7 +20907,6 @@ export const TerritoryTransferFieldsFragmentDoc = new TypedDocumentString(
   reason
   effectiveDate
   status
-  requiresApproval
   statusReason
   approvalUrl
   receivingHeadAdministratorId
@@ -25810,11 +25810,10 @@ export const CreateTerritoryDocument = new TypedDocumentString(`
 }
     `) as unknown as TypedDocumentString<CreateTerritoryMutation, CreateTerritoryMutationVariables>;
 export const AddTerritoryMembersDocument = new TypedDocumentString(`
-    mutation AddTerritoryMembers($territoryId: ID!, $counterpartyIds: [ID!]!, $validFrom: String) {
+    mutation AddTerritoryMembers($territoryId: ID!, $counterpartyIds: [ID!]!) {
   addTerritoryMembers(
     territoryId: $territoryId
     counterpartyIds: $counterpartyIds
-    validFrom: $validFrom
   ) {
     id
   }
@@ -25824,11 +25823,10 @@ export const AddTerritoryMembersDocument = new TypedDocumentString(`
     AddTerritoryMembersMutationVariables
 >;
 export const SetTerritoryAssigneeDocument = new TypedDocumentString(`
-    mutation SetTerritoryAssignee($territoryId: ID!, $administratorId: ID!, $validFrom: String) {
+    mutation SetTerritoryAssignee($territoryId: ID!, $administratorId: ID!) {
   setTerritoryAssignee(
     territoryId: $territoryId
     administratorId: $administratorId
-    validFrom: $validFrom
   ) {
     id
   }
@@ -25838,14 +25836,14 @@ export const SetTerritoryAssigneeDocument = new TypedDocumentString(`
     SetTerritoryAssigneeMutationVariables
 >;
 export const TerritoryFillPreviewDocument = new TypedDocumentString(`
-    query TerritoryFillPreview($territoryId: ID!, $criteria: TerritoryFillCriteriaInput, $take: Int, $skip: Int, $validFrom: String) {
+    query TerritoryFillPreview($territoryId: ID!, $criteria: TerritoryFillCriteriaInput, $take: Int, $skip: Int) {
   previewTerritoryFill(
     territoryId: $territoryId
     criteria: $criteria
     take: $take
     skip: $skip
-    validFrom: $validFrom
   ) {
+    effectiveDate
     totalMatching
     addableCount
     fillCeiling
@@ -25863,12 +25861,11 @@ export const TerritoryFillPreviewDocument = new TypedDocumentString(`
     TerritoryFillPreviewQueryVariables
 >;
 export const FillTerritoryFromFiltersDocument = new TypedDocumentString(`
-    mutation FillTerritoryFromFilters($territoryId: ID!, $criteria: TerritoryFillCriteriaInput, $expectedCount: Int!, $validFrom: String) {
+    mutation FillTerritoryFromFilters($territoryId: ID!, $criteria: TerritoryFillCriteriaInput, $expectedCount: Int!) {
   fillTerritoryFromFilters(
     territoryId: $territoryId
     criteria: $criteria
     expectedCount: $expectedCount
-    validFrom: $validFrom
   )
 }
     `) as unknown as TypedDocumentString<
@@ -25927,6 +25924,17 @@ export const TerritoryHeadCandidatesDocument = new TypedDocumentString(`
     `) as unknown as TypedDocumentString<
     TerritoryHeadCandidatesQuery,
     TerritoryHeadCandidatesQueryVariables
+>;
+export const TerritoryNextEffectiveDateDocument = new TypedDocumentString(`
+    query TerritoryNextEffectiveDate($territoryId: ID!, $counterpartyIds: [ID!]) {
+  territoryNextEffectiveDate(
+    territoryId: $territoryId
+    counterpartyIds: $counterpartyIds
+  )
+}
+    `) as unknown as TypedDocumentString<
+    TerritoryNextEffectiveDateQuery,
+    TerritoryNextEffectiveDateQueryVariables
 >;
 export const TerritoryControlsDocument = new TypedDocumentString(`
     query TerritoryControls {
@@ -26022,12 +26030,8 @@ export const TerritoryProductRulesDocument = new TypedDocumentString(`
     TerritoryProductRulesQueryVariables
 >;
 export const PreviewTerritoryProductRulesDocument = new TypedDocumentString(`
-    query PreviewTerritoryProductRules($territoryId: ID!, $rules: [TerritoryProductRuleInput!]!, $validFrom: String) {
-  previewTerritoryProductRules(
-    territoryId: $territoryId
-    rules: $rules
-    validFrom: $validFrom
-  ) {
+    query PreviewTerritoryProductRules($territoryId: ID!, $rules: [TerritoryProductRuleInput!]!) {
+  previewTerritoryProductRules(territoryId: $territoryId, rules: $rules) {
     effectiveProducts
     pairs
     productsLimit
@@ -26053,12 +26057,8 @@ export const PreviewTerritoryProductRulesDocument = new TypedDocumentString(`
     PreviewTerritoryProductRulesQueryVariables
 >;
 export const SetTerritoryProductRulesDocument = new TypedDocumentString(`
-    mutation SetTerritoryProductRules($territoryId: ID!, $rules: [TerritoryProductRuleInput!]!, $validFrom: String) {
-  setTerritoryProductRules(
-    territoryId: $territoryId
-    rules: $rules
-    validFrom: $validFrom
-  ) {
+    mutation SetTerritoryProductRules($territoryId: ID!, $rules: [TerritoryProductRuleInput!]!) {
+  setTerritoryProductRules(territoryId: $territoryId, rules: $rules) {
     ...TerritoryProductRuleFields
   }
 }
@@ -26162,11 +26162,10 @@ export const TerritoryRangeBrandsDocument = new TypedDocumentString(`
     TerritoryRangeBrandsQueryVariables
 >;
 export const PreviewTerritoryProductListDocument = new TypedDocumentString(`
-    query PreviewTerritoryProductList($territoryId: ID!, $rules: [TerritoryProductRuleInput!]!, $validFrom: String, $search: String, $skip: Int, $take: Int) {
+    query PreviewTerritoryProductList($territoryId: ID!, $rules: [TerritoryProductRuleInput!]!, $search: String, $skip: Int, $take: Int) {
   previewTerritoryProductList(
     territoryId: $territoryId
     rules: $rules
-    validFrom: $validFrom
     search: $search
     skip: $skip
     take: $take
@@ -26426,7 +26425,6 @@ export const TerritoryTransfersPageDocument = new TypedDocumentString(`
   reason
   effectiveDate
   status
-  requiresApproval
   statusReason
   approvalUrl
   receivingHeadAdministratorId
@@ -26441,7 +26439,7 @@ export const TerritoryTransferPreviewDocument = new TypedDocumentString(`
     fromTerritoryId: $fromTerritoryId
     toTerritoryId: $toTerritoryId
   ) {
-    requiresApproval
+    effectiveDate
     receivingHeadAdministratorId
     receivingHeadName
   }
@@ -26477,7 +26475,6 @@ export const SubmitTerritoryTransferRequestDocument = new TypedDocumentString(`
   reason
   effectiveDate
   status
-  requiresApproval
   statusReason
   approvalUrl
   receivingHeadAdministratorId

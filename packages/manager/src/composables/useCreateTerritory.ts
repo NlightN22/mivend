@@ -3,7 +3,7 @@ import { useRouter } from 'vue-router';
 import { useAuthStore } from '../stores/auth';
 import { fetchDepartments, type DepartmentOption } from '../api/team';
 import { fetchSalesChannels, type SalesChannel } from '../api/salesChannels';
-import { createTerritory, isIsoDay } from '../api/territories';
+import { createTerritory } from '../api/territories';
 import { territoryErrorKey } from './territoryErrors';
 
 export interface CreateTerritoryForm {
@@ -15,8 +15,7 @@ export interface CreateTerritoryForm {
     channelId: Ref<string>;
     headId: Ref<string>;
     assigneeId: Ref<string>;
-    validFrom: Ref<string>;
-    errors: ComputedRef<Record<'name' | 'department' | 'channel' | 'date', boolean>>;
+    errors: ComputedRef<Record<'name' | 'department' | 'channel', boolean>>;
     submitting: Ref<boolean>;
     // Translation key of the refusal; empty when there is none.
     submitError: Ref<string>;
@@ -35,7 +34,6 @@ export function useCreateTerritory(): CreateTerritoryForm {
     const own = useAuthStore().administrator;
     const headId = ref(own?.id ?? '');
     const assigneeId = ref('');
-    const validFrom = ref('');
     const attempted = ref(false);
     const submitting = ref(false);
     const submitError = ref('');
@@ -81,13 +79,9 @@ export function useCreateTerritory(): CreateTerritoryForm {
         name: attempted.value && name.value.trim() === '',
         department: attempted.value && departmentErpId.value === '',
         channel: attempted.value && channelId.value === '',
-        date: validFrom.value !== '' && !isIsoDay(validFrom.value),
     }));
     const hasErrors = (): boolean =>
-        name.value.trim() === '' ||
-        departmentErpId.value === '' ||
-        channelId.value === '' ||
-        (validFrom.value !== '' && !isIsoDay(validFrom.value));
+        name.value.trim() === '' || departmentErpId.value === '' || channelId.value === '';
 
     async function submit(): Promise<void> {
         attempted.value = true;
@@ -102,7 +96,6 @@ export function useCreateTerritory(): CreateTerritoryForm {
                 channelId: channelId.value,
                 headAdministratorId: headId.value || undefined,
                 assigneeAdministratorId: assigneeId.value || undefined,
-                validFrom: assigneeId.value && validFrom.value ? validFrom.value : undefined,
             });
             await router.push(
                 type.value === 'product'
@@ -127,7 +120,6 @@ export function useCreateTerritory(): CreateTerritoryForm {
         channelId,
         headId,
         assigneeId,
-        validFrom,
         errors,
         submitting,
         submitError,

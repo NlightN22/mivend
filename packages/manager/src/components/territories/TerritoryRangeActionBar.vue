@@ -6,6 +6,7 @@ import { formatDate } from '../../i18n/format';
 
 defineProps<{
     validFrom: string;
+    dateFixed: boolean;
     dateInvalid: boolean;
     saving: boolean;
     canSave: boolean;
@@ -26,8 +27,9 @@ const editing = ref(false);
             <span class="range-actions__label">{{
                 t('territoryProduct.range.effectiveFrom')
             }}</span>
+            <strong v-if="dateFixed">{{ formatDate(validFrom) }}</strong>
             <MvDateField
-                v-if="editing"
+                v-else-if="editing"
                 :model-value="validFrom"
                 @update:model-value="
                     emit('update:validFrom', $event);

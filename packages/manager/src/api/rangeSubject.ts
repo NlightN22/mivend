@@ -6,6 +6,7 @@ import {
     setTerritoryRules,
     type DraftProductPage,
 } from './territoryProduct';
+import { fetchNextEffectiveDate } from './territories';
 import {
     fetchControlDraftProducts,
     fetchControlRules,
@@ -23,6 +24,8 @@ export interface RangeSubject {
 type Page = { search: string; skip: number; take: number };
 
 export interface RangeApi {
+    // Set when the start day is fixed by the plan periods; without it the person picks the day.
+    nextDate?: () => Promise<string>;
     fetchRules: () => Promise<TerritoryRuleItem[]>;
     preview: (rules: TerritoryProductRuleInput[], validFrom: string) => Promise<RangePreview>;
     set: (rules: TerritoryProductRuleInput[], validFrom: string) => Promise<void>;
@@ -38,9 +41,11 @@ export function rangeApi(subject: RangeSubject): RangeApi {
     return subject.kind === 'territory'
         ? {
               fetchRules: () => fetchTerritoryRules(id),
-              preview: (rules, from) => previewTerritoryRules(id, rules, from),
-              set: (rules, from) => setTerritoryRules(id, rules, from),
-              products: (rules, from, page) => fetchDraftProducts(id, rules, from, page),
+              // The server dates a territory change itself.
+              preview: rules => previewTerritoryRules(id, rules),
+              set: rules => setTerritoryRules(id, rules),
+              products: (rules, _from, page) => fetchDraftProducts(id, rules, page),
+              nextDate: () => fetchNextEffectiveDate(id),
           }
         : {
               fetchRules: () => fetchControlRules(id),

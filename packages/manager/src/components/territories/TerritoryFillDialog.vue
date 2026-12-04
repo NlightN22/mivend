@@ -1,16 +1,9 @@
 <script setup lang="ts">
 import { computed, toRef, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import {
-    MvButton,
-    MvDateField,
-    MvFilterBuilder,
-    MvFormField,
-    MvInput,
-    MvModal,
-    MvNotice,
-} from '@mivend/ui-kit';
+import { MvButton, MvFilterBuilder, MvFormField, MvInput, MvModal, MvNotice } from '@mivend/ui-kit';
 import { toFilterColumns } from '@mivend/ui-kit/src/components/MvAdvancedDataTable/advancedDataTableTypes';
+import { formatDate } from '../../i18n/format';
 import { withEntityOptions } from '../../api/entityFilters';
 import { buildCustomersColumns } from '../customers/customersColumns';
 import { useTerritoryFill } from '../../composables/useTerritoryFill';
@@ -90,12 +83,11 @@ async function confirm(): Promise<void> {
                         })
                     }}
                 </p>
-                <MvFormField
-                    :label="t('territories.add.validFrom')"
-                    :error="fill.dateInvalid.value ? t('territories.dateInvalid') : undefined"
-                >
-                    <MvDateField v-model="fill.validFrom.value" />
-                </MvFormField>
+                <MvNotice variant="info">{{
+                    t('territories.effective.starts', {
+                        date: formatDate(fill.preview.value.effectiveDate),
+                    })
+                }}</MvNotice>
                 <MvNotice v-if="fill.remaining.value > 0" variant="info">{{
                     t('territories.fill.partial', {
                         max: fill.preview.value.fillCeiling,

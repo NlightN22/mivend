@@ -3,7 +3,6 @@ import { computed, toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
     MvButton,
-    MvDateField,
     MvErrorState,
     MvFormField,
     MvModal,
@@ -89,12 +88,7 @@ const options = computed(() => [
             >
                 <MvSelect v-model="state.administratorId.value" :options="options" />
             </MvFormField>
-            <MvFormField
-                :label="t('territories.assignees.validFrom')"
-                :error="state.dateInvalid.value ? t('territories.dateInvalid') : undefined"
-            >
-                <MvDateField v-model="state.validFrom.value" />
-            </MvFormField>
+            <MvNotice variant="info">{{ t('territories.effective.assigneeToday') }}</MvNotice>
             <MvNotice v-if="state.saveError.value" variant="warning">{{
                 t(state.saveError.value)
             }}</MvNotice>

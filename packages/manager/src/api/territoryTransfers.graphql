@@ -9,7 +9,6 @@ fragment TerritoryTransferFields on TerritoryTransferRequest {
     reason
     effectiveDate
     status
-    requiresApproval
     statusReason
     approvalUrl
     receivingHeadAdministratorId
@@ -27,7 +26,7 @@ query TerritoryTransfersPage($territoryId: ID!, $options: TerritoryTransferListO
 
 query TerritoryTransferPreview($fromTerritoryId: ID!, $toTerritoryId: ID!) {
     territoryTransferPreview(fromTerritoryId: $fromTerritoryId, toTerritoryId: $toTerritoryId) {
-        requiresApproval
+        effectiveDate
         receivingHeadAdministratorId
         receivingHeadName
     }

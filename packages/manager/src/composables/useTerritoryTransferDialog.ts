@@ -1,5 +1,4 @@
 import { computed, ref, watch, type ComputedRef, type Ref } from 'vue';
-import { isIsoDay } from '../api/territories';
 import {
     fetchTransferPreview,
     fetchTransferTargets,
@@ -17,10 +16,8 @@ export interface TransferTarget {
 export interface TerritoryTransferDialogState {
     targets: Ref<TransferTarget[]>;
     targetId: Ref<string>;
-    effectiveDate: Ref<string>;
     reason: Ref<string>;
     preview: Ref<TerritoryTransferPreview | null>;
-    dateInvalid: ComputedRef<boolean>;
     canSubmit: ComputedRef<boolean>;
     saving: Ref<boolean>;
     failed: Ref<boolean>;
@@ -34,7 +31,6 @@ export function useTerritoryTransferDialog(
 ): TerritoryTransferDialogState {
     const targets = ref<TransferTarget[]>([]);
     const targetId = ref('');
-    const effectiveDate = ref('');
     const reason = ref('');
     const preview = ref<TerritoryTransferPreview | null>(null);
     const saving = ref(false);
@@ -62,13 +58,8 @@ export function useTerritoryTransferDialog(
         }
     });
 
-    const dateInvalid = computed(() => !isIsoDay(effectiveDate.value));
     const canSubmit = computed(
-        () =>
-            counterpartyIds.length > 0 &&
-            targetId.value !== '' &&
-            !dateInvalid.value &&
-            reason.value.trim() !== '',
+        () => counterpartyIds.length > 0 && targetId.value !== '' && reason.value.trim() !== '',
     );
 
     async function submit(): Promise<boolean> {
@@ -81,7 +72,6 @@ export function useTerritoryTransferDialog(
                 toTerritoryId: targetId.value,
                 counterpartyIds,
                 reason: reason.value.trim(),
-                effectiveDate: effectiveDate.value,
             });
             return true;
         } catch (e) {
@@ -96,10 +86,8 @@ export function useTerritoryTransferDialog(
     return {
         targets,
         targetId,
-        effectiveDate,
         reason,
         preview,
-        dateInvalid,
         canSubmit,
         saving,
         failed,
