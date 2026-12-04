@@ -391,7 +391,7 @@ its test and the Makefile line. The compose file no longer declares them, so the
   `infrastructure/scripts/garage-init.sh` once per bucket with the same key.
 - `DOCUMENT_PDF_DIR` and `CONTRACT_FILE_DIR` are gone; the compose volumes `document-pdfs` and `contract-files` are
   no longer declared or mounted.
-- Every contour env file (central, branch, staging-integration, `.env.example` templates) carries the S3 block; a
+- Every contour env file and its template (central, branch, staging-integration) carries the S3 block; a
   branch instance needs an object store of its own.
 - Tests: `make test-int`, `make test-access`, `make e2e-dev` need the dev Garage (`make up`); CI starts it itself.
 

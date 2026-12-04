@@ -15,7 +15,6 @@ docs/ai/.backup/
 .env
 .env.*
 !.env.*.example
-!.env.example
 
 # Generated assets — no leading slash and a trailing /** so this matches at
 # any depth (apps/server/static/assets/, etc.), not just repo-root static/assets/

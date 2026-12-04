@@ -10,7 +10,6 @@ const PRODUCTION_TEMPLATE = 'infrastructure/docker/.env.production.example';
 const TEMPLATES = [
     PRODUCTION_TEMPLATE,
     '.env.local.example',
-    'apps/server/.env.example',
     'apps/server/.env.central.example',
     'apps/server/.env.branch.example',
     'apps/server/.env.central.staging-integration.example',
