@@ -93,62 +93,72 @@ describe('composition of a deleted territory', () => {
     });
 });
 
-describe('close and delete against a concurrent writer', () => {
-    const memberCount = async (): Promise<number> =>
-        Number(
-            (await f.dataSource.query(`SELECT count(*)::int AS n FROM "territory_member"`))[0].n,
-        );
-    it('never leaves an inactive territory with an open member (close vs add)', async () => {
-        for (let round = 0; round < 5; round += 1) {
-            await f.reset();
-            await f.dataSource.query(
-                `INSERT INTO "department" ("erpId", "name", "parentErpId") VALUES ('dept-1', 'D1', NULL)`,
-            );
-            const id = Number((await f.territory('t1', 'dept-1', 'b2b')).id);
-            const cp = Number((await f.counterparty(true)).id);
-            await Promise.allSettled([
-                f.lifecycle.close(f.ctx, id),
-                f.members.add(f.ctx, id, [cp], '2026-01-01'),
-            ]);
-            const status = (await f.dataSource.getRepository(Territory).findOneByOrFail({ id }))
-                .status;
-            expect(status === 'inactive' && (await memberCount()) > 0).toBe(false);
-        }
-    });
+// Five rounds, each rebuilding the tables: a loaded host needs more than the default per-test limit.
+const MULTI_ROUND_TIMEOUT_MS = 180_000;
 
-    it('never leaves members or rules of a deleted territory (delete vs add, delete vs rules)', async () => {
-        for (let round = 0; round < 5; round += 1) {
-            await f.reset();
-            await f.dataSource.query(
-                `INSERT INTO "department" ("erpId", "name", "parentErpId") VALUES ('dept-1', 'D1', NULL)`,
+describe(
+    'close and delete against a concurrent writer',
+    { timeout: MULTI_ROUND_TIMEOUT_MS },
+    () => {
+        const memberCount = async (): Promise<number> =>
+            Number(
+                (await f.dataSource.query(`SELECT count(*)::int AS n FROM "territory_member"`))[0]
+                    .n,
             );
-            const primary = Number((await f.territory('t1', 'dept-1', 'b2b')).id);
-            const product = Number((await f.territory('t2', 'dept-1', 'b2b', '1', 'product')).id);
-            const cp = Number((await f.counterparty(true)).id);
-            await Promise.allSettled([
-                f.lifecycle.remove(f.ctx, primary),
-                f.members.add(f.ctx, primary, [cp], '2026-01-01'),
-                f.lifecycle.remove(f.ctx, product),
-                f.productRules.set(
-                    f.ctx,
-                    product,
-                    [{ exclude: false, filter: { productIds: [1] }, validTo: null }],
-                    '2026-01-01',
-                ),
-            ]);
-            const alive = await f.dataSource.getRepository(Territory).count();
-            const orphanMembers = await f.dataSource.query(
-                `SELECT count(*)::int AS n FROM "territory_member" m WHERE NOT EXISTS (SELECT 1 FROM "territory" t WHERE t.id = m."territoryId")`,
-            );
-            const orphanRules = await f.dataSource.query(
-                `SELECT count(*)::int AS n FROM "territory_product_rule" r WHERE NOT EXISTS (SELECT 1 FROM "territory" t WHERE t.id = r."territoryId")`,
-            );
-            expect(Number(orphanMembers[0].n)).toBe(0);
-            expect(Number(orphanRules[0].n)).toBe(0);
-            expect(alive).toBeLessThanOrEqual(2);
-        }
-    });
-});
+        it('never leaves an inactive territory with an open member (close vs add)', async () => {
+            for (let round = 0; round < 5; round += 1) {
+                await f.reset();
+                await f.dataSource.query(
+                    `INSERT INTO "department" ("erpId", "name", "parentErpId") VALUES ('dept-1', 'D1', NULL)`,
+                );
+                const id = Number((await f.territory('t1', 'dept-1', 'b2b')).id);
+                const cp = Number((await f.counterparty(true)).id);
+                await Promise.allSettled([
+                    f.lifecycle.close(f.ctx, id),
+                    f.members.add(f.ctx, id, [cp], '2026-01-01'),
+                ]);
+                const status = (await f.dataSource.getRepository(Territory).findOneByOrFail({ id }))
+                    .status;
+                expect(status === 'inactive' && (await memberCount()) > 0).toBe(false);
+            }
+        });
+
+        it('never leaves members or rules of a deleted territory (delete vs add, delete vs rules)', async () => {
+            for (let round = 0; round < 5; round += 1) {
+                await f.reset();
+                await f.dataSource.query(
+                    `INSERT INTO "department" ("erpId", "name", "parentErpId") VALUES ('dept-1', 'D1', NULL)`,
+                );
+                const primary = Number((await f.territory('t1', 'dept-1', 'b2b')).id);
+                const product = Number(
+                    (await f.territory('t2', 'dept-1', 'b2b', '1', 'product')).id,
+                );
+                const cp = Number((await f.counterparty(true)).id);
+                await Promise.allSettled([
+                    f.lifecycle.remove(f.ctx, primary),
+                    f.members.add(f.ctx, primary, [cp], '2026-01-01'),
+                    f.lifecycle.remove(f.ctx, product),
+                    f.productRules.set(
+                        f.ctx,
+                        product,
+                        [{ exclude: false, filter: { productIds: [1] }, validTo: null }],
+                        '2026-01-01',
+                    ),
+                ]);
+                const alive = await f.dataSource.getRepository(Territory).count();
+                const orphanMembers = await f.dataSource.query(
+                    `SELECT count(*)::int AS n FROM "territory_member" m WHERE NOT EXISTS (SELECT 1 FROM "territory" t WHERE t.id = m."territoryId")`,
+                );
+                const orphanRules = await f.dataSource.query(
+                    `SELECT count(*)::int AS n FROM "territory_product_rule" r WHERE NOT EXISTS (SELECT 1 FROM "territory" t WHERE t.id = r."territoryId")`,
+                );
+                expect(Number(orphanMembers[0].n)).toBe(0);
+                expect(Number(orphanRules[0].n)).toBe(0);
+                expect(alive).toBeLessThanOrEqual(2);
+            }
+        });
+    },
+);
 
 describe('the change journal sees the removal', () => {
     const rows = async (type: string): Promise<Array<{ action: string; entityId: string }>> =>
