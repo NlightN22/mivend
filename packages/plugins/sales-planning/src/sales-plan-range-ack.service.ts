@@ -79,5 +79,6 @@ export class SalesPlanRangeAckService {
                 ),
             },
         );
+        this.memo.get(ctx)?.delete(plan.id as number);
     }
 }

@@ -40,7 +40,8 @@ const ENTITIES = [
     SalesPlan,
     SalesPlanVersion,
 ];
-const ctx = testRequestContext;
+// A new context per test: the service remembers what it read per request, and plan ids restart with the tables.
+let ctx: typeof testRequestContext;
 let dataSource: DataSource;
 let connection: ReturnType<typeof createTestConnection>;
 let service: SalesPlanRangeAckService;
@@ -137,6 +138,7 @@ afterAll(async () => {
 });
 
 beforeEach(async () => {
+    ctx = Object.create(testRequestContext) as typeof testRequestContext;
     await dataSource.query(
         'TRUNCATE "territory_range_change", "territory_counterparty_product", "territory_member", "territory", "sales_channel", "counterparty", "product", "sales_plan_version", "sales_plan" RESTART IDENTITY CASCADE',
     );
