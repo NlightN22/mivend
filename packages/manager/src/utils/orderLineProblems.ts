@@ -1,6 +1,6 @@
 import { tr } from './lazyLabels';
 import { toneOfConsequence, type ProblemTone } from './problemTone';
-import type { FindingConsequence } from './findingConsequence';
+import { OFF, policyKey, type FindingConsequence } from './findingConsequence';
 import type { OrderCheckFinding } from './orderCheckMessages';
 import {
     BELOW_FLOOR_CODE,
@@ -58,6 +58,29 @@ function cell(
     return tone ? { tone, findings, notes: notes.map(n => n.text) } : null;
 }
 
+// Stock moves between check runs: once loaded, the live condition decides whether the mark is there.
+function liveWarehouse(
+    row: OrderLineRow,
+    consequences: Map<string, FindingConsequence>,
+): { findings: (all: OrderCheckFinding[]) => OrderCheckFinding[]; notes: Note[] } {
+    const short = row.view.warehouseShort;
+    const policy = consequences.get(policyKey(WAREHOUSE_STOCK_CODE))?.consequence ?? 'warn';
+    const stored = row.findings.some(f => f.checkCode === WAREHOUSE_STOCK_CODE);
+    const missing = short === true && !stored && policy !== OFF;
+    return {
+        findings: all =>
+            short === false ? all.filter(f => f.checkCode !== WAREHOUSE_STOCK_CODE) : all,
+        notes: missing
+            ? [
+                  {
+                      tone: toneOfConsequence(policy),
+                      text: tr('orderLines.checkTitles.warehouseStockShort'),
+                  },
+              ]
+            : [],
+    };
+}
+
 export function lineProblems(
     row: OrderLineRow,
     consequences: Map<string, FindingConsequence>,
@@ -65,15 +88,16 @@ export function lineProblems(
 ): LineProblems {
     const of = (codes: string[]): OrderCheckFinding[] =>
         row.findings.filter(f => codes.includes(f.checkCode));
+    const live = liveWarehouse(row, consequences);
     const cells: LineProblems['cells'] = {};
     const entries: Array<[CellKey, CellProblem | null]> = [
         ['qty', cell(listedFindings(row.findings), consequences, [])],
         [
             'available',
             cell(
-                of([STOCK_CODE, WAREHOUSE_STOCK_CODE, CONTRACT_CODE]),
+                live.findings(of([STOCK_CODE, WAREHOUSE_STOCK_CODE, CONTRACT_CODE])),
                 consequences,
-                panel.available,
+                [...live.notes, ...panel.available],
             ),
         ],
         [

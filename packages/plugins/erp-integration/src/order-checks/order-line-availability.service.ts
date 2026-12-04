@@ -4,6 +4,7 @@ import { WarehouseService } from '@mivend/plugin-access-control';
 import {
     OrderCheckSubjectLoader,
     OrderLineAvailabilityPortRegistry,
+    OrderWarehouseStockRegistrar,
     ReservationAvailabilityService,
 } from '@mivend/plugin-reservation';
 import type {
@@ -34,6 +35,7 @@ export class OrderLineAvailabilityService
         private availability: ReservationAvailabilityService,
         private warehouseService: WarehouseService,
         private registry: OrderLineAvailabilityPortRegistry,
+        private warehouseStock: OrderWarehouseStockRegistrar,
     ) {}
 
     onApplicationBootstrap(): void {
@@ -59,6 +61,8 @@ export class OrderLineAvailabilityService
         const names = new Map(
             (await this.warehouseService.findAll(ctx)).map(w => [w.erpId, w.name ?? null]),
         );
+
+        const obtainable = await this.warehouseStock.obtainable(ctx, subject);
 
         return subject.lines.map(line => {
             const perWarehouse = new Map<string, number>();
@@ -103,6 +107,7 @@ export class OrderLineAvailabilityService
                 available,
                 fitting,
                 limitedBy,
+                warehouseShort: (obtainable.get(line.lineId) ?? Infinity) < line.quantity,
                 warehouses,
                 organizations,
             };

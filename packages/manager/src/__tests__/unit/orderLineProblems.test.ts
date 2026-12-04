@@ -1,3 +1,4 @@
+import type { OrderLineAvailability } from '../../api/orderLineEdit';
 import { describe, expect, it } from 'vitest';
 import type { OrderDetailLine } from '../../api/orderDetail';
 import type { OrderReservation } from '../../api/reservation';
@@ -46,13 +47,18 @@ function problemsOf(
     opts: {
         reservations?: OrderReservation[];
         l?: OrderDetailLine;
+        warehouseShort?: boolean;
     } = {},
     consequences = new Map<string, FindingConsequence>(),
 ): LineProblems {
     const row = buildLineRows({
         lines: [opts.l ?? line()],
         findings,
-        availability: new Map(),
+        availability: new Map(
+            opts.warehouseShort === undefined
+                ? []
+                : [['l1', { warehouseShort: opts.warehouseShort } as OrderLineAvailability]],
+        ),
         reservations: opts.reservations ?? [],
     })[0];
     return lineProblems(row, consequences);
@@ -104,6 +110,19 @@ describe('line problems', () => {
         const p = problemsOf([finding('order.warehouse-stock', { severity: 'warning' })]);
         expect(p.cells.available?.tone).toBe('warning');
         expect(p.stripe).toBe('warning');
+    });
+
+    it('marks a live shortage no run has stored yet, in the tone of the check policy', () => {
+        expect(problemsOf([], { warehouseShort: true }).stripe).toBe('warning');
+        const policy = (value: string) =>
+            new Map([['policy:order.warehouse-stock', consequence(value).get('f')!]]);
+        expect(problemsOf([], { warehouseShort: true }, policy('hold')).stripe).toBe('danger');
+        expect(problemsOf([], { warehouseShort: true }, policy('off')).stripe).toBe('ok');
+    });
+
+    it('drops a stored shortage that stock has since covered', () => {
+        const stored = finding('order.warehouse-stock', { severity: 'warning' });
+        expect(problemsOf([stored], { warehouseShort: false }).stripe).toBe('ok');
     });
 
     it('takes the worst tone for the stripe and honours a policy override', () => {

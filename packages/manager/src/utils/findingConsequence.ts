@@ -30,6 +30,9 @@ export function describeConsequence(consequence: string): FindingConsequence {
     };
 }
 
+export const OFF = 'off';
+export const policyKey = (checkCode: string): string => `policy:${checkCode}`;
+
 function rowFor(rows: PolicyRow[], finding: OrderCheckFinding): PolicyRow | undefined {
     const ofCheck = rows.filter(r => r.checkCode === finding.checkCode);
     return ofCheck.find(r => r.stage === finding.stage) ?? ofCheck[0];
@@ -44,6 +47,13 @@ export function consequencesByFinding(
 ): Map<string, FindingConsequence> {
     const rows = buildPolicyRows(definitions, policies, branchId);
     const result = new Map<string, FindingConsequence>();
+    // The effective policy of each check, for a condition read live before a run stored its finding.
+    for (const row of rows)
+        if (row.stage === 'on-edit')
+            result.set(
+                policyKey(row.checkCode),
+                describeConsequence(row.enabled ? row.consequence : OFF),
+            );
     for (const finding of findings) {
         const row = rowFor(rows, finding);
         if (row?.enabled) result.set(finding.id, describeConsequence(row.consequence));

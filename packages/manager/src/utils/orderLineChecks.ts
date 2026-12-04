@@ -14,6 +14,8 @@ export interface LineCheckView {
     available: number | null;
     stockTitle: string | null;
     contractOk: boolean;
+    // Live order.warehouse-stock condition; null until availability is loaded.
+    warehouseShort: boolean | null;
     allowed: number;
     contractTitle: string | null;
     orgRows: OrgRow[];
@@ -60,6 +62,7 @@ export function lineCheckView(
     quantity: number,
     warehouseAvailable: number | undefined,
     findings: OrderCheckFinding[],
+    warehouseShort: boolean | null = null,
 ): LineCheckView {
     const contract = findings.find(f => f.checkCode === CONTRACT_CODE);
     const stock = findings.find(f => f.checkCode === STOCK_CODE);
@@ -72,6 +75,7 @@ export function lineCheckView(
         available: stock ? (stock.facts.available ?? 0) : (warehouseAvailable ?? null),
         stockTitle: stock ? findingTitle(stock.messageKey) : null,
         contractOk,
+        warehouseShort,
         allowed: contractOk ? needed : 0,
         contractTitle: contract ? findingTitle(contract.messageKey) : null,
         orgRows: orgRows(source?.facts.storageOrganizations, organization?.id),

@@ -15,6 +15,7 @@ function build(options: {
     ratio?: number;
     notControlled?: boolean;
     ignoredGlobally?: boolean;
+    obtainable?: number;
 }): Promise<LineAvailability[]> {
     const data: OrderCheckData = {
         storageOrganizations: new Map([['p1', ['org-own', 'org-other']]]),
@@ -70,6 +71,10 @@ function build(options: {
         } as never,
         { findAll: async () => [{ erpId: 'wh-1', name: 'Main' }] } as never,
         { register: () => undefined } as never,
+        {
+            obtainable: async () =>
+                new Map(options.obtainable === undefined ? [] : [['l1', options.obtainable]]),
+        } as never,
     );
     return service.forOrder(ctx, '1');
 }
@@ -79,6 +84,15 @@ describe('OrderLineAvailabilityService', () => {
         const [line] = await build({ warehouseFree: 20, ownStock: 15 });
         expect(line.fitting).toBe(10);
         expect(line.limitedBy).toBeNull();
+    });
+
+    it('flags a warehouse shortage only for a known obtainable quantity below the line', async () => {
+        const [short] = await build({ warehouseFree: 4, ownStock: 15, obtainable: 4 });
+        expect(short.warehouseShort).toBe(true);
+        const [enough] = await build({ warehouseFree: 20, ownStock: 15, obtainable: 10 });
+        expect(enough.warehouseShort).toBe(false);
+        const [unknown] = await build({ warehouseFree: 20, ownStock: 15 });
+        expect(unknown.warehouseShort).toBe(false);
     });
 
     it('is limited by the warehouse', async () => {

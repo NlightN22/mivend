@@ -75,6 +75,7 @@ export function buildLineRows(input: LineRowInputs): OrderLineRow[] {
             line.quantity,
             input.availability.get(line.id)?.available,
             findings,
+            input.availability.get(line.id)?.warehouseShort ?? null,
         );
         const reserved = lineReservedQuantity(input.reservations, line.id);
         const part = {

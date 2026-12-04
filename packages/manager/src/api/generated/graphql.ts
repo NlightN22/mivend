@@ -7690,6 +7690,8 @@ export type OrderLineAvailability = {
     organizations: Array<OrderLineOrganizationStock>;
     /** The pack multiple the quantity must respect. */
     step: Scalars['Int']['output'];
+    /** The order.warehouse-stock condition computed now. */
+    warehouseShort: Scalars['Boolean']['output'];
     warehouses: Array<OrderLineWarehouseStock>;
 };
 
@@ -16752,6 +16754,7 @@ export type OrderLineAvailabilityFieldsFragment = {
     available: number;
     fitting: number;
     limitedBy: string | null;
+    warehouseShort: boolean;
     step: number;
     warehouses: Array<{ warehouseErpId: string; name: string | null; free: number }>;
     organizations: Array<{
@@ -16774,6 +16777,7 @@ export type OrderLineAvailabilityQuery = {
         available: number;
         fitting: number;
         limitedBy: string | null;
+        warehouseShort: boolean;
         step: number;
         warehouses: Array<{ warehouseErpId: string; name: string | null; free: number }>;
         organizations: Array<{
@@ -20430,6 +20434,7 @@ export const OrderLineAvailabilityFieldsFragmentDoc = new TypedDocumentString(
   available
   fitting
   limitedBy
+  warehouseShort
   step
   warehouses {
     warehouseErpId
@@ -23655,6 +23660,7 @@ export const OrderLineAvailabilityDocument = new TypedDocumentString(`
   available
   fitting
   limitedBy
+  warehouseShort
   step
   warehouses {
     warehouseErpId

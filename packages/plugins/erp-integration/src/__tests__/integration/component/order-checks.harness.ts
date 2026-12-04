@@ -103,6 +103,7 @@ class ReservationM extends Base {
     @Column({ type: 'varchar' }) orderId!: string;
     @Column({ type: 'varchar', nullable: true }) orderLineId!: string | null;
     @Column({ type: 'timestamp', nullable: true }) erpHandedOverAt!: Date | null;
+    @Column({ type: 'int', default: 1 }) reservationGeneration!: number;
     @Column({ type: 'varchar' }) productVariantId!: string;
     @Column({ type: 'varchar' }) stockLocationId!: string;
     @Column({ type: 'int' }) quantity!: number;

@@ -260,7 +260,8 @@ Two concurrent reserves of one stock never over-reserve: the second gets only wh
 - **Warning:** the check `order.warehouse-stock` (default `warn`; stages checkout, pre-reserve, pre-send-to-erp,
   on-edit) flags a line whose own reserve (active or taken over by the ERP) plus the best free branch location is
   below the ordered quantity. No branch or branch warehouse gives no finding. Stored results are recomputed at
-  those stages, not on every stock change.
+  those stages, not on every stock change; the order card follows the live condition
+  (`orderLineAvailability.warehouseShort`) and takes the tone from the check's policy.
 - **Manager portal:** the order card shows `Reserve x / y` per line and the "Reserved x of y" warning from
   the rows and the order state (an unreserved line shows 0). This is not the `OrderLineShortfall` feature
   (staff trimmed demand).

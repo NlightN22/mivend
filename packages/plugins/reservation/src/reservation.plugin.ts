@@ -168,6 +168,7 @@ import { RESERVATION_NOTIFICATION_TYPES } from './notification-types';
         },
     ],
     exports: [
+        OrderWarehouseStockRegistrar,
         ReservationService,
         SoftReservationService,
         ReservationAvailabilityService,

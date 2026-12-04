@@ -25,6 +25,8 @@ export interface LineAvailability {
     // available capped at the ordered quantity: the part of the line that fits.
     fitting: number;
     limitedBy: AvailabilitySource | null;
+    // The order.warehouse-stock condition as of now; stored findings lag behind stock changes.
+    warehouseShort: boolean;
     warehouses: WarehouseAvailability[];
     organizations: OrganizationAvailability[];
 }

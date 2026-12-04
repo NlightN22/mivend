@@ -59,6 +59,22 @@ describe('order.warehouse-stock on a real order', () => {
         expect(await shortage(orderId)).toBeUndefined();
     });
 
+    it("counts the order's own soft hold, which free stock already excludes", async () => {
+        const orderId = await order(5);
+        await reserve(orderId, 'soft', false);
+        expect(await shortage(orderId)).toBeUndefined();
+    });
+
+    it('ignores a hand-over from an earlier reserve cycle', async () => {
+        const orderId = await order(2);
+        await reserve(orderId, 'released', true);
+        await reserve(orderId, 'active', false);
+        await w.dataSource.query(
+            `UPDATE reservation SET "reservationGeneration" = 2, quantity = 1 WHERE status = 'active'`,
+        );
+        expect(await shortage(orderId)).toBe(2);
+    });
+
     it('counts a reserve the ERP took over, but not an expired one', async () => {
         const orderId = await order(2);
         await reserve(orderId, 'released', true);
