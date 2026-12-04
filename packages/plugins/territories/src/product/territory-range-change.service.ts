@@ -36,15 +36,22 @@ export interface MovedPair {
 export class TerritoryRangeChangeService {
     constructor(private readonly connection: TransactionalConnection) {}
 
-    // Changes recorded after `since` that still hold pairs of the primary territory's members, minus the acknowledged ones.
+    // Changes recorded after `since`, effective by the period end, that still hold pairs of the primary territory's members, minus the acknowledged ones.
     async summaries(
         ctx: RequestContext,
         primaryTerritoryId: number,
         since: Date,
+        periodEnd: string,
         acknowledged: readonly string[],
     ): Promise<RangeChangeSummary[]> {
         try {
-            return await this.readSummaries(ctx, primaryTerritoryId, since, acknowledged);
+            return await this.readSummaries(
+                ctx,
+                primaryTerritoryId,
+                since,
+                periodEnd,
+                acknowledged,
+            );
         } catch (error) {
             if (error instanceof QueryTooLargeError) throw new TooManyRangeChangesError();
             throw error;
@@ -55,6 +62,7 @@ export class TerritoryRangeChangeService {
         ctx: RequestContext,
         primaryTerritoryId: number,
         since: Date,
+        periodEnd: string,
         acknowledged: readonly string[],
     ): Promise<RangeChangeSummary[]> {
         return ctxQueryBounded<RangeChangeSummary>(
@@ -71,10 +79,10 @@ export class TerritoryRangeChangeService {
               AND (x."validTo" IS NULL OR x."validTo" > ch."effectiveFrom")
              JOIN territory_member m ON m."territoryId" = p."id" AND m."counterpartyId" = x."counterpartyId"
               AND daterange(m."validFrom", m."validTo") && daterange(x."validFrom", x."validTo")
-             WHERE ch."createdAt" > $2 AND ch."uuid" <> ALL($3::uuid[])
+             WHERE ch."createdAt" > $2 AND ch."uuid" <> ALL($3::uuid[]) AND ch."effectiveFrom" <= $4::date
              GROUP BY ch."id", t."name"
              ORDER BY ch."createdAt", ch."id"`,
-            [primaryTerritoryId, since, [...acknowledged]],
+            [primaryTerritoryId, since, [...acknowledged], periodEnd],
             MAX_RANGE_CHANGES,
         );
     }
@@ -83,6 +91,7 @@ export class TerritoryRangeChangeService {
     movedPairs(
         ctx: RequestContext,
         primaryTerritoryId: number,
+        periodEnd: string,
         changeUuids: readonly string[],
     ): Promise<MovedPair[]> {
         if (changeUuids.length === 0) return Promise.resolve([]);
@@ -98,9 +107,9 @@ export class TerritoryRangeChangeService {
               AND daterange(m."validFrom", m."validTo") && daterange(x."validFrom", x."validTo")
              JOIN counterparty c ON c."id" = x."counterpartyId"
              JOIN product pr ON pr."id" = x."productId"
-             WHERE ch."uuid" = ANY($2::uuid[]) AND ch."territoryId" <> $1
+             WHERE ch."uuid" = ANY($2::uuid[]) AND ch."territoryId" <> $1 AND ch."effectiveFrom" <= $3::date
                AND pr."customFieldsExternalid" IS NOT NULL AND pr."customFieldsExternalid" <> ''`,
-            [primaryTerritoryId, [...changeUuids]],
+            [primaryTerritoryId, [...changeUuids], periodEnd],
             MAX_MOVED_PAIRS,
         );
     }

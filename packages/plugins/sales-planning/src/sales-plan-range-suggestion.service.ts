@@ -58,6 +58,7 @@ export class SalesPlanRangeSuggestionService {
             pairs = await this.changes.movedPairs(
                 ctx,
                 view.plan.territoryId,
+                view.plan.periodEnd,
                 pending.map(change => change.uuid),
             );
         } catch (error) {

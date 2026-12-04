@@ -263,6 +263,16 @@ export class SalesPlanningResolver {
 
     @Mutation()
     @Transaction()
+    @Allow(EDIT)
+    refreshSalesPlanComposition(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { versionId: ID },
+    ): Promise<SalesPlanVersionDto> {
+        return this.write.refreshComposition(ctx, Number(args.versionId));
+    }
+
+    @Mutation()
+    @Transaction()
     @Allow(SUBMIT)
     submitSalesPlanVersion(
         @Ctx() ctx: RequestContext,

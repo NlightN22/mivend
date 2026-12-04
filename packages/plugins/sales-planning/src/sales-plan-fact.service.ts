@@ -159,10 +159,13 @@ export class SalesPlanFactService {
             ...new Set(kpiLines.filter(l => l.kind === 'customer').map(l => l.subjectId)),
         ];
         const split = territory
-            ? await this.ranges.rangesFor(ctx, plan.territoryId as number, customerIds, {
-                  from: plan.periodStart,
-                  to: plan.periodEnd,
-              })
+            ? await this.ranges.rangesFor(
+                  ctx,
+                  version.id as number,
+                  plan.territoryId as number,
+                  customerIds,
+                  { from: plan.periodStart, to: plan.periodEnd },
+              )
             : null;
         if (split && version.basis !== 'orders') return none('unsupported split');
         const currencies = new Set<string>();

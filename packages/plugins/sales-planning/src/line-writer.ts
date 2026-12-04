@@ -1,7 +1,10 @@
+import type { RequestContext, TransactionalConnection } from '@vendure/core';
+import { findBounded } from 'shared';
 import type { Repository } from 'typeorm';
 
 import { SalesPlanLine } from './entities/sales-plan-line.entity';
 import type { LineDraft } from './line-tree';
+import { PLAN_LINE_CEILING } from './types';
 
 type Writable = Omit<LineDraft, 'key' | 'parentKey'> & { key: string; parentKey: string | null };
 
@@ -46,4 +49,27 @@ export async function insertLevels(
         pending = rest;
     }
     return idByKey;
+}
+
+// Every line of a version as drafts keyed by line id, parents before children.
+export async function loadDrafts(
+    connection: TransactionalConnection,
+    ctx: RequestContext,
+    versionId: number,
+): Promise<LineDraft[]> {
+    const lines = await findBounded(
+        connection.getRepository(ctx, SalesPlanLine),
+        { where: { versionId }, order: { id: 'ASC' } },
+        PLAN_LINE_CEILING,
+    );
+    return lines.map(line => ({
+        key: String(line.id),
+        parentKey: line.parentLineId === null ? null : String(line.parentLineId),
+        kind: line.kind,
+        subjectId: line.subjectId,
+        metric: line.metric,
+        targetAmount: line.targetAmount,
+        proposalAmount: line.proposalAmount,
+        amount: line.amount,
+    }));
 }

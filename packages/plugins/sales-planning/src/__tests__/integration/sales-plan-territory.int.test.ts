@@ -83,7 +83,11 @@ beforeAll(async () => {
         }),
     };
     const composer = { on: async (_c: unknown, id: number) => composition[id] };
-    const territories = new SalesPlanTerritoryService(administrators as never, composer as never);
+    const territories = new SalesPlanTerritoryService(
+        administrators as never,
+        composer as never,
+        { capture: async () => undefined, drop: async () => undefined } as never,
+    );
     const numbering = { next: async () => `001${String(++sequence).padStart(7, '0')}` };
     plans = new SalesPlanService(
         connection,
@@ -206,6 +210,12 @@ describe('territory plan revision', () => {
         ]);
         expect(lines.find(l => l.subjectId === 'c1')?.amount).toBe(500);
         expect(next.snapshot?.members).toEqual(['c1', 'c3']);
+        const submitted = await lifecycle.submit(ctx, next.id as number, {
+            method: 'manual',
+            filters: {},
+            baseline: null,
+        });
+        expect(submitted.snapshot?.members).toEqual(['c1', 'c3']);
         expect((await linesOf(version.id as number)).map(l => l.subjectId)).toContain('c2');
     });
 

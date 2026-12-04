@@ -11,6 +11,7 @@ let product: number;
 let cp: number;
 const OLD = new Date('2000-01-01');
 const FUTURE = new Date('2999-01-01');
+const END = '2999-12-31';
 
 const include = (manufacturerId: number, validTo?: string): ProductRuleInput => ({
     exclude: false,
@@ -54,7 +55,7 @@ describe('range changes', () => {
     it('records a customer added to a product territory and lists it for the primary territory', async () => {
         await f.productRules.set(f.ctx, product, [include(10)], '2026-01-01');
         await f.members.add(f.ctx, product, [cp], '2026-02-01');
-        const listed = await f.rangeChanges.summaries(f.ctx, primary, OLD, []);
+        const listed = await f.rangeChanges.summaries(f.ctx, primary, OLD, END, []);
         expect(listed).toEqual([
             expect.objectContaining({
                 productTerritoryId: product,
@@ -82,32 +83,32 @@ describe('range changes', () => {
         const lone = Number((await f.territory('Lone', 'dept-1', 'b2b')).id);
         await f.productRules.set(f.ctx, product, [include(10)], '2026-01-01');
         await f.members.add(f.ctx, product, [cp], '2026-02-01');
-        expect(await f.rangeChanges.summaries(f.ctx, lone, OLD, [])).toEqual([]);
+        expect(await f.rangeChanges.summaries(f.ctx, lone, OLD, END, [])).toEqual([]);
         expect(other).toBeGreaterThan(0);
-        const [only] = await f.rangeChanges.summaries(f.ctx, primary, OLD, []);
-        expect(await f.rangeChanges.summaries(f.ctx, primary, OLD, [only.uuid])).toEqual([]);
-        expect(await f.rangeChanges.summaries(f.ctx, primary, FUTURE, [])).toEqual([]);
+        const [only] = await f.rangeChanges.summaries(f.ctx, primary, OLD, END, []);
+        expect(await f.rangeChanges.summaries(f.ctx, primary, OLD, END, [only.uuid])).toEqual([]);
+        expect(await f.rangeChanges.summaries(f.ctx, primary, FUTURE, END, [])).toEqual([]);
     });
 
     it('reads the moved pairs of a change as ERP ids', async () => {
         await f.productRules.set(f.ctx, product, [include(10)], '2026-01-01');
         await f.members.add(f.ctx, product, [cp], '2026-02-01');
-        const [only] = await f.rangeChanges.summaries(f.ctx, primary, OLD, []);
-        const pairs = await f.rangeChanges.movedPairs(f.ctx, primary, [only.uuid]);
+        const [only] = await f.rangeChanges.summaries(f.ctx, primary, OLD, END, []);
+        const pairs = await f.rangeChanges.movedPairs(f.ctx, primary, END, [only.uuid]);
         expect(pairs).toHaveLength(1);
-        expect(await f.rangeChanges.movedPairs(f.ctx, primary, [])).toEqual([]);
+        expect(await f.rangeChanges.movedPairs(f.ctx, primary, END, [])).toEqual([]);
     });
 
     it('a later widening lists and moves only its own product, not the earlier one', async () => {
         await f.members.add(f.ctx, product, [cp], '2026-01-01');
         await f.productRules.set(f.ctx, product, [include(10)], '2026-01-01');
         await f.productRules.set(f.ctx, product, [include(10), include(20)], '2026-03-01');
-        const listed = await f.rangeChanges.summaries(f.ctx, primary, OLD, []);
+        const listed = await f.rangeChanges.summaries(f.ctx, primary, OLD, END, []);
         expect(listed.map(change => change.products)).toEqual([1, 1]);
         const second = listed[1];
-        const pairs = await f.rangeChanges.movedPairs(f.ctx, primary, [second.uuid]);
+        const pairs = await f.rangeChanges.movedPairs(f.ctx, primary, END, [second.uuid]);
         expect(pairs).toHaveLength(1);
-        const first = await f.rangeChanges.movedPairs(f.ctx, primary, [listed[0].uuid]);
+        const first = await f.rangeChanges.movedPairs(f.ctx, primary, END, [listed[0].uuid]);
         expect(first).toHaveLength(1);
         expect(first[0].productErpId).not.toBe(pairs[0].productErpId);
     });

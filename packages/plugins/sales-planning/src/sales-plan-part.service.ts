@@ -26,6 +26,7 @@ import { SalesPlanLinesService } from './sales-plan-lines.service';
 import { SalesPlanNamesService, subjectKey } from './sales-plan-names.service';
 import { SalesPlanRangeAckService } from './sales-plan-range-ack.service';
 import { SalesPlanScopeService, accessOf, type PlanScope } from './sales-plan-scope.service';
+import { SalesPlanTerritoryService } from './sales-plan-territory.service';
 import { planLockKey } from './sales-plan.service';
 import { PLAN_LINE_CEILING, planPartNumber, type PlanPartStatus } from './types';
 
@@ -47,6 +48,7 @@ export class SalesPlanPartService {
         private readonly names: SalesPlanNamesService,
         private readonly port: PlanPartRequestPort,
         private readonly acks: SalesPlanRangeAckService,
+        private readonly territories: SalesPlanTerritoryService,
     ) {}
 
     async hasParts(
@@ -228,6 +230,7 @@ export class SalesPlanPartService {
         if (block === 'NOT_OWNER') throw new ForbiddenError();
         if (block) throw new UserInputError(blockMessage(block));
         const anchor = lines.find(line => line.id === anchorLineId) as SalesPlanLine;
+        if (rows.length === 0) await this.territories.assertUnchanged(ctx, plan, version);
         if (anchor.parentLineId === null)
             await this.acks.acknowledge(ctx, plan, version, acknowledged);
         const part =

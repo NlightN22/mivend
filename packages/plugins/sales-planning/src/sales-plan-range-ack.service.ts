@@ -55,7 +55,13 @@ export class SalesPlanRangeAckService {
         const covered = versions
             .filter(version => COVERING.includes(version.status))
             .flatMap(version => version.acknowledgedRangeChanges);
-        return this.changes.summaries(ctx, plan.territoryId, plan.createdAt, covered);
+        return this.changes.summaries(
+            ctx,
+            plan.territoryId,
+            plan.createdAt,
+            plan.periodEnd,
+            covered,
+        );
     }
 
     // Under the plan lock: refuses a submit that leaves a change out, then keeps the acknowledgement on the revision.

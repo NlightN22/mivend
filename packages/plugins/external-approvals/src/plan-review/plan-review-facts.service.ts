@@ -60,6 +60,7 @@ export class PlanReviewFactsService {
                            AND daterange(m."validFrom", m."validTo") && daterange(x."validFrom", x."validTo")
                          WHERE ch."channelId" = t."channelId" AND ch."territoryId" <> p."territoryId"
                            AND ch."createdAt" > p."createdAt"
+                           AND ch."effectiveFrom" <= p."periodEnd"
                            AND NOT EXISTS (
                                 SELECT 1 FROM sales_plan_version v2
                                  WHERE v2."planId" = p.id AND v2.status IN ('draft', 'submitted', 'approved', 'superseded')

@@ -11,6 +11,9 @@ import { SalesPlanLine } from './entities/sales-plan-line.entity';
 import { SalesPlanMetric } from './entities/sales-plan-metric.entity';
 import { SalesPlanPart } from './entities/sales-plan-part.entity';
 import { SalesPlanVersion } from './entities/sales-plan-version.entity';
+import { SalesPlanVersionRange } from './entities/sales-plan-version-range.entity';
+import { SalesPlanVersionRule } from './entities/sales-plan-version-rule.entity';
+import { PlanRangeFreezeService } from './plan-range-freeze.service';
 import { SalesSliceSet } from './entities/sales-slice-set.entity';
 import { SalesSliceSetMember } from './entities/sales-slice-set-member.entity';
 import { PlanPartRequestPort } from './plan-part-request.port';
@@ -56,6 +59,8 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
     entities: [
         SalesPlan,
         SalesPlanVersion,
+        SalesPlanVersionRange,
+        SalesPlanVersionRule,
         SalesPlanLine,
         SalesPlanMetric,
         SalesPlanPart,
@@ -74,6 +79,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         SalesPlanFactService,
         KpiFactSourceService,
         TerritoryRangeRowsService,
+        PlanRangeFreezeService,
         SalesPlanRangeAckService,
         SalesPlanRangeSuggestionService,
         SalesPlanKpiService,

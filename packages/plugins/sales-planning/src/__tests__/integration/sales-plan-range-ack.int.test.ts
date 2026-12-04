@@ -192,6 +192,17 @@ const stored = async (): Promise<string[]> =>
         .acknowledgedRangeChanges;
 
 describe('plan range acknowledgement', () => {
+    it('leaves out a change that takes effect after the plan period', async () => {
+        const primary = plan.territoryId as number;
+        const customer = Number(
+            (await dataSource.getRepository(Counterparty).findOneByOrFail({ erpId: 'c1' })).id,
+        );
+        await recordChange(primary, customer, '2027-01-01');
+        expect((await service.pending(ctx, plan)).map(change => change.uuid).sort()).toEqual(
+            [...changes].sort(),
+        );
+    });
+
     it('lists the changes recorded after the plan was made', async () => {
         expect((await service.pending(ctx, plan)).map(change => change.uuid).sort()).toEqual(
             [...changes].sort(),

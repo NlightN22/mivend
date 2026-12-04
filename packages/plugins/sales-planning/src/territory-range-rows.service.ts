@@ -12,7 +12,7 @@ export interface TerritoryRanges {
     rows: RangeRow[];
 }
 
-// The product ranges of a territory plan's customers, read from the derived counterparty x product periods.
+// The product ranges of a territory plan's customers, as the version froze them.
 @Injectable()
 export class TerritoryRangeRowsService {
     constructor(private readonly connection: TransactionalConnection) {}
@@ -20,6 +20,7 @@ export class TerritoryRangeRowsService {
     // Null when no customer has a product range inside the period: the plan then keeps the plain fact.
     async rangesFor(
         ctx: RequestContext,
+        versionId: number,
         territoryId: number,
         customerErpIds: readonly string[],
         period: { from: string; to: string },
@@ -33,17 +34,11 @@ export class TerritoryRangeRowsService {
         const rows = await ctxQueryBounded<RangeRow>(
             this.connection,
             ctx,
-            `SELECT c."erpId" AS "customerErpId", p."customFieldsExternalid" AS "productErpId",
-                    cp."validFrom"::text AS "validFrom", cp."validTo"::text AS "validTo"
-             FROM "territory_counterparty_product" cp
-             JOIN "counterparty" c ON c."id" = cp."counterpartyId"
-             JOIN "product" p ON p."id" = cp."productId"
-             WHERE c."erpId" = ANY($1::text[])
-               AND cp."channelId" = $2
-               AND cp."territoryId" ${mode === 'product' ? '=' : '<>'} $3
-               AND p."customFieldsExternalid" IS NOT NULL AND p."customFieldsExternalid" <> ''
-               AND cp."validFrom" <= $5::date AND (cp."validTo" IS NULL OR cp."validTo" > $4::date)`,
-            [customerErpIds, territory.channelId, territoryId, period.from, period.to],
+            `SELECT "customerErpId", "productErpId", "validFrom"::text AS "validFrom", "validTo"::text AS "validTo"
+             FROM "sales_plan_version_range"
+             WHERE "versionId" = $1 AND "customerErpId" = ANY($2::text[])
+               AND "validFrom" <= $4::date AND ("validTo" IS NULL OR "validTo" > $3::date)`,
+            [versionId, customerErpIds, period.from, period.to],
             MAX_RANGE_ROWS,
         );
         return rows.length === 0 ? null : { mode, rows };

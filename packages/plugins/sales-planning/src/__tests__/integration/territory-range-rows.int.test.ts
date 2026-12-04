@@ -8,6 +8,7 @@ import {
     Territory,
     TerritoryCounterpartyProduct,
     TerritoryProductRange,
+    TerritoryProductRule,
 } from '@mivend/plugin-territories';
 import {
     createTestConnection,
@@ -18,21 +19,28 @@ import {
     testSchemaOptions,
 } from 'shared';
 
+import { SalesPlanVersionRange } from '../../entities/sales-plan-version-range.entity';
+import { SalesPlanVersionRule } from '../../entities/sales-plan-version-rule.entity';
+import { PlanRangeFreezeService } from '../../plan-range-freeze.service';
 import { TerritoryRangeRowsService } from '../../territory-range-rows.service';
 
-// Real Postgres: the join from the derived counterparty x product periods to ERP ids, the channel and the period overlap.
+// Real Postgres: freezing the derived counterparty x product periods of a version and reading them back in ERP ids.
 const { schema, extra } = testSchemaOptions('territory_range_rows');
 const ENTITIES = [
     SalesChannel,
     Territory,
     TerritoryProductRange,
     TerritoryCounterpartyProduct,
+    TerritoryProductRule,
+    SalesPlanVersionRange,
+    SalesPlanVersionRule,
     Counterparty,
     CounterpartyGroupErp,
 ];
 const ctx = testRequestContext;
 let dataSource: DataSource;
 let service: TerritoryRangeRowsService;
+let freeze: PlanRangeFreezeService;
 let primary: number;
 let productA: number;
 let productB: number;
@@ -119,6 +127,7 @@ beforeAll(async () => {
         `CREATE TABLE "product" ("id" serial PRIMARY KEY, "customFieldsExternalid" varchar)`,
     );
     service = new TerritoryRangeRowsService(createTestConnection(dataSource));
+    freeze = new PlanRangeFreezeService(createTestConnection(dataSource));
 });
 
 afterAll(async () => {
@@ -128,7 +137,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
     await dataSource.query(
-        'TRUNCATE "territory_counterparty_product", "territory", "sales_channel", "counterparty", "product" RESTART IDENTITY CASCADE',
+        'TRUNCATE "sales_plan_version_range", "sales_plan_version_rule", "territory_counterparty_product", "territory", "sales_channel", "counterparty", "product" RESTART IDENTITY CASCADE',
     );
     await dataSource.query(
         `INSERT INTO "sales_channel" ("uuid", "name", "active") VALUES (gen_random_uuid(), 'b2b', true), (gen_random_uuid(), 'retail', true)`,
@@ -138,6 +147,16 @@ beforeEach(async () => {
     productB = await product('product-b');
 });
 
+// Freezes version 1 from the live rows, then reads it back.
+const frozen = async (
+    territoryId: number,
+    customers: string[],
+): ReturnType<TerritoryRangeRowsService['rangesFor']> => {
+    await freeze.drop(ctx, 1);
+    await freeze.capture(ctx, 1, { territoryId, members: customers, period });
+    return service.rangesFor(ctx, 1, territoryId, customers, period);
+};
+
 describe('TerritoryRangeRowsService', () => {
     it('a primary plan reads the ranges of the product territories of its customers in its channel', async () => {
         const c1 = await counterparty('c1');
@@ -145,7 +164,7 @@ describe('TerritoryRangeRowsService', () => {
         const otherChannel = await territory('product', 2);
         await slice(c1, 1, productA, product1, '2026-01-01', null);
         await slice(c1, 2, productB, otherChannel, '2026-01-01', null);
-        const found = await service.rangesFor(ctx, primary, ['c1'], period);
+        const found = await frozen(primary, ['c1']);
         expect(found).toEqual({
             mode: 'primary',
             rows: [
@@ -165,7 +184,7 @@ describe('TerritoryRangeRowsService', () => {
         const theirs = await territory('product', 1);
         await slice(c1, 1, productA, mine, '2026-01-01', null);
         await slice(c1, 1, productB, theirs, '2026-01-01', null);
-        const found = await service.rangesFor(ctx, mine, ['c1'], period);
+        const found = await frozen(mine, ['c1']);
         expect(found?.mode).toBe('product');
         expect(found?.rows.map(r => r.productErpId)).toEqual(['product-a']);
     });
@@ -179,11 +198,11 @@ describe('TerritoryRangeRowsService', () => {
         await slice(c1, 1, productB, t, '2027-01-01', null);
         await slice(c1, 1, noErp, t, '2026-01-01', null);
         await slice(c2, 1, productA, t, '2026-01-01', null);
-        expect(await service.rangesFor(ctx, primary, ['c1'], period)).toBeNull();
-        expect((await service.rangesFor(ctx, primary, ['c2'], period))?.rows).toHaveLength(1);
+        expect(await frozen(primary, ['c1'])).toBeNull();
+        expect((await frozen(primary, ['c2']))?.rows).toHaveLength(1);
     });
 
     it('answers null for no customers', async () => {
-        expect(await service.rangesFor(ctx, primary, [], period)).toBeNull();
+        expect(await frozen(primary, [])).toBeNull();
     });
 });

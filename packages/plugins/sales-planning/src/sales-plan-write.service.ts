@@ -186,6 +186,12 @@ export class SalesPlanWriteService {
         return this.versionDto(ctx, versionId);
     }
 
+    async refreshComposition(ctx: RequestContext, versionId: number): Promise<SalesPlanVersionDto> {
+        await this.ownedVersion(ctx, versionId);
+        await this.plans.refreshComposition(ctx, versionId);
+        return this.versionDto(ctx, versionId);
+    }
+
     // The whole-plan submit is the department package of every top line; the parts below go up on their own.
     async submit(
         ctx: RequestContext,

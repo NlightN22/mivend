@@ -8,8 +8,13 @@ import {
 import { TerritoryCompositionService } from '@mivend/plugin-territories';
 import { QueryTooLargeError } from 'shared';
 
+import { compositionChanged } from './composition-errors';
+import { sameComposition } from './composition-rules';
+import type { SalesPlan } from './entities/sales-plan.entity';
+import type { SalesPlanVersion } from './entities/sales-plan-version.entity';
 import type { LineDraft } from './line-tree';
 import { MAX_FROZEN_MEMBER_IDS } from './kpi-rules';
+import { PlanRangeFreezeService, type FreezeScope } from './plan-range-freeze.service';
 import {
     reconcileTerritoryLines,
     territoryLines,
@@ -38,6 +43,7 @@ export class SalesPlanTerritoryService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly territories: TerritoryCompositionService,
+        private readonly ranges: PlanRangeFreezeService,
     ) {}
 
     async compose(
@@ -85,19 +91,62 @@ export class SalesPlanTerritoryService {
         return territoryLines(metrics, composed.composition);
     }
 
-    // A revision re-takes the composition on its own date; the amounts of lines that stay are kept.
-    async revise(
+    // A revision or a refresh re-takes the composition on its own day; the amounts of lines that stay are kept.
+    async retake(
         ctx: RequestContext,
-        territoryId: number,
+        plan: SalesPlan,
         source: PlanSnapshot,
         lines: readonly LineDraft[],
     ): Promise<{ snapshot: PlanSnapshot; lines: LineDraft[] }> {
         const metrics = Object.keys(source.kpis);
-        const composed = await this.compose(ctx, territoryId, todayIso(), metrics, source.sets);
+        const today = todayIso();
+        const day = today > plan.periodStart ? today : plan.periodStart;
+        const composed = await this.compose(
+            ctx,
+            plan.territoryId as number,
+            day,
+            metrics,
+            source.sets,
+        );
         return {
             snapshot: { ...source, ...composed.snapshot },
             lines: reconcileTerritoryLines(lines, metrics, composed.composition),
         };
+    }
+
+    // In the transaction that composed the snapshot, so the channel lock is still held.
+    async freezeRanges(
+        ctx: RequestContext,
+        plan: SalesPlan,
+        versionId: number,
+        snapshot: PlanSnapshot,
+    ): Promise<void> {
+        await this.ranges.capture(ctx, versionId, freezeScope(plan, snapshot));
+    }
+
+    async dropRanges(ctx: RequestContext, versionId: number): Promise<void> {
+        await this.ranges.drop(ctx, versionId);
+    }
+
+    // Under the plan lock: takes the channel lock and refuses a draft whose frozen composition is not the live one.
+    async assertUnchanged(
+        ctx: RequestContext,
+        plan: SalesPlan,
+        version: SalesPlanVersion,
+    ): Promise<void> {
+        const snapshot = version.snapshot;
+        if (plan.territoryId === null || !snapshot?.composedOn) return;
+        const live = await this.compose(
+            ctx,
+            plan.territoryId,
+            snapshot.composedOn,
+            Object.keys(snapshot.kpis),
+            snapshot.sets,
+        );
+        const same =
+            sameComposition(snapshot, live.snapshot) &&
+            (await this.ranges.matches(ctx, version.id as number, freezeScope(plan, snapshot)));
+        if (!same) throw compositionChanged();
     }
 
     private async erpIdOf(ctx: RequestContext, administratorId: string): Promise<string | null> {
@@ -107,6 +156,12 @@ export class SalesPlanTerritoryService {
         return (person?.customFields as { erpId?: string | null } | undefined)?.erpId ?? null;
     }
 }
+
+const freezeScope = (plan: SalesPlan, snapshot: PlanSnapshot): FreezeScope => ({
+    territoryId: plan.territoryId as number,
+    members: snapshot.members ?? [],
+    period: { from: plan.periodStart, to: plan.periodEnd },
+});
 
 const tooLarge = (): UserInputError =>
     new UserInputError('The territory is too large for a plan of these KPIs');

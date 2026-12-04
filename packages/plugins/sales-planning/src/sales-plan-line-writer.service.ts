@@ -8,6 +8,7 @@ import {
 } from '@vendure/core';
 import { findBounded, withAggregateLock } from 'shared';
 
+import { assertMembersOnly } from './composition-rules';
 import { SalesPlan } from './entities/sales-plan.entity';
 import { SalesPlanLine } from './entities/sales-plan-line.entity';
 import { SalesPlanVersion } from './entities/sales-plan-version.entity';
@@ -110,7 +111,7 @@ export class SalesPlanLineWriterService {
                     throw new UserInputError('Invalid amount');
             }
         }
-        return this.inDraft(ctx, versionId, async ({ lines, access, locked, repo }) => {
+        return this.inDraft(ctx, versionId, async ({ version, lines, access, locked, repo }) => {
             if (!lines.some(l => l.id === targetLineId) || !access.visible.has(targetLineId)) {
                 throw new EntityNotFoundError('SalesPlanLine', String(targetLineId));
             }
@@ -182,6 +183,7 @@ export class SalesPlanLineWriterService {
                 ...lines.filter(line => !doomed.has(line.id as number)).map(draftOf),
                 ...fresh,
             ]);
+            assertMembersOnly(version.snapshot, lines, fresh);
             await this.customers.assertVisible(
                 ctx,
                 fresh.filter(line => line.kind === 'customer').map(line => line.subjectId),

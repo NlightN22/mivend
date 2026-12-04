@@ -114,10 +114,20 @@ of its heads; the assignee's turnover outside the members is shown separately (`
 - **A head without an ERP user id**: no head, manager or customer lines; warning `HEAD_WITHOUT_ERP_ID`.
 - **No assignee** on the date, or an assignee without an ERP user id: no manager line and no customer lines are created (the head line stays); the plan carries the warning
   `NO_ASSIGNEE` or `ASSIGNEE_WITHOUT_ERP_ID` (`SalesPlan.warnings`, translated by the client).
-- **Nothing follows the territory by itself.** A member or assignee change in mid-period does not touch an existing plan. A **revision** re-takes the composition on the
-  revision date: the head line moves to the new head and the manager line to the new assignee, each keeping its amount, members that stay keep their amounts, new members start at zero, members that left
+- **Nothing follows the territory by itself.** A member or assignee change in mid-period does not touch an existing plan. A **revision** re-takes the composition on
+  the later of the period start and today: the head line moves to the new head and the manager line to the new assignee, each keeping its amount, members that stay keep their amounts, new members start at zero, members that left
   are removed with their lines; lines the owner added elsewhere stay. A revision taken while nobody is assigned (or the assignee has no ERP user id), or while the head has no ERP user id,
   drops the manager and customer lines (all of them when the head has no ERP id) with their amounts from the new version; the previous version keeps them.
+- **Frozen composition (decision of 2026-12-04).** A version freezes its customers (`snapshot.members`) and their product ranges: `sales_plan_version_range`
+  (customer and product ERP ids, product territory, dates) and the rules behind them (`sales_plan_version_rule`), filled set-based when the version is composed
+  (creation, revision, refresh) under the territory channel lock. The fact reads these rows, so a later range edit never changes an approved plan's fact.
+- **Check at the first part submit.** Under the plan lock and then the channel lock (territory writers never take the plan lock) the composition of `composedOn`
+  is read again: head, assignee, members, and the days of the period each (customer, product, product territory) range covers. A difference refuses the submit with
+  `COMPOSITION_CHANGED`; later parts of the same version are not checked. A member who joins after `composedOn` is a mid-period change and waits for a revision.
+- **Refresh.** `refreshSalesPlanComposition(versionId)` (`EditSalesPlans`, plan owner) retakes the composition of a draft like a revision does; once a part exists it
+  is refused with `COMPOSITION_LOCKED`. A territory plan refuses new customer lines outside the frozen members (`CUSTOMER_OUTSIDE_COMPOSITION`).
+- **Backfill (best effort).** Territory versions that were `draft`, `submitted` or `approved` at the migration got ranges and rules from the live data of that moment,
+  for the snapshot members and the customer lines; what the ranges were when they were approved cannot be restored. Versions in other statuses have no frozen rows, so their fact is not split.
 - **Access.** Creating and revising a territory plan is gated by the plan access (department scope, plan visibility), never by the caller's territory visibility: the composition is read
   without the territory scope, so a reviser who does not see the territory (for example the plan owner) still gets the same composition as the head.
 - The territory plan list is `salesPlans` filtered by `territoryId`; the territory card has a Plan tab with it.
@@ -231,8 +241,8 @@ caller's visible lines get a row. `gap` is fact minus plan.
 the product ranges of product territories (`docs/territories-product.md`, "Plans and facts"), through the analytics slices
 call (`docs/analytics.md`). For a primary territory plan the customer's figure is all its lines minus the lines in the
 ranges of its product territories in the same channel; for a product territory plan it is the lines in the territory's own
-range. The ranges are read from `territory_counterparty_product` (member periods crossed with range periods, ERP product
-ids), cut by each fact segment. One slice per customer is sent (the call answers per slice, so a customer line cannot
+range. The ranges are the ones the version froze (`sales_plan_version_range`: member periods crossed with range periods,
+ERP product ids), cut by each fact segment. One slice per customer is sent (the call answers per slice, so a customer line cannot
 share a slice with other customers, and customers with identical ranges are not merged).
 
 - **One basis per plan.** When any member has a range in the period, every customer of the plan is read over order lines
@@ -255,7 +265,7 @@ share a slice with other customers, and customers with identical ranges are not 
 
 **Range changes and the plan revision (#457).** When a product territory gains (customer, product) pairs it did not hold,
 the slice refresh records a `territory_range_change` (uuid, product territory, channel, effective date, pairs). The plan of a
-primary territory lists the changes recorded since the plan was made that still hold pairs of its members, minus the ones a
+primary territory lists the changes recorded since the plan was made, effective by the period end, that still hold pairs of its members, minus the ones a
 covering revision acknowledged (`salesPlanRangeChanges(planId)`).
 
 - **Acknowledgement.** Submitting the department part of a territory plan needs every listed change in

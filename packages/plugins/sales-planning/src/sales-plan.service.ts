@@ -1,13 +1,16 @@
 import { Injectable } from '@nestjs/common';
-import { RequestContext, TransactionalConnection } from '@vendure/core';
+import { RequestContext, TransactionalConnection, UserInputError } from '@vendure/core';
 import { NumberingService } from '@mivend/plugin-numbering';
 import { findBounded, withAggregateLock } from 'shared';
 
 import { SalesPlan } from './entities/sales-plan.entity';
+import { compositionLocked } from './composition-errors';
+import { assertMembersOnly } from './composition-rules';
 import { SalesPlanLine } from './entities/sales-plan-line.entity';
+import { SalesPlanPart } from './entities/sales-plan-part.entity';
 import { SalesPlanVersion } from './entities/sales-plan-version.entity';
 import { allocateLines, validateLineTree, type LineAllocation, type LineDraft } from './line-tree';
-import { insertLevels } from './line-writer';
+import { insertLevels, loadDrafts } from './line-writer';
 import { SalesPlanKpiFreezeService } from './sales-plan-kpi-freeze.service';
 import { SalesPlanTerritoryService } from './sales-plan-territory.service';
 import {
@@ -96,6 +99,12 @@ export class SalesPlanService {
                 },
             });
             if (composed) {
+                await this.territories.freezeRanges(
+                    txCtx,
+                    plan,
+                    version.id as number,
+                    version.snapshot as PlanSnapshot,
+                );
                 await insertLevels(
                     this.connection.getRepository(txCtx, SalesPlanLine),
                     version.id as number,
@@ -121,6 +130,11 @@ export class SalesPlanService {
             validateLineTree(lines);
             assertKnownKpis(version.snapshot, lines);
             const repo = this.connection.getRepository(txCtx, SalesPlanLine);
+            assertMembersOnly(
+                version.snapshot,
+                await loadDrafts(this.connection, txCtx, versionId),
+                lines,
+            );
             await repo.delete({ versionId });
             await insertLevels(repo, versionId, lines);
         });
@@ -176,16 +190,11 @@ export class SalesPlanService {
             const plan = await this.connection
                 .getRepository(txCtx, SalesPlan)
                 .findOneByOrFail({ id: planId });
-            const drafts = await this.loadDrafts(txCtx, source.id as number);
-            const revised =
-                plan.territoryId !== null && source.snapshot
-                    ? await this.territories.revise(
-                          txCtx,
-                          plan.territoryId,
-                          source.snapshot,
-                          drafts,
-                      )
-                    : { snapshot: source.snapshot, lines: drafts };
+            const drafts = await loadDrafts(this.connection, txCtx, source.id as number);
+            const territorySource = plan.territoryId !== null ? source.snapshot : null;
+            const revised = territorySource
+                ? await this.territories.retake(txCtx, plan, territorySource, drafts)
+                : { snapshot: source.snapshot, lines: drafts };
             const next = await this.insertVersion(txCtx, {
                 planId,
                 versionNumber: source.versionNumber + 1,
@@ -195,6 +204,14 @@ export class SalesPlanService {
                 createdByAdministratorId,
                 snapshot: revised.snapshot,
             });
+            if (territorySource && revised.snapshot) {
+                await this.territories.freezeRanges(
+                    txCtx,
+                    plan,
+                    next.id as number,
+                    revised.snapshot,
+                );
+            }
             await insertLevels(
                 this.connection.getRepository(txCtx, SalesPlanLine),
                 next.id as number,
@@ -204,22 +221,33 @@ export class SalesPlanService {
         });
     }
 
-    private async loadDrafts(ctx: RequestContext, versionId: number): Promise<LineDraft[]> {
-        const lines = await findBounded(
-            this.connection.getRepository(ctx, SalesPlanLine),
-            { where: { versionId }, order: { id: 'ASC' } },
-            PLAN_LINE_CEILING,
-        );
-        return lines.map(line => ({
-            key: String(line.id),
-            parentKey: line.parentLineId === null ? null : String(line.parentLineId),
-            kind: line.kind,
-            subjectId: line.subjectId,
-            metric: line.metric,
-            targetAmount: line.targetAmount,
-            proposalAmount: line.proposalAmount,
-            amount: line.amount,
-        }));
+    // Retakes the composition of a draft nobody has submitted a part of yet, keeping the amounts of lines that stay.
+    async refreshComposition(ctx: RequestContext, versionId: number): Promise<void> {
+        const planId = await this.planIdOf(ctx, versionId);
+        await withAggregateLock(this.connection, ctx, planLockKey(planId), async txCtx => {
+            const versions = this.connection.getRepository(txCtx, SalesPlanVersion);
+            const version = await versions.findOneByOrFail({ id: versionId });
+            const plan = await this.connection
+                .getRepository(txCtx, SalesPlan)
+                .findOneByOrFail({ id: planId });
+            if (version.status !== 'draft') {
+                throw new UserInputError('Only a draft version can be refreshed');
+            }
+            if (plan.territoryId === null || !version.snapshot) {
+                throw new UserInputError('Only a territory plan has a composition');
+            }
+            const parts = this.connection.getRepository(txCtx, SalesPlanPart);
+            if (await parts.existsBy({ versionId })) throw compositionLocked();
+            const drafts = await loadDrafts(this.connection, txCtx, versionId);
+            const next = await this.territories.retake(txCtx, plan, version.snapshot, drafts);
+            version.snapshot = next.snapshot;
+            await versions.save(version);
+            await this.territories.dropRanges(txCtx, versionId);
+            await this.territories.freezeRanges(txCtx, plan, versionId, next.snapshot);
+            const lines = this.connection.getRepository(txCtx, SalesPlanLine);
+            await lines.delete({ versionId });
+            await insertLevels(lines, versionId, next.lines);
+        });
     }
 
     private insertVersion(

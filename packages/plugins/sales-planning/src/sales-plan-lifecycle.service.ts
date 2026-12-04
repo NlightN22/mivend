@@ -41,6 +41,7 @@ export class SalesPlanLifecycleService {
             version.status = 'submitted';
             version.submittedAt = new Date();
             version.snapshot = {
+                ...version.snapshot,
                 ...snapshot,
                 kpis: version.snapshot?.kpis ?? {},
                 sets: version.snapshot?.sets ?? {},

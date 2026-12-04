@@ -75,7 +75,7 @@ and the assignee's turnover outside the members is shown separately.
 
 One plan is one territory (`docs/sales-planning.md`, "Territory plans"): the department and the channel come from the territory, the head line is the
 territory head, the manager line is the assignee on the period start, the customer lines are the members on that date, and the composition is stored in the plan snapshot. An approved plan never
-changes; a revision re-takes the composition on its own date. A plan without an assignee on the date has no manager line and carries a warning. A counterparty
+changes; a revision re-takes the composition on the later of the period start and today (`docs/sales-planning.md`, "Frozen composition"). A plan without an assignee on the date has no manager line and carries a warning. A counterparty
 added later shows as "outside the plan" in the fact until the next revision (fact side not built yet). The manager of a counterparty is derived from its
 territory; the initial fill comes from the current assignments. The plan reads the composition through `TerritoryCompositionService`, which takes
 `territory-channel:<channelId>` then `territory:<id>` (alphabetical order) so the members and the assignee come from one consistent state.

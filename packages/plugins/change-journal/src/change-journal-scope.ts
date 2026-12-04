@@ -50,6 +50,10 @@ export const EXCLUDED_ENTITIES: Readonly<Record<string, string>> = {
         'derived detection findings, rewritten by every detection run and resolved on their own',
     TerritoryCounterpartyProduct:
         'derived uniqueness slices of members and the range, rebuilt on every change',
+    SalesPlanVersionRange:
+        'frozen copy of the territory ranges, written with the version that is journaled',
+    SalesPlanVersionRule:
+        'frozen copy of the journaled territory rules, written with the version that is journaled',
     TerritoryRangeChange:
         'derived record of pairs a product territory gained, written by the slice refresh',
     ExternalPlanReviewTask:
