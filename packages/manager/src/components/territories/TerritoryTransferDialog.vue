@@ -10,7 +10,6 @@ import {
     MvNotice,
     MvSelect,
 } from '@mivend/ui-kit';
-import { useManagerFilterOptions } from '../../composables/useManagerFilterOptions';
 import { useTerritoryTransferDialog } from '../../composables/useTerritoryTransferDialog';
 
 const props = defineProps<{ territoryId: string; channelId: string; counterpartyIds: string[] }>();
@@ -20,14 +19,13 @@ const form = useTerritoryTransferDialog(
     { id: props.territoryId, channelId: props.channelId },
     props.counterpartyIds,
 );
-const managers = useManagerFilterOptions();
 const targetOptions = computed(() => [
     { value: '', label: t('territories.transfer.targetPlaceholder') },
     ...form.targets.value,
 ]);
 const headName = computed(() => {
-    const id = form.preview.value?.receivingHeadAdministratorId;
-    return managers.value.find(o => o.value === id)?.label ?? `#${id}`;
+    const preview = form.preview.value;
+    return preview?.receivingHeadName || `#${preview?.receivingHeadAdministratorId}`;
 });
 
 async function submit(): Promise<void> {
@@ -91,7 +89,6 @@ async function submit(): Promise<void> {
     display: flex;
     flex-direction: column;
     gap: 12px;
-    padding: 16px 20px 20px;
 }
 
 .territory-transfer__actions {

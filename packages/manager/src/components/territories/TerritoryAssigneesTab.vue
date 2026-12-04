@@ -14,23 +14,20 @@ import {
 } from '@mivend/ui-kit';
 import { formatDate } from '../../i18n/format';
 import { useAssigneeCandidates } from '../../composables/useAssigneeCandidates';
-import { useManagerFilterOptions } from '../../composables/useManagerFilterOptions';
 import { useTerritoryAssignees } from '../../composables/useTerritoryAssignees';
 
 const props = defineProps<{ territoryId: string; canEdit: boolean }>();
 const emit = defineEmits<{ changed: [] }>();
 const { t } = useI18n();
 const state = useTerritoryAssignees(toRef(props, 'territoryId'), () => emit('changed'));
-const managers = useManagerFilterOptions();
 const candidates = useAssigneeCandidates();
 
-const nameOf = (id: string): string => managers.value.find(o => o.value === id)?.label ?? id;
 const rows = computed(() =>
     [...state.items.value]
         .sort((a, b) => b.validFrom.localeCompare(a.validFrom))
         .map(a => ({
             id: a.id,
-            name: nameOf(a.administratorId),
+            name: a.administratorName || `#${a.administratorId}`,
             validFrom: formatDate(a.validFrom),
             validTo: a.validTo ? formatDate(a.validTo) : t('territories.assignees.open'),
         })),
@@ -150,7 +147,6 @@ const options = computed(() => [
     display: flex;
     flex-direction: column;
     gap: 12px;
-    padding: 16px 20px 20px;
 }
 
 .territory-assignees__actions {

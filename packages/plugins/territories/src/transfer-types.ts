@@ -28,6 +28,7 @@ export interface CreateTransferInput {
 export interface TransferPreviewDto {
     requiresApproval: boolean;
     receivingHeadAdministratorId: string | null;
+    receivingHeadName: string | null;
 }
 
 export interface TransferCounterpartyDto {

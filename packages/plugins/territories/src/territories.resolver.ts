@@ -276,13 +276,6 @@ export class TerritoriesResolver {
             String(args.administratorId),
             args.validFrom,
         );
-        return {
-            id: String(row.id),
-            uuid: row.uuid,
-            territoryId: String(row.territoryId),
-            administratorId: row.administratorId,
-            validFrom: row.validFrom,
-            validTo: row.validTo,
-        };
+        return (await this.read.assigneeDtos(ctx, [row]))[0];
     }
 }

@@ -12,7 +12,6 @@ import {
     type TerritoryCardData,
 } from '../../api/territories';
 import { useDepartmentFilterOptions } from '../../composables/useDepartmentFilterOptions';
-import { useManagerFilterOptions } from '../../composables/useManagerFilterOptions';
 
 const props = defineProps<{ territory: TerritoryCardData }>();
 const emit = defineEmits<{ changed: [] }>();
@@ -26,7 +25,6 @@ const rename = async (name: string): Promise<void> => {
 };
 const active = computed(() => territoryStatusKey(props.territory.status) === 'active');
 const departments = useDepartmentFilterOptions();
-const managers = useManagerFilterOptions();
 
 const status = computed(() => territoryStatusKey(props.territory.status));
 const department = computed(
@@ -34,14 +32,10 @@ const department = computed(
         departments.value.find(o => o.value === props.territory.departmentErpId)?.label ??
         props.territory.departmentErpId,
 );
-const head = computed(
-    () =>
-        managers.value.find(o => o.value === props.territory.headAdministratorId)?.label ??
-        `#${props.territory.headAdministratorId}`,
-);
+const head = computed(() => props.territory.headName || `#${props.territory.headAdministratorId}`);
 const assignee = computed(() => {
     const id = props.territory.currentAssigneeId;
-    return id ? (managers.value.find(o => o.value === id)?.label ?? `#${id}`) : '';
+    return id ? props.territory.currentAssigneeName || `#${id}` : '';
 });
 </script>
 

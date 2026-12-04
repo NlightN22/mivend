@@ -56,6 +56,7 @@ channel" is the primary-territory rule (`territory_member.kind = 'primary'`); pr
   or changing the assignee with anyone else is refused. A head may be his own assignee.
 - A head is accepted from the same team (no assignee right needed); the head pickers use `territoryHeadCandidates` (needs `EditTerritories`).
 - Refusals the portal explains carry stable codes (`territory-errors.ts`): not in the team, unknown department, inactive channel, cannot be assignee.
+- Person names come with the records (`headName`, `currentAssigneeName`, `administratorName`, `receivingHeadName`): whoever may see the territory sees who it refers to, whatever the branch.
 
 ## Concurrency
 

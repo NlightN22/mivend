@@ -45,9 +45,12 @@ export class TerritoryTransferService {
     async preview(ctx: RequestContext, fromId: number, toId: number): Promise<TransferPreviewDto> {
         const { from, to } = await this.pair(ctx, fromId, toId);
         const approval = needsApproval(from.headAdministratorId, to.headAdministratorId);
+        const head = approval ? to.headAdministratorId : null;
+        const names = await this.directory.names(ctx, head ? [head] : []);
         return {
             requiresApproval: approval,
-            receivingHeadAdministratorId: approval ? to.headAdministratorId : null,
+            receivingHeadAdministratorId: head,
+            receivingHeadName: head ? (names.get(head) ?? null) : null,
         };
     }
 

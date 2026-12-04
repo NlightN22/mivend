@@ -4,6 +4,7 @@ import { Counterparty } from '@mivend/plugin-counterparty';
 import { clampSkip, clampTake, ctxQueryBounded, findBounded, getManyBounded } from 'shared';
 import type { SelectQueryBuilder } from 'typeorm';
 
+import { AdministratorDirectory } from './administrator-directory';
 import { todayIso } from './date-rules';
 import { SalesChannel } from './entities/sales-channel.entity';
 import { Territory } from './entities/territory.entity';
@@ -29,6 +30,7 @@ export class TerritoryReadService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly scopes: TerritoryScopeService,
+        private readonly directory: AdministratorDirectory,
     ) {}
 
     async list(
@@ -148,11 +150,24 @@ export class TerritoryReadService {
             { where: { territoryId }, order: { validFrom: 'DESC', id: 'DESC' } },
             ASSIGNEES_CEILING,
         );
+        return this.assigneeDtos(ctx, rows);
+    }
+
+    // The caller must already have passed the access check of the territory.
+    async assigneeDtos(
+        ctx: RequestContext,
+        rows: TerritoryAssignee[],
+    ): Promise<TerritoryAssigneeDto[]> {
+        const names = await this.directory.names(
+            ctx,
+            rows.map(row => row.administratorId),
+        );
         return rows.map(row => ({
             id: String(row.id),
             uuid: row.uuid,
             territoryId: String(row.territoryId),
             administratorId: row.administratorId,
+            administratorName: names.get(row.administratorId) ?? '',
             validFrom: row.validFrom,
             validTo: row.validTo,
         }));
@@ -203,6 +218,11 @@ export class TerritoryReadService {
             ids.length,
         );
         const countOf = new Map(counts.map(row => [row.territoryId, Number(row.count)]));
+        const assigneeOf = new Map(assignees.map(a => [a.territoryId, a.administratorId]));
+        const names = await this.directory.names(ctx, [
+            ...rows.map(row => row.headAdministratorId),
+            ...assigneeOf.values(),
+        ]);
         return rows.map(row => ({
             id: String(row.id),
             uuid: row.uuid,
@@ -213,8 +233,9 @@ export class TerritoryReadService {
             status: row.status,
             type: row.type,
             headAdministratorId: row.headAdministratorId,
-            currentAssigneeId:
-                assignees.find(a => a.territoryId === Number(row.id))?.administratorId ?? null,
+            headName: names.get(row.headAdministratorId) ?? '',
+            currentAssigneeId: assigneeOf.get(Number(row.id)) ?? null,
+            currentAssigneeName: names.get(assigneeOf.get(Number(row.id)) ?? '') ?? null,
             currentMemberCount: countOf.get(Number(row.id)) ?? 0,
             canEdit: canWriteTerritory(scope, row),
         }));

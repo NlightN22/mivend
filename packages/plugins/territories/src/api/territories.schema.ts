@@ -54,7 +54,10 @@ export const territoriesApiExtensions: DocumentNode = gql`
         "primary or product; set at creation."
         type: String!
         headAdministratorId: ID!
+        "Empty when the administrator no longer exists."
+        headName: String!
         currentAssigneeId: ID
+        currentAssigneeName: String
         currentMemberCount: Int!
         canEdit: Boolean!
     }
@@ -90,6 +93,7 @@ export const territoriesApiExtensions: DocumentNode = gql`
         uuid: String!
         territoryId: ID!
         administratorId: ID!
+        administratorName: String!
         validFrom: String!
         validTo: String
     }

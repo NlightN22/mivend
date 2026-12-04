@@ -26,7 +26,9 @@ export interface TerritoryDto {
     status: TerritoryStatus;
     type: TerritoryType;
     headAdministratorId: string;
+    headName: string;
     currentAssigneeId: string | null;
+    currentAssigneeName: string | null;
     currentMemberCount: number;
     canEdit: boolean;
 }
@@ -47,6 +49,7 @@ export interface TerritoryAssigneeDto {
     uuid: string;
     territoryId: string;
     administratorId: string;
+    administratorName: string;
     validFrom: string;
     validTo: string | null;
 }

@@ -100,8 +100,7 @@ watch(
 
 const departmentName = (erpId: string): string =>
     departmentOptions.value.find(o => o.value === erpId)?.label ?? erpId;
-const managerName = (id: string | null): string =>
-    id ? (managerOptions.value.find(o => o.value === id)?.label ?? `#${id}`) : '';
+const personName = (id: string | null, name: string | null): string => (id ? name || `#${id}` : '');
 
 const rows = computed(() =>
     list.items.value.map(item => ({
@@ -111,8 +110,8 @@ const rows = computed(() =>
         salesChannel: item.channelName,
         status: territoryStatusKey(item.status),
         type: item.type === 'product' ? 'product' : 'primary',
-        head: managerName(item.headAdministratorId),
-        assignee: managerName(item.currentAssigneeId),
+        head: personName(item.headAdministratorId, item.headName),
+        assignee: personName(item.currentAssigneeId, item.currentAssigneeName),
         members: item.currentMemberCount,
     })),
 );

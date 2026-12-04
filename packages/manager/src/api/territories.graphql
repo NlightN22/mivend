@@ -8,7 +8,9 @@ fragment TerritoryFields on Territory {
     channelName
     status
     headAdministratorId
+    headName
     currentAssigneeId
+    currentAssigneeName
     currentMemberCount
     canEdit
 }
@@ -55,6 +57,7 @@ query TerritoryAssigneeHistory($territoryId: ID!) {
     territoryAssignees(territoryId: $territoryId) {
         id
         administratorId
+        administratorName
         validFrom
         validTo
     }

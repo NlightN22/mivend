@@ -190,7 +190,7 @@ export async function createFixture(
     });
     await dataSource.initialize();
     await dataSource.query(
-        `CREATE TABLE "administrator" ("id" integer PRIMARY KEY, "deletedAt" timestamp, "customFieldsErpid" varchar(255));
+        `CREATE TABLE "administrator" ("id" integer PRIMARY KEY, "firstName" varchar NOT NULL DEFAULT '', "lastName" varchar NOT NULL DEFAULT '', "deletedAt" timestamp, "customFieldsErpid" varchar(255));
          CREATE TABLE "employee_manager" ("id" serial PRIMARY KEY, "erpId" varchar NOT NULL, "managerErpIds" varchar[] NOT NULL DEFAULT '{}', "isActive" boolean NOT NULL DEFAULT true, "isDeleted" boolean NOT NULL DEFAULT false)`,
     );
     await dataSource.query(PRODUCT_TABLES_SQL);
@@ -222,6 +222,7 @@ export async function createFixture(
         },
     } as never;
     const directory = {
+        names: async (_ctx: unknown, ids: string[]) => new Map(ids.map(id => [id, `Person ${id}`])),
         departmentOf: async (_ctx: unknown, id: string) => state.departments.get(id),
         erpIdOf: async (_ctx: unknown, id: string) => state.erpIds.get(id) ?? null,
         candidates: async (_ctx: unknown, _team: string[] | null, onlyId?: string) =>
@@ -250,7 +251,11 @@ export async function createFixture(
             (await repo.findOneBy({ name })) ?? repo.save(new SalesChannel({ name, active: true }))
         );
     };
-    const read = new TerritoryReadService(connection, scopes);
+    const read = new TerritoryReadService(
+        connection,
+        scopes,
+        new AdministratorDirectory(connection),
+    );
     const ranges = new ProductRangeService(connection);
     const slices = new ProductSliceService(connection, ranges);
     const members = new TerritoryMemberService(connection, scopes, counterparties, slices);

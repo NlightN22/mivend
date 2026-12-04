@@ -29,6 +29,7 @@ query TerritoryTransferPreview($fromTerritoryId: ID!, $toTerritoryId: ID!) {
     territoryTransferPreview(fromTerritoryId: $fromTerritoryId, toTerritoryId: $toTerritoryId) {
         requiresApproval
         receivingHeadAdministratorId
+        receivingHeadName
     }
 }
 

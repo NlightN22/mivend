@@ -42,6 +42,7 @@ export const territoryTransferSchema: DocumentNode = gql`
     type TerritoryTransferPreview {
         requiresApproval: Boolean!
         receivingHeadAdministratorId: ID
+        receivingHeadName: String
     }
 
     "A territory a transfer may go to: only what the picker shows."

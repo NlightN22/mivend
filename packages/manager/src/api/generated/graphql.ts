@@ -12886,9 +12886,12 @@ export type Territory = {
     channelId: Scalars['ID']['output'];
     channelName: Scalars['String']['output'];
     currentAssigneeId: Maybe<Scalars['ID']['output']>;
+    currentAssigneeName: Maybe<Scalars['String']['output']>;
     currentMemberCount: Scalars['Int']['output'];
     departmentErpId: Scalars['String']['output'];
     headAdministratorId: Scalars['ID']['output'];
+    /** Empty when the administrator no longer exists. */
+    headName: Scalars['String']['output'];
     id: Scalars['ID']['output'];
     name: Scalars['String']['output'];
     status: Scalars['String']['output'];
@@ -12899,6 +12902,7 @@ export type Territory = {
 
 export type TerritoryAssignee = {
     administratorId: Scalars['ID']['output'];
+    administratorName: Scalars['String']['output'];
     id: Scalars['ID']['output'];
     territoryId: Scalars['ID']['output'];
     uuid: Scalars['String']['output'];
@@ -13177,6 +13181,7 @@ export type TerritoryTransferListOptions = {
 /** A move needs an approval when the two territories have different heads. */
 export type TerritoryTransferPreview = {
     receivingHeadAdministratorId: Maybe<Scalars['ID']['output']>;
+    receivingHeadName: Maybe<Scalars['String']['output']>;
     requiresApproval: Scalars['Boolean']['output'];
 };
 
@@ -18751,7 +18756,9 @@ export type TerritoryFieldsFragment = {
     channelName: string;
     status: string;
     headAdministratorId: string;
+    headName: string;
     currentAssigneeId: string | null;
+    currentAssigneeName: string | null;
     currentMemberCount: number;
     canEdit: boolean;
 };
@@ -18773,7 +18780,9 @@ export type TerritoriesPageQuery = {
             channelName: string;
             status: string;
             headAdministratorId: string;
+            headName: string;
             currentAssigneeId: string | null;
+            currentAssigneeName: string | null;
             currentMemberCount: number;
             canEdit: boolean;
         }>;
@@ -18795,7 +18804,9 @@ export type TerritoryCardQuery = {
         channelName: string;
         status: string;
         headAdministratorId: string;
+        headName: string;
         currentAssigneeId: string | null;
+        currentAssigneeName: string | null;
         currentMemberCount: number;
         canEdit: boolean;
     } | null;
@@ -18853,6 +18864,7 @@ export type TerritoryAssigneeHistoryQuery = {
     territoryAssignees: Array<{
         id: string;
         administratorId: string;
+        administratorName: string;
         validFrom: string;
         validTo: string | null;
     }>;
@@ -19459,6 +19471,7 @@ export type TerritoryTransferPreviewQuery = {
     territoryTransferPreview: {
         requiresApproval: boolean;
         receivingHeadAdministratorId: string | null;
+        receivingHeadName: string | null;
     };
 };
 
@@ -20739,7 +20752,9 @@ export const TerritoryFieldsFragmentDoc = new TypedDocumentString(
   channelName
   status
   headAdministratorId
+  headName
   currentAssigneeId
+  currentAssigneeName
   currentMemberCount
   canEdit
 }
@@ -25598,7 +25613,9 @@ export const TerritoriesPageDocument = new TypedDocumentString(`
   channelName
   status
   headAdministratorId
+  headName
   currentAssigneeId
+  currentAssigneeName
   currentMemberCount
   canEdit
 }`) as unknown as TypedDocumentString<TerritoriesPageQuery, TerritoriesPageQueryVariables>;
@@ -25618,7 +25635,9 @@ export const TerritoryCardDocument = new TypedDocumentString(`
   channelName
   status
   headAdministratorId
+  headName
   currentAssigneeId
+  currentAssigneeName
   currentMemberCount
   canEdit
 }`) as unknown as TypedDocumentString<TerritoryCardQuery, TerritoryCardQueryVariables>;
@@ -25671,6 +25690,7 @@ export const TerritoryAssigneeHistoryDocument = new TypedDocumentString(`
   territoryAssignees(territoryId: $territoryId) {
     id
     administratorId
+    administratorName
     validFrom
     validTo
   }
@@ -26306,6 +26326,7 @@ export const TerritoryTransferPreviewDocument = new TypedDocumentString(`
   ) {
     requiresApproval
     receivingHeadAdministratorId
+    receivingHeadName
   }
 }
     `) as unknown as TypedDocumentString<
