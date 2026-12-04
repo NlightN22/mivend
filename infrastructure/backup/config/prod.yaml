@@ -1,8 +1,11 @@
-# Backed up: the Postgres dump and the stack directory. Not backed up (rebuildable): RabbitMQ queues,
+# Backed up: the Postgres dump, the stack directory, the key directories next to it and the nginx site configs. Not backed up (rebuildable): RabbitMQ queues,
 # generated document PDFs, local search index. Live volumes of running stores are never copied;
 # Garage objects arrive again from the ERP photo events.
 source_directories:
     - /mnt/source/stack
+    - /mnt/source/external-approvals-keys
+    - /mnt/source/analytics-client
+    - /mnt/source/nginx-conf
 
 exclude_patterns:
     - /mnt/source/stack/backup/.env

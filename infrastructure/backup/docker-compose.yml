@@ -23,6 +23,10 @@ services:
             # The stack directory (compose file, .env, Kafka CA) minus this backup project: its .env
             # holds the repository passphrase, which must not be stored inside the repository it unlocks.
             - ${STACK_DIRECTORY:-/opt/mv}:/mnt/source/stack:ro
+            # Key files and site configs that live outside the stack directory and a rebuilt host would need.
+            - /opt/external-approvals-keys:/mnt/source/external-approvals-keys:ro
+            - /opt/analytics-client:/mnt/source/analytics-client:ro
+            - /etc/nginx/conf.d:/mnt/source/nginx-conf:ro
             - ./config/prod.yaml:/etc/borgmatic.d/config.yaml:ro
             - ./data/borg-config:/root/.config/borg
             - ./data/borg-cache:/root/.cache/borg

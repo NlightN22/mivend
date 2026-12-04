@@ -87,7 +87,8 @@ Nothing is configured inside a container by hand.
     - while the old `contract-files` volume is kept, `make prod-backup` also archives it with `infrastructure/scripts/backup-contract-files.sh`; that script, its test and the Makefile line go away together with the volume, only after the owner confirms and a restorable files-bucket backup exists;
     - Restore is tested by loading the dump into a scratch postgres before it is trusted.
 - **Scheduled off-host backup** (`infrastructure/backup/`, copy it to `<stack dir>/backup`): borgmatic in Docker
-  dumps Postgres (read-only role `backup_ro`) and archives the stack directory (compose file, `.env`, Kafka CA)
+  dumps Postgres (read-only role `backup_ro`) and archives the stack directory (compose file, `.env`, Kafka CA), the external approvals and analytics key
+  directories and the nginx site configs
   into an encrypted Borg repository on a separate server. Setup once: put this host's `/root/.ssh/id_ed25519.pub`
   into the borg account, then run `BORG_HOST=… BORG_ACCOUNT=… APPRISE_URL=… BACKUP_HOSTNAME=… backup/backup.sh`.
   It generates the passphrase into `backup/.env` (copy it to a password manager; it is excluded from the archive),
