@@ -23,6 +23,7 @@ import type { TerritoriesListState, TerritoriesSort } from '../../composables/us
 import { sortFromState, sortToState } from '../../composables/useCardTabTable';
 import { useDepartmentFilterOptions } from '../../composables/useDepartmentFilterOptions';
 import { withEntityOptions } from '../../api/entityFilters';
+import { refreshTerritoryFilterPeople } from '../../composables/useTerritoryFilterPeople';
 import type { TableViewState } from '../../composables/tableViewState';
 import TableViewsMenu from '../TableViewsMenu.vue';
 import { buildTerritoryColumns } from './territoriesColumns';
@@ -36,6 +37,7 @@ const authStore = useAuthStore();
 const baseColumns = buildTerritoryColumns();
 const defaultSort: TerritoriesSort = { field: 'name', dir: 'ASC' };
 const departmentOptions = useDepartmentFilterOptions();
+refreshTerritoryFilterPeople();
 const columns = computed(() => withEntityOptions(baseColumns));
 
 const { state: tableState } = useDataTableState<{ [key: string]: unknown; search: string }>(

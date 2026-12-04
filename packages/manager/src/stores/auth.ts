@@ -1,3 +1,4 @@
+import { resetSharedFilterOptions } from '../composables/sharedFilterOptions';
 import { defineStore } from 'pinia';
 import { ref, computed } from 'vue';
 import { clearPersonalUiState } from '../composables/clearPersonalUiState';
@@ -112,6 +113,7 @@ export const useAuthStore = defineStore('auth', () => {
     }
 
     async function completeSignIn(): Promise<void> {
+        resetSharedFilterOptions();
         sessionStorage.removeItem(LOGGED_OUT_KEY);
         initPromise = null;
         generation++;
@@ -138,6 +140,7 @@ export const useAuthStore = defineStore('auth', () => {
         // Must run before administrator.value is cleared, since it needs the id.
         if (administrator.value) clearPersonalUiState(administrator.value.id);
         resetDocumentTypeCodes();
+        resetSharedFilterOptions();
         generation++;
         stopBackgroundRetry();
         stopHeartbeat();

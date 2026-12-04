@@ -9,12 +9,24 @@ const people = (): ReturnType<typeof fetchTerritoryFilterPeople> =>
         throw e;
     }));
 
+const forget = (): void => {
+    request = null;
+};
+
 // Head and assignee filter options: the persons of the territories the caller sees.
 export const useTerritoryHeadFilterOptions = sharedFilterOptions(
     'territory heads',
     async () => (await people()).heads,
+    forget,
 );
 export const useTerritoryAssigneeFilterOptions = sharedFilterOptions(
     'territory assignees',
     async () => (await people()).assignees,
+    forget,
 );
+
+// Assignments change during a session: the territory list reads its people again each time it opens.
+export function refreshTerritoryFilterPeople(): void {
+    useTerritoryHeadFilterOptions.reset();
+    useTerritoryAssigneeFilterOptions.reset();
+}
