@@ -60,6 +60,15 @@ describe('buildReservationTermBody', () => {
     });
 });
 
+describe('reservation term cross rule', () => {
+    it('refuses a total below the days asked', () => {
+        const body = buildReservationTermBody({ ...facts, requestedDays: 30 }, options);
+        expect(approvalBodyViolations(body)).toEqual([
+            'reservationExtension.totalDays must not be below requestedDays',
+        ]);
+    });
+});
+
 describe('approvals service answers for a reservation term', () => {
     it('treats an automatic approval as accepted: the result event applies it', () => {
         const body = { approvalId: 'a-1', state: 'approved', auto: true };
