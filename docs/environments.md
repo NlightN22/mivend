@@ -369,7 +369,8 @@ Nothing is published from the developer machine (AGENTS.md, "The developer machi
 
 Loopback is the default. A contour on another host that must be reached for its data exchange sets `API_HOSTNAME`
 (API server; unset means `127.0.0.1` unless `NODE_ENV=production`) and `VITE_HOST` (storefront, manager and dashboard
-Vite servers) to the address to listen on. Never set them on the developer machine.
+Vite servers) to the address to listen on; reached by domain name, Vite also needs `VITE_ALLOWED_HOSTS` (comma
+separated names). Never set them on the developer machine.
 
 | Service          | Contour             | Port on `127.0.0.1` |
 | ---------------- | ------------------- | ------------------- |
