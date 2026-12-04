@@ -441,8 +441,8 @@ async function ensureBranchSettingsSeeded() {
 
 const PSQL = `docker exec -i docker-postgres-central-1 psql -U postgres -d ${process.env.SEED_DB_NAME ?? 'mivend_central'} -v ON_ERROR_STOP=1`;
 
-// Unlinked ERP users: the manager filter lists them next to linked administrators, and ten of
-// them put it past the type-to-search threshold (#377). The Administrator erpId is read-only.
+// Unlinked ERP users: managers of the seeded counterparties, ten of them put the manager filter
+// past the type-to-search threshold (#377). The Administrator erpId is read-only.
 function seedDemoErpUsers() {
     const rows = Array.from(
         { length: 10 },
@@ -451,6 +451,13 @@ function seedDemoErpUsers() {
     );
     const sql = `INSERT INTO erp_user ("erpId", "fullName", email, "firstSeenAt", "lastSeenAt")
         VALUES ${rows.join(',')} ON CONFLICT ("erpId") DO NOTHING;`;
+    execSync(PSQL, { input: sql, stdio: ['pipe', 'inherit', 'inherit'] });
+}
+
+// The manager filter lists only managers some counterparty has (540f0606b); the import carries no manager.
+function seedDemoCounterpartyManagers() {
+    const sql = `UPDATE counterparty SET "managerErpId" = 'seed-erp-user-' || substring("erpId" from 5)::int
+        WHERE "erpId" ~ '^cnt-0(0[1-9]|10)$' AND COALESCE("managerErpId", '') = '';`;
     execSync(PSQL, { input: sql, stdio: ['pipe', 'inherit', 'inherit'] });
 }
 
@@ -1366,6 +1373,7 @@ async function main() {
     if (counterpartyResult.errors?.length > 0) {
         for (const e of counterpartyResult.errors) console.warn(`    [${e.index}] ${e.message}`);
     }
+    seedDemoCounterpartyManagers();
 
     const explicitContracts = [
         {

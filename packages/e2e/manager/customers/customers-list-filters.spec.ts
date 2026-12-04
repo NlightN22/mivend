@@ -66,8 +66,8 @@ test.describe('customers list filters @on:manager-general-director @read-only', 
         await value.focus();
         const options = page.getByTestId('filter-suggestion');
         await expect(options.first()).toBeVisible();
-        // Ten managers plus the Not specified row.
-        expect(await options.count()).toBeGreaterThan(8);
+        // Ten managers plus the Not specified row; that row shows before the shared list has arrived.
+        await expect.poll(() => options.count()).toBeGreaterThan(8);
         expect(await options.count()).toBeLessThanOrEqual(11);
 
         await value.fill('Manager3');
