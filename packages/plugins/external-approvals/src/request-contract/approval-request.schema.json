@@ -2,11 +2,11 @@
     "$schema": "http://json-schema.org/draft-07/schema#",
     "$id": "approval-request.schema.json",
     "x-source-contract": {
-        "file": "contracts/openapi/work-api.v1.yaml at Work main (contract 2.3.0, commit 8cc50f0)",
-        "sha256": "49299c3008b8b5541f5364786b20b472e3822b7c57409b0c5e0af3e55df70489"
+        "file": "contracts/openapi/work-api.v1.yaml at Work main (contract 3.0.0, commit f191f00)",
+        "sha256": "3063debdbe108022541d28d03fa8cfc335fd97f8939efa2d3bd722552e82b5a0"
     },
     "title": "ApprovalRequestContract",
-    "description": "Every bound the approvals service enforces on a request body (sizes, lengths, enums, signs, required parts per approval type). Cross-field rules live in request-cross-rules.ts. Update both only after the published contract changes.",
+    "description": "Every bound the approvals service enforces on a request body (sizes, lengths, enums, signs, required parts per approval type). Cross-field rules live in request-cross-rules.ts. Update both only after the published contract changes. Only the kinds mivend sends are listed.",
     "type": "object",
     "required": ["source", "approvalType", "documentId", "documentVersion", "initiator"],
     "additionalProperties": false,
@@ -20,7 +20,9 @@
                 "territory.transfer",
                 "discount.above-limit",
                 "discount.grant",
-                "credit.term-extension"
+                "credit.term-extension",
+                "reservation.extension",
+                "sales-plan.cancellation"
             ]
         },
         "documentId": { "$ref": "#/$defs/t128" },
@@ -61,7 +63,9 @@
             "items": { "$ref": "#/$defs/discountLine" }
         },
         "discountGrant": { "$ref": "#/$defs/discountGrant" },
-        "creditTermExtension": { "$ref": "#/$defs/creditTermExtension" }
+        "creditTermExtension": { "$ref": "#/$defs/creditTermExtension" },
+        "reservationExtension": { "$ref": "#/$defs/reservationExtension" },
+        "salesPlanCancellation": { "$ref": "#/$defs/salesPlanCancellation" }
     },
     "allOf": [
         {
@@ -186,6 +190,46 @@
                         "documentUrl",
                         "participants",
                         "creditTermExtension"
+                    ]
+                }
+            }
+        },
+        {
+            "if": { "properties": { "approvalType": { "const": "reservation.extension" } } },
+            "then": {
+                "required": ["reservationExtension"],
+                "propertyNames": {
+                    "enum": [
+                        "source",
+                        "approvalType",
+                        "documentId",
+                        "documentVersion",
+                        "documentNumber",
+                        "initiator",
+                        "counterparty",
+                        "documentUrl",
+                        "reservationExtension"
+                    ]
+                }
+            }
+        },
+        {
+            "if": { "properties": { "approvalType": { "const": "sales-plan.cancellation" } } },
+            "then": {
+                "required": ["salesPlanCancellation"],
+                "properties": { "documentId": { "$ref": "#/$defs/uuid" } },
+                "propertyNames": {
+                    "enum": [
+                        "source",
+                        "approvalType",
+                        "documentId",
+                        "documentVersion",
+                        "documentNumber",
+                        "initiator",
+                        "currency",
+                        "documentUrl",
+                        "participants",
+                        "salesPlanCancellation"
                     ]
                 }
             }
@@ -425,47 +469,83 @@
             "required": ["number", "period", "basis", "department", "scope", "totals"],
             "additionalProperties": false,
             "properties": {
-                "number": {
-                    "type": "string",
-                    "minLength": 3,
-                    "maxLength": 64,
-                    "pattern": "^[A-Za-z0-9]+(-[A-Za-z0-9]+)*-\\d{2,}$"
-                },
-                "period": {
-                    "type": "object",
-                    "required": ["from", "to"],
-                    "additionalProperties": false,
-                    "properties": {
-                        "from": { "$ref": "#/$defs/date" },
-                        "to": { "$ref": "#/$defs/date" }
-                    }
-                },
+                "number": { "$ref": "#/$defs/planNumber" },
+                "period": { "$ref": "#/$defs/planPeriod" },
                 "basis": { "enum": ["orders", "sales"] },
                 "justification": { "type": "string", "maxLength": 4000 },
                 "department": { "$ref": "#/$defs/idName" },
-                "scope": {
+                "scope": { "$ref": "#/$defs/planScope" },
+                "totals": { "allOf": [{ "$ref": "#/$defs/totals" }], "minItems": 1 }
+            }
+        },
+        "totals": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+                "type": "object",
+                "required": ["metric", "amount"],
+                "additionalProperties": false,
+                "properties": {
+                    "metric": { "enum": ["turnover", "gross-profit"] },
+                    "amount": { "type": "string", "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$" }
+                }
+            }
+        },
+        "planPeriod": {
+            "type": "object",
+            "required": ["from", "to"],
+            "additionalProperties": false,
+            "properties": { "from": { "$ref": "#/$defs/date" }, "to": { "$ref": "#/$defs/date" } }
+        },
+        "planScope": {
+            "type": "object",
+            "required": ["kind", "subjectName"],
+            "additionalProperties": false,
+            "properties": {
+                "kind": { "enum": ["manager", "head", "department"] },
+                "subjectName": { "$ref": "#/$defs/t200" }
+            }
+        },
+        "planNumber": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 64,
+            "pattern": "^[A-Za-z0-9]+(-[A-Za-z0-9]+)*-\\d{2,}$"
+        },
+        "salesPlanCancellation": {
+            "type": "object",
+            "required": ["number", "period", "department", "scope", "reason"],
+            "additionalProperties": false,
+            "properties": {
+                "number": { "$ref": "#/$defs/planNumber" },
+                "period": { "$ref": "#/$defs/planPeriod" },
+                "department": { "$ref": "#/$defs/idName" },
+                "scope": { "$ref": "#/$defs/planScope" },
+                "totals": { "$ref": "#/$defs/totals" },
+                "reason": { "type": "string", "maxLength": 2000, "pattern": "\\S" },
+                "composition": {
                     "type": "object",
-                    "required": ["kind", "subjectName"],
                     "additionalProperties": false,
                     "properties": {
-                        "kind": { "enum": ["manager", "head", "department"] },
-                        "subjectName": { "$ref": "#/$defs/t200" }
+                        "customerCount": { "$ref": "#/$defs/count" },
+                        "productTerritoryCount": { "$ref": "#/$defs/count" }
                     }
                 },
-                "totals": {
-                    "type": "array",
-                    "minItems": 1,
-                    "maxItems": 10,
-                    "items": {
-                        "type": "object",
-                        "required": ["metric", "amount"],
-                        "additionalProperties": false,
-                        "properties": {
-                            "metric": { "enum": ["turnover", "gross-profit"] },
-                            "amount": { "type": "string", "pattern": "^-?\\d{1,15}(\\.\\d{1,4})?$" }
-                        }
-                    }
-                }
+                "planUrl": { "$ref": "#/$defs/link" }
+            }
+        },
+        "count": { "type": "integer", "minimum": 0, "maximum": 1000000000 },
+        "reservationExtension": {
+            "type": "object",
+            "required": ["customer", "requestedDays", "totalDays", "prepaid"],
+            "additionalProperties": false,
+            "properties": {
+                "customer": { "$ref": "#/$defs/idName" },
+                "currentExpiry": { "$ref": "#/$defs/date" },
+                "requestedDays": { "type": "integer", "minimum": 1, "maximum": 365 },
+                "totalDays": { "type": "integer", "minimum": 1, "maximum": 365 },
+                "prepaid": { "type": "boolean" },
+                "justification": { "type": "string", "maxLength": 4000 }
             }
         },
         "territoryTransfer": {

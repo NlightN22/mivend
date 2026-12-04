@@ -63,22 +63,49 @@ function termRules(body: Rec): string[] {
         : ['creditTermExtension.requestedTermDays must exceed currentTermDays'];
 }
 
-function planRules(body: Rec): string[] {
-    const plan = isRec(body.salesPlan) ? body.salesPlan : {};
+function planFactRules(name: string, plan: Rec): string[] {
     const period = isRec(plan.period) ? plan.period : {};
     const problems: string[] = [];
     const from = dayOf(period.from);
     const to = dayOf(period.to);
-    if (to < from) problems.push('salesPlan.period ends before it starts');
+    if (to < from) problems.push(`${name}.period ends before it starts`);
     for (const edge of [from, to]) {
         const year = new Date(edge).getUTCFullYear();
-        if (year < 2000 || year > 2100) problems.push('salesPlan.period is outside 2000..2100');
+        if (year < 2000 || year > 2100) problems.push(`${name}.period is outside 2000..2100`);
     }
     const totals = list(plan.totals);
     if (duplicates(totals.map(t => text(t.metric))))
-        problems.push('salesPlan.totals repeats a metric');
+        problems.push(`${name}.totals repeats a metric`);
     if (totals.some(t => t.metric === 'turnover' && text(t.amount).startsWith('-'))) {
-        problems.push('salesPlan turnover is negative');
+        problems.push(`${name} turnover is negative`);
+    }
+    return problems;
+}
+
+function planRules(body: Rec): string[] {
+    return planFactRules('salesPlan', isRec(body.salesPlan) ? body.salesPlan : {});
+}
+
+function cancellationRules(body: Rec): string[] {
+    const plan = isRec(body.salesPlanCancellation) ? body.salesPlanCancellation : {};
+    const problems = planFactRules('salesPlanCancellation', plan);
+    if (list(plan.totals).length > 0 && body.currency === undefined) {
+        problems.push('currency is required when salesPlanCancellation.totals is sent');
+    }
+    return problems;
+}
+
+function reservationRules(body: Rec): string[] {
+    const term = isRec(body.reservationExtension) ? body.reservationExtension : {};
+    const problems: string[] = [];
+    if (num(term.totalDays) < num(term.requestedDays)) {
+        problems.push('reservationExtension.totalDays is below requestedDays');
+    }
+    if (term.currentExpiry !== undefined) {
+        const year = new Date(dayOf(term.currentExpiry)).getUTCFullYear();
+        if (!(year >= 2000 && year <= 2200)) {
+            problems.push('reservationExtension.currentExpiry is outside 2000..2200');
+        }
     }
     return problems;
 }
@@ -111,6 +138,10 @@ export function crossFieldProblems(body: unknown, now: Date = new Date()): strin
             return termRules(body);
         case 'sales-plan.approval':
             return planRules(body);
+        case 'sales-plan.cancellation':
+            return cancellationRules(body);
+        case 'reservation.extension':
+            return reservationRules(body);
         case 'territory.transfer':
             return transferRules(body);
         default:
