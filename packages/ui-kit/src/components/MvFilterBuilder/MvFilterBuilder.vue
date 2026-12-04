@@ -22,6 +22,10 @@ const picked = ref<FilterColumn | null>(null);
 const editIndex = ref<number | null>(null);
 const anchorEl = ref<HTMLElement | null>(null);
 const rootEl = ref<HTMLElement | null>(null);
+// The picked column is read live: its options may arrive after the editor has opened.
+const pickedColumn = computed(
+    () => props.columns.find(c => c.key === picked.value?.key) ?? picked.value,
+);
 const panelEl = ref<HTMLElement | null>(null);
 const buttonEl = ref<HTMLElement | null>(null);
 const isMobile = useIsMobileViewport(640);
@@ -161,9 +165,9 @@ onBeforeUnmount(() => {
                 data-testid="filter-panel"
             >
                 <MvFilterEditor
-                    v-if="picked"
-                    :key="`${picked.key}-${editIndex}`"
-                    :column="picked"
+                    v-if="pickedColumn"
+                    :key="`${pickedColumn.key}-${editIndex}`"
+                    :column="pickedColumn"
                     :initial="editIndex === null ? undefined : conditions[editIndex]"
                     @apply="apply"
                     @back="picked = null"
