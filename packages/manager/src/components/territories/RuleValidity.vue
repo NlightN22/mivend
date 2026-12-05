@@ -1,19 +1,35 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { MvDateField } from '@mivend/ui-kit';
+import { MvDateField, MvInput } from '@mivend/ui-kit';
 import { formatDate } from '../../i18n/format';
+import { formatMonth, isMonth, lastMonthOfRule, ruleEndAfterMonth } from '../../utils/salesMonths';
 
-defineProps<{ modelValue: string }>();
+// `monthly`: the rule is picked by its last month, the value stays the first day after it.
+defineProps<{ modelValue: string; monthly?: boolean }>();
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>();
 const { t } = useI18n();
 const editing = ref(false);
+
+function pickMonth(month: string): void {
+    if (!isMonth(month)) return;
+    emit('update:modelValue', ruleEndAfterMonth(month));
+    editing.value = false;
+}
 </script>
 
 <template>
     <span class="rule-validity">
+        <MvInput
+            v-if="editing && monthly"
+            type="month"
+            size="sm"
+            :aria-label="t('territoryProduct.range.lastMonth')"
+            :model-value="modelValue ? lastMonthOfRule(modelValue) : ''"
+            @update:model-value="pickMonth(String($event))"
+        />
         <MvDateField
-            v-if="editing"
+            v-else-if="editing"
             :model-value="modelValue"
             @update:model-value="
                 emit('update:modelValue', $event);
@@ -22,9 +38,13 @@ const editing = ref(false);
         />
         <button v-else type="button" class="rule-validity__label" @click="editing = true">
             {{
-                modelValue
-                    ? t('territoryProduct.range.endsOn', { day: formatDate(modelValue) })
-                    : t('territoryProduct.range.noEnd')
+                !modelValue
+                    ? t('territoryProduct.range.noEnd')
+                    : monthly
+                      ? t('territoryProduct.range.throughMonth', {
+                            month: formatMonth(lastMonthOfRule(modelValue)),
+                        })
+                      : t('territoryProduct.range.endsOn', { day: formatDate(modelValue) })
             }}
         </button>
         <button

@@ -22,6 +22,8 @@ const props = defineProps<{
     index: number;
     // A transfer selection has no end day.
     noValidity?: boolean;
+    // Rules of a product set start and end by whole months.
+    monthly?: boolean;
 }>();
 const emit = defineEmits<{ 'update:draft': [value: RuleDraft]; remove: [] }>();
 const { t } = useI18n();
@@ -85,6 +87,7 @@ const pickAction = (key: string): void => {
                 v-if="!noValidity"
                 class="rule-card__validity"
                 :model-value="draft.validTo"
+                :monthly="monthly"
                 @update:model-value="patch({ validTo: $event })"
             />
             <MvActionMenu

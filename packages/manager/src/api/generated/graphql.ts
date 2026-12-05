@@ -5444,6 +5444,8 @@ export type Mutation = {
     setRoleAccessScopeConfig: Scalars['Boolean']['output'];
     setSalesChannelActive: SalesChannel;
     setSalesPlanKpiActive: SalesPlanKpi;
+    /** Closes the rules that count from the month start and opens the given ones; earlier months keep theirs. */
+    setSalesSliceRules: Array<SalesSliceRule>;
     /** Set a single key-value pair (automatically scoped based on field configuration) */
     setSettingsStoreValue: SetSettingsStoreValueResult;
     /** Set multiple key-value pairs in a transaction (each automatically scoped) */
@@ -6703,6 +6705,12 @@ export type MutationSetSalesChannelActiveArgs = {
 export type MutationSetSalesPlanKpiActiveArgs = {
     active: Scalars['Boolean']['input'];
     code: Scalars['String']['input'];
+};
+
+export type MutationSetSalesSliceRulesArgs = {
+    rules: Array<TerritoryProductRuleInput>;
+    setId: Scalars['ID']['input'];
+    validFrom?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type MutationSetSettingsStoreValueArgs = {
@@ -9981,6 +9989,10 @@ export type Query = {
     previewProductControlList: TerritoryProductList;
     /** Products and uncovered pairs of a draft controlled range, nothing saved (ManageSalesChannels). */
     previewProductControlRules: ProductControlPreview;
+    /** One page (take at most 50) of the products of a draft rule set. */
+    previewSalesSliceProductList: TerritoryProductList;
+    /** Counts the products of a draft rule set, nothing saved. */
+    previewSalesSliceRules: SalesSliceRulePreview;
     previewTerritoryFill: TerritoryFillPreview;
     /** One page (take at most 50) of the effective products of a draft rule set; a search needs 3 characters (EditTerritories). */
     previewTerritoryProductList: TerritoryProductList;
@@ -10072,6 +10084,11 @@ export type Query = {
     salesPlanVersions: Array<SalesPlanVersion>;
     /** Plans visible to the caller (own lines for a manager, the department subtree for a head, all for a director). */
     salesPlans: SalesPlanList;
+    /** One page (take at most 50) of the products the saved rules match from today on; a search needs 3 characters. */
+    salesSliceProducts: TerritoryProductList;
+    salesSliceRuleDates: SalesSliceRuleDates;
+    /** Current and future rules of a product set; includeClosed adds the closed ones. */
+    salesSliceRules: Array<SalesSliceRule>;
     /** One set by exactly one of id or code; an unknown one is a not-found error. */
     salesSliceSet: SalesSliceSet;
     salesSliceSetMembers: SalesSliceMemberPage;
@@ -10753,6 +10770,21 @@ export type QueryPreviewProductControlRulesArgs = {
     validFrom?: InputMaybe<Scalars['String']['input']>;
 };
 
+export type QueryPreviewSalesSliceProductListArgs = {
+    rules: Array<TerritoryProductRuleInput>;
+    search?: InputMaybe<Scalars['String']['input']>;
+    setId: Scalars['ID']['input'];
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+    validFrom?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type QueryPreviewSalesSliceRulesArgs = {
+    rules: Array<TerritoryProductRuleInput>;
+    setId: Scalars['ID']['input'];
+    validFrom?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type QueryPreviewTerritoryFillArgs = {
     criteria?: InputMaybe<TerritoryFillCriteriaInput>;
     skip?: InputMaybe<Scalars['Int']['input']>;
@@ -10996,6 +11028,22 @@ export type QuerySalesPlanVersionsArgs = {
 
 export type QuerySalesPlansArgs = {
     options?: InputMaybe<SalesPlanListOptions>;
+};
+
+export type QuerySalesSliceProductsArgs = {
+    search?: InputMaybe<Scalars['String']['input']>;
+    setId: Scalars['ID']['input'];
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type QuerySalesSliceRuleDatesArgs = {
+    setId: Scalars['ID']['input'];
+};
+
+export type QuerySalesSliceRulesArgs = {
+    includeClosed?: InputMaybe<Scalars['Boolean']['input']>;
+    setId: Scalars['ID']['input'];
 };
 
 export type QuerySalesSliceSetArgs = {
@@ -11958,6 +12006,7 @@ export type SalesPlanKpi = {
     additive: Scalars['Boolean']['output'];
     code: Scalars['String']['output'];
     definitionVersion: Scalars['Int']['output'];
+    /** False without a fact source or with a product rule set among the filters (no fact for rules yet). */
     factAvailable: Scalars['Boolean']['output'];
     /** The analytics measure of the fact (turnover: orders or sales net of returns by the plan basis); null = no fact yet. */
     factSource: Maybe<Scalars['String']['output']>;
@@ -12192,6 +12241,8 @@ export type SalesPlanVersionKpiFilter = {
     dimension: SalesSliceDimension;
     /** How many distinct members were valid in the plan period when the plan froze the set (they are frozen per month). */
     memberCount: Scalars['Int']['output'];
+    /** Product rules valid in the plan period as the plan froze them (product sets only). */
+    ruleCount: Scalars['Int']['output'];
     setCode: Scalars['String']['output'];
     setName: Scalars['String']['output'];
 };
@@ -12210,6 +12261,8 @@ export type SalesSliceDimension =
     | 'customerGroup'
     | 'organization'
     | 'priceType'
+    /** Products selected by dated include and exclude rules instead of a member list. */
+    | 'product'
     | 'productGroup';
 
 /** A member starts on the first day of a month and ends on the last day of one; validTo null = open. */
@@ -12243,10 +12296,36 @@ export type SalesSliceMemberPage = {
     totalItems: Scalars['Int']['output'];
 };
 
-/** A named list of members of one dimension, defined centrally; its members carry dates (rotation by month). */
+/** A dated product rule of a product set; validTo is the first day it no longer applies. */
+export type SalesSliceRule = {
+    exclude: Scalars['Boolean']['output'];
+    filter: TerritoryProductRuleFilter;
+    id: Scalars['ID']['output'];
+    setId: Scalars['ID']['output'];
+    uuid: Scalars['String']['output'];
+    validFrom: Scalars['String']['output'];
+    validTo: Maybe<Scalars['String']['output']>;
+};
+
+/** Rules change on the first day of a month; earliestStart null = the first definition may start in any month. */
+export type SalesSliceRuleDates = {
+    defaultStart: Scalars['String']['output'];
+    earliestStart: Maybe<Scalars['String']['output']>;
+};
+
+export type SalesSliceRulePreview = {
+    effectiveDate: Scalars['String']['output'];
+    /** Products the draft rules match from the effective date on, counted up to productsCap plus one. */
+    matchedProducts: Scalars['Int']['output'];
+    productsCap: Scalars['Int']['output'];
+};
+
+/** A named slice defined centrally: dated members of one dimension, or for the product dimension dated product rules. */
 export type SalesSliceSet = {
     /** Members valid today. */
     activeMemberCount: Scalars['Int']['output'];
+    /** Product rules valid today (product sets only). */
+    activeRuleCount: Scalars['Int']['output'];
     code: Scalars['String']['output'];
     createdAt: Scalars['DateTime']['output'];
     dimension: SalesSliceDimension;
@@ -18582,6 +18661,7 @@ export type SalesPlanVersionKpisQuery = {
             setCode: string;
             setName: string;
             memberCount: number;
+            ruleCount: number;
         }>;
     }>;
 };
@@ -19034,6 +19114,7 @@ export type SalesSliceSetFieldsFragment = {
     name: string;
     dimension: SalesSliceDimension;
     activeMemberCount: number;
+    activeRuleCount: number;
     createdAt: any;
 };
 
@@ -19059,6 +19140,7 @@ export type SalesSliceSetsPageQuery = {
             name: string;
             dimension: SalesSliceDimension;
             activeMemberCount: number;
+            activeRuleCount: number;
             createdAt: any;
         }>;
     };
@@ -19083,6 +19165,7 @@ export type SalesSliceSetCardQuery = {
         name: string;
         dimension: SalesSliceDimension;
         activeMemberCount: number;
+        activeRuleCount: number;
         createdAt: any;
     };
 };
@@ -19126,6 +19209,7 @@ export type CreateSalesSliceSetMutation = {
         name: string;
         dimension: SalesSliceDimension;
         activeMemberCount: number;
+        activeRuleCount: number;
         createdAt: any;
     };
 };
@@ -19142,6 +19226,7 @@ export type RenameSalesSliceSetMutation = {
         name: string;
         dimension: SalesSliceDimension;
         activeMemberCount: number;
+        activeRuleCount: number;
         createdAt: any;
     };
 };
@@ -19379,6 +19464,112 @@ export type SignInCaptchaRequirementQuery = {
 export type SiteDefaultLanguageQueryVariables = Exact<{ [key: string]: never }>;
 
 export type SiteDefaultLanguageQuery = { siteDefaultLanguage: string | null };
+
+export type SalesSliceRuleFieldsFragment = {
+    id: string;
+    exclude: boolean;
+    validFrom: string;
+    validTo: string | null;
+    filter: {
+        collectionIds: Array<string> | null;
+        manufacturerIds: Array<string> | null;
+        properties: Array<Array<string>> | null;
+        namePart: string | null;
+        productIds: Array<string> | null;
+        characteristics: Array<{
+            key: string;
+            kind: string;
+            contains: string | null;
+            min: number | null;
+            max: number | null;
+            value: boolean | null;
+        }> | null;
+    };
+};
+
+export type SalesSliceRulesQueryVariables = Exact<{
+    setId: Scalars['ID']['input'];
+}>;
+
+export type SalesSliceRulesQuery = {
+    salesSliceRules: Array<{
+        id: string;
+        exclude: boolean;
+        validFrom: string;
+        validTo: string | null;
+        filter: {
+            collectionIds: Array<string> | null;
+            manufacturerIds: Array<string> | null;
+            properties: Array<Array<string>> | null;
+            namePart: string | null;
+            productIds: Array<string> | null;
+            characteristics: Array<{
+                key: string;
+                kind: string;
+                contains: string | null;
+                min: number | null;
+                max: number | null;
+                value: boolean | null;
+            }> | null;
+        };
+    }>;
+};
+
+export type SalesSliceRuleDatesQueryVariables = Exact<{
+    setId: Scalars['ID']['input'];
+}>;
+
+export type SalesSliceRuleDatesQuery = {
+    salesSliceRuleDates: { earliestStart: string | null; defaultStart: string };
+};
+
+export type PreviewSalesSliceRulesQueryVariables = Exact<{
+    setId: Scalars['ID']['input'];
+    rules: Array<TerritoryProductRuleInput> | TerritoryProductRuleInput;
+    validFrom?: InputMaybe<Scalars['String']['input']>;
+}>;
+
+export type PreviewSalesSliceRulesQuery = {
+    previewSalesSliceRules: { matchedProducts: number; productsCap: number };
+};
+
+export type PreviewSalesSliceProductListQueryVariables = Exact<{
+    setId: Scalars['ID']['input'];
+    rules: Array<TerritoryProductRuleInput> | TerritoryProductRuleInput;
+    validFrom?: InputMaybe<Scalars['String']['input']>;
+    search?: InputMaybe<Scalars['String']['input']>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+}>;
+
+export type PreviewSalesSliceProductListQuery = {
+    previewSalesSliceProductList: {
+        totalItems: number;
+        items: Array<{ id: string; name: string; code: string | null; brandName: string | null }>;
+    };
+};
+
+export type SalesSliceProductsQueryVariables = Exact<{
+    setId: Scalars['ID']['input'];
+    search?: InputMaybe<Scalars['String']['input']>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+}>;
+
+export type SalesSliceProductsQuery = {
+    salesSliceProducts: {
+        totalItems: number;
+        items: Array<{ id: string; name: string; code: string | null; brandName: string | null }>;
+    };
+};
+
+export type SetSalesSliceRulesMutationVariables = Exact<{
+    setId: Scalars['ID']['input'];
+    rules: Array<TerritoryProductRuleInput> | TerritoryProductRuleInput;
+    validFrom?: InputMaybe<Scalars['String']['input']>;
+}>;
+
+export type SetSalesSliceRulesMutation = { setSalesSliceRules: Array<{ id: string }> };
 
 export type SystemHealthChecklistQueryVariables = Exact<{ [key: string]: never }>;
 
@@ -21597,6 +21788,7 @@ export const SalesSliceSetFieldsFragmentDoc = new TypedDocumentString(
   name
   dimension
   activeMemberCount
+  activeRuleCount
   createdAt
 }
     `,
@@ -21636,6 +21828,32 @@ export const SettlementListItemFieldsFragmentDoc = new TypedDocumentString(
     `,
     { fragmentName: 'SettlementListItemFields' },
 ) as unknown as TypedDocumentString<SettlementListItemFieldsFragment, unknown>;
+export const SalesSliceRuleFieldsFragmentDoc = new TypedDocumentString(
+    `
+    fragment SalesSliceRuleFields on SalesSliceRule {
+  id
+  exclude
+  validFrom
+  validTo
+  filter {
+    collectionIds
+    manufacturerIds
+    properties
+    namePart
+    characteristics {
+      key
+      kind
+      contains
+      min
+      max
+      value
+    }
+    productIds
+  }
+}
+    `,
+    { fragmentName: 'SalesSliceRuleFields' },
+) as unknown as TypedDocumentString<SalesSliceRuleFieldsFragment, unknown>;
 export const SavedTableViewFieldsFragmentDoc = new TypedDocumentString(
     `
     fragment SavedTableViewFields on SavedTableView {
@@ -25840,6 +26058,7 @@ export const SalesPlanVersionKpisDocument = new TypedDocumentString(`
       setCode
       setName
       memberCount
+      ruleCount
     }
   }
 }
@@ -26261,6 +26480,7 @@ export const SalesSliceSetsPageDocument = new TypedDocumentString(`
   name
   dimension
   activeMemberCount
+  activeRuleCount
   createdAt
 }`) as unknown as TypedDocumentString<SalesSliceSetsPageQuery, SalesSliceSetsPageQueryVariables>;
 export const SalesSliceSetOptionsDocument = new TypedDocumentString(`
@@ -26289,6 +26509,7 @@ export const SalesSliceSetCardDocument = new TypedDocumentString(`
   name
   dimension
   activeMemberCount
+  activeRuleCount
   createdAt
 }`) as unknown as TypedDocumentString<SalesSliceSetCardQuery, SalesSliceSetCardQueryVariables>;
 export const SalesSliceSetMembersDocument = new TypedDocumentString(`
@@ -26334,6 +26555,7 @@ export const CreateSalesSliceSetDocument = new TypedDocumentString(`
   name
   dimension
   activeMemberCount
+  activeRuleCount
   createdAt
 }`) as unknown as TypedDocumentString<
     CreateSalesSliceSetMutation,
@@ -26351,6 +26573,7 @@ export const RenameSalesSliceSetDocument = new TypedDocumentString(`
   name
   dimension
   activeMemberCount
+  activeRuleCount
   createdAt
 }`) as unknown as TypedDocumentString<
     RenameSalesSliceSetMutation,
@@ -26621,6 +26844,101 @@ export const SiteDefaultLanguageDocument = new TypedDocumentString(`
     `) as unknown as TypedDocumentString<
     SiteDefaultLanguageQuery,
     SiteDefaultLanguageQueryVariables
+>;
+export const SalesSliceRulesDocument = new TypedDocumentString(`
+    query SalesSliceRules($setId: ID!) {
+  salesSliceRules(setId: $setId) {
+    ...SalesSliceRuleFields
+  }
+}
+    fragment SalesSliceRuleFields on SalesSliceRule {
+  id
+  exclude
+  validFrom
+  validTo
+  filter {
+    collectionIds
+    manufacturerIds
+    properties
+    namePart
+    characteristics {
+      key
+      kind
+      contains
+      min
+      max
+      value
+    }
+    productIds
+  }
+}`) as unknown as TypedDocumentString<SalesSliceRulesQuery, SalesSliceRulesQueryVariables>;
+export const SalesSliceRuleDatesDocument = new TypedDocumentString(`
+    query SalesSliceRuleDates($setId: ID!) {
+  salesSliceRuleDates(setId: $setId) {
+    earliestStart
+    defaultStart
+  }
+}
+    `) as unknown as TypedDocumentString<
+    SalesSliceRuleDatesQuery,
+    SalesSliceRuleDatesQueryVariables
+>;
+export const PreviewSalesSliceRulesDocument = new TypedDocumentString(`
+    query PreviewSalesSliceRules($setId: ID!, $rules: [TerritoryProductRuleInput!]!, $validFrom: String) {
+  previewSalesSliceRules(setId: $setId, rules: $rules, validFrom: $validFrom) {
+    matchedProducts
+    productsCap
+  }
+}
+    `) as unknown as TypedDocumentString<
+    PreviewSalesSliceRulesQuery,
+    PreviewSalesSliceRulesQueryVariables
+>;
+export const PreviewSalesSliceProductListDocument = new TypedDocumentString(`
+    query PreviewSalesSliceProductList($setId: ID!, $rules: [TerritoryProductRuleInput!]!, $validFrom: String, $search: String, $skip: Int, $take: Int) {
+  previewSalesSliceProductList(
+    setId: $setId
+    rules: $rules
+    validFrom: $validFrom
+    search: $search
+    skip: $skip
+    take: $take
+  ) {
+    totalItems
+    items {
+      id
+      name
+      code
+      brandName
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<
+    PreviewSalesSliceProductListQuery,
+    PreviewSalesSliceProductListQueryVariables
+>;
+export const SalesSliceProductsDocument = new TypedDocumentString(`
+    query SalesSliceProducts($setId: ID!, $search: String, $skip: Int, $take: Int) {
+  salesSliceProducts(setId: $setId, search: $search, skip: $skip, take: $take) {
+    totalItems
+    items {
+      id
+      name
+      code
+      brandName
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<SalesSliceProductsQuery, SalesSliceProductsQueryVariables>;
+export const SetSalesSliceRulesDocument = new TypedDocumentString(`
+    mutation SetSalesSliceRules($setId: ID!, $rules: [TerritoryProductRuleInput!]!, $validFrom: String) {
+  setSalesSliceRules(setId: $setId, rules: $rules, validFrom: $validFrom) {
+    id
+  }
+}
+    `) as unknown as TypedDocumentString<
+    SetSalesSliceRulesMutation,
+    SetSalesSliceRulesMutationVariables
 >;
 export const SystemHealthChecklistDocument = new TypedDocumentString(`
     query SystemHealthChecklist {

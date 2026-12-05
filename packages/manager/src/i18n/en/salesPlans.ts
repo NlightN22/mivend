@@ -186,6 +186,7 @@ export default {
         factSource: 'Fact source',
         version: 'Definition version',
         members: '{count} members in the period',
+        rules: 'Rules in the period: {count}',
         noFilters: 'This KPI counts everything: it has no slice filters.',
     },
     fact: {
@@ -196,6 +197,8 @@ export default {
                 'No fact: the filters of this KPI are not supported by the analytics service yet.',
             emptySliceSet: 'No fact: a slice set of this KPI has no members in the plan period.',
             noFactSource: 'No fact: this KPI has no fact source yet.',
+            productRules:
+                'No fact: this KPI filters by product rules, and the analytics service cannot be asked by rules yet.',
             noAnalyticsRight: 'No fact: you have no right to read the analytics.',
             mixedCurrencies:
                 'No fact: the lines of this KPI are in different currencies, so they are not added.',

@@ -5,11 +5,12 @@ export default {
         customerGroup: 'Customer groups',
         priceType: 'Price types',
         organization: 'Organizations',
+        product: 'Product rules',
     },
     sets: {
         title: 'Slice sets',
         breadcrumb: 'Slice sets',
-        hint: 'A slice set is a named list of brands, product groups or customer groups that a KPI counts. Members carry months, so a set can rotate by season.',
+        hint: 'A slice set is what a KPI counts: a dated list of brands, product groups or other members, or product rules. Members and rules carry months, so a set can rotate by season.',
         searchPlaceholder: 'Name or code…',
         empty: 'No slice sets match your filters',
         loadFailedTitle: 'Could not load slice sets',
@@ -20,7 +21,7 @@ export default {
             code: 'Code',
             name: 'Name',
             dimension: 'Dimension',
-            members: 'Members now',
+            members: 'Contents now',
             createdAt: 'Created',
         },
         form: {
@@ -35,6 +36,7 @@ export default {
                 dimensionRequired: 'Choose a dimension.',
             },
         },
+        memberCount: 'Members: {count}',
         card: {
             notFound: 'Slice set not found',
             back: 'Back to slice sets',
@@ -43,6 +45,12 @@ export default {
             loadFailedTitle: 'Could not load the slice set',
             loadFailedMessage: 'Check the connection and try again.',
         },
+    },
+    rules: {
+        title: 'Product rules',
+        activeNow: '{count} rules now',
+        count: 'Rules: {count}',
+        noFact: 'A KPI filtered by product rules has no fact yet: the analytics service cannot be asked by rules. The plan is kept; the fact shows as unavailable.',
     },
     members: {
         title: 'Members',
@@ -114,6 +122,7 @@ export default {
         activate: 'Activate',
         deactivate: 'Deactivate',
         noFactSource: 'No fact yet',
+        noRuleFact: 'No fact for rules',
         always: 'Always',
         chips: { all: 'All', active: 'Active', inactive: 'Inactive' },
         status: { active: 'Active', inactive: 'Inactive' },

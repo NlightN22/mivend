@@ -26,7 +26,10 @@ export const SLICE_DIMENSIONS: SalesSliceDimension[] = [
     'customerGroup',
     'priceType',
     'organization',
+    'product',
 ];
+
+export type MemberDimension = Exclude<SalesSliceDimension, 'product'>;
 
 export const SLICE_PAGE_SIZE = 20;
 

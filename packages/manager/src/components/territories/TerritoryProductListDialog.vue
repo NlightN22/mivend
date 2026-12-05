@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvErrorState, MvInput, MvModal, MvPagination, MvSkeleton } from '@mivend/ui-kit';
 import { DRAFT_LIST_PAGE_SIZE, useDraftProductList } from '../../composables/useDraftProductList';
@@ -11,6 +12,13 @@ const props = defineProps<{
 const emit = defineEmits<{ close: [] }>();
 const { t, n } = useI18n();
 const list = useDraftProductList(props.load);
+// The server counts products up to this plus one.
+const COUNT_CAP = 10_000;
+const total = computed(() =>
+    list.totalItems.value > COUNT_CAP
+        ? t('territoryProduct.range.result.moreThan', { n: n(COUNT_CAP) })
+        : n(list.totalItems.value),
+);
 </script>
 
 <template>
@@ -45,7 +53,9 @@ const list = useDraftProductList(props.load);
                 </li>
             </ul>
             <p class="product-list__hint">
-                {{ t('territoryProduct.range.list.total', { n: n(list.totalItems.value) }) }}
+                {{
+                    t('territoryProduct.range.list.shown', { n: n(list.items.value.length), total })
+                }}
             </p>
             <MvPagination
                 v-if="list.totalItems.value > DRAFT_LIST_PAGE_SIZE"

@@ -81,6 +81,9 @@ async function submit(): Promise<void> {
                         @update:model-value="form.choose(dimension, $event)"
                     />
                 </MvFormField>
+                <MvNotice v-if="form.chosen('product')" class="kpi-form__wide" variant="info">{{
+                    t('salesKpis.rules.noFact')
+                }}</MvNotice>
             </fieldset>
             <div class="kpi-form__months">
                 <MvFormField

@@ -2,9 +2,9 @@
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvFormField, MvInput, MvNotice, MvPanel } from '@mivend/ui-kit';
 import { useAddSliceMembers } from '../../composables/useAddSliceMembers';
-import type { SalesSliceDimension } from '../../api/salesSlices';
+import type { MemberDimension } from '../../api/salesSlices';
 
-const props = defineProps<{ setId: string; dimension: SalesSliceDimension }>();
+const props = defineProps<{ setId: string; dimension: MemberDimension }>();
 const emit = defineEmits<{ added: [] }>();
 
 const { t } = useI18n();

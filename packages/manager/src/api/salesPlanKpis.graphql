@@ -55,6 +55,7 @@ query SalesPlanVersionKpis($versionId: ID!) {
             setCode
             setName
             memberCount
+            ruleCount
         }
     }
 }

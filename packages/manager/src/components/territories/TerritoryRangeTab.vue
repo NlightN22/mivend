@@ -3,7 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvCheckbox, MvErrorState, MvNotice, MvSkeleton } from '@mivend/ui-kit';
 import { formatDate } from '../../i18n/format';
-import type { RangeSubject } from '../../api/rangeSubject';
+import { rangeApi, type RangeSubject } from '../../api/rangeSubject';
 import { draftFromRule } from '../../api/territoryProductRules';
 import { splitBlocks } from '../../api/territoryRuleModel';
 import { useRangeLabels } from '../../composables/useRangeLabels';
@@ -15,12 +15,18 @@ import TerritoryRuleBlock from './TerritoryRuleBlock.vue';
 import TerritoryRuleSummary from './TerritoryRuleSummary.vue';
 
 const props = defineProps<{ subject: RangeSubject; canEdit: boolean; canTransfer?: boolean }>();
-const emit = defineEmits<{ transfer: [] }>();
+const emit = defineEmits<{ transfer: []; saved: [] }>();
 const { t } = useI18n();
 const editor = useTerritoryRangeEditor(computed(() => props.subject));
 const labels = useRangeLabels();
 const viewing = ref(false);
 const kind = computed(() => props.subject.kind);
+const monthly = computed(() => kind.value === 'sliceSet');
+const browsing = ref(false);
+const savedProducts = rangeApi(props.subject).savedProducts;
+async function save(): Promise<void> {
+    if (await editor.save()) emit('saved');
+}
 
 const blocks = computed(() => splitBlocks(editor.drafts.value));
 const numbers = computed(() =>
@@ -51,13 +57,21 @@ async function startEdit(): Promise<void> {
     <MvSkeleton v-else-if="editor.loading.value && !editor.saved.value.length" />
     <div v-else-if="!editor.editing.value" class="range-tab">
         <p class="range-tab__hint">{{ t(`territoryProduct.range.hint.${kind}`) }}</p>
-        <div v-if="canEdit" class="range-tab__buttons">
-            <MvButton @click="startEdit">{{ t('territoryProduct.range.edit') }}</MvButton>
+        <div class="range-tab__buttons">
+            <MvButton v-if="canEdit" @click="startEdit">{{
+                t(`territoryProduct.range.${monthly ? 'editSet' : 'edit'}`)
+            }}</MvButton>
             <MvButton
-                v-if="canTransfer && editor.saved.value.length"
+                v-if="canEdit && canTransfer && editor.saved.value.length"
                 variant="secondary"
                 @click="emit('transfer')"
                 >{{ t('territories.productTransfer.open') }}</MvButton
+            >
+            <MvButton
+                v-if="savedProducts && editor.saved.value.length"
+                variant="secondary"
+                @click="browsing = true"
+                >{{ t('territoryProduct.range.viewProducts') }}</MvButton
             >
         </div>
         <ul v-if="editor.saved.value.length" class="range-tab__rules">
@@ -66,14 +80,21 @@ async function startEdit(): Promise<void> {
                 :key="rule.id"
                 :rule="rule"
                 :labels="labels"
+                :monthly="monthly"
             />
         </ul>
         <p v-else class="range-tab__hint">{{ t(`territoryProduct.range.noRules.${kind}`) }}</p>
         <MvNotice v-if="editor.saveError.value" variant="warning">{{
             editor.saveError.value
         }}</MvNotice>
+        <TerritoryProductListDialog
+            v-if="browsing && savedProducts"
+            :title="t('territoryProduct.range.list.savedTitle')"
+            :load="savedProducts"
+            @close="browsing = false"
+        />
     </div>
-    <form v-else class="range-tab" novalidate @submit.prevent="editor.save">
+    <form v-else class="range-tab" novalidate @submit.prevent="save">
         <MvNotice v-if="editor.dateFixed.value" variant="info">{{
             t('territories.effective.nextPeriod', { date: formatDate(editor.validFrom.value) })
         }}</MvNotice>
@@ -90,6 +111,7 @@ async function startEdit(): Promise<void> {
             :numbers="numbers"
             :labels="labels"
             :valid-from="editor.validFrom.value"
+            :monthly="monthly"
             @update="editor.update"
             @remove="editor.removeRule"
             @add="editor.addRule(false)"
@@ -100,6 +122,7 @@ async function startEdit(): Promise<void> {
             :numbers="numbers"
             :labels="labels"
             :valid-from="editor.validFrom.value"
+            :monthly="monthly"
             @update="editor.update"
             @remove="editor.removeRule"
             @add="editor.addRule(true)"
@@ -108,7 +131,7 @@ async function startEdit(): Promise<void> {
             <MvCheckbox
                 v-model="editor.emptyConfirmed.value"
                 :label="
-                    t('territoryProduct.range.confirmClear', {
+                    t(`territoryProduct.range.${monthly ? 'confirmClearSet' : 'confirmClear'}`, {
                         day: editor.validFrom.value
                             ? formatDate(editor.validFrom.value)
                             : t('territoryProduct.range.today'),
@@ -117,7 +140,7 @@ async function startEdit(): Promise<void> {
             />
         </MvNotice>
         <MvNotice v-if="editor.dateInvalid.value" variant="warning">{{
-            t('territories.dateInvalid')
+            t(monthly ? 'territoryProduct.range.monthInvalid' : 'territories.dateInvalid')
         }}</MvNotice>
         <MvNotice v-if="editor.saveError.value" variant="warning">
             {{ t('territoryProduct.range.saveFailed') }}
@@ -139,6 +162,8 @@ async function startEdit(): Promise<void> {
             :date-fixed="editor.dateFixed.value"
             :date-invalid="editor.dateInvalid.value"
             :saving="editor.saving.value"
+            :monthly="monthly"
+            :earliest-day="editor.earliestDay.value"
             :can-save="editor.gate.value.allowed"
             :can-view="!editor.dateInvalid.value && editor.drafts.value.length > 0"
             @view="viewing = true"

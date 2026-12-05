@@ -4,6 +4,7 @@ fragment SalesSliceSetFields on SalesSliceSet {
     name
     dimension
     activeMemberCount
+    activeRuleCount
     createdAt
 }
 

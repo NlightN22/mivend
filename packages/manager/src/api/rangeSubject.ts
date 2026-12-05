@@ -8,6 +8,14 @@ import {
 } from './territoryProduct';
 import { fetchNextEffectiveDate } from './territories';
 import {
+    fetchSliceDraftProducts,
+    fetchSliceProducts,
+    fetchSliceRuleDates,
+    fetchSliceRules,
+    previewSliceRules,
+    setSliceRules,
+} from './sliceRules';
+import {
     fetchControlDraftProducts,
     fetchControlRules,
     previewControlRules,
@@ -15,17 +23,21 @@ import {
 } from './territoryProductControl';
 import type { RangePreview, TerritoryRuleItem } from './territoryProductRules';
 
-// What a range belongs to: a product territory, or the controlled range of a sales channel.
+// What the rules belong to: a product territory, the controlled range of a sales channel or a KPI product set.
 export interface RangeSubject {
-    kind: 'territory' | 'channel';
+    kind: 'territory' | 'channel' | 'sliceSet';
     id: string;
 }
 
 type Page = { search: string; skip: number; take: number };
 
 export interface RangeApi {
-    // Set when the start day is fixed by the plan periods; without it the person picks the day.
+    // The day a change starts by default; without it the person picks any day or leaves it for today.
     nextDate?: () => Promise<string>;
+    // Product sets change by whole months; null = any month.
+    earliestDate?: () => Promise<string | null>;
+    // The products the saved rules match, where the saved state can be browsed.
+    savedProducts?: (page: Page) => Promise<DraftProductPage>;
     fetchRules: () => Promise<TerritoryRuleItem[]>;
     preview: (rules: TerritoryProductRuleInput[], validFrom: string) => Promise<RangePreview>;
     set: (rules: TerritoryProductRuleInput[], validFrom: string) => Promise<void>;
@@ -38,6 +50,17 @@ export interface RangeApi {
 
 export function rangeApi(subject: RangeSubject): RangeApi {
     const { id } = subject;
+    if (subject.kind === 'sliceSet') {
+        return {
+            fetchRules: () => fetchSliceRules(id),
+            preview: (rules, from) => previewSliceRules(id, rules, from),
+            set: (rules, from) => setSliceRules(id, rules, from),
+            products: (rules, from, page) => fetchSliceDraftProducts(id, rules, from, page),
+            savedProducts: page => fetchSliceProducts(id, page),
+            nextDate: async () => (await fetchSliceRuleDates(id)).defaultStart,
+            earliestDate: async () => (await fetchSliceRuleDates(id)).earliestStart,
+        };
+    }
     return subject.kind === 'territory'
         ? {
               fetchRules: () => fetchTerritoryRules(id),

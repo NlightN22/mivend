@@ -6,8 +6,9 @@ import { describeCharacteristic } from '../../api/territoryRuleModel';
 import type { TerritoryRuleItem } from '../../api/territoryProductRules';
 import type { RangeLabels } from '../../composables/useRangeLabels';
 import { formatDate } from '../../i18n/format';
+import { formatMonth, lastMonthOfRule } from '../../utils/salesMonths';
 
-const props = defineProps<{ rule: TerritoryRuleItem; labels: RangeLabels }>();
+const props = defineProps<{ rule: TerritoryRuleItem; labels: RangeLabels; monthly?: boolean }>();
 const { t } = useI18n();
 
 const list = (kind: 'collections' | 'brands' | 'products', ids: string[] | null): string =>
@@ -48,14 +49,16 @@ const parts = computed(() => {
     ];
     return entries.filter(([, text]) => text);
 });
-const period = computed(() =>
-    props.rule.validTo
-        ? t('territoryProduct.range.periodRange', {
-              from: formatDate(props.rule.validFrom),
-              to: formatDate(props.rule.validTo),
-          })
-        : t('territoryProduct.range.periodFrom', { from: formatDate(props.rule.validFrom) }),
-);
+const period = computed(() => {
+    const { validFrom, validTo } = props.rule;
+    const from = props.monthly ? formatMonth(validFrom) : formatDate(validFrom);
+    if (!validTo) return t('territoryProduct.range.periodFrom', { from });
+    const to = props.monthly ? formatMonth(lastMonthOfRule(validTo)) : formatDate(validTo);
+    return t(`territoryProduct.range.${props.monthly ? 'periodMonths' : 'periodRange'}`, {
+        from,
+        to,
+    });
+});
 </script>
 
 <template>

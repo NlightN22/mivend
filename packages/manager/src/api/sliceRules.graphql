@@ -1,0 +1,94 @@
+fragment SalesSliceRuleFields on SalesSliceRule {
+    id
+    exclude
+    validFrom
+    validTo
+    filter {
+        collectionIds
+        manufacturerIds
+        properties
+        namePart
+        characteristics {
+            key
+            kind
+            contains
+            min
+            max
+            value
+        }
+        productIds
+    }
+}
+
+# bounded: the current and future rules of one set, at most 50 open ones
+query SalesSliceRules($setId: ID!) {
+    salesSliceRules(setId: $setId) {
+        ...SalesSliceRuleFields
+    }
+}
+
+query SalesSliceRuleDates($setId: ID!) {
+    salesSliceRuleDates(setId: $setId) {
+        earliestStart
+        defaultStart
+    }
+}
+
+query PreviewSalesSliceRules(
+    $setId: ID!
+    $rules: [TerritoryProductRuleInput!]!
+    $validFrom: String
+) {
+    previewSalesSliceRules(setId: $setId, rules: $rules, validFrom: $validFrom) {
+        matchedProducts
+        productsCap
+    }
+}
+
+query PreviewSalesSliceProductList(
+    $setId: ID!
+    $rules: [TerritoryProductRuleInput!]!
+    $validFrom: String
+    $search: String
+    $skip: Int
+    $take: Int
+) {
+    previewSalesSliceProductList(
+        setId: $setId
+        rules: $rules
+        validFrom: $validFrom
+        search: $search
+        skip: $skip
+        take: $take
+    ) {
+        totalItems
+        items {
+            id
+            name
+            code
+            brandName
+        }
+    }
+}
+
+query SalesSliceProducts($setId: ID!, $search: String, $skip: Int, $take: Int) {
+    salesSliceProducts(setId: $setId, search: $search, skip: $skip, take: $take) {
+        totalItems
+        items {
+            id
+            name
+            code
+            brandName
+        }
+    }
+}
+
+mutation SetSalesSliceRules(
+    $setId: ID!
+    $rules: [TerritoryProductRuleInput!]!
+    $validFrom: String
+) {
+    setSalesSliceRules(setId: $setId, rules: $rules, validFrom: $validFrom) {
+        id
+    }
+}

@@ -3,7 +3,7 @@ import { useDebouncedSearch } from './useDebouncedSearch';
 import {
     addSliceMembers,
     searchSliceSubjects,
-    type SalesSliceDimension,
+    type MemberDimension,
     type SubjectOption,
 } from '../api/salesSlices';
 import { monthEnd, monthRangeError, monthStart, type MonthRangeError } from '../utils/salesMonths';
@@ -29,7 +29,7 @@ export interface AddSliceMembers {
 // Adds members of one dimension to the set for whole months; the picker is searched on the server (20 at a time).
 export function useAddSliceMembers(
     setId: () => string,
-    dimension: () => SalesSliceDimension,
+    dimension: () => MemberDimension,
 ): AddSliceMembers {
     const {
         term,

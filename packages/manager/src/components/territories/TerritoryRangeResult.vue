@@ -7,7 +7,7 @@ import { formatDate } from '../../i18n/format';
 
 const props = defineProps<{
     preview: RangePreview | null;
-    kind?: 'territory' | 'channel';
+    kind?: 'territory' | 'channel' | 'sliceSet';
     pending: boolean;
     failed: string;
     gate: SaveGate;
@@ -49,7 +49,19 @@ const period = (from: string, to: string | null): string =>
         </p>
         <template v-else>
             <dl class="range-result__numbers" :class="{ 'range-result__numbers--stale': pending }">
-                <div :class="{ 'range-result__over': overProducts }">
+                <div v-if="kind === 'sliceSet'">
+                    <dt>{{ t('territoryProduct.range.result.matched') }}</dt>
+                    <dd>
+                        {{
+                            shown(
+                                Math.min(preview.effectiveProducts, preview.productsLimit),
+                                preview.productsLimit,
+                                preview.effectiveProducts > preview.productsLimit,
+                            )
+                        }}
+                    </dd>
+                </div>
+                <div v-else :class="{ 'range-result__over': overProducts }">
                     <dt>{{ t('territoryProduct.range.result.products') }}</dt>
                     <dd>
                         {{ shown(preview.effectiveProducts, preview.productsLimit, overProducts) }}
@@ -66,7 +78,10 @@ const period = (from: string, to: string | null): string =>
                         {{ preview.uncoveredPairs == null ? '—' : n(preview.uncoveredPairs) }}
                     </dd>
                 </div>
-                <div v-if="kind !== 'channel'" :class="{ 'range-result__over': overPairs }">
+                <div
+                    v-if="kind !== 'channel' && kind !== 'sliceSet'"
+                    :class="{ 'range-result__over': overPairs }"
+                >
                     <dt>{{ t('territoryProduct.range.result.pairs') }}</dt>
                     <dd>
                         {{ shown(preview.pairs, preview.pairsLimit, overPairs) }} /
@@ -74,7 +89,7 @@ const period = (from: string, to: string | null): string =>
                     </dd>
                 </div>
                 <div
-                    v-if="kind !== 'channel'"
+                    v-if="kind !== 'channel' && kind !== 'sliceSet'"
                     :class="{ 'range-result__over': preview.conflictCount > 0 }"
                 >
                     <dt>{{ t('territoryProduct.range.result.conflicts') }}</dt>

@@ -11,6 +11,7 @@ defineProps<{
     numbers: Record<string, number>;
     labels: RangeLabels;
     validFrom: string;
+    monthly?: boolean;
 }>();
 const emit = defineEmits<{ update: [draft: RuleDraft]; remove: [key: string]; add: [] }>();
 const { t } = useI18n();
@@ -19,7 +20,9 @@ const { t } = useI18n();
 <template>
     <section class="rule-block" :class="`rule-block--${kind}`">
         <header class="rule-block__head">
-            <h3 class="rule-block__title">{{ t(`territoryProduct.range.blocks.${kind}`) }}</h3>
+            <h3 class="rule-block__title">
+                {{ t(`territoryProduct.range.${monthly ? 'setBlocks' : 'blocks'}.${kind}`) }}
+            </h3>
             <span class="rule-block__count">{{
                 t('territoryProduct.range.ruleCount', { n: drafts.length })
             }}</span>
@@ -30,6 +33,7 @@ const { t } = useI18n();
                 :draft="draft"
                 :labels="labels"
                 :valid-from="validFrom"
+                :monthly="monthly"
                 :index="numbers[draft.key] ?? at"
                 @update:draft="emit('update', $event)"
                 @remove="emit('remove', draft.key)"

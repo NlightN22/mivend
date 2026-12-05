@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { MvButton, MvDateField } from '@mivend/ui-kit';
+import { MvButton, MvDateField, MvInput } from '@mivend/ui-kit';
 import { formatDate } from '../../i18n/format';
+import { isMonth, monthOf, monthStart } from '../../utils/salesMonths';
 
 defineProps<{
     validFrom: string;
@@ -11,6 +12,9 @@ defineProps<{
     saving: boolean;
     canSave: boolean;
     canView: boolean;
+    // Whole months: the change starts on the first day of the picked one.
+    monthly?: boolean;
+    earliestDay?: string;
 }>();
 const emit = defineEmits<{
     'update:validFrom': [value: string];
@@ -19,6 +23,9 @@ const emit = defineEmits<{
 }>();
 const { t } = useI18n();
 const editing = ref(false);
+const pickMonth = (month: string): void => {
+    if (isMonth(month)) emit('update:validFrom', monthStart(month));
+};
 </script>
 
 <template>
@@ -27,7 +34,17 @@ const editing = ref(false);
             <span class="range-actions__label">{{
                 t('territoryProduct.range.effectiveFrom')
             }}</span>
-            <strong v-if="dateFixed">{{ formatDate(validFrom) }}</strong>
+            <MvInput
+                v-if="monthly"
+                type="month"
+                size="sm"
+                :min="earliestDay ? monthOf(earliestDay) : undefined"
+                :error="dateInvalid"
+                :aria-label="t('territoryProduct.range.effectiveFrom')"
+                :model-value="validFrom ? monthOf(validFrom) : ''"
+                @update:model-value="pickMonth(String($event))"
+            />
+            <strong v-else-if="dateFixed">{{ formatDate(validFrom) }}</strong>
             <MvDateField
                 v-else-if="editing"
                 :model-value="validFrom"
@@ -58,7 +75,7 @@ const editing = ref(false);
                 t('common.cancel')
             }}</MvButton>
             <MvButton native-type="submit" :loading="saving" :disabled="!canSave">{{
-                t('territoryProduct.range.save')
+                t(`territoryProduct.range.${monthly ? 'saveSet' : 'save'}`)
             }}</MvButton>
         </div>
     </div>

@@ -89,7 +89,7 @@ type Row = {
     code: string;
     name: string;
     dimension: string;
-    members: number;
+    members: string;
     createdAt: string;
 };
 const rows = computed<Row[]>(() =>
@@ -98,7 +98,10 @@ const rows = computed<Row[]>(() =>
         code: item.code,
         name: item.name,
         dimension: t(`salesKpis.dimension.${item.dimension}`),
-        members: item.activeMemberCount,
+        members:
+            item.dimension === 'product'
+                ? t('salesKpis.rules.count', { count: item.activeRuleCount })
+                : t('salesKpis.sets.memberCount', { count: item.activeMemberCount }),
         createdAt: item.createdAt,
     })),
 );

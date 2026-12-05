@@ -1,6 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { territory, control } = vi.hoisted(() => ({
+const { territory, control, slice } = vi.hoisted(() => ({
+    slice: {
+        fetchSliceRules: vi.fn(async () => []),
+        previewSliceRules: vi.fn(async () => ({})),
+        setSliceRules: vi.fn(async () => undefined),
+        fetchSliceDraftProducts: vi.fn(async () => ({ items: [], totalItems: 0 })),
+        fetchSliceProducts: vi.fn(async () => ({ items: [], totalItems: 0 })),
+        fetchSliceRuleDates: vi.fn(async () => ({
+            earliestStart: '2027-02-01',
+            defaultStart: '2027-02-01',
+        })),
+    },
     territory: {
         fetchTerritoryRules: vi.fn(async () => []),
         previewTerritoryRules: vi.fn(async () => ({})),
@@ -16,6 +27,7 @@ const { territory, control } = vi.hoisted(() => ({
 }));
 vi.mock('../../api/territoryProduct', () => territory);
 vi.mock('../../api/territoryProductControl', () => control);
+vi.mock('../../api/sliceRules', () => slice);
 vi.mock('../../api/territories', () => ({ fetchNextEffectiveDate: async () => '2027-01-01' }));
 
 import { rangeApi } from '../../api/rangeSubject';
@@ -53,6 +65,19 @@ describe('rangeApi', () => {
         expect(control.previewControlRules).toHaveBeenCalledWith('9', [], '');
         expect(control.setControlRules).toHaveBeenCalledWith('9', [], '2026-02-01');
         expect(control.fetchControlDraftProducts).toHaveBeenCalledWith('9', [], '', page);
+        expect(territory.setTerritoryRules).not.toHaveBeenCalled();
+    });
+
+    it('routes a product set to its rule operations, dated by whole months', async () => {
+        const api = rangeApi({ kind: 'sliceSet', id: '9' });
+        await api.set([], '2027-03-01');
+        await api.products([], '2027-03-01', page);
+        await api.savedProducts?.(page);
+        expect(await api.nextDate?.()).toBe('2027-02-01');
+        expect(await api.earliestDate?.()).toBe('2027-02-01');
+        expect(slice.setSliceRules).toHaveBeenCalledWith('9', [], '2027-03-01');
+        expect(slice.fetchSliceDraftProducts).toHaveBeenCalledWith('9', [], '2027-03-01', page);
+        expect(slice.fetchSliceProducts).toHaveBeenCalledWith('9', page);
         expect(territory.setTerritoryRules).not.toHaveBeenCalled();
     });
 });

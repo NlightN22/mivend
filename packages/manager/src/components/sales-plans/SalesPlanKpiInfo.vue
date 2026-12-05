@@ -30,7 +30,9 @@ const { t } = useI18n();
                 <dd>
                     {{ filter.setName }}
                     <span class="kpi-info__count">{{
-                        t('salesPlans.kpi.members', { count: filter.memberCount })
+                        filter.dimension === 'product'
+                            ? t('salesPlans.kpi.rules', { count: filter.ruleCount })
+                            : t('salesPlans.kpi.members', { count: filter.memberCount })
                     }}</span>
                 </dd>
             </div>

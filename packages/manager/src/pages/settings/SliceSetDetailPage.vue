@@ -7,6 +7,8 @@ import { useAuthStore } from '../../stores/auth';
 import { useSliceSetCard } from '../../composables/useSliceSetCard';
 import SliceMemberAddPanel from '../../components/sales-kpis/SliceMemberAddPanel.vue';
 import SliceMembersPanel from '../../components/sales-kpis/SliceMembersPanel.vue';
+import SliceRulesPanel from '../../components/sales-kpis/SliceRulesPanel.vue';
+import type { MemberDimension } from '../../api/salesSlices';
 
 const { t } = useI18n();
 const route = useRoute();
@@ -60,9 +62,11 @@ async function saveRename(): Promise<void> {
             <p class="slice-set-page__meta">
                 {{ t(`salesKpis.dimension.${card.set.value.dimension}`) }} ·
                 {{
-                    t('salesKpis.sets.card.activeMembers', {
-                        count: card.set.value.activeMemberCount,
-                    })
+                    card.set.value.dimension === 'product'
+                        ? t('salesKpis.rules.activeNow', { count: card.set.value.activeRuleCount })
+                        : t('salesKpis.sets.card.activeMembers', {
+                              count: card.set.value.activeMemberCount,
+                          })
                 }}
             </p>
         </header>
@@ -85,14 +89,21 @@ async function saveRename(): Promise<void> {
             </form>
         </MvPanel>
 
-        <MvPanel :title="t('salesKpis.members.title')">
+        <SliceRulesPanel
+            v-if="card.set.value.dimension === 'product'"
+            :key="card.set.value.id"
+            :set-id="card.set.value.id"
+            :editable="canManage"
+            @saved="card.reloadSet"
+        />
+        <MvPanel v-else :title="t('salesKpis.members.title')">
             <SliceMembersPanel :card="card" :editable="canManage" />
         </MvPanel>
 
         <SliceMemberAddPanel
-            v-if="canManage"
+            v-if="canManage && card.set.value.dimension !== 'product'"
             :set-id="card.set.value.id"
-            :dimension="card.set.value.dimension"
+            :dimension="card.set.value.dimension as MemberDimension"
             @added="
                 card.reloadMembers();
                 card.reloadSet();

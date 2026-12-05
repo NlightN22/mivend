@@ -44,3 +44,14 @@ export function monthRangeError(
 
 export const currentMonth = (now: Date = new Date()): string =>
     `${now.getFullYear()}-${pad(now.getMonth() + 1)}`;
+
+// Product rules end by whole months: validTo is the first day after the last month the rule applies in.
+export function lastMonthOfRule(validTo: string): string {
+    const [year, month] = monthOf(validTo).split('-').map(Number);
+    return month === 1 ? `${year - 1}-12` : `${year}-${pad(month - 1)}`;
+}
+
+export function ruleEndAfterMonth(month: string): string {
+    const [year, m] = month.split('-').map(Number);
+    return m === 12 ? `${year + 1}-01-01` : `${year}-${pad(m + 1)}-01`;
+}

@@ -29,6 +29,8 @@ export interface TerritoryRangeEditor {
     // The day is dictated by the plan periods and cannot be picked.
     dateFixed: ComputedRef<boolean>;
     dateInvalid: ComputedRef<boolean>;
+    // The first day a change may start, where the server sets one.
+    earliestDay: Ref<string>;
     preview: Ref<RangePreview | null>;
     previewPending: Ref<boolean>;
     previewFailed: Ref<string>;
@@ -60,6 +62,7 @@ export function useTerritoryRangeEditor(subject: Ref<RangeSubject>): TerritoryRa
     const editing = ref(false);
     const drafts = ref<RuleDraft[]>([]);
     const validFrom = ref('');
+    const earliestDay = ref('');
     const preview = ref<RangePreview | null>(null);
     const previewPending = ref(false);
     const previewFailed = ref('');
@@ -68,7 +71,11 @@ export function useTerritoryRangeEditor(subject: Ref<RangeSubject>): TerritoryRa
     const saveError = ref('');
     let timer: ReturnType<typeof setTimeout> | undefined;
 
-    const dateInvalid = computed(() => validFrom.value !== '' && !isIsoDay(validFrom.value));
+    const dateInvalid = computed(
+        () =>
+            validFrom.value !== '' &&
+            (!isIsoDay(validFrom.value) || validFrom.value < earliestDay.value),
+    );
     const clearsRange = computed(() => drafts.value.length === 0 && saved.value.length > 0);
     const gate = computed(() =>
         dateInvalid.value
@@ -119,6 +126,7 @@ export function useTerritoryRangeEditor(subject: Ref<RangeSubject>): TerritoryRa
         let day = '';
         try {
             day = (await api().nextDate?.()) ?? '';
+            earliestDay.value = (await api().earliestDate?.()) ?? '';
         } catch (e) {
             console.warn('[territories] could not date the change:', e);
             saveError.value = serverMessage(e) || 'error';
@@ -201,6 +209,7 @@ export function useTerritoryRangeEditor(subject: Ref<RangeSubject>): TerritoryRa
         validFrom,
         dateFixed,
         dateInvalid,
+        earliestDay,
         preview,
         previewPending,
         previewFailed,
