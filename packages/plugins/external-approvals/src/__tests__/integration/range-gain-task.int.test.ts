@@ -142,6 +142,13 @@ describe('territory.range-gain task', () => {
         expect((await episodes()).at(-1)).toMatchObject({ businessKey: 'range-gain:erp-1:2' });
     });
 
+    it('opens one episode when two planning passes run at once', async () => {
+        await Promise.all([planner.planOne(ctx, 'erp-1'), planner.planOne(ctx, 'erp-1')]);
+        expect(await episodes()).toEqual([
+            expect.objectContaining({ businessKey: 'range-gain:erp-1:1', revision: 1 }),
+        ]);
+    });
+
     it('sends nothing before the notification type has a start date', async () => {
         await dataSource.query('TRUNCATE notification_type_setting');
         expect(await planner.planAll()).toEqual({ recipients: 0, queued: 0 });

@@ -15,6 +15,7 @@ import { TransferCancelSenderService } from './transfer/transfer-cancel-sender.s
 import { PlanReviewPlannerService } from './plan-review/plan-review-planner.service';
 import { PlanReviewSenderService } from './plan-review/plan-review-sender.service';
 import { RangeGainTaskPlannerService } from './territory-task/range-gain-planner.service';
+import { planTaskLists } from './territory-task/plan-task-lists';
 import { TerritoryTaskPlannerService } from './territory-task/territory-task-planner.service';
 import { TerritoryTaskSenderService } from './territory-task/territory-task-sender.service';
 import { TransferRequestSenderService } from './transfer/transfer-request-sender.service';
@@ -182,9 +183,10 @@ export function createTerritoryTaskPlanTask(options: ExternalApprovalsOptions): 
         schedule: '0 0 5 * * *',
         execute: async ({ injector }) => {
             if (options.instanceType !== 'central') return { skipped: true };
-            const unassigned = await injector.get(TerritoryTaskPlannerService).planAll();
-            const gains = await injector.get(RangeGainTaskPlannerService).planAll();
-            return { unassigned, gains };
+            return planTaskLists(
+                injector.get(TerritoryTaskPlannerService),
+                injector.get(RangeGainTaskPlannerService),
+            );
         },
     });
 }
