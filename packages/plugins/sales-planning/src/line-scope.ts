@@ -24,7 +24,7 @@ export interface PlanAccess {
 export interface LineAccess {
     // Own lines and everything below them; nothing above is ever shown.
     visible: Set<number>;
-    // Lines the caller answers for: proposals and new child lines go under these and below.
+    // Lines the caller answers for and submits the parts of; new child lines go under these and below.
     owned: Set<number>;
     // Lines whose amounts the caller may change: strictly below an owned line, the top line for the plan owner.
     writable: Set<number>;
@@ -85,15 +85,14 @@ export function lineAccess(lines: readonly ScopeLine[], access: PlanAccess): Lin
     const anchors = readsWholePlan(access)
         ? tops
         : lines.filter(line => reads(line) || headed(line)).map(line => line.id);
-    const owned = wholeWrite
-        ? tops
-        : lines.filter(line => mine(line) || headed(line)).map(line => line.id);
-    const below = descendants(owned, children, false);
     const own = lines.filter(line => mine(line) || headed(line)).map(line => line.id);
+    // The plan owner keeps the own head or manager line: a territory plan's head is both.
+    const owned = new Set(wholeWrite ? [...tops, ...own] : own);
+    const below = descendants([...owned], children, false);
     const ownBelow = descendants(own, children, false);
     return {
         visible: descendants(anchors, children, true),
-        owned: new Set(owned),
+        owned,
         writable: new Set([...below, ...(wholeWrite ? tops : [])]),
         proposable:
             access.kind === 'all'

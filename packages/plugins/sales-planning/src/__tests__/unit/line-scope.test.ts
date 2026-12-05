@@ -103,6 +103,17 @@ describe('plan owner and the company-wide scope', () => {
     });
 });
 
+describe('a plan owner who holds a line below the top', () => {
+    it('owns the own head or manager line beside the top, and gains no other rights by it', () => {
+        const owner = lineAccess(tree, { ...head, isOwner: true });
+        expect(ids(owner.owned)).toEqual([1, 2]);
+        expect(ids(owner.writable)).toHaveLength(12);
+        expect(ids(owner.proposable)).toEqual([2, 3, 4, 5, 6, 7]);
+        const director = lineAccess(tree, access({ kind: 'all', writeErpId: 'mgr-1' }));
+        expect(ids(director.owned)).toEqual([1, 3]);
+    });
+});
+
 describe('head of a parent or a sub-department', () => {
     it('a head of a parent department reads the whole plan below, and changes nothing', () => {
         const parent = access({

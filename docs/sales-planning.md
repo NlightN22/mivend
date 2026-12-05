@@ -170,6 +170,8 @@ A **part** is the unit one person submits: the anchor line (a `manager`, `head` 
 
 - The owner of the anchor submits it: a manager the own manager line, a head the own head line, the plan owner or the director the
   top department line (the department package), the head of a sub-department the own department line. A manager cannot submit a head package.
+  A plan owner who also holds a head or manager line (the head of a territory plan, also when assigned to the territory) submits those
+  parts too. Nobody submits another person's line; when the approver is the initiator, the approvals service approves by itself.
 - **Order:** a part goes up only when every part below it that has content is approved. Content means the line has lines below it;
   a manager with no customers does not hold the head up. A part with nothing below its line cannot be submitted. A part that is already
   submitted is a no-op (one request), one already approved is refused.
