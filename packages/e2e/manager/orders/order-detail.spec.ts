@@ -120,7 +120,7 @@ test.describe('a flagged cell of the shared e2e order @on:manager-general-direct
         await flag.click();
         // The hover tooltip stays in the DOM hidden next to the opened popover, so scope to the visible popover.
         await expect(page.locator('.mv-popover__popper:visible .flag-notes')).toContainText(
-            'Not enough stock',
+            'The warehouses cannot cover the ordered quantity',
         );
 
         for (const duplicated of ['Reservation failed', 'Cut for lack of stock', 'ERP document']) {
