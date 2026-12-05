@@ -10,7 +10,6 @@ import { Column, Entity, Index } from 'typeorm';
     where: '"territoryId" IS NULL',
 })
 @Index('IDX_sales_plan_territory_period', ['territoryId', 'periodStart', 'periodEnd'], {
-    unique: true,
     where: '"territoryId" IS NOT NULL',
 })
 @Index('IDX_sales_plan_parent', ['parentPlanId'])

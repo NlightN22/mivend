@@ -12,6 +12,7 @@ import {
     type SalesPlanCard,
     type SalesPlanVersion,
 } from '../api/salesPlans';
+import { salesPlanOverlap, type SalesPlanOverlap } from './salesPlanOverlap';
 
 export interface SalesPlanCardState {
     card: Ref<SalesPlanCard | null>;
@@ -27,6 +28,7 @@ export interface SalesPlanCardState {
     busy: Ref<boolean>;
     actionError: Ref<boolean>;
     actionErrorCode: Ref<string | null>;
+    actionOverlap: Ref<SalesPlanOverlap | null>;
     revise: (justification: string) => Promise<void>;
     submit: (acknowledgedRangeChanges?: string[]) => Promise<void>;
     withdraw: () => Promise<void>;
@@ -44,6 +46,7 @@ export function useSalesPlanCard(planId: Ref<string>): SalesPlanCardState {
     const busy = ref(false);
     const actionError = ref(false);
     const actionErrorCode = ref<string | null>(null);
+    const actionOverlap = ref<SalesPlanOverlap | null>(null);
 
     const { loading, run } = useLatestRequest(
         async () => {
@@ -115,12 +118,14 @@ export function useSalesPlanCard(planId: Ref<string>): SalesPlanCardState {
         busy.value = true;
         actionError.value = false;
         actionErrorCode.value = null;
+        actionOverlap.value = null;
         try {
             await call();
             await run();
         } catch (e) {
             console.warn('[sales-plans] the action failed:', e);
-            actionError.value = true;
+            actionOverlap.value = salesPlanOverlap(e);
+            actionError.value = actionOverlap.value === null;
             actionErrorCode.value = e instanceof AdminApiError ? (e.code ?? null) : null;
         } finally {
             busy.value = false;
@@ -141,6 +146,7 @@ export function useSalesPlanCard(planId: Ref<string>): SalesPlanCardState {
         busy,
         actionError,
         actionErrorCode,
+        actionOverlap,
         revise: justification =>
             act(async () => {
                 const created = await reviseSalesPlan(planId.value, justification);

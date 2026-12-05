@@ -20,6 +20,11 @@ export default {
             status: 'Status',
         },
     },
+    overlap: {
+        message:
+            'Plan {number} ({period}) of this territory already covers part of this period. A second plan cannot be created: make a revision of that plan.',
+        open: 'Open the plan and create a revision',
+    },
     create: {
         title: 'Create sales plan',
         territory: 'Territory',

@@ -8,6 +8,7 @@ import {
 } from '../api/salesPlanCreate';
 import type { SalesPlanBasis } from '../api/generated/graphql';
 import { fetchKpis, kpiValidFor, type SalesPlanKpi } from '../api/salesPlanKpis';
+import { salesPlanOverlap, type SalesPlanOverlap } from './salesPlanOverlap';
 import {
     periodError,
     presetPeriod,
@@ -36,6 +37,7 @@ export interface CreateSalesPlanForm {
     existing: ComputedRef<{ id: string | null } | null>;
     submitting: Ref<boolean>;
     submitFailed: Ref<boolean>;
+    overlap: Ref<SalesPlanOverlap | null>;
     submit: () => Promise<void>;
 }
 
@@ -60,6 +62,8 @@ export function useCreateSalesPlan(
     const kpisFailed = ref(false);
     const submitting = ref(false);
     const submitFailed = ref(false);
+    const overlap = ref<SalesPlanOverlap | null>(null);
+    watch([preset, year, index, from, to], () => (overlap.value = null));
     const attempted = ref(false);
 
     // Switching the unit keeps the index inside its range.
@@ -138,6 +142,7 @@ export function useCreateSalesPlan(
     async function submit(): Promise<void> {
         attempted.value = true;
         submitFailed.value = false;
+        overlap.value = null;
         if (
             (territoryId === null && !departmentId.value) ||
             !period.value ||
@@ -158,7 +163,8 @@ export function useCreateSalesPlan(
             await router.push(`/sales-plans/${plan.id}`);
         } catch (e) {
             console.warn('[sales-plans] could not create the plan:', e);
-            submitFailed.value = true;
+            overlap.value = salesPlanOverlap(e);
+            submitFailed.value = overlap.value === null;
         } finally {
             submitting.value = false;
         }
@@ -184,6 +190,7 @@ export function useCreateSalesPlan(
         existing,
         submitting,
         submitFailed,
+        overlap,
         submit,
     };
 }

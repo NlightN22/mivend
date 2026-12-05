@@ -24,6 +24,7 @@ import { SalesPlanLifecycleService } from './sales-plan-lifecycle.service';
 import { SalesPlanReadService } from './sales-plan-read.service';
 import { SalesPlanScopeService, accessOf, type PlanScope } from './sales-plan-scope.service';
 import { SalesPlanService, planLockKey, type CreatePlanInput } from './sales-plan.service';
+import { PlanPeriodOverlapError } from './territory-plan-period';
 import type { PlanBasis } from './types';
 
 export interface CreateSalesPlanArgs {
@@ -103,15 +104,21 @@ export class SalesPlanWriteService {
             const { plan } = await this.plans.createPlan(ctx, input);
             return plan.id as number;
         } catch (error) {
+            if (error instanceof PlanPeriodOverlapError) throw await this.shown(ctx, scope, error);
             if (isUniqueViolation(error)) {
-                throw new UserInputError(
-                    territoryId
-                        ? 'The territory already has a plan for this period'
-                        : 'The department already has a plan for this period',
-                );
+                throw new UserInputError('The department already has a plan for this period');
             }
             throw error;
         }
+    }
+
+    private async shown(
+        ctx: RequestContext,
+        scope: PlanScope,
+        error: PlanPeriodOverlapError,
+    ): Promise<PlanPeriodOverlapError> {
+        const visible = await this.read.isVisible(ctx, scope, error.plan.planId);
+        return visible ? new PlanPeriodOverlapError(error.plan, true) : error;
     }
 
     // The territory decides the department and the owner; the department scope check of the plan, not the territory visibility, gates the caller.
@@ -174,8 +181,18 @@ export class SalesPlanWriteService {
             throw new EntityNotFoundError('SalesPlan', String(planId));
         }
         this.assertOwns(scope, plan);
-        const version = await this.plans.revise(ctx, planId, justification, this.actorOf(scope));
-        return this.versionDto(ctx, version.id as number);
+        try {
+            const version = await this.plans.revise(
+                ctx,
+                planId,
+                justification,
+                this.actorOf(scope),
+            );
+            return await this.versionDto(ctx, version.id as number);
+        } catch (error) {
+            if (error instanceof PlanPeriodOverlapError) throw await this.shown(ctx, scope, error);
+            throw error;
+        }
     }
 
     async cancelDraft(ctx: RequestContext, versionId: number): Promise<SalesPlanVersionDto> {

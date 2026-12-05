@@ -25,7 +25,7 @@ import { SalesPlanLifecycleService } from '../../sales-plan-lifecycle.service';
 import { SalesPlanTerritoryService } from '../../sales-plan-territory.service';
 import { SalesPlanService, type CreatePlanInput } from '../../sales-plan.service';
 
-// Real Postgres: the plan of a territory, its frozen composition and the per-territory unique index.
+// Real Postgres: the plan of a territory, its frozen composition and the one live plan per territory and period.
 let dataSource: DataSource;
 let plans: SalesPlanService;
 let lifecycle: SalesPlanLifecycleService;
@@ -170,7 +170,7 @@ describe('territory plan creation', () => {
         await plans.createPlan(ctx, input(1));
         await plans.createPlan(ctx, input(2));
         await expect(plans.createPlan(ctx, input(1))).rejects.toMatchObject({
-            driverError: { code: '23505' },
+            extensions: { code: 'SALES_PLAN_PERIOD_OVERLAP' },
         });
     });
 

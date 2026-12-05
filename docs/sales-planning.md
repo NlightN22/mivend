@@ -104,8 +104,13 @@ reader (`ReadSalesPlans`) sees the KPI list, the slice set list and their member
 
 ## Territory plans (#433)
 
-A plan can belong to one territory (`docs/territories.md`): `createSalesPlan(territoryId)`, one plan per territory and period (unique index
-`territoryId, periodStart, periodEnd`; the department index applies to plans without a territory). The department comes from the territory
+A plan can belong to one territory (`docs/territories.md`): `createSalesPlan(territoryId)`. A territory never gets a second live plan over a day
+that another one covers (owner, 2026-12-05), a yearly and a monthly plan included. Live: a version is draft, submitted or approved, or the latest one
+is returned; a plan whose latest version is withdrawn, rejected or cancelled and that has no approved version blocks nothing. The refusal
+`SALES_PLAN_PERIOD_OVERLAP` names the other plan (number and period; its id only when the caller may open it) and the portal links to it to make a
+revision. Reviving such a closed plan by a revision runs the same check; live plans that overlapped before the rule stay readable and revisable.
+Creation and revival check under the lock `sales-territory-period:<territoryId>`, taken before the territory locks. The department index applies to
+plans without a territory, which have no overlap rule. Primary and product territory plans are revised the same way. The department comes from the territory
 (a different `departmentErpId` is refused), the channel is the territory channel.
 
 **Model.** The department head creates the territories and the plan of each territory. The head of the territory (`Territory.headAdministratorId`, chosen at

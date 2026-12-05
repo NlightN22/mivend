@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp, defineComponent, h, nextTick } from 'vue';
+import { AdminApiError } from '../../api/client';
 import { periodError, presetPeriod } from '../../utils/salesPlanPeriod';
 
 const api = vi.hoisted(() => ({
@@ -164,6 +165,29 @@ describe('create sales plan form', () => {
         expect(form.submitFailed.value).toBe(true);
         expect(form.submitting.value).toBe(false);
         expect(push).not.toHaveBeenCalled();
+    });
+
+    it('names the plan that already holds the period of a territory', async () => {
+        api.createSalesPlan.mockRejectedValue(
+            new AdminApiError('x', {
+                code: 'SALES_PLAN_PERIOD_OVERLAP',
+                planId: '5',
+                planNumber: '0010000005',
+                periodStart: '2026-10-01',
+                periodEnd: '2026-12-31',
+            }),
+        );
+        const form = mountForm();
+        await settle();
+        form.departmentId.value = 'd1';
+        form.kpiCodes.value = ['turnover'];
+        await settle();
+        await form.submit();
+        expect(form.overlap.value).toMatchObject({ planId: '5', planNumber: '0010000005' });
+        expect(form.submitFailed.value).toBe(false);
+        form.index.value = '1';
+        await settle();
+        expect(form.overlap.value).toBeNull();
     });
 
     it('offers only the KPIs valid in the period, needs at least one, and drops one that stops being valid', async () => {

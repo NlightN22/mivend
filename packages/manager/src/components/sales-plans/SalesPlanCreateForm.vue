@@ -17,6 +17,7 @@ import { useCreateSalesPlan } from '../../composables/useCreateSalesPlan';
 import { PERIOD_PRESETS } from '../../utils/salesPlanPeriod';
 import { metricLabel } from '../../utils/salesPlanMetric';
 import { formatPeriod } from './salesPlansRows';
+import SalesPlanOverlapNotice from './SalesPlanOverlapNotice.vue';
 
 const { t } = useI18n();
 const router = useRouter();
@@ -152,6 +153,7 @@ const showYear = computed(() => form.preset.value !== 'custom');
                 variant="info"
                 >{{ t('salesPlans.create.noDepartments') }}</MvNotice
             >
+            <SalesPlanOverlapNotice v-if="form.overlap.value" :overlap="form.overlap.value" />
             <MvNotice v-if="form.submitFailed.value" variant="warning">{{
                 t('salesPlans.create.submitFailed')
             }}</MvNotice>

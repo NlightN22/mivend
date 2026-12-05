@@ -105,6 +105,7 @@ const part = computed(() => {
             :busy="state.busy.value"
             :action-error="state.actionError.value"
             :action-error-code="state.actionErrorCode.value"
+            :action-overlap="state.actionOverlap.value"
             :part="part"
             @revise="state.revise"
             :submit-blocked="!rangeChanges.allTicked.value"

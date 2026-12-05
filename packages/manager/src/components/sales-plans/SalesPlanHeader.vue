@@ -21,6 +21,8 @@ import { useSalesPlanCancellation } from '../../composables/useSalesPlanCancella
 import { formatPeriod } from './salesPlansRows';
 import SalesPlanCancelAction from './SalesPlanCancelAction.vue';
 import SalesPlanCancellation from './SalesPlanCancellation.vue';
+import SalesPlanOverlapNotice from './SalesPlanOverlapNotice.vue';
+import type { SalesPlanOverlap } from '../../composables/salesPlanOverlap';
 
 const props = defineProps<{
     card: SalesPlanCard;
@@ -28,6 +30,7 @@ const props = defineProps<{
     busy: boolean;
     actionError: boolean;
     actionErrorCode?: string | null;
+    actionOverlap?: SalesPlanOverlap | null;
     // The caller's own top line when it is not the whole plan (a head or a manager).
     part?: { kind: string; name: string } | null;
     // Range changes the author has not ticked yet; the plan cannot go up meanwhile.
@@ -150,6 +153,7 @@ function confirmRevise(): void {
             <MvNotice v-if="status === 'submitted'" variant="info">{{
                 t('salesPlans.card.submittedNote')
             }}</MvNotice>
+            <SalesPlanOverlapNotice v-if="actionOverlap" :overlap="actionOverlap" />
             <MvNotice v-if="actionError" variant="warning">{{ t(actionErrorKey) }}</MvNotice>
             <SalesPlanCancellation
                 :cancellation="cancellation"

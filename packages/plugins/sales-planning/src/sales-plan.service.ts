@@ -12,9 +12,11 @@ import { SalesPlanPart } from './entities/sales-plan-part.entity';
 import { SalesPlanVersion } from './entities/sales-plan-version.entity';
 import { allocateLines, validateLineTree, type LineAllocation, type LineDraft } from './line-tree';
 import { insertLevels, loadDrafts } from './line-writer';
+import { insertDraftVersion } from './plan-version-insert';
 import { additiveKpis, assertKnownKpis } from './plan-kpi-lines';
 import { SalesPlanKpiFreezeService } from './sales-plan-kpi-freeze.service';
 import { SalesPlanTerritoryService } from './sales-plan-territory.service';
+import { claimTerritoryPeriod } from './territory-plan-period';
 import {
     OPEN_VERSION_STATUSES,
     PLAN_LINE_CEILING,
@@ -61,6 +63,10 @@ export class SalesPlanService {
                 input.periodEnd,
             );
             const territoryId = input.territoryId ?? null;
+            if (territoryId !== null) {
+                const period = { from: input.periodStart, to: input.periodEnd };
+                await claimTerritoryPeriod(this.connection, txCtx, { territoryId, ...period });
+            }
             const composed =
                 territoryId === null
                     ? null
@@ -84,7 +90,7 @@ export class SalesPlanService {
                     effectiveVersionId: null,
                 }),
             );
-            const version = await this.insertVersion(txCtx, {
+            const version = await insertDraftVersion(this.connection, txCtx, {
                 planId: plan.id as number,
                 versionNumber: 1,
                 basis: input.basis,
@@ -196,12 +202,22 @@ export class SalesPlanService {
                 .findOneByOrFail({ id: planId });
             const awaiting = await plansAwaitingCancellation(this.connection, txCtx, [plan]);
             if (awaiting.size > 0) throw reviseCancellationPending();
+            // Reviving a closed plan makes it live again; a live one stays revisable even beside an older overlap.
+            const closed = source.status !== 'returned' && plan.effectiveVersionId === null;
+            if (plan.territoryId !== null && closed) {
+                await claimTerritoryPeriod(this.connection, txCtx, {
+                    territoryId: plan.territoryId,
+                    from: plan.periodStart,
+                    to: plan.periodEnd,
+                    ownPlanId: planId,
+                });
+            }
             const drafts = await loadDrafts(this.connection, txCtx, source.id as number);
             const territorySource = plan.territoryId !== null ? source.snapshot : null;
             const revised = territorySource
                 ? await this.territories.retake(txCtx, plan, territorySource, drafts)
                 : { snapshot: source.snapshot, lines: drafts };
-            const next = await this.insertVersion(txCtx, {
+            const next = await insertDraftVersion(this.connection, txCtx, {
                 planId,
                 versionNumber: source.versionNumber + 1,
                 basis: source.basis,
@@ -260,30 +276,6 @@ export class SalesPlanService {
             await lines.delete({ versionId });
             await insertLevels(lines, versionId, next.lines);
         });
-    }
-
-    private insertVersion(
-        ctx: RequestContext,
-        input: {
-            planId: number;
-            versionNumber: number;
-            basis: PlanBasis;
-            justification: string | null;
-            previousVersionId: number | null;
-            createdByAdministratorId: string;
-            snapshot: PlanSnapshot | null;
-        },
-    ): Promise<SalesPlanVersion> {
-        const { snapshot, ...columns } = input;
-        const version = new SalesPlanVersion({
-            ...columns,
-            status: 'draft',
-            submittedAt: null,
-            decidedBy: null,
-            decidedAt: null,
-        });
-        version.snapshot = snapshot;
-        return this.connection.getRepository(ctx, SalesPlanVersion).save(version);
     }
 
     private async planIdOf(ctx: RequestContext, versionId: number): Promise<number> {
