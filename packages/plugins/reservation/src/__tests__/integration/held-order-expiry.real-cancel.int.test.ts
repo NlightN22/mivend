@@ -116,6 +116,11 @@ describe('held order expiry with the real OrderCancellationService (real Postgre
     it('a manager confirmation racing the sweep leaves a consistent order, never cancelled with a reserve', async () => {
         const { service } = build();
         const id = await seedHeld(5);
+        // Complete order data, so a confirmation that wins the race really reserves.
+        await h.dataSource.query(
+            `UPDATE reservation_test_order SET "customerId" = 'customer-1', "customFieldsBranchid" = 'branch-1' WHERE id = $1`,
+            [id],
+        );
         await h.dataSource.getRepository(TestStockLevel).save({
             productVariantId: 'variant-1',
             stockLocationId: h.location.id,

@@ -14,7 +14,7 @@ describe('manual reservation terms (real Postgres)', () => {
         const orderId = await seedOrder();
 
         await expect(terms().requestConfirm(mockCtx, orderId, 9)).resolves.toEqual([]);
-        expect(await rows(orderId)).toHaveLength(0);
+        expect((await rows(orderId)).map(r => r.status)).toEqual(['soft']);
         const [request] = await requests();
         expect(request).toMatchObject({ kind: 'confirm', requestedDays: 9, totalDays: 9 });
         expect(enqueued).toEqual([request!.id]);
@@ -22,7 +22,7 @@ describe('manual reservation terms (real Postgres)', () => {
         const results = await Promise.all([approve(request!.id), approve(request!.id)]);
 
         expect(results.filter(r => r.applied)).toHaveLength(1);
-        const held = await rows(orderId);
+        const held = (await rows(orderId)).filter(r => r.status === 'active');
         expect(held).toHaveLength(1);
         expect(
             Math.round((held[0]!.expiresAt.getTime() - held[0]!.reservedAt.getTime()) / 86_400_000),
