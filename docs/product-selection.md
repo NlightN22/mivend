@@ -13,13 +13,13 @@ anything marked **planned** is a decision, not code.
 | Compiler to nothing or conditions (ids where no condition is exact) | implemented |
 | Fact of product sets: customer lines and territory plans, orders and sales basis | implemented |
 | Fact of product sets on manager and department lines of a plan without a territory | not possible yet, asked from analytics |
-| Brand and product group member lists converted to product rules | planned |
+| Brand and product group member lists converted to product rules | not converted: facts would be lost (below) |
 | Territory ranges sent as conditions while the saved rules still give the saved range | implemented |
 | Single slice set read `salesSliceSet(id \| code)` | implemented |
 
 A KPI slice set is either a dated member list of one dimension, frozen as ids per month, or a `product` set of dated
 rules, frozen as rules (`docs/sales-planning.md`). Brand and product group lists keep their own fact and are not
-converted yet.
+converted.
 
 ## Target model
 
@@ -88,6 +88,20 @@ and fact segment, from the rules the version froze:
 - The comparison is made on our catalogue; analytics evaluates conditions on its own, with the limits above.
 - Range-change suggestions still use ids.
 
+## Brand and product group lists stay lists
+
+Converting them now would change facts, so it waits:
+
+- A brand or product group KPI has a fact on manager and department lines of a plan without a territory
+  (`GetOrderTurnover` filters by brand and category). A product set has none there until analytics takes a manager
+  selector in the slices call or conditions in the order and sales calls. Adding up the customer lines is not the same
+  figure: a manager line counts all the manager's customers, planned or not.
+- Frozen versions hold member ids per month and keep them. A conversion could only touch live sets and KPIs, and every
+  new plan or composition made from them would lose the manager figures above, so no data migration was written.
+
+When analytics offers either call, the conversion is: one include rule per member window (dated by its months), frozen
+snapshots left as they are.
+
 ## What analytics can take
 
 Contract pin v0.15.0; the slices copy (`order-slices.proto.ts`) is current. What the slices call cannot express, and is
@@ -107,5 +121,5 @@ asked from analytics (our product need defines the filter):
 1. Model and documents; single slice set read (done).
 2. KPI slice sets on the shared rules; plans freeze rules (done, as a new `product` set dimension).
 3. Fact requests with conditions through the compiler; update the proto copy (done for KPI product sets, the sales
-   basis split and territory ranges; brand and group list conversion remains).
+   basis split and territory ranges; brand and group lists wait, above).
 4. Remove the id-list limits where conditions replace the lists.
