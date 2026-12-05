@@ -1,6 +1,7 @@
 import { computed, ComputedRef, ref, type Ref } from 'vue';
 import { useIsMobileViewport } from '@mivend/ui-kit';
-import { canConfirmOrder } from '../utils/canConfirmOrder';
+import { confirmControl, type ConfirmControl } from '../utils/confirmControl';
+import { useOrderConfirmability } from './useOrderConfirmability';
 import { HeaderActions, headerActions } from '../utils/orderHeaderActions';
 import type { OrderDetail } from '../api/orderDetail';
 import { UseCancelOrderAsStaff, useCancelOrderAsStaff } from './useCancelOrderAsStaff';
@@ -14,7 +15,7 @@ export interface UseOrderHeaderCommands {
     cancelOpen: Ref<boolean>;
     cancelFlow: UseCancelOrderAsStaff;
     actions: ComputedRef<HeaderActions>;
-    canConfirm: ComputedRef<boolean>;
+    confirm: ComputedRef<ConfirmControl>;
     canCancel: ComputedRef<boolean>;
 }
 
@@ -33,32 +34,22 @@ export function useOrderHeaderCommands(deps: {
         () => deps.order.value?.id ?? '',
         () => deps.onCancelled(),
     );
-    const confirmable = computed(() => {
-        const order = deps.order.value;
-        return (
-            !!order &&
-            canConfirmOrder({
-                state: order.state,
-                lineCount: order.lines.length,
-                customFields: order.customFields,
-            })
-        );
-    });
     const cancelVisible = computed(
         () => cancelFlow.allowed.value && !!deps.order.value?.cancellable,
     );
-    const canConfirm = computed(
-        () =>
-            deps.reservation.canConfirm.value &&
-            confirmable.value &&
-            !deps.reservation.reserved.value &&
-            !deps.reservation.pending.value,
+    const answer = useOrderConfirmability(deps.order, () => deps.reservation.canConfirm.value);
+    const confirm = computed(() =>
+        confirmControl(
+            deps.reservation.canConfirm.value,
+            deps.reservation.reserved.value,
+            answer.value,
+        ),
     );
     const actions = computed(() =>
         headerActions(
             {
                 canConfirm: deps.reservation.canConfirm.value,
-                confirmable: confirmable.value,
+                confirm: confirm.value,
                 reserved: deps.reservation.reserved.value,
                 canExtend: deps.reservation.canExtend.value,
                 termPending: deps.reservation.pending.value,
@@ -77,7 +68,7 @@ export function useOrderHeaderCommands(deps: {
         cancelOpen,
         cancelFlow,
         actions,
-        canConfirm,
+        confirm,
         canCancel: cancelVisible,
     };
 }

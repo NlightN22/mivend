@@ -1,3 +1,4 @@
+import { OrderConfirmabilityService } from '../order-confirmability.service';
 import { ReservationEndsService } from './reservation-ends.service';
 import { ReservationTermApplyService } from './reservation-term-apply.service';
 import { ReservationTermReleaseService } from './reservation-term-release.service';
@@ -10,4 +11,5 @@ export const reservationTermProviders = [
     ReservationTermApplyService,
     ReservationTermReleaseService,
     ReservationEndsService,
+    OrderConfirmabilityService,
 ];

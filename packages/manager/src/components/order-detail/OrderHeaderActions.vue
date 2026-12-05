@@ -23,7 +23,8 @@ const emit = defineEmits<{ recompute: []; cut: [] }>();
 
 const proformasOpen = ref(false);
 const documentsOpen = ref(false);
-const { mobile, confirmOpen, extendOpen, cancelOpen, cancelFlow, actions } = props.commands;
+const { mobile, confirmOpen, extendOpen, cancelOpen, cancelFlow, actions, confirm } =
+    props.commands;
 const error = computed(() => props.reservation.error.value || cancelFlow.error.value);
 
 async function submitConfirm(): Promise<void> {
@@ -52,29 +53,46 @@ function onMenu(key: string): void {
 </script>
 
 <template>
-    <div class="header-actions">
-        <MvPopover v-if="actions.confirm" v-model:open="confirmOpen">
-            <template #trigger>
-                <MvButton :aria-label="t('orderDetail.actions.confirmOrder')">{{
-                    t('orderDetail.actions.confirm')
-                }}</MvButton>
-            </template>
-            <OrderConfirmForm
-                v-model:days="reservation.form.days"
-                v-model:reason="reservation.form.reason"
-                :submitting="reservation.submitting.value"
-                @submit="submitConfirm"
-            />
-        </MvPopover>
-        <MvButton
-            v-if="actions.cancel"
-            variant="secondary"
-            :aria-label="t('orderDetail.actions.cancelOrder')"
-            @click="cancelOpen = true"
+    <div class="header-actions-block">
+        <div class="header-actions">
+            <MvPopover v-if="actions.confirm && confirm.allowed" v-model:open="confirmOpen">
+                <template #trigger>
+                    <MvButton :aria-label="t('orderDetail.actions.confirmOrder')">{{
+                        t('orderDetail.actions.confirm')
+                    }}</MvButton>
+                </template>
+                <OrderConfirmForm
+                    v-model:days="reservation.form.days"
+                    v-model:reason="reservation.form.reason"
+                    :submitting="reservation.submitting.value"
+                    @submit="submitConfirm"
+                />
+            </MvPopover>
+            <MvButton
+                v-else-if="actions.confirm"
+                disabled
+                :aria-label="t('orderDetail.actions.confirmOrder')"
+                aria-describedby="order-confirm-blocked"
+                >{{ t('orderDetail.actions.confirm') }}</MvButton
+            >
+            <MvButton
+                v-if="actions.cancel"
+                variant="secondary"
+                :aria-label="t('orderDetail.actions.cancelOrder')"
+                @click="cancelOpen = true"
+            >
+                {{ t('orderDetail.actions.cancel') }}
+            </MvButton>
+            <MvActionMenu :items="actions.menu" @select="onMenu" />
+        </div>
+        <p
+            v-if="confirm.offered && !confirm.allowed"
+            id="order-confirm-blocked"
+            class="header-actions__reason"
+            data-testid="confirm-blocked"
         >
-            {{ t('orderDetail.actions.cancel') }}
-        </MvButton>
-        <MvActionMenu :items="actions.menu" @select="onMenu" />
+            {{ confirm.reason }}
+        </p>
     </div>
     <MvNotice v-if="error" variant="error" class="header-actions__error">{{ error }}</MvNotice>
 
@@ -138,6 +156,21 @@ function onMenu(key: string): void {
     display: flex;
     align-items: center;
     gap: 8px;
+}
+
+.header-actions-block {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+}
+
+.header-actions__reason {
+    max-width: 420px;
+    margin: 0;
+    color: var(--app-text-grey);
+    font-size: 12px;
+    text-align: right;
 }
 
 .header-actions__error {

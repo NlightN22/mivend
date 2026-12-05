@@ -1,4 +1,5 @@
 import { tr } from './lazyLabels';
+import type { ConfirmControl } from './confirmControl';
 import type { DocFlag, DocFlagAction, DocRow } from '@mivend/ui-kit';
 import type { FindingConsequence } from './findingConsequence';
 import { findingDetail, findingTitle } from './orderCheckMessages';
@@ -7,7 +8,7 @@ import type { OrderLineRow } from './orderLineRows';
 
 export interface OrderFlagCaps {
     consequences: Map<string, FindingConsequence>;
-    canConfirm: boolean;
+    confirm: ConfirmControl;
     canReject: boolean;
 }
 
@@ -16,12 +17,14 @@ export interface OrderDocRow extends DocRow {
 }
 
 export function toDocFlag(problem: CellProblem, caps: OrderFlagCaps): DocFlag {
-    const blocked = problem.findings.some(
-        f => caps.consequences.get(f.id)?.consequence === 'block',
-    );
     const actions: DocFlagAction[] = [];
-    if (caps.canConfirm && !blocked)
-        actions.push({ key: 'confirm', label: tr('orderLines.flag.confirm') });
+    if (caps.confirm.offered)
+        actions.push({
+            key: 'confirm',
+            label: tr('orderLines.flag.confirm'),
+            disabled: !caps.confirm.allowed,
+            hint: caps.confirm.reason ?? undefined,
+        });
     if (caps.canReject)
         actions.push({
             key: 'reject',

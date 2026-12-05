@@ -3,6 +3,8 @@ import { ID } from '@vendure/common/lib/shared-types';
 import { Allow, Ctx, ForbiddenError, Permission, RequestContext, Transaction } from '@vendure/core';
 import { CustomPermission } from '@mivend/plugin-access-control';
 
+import { OrderConfirmabilityService } from '../order-confirmability.service';
+import type { OrderConfirmability } from '../order-confirmability.types';
 import { ReservationTermRequest } from '../entities/reservation-term-request.entity';
 import { Reservation } from '../entities/reservation.entity';
 import { ReservationAccessService } from '../reservation-access.service';
@@ -17,7 +19,17 @@ export class ReservationTermResolver {
         private ends: ReservationEndsService,
         private access: ReservationAccessService,
         private failures: ReservationFailureService,
+        private confirmability: OrderConfirmabilityService,
     ) {}
+
+    @Query()
+    @Allow(Permission.ReadOrder)
+    orderConfirmability(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { orderId: ID },
+    ): Promise<OrderConfirmability> {
+        return this.confirmability.forOrder(ctx, args.orderId);
+    }
 
     @Query()
     @Allow(Permission.ReadOrder)

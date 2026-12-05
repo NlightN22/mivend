@@ -35,6 +35,29 @@ export default {
     confirm: {
         period: 'Reservation period (days)',
     },
+    confirmBlocked: {
+        label: 'Cannot confirm: {reasons}',
+        unavailable: 'Could not check whether the order can be confirmed. Reload the page.',
+        reason: {
+            APPROVAL_PENDING: 'waiting for an external approval',
+            APPROVAL_NOT_PASSED:
+                'the external approval did not pass: change the order or cancel it',
+            ERP_REGISTERED: 'the order is already registered in the ERP',
+            EXTERNAL_ORDER: 'orders from the ERP are managed there',
+            NO_LINES: 'the order has no lines',
+            CANCELLED: 'the order is cancelled',
+            ALREADY_PROCESSED: 'the reservation was already processed and got no stock',
+            HELD_BY_CHECKS: 'the order is held by its checks; fix the findings first',
+            CHECKS_UNAVAILABLE: 'the order checks failed to run',
+            INVALID_MULTIPLICITY: 'a quantity is not a multiple of the pack size',
+            ERP_COUNTERPARTY_MISSING: 'the customer has no ERP counterparty',
+            ERP_CONTRACT_MISSING: 'there is no active contract',
+            ERP_LINE_DATA_MISSING:
+                'a line lacks data for the ERP (product, warehouse or organization)',
+            TERM_REQUEST_OPEN: 'a reservation term request is already waiting for a decision',
+            NO_ERP_USER: 'your account has no ERP user, so the term cannot be sent for approval',
+        },
+    },
     refusal: {
         SHIPPED: 'The order has already shipped and cannot be cancelled.',
         IN_PROGRESS: 'The order is already in progress and cannot be cancelled.',

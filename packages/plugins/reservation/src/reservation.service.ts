@@ -30,7 +30,12 @@ import {
 import { ReservationDaysCeilingService } from './reservation-days-ceiling.service';
 import { OrderReservationState, ReservationCreationMethod } from './types';
 import { findBounded, withAggregateLock } from 'shared';
-import { assertApprovalOpen, assertOrderSellable, loadReservableOrder } from './reservation-gates';
+import {
+    assertApprovalOpen,
+    assertOrderSellable,
+    isReserveSettled,
+    loadReservableOrder,
+} from './reservation-gates';
 import { writeOrderReservationState } from './reservation-order-state';
 import { releaseSoftRows } from './soft-reservation';
 
@@ -94,8 +99,7 @@ export class ReservationService {
                     if (trigger === 'auto-prepaid' || trigger === 'auto-trust-rule') {
                         days = await this.ceilings.clampDays(txCtx, order, reservationDays);
                     }
-                    // RESERVED without active rows is an order that got no stock: it must not grab stock after its send.
-                    if (order.customFields?.reservationState === 'RESERVED') return [];
+                    if (isReserveSettled(order)) return [];
 
                     // Before the gates below: a held order waits, its cause shown as a finding; no trigger waives it.
                     if (await this.orderChecks.isHeld(txCtx, String(order.id))) {

@@ -30,6 +30,9 @@ import { ReservationService } from '../../reservation.service';
 export class TestOrderCustomFields {
     @Column({ type: 'varchar', nullable: true }) uuid!: string | null;
     @Column({ type: 'varchar', nullable: true }) branchId!: string | null;
+    @Column({ type: 'boolean', nullable: true }) isExternal!: boolean | null;
+    @Column({ type: 'varchar', nullable: true }) approvalState!: string | null;
+    @Column({ type: 'boolean', default: false }) hasCheckFindings!: boolean;
     @Column({ type: 'varchar', nullable: true }) reservationState!: string | null;
     @Column({ type: 'varchar', nullable: true }) erpStatus!: string | null;
     @Column({ type: 'varchar', nullable: true }) erpOrderId!: string | null;

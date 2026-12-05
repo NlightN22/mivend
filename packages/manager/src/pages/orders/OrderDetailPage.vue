@@ -104,11 +104,17 @@ const orderFlag = computed(() =>
     orderProblem.value
         ? toDocFlag(orderProblem.value, {
               consequences: consequences.value,
-              canConfirm: commands.canConfirm.value,
+              confirm: commands.confirm.value,
               canReject: commands.canCancel.value,
           })
         : null,
 );
+
+// The recompute stores new findings; the reload asks again whether the order can be confirmed.
+async function recompute(): Promise<void> {
+    await checks.recompute();
+    await data.reload();
+}
 
 function onTotalFlagAction(action: string): void {
     if (action === 'confirm') commands.confirmOpen.value = true;
@@ -136,7 +142,7 @@ watch([orderId, reservations], () => {
             :contract-locked="reservations.some(r => r.status === 'active')"
             :blocked-skus="contractBlockedSkus(findings, order.lines)"
             :can-edit-delivery="canEditLines"
-            @recompute="checks.recompute"
+            @recompute="recompute"
             @cut="edit.cutToStock"
             @changed="data.reload"
         />
@@ -180,7 +186,7 @@ watch([orderId, reservations], () => {
                 :consequences="consequences"
                 :reservations="reservations"
                 :order-reserved="order.customFields.reservationState === 'RESERVED'"
-                :can-confirm="commands.canConfirm.value"
+                :confirm="commands.confirm.value"
                 :can-reject="commands.canCancel.value"
                 @adjusted="data.reload"
                 @confirm="commands.confirmOpen.value = true"

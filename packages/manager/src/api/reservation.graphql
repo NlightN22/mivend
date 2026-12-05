@@ -112,3 +112,10 @@ query OrderReservationDetails($orderId: ID!) {
         status
     }
 }
+
+query OrderConfirmability($orderId: ID!) {
+    orderConfirmability(orderId: $orderId) {
+        allowed
+        reasons
+    }
+}

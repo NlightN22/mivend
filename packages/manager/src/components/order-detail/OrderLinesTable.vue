@@ -14,6 +14,7 @@ import { useOrderLineAdd } from '../../composables/useOrderLineAdd';
 import { useOrderLineEditing } from '../../composables/useOrderLineEditing';
 import type { LineBonus } from '../../composables/useOrderRetroBonus';
 import type { useOrderLineEdit } from '../../composables/useOrderLineEdit';
+import type { ConfirmControl } from '../../utils/confirmControl';
 import type { FindingConsequence } from '../../utils/findingConsequence';
 import type { OrderCheckFinding } from '../../utils/orderCheckMessages';
 import { toDocRow, type OrderDocRow } from '../../utils/orderDocFlags';
@@ -51,7 +52,7 @@ const props = defineProps<{
     consequences: Map<string, FindingConsequence>;
     reservations: OrderReservation[];
     orderReserved: boolean;
-    canConfirm: boolean;
+    confirm: ConfirmControl;
     canReject: boolean;
 }>();
 const emit = defineEmits<{ confirm: []; reject: [] }>();

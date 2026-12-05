@@ -7610,6 +7610,29 @@ export type OrderCheckHealthRow = {
     staleOrderCount: Scalars['Int']['output'];
 };
 
+/** Why a staff confirmation of an order is not possible. */
+export type OrderConfirmBlocker =
+    | 'ALREADY_PROCESSED'
+    | 'APPROVAL_NOT_PASSED'
+    | 'APPROVAL_PENDING'
+    | 'CANCELLED'
+    | 'CHECKS_UNAVAILABLE'
+    | 'ERP_CONTRACT_MISSING'
+    | 'ERP_COUNTERPARTY_MISSING'
+    | 'ERP_LINE_DATA_MISSING'
+    | 'ERP_REGISTERED'
+    | 'EXTERNAL_ORDER'
+    | 'HELD_BY_CHECKS'
+    | 'INVALID_MULTIPLICITY'
+    | 'NO_ERP_USER'
+    | 'NO_LINES'
+    | 'TERM_REQUEST_OPEN';
+
+export type OrderConfirmability = {
+    allowed: Scalars['Boolean']['output'];
+    reasons: Array<OrderConfirmBlocker>;
+};
+
 export type OrderContractOption = {
     erpId: Scalars['String']['output'];
     isMain: Scalars['Boolean']['output'];
@@ -10091,6 +10114,8 @@ export type Query = {
     orderAnalyticsSuggest: Array<Scalars['String']['output']>;
     /** Orders with a failing ERP-requirement check, per check code and reason (issue #237). */
     orderCheckHealth: Array<OrderCheckHealthRow>;
+    /** Whether the caller can confirm one visible order now, by the gates of confirmOrder; reads only. */
+    orderConfirmability: OrderConfirmability;
     /** Active contracts of the order's counterparty; the one the order is registered under is marked (#205). */
     orderContracts: Array<OrderContractOption>;
     /** Stock that applies to each line, per warehouse and per organization (#233). Needs ReadOrder. */
@@ -10817,6 +10842,10 @@ export type QueryOrderAnalyticsGroupSuggestArgs = {
 export type QueryOrderAnalyticsSuggestArgs = {
     kind: OrderAnalyticsFilterKind;
     prefix: Scalars['String']['input'];
+};
+
+export type QueryOrderConfirmabilityArgs = {
+    orderId: Scalars['ID']['input'];
 };
 
 export type QueryOrderContractsArgs = {
@@ -18724,6 +18753,14 @@ export type OrderReservationDetailsQuery = {
     }>;
 };
 
+export type OrderConfirmabilityQueryVariables = Exact<{
+    orderId: Scalars['ID']['input'];
+}>;
+
+export type OrderConfirmabilityQuery = {
+    orderConfirmability: { allowed: boolean; reasons: Array<OrderConfirmBlocker> };
+};
+
 export type SalesAmountFieldsFragment = {
     amount: string;
     amountExcludingVatBasis: string;
@@ -26385,6 +26422,17 @@ export const OrderReservationDetailsDocument = new TypedDocumentString(`
     `) as unknown as TypedDocumentString<
     OrderReservationDetailsQuery,
     OrderReservationDetailsQueryVariables
+>;
+export const OrderConfirmabilityDocument = new TypedDocumentString(`
+    query OrderConfirmability($orderId: ID!) {
+  orderConfirmability(orderId: $orderId) {
+    allowed
+    reasons
+  }
+}
+    `) as unknown as TypedDocumentString<
+    OrderConfirmabilityQuery,
+    OrderConfirmabilityQueryVariables
 >;
 export const SalesAnalyticsDocument = new TypedDocumentString(`
     query SalesAnalytics($input: SalesAnalyticsInput!) {

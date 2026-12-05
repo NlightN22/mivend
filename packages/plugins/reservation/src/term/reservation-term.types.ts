@@ -33,3 +33,12 @@ export const RESERVATION_TERM_ERRORS = {
 // The wire bound of the approvals service contract, not a mivend policy.
 export const MAX_TOTAL_DAYS = 365;
 export const MAX_JUSTIFICATION = 4000;
+
+export interface ReservationTermDraft {
+    kind: ReservationTermKind;
+    requestedDays: number;
+    totalDays: number;
+    currentExpiresAt: Date | null;
+    targetExpiresAt: Date | null;
+    justification: string | null;
+}

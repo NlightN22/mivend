@@ -7,7 +7,7 @@ import {
     TransactionalConnection,
 } from '@vendure/core';
 import { CheckRegistry, CheckResult, ChecksService } from '@mivend/plugin-checks';
-import type { CheckRunResult } from '@mivend/plugin-checks';
+import type { CheckRunResult, ResolvedFinding } from '@mivend/plugin-checks';
 import { randomUUID } from 'node:crypto';
 import { ctxQuery, withSavepoint } from 'shared';
 
@@ -19,6 +19,7 @@ import { loggerCtx } from './types';
 const MAX_FAILURE_MESSAGE = 500;
 const MAX_PENDING_FAILURE_WRITES = 100;
 const FAILURE_RETENTION_DAYS = 30;
+const RESERVE_GATE_STAGES: readonly OrderCheckStage[] = ['pre-reserve', 'pre-send-to-erp'];
 
 // The single caller of runChecks for orders: keeps one current result set per order and the list flag.
 @Injectable()
@@ -63,21 +64,14 @@ export class OrderChecksService {
 
     // A hold (send-only checks aside) stops every trigger, a manual confirmation included; a failing check holds too (docs/checks-and-policies.md).
     async isHeld(ctx: RequestContext, orderId: string): Promise<boolean> {
-        const stages: OrderCheckStage[] = ['pre-reserve', 'pre-send-to-erp'];
-        let stage: OrderCheckStage = stages[0];
+        let stage: OrderCheckStage = RESERVE_GATE_STAGES[0];
         try {
             return await this.connection.withTransaction(ctx, txCtx =>
                 withSavepoint(this.connection, txCtx, async () => {
                     let held = false;
-                    for (stage of stages) {
+                    for (stage of RESERVE_GATE_STAGES) {
                         const { findings } = await this.run(txCtx, orderId, stage);
-                        held =
-                            held ||
-                            findings.some(
-                                f =>
-                                    (f.consequence === 'hold' || f.consequence === 'block') &&
-                                    !this.registry.getCheck(f.checkCode)?.sendOnly,
-                            );
+                        held = this.holdsReserve(findings) || held;
                     }
                     return held;
                 }),
@@ -86,6 +80,42 @@ export class OrderChecksService {
             this.recordFailure(orderId, stage, error);
             return true;
         }
+    }
+
+    // The verdict of isHeld without its writes (no lock, no stored results, no failure record), for a read.
+    async previewHold(ctx: RequestContext, orderId: string): Promise<'held' | 'failed' | null> {
+        try {
+            const load = this.registry.getSubjectType(ORDER_SUBJECT_TYPE).loadSubject;
+            const subject: unknown = await load?.(ctx, orderId);
+            if (!subject) return 'failed';
+            let held = false;
+            for (const stage of RESERVE_GATE_STAGES) {
+                const { findings } = await this.checks.evaluateWithInput(
+                    ctx,
+                    ORDER_SUBJECT_TYPE,
+                    subject,
+                    stage,
+                    null,
+                );
+                held = this.holdsReserve(findings) || held;
+            }
+            return held ? 'held' : null;
+        } catch (error) {
+            Logger.error(
+                `Order checks failed while previewing order ${orderId}: ${String(error)}`,
+                error instanceof Error ? error.stack : undefined,
+                loggerCtx,
+            );
+            return 'failed';
+        }
+    }
+
+    private holdsReserve(findings: ResolvedFinding[]): boolean {
+        return findings.some(
+            f =>
+                (f.consequence === 'hold' || f.consequence === 'block') &&
+                !this.registry.getCheck(f.checkCode)?.sendOnly,
+        );
     }
 
     // Best effort: bounded queue, dropped (and counted in the log) when full, lost on shutdown.

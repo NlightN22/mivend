@@ -13,6 +13,9 @@ export interface DocFlagAction {
     key: string;
     label: string;
     variant?: 'primary' | 'secondary';
+    disabled?: boolean;
+    // Shown under the buttons, for example why one of them is disabled.
+    hint?: string;
 }
 
 // One finding attached to one cell; a document type fills it from its own checks.

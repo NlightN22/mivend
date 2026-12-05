@@ -3,7 +3,7 @@ import { headerActions, type HeaderActionInputs } from '../../utils/orderHeaderA
 
 const base: HeaderActionInputs = {
     canConfirm: true,
-    confirmable: true,
+    confirm: { offered: true, allowed: true, reason: null },
     reserved: false,
     termPending: false,
     canExtend: true,
@@ -17,11 +17,13 @@ const keys = (i: Partial<HeaderActionInputs>, mobile = false): string[] =>
     headerActions({ ...base, ...i }, mobile).menu.map(m => m.key);
 
 describe('header action gating', () => {
-    it('offers confirm only to a confirmer before a reservation exists', () => {
+    const hidden = { offered: false, allowed: false, reason: null };
+    const refused = { offered: true, allowed: false, reason: 'why' };
+
+    it('shows confirm whenever it is offered, refused or not', () => {
         expect(headerActions(base, false).confirm).toBe(true);
-        expect(headerActions({ ...base, canConfirm: false }, false).confirm).toBe(false);
-        expect(headerActions({ ...base, reserved: true }, false).confirm).toBe(false);
-        expect(headerActions({ ...base, confirmable: false }, false).confirm).toBe(false);
+        expect(headerActions({ ...base, confirm: refused }, false).confirm).toBe(true);
+        expect(headerActions({ ...base, confirm: hidden }, false).confirm).toBe(false);
     });
 
     it('offers release to a confirmer and extend only with an extension limit, after confirming', () => {
@@ -57,9 +59,10 @@ describe('header action gating', () => {
         const m = headerActions(base, true);
         expect([m.confirm, m.cancel]).toEqual([false, false]);
         expect(m.menu.map(i => i.key)).toEqual(['confirm', 'recompute', ...LISTS, 'cancel']);
-        expect(keys({ cancelVisible: false, canConfirm: false }, true)).toEqual([
+        expect(keys({ cancelVisible: false, confirm: hidden }, true)).toEqual([
             'recompute',
             ...LISTS,
         ]);
+        expect(headerActions({ ...base, confirm: refused }, true).menu[0]?.disabled).toBe(true);
     });
 });

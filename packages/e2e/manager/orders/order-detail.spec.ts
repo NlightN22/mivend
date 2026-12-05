@@ -177,7 +177,10 @@ test.describe('reservation term of an own e2e order', () => {
         await expect(term).toContainText('Waiting for approval');
         await expect(term).toContainText('Confirmation: reservation for 3 days');
         await expect(reserve).toContainText(/^\s*0 \/ \d+/);
-        await expect(page.getByRole('button', { name: 'Confirm order' })).toHaveCount(0);
+        await expect(page.getByRole('button', { name: 'Confirm order' })).toBeDisabled();
+        await expect(page.getByTestId('confirm-blocked')).toContainText(
+            'a reservation term request is already waiting for a decision',
+        );
     });
 });
 

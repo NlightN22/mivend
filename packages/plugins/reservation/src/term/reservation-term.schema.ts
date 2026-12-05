@@ -1,5 +1,7 @@
 import gql from 'graphql-tag';
 
+import { ORDER_CONFIRM_BLOCKERS } from '../order-confirmability.types';
+
 export const adminReservationTermSchema = gql`
     "A manual reservation term sent to the approvals service (docs/reservation-policy.md)."
     type ReservationTermRequest {
@@ -24,12 +26,24 @@ export const adminReservationTermSchema = gql`
         decidedAt: DateTime
     }
 
+    "Why a staff confirmation of an order is not possible."
+    enum OrderConfirmBlocker {
+        ${ORDER_CONFIRM_BLOCKERS.join('\n        ')}
+    }
+
+    type OrderConfirmability {
+        allowed: Boolean!
+        reasons: [OrderConfirmBlocker!]!
+    }
+
     type OrderReservationEnd {
         orderId: ID!
         endsAt: DateTime!
     }
 
     extend type Query {
+        "Whether the caller can confirm one visible order now, by the gates of confirmOrder; reads only."
+        orderConfirmability(orderId: ID!): OrderConfirmability!
         "Manual reservation term requests of one visible order, newest first."
         orderReservationTermRequests(orderId: ID!): [ReservationTermRequest!]!
         "Latest end of our active reservation for each of the visible orders that has one (up to 100 ids)."

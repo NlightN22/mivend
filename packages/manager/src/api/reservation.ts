@@ -3,6 +3,7 @@ import {
     AvailableStockDocument,
     ConfirmOrderDocument,
     ExtendOrderReservationDocument,
+    OrderConfirmabilityDocument,
     OrderContractsDocument,
     OrderReservationEndsDocument,
     OrderReservationTermRequestsDocument,
@@ -11,6 +12,7 @@ import {
     OrderReservationsDocument,
     SetOrderContractDocument,
     ReleaseOrderReservationDocument,
+    type OrderConfirmabilityQuery,
     type OrderContractOptionFieldsFragment,
     type OrderReservationDetailsQuery,
     type OrderReservationFieldsFragment,
@@ -35,6 +37,12 @@ export type OrderReservation = Omit<OrderReservationFieldsFragment, 'status'> & 
 export async function fetchOrderReservations(orderId: string): Promise<OrderReservation[]> {
     const result = await adminApi(OrderReservationsDocument, { orderId });
     return result.orderReservations as OrderReservation[];
+}
+
+export type OrderConfirmability = OrderConfirmabilityQuery['orderConfirmability'];
+
+export async function fetchOrderConfirmability(orderId: string): Promise<OrderConfirmability> {
+    return (await adminApi(OrderConfirmabilityDocument, { orderId })).orderConfirmability;
 }
 
 export async function confirmOrder(

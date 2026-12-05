@@ -87,6 +87,13 @@ doc — no work started, none planned until real usage data exists.
   `Order.state`, and it does **not** touch Vendure's own `stockAllocated` — the two
   mechanisms currently have no defined relationship, which is a real gap (see "Two-stage
   reservation model" below).
+- **Can staff confirm?** The Admin query `orderConfirmability(orderId)` (permission and scope of reading the order)
+  returns `allowed` and reason codes for the caller. It runs the same gates as `confirmOrder`/`reserveOrder`
+  (`reservation-gates.ts`), plus the filing refusals (open term request, caller without an ERP user) and
+  `ERP_REGISTERED` (an order managed in the ERP is not offered a confirmation; the mutation itself has no such gate).
+  It writes nothing: the checks verdict is `OrderChecksService.previewHold`, the same holding rule evaluated on the
+  current facts and policies without the order lock, stored results or failure records. The portal keeps no rules of
+  its own; a reserved or cancelled order shows no confirm button, any other refusal shows it disabled with the reason.
 - Stock allocation is otherwise untouched — no `StockAllocationStrategy` customization ties
   reservation to payment state yet.
 - The storefront shows only fuzzy stock tiers (low/medium/high/none) to customers — never

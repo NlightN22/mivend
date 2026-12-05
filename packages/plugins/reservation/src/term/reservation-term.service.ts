@@ -4,7 +4,6 @@ import { HistoryEntryType } from '@vendure/common/lib/generated-types';
 import {
     EventBus,
     HistoryService,
-    Logger,
     Order,
     RequestContext,
     TransactionalConnection,
@@ -13,7 +12,7 @@ import {
 import { AccessScopeService } from '@mivend/plugin-access-control';
 import { ContractService, CounterpartyService } from '@mivend/plugin-counterparty';
 import { PackagingPolicyService } from '@mivend/plugin-moq';
-import { findBounded, withAggregateLock, withSavepoint } from 'shared';
+import { findBounded, withAggregateLock } from 'shared';
 
 import { ReservationTermRequest } from '../entities/reservation-term-request.entity';
 import type { Reservation } from '../entities/reservation.entity';
@@ -25,32 +24,29 @@ import {
     InvalidMultiplicityError,
     OrderNotEligibleError,
 } from '../reservation-errors';
-import { assertApprovalOpen, assertOrderSellable, loadReservableOrder } from '../reservation-gates';
+import {
+    assertApprovalOpen,
+    assertOrderSellable,
+    isReserveSettled,
+    loadReservableOrder,
+} from '../reservation-gates';
 import { ReservationService } from '../reservation.service';
 import { stampStaffConfirmation } from '../reservation-staff-confirm';
 import { OrderStaffConfirmedEvent } from '../reservation.events';
 import { SoftReservationService } from '../soft-reservation.service';
-import { loggerCtx } from '../types';
 import { addDays, localDate, totalDaysFrom } from './reservation-term-dates';
 import {
     activeRows,
     assertTotal,
     firstReservedAt,
+    hasOpenTermRequest,
+    holdWhileWaiting,
     planFor,
     termError,
 } from './reservation-term-plan';
 import { ReservationTermRequestPort } from './reservation-term-request.port';
 import { MAX_JUSTIFICATION, RESERVATION_TERM_ERRORS } from './reservation-term.types';
-import type { ReservationTermKind } from './reservation-term.types';
-
-interface Draft {
-    kind: ReservationTermKind;
-    requestedDays: number;
-    totalDays: number;
-    currentExpiresAt: Date | null;
-    targetExpiresAt: Date | null;
-    justification: string | null;
-}
+import type { ReservationTermDraft } from './reservation-term.types';
 
 // Every manual term is filed for the approvals service; nothing is reserved or lengthened here (docs/reservation-policy.md).
 @Injectable()
@@ -90,7 +86,7 @@ export class ReservationTermService {
                     return active;
                 }
                 const order = await loadReservableOrder(this.connection, txCtx, orderId);
-                if (order.customFields?.reservationState === 'RESERVED') return [];
+                if (isReserveSettled(order)) return [];
                 if (await this.orderChecks.isHeld(txCtx, String(order.id))) {
                     throw new OrderNotEligibleError(
                         'Order is held by its checks; fix the findings first',
@@ -118,7 +114,7 @@ export class ReservationTermService {
                     targetExpiresAt: null,
                     justification: justification?.trim().slice(0, MAX_JUSTIFICATION) || null,
                 });
-                await this.hold(txCtx, orderId);
+                await holdWhileWaiting(this.connection, this.softReservations, txCtx, orderId);
                 return [];
             });
         } catch (error) {
@@ -199,7 +195,8 @@ export class ReservationTermService {
             });
             const saved = await txRepo.save(row);
             await this.port.enqueue(txCtx, Number(saved.id));
-            if (saved.kind === 'confirm') await this.hold(txCtx, row.orderId);
+            if (saved.kind === 'confirm')
+                await holdWhileWaiting(this.connection, this.softReservations, txCtx, row.orderId);
             await this.note(txCtx, order.id, `Reservation term request ${saved.number} sent again`);
             return saved;
         });
@@ -243,12 +240,12 @@ export class ReservationTermService {
     private async file(
         ctx: RequestContext,
         order: Order,
-        draft: Draft,
+        draft: ReservationTermDraft,
     ): Promise<ReservationTermRequest> {
         assertTotal(draft.totalDays);
         const repo = this.connection.getRepository(ctx, ReservationTermRequest);
         const orderId = String(order.id);
-        if (await repo.count({ where: { orderId, status: 'submitted' } })) {
+        if (await hasOpenTermRequest(this.connection, ctx, orderId)) {
             throw termError(
                 RESERVATION_TERM_ERRORS.open,
                 'A reservation term request of this order is already waiting for a decision',
@@ -274,17 +271,6 @@ export class ReservationTermService {
                 : `reservation for ${draft.requestedDays} days`;
         await this.note(ctx, order.id, `Reservation term request ${saved.number}: ${what}`);
         return saved;
-    }
-
-    // A short soft hold while the confirmation waits; failing to take it never fails the filing.
-    private async hold(ctx: RequestContext, orderId: ID): Promise<void> {
-        try {
-            await withSavepoint(this.connection, ctx, () =>
-                this.softReservations.softReserveOrder(ctx, orderId),
-            );
-        } catch (error) {
-            Logger.warn(`Soft hold of order ${orderId} failed: ${String(error)}`, loggerCtx);
-        }
     }
 
     private async stamp(ctx: RequestContext, orderId: ID): Promise<void> {

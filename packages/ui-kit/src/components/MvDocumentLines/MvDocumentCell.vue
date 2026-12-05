@@ -37,16 +37,26 @@ function run(key: string): void {
                 :key="a.key"
                 size="sm"
                 :variant="a.variant ?? 'primary'"
+                :disabled="a.disabled"
                 @click="run(a.key)"
             >
                 {{ a.label }}
             </MvButton>
         </div>
+        <template v-for="a in flag.actions" :key="`hint-${a.key}`">
+            <p v-if="a.hint" class="mv-doc-cell__hint">{{ a.hint }}</p>
+        </template>
     </MvPopover>
     <slot v-else />
 </template>
 
 <style scoped>
+.mv-doc-cell__hint {
+    margin: 6px 0 0;
+    color: var(--app-text-grey);
+    font-size: 12px;
+}
+
 .mv-doc-cell__actions {
     display: flex;
     gap: 8px;

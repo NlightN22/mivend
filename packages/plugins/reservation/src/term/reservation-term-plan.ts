@@ -1,10 +1,13 @@
 import { ID } from '@vendure/common/lib/shared-types';
-import { RequestContext, TransactionalConnection } from '@vendure/core';
+import { Logger, RequestContext, TransactionalConnection } from '@vendure/core';
 import { GraphQLError } from 'graphql';
-import { findBounded } from 'shared';
+import { findBounded, withSavepoint } from 'shared';
 import { Not } from 'typeorm';
 
+import { ReservationTermRequest } from '../entities/reservation-term-request.entity';
 import { Reservation } from '../entities/reservation.entity';
+import type { SoftReservationService } from '../soft-reservation.service';
+import { loggerCtx } from '../types';
 import { planExtension, totalDaysFrom } from './reservation-term-dates';
 import { MAX_TOTAL_DAYS, RESERVATION_TERM_ERRORS } from './reservation-term.types';
 
@@ -29,6 +32,31 @@ export function activeRows(
     return findBounded(connection.getRepository(ctx, Reservation), {
         where: { orderId: String(orderId), status: 'active' },
     });
+}
+
+export async function hasOpenTermRequest(
+    connection: TransactionalConnection,
+    ctx: RequestContext,
+    orderId: ID,
+): Promise<boolean> {
+    const open = await connection
+        .getRepository(ctx, ReservationTermRequest)
+        .count({ where: { orderId: String(orderId), status: 'submitted' } });
+    return open > 0;
+}
+
+// A short soft hold while the confirmation waits; failing to take it never fails the filing.
+export async function holdWhileWaiting(
+    connection: TransactionalConnection,
+    softReservations: SoftReservationService,
+    ctx: RequestContext,
+    orderId: ID,
+): Promise<void> {
+    try {
+        await withSavepoint(connection, ctx, () => softReservations.softReserveOrder(ctx, orderId));
+    } catch (error) {
+        Logger.warn(`Soft hold of order ${orderId} failed: ${String(error)}`, loggerCtx);
+    }
 }
 
 // Survives release and re-reserve; the internal soft hold is not a reserve.
