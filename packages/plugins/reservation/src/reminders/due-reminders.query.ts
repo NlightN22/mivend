@@ -31,7 +31,6 @@ export function readDueReserves(
         window.kind === 'ending'
             ? 'a.id IS NOT NULL'
             : `COALESCE(a."customFieldsErpid", c."managerErpId") IS NOT NULL`;
-    // unbounded-ok: one keyset batch, the SQL ends in LIMIT $5 before the row lock
     return ctxQuery<DueReserve[]>(
         connection,
         ctx,
@@ -50,8 +49,9 @@ export function readDueReserves(
                              WHERE t."orderId" = r."orderId" AND t.kind = 'extend' AND t.status = 'submitted')
             AND NOT EXISTS (SELECT 1 FROM reservation_reminder m
                              WHERE m."reservationId" = r.id::text AND m.kind = $4 AND m."endsAt" = r."expiresAt")
-          ORDER BY r.id LIMIT $5
-          FOR UPDATE OF r SKIP LOCKED`,
+          ORDER BY r.id
+          FOR UPDATE OF r SKIP LOCKED
+          LIMIT $5`,
         [window.afterId, window.endsUntil, window.endsAfter, window.kind, window.limit],
     );
 }
