@@ -74,7 +74,11 @@ describe('PointConfirmationExpiryService.expireDue', () => {
 
         expect(await service.expireDue()).toBe(3);
 
-        expect((query.mock.calls[0] as unknown[])[1]).toEqual([expect.anything(), 3]);
+        expect((query.mock.calls[0] as unknown[])[1]).toEqual([
+            expect.anything(),
+            3,
+            expect.any(Date),
+        ]);
         expect(cancel.mock.calls.map(c => c[2])).toEqual(
             Array(3).fill('point-confirmation-expired'),
         );

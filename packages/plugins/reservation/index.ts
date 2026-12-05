@@ -1,6 +1,7 @@
 export { ReservationPlugin } from './src/reservation.plugin';
 export { ReservationService } from './src/reservation.service';
 export { SoftReservationService } from './src/soft-reservation.service';
+export { heldByOpenApprovalWait } from './src/open-approval-hold';
 export { ReservationPaymentService } from './src/reservation-payment.service';
 export { ReservationErpSyncService } from './src/reservation-erp-sync.service';
 export { ReservationWriteOffSyncService } from './src/reservation-write-off-sync.service';

@@ -287,7 +287,8 @@ Two concurrent reserves of one stock never over-reserve: the second gets only wh
 ### Soft reservation while an order waits for approval (#437)
 
 An order whose `approvalState` is `AWAITING_APPROVAL` or `NEEDS_MANAGER_DECISION` holds its free stock internally
-for `softReservationMinutes` (plugin option, default 60 = 1 hour), so another customer cannot buy the same stock meanwhile.
+for `softReservationMinutes` (plugin option, default 4 days), so another customer cannot buy the same stock
+meanwhile.
 
 - **What is held:** the same per-line `min(ordered, free)` as the real reserve, written as `Reservation` rows with
   `status = 'soft'` (`creationMethod = 'soft-hold'`) right after the approval request is created. The order's
@@ -298,7 +299,7 @@ for `softReservationMinutes` (plugin option, default 60 = 1 hour), so another cu
   The order's own soft rows are added back where its own free stock is shown (shippable amount).
 - **Ends by:** approval (the real reserve releases the soft rows in its transaction, then allocates), rejection or return,
   cancel, a line or delivery edit (the approval flow creates a fresh hold), or expiry (the sweep flips due rows to
-  `expired`, no side effects). A failed soft hold is logged and never fails the approval request.
+  `expired`, no side effects; the order stays waiting for the approval without stock). A failed soft hold is logged and never fails the approval request.
 - The same hold is taken while a manual confirmation term waits for its decision (`docs/reservation-policy.md`).
 
 ### Durations and the ceiling
@@ -325,8 +326,8 @@ non-prepaid default is the `ReservationPlugin.init({ defaultReservationDays })` 
   (`held-order-expired`, `docs/order-contracts.md`, "Reserve and order cancellation"). Not touched: an order with any
   reservation (a soft hold is not one), a settled payment, an ERP id, an ERP-owned order, or `approvalState` `AWAITING_APPROVAL` (the external
   approval request is open).
-  An order in `NEEDS_MANAGER_DECISION` is cancelled at the deadline too: only `AWAITING_APPROVAL` with an open request is
-  protected, so nothing waits for staff forever.
+  An order in `NEEDS_MANAGER_DECISION` is cancelled at the deadline too, but not while its soft hold is alive (another
+  request may still be open); `AWAITING_APPROVAL` with an open request stays protected after the hold as well.
 - Prepaid: do **not** silently release a paid customer's stock. Use a longer TTL for this
   path, and on expiry move to a distinct "needs intervention" state with a task/notification
   for staff, rather than auto-releasing. Long after the end only the reserve is released (`docs/reservation-policy.md`,

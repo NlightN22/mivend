@@ -81,6 +81,6 @@ describe('HeldOrderExpiryService.expireDue', () => {
 
         expect(await service.expireDue()).toEqual({ cancelled: 1, refused: 200 });
 
-        expect(params[1]).toEqual([3, '2026-01-01 00:00:00', 'r199']);
+        expect(params[1]).toEqual([3, expect.any(Date), '2026-01-01 00:00:00', 'r199']);
     });
 });

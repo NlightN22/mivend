@@ -75,6 +75,22 @@ describe('soft reservation (integration, real Postgres)', () => {
         expect(stored.customFields.reservationState).toBeNull();
     });
 
+    it('by default lives 4 days: the sweep keeps it until then and expires it after', async () => {
+        await stock('v-soft-ttl', 5);
+        const a = await order('v-soft-ttl', 1);
+        const svc = softService(new ReservationSettings({}).softReservationMinutes());
+        await svc.softReserveOrder(mockCtx, a.id);
+        const [row] = await rowsOf(a.id);
+        const fourDays = 4 * 86_400_000;
+        expect(row!.expiresAt.getTime() - row!.reservedAt.getTime()).toBe(fourDays);
+
+        await svc.expireDueSoft(mockCtx, new Date(row!.expiresAt.getTime() - 60_000));
+        expect((await rowsOf(a.id)).map(r => r.status)).toEqual(['soft']);
+
+        await svc.expireDueSoft(mockCtx, new Date(row!.expiresAt.getTime() + 1000));
+        expect((await rowsOf(a.id)).map(r => r.status)).toEqual(['expired']);
+    });
+
     it('is a no-op for an order that already holds rows, and holds only what is free', async () => {
         await stock('v-soft-2', 2);
         const a = await order('v-soft-2', 5);

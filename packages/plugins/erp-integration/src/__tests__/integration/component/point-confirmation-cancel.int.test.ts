@@ -32,6 +32,7 @@ import { OutboundGateway } from '../../../outbound-gateway';
 class TestOrderCustomFields {
     @Column({ type: 'varchar', nullable: true }) uuid!: string | null;
     @Column({ type: 'boolean', default: false }) isExternal!: boolean;
+    @Column({ type: 'varchar', nullable: true }) approvalState!: string | null;
     @Column({ type: 'varchar', nullable: true }) erpStatus!: string | null;
     @Column({ type: 'varchar', nullable: true }) erpOrderId!: string | null;
     @Column({ type: 'varchar', nullable: true }) latestFulfillmentState!: string | null;
@@ -78,6 +79,12 @@ beforeAll(async () => {
         synchronize: true,
     });
     await dataSource.initialize();
+    await dataSource.query(
+        'CREATE TABLE reservation ("orderId" varchar, status varchar, "expiresAt" timestamp)',
+    );
+    await dataSource.query(
+        'CREATE TABLE reservation_term_request ("orderId" varchar, status varchar)',
+    );
 
     const connection = {
         getRepository: (ctx: Ctx, entity: { name: string } | string) => {

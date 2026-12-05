@@ -25,6 +25,8 @@ class TestOrder {
     @Column({ type: 'varchar', default: 'ArrangingPayment' }) state!: string;
     @Column({ name: 'orderPlacedAt', type: 'timestamp', nullable: true })
     orderPlacedAt!: Date | null;
+    @Column({ name: 'customFieldsApprovalstate', type: 'varchar', nullable: true })
+    approvalState!: string | null;
 }
 
 @Entity('notification')
@@ -100,6 +102,12 @@ beforeAll(async () => {
         synchronize: true,
     });
     await dataSource.initialize();
+    await dataSource.query(
+        'CREATE TABLE reservation ("orderId" varchar, status varchar, "expiresAt" timestamp)',
+    );
+    await dataSource.query(
+        'CREATE TABLE reservation_term_request ("orderId" varchar, status varchar)',
+    );
     service = new PointConfirmationExpiryService(
         createTestConnection(dataSource),
         { create: async () => ctx } as never,
@@ -115,7 +123,7 @@ afterEach(async () => {
     cancel.mockClear();
     notifications.send.mockClear();
     await outbox().clear();
-    await dataSource.query('TRUNCATE "order", notification RESTART IDENTITY');
+    await dataSource.query('TRUNCATE "order", notification, reservation RESTART IDENTITY');
 });
 
 afterAll(async () => {
@@ -154,6 +162,28 @@ describe('point-confirmation expiry', () => {
 
         expect(cancel).not.toHaveBeenCalled();
         expect(await stateOf(held.id)).toBe('ArrangingPayment');
+    });
+
+    it('leaves an approval-waiting order while its soft hold lives, then cancels it', async () => {
+        const order = await waitingOrder(4);
+        await dataSource
+            .getRepository(TestOrder)
+            .update(order.id, { approvalState: 'AWAITING_APPROVAL' });
+        await dataSource.query('INSERT INTO reservation VALUES ($1, $2, $3)', [
+            String(order.id),
+            'soft',
+            new Date(Date.now() + 3_600_000),
+        ]);
+
+        expect(await service.expireDue()).toBe(0);
+        expect(cancel).not.toHaveBeenCalled();
+
+        await dataSource.query('UPDATE reservation SET "expiresAt" = $1', [
+            new Date(Date.now() - 1000),
+        ]);
+
+        expect(await service.expireDue()).toBe(1);
+        expect(await stateOf(order.id)).toBe('Cancelled');
     });
 
     it('does not cancel when the point got confirmed between the sweep read and the cancel', async () => {

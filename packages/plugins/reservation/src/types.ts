@@ -50,7 +50,7 @@ export const RESERVATION_PLUGIN_OPTIONS = Symbol('RESERVATION_PLUGIN_OPTIONS');
 // Option defaults; read them through ReservationSettings, never these constants (docs/order-flow.md "TTL").
 export const DEFAULT_RESERVATION_DAYS = 3;
 export const DEFAULT_REJECTED_ORDER_RELEASE_DAYS = 3;
-export const DEFAULT_SOFT_RESERVATION_MINUTES = 60;
+export const DEFAULT_SOFT_RESERVATION_MINUTES = 4 * 24 * 60;
 export const DEFAULT_PENDING_EXTENSION_GRACE_DAYS = 3;
 export const DEFAULT_PREPAID_RESERVATION_TTL_DAYS = 30;
 export const DEFAULT_END_REMINDER_DAYS = 3;

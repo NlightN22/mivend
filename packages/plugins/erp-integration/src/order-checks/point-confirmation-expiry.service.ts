@@ -6,7 +6,11 @@ import {
     TransactionalConnection,
 } from '@vendure/core';
 import { NotificationSender } from '@mivend/plugin-notification';
-import { OrderCancellationService, ReservationSettings } from '@mivend/plugin-reservation';
+import {
+    OrderCancellationService,
+    ReservationSettings,
+    heldByOpenApprovalWait,
+} from '@mivend/plugin-reservation';
 import type { CancelOutcome } from '@mivend/plugin-reservation';
 import { ctxQuery, withAggregateLock } from 'shared';
 
@@ -18,7 +22,8 @@ const DUE_FROM = `FROM integration_outbox x
                JOIN "order" o ON o.id::text = x.payload ->> 'orderId'
               WHERE x.event_type = 'order.confirmed' AND x.status = 'skipped' AND x.last_error = $1
                 AND o.state <> 'Cancelled'
-                AND o."orderPlacedAt" + make_interval(days => $2::int) <= now()`;
+                AND o."orderPlacedAt" + make_interval(days => $2::int) <= now()
+                AND NOT ${heldByOpenApprovalWait('$3')}`;
 export const POINT_CONFIRMATION_EXPIRED_SOURCE = 'point-confirmation-expired';
 
 export interface WaitingOrder {
@@ -107,12 +112,19 @@ export class PointConfirmationExpiryService {
         return handled;
     }
 
+    private dueParams(): [string, number, Date] {
+        return [
+            COURIER_POINT_UNCONFIRMED_SKIP_REASON,
+            this.settings.defaultReservationDays(),
+            new Date(),
+        ];
+    }
+
     private async isStillDue(ctx: RequestContext, order: Order): Promise<boolean> {
         const rows: unknown[] = await this.connection
             .getRepository(ctx, Order)
-            .query(`SELECT 1 ${DUE_FROM} AND o.id::text = $3 LIMIT 1`, [
-                COURIER_POINT_UNCONFIRMED_SKIP_REASON,
-                this.settings.defaultReservationDays(),
+            .query(`SELECT 1 ${DUE_FROM} AND o.id::text = $4 LIMIT 1`, [
+                ...this.dueParams(),
                 String(order.id),
             ]);
         return rows.length > 0;
@@ -125,7 +137,7 @@ export class PointConfirmationExpiryService {
             `SELECT DISTINCT o.id::text AS id, o.code, o."orderPlacedAt"
                ${DUE_FROM}
               ORDER BY o."orderPlacedAt" LIMIT ${SWEEP_LIMIT}`,
-            [COURIER_POINT_UNCONFIRMED_SKIP_REASON, this.settings.defaultReservationDays()],
+            this.dueParams(),
         );
     }
 

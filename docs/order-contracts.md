@@ -333,8 +333,8 @@ would wait for staff indefinitely. `HeldOrderExpiryService` (plugin-reservation,
 task, no new setting) gives it the reserve validity period counted from placement (`orderPlacedAt` plus
 `defaultReservationDays`) and cancels it through `OrderCancellationService` with the reason
 `held-order-expired` and `requestRegistered: false`. The sweep skips orders with any reservation (a soft hold is not one), a settled payment, an
-ERP id, an ERP-owned order and `approvalState` `AWAITING_APPROVAL` (any other approval state does not protect the
-order). The due condition is re-checked under the cancel locks (`CancelOptions.stillDue`), so a staff confirmation that
+ERP id, an ERP-owned order, `approvalState` `AWAITING_APPROVAL`, and `NEEDS_MANAGER_DECISION` while a soft hold of
+the order is alive. The due condition is re-checked under the cancel locks (`CancelOptions.stillDue`), so a staff confirmation that
 wins the lock first is never overwritten and a repeat sweep is a no-op. A refusal of the cancel flow leaves the order alone
 without a notification. `orderPlacedAt` is stored in UTC and compared against the database `now()`, so only the database session time zone must
 be UTC; the server container time zone does not matter and must not be changed for this. The sweep pages by
@@ -508,7 +508,7 @@ with a point; otherwise it is a pickup and carries neither.
   Such a waiting order has the same validity period as a reservation: `defaultReservationDays`, counted from placement (`orderPlacedAt`). Staff either get the point confirmed or
   switch the order to pickup with `setOrderDelivery` before it ends. Past the deadline `PointConfirmationExpiryService`
   (a step of the held-send re-drive task, only for skipped rows with the unconfirmed-point reason, not other held
-  sends) cancels the order through `OrderCancellationService` with the reason `point-confirmation-expired`. When the
+  sends, and not while an open approval or term wait has a live soft hold) cancels the order through `OrderCancellationService` with the reason `point-confirmation-expired`. When the
   cancel flow refuses (paid, in progress, shipped) it creates one staff notification (`sourceType`
   `point-confirmation-expired`, `sourceId` = order id, guarded by an advisory lock and an existence check) and leaves
   the order alone; the message names the reason in plain words. The deadline and the unconfirmed-point state are

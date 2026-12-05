@@ -8,8 +8,8 @@ describe('ReservationSettings', () => {
         expect(settings.rejectedOrderReleaseDays()).toBe(3);
     });
 
-    it('holds a checkout soft reserve for one hour by default', () => {
-        expect(new ReservationSettings({}).softReservationMinutes()).toBe(60);
+    it('holds a soft reserve for 4 days by default', () => {
+        expect(new ReservationSettings({}).softReservationMinutes()).toBe(4 * 24 * 60);
     });
 
     it('reads the reminder and safety valve periods, with defaults', () => {

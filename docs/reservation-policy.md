@@ -6,7 +6,7 @@ One source for how long stock stays held and who may lengthen it. Decided 2026-1
 
 | Kind (`creationMethod`) | Started by | Duration | Ceiling applies |
 | --- | --- | --- | --- |
-| `soft-hold` | An order waiting for an external approval or a manual confirmation term (`soft-reservation.service.ts`) | 1 hour: `ReservationSettings.softReservationMinutes()`, default `DEFAULT_SOFT_RESERVATION_MINUTES = 60` (`types.ts`) | No: it is internal (`status = 'soft'`), never sent to the ERP, released when the real reserve is made |
+| `soft-hold` | An order waiting for an external approval or a manual confirmation term (`soft-reservation.service.ts`) | 4 days: `ReservationSettings.softReservationMinutes()`, default `DEFAULT_SOFT_RESERVATION_MINUTES` (`types.ts`) | No: it is internal (`status = 'soft'`), never sent to the ERP, released when the real reserve is made |
 | `manual` | A manager's `confirmOrder`, applied when the approvals service approves the typed term | The days the manager types | No: the approvals service decides |
 | `auto-trust-rule` | The placement route `erp-now`, or `autoReserveOnPlacement` | `placement.reserveDays` (branch `prepaymentReserveDays`), else `defaultReservationDays` (3) | Yes, cut to it |
 | `auto-prepaid` | A settled card payment (`after-payment` route) | `DEFAULT_PREPAID_RESERVATION_TTL_DAYS = 30` | Yes, cut to it |
@@ -15,6 +15,10 @@ One source for how long stock stays held and who may lengthen it. Decided 2026-1
 Before an order is confirmed nothing but the soft hold holds stock, whatever the payment form. An order in the manager queue
 (`AWAITING_CONFIRMATION`) holds no stock and is cancelled after `defaultReservationDays` from placement
 (`held-order-expiry.service.ts`), unless a manual term request of the order is waiting for its decision.
+
+The `soft-hold` lasts 4 days while the decision is awaited, then it is removed and the order stays waiting without
+stock. It ends earlier on approval, rejection, return, cancel or edit. While it lives, no sweep cancels an order in an
+open approval or term wait (`open-approval-hold.ts`).
 
 ## Automatic ceiling
 
@@ -54,7 +58,7 @@ Mivend holds no threshold, role ceiling or approver for a term a person chooses:
   approvals service is asked to cancel it, and a late approval changes nothing.
 - A confirmation approved after an earlier reserve of the order is cut so that the total from the first reserve does not
   exceed the approved `totalDays`; with no days left it ends as `date-passed`.
-- While a confirmation request waits, the order holds its free stock with the `soft-hold` (1 hour); every decision on the
+- While a confirmation request waits, the order holds its free stock with the `soft-hold` (4 days); every decision on the
   request releases it, unless the order meanwhile waits for another approval. Taking the hold never fails the filing.
 - A waiting approved term is applied only by a release of the other approval: if an order edit makes that approval no
   longer required, or it fails and is never approved, the term keeps waiting until a new staff confirmation or a manual

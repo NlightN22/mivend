@@ -7,6 +7,7 @@ import {
 } from '@vendure/core';
 import { ctxQuery } from 'shared';
 
+import { heldByOpenApprovalWait } from './open-approval-hold';
 import { OrderCancellationService } from './order-cancellation.service';
 import { ReservationSettings } from './reservation-settings';
 import { loggerCtx } from './types';
@@ -24,7 +25,7 @@ interface DueRow {
 }
 
 type Cursor = { placedAt: string; id: string };
-// Never reserved, placed, not with the ERP, not paid, and no open approval or reservation term request.
+// Never reserved, placed, not with the ERP, not paid, no open approval or term request; $2 is the current time.
 const DUE_FROM = `FROM "order" o
               WHERE o.state <> 'Cancelled' AND o."orderPlacedAt" IS NOT NULL
                 AND o."customFieldsReservationstate" = 'AWAITING_CONFIRMATION'
@@ -36,6 +37,7 @@ const DUE_FROM = `FROM "order" o
                 AND NOT EXISTS (SELECT 1 FROM reservation_term_request t
                                  WHERE t."orderId" = o.id::text AND t.status = 'submitted')
                 AND NOT EXISTS (SELECT 1 FROM payment p WHERE p."orderId" = o.id AND p.state = 'Settled')
+                AND NOT ${heldByOpenApprovalWait('$2')}
                 AND o."orderPlacedAt" + make_interval(days => $1::int) <= now()`;
 
 // An order held in the confirmation queue never gets a reserve, so it lives as long as one would from placement.
@@ -89,20 +91,22 @@ export class HeldOrderExpiryService {
             this.connection,
             ctx,
             `SELECT o.id::text AS id, o."orderPlacedAt"::text AS "placedAt" ${DUE_FROM}
-                ${cursor ? 'AND (o."orderPlacedAt", o.id) > ($2::timestamp, $3::int)' : ''}
+                ${cursor ? 'AND (o."orderPlacedAt", o.id) > ($3::timestamp, $4::int)' : ''}
               ORDER BY o."orderPlacedAt", o.id LIMIT ${PAGE_SIZE}`,
-            cursor
-                ? [this.settings.defaultReservationDays(), cursor.placedAt, cursor.id]
-                : [this.settings.defaultReservationDays()],
+            [...this.dueParams(), ...(cursor ? [cursor.placedAt, cursor.id] : [])],
         );
+    }
+
+    private dueParams(): [number, Date] {
+        return [this.settings.defaultReservationDays(), new Date()];
     }
 
     private async isStillDue(ctx: RequestContext, order: Order): Promise<boolean> {
         const rows = await ctxQuery<unknown[]>(
             this.connection,
             ctx,
-            `SELECT 1 ${DUE_FROM} AND o.id::text = $2 LIMIT 1`,
-            [this.settings.defaultReservationDays(), String(order.id)],
+            `SELECT 1 ${DUE_FROM} AND o.id::text = $3 LIMIT 1`,
+            [...this.dueParams(), String(order.id)],
         );
         return rows.length > 0;
     }

@@ -397,7 +397,7 @@ The order builder skips the send, with a distinct reason, until each check passe
 
 ## Soft reservation (#437)
 
-When a request is created, the order holds its free stock internally for 60 minutes (`softReservationMinutes`) so it cannot be
+When a request is created, the order holds its free stock internally for 4 days (`softReservationMinutes`) so it cannot be
 sold meanwhile; it is best effort, never sent to the ERP, released on rejection, cancel or edit, and turned into the real
 reserve on approval. Details: `docs/order-flow.md` "Soft reservation while an order waits for approval (#437)".
 

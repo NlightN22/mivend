@@ -33,6 +33,8 @@ class TestReservation {
     @PrimaryGeneratedColumn() id!: number;
     @Column({ type: 'varchar' }) orderId!: string;
     @Column({ type: 'varchar', default: 'manual' }) creationMethod!: string;
+    @Column({ type: 'varchar', default: 'active' }) status!: string;
+    @Column({ type: 'timestamp', nullable: true }) expiresAt!: Date | null;
 }
 
 @Entity('reservation_term_request')
@@ -198,6 +200,49 @@ describe('held order expiry', () => {
         expect((await service.expireDue()).cancelled).toBe(1);
 
         expect(await stateOf(order.id)).toBe('Cancelled');
+    });
+
+    const softHold = (orderId: number, hoursLeft: number): Promise<TestReservation> =>
+        dataSource.getRepository(TestReservation).save({
+            orderId: String(orderId),
+            creationMethod: 'soft-hold',
+            status: 'soft',
+            expiresAt: new Date(Date.now() + hoursLeft * 3_600_000),
+        } as TestReservation);
+
+    it('skips an approval-waiting order while its soft hold lives and takes it after the hold ends', async () => {
+        const order = await held(3.5, { approvalState: 'NEEDS_MANAGER_DECISION' });
+        const hold = await softHold(order.id, 12);
+
+        expect((await service.expireDue()).cancelled).toBe(0);
+        expect(cancelCalls).toBe(0);
+
+        await dataSource
+            .getRepository(TestReservation)
+            .update(hold.id, { expiresAt: new Date(Date.now() - 1000) });
+
+        expect((await service.expireDue()).cancelled).toBe(1);
+        expect(await stateOf(order.id)).toBe('Cancelled');
+    });
+
+    it('a released soft hold or a decided approval does not protect the order', async () => {
+        const rejected = await held(5, { approvalState: 'NEEDS_MANAGER_DECISION' });
+        const hold = await softHold(rejected.id, 12);
+        await dataSource.getRepository(TestReservation).update(hold.id, { status: 'released' });
+        const approved = await held(5, { approvalState: 'APPROVED' });
+        await softHold(approved.id, 12);
+
+        expect((await service.expireDue()).cancelled).toBe(2);
+    });
+
+    it('a soft hold taken between the sweep read and the locked check keeps the order', async () => {
+        const order = await held(5, { approvalState: 'NEEDS_MANAGER_DECISION' });
+        beforeLockedCheck = async () => {
+            await softHold(order.id, 96);
+        };
+
+        expect((await service.expireDue()).cancelled).toBe(0);
+        expect(await stateOf(order.id)).toBe('ArrangingPayment');
     });
 
     it('two sweeps at once cancel the order once', async () => {
