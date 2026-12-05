@@ -17,6 +17,11 @@ import { ManufacturerLookupService } from '../../product/manufacturer-lookup.ser
 import { ProductListPreviewService } from '../../product/product-list-preview.service';
 import { ProductRulesService } from '../../product/product-rules.service';
 import { ProductSliceService } from '../../product/product-slice.service';
+import { ProductTransferApplyService } from '../../product/product-transfer-apply.service';
+import { ProductTransferPlanService } from '../../product/product-transfer-plan.service';
+import { ProductTransferService } from '../../product/product-transfer.service';
+import { ProductTransferSqlService } from '../../product/product-transfer-sql.service';
+import { TransferPairService } from '../../transfer-pair.service';
 import { SalesChannelService } from '../../sales-channel.service';
 import { TerritoryControlService } from '../../territory-control.service';
 import { TerritoryCoverageService } from '../../territory-coverage.service';
@@ -133,7 +138,11 @@ export async function createFixture(
     const numbering = {
         next: async () => `001${String(++transferNumber).padStart(7, '0')}`,
     } as never;
-    const transferApply = new TerritoryTransferApplyService(connection, dates);
+    const transferSql = new ProductTransferSqlService(connection);
+    const transferPlans = new ProductTransferPlanService(transferSql, ranges, dates);
+    const productApply = new ProductTransferApplyService(connection, transferPlans, ranges, slices);
+    const transferApply = new TerritoryTransferApplyService(connection, dates, productApply);
+    const pairs = new TransferPairService(connection, scopes);
     return {
         schema,
         ctx: testRequestContext,
@@ -178,7 +187,18 @@ export async function createFixture(
                 transferApply,
                 transferPort,
                 dates,
+                pairs,
+                productApply,
             ),
+        ),
+        productTransfers: new ProductTransferService(
+            connection,
+            pairs,
+            scopes,
+            transferPlans,
+            transferSql,
+            numbering,
+            directory,
         ),
         transferApply,
         transferRead: new TerritoryTransferReadService(connection, read),

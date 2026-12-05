@@ -17,18 +17,15 @@ import { Territory } from './entities/territory.entity';
 import { TerritoryMember } from './entities/territory-member.entity';
 import { TerritoryTransferRequest } from './entities/territory-transfer-request.entity';
 import { TerritoryScopeService } from './territory-scope.service';
+import { ProductTransferApplyService } from './product/product-transfer-apply.service';
 import { TerritoryTransferApplyService } from './territory-transfer-apply.service';
+import { TransferPairService } from './transfer-pair.service';
 import { MEMBER_BATCH_LIMIT } from './territory-member.service';
 import { TransferRequestPort } from './transfer-request.port';
 import { planMove } from './transfer-rules';
 import type { CreateTransferInput, TransferPreviewDto } from './transfer-types';
 
 const MAX_REASON = 4000;
-
-interface Pair {
-    from: Territory;
-    to: Territory;
-}
 
 @Injectable()
 export class TerritoryTransferService {
@@ -41,10 +38,12 @@ export class TerritoryTransferService {
         private readonly apply: TerritoryTransferApplyService,
         private readonly port: TransferRequestPort,
         private readonly dates: EffectiveDateService,
+        private readonly pairs: TransferPairService,
+        private readonly products: ProductTransferApplyService,
     ) {}
 
     async preview(ctx: RequestContext, fromId: number, toId: number): Promise<TransferPreviewDto> {
-        const { from, to } = await this.pair(ctx, fromId, toId);
+        const { from, to } = await this.pairs.load(ctx, fromId, toId, 'primary');
         const head = to.headAdministratorId;
         const names = await this.directory.names(ctx, [head]);
         return {
@@ -66,10 +65,11 @@ export class TerritoryTransferService {
         if (ids.length === 0 || ids.length > MEMBER_BATCH_LIMIT) {
             throw new UserInputError(`Choose from 1 to ${MEMBER_BATCH_LIMIT} counterparties`);
         }
-        const { from, to } = await this.pair(
+        const { from, to } = await this.pairs.load(
             ctx,
             entityId(input.fromTerritoryId),
             entityId(input.toTerritoryId),
+            'primary',
         );
         const actor = (await this.scopes.resolve(ctx)).administratorId;
         if (!actor) throw new UserInputError('Your account is not an administrator');
@@ -102,8 +102,19 @@ export class TerritoryTransferService {
             const row = await this.apply.lockRow(txCtx, id);
             if (row.status !== 'draft')
                 throw new UserInputError(`The request is already ${row.status}`);
-            const { to } = await this.pair(txCtx, row.fromTerritoryId, row.toTerritoryId);
-            row.effectiveDate = await this.apply.moveDay(txCtx, row);
+            const { to } = await this.pairs.load(
+                txCtx,
+                row.fromTerritoryId,
+                row.toTerritoryId,
+                row.kind === 'product' ? 'product' : 'primary',
+            );
+            if (row.kind === 'product') {
+                const checked = await this.products.check(txCtx, row);
+                if (!('plan' in checked)) throw new UserInputError(checked.problems.join('; '));
+                row.effectiveDate = checked.day;
+            } else {
+                row.effectiveDate = await this.apply.moveDay(txCtx, row);
+            }
             await this.resolveParticipants(txCtx, row, to);
             row.status = 'submitted';
             const saved = await this.connection
@@ -151,25 +162,6 @@ export class TerritoryTransferService {
         if (!row) throw new EntityNotFoundError('TerritoryTransferRequest', id);
         await this.scopes.loadWritable(ctx, row.fromTerritoryId);
         return row;
-    }
-
-    // The source must be writable for the caller, the target any territory of the channel; both active and in one channel.
-    private async pair(ctx: RequestContext, fromId: number, toId: number): Promise<Pair> {
-        if (fromId === toId) throw new UserInputError('Choose another territory');
-        const from = await this.scopes.loadWritable(ctx, fromId);
-        // Any territory of the channel is a target, whatever its department.
-        const to = await this.connection.getRepository(ctx, Territory).findOneBy({ id: toId });
-        if (!to) throw new EntityNotFoundError('Territory', toId);
-        if (from.status !== 'active' || to.status !== 'active') {
-            throw new UserInputError('Both territories must be active');
-        }
-        if (from.type !== 'primary' || to.type !== 'primary') {
-            throw new UserInputError('Only primary territories support transfers');
-        }
-        if (from.channelId !== to.channelId) {
-            throw new UserInputError('The territories belong to different sales channels');
-        }
-        return { from, to };
     }
 
     private async snapshot(

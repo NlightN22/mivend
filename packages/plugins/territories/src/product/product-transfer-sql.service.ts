@@ -1,0 +1,158 @@
+import { Injectable } from '@nestjs/common';
+import { RequestContext, TransactionalConnection } from '@vendure/core';
+import { ctxQueryBounded, effectiveRangeCte, findBounded, SqlParams } from 'shared';
+import type { ProductRuleRow, StoredRule } from 'shared';
+
+import { TerritoryProductRule } from '../entities/territory-product-rule.entity';
+import { MAX_EFFECTIVE_PRODUCTS } from './product-limits';
+import { NAME_SQL } from './product-list-sql';
+import {
+    MAX_SHOWN_PRODUCTS,
+    PREVIEW_FALLBACK_CUSTOMERS,
+    type TransferCustomers,
+    type TransferProduct,
+} from './product-transfer-types';
+
+const RULE_CEILING = 2_000;
+const SET_CEILING = MAX_EFFECTIVE_PRODUCTS + 1;
+
+const STORED = `SELECT DISTINCT "productId" FROM territory_product_range
+    WHERE "territoryId" = $1 AND ("validTo" IS NULL OR "validTo" > $2::date)`;
+
+const CURRENT = (alias: string, day: string): string =>
+    `${alias}."validFrom" <= ${day}::date AND (${alias}."validTo" IS NULL OR ${alias}."validTo" > ${day}::date)`;
+
+// The bounded reads of a product transfer: rules, product sets from the day on and the customers of both sides.
+@Injectable()
+export class ProductTransferSqlService {
+    constructor(private readonly connection: TransactionalConnection) {}
+
+    async rules(ctx: RequestContext, territoryId: number, day: string): Promise<StoredRule[]> {
+        const rows = await findBounded(
+            this.connection.getRepository(ctx, TerritoryProductRule),
+            { where: { territoryId } },
+            RULE_CEILING,
+        );
+        return rows
+            .filter(row => row.validTo === null || row.validTo > day)
+            .map(row => ({
+                id: Number(row.id),
+                exclude: row.exclude,
+                validFrom: row.validFrom,
+                validTo: row.validTo,
+                filter: row.filter,
+            }));
+    }
+
+    async stored(ctx: RequestContext, territoryId: number, day: string): Promise<Set<number>> {
+        return this.ids(ctx, STORED, [territoryId, day]);
+    }
+
+    // The products of the stored source range that the selection matches.
+    async selected(
+        ctx: RequestContext,
+        sourceId: number,
+        selection: readonly ProductRuleRow[],
+        day: string,
+    ): Promise<Set<number>> {
+        const params = new SqlParams();
+        const source = params.add(sourceId);
+        const dayRef = params.add(day);
+        return this.ids(
+            ctx,
+            `WITH ${effectiveRangeCte(selection, day, params)}
+             SELECT DISTINCT r."productId" FROM territory_product_range r
+             JOIN eff_range e ON e."productId" = r."productId"
+             WHERE r."territoryId" = ${source} AND (r."validTo" IS NULL OR r."validTo" > ${dayRef}::date)`,
+            params.values,
+        );
+    }
+
+    // The products the rules give from the day on, capped at the limit plus one.
+    async effective(
+        ctx: RequestContext,
+        rules: readonly ProductRuleRow[],
+        day: string,
+    ): Promise<Set<number>> {
+        const params = new SqlParams();
+        return this.ids(
+            ctx,
+            `WITH ${effectiveRangeCte(rules, day, params)}
+             SELECT "productId" FROM (SELECT DISTINCT "productId" FROM eff_range LIMIT ${SET_CEILING}) q`,
+            params.values,
+        );
+    }
+
+    products(ctx: RequestContext, ids: readonly number[]): Promise<TransferProduct[]> {
+        return ctxQueryBounded<TransferProduct>(
+            this.connection,
+            ctx,
+            `SELECT * FROM (SELECT p.id AS "productId", p."customFieldsExternalid" AS "erpId",
+                    COALESCE(${NAME_SQL}, p."customFieldsExternalid", p.id::text) AS name
+             FROM product p WHERE p.id = ANY($1::int[]) ORDER BY name, p.id LIMIT ${MAX_SHOWN_PRODUCTS}) q`,
+            [[...ids]],
+            MAX_SHOWN_PRODUCTS,
+        );
+    }
+
+    async customers(
+        ctx: RequestContext,
+        sourceId: number,
+        targetId: number,
+        day: string,
+    ): Promise<TransferCustomers> {
+        const sides = `WITH s AS (SELECT DISTINCT m."counterpartyId" AS id FROM territory_member m
+                WHERE m."territoryId" = $1 AND ${CURRENT('m', '$3')}),
+            t AS (SELECT DISTINCT m."counterpartyId" AS id FROM territory_member m
+                WHERE m."territoryId" = $2 AND ${CURRENT('m', '$3')}),
+            f AS (SELECT s.id, EXISTS (SELECT 1 FROM territory_member p
+                    JOIN territory src ON src.id = $1
+                    WHERE p."counterpartyId" = s.id AND p."kind" = 'primary'
+                      AND p."channelId" = src."channelId" AND ${CURRENT('p', '$3')}) AS "hasPrimary"
+                FROM s WHERE s.id NOT IN (SELECT id FROM t))`;
+        const params = [sourceId, targetId, day];
+        const [totals] = await ctxQueryBounded<{
+            fallback: number;
+            without: number;
+            moving: number;
+            gaining: number;
+        }>(
+            this.connection,
+            ctx,
+            `${sides} SELECT (SELECT count(*) FROM f)::int AS fallback,
+                (SELECT count(*) FROM f WHERE NOT "hasPrimary")::int AS without,
+                (SELECT count(*) FROM s JOIN t USING (id))::int AS moving,
+                (SELECT count(*) FROM t WHERE id NOT IN (SELECT id FROM s))::int AS gaining`,
+            params,
+            1,
+        );
+        const fallback = await ctxQueryBounded<TransferCustomers['fallback'][number]>(
+            this.connection,
+            ctx,
+            `${sides} SELECT * FROM (SELECT c.id::text AS "counterpartyId", c."erpId",
+                COALESCE(NULLIF(c."shortName", ''), c."legalName") AS name, f."hasPrimary"
+             FROM f JOIN counterparty c ON c.id = f.id
+             ORDER BY f."hasPrimary", name, c.id LIMIT ${PREVIEW_FALLBACK_CUSTOMERS}) q`,
+            params,
+            PREVIEW_FALLBACK_CUSTOMERS,
+        );
+        return {
+            fallbackCount: totals.fallback,
+            fallbackWithoutPrimary: totals.without,
+            fallback,
+            movingCount: totals.moving,
+            gainingCount: totals.gaining,
+        };
+    }
+
+    private async ids(ctx: RequestContext, sql: string, params: unknown[]): Promise<Set<number>> {
+        const rows = await ctxQueryBounded<{ productId: number }>(
+            this.connection,
+            ctx,
+            sql,
+            params,
+            SET_CEILING,
+        );
+        return new Set(rows.map(row => row.productId));
+    }
+}

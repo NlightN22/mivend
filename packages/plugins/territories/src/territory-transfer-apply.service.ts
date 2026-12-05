@@ -8,6 +8,7 @@ import { Territory } from './entities/territory.entity';
 import { TerritoryMember } from './entities/territory-member.entity';
 import { TerritoryTransferRequest } from './entities/territory-transfer-request.entity';
 import { EffectiveDateService } from './effective-date.service';
+import { ProductTransferApplyService } from './product/product-transfer-apply.service';
 import { rolledForward } from './effective-date.rules';
 import { channelLockKey, MEMBER_BATCH_LIMIT } from './territory-member.service';
 import { planMove } from './transfer-rules';
@@ -23,12 +24,13 @@ export interface TransferDecision {
 
 export type TransferDecisionResult = { applied: true } | { applied: false; reason: string };
 
-// Moves the members and settles the request status; every method runs under the channel lock of the request.
+// Moves the members or the product range and settles the request status; every method runs under the channel lock of the request.
 @Injectable()
 export class TerritoryTransferApplyService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly dates: EffectiveDateService,
+        private readonly products: ProductTransferApplyService,
     ) {}
 
     // The boundary of now, or the later date the request already names.
@@ -71,7 +73,10 @@ export class TerritoryTransferApplyService {
             row.approvalId = input.approvalId ?? row.approvalId;
             row.statusReason = input.comment?.slice(0, 1000) ?? null;
             if (input.outcome === 'approved') {
-                const problems = await this.move(txCtx, row);
+                const problems =
+                    row.kind === 'product'
+                        ? await this.products.move(txCtx, row)
+                        : await this.move(txCtx, row);
                 row.status = problems.length > 0 ? 'failed' : 'approved';
                 if (problems.length > 0) row.statusReason = problems.join('; ').slice(0, 1000);
             } else {

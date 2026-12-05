@@ -72,6 +72,11 @@ import { TerritoryTransferService } from './territory-transfer.service';
 import { TerritoryLifecycleService } from './territory-lifecycle.service';
 import { TerritoryWriteService } from './territory-write.service';
 import { TransferRequestPort } from './transfer-request.port';
+import { TransferPairService } from './transfer-pair.service';
+import { ProductTransferService } from './product/product-transfer.service';
+import { ProductTransferApplyService } from './product/product-transfer-apply.service';
+import { ProductTransferPlanService } from './product/product-transfer-plan.service';
+import { ProductTransferSqlService } from './product/product-transfer-sql.service';
 
 @VendurePlugin({
     imports: [
@@ -115,6 +120,11 @@ import { TransferRequestPort } from './transfer-request.port';
         TerritoryJournalService,
         TerritoryCompositionService,
         TerritoryTransferService,
+        TransferPairService,
+        ProductTransferService,
+        ProductTransferApplyService,
+        ProductTransferPlanService,
+        ProductTransferSqlService,
         TerritoryTransferApplyService,
         TerritoryTransferReadService,
         TerritoryTransferTargetsService,

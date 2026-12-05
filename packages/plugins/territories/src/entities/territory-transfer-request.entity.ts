@@ -2,9 +2,10 @@ import { DeepPartial } from '@vendure/common/lib/shared-types';
 import { UuidEntity } from 'shared';
 import { Column, Entity, Index } from 'typeorm';
 
-import type { TransferCounterparty, TransferStatus } from '../transfer-types';
+import type { ProductMove } from '../product/product-transfer-types';
+import type { TransferCounterparty, TransferKind, TransferStatus } from '../transfer-types';
 
-// Moves counterparties between two territories of one channel; the approval id is the external service's id of the request.
+// Moves counterparties or a product range between two territories of one channel; the approval id is the external service's id of the request.
 @Entity()
 @Index('IDX_territory_transfer_request_number', ['number'], { unique: true })
 @Index('IDX_territory_transfer_request_from', ['fromTerritoryId'])
@@ -25,6 +26,13 @@ export class TerritoryTransferRequest extends UuidEntity {
 
     @Column({ type: 'int' })
     channelId!: number;
+
+    @Column({ type: 'varchar', default: 'counterparty' })
+    kind!: TransferKind;
+
+    // Set for the product kind only; the counterparty list is empty then.
+    @Column({ type: 'jsonb', nullable: true })
+    productMove!: ProductMove | null;
 
     @Column({ type: 'jsonb' })
     counterparties!: TransferCounterparty[];

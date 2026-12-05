@@ -8,13 +8,27 @@ export const territoryTransferSchema: DocumentNode = gql`
         name: String!
     }
 
-    "Moves counterparties between two territories of one channel; the approval id is the external service's id."
+    type TerritoryTransferProduct {
+        id: ID!
+        erpId: String
+        name: String!
+    }
+
+    "Moves counterparties or a product range between two territories of one channel; the approval id is the external service's id."
     type TerritoryTransferRequest {
         id: ID!
         "The card of the approval in the approvals service, once it has an approval id."
         approvalUrl: String
         uuid: String!
         number: String!
+        "counterparty or product."
+        kind: String!
+        "Product kind: the size of the moved range."
+        productCount: Int!
+        "Product kind: the moved products shown on the approval card, at most 500."
+        products: [TerritoryTransferProduct!]!
+        "Product kind: the customers of both territories on the day."
+        affectedCustomerCount: Int!
         fromTerritoryId: ID!
         fromTerritoryName: String!
         toTerritoryId: ID!
@@ -62,6 +76,8 @@ export const territoryTransferSchema: DocumentNode = gql`
         take: Int
         skip: Int
         search: String
+        "primary (default) or product."
+        type: String
     }
 
     input CreateTerritoryTransferInput {
@@ -76,13 +92,71 @@ export const territoryTransferSchema: DocumentNode = gql`
         skip: Int
     }
 
+    type TerritoryProductTransferProduct {
+        id: ID!
+        erpId: String
+        name: String!
+    }
+
+    type TerritoryProductTransferCustomer {
+        counterpartyId: ID!
+        erpId: String!
+        name: String!
+        hasPrimary: Boolean!
+    }
+
+    type TerritoryProductTransferCustomers {
+        "Customers of the source only: the moved products fall back to their primary manager."
+        fallbackCount: Int!
+        fallbackWithoutPrimary: Int!
+        "The first of them, the ones without a primary territory first."
+        fallback: [TerritoryProductTransferCustomer!]!
+        movingCount: Int!
+        gainingCount: Int!
+    }
+
+    "What stops a product transfer; the code is translated by the client."
+    type TerritoryProductTransferBlocker {
+        code: String!
+        count: Int!
+    }
+
+    type TerritoryProductTransferPreview {
+        effectiveDate: String!
+        receivingHeadAdministratorId: ID!
+        receivingHeadName: String
+        productCount: Int!
+        "The first moved products by name, at most 50."
+        products: [TerritoryProductTransferProduct!]!
+        customers: TerritoryProductTransferCustomers!
+        blockers: [TerritoryProductTransferBlocker!]!
+        conflicts: [TerritoryProductConflict!]!
+    }
+
+    input TerritoryProductTransferInput {
+        fromTerritoryId: ID!
+        toTerritoryId: ID!
+        "The products of the source range any of these filters matches."
+        selection: [TerritoryProductRuleFilterInput!]!
+    }
+
+    input CreateTerritoryProductTransferInput {
+        fromTerritoryId: ID!
+        toTerritoryId: ID!
+        selection: [TerritoryProductRuleFilterInput!]!
+        reason: String!
+    }
+
     extend type Query {
+        territoryProductTransferPreview(
+            input: TerritoryProductTransferInput!
+        ): TerritoryProductTransferPreview!
         "Requests where the territory is the source or the target, newest first."
         territoryTransferRequests(
             territoryId: ID!
             options: TerritoryTransferListOptions
         ): TerritoryTransferRequestList!
-        "Active territories of the channel from every department, by name."
+        "Active territories of the channel and type from every department, by name."
         territoryTransferTargets(
             channelId: ID!
             options: TerritoryTransferTargetOptions
@@ -94,6 +168,9 @@ export const territoryTransferSchema: DocumentNode = gql`
     }
 
     extend type Mutation {
+        createTerritoryProductTransferRequest(
+            input: CreateTerritoryProductTransferInput!
+        ): TerritoryTransferRequest!
         createTerritoryTransferRequest(
             input: CreateTerritoryTransferInput!
         ): TerritoryTransferRequest!

@@ -1,8 +1,14 @@
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { Allow, Ctx, ID, RequestContext, Transaction } from '@vendure/core';
 import { CustomPermission } from '@mivend/plugin-access-control';
+import { toRuleInputs, type RuleInputArgs } from 'shared';
 
 import { entityId } from './entity-id';
+import { ProductTransferService } from './product/product-transfer.service';
+import type {
+    ProductTransferInput,
+    ProductTransferPreviewDto,
+} from './product/product-transfer-types';
 import { TerritoryTransferReadService } from './territory-transfer-read.service';
 import { TerritoryTransferTargetsService } from './territory-transfer-targets.service';
 import { TerritoryTransferService } from './territory-transfer.service';
@@ -12,10 +18,25 @@ import type {
     TransferPreviewDto,
     TransferRequestDto,
     TransferTargetDto,
+    TransferTargetOptions,
 } from './transfer-types';
 
 const READ = CustomPermission.ReadTerritories.Permission;
 const EDIT = CustomPermission.EditTerritories.Permission;
+
+interface ProductTransferArgs {
+    fromTerritoryId: string;
+    toTerritoryId: string;
+    selection: RuleInputArgs['filter'][];
+}
+
+const toProductInput = (args: ProductTransferArgs): ProductTransferInput => ({
+    fromTerritoryId: args.fromTerritoryId,
+    toTerritoryId: args.toTerritoryId,
+    selection: toRuleInputs(args.selection.map(filter => ({ exclude: false, filter }))).map(
+        r => r.filter,
+    ),
+});
 
 @Resolver()
 export class TerritoryTransferResolver {
@@ -23,6 +44,7 @@ export class TerritoryTransferResolver {
         private readonly transfers: TerritoryTransferService,
         private readonly read: TerritoryTransferReadService,
         private readonly targets: TerritoryTransferTargetsService,
+        private readonly products: ProductTransferService,
     ) {}
 
     @Query()
@@ -39,7 +61,7 @@ export class TerritoryTransferResolver {
     territoryTransferTargets(
         @Ctx() ctx: RequestContext,
         @Args()
-        args: { channelId: ID; options?: TransferListOptions & { search?: string | null } },
+        args: { channelId: ID; options?: TransferTargetOptions },
     ): Promise<{ items: TransferTargetDto[]; totalItems: number }> {
         return this.targets.list(ctx, entityId(args.channelId), args.options);
     }
@@ -55,6 +77,27 @@ export class TerritoryTransferResolver {
             entityId(args.fromTerritoryId),
             entityId(args.toTerritoryId),
         );
+    }
+
+    @Query()
+    @Allow(EDIT)
+    territoryProductTransferPreview(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { input: ProductTransferArgs },
+    ): Promise<ProductTransferPreviewDto> {
+        return this.products.preview(ctx, toProductInput(args.input));
+    }
+
+    @Mutation()
+    @Transaction()
+    @Allow(EDIT)
+    async createTerritoryProductTransferRequest(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { input: ProductTransferArgs & { reason: string } },
+    ): Promise<TransferRequestDto> {
+        const input = { ...toProductInput(args.input), reason: args.input.reason };
+        const row = await this.products.create(ctx, input);
+        return this.read.get(ctx, String(row.id));
     }
 
     @Mutation()

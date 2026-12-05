@@ -14,6 +14,11 @@ export type {
     TransferDecisionResult,
 } from './src/territory-transfer-apply.service';
 export { TransferRequestPort } from './src/transfer-request.port';
+export { ProductRangeService } from './src/product/product-range.service';
+export { ProductSliceService } from './src/product/product-slice.service';
+export { ProductTransferApplyService } from './src/product/product-transfer-apply.service';
+export { ProductTransferPlanService } from './src/product/product-transfer-plan.service';
+export { ProductTransferSqlService } from './src/product/product-transfer-sql.service';
 export { PlanPeriodPort, type PlanPeriodReader } from './src/plan-period.port';
 export { EffectiveDateService } from './src/effective-date.service';
 export { channelLockKey } from './src/territory-member.service';

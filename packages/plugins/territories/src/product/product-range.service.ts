@@ -68,13 +68,14 @@ export class ProductRangeService {
         territoryId: number,
         rules: readonly ProductRuleRow[],
         day: string,
+        ignoreTerritoryId?: number,
     ): Promise<ConflictGroups> {
         const params = new SqlParams();
         const territoryRef = params.add(territoryId);
         const dayRef = params.add(day);
         const cte = `${effectiveRangeCte(rules, day, params)},\n${finalRangeCte(territoryRef, dayRef)},
             cand AS (${pairsSelectSql('final_range', territoryRef)})`;
-        return this.conflictRows(ctx, cte, params.values);
+        return this.conflictRows(ctx, cte, params.values, ignoreTerritoryId);
     }
 
     // Replaces the periods from `day` on with the ones the rules give; the periods before stay as they were.
@@ -139,7 +140,11 @@ export class ProductRangeService {
         ctx: RequestContext,
         cte: string,
         params: unknown[],
+        ignoreTerritoryId?: number,
     ): Promise<ConflictGroups> {
+        const ignored = Number.isInteger(ignoreTerritoryId)
+            ? ` AND x."territoryId" <> ${ignoreTerritoryId}`
+            : '';
         const rows = await ctxQueryBounded<{
             counterpartyId: number;
             erpId: string;
@@ -158,7 +163,7 @@ export class ProductRangeService {
                        daterange(x."validFrom", x."validTo") * daterange(cand."validFrom", cand."validTo") AS ov
                 FROM cand JOIN territory_counterparty_product x
                   ON x."counterpartyId" = cand."counterpartyId" AND x."channelId" = cand."channelId"
-                 AND x."productId" = cand."productId" AND x."territoryId" <> cand."territoryId"
+                 AND x."productId" = cand."productId" AND x."territoryId" <> cand."territoryId"${ignored}
                  AND daterange(x."validFrom", x."validTo") && daterange(cand."validFrom", cand."validTo")),
              grouped AS (
                 SELECT "counterpartyId", "otherTerritoryId", count(DISTINCT "productId")::int AS products,

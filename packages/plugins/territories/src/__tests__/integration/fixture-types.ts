@@ -1,3 +1,4 @@
+import type { ProductTransferService } from '../../product/product-transfer.service';
 import { DataSource } from 'typeorm';
 import { type RequestContext } from '@vendure/core';
 import type { AccessScope } from '@mivend/plugin-access-control';
@@ -63,6 +64,7 @@ export interface Fixture {
     composition: TerritoryCompositionService;
     transfers: DatedTransfers;
     transferApply: TerritoryTransferApplyService;
+    productTransfers: ProductTransferService;
     transferRead: TerritoryTransferReadService;
     targets: TerritoryTransferTargetsService;
     // Transfer ids the port was asked to send or cancel.

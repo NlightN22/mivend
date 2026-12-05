@@ -147,7 +147,7 @@ export async function createCompositionFixture(tag: string): Promise<Composition
         dataSource,
         connection,
         dates,
-        transfers: new TerritoryTransferApplyService(connection, dates),
+        transfers: new TerritoryTransferApplyService(connection, dates, {} as never),
         plans,
         rows: new TerritoryRangeRowsService(connection),
         get primary() {

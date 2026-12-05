@@ -4,7 +4,7 @@ import { Department } from '@mivend/plugin-access-control';
 import { clampSkip, clampTake } from 'shared';
 
 import { Territory } from './entities/territory.entity';
-import type { TransferListOptions, TransferTargetDto } from './transfer-types';
+import type { TransferTargetDto, TransferTargetOptions } from './transfer-types';
 
 // The picker of a transfer lists the active territories of one channel from every department: name, department and head only.
 @Injectable()
@@ -14,18 +14,18 @@ export class TerritoryTransferTargetsService {
     async list(
         ctx: RequestContext,
         channelId: number,
-        options: (TransferListOptions & { search?: string | null }) | null | undefined,
+        options: TransferTargetOptions | null | undefined,
     ): Promise<{ items: TransferTargetDto[]; totalItems: number }> {
         const qb = this.connection
             .getRepository(ctx, Territory)
             .createQueryBuilder('t')
             .leftJoin(Department, 'd', '"d"."erpId" = "t"."departmentErpId"')
             .where(
-                '"t"."channelId" = :channelId AND "t"."status" = :active AND "t"."type" = :primary',
+                '"t"."channelId" = :channelId AND "t"."status" = :active AND "t"."type" = :type',
                 {
                     channelId,
                     active: 'active',
-                    primary: 'primary',
+                    type: options?.type === 'product' ? 'product' : 'primary',
                 },
             );
         const term = options?.search?.trim();

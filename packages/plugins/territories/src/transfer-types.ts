@@ -9,6 +9,9 @@ export const TRANSFER_STATUSES = [
 ] as const;
 export type TransferStatus = (typeof TRANSFER_STATUSES)[number];
 
+export const TRANSFER_KINDS = ['counterparty', 'product'] as const;
+export type TransferKind = (typeof TRANSFER_KINDS)[number];
+
 export type TransferOutcome = 'approved' | 'rejected' | 'returned' | 'cancelled';
 
 export interface TransferCounterparty {
@@ -40,6 +43,10 @@ export interface TransferRequestDto {
     id: string;
     uuid: string;
     number: string;
+    kind: TransferKind;
+    productCount: number;
+    products: Array<{ id: string; erpId: string | null; name: string }>;
+    affectedCustomerCount: number;
     fromTerritoryId: string;
     fromTerritoryName: string;
     toTerritoryId: string;
@@ -59,6 +66,12 @@ export interface TransferRequestDto {
 export interface TransferListOptions {
     take?: number | null;
     skip?: number | null;
+}
+
+export interface TransferTargetOptions extends TransferListOptions {
+    search?: string | null;
+    // The territory type of the targets, primary by default.
+    type?: string | null;
 }
 
 export interface TransferTargetDto {

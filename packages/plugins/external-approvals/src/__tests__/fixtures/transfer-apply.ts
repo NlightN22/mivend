@@ -2,6 +2,11 @@ import type { TransactionalConnection } from '@vendure/core';
 import {
     EffectiveDateService,
     PlanPeriodPort,
+    ProductRangeService,
+    ProductSliceService,
+    ProductTransferApplyService,
+    ProductTransferPlanService,
+    ProductTransferSqlService,
     TerritoryTransferApplyService,
 } from '@mivend/plugin-territories';
 
@@ -9,8 +14,18 @@ import {
 export function transferApply(connection: TransactionalConnection): TerritoryTransferApplyService {
     const periods = new PlanPeriodPort();
     periods.register({ latestApprovedEnd: async () => null });
-    return new TerritoryTransferApplyService(
-        connection,
-        new EffectiveDateService(connection, periods),
+    const dates = new EffectiveDateService(connection, periods);
+    const ranges = new ProductRangeService(connection);
+    const plans = new ProductTransferPlanService(
+        new ProductTransferSqlService(connection),
+        ranges,
+        dates,
     );
+    const products = new ProductTransferApplyService(
+        connection,
+        plans,
+        ranges,
+        new ProductSliceService(connection, ranges),
+    );
+    return new TerritoryTransferApplyService(connection, dates, products);
 }
