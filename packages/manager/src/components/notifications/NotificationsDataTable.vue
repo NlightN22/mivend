@@ -17,7 +17,12 @@ import {
     NOTIFICATION_STATUS_BADGE_VARIANT,
 } from '../../api/notifications';
 
-const { t } = useI18n();
+const { t, te } = useI18n();
+
+function sourceLabel(code: string): string {
+    const key = `notificationSettings.types.${code}.label`;
+    return te(key) ? t(key) : code;
+}
 
 // See manager-table-standard skill. `title` is the identifying/required column (what a user
 // searches by first for a notification), backed by the backend's real `search` filter (title
@@ -163,7 +168,7 @@ const rows = computed<NotificationRow[]>(() =>
         createdAt: n.createdAt,
         status: n.status,
         statusVariant: NOTIFICATION_STATUS_BADGE_VARIANT[n.status],
-        sourceType: n.sourceType,
+        sourceType: sourceLabel(n.sourceType),
         message: n.message,
     })),
 );
