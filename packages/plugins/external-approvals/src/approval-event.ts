@@ -3,6 +3,9 @@ export const APPROVAL_EVENT_TYPES = [
     'approval.returned',
     'approval.cancelled',
 ] as const;
+// Work's notices that an open task changed hands: nothing here follows the assignee.
+const IGNORED_EVENT_TYPES = ['approval.reassigned', 'action-task.reassigned'] as const;
+
 export const APPROVAL_OUTCOMES = ['approved', 'rejected', 'returned', 'cancelled'] as const;
 const DECISION_ACTIONS = ['approve', 'reject', 'return'] as const;
 
@@ -113,4 +116,14 @@ export function parseApprovalMessage(text: string | null | undefined): ParsedApp
     const problem = envelopeProblem(raw) ?? payloadProblem(raw.payload);
     if (problem) return { ok: false, reason: `invalid field: ${problem}`, eventId, approvalId };
     return { ok: true, event: raw as unknown as ApprovalEvent };
+}
+
+export function isIgnoredWorkEvent(text: string | null | undefined): boolean {
+    if (!text) return false;
+    try {
+        const raw: unknown = JSON.parse(text);
+        return isRecord(raw) && isOneOf(IGNORED_EVENT_TYPES, raw.eventType);
+    } catch {
+        return false;
+    }
 }

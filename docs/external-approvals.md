@@ -53,7 +53,7 @@ is overdue, never above `currentDebt`), a non-empty `counterparty.name` (legal n
 (from the line's reference price, never below 0, 0 when the reference is unknown); `territory.transfer` carries
 `counterpartiesCount` equal to the list size. The floor request reads the order once more (reference price via `LineDiscountService`); that runs in the order-placed subscriber and the ERP-submit guard, not in the checkout request. A body with an empty name or order number is not thrown on: it fails the schema at send time and ends as a `rejected-body` request. `discountLimitPercent` is never sent. `discount.above-limit` lines have no
 product name field in the published contract, so none is sent. `credit.term-extension` sends no `documentNumber`: the
-extension request has no human number. The request schema pins the released contract (see `x-source-contract`, now 3.1.0, openapiSha256 97db63085e39…, commit cd9e7f3). It lists only the kinds mivend sends or is about to send; `reservation.extension` follows 3.0.0 (`totalDays` required, no sender yet) and `sales-plan.cancellation` follows 2.5.0.
+extension request has no human number. The request schema pins the released contract (see `x-source-contract`, now 4.0.0, openapiSha256 0130c592af3b…, commit bfc6da2). It lists only the kinds mivend sends or is about to send; `reservation.extension` follows 3.0.0 (`totalDays` required, no sender yet) and `sales-plan.cancellation` follows 2.5.0.
 
 ## Body facts
 
