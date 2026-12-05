@@ -131,9 +131,8 @@ bounded before anything is written:
   an end after today) count toward the pair limit; closed history rows are kept but free.
 - A conflict or a violation intentionally names the other territory and its counterparty ERP id to a head who may not
   see that territory, because that is the information needed to resolve the clash.
-- A rebuild runs inside the limits in one transaction under the channel lock; a rebuild after an ERP classification
-  change runs in the background, territory by territory, and records a violation when the new size would exceed a
-  limit instead of writing a huge set.
+- A rebuild runs inside the limits in one transaction under the channel lock. An ERP classification change rebuilds
+  nothing: the background detection goes territory by territory and only records violations, over-limit ones among them.
 - The total size of `territory_counterparty_product` is not shown in the portal (see "Not built").
 
 ### Slice 1: what is built
