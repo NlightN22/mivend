@@ -1,4 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { InboxExpiryState } from '../../../entities/inbox-expiry-state.entity';
 import { DataSource } from 'typeorm';
 import {
     createTestConnection,
@@ -30,7 +31,7 @@ beforeAll(async () => {
         ...testDataSourceConnectionOptions(),
         schema,
         extra,
-        entities: [IntegrationInboxEvent],
+        entities: [InboxExpiryState, IntegrationInboxEvent],
         synchronize: true,
     });
     await dataSource.initialize();
@@ -49,7 +50,7 @@ beforeEach(() => {
 
 afterEach(async () => {
     await dataSource.getRepository(IntegrationInboxEvent).clear();
-    await dataSource.query(`TRUNCATE "order"`);
+    await dataSource.query(`TRUNCATE "order", integration_inbox_expiry_state`);
 });
 
 afterAll(async () => {
@@ -212,6 +213,7 @@ describe('IntegrationInboxExpiryService (integration, real Postgres)', () => {
             deleted: 0,
             finished: true,
             outcome: 'skipped',
+            notDue: true,
         });
     });
 
@@ -298,5 +300,23 @@ describe('IntegrationInboxExpiryService (integration, real Postgres)', () => {
             await blocker.release();
         }
         expect(await drain()).toBe(1);
+    });
+
+    it('keeps the position of the pass in the database for the next process', async () => {
+        await insert('old', 'processed', '{}', 40);
+        await insert('new', 'processed', '{}', 40, 'e1', '2');
+        await dataSource.query(
+            `INSERT INTO integration_inbox_expiry_state (name, cursor)
+             VALUES ('tombstones', (SELECT max(id) FROM integration_inbox_event))`,
+        );
+        const restarted = new IntegrationInboxExpiryService(
+            createTestConnection(dataSource),
+            testRequestContextService,
+        );
+        // Everything lies behind the stored cursor: the pass ends there and the next one is scheduled.
+        expect((await restarted.deleteExpiredTombstones(5000)).deleted).toBe(0);
+        expect((await expiry.deleteExpiredTombstones(5000)).outcome).toBe('skipped');
+        await dataSource.query(`UPDATE integration_inbox_expiry_state SET "nextPassAt" = now()`);
+        expect((await expiry.deleteExpiredTombstones(5000)).deleted).toBe(1);
     });
 });

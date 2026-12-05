@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { InboxExpiryState } from '../../../entities/inbox-expiry-state.entity';
 import { DataSource } from 'typeorm';
 import {
     createTestSchema,
@@ -32,7 +33,7 @@ beforeAll(async () => {
         ...testDataSourceConnectionOptions(),
         schema,
         extra,
-        entities: [IntegrationInboxEvent],
+        entities: [InboxExpiryState, IntegrationInboxEvent],
         synchronize: true,
     });
     await dataSource.initialize();

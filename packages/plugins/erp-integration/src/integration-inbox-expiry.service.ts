@@ -10,6 +10,8 @@ import {
     INBOX_FLOOR_RETENTION_DAYS,
     loggerCtx,
 } from './types';
+import { readExpiryPass, writeExpiryPass } from './inbox-expiry-state.store';
+import type { ExpiryPass } from './inbox-expiry-state.store';
 import { VERSION_GUARDED_STREAMS } from './reconciled-streams';
 
 const EXPIRY_LOCK_KEY = 'inbox-expiry';
@@ -70,6 +72,8 @@ export interface ExpirySliceResult {
     deleted: number;
     finished: boolean;
     outcome: 'swept' | 'skipped' | 'timeout';
+    // Skipped because the next pass is not due yet, not because another sweep holds the lock.
+    notDue?: boolean;
 }
 
 interface ExpirySliceRow {
@@ -83,24 +87,22 @@ interface ExpirySliceRow {
 // processed version per entity stays until the floor window (state streams forever), so a redelivered old event is still caught as superseded.
 @Injectable()
 export class IntegrationInboxExpiryService {
-    private cursor = '0';
-    // A finished pass re-reads every old row, so the next one waits for the interval.
-    private nextPassAt = 0;
-    private passStartedAt = 0;
-    private passDeleted = 0;
-
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly requestContextService: RequestContextService,
     ) {}
 
     async deleteExpiredTombstones(statementTimeoutMs: number): Promise<ExpirySliceResult> {
-        if (Date.now() < this.nextPassAt) return { deleted: 0, finished: true, outcome: 'skipped' };
         const ctx = await this.requestContextService.create({ apiType: 'admin' });
+        const skipped = { deleted: 0, finished: true, outcome: 'skipped' as const };
         try {
             return await this.connection.withTransaction(ctx, async txCtx => {
                 if (!(await tryLockAggregate(this.connection, txCtx, EXPIRY_LOCK_KEY)))
-                    return { deleted: 0, finished: true, outcome: 'skipped' as const };
+                    return skipped;
+                const pass = await readExpiryPass(this.connection, txCtx);
+                // A finished pass re-reads every old row, so the next one waits for the interval.
+                if (pass.nextPassAt && Date.now() < pass.nextPassAt.getTime())
+                    return { ...skipped, notDue: true };
                 await ctxQuery<unknown>(
                     this.connection,
                     txCtx,
@@ -112,7 +114,7 @@ export class IntegrationInboxExpiryService {
                     txCtx,
                     EXPIRY_SLICE_SQL,
                     [
-                        this.cursor,
+                        pass.cursor,
                         INBOX_EXPIRY_SLICE_SIZE,
                         INBOX_DEDUP_HORIZON_DAYS,
                         VERSION_GUARDED_STREAMS,
@@ -120,10 +122,17 @@ export class IntegrationInboxExpiryService {
                     ],
                 );
                 const finished = row.scanned < INBOX_EXPIRY_SLICE_SIZE || row.reached_horizon;
-                this.passStartedAt ||= Date.now();
-                this.passDeleted += row.deleted;
-                if (finished) this.reportPass();
-                this.cursor = finished || row.last_id === null ? '0' : row.last_id;
+                const next: ExpiryPass = {
+                    cursor: finished || row.last_id === null ? '0' : row.last_id,
+                    passStartedAt: pass.passStartedAt ?? new Date(),
+                    passDeleted: pass.passDeleted + row.deleted,
+                    nextPassAt: null,
+                };
+                await writeExpiryPass(
+                    this.connection,
+                    txCtx,
+                    finished ? this.finishPass(next) : next,
+                );
                 return { deleted: row.deleted, finished, outcome: 'swept' as const };
             });
         } catch (error) {
@@ -138,14 +147,17 @@ export class IntegrationInboxExpiryService {
     }
 
     // A pass that takes longer than the lag budget means cleanup is not keeping up with arrivals.
-    private reportPass(): void {
-        const durationMs = Date.now() - this.passStartedAt;
-        const message = `Inbox expiry pass finished: deleted ${this.passDeleted} rows in ${Math.round(durationMs / 1000)} s`;
+    private finishPass(pass: ExpiryPass): ExpiryPass {
+        const durationMs = Date.now() - (pass.passStartedAt?.getTime() ?? Date.now());
+        const message = `Inbox expiry pass finished: deleted ${pass.passDeleted} rows in ${Math.round(durationMs / 1000)} s`;
         if (durationMs > INBOX_EXPIRY_LAG_WARN_MS)
             Logger.warn(`${message}, over the lag budget`, loggerCtx);
         else Logger.log(message, loggerCtx);
-        this.passStartedAt = 0;
-        this.passDeleted = 0;
-        this.nextPassAt = Date.now() + INBOX_EXPIRY_PASS_INTERVAL_MS;
+        return {
+            cursor: '0',
+            passStartedAt: null,
+            passDeleted: 0,
+            nextPassAt: new Date(Date.now() + INBOX_EXPIRY_PASS_INTERVAL_MS),
+        };
     }
 }

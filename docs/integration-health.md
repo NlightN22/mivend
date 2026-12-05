@@ -167,8 +167,8 @@ manager decision). `foreign` results are informational and never an error. Detai
   the newest event of each stream (`erpChangedVersion`, `erpStateVersion`, `OrderEventVersionService`), a strictly older
   delivery is ignored (an equal one is applied again), and the expiry statement copies a floor row's version into the
   order in the same statement that deletes the row. State streams (price, stock, offer, product and the like) keep the newest row. A full pass reads every row older than the horizon
-  (about 80 s on 4.4M rows), so the pass runs at most once an hour per process (decision, #343); a part-way pass
-  resumes on the next tick. A partial index on tombstones would make it proportional to the tombstones; not added.
+  (about 80 s on 4.4M rows), so a new pass starts at most once an hour (decision, #343); a part-way pass
+  resumes on the next tick, also after a restart: its position is kept in `integration_inbox_expiry_state`. A partial index on tombstones would make it proportional to the tombstones; not added.
 - One-time reclaim after the first purge (#343): the file keeps its size until rewritten. Let the nightly job do it: after a fresh `make prod-backup` and a `df` check (new table file plus WAL needs about
   the table plus its indexes free) set `MAINTENANCE_FULL_TABLES=integration_inbox_event` for one night (docs/deployment.md "Nightly maintenance"; ACCESS EXCLUSIVE lock, the server's health queries wait too, so it runs under `lock_timeout` and skips the night when the table is busy), then empty the variable and watch `pg_total_relation_size('integration_inbox_event')`.
 - Any stream with a `failed` row raises a red alert on the Inbound tab, highlights the stream row, and opens a
