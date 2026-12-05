@@ -5,14 +5,14 @@ import {
     OrderSliceAnalyticsService,
     SalesAnalyticsService,
 } from '@mivend/plugin-analytics';
-import type { SliceCallBudget, SliceScope } from '@mivend/plugin-analytics';
+import type { SliceBasis, SliceCallBudget, SliceScope } from '@mivend/plugin-analytics';
 
 import type { FactAmountRow, FactTable } from './sales-plan-fact-calc';
 import { dominantCurrency, minorByDimension } from './sales-plan-fact-calc';
 import type { FactFilterPlan } from './kpi-rules';
 import { businessTimeZone } from './sales-plan-period';
 import { customerFacts, splitSlices, withSelection } from './territory-range-split';
-import type { RangeWindow, SliceSelection, SplitMode } from './territory-range-split';
+import type { RangeWindow, SliceSelection, SplitMode, SplitSlice } from './territory-range-split';
 import type { PlanBasis } from './types';
 
 // What the split reads of one fact read share: one call budget and one read of the viewer's scope.
@@ -29,6 +29,8 @@ export interface LineRead {
     filters: FactFilterPlan;
     customers: readonly string[];
     windows: ReadonlyMap<string, RangeWindow[]>;
+    // The same ranges with rule conditions in place of ids, where re-evaluating the rules gave the saved range.
+    conditionWindows?: ReadonlyMap<string, RangeWindow[]> | null;
     // The product rules of the KPI, compiled; null when it has no product set.
     selection: SliceSelection[] | null;
 }
@@ -92,7 +94,7 @@ export class KpiFactSourceService {
     // Customer figures over lines by slices; null when the analytics service answers anything but a result.
     async fetchSplit(
         ctx: RequestContext,
-        { basis, mode, period, filters, customers, windows, selection }: LineRead,
+        { basis, mode, period, filters, customers, windows, conditionWindows, selection }: LineRead,
         read: SplitRead,
     ): Promise<FactTable | null> {
         const groups = await this.slices.resolveGroups(ctx, filters.groupFilters);
@@ -102,17 +104,29 @@ export class KpiFactSourceService {
         }
         // A group filter that resolves to nothing gives no figure, as in the plain fact; never an unfiltered read.
         if (groups.empty) return { values: new Map(), complete: false, currency: null };
-        const ranged = splitSlices(mode, customers, windows, {
-            manufacturerIds: filters.manufacturerIds,
-            productCategoryIds: groups.productCategoryIds,
-            customerGroupIds: groups.customerGroupIds,
-        });
-        const split = selection ? withSelection(ranged, selection) : ranged;
+        const slicesOf = (of: ReadonlyMap<string, RangeWindow[]>): SplitSlice[] | null => {
+            const ranged = splitSlices(mode, customers, of, {
+                manufacturerIds: filters.manufacturerIds,
+                productCategoryIds: groups.productCategoryIds,
+                customerGroupIds: groups.customerGroupIds,
+            });
+            return selection ? withSelection(ranged, selection) : ranged;
+        };
+        const sliceBasis: SliceBasis = basis === 'sales' ? 'SALES' : 'ORDERS';
+        const split = this.cheaper(
+            conditionWindows ? slicesOf(conditionWindows) : null,
+            slicesOf(windows),
+            sliceBasis,
+        );
+        if (!split) {
+            read.budget.exceeded = true;
+            return null;
+        }
         if (split.length === 0) return { values: new Map(), complete: true, currency: null };
         read.scope ??= this.slices.visibleScope(ctx);
         const result = await this.slices.query(ctx, {
             ...period,
-            basis: basis === 'sales' ? 'SALES' : 'ORDERS',
+            basis: sliceBasis,
             scope: await read.scope,
             budget: read.budget,
             granularity: 'NONE',
@@ -135,5 +149,20 @@ export class KpiFactSourceService {
             complete,
             currency: dominantCurrency(rows),
         };
+    }
+
+    // Conditions are sent unless they would take more calls than the ids of the saved range.
+    private cheaper(
+        conditions: SplitSlice[] | null,
+        ids: SplitSlice[] | null,
+        basis: SliceBasis,
+    ): SplitSlice[] | null {
+        if (!conditions || !ids) return conditions ?? ids;
+        const calls = (split: SplitSlice[]): number =>
+            this.slices.callsFor(
+                split.map(entry => entry.slice),
+                basis,
+            );
+        return calls(conditions) <= calls(ids) ? conditions : ids;
     }
 }

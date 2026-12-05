@@ -111,13 +111,22 @@ function make(
         source,
         { rangesFor: async () => ranges } as never,
         { pending: async () => [] } as never,
+        { windows: async () => null } as never,
     );
     return { service, query, visibleScope, orders };
 }
 
 const ranges = (mode: 'primary' | 'product'): TerritoryRanges => ({
     mode,
-    rows: [{ customerErpId: 'c1', productErpId: 'p1', validFrom: '2026-01-01', validTo: null }],
+    rows: [
+        {
+            customerErpId: 'c1',
+            productErpId: 'p1',
+            productTerritoryId: 5,
+            validFrom: '2026-01-01',
+            validTo: null,
+        },
+    ],
 });
 const ctx = {} as never;
 const facts = async (

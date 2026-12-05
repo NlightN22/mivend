@@ -39,6 +39,7 @@ export {
 export type { ProductListItemDto, ProductListPaging } from './list';
 export { everApplied, RULE_HISTORY_CEILING, ruleHistory, rulesFrom } from './stored';
 export { compileSelection } from './analytics-compile';
+export { MAX_CONDITIONS_PER_LIST } from './analytics-conditions';
 export type {
     CompiledSelection,
     SelectionCondition,

@@ -102,6 +102,16 @@ export class OrderSliceAnalyticsService {
         return { visible: visible === null ? null : new Set(visible) };
     }
 
+    // Calls these slices take; infinite when they do not fit the limits of the service at all.
+    callsFor(slices: readonly TurnoverSlice[], basis?: SliceBasis): number {
+        try {
+            return packCalls(expandSlices(slices), maxSlices(basis)).length;
+        } catch (error) {
+            if (error instanceof QueryTooLargeError) return Number.POSITIVE_INFINITY;
+            throw error;
+        }
+    }
+
     async query(
         ctx: RequestContext,
         input: OrderSliceAnalyticsInput,

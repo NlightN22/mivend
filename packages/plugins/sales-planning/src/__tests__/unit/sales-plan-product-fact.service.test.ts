@@ -68,6 +68,7 @@ function make(basis: PlanBasis, territory: boolean, period = ['2026-12-01', '202
         { fetch, fetchSplit } as never,
         { rangesFor: async () => ({ mode: 'primary', rows: [] }) } as never,
         { pending: async () => [] } as never,
+        { windows: async () => null } as never,
     );
     const read = async (ids: number[]) =>
         (await service.fact({} as never, 1, null, true, ids)).rows;
@@ -166,7 +167,7 @@ describe('sales windows and selection slices', () => {
             part('2026-01-01', '2026-02-01'),
             part('2026-02-01', '2026-04-01'),
         ]);
-        expect(out.map(s => [s.kind, s.slice.sliceId, s.slice.validTo])).toEqual([
+        expect(out!.map(s => [s.kind, s.slice.sliceId, s.slice.validTo])).toEqual([
             ['all', 'a0.s0', day('2026-02-01')],
             ['all', 'a0.s1', day('2026-04-01')],
             ['part', 'p0.s1', day('2026-03-01')],

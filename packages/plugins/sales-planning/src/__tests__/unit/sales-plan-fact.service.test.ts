@@ -94,6 +94,7 @@ function make(setup: Setup = {}): {
         { fetch } as never,
         { rangesFor: async () => null } as never,
         { pending: async () => setup.pendingChanges ?? [] } as never,
+        { windows: async () => null } as never,
     );
     return { service, fetch };
 }

@@ -39,6 +39,7 @@ import { SalesPlanPeriodSourceService } from './sales-plan-period-source.service
 import { SalesPlanRangeAckService } from './sales-plan-range-ack.service';
 import { SalesPlanRangeResolver } from './sales-plan-range.resolver';
 import { SalesPlanRangeSuggestionService } from './sales-plan-range-suggestion.service';
+import { TerritoryRangeConditionsService } from './territory-range-conditions.service';
 import { TerritoryRangeRowsService } from './territory-range-rows.service';
 import { SalesPlanVersionKpisService } from './sales-plan-version-kpis.service';
 import { SalesPlanKpiFreezeService } from './sales-plan-kpi-freeze.service';
@@ -102,6 +103,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         SalesPlanFrozenPairsService,
         KpiFactSourceService,
         TerritoryRangeRowsService,
+        TerritoryRangeConditionsService,
         PlanRangeFreezeService,
         SalesPlanRangeAckService,
         SalesPlanRangeSuggestionService,

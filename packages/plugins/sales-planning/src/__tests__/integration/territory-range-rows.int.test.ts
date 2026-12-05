@@ -171,6 +171,7 @@ describe('TerritoryRangeRowsService', () => {
                 {
                     customerErpId: 'c1',
                     productErpId: 'product-a',
+                    productTerritoryId: product1,
                     validFrom: '2026-01-01',
                     validTo: null,
                 },

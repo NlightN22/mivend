@@ -31,14 +31,19 @@ const once = <T>(read: () => Promise<T>): (() => Promise<T>) => {
     return () => (value ??= read());
 };
 
-function compiledRule(db: Db, ctx: RequestContext, rule: ProductRuleRow): CompiledRule {
+function compiledRule(
+    db: Db,
+    ctx: RequestContext,
+    rule: ProductRuleRow,
+    includeDeleted: boolean,
+): CompiledRule {
     const byIds = once(async (): Promise<SelectionCondition | null> => {
         const params = new SqlParams();
         const rows = await ctxQueryBounded<{ id: string }>(
             db,
             ctx,
             `SELECT p."customFieldsExternalid" AS id FROM product p
-              WHERE ${filterConditionSql(rule.filter, params)}
+              WHERE ${filterConditionSql(rule.filter, params, includeDeleted)}
                 AND p."customFieldsExternalid" IS NOT NULL AND p."customFieldsExternalid" <> ''`,
             params.values,
             MAX_SELECTION_IDS,
@@ -88,8 +93,10 @@ export async function compileSelection(
     rules: readonly ProductRuleRow[],
     from: string,
     toExclusive: string,
+    // True when ids must also cover soft-deleted products, as a range saved before the deletion does.
+    { includeDeleted = false }: { includeDeleted?: boolean } = {},
 ): Promise<CompiledSelection> {
-    const compiled = rules.map(rule => compiledRule(db, ctx, rule));
+    const compiled = rules.map(rule => compiledRule(db, ctx, rule, includeDeleted));
     const periods: SelectionPeriod[] = [];
     try {
         for (const part of rulePeriods(rules, from, toExclusive)) {

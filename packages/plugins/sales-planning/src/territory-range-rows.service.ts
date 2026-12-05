@@ -3,13 +3,13 @@ import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { Territory } from '@mivend/plugin-territories';
 import { ctxQueryBounded } from 'shared';
 
-import type { RangeRow, SplitMode } from './territory-range-split';
+import type { FrozenRangeRow, SplitMode } from './territory-range-split';
 
 export const MAX_RANGE_ROWS = 100_000;
 
 export interface TerritoryRanges {
     mode: SplitMode;
-    rows: RangeRow[];
+    rows: FrozenRangeRow[];
 }
 
 // The product ranges of a territory plan's customers, as the version froze them.
@@ -31,10 +31,10 @@ export class TerritoryRangeRowsService {
             .findOneBy({ id: territoryId });
         if (!territory) return null;
         const mode: SplitMode = territory.type === 'product' ? 'product' : 'primary';
-        const rows = await ctxQueryBounded<RangeRow>(
+        const rows = await ctxQueryBounded<FrozenRangeRow>(
             this.connection,
             ctx,
-            `SELECT "customerErpId", "productErpId", "validFrom"::text AS "validFrom", "validTo"::text AS "validTo"
+            `SELECT "customerErpId", "productErpId", "productTerritoryId", "validFrom"::text AS "validFrom", "validTo"::text AS "validTo"
              FROM "sales_plan_version_range"
              WHERE "versionId" = $1 AND "customerErpId" = ANY($2::text[])
                AND "validFrom" <= $4::date AND ("validTo" IS NULL OR "validTo" > $3::date)`,

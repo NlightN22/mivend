@@ -22,8 +22,9 @@ import { sumTables, type FactTable } from './sales-plan-fact-calc';
 import { SalesPlanLinesService } from './sales-plan-lines.service';
 import { SalesPlanRangeAckService } from './sales-plan-range-ack.service';
 import { businessTimeZone, periodBounds } from './sales-plan-period';
+import { TerritoryRangeConditionsService } from './territory-range-conditions.service';
 import { TerritoryRangeRowsService } from './territory-range-rows.service';
-import { windowsByCustomer, type SliceSelection } from './territory-range-split';
+import { windowsByCustomer, type RangeWindow, type SliceSelection } from './territory-range-split';
 import type { PlanBasis } from './types';
 
 export interface SalesPlanFactRowDto {
@@ -58,6 +59,7 @@ export class SalesPlanFactService {
         private readonly source: KpiFactSourceService,
         private readonly ranges: TerritoryRangeRowsService,
         private readonly acks: SalesPlanRangeAckService,
+        private readonly rangeConditions: TerritoryRangeConditionsService,
     ) {}
 
     async fact(
@@ -186,12 +188,25 @@ export class SalesPlanFactService {
                 ? await segmentSelection(this.connection, ctx, rules, segment, timeZone)
                 : null;
             if (compiled && !compiled.ok) return noFact(compiled.reason);
-            plans.push({ segment, filters: verdict.plan, selection: compiled?.selection ?? null });
+            const conditionWindows = ranges?.rows.length
+                ? await this.rangeConditions.windows(ctx, {
+                      versionId: version.id as number,
+                      rows: ranges.rows,
+                      segment,
+                      timeZone,
+                  })
+                : null;
+            plans.push({
+                segment,
+                filters: verdict.plan,
+                selection: compiled?.selection ?? null,
+                conditionWindows,
+            });
         }
         const currencies = new Set<string>();
         const table = async (by: 'manager' | 'customer'): Promise<FactTable | null> => {
             const tables = await mapLimit(
-                plans.map(({ segment, filters, selection }) => () => {
+                plans.map(({ segment, filters, selection, conditionWindows }) => () => {
                     const period = periodBounds(segment.from, segment.to, timeZone);
                     if (by === 'customer' && overLines) {
                         return this.source.fetchSplit(
@@ -203,6 +218,7 @@ export class SalesPlanFactService {
                                 filters,
                                 customers: customerIds,
                                 windows: windowsByCustomer(ranges?.rows ?? [], segment, timeZone),
+                                conditionWindows,
                                 selection,
                             },
                             read,
@@ -240,4 +256,5 @@ interface SegmentRead {
     segment: FactSegment;
     filters: FactFilterPlan;
     selection: SliceSelection[] | null;
+    conditionWindows: Map<string, RangeWindow[]> | null;
 }

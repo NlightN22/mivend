@@ -286,7 +286,8 @@ the product ranges of product territories (`docs/territories-product.md`, "Plans
 call (`docs/analytics.md`). For a primary territory plan the customer's figure is all its lines minus the lines in the
 ranges of its product territories in the same channel; for a product territory plan it is the lines in the territory's own
 range. The ranges are the ones the version froze (`sales_plan_version_range`: member periods crossed with range periods,
-ERP product ids), cut by each fact segment. One slice per customer is sent (the call answers per slice, so a customer line cannot
+ERP product ids), cut by each fact segment; they are sent as the frozen rules' conditions while those still give the
+saved range, otherwise as ids (`docs/product-selection.md`, "Territory facts"). One slice per customer is sent (the call answers per slice, so a customer line cannot
 share a slice with other customers, and customers with identical ranges are not merged).
 
 - **One basis per plan.** When any member has a range in the period, every customer of the plan is read over order lines

@@ -113,8 +113,8 @@ Decisions of the owner (2026-12-01) that fix the technical form; the slices belo
   (own table, own types, never mixed with the counterparty coverage) and the responsible are notified.
 
 **Shared selection (#460).** This rule shape is the one product selection of territories and KPI product sets, with
-separate owner tables (`docs/product-selection.md`). Sending facts as conditions is planned there; today facts use the ids
-of the saved range.
+separate owner tables. Facts send the rules as conditions only while they still give the saved range
+(`docs/product-selection.md`, "Territory facts").
 
 ### Limits (a rule that is too broad is refused, never saved)
 

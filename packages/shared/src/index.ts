@@ -203,6 +203,7 @@ export {
     productListSql,
     readProductList,
     compileSelection,
+    MAX_CONDITIONS_PER_LIST,
 } from './product-selection';
 export type {
     ProductRuleFilter,

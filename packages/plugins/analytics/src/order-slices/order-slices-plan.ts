@@ -65,6 +65,7 @@ export function packCalls(
     let ids = 0;
     for (const item of wire) {
         const size = idCount(item.slice);
+        if (size > MAX_IDS_PER_CALL) throw new QueryTooLargeError(MAX_IDS_PER_CALL);
         if (current.length > 0 && (current.length >= maxSlices || ids + size > MAX_IDS_PER_CALL)) {
             calls.push(current);
             current = [];

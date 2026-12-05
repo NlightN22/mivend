@@ -113,7 +113,7 @@ the order client).
   group-only slice cannot be cut to the viewer's scope, so it is not offered.
 - **Budgets.** At most 80 slices and 50,000 ids per call (the service allows 200 slices, 10,000 ids per list, 50,000 per
   request, and answers `DEADLINE_EXCEEDED` after 25 s). A slice with more than 10,000 customers is split into disjoint
-  chunks and the rows are added back exactly (decimal strings, never floats). A condition list above 10,000 ids, or more
+  chunks and the rows are added back exactly (decimal strings, never floats). A condition list above 10,000 ids, a slice above 50,000 ids, or more
   than 25 calls, answers `TOO_LARGE`; so does `RESOURCE_EXHAUSTED`. Calls run one after another; a failed call never
   gives a partial total.
 - **One read, many queries.** A caller can pass one shared scope (`visibleScope`, the visible customers read once) and one
@@ -125,8 +125,8 @@ the order client).
   resolves to no group is reported as `empty` and must never be sent as an unrestricted condition. Customer groups always
   go beside customer ids (AND).
 - **Conditions** (`property_filters` v0.13.0, `include_conditions` / `exclude_conditions` v0.14.1) carry the product
-  rules of KPI product sets (`docs/product-selection.md`); their ids count toward the id limits. Territory ranges still go
-  as product ids. The property and product filters v0.14.1 added to the other calls are not in our copies.
+  rules of KPI product sets and of territory ranges (`docs/product-selection.md`, "Territory facts"); their ids count
+  toward the id limits. The property and product filters v0.14.1 added to the other calls are not in our copies.
 - **Sales basis** (`basis = SALES`, v0.14.1): realization lines net of returns, revenue without VAT, services and sales
   corrections not counted; `order_count` unset for negated slices. The service scans at most 2 million lines per call
   (about a year), runs these calls one at a time (about 7 to 10 s each) under a 25 s deadline and may switch the basis off

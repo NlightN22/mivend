@@ -1,4 +1,5 @@
-import type { TurnoverSlice } from '@mivend/plugin-analytics';
+import { MAX_IDS_PER_CALL, type TurnoverSlice } from '@mivend/plugin-analytics';
+import { MAX_CONDITIONS_PER_LIST } from 'shared';
 
 import { localDayStart } from './sales-plan-period';
 
@@ -10,6 +11,11 @@ export interface RangeRow {
     validTo: string | null;
 }
 
+// A frozen row also names the product territory whose range it came from.
+export interface FrozenRangeRow extends RangeRow {
+    productTerritoryId: number;
+}
+
 export type SplitMode = 'primary' | 'product';
 
 // The KPI filters every slice carries, in ERP ids; an empty list means the KPI does not filter by it.
@@ -19,8 +25,11 @@ export interface SplitBase {
     customerGroupIds: readonly string[];
 }
 
+// The range of these days, as product ids or as the conditions of the territory rules, never both.
 export interface RangeWindow {
-    productIds: string[];
+    productIds?: string[];
+    include?: SliceCondition[];
+    exclude?: SliceCondition[];
     validFrom: Date;
     validTo: Date;
 }
@@ -106,7 +115,12 @@ export function splitSlices(
                 slice: {
                     sliceId: `p${index}.${k}`,
                     ...who,
-                    condition: { ...condition, productIds: w.productIds },
+                    condition: w.productIds
+                        ? { ...condition, productIds: w.productIds }
+                        : condition,
+                    ...(w.include
+                        ? { includeConditions: w.include, excludeConditions: w.exclude ?? [] }
+                        : {}),
                     validFrom: w.validFrom,
                     validTo: w.validTo,
                 },
@@ -124,36 +138,60 @@ export interface SliceSelection {
     exclude: SliceCondition[];
 }
 
-type SliceCondition = NonNullable<TurnoverSlice['includeConditions']>[number];
+export type SliceCondition = NonNullable<TurnoverSlice['includeConditions']>[number];
 
 const later = (a: Date | null | undefined, b: Date): Date => (a && a > b ? a : b);
 const earlier = (a: Date | null | undefined, b: Date): Date => (a && a < b ? a : b);
+
+const conditionIds = (c: Partial<SliceCondition>): number =>
+    [c.productIds, c.manufacturerIds, c.manufacturerGroupIds, c.productCategoryIds]
+        .concat((c.propertyFilters ?? []).map(f => f.valueIds))
+        .reduce((total, list) => total + (list?.length ?? 0), 0);
+
+// `condition` is ANDed with the includes, so a lone include fits there when it names no list the slice already has.
+const fitsCondition = (base: Partial<SliceCondition>, list: SliceCondition[]): boolean =>
+    list.length === 1 &&
+    Object.keys(list[0]).every(key => !base[key as keyof SliceCondition]?.length);
+
+// A slice already carrying range conditions takes a selection only when both stay exact; null otherwise.
+function narrow(slice: TurnoverSlice, part: SliceSelection): TurnoverSlice | null {
+    const range = slice.includeConditions;
+    if (!range)
+        return { ...slice, includeConditions: part.include, excludeConditions: part.exclude };
+    const base = slice.condition ?? {};
+    const [single, list] = fitsCondition(base, range as SliceCondition[])
+        ? [range[0], part.include]
+        : fitsCondition(base, part.include)
+          ? [part.include[0], range]
+          : [null, null];
+    if (!single || !list) return null;
+    const exclude = [...(slice.excludeConditions ?? []), ...part.exclude];
+    const condition = { ...base, ...single };
+    const ids = [condition, ...list, ...exclude].reduce((t, c) => t + conditionIds(c), 0);
+    if (exclude.length > MAX_CONDITIONS_PER_LIST || ids >= MAX_IDS_PER_CALL) return null;
+    return { ...slice, condition, includeConditions: list, excludeConditions: exclude };
+}
 
 // Every slice is narrowed to the selection: one slice per selection period that shares days with its window.
 export function withSelection(
     slices: readonly SplitSlice[],
     selection: readonly SliceSelection[],
-): SplitSlice[] {
-    return slices.flatMap(({ slice, ...entry }) =>
-        selection.flatMap((part, index) => {
+): SplitSlice[] | null {
+    const out: SplitSlice[] = [];
+    for (const { slice, ...entry } of slices) {
+        for (const [index, part] of selection.entries()) {
             const validFrom = later(slice.validFrom, part.validFrom);
             const validTo = earlier(slice.validTo, part.validTo);
-            if (validFrom >= validTo) return [];
-            return [
-                {
-                    ...entry,
-                    slice: {
-                        ...slice,
-                        sliceId: `${slice.sliceId}.s${index}`,
-                        validFrom,
-                        validTo,
-                        includeConditions: part.include,
-                        excludeConditions: part.exclude,
-                    },
-                },
-            ];
-        }),
-    );
+            if (validFrom >= validTo) continue;
+            const narrowed = narrow(slice, part);
+            if (!narrowed) return null;
+            out.push({
+                ...entry,
+                slice: { ...narrowed, sliceId: `${slice.sliceId}.s${index}`, validFrom, validTo },
+            });
+        }
+    }
+    return out;
 }
 
 // Primary: the customer's lines minus the lines in its product ranges; product: the lines in the range.

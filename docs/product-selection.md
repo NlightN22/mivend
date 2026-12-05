@@ -14,12 +14,12 @@ anything marked **planned** is a decision, not code.
 | Fact of product sets: customer lines and territory plans, orders and sales basis | implemented |
 | Fact of product sets on manager and department lines of a plan without a territory | not possible yet, asked from analytics |
 | Brand and product group member lists converted to product rules | planned |
-| Territory ranges sent as conditions instead of ids | planned |
+| Territory ranges sent as conditions while the saved rules still give the saved range | implemented |
 | Single slice set read `salesSliceSet(id \| code)` | implemented |
 
 A KPI slice set is either a dated member list of one dimension, frozen as ids per month, or a `product` set of dated
 rules, frozen as rules (`docs/sales-planning.md`). Brand and product group lists keep their own fact and are not
-converted yet. Territory ranges still reach analytics as the product ids of the saved range.
+converted yet.
 
 ## Target model
 
@@ -68,10 +68,25 @@ A rule has a condition form when all of this holds, otherwise it goes as ids:
 Ids are read from the current catalogue at fact time (deleted products excluded). Conditions are evaluated by analytics
 on its own catalogue data, so a product whose properties have not reached it yet is missing from the figure.
 
-**Territory facts (planned).** The saved range is what responsibility and uniqueness are based on, and reclassification
-never rewrites it. Conditions may be sent only while re-evaluating the rules gives the same set as the saved range for
-the segment; that check does not exist yet, so the range always goes as the ids of the saved range (a KPI product set on
-top of it goes as conditions).
+## Territory facts
+
+The saved range (`sales_plan_version_range`) is what responsibility and uniqueness are based on, and reclassification
+never rewrites it. So its rules are re-evaluated at fact time (`TerritoryRangeConditionsService`), per product territory
+and fact segment, from the rules the version froze:
+
+- A customer's range of one territory may go as conditions only when, on every day it holds a saved product, the
+  re-evaluated rules give exactly the saved products on exactly those days. Soft-deleted products take part: one deleted
+  before the freeze but still matched makes the range differ, one deleted after it stays covered.
+- Otherwise (a difference, no frozen rules, a selection too large to compile, more than 50,000 evaluated periods) that
+  customer's range of that territory goes as the saved ids. Ranges of other territories and customers are not affected.
+- The compiler turns the rules into conditions, dated by its own rule periods. Ranges of one customer never share a
+  product on a day, so one slice per territory subtracts exactly; slices of the same days without excludes are united.
+- Under a KPI product set the range and the set must both hold. The slice has one include list and one `condition`, so a
+  side with a single include that names no list the condition already has goes into the condition and the excludes are
+  united. When neither side fits, the whole read of that segment uses range ids.
+- Conditions are sent unless they would take more calls than the ids (many territories per customer make more slices).
+- The comparison is made on our catalogue; analytics evaluates conditions on its own, with the limits above.
+- Range-change suggestions still use ids.
 
 ## What analytics can take
 
@@ -91,6 +106,6 @@ asked from analytics (our product need defines the filter):
 
 1. Model and documents; single slice set read (done).
 2. KPI slice sets on the shared rules; plans freeze rules (done, as a new `product` set dimension).
-3. Fact requests with conditions through the compiler; update the proto copy (done for KPI product sets and the sales
-   basis split; brand and group list conversion and territory ranges as conditions remain).
+3. Fact requests with conditions through the compiler; update the proto copy (done for KPI product sets, the sales
+   basis split and territory ranges; brand and group list conversion remains).
 4. Remove the id-list limits where conditions replace the lists.

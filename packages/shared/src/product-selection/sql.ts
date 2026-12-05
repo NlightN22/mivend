@@ -12,12 +12,17 @@ export class SqlParams {
     }
 }
 
-export const filterConditionSql = (filter: ProductRuleFilter, params: SqlParams): string => {
-    const parts = ['p."deletedAt" IS NULL'];
+export const filterConditionSql = (
+    filter: ProductRuleFilter,
+    params: SqlParams,
+    includeDeleted = false,
+): string => {
+    const parts = includeDeleted ? ['TRUE'] : ['p."deletedAt" IS NULL'];
+    const liveVariant = includeDeleted ? 'TRUE' : 'pv."deletedAt" IS NULL';
     if (filter.collectionIds) {
         parts.push(`EXISTS (SELECT 1 FROM product_variant pv
             JOIN collection_product_variants_product_variant cpv ON cpv."productVariantId" = pv.id
-            WHERE pv."productId" = p.id AND pv."deletedAt" IS NULL
+            WHERE pv."productId" = p.id AND ${liveVariant}
               AND cpv."collectionId" = ANY(${params.add(filter.collectionIds)}::int[]))`);
     }
     if (filter.manufacturerIds) {
@@ -31,7 +36,7 @@ export const filterConditionSql = (filter: ProductRuleFilter, params: SqlParams)
               WHERE pf."productId" = p.id AND pf."facetValueId" = ANY(${ref}::int[]))
             OR EXISTS (SELECT 1 FROM product_variant pv
               JOIN product_variant_facet_values_facet_value pvf ON pvf."productVariantId" = pv.id
-              WHERE pv."productId" = p.id AND pv."deletedAt" IS NULL
+              WHERE pv."productId" = p.id AND ${liveVariant}
                 AND pvf."facetValueId" = ANY(${ref}::int[])))`);
     }
     if (filter.characteristics) parts.push(...typedConditionsSql(filter.characteristics, params));
@@ -58,6 +63,7 @@ export function effectiveRangeCte(
     rules: readonly ProductRuleRow[],
     fromDay: string,
     params: SqlParams,
+    includeDeleted = false,
 ): string {
     const ctes: string[] = [];
     const sides: Record<'inc' | 'exc', string[]> = { inc: [], exc: [] };
@@ -65,7 +71,7 @@ export function effectiveRangeCte(
         const name = `rule_${index}`;
         ctes.push(`${name} AS (SELECT p.id AS "productId",
             daterange(${params.add(rule.validFrom)}::date, ${params.add(rule.validTo)}::date) AS rng
-            FROM product p WHERE ${filterConditionSql(rule.filter, params)})`);
+            FROM product p WHERE ${filterConditionSql(rule.filter, params, includeDeleted)})`);
         sides[rule.exclude ? 'exc' : 'inc'].push(`SELECT * FROM ${name}`);
     });
     const agg = (side: string[]): string =>
