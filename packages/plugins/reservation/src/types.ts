@@ -53,6 +53,8 @@ export const DEFAULT_REJECTED_ORDER_RELEASE_DAYS = 3;
 export const DEFAULT_SOFT_RESERVATION_MINUTES = 60;
 export const DEFAULT_PENDING_EXTENSION_GRACE_DAYS = 3;
 export const DEFAULT_PREPAID_RESERVATION_TTL_DAYS = 30;
+export const DEFAULT_END_REMINDER_DAYS = 3;
+export const DEFAULT_PREPAID_RELEASE_AFTER_END_DAYS = 14;
 export const EXPIRY_POLL_INTERVAL_DEFAULT = 60_000;
 
 export interface ReservationPluginOptions {
@@ -64,6 +66,10 @@ export interface ReservationPluginOptions {
     softReservationMinutes?: number;
     // How long past its end a non-prepaid reserve waits for an open extension decision.
     pendingExtensionGraceDays?: number;
+    // How long before its end an active reserve is announced to the order's manager.
+    endReminderDays?: number;
+    // How long past its end a prepaid reserve is released (the order and the money stay).
+    prepaidReleaseAfterEndDays?: number;
     expiryPollIntervalMs?: number;
 }
 

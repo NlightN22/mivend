@@ -101,6 +101,8 @@ import { ReservationOrderStateSyncService } from './reservation-order-state-sync
 import { RESERVATION_PLUGIN_OPTIONS, loggerCtx } from './types';
 import type { ReservationPluginOptions } from './types';
 import { RESERVATION_NOTIFICATION_TYPES } from './notification-types';
+import { ReservationReminder } from './entities/reservation-reminder.entity';
+import { reservationReminderProviders } from './reminders/reservation-reminder.providers';
 
 @VendurePlugin({
     imports: [
@@ -115,6 +117,7 @@ import { RESERVATION_NOTIFICATION_TYPES } from './notification-types';
     entities: [
         Reservation,
         ReservationTermRequest,
+        ReservationReminder,
         ReservationReconciliationIssue,
         ErpOrderReserve,
         OrderCheckFailure,
@@ -134,6 +137,7 @@ import { RESERVATION_NOTIFICATION_TYPES } from './notification-types';
         OrderLineEditGuard,
         ReservationDaysCeilingService,
         ...reservationTermProviders,
+        ...reservationReminderProviders,
         OrderLineAvailabilityPortRegistry,
         OrderCheckSubjectLoader,
         OrderCheckSubjectRegistrar,

@@ -29,6 +29,25 @@ export default {
             description:
                 'Staff broadcast when a reconciliation finds a difference between our reservations and the ERP.',
         },
+        'reservation-ending-digest': {
+            label: 'Reservations ending soon',
+            description:
+                'A daily list for the manager of the orders whose reservation ends in the next days.',
+        },
+        'reservation-overdue-digest': {
+            label: 'Reservations held past their end',
+            description:
+                "A daily list for the head of the order's manager: reservations whose end has passed and which are still held.",
+        },
+        'reservation-prepaid-release-digest': {
+            label: 'Prepaid reservations released',
+            description:
+                'A daily list for the manager of prepaid reservations released long after their end: reserve again or refund.',
+        },
+        'reservation-released': {
+            label: 'Customer: reservation released',
+            description: 'A message to the customer when a reservation is released automatically.',
+        },
         'order-cancellation': {
             label: 'Order cancellation problems',
             description:

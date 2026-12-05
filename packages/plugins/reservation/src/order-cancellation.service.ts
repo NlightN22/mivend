@@ -21,6 +21,7 @@ import { decideCancellation, erpStageFacts } from './order-cancellation.decision
 import type { CancelDecision, CancelRefusal } from './order-cancellation.decision';
 import { OrderCancellationPortRegistry } from './order-cancellation.port';
 import { OrderNotEligibleError } from './reservation-errors';
+import { notifyCustomerOfRelease } from './reservation-release-notice';
 import { ReservationService } from './reservation.service';
 import { NOT_HELD_BY_PENDING_EXTENSION } from './term/pending-extension';
 
@@ -30,6 +31,12 @@ export type CancelReason =
     | 'held-order-expired'
     | 'customer-request'
     | 'staff-request';
+
+const AUTOMATIC_REASONS: readonly string[] = [
+    'reserve-expired',
+    'point-confirmation-expired',
+    'held-order-expired',
+];
 
 export type CancelOutcome =
     | { kind: 'cancelled'; eventSent: boolean }
@@ -97,7 +104,15 @@ export class OrderCancellationService {
     // Local cancel: release reservations, void the authorized payment, Vendure Cancelled, history
     // reason, staff notification. Callers hold withOrderCancelLocks.
     async cancelLocally(ctx: RequestContext, order: Order, reason: string): Promise<void> {
-        await this.reservationService.releaseReservations(ctx, order.id);
+        const released = await this.reservationService.releaseReservations(ctx, order.id);
+        if (released > 0 && AUTOMATIC_REASONS.includes(reason)) {
+            await notifyCustomerOfRelease(
+                this.connection,
+                this.notificationSender,
+                ctx,
+                String(order.id),
+            );
+        }
 
         const payments = await findBounded(this.connection.getRepository(ctx, Payment), {
             where: { order: { id: order.id } },

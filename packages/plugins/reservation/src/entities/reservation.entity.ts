@@ -64,7 +64,7 @@ export class Reservation extends UuidEntity {
     confirmedByAdministratorId!: string | null;
 
     // Guards against re-logging the needs-intervention warning on every worker poll.
-    // Prepaid reservations are never silently released on expiry, so this is their only expiry change.
+    // Prepaid reservations are not released at their end, so this is their only change then.
     @Column({ type: 'timestamp', nullable: true })
     interventionFlaggedAt!: Date | null;
 

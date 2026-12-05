@@ -60,17 +60,30 @@ Mivend holds no threshold, role ceiling or approver for a term a person chooses:
   `pendingExtensionGraceDays` (3) after its end; a decision or the end of that period returns it to the usual sweep.
 - The expiry notifications are keyed by reservation and end date, so a lengthened reserve is announced again.
 
-## Safety valve and reminders (decided 2026-12-05, not implemented yet)
+## Safety valve and reminders (decided 2026-12-05, implemented)
+
+Code: `plugin-reservation/src/reminders`; it runs in the `reservation-expiry` task after the expiry sweep. Periods are
+`ReservationSettings.endReminderDays()` (3) and `prepaidReleaseAfterEndDays()` (14).
 
 - A non-prepaid reserve is already bounded by its end date; the pending-extension wait above is the only delay.
-- Prepaid safety valve: 14 days after the end only the reserve is released; the order and the money stay, and the
-  order's manager is told to reserve again or refund. Orders the ERP owns are left to the ERP.
-- End reminders: every reserve, whatever its length, 3 days before the end; shipped orders and orders with an open
-  extension are skipped.
-- Recipient: the order's manager; the manager's head only once the end has passed and the reserve is still held.
-- One digest list per manager per day as portal notifications, never one per order; tasks, if ever needed, only
-  through the approvals and tasks service.
-- The customer gets no end reminder, only a message that the reserve has been released.
+- Prepaid safety valve: when every active reserve of an order with an `auto-prepaid` one ended 14 days ago, only the
+  reserve is released, through the manual release path (an open term request is withdrawn). The order and the money
+  stay; the order's manager is told to reserve again or refund. Orders the ERP owns (external, registered, in progress
+  or shipped; the same decision as the reserve deadline) are left to the ERP.
+- End reminders: every active reserve, whatever its length, within 3 days before its end. Ended reserves still held are
+  reported to the manager's head. Shipped orders and orders with a `submitted` extension request are skipped in both.
+- The manager is the order counterparty's assigned manager. The head comes from the reporting hierarchy
+  (`ReportingHierarchyService.heads`): the nearest heads who have an administrator. With no manager there is no end
+  reminder (it is sent once one is assigned); with no manager at the prepaid release only a server warning is logged.
+- One portal notification per recipient, kind and day (`reservation-ending-digest`, `reservation-overdue-digest`,
+  `reservation-prepaid-release-digest`); entries found later that day rewrite it with the whole list. The message is
+  `<order number> <end day>` lines, worded in ru/en by the manager portal.
+- `reservation_reminder` keeps what was told, unique per reserve, kind, end date and recipient: no repeat for the same
+  end date, a lengthened reserve is announced again.
+- The customer gets no end reminder, only `reservation-released` after an automatic release: expiry (cancel or return
+  to the confirmation queue), held-order and point-confirmation expiry that held stock, ERP rejection timeout, the
+  prepaid valve. Manual releases and requested cancellations send nothing.
+- These are local notifications, not tasks; each type has its own enabling date (the migration enables the new ones).
 
 ## Removed
 

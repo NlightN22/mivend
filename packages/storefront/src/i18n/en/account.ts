@@ -146,6 +146,10 @@ export default {
         notifications: 'Notifications',
     },
     notifications: {
+        reservationReleased: {
+            title: 'Reservation released',
+            message: 'The reservation of order {order} has been released.',
+        },
         emailConfirmation: {
             title: 'Confirm your new e-mail address',
             message:

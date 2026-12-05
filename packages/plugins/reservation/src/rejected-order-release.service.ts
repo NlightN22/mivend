@@ -15,6 +15,7 @@ import { withOrderCancelLocks, ctxQueryBounded, getManyBounded } from 'shared';
 import { Reservation } from './entities/reservation.entity';
 import { readRejectedOrderIdBatch } from './rejected-orders.query';
 import { ReservationReleasedEvent } from './reservation.events';
+import { notifyCustomerOfRelease } from './reservation-release-notice';
 import { ReservationSettings } from './reservation-settings';
 import { loggerCtx } from './types';
 
@@ -138,6 +139,12 @@ export class RejectedOrderReleaseService {
             });
         }
         await orderRepo.update(order.id, { customFields: { reservationState: 'RELEASED' } });
+        await notifyCustomerOfRelease(
+            this.connection,
+            this.notificationSender,
+            ctx,
+            String(order.id),
+        );
         return { rows: active, orderCode: order.code };
     }
 

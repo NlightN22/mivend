@@ -1,6 +1,8 @@
 import { Inject, Injectable } from '@nestjs/common';
 
 import {
+    DEFAULT_END_REMINDER_DAYS,
+    DEFAULT_PREPAID_RELEASE_AFTER_END_DAYS,
     DEFAULT_PENDING_EXTENSION_GRACE_DAYS,
     DEFAULT_REJECTED_ORDER_RELEASE_DAYS,
     DEFAULT_RESERVATION_DAYS,
@@ -23,6 +25,14 @@ export class ReservationSettings {
 
     pendingExtensionGraceDays(): number {
         return this.options.pendingExtensionGraceDays ?? DEFAULT_PENDING_EXTENSION_GRACE_DAYS;
+    }
+
+    endReminderDays(): number {
+        return this.options.endReminderDays ?? DEFAULT_END_REMINDER_DAYS;
+    }
+
+    prepaidReleaseAfterEndDays(): number {
+        return this.options.prepaidReleaseAfterEndDays ?? DEFAULT_PREPAID_RELEASE_AFTER_END_DAYS;
     }
 
     softReservationMinutes(): number {

@@ -40,6 +40,8 @@ describe('OrderCancellationService.cancel (real Postgres)', () => {
         });
         expect(f.port.skipCalls).toBe(0);
         expect(f.port.requestCalls).toBe(0);
+        // A requested cancellation is not an automatic release: the customer is not messaged.
+        expect(f.notifications.filter(n => n.recipientType === 'customer')).toEqual([]);
     });
 
     it('sent but not registered: publishes cancel-requested and cancels locally at once', async () => {
@@ -59,6 +61,12 @@ describe('OrderCancellationService.cancel (real Postgres)', () => {
         expect(reloaded.state).toBe('Cancelled');
         expect(reloaded.customFields.cancelRequestStatus).toBe('REQUESTED');
         expect(await activeReservations(h, order.id)).toBe(0);
+        expect(f.notifications.filter(n => n.recipientType === 'customer')).toEqual([
+            expect.objectContaining({
+                sourceType: 'reservation-released',
+                recipientId: 'customer-1',
+            }),
+        ]);
     });
 
     it('the publisher winning the skip race turns "pending" into "sent": the ERP is told', async () => {

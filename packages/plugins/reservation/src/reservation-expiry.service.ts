@@ -15,6 +15,7 @@ import { Reservation } from './entities/reservation.entity';
 import { OrderCancellationService } from './order-cancellation.service';
 import type { CancelOutcome } from './order-cancellation.service';
 import { RejectedOrderReleaseService } from './rejected-order-release.service';
+import { notifyCustomerOfRelease } from './reservation-release-notice';
 import { ReservationSettings } from './reservation-settings';
 import { SoftReservationService } from './soft-reservation.service';
 import { NOT_HELD_BY_PENDING_EXTENSION } from './term/pending-extension';
@@ -114,7 +115,7 @@ export class ReservationExpiryService {
         return new Date(now.getTime() - this.settings.pendingExtensionGraceDays() * 86_400_000);
     }
 
-    // A prepaid reserve is never expired automatically; staff are told once. The notification is
+    // A prepaid reserve is not expired at its end (the safety valve releases it later); staff are told once. It is
     // idempotent by (sourceType, sourceId); the savepoint keeps a failed one from aborting the sweep.
     private async flagPrepaid(ctx: RequestContext, rows: Reservation[]): Promise<number> {
         if (rows.length === 0) return 0;
@@ -225,6 +226,7 @@ export class ReservationExpiryService {
             );
             // Lengthened or released meanwhile: the order keeps its state.
             if (affected === 0) return;
+            await notifyCustomerOfRelease(this.connection, this.notificationSender, txCtx, orderId);
             const order = await this.connection
                 .getRepository(txCtx, Order)
                 .findOne({ where: { id: orderId } });

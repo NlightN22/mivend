@@ -11,6 +11,7 @@ import type {
 import type { SelectOption, StatusBadgeVariant } from '@mivend/ui-kit';
 import { adminApi, getCapturedAuthToken } from './client';
 import { lazyOptions } from '../utils/lazyLabels';
+import { localizeReservationDigest } from '../utils/reservationDigest';
 import {
     CreateClientNotificationDocument,
     MarkNotificationReadDocument,
@@ -63,7 +64,8 @@ export async function fetchNotifications(
     opts: NotificationFetchOptions = {},
 ): Promise<NotificationPage> {
     const result = await adminApi(NotificationsDocument, { options: opts });
-    return result.notifications as NotificationPage;
+    const page = result.notifications as NotificationPage;
+    return { ...page, items: page.items.map(localizeReservationDigest) };
 }
 
 export interface NotificationViewCounts {
@@ -96,7 +98,7 @@ function subscribeToNotifications(onReceived: (item: NotificationItem) => void):
         {
             next: result => {
                 if (result.data) {
-                    onReceived(result.data.notificationReceived);
+                    onReceived(localizeReservationDigest(result.data.notificationReceived));
                 }
             },
             error: err => {
@@ -114,7 +116,7 @@ async function createNotification(input: NewNotification): Promise<NotificationI
 
 export async function markNotificationRead(id: string): Promise<NotificationItem> {
     const result = await adminApi(MarkNotificationReadDocument, { id });
-    return result.markNotificationRead as NotificationItem;
+    return localizeReservationDigest(result.markNotificationRead as NotificationItem);
 }
 
 export async function resolveNotification(
@@ -122,7 +124,7 @@ export async function resolveNotification(
     resolution: string,
 ): Promise<NotificationItem> {
     const result = await adminApi(ResolveNotificationDocument, { id, resolution });
-    return result.resolveNotification as NotificationItem;
+    return localizeReservationDigest(result.resolveNotification as NotificationItem);
 }
 
 export const notificationTransport: NotificationTransport = {

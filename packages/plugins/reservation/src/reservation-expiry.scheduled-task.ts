@@ -1,7 +1,8 @@
-import { Logger, ScheduledTask } from '@vendure/core';
+import { Logger, RequestContextService, ScheduledTask } from '@vendure/core';
 import { cronEveryMs } from 'shared';
 
 import { HeldOrderExpiryService } from './held-order-expiry.service';
+import { runReminderSweep } from './reminders/reservation-reminder-sweep';
 import { ReservationExpiryService } from './reservation-expiry.service';
 import { EXPIRY_POLL_INTERVAL_DEFAULT, loggerCtx } from './types';
 import type { ReservationPluginOptions } from './types';
@@ -13,7 +14,7 @@ export function createReservationExpiryTask(options: ReservationPluginOptions): 
     return new ScheduledTask({
         id: 'reservation-expiry',
         description:
-            'Expires reservations past their expiresAt and cancels held orders past their validity period.',
+            'Expires reservations past their end, cancels expired held orders, releases long overdue prepaid reserves and sends reserve reminders.',
         schedule: cronEveryMs(everyMs),
         execute: async ({ injector }) => {
             const reserves = await injector.get(ReservationExpiryService).expireDueReservations();
@@ -22,7 +23,9 @@ export function createReservationExpiryTask(options: ReservationPluginOptions): 
             if (expired > 0) {
                 Logger.verbose(`Expired ${expired} due reservation(s)`, loggerCtx);
             }
-            return { expired, heldRefused: held.refused };
+            const ctx = await injector.get(RequestContextService).create({ apiType: 'admin' });
+            const reminders = await runReminderSweep(injector, ctx);
+            return { expired, heldRefused: held.refused, ...reminders };
         },
     });
 }

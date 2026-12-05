@@ -322,7 +322,8 @@ non-prepaid default is the `ReservationPlugin.init({ defaultReservationDays })` 
   protected, so nothing waits for staff forever.
 - Prepaid: do **not** silently release a paid customer's stock. Use a longer TTL for this
   path, and on expiry move to a distinct "needs intervention" state with a task/notification
-  for staff, rather than auto-releasing.
+  for staff, rather than auto-releasing. Long after the end only the reserve is released (`docs/reservation-policy.md`,
+  "Safety valve and reminders").
 
 ### Idempotency
 

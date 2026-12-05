@@ -12,6 +12,15 @@ describe('ReservationSettings', () => {
         expect(new ReservationSettings({}).softReservationMinutes()).toBe(60);
     });
 
+    it('reads the reminder and safety valve periods, with defaults', () => {
+        const defaults = new ReservationSettings({});
+        expect(defaults.endReminderDays()).toBe(3);
+        expect(defaults.prepaidReleaseAfterEndDays()).toBe(14);
+        const own = new ReservationSettings({ endReminderDays: 1, prepaidReleaseAfterEndDays: 30 });
+        expect(own.endReminderDays()).toBe(1);
+        expect(own.prepaidReleaseAfterEndDays()).toBe(30);
+    });
+
     it('reads both plugin options independently', () => {
         const settings = new ReservationSettings({
             defaultReservationDays: 5,

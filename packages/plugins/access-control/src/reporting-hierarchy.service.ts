@@ -40,4 +40,27 @@ export class ReportingHierarchyService {
         ids.add(own);
         return { administratorIds: [...ids], erpIds: [...new Set(rows.map(row => row.erpId))] };
     }
+
+    // The nearest heads who have an administrator: a head without one is passed over to the next one up.
+    async heads(ctx: RequestContext, erpId: string): Promise<string[]> {
+        const rows = await ctxQueryBounded<{ administratorId: string }>(
+            this.connection,
+            ctx,
+            `WITH RECURSIVE up("erpId") AS (
+                SELECT unnest(em."managerErpIds")::text FROM "employee_manager" em
+                WHERE em."erpId" = $1 AND em."isActive" = true AND em."isDeleted" = false
+                UNION
+                SELECT unnest(em."managerErpIds")::text FROM up u
+                JOIN "employee_manager" em ON em."erpId" = u."erpId"
+                WHERE em."isActive" = true AND em."isDeleted" = false AND NOT EXISTS (
+                    SELECT 1 FROM "administrator" a
+                    WHERE a."customFieldsErpid" = u."erpId" AND a."deletedAt" IS NULL))
+             SELECT a."id"::text AS "administratorId" FROM up u
+             JOIN "administrator" a ON a."customFieldsErpid" = u."erpId" AND a."deletedAt" IS NULL
+             WHERE u."erpId" <> $1 ORDER BY a."id"`,
+            [erpId],
+            TEAM_CEILING,
+        );
+        return rows.map(row => row.administratorId);
+    }
 }

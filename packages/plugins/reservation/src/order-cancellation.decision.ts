@@ -102,6 +102,24 @@ export function isOrderCancellable(facts: CancelFacts): boolean {
     return !['refuse', 'already-cancelled', 'already-requested', 'leave-to-erp'].includes(action);
 }
 
+// Asked as at the reserve deadline, payment aside: whether the reserve is the ERP's to release.
+export function isReserveLeftToErp(
+    facts: Pick<CancelFacts, 'orderState' | 'erpStatus' | 'erpOrderId' | 'latestFulfillmentState'>,
+): boolean {
+    const decision = decideCancellation({
+        ...facts,
+        hasSettledPayment: false,
+        cancelRequestStatus: null,
+        submission: 'none',
+        requestRegistered: false,
+    });
+    if (decision.action === 'leave-to-erp') return true;
+    return (
+        decision.action === 'refuse' &&
+        (decision.reason === 'shipped' || decision.reason === 'in-progress')
+    );
+}
+
 export function erpStageFacts(
     dictionary: OrderStatusDictionary,
     code: string | null | undefined,

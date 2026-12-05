@@ -68,6 +68,7 @@ export const EXCLUDED_ENTITIES: Readonly<Record<string, string>> = {
     CheckStaleRequest: 'recompute request queue',
     SettlementTurnoverDaily: 'derived rollup of settlement documents, recomputed on every apply',
     OrderCheckFailure: 'computed check failure, pruned by a sweep',
+    ReservationReminder: 'system record of reserve reminders already sent',
     Notification: 'user notifications and read flags, high volume',
     StockLevel: 'ERP stock mirror updated by every stock event, high volume',
     StockMovement: HISTORY,

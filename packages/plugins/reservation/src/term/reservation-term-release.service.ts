@@ -8,7 +8,7 @@ import { ReservationTermRequestPort } from './reservation-term-request.port';
 
 export const STAFF_RELEASE_REASON = 'The reservation was released by staff';
 
-// A manual release overrules a waiting term: its late approval must not reserve or lengthen again.
+// A manual release or the prepaid safety valve overrules a waiting term: its late approval must not reserve or lengthen again.
 @Injectable()
 export class ReservationTermReleaseService {
     constructor(
@@ -17,7 +17,7 @@ export class ReservationTermReleaseService {
         private port: ReservationTermRequestPort,
     ) {}
 
-    release(ctx: RequestContext, orderId: ID): Promise<number> {
+    release(ctx: RequestContext, orderId: ID, reason = STAFF_RELEASE_REASON): Promise<number> {
         return withAggregateLock(this.connection, ctx, `reserve-order:${orderId}`, async txCtx => {
             const released = await this.reservations.releaseReservations(txCtx, orderId);
             const repo = this.connection.getRepository(txCtx, ReservationTermRequest);
@@ -28,7 +28,7 @@ export class ReservationTermReleaseService {
                 // save, not update: the change journal needs the row identity.
                 Object.assign(open, {
                     status: 'cancelled',
-                    statusReason: STAFF_RELEASE_REASON,
+                    statusReason: reason,
                     decidedAt: new Date(),
                 });
                 await repo.save(open);

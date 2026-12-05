@@ -23,18 +23,38 @@ import {
 // Codegen emits branded enums and optional fields that can be undefined; ui-kit's NotificationItem
 // is client-free and needs plain literals and null, so normalize here, not loosen its types.
 const EMAIL_CONFIRMATION_SOURCE = 'email-confirmation';
+const RESERVATION_RELEASED_SOURCE = 'reservation-released';
+
+function localizedText(
+    sourceType: string,
+    sourceId: string,
+): { title: string; message: string } | null {
+    if (sourceType === EMAIL_CONFIRMATION_SOURCE) {
+        return {
+            title: i18n.global.t('notifications.emailConfirmation.title'),
+            message: i18n.global.t('notifications.emailConfirmation.message'),
+        };
+    }
+    if (sourceType === RESERVATION_RELEASED_SOURCE) {
+        // sourceId is `<order number>:<timestamp>`.
+        const order = sourceId.split(':')[0];
+        return {
+            title: i18n.global.t('notifications.reservationReleased.title'),
+            message: i18n.global.t('notifications.reservationReleased.message', { order }),
+        };
+    }
+    return null;
+}
 
 function toNotificationItem(fragment: NotificationFieldsFragment): NotificationItem {
-    const localized = fragment.sourceType === EMAIL_CONFIRMATION_SOURCE;
+    const localized = localizedText(fragment.sourceType, fragment.sourceId ?? '');
     return {
         id: fragment.id,
         kind: fragment.kind as unknown as NotificationItem['kind'],
         sourceType: fragment.sourceType,
         sourceId: fragment.sourceId ?? null,
-        title: localized ? i18n.global.t('notifications.emailConfirmation.title') : fragment.title,
-        message: localized
-            ? i18n.global.t('notifications.emailConfirmation.message')
-            : fragment.message,
+        title: localized?.title ?? fragment.title,
+        message: localized?.message ?? fragment.message,
         status: fragment.status as unknown as NotificationItem['status'],
         readAt: fragment.readAt ?? null,
         resolvedAt: fragment.resolvedAt ?? null,

@@ -14,6 +14,7 @@ describe('manual reservation terms (real Postgres)', () => {
         const orderId = await seedOrder();
 
         await expect(terms().requestConfirm(mockCtx, orderId, 9)).resolves.toEqual([]);
+        // Only the soft hold stands while the term waits.
         expect((await rows(orderId)).map(r => r.status)).toEqual(['soft']);
         const [request] = await requests();
         expect(request).toMatchObject({ kind: 'confirm', requestedDays: 9, totalDays: 9 });

@@ -152,6 +152,10 @@ const ru: typeof en = {
         notifications: 'Уведомления',
     },
     notifications: {
+        reservationReleased: {
+            title: 'Резерв снят',
+            message: 'Резерв по заказу {order} снят.',
+        },
         emailConfirmation: {
             title: 'Подтвердите новый адрес электронной почты',
             message:
