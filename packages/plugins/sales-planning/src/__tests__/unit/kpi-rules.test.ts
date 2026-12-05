@@ -138,6 +138,7 @@ describe('planFactFilters', () => {
                     { kind: 'PRODUCT_CATEGORY', ids: ['3'] },
                 ],
                 lineMode: true,
+                productRules: null,
             },
         });
     });

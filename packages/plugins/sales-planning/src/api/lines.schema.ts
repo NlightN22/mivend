@@ -32,6 +32,8 @@ export const linesSdl = `
         unavailableReason: String
         "Primary territory plans, top-level rows: the earliest ISO date a product range took customers' products away from the territory while no revision covers it; the comparison with the plan before it is not like for like."
         rangeChangedOn: String
+        "The figure is revenue of sale lines without VAT, services not counted."
+        linesWithoutVat: Boolean!
         computedAt: DateTime!
     }
 

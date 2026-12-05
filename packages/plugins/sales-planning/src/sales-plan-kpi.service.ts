@@ -208,8 +208,7 @@ export class SalesPlanKpiService {
             unit: row.unit,
             additive: row.additive,
             factSource: row.factSource,
-            factAvailable:
-                row.factSource !== null && !filtersOf(row).some(f => f.dimension === 'product'),
+            factAvailable: row.factSource !== null,
             filters: filtersOf(row),
             validFrom: asDate(row.validFrom),
             validTo: asDate(row.validTo),

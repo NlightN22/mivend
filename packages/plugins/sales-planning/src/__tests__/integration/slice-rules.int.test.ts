@@ -219,7 +219,7 @@ describe('freezing product rules into a plan', () => {
             factSource: 'turnover',
             filters: [{ setCode: set.code }],
         });
-        expect(kpi.factAvailable).toBe(false);
+        expect(kpi.factAvailable).toBe(true);
         return kpi.code;
     }
     const plan = (
@@ -251,9 +251,9 @@ describe('freezing product rules into a plan', () => {
         expect(stored.snapshot?.sets).toEqual(version.snapshot?.sets);
         const kpi = stored.snapshot!.kpis[code];
         const [segment] = factSegments(kpi, stored.snapshot!.sets, '2026-06-01', '2026-06-30');
-        expect(planFactFilters(kpi, stored.snapshot!.sets, 'orders', segment)).toEqual({
-            ok: false,
-            reason: 'product rules not supported',
+        expect(planFactFilters(kpi, stored.snapshot!.sets, 'orders', segment)).toMatchObject({
+            ok: true,
+            plan: { lineMode: true, productRules: [{ filter: { manufacturerIds: [2] } }] },
         });
     });
 

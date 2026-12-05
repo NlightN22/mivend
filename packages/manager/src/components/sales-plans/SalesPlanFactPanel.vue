@@ -41,6 +41,7 @@ const rows = computed(() =>
 const rangeChangedOn = computed(
     () => rows.value.find(r => r.rangeChangedOn)?.rangeChangedOn ?? null,
 );
+const linesWithoutVat = computed(() => rows.value.some(r => r.linesWithoutVat));
 const computedAt = computed(() => rows.value[0]?.computedAt ?? null);
 const money = (value: number | null): string =>
     value === null ? t('salesPlans.fact.unavailable') : formatMinorExact(Number(value));
@@ -69,6 +70,9 @@ const factText = (row: { fact: number | null; unavailableReason: string | null }
         <template v-else>
             <MvNotice v-if="rangeChangedOn" variant="info">{{
                 t('salesPlans.fact.rangeChanged', { date: formatDate(rangeChangedOn) })
+            }}</MvNotice>
+            <MvNotice v-if="linesWithoutVat" variant="info">{{
+                t('salesPlans.fact.linesWithoutVat')
             }}</MvNotice>
             <div class="sales-plan-fact__host">
                 <div ref="scrollEl" class="sales-plan-fact__scroll">

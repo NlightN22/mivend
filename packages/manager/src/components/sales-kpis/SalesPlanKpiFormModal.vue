@@ -82,7 +82,7 @@ async function submit(): Promise<void> {
                     />
                 </MvFormField>
                 <MvNotice v-if="form.chosen('product')" class="kpi-form__wide" variant="info">{{
-                    t('salesKpis.rules.noFact')
+                    t('salesKpis.rules.factScope')
                 }}</MvNotice>
             </fieldset>
             <div class="kpi-form__months">

@@ -11875,6 +11875,8 @@ export type SalesPlanFactRow = {
     fact: Maybe<Scalars['Money']['output']>;
     gap: Maybe<Scalars['Money']['output']>;
     lineId: Scalars['ID']['output'];
+    /** The figure is revenue of sale lines without VAT, services not counted. */
+    linesWithoutVat: Scalars['Boolean']['output'];
     metric: Scalars['String']['output'];
     /** Territory plans, manager line: the assignee's turnover outside the territory members (whole turnover minus the members); null when unknown. */
     outsideFact: Maybe<Scalars['Money']['output']>;
@@ -12006,7 +12008,7 @@ export type SalesPlanKpi = {
     additive: Scalars['Boolean']['output'];
     code: Scalars['String']['output'];
     definitionVersion: Scalars['Int']['output'];
-    /** False without a fact source or with a product rule set among the filters (no fact for rules yet). */
+    /** False without a fact source. */
     factAvailable: Scalars['Boolean']['output'];
     /** The analytics measure of the fact (turnover: orders or sales net of returns by the plan basis); null = no fact yet. */
     factSource: Maybe<Scalars['String']['output']>;
@@ -18543,6 +18545,7 @@ export type SalesPlanLineFactsQuery = {
             fact: any | null;
             gap: any | null;
             unavailableReason: string | null;
+            linesWithoutVat: boolean;
         }>;
     };
 };
@@ -18850,6 +18853,7 @@ export type SalesPlanFactQuery = {
             outsideFact: any | null;
             unavailableReason: string | null;
             rangeChangedOn: string | null;
+            linesWithoutVat: boolean;
             computedAt: any;
         }>;
     };
@@ -25939,6 +25943,7 @@ export const SalesPlanLineFactsDocument = new TypedDocumentString(`
       fact
       gap
       unavailableReason
+      linesWithoutVat
     }
   }
 }
@@ -26198,6 +26203,7 @@ export const SalesPlanFactDocument = new TypedDocumentString(`
       outsideFact
       unavailableReason
       rangeChangedOn
+      linesWithoutVat
       computedAt
     }
   }

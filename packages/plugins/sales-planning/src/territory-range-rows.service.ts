@@ -17,7 +17,7 @@ export interface TerritoryRanges {
 export class TerritoryRangeRowsService {
     constructor(private readonly connection: TransactionalConnection) {}
 
-    // Null when no customer has a product range inside the period: the plan then keeps the plain fact.
+    // Null without customers or territory; no rows means no product range inside the period.
     async rangesFor(
         ctx: RequestContext,
         versionId: number,
@@ -41,6 +41,6 @@ export class TerritoryRangeRowsService {
             [versionId, customerErpIds, period.from, period.to],
             MAX_RANGE_ROWS,
         );
-        return rows.length === 0 ? null : { mode, rows };
+        return { mode, rows };
     }
 }

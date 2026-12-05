@@ -11,14 +11,26 @@ import type { FactAmountRow, FactTable } from './sales-plan-fact-calc';
 import { dominantCurrency, minorByDimension } from './sales-plan-fact-calc';
 import type { FactFilterPlan } from './kpi-rules';
 import { businessTimeZone } from './sales-plan-period';
-import { customerFacts, splitSlices } from './territory-range-split';
-import type { RangeWindow, SplitMode } from './territory-range-split';
+import { customerFacts, splitSlices, withSelection } from './territory-range-split';
+import type { RangeWindow, SliceSelection, SplitMode } from './territory-range-split';
 import type { PlanBasis } from './types';
 
 // What the split reads of one fact read share: one call budget and one read of the viewer's scope.
 export interface SplitRead {
     budget: SliceCallBudget;
     scope: Promise<SliceScope> | null;
+}
+
+// One read of customer figures over lines.
+export interface LineRead {
+    basis: PlanBasis;
+    mode: SplitMode;
+    period: { from: Date; to: Date };
+    filters: FactFilterPlan;
+    customers: readonly string[];
+    windows: ReadonlyMap<string, RangeWindow[]>;
+    // The product rules of the KPI, compiled; null when it has no product set.
+    selection: SliceSelection[] | null;
 }
 
 // One analytics call per KPI and level: the frozen slice filters go to the call, the amounts are read back in minor units.
@@ -77,14 +89,10 @@ export class KpiFactSourceService {
         };
     }
 
-    // Customer figures over order lines split by product range; null when the analytics service answers anything but a result.
+    // Customer figures over lines by slices; null when the analytics service answers anything but a result.
     async fetchSplit(
         ctx: RequestContext,
-        mode: SplitMode,
-        period: { from: Date; to: Date },
-        filters: FactFilterPlan,
-        customers: readonly string[],
-        windows: ReadonlyMap<string, RangeWindow[]>,
+        { basis, mode, period, filters, customers, windows, selection }: LineRead,
         read: SplitRead,
     ): Promise<FactTable | null> {
         const groups = await this.slices.resolveGroups(ctx, filters.groupFilters);
@@ -94,15 +102,17 @@ export class KpiFactSourceService {
         }
         // A group filter that resolves to nothing gives no figure, as in the plain fact; never an unfiltered read.
         if (groups.empty) return { values: new Map(), complete: false, currency: null };
-        const split = splitSlices(mode, customers, windows, {
+        const ranged = splitSlices(mode, customers, windows, {
             manufacturerIds: filters.manufacturerIds,
             productCategoryIds: groups.productCategoryIds,
             customerGroupIds: groups.customerGroupIds,
         });
+        const split = selection ? withSelection(ranged, selection) : ranged;
         if (split.length === 0) return { values: new Map(), complete: true, currency: null };
         read.scope ??= this.slices.visibleScope(ctx);
         const result = await this.slices.query(ctx, {
             ...period,
+            basis: basis === 'sales' ? 'SALES' : 'ORDERS',
             scope: await read.scope,
             budget: read.budget,
             granularity: 'NONE',

@@ -10,14 +10,16 @@ anything marked **planned** is a decision, not code.
 | The same code path used by KPI slice sets (evaluation, validation, versioning, preview list, rule editor) | implemented |
 | Product rules on KPI product slice sets (dimension `product`) | implemented |
 | Plans freeze rules instead of member ids (product sets) | implemented |
-| Brand and product group member lists converted to product rules | planned, with the compiler |
-| Compiler to nothing, conditions or ids; fact requests with conditions | planned |
+| Compiler to nothing or conditions (ids where no condition is exact) | implemented |
+| Fact of product sets: customer lines and territory plans, orders and sales basis | implemented |
+| Fact of product sets on manager and department lines of a plan without a territory | not possible yet, asked from analytics |
+| Brand and product group member lists converted to product rules | planned |
+| Territory ranges sent as conditions instead of ids | planned |
 | Single slice set read `salesSliceSet(id \| code)` | implemented |
 
-Implemented today: a KPI slice set is either a dated member list of one dimension, frozen as ids per month, or a
-`product` set of dated rules, frozen as rules (`docs/sales-planning.md`). A product set has no fact yet; brand and
-product group lists keep their fact until the compiler exists, so they are not converted before it. Territory facts
-reach analytics as product id lists.
+A KPI slice set is either a dated member list of one dimension, frozen as ids per month, or a `product` set of dated
+rules, frozen as rules (`docs/sales-planning.md`). Brand and product group lists keep their own fact and are not
+converted yet. Territory ranges still reach analytics as the product ids of the saved range.
 
 ## Target model
 
@@ -32,42 +34,60 @@ reach analytics as product id lists.
 - **Frozen plans.** A plan version stores the rules valid in its period, not the product ids they match, so a later rule
   edit never changes it. Products that newly match a frozen rule do count: the definition is frozen, not the catalogue.
 
-## Compiler (planned)
+## Compiler
 
-One compiler turns the rules of a period segment into exactly one of:
+`compileSelection` (`packages/shared/src/product-selection/analytics-*.ts`) cuts a fact segment at every rule start and
+end and gives, for each part, the include and exclude conditions of the slices call (a line counts when it matches any
+include and no exclude), or one of:
 
-- **nothing**: the selection is empty; no call is made and the reason is reported, never a zero from an unfiltered call;
-- **conditions**: what analytics filters on its side;
-- **ids**: the effective product ids, for what analytics cannot take (a name part, single products, a rule shape that is
-  not one condition or its complement).
+- **empty**: some part of the segment has no include that selects anything; no call is made and the fact is `empty slice
+  set`, never a zero from an unfiltered call;
+- **too large**: more than 20 conditions on a side, or more than 45,000 ids in a part; the fact is `fact request too
+  large`.
 
-It fails closed. An include condition that cannot be resolved (an unknown brand, group or property mapping, an empty
-list) never turns into an empty condition: in the analytics contract an empty condition means all lines. If the
-selection cannot be expressed exactly, it goes as ids; if ids exceed the limits, the answer is `TOO_LARGE`.
+Each rule becomes one condition when that is exact, otherwise the ERP ids of the products it matches in our catalogue
+(a condition on `product_ids`, so the union and the subtraction stay exact). Rules holding one id list of the same kind
+are united; when a side still exceeds 20 conditions, compound rules are sent as ids too. It fails closed: an include
+that resolves to nothing is dropped, never sent as an empty condition (in the contract that means all lines).
 
-**Territory facts.** The saved materialized range (`territory_product_range`) is what responsibility and uniqueness are
-based on, and reclassification never rewrites it. Conditions are sent only while re-evaluating the rules gives the same
-set as the saved range for the segment; otherwise the fact is requested by the ids of the saved range.
+A rule has a condition form when all of this holds, otherwise it goes as ids:
+
+- no name part;
+- every named product and brand has its ERP id;
+- every collection is an ERP category (`cat-<erp id>`), whose subtree analytics expands as we do;
+- the facet values of one property entry belong to one characteristic facet whose name is exactly one active ERP
+  property; the value ids sent include the multiple values containing them;
+- a typed characteristic names exactly one active property; a `contains` condition only while that property holds no text
+  value longer than the 100 characters analytics keeps;
+- no property is used by two entries of the rule (analytics ORs the entries of one property, a rule ANDs them);
+- at most 50 property filters and 10,000 ids per list.
+
+Ids are read from the current catalogue at fact time (deleted products excluded). Conditions are evaluated by analytics
+on its own catalogue data, so a product whose properties have not reached it yet is missing from the figure.
+
+**Territory facts (planned).** The saved range is what responsibility and uniqueness are based on, and reclassification
+never rewrites it. Conditions may be sent only while re-evaluating the rules gives the same set as the saved range for
+the segment; that check does not exist yet, so the range always goes as the ids of the saved range (a KPI product set on
+top of it goes as conditions).
 
 ## What analytics can take
 
-Checked against analytics contracts v0.13.1; the pin is now v0.15.0, and v0.14.1 adds slice include and exclude
-conditions and the missing property and product id filters, not yet used here. Mivend's proto copy of
-the slices call (`order-slices.proto.ts`) is v0.13.1: the client carries property conditions, no consumer sends them.
+Contract pin v0.15.0; the slices copy (`order-slices.proto.ts`) is current. What the slices call cannot express, and is
+asked from analytics (our product need defines the filter):
 
-- `GetOrderTurnoverBySlices`: product ids, manufacturers, manufacturer groups, product categories, and since v0.13.0
-  `property_filters` keyed by the ERP property id (value ids, text contains, number range, boolean; at most 50 entries).
-  OR inside a list or for entries of one property, AND between them. No name part.
-- A slice holds **one condition or its complement** (`negate_condition`). It cannot express a union of different rules or
-  include minus exclude; summing overlapping slices double counts.
-- `GetGrossProfit` has manufacturer, manufacturer group and category filters, but **no property and no product id filters**.
-- `GetOrderTurnover` has product id, manufacturer, group and category filters, and **no property filters**.
-- Mivend rules name facet values and collections; the compiler needs a mapping to ERP property, value and category ids.
-  A collection that is not an ERP category has no condition form.
+| Need | Wanted shape |
+| --- | --- |
+| Manager and department figures of a product set | a slice customer selector by counterparty manager id (with main manager only), or `include_conditions` / `exclude_conditions` on `GetOrderTurnover` and `GetSalesTurnover` |
+| Product name part in a rule | `ProductCondition.name_contains`, case-insensitive |
+| Several entries of one property that must all hold | a way to AND two `property_filters` of one property |
+| Text characteristics longer than 100 characters | `contains` over the whole value |
+| A selection above the id limits | stored product sets referenced by id |
+| Sales basis beyond about a year of lines | a higher scan limit (we read year by year, at most 4 calls per read) |
 
 ## Stages
 
 1. Model and documents; single slice set read (done).
 2. KPI slice sets on the shared rules; plans freeze rules (done, as a new `product` set dimension).
-3. Fact requests with conditions through the compiler; update the proto copy.
+3. Fact requests with conditions through the compiler; update the proto copy (done for KPI product sets and the sales
+   basis split; brand and group list conversion and territory ranges as conditions remain).
 4. Remove the id-list limits where conditions replace the lists.

@@ -110,6 +110,7 @@ describe('fact reasons and catalogues', () => {
             'unsupported filter',
             'empty slice set',
             'no fact source',
+            'product rules by manager not supported',
             'no analytics right',
             'analytics unavailable',
             'mixed currencies',

@@ -3,7 +3,7 @@ const KEYS: Record<string, string> = {
     'unsupported filter': 'unsupportedFilter',
     'empty slice set': 'emptySliceSet',
     'no fact source': 'noFactSource',
-    'product rules not supported': 'productRules',
+    'product rules by manager not supported': 'productRulesByManager',
     'no analytics right': 'noAnalyticsRight',
     'mixed currencies': 'mixedCurrencies',
     'fact request too large': 'requestTooLarge',

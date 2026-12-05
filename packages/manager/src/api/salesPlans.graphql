@@ -105,6 +105,7 @@ query SalesPlanFact($versionId: ID!) {
             outsideFact
             unavailableReason
             rangeChangedOn
+            linesWithoutVat
             computedAt
         }
     }

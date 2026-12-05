@@ -198,7 +198,7 @@ describe('TerritoryRangeRowsService', () => {
         await slice(c1, 1, productB, t, '2027-01-01', null);
         await slice(c1, 1, noErp, t, '2026-01-01', null);
         await slice(c2, 1, productA, t, '2026-01-01', null);
-        expect(await frozen(primary, ['c1'])).toBeNull();
+        expect((await frozen(primary, ['c1']))?.rows).toEqual([]);
         expect((await frozen(primary, ['c2']))?.rows).toHaveLength(1);
     });
 

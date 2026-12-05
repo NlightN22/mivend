@@ -197,8 +197,8 @@ export default {
                 'No fact: the filters of this KPI are not supported by the analytics service yet.',
             emptySliceSet: 'No fact: a slice set of this KPI has no members in the plan period.',
             noFactSource: 'No fact: this KPI has no fact source yet.',
-            productRules:
-                'No fact: this KPI filters by product rules, and the analytics service cannot be asked by rules yet.',
+            productRulesByManager:
+                'No fact: this KPI filters by product rules, and the analytics service cannot yet count them for all customers of a manager. Customer lines and territory plans have the fact.',
             noAnalyticsRight: 'No fact: you have no right to read the analytics.',
             mixedCurrencies:
                 'No fact: the lines of this KPI are in different currencies, so they are not added.',
@@ -207,6 +207,8 @@ export default {
             analyticsUnavailable: 'No fact: the analytics service did not answer. Try again later.',
             unknown: 'No fact for this line.',
         },
+        linesWithoutVat:
+            'Fact from sale lines: revenue without VAT, net of returns; services are not counted.',
         title: 'Plan against fact',
         line: 'Line',
         plan: 'Plan',

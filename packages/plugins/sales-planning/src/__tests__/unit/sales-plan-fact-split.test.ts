@@ -172,9 +172,11 @@ describe('territory plan fact by product range', () => {
         expect((await facts(s, 2)).get('3')?.fact).toBe(30_000);
     });
 
-    it('the sales basis has no split: no figure and an explicit reason, no fake', async () => {
-        const rows = await facts(make(ranges('primary'), 'sales'));
-        expect(rows.get('4')).toMatchObject({ fact: null, unavailableReason: 'unsupported split' });
+    it('the sales basis splits over sale lines and marks the figure as revenue without VAT', async () => {
+        const s = make(ranges('primary'), 'sales');
+        const rows = await facts(s);
+        expect(s.query.mock.calls[0][1]).toMatchObject({ basis: 'SALES' });
+        expect(rows.get('4')).toMatchObject({ fact: 70_000, linesWithoutVat: true });
     });
 
     it('no figure when the slices answer is unavailable', async () => {
@@ -273,11 +275,14 @@ describe('split fact with category and customer group filters', () => {
         expect(s.query).not.toHaveBeenCalled();
     });
 
-    it('the sales basis stays unsupported with these filters', async () => {
+    it('the sales basis takes the group filter into every slice', async () => {
         const s = make(ranges('primary'), 'sales', sliceAnswer(), resolved(both), {
             kpi: { ...kpi, filters: [{ setCode: 'groups' }] },
             sets,
         });
-        expect((await facts(s)).get('4')).toMatchObject({ unavailableReason: 'unsupported split' });
+        expect((await facts(s)).get('4')).toMatchObject({ unavailableReason: null });
+        expect(s.query.mock.calls[0][1].slices[0]).toMatchObject({
+            customerGroupIds: ['group-erp'],
+        });
     });
 });

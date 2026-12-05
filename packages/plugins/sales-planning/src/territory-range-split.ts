@@ -25,7 +25,7 @@ export interface RangeWindow {
     validTo: Date;
 }
 
-const dayAfter = (day: string): string => {
+export const dayAfter = (day: string): string => {
     const [y, m, d] = day.split('-').map(Number);
     return new Date(Date.UTC(y, m - 1, d + 1)).toISOString().slice(0, 10);
 };
@@ -114,6 +114,46 @@ export function splitSlices(
         );
     });
     return out;
+}
+
+// The days of one part of a product selection, with its conditions in ERP ids.
+export interface SliceSelection {
+    validFrom: Date;
+    validTo: Date;
+    include: SliceCondition[];
+    exclude: SliceCondition[];
+}
+
+type SliceCondition = NonNullable<TurnoverSlice['includeConditions']>[number];
+
+const later = (a: Date | null | undefined, b: Date): Date => (a && a > b ? a : b);
+const earlier = (a: Date | null | undefined, b: Date): Date => (a && a < b ? a : b);
+
+// Every slice is narrowed to the selection: one slice per selection period that shares days with its window.
+export function withSelection(
+    slices: readonly SplitSlice[],
+    selection: readonly SliceSelection[],
+): SplitSlice[] {
+    return slices.flatMap(({ slice, ...entry }) =>
+        selection.flatMap((part, index) => {
+            const validFrom = later(slice.validFrom, part.validFrom);
+            const validTo = earlier(slice.validTo, part.validTo);
+            if (validFrom >= validTo) return [];
+            return [
+                {
+                    ...entry,
+                    slice: {
+                        ...slice,
+                        sliceId: `${slice.sliceId}.s${index}`,
+                        validFrom,
+                        validTo,
+                        includeConditions: part.include,
+                        excludeConditions: part.exclude,
+                    },
+                },
+            ];
+        }),
+    );
 }
 
 // Primary: the customer's lines minus the lines in its product ranges; product: the lines in the range.

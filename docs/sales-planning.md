@@ -69,8 +69,10 @@ reader (`ReadSalesPlans`) sees the KPI list, the slice set list and their member
   month (`validTo` is the first day a rule no longer applies). The first definition may start in any month; a later change
   starts after the current month, closing the rules that count from then. At most 50 rules per change. A draft is
   previewed as a count (capped at 10,000, then "more than") and a paged product list. A plan freezes the rules that apply on
-  some day of its period (not the products they match); their named ids count against the snapshot limit below. No fact
-  yet: the figure is `null` with `product rules not supported`, or `empty slice set` when the plan froze no including rule.
+  some day of its period (not the products they match); their named ids count against the snapshot limit below. The fact
+  is read through the slices call with the compiled rules (`docs/product-selection.md`): customer lines, and in a
+  territory plan the lines above them as their sums. Manager and department lines of a plan without a territory answer
+  `product rules by manager not supported`; `empty slice set` when some day of the plan selects nothing.
 - **Plan creation** takes `kpiCodes` (1 to 20 active KPIs whose window overlaps the period; a plan covers at most 36 months) and freezes them: the definitions
   and, once per set (however many KPIs share it), the members of the set **for each month** of the period, stored as runs `{from, to, members}` of consecutive
   months with identical members, not as their union (a year with an unchanged set is one run). One plan stores at most 50,000 member ids in all its
@@ -299,8 +301,9 @@ share a slice with other customers, and customers with identical ranges are not 
   in the product condition together with the range products, customer groups beside the customer id; the service expands
   category and group subtrees, as in the plain fact). A category or group filter whose members resolve to nothing gives
   no figure, never an unfiltered one; more than 1000 groups answers `fact request too large`.
-- Basis `sales` (returns netted) is not in the slices call: a split territory plan on that basis answers
-  `unsupported split`, never a number that double counts.
+- Basis `sales` is read through the same slices over sale lines (`docs/analytics.md`): the figure is revenue without VAT,
+  net of returns, services not counted, and the row says so (`linesWithoutVat`). It therefore differs by definition from
+  the unsplit sales fact (document amounts). Range-change suggestions stay on the orders basis.
 - A viewer limited to some customers gets no figure for a customer the analytics scope hides (never zero).
 - Not built: the plans themselves are not split by range (a plan amount stays one per member line); only the fact is.
 

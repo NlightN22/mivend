@@ -95,7 +95,7 @@ export const kpisSdl = `
         additive: Boolean!
         "The analytics measure of the fact (turnover: orders or sales net of returns by the plan basis); null = no fact yet."
         factSource: String
-        "False without a fact source or with a product rule set among the filters (no fact for rules yet)."
+        "False without a fact source."
         factAvailable: Boolean!
         filters: [SalesPlanKpiFilter!]!
         validFrom: DateTime

@@ -97,7 +97,7 @@ integration service: the sum of order amounts, not sales documents; cancelled an
 - **Failure.** The report returns a state (`OK`, `NOT_CONFIGURED`, `TOO_LARGE`, `UNAVAILABLE`), never partial rows.
   A bad request is a user input error. The key never appears in logs or messages.
 
-## Slices by product range (contract v0.13.1)
+## Slices by product range (contract v0.15.0)
 
 `analytics.v1.OrderSliceMetricsService/GetOrderTurnoverBySlices` returns order-line turnover per slice: customers (by id or
 counterparty group) x a product condition (products, manufacturers, manufacturer groups, categories; OR inside a list, AND
@@ -124,12 +124,16 @@ the order client).
   `resolveGroups` translates our own ids to ERP ids with the report's caps (1000 per list); a requested filter that
   resolves to no group is reported as `empty` and must never be sent as an unrestricted condition. Customer groups always
   go beside customer ids (AND).
-- **Property conditions** (`property_filters`, v0.13.0, limits v0.13.1) are in the client; value ids count toward the id
-  limits. No consumer sends them: territory ranges built from property rules reach the service as effective product ids.
-  The client does not yet carry the v0.14.1 additions (include and exclude conditions per slice, `basis`, property
-  and product filters on the other calls). Planned use: `docs/product-selection.md` (#460).
+- **Conditions** (`property_filters` v0.13.0, `include_conditions` / `exclude_conditions` v0.14.1) carry the product
+  rules of KPI product sets (`docs/product-selection.md`); their ids count toward the id limits. Territory ranges still go
+  as product ids. The property and product filters v0.14.1 added to the other calls are not in our copies.
+- **Sales basis** (`basis = SALES`, v0.14.1): realization lines net of returns, revenue without VAT, services and sales
+  corrections not counted; `order_count` unset for negated slices. The service scans at most 2 million lines per call
+  (about a year), runs these calls one at a time (about 7 to 10 s each) under a 25 s deadline and may switch the basis off
+  (`UNIMPLEMENTED`). We send at most 40 slices per call and 4 calls per fact read, cut periods into parts of at most 12
+  months and send them one by one; any failed or too large call gives no figure.
 
-The first consumer is the territory plan fact by product range (`docs/sales-planning.md`); the contract pin in `infrastructure/service-contracts.json` is v0.15.0 (additive over v0.13.1: slice include and exclude conditions, `basis`, property filters on other calls, `CustomerBaseService`; the vendored copies carry none of them yet). No report page uses it yet.
+The consumers are the sales plan facts by product range and by product rules (`docs/sales-planning.md`); the contract pin in `infrastructure/service-contracts.json` is v0.15.0 (`CustomerBaseService` is not consumed). No report page uses it yet.
 
 ## Sales report (#397)
 

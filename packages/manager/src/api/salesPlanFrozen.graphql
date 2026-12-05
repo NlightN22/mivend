@@ -48,6 +48,7 @@ query SalesPlanLineFacts($versionId: ID!, $lineIds: [ID!]!) {
             fact
             gap
             unavailableReason
+            linesWithoutVat
         }
     }
 }

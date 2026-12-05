@@ -14,7 +14,7 @@ const subject = computed<RangeSubject>(() => ({ kind: 'sliceSet', id: props.setI
 <template>
     <MvPanel :title="t('salesKpis.rules.title')">
         <div class="slice-rules">
-            <MvNotice variant="info">{{ t('salesKpis.rules.noFact') }}</MvNotice>
+            <MvNotice variant="info">{{ t('salesKpis.rules.factScope') }}</MvNotice>
             <TerritoryRangeTab :subject="subject" :can-edit="editable" @saved="emit('saved')" />
         </div>
     </MvPanel>

@@ -51,6 +51,8 @@ watch(items, () => {
     void runFacts();
 });
 
+const linesWithoutVat = computed(() => [...facts.value.values()].some(f => f.linesWithoutVat));
+
 const money = (value: unknown): string =>
     value === null || value === undefined ? '—' : formatMinorExact(Number(value));
 const rows = computed(() =>
@@ -75,6 +77,9 @@ type Row = (typeof rows.value)[number];
 
 <template>
     <MvNotice v-if="factFailed" variant="warning">{{ t('salesPlanFrozen.factFailed') }}</MvNotice>
+    <MvNotice v-if="linesWithoutVat" variant="info">{{
+        t('salesPlans.fact.linesWithoutVat')
+    }}</MvNotice>
     <SalesPlanFrozenTable
         :state="list"
         :columns="columns"

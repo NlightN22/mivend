@@ -50,7 +50,8 @@ export default {
         title: 'Product rules',
         activeNow: '{count} rules now',
         count: 'Rules: {count}',
-        noFact: 'A KPI filtered by product rules has no fact yet: the analytics service cannot be asked by rules. The plan is kept; the fact shows as unavailable.',
+        factScope:
+            'A KPI filtered by product rules has a fact on customer lines and in territory plans. In a plan without a territory, manager and department lines have no fact yet.',
     },
     members: {
         title: 'Members',
@@ -122,7 +123,6 @@ export default {
         activate: 'Activate',
         deactivate: 'Deactivate',
         noFactSource: 'No fact yet',
-        noRuleFact: 'No fact for rules',
         always: 'Always',
         chips: { all: 'All', active: 'Active', inactive: 'Inactive' },
         status: { active: 'Active', inactive: 'Inactive' },

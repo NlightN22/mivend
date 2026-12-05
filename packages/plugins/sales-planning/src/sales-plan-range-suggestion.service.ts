@@ -98,11 +98,15 @@ export class SalesPlanRangeSuggestionService {
         const read2 = async (mode: SplitMode): Promise<FactTable | null> => {
             const table = await this.source.fetchSplit(
                 ctx,
-                mode,
-                bounds,
-                verdict.plan,
-                ids,
-                windows,
+                {
+                    basis: 'orders',
+                    mode,
+                    period: bounds,
+                    filters: verdict.plan,
+                    customers: ids,
+                    windows,
+                    selection: null,
+                },
                 read,
             );
             return table && table.complete ? sumTables([table]) : null;

@@ -128,11 +128,9 @@ const rows = computed<Row[]>(() =>
         id: kpi.code,
         code: kpi.code,
         name: kpi.name,
-        factSource: !kpi.factSource
-            ? t('salesKpis.kpis.noFactSource')
-            : kpi.factAvailable
-              ? t(`salesKpis.kpis.factSource.${kpi.factSource}`)
-              : t('salesKpis.kpis.noRuleFact'),
+        factSource: kpi.factSource
+            ? t(`salesKpis.kpis.factSource.${kpi.factSource}`)
+            : t('salesKpis.kpis.noFactSource'),
         filters: kpi.filters.length
             ? kpi.filters
                   .map(f => `${t(`salesKpis.dimension.${f.dimension}`)}: ${f.setName}`)

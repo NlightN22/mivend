@@ -86,6 +86,8 @@ export interface SalesPlanFactRow {
     gap: number | null;
     // Why the fact is null, as the server words it; shown through utils/salesPlanFactReason.
     unavailableReason: string | null;
+    // The figure is revenue of sale lines without VAT, services not counted.
+    linesWithoutVat: boolean;
     // ISO date a product range took customers from the territory and no revision covers yet.
     rangeChangedOn: string | null;
     computedAt: string;

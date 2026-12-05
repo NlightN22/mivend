@@ -1,6 +1,6 @@
 import { UserInputError } from '@vendure/core';
 
-import type { FrozenKpi, FrozenSet, SliceDimension } from './types';
+import type { FrozenKpi, FrozenRule, FrozenSet, SliceDimension } from './types';
 
 // Fact sources the analytics calls can serve; the KPI list itself is data.
 export const SUPPORTED_FACT_SOURCES = ['turnover'] as const;
@@ -198,17 +198,15 @@ export interface FactFilterPlan {
     groupFilters: Array<{ kind: 'PRODUCT_CATEGORY' | 'CUSTOMER_GROUP'; ids: string[] }>;
     // Product filters switch the order call to line mode: the amount is the sum of the matching lines.
     lineMode: boolean;
+    // The frozen rules of a product set; only the slices call can take them.
+    productRules: FrozenRule[] | null;
 }
 
 export type FactFilterVerdict =
     | { ok: true; plan: FactFilterPlan }
     | {
           ok: false;
-          reason:
-              | 'unsupported filter'
-              | 'empty slice set'
-              | 'no fact source'
-              | 'product rules not supported';
+          reason: 'unsupported filter' | 'empty slice set' | 'no fact source';
       };
 
 const ORDER_DIMENSIONS: readonly SliceDimension[] = [
@@ -219,28 +217,42 @@ const ORDER_DIMENSIONS: readonly SliceDimension[] = [
 ];
 const SALES_DIMENSIONS: readonly SliceDimension[] = ['customerGroup'];
 
+export function productRulesOf(
+    kpi: FrozenKpi,
+    sets: Readonly<Record<string, FrozenSet>>,
+): FrozenRule[] | null {
+    const set = kpi.filters.map(f => sets[f.setCode]).find(s => s?.dimension === 'product');
+    return set ? (set.rules ?? []) : null;
+}
+
 // A dimension or a basis the analytics service cannot filter by gives no figure at all, never zero.
 export function planFactFilters(
     kpi: FrozenKpi,
     sets: Readonly<Record<string, FrozenSet>>,
     basis: 'orders' | 'sales',
     segment: FactSegment,
+    // True when the figure is read over lines by slices, which take product filters on both bases.
+    overLines = false,
 ): FactFilterVerdict {
     if (kpi.factSource === null) return { ok: false, reason: 'no fact source' };
-    const supported = basis === 'orders' ? ORDER_DIMENSIONS : SALES_DIMENSIONS;
+    const bySlices = overLines || productRulesOf(kpi, sets) !== null;
+    const supported = basis === 'orders' || bySlices ? ORDER_DIMENSIONS : SALES_DIMENSIONS;
     const plan: FactFilterPlan = {
         manufacturerIds: [],
         organizationIds: [],
         groupFilters: [],
         lineMode: false,
+        productRules: null,
     };
     for (const filter of kpi.filters) {
         const set = sets[filter.setCode];
         const dimension = set?.dimension;
-        // No call takes product rules yet: no figure, never the unfiltered one.
         if (dimension === 'product') {
-            const empty = !set.rules?.some(rule => !rule.exclude);
-            return { ok: false, reason: empty ? 'empty slice set' : 'product rules not supported' };
+            if (!set.rules?.some(rule => !rule.exclude))
+                return { ok: false, reason: 'empty slice set' };
+            plan.productRules = set.rules;
+            plan.lineMode = true;
+            continue;
         }
         if (!dimension || !supported.includes(dimension)) {
             return { ok: false, reason: 'unsupported filter' };
