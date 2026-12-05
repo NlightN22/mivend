@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CheckDefinition, CheckPolicy } from '../../api/checkPolicies';
-import { consequencesByFinding } from '../../utils/findingConsequence';
+import { consequencesByFinding, describeConsequence } from '../../utils/findingConsequence';
 import type { OrderCheckFinding } from '../../utils/orderCheckMessages';
 
 const def = (over: Partial<CheckDefinition>): CheckDefinition => ({
@@ -82,6 +82,19 @@ describe('finding consequence join', () => {
     it('matches a finding without a stage to the check', () => {
         const result = consequencesByFinding([finding({ stage: null })], [def({})], [policy({})]);
         expect(result.get('f1')?.consequence).toBe('hold');
+    });
+});
+
+describe('consequence badges', () => {
+    it.each([
+        ['info', 'info'],
+        ['warn', 'warning'],
+        ['require-approval', 'orange'],
+        ['hold', 'danger'],
+        ['block', 'danger'],
+        ['other', 'neutral'],
+    ])('%s is a %s badge', (consequence, variant) => {
+        expect(describeConsequence(consequence).variant).toBe(variant);
     });
 });
 

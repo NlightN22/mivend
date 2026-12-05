@@ -8,6 +8,7 @@ export type StatusBadgeVariant =
     | 'neutral'
     | 'success'
     | 'warning'
+    | 'orange'
     | 'danger'
     | 'info'
     | CategoricalVariant;
@@ -66,6 +67,10 @@ withDefaults(defineProps<{ variant?: StatusBadgeVariant; clamp?: boolean }>(), {
 .mv-status-badge--warning {
     background: var(--app-warn-bg);
     color: var(--app-warn-fg);
+}
+.mv-status-badge--orange {
+    background: var(--app-orange-bg);
+    color: var(--app-orange-fg);
 }
 .mv-status-badge--danger {
     background: var(--app-danger-bg);

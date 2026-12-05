@@ -16,8 +16,9 @@ export interface OrderDocRow extends DocRow {
 }
 
 export function toDocFlag(problem: CellProblem, caps: OrderFlagCaps): DocFlag {
-    const blocked = problem.findings.some(
-        f => caps.consequences.get(f.id)?.consequence === 'block',
+    // Neither a block nor a hold can be waived by a confirmation (#437).
+    const blocked = problem.findings.some(f =>
+        ['block', 'hold'].includes(caps.consequences.get(f.id)?.consequence ?? ''),
     );
     const actions: DocFlagAction[] = [];
     if (caps.canConfirm && !blocked)

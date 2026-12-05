@@ -39,6 +39,8 @@ describe('toDocFlag', () => {
             }).actions!.map(a => a.key);
         expect(actions('warn', true, true)).toEqual(['confirm', 'reject']);
         expect(actions('block', true, true)).toEqual(['reject']);
+        expect(actions('hold', true, true)).toEqual(['reject']);
+        expect(actions('require-approval', true, true)).toEqual(['confirm', 'reject']);
         expect(actions('warn', false, false)).toEqual([]);
     });
 });

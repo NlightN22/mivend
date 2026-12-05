@@ -7,6 +7,7 @@ const VARIANTS: StatusBadgeVariant[] = [
     'neutral',
     'success',
     'warning',
+    'orange',
     'danger',
     'info',
     ...CATEGORICAL_VARIANTS,

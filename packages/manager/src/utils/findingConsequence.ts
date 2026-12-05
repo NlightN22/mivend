@@ -1,4 +1,5 @@
 import { tr } from './lazyLabels';
+import { toneOfConsequence } from './problemTone';
 import type { OrderCheckFinding } from './orderCheckMessages';
 import { buildPolicyRows, type PolicyRow } from './checkPolicyRows';
 import type { CheckDefinition, CheckPolicy } from '../api/checkPolicies';
@@ -11,21 +12,27 @@ export interface FindingConsequence {
     holdsConfirmation: boolean;
 }
 
-const LABELS: Record<string, { key: string; variant: StatusBadgeVariant }> = {
-    info: { key: 'info', variant: 'info' },
-    warn: { key: 'warn', variant: 'warning' },
-    hold: { key: 'hold', variant: 'danger' },
-    block: { key: 'block', variant: 'danger' },
-    'require-approval': { key: 'requireApproval', variant: 'danger' },
+const LABEL_KEYS: Record<string, string> = {
+    info: 'info',
+    warn: 'warn',
+    hold: 'hold',
+    block: 'block',
+    'require-approval': 'requireApproval',
 };
+
+// The badge follows the same consequence mapping as the line mark; `info` keeps its neutral blue badge.
+function badgeVariantOf(consequence: string): StatusBadgeVariant {
+    if (!(consequence in LABEL_KEYS)) return 'neutral';
+    return consequence === 'info' ? 'info' : toneOfConsequence(consequence);
+}
 const STOPPING = new Set(['hold', 'block', 'require-approval']);
 
 export function describeConsequence(consequence: string): FindingConsequence {
-    const entry = LABELS[consequence];
+    const key = LABEL_KEYS[consequence];
     return {
         consequence,
-        label: entry ? tr(`orderLines.consequence.${entry.key}`) : consequence,
-        variant: entry?.variant ?? 'neutral',
+        label: key ? tr(`orderLines.consequence.${key}`) : consequence,
+        variant: badgeVariantOf(consequence),
         holdsConfirmation: STOPPING.has(consequence),
     };
 }
