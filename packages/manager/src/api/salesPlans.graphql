@@ -156,7 +156,7 @@ mutation RefreshSalesPlanComposition($versionId: ID!, $confirmDrop: String) {
     }
 }
 
-mutation SubmitSalesPlanVersion($versionId: ID!, $acknowledgedRangeChanges: [ID!]) {
+mutation SubmitSalesPlanVersion($versionId: ID!, $acknowledgedRangeChanges: [String!]) {
     submitSalesPlanVersion(
         versionId: $versionId
         acknowledgedRangeChanges: $acknowledgedRangeChanges

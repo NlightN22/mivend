@@ -6787,12 +6787,12 @@ export type MutationStartTwoFactorSignInArgs = {
 };
 
 export type MutationSubmitSalesPlanPartArgs = {
-    acknowledgedRangeChanges?: InputMaybe<Array<Scalars['ID']['input']>>;
+    acknowledgedRangeChanges?: InputMaybe<Array<Scalars['String']['input']>>;
     anchorLineId: Scalars['ID']['input'];
 };
 
 export type MutationSubmitSalesPlanVersionArgs = {
-    acknowledgedRangeChanges?: InputMaybe<Array<Scalars['ID']['input']>>;
+    acknowledgedRangeChanges?: InputMaybe<Array<Scalars['String']['input']>>;
     versionId: Scalars['ID']['input'];
 };
 
@@ -18994,7 +18994,9 @@ export type RefreshSalesPlanCompositionMutation = {
 
 export type SubmitSalesPlanVersionMutationVariables = Exact<{
     versionId: Scalars['ID']['input'];
-    acknowledgedRangeChanges?: InputMaybe<Array<Scalars['ID']['input']> | Scalars['ID']['input']>;
+    acknowledgedRangeChanges?: InputMaybe<
+        Array<Scalars['String']['input']> | Scalars['String']['input']
+    >;
 }>;
 
 export type SubmitSalesPlanVersionMutation = {
@@ -26384,7 +26386,7 @@ export const RefreshSalesPlanCompositionDocument = new TypedDocumentString(`
     RefreshSalesPlanCompositionMutationVariables
 >;
 export const SubmitSalesPlanVersionDocument = new TypedDocumentString(`
-    mutation SubmitSalesPlanVersion($versionId: ID!, $acknowledgedRangeChanges: [ID!]) {
+    mutation SubmitSalesPlanVersion($versionId: ID!, $acknowledgedRangeChanges: [String!]) {
   submitSalesPlanVersion(
     versionId: $versionId
     acknowledgedRangeChanges: $acknowledgedRangeChanges

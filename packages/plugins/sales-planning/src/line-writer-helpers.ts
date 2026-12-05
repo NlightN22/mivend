@@ -81,12 +81,13 @@ export const draftOf = (line: SalesPlanLine): LineDraft => ({
     amount: line.amount,
 });
 
+// An `ID` of a GraphQL input arrives decoded as a number, so the key is normalized here.
 export function visibleLine(
     byId: ReadonlyMap<string, SalesPlanLine>,
     access: LineAccess,
     lineId: string,
 ): SalesPlanLine {
-    const line = byId.get(lineId);
+    const line = byId.get(String(lineId));
     if (!line || !access.visible.has(line.id as number)) {
         throw new EntityNotFoundError('SalesPlanLine', lineId);
     }
