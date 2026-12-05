@@ -191,6 +191,7 @@ const part = computed(() => {
                 :version-id="state.version.value.id"
                 :metric="activeMetric"
                 :lines="topLines"
+                :expandable="!composition"
             />
 
             <SalesPlanDiffPanel

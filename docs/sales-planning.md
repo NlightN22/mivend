@@ -72,8 +72,8 @@ reader (`ReadSalesPlans`) sees the KPI list, the slice set list and their member
   some day of its period (not the products they match); their named ids count against the snapshot limit below. The fact
   is read through the slices call with the compiled rules (`docs/product-selection.md`): customer lines, and in a
   territory plan the lines above them as their sums. Manager and department lines of a plan without a territory answer
-  `product rules by manager not supported` (their customer lines have the fact in the API; the portal's fact panel lists
-  only top lines, so such a plan shows none there yet); `empty slice set` when some day of the plan selects nothing.
+  `product rules by manager not supported` (their customer lines have the fact: in such a plan the fact panel opens
+  its lines down to the customers); `empty slice set` when some day of the plan selects nothing.
 - **Plan creation** takes `kpiCodes` (1 to 20 active KPIs whose window overlaps the period; a plan covers at most 36 months) and freezes them: the definitions
   and, once per set (however many KPIs share it), the members of the set **for each month** of the period, stored as runs `{from, to, members}` of consecutive
   months with identical members, not as their union (a year with an unchanged set is one run). One plan stores at most 50,000 member ids in all its
@@ -279,7 +279,8 @@ with the largest total) are converted to minor units. Which metrics have a fact 
 names the analytics measure (`turnover`), null means none (gross profit). The period is counted in whole days of the
 business time zone. A figure is `null`, never zero, when the service does not answer, when the caller lacks
 `ReadAnalytics`, and when the answer is limited to the caller's analytics scope and does not contain the key. Only the
-caller's visible lines get a row. `gap` is fact minus plan.
+caller's visible lines get a row. `gap` is fact minus plan. In a plan without a territory the portal's fact panel opens a line
+down to its customers, a page of lines at a time (`salesPlanLineFacts`); a territory plan has the customers tab.
 
 **Fact by product range (territory plans, orders basis).** A territory plan counts a customer line over order lines split by
 the product ranges of product territories (`docs/territories-product.md`, "Plans and facts"), through the analytics slices

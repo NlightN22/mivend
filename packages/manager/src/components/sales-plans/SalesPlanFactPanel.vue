@@ -10,23 +10,28 @@ import {
     useHorizontalScrollFade,
 } from '@mivend/ui-kit';
 import { formatDate, formatDateTime } from '../../i18n/format';
-import { useCurrency } from '../../composables/useCurrency';
+import SalesPlanFactRows from './SalesPlanFactRows.vue';
+import { useSalesPlanFactDrill } from '../../composables/useSalesPlanFactDrill';
 import { useSalesPlanFact } from '../../composables/useSalesPlanFact';
 import type { SalesPlanLine } from '../../api/salesPlans';
 import type { VersionKpi } from '../../api/salesPlanKpis';
-import { factReasonKey } from '../../utils/salesPlanFactReason';
 import { metricLabel } from '../../utils/salesPlanMetric';
 
 const props = defineProps<{
     versionId: string;
     metric: VersionKpi;
-    // The lines shown at the top of the tree; the fact table lists only these.
+    // The lines shown at the top of the tree; the fact table starts with these.
     lines: SalesPlanLine[];
+    // Lines open down to the customers; a territory plan has the customers tab instead.
+    expandable: boolean;
 }>();
 
 const { t } = useI18n();
-const { formatMinorExact } = useCurrency();
 const fact = useSalesPlanFact(() => props.versionId);
+const drill = useSalesPlanFactDrill(
+    () => props.versionId,
+    () => props.metric.code,
+);
 const scrollEl = ref<HTMLElement | null>(null);
 const fade = useHorizontalScrollFade(() => scrollEl.value);
 
@@ -35,19 +40,18 @@ const rows = computed(() =>
         .filter(r => r.metric === props.metric.code)
         .flatMap(r => {
             const line = props.lines.find(l => l.id === r.lineId);
-            return line ? [{ ...r, name: line.subjectName ?? line.subjectId }] : [];
+            return line ? [{ ...r, line }] : [];
         }),
 );
 const rangeChangedOn = computed(
     () => rows.value.find(r => r.rangeChangedOn)?.rangeChangedOn ?? null,
 );
-const linesWithoutVat = computed(() => rows.value.some(r => r.linesWithoutVat));
+const linesWithoutVat = computed(
+    () =>
+        rows.value.some(r => r.linesWithoutVat) ||
+        [...drill.nodes.values()].some(n => n.children.some(c => c.fact?.linesWithoutVat)),
+);
 const computedAt = computed(() => rows.value[0]?.computedAt ?? null);
-const money = (value: number | null): string =>
-    value === null ? t('salesPlans.fact.unavailable') : formatMinorExact(Number(value));
-// A missing fact says why in words, never a bare zero or dash.
-const factText = (row: { fact: number | null; unavailableReason: string | null }): string =>
-    row.fact === null ? t(factReasonKey(row.unavailableReason)) : money(row.fact);
 </script>
 
 <template>
@@ -90,14 +94,13 @@ const factText = (row: { fact: number | null; unavailableReason: string | null }
                             </tr>
                         </thead>
                         <tbody>
-                            <tr v-for="row in rows" :key="row.lineId">
-                                <td>{{ row.name }}</td>
-                                <td class="sales-plan-fact__num">{{ money(row.plan) }}</td>
-                                <td class="sales-plan-fact__num sales-plan-fact__fact">
-                                    {{ factText(row) }}
-                                </td>
-                                <td class="sales-plan-fact__num">{{ money(row.gap) }}</td>
-                            </tr>
+                            <SalesPlanFactRows
+                                v-for="row in rows"
+                                :key="row.lineId"
+                                :line="row.line"
+                                :figures="row"
+                                :drill="expandable ? drill : null"
+                            />
                         </tbody>
                     </table>
                 </div>
@@ -136,10 +139,6 @@ const factText = (row: { fact: number | null; unavailableReason: string | null }
     font-weight: 600;
     border-bottom: 1px solid var(--app-nav-border);
 }
-.sales-plan-fact td {
-    padding: 8px 10px;
-    border-bottom: 1px solid var(--app-nav-border);
-}
 .sales-plan-fact__num {
     text-align: right !important;
     white-space: nowrap;
@@ -148,11 +147,5 @@ const factText = (row: { fact: number | null; unavailableReason: string | null }
     margin: 10px 0 0;
     color: var(--app-text-grey);
     font-size: 12px;
-}
-.sales-plan-fact__fact {
-    white-space: normal !important;
-    min-width: 220px;
-    max-width: 320px;
-    color: var(--app-text-grey);
 }
 </style>

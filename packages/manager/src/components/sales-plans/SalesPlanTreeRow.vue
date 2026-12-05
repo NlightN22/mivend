@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { IconChevronDown, IconChevronRight } from '@tabler/icons-vue';
 import { MvButton, MvInput, MvStatusBadge } from '@mivend/ui-kit';
+import SalesPlanRowToggle from './SalesPlanRowToggle.vue';
 import { useCurrency } from '../../composables/useCurrency';
 import {
     minorToInputText,
@@ -66,17 +66,11 @@ function commit(field: Field): void {
     <tr :class="{ 'sales-plan-row--parent': canExpand }">
         <td class="sales-plan-row__subject" :style="{ '--depth': node.depth }">
             <div class="sales-plan-row__name">
-                <button
+                <SalesPlanRowToggle
                     v-if="canExpand"
-                    type="button"
-                    class="sales-plan-row__toggle"
-                    :aria-expanded="node.expanded"
-                    :aria-label="t('salesPlans.lines.toggle')"
-                    @click="emit('toggle')"
-                >
-                    <IconChevronDown v-if="node.expanded" :size="16" />
-                    <IconChevronRight v-else :size="16" />
-                </button>
+                    :expanded="node.expanded"
+                    @toggle="emit('toggle')"
+                />
                 <span v-else class="sales-plan-row__spacer" />
                 <MvStatusBadge :variant="SALES_PLAN_KIND_VARIANT[node.line.kind]">{{
                     t(`salesPlans.lines.kind.${node.line.kind}`)
@@ -179,21 +173,10 @@ td {
     font-weight: 700;
     color: var(--app-text-deep);
 }
-.sales-plan-row__toggle,
 .sales-plan-row__spacer {
     flex: none;
     width: 24px;
     height: 24px;
-}
-.sales-plan-row__toggle {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    border: 1px solid var(--app-nav-border-strong);
-    border-radius: 6px;
-    background: var(--app-surface);
-    color: var(--app-text-body2);
-    cursor: pointer;
 }
 @media (max-width: 800px) {
     .sales-plan-row__subject {
