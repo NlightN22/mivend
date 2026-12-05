@@ -17,6 +17,13 @@ import {
     type FactSegment,
 } from './kpi-rules';
 import { mapLimit } from './map-limit';
+import {
+    coversAll,
+    onlyCustomers,
+    windowReads,
+    withMembership,
+    type Segment,
+} from './membership-days';
 import { levelOf } from './line-scope';
 import { sumTables, type FactTable } from './sales-plan-fact-calc';
 import { SalesPlanLinesService } from './sales-plan-lines.service';
@@ -87,7 +94,9 @@ export class SalesPlanFactService {
                 : [];
             return total + segments.length * levels;
         }, 0);
-        const read: SplitRead = {
+        const read: FactRead = {
+            calls,
+            salesWindowCalls: 0,
             budget: newSliceCallBudget(
                 version.basis === 'sales' ? MAX_SALES_CALLS_PER_READ : undefined,
             ),
@@ -154,7 +163,7 @@ export class SalesPlanFactService {
         plan: SalesPlan,
         timeZone: string,
         mayReadFact: boolean,
-        read: SplitRead,
+        read: FactRead,
     ): Promise<Outcomes> {
         const kpi = version.snapshot?.kpis[code];
         if (!kpi) return noFact('no fact source');
@@ -203,32 +212,60 @@ export class SalesPlanFactService {
                 conditionWindows,
             });
         }
+        // A primary plan counts a customer only on the days it was a member of the territory.
+        const member = ranges?.membership;
+        const reads = plans.flatMap(({ segment, filters }) =>
+            windowReads(member, customerIds, segment).map(window => ({ window, filters })),
+        );
+        const extra = overLines ? 0 : Math.max(0, reads.length - plans.length);
+        read.calls += extra;
+        if (version.basis === 'sales') read.salesWindowCalls += extra;
+        if (read.calls > MAX_FACT_CALLS || read.salesWindowCalls > MAX_SALES_CALLS_PER_READ) {
+            return noFact('fact request too large');
+        }
         const currencies = new Set<string>();
         const table = async (by: 'manager' | 'customer'): Promise<FactTable | null> => {
-            const tables = await mapLimit(
-                plans.map(({ segment, filters, selection, conditionWindows }) => () => {
-                    const period = periodBounds(segment.from, segment.to, timeZone);
-                    if (by === 'customer' && overLines) {
-                        return this.source.fetchSplit(
-                            ctx,
-                            {
-                                basis: version.basis,
-                                mode: ranges?.mode ?? 'primary',
-                                period,
-                                filters,
-                                customers: customerIds,
-                                windows: windowsByCustomer(ranges?.rows ?? [], segment, timeZone),
-                                conditionWindows,
-                                selection,
-                            },
-                            read,
-                        );
-                    }
-                    return this.source.fetch(ctx, version.basis, by, period, filters);
-                }),
-                // Sales calls queue in the service against their own deadline, so they go one by one.
-                overLines && sales ? 1 : FACT_CONCURRENCY,
-            );
+            const plain = async (
+                window: Segment,
+                filters: FactFilterPlan,
+            ): Promise<FactTable | null> =>
+                this.source.fetch(
+                    ctx,
+                    version.basis,
+                    by,
+                    periodBounds(window.from, window.to, timeZone),
+                    filters,
+                );
+            const jobs =
+                by === 'customer' && !overLines
+                    ? reads.map(({ window, filters }) => async () => {
+                          const found = await plain(window, filters);
+                          return found && onlyCustomers(found, window.customers);
+                      })
+                    : plans.map(({ segment, filters, selection, conditionWindows }) => () => {
+                          if (by !== 'customer' || !overLines) return plain(segment, filters);
+                          return this.source.fetchSplit(
+                              ctx,
+                              {
+                                  basis: version.basis,
+                                  mode: ranges?.mode ?? 'primary',
+                                  period: periodBounds(segment.from, segment.to, timeZone),
+                                  filters,
+                                  customers: customerIds,
+                                  windows: windowsByCustomer(ranges?.rows ?? [], segment, timeZone),
+                                  conditionWindows,
+                                  selection,
+                                  clip:
+                                      member && !coversAll(member, customerIds, segment)
+                                          ? slices =>
+                                                withMembership(slices, member, segment, timeZone)
+                                          : null,
+                              },
+                              read,
+                          );
+                      });
+            // Sales calls queue in the service against their own deadline, so they go one by one.
+            const tables = await mapLimit(jobs, overLines && sales ? 1 : FACT_CONCURRENCY);
             for (const entry of tables) if (entry?.currency) currencies.add(entry.currency);
             return tables.every((t): t is FactTable => t !== null) ? sumTables(tables) : null;
         };
@@ -251,6 +288,9 @@ export class SalesPlanFactService {
 }
 
 const FACT_CONCURRENCY = 4;
+
+// What one fact read spends: the slice budget, the plain calls and the plain sales calls added by member windows.
+type FactRead = SplitRead & { calls: number; salesWindowCalls: number };
 
 interface SegmentRead {
     segment: FactSegment;

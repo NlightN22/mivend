@@ -117,7 +117,7 @@ plans without a territory, which have no overlap rule. Primary and product terri
 creation, the creator by default) is the plan owner and author and the head line of the tree. The tree of a territory plan is the documented one: department,
 then the head, then the manager (the assignee), then customers (the members); every other rule of the tree is unchanged. The fact is counted by the territory
 members: a customer line reads its own figure, the manager line is the sum of its customer lines, the head line the sum of its managers, the department the sum
-of its heads; the assignee's turnover outside the members is shown separately (`SalesPlanFactRow.outsideFact`). The fact is split by product range, see "Fact and plan against fact".
+of its heads; the assignee's turnover outside the members is shown separately (`SalesPlanFactRow.outsideFact`). The fact is split by membership days and product range, see "Fact and plan against fact".
 
 - **Lines are created with the plan**, per frozen KPI, all at zero: the department line, the head line (the ERP user id of the territory head), the manager line of the assignee on the **period start**
   (`subjectId` = the assignee's ERP user id), and one customer line per member on that date (counterparty ERP ids).
@@ -128,7 +128,7 @@ of its heads; the assignee's turnover outside the members is shown separately (`
 - **No assignee** on the date, or an assignee without an ERP user id: no manager line and no customer lines are created (the head line stays); the plan carries the warning
   `NO_ASSIGNEE` or `ASSIGNEE_WITHOUT_ERP_ID` (`SalesPlan.warnings`, translated by the client).
 - **Nothing follows the territory by itself.** A member or assignee change in mid-period does not touch an existing plan. A **revision** re-takes the composition on
-  the later of the period start and today: the head line moves to the new head and the manager line to the new assignee, each keeping its amount, members that stay keep their amounts, new members start at zero, members that left
+  the later of the period start and today (members: everyone who was one on some day from the period start to it): the head line moves to the new head and the manager line to the new assignee, each keeping its amount, members that stay keep their amounts, new members start at zero, members that left before the period started
   are removed with their lines; lines the owner added elsewhere stay. A revision taken while nobody is assigned (or the assignee has no ERP user id), or while the head has no ERP user id,
   drops the manager and customer lines (all of them when the head has no ERP id) with their amounts from the new version; the previous version keeps them.
 - **Frozen composition (decision of 2026-12-04).** A version freezes its customers (`snapshot.members`) and their product ranges: `sales_plan_version_range`
@@ -158,9 +158,8 @@ Territories (the unit a plan is set on, with dated members and an assignee): `do
 
 Territory changes count from the day they are made, running periods included (`docs/territories.md`, "Effective dates").
 An approved version keeps its frozen composition and amounts. An approved transfer whose day falls inside or before a plan
-period raises `plan.review` until a revision verifies the composition after the decision. A primary territory fact is not
-cut by membership days: until revised, the former plan keeps counting a moved customer for the whole period, and a revision
-of the new holder counts the customer for the whole period as well (open point).
+period raises `plan.review` until a revision verifies the composition after the decision. The fact follows the move day
+by day ("Fact by membership days").
 
 ### Composition tabs
 
@@ -324,6 +323,27 @@ business time zone. A figure is `null`, never zero, when the service does not an
 `ReadAnalytics`, and when the answer is limited to the caller's analytics scope and does not contain the key. Only the
 caller's visible lines get a row. `gap` is fact minus plan. In a plan without a territory the portal's fact panel opens a line
 down to its customers, a page of lines at a time (`salesPlanLineFacts`); a territory plan has the customers tab.
+
+**Fact by membership days (primary territory plans; owner, 2026-12-05).** A customer line counts only the days of the
+plan period on which the customer really was a member of the territory: until the move day the sales stay with the former
+holder, from it they go to the new one. The days come from the membership history at the time of the read; the frozen
+composition, the lines and the amounts do not change. It holds for every version, approved ones included.
+
+- A customer without a line in the plan of the new holder is outside that plan until a revision. A customer with a line
+  and no member day in the period reads zero (a first assignment made mid-period counts from that day, not from the period
+  start; a customer line kept outside the members counts only its member days).
+- A revision, a refresh and the creation take as members everyone who was a member on some day from the period start to
+  the composition day, so the former holder keeps the line of a moved customer and the new holder gets one.
+- When every customer of the read was a member for the whole of a month segment, the read is the same as before. Otherwise,
+  on the plain path, customers with the same member days share one read of those days (both bases, same measure as the
+  whole period); days nobody was a member are not asked. Over lines (product ranges or product rules), the all-lines slice
+  and the subtracted range slices of a customer are cut to the same days, so nothing is subtracted outside them.
+- The added reads count toward the 200 plain calls of one fact read, and on the sales basis at most 25 added reads; past
+  either, the figure is `fact request too large`, never a part. Slice calls keep their own budget.
+- `outsideFact` stays the assignee's whole turnover of the period minus the member-day figures.
+- Product territory plans are not cut by membership: they count their frozen dated ranges, which a revision retakes from
+  history. An approved product plan therefore keeps its ranges after a product move, as primary plans keep subtracting
+  the ranges they froze.
 
 **Fact by product range (territory plans).** A territory plan counts a customer line over order (or sale) lines split by
 the product ranges of product territories (`docs/territories-product.md`, "Plans and facts"), through the analytics slices

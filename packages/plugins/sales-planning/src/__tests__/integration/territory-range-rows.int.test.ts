@@ -7,6 +7,7 @@ import {
     SalesChannel,
     Territory,
     TerritoryCounterpartyProduct,
+    TerritoryMember,
     TerritoryProductRange,
     TerritoryProductRule,
 } from '@mivend/plugin-territories';
@@ -32,6 +33,7 @@ const ENTITIES = [
     TerritoryProductRange,
     TerritoryCounterpartyProduct,
     TerritoryProductRule,
+    TerritoryMember,
     SalesPlanVersionRange,
     SalesPlanVersionRule,
     Counterparty,
@@ -137,7 +139,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
     await dataSource.query(
-        'TRUNCATE "sales_plan_version_range", "sales_plan_version_rule", "territory_counterparty_product", "territory", "sales_channel", "counterparty", "product" RESTART IDENTITY CASCADE',
+        'TRUNCATE "sales_plan_version_range", "sales_plan_version_rule", "territory_counterparty_product", "territory_member", "territory", "sales_channel", "counterparty", "product" RESTART IDENTITY CASCADE',
     );
     await dataSource.query(
         `INSERT INTO "sales_channel" ("uuid", "name", "active") VALUES (gen_random_uuid(), 'b2b', true), (gen_random_uuid(), 'retail', true)`,
@@ -164,6 +166,11 @@ describe('TerritoryRangeRowsService', () => {
         const otherChannel = await territory('product', 2);
         await slice(c1, 1, productA, product1, '2026-01-01', null);
         await slice(c1, 2, productB, otherChannel, '2026-01-01', null);
+        await dataSource.query(
+            `INSERT INTO "territory_member" ("uuid", "territoryId", "counterpartyId", "channelId", "kind", "validFrom", "validTo")
+             VALUES (gen_random_uuid(), $1, $2, 1, 'primary', '2026-01-01', '2026-12-15')`,
+            [primary, c1],
+        );
         const found = await frozen(primary, ['c1']);
         expect(found).toEqual({
             mode: 'primary',
@@ -176,6 +183,7 @@ describe('TerritoryRangeRowsService', () => {
                     validTo: null,
                 },
             ],
+            membership: new Map([['c1', [{ from: '2026-01-01', to: '2026-12-15' }]]]),
         });
     });
 
@@ -186,7 +194,7 @@ describe('TerritoryRangeRowsService', () => {
         await slice(c1, 1, productA, mine, '2026-01-01', null);
         await slice(c1, 1, productB, theirs, '2026-01-01', null);
         const found = await frozen(mine, ['c1']);
-        expect(found?.mode).toBe('product');
+        expect([found?.mode, found?.membership]).toEqual(['product', null]);
         expect(found?.rows.map(r => r.productErpId)).toEqual(['product-a']);
     });
 

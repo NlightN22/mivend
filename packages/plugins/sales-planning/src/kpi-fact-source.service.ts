@@ -33,6 +33,8 @@ export interface LineRead {
     conditionWindows?: ReadonlyMap<string, RangeWindow[]> | null;
     // The product rules of the KPI, compiled; null when it has no product set.
     selection: SliceSelection[] | null;
+    // Cuts the slices to the days each customer was a member; absent counts the whole period.
+    clip?: ((slices: SplitSlice[]) => SplitSlice[]) | null;
 }
 
 // One analytics call per KPI and level: the frozen slice filters go to the call, the amounts are read back in minor units.
@@ -94,7 +96,17 @@ export class KpiFactSourceService {
     // Customer figures over lines by slices; null when the analytics service answers anything but a result.
     async fetchSplit(
         ctx: RequestContext,
-        { basis, mode, period, filters, customers, windows, conditionWindows, selection }: LineRead,
+        {
+            basis,
+            mode,
+            period,
+            filters,
+            customers,
+            windows,
+            conditionWindows,
+            selection,
+            clip,
+        }: LineRead,
         read: SplitRead,
     ): Promise<FactTable | null> {
         const groups = await this.slices.resolveGroups(ctx, filters.groupFilters);
@@ -110,7 +122,8 @@ export class KpiFactSourceService {
                 productCategoryIds: groups.productCategoryIds,
                 customerGroupIds: groups.customerGroupIds,
             });
-            return selection ? withSelection(ranged, selection) : ranged;
+            const member = clip ? clip(ranged) : ranged;
+            return selection ? withSelection(member, selection) : member;
         };
         const sliceBasis: SliceBasis = basis === 'sales' ? 'SALES' : 'ORDERS';
         const split = this.cheaper(

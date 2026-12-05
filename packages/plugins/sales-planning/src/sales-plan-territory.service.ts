@@ -48,10 +48,11 @@ export class SalesPlanTerritoryService {
         day: string,
         metrics: readonly string[],
         sets: Record<string, FrozenSet>,
+        periodStart = day,
     ): Promise<ComposedTerritory> {
         let found;
         try {
-            found = await this.territories.on(ctx, territoryId, day);
+            found = await this.territories.on(ctx, territoryId, day, periodStart);
         } catch (error) {
             if (error instanceof QueryTooLargeError) throw tooLarge();
             throw error;
@@ -104,6 +105,7 @@ export class SalesPlanTerritoryService {
             day,
             metrics,
             source.sets,
+            plan.periodStart,
         );
         return {
             snapshot: { ...source, ...composed.snapshot },
@@ -140,6 +142,7 @@ export class SalesPlanTerritoryService {
             snapshot.composedOn,
             Object.keys(snapshot.kpis),
             snapshot.sets,
+            plan.periodStart,
         );
         const customerLines = await findBounded(
             this.connection.getRepository(ctx, SalesPlanLine),

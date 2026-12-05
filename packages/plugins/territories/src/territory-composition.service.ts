@@ -23,6 +23,8 @@ export class TerritoryCompositionService {
         ctx: RequestContext,
         territoryId: number,
         day: string,
+        // Customers who were members on some day from here to `day` are members too: a plan keeps who left mid-period.
+        since = day,
     ): Promise<TerritoryCompositionDto> {
         const territory = await this.read.getUnscoped(ctx, territoryId);
         if (!territory) throw new EntityNotFoundError('Territory', territoryId);
@@ -43,7 +45,7 @@ export class TerritoryCompositionService {
                         ) {
                             throw new EntityNotFoundError('Territory', territoryId);
                         }
-                        return this.readOn(inner, territory, day);
+                        return this.readOn(inner, territory, day, since);
                     },
                 ),
         );
@@ -53,6 +55,7 @@ export class TerritoryCompositionService {
         ctx: RequestContext,
         territory: TerritoryDto,
         day: string,
+        since: string,
     ): Promise<TerritoryCompositionDto> {
         const territoryId = Number(territory.id);
         const assignees = await ctxQueryBounded<{ administratorId: string }>(
@@ -66,10 +69,10 @@ export class TerritoryCompositionService {
         const members = await ctxQueryBounded<{ erpId: string }>(
             this.connection,
             ctx,
-            `SELECT c."erpId" FROM "territory_member" m JOIN "counterparty" c ON c."id" = m."counterpartyId"
-             WHERE m."territoryId" = $1 AND m."validFrom" <= $2 AND (m."validTo" IS NULL OR m."validTo" > $2)
+            `SELECT DISTINCT c."erpId" FROM "territory_member" m JOIN "counterparty" c ON c."id" = m."counterpartyId"
+             WHERE m."territoryId" = $1 AND m."validFrom" <= $2 AND (m."validTo" IS NULL OR m."validTo" > $3)
              ORDER BY c."erpId"`,
-            [territoryId, day],
+            [territoryId, day, since],
             MAX_COMPOSITION_MEMBERS,
         );
         return {
