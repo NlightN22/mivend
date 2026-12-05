@@ -71,7 +71,7 @@ export const operationsSdl = `
         refreshSalesPlanComposition(versionId: ID!, confirmDrop: String): SalesPlanVersion!
         "Submits the department package of every top line the caller owns."
         submitSalesPlanVersion(versionId: ID!, acknowledgedRangeChanges: [String!]): SalesPlanVersion!
-        "Records that a listed product range change does not affect the plan; same scope as submitting a revision. A repeat keeps the first comment; RANGE_CHANGE_NOT_PENDING when the change is already answered."
+        "Records that a listed product range change or territory transfer (changeUuid is its uuid) does not affect this plan; same scope as submitting a revision. A repeat keeps the first comment; RANGE_CHANGE_NOT_PENDING when the change is already answered."
         dismissSalesPlanRangeChange(planId: ID!, changeUuid: String!, comment: String!): Boolean!
         cancelSalesPlanDraft(versionId: ID!): SalesPlanVersion!
     }

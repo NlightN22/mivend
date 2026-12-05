@@ -35,4 +35,9 @@ export type { LineAllocation, LineDraft } from './src/line-tree';
 export * from './src/types';
 export { SalesPlanRangeAckService } from './src/sales-plan-range-ack.service';
 export { SalesPlanRangeDismissService } from './src/sales-plan-range-dismiss.service';
+export {
+    SalesPlanTransferReviewService,
+    transferVerifiedSql,
+    type PendingPlanChange,
+} from './src/sales-plan-transfer-review.service';
 export { SalesPlanRangeDismissal } from './src/entities/sales-plan-range-dismissal.entity';

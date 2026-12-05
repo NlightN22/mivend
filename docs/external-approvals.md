@@ -564,7 +564,7 @@ before its start date), with these differences:
 
 A territory transfer raises the same task (#446): an approved transfer whose day falls before the end of a plan of the
 source or target territory, a running period included, while no revision of that plan has been
-submitted since. `businessKey` is the transfer uuid, `productTerritoryName` the other territory, `rangeSummary` says how many customers move in or out.
+submitted since and the plan has not dismissed it on its card (`docs/sales-planning.md`; each plan answers for itself). `businessKey` is the transfer uuid, `productTerritoryName` the other territory, `rangeSummary` says how many customers move in or out.
 
 When a product range takes customers' products from the primary territory of a plan that has an approved version, the plan
 owner gets one Work task of kind `plan.review` (contract 2.3.0): `POST /api/v1/action-tasks` with `businessKey` = the
@@ -592,7 +592,7 @@ version (the turnover KPI when there is one) in the channel's default currency; 
   1 to 2000 characters) or `reassigned` (the owner changed while the change is still pending); `revised` wins over
   `not-affected`. It is read under the change lock when the closing body is built and then resent unchanged. A close
   for any other cause (the plan was cancelled, the change no longer reaches its members) carries neither field, and
-  `reason` is never sent without `resolution`. Transfers have no entry on the card's list, so they cannot be dismissed.
+  `reason` is never sent without `resolution`. Transfers are dismissed and closed the same way as range changes.
 - Failures have a ceiling: a body Work rejects (a 4xx that resending cannot fix) stays `failed` and visible in the row and the log;
   a transient failure is re-queued by the planner after an hour, at most 3 times (`plannerRequeues`). A closing request that failed is re-queued as it is, never with a new revision. Candidates are plans with an approved version and an unacknowledged change that still reaches their members (the same join as the card), so a covered change costs nothing per pass.
 - A covering revision that is later rejected makes the change pending again, but its task row is already closed, so the same owner gets no new task; the card in the portal still lists the change. This is deliberate. Rows that are not idle (queued, sent, failed) are counted in the exchange health like the territory task episodes; the problem list does not name them, so a failed task shows as a count and in the sender's error log.

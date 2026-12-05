@@ -43,6 +43,8 @@ import { SalesPlanRangeAckService } from './sales-plan-range-ack.service';
 import { SalesPlanRangeDismissService } from './sales-plan-range-dismiss.service';
 import { SalesPlanRangeDismissal } from './entities/sales-plan-range-dismissal.entity';
 import { SalesPlanRangeResolver } from './sales-plan-range.resolver';
+import { SalesPlanChangeResolver } from './sales-plan-change.resolver';
+import { SalesPlanTransferReviewService } from './sales-plan-transfer-review.service';
 import { SalesPlanRangeSuggestionService } from './sales-plan-range-suggestion.service';
 import { TerritoryRangeConditionsService } from './territory-range-conditions.service';
 import { TerritoryRangeRowsService } from './territory-range-rows.service';
@@ -116,6 +118,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         PlanRangeFreezeService,
         SalesPlanRangeAckService,
         SalesPlanRangeDismissService,
+        SalesPlanTransferReviewService,
         SalesPlanRangeSuggestionService,
         SalesPlanKpiService,
         SalesPlanKpiFreezeService,
@@ -145,6 +148,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         SalesPlanPartDecisionService,
         PlanPartRequestPort,
         SalesPlanRangeAckService,
+        SalesPlanTransferReviewService,
         SalesPlanCancellationDecisionService,
         PlanCancellationRequestPort,
     ],
@@ -155,6 +159,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
             SalesPlanningKpiResolver,
             SalesPlanningSliceRuleResolver,
             SalesPlanRangeResolver,
+            SalesPlanChangeResolver,
             SalesPlanCancellationResolver,
             PlanCoverageResolver,
             CustomerTotalResolver,

@@ -8,6 +8,7 @@ import { SalesPlanVersion } from '../../entities/sales-plan-version.entity';
 import { RANGE_CHANGE_NOT_PENDING } from '../../range-change-ack.rules';
 import { SalesPlanRangeDismissService } from '../../sales-plan-range-dismiss.service';
 import type { PlanScope } from '../../sales-plan-scope.service';
+import { SalesPlanTransferReviewService } from '../../sales-plan-transfer-review.service';
 import { planLockKey } from '../../sales-plan.service';
 import {
     changes,
@@ -39,6 +40,7 @@ const dismissals = (): SalesPlanRangeDismissService =>
         { resolve: async () => scope } as never,
         { isVisible: async () => visible } as never,
         service,
+        new SalesPlanTransferReviewService(connection),
     );
 const dismiss = (change = changes[0], comment = '  stock only  '): Promise<void> =>
     dismissals().dismiss(
@@ -76,7 +78,12 @@ describe('plan range change dismissal', () => {
     it('records who and why and takes the change off the pending list', async () => {
         await dismiss();
         expect(await rows()).toMatchObject([
-            { changeUuid: changes[0], comment: 'stock only', dismissedByAdministratorId: '1' },
+            {
+                changeUuid: changes[0],
+                comment: 'stock only',
+                dismissedByAdministratorId: '1',
+                change: { kind: 'range', effectiveFrom: '2026-11-01', customers: 1, products: 1 },
+            },
         ]);
         expect(await pending()).toEqual([changes[1]]);
     });

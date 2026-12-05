@@ -11,6 +11,7 @@ import {
     SalesPlanPartDecisionService,
     SalesPlanPartService,
     SalesPlanRangeDismissal,
+    SalesPlanTransferReviewService,
     SalesPlanVersion,
 } from '@mivend/plugin-sales-planning';
 import { SalesChannel, Territory, TerritoryTransferRequest } from '@mivend/plugin-territories';
@@ -25,7 +26,6 @@ import {
 
 import { rangeSummaryOf } from '../../plan-review/plan-review-body';
 import { PlanReviewResolutionService } from '../../plan-review/plan-review-resolution.service';
-import { PlanReviewTransfersService } from '../../plan-review/plan-review-transfers.service';
 
 // Real Postgres: which approved transfers still ask for a review of a plan.
 const { schema, extra } = testSchemaOptions('external_plan_review_transfers');
@@ -41,7 +41,7 @@ const ENTITIES = [
     TerritoryTransferRequest,
 ];
 let dataSource: DataSource;
-let service: PlanReviewTransfersService;
+let service: SalesPlanTransferReviewService;
 let parts: SalesPlanPartService;
 let decisions: SalesPlanPartDecisionService;
 // Who submits: the manager of the line, or the plan owner who answers for the top line.
@@ -60,7 +60,7 @@ beforeAll(async () => {
     });
     await dataSource.initialize();
     const connection = createTestConnection(dataSource);
-    service = new PlanReviewTransfersService(connection);
+    service = new SalesPlanTransferReviewService(connection);
     const scopes = {
         resolve: async () => ({
             ...caller,
@@ -94,7 +94,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
     await dataSource.query(
-        `TRUNCATE sales_plan_part, sales_plan_line, sales_plan_version, sales_plan, territory_transfer_request, territory, sales_channel RESTART IDENTITY CASCADE`,
+        `TRUNCATE sales_plan_range_dismissal, sales_plan_part, sales_plan_line, sales_plan_version, sales_plan, territory_transfer_request, territory, sales_channel RESTART IDENTITY CASCADE`,
     );
     await dataSource.query(
         `INSERT INTO "sales_channel" ("uuid", "name", "active") VALUES (gen_random_uuid(), 'b2b', true)`,

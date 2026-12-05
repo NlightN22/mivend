@@ -1,10 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { TransactionalConnection } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
+import { transferVerifiedSql } from '@mivend/plugin-sales-planning';
 import { ctxQueryBounded } from 'shared';
 
 import type { PlanReviewResolution } from './plan-review-body';
-import { transferVerifiedSql } from './plan-review-transfers.service';
 
 const COVERING = `('draft', 'submitted', 'approved', 'superseded')`;
 

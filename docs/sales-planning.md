@@ -402,9 +402,17 @@ covering revision acknowledged and the dismissed ones (`salesPlanRangeChanges(pl
 - **Does not affect the plan.** Instead of revising, whoever may submit a revision of the whole plan (`SubmitSalesPlans`,
   an ERP user id, every top line owned: the plan owner or the company-wide scope) dismisses one change with a mandatory
   comment (`dismissSalesPlanRangeChange(planId, changeUuid, comment)`, `canDismiss` on the list). It is stored per plan and
-  change (`sales_plan_range_dismissal`: who, when, comment; journaled), cannot be undone, and the change leaves the card,
+  change (`sales_plan_range_dismissal`: who, when, comment, and in `change` what was shown then, backfilled from the range change for
+  rows older than the column; journaled), cannot be undone, and the change leaves the card,
   the submit requirement, the fact mark and the Work task. It runs under the plan lock: a repeat keeps the first comment,
   and after a submit that covered the change it answers `RANGE_CHANGE_NOT_PENDING`.
+- **Territory transfers.** An approved transfer that reaches into the period of a plan with an approved version (source or
+  target territory) is listed on the card (`salesPlanTransferChanges`) until a revision whose first part went up after the
+  decision verifies it, or this plan dismisses it with the same mutation, rules and table (`changeUuid` is the transfer
+  uuid). The other territory's plan answers on its own. A transfer is not a submit requirement and puts no mark on the fact;
+  composition and fact are cut by membership days whatever was answered.
+- **Answered list.** `salesPlanDismissedChanges(planId)` shows every reader of the plan what was dismissed (range changes
+  and transfers, as they read at that moment), by whom, when and the comment, newest first; past 1000 rows it is refused.
 - **Suggested number.** `salesPlanRangeSuggestions(versionId)`, draft only: for each customer line of an affected customer, the
   line amount times the share left after the moved range in the customer's fact of the last three months (two bounded slice
   reads on one `SliceCallBudget`, product mode and primary mode). KPIs with slice filters, a non-orders basis, a fact the caller cannot read or a

@@ -10,6 +10,7 @@ import {
     TerritoryMember,
     TerritoryRangeChange,
     TerritoryRangeChangeService,
+    TerritoryTransferRequest,
 } from '@mivend/plugin-territories';
 import {
     createTestConnection,
@@ -25,6 +26,7 @@ import { SalesPlanRangeDismissal } from '../../entities/sales-plan-range-dismiss
 import { SalesPlan } from '../../entities/sales-plan.entity';
 import { SalesPlanVersion } from '../../entities/sales-plan-version.entity';
 import { SalesPlanLine } from '../../entities/sales-plan-line.entity';
+import { SalesPlanPart } from '../../entities/sales-plan-part.entity';
 import { SalesPlanRangeAckService } from '../../sales-plan-range-ack.service';
 
 // Real Postgres: one draft plan of a primary territory with two range changes that took products from its member.
@@ -41,6 +43,8 @@ const ENTITIES = [
     SalesPlan,
     SalesPlanVersion,
     SalesPlanLine,
+    SalesPlanPart,
+    TerritoryTransferRequest,
 ];
 // A new context per test: the service remembers what it read per request, and plan ids restart with the tables.
 export let ctx: typeof testRequestContext;
@@ -147,7 +151,7 @@ export function useRangeChangeFixture(name: string): void {
     beforeEach(async () => {
         ctx = Object.create(testRequestContext) as typeof testRequestContext;
         await dataSource.query(
-            'TRUNCATE "territory_range_change", "territory_counterparty_product", "territory_member", "territory", "sales_channel", "counterparty", "product", "sales_plan_version", "sales_plan_range_dismissal", "sales_plan_line", "sales_plan" RESTART IDENTITY CASCADE',
+            'TRUNCATE "territory_transfer_request", "sales_plan_part", "territory_range_change", "territory_counterparty_product", "territory_member", "territory", "sales_channel", "counterparty", "product", "sales_plan_version", "sales_plan_range_dismissal", "sales_plan_line", "sales_plan" RESTART IDENTITY CASCADE',
         );
         await dataSource.query(
             `INSERT INTO "sales_channel" ("uuid", "name", "active") VALUES (gen_random_uuid(), 'b2b', true)`,

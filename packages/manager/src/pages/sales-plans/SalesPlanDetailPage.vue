@@ -20,6 +20,7 @@ import SalesPlanFactPanel from '../../components/sales-plans/SalesPlanFactPanel.
 import SalesPlanHeader from '../../components/sales-plans/SalesPlanHeader.vue';
 import SalesPlanKpiInfo from '../../components/sales-plans/SalesPlanKpiInfo.vue';
 import SalesPlanRangeChanges from '../../components/sales-plans/SalesPlanRangeChanges.vue';
+import SalesPlanChangeAnswers from '../../components/sales-plans/SalesPlanChangeAnswers.vue';
 import SalesPlanLineTree from '../../components/sales-plans/SalesPlanLineTree.vue';
 import SalesPlanVersions from '../../components/sales-plans/SalesPlanVersions.vue';
 
@@ -65,6 +66,8 @@ const showRangeChanges = computed(
         (rangeChanges.changes.value.length > 0 || rangeChanges.tooMany.value) &&
         (canWrite.value || rangeChanges.changes.value.some(change => change.canDismiss)),
 );
+// A new card object or a dismissal means the answered changes are read again.
+const answersRevision = computed(() => [state.card.value, composed.value]);
 function afterDismissal(): void {
     // The fact tables carry the range mark, so they are read again.
     composed.value += 1;
@@ -147,6 +150,14 @@ const part = computed(() => {
             @toggle="rangeChanges.toggle"
             @apply="applySuggestion"
             @dismissed="afterDismissal"
+        />
+
+        <SalesPlanChangeAnswers
+            v-if="composition"
+            :key="state.card.value.plan.id"
+            :plan-id="state.card.value.plan.id"
+            :writing="canWrite"
+            :revision="answersRevision"
         />
 
         <ManagerCardTabs

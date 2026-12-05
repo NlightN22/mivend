@@ -1,11 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { TransactionalConnection } from '@vendure/core';
-import type { RequestContext } from '@vendure/core';
+import { RequestContext, TransactionalConnection } from '@vendure/core';
 import type { RangeChangeSummary } from '@mivend/plugin-territories';
 import { ctxQueryBounded } from 'shared';
 
-export interface ReviewChange extends RangeChangeSummary {
-    // Set for an approved territory transfer; the named territory is then the other side of the move.
+// A change a plan still has to answer: a product range change, or (with `transfer`) an approved territory transfer,
+// where the named territory is the other side of the move.
+export interface PendingPlanChange extends RangeChangeSummary {
     transfer?: 'in' | 'out';
 }
 
@@ -18,7 +18,7 @@ export const transferVerifiedSql = (planId: string): string =>
              AND (SELECT min(pt."createdAt") FROM sales_plan_part pt
                    WHERE pt."versionId" = v.id) > r."decidedAt")`;
 
-// An approved transfer that reaches into the plan period, until a revision verifies its composition after the decision.
+// An approved transfer that reaches into the plan period, until a revision verifies it or this plan dismisses it.
 // The first part submission verifies it; the part's createdAt survives resubmits, the version's submittedAt comes only at the end.
 const PENDING = (join: string, planFilter: string): string => `FROM sales_plan p
     JOIN territory_transfer_request r ON r.status = 'approved'
@@ -26,17 +26,19 @@ const PENDING = (join: string, planFilter: string): string => `FROM sales_plan p
      AND r."effectiveDate" <= p."periodEnd"
     ${join}
     WHERE p."effectiveVersionId" IS NOT NULL ${planFilter}
+      AND NOT EXISTS (SELECT 1 FROM sales_plan_range_dismissal dm
+            WHERE dm."planId" = p.id AND dm."changeUuid" = r.uuid)
       AND NOT ${transferVerifiedSql('p.id')}`;
 
 const OTHER_SIDE = `JOIN territory other ON other.id =
     CASE WHEN r."toTerritoryId" = p."territoryId" THEN r."fromTerritoryId" ELSE r."toTerritoryId" END`;
 
 @Injectable()
-export class PlanReviewTransfersService {
+export class SalesPlanTransferReviewService {
     constructor(private readonly connection: TransactionalConnection) {}
 
-    pending(ctx: RequestContext, planId: number): Promise<ReviewChange[]> {
-        return ctxQueryBounded<ReviewChange>(
+    pending(ctx: RequestContext, planId: number): Promise<PendingPlanChange[]> {
+        return ctxQueryBounded<PendingPlanChange>(
             this.connection,
             ctx,
             `SELECT r.uuid, other.id AS "productTerritoryId", other.name AS "productTerritoryName",

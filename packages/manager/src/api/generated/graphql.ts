@@ -5380,7 +5380,7 @@ export type Mutation = {
     deleteZones: Array<DeletionResponse>;
     /** Resolves a failed inbox row that can never be replayed (e.g. undecodable, no entity id) with a required reason; the row leaves the failures list permanently. Needs RecoverIntegrationEvents. */
     dismissFailedIntegrationInbox: Scalars['Boolean']['output'];
-    /** Records that a listed product range change does not affect the plan; same scope as submitting a revision. A repeat keeps the first comment; RANGE_CHANGE_NOT_PENDING when the change is already answered. */
+    /** Records that a listed product range change or territory transfer (changeUuid is its uuid) does not affect this plan; same scope as submitting a revision. A repeat keeps the first comment; RANGE_CHANGE_NOT_PENDING when the change is already answered. */
     dismissSalesPlanRangeChange: Scalars['Boolean']['output'];
     /**
      * Duplicate an existing entity using a specific EntityDuplicator.
@@ -10232,6 +10232,8 @@ export type Query = {
     salesPlanCapabilities: SalesPlanCapabilities;
     /** Departments the caller may create a plan for, with the plan of the period when one exists; empty for a manager. */
     salesPlanCreatableDepartments: Array<SalesPlanCreatableDepartment>;
+    /** Newest first. */
+    salesPlanDismissedChanges: Array<SalesPlanDismissedChange>;
     /** Fact of the plan basis from the analytics service; rows of the top-level lines, or of the children of parentLineId. */
     salesPlanFact: SalesPlanFact;
     /** Customers of the frozen composition inside the caller's visible lines; empty for a plan without a territory. */
@@ -10255,6 +10257,7 @@ export type Query = {
     salesPlanStatusCounts: Array<SalesPlanStatusCount>;
     /** Pick values for customer lines (at most 20): the customers the caller sees; other kinds are refused. subjectId is what the line stores. */
     salesPlanSubjectOptions: Array<SalesPlanSubjectOption>;
+    salesPlanTransferChanges: Array<SalesPlanTransferChange>;
     salesPlanVersionDiff: Array<SalesPlanVersionDiffRow>;
     /** The KPIs a version froze, with the size of their sets. */
     salesPlanVersionKpis: Array<SalesPlanVersionKpi>;
@@ -11156,6 +11159,10 @@ export type QuerySalesPlanCreatableDepartmentsArgs = {
     periodStart: Scalars['DateTime']['input'];
 };
 
+export type QuerySalesPlanDismissedChangesArgs = {
+    planId: Scalars['ID']['input'];
+};
+
 export type QuerySalesPlanFactArgs = {
     parentLineId?: InputMaybe<Scalars['ID']['input']>;
     versionId: Scalars['ID']['input'];
@@ -11210,6 +11217,10 @@ export type QuerySalesPlanSubjectOptionsArgs = {
     kind: SalesPlanLineKind;
     search?: InputMaybe<Scalars['String']['input']>;
     take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type QuerySalesPlanTransferChangesArgs = {
+    planId: Scalars['ID']['input'];
 };
 
 export type QuerySalesPlanVersionDiffArgs = {
@@ -12049,6 +12060,8 @@ export type SalesPlanCapabilities = {
     canCreate: Scalars['Boolean']['output'];
 };
 
+export type SalesPlanChangeKind = 'range' | 'transferIn' | 'transferOut';
+
 /** Plan against fact of one line and metric; amount is null when the service has no figure (never zero). */
 export type SalesPlanCreatableDepartment = {
     erpId: Scalars['String']['output'];
@@ -12056,6 +12069,19 @@ export type SalesPlanCreatableDepartment = {
     existingPlanId: Maybe<Scalars['ID']['output']>;
     name: Scalars['String']['output'];
     planExists: Scalars['Boolean']['output'];
+};
+
+/** A range change or transfer answered as not affecting the plan, as it read at that moment. */
+export type SalesPlanDismissedChange = {
+    comment: Scalars['String']['output'];
+    customers: Scalars['Int']['output'];
+    dismissedAt: Scalars['DateTime']['output'];
+    dismissedByName: Maybe<Scalars['String']['output']>;
+    effectiveFrom: Scalars['String']['output'];
+    id: Scalars['ID']['output'];
+    kind: SalesPlanChangeKind;
+    products: Scalars['Int']['output'];
+    territoryName: Scalars['String']['output'];
 };
 
 export type SalesPlanFact = {
@@ -12398,6 +12424,21 @@ export type SalesPlanStatusCount = {
 export type SalesPlanSubjectOption = {
     name: Scalars['String']['output'];
     subjectId: Scalars['String']['output'];
+};
+
+/** An approved territory transfer reaching into the plan period that no revision verifies yet and the plan has not dismissed. */
+export type SalesPlanTransferChange = {
+    canDismiss: Scalars['Boolean']['output'];
+    customers: Scalars['Int']['output'];
+    effectiveFrom: Scalars['String']['output'];
+    /** The transfer uuid; pass it to dismissSalesPlanRangeChange. */
+    id: Scalars['ID']['output'];
+    /** transferIn or transferOut. */
+    kind: SalesPlanChangeKind;
+    /** Zero for a move of customers. */
+    products: Scalars['Int']['output'];
+    /** The other side of the move. */
+    territoryName: Scalars['String']['output'];
 };
 
 /** Amounts are minor units of the plan currency. */
@@ -18878,6 +18919,40 @@ export type SetSalesChannelActiveMutation = {
         active: boolean;
         territoryCount: number;
     };
+};
+
+export type SalesPlanTransferChangesQueryVariables = Exact<{
+    planId: Scalars['ID']['input'];
+}>;
+
+export type SalesPlanTransferChangesQuery = {
+    salesPlanTransferChanges: Array<{
+        id: string;
+        kind: SalesPlanChangeKind;
+        territoryName: string;
+        effectiveFrom: string;
+        customers: number;
+        products: number;
+        canDismiss: boolean;
+    }>;
+};
+
+export type SalesPlanDismissedChangesQueryVariables = Exact<{
+    planId: Scalars['ID']['input'];
+}>;
+
+export type SalesPlanDismissedChangesQuery = {
+    salesPlanDismissedChanges: Array<{
+        id: string;
+        kind: SalesPlanChangeKind;
+        territoryName: string;
+        effectiveFrom: string;
+        customers: number;
+        products: number;
+        comment: string;
+        dismissedByName: string | null;
+        dismissedAt: any;
+    }>;
 };
 
 export type SalesPlanCreatableDepartmentsQueryVariables = Exact<{
@@ -26530,6 +26605,40 @@ export const SetSalesChannelActiveDocument = new TypedDocumentString(`
 }`) as unknown as TypedDocumentString<
     SetSalesChannelActiveMutation,
     SetSalesChannelActiveMutationVariables
+>;
+export const SalesPlanTransferChangesDocument = new TypedDocumentString(`
+    query SalesPlanTransferChanges($planId: ID!) {
+  salesPlanTransferChanges(planId: $planId) {
+    id
+    kind
+    territoryName
+    effectiveFrom
+    customers
+    products
+    canDismiss
+  }
+}
+    `) as unknown as TypedDocumentString<
+    SalesPlanTransferChangesQuery,
+    SalesPlanTransferChangesQueryVariables
+>;
+export const SalesPlanDismissedChangesDocument = new TypedDocumentString(`
+    query SalesPlanDismissedChanges($planId: ID!) {
+  salesPlanDismissedChanges(planId: $planId) {
+    id
+    kind
+    territoryName
+    effectiveFrom
+    customers
+    products
+    comment
+    dismissedByName
+    dismissedAt
+  }
+}
+    `) as unknown as TypedDocumentString<
+    SalesPlanDismissedChangesQuery,
+    SalesPlanDismissedChangesQueryVariables
 >;
 export const SalesPlanCreatableDepartmentsDocument = new TypedDocumentString(`
     query SalesPlanCreatableDepartments($periodStart: DateTime!, $periodEnd: DateTime!) {

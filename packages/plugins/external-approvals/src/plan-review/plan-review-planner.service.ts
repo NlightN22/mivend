@@ -2,7 +2,12 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { RequestContextService, TransactionalConnection } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
 import { NotificationTypeSettingService } from '@mivend/plugin-notification';
-import { SalesPlan, SalesPlanRangeAckService } from '@mivend/plugin-sales-planning';
+import {
+    SalesPlan,
+    SalesPlanRangeAckService,
+    SalesPlanTransferReviewService,
+    type PendingPlanChange,
+} from '@mivend/plugin-sales-planning';
 import { TooManyRangeChangesError } from '@mivend/plugin-territories';
 import { ctxQuery, ctxQueryBounded, withAggregateLock } from 'shared';
 
@@ -17,7 +22,6 @@ import {
     reviewIdempotencyKey,
 } from './plan-review-body';
 import { PlanReviewFactsService, type PlanReviewPlanFacts } from './plan-review-facts.service';
-import { PlanReviewTransfersService, type ReviewChange } from './plan-review-transfers.service';
 import { planReview, type ReviewTaskState } from './plan-review-plan';
 import { PlanReviewResolutionService } from './plan-review-resolution.service';
 
@@ -45,7 +49,7 @@ export class PlanReviewPlannerService {
         private readonly connection: TransactionalConnection,
         private readonly facts: PlanReviewFactsService,
         private readonly acks: SalesPlanRangeAckService,
-        private readonly transfers: PlanReviewTransfersService,
+        private readonly transfers: SalesPlanTransferReviewService,
         private readonly resolutions: PlanReviewResolutionService,
         private readonly settings: NotificationTypeSettingService,
         private readonly requestContextService: RequestContextService,
@@ -79,7 +83,7 @@ export class PlanReviewPlannerService {
     private async planPlan(ctx: RequestContext, planId: number): Promise<number> {
         const plan = await this.connection.getRepository(ctx, SalesPlan).findOneBy({ id: planId });
         if (!plan) return 0;
-        let pending: ReviewChange[];
+        let pending: PendingPlanChange[];
         try {
             // A plan without an effective version (cancelled) has nothing to review: open tasks close.
             pending =
@@ -119,7 +123,7 @@ export class PlanReviewPlannerService {
         ctx: RequestContext,
         planId: number,
         changeUuid: string,
-        change: ReviewChange | null,
+        change: PendingPlanChange | null,
         facts: PlanReviewPlanFacts | null,
     ): Promise<boolean> {
         return withAggregateLock(
@@ -220,7 +224,7 @@ export class PlanReviewPlannerService {
         ctx: RequestContext,
         planId: number,
         changeUuid: string,
-        change: ReviewChange | null,
+        change: PendingPlanChange | null,
         facts: PlanReviewPlanFacts | null,
     ): Promise<boolean> {
         if (!change || !facts?.ownerErpId || facts.planAmountMinor === null || !facts.currency) {

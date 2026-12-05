@@ -14,10 +14,10 @@ export class RangeChangesNotAcknowledgedError extends GraphQLError {
 export const RANGE_CHANGE_NOT_PENDING = 'RANGE_CHANGE_NOT_PENDING';
 export const MAX_DISMISSAL_COMMENT = 2000;
 
-// The change is covered by a revision, no longer reaches the plan, or never did.
+// The change or transfer is covered by a revision, was never pending, or no longer reaches the plan.
 export class RangeChangeNotPendingError extends GraphQLError {
     constructor(changeUuid: string) {
-        super('The product range change is no longer pending for this plan', {
+        super('The change is no longer pending for this plan', {
             extensions: { code: RANGE_CHANGE_NOT_PENDING, changeUuid },
         });
     }

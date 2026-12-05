@@ -4,6 +4,7 @@ import { NotificationTypeSettingService } from '@mivend/plugin-notification';
 import {
     SalesPlanRangeAckService,
     SalesPlanRangeDismissService,
+    SalesPlanTransferReviewService,
     SalesPlanVersion,
 } from '@mivend/plugin-sales-planning';
 import { TerritoryRangeChangeService } from '@mivend/plugin-territories';
@@ -20,7 +21,6 @@ import { PlanReviewFactsService } from '../../plan-review/plan-review-facts.serv
 import { PlanReviewPlannerService } from '../../plan-review/plan-review-planner.service';
 import { PlanReviewResolutionService } from '../../plan-review/plan-review-resolution.service';
 import { PlanReviewSenderService } from '../../plan-review/plan-review-sender.service';
-import { PlanReviewTransfersService } from '../../plan-review/plan-review-transfers.service';
 import { actionTaskViolations } from '../../request-contract/request-contract';
 
 // Real Postgres: from the portal's answer (or a revision, or a new owner) to the close request Work receives.
@@ -41,7 +41,7 @@ const plan = async (): Promise<void> => {
         connection,
         new PlanReviewFactsService(connection),
         new SalesPlanRangeAckService(connection, new TerritoryRangeChangeService(connection)),
-        new PlanReviewTransfersService(connection),
+        new SalesPlanTransferReviewService(connection),
         new PlanReviewResolutionService(connection),
         settings,
         { create: async () => fresh } as never,
@@ -49,7 +49,7 @@ const plan = async (): Promise<void> => {
     ).planAll();
     await sender.processDue();
 };
-const dismiss = (comment: string): Promise<void> =>
+const dismiss = (comment: string, uuid = CHANGE): Promise<void> =>
     new SalesPlanRangeDismissService(
         connection,
         {
@@ -64,7 +64,8 @@ const dismiss = (comment: string): Promise<void> =>
         } as never,
         { isVisible: async () => true } as never,
         new SalesPlanRangeAckService(connection, new TerritoryRangeChangeService(connection)),
-    ).dismiss(ctx, planId, CHANGE, comment);
+        new SalesPlanTransferReviewService(connection),
+    ).dismiss(ctx, planId, uuid, comment);
 const closeBody = (): Record<string, unknown> => createActionTask.mock.calls[1]?.[0];
 
 beforeAll(async () => {
@@ -103,6 +104,25 @@ describe('plan review task close resolution', () => {
             reason: 'only stock lines moved',
         });
         expect(actionTaskViolations(closeBody())).toEqual([]);
+    });
+
+    it('closes the task of a dismissed transfer as not-affected and leaves the other one open', async () => {
+        const [{ uuid }] = await dataSource.query(
+            `INSERT INTO territory_transfer_request (uuid, number, "fromTerritoryId", "toTerritoryId", "channelId", counterparties, reason, "effectiveDate", status, "initiatorAdministratorId", "decidedAt")
+             VALUES (gen_random_uuid(), '1', 1, 2, 1, '[{"counterpartyId": 1}]', 'r', '2026-12-05', 'approved', '1', now()) RETURNING uuid`,
+        );
+        await plan();
+        await dismiss('one customer', uuid);
+        await plan();
+        expect(createActionTask).toHaveBeenCalledTimes(3);
+        const closed = createActionTask.mock.calls[2]?.[0];
+        expect(closed).toMatchObject({
+            businessKey: uuid,
+            closed: true,
+            resolution: 'not-affected',
+            reason: 'one customer',
+        });
+        expect(actionTaskViolations(closed)).toEqual([]);
     });
 
     it('closes a change a submitted revision covers as revised, without a reason', async () => {

@@ -1,0 +1,25 @@
+query SalesPlanTransferChanges($planId: ID!) {
+    salesPlanTransferChanges(planId: $planId) {
+        id
+        kind
+        territoryName
+        effectiveFrom
+        customers
+        products
+        canDismiss
+    }
+}
+
+query SalesPlanDismissedChanges($planId: ID!) {
+    salesPlanDismissedChanges(planId: $planId) {
+        id
+        kind
+        territoryName
+        effectiveFrom
+        customers
+        products
+        comment
+        dismissedByName
+        dismissedAt
+    }
+}
