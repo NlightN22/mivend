@@ -36,7 +36,7 @@ export function buildFrozenCustomerColumns(withTotal = false): AdvancedDataTable
             field: 'membership',
             header: col('membership'),
             width: 220,
-            minWidth: 220,
+            minWidth: 180,
             priority: 6,
             filterConfig: NOT_FILTERED,
             filterType: 'select',

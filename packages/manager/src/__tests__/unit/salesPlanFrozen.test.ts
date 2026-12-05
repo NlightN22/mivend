@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { toFilterColumns } from '@mivend/ui-kit/src/components/MvAdvancedDataTable/advancedDataTableTypes';
+import { fitColumnWidths } from '@mivend/ui-kit/src/utils/fitColumnWidths';
 import enFrozen from '../../i18n/en/salesPlanFrozen';
 import ruFrozen from '../../i18n/ru/salesPlanFrozen';
 import { frozenOptions } from '../../api/salesPlanFrozen';
@@ -53,5 +54,10 @@ describe('frozen composition tabs', () => {
         });
         expect(options.search).toBeUndefined();
         expect(JSON.stringify(options.filter)).toContain('"amount":{"gt":1200}');
+    });
+
+    it('keeps the composition column beside the customer total on a 1280 px screen', () => {
+        const { dropped } = fitColumnWidths(buildFrozenCustomerColumns(true), 1008);
+        expect([...dropped]).toEqual(['proposal']);
     });
 });
