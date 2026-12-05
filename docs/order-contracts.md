@@ -332,7 +332,7 @@ An order held at placement in the confirmation queue (`reservationState` `AWAITI
 would wait for staff indefinitely. `HeldOrderExpiryService` (plugin-reservation, a step of the `reservation-expiry`
 task, no new setting) gives it the reserve validity period counted from placement (`orderPlacedAt` plus
 `defaultReservationDays`) and cancels it through `OrderCancellationService` with the reason
-`held-order-expired` and `requestRegistered: false`. The sweep skips orders with any reservation, a settled payment, an
+`held-order-expired` and `requestRegistered: false`. The sweep skips orders with any reservation (a soft hold is not one), a settled payment, an
 ERP id, an ERP-owned order and `approvalState` `AWAITING_APPROVAL` (any other approval state does not protect the
 order). The due condition is re-checked under the cancel locks (`CancelOptions.stillDue`), so a staff confirmation that
 wins the lock first is never overwritten and a repeat sweep is a no-op. A refusal of the cancel flow leaves the order alone

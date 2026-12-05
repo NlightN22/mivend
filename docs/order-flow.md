@@ -316,7 +316,7 @@ non-prepaid default is the `ReservationPlugin.init({ defaultReservationDays })` 
 - An over-limit order held in the confirmation queue at placement (`AWAITING_CONFIRMATION`, never reserved) has no
   reserve to expire either; it gets the same validity period from placement and is then cancelled
   (`held-order-expired`, `docs/order-contracts.md`, "Reserve and order cancellation"). Not touched: an order with any
-  reservation, a settled payment, an ERP id, an ERP-owned order, or `approvalState` `AWAITING_APPROVAL` (the external
+  reservation (a soft hold is not one), a settled payment, an ERP id, an ERP-owned order, or `approvalState` `AWAITING_APPROVAL` (the external
   approval request is open).
   An order in `NEEDS_MANAGER_DECISION` is cancelled at the deadline too: only `AWAITING_APPROVAL` with an open request is
   protected, so nothing waits for staff forever.

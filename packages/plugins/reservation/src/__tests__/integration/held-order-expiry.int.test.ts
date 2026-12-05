@@ -32,6 +32,7 @@ class TestOrder {
 class TestReservation {
     @PrimaryGeneratedColumn() id!: number;
     @Column({ type: 'varchar' }) orderId!: string;
+    @Column({ type: 'varchar', default: 'manual' }) creationMethod!: string;
 }
 
 @Entity('reservation_term_request')
@@ -176,6 +177,17 @@ describe('held order expiry', () => {
         await dataSource
             .getRepository(TestTermRequest)
             .save({ orderId: String(order.id), status: 'rejected' });
+
+        expect((await service.expireDue()).cancelled).toBe(1);
+    });
+
+    it('cancels an order that only ever held softly while its confirmation term was refused', async () => {
+        const order = await held(9);
+        const orderId = String(order.id);
+        await dataSource
+            .getRepository(TestReservation)
+            .save({ orderId, creationMethod: 'soft-hold' });
+        await dataSource.getRepository(TestTermRequest).save({ orderId, status: 'rejected' });
 
         expect((await service.expireDue()).cancelled).toBe(1);
     });
