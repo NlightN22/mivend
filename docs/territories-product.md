@@ -128,7 +128,8 @@ bounded before anything is written:
   explicit products per rule, 10 000 effective products per territory, 500 000 (member x product) pairs per
   territory, a name part of at least 3 characters. Over a limit the change is refused with the counted size and
   the limit; the owner narrows the filter or splits the territory. Only current and future pairs (a slice with no end or
-  an end after today) count toward the pair limit; closed history rows are kept but free.
+  an end after today) count toward the pair limit, and only products with such a period toward the products limit;
+  closed history rows are kept but free.
 - A conflict or a violation intentionally names the other territory and its counterparty ERP id to a head who may not
   see that territory, because that is the information needed to resolve the clash.
 - A rebuild runs inside the limits in one transaction under the channel lock. An ERP classification change rebuilds no

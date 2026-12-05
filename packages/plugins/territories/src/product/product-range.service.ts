@@ -25,6 +25,11 @@ import type { ProductConflictDto } from './product-rule-types';
 
 const CONFLICT_SCAN = 1_000;
 
+// Only products with a current or future period count toward the limit; ended history is free.
+const countedProductsSql = (todayRef: string): string =>
+    `SELECT DISTINCT "productId" FROM final_range
+     WHERE "validTo" IS NULL OR "validTo" > ${todayRef}::date LIMIT ${MAX_EFFECTIVE_PRODUCTS + 1}`;
+
 export interface ProductMeasure {
     effectiveProducts: number;
     pairs: number;
@@ -51,11 +56,12 @@ export class ProductRangeService {
         const territoryRef = params.add(territoryId);
         const dayRef = params.add(day);
         const cte = `${effectiveRangeCte(rules, day, params)},\n${finalRangeCte(territoryRef, dayRef)}`;
+        const todayRef = params.add(todayIso());
         const [row] = await ctxQueryBounded<{ products: number; pairs: number }>(
             this.connection,
             ctx,
             `WITH ${cte}
-             SELECT (SELECT count(*) FROM (SELECT DISTINCT "productId" FROM final_range LIMIT ${MAX_EFFECTIVE_PRODUCTS + 1}) a)::int AS products,
+             SELECT (SELECT count(*) FROM (${countedProductsSql(todayRef)}) a)::int AS products,
                     (SELECT count(*) FROM (SELECT 1 FROM (${pairsSelectSql('final_range', territoryRef)}) q WHERE ${countedPairSql('q')} LIMIT ${MAX_PAIRS_PER_TERRITORY + 1}) b)::int AS pairs`,
             params.values,
             1,
@@ -113,7 +119,7 @@ export class ProductRangeService {
         );
     }
 
-    // Distinct products with a current or future period (ended history is free), capped at the limit plus one.
+    // Counted products of a rule set, capped at the limit plus one.
     async countProducts(
         ctx: RequestContext,
         ownerId: number,
@@ -130,9 +136,7 @@ export class ProductRangeService {
             this.connection,
             ctx,
             `WITH ${cte} SELECT count(*)::int AS products
-             FROM (SELECT DISTINCT "productId" FROM final_range
-                   WHERE "validTo" IS NULL OR "validTo" > ${todayRef}::date
-                   LIMIT ${MAX_EFFECTIVE_PRODUCTS + 1}) a`,
+             FROM (${countedProductsSql(todayRef)}) a`,
             params.values,
             1,
         );
