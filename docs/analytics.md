@@ -133,7 +133,7 @@ the order client).
   (`UNIMPLEMENTED`). We send at most 40 slices per call and 4 calls per fact read, cut periods into parts of at most 12
   months and send them one by one; any failed or too large call gives no figure.
 
-The consumers are the sales plan facts by product range and by product rules (`docs/sales-planning.md`); the contract pin in `infrastructure/service-contracts.json` is v0.15.0 (`CustomerBaseService` is not consumed). No report page uses it yet.
+The consumers are the sales plan facts by product range and by product rules (`docs/sales-planning.md`); the contract pin in `infrastructure/service-contracts.json` is v0.16.0 (additive over v0.15.0: a slice selector by main manager id and AND between entries of one property; the vendored copies carry neither yet) (`CustomerBaseService` is not consumed). No report page uses it yet.
 
 ## Sales report (#397)
 

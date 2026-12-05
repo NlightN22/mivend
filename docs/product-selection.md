@@ -105,8 +105,8 @@ snapshots left as they are.
 
 ## What analytics can take
 
-Contract pin v0.15.0; the slices copy (`order-slices.proto.ts`) is current. What the slices call cannot express, and is
-asked from analytics (our product need defines the filter):
+Contract pin v0.16.0; the slices copy (`order-slices.proto.ts`) is v0.15.0. v0.16.0 adds the manager selector and the AND of
+one property's entries (first and third rows below, not used yet). Asked from analytics (our product need defines the filter):
 
 | Need | Wanted shape |
 | --- | --- |
