@@ -17,7 +17,8 @@ export interface ProductSizeDto {
     measuredAt: Date;
 }
 
-const MEASURE_SQL = `WITH per AS (SELECT s."territoryId", count(*) AS total,
+// Built per run: the counted-pair day is the day of the pass, not of the process start.
+const measureSql = (): string => `WITH per AS (SELECT s."territoryId", count(*) AS total,
         count(*) FILTER (WHERE ${countedPairSql('s')}) AS counted
     FROM territory_counterparty_product s GROUP BY s."territoryId"),
  top AS (SELECT "territoryId", counted FROM per WHERE counted > 0 ORDER BY counted DESC, "territoryId" LIMIT 1)
@@ -39,7 +40,7 @@ export class ProductSizeService {
     ) {}
 
     async measure(ctx: RequestContext): Promise<void> {
-        await ctxQuery(this.connection, ctx, MEASURE_SQL);
+        await ctxQuery(this.connection, ctx, measureSql());
     }
 
     // null until the first background pass.
