@@ -12,7 +12,7 @@ anything marked **planned** is a decision, not code.
 | Plans freeze rules instead of member ids (product sets) | implemented |
 | Compiler to nothing or conditions (ids where no condition is exact) | implemented |
 | Fact of product sets: customer lines and territory plans, orders and sales basis | implemented |
-| Fact of product sets on manager and department lines of a plan without a territory | not possible yet, asked from analytics |
+| Fact of product sets on manager and department lines of a plan without a territory | not built: analytics has the manager selector since v0.16.0, not used yet |
 | Brand and product group member lists converted to product rules | not converted: facts would be lost (below) |
 | Territory ranges sent as conditions while the saved rules still give the saved range | implemented |
 | Single slice set read `salesSliceSet(id \| code)` | implemented |
@@ -62,7 +62,7 @@ A rule has a condition form when all of this holds, otherwise it goes as ids:
   misses them (an ERP data issue);
 - a typed characteristic names exactly one active property; a `contains` condition only while that property holds no text
   value longer than the 100 characters analytics keeps;
-- no property is used by two entries of the rule (analytics ORs the entries of one property, a rule ANDs them);
+- no property is used by two entries of the rule (we send them ORed, a rule ANDs them; the v0.16.0 AND flag is not used yet);
 - at most 50 property filters and 10,000 ids per list.
 
 Ids are read from the current catalogue at fact time (deleted products excluded). Conditions are evaluated by analytics
@@ -94,13 +94,13 @@ and fact segment, from the rules the version froze:
 Converting them now would change facts, so it waits:
 
 - A brand or product group KPI has a fact on manager and department lines of a plan without a territory
-  (`GetOrderTurnover` filters by brand and category). A product set has none there until analytics takes a manager
-  selector in the slices call or conditions in the order and sales calls. Adding up the customer lines is not the same
+  (`GetOrderTurnover` filters by brand and category). A product set has none there until we use the v0.16.0 manager selector
+  of the slices call. Adding up the customer lines is not the same
   figure: a manager line counts all the manager's customers, planned or not.
 - Frozen versions hold member ids per month and keep them. A conversion could only touch live sets and KPIs, and every
   new plan or composition made from them would lose the manager figures above, so no data migration was written.
 
-When analytics offers either call, the conversion is: one include rule per member window (dated by its months), frozen
+Once that is built, the conversion is: one include rule per member window (dated by its months), frozen
 snapshots left as they are.
 
 ## What analytics can take
@@ -110,9 +110,9 @@ one property's entries (first and third rows below, not used yet). Asked from an
 
 | Need | Wanted shape |
 | --- | --- |
-| Manager and department figures of a product set | a slice customer selector by counterparty manager id (with main manager only), or `include_conditions` / `exclude_conditions` on `GetOrderTurnover` and `GetSalesTurnover` |
+| Manager and department figures of a product set (in v0.16.0) | a slice customer selector by counterparty manager id (with main manager only), or `include_conditions` / `exclude_conditions` on `GetOrderTurnover` and `GetSalesTurnover` |
 | Product name part in a rule | `ProductCondition.name_contains`, case-insensitive |
-| Several entries of one property that must all hold | a way to AND two `property_filters` of one property |
+| Several entries of one property that must all hold (in v0.16.0) | a way to AND two `property_filters` of one property |
 | Text characteristics longer than 100 characters | `contains` over the whole value |
 | A selection above the id limits | stored product sets referenced by id |
 | Sales basis beyond about a year of lines | a higher scan limit (we read year by year, at most 4 calls per read) |
@@ -123,7 +123,7 @@ A figure past a limit is refused whole (`fact request too large` or the named er
 
 | Limit | Where it still bites | What blocks removing it |
 | --- | --- | --- |
-| 10,000 ids per list, 45,000 ids per selection part, 50,000 per slice and per call | rules with no condition form: name part, two entries of one property, text over 100 characters, explicit products, our own data gaps (no ERP id, a non-category collection, an ambiguous property) | `name_contains`, AND of one property, whole-text `contains`; stored product sets for large explicit selections |
+| 10,000 ids per list, 45,000 ids per selection part, 50,000 per slice and per call | rules with no condition form: name part, two entries of one property, text over 100 characters, explicit products, our own data gaps (no ERP id, a non-category collection, an ambiguous property) | `name_contains`, whole-text `contains`; for two entries of one property only our use of the v0.16.0 AND flag; stored product sets for large explicit selections |
 | The same id limits on a territory range sent as ids | the saved range differs from its rules (reclassification, a product deleted before the freeze still matching), or no exact intersection with a KPI product set | stored product sets; for the intersection a second include list ANDed with the first |
 | 20 conditions per side, 50 property filters per condition | many compound rules (they fall back to ids) | an analytics limit; stored product sets |
 | 80 slices per call and 25 calls per read (sales basis: 40 and 4) | one slice per customer and dated window, also with conditions | sales: a higher scan limit and throughput; stored sets do not reduce slices |
