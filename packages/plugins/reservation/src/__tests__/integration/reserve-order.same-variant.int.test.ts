@@ -47,4 +47,22 @@ describe('ReservationService.reserveOrder two lines of one variant (integration,
 
         expect(rows.map(r => r.quantity)).toEqual([3, 3]);
     });
+
+    // Core allocated the placed order's own line: that claim must not hide the stock from its reserve.
+    it.each([5, 10])('reserves what exists although the order itself has %i allocated', async n => {
+        const orderId = await seedOrder(5, [10]);
+        await h.dataSource
+            .getRepository(TestStockLevel)
+            .update({ productVariantId: 'variant-1' }, { stockAllocated: n });
+        const [line] = await h.dataSource.getRepository(TestOrderLine).find({ where: { orderId } });
+        await h.dataSource.query(
+            `INSERT INTO stock_movement ("productVariantId", "stockLocationId", "orderLineId", type, quantity)
+             VALUES ('variant-1', $1, $2, 'ALLOCATION', $3)`,
+            [h.location.id, line.id, n],
+        );
+
+        const rows = await h.service.reserveOrder(mockCtx, orderId, 7, 'manual');
+
+        expect(rows.map(r => r.quantity)).toEqual([5]);
+    });
 });

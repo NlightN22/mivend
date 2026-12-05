@@ -3,6 +3,7 @@ import { ID, RequestContext, StockLevel, TransactionalConnection } from '@vendur
 import { getManyBounded } from 'shared';
 
 import { freeQuantity } from './free-stock';
+import { allocationKey, ownAllocations } from './own-allocations';
 import { VARIANT_LOCATION_CEILING } from './reservation-read-ceiling';
 import { sumActiveReservations } from './active-reservation-sums';
 
@@ -32,9 +33,10 @@ export async function pickLocationWithMostFreeStock(
     ctx: RequestContext,
     productVariantId: ID,
     candidateLocationIds: string[],
-    options: { lock: boolean; held?: Map<string, number> } = { lock: true },
+    options: { lock: boolean; held?: Map<string, number>; ownLineIds?: ID[] } = { lock: true },
 ): Promise<{ stockLocationId: string; available: number }> {
     let best = { stockLocationId: candidateLocationIds[0], available: -Infinity };
+    const own = await ownAllocations(connection, ctx, options.ownLineIds ?? []);
     for (const locationId of candidateLocationIds) {
         const query = connection.getRepository(ctx, StockLevel).createQueryBuilder('stockLevel');
         if (options.lock) query.setLock('pessimistic_write');
@@ -52,7 +54,8 @@ export async function pickLocationWithMostFreeStock(
         );
         const available = freeQuantity(
             stockLevel?.stockOnHand ?? 0,
-            stockLevel?.stockAllocated ?? 0,
+            (stockLevel?.stockAllocated ?? 0) -
+                (own.get(allocationKey(productVariantId, locationId)) ?? 0),
             (reserved.get(`${productVariantId}:${locationId}`) ?? 0) +
                 (options.held?.get(locationId) ?? 0),
             stockLevel?.customFields?.erpAvailableQuantity,

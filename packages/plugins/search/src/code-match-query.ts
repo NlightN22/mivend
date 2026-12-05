@@ -2,7 +2,11 @@ import type { ElasticSearchSortInput } from '@vendure/elasticsearch-plugin/lib/s
 
 import { CODE_FIELDS } from './code-index-fields';
 import { CODE_KINDS, CodeKind, extractCodes } from './code-query';
-import { excludeHiddenCategories, restrictToSellable } from './sellable-filter';
+import {
+    excludeHiddenCategories,
+    filterByPhysicalStock,
+    restrictToSellable,
+} from './sellable-filter';
 
 export interface CodeScope {
     kind: CodeKind;
@@ -62,6 +66,7 @@ export function mapSearchQuery(
     input: CodeQueryInput,
     enabledOnly: boolean,
 ): EsBoolQuery {
+    filterByPhysicalStock(query);
     restrictToSellable(query, enabledOnly);
     excludeHiddenCategories(query, input.hiddenFacetValueIds);
     if (input.codeScope) return mapGroupQuery(query, input.codeScope);

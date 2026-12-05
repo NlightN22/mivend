@@ -283,6 +283,10 @@ export async function createOrderChecksWorld(fileTag: string): Promise<OrderChec
     });
     await dataSource.initialize();
     await dataSource.query(
+        `CREATE TABLE stock_movement (id serial PRIMARY KEY, "productVariantId" varchar,
+            "stockLocationId" varchar, "orderLineId" varchar, type varchar, quantity int)`,
+    );
+    await dataSource.query(
         `CREATE TABLE product (id SERIAL PRIMARY KEY, "customFieldsExternalid" varchar, "customFieldsErpstorageunitid" varchar)`,
     );
     await dataSource.query(

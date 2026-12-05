@@ -212,6 +212,10 @@ export function useReserveOrderHarness(
             synchronize: true,
         });
         await h.dataSource.initialize();
+        await h.dataSource.query(
+            `CREATE TABLE stock_movement (id serial PRIMARY KEY, "productVariantId" varchar,
+                "stockLocationId" varchar, "orderLineId" varchar, type varchar, quantity int)`,
+        );
 
         // The mivend#85 export gate reads Product.customFields.externalId: every product gets a fake one.
         const rawQuery = (

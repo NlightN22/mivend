@@ -45,6 +45,7 @@ export class OrderWarehouseStockRegistrar implements OnModuleInit {
             ctx,
             [...new Set(subject.lines.map(l => l.productVariantId))],
             locationIds,
+            subject.lines.map(l => l.lineId),
         );
         const held = await this.heldByLine(ctx, subject.orderId);
         return new Map(

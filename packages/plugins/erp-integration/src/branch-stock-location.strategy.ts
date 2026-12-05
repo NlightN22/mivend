@@ -70,7 +70,9 @@ export class BranchStockLocationStrategy extends BaseStockLocationStrategy {
             branchLocations,
             orderLine.productVariantId,
         );
-        return [{ location: best, quantity }];
+        // Only stock that exists is allocated: an over-stock remainder must not hide goods from other orders.
+        const allocatable = Math.min(quantity, best.available);
+        return allocatable > 0 ? [{ location: best.location, quantity: allocatable }] : [];
     }
 
     private async getBranchStockLocations(
@@ -109,7 +111,7 @@ export class BranchStockLocationStrategy extends BaseStockLocationStrategy {
         ctx: RequestContext,
         locations: StockLocation[],
         productVariantId: ID,
-    ): Promise<StockLocation> {
+    ): Promise<{ location: StockLocation; available: number }> {
         let best = locations[0];
         let bestAvailable = -Infinity;
         for (const location of locations) {
@@ -127,6 +129,6 @@ export class BranchStockLocationStrategy extends BaseStockLocationStrategy {
                 best = location;
             }
         }
-        return best;
+        return { location: best, available: bestAvailable };
     }
 }

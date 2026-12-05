@@ -44,6 +44,26 @@ describe('BranchStockLocationStrategy', () => {
     const ctx = {} as RequestContext;
     const orderLine = { id: 'line-1', productVariantId: 'variant-1' } as never;
 
+    it.each([
+        [4, [4]],
+        [0, []],
+    ])('allocates only what exists (on hand %i)', async (stockOnHand, quantities) => {
+        const strategy = makeStrategy({
+            branchId: 'branch-1',
+            activeLocationIds: ['loc-a'],
+            stockLevels: { 'loc-a': { stockOnHand, stockAllocated: 0 } },
+        });
+
+        const result = await strategy.forAllocation(
+            ctx,
+            [location('loc-a', 'wh-a')],
+            orderLine,
+            10,
+        );
+
+        expect(result.map(r => r.quantity)).toEqual(quantities);
+    });
+
     it('allocates from the branch-scoped location with the most available stock', async () => {
         const strategy = makeStrategy({
             branchId: 'branch-1',

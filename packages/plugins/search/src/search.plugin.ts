@@ -22,7 +22,12 @@ import { SearchCapabilitiesResolver } from './search-capabilities';
 import { SearchResultAvailabilityResolver } from './search-result-availability.resolver';
 import { SearchCharacteristicKindsResolver } from './search-characteristic-kinds.resolver';
 import { SearchResultResolver } from './search.resolver';
-import { HAS_ORGANIZATION_FIELD, hasOrganizationMapping } from './sellable-filter';
+import {
+    HAS_ORGANIZATION_FIELD,
+    HAS_STOCK_FIELD,
+    hasOrganizationMapping,
+    hasStockMapping,
+} from './sellable-filter';
 import { ShopSearchFacetValuesResolver } from './shop-search-facet-values.resolver';
 import { SearchService } from './search.service';
 import { getSearchBackend, loggerCtx } from './types';
@@ -158,12 +163,16 @@ function buildElasticsearchPlugin(): Type<unknown> {
                 type: 'keyword',
             },
             ...codeIndexMappingProperties,
+            [HAS_STOCK_FIELD]: {
+                type: 'boolean',
+            },
             [HAS_ORGANIZATION_FIELD]: {
                 type: 'boolean',
             },
         },
         customProductVariantMappings: {
             hasOrganization: hasOrganizationMapping,
+            hasStock: hasStockMapping,
         },
         customProductMappings: {
             ...codeProductMappings,

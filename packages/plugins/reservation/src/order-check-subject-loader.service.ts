@@ -74,7 +74,7 @@ export class OrderCheckSubjectLoader {
                     ctx,
                     line.productVariantId,
                     candidates,
-                    { lock: false },
+                    { lock: false, ownLineIds: order.lines.map(l => l.id) },
                 );
                 quantityByLocation.set(
                     stockLocationId,

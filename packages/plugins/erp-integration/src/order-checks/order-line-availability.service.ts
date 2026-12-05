@@ -56,6 +56,7 @@ export class OrderLineAvailabilityService
             ctx,
             [...new Set(subject.lines.map(l => l.productVariantId))],
             locationIds,
+            subject.lines.map(l => l.lineId),
         );
         const warehouseOf = await this.warehouseByLocation(ctx, locationIds);
         const names = new Map(

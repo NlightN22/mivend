@@ -360,7 +360,9 @@ core's `outOfStockThreshold` at a back-order value on every start, which lifts t
 control is the `order.warehouse-stock` check: its `cart` policy refuses the quantity only when set to `block`
 (default `warn`). The shop API flags such a line with `OrderLine.shortOfStock` (a cart is judged live, a placed order
 by its stored finding) and the storefront marks it with a warning icon and a tooltip without stock figures. The
-reserve still takes only what is free.
+reserve takes what is free. Core allocates at placement only the quantity that exists
+(`BranchStockLocationStrategy`), so a remainder hides nothing from other orders, and free stock computed for an
+order adds its own allocation back (`own-allocations.ts`).
 
 ### Courier (freight) delivery
 

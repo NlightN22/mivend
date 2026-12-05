@@ -12,6 +12,7 @@ import {
 import { WarehouseService } from '@mivend/plugin-access-control';
 
 import { sumActiveReservations } from './active-reservation-sums';
+import { allocationKey, ownAllocations } from './own-allocations';
 import { freeQuantity } from './free-stock';
 import { freeStockChunkSize, VARIANT_LOCATION_CEILING } from './reservation-read-ceiling';
 
@@ -69,12 +70,14 @@ export class ReservationAvailabilityService {
         ctx: RequestContext,
         variantIds: string[],
         stockLocationIds: string[],
+        ownLineIds: string[] = [],
     ): Promise<Map<string, Map<string, number>>> {
         const result = new Map<string, Map<string, number>>();
+        const own = await ownAllocations(this.connection, ctx, ownLineIds);
         const chunkSize = freeStockChunkSize(stockLocationIds.length);
         for (let i = 0; i < variantIds.length; i += chunkSize) {
             const chunk = variantIds.slice(i, i + chunkSize);
-            const part = await this.getFreeByLocationChunk(ctx, chunk, stockLocationIds);
+            const part = await this.getFreeByLocationChunk(ctx, chunk, stockLocationIds, own);
             for (const [variantId, locations] of part) result.set(variantId, locations);
         }
         return result;
@@ -84,6 +87,7 @@ export class ReservationAvailabilityService {
         ctx: RequestContext,
         variantIds: string[],
         stockLocationIds: string[],
+        own: Map<string, number>,
     ): Promise<Map<string, Map<string, number>>> {
         const result = new Map<string, Map<string, number>>();
         if (variantIds.length === 0 || stockLocationIds.length === 0) return result;
@@ -110,7 +114,8 @@ export class ReservationAvailabilityService {
                 String(level.stockLocationId),
                 freeQuantity(
                     level.stockOnHand,
-                    level.stockAllocated,
+                    level.stockAllocated -
+                        (own.get(allocationKey(variantId, level.stockLocationId)) ?? 0),
                     reservedByKey.get(`${variantId}:${level.stockLocationId}`) ?? 0,
                     level.customFields?.erpAvailableQuantity,
                 ),

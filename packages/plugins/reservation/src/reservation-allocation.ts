@@ -67,7 +67,7 @@ export async function allocateReservationRows(
             txCtx,
             line.productVariantId,
             candidateLocationIds,
-            { lock: true, held },
+            { lock: true, held, ownLineIds: order.lines.map(l => l.id) },
         );
 
         const reserved = Math.min(line.quantity, Math.max(bestAvailable, 0));
