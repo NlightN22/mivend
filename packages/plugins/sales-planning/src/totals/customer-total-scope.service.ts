@@ -85,7 +85,7 @@ export class CustomerTotalScopeService {
         return this.connection
             .getRepository(ctx, SalesPlanMetric)
             .manager.createQueryBuilder()
-            .from(`(WITH ${ctes} ${rows})`, 'u')
+            .from(`(WITH RECURSIVE ${ctes} ${rows})`, 'u')
             .setParameters(params);
     }
 }

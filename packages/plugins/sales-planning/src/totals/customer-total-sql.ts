@@ -19,7 +19,8 @@ const STATE = `CASE
     WHEN pl."s" <= :ctFrom::date AND pl."e" >= :ctTo::date THEN 'longer'
     ELSE 'partial' END`;
 
-// Overlapping inside plans of one slot (primary: the channel; product: the territory) count once: the longest wins.
+// Overlapping inside plans of one slot (primary: the channel; product: the territory) count once: walked from the
+// longest down, a plan is left out only when it overlaps one already counted. Needs WITH RECURSIVE.
 const parts = (visible: string): string => `
     raw AS (SELECT c."id" AS "counterpartyId", t."id" AS "territoryId", pl."planId", pl."number", pl."s", pl."e",
             CASE WHEN t."type" = 'primary' THEN 'c' || t."channelId" ELSE 't' || t."id" END AS "slot",
@@ -32,15 +33,20 @@ const parts = (visible: string): string => `
         JOIN "counterparty" c ON c."erpId" = l."subjectId"
         ${visible}
         GROUP BY c."id", t."id", pl."planId", pl."number", pl."s", pl."e", pl."approved", pl."basis", pl."kpi"),
-    ov AS (SELECT DISTINCT a."counterpartyId", a."planId" FROM raw a
-        JOIN raw b ON b."counterpartyId" = a."counterpartyId" AND b."slot" = a."slot" AND b."planId" <> a."planId"
-        WHERE a."base" = 'inside' AND b."base" = 'inside' AND a."visible" AND b."visible"
-          AND b."s" <= a."e" AND b."e" >= a."s"
-          AND (b."e" - b."s" > a."e" - a."s" OR (b."e" - b."s" = a."e" - a."s"
-            AND (b."s" < a."s" OR (b."s" = a."s" AND b."planId" < a."planId"))))),
+    cand AS (SELECT raw."counterpartyId", raw."slot", raw."planId", daterange(raw."s", raw."e", '[]') AS "days",
+            row_number() OVER (PARTITION BY raw."counterpartyId", raw."slot"
+                ORDER BY raw."e" - raw."s" DESC, raw."s", raw."planId") AS "rank"
+        FROM raw WHERE raw."base" = 'inside' AND raw."visible"),
+    walk AS (SELECT cand."counterpartyId", cand."slot", cand."planId", cand."rank", true AS "kept",
+            datemultirange(cand."days") AS "taken"
+        FROM cand WHERE cand."rank" = 1
+        UNION ALL SELECT n."counterpartyId", n."slot", n."planId", n."rank", NOT (w."taken" && datemultirange(n."days")),
+            CASE WHEN w."taken" && datemultirange(n."days") THEN w."taken" ELSE w."taken" + datemultirange(n."days") END
+        FROM walk w JOIN cand n ON n."counterpartyId" = w."counterpartyId" AND n."slot" = w."slot"
+            AND n."rank" = w."rank" + 1),
     part AS (SELECT raw.*, CASE WHEN raw."base" <> 'inside' THEN raw."base"
-            WHEN ov."planId" IS NULL THEN 'counted' ELSE 'overlap' END AS "state"
-        FROM raw LEFT JOIN ov ON ov."counterpartyId" = raw."counterpartyId" AND ov."planId" = raw."planId")`;
+            WHEN walk."kept" IS FALSE THEN 'overlap' ELSE 'counted' END AS "state"
+        FROM raw LEFT JOIN walk ON walk."counterpartyId" = raw."counterpartyId" AND walk."planId" = raw."planId")`;
 
 const MEMBERSHIP_IN_PERIOD = `m."validFrom" <= :ctTo::date AND (m."validTo" IS NULL OR m."validTo" > :ctFrom::date)`;
 

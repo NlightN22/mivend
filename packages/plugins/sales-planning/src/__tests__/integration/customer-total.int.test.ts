@@ -171,6 +171,21 @@ describe('consolidated customer plan total', () => {
         expect(states(row)).toEqual(['primary:counted:1200', 'primary:overlap:100']);
     });
 
+    it('leaves out only what overlaps a counted plan, not what overlaps a left out one', async () => {
+        await plan(f.primary, '2999-01-01', '2999-03-31', 900);
+        await plan(f.primary, '2999-03-01', '2999-04-30', 500);
+        await plan(f.primary, '2999-04-01', '2999-04-30', 100);
+
+        const row = await only(YEAR);
+
+        expect(row.total).toBe(1000);
+        expect(states(row)).toEqual([
+            'primary:counted:900',
+            'primary:overlap:500',
+            'primary:counted:100',
+        ]);
+    });
+
     it('shows a draft without its amount and does not add another basis', async () => {
         await plan(f.primary, JANUARY.from, JANUARY.to, 800, { approve: false });
         await plan(product, JANUARY.from, JANUARY.to, 200, { basis: 'sales' });

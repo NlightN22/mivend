@@ -176,15 +176,18 @@ column "Customer total" on the customers tab of a territory plan (over the plan 
   as `otherDefinition` and not added (a rename changes nothing). Plan lines carry no currency: all amounts are minor
   units of the portal currency. Ratio (non-additive) KPIs are refused. Plans without a territory are not part of it.
 - **Periods.** Plans lying inside the selected period are summed. A plan covering more than the period (`longer`) or
-  overlapping it partly (`partial`) is never spread or added. Of overlapping inside plans of one slot (primary
-  territories: the channel; a product territory: itself) only the longest counts, then the earliest, then the oldest;
-  the others are `overlap`.
+  overlapping it partly (`partial`) is never spread or added. Overlapping inside plans of one slot (primary
+  territories: the channel; a product territory: itself) are taken from the longest, then the earliest, then the oldest:
+  a plan is `overlap` only when it overlaps one already counted, not one that was itself left out.
 - **Marks.** A draft or submitted plan without an approved version is shown without its amount. A customer with a
   visible primary or product territory (member in the period, or a plan line) and no added plan there is marked, and
   months with a day no added plan covers are listed.
 - **Visibility.** The territory scope by the reporting hierarchy: only parts of territories the caller sees are shown
   and added, and overlaps are judged among them. A customer with anything in another territory carries only the mark
   `otherTerritory`: no amount, name or plan state of it leaves the server.
+- **Customer names.** The totals name and search customers by the territory scope alone (as the territory members list
+  does), while the composition tabs of a plan hide the name of a customer outside the caller's counterparty visibility;
+  on those tabs such a customer also gets no total.
 - **Hierarchy levels.** A customer sits on one person: the plan manager (else the current assignee, else the territory
   head) of its first visible part, the primary one first, taken inside the caller's team. A level sums the customers of
   the person and everybody below, so nothing is counted twice, also with several heads.
