@@ -12,6 +12,7 @@ import {
 import { useFrozenList } from '../../composables/useFrozenList';
 import { useCurrency } from '../../composables/useCurrency';
 import { factReasonKey } from '../../utils/salesPlanFactReason';
+import { customerRowFigures } from '../../utils/salesPlanRowFact';
 import SalesPlanFrozenTable from './SalesPlanFrozenTable.vue';
 import { buildFrozenCustomerColumns } from './salesPlanFrozenColumns';
 
@@ -55,6 +56,7 @@ const money = (value: unknown): string =>
 const rows = computed(() =>
     items.value.map(c => {
         const fact = c.lineId ? facts.value.get(c.lineId) : undefined;
+        const figures = customerRowFigures(c.amount, fact?.fact);
         return {
             id: c.id,
             customer: c.customerName ?? c.id,
@@ -62,8 +64,8 @@ const rows = computed(() =>
             membership: c.member ? 'member' : 'added',
             amount: money(c.amount),
             proposal: money(c.proposalAmount),
-            fact: money(fact?.fact),
-            gap: money(fact?.gap),
+            fact: money(figures.fact),
+            gap: money(figures.gap),
             reason: fact && fact.fact === null ? t(factReasonKey(fact.unavailableReason)) : null,
         };
     }),

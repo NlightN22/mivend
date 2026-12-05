@@ -115,6 +115,24 @@ describe('frozen composition of a plan version', () => {
         expect((await pairs.list(f.ctx, versionId, {})).totalItems).toBe(0);
     });
 
+    it('sums the amounts of several customer lines of one metric into one row', async () => {
+        const [extra] = await f.dataSource.query(
+            `INSERT INTO "sales_plan_line" ("versionId", "parentLineId", "kind", "subjectId", "metric", "targetAmount", "amount")
+             SELECT "versionId", "parentLineId", "kind", "subjectId", "metric", 0, 300 FROM "sales_plan_line"
+             WHERE "versionId" = $1 AND "subjectId" = 'cp-2' RETURNING "id"`,
+            [versionId],
+        );
+        try {
+            as(everything);
+            const page = await customers.list(f.ctx, versionId, 'turnover', {});
+            expect(page.totalItems).toBe(2);
+            expect(page.items[1].amount).toBe(1000);
+            expect(Number(page.items[1].lineId)).toBeLessThan(Number(extra.id));
+        } finally {
+            await f.dataSource.query(`DELETE FROM "sales_plan_line" WHERE "id" = $1`, [extra.id]);
+        }
+    });
+
     it('filters, sorts and pages on the server', async () => {
         as(everything);
         const sorted = await customers.list(f.ctx, versionId, 'turnover', {

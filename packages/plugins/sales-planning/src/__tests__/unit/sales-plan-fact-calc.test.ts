@@ -49,6 +49,15 @@ describe('factOfLines', () => {
         expect(fact.get(4)).toBe(40);
     });
 
+    it("gives every line of one customer the customer's whole figure, so a row never adds them", () => {
+        const twice = [...lines, { ...lines[3], id: 5, parentLineId: 3 }];
+        const fact = factOfLines(twice, null, {
+            values: new Map([['customer-1', 40]]),
+            complete: true,
+        });
+        expect([fact.get(4), fact.get(5)]).toEqual([40, 40]);
+    });
+
     it('has no fact at all when the analytics service did not answer', () => {
         const fact = factOfLines(lines, null, null);
         expect([...fact.values()].every(value => value === null)).toBe(true);
