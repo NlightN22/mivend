@@ -12,7 +12,7 @@ import { SalesSliceSetMember } from './entities/sales-slice-set-member.entity';
 import { assertWindow, isMonthEnd, isMonthStart, monthBounds, overlaps } from './kpi-rules';
 import { setLockKey, type SliceMemberDto, type SliceMemberInput } from './slice-set.service';
 import { SliceSubjectSourcesService } from './slice-subject-sources.service';
-import type { SliceDimension } from './types';
+import type { MemberDimension } from './types';
 
 const MEMBERS_PER_CALL = 500;
 const MEMBERS_CEILING = 20_000;
@@ -39,13 +39,15 @@ export class SliceMemberService {
         },
     ): Promise<{ items: SliceMemberDto[]; totalItems: number }> {
         const set = await this.set(ctx, setId);
+        if (set.dimension === 'product') return { items: [], totalItems: 0 };
+        const dimension = set.dimension;
         const qb = this.connection
             .getRepository(ctx, SalesSliceSetMember)
             .createQueryBuilder('m')
             .where('m.setId = :setId', { setId });
         const term = options.search?.trim();
         if (term) {
-            const ids = await this.idsByName(ctx, set.dimension, term);
+            const ids = await this.idsByName(ctx, dimension, term);
             qb.andWhere('(m.subjectId IN (:...ids) OR m.subjectId = :term)', {
                 ids: ids.length ? ids : [''],
                 term,
@@ -64,7 +66,7 @@ export class SliceMemberService {
         );
         const names = await this.sources.names(
             ctx,
-            set.dimension,
+            dimension,
             page.items.map(item => item.subjectId),
         );
         return {
@@ -83,6 +85,10 @@ export class SliceMemberService {
             throw new UserInputError(`Add 1 to ${MEMBERS_PER_CALL} members at a time`);
         }
         const set = await this.set(ctx, setId);
+        if (set.dimension === 'product') {
+            throw new UserInputError('A product set holds rules, not members');
+        }
+        const dimension = set.dimension;
         const wanted = inputs.map(input => ({
             subjectId: input.subjectId,
             from: day(input.validFrom),
@@ -98,11 +104,11 @@ export class SliceMemberService {
         }
         const unknown = await this.sources.unknown(
             ctx,
-            set.dimension,
+            dimension,
             wanted.map(m => m.subjectId),
         );
         if (unknown.length > 0)
-            throw new UserInputError(`Unknown ${set.dimension}: ${unknown.slice(0, 5).join(', ')}`);
+            throw new UserInputError(`Unknown ${dimension}: ${unknown.slice(0, 5).join(', ')}`);
         return withAggregateLock(this.connection, ctx, setLockKey(setId), async txCtx => {
             const repo = this.connection.getRepository(txCtx, SalesSliceSetMember);
             const existing = await findBounded(repo, { where: { setId } }, MEMBERS_CEILING);
@@ -139,7 +145,7 @@ export class SliceMemberService {
             );
             const names = await this.sources.names(
                 txCtx,
-                set.dimension,
+                dimension,
                 wanted.map(m => m.subjectId),
             );
             return saved.map(row => this.memberDto(row, names));
@@ -167,7 +173,9 @@ export class SliceMemberService {
                 throw new UserInputError('A member can only be ended earlier');
             row.validTo = to;
             const set = await this.set(txCtx, row.setId);
-            const names = await this.sources.names(txCtx, set.dimension, [row.subjectId]);
+            const names = await this.sources.names(txCtx, set.dimension as MemberDimension, [
+                row.subjectId,
+            ]);
             return this.memberDto(await repo.save(row), names);
         });
     }
@@ -204,7 +212,7 @@ export class SliceMemberService {
 
     private async idsByName(
         ctx: RequestContext,
-        dimension: SliceDimension,
+        dimension: MemberDimension,
         term: string,
     ): Promise<string[]> {
         const found = await this.sources.search(ctx, dimension, term, NAME_MATCH_CEILING);

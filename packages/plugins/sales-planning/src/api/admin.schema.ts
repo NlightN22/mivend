@@ -10,11 +10,13 @@ import { operationsSdl } from './operations.schema';
 import { partsSdl } from './parts.schema';
 import { planSdl } from './plan.schema';
 import { rangeChangesSdl } from './range-changes.schema';
+import { sliceRulesSdl } from './slice-rules.schema';
 
 export const adminApiExtensions: DocumentNode = gql`
     ${planSdl}
     ${linesSdl}
     ${kpisSdl}
+    ${sliceRulesSdl}
     ${partsSdl}
     ${rangeChangesSdl}
     ${operationsSdl}

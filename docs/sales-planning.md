@@ -64,8 +64,13 @@ reader (`ReadSalesPlans`) sees the KPI list, the slice set list and their member
 - **KPI definition**: code, name, unit (`money`, the only one so far), additive flag, fact source (`turnover`: orders or sales net of returns by the plan basis,
   null = no fact yet), at most one slice set per dimension as filters, a validity window, an active flag and a definition version that every edit bumps.
   `turnover` and `gross-profit` are KPIs like any other (gross profit has no fact source yet).
-- **Planned (#460), not implemented:** product slice sets become dated include/exclude product rules (the territory rule
-  shape) and a plan version freezes those rules instead of member ids (`docs/product-selection.md`). The bullets here describe what is built.
+- **Product sets (#460, dimension `product`):** no members; dated include/exclude product rules of the shared shape
+  (`docs/product-selection.md`, table `sales_slice_set_rule`, nothing materialized). Rules start and end on the first day of a
+  month (`validTo` is the first day a rule no longer applies). The first definition may start in any month; a later change
+  starts after the current month, closing the rules that count from then. At most 50 rules per change. A draft is
+  previewed as a count (capped at 10,000, then "more than") and a paged product list. A plan freezes the rules that apply on
+  some day of its period (not the products they match); their named ids count against the snapshot limit below. No fact
+  yet: the figure is `null` with `product rules not supported`, or `empty slice set` when the plan froze no including rule.
 - **Plan creation** takes `kpiCodes` (1 to 20 active KPIs whose window overlaps the period; a plan covers at most 36 months) and freezes them: the definitions
   and, once per set (however many KPIs share it), the members of the set **for each month** of the period, stored as runs `{from, to, members}` of consecutive
   months with identical members, not as their union (a year with an unchanged set is one run). One plan stores at most 50,000 member ids in all its

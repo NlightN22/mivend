@@ -7,16 +7,19 @@ anything marked **planned** is a decision, not code.
 | --- | --- |
 | Territory ranges and controlled ranges as product rules (`docs/territories-product.md`) | implemented |
 | Shared rule shape, validation, evaluation and versioning in `packages/shared/src/product-selection` | implemented, used by territories |
-| The same code path used by KPI slice sets | planned |
-| Product rules on KPI product slice sets | planned |
-| Plans freeze rules instead of member ids | planned |
+| The same code path used by KPI slice sets (evaluation, validation, versioning, preview list, rule editor) | implemented |
+| Product rules on KPI product slice sets (dimension `product`) | implemented |
+| Plans freeze rules instead of member ids (product sets) | implemented |
+| Brand and product group member lists converted to product rules | planned, with the compiler |
 | Compiler to nothing, conditions or ids; fact requests with conditions | planned |
 | Single slice set read `salesSliceSet(id \| code)` | implemented |
 
-Implemented today: KPI slice sets are dated member lists of one dimension, frozen as ids per month
-(`docs/sales-planning.md`); territory facts reach analytics as product id lists.
+Implemented today: a KPI slice set is either a dated member list of one dimension, frozen as ids per month, or a
+`product` set of dated rules, frozen as rules (`docs/sales-planning.md`). A product set has no fact yet; brand and
+product group lists keep their fact until the compiler exists, so they are not converted before it. Territory facts
+reach analytics as product id lists.
 
-## Target model (planned)
+## Target model
 
 - **Shape.** The territory product rule: `exclude` flag, `validFrom`, optional `validTo`, one filter. Conditions inside a
   rule are ANDed; rules are ORed; the selection is the included periods minus the excluded periods per product.
@@ -65,6 +68,6 @@ the slices call (`order-slices.proto.ts`) is v0.13.1: the client carries propert
 ## Stages
 
 1. Model and documents; single slice set read (done).
-2. KPI slice sets on the shared rules; plans freeze rules.
+2. KPI slice sets on the shared rules; plans freeze rules (done, as a new `product` set dimension).
 3. Fact requests with conditions through the compiler; update the proto copy.
 4. Remove the id-list limits where conditions replace the lists.

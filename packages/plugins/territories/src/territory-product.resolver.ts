@@ -44,7 +44,7 @@ export class TerritoryProductResolver {
     }
 
     @Query()
-    @Allow(READ)
+    @Allow(READ, CustomPermission.ManageSalesPlanKpis.Permission)
     manufacturers(
         @Ctx() ctx: RequestContext,
         @Args() args: { search?: string; ids?: ID[]; take?: number },

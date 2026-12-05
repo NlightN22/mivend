@@ -275,6 +275,7 @@ export const JOURNALED_ENTITIES: readonly string[] = [
     'SalesPlanMetric',
     'SalesSliceSet',
     'SalesSliceSetMember',
+    'SalesSliceSetRule',
     'SalesChannel',
     'TerritoryControl',
     'Territory',

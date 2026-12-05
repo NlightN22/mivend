@@ -779,7 +779,6 @@ export const config: VendureConfig = {
         NotificationPlugin,
         MoqPlugin,
         SavedViewsPlugin,
-        SalesPlanningPlugin,
         StaffSearchPlugin,
         BulkOperationsPlugin,
         AnalyticsPlugin.init({
@@ -793,6 +792,8 @@ export const config: VendureConfig = {
         ChangeJournalPlugin.init({}),
         // After the change journal: its admin schema declares the journal types the territory schema uses.
         TerritoriesPlugin,
+        // After the territories plugin: its admin schema uses the product rule types declared there.
+        SalesPlanningPlugin,
         CustomFieldWritePolicyPlugin,
     ],
 };

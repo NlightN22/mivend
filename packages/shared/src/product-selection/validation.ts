@@ -53,10 +53,13 @@ export function normalizeFilter(filter: ProductRuleFilter): ProductRuleFilter {
     return out;
 }
 
-export function normalizeRules(rules: readonly ProductRuleInput[]): ProductRuleInput[] {
+export function normalizeRules(
+    rules: readonly ProductRuleInput[],
+    owner = 'The territory',
+): ProductRuleInput[] {
     if (rules.length > MAX_RULES_PER_TERRITORY) {
         throw new UserInputError(
-            `The territory has ${rules.length} rules, at most ${MAX_RULES_PER_TERRITORY}`,
+            `${owner} has ${rules.length} rules, at most ${MAX_RULES_PER_TERRITORY}`,
         );
     }
     return rules.map(rule => ({

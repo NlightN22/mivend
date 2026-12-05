@@ -19,6 +19,7 @@ import { SalesPlanMetric } from '../../entities/sales-plan-metric.entity';
 import { SalesPlanVersion } from '../../entities/sales-plan-version.entity';
 import { SalesSliceSet } from '../../entities/sales-slice-set.entity';
 import { SalesSliceSetMember } from '../../entities/sales-slice-set-member.entity';
+import { SalesSliceSetRule } from '../../entities/sales-slice-set-rule.entity';
 import { SalesPlanKpiFreezeService } from '../../sales-plan-kpi-freeze.service';
 import { SalesPlanLifecycleService } from '../../sales-plan-lifecycle.service';
 import { SalesPlanTerritoryService } from '../../sales-plan-territory.service';
@@ -48,6 +49,7 @@ const ENTITIES = [
     SalesPlanMetric,
     SalesSliceSet,
     SalesSliceSetMember,
+    SalesSliceSetRule,
 ];
 
 const territory = (
@@ -107,7 +109,7 @@ afterAll(async () => {
 
 beforeEach(async () => {
     await dataSource.query(
-        'TRUNCATE sales_plan, sales_plan_version, sales_plan_line, sales_plan_metric, sales_slice_set, sales_slice_set_member RESTART IDENTITY',
+        'TRUNCATE sales_plan, sales_plan_version, sales_plan_line, sales_plan_metric, sales_slice_set, sales_slice_set_member, sales_slice_set_rule RESTART IDENTITY',
     );
     await dataSource.query(
         `INSERT INTO sales_plan_metric (code, name, additive, "definitionVersion") VALUES ('turnover', 'Turnover', true, 1)`,

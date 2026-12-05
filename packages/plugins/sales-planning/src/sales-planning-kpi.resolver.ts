@@ -1,5 +1,5 @@
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
-import { Allow, Ctx, ID, RequestContext, Transaction } from '@vendure/core';
+import { Allow, Ctx, ID, RequestContext, Transaction, UserInputError } from '@vendure/core';
 import { CustomPermission } from '@mivend/plugin-access-control';
 
 import {
@@ -94,6 +94,9 @@ export class SalesPlanningKpiResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { dimension: SliceDimension; search?: string; take?: number },
     ): Promise<SubjectOption[]> {
+        if (args.dimension === 'product') {
+            throw new UserInputError('A product set holds rules, not members');
+        }
         return this.sources.search(ctx, args.dimension, args.search, args.take);
     }
 

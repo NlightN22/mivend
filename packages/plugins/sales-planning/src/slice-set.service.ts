@@ -20,6 +20,8 @@ export interface SliceSetDto {
     dimension: SliceDimension;
     // Members valid today.
     activeMemberCount: number;
+    // Product rules valid today (product sets only).
+    activeRuleCount: number;
     createdAt: Date;
 }
 
@@ -69,14 +71,7 @@ export class SliceSetService {
             clampTake(options.take ?? undefined),
             clampSkip(options.skip ?? undefined),
         );
-        const counts = await this.activeCounts(
-            ctx,
-            page.items.map(item => item.id as number),
-        );
-        return {
-            items: page.items.map(item => this.toDto(item, counts.get(item.id as number) ?? 0)),
-            totalItems: page.totalItems,
-        };
+        return { items: await this.toDtos(ctx, page.items), totalItems: page.totalItems };
     }
 
     async read(
@@ -93,8 +88,7 @@ export class SliceSetService {
                 ? null
                 : await this.connection.getRepository(ctx, SalesSliceSet).findOneBy(where);
         if (!set) throw new EntityNotFoundError('SalesSliceSet', String(key.code ?? key.id));
-        const counts = await this.activeCounts(ctx, [set.id as number]);
-        return this.toDto(set, counts.get(set.id as number) ?? 0);
+        return (await this.toDtos(ctx, [set]))[0];
     }
 
     async create(
@@ -112,7 +106,8 @@ export class SliceSetService {
             'Set',
             async candidate => !!(await repo.findOneBy({ code: candidate })),
         );
-        return this.toDto(await repo.save(new SalesSliceSet({ ...input, code, name })), 0);
+        const saved = await repo.save(new SalesSliceSet({ ...input, code, name }));
+        return (await this.toDtos(ctx, [saved]))[0];
     }
 
     async rename(ctx: RequestContext, setId: number, name: string): Promise<SliceSetDto> {
@@ -121,8 +116,7 @@ export class SliceSetService {
         const repo = this.connection.getRepository(ctx, SalesSliceSet);
         const set = await this.set(ctx, setId);
         set.name = trimmed;
-        const saved = await repo.save(set);
-        return this.toDto(saved, (await this.activeCounts(ctx, [setId])).get(setId) ?? 0);
+        return (await this.toDtos(ctx, [await repo.save(set)]))[0];
     }
 
     private async set(ctx: RequestContext, setId: number): Promise<SalesSliceSet> {
@@ -133,29 +127,42 @@ export class SliceSetService {
         return set;
     }
 
-    private async activeCounts(ctx: RequestContext, ids: number[]): Promise<Map<number, number>> {
-        if (ids.length === 0) return new Map();
-        const rows = await ctxQueryBounded<{ setId: number; count: number }>(
-            this.connection,
-            ctx,
-            `SELECT "setId", COUNT(*)::int AS count FROM "sales_slice_set_member"
-              WHERE "setId" = ANY($1) AND "validFrom" <= current_date AND ("validTo" IS NULL OR "validTo" >= current_date)
-              GROUP BY "setId"`,
-            [ids],
-            ids.length,
-        );
-        return new Map(rows.map(row => [row.setId, row.count]));
-    }
-
-    private toDto(set: SalesSliceSet, activeMemberCount: number): SliceSetDto {
-        return {
+    private async toDtos(
+        ctx: RequestContext,
+        sets: readonly SalesSliceSet[],
+    ): Promise<SliceSetDto[]> {
+        const ids = sets.map(set => set.id as number);
+        const members = await this.activeCounts(ctx, ids, 'sales_slice_set_member', '<=');
+        const rules = await this.activeCounts(ctx, ids, 'sales_slice_set_rule', '<');
+        return sets.map(set => ({
             id: String(set.id),
             uuid: set.uuid,
             code: set.code,
             name: set.name,
             dimension: set.dimension,
-            activeMemberCount,
+            activeMemberCount: members.get(set.id as number) ?? 0,
+            activeRuleCount: rules.get(set.id as number) ?? 0,
             createdAt: set.createdAt,
-        };
+        }));
+    }
+
+    // A member's validTo is its last day, a rule's validTo the first day it no longer applies.
+    private async activeCounts(
+        ctx: RequestContext,
+        ids: number[],
+        table: 'sales_slice_set_member' | 'sales_slice_set_rule',
+        untilBefore: '<=' | '<',
+    ): Promise<Map<number, number>> {
+        if (ids.length === 0) return new Map();
+        const rows = await ctxQueryBounded<{ setId: number; count: number }>(
+            this.connection,
+            ctx,
+            `SELECT "setId", COUNT(*)::int AS count FROM "${table}"
+              WHERE "setId" = ANY($1) AND "validFrom" <= current_date AND ("validTo" IS NULL OR current_date ${untilBefore} "validTo")
+              GROUP BY "setId"`,
+            [ids],
+            ids.length,
+        );
+        return new Map(rows.map(row => [row.setId, row.count]));
     }
 }

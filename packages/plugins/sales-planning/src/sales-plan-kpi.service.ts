@@ -195,19 +195,22 @@ export class SalesPlanKpiService {
               )
             : [];
         const byCode = new Map(sets.map(set => [set.code, set]));
+        const filtersOf = (row: SalesPlanMetric): SalesPlanKpiDto['filters'] =>
+            row.factFilters.flatMap(filter => {
+                const set = byCode.get(filter.setCode);
+                return set
+                    ? [{ dimension: set.dimension, setCode: set.code, setName: set.name }]
+                    : [];
+            });
         return rows.map(row => ({
             code: row.code,
             name: row.name,
             unit: row.unit,
             additive: row.additive,
             factSource: row.factSource,
-            factAvailable: row.factSource !== null,
-            filters: row.factFilters.flatMap(filter => {
-                const set = byCode.get(filter.setCode);
-                return set
-                    ? [{ dimension: set.dimension, setCode: set.code, setName: set.name }]
-                    : [];
-            }),
+            factAvailable:
+                row.factSource !== null && !filtersOf(row).some(f => f.dimension === 'product'),
+            filters: filtersOf(row),
             validFrom: asDate(row.validFrom),
             validTo: asDate(row.validTo),
             active: row.active,

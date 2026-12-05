@@ -21,6 +21,7 @@ import { SalesPlanMetric } from '../../entities/sales-plan-metric.entity';
 import { SalesPlanPart } from '../../entities/sales-plan-part.entity';
 import { SalesSliceSet } from '../../entities/sales-slice-set.entity';
 import { SalesSliceSetMember } from '../../entities/sales-slice-set-member.entity';
+import { SalesSliceSetRule } from '../../entities/sales-slice-set-rule.entity';
 import { testDataSourceConnectionOptions, PRODUCT_MANUFACTURER_COLUMN } from 'shared';
 
 export const ENTITIES = [
@@ -45,6 +46,7 @@ export const ENTITIES = [
     SalesPlanPart,
     SalesSliceSet,
     SalesSliceSetMember,
+    SalesSliceSetRule,
 ];
 
 // The catalogue and people tables the territory writers read, without their Vendure entities.

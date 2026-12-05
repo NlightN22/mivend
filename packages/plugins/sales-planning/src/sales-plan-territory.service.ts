@@ -15,7 +15,7 @@ import type { SalesPlan } from './entities/sales-plan.entity';
 import { SalesPlanLine } from './entities/sales-plan-line.entity';
 import type { SalesPlanVersion } from './entities/sales-plan-version.entity';
 import type { LineDraft } from './line-tree';
-import { MAX_FROZEN_MEMBER_IDS } from './kpi-rules';
+import { MAX_FROZEN_MEMBER_IDS, frozenSetIds } from './kpi-rules';
 import { PlanRangeFreezeService, type FreezeScope } from './plan-range-freeze.service';
 import {
     reconcileTerritoryLines,
@@ -32,12 +32,6 @@ export interface ComposedTerritory {
 }
 
 export const todayIso = (): string => new Date().toISOString().slice(0, 10);
-
-const storedIds = (sets: Record<string, FrozenSet>): number =>
-    Object.values(sets).reduce(
-        (total, set) => total + set.runs.reduce((sum, run) => sum + run.members.length, 0),
-        0,
-    );
 
 // A territory plan takes its department, manager line and customer lines from the territory composition on a day.
 @Injectable()
@@ -65,7 +59,8 @@ export class SalesPlanTerritoryService {
         if (found.memberErpIds.length * metrics.length + 2 * metrics.length > PLAN_LINE_CEILING) {
             throw tooLarge();
         }
-        if (found.memberErpIds.length + storedIds(sets) > MAX_FROZEN_MEMBER_IDS) throw tooLarge();
+        if (found.memberErpIds.length + frozenSetIds(sets) > MAX_FROZEN_MEMBER_IDS)
+            throw tooLarge();
         const erpId = found.assigneeAdministratorId
             ? await this.erpIdOf(ctx, found.assigneeAdministratorId)
             : null;

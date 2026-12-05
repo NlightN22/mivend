@@ -18,6 +18,7 @@ export interface VersionKpiDto {
         setCode: string;
         setName: string;
         memberCount: number;
+        ruleCount: number;
     }>;
 }
 
@@ -52,6 +53,7 @@ export class SalesPlanVersionKpisService {
                               setCode,
                               setName: set.name,
                               memberCount: new Set(set.runs.flatMap(run => run.members)).size,
+                              ruleCount: set.rules?.length ?? 0,
                           },
                       ]
                     : [];

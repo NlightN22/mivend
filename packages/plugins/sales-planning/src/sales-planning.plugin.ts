@@ -24,6 +24,9 @@ import { SalesPlanVersionRule } from './entities/sales-plan-version-rule.entity'
 import { PlanRangeFreezeService } from './plan-range-freeze.service';
 import { SalesSliceSet } from './entities/sales-slice-set.entity';
 import { SalesSliceSetMember } from './entities/sales-slice-set-member.entity';
+import { SalesSliceSetRule } from './entities/sales-slice-set-rule.entity';
+import { SalesPlanningSliceRuleResolver } from './sales-planning-slice-rule.resolver';
+import { SliceRuleService } from './slice-rule.service';
 import { PlanPartRequestPort } from './plan-part-request.port';
 import { SalesPlanPartDecisionService } from './sales-plan-part-decision.service';
 import { SalesPlanPartService } from './sales-plan-part.service';
@@ -80,6 +83,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         SalesPlanCancellation,
         SalesSliceSet,
         SalesSliceSetMember,
+        SalesSliceSetRule,
     ],
     providers: [
         SalesPlanService,
@@ -107,6 +111,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         SalesPlanVersionKpisService,
         SliceSetService,
         SliceMemberService,
+        SliceRuleService,
         SliceSubjectSourcesService,
         SalesPlanLineWriterService,
         SalesPlanDepartmentsService,
@@ -137,6 +142,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         resolvers: [
             SalesPlanningResolver,
             SalesPlanningKpiResolver,
+            SalesPlanningSliceRuleResolver,
             SalesPlanRangeResolver,
             SalesPlanCancellationResolver,
             PlanCoverageResolver,

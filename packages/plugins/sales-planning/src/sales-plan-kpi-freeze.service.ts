@@ -6,15 +6,18 @@ import { In } from 'typeorm';
 import { SalesPlanMetric } from './entities/sales-plan-metric.entity';
 import { SalesSliceSet } from './entities/sales-slice-set.entity';
 import { SalesSliceSetMember } from './entities/sales-slice-set-member.entity';
+import { SalesSliceSetRule } from './entities/sales-slice-set-rule.entity';
+import { SLICE_RULE_CEILING } from './slice-rule.service';
 import {
     MAX_FROZEN_MEMBER_IDS,
     MAX_PLAN_MONTHS,
+    frozenSetIds,
     monthBounds,
     monthsOf,
     overlaps,
 } from './kpi-rules';
 import { setLockKey } from './slice-set.service';
-import type { FrozenKpi, FrozenSet } from './types';
+import type { FrozenKpi, FrozenRule, FrozenSet } from './types';
 
 export interface FrozenPlanKpis {
     kpis: Record<string, FrozenKpi>;
@@ -82,7 +85,7 @@ export class SalesPlanKpiFreezeService {
                 );
             }
             const membersOf = new Map<string, SalesSliceSetMember[]>();
-            for (const set of sets) {
+            for (const set of sets.filter(s => s.dimension !== 'product')) {
                 membersOf.set(
                     set.code,
                     await this.members(txCtx, set.id as number, periodStart, periodEnd),
@@ -93,14 +96,23 @@ export class SalesPlanKpiFreezeService {
                 frozenSets[set.code] = {
                     dimension: set.dimension,
                     name: set.name,
-                    runs: runsOf(membersOf.get(set.code) ?? [], months),
+                    runs:
+                        set.dimension === 'product'
+                            ? []
+                            : runsOf(membersOf.get(set.code) ?? [], months),
+                    ...(set.dimension === 'product'
+                        ? {
+                              rules: await this.rules(
+                                  txCtx,
+                                  set.id as number,
+                                  periodStart,
+                                  periodEnd,
+                              ),
+                          }
+                        : {}),
                 };
             }
-            const stored = Object.values(frozenSets).reduce(
-                (total, set) => total + set.runs.reduce((sum, run) => sum + run.members.length, 0),
-                0,
-            );
-            if (stored > MAX_FROZEN_MEMBER_IDS) {
+            if (frozenSetIds(frozenSets) > MAX_FROZEN_MEMBER_IDS) {
                 throw new UserInputError(TOO_LARGE_MESSAGE);
             }
             const kpis: Record<string, FrozenKpi> = {};
@@ -118,6 +130,35 @@ export class SalesPlanKpiFreezeService {
             }
             return { kpis, sets: frozenSets };
         });
+    }
+
+    // The rules that apply on some day of the period; the definition is frozen, not the products it matches.
+    private async rules(
+        ctx: RequestContext,
+        setId: number,
+        periodStart: string,
+        periodEnd: string,
+    ): Promise<FrozenRule[]> {
+        const rows = await getManyBounded(
+            this.connection
+                .getRepository(ctx, SalesSliceSetRule)
+                .createQueryBuilder('r')
+                .where('r.setId = :setId', { setId })
+                .andWhere(
+                    'r.validFrom <= :end AND (r.validTo IS NULL OR (r.validTo > :start AND r.validTo > r.validFrom))',
+                    { start: periodStart, end: periodEnd },
+                )
+                .orderBy('r.validFrom', 'ASC')
+                .addOrderBy('r.id', 'ASC'),
+            SLICE_RULE_CEILING,
+        );
+        return rows.map(({ uuid, exclude, validFrom, validTo, filter }) => ({
+            uuid,
+            exclude,
+            validFrom,
+            validTo,
+            filter,
+        }));
     }
 
     // A set with more member rows in the period than a plan may store is a domain error, not the generic bound.

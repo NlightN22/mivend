@@ -1,3 +1,5 @@
+import type { ProductRuleRow } from 'shared';
+
 export const PLAN_VERSION_STATUSES = [
     'draft',
     'submitted',
@@ -24,8 +26,11 @@ export const SLICE_DIMENSIONS = [
     'customerGroup',
     'priceType',
     'organization',
+    'product',
 ] as const;
 export type SliceDimension = (typeof SLICE_DIMENSIONS)[number];
+// `product` sets are product rules (docs/product-selection.md); every other dimension is a dated member list.
+export type MemberDimension = Exclude<SliceDimension, 'product'>;
 
 export const PLAN_CANCELLATION_STATUSES = [
     'pending',
@@ -39,11 +44,17 @@ export const MAX_CANCELLATION_REASON = 2_000;
 
 export type DecisionOutcome = 'approved' | 'rejected' | 'returned' | 'cancelled';
 
-// A slice set as the plan froze it: the members valid in the plan period, once per set, in runs of months with the same members.
+// A rule of a product set as the plan froze it; validTo is the first day it no longer applies.
+export interface FrozenRule extends ProductRuleRow {
+    uuid: string;
+}
+
+// A slice set as the plan froze it, once per set: member runs of months, or for a product set the rules valid in the period.
 export interface FrozenSet {
     dimension: SliceDimension;
     name: string;
     runs: Array<{ from: string; to: string; members: string[] }>;
+    rules?: FrozenRule[];
 }
 
 // The KPI definition frozen into the version, so a later edit of the KPI or its sets never changes the plan or its fact.

@@ -19,6 +19,7 @@ import { SalesPlanMetric } from '../../entities/sales-plan-metric.entity';
 import { SalesPlanPart } from '../../entities/sales-plan-part.entity';
 import { SalesSliceSet } from '../../entities/sales-slice-set.entity';
 import { SalesSliceSetMember } from '../../entities/sales-slice-set-member.entity';
+import { SalesSliceSetRule } from '../../entities/sales-slice-set-rule.entity';
 import { SalesPlanVersion } from '../../entities/sales-plan-version.entity';
 import type { LineDraft } from '../../line-tree';
 import { SalesPlanCustomerGuardService } from '../../sales-plan-customer-guard.service';
@@ -67,6 +68,7 @@ const ENTITIES = [
     SalesPlanPart,
     SalesSliceSet,
     SalesSliceSetMember,
+    SalesSliceSetRule,
     Department,
 ];
 
@@ -242,7 +244,7 @@ beforeEach(async () => {
     visibleCustomers = ['customer-1', 'customer-2', 'customer-3', 'customer-8', 'customer-9'];
     scope = scopes.owner();
     await dataSource.query(
-        'TRUNCATE sales_plan, sales_plan_version, sales_plan_line, sales_plan_metric, sales_plan_part, sales_slice_set, sales_slice_set_member, department RESTART IDENTITY',
+        'TRUNCATE sales_plan, sales_plan_version, sales_plan_line, sales_plan_metric, sales_plan_part, sales_slice_set, sales_slice_set_member, sales_slice_set_rule, department RESTART IDENTITY',
     );
     await dataSource.query(
         `INSERT INTO sales_plan_metric (code, name, additive, "definitionVersion") VALUES ('turnover', 'Turnover', true, 1)`,

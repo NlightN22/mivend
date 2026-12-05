@@ -6,9 +6,11 @@ export const kpisSdl = `
         customerGroup
         priceType
         organization
+        "Products selected by dated include and exclude rules instead of a member list."
+        product
     }
 
-    "A named list of members of one dimension, defined centrally; its members carry dates (rotation by month)."
+    "A named slice defined centrally: dated members of one dimension, or for the product dimension dated product rules."
     type SalesSliceSet {
         id: ID!
         uuid: String!
@@ -17,6 +19,8 @@ export const kpisSdl = `
         dimension: SalesSliceDimension!
         "Members valid today."
         activeMemberCount: Int!
+        "Product rules valid today (product sets only)."
+        activeRuleCount: Int!
         createdAt: DateTime!
     }
 
@@ -91,6 +95,7 @@ export const kpisSdl = `
         additive: Boolean!
         "The analytics measure of the fact (turnover: orders or sales net of returns by the plan basis); null = no fact yet."
         factSource: String
+        "False without a fact source or with a product rule set among the filters (no fact for rules yet)."
         factAvailable: Boolean!
         filters: [SalesPlanKpiFilter!]!
         validFrom: DateTime
@@ -122,6 +127,8 @@ export const kpisSdl = `
         setName: String!
         "How many distinct members were valid in the plan period when the plan froze the set (they are frozen per month)."
         memberCount: Int!
+        "Product rules valid in the plan period as the plan froze them (product sets only)."
+        ruleCount: Int!
     }
 
     "A KPI as the plan version froze it; later edits of the KPI or its sets do not change it."

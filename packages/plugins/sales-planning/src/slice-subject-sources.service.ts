@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { CATEGORY_SLUG_PREFIX, ctxQueryBounded } from 'shared';
 
-import type { SliceDimension } from './types';
+import type { MemberDimension } from './types';
 
 export interface SubjectOption {
     subjectId: string;
@@ -24,7 +24,7 @@ interface Source {
     distinct?: boolean;
 }
 
-const SOURCES: Record<SliceDimension, Source> = {
+const SOURCES: Record<MemberDimension, Source> = {
     brand: {
         from: '"manufacturer"',
         id: '"externalId"',
@@ -61,7 +61,7 @@ export class SliceSubjectSourcesService {
     // A page of at most 20 members of a dimension whose name contains the text.
     async search(
         ctx: RequestContext,
-        dimension: SliceDimension,
+        dimension: MemberDimension,
         term: string | null | undefined,
         take: number | null | undefined,
     ): Promise<SubjectOption[]> {
@@ -84,7 +84,7 @@ export class SliceSubjectSourcesService {
     // Names of known ids; an id the master does not hold is absent from the map.
     async names(
         ctx: RequestContext,
-        dimension: SliceDimension,
+        dimension: MemberDimension,
         ids: readonly string[],
     ): Promise<Map<string, string>> {
         const wanted = [...new Set(ids)];
@@ -108,7 +108,7 @@ export class SliceSubjectSourcesService {
     // The ids among the wanted ones that the master does not hold.
     async unknown(
         ctx: RequestContext,
-        dimension: SliceDimension,
+        dimension: MemberDimension,
         ids: readonly string[],
     ): Promise<string[]> {
         const known = await this.names(ctx, dimension, ids);

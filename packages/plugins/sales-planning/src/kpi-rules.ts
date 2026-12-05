@@ -202,7 +202,14 @@ export interface FactFilterPlan {
 
 export type FactFilterVerdict =
     | { ok: true; plan: FactFilterPlan }
-    | { ok: false; reason: 'unsupported filter' | 'empty slice set' | 'no fact source' };
+    | {
+          ok: false;
+          reason:
+              | 'unsupported filter'
+              | 'empty slice set'
+              | 'no fact source'
+              | 'product rules not supported';
+      };
 
 const ORDER_DIMENSIONS: readonly SliceDimension[] = [
     'brand',
@@ -228,7 +235,13 @@ export function planFactFilters(
         lineMode: false,
     };
     for (const filter of kpi.filters) {
-        const dimension = sets[filter.setCode]?.dimension;
+        const set = sets[filter.setCode];
+        const dimension = set?.dimension;
+        // No call takes product rules yet: no figure, never the unfiltered one.
+        if (dimension === 'product') {
+            const empty = !set.rules?.some(rule => !rule.exclude);
+            return { ok: false, reason: empty ? 'empty slice set' : 'product rules not supported' };
+        }
         if (!dimension || !supported.includes(dimension)) {
             return { ok: false, reason: 'unsupported filter' };
         }
@@ -246,3 +259,19 @@ export function planFactFilters(
 
 // Member ids one plan may store in its snapshot, over all its sets and runs; more is refused before anything is stored.
 export const MAX_FROZEN_MEMBER_IDS = 50_000;
+
+// The ids a plan snapshot holds in its sets: members of every run and the ids named by frozen product rules.
+export function frozenSetIds(sets: Readonly<Record<string, FrozenSet>>): number {
+    let total = 0;
+    for (const set of Object.values(sets)) {
+        for (const run of set.runs) total += run.members.length;
+        for (const { filter } of set.rules ?? []) {
+            total +=
+                (filter.collectionIds?.length ?? 0) +
+                (filter.manufacturerIds?.length ?? 0) +
+                (filter.properties?.flat().length ?? 0) +
+                (filter.productIds?.length ?? 0);
+        }
+    }
+    return total;
+}
