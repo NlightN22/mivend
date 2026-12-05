@@ -9,7 +9,7 @@ import { ctxQuery } from 'shared';
 import { ExternalTransferApprovalRequest } from '../entities/external-transfer-approval-request.entity';
 import { DEFAULT_SOURCE_ID, EXTERNAL_APPROVALS_OPTIONS } from '../types';
 import type { ExternalApprovalsOptions } from '../types';
-import { buildTransferRequestBody } from './transfer-request-body';
+import { buildProductTransferRequestBody, buildTransferRequestBody } from './transfer-request-body';
 import type { TransferFacts } from './transfer-request-body';
 
 interface FactsRow {
@@ -19,6 +19,10 @@ interface FactsRow {
     number: string;
     status: string;
     counterparties: Array<{ erpId: string; name: string }>;
+    kind: string;
+    productCount: number | null;
+    products: Array<{ erpId: string | null; name: string }> | null;
+    affectedCustomers: number | null;
     reason: string;
     effectiveDate: string;
     initiatorErpId: string | null;
@@ -30,7 +34,10 @@ interface FactsRow {
     toName: string;
 }
 
-const FACTS_SQL = `SELECT r.id, r.uuid, r.version, r.number, r.status, r.counterparties, r.reason,
+const FACTS_SQL = `SELECT r.id, r.uuid, r.version, r.number, r.status, r.counterparties, r.reason, r.kind,
+        jsonb_array_length(r."productMove"->'productIds') AS "productCount",
+        r."productMove"->'products' AS products,
+        (r."productMove"->>'affectedCustomers')::int AS "affectedCustomers",
         r."effectiveDate"::text AS "effectiveDate", r."initiatorErpId", r."receivingHeadErpId",
         f.id AS "fromId", f.uuid AS "fromUuid", f.name AS "fromName", t.uuid AS "toUuid", t.name AS "toName"
     FROM territory_transfer_request r
@@ -77,10 +84,24 @@ export class TransferApprovalRequestService implements OnApplicationBootstrap {
             receivingHeadErpId: row.receivingHeadErpId,
             territoryId: row.fromId,
         };
-        const body = buildTransferRequestBody(facts, {
+        const options = {
             sourceId: this.options.sourceId ?? DEFAULT_SOURCE_ID,
             managerPublicUrl: this.options.managerPublicUrl,
-        });
+        };
+        const body =
+            row.kind === 'product'
+                ? buildProductTransferRequestBody(
+                      {
+                          ...facts,
+                          products: {
+                              count: row.productCount ?? 0,
+                              items: row.products ?? [],
+                              affectedCustomers: row.affectedCustomers ?? 0,
+                          },
+                      },
+                      options,
+                  )
+                : buildTransferRequestBody(facts, options);
         await this.connection
             .getRepository(ctx, ExternalTransferApprovalRequest)
             .createQueryBuilder()

@@ -37,7 +37,9 @@ export class PlanReviewTransfersService {
             ctx,
             `SELECT r.uuid, other.id AS "productTerritoryId", other.name AS "productTerritoryName",
                     r."effectiveDate"::text AS "effectiveFrom", r."decidedAt" AS "recordedAt",
-                    jsonb_array_length(r.counterparties) AS customers, 0 AS products,
+                    CASE WHEN r.kind = 'product' THEN (r."productMove"->>'affectedCustomers')::int
+                         ELSE jsonb_array_length(r.counterparties) END AS customers,
+                    COALESCE(jsonb_array_length(r."productMove"->'productIds'), 0) AS products,
                     CASE WHEN r."toTerritoryId" = p."territoryId" THEN 'in' ELSE 'out' END AS transfer
              ${PENDING(OTHER_SIDE, 'AND p.id = $1')}
              ORDER BY r.id`,

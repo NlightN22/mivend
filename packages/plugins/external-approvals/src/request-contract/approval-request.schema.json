@@ -18,6 +18,7 @@
                 "credit.limit-exceeded",
                 "sales-plan.approval",
                 "territory.transfer",
+                "territory.product-transfer",
                 "discount.above-limit",
                 "discount.grant",
                 "credit.term-extension",
@@ -57,6 +58,7 @@
         "lines": { "type": "array", "maxItems": 500, "items": { "$ref": "#/$defs/floorLine" } },
         "salesPlan": { "$ref": "#/$defs/salesPlan" },
         "territoryTransfer": { "$ref": "#/$defs/territoryTransfer" },
+        "territoryProductTransfer": { "$ref": "#/$defs/territoryProductTransfer" },
         "discountLines": {
             "type": "array",
             "maxItems": 500,
@@ -274,6 +276,28 @@
                         "documentUrl",
                         "participants",
                         "territoryTransfer"
+                    ]
+                }
+            }
+        },
+        {
+            "if": { "properties": { "approvalType": { "const": "territory.product-transfer" } } },
+            "then": {
+                "required": ["participants", "territoryProductTransfer"],
+                "properties": { "participants": { "required": ["receivingHead"] } },
+                "propertyNames": {
+                    "enum": [
+                        "source",
+                        "approvalType",
+                        "documentId",
+                        "documentVersion",
+                        "documentNumber",
+                        "initiator",
+                        "counterparty",
+                        "currency",
+                        "documentUrl",
+                        "participants",
+                        "territoryProductTransfer"
                     ]
                 }
             }
@@ -572,6 +596,39 @@
                     "items": { "$ref": "#/$defs/idName" }
                 },
                 "reason": { "$ref": "#/$defs/t4000" },
+                "effectiveDate": { "$ref": "#/$defs/date" }
+            }
+        },
+        "territoryProductTransfer": {
+            "type": "object",
+            "required": [
+                "number",
+                "fromTerritory",
+                "toTerritory",
+                "productsCount",
+                "products",
+                "affectedCustomersCount",
+                "reason",
+                "effectiveDate"
+            ],
+            "additionalProperties": false,
+            "properties": {
+                "number": { "$ref": "#/$defs/t64" },
+                "fromTerritory": { "$ref": "#/$defs/idName" },
+                "toTerritory": { "$ref": "#/$defs/idName" },
+                "productsCount": { "type": "integer", "minimum": 0, "maximum": 2147483647 },
+                "products": {
+                    "type": "array",
+                    "maxItems": 500,
+                    "items": { "$ref": "#/$defs/idName" }
+                },
+                "selectionSummary": { "type": ["string", "null"], "maxLength": 2000 },
+                "affectedCustomersCount": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 2147483647
+                },
+                "reason": { "type": "string", "maxLength": 2000, "pattern": "\\S" },
                 "effectiveDate": { "$ref": "#/$defs/date" }
             }
         },

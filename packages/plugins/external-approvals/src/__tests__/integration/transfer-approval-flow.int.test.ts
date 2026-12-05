@@ -20,12 +20,14 @@ import {
     testSchemaOptions,
 } from 'shared';
 
+import { approvalBodyViolations } from '../../request-contract/request-contract';
 import { ExternalApprovalResult } from '../../entities/external-approval-result.entity';
 import { ExternalTransferApprovalRequest } from '../../entities/external-transfer-approval-request.entity';
 import { TransferApprovalRequestService } from '../../transfer/transfer-approval-request.service';
 import { TransferResultHandler } from '../../transfer/transfer-result.handler';
 import { approvalEvent, IDEMPOTENCY_KEY } from '../fixtures/approval-event';
 import { transferApply } from '../fixtures/transfer-apply';
+import { seedSubmittedTransfer, type Seed } from '../fixtures/transfer-seed';
 
 // Real Postgres: the unique document version, the channel lock and the status guard decide who wins when requests or results race.
 let dataSource: DataSource;
@@ -72,14 +74,6 @@ afterAll(async () => {
     await dropTestSchema(schema);
 });
 
-interface Seed {
-    transferId: number;
-    transferUuid: string;
-    counterpartyId: number;
-    fromId: number;
-    toId: number;
-}
-
 beforeEach(async () => {
     await dataSource.query(
         `TRUNCATE territory_transfer_request, territory_member, territory, sales_channel, counterparty,
@@ -87,63 +81,7 @@ beforeEach(async () => {
     );
 });
 
-async function submittedTransfer(): Promise<Seed> {
-    const channel = await dataSource
-        .getRepository(SalesChannel)
-        .save(new SalesChannel({ name: 'b2b', active: true }));
-    const make = (name: string, head: string): Promise<Territory> =>
-        dataSource.getRepository(Territory).save(
-            new Territory({
-                name,
-                departmentErpId: 'dept-1',
-                channelId: Number(channel.id),
-                headAdministratorId: head,
-            }),
-        );
-    const from = await make('From', '1');
-    const to = await make('To', '2');
-    const cp = await dataSource.getRepository(Counterparty).save(
-        new Counterparty({
-            erpId: 'cp-1',
-            legalName: 'Legal 1',
-            shortName: 'Short 1',
-            isActive: true,
-        } as never),
-    );
-    await dataSource.getRepository(TerritoryMember).save(
-        new TerritoryMember({
-            territoryId: Number(from.id),
-            counterpartyId: Number(cp.id),
-            channelId: Number(channel.id),
-            validFrom: '2026-01-01',
-            validTo: null,
-        }),
-    );
-    const transfer = await dataSource.getRepository(TerritoryTransferRequest).save(
-        new TerritoryTransferRequest({
-            number: '0010000001',
-            fromTerritoryId: Number(from.id),
-            toTerritoryId: Number(to.id),
-            channelId: Number(channel.id),
-            counterparties: [{ counterpartyId: Number(cp.id), erpId: 'cp-1', name: 'Short 1' }],
-            reason: 'Rebalance',
-            effectiveDate: '2099-01-01',
-            status: 'submitted',
-            version: 1,
-            initiatorAdministratorId: '1',
-            initiatorErpId: 'erp-1',
-            receivingHeadAdministratorId: '2',
-            receivingHeadErpId: 'erp-2',
-        }),
-    );
-    return {
-        transferId: Number(transfer.id),
-        transferUuid: transfer.uuid,
-        counterpartyId: Number(cp.id),
-        fromId: Number(from.id),
-        toId: Number(to.id),
-    };
-}
+const submittedTransfer = (): Promise<Seed> => seedSubmittedTransfer(dataSource);
 
 const outbox = (): Promise<
     Array<{ status: string; cancelRequestedAt: Date | null; outcome: string | null }>
@@ -199,6 +137,36 @@ describe('requesting an approval for a transfer', () => {
         expect(requestBody.territoryTransfer.counterparties).toEqual([
             { id: 'cp-1', name: 'Short 1' },
         ]);
+    });
+
+    it('describes a product range transfer with the stored snapshot, valid for the contract', async () => {
+        const seed = await submittedTransfer();
+        await dataSource.getRepository(TerritoryTransferRequest).update(
+            { id: seed.transferId },
+            {
+                kind: 'product',
+                counterparties: [],
+                productMove: {
+                    selection: [{ manufacturerIds: [10] }],
+                    productIds: [5, 6],
+                    products: [{ productId: 5, erpId: 'p-5', name: 'Product 5' }],
+                    affectedCustomers: 3,
+                },
+            },
+        );
+        await requests.enqueue(ctx, seed.transferId);
+        const [{ requestBody }] = await dataSource.query(
+            `SELECT "requestBody" FROM external_transfer_approval_request`,
+        );
+        expect(requestBody).toMatchObject({
+            approvalType: 'territory.product-transfer',
+            territoryProductTransfer: {
+                productsCount: 2,
+                products: [{ id: 'p-5', name: 'Product 5' }],
+                affectedCustomersCount: 3,
+            },
+        });
+        expect(approvalBodyViolations(requestBody)).toEqual([]);
     });
 
     it('creates exactly one row when enqueued twice at once, and is reached through the port', async () => {

@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 
+import { approvalBodyViolations } from '../../request-contract/request-contract';
 import {
+    PRODUCT_TRANSFER_APPROVAL_TYPE,
     TRANSFER_APPROVAL_TYPE,
+    buildProductTransferRequestBody,
     buildTransferRequestBody,
     type TransferFacts,
 } from '../../transfer/transfer-request-body';
@@ -66,5 +69,48 @@ describe('buildTransferRequestBody', () => {
             managerPublicUrl: 'http://manager.example.com',
         });
         expect(http.documentUrl).toBeUndefined();
+    });
+});
+
+describe('buildProductTransferRequestBody', () => {
+    const products = {
+        count: 3,
+        items: [
+            { erpId: 'p-1', name: 'Product 1' },
+            { erpId: null, name: 'Local product' },
+            { erpId: 'p-3', name: 'x'.repeat(300) },
+        ],
+        affectedCustomers: 4,
+    };
+    const product = { ...facts, counterparties: [], reason: 'r'.repeat(2000), products };
+
+    it('matches the published contract, naming only products the ERP knows', () => {
+        const body = buildProductTransferRequestBody(product, { sourceId: 'mivend' });
+        expect(body.approvalType).toBe(PRODUCT_TRANSFER_APPROVAL_TYPE);
+        expect(body.territoryProductTransfer).toMatchObject({
+            fromTerritory: { id: facts.fromTerritory.uuid, name: 'Territory A' },
+            productsCount: 3,
+            affectedCustomersCount: 4,
+        });
+        expect(body.territoryProductTransfer.products.map(p => p.id)).toEqual(['p-1', 'p-3']);
+        expect(body).not.toHaveProperty('territoryTransfer');
+        expect(approvalBodyViolations(body)).toEqual([]);
+    });
+
+    it('is valid when the receiving head is the initiator: the service approves it itself', () => {
+        const body = buildProductTransferRequestBody(
+            { ...product, receivingHeadErpId: facts.initiatorErpId },
+            { sourceId: 'mivend' },
+        );
+        expect(body.participants.receivingHead).toEqual(body.initiator);
+        expect(approvalBodyViolations(body)).toEqual([]);
+    });
+
+    it('is refused by the contract check with more products than the count, or without a head', () => {
+        const body = buildProductTransferRequestBody(product, { sourceId: 'mivend' });
+        body.territoryProductTransfer.productsCount = 1;
+        expect(approvalBodyViolations(body).join()).toMatch(/more items than productsCount/);
+        const headless = { ...body, participants: {} };
+        expect(approvalBodyViolations(headless).join()).toMatch(/receivingHead/);
     });
 });

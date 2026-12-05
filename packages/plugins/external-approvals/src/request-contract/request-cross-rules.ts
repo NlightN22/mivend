@@ -126,6 +126,19 @@ function transferRules(body: Rec): string[] {
     return problems;
 }
 
+function productTransferRules(body: Rec): string[] {
+    const transfer = isRec(body.territoryProductTransfer) ? body.territoryProductTransfer : {};
+    const problems: string[] = [];
+    if (list(transfer.products).length > num(transfer.productsCount)) {
+        problems.push('territoryProductTransfer.products has more items than productsCount');
+    }
+    const year = new Date(dayOf(transfer.effectiveDate)).getUTCFullYear();
+    if (!(year >= 2000 && year <= 2200)) {
+        problems.push('territoryProductTransfer.effectiveDate is outside 2000..2200');
+    }
+    return problems;
+}
+
 // What bean validation of the approvals service cannot express per field: ids, sums and dates across fields.
 export function crossFieldProblems(body: unknown, now: Date = new Date()): string[] {
     if (!isRec(body)) return [];
@@ -144,6 +157,8 @@ export function crossFieldProblems(body: unknown, now: Date = new Date()): strin
             return reservationRules(body);
         case 'territory.transfer':
             return transferRules(body);
+        case 'territory.product-transfer':
+            return productTransferRules(body);
         default:
             return [];
     }
