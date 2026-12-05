@@ -19,11 +19,11 @@ const customer = (width: number): AdvancedDataTableColumn => ({
     mobile: { primary: true },
 });
 
-const money = (field: string, priority: number): AdvancedDataTableColumn => ({
+const money = (field: string, priority: number, width: number): AdvancedDataTableColumn => ({
     field,
     header: col(field),
-    width: 180,
-    minWidth: 140,
+    width,
+    minWidth: width,
     priority,
     align: 'end',
     filterConfig: NOT_FILTERED,
@@ -31,12 +31,12 @@ const money = (field: string, priority: number): AdvancedDataTableColumn => ({
 
 export function buildFrozenCustomerColumns(): AdvancedDataTableColumn[] {
     return [
-        customer(260),
+        customer(220),
         {
             field: 'membership',
             header: col('membership'),
-            width: 170,
-            minWidth: 140,
+            width: 220,
+            minWidth: 220,
             priority: 6,
             filterConfig: NOT_FILTERED,
             filterType: 'select',
@@ -48,15 +48,15 @@ export function buildFrozenCustomerColumns(): AdvancedDataTableColumn[] {
             mobile: { badge: true },
         },
         {
-            ...money('amount', 9),
+            ...money('amount', 9, 140),
             sortField: 'amount',
             filterType: 'number',
             filterScale: 100,
             filterOperators: ['eq', 'gt', 'gte', 'lt', 'lte', 'between'],
         },
-        money('proposal', 5),
-        money('fact', 8),
-        money('gap', 7),
+        money('proposal', 5, 175),
+        money('fact', 8, 120),
+        money('gap', 7, 195),
     ];
 }
 
@@ -96,7 +96,7 @@ export function buildFrozenPairColumns(): AdvancedDataTableColumn[] {
             field: 'productTerritory',
             header: col('productTerritory'),
             width: 240,
-            minWidth: 190,
+            minWidth: 235,
             priority: 8,
             filterConfig: NOT_FILTERED,
             filterType: 'select',
