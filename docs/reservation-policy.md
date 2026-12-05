@@ -56,6 +56,10 @@ Mivend holds no threshold, role ceiling or approver for a term a person chooses:
   exceed the approved `totalDays`; with no days left it ends as `date-passed`.
 - While a confirmation request waits, the order holds its free stock with the `soft-hold` (1 hour); every decision on the
   request releases it, unless the order meanwhile waits for another approval. Taking the hold never fails the filing.
+- A waiting approved term is applied only by a release of the other approval: if an order edit makes that approval no
+  longer required, or it fails and is never approved, the term keeps waiting until a new staff confirmation or a manual
+  release supersedes it. A term sent by the ERP for an unreserved order that waits for an approval is refused, retried
+  and may be dead-lettered.
 - While an extension request waits, a non-prepaid reserve that runs out is not expired for
   `pendingExtensionGraceDays` (3) after its end; a decision or the end of that period returns it to the usual sweep.
 - The expiry notifications are keyed by reservation and end date, so a lengthened reserve is announced again.
