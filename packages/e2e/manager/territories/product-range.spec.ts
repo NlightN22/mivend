@@ -61,7 +61,6 @@ test.describe.serial('product territory range @on:manager-general-director', () 
         const main = page.getByRole('main');
         await main.getByRole('button', { name: 'Transfer part of the range' }).click();
         await main.getByRole('combobox').first().selectOption(targetId);
-        await main.getByRole('button', { name: 'Add a condition set' }).click();
         await main.getByRole('button', { name: 'Add condition' }).click();
         await page.getByRole('menuitem', { name: 'Part of the name' }).click();
         await main.locator('.rule-condition').getByRole('textbox').fill(TOKEN);

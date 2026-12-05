@@ -102,8 +102,8 @@ export async function createNextMonthPlan(
         {
             input: {
                 territoryId,
-                periodStart: period.from,
-                periodEnd: period.to,
+                periodStart: `${period.from}T00:00:00.000Z`,
+                periodEnd: `${period.to}T00:00:00.000Z`,
                 basis: 'orders',
                 kpiCodes: [kpiCode],
             },
