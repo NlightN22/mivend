@@ -62,8 +62,8 @@ plans are not changed automatically when members or ranges change; the approved 
 
 **Built (fact only).** `salesPlanFact` of a territory plan splits the customer fact by the ranges: a primary plan
 subtracts the lines in the ranges of the customer's product territories, a product plan counts only the lines in its own
-range, from the order lines of the analytics service (orders basis; `docs/sales-planning.md`, `docs/analytics.md`). The
-plan amounts are not split by range (one amount per line), and the sales (returns-netted) basis has no split.
+range, from order lines or, on the sales (returns-netted) basis, sale lines of the analytics service
+(`docs/sales-planning.md`, `docs/analytics.md`). The plan amounts are not split by range (one amount per line).
 
 **Range changes (#457).** A product territory that gains pairs (a range widened, a customer added) leaves a
 `territory_range_change` record. The plan revision of the primary territory must acknowledge it before the plan is
@@ -237,7 +237,7 @@ counterparty coverage cards. "Outside the plan" needs plans: `territories.md`, "
 2. Coverage KPIs on the server (built): product coverage violations, the share of (counterparty x product) pairs with
    exactly one responsible territory, the classification-change detection and the notification of the responsible.
 3. Manager portal (built): type on creation, the range editor, conflicts, the product coverage section.
-4. Plans (built): fact split by sales lines on the orders basis, frozen members and ranges (`docs/sales-planning.md`).
+4. Plans (built): fact split by order or sale lines, frozen members and ranges (`docs/sales-planning.md`).
 
 ## Controlled product ranges (decided with the owner, 2026-12-03)
 
@@ -291,7 +291,7 @@ ERP changed its group, brand or characteristics. It is measured from the next pl
 
 ## Not built
 
-- Plan amounts are not split by product range, and a split territory plan on the sales basis has no fact.
+- Plan amounts are not split by product range.
 - The size of the uniqueness table is not shown in the portal.
 
 Approval routes are Work's business; the area of a head follows the reporting hierarchy (#445).

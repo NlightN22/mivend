@@ -80,7 +80,8 @@ and fact segment, from the rules the version froze:
 - Otherwise (a difference, no frozen rules, a selection too large to compile, more than 50,000 evaluated periods) that
   customer's range of that territory goes as the saved ids. Ranges of other territories and customers are not affected.
 - The compiler turns the rules into conditions, dated by its own rule periods. Ranges of one customer never share a
-  product on a day, so one slice per territory subtracts exactly; slices of the same days without excludes are united.
+  product on a day in our catalogue, so one slice per territory subtracts exactly there (where analytics classifies a
+  product differently, two territories' conditions, or conditions and ids, can both match a line, subtracted twice); slices of the same days without excludes are united.
 - Under a KPI product set the range and the set must both hold. The slice has one include list and one `condition`, so a
   side with a single include that names no list the condition already has goes into the condition and the excludes are
   united. When neither side fits, the whole read of that segment uses range ids.

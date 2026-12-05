@@ -282,7 +282,7 @@ business time zone. A figure is `null`, never zero, when the service does not an
 caller's visible lines get a row. `gap` is fact minus plan. In a plan without a territory the portal's fact panel opens a line
 down to its customers, a page of lines at a time (`salesPlanLineFacts`); a territory plan has the customers tab.
 
-**Fact by product range (territory plans, orders basis).** A territory plan counts a customer line over order lines split by
+**Fact by product range (territory plans).** A territory plan counts a customer line over order (or sale) lines split by
 the product ranges of product territories (`docs/territories-product.md`, "Plans and facts"), through the analytics slices
 call (`docs/analytics.md`). For a primary territory plan the customer's figure is all its lines minus the lines in the
 ranges of its product territories in the same channel; for a product territory plan it is the lines in the territory's own
