@@ -328,7 +328,7 @@ covering revision acknowledged (`salesPlanRangeChanges(planId)`).
 | 1 | Skeleton | Done (1.1.63): plan, version, line model, allocation arithmetic with remainder, statuses and transitions, numbering, audit. |
 | 2 | Editor | Done: scoped admin API and rights, manager portal registry and editor, revision compare. |
 | 3 | Fact | Done for turnover: plan against fact from the analytics service for both bases. |
-| 4 | Approval | Wired per part: every level submits its own part, the result is applied; waits for the approvals service to accept the `sales-plan.approval` type (docs/external-approvals.md). |
+| 4 | Approval | Done: every level submits its own part and the result is applied; an approved plan is cancelled through the service (docs/external-approvals.md). |
 | 5 | Bottom-up | Done: managers propose amounts on the own lines; the gap to the target is shown. |
 | 6 | Gross profit | Waits for the analytics service to fix the cost per sold line; the metric exists, its fact is unavailable. |
 | 7 | ERP plans | Waits for the Integration Service to export the sales-plan register; nothing is invented on this side. |
@@ -342,5 +342,5 @@ stage 3.
 - Definition of "active", "new" and "lost" customer and the rules for attributing a customer when the manager changes.
 - Which fact basis is the default for a plan; how returns not linked to an order are counted in `sales`.
 - Planning periods, approval deadlines and the rule for closing a period.
-- Approval routes in the approvals service and its acceptance of the `sales-plan.approval` type; until then a request is answered with an error and the part goes back to its author.
+- Approval routes are configured in the approvals service.
 - Whether the customer dimension is mandatory or each department head decides the detail of his or her plan.

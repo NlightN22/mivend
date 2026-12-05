@@ -260,13 +260,11 @@ is the anchor line (a manager, head or department line) with everything below it
 4. A revision of a returned or rejected part sends a request with the next `documentVersion` for the same `documentId`; the service
    cancels the open one. Withdrawing a submitted part is not offered until the service ships cancellation.
 
-Request body (documented here and in the approvals skill; the published contract lists only `price.below-floor` and
-`credit.limit-exceeded`): `approvalType` `sales-plan.approval`, `documentId` the part `uuid`, `documentVersion` the part revision,
+Request body (the pinned request schema lists the kind): `approvalType` `sales-plan.approval`, `documentId` the part `uuid`, `documentVersion` the part revision,
 `initiator` and `participants.manager` the ERP user id of the submitter, `currency` the default channel currency, optional https
 `documentUrl` (`<MANAGER_PUBLIC_URL>/sales-plans/<plan id>`), and `salesPlan`: `number` (the part number), `period.from`/`to`, `basis`,
 optional `justification`, `scope` `{kind, subjectName}` (kind `department`, `head` or `manager`), `department.id`/`name`, and `totals`
-(`metric`, `amount` as an exact decimal string of the part's top line). Until the service accepts the type every request is answered
-with an error and the part goes back to its author with that reason.
+(`metric`, `amount` as an exact decimal string of the part's top line).
 
 The health view (`externalApprovalHealth`) counts the plan part requests with the order ones in the request counts and the oldest waiting
 age; its problem list stays about orders (it carries an order id and code), so a failed part request is visible to its author as a returned part

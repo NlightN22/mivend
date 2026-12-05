@@ -1,7 +1,7 @@
 # Territories: primary and product responsibility (concept)
 
-Concept and business rules, plus the technical design of #446. It extends `docs/territories.md`. Status: slices 1 and 2 (server) and
-slice 3 (portal) are built; slice 4 is open. The slices are listed under Design and must keep the principles below.
+Concept and business rules, plus the technical design of #446. It extends `docs/territories.md`. Status: all four slices are
+built; what is not is listed under "Not built". The slices are listed under Design and must keep the principles below.
 
 ## Situation
 
@@ -41,8 +41,8 @@ validity period**. Every membership and every range has a start date and an opti
 Overlap checks run at creation, change and coming into force, for member additions and moves (bulk included), range
 changes, period changes and restores, and when ERP product classification changes. A conflict shows the counterparty, the
 overlapping range, the territories and the overlap period. Uniqueness is guaranteed on the server, also under concurrent
-changes. Conflicts caused from outside (ERP reclassification) are detected and reported to those responsible; how they
-are resolved in the meantime needs its own decision.
+changes. Conflicts caused from outside (ERP reclassification) are detected and reported to those responsible; the saved
+range stays as it is until they change the rules or apply the gain ("Range gains").
 
 ## Coverage KPIs to track
 
@@ -98,8 +98,8 @@ Decisions of the owner (2026-12-01) that fix the technical form; the slices belo
   a new one. The filter is evaluated in Postgres by one function shared by the preview and the rebuild, never by the
   search backend (it is not a source of truth and may lag).
 - **Materialized range.** `territory_product_range`: territory, product, `validFrom`, optional `validTo`, rebuilt for
-  one territory when its rules change (included rule periods minus excluded rule periods per product, computed with
-  date multiranges), and for the territories whose rules touch a manufacturer or collection when the ERP classification changes.
+  one territory by a managed operation only (rule save, range transfer, range gain): included rule periods minus excluded
+  rule periods per product, computed with date multiranges. An ERP classification change rebuilds nothing.
 - **Uniqueness.** `territory_counterparty_product`: counterparty, product, territory, period, one row per member
   period crossed with a range period, product territories only. A database exclusion constraint (`btree_gist`) on
   (counterparty, product, daterange) makes an overlap impossible to save, also under concurrency; the service takes the
@@ -112,9 +112,9 @@ Decisions of the owner (2026-12-01) that fix the technical form; the slices belo
   recorded as a product-coverage violation
   (own table, own types, never mixed with the counterparty coverage) and the responsible are notified.
 
-**Shared selection (#460, planned).** This rule shape becomes the one product selection of territories and KPI slice sets,
-with separate owner tables; territory facts will send conditions only while re-evaluation equals the saved range, otherwise
-ids (`docs/product-selection.md`). Today facts use the ids of the saved range.
+**Shared selection (#460).** This rule shape is the one product selection of territories and KPI product sets, with
+separate owner tables (`docs/product-selection.md`). Sending facts as conditions is planned there; today facts use the ids
+of the saved range.
 
 ### Limits (a rule that is too broad is refused, never saved)
 
@@ -134,8 +134,7 @@ bounded before anything is written:
 - A rebuild runs inside the limits in one transaction under the channel lock; a rebuild after an ERP classification
   change runs in the background, territory by territory, and records a violation when the new size would exceed a
   limit instead of writing a huge set.
-- The total size of `territory_counterparty_product` is shown in the coverage section of the portal (slice 3) so the
-  growth is visible before it hurts.
+- The total size of `territory_counterparty_product` is not shown in the portal (see "Not built").
 
 ### Slice 1: what is built
 
@@ -163,7 +162,7 @@ bounded before anything is written:
   `23P01` from the database is mapped to a generic overlap error as a backstop.
 - Closing a product member does not need a transfer (ending product responsibility returns the range to the primary
   territory); a product member never needs the "inactive only" rule of the primary type.
-- Not in slice 1: transfers of product territories, the classification-change detection, coverage KPIs, the portal.
+- Added by the later slices: product range transfers, the classification-change detection, coverage KPIs, the portal.
 
 ### API (admin, `ReadTerritories` / `EditTerritories`, territory scope)
 
@@ -213,7 +212,7 @@ groups and their subgroups; a manager scope has no control numbers, a head count
 coverage cards do). Responsible = the product slice of today if one exists, else the primary territory. Pairs with one
 responsible = primary counterparties x products + slices of counterparties without a primary territory; the rest have none
 (a slice and a primary never double count). Computed by aggregate SQL, never by enumerating the pairs; kept apart from the
-counterparty coverage cards. The KPI "outside the plan" needs plans and is not in this slice (slice 4).
+counterparty coverage cards. "Outside the plan" needs plans: `territories.md`, "Outside the approved plan".
 
 ### Slice 3: what is built
 
@@ -233,13 +232,13 @@ counterparty coverage cards. The KPI "outside the plan" needs plans and is not i
 
 ### Slices
 
-1. Model and enforcement on the server: type, rules, the materialized range, the uniqueness table and constraint,
+1. Model and enforcement on the server (built): type, rules, the materialized range, the uniqueness table and constraint,
    creation of a product territory, member add and close, range change, conflicts reported, tests (including two
    concurrent writers).
 2. Coverage KPIs on the server (built): product coverage violations, the share of (counterparty x product) pairs with
    exactly one responsible territory, the classification-change detection and the notification of the responsible.
-3. Manager portal: type on creation, the range editor, conflicts, the product coverage section.
-4. Plans and the fact split by sales lines (`docs/sales-planning.md`), versioned members and range on an approved plan.
+3. Manager portal (built): type on creation, the range editor, conflicts, the product coverage section.
+4. Plans (built): fact split by sales lines on the orders basis, frozen members and ranges (`docs/sales-planning.md`).
 
 ## Controlled product ranges (decided with the owner, 2026-12-03)
 
@@ -257,6 +256,8 @@ primary territory still serves everything else; a control is a monitoring rule, 
   and limits are the territory range ones, keyed by the channel instead of the territory.
 - **Who sets it.** The holder of the right that sets the controlled groups of a channel; it lives on the Sales channels page
   (Planning menu) beside "Controlled groups".
+- **Reclassification.** The controlled range is rebuilt on a rule change only; products the ERP later moves into or out of
+  its rules count after the next save.
 - **Uncovered pairs** are counted, never enumerated: controlled customers x products of the control range today, minus the
   rows of `territory_counterparty_product` (channel, today) inside that set. The page lists customers with their number of
   uncovered products (search by name, paging, a drill-down of the products of one customer) and shows the totals as cards:
@@ -289,7 +290,9 @@ ERP changed its group, brand or characteristics. It is measured from the next pl
 - **Transfers.** A range transfer is blocked (`source_drift`, `target_extra`) while either side has an unapplied gain.
 - **Task.** See `docs/external-approvals.md`, "Range gain task".
 
-## Open design points
+## Not built
 
-- Relation to #445: the area of a head follows the reporting hierarchy.
-- The approval routes are Work's business. Product range moves are built (`docs/territories.md`).
+- Plan amounts are not split by product range, and a split territory plan on the sales basis has no fact.
+- The size of the uniqueness table is not shown in the portal.
+
+Approval routes are Work's business; the area of a head follows the reporting hierarchy (#445).

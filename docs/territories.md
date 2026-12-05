@@ -9,10 +9,12 @@ Built: the **primary** territory: a counterparty is in exactly one current terri
 dates on members and assignees, and the "without territory" control. Built on the server (#446, slice 1): the **product
 (overlay)** territory, a second type with product rules and a materialized range, whose members may repeat a counterparty
 if the product sets do not overlap; slice 2 adds the product coverage violations, their detection run, the notification and
-the product coverage KPIs. The concept, the hard cuts (department x channel x counterparty x product x period),
+the product coverage KPIs; slice 3 is the portal, slice 4 the plans (frozen composition, effective dates, product range
+transfers, range gains). The concept, the hard cuts (department x channel x counterparty x product x period),
 the model, the limits and the API are in `docs/territories-product.md`. The rule "one open member per counterparty per
 channel" is the primary-territory rule (`territory_member.kind = 'primary'`); product members do not count in it, in the
-"without territory" control, in the coverage cards or in transfers (transfers are for primary territories only for now).
+"without territory" control, in the coverage cards or in counterparty transfers (a product territory transfers parts of
+its range instead, "Product range transfers").
 
 ## Model
 
@@ -100,7 +102,7 @@ and the assignee's turnover outside the members is shown separately.
 One plan is one territory (`docs/sales-planning.md`, "Territory plans"): the department and the channel come from the territory, the head line is the
 territory head, the manager line is the assignee on the period start, the customer lines are the members on that date, and the composition is stored in the plan snapshot. An approved plan never
 changes; a revision re-takes the composition on the later of the period start and today (`docs/sales-planning.md`, "Frozen composition"). A plan without an assignee on the date has no manager line and carries a warning. A counterparty
-added later shows as "outside the plan" in the fact until the next revision (fact side not built yet). The manager of a counterparty is derived from its
+added later shows on the coverage pages as outside the approved plan ("Outside the approved plan") until a revision. The manager of a counterparty is derived from its
 territory; the initial fill comes from the current assignments. The plan reads the composition through `TerritoryCompositionService`, which takes
 `territory-channel:<channelId>` then `territory:<id>` (alphabetical order) so the members and the assignee come from one consistent state.
 
