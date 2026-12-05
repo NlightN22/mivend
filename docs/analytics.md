@@ -136,7 +136,9 @@ the order client).
   most 40 slices per call and 4 calls per fact read, cut periods into parts of at most 12 months and send them one by
   one; any failed or too large call gives no figure. `order_count` of this basis can be slightly low in the service
   (and is unset for negated slices), so `OrderSliceAnalyticsService` returns none. The manager portal waits 120 s for a
-  fact.
+  fact and sends it once. Deploy prerequisite for waits beyond 60 s: the host proxy in front of the manager portal needs
+  `proxy_read_timeout 130s` on `/admin-api` like the portal template; without it the host default cuts at 60 s (a read of
+  4 sales calls, about 35 s, fits).
 
 The consumers are the sales plan facts by product range and by product rules (`docs/sales-planning.md`); the contract pin in `infrastructure/service-contracts.json` is v0.16.0, as is the slices copy (`CustomerBaseService` is not consumed). No report page uses it yet.
 

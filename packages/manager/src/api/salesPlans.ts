@@ -93,7 +93,7 @@ export interface SalesPlanFactRow {
     computedAt: string;
 }
 
-// A sales-basis fact waits for analytics calls that run one by one; below the proxy's 130 s.
+// Sales-basis analytics calls run one by one; an outer proxy may still cut sooner (docs/analytics.md).
 export const FACT_REQUEST = { single: { timeoutMs: 120_000 } };
 
 export async function fetchSalesPlanFact(versionId: string): Promise<SalesPlanFactRow[]> {
