@@ -261,8 +261,9 @@ primary territory still serves everything else; a control is a monitoring rule, 
   `territories-product-coverage` pass rebuilds it channel by channel under the channel lock, from the current day on and
   never backdated. Only the products whose current or future periods differ from the rules are rewritten; past periods
   stay. There is no responsibility to confirm, so there is no violation, manual apply or next plan boundary here.
-- **Limits and failures of that rebuild.** Over the products limit the saved range is kept; an error keeps it too, fails
-  the task run and is retried. Both are stored per channel (`territory_product_control_refresh`: status `ok`,
+- **Limits and failures of that rebuild.** The products limit of a controlled range counts only products with a period
+  from today on (ended history is free), on a rule save, its preview and the rebuild. Over the limit the saved range is
+  kept; an error keeps it too, fails the task run and is retried. Both are stored per channel (`territory_product_control_refresh`: status `ok`,
   `over_limit` or `failed`, last check, last change) and shown on the product coverage page
   (`productControlRefreshStates`, `ReadTerritories`); a successful pass or rule save clears them. The range is derived
   data, so the change is not journaled.

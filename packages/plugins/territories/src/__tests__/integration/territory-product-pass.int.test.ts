@@ -98,6 +98,20 @@ describe('background rebuild of a controlled range', () => {
         expect(await f.controlRefresh.states(f.ctx)).toMatchObject([{ status: 'ok' }]);
     });
 
+    it('counts only periods from today against the limit, in the rebuild, the preview and the save', async () => {
+        await f.dataSource.query(
+            `INSERT INTO territory_product_control_range ("channelId", "productId", "validFrom", "validTo")
+             SELECT $1, 100000 + n, '2025-01-01', '2025-02-01' FROM generate_series(1, 10000) n`,
+            [channel],
+        );
+        expect(await f.controlRefresh.runAll(f.ctx)).toEqual({ changedProducts: 0, overLimit: 0 });
+        expect(await f.controlRules.preview(f.ctx, channel, byName())).toMatchObject({
+            effectiveProducts: 1,
+            overProductsLimit: false,
+        });
+        await expect(f.controlRules.set(f.ctx, channel, byName())).resolves.toHaveLength(1);
+    });
+
     it('records a failure, still runs the other steps and fails the pass', async () => {
         const spy = vi.spyOn(f.ranges, 'countProducts').mockRejectedValueOnce(new Error('boom'));
         const detect = vi.spyOn(f.detection, 'runAll');

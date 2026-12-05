@@ -8,6 +8,7 @@ import {
     type ProductRuleRow,
 } from 'shared';
 
+import { todayIso } from '../date-rules';
 import {
     MAX_CONFLICT_GROUPS,
     MAX_EFFECTIVE_PRODUCTS,
@@ -112,7 +113,7 @@ export class ProductRangeService {
         );
     }
 
-    // Distinct products of a rule set, capped at the limit plus one.
+    // Distinct products with a current or future period (ended history is free), capped at the limit plus one.
     async countProducts(
         ctx: RequestContext,
         ownerId: number,
@@ -124,11 +125,14 @@ export class ProductRangeService {
         const ownerRef = params.add(ownerId);
         const dayRef = params.add(day);
         const cte = `${effectiveRangeCte(rules, day, params)},\n${finalRangeCte(ownerRef, dayRef, target)}`;
+        const todayRef = params.add(todayIso());
         const [row] = await ctxQueryBounded<{ products: number }>(
             this.connection,
             ctx,
             `WITH ${cte} SELECT count(*)::int AS products
-             FROM (SELECT DISTINCT "productId" FROM final_range LIMIT ${MAX_EFFECTIVE_PRODUCTS + 1}) a`,
+             FROM (SELECT DISTINCT "productId" FROM final_range
+                   WHERE "validTo" IS NULL OR "validTo" > ${todayRef}::date
+                   LIMIT ${MAX_EFFECTIVE_PRODUCTS + 1}) a`,
             params.values,
             1,
         );
