@@ -56,7 +56,8 @@ A rule has a condition form when all of this holds, otherwise it goes as ids:
 - every named product and brand has its ERP id;
 - every collection is an ERP category (`cat-<erp id>`), whose subtree analytics expands as we do;
 - the facet values of one property entry belong to one characteristic facet whose name is exactly one active ERP
-  property; the value ids sent include the multiple values containing them;
+  property (names compared without surrounding spaces) and every value name is found among that property's own values;
+  the value ids sent are those and the multiple values containing them;
 - a typed characteristic names exactly one active property; a `contains` condition only while that property holds no text
   value longer than the 100 characters analytics keeps;
 - no property is used by two entries of the rule (analytics ORs the entries of one property, a rule ANDs them);

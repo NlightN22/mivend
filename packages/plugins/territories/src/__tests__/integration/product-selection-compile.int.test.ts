@@ -20,7 +20,7 @@ beforeAll(async () => {
         `CREATE TABLE "collection_translation" ("id" serial PRIMARY KEY, "baseId" integer NOT NULL, "slug" varchar NOT NULL);
          CREATE TABLE "facet" ("id" serial PRIMARY KEY, "code" varchar NOT NULL);
          CREATE TABLE "facet_value" ("id" serial PRIMARY KEY, "facetId" integer NOT NULL, "code" varchar NOT NULL);
-         CREATE TABLE "erp_property_value" ("id" serial PRIMARY KEY, "entityId" varchar NOT NULL, "name" varchar NOT NULL, "isActive" boolean NOT NULL DEFAULT true, "memberIds" jsonb)`,
+         CREATE TABLE "erp_property_value" ("id" serial PRIMARY KEY, "entityId" varchar NOT NULL, "propertyId" varchar, "name" varchar NOT NULL, "isActive" boolean NOT NULL DEFAULT true, "memberIds" jsonb)`,
     );
 });
 
@@ -60,7 +60,8 @@ beforeEach(async () => {
         `INSERT INTO erp_property ("entityId", name) VALUES ('p-vol', 'Volume'), ('p-note', 'Note')`,
     );
     await f.dataSource.query(
-        `INSERT INTO erp_property_value ("entityId", name, "memberIds") VALUES ('v4', '4 l', NULL), ('multi', 'set', '["v4"]')`,
+        `INSERT INTO erp_property_value ("entityId", "propertyId", name, "memberIds")
+         VALUES ('v4', 'p-vol', '4 l', NULL), ('multi', NULL, 'set', '["v4"]')`,
     );
 });
 
@@ -96,6 +97,39 @@ describe('compileSelection', () => {
             { propertyFilters: [{ propertyId: 'p-vol', valueIds: ['multi', 'v4'] }] },
         ]);
         expect(period.exclude).toEqual([{ productIds: ['e3'] }]);
+    });
+
+    it('takes value ids of the chosen property only, falling back to product ids without them', async () => {
+        await f.dataSource.query(`DELETE FROM erp_property_value`);
+        await f.dataSource.query(
+            `INSERT INTO erp_property_value ("entityId", "propertyId", name) VALUES ('foreign', 'p-note', '4 l')`,
+        );
+        await f.dataSource.query(`INSERT INTO product_facet_values_facet_value VALUES ($1, $2)`, [
+            ids['Grease'],
+            ids.value,
+        ]);
+        const missing = await only([rule({ properties: [[ids.value]] })]);
+        expect(missing.include).toEqual([{ productIds: ['e3'] }]);
+        await f.dataSource.query(
+            `INSERT INTO erp_property_value ("entityId", "propertyId", name, "memberIds")
+             VALUES ('own', 'p-vol', '4 l', NULL), ('multi-own', NULL, 'a', '["own"]'), ('multi-foreign', NULL, 'b', '["foreign"]')`,
+        );
+        const found = await only([rule({ properties: [[ids.value]] })]);
+        expect(found.include).toEqual([
+            { propertyFilters: [{ propertyId: 'p-vol', valueIds: ['multi-own', 'own'] }] },
+        ]);
+    });
+
+    it('treats property names that differ only in surrounding spaces as one ambiguous facet', async () => {
+        await f.dataSource.query(
+            `INSERT INTO erp_property ("entityId", name) VALUES ('p-vol-2', E'Volume\t')`,
+        );
+        await f.dataSource.query(`INSERT INTO product_facet_values_facet_value VALUES ($1, $2)`, [
+            ids['Grease'],
+            ids.value,
+        ]);
+        const period = await only([rule({ properties: [[ids.value]] })]);
+        expect(period.include).toEqual([{ productIds: ['e3'] }]);
     });
 
     it('sends typed conditions by the property id', async () => {

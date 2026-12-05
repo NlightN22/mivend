@@ -125,7 +125,7 @@ function typedFilter(propertyId: string, entry: TypedCharacteristic): SelectionP
     };
 }
 
-// Facet values of one characteristic facet, named by one active property; the value ids include the multiple values holding them.
+// Facet values of one characteristic facet, named by one active property; only that property's values and the multiples holding them.
 async function facetFilter(
     db: Db,
     ctx: RequestContext,
@@ -142,34 +142,43 @@ async function facetFilter(
     const keys = new Set(rows.map(row => characteristicKeyFromFacetCode(row.facet)));
     const [key] = keys;
     if (rows.length !== facetValueIds.length || keys.size !== 1 || !key) return null;
-    const propertyId = await propertyByName(db, ctx, key);
+    const propertyId = await propertyByName(db, ctx, key, trimmed('name'));
     if (!propertyId) return null;
     const names = [...new Set(rows.map(row => row.value))];
     const values = await ctxQueryBounded<{ id: string; name: string }>(
         db,
         ctx,
         `WITH plain AS (
-             SELECT "entityId" AS id, trim(name) AS name FROM erp_property_value
-              WHERE "isActive" AND "memberIds" IS NULL AND trim(name) = ANY($1::text[]))
+             SELECT "entityId" AS id, ${trimmed('name')} AS name FROM erp_property_value
+              WHERE "isActive" AND "memberIds" IS NULL AND "propertyId" = $2
+                AND ${trimmed('name')} = ANY($1::text[]))
          SELECT id, name FROM plain
          UNION
          SELECT m."entityId", plain.name FROM plain
            JOIN erp_property_value m ON m."memberIds" @> jsonb_build_array(plain.id)`,
-        [names],
+        [names, propertyId],
         MAX_IDS_PER_CONDITION_LIST * 2,
     );
     if (new Set(values.map(v => v.name)).size !== names.length) return null;
     return { propertyId, valueIds: [...new Set(values.map(v => v.id))].sort() };
 }
 
+// Facet keys and value codes are trimmed names, so facet lookups compare trimmed ones.
+const trimmed = (column: string): string => `regexp_replace(${column}, '^\\s+|\\s+$', '', 'g')`;
+
 // Rules name a property by its name; two active properties of one name have no single condition.
-async function propertyByName(db: Db, ctx: RequestContext, name: string): Promise<string | null> {
+async function propertyByName(
+    db: Db,
+    ctx: RequestContext,
+    name: string,
+    column = 'name',
+): Promise<string | null> {
     const rows = await ctxQueryBounded<{ id: string }>(
         db,
         ctx,
         `SELECT "entityId" AS id FROM (
              SELECT "entityId", row_number() OVER (ORDER BY "entityId") AS n FROM erp_property
-              WHERE "isActive" AND name = $1) p WHERE n <= 2`,
+              WHERE "isActive" AND ${column} = $1) p WHERE n <= 2`,
         [name],
         2,
     );
