@@ -99,5 +99,5 @@ export const PART_STATUSES = [
 export type PlanPartStatus = (typeof PART_STATUSES)[number];
 
 export function planPartNumber(planNumber: string, versionNumber: number, ordinal: number): string {
-    return `${planVersionNumber(planNumber, versionNumber)}-${ordinal}`;
+    return `${planVersionNumber(planNumber, versionNumber)}-${String(ordinal).padStart(2, '0')}`;
 }

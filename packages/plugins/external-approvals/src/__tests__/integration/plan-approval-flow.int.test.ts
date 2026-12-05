@@ -126,7 +126,7 @@ async function submittedPart(submitter = '1', revision = 1): Promise<Seed> {
     const partUuid = randomUUID();
     const [{ id: partId }] = await dataSource.query(
         `INSERT INTO sales_plan_part (uuid, "planId", "versionId", "anchorLineId", ordinal, number, kind, revision, status, "submittedByAdministratorId")
-         VALUES ($1, $2, $3, $4, 1, '0010000001-01-1', 'department', $5, 'submitted', $6) RETURNING id`,
+         VALUES ($1, $2, $3, $4, 1, '0010000001-01-01', 'department', $5, 'submitted', $6) RETURNING id`,
         [partUuid, planId, versionId, lineId, revision, submitter],
     );
     return { partId, partUuid, versionId };
@@ -162,7 +162,7 @@ describe('requesting an approval for a part', () => {
             initiator: { system: 'erp', id: 'manager-1' },
         });
         expect(requestBody.salesPlan).toMatchObject({
-            number: '0010000001-01-1',
+            number: '0010000001-01-01',
             scope: { kind: 'department', subjectName: 'Department 1' },
             totals: [{ metric: 'turnover', amount: '1234567.89' }],
         });

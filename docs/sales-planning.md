@@ -157,7 +157,7 @@ A **part** is the unit one person submits: the anchor line (a `manager`, `head` 
 - **Locks:** the anchor line and everything below it cannot be edited (amounts, proposals, new or removed lines) while the part is
   submitted or approved; a returned part unlocks its lines, but the approved parts inside it stay locked. A whole-plan save and a withdrawal of
   the draft are refused once parts exist or are under approval.
-- **Number:** `<plan number>-<NN of the plan revision>-<ordinal of the part in the revision>`, digits and dashes only (docs/identifiers.md:
+- **Number:** `<plan number>-<NN of the plan revision>-<ordinal of the part in the revision, two digits or more>`, digits and dashes only (docs/identifiers.md:
   documents of a document are `<number>-NN`); the part keeps its number across revisions, the revision is `documentVersion`.
 - **Plan version:** it stays a draft while parts go up; when every top line has an approved department part it becomes approved at once
   and supersedes the previous approved version. `submitSalesPlanVersion` submits the department package of every top line the caller owns.

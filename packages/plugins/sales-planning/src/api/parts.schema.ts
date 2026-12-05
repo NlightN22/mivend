@@ -20,7 +20,7 @@ export const partsSdl = `
     type SalesPlanPart {
         id: ID
         uuid: String
-        "Human number, <plan number>-<revision of the plan>-<ordinal>; null until the first submit."
+        "Human number, <plan number>-<revision of the plan>-<ordinal, two digits or more>; null until the first submit."
         number: String
         versionId: ID!
         anchorLineId: ID!

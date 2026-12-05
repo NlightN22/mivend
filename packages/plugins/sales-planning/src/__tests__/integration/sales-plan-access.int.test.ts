@@ -1012,7 +1012,7 @@ describe('submitting a part', () => {
             kind: 'manager',
             revision: 1,
             status: 'submitted',
-            number: `${await planNumber()}-01-1`,
+            number: `${await planNumber()}-01-01`,
             submittedByAdministratorId: '9',
         });
     });

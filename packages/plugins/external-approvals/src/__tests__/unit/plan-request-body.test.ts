@@ -7,12 +7,14 @@ import {
     type PartFacts,
 } from '../../plan/plan-request-body';
 import { planPlanOutcome } from '../../plan/plan-request-sender.service';
+import { approvalBodyViolations } from '../../request-contract/request-contract';
+import { planPartNumber } from '../../../../sales-planning/src/types';
 
 const facts: PartFacts = {
     partId: 3,
     partUuid: '6f1c2b9e-1d2a-4c3b-9e8f-0a1b2c3d4e5f',
     partRevision: 2,
-    partNumber: '0010000007-01-4',
+    partNumber: '0010000007-01-04',
     partKind: 'head',
     versionId: 5,
     planId: 14,
@@ -52,11 +54,19 @@ describe('buildPlanRequestBody', () => {
             documentUrl: 'https://manager.example.com/sales-plans/14',
         });
         expect(body.salesPlan).toMatchObject({
-            number: '0010000007-01-4',
+            number: '0010000007-01-04',
             scope: { kind: 'head', subjectName: 'Ann Head' },
             department: { id: 'department-1', name: 'Department 1' },
             totals: [{ metric: 'turnover', amount: '1234567.89' }],
         });
+    });
+
+    it('numbers a part so that the pinned contract accepts the request', () => {
+        for (const ordinal of [1, 9, 10, 100]) {
+            const partNumber = planPartNumber('0010000007', 1, ordinal);
+            const body = buildPlanRequestBody({ ...facts, partNumber }, options);
+            expect(approvalBodyViolations(body)).toEqual([]);
+        }
     });
 
     it('leaves out the document link unless the portal address is https, and an empty justification', () => {
