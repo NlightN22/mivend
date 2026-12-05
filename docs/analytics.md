@@ -129,7 +129,7 @@ the order client).
   `GetGrossProfit` has no property or product id filters, `GetOrderTurnover` has no property filters. A slice takes
   one condition or its complement. Planned use: `docs/product-selection.md` (#460).
 
-The first consumer is the territory plan fact by product range (`docs/sales-planning.md`); the contract pin in `infrastructure/service-contracts.json` is v0.13.1. No report page uses it yet.
+The first consumer is the territory plan fact by product range (`docs/sales-planning.md`); the contract pin in `infrastructure/service-contracts.json` is v0.15.0 (additive over v0.13.1: slice include and exclude conditions, `basis`, property filters on other calls, `CustomerBaseService`; the vendored copies carry none of them yet). No report page uses it yet.
 
 ## Sales report (#397)
 
