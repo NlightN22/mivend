@@ -116,10 +116,25 @@ asked from analytics (our product need defines the filter):
 | A selection above the id limits | stored product sets referenced by id |
 | Sales basis beyond about a year of lines | a higher scan limit (we read year by year, at most 4 calls per read) |
 
+## Limits that remain
+
+A figure past a limit is refused whole (`fact request too large` or the named error), never given in part.
+
+| Limit | Where it still bites | What blocks removing it |
+| --- | --- | --- |
+| 10,000 ids per list, 45,000 ids per selection part, 50,000 per slice and per call | rules with no condition form: name part, two entries of one property, text over 100 characters, explicit products, our own data gaps (no ERP id, a non-category collection, an ambiguous property) | `name_contains`, AND of one property, whole-text `contains`; stored product sets for large explicit selections |
+| The same id limits on a territory range sent as ids | the saved range differs from its rules (reclassification, a product deleted before the freeze still matching), or no exact intersection with a KPI product set | stored product sets; for the intersection a second include list ANDed with the first |
+| 20 conditions per side, 50 property filters per condition | many compound rules (they fall back to ids) | an analytics limit; stored product sets |
+| 80 slices per call and 25 calls per read (sales basis: 40 and 4) | one slice per customer and dated window, also with conditions | sales: a higher scan limit and throughput; stored sets do not reduce slices |
+| 100,000 frozen range rows read per fact | territory plans with many customers times products, conditions or not | ours: the comparison and the id fallback load the saved rows |
+| 50,000 evaluated periods or 1,000 frozen rules per product territory | beyond it that territory goes as ids | ours |
+| 50,000 ids in one plan snapshot | member lists per month, territory members, ids named by frozen rules | ours; brand and group lists cannot become rules yet (above) |
+| 200 fact calls per request, 1000 groups per group filter | long plans with changing member lists, wide group lists | ours and the report caps |
+
 ## Stages
 
 1. Model and documents; single slice set read (done).
 2. KPI slice sets on the shared rules; plans freeze rules (done, as a new `product` set dimension).
 3. Fact requests with conditions through the compiler; update the proto copy (done for KPI product sets, the sales
    basis split and territory ranges; brand and group lists wait, above).
-4. Remove the id-list limits where conditions replace the lists.
+4. Remove the id-list limits where conditions replace the lists (done for territory ranges; the rest is above).
