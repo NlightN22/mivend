@@ -261,6 +261,10 @@ export const IGNORED_CONTRACT_STREAMS: Readonly<Record<string, string>> = {
     'goods-lot-balance-snapshot': 'Not consumed: no owner decision to use it yet',
     'staff-record':
         'Keyed by the employee counterparty and the user carries no link to it (#391, docs/ai/event-contracts-099-map.md)',
+    'position-holder':
+        'Derived holders of an organization structure row (event-contracts 0.117.0): nothing in mivend reads it yet',
+    'position-holder-event':
+        'Derived holders of an organization structure row (event-contracts 0.117.0): nothing in mivend reads it yet',
     ...Object.fromEntries(DOCUMENT_STREAMS.map(stream => [stream, DOCUMENT_REASON])),
     ...Object.fromEntries(CATALOG_STREAMS.map(stream => [stream, CATALOG_REASON])),
     ...Object.fromEntries(CATALOG_STREAMS_0105.map(stream => [stream, CATALOG_REASON_0105])),
