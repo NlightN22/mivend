@@ -15,9 +15,14 @@ export type {
     SliceGroupFilter,
     SliceGroups,
 } from './src/order-slices/order-slice-analytics.service';
-export { newSliceCallBudget } from './src/order-slices/order-slices.types';
+export {
+    MAX_SALES_CALLS_PER_READ,
+    newSliceCallBudget,
+} from './src/order-slices/order-slices.types';
 export type {
+    SliceBasis,
     SliceCallBudget,
+    SliceCondition,
     SlicePropertyFilter,
     SliceScope,
     SliceTurnoverRow,

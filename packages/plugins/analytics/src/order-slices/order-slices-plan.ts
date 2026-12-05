@@ -24,7 +24,11 @@ const conditionLists = (c: Partial<SliceCondition> | undefined): string[][] => [
 
 const idLists = (slice: TurnoverSlice): string[][] => [
     slice.customerGroupIds ?? [],
-    ...conditionLists(slice.condition),
+    ...[
+        slice.condition,
+        ...(slice.includeConditions ?? []),
+        ...(slice.excludeConditions ?? []),
+    ].flatMap(conditionLists),
 ];
 
 const idCount = (slice: TurnoverSlice): number =>
@@ -51,17 +55,17 @@ export function expandSlices(slices: readonly TurnoverSlice[]): WireSlice[] {
     return wire;
 }
 
-// Calls of at most MAX_SLICES_PER_CALL slices and MAX_IDS_PER_CALL ids; more calls than the ceiling is too large, never a partial answer.
-export function packCalls(wire: readonly WireSlice[]): WireSlice[][] {
+// Calls of at most `maxSlices` slices and MAX_IDS_PER_CALL ids; more calls than the ceiling is too large, never a partial answer.
+export function packCalls(
+    wire: readonly WireSlice[],
+    maxSlices: number = MAX_SLICES_PER_CALL,
+): WireSlice[][] {
     const calls: WireSlice[][] = [];
     let current: WireSlice[] = [];
     let ids = 0;
     for (const item of wire) {
         const size = idCount(item.slice);
-        if (
-            current.length > 0 &&
-            (current.length >= MAX_SLICES_PER_CALL || ids + size > MAX_IDS_PER_CALL)
-        ) {
+        if (current.length > 0 && (current.length >= maxSlices || ids + size > MAX_IDS_PER_CALL)) {
             calls.push(current);
             current = [];
             ids = 0;

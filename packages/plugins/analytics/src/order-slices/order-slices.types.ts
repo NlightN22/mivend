@@ -25,11 +25,18 @@ export interface TurnoverSlice {
     customerGroupIds?: string[];
     condition?: Partial<SliceCondition>;
     negateCondition?: boolean;
+    // A line also has to match any of these (when given) and none of the excluded ones; each must be non-empty.
+    includeConditions?: Array<Partial<SliceCondition>>;
+    excludeConditions?: Array<Partial<SliceCondition>>;
     validFrom?: Date | null;
     validTo?: Date | null;
 }
 
+// ORDERS: order lines. SALES: realization lines net of returns, revenue without VAT, services not counted.
+export type SliceBasis = 'ORDERS' | 'SALES';
+
 export interface OrderSlicesRequest {
+    basis?: SliceBasis;
     from: Date;
     to: Date;
     granularity: OrderGranularity;
@@ -53,6 +60,9 @@ export const MAX_IDS_PER_LIST = 10_000;
 export const MAX_IDS_PER_CALL = 50_000;
 export const MAX_CALLS_PER_QUERY = 25;
 export const MAX_ABORT_ATTEMPTS = 3;
+// SALES calls run one at a time in the service and take seconds each.
+export const MAX_SALES_CALLS_PER_READ = 4;
+export const MAX_SALES_SLICES_PER_CALL = 40;
 
 // One counter of slice calls for a whole read (all KPIs, months and levels); `exceeded` tells the caller why the answer is too large.
 export interface SliceCallBudget {

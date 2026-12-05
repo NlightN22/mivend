@@ -20,6 +20,22 @@ describe('slice plan', () => {
         expect(calls.map(c => c.length)).toEqual([80, 80, 10]);
     });
 
+    it('takes a smaller slice ceiling and counts the ids of include and exclude conditions', () => {
+        expect(
+            packCalls(expandSlices(Array.from({ length: 50 }, (_, i) => slice(`s${i}`))), 40).map(
+                c => c.length,
+            ),
+        ).toEqual([40, 10]);
+        const wide = (id: string): TurnoverSlice => ({
+            ...slice(id),
+            includeConditions: [{ productIds: ids(10_000, 'i') }, { productIds: ids(10_000, 'j') }],
+            excludeConditions: [{ manufacturerIds: ids(10_000, 'm') }],
+        });
+        expect(packCalls(expandSlices([wide('a'), wide('b')]))).toHaveLength(2);
+        const tooLong = { ...slice('c'), includeConditions: [{ productIds: ids(10_001) }] };
+        expect(() => expandSlices([tooLong])).toThrow(QueryTooLargeError);
+    });
+
     it('keeps a call within 50000 ids', () => {
         const calls = packCalls(
             expandSlices(Array.from({ length: 6 }, (_, i) => slice(`s${i}`, 1, 9000))),

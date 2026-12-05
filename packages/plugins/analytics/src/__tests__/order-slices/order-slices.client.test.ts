@@ -57,4 +57,31 @@ describe('order slices client over gRPC', () => {
         expect(filter).not.toHaveProperty('boolValue');
         expect(row.orderCount).toBeNull();
     });
+
+    it('sends include and exclude conditions and the sales basis, orders by default', async () => {
+        const request = {
+            from: new Date('2026-12-01T00:00:00Z'),
+            to: new Date('2027-01-01T00:00:00Z'),
+            granularity: 'NONE' as const,
+            timeZone: '',
+            organizationIds: [],
+            slices: [
+                {
+                    sliceId: 's1',
+                    customerIds: ['c1'],
+                    includeConditions: [{ manufacturerIds: ['m1'] }, { productIds: ['p1'] }],
+                    excludeConditions: [{ productCategoryIds: ['cat1'] }],
+                },
+            ],
+        };
+        const [sales] = await client.getOrderTurnoverBySlices({ ...request, basis: 'SALES' });
+        const asked = JSON.parse(sales.currency);
+        expect(asked.basis).toBe('ORDER_SLICE_BASIS_SALES');
+        expect(
+            asked.includeConditions.map((c: { manufacturerIds: string[] }) => c.manufacturerIds),
+        ).toEqual([['m1'], []]);
+        expect(asked.excludeConditions[0].productCategoryIds).toEqual(['cat1']);
+        const [orders] = await client.getOrderTurnoverBySlices(request);
+        expect(JSON.parse(orders.currency).basis).toBe('ORDER_SLICE_BASIS_ORDERS');
+    });
 });

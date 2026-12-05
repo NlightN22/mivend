@@ -1,4 +1,4 @@
-// The consumer's copy of analytics.v1 order_slices.proto (contract v0.13.1, go_package option dropped, the ERP product name removed from comments).
+// The consumer's copy of analytics.v1 order_slices.proto (contract v0.15.0, go_package option dropped, the ERP product name removed from comments).
 // Keep it identical to the contract; update it together with the version note in docs/analytics.md.
 export const ORDER_SLICES_PROTO = `
 syntax = "proto3";
@@ -26,11 +26,30 @@ service OrderSliceMetricsService {
   // for the whole service, so a call with more than about 80 slices can end with
   // DEADLINE_EXCEEDED (25 s); split it into several calls.
   //
+  // The product part of a slice is condition (or its complement) AND any of
+  // include_conditions AND none of exclude_conditions, see TurnoverSlice. With
+  // basis SALES the same slices count realization lines net of returns instead of
+  // orders, see OrderSliceBasis.
+  //
+  // Basis SALES limits (the service runs in a 256 MB container): all sale and
+  // return lines of the period for the request's organizations are scanned, and
+  // for every customer when a slice is defined only by customer groups, whether
+  // or not a slice takes them; more than 2 million scanned lines are
+  // RESOURCE_EXHAUSTED. At today's volume (about 1.2 million lines a year) the
+  // practical window is about 12 to 18 months, shrinking as volume grows, not the
+  // 5 years of the period check. More than 2 million (slice, document) pairs
+  // over all slices without negate_condition are RESOURCE_EXHAUSTED too. SALES
+  // calls run one at a time and the wait for the slot counts against the same
+  // 25 s deadline, so a call queued behind a long one can end with
+  // DEADLINE_EXCEEDED before it starts; a slow overlapping call can end with it
+  // too. A host can switch SALES off: UNIMPLEMENTED.
+  //
   // Errors: UNAUTHENTICATED, INVALID_ARGUMENT, PERMISSION_DENIED (an organization
   // outside the caller's scope), RESOURCE_EXHAUSTED (too many slices or ids, more
-  // than 5000 result rows or a query too heavy), ABORTED (the orders changed while
-  // the complement of a slice was calculated: retry), DEADLINE_EXCEEDED,
-  // CANCELLED, INTERNAL.
+  // than 5000 result rows or a query too heavy; with basis SALES also the limits
+  // above), ABORTED (the orders changed while the complement of a slice was
+  // calculated: retry), DEADLINE_EXCEEDED, UNIMPLEMENTED (basis SALES switched
+  // off on the host), CANCELLED, INTERNAL.
   rpc GetOrderTurnoverBySlices(GetOrderTurnoverBySlicesRequest) returns (GetOrderTurnoverBySlicesResponse);
 }
 
@@ -98,11 +117,25 @@ message TurnoverSlice {
   // does not intersect the period returns no rows.
   google.protobuf.Timestamp valid_from = 6;
   google.protobuf.Timestamp valid_to = 7;
+  // Extra product conditions of the slice, both optional. A line belongs to the
+  // slice when it matches condition (or its complement when negate_condition is
+  // set; empty condition: any line) AND matches ANY of include_conditions (a
+  // line matching several is counted once; empty list: no restriction) AND
+  // matches NONE of exclude_conditions (a line matching any of them is dropped).
+  // Each listed condition is a ProductCondition with the usual semantics (OR
+  // inside a list, AND between lists) and must not be empty (INVALID_ARGUMENT).
+  // At most 20 conditions per list. Their ids count toward the limits of the
+  // request (RESOURCE_EXHAUSTED); the property filters of one condition are
+  // limited to 50 entries as in condition. Excludes alone mean all lines of the
+  // customers minus the excluded ones.
+  repeated ProductCondition include_conditions = 8;
+  repeated ProductCondition exclude_conditions = 9;
 }
 
 message GetOrderTurnoverBySlicesRequest {
   // Orders are selected by order date: from inclusive, to exclusive, same limits
-  // as GetOrderTurnover (between 2000-01-01 and 2100-01-01, at most 5 years).
+  // as GetOrderTurnover (between 2000-01-01 and 2100-01-01, at most 5 years);
+  // with basis SALES the practical window is shorter, see the RPC.
   google.protobuf.Timestamp from = 1;
   google.protobuf.Timestamp to = 2;
   // Required: UNSPECIFIED is rejected, use NONE for one row per slice.
@@ -114,6 +147,29 @@ message GetOrderTurnoverBySlicesRequest {
   // 1 to 200 slices. Every id list of a slice holds at most 10000 values and the
   // ids of the whole request at most 50000, more is RESOURCE_EXHAUSTED.
   repeated TurnoverSlice slices = 6;
+  // What is counted: orders (the default) or realization lines net of returns.
+  OrderSliceBasis basis = 7;
+}
+
+enum OrderSliceBasis {
+  // Same as ORDERS: requests that do not set the field keep their meaning.
+  ORDER_SLICE_BASIS_UNSPECIFIED = 0;
+  // Order lines, as described on the RPC.
+  ORDER_SLICE_BASIS_ORDERS = 1;
+  // Sale lines of posted realization documents minus the lines of customer
+  // returns, cut by the document date (valid_from and valid_to, from and to apply
+  // to it), the customer of a line is the counterparty of its document. The same
+  // lines and revenue as GetGrossProfit, so the figures match it: product_amount
+  // is the revenue WITHOUT VAT (a return line is negative), product_quantity the
+  // quantity in the stock unit of the product (negative for a return), services
+  // are not counted, sales corrections (documents without lines) are not part of
+  // it. order_count holds the number of documents having a matching line and is
+  // unset for a negated slice (documents are told apart by a 64-bit hash of
+  // their id, so with about a million documents two of them can be counted as
+  // one with a probability of about 1e-8 per request); lines_without_amount is always 0. organization_ids
+  // select the document organization. The currency is the document's currency as
+  // in GetGrossProfit.
+  ORDER_SLICE_BASIS_SALES = 2;
 }
 
 message SliceTurnoverRow {

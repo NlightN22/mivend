@@ -111,7 +111,10 @@ export async function startEchoOrderMetricsServer(key: string): Promise<EchoOrde
     });
     server.addService(loaded.analytics.v1.OrderSliceMetricsService.service, {
         GetOrderTurnoverBySlices: (
-            call: grpc.ServerUnaryCall<{ slices: Array<{ sliceId: string }> }, unknown>,
+            call: grpc.ServerUnaryCall<
+                { basis: string; slices: Array<{ sliceId: string }> },
+                unknown
+            >,
             cb: grpc.sendUnaryData<object>,
         ) => {
             if (call.metadata.get('authorization')[0] !== `Bearer ${key}`) {
@@ -121,7 +124,7 @@ export async function startEchoOrderMetricsServer(key: string): Promise<EchoOrde
             cb(null, {
                 rows: call.request.slices.map(slice => ({
                     sliceId: slice.sliceId,
-                    currency: JSON.stringify(slice),
+                    currency: JSON.stringify({ ...slice, basis: call.request.basis }),
                     productQuantity: '0.000',
                     productAmount: '0.00',
                     linesWithoutAmount: '0',

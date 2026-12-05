@@ -15,7 +15,7 @@ import {
 } from '../order-analytics/order-metrics-grpc';
 import type { WireTimestamp } from '../order-analytics/order-metrics-grpc';
 import { ORDER_SLICES_PROTO } from './order-slices.proto';
-import type { OrderSlicesRequest, SliceTurnoverRow } from './order-slices.types';
+import type { OrderSlicesRequest, SliceCondition, SliceTurnoverRow } from './order-slices.types';
 
 const CALL_TIMEOUT_MS = 30_000;
 
@@ -54,6 +54,15 @@ function loadServiceConstructor(): grpc.ServiceClientConstructor {
     return loaded.analytics.v1.OrderSliceMetricsService;
 }
 
+// An absent min, max or boolValue key stays unset on the wire.
+const wireCondition = (condition?: Partial<SliceCondition>): SliceCondition => ({
+    productIds: condition?.productIds ?? [],
+    manufacturerIds: condition?.manufacturerIds ?? [],
+    manufacturerGroupIds: condition?.manufacturerGroupIds ?? [],
+    productCategoryIds: condition?.productCategoryIds ?? [],
+    propertyFilters: condition?.propertyFilters ?? [],
+});
+
 // Server-side only: one call, no splitting; OrderSliceAnalyticsService owns the budgets and the retry.
 @Injectable()
 export class OrderSlicesClient {
@@ -76,18 +85,14 @@ export class OrderSlicesClient {
                     granularity: `GRANULARITY_${request.granularity}`,
                     timeZone: request.timeZone,
                     organizationIds: request.organizationIds,
+                    basis: `ORDER_SLICE_BASIS_${request.basis ?? 'ORDERS'}`,
                     slices: request.slices.map(slice => ({
                         sliceId: slice.sliceId,
                         customerIds: slice.customerIds,
                         customerGroupIds: slice.customerGroupIds ?? [],
-                        condition: {
-                            productIds: slice.condition?.productIds ?? [],
-                            manufacturerIds: slice.condition?.manufacturerIds ?? [],
-                            manufacturerGroupIds: slice.condition?.manufacturerGroupIds ?? [],
-                            productCategoryIds: slice.condition?.productCategoryIds ?? [],
-                            // An absent min, max or boolValue key stays unset on the wire.
-                            propertyFilters: slice.condition?.propertyFilters ?? [],
-                        },
+                        condition: wireCondition(slice.condition),
+                        includeConditions: (slice.includeConditions ?? []).map(wireCondition),
+                        excludeConditions: (slice.excludeConditions ?? []).map(wireCondition),
                         negateCondition: slice.negateCondition ?? false,
                         ...(slice.validFrom ? { validFrom: toTimestamp(slice.validFrom) } : {}),
                         ...(slice.validTo ? { validTo: toTimestamp(slice.validTo) } : {}),

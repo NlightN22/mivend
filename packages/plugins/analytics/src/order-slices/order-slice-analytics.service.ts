@@ -13,8 +13,14 @@ import { SalesCurrencyResolverService } from '../sales-analytics/sales-currency-
 import { OrderSlicesClient } from './order-slices.client';
 import { expandSlices, packCalls } from './order-slices-plan';
 import type { WireSlice } from './order-slices-plan';
-import { MAX_ABORT_ATTEMPTS, MAX_CALLS_PER_READ } from './order-slices.types';
+import {
+    MAX_ABORT_ATTEMPTS,
+    MAX_CALLS_PER_READ,
+    MAX_SALES_SLICES_PER_CALL,
+    MAX_SLICES_PER_CALL,
+} from './order-slices.types';
 import type {
+    SliceBasis,
     SliceCallBudget,
     SliceScope,
     SliceTurnoverRow,
@@ -34,6 +40,7 @@ export interface OrderSliceAnalyticsInput {
     to: Date;
     granularity?: OrderGranularity;
     timeZone?: string | null;
+    basis?: SliceBasis;
     organizationIds?: string[];
     // Customer ids are ERP ids; they are cut to the viewer's visible customers here.
     slices: TurnoverSlice[];
@@ -113,7 +120,7 @@ export class OrderSliceAnalyticsService {
                 }))
                 .filter(slice => slice.customerIds.length > 0);
             const limited = allowed !== null;
-            const calls = packCalls(expandSlices(slices));
+            const calls = packCalls(expandSlices(slices), maxSlices(input.basis));
             spend(input.budget, calls.length);
             const rows: SliceTurnoverRow[] = [];
             for (const call of calls) rows.push(...(await this.callWithRetry(input, call)));
@@ -139,6 +146,7 @@ export class OrderSliceAnalyticsService {
         for (let attempt = 1; ; attempt += 1) {
             try {
                 const rows = await this.client.getOrderTurnoverBySlices({
+                    basis: input.basis ?? 'ORDERS',
                     from: input.from,
                     to: input.to,
                     granularity: input.granularity ?? 'NONE',
@@ -171,6 +179,9 @@ export class OrderSliceAnalyticsService {
         throw error;
     }
 }
+
+const maxSlices = (basis?: SliceBasis): number =>
+    basis === 'SALES' ? MAX_SALES_SLICES_PER_CALL : MAX_SLICES_PER_CALL;
 
 function spend(budget: SliceCallBudget | undefined, calls: number): void {
     if (!budget) return;
