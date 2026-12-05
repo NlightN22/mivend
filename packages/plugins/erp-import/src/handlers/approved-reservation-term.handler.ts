@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { Order, RequestContext, TransactionalConnection, UserInputError } from '@vendure/core';
 import { ReservationService } from '@mivend/plugin-reservation';
 
-import type { ApprovedReservationTermRecord } from '../types';
+import type { ApprovedReservationTermRecord } from '../types-staff-records';
 
 // Reserving is idempotent per order, so a repeated record changes nothing.
 @Injectable()

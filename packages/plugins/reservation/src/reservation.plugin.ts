@@ -22,12 +22,11 @@ import { ErpOrderReserve } from './entities/erp-order-reserve.entity';
 import { OrderCheckFailure } from './entities/order-check-failure.entity';
 import { Reservation } from './entities/reservation.entity';
 import { ReservationTermRequest } from './entities/reservation-term-request.entity';
-import { ReservationEndsService } from './term/reservation-ends.service';
 import { ReservationTermApplyService } from './term/reservation-term-apply.service';
 import { ReservationTermRequestPort } from './term/reservation-term-request.port';
 import { ReservationTermResolver } from './term/reservation-term.resolver';
 import { adminReservationTermSchema } from './term/reservation-term.schema';
-import { ReservationTermService } from './term/reservation-term.service';
+import { reservationTermProviders } from './term/reservation-term.providers';
 import { ReservationReconciliationIssue } from './entities/reservation-reconciliation-issue.entity';
 import { OrderCheckStaleService } from './order-check-stale.service';
 import { OrderCheckSubjectLoader } from './order-check-subject-loader.service';
@@ -131,10 +130,7 @@ import { RESERVATION_NOTIFICATION_TYPES } from './notification-types';
         OrderLineStockSyncService,
         OrderLineEditGuard,
         ReservationDaysCeilingService,
-        ReservationTermRequestPort,
-        ReservationTermService,
-        ReservationTermApplyService,
-        ReservationEndsService,
+        ...reservationTermProviders,
         OrderLineAvailabilityPortRegistry,
         OrderCheckSubjectLoader,
         OrderCheckSubjectRegistrar,

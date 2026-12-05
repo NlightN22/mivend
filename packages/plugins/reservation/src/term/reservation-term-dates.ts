@@ -43,3 +43,17 @@ export function planExtension(
 export function totalDaysFrom(firstReservedAt: Date, expiresAt: Date): number {
     return Math.max(1, Math.round((expiresAt.getTime() - firstReservedAt.getTime()) / DAY_MS));
 }
+
+// A late decision never makes the total longer than the one approved, counted from the first reserve.
+export function confirmTerm(
+    term: { requestedDays: number; totalDays: number },
+    firstReservedAt: Date | null,
+    now: Date,
+): { days: number; end: Date } {
+    if (!firstReservedAt) {
+        return { days: term.requestedDays, end: addDays(now, term.requestedDays) };
+    }
+    const elapsed = (now.getTime() - firstReservedAt.getTime()) / DAY_MS;
+    const days = Math.min(term.requestedDays, Math.round(term.totalDays - elapsed));
+    return { days, end: addDays(now, Math.max(0, days)) };
+}

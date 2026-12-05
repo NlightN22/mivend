@@ -7,6 +7,7 @@ import type {
     WarehouseRecordInput,
     EmployeeRecordInput,
 } from '@mivend/plugin-access-control';
+import type { ApprovedReservationTermRecord, ErpUserRecord } from './types-staff-records';
 import type { DepartmentBranchRecordInput } from './handlers/department-branch.handler';
 import type {
     SettlementBalanceRecord,
@@ -235,19 +236,6 @@ export interface CounterpartyDiscountRuleRecord {
     percent: number;
     validFrom: string;
     validTo?: string | null;
-}
-
-// Links a staff login to its ERP user, as the ERP user stream does.
-export interface ErpUserRecord {
-    erpId: string;
-    email: string;
-    fullName?: string | null;
-}
-
-// The effect of an approved manual reservation term, for contours with no approvals service.
-export interface ApprovedReservationTermRecord {
-    orderCode: string;
-    days: number;
 }
 
 export type ImportRecord =

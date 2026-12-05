@@ -4,6 +4,7 @@ import type { RequestContext } from '@vendure/core';
 
 export interface ReservationTermRequestHandlers {
     enqueue: (ctx: RequestContext, requestId: number) => Promise<void>;
+    withdraw: (ctx: RequestContext, requestId: number, version: number) => Promise<void>;
 }
 
 // The approvals plugin registers how a filed term reaches the service; this plugin never imports it.
@@ -21,5 +22,10 @@ export class ReservationTermRequestPort {
             throw new UserInputError('The approvals service is not connected on this instance');
         }
         return this.handlers.enqueue(ctx, requestId);
+    }
+
+    // An instance with no approvals service never filed anything to withdraw.
+    async withdraw(ctx: RequestContext, requestId: number, version: number): Promise<void> {
+        await this.handlers?.withdraw(ctx, requestId, version);
     }
 }

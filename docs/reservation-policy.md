@@ -59,4 +59,4 @@ Mivend holds no threshold, role ceiling or approver for a term a person chooses:
 `Order.reservationDays` (custom field, column `customFieldsReservationdays`) decided nothing and is dropped (migration
 `1791700200000-drop-order-reservation-days.ts`). The `confirmOrder(orderId, reservationDays)` argument is the days a manager
 chooses, not an order field. The per-role limit (`manager.reservation-extension-days`, table `reservation_extension_limit`),
-the `extend-reservation` stage and the refusal above the ceiling are removed (migration `1791701200000`). An order with no reserve rows is sent to the ERP with `reserveUntil` = now + `defaultReservationDays`.
+the `extend-reservation` stage and the refusal above the ceiling are removed (migration `1791701300000`). An order with no reserve rows is sent to the ERP with `reserveUntil` = now + `defaultReservationDays`.

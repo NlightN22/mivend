@@ -18,7 +18,8 @@ import { ReservationService } from '../reservation.service';
 import { stampStaffConfirmation } from '../reservation-staff-confirm';
 import { OrderStaffConfirmedEvent } from '../reservation.events';
 import { loggerCtx } from '../types';
-import { addDays, localDate } from './reservation-term-dates';
+import { confirmTerm, localDate } from './reservation-term-dates';
+import { firstReservedAt } from './reservation-term-plan';
 import type {
     ReservationTermApplyOutcome,
     ReservationTermFailureCode,
@@ -111,7 +112,8 @@ export class ReservationTermApplyService {
             if (row.targetExpiresAt!.getTime() <= Date.now()) return { outcome: 'date-passed' };
             return { outcome: await this.lengthen(ctx, row.orderId, row.targetExpiresAt!) };
         }
-        const end = addDays(new Date(), row.requestedDays);
+        const first = await firstReservedAt(this.connection, ctx, row.orderId);
+        const { days, end } = confirmTerm(row, first, new Date());
         const active = await this.activeRows(ctx, row.orderId);
         if (active.length > 0) {
             // Reserved automatically while the request waited: the approved term only ever lengthens it.
@@ -119,17 +121,18 @@ export class ReservationTermApplyService {
             await this.lengthen(ctx, row.orderId, end);
             return { outcome: 'applied' };
         }
+        if (days < 1) return { outcome: 'date-passed' };
         try {
-            await withSavepoint(this.connection, ctx, () =>
+            const reserved = await withSavepoint(this.connection, ctx, () =>
                 this.reservations.reserveOrder(
                     ctx,
                     row.orderId,
-                    row.requestedDays,
+                    days,
                     'manual',
                     row.requestedByAdministratorId,
                 ),
             );
-            return { outcome: 'applied' };
+            return { outcome: reserved.length > 0 ? 'applied' : 'no-active-reservation' };
         } catch (error) {
             // A business refusal is recorded on the document; anything else rolls back and is redelivered.
             if (!(error instanceof OrderNotEligibleError) && !isExpectedReservationError(error)) {

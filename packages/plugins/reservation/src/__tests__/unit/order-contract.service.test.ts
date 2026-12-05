@@ -145,6 +145,7 @@ describe('setOrderContract through the resolver', () => {
             {} as never,
             service,
             {} as never,
+            {} as never,
         );
 
         const options = await resolver.setOrderContract(ctx, { orderId: 7, contractId: 'picked' });

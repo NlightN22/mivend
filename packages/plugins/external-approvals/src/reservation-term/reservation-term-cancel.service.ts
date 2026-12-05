@@ -16,6 +16,7 @@ import { mapCancelResponse, planCancel } from '../cancel-plan';
 import type { CancelOutcome, CancelPlan, ClaimedCancel } from '../cancel-plan';
 import { EXTERNAL_APPROVALS_OPTIONS, loggerCtx } from '../types';
 import type { ExternalApprovalsOptions } from '../types';
+import { withdrawTermOutbox } from './reservation-term-withdraw';
 
 const BATCH_SIZE = 10;
 const LEASE_MS = 5 * 60_000;
@@ -70,7 +71,7 @@ export class ReservationTermCancelService implements OnApplicationBootstrap {
                 comment: ORDER_CANCEL_REASON,
             });
             if (!decision.applied) return false;
-            await this.markOutbox(txCtx, open);
+            await withdrawTermOutbox(this.connection, txCtx, open.id, open.version);
             return true;
         });
     }
@@ -101,24 +102,6 @@ export class ReservationTermCancelService implements OnApplicationBootstrap {
         for (const row of missed) await this.cancelForOrder(ctx, row.orderId);
     }
 
-    // A row that never left ends here; one the service may know is cancelled by the sender.
-    private async markOutbox(ctx: RequestContext, request: OpenRequest): Promise<void> {
-        await ctxQuery(
-            this.connection,
-            ctx,
-            `UPDATE external_reservation_approval_request
-                SET "cancelKey" = gen_random_uuid(), "cancelRequestedAt" = now(), "updatedAt" = now(),
-                    status = CASE WHEN status IN ('queued', 'failed') THEN 'completed' ELSE status END,
-                    outcome = CASE WHEN status IN ('queued', 'failed') THEN 'cancelled' ELSE outcome END,
-                    "completedAt" = CASE WHEN status IN ('queued', 'failed') THEN now() ELSE "completedAt" END,
-                    "cancelledAt" = CASE WHEN status IN ('queued', 'failed') THEN now() ELSE NULL END,
-                    "cancelNextRetryAt" = CASE WHEN status IN ('queued', 'failed') THEN NULL ELSE now() END
-              WHERE "termRequestId" = $1 AND "documentVersion" = $2 AND status <> 'completed'
-                AND "cancelKey" IS NULL`,
-            [request.id, request.version],
-        );
-    }
-
     private claim(ctx: RequestContext, now: Date): Promise<ClaimedCancel[]> {
         return this.connection.withTransaction(ctx, async txCtx => {
             // Sent without an approval id and past the send lease: ended locally, a late result is answered as ours.
@@ -145,9 +128,10 @@ export class ReservationTermCancelService implements OnApplicationBootstrap {
                     SET "cancelNextRetryAt" = $2, "updatedAt" = now()
                    FROM due WHERE r.id = due.id
                  RETURNING r.id, r."termRequestId" AS "orderId", r."approvalId", r."cancelKey",
-                           $3::text AS "cancelReason", r."cancelRequestedAt", r."cancelRetryCount")
+                           (SELECT t."statusReason" FROM reservation_term_request t
+                             WHERE t.id = r."termRequestId") AS "cancelReason", r."cancelRequestedAt", r."cancelRetryCount")
                  SELECT * FROM claimed`,
-                [now, new Date(now.getTime() + LEASE_MS), ORDER_CANCEL_REASON],
+                [now, new Date(now.getTime() + LEASE_MS)],
             );
         });
     }

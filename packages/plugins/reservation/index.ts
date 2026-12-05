@@ -75,6 +75,7 @@ export { isExpectedReservationError } from './src/reservation-failure';
 export { ReservationTermRequest } from './src/entities/reservation-term-request.entity';
 export { ReservationTermRequestPort } from './src/term/reservation-term-request.port';
 export { ReservationTermApplyService } from './src/term/reservation-term-apply.service';
+export { ReservationTermReleaseService } from './src/term/reservation-term-release.service';
 export type { ReservationTermDecision } from './src/term/reservation-term-apply.service';
 export { ReservationTermService } from './src/term/reservation-term.service';
 export type { ReservationTermFailureCode } from './src/term/reservation-term.types';

@@ -224,3 +224,23 @@ export function createHeldOrderReevaluationTask(options: ExternalApprovalsOption
         },
     });
 }
+
+export function externalApprovalTasks(options: ExternalApprovalsOptions): ScheduledTask[] {
+    return [
+        createApprovalSenderTask(options),
+        createApprovalSweepTask(options),
+        createFailedRequestResendTask(options),
+        createHeldOrderReevaluationTask(options),
+        createResultRetentionTask(options),
+        createPlanApprovalSenderTask(options),
+        createTransferApprovalSenderTask(options),
+        createGrantApprovalSenderTask(options),
+        createCreditTermApprovalSenderTask(options),
+        createReservationTermSenderTask(options),
+        createApprovedReleaseSweepTask(options),
+        createPlanReviewPlanTask(options),
+        createPlanReviewSenderTask(options),
+        createTerritoryTaskPlanTask(options),
+        createTerritoryTaskSenderTask(options),
+    ];
+}

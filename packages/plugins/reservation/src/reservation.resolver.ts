@@ -13,6 +13,7 @@ import {
     ReservationReconciliationIssueService,
 } from './reservation-reconciliation-issue.service';
 import { ReservationService } from './reservation.service';
+import { ReservationTermReleaseService } from './term/reservation-term-release.service';
 
 @Resolver()
 export class ReservationResolver {
@@ -22,6 +23,7 @@ export class ReservationResolver {
         private reconciliationIssueService: ReservationReconciliationIssueService,
         private orderContractService: OrderContractService,
         private accessService: ReservationAccessService,
+        private termRelease: ReservationTermReleaseService,
     ) {}
 
     @Query()
@@ -78,7 +80,7 @@ export class ReservationResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { orderId: ID },
     ): Promise<number> {
-        return this.reservationService.releaseReservations(ctx, args.orderId);
+        return this.termRelease.release(ctx, args.orderId);
     }
 
     @Transaction()

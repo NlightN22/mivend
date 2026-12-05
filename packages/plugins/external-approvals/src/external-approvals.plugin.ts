@@ -99,23 +99,7 @@ import { SqlRequestCancelStore } from './request-cancel.store';
 import { RequestSenderService } from './request-sender.service';
 import { RequestResweepService } from './request-resweep.service';
 import { RequestSweepService } from './request-sweep.service';
-import {
-    createApprovalSenderTask,
-    createApprovedReleaseSweepTask,
-    createPlanReviewPlanTask,
-    createPlanReviewSenderTask,
-    createTerritoryTaskPlanTask,
-    createTerritoryTaskSenderTask,
-    createApprovalSweepTask,
-    createFailedRequestResendTask,
-    createHeldOrderReevaluationTask,
-    createPlanApprovalSenderTask,
-    createTransferApprovalSenderTask,
-    createGrantApprovalSenderTask,
-    createCreditTermApprovalSenderTask,
-    createReservationTermSenderTask,
-    createResultRetentionTask,
-} from './scheduled-tasks';
+import { externalApprovalTasks } from './scheduled-tasks';
 import { EXTERNAL_APPROVALS_OPTIONS } from './types';
 import type { ExternalApprovalsOptions } from './types';
 
@@ -248,21 +232,7 @@ import type { ExternalApprovalsOptions } from './types';
     configuration: (config: RuntimeVendureConfig) => {
         config.schedulerOptions.tasks = [
             ...(config.schedulerOptions.tasks ?? []),
-            createApprovalSenderTask(ExternalApprovalsPlugin.options),
-            createApprovalSweepTask(ExternalApprovalsPlugin.options),
-            createFailedRequestResendTask(ExternalApprovalsPlugin.options),
-            createHeldOrderReevaluationTask(ExternalApprovalsPlugin.options),
-            createResultRetentionTask(ExternalApprovalsPlugin.options),
-            createPlanApprovalSenderTask(ExternalApprovalsPlugin.options),
-            createTransferApprovalSenderTask(ExternalApprovalsPlugin.options),
-            createGrantApprovalSenderTask(ExternalApprovalsPlugin.options),
-            createCreditTermApprovalSenderTask(ExternalApprovalsPlugin.options),
-            createReservationTermSenderTask(ExternalApprovalsPlugin.options),
-            createApprovedReleaseSweepTask(ExternalApprovalsPlugin.options),
-            createPlanReviewPlanTask(ExternalApprovalsPlugin.options),
-            createPlanReviewSenderTask(ExternalApprovalsPlugin.options),
-            createTerritoryTaskPlanTask(ExternalApprovalsPlugin.options),
-            createTerritoryTaskSenderTask(ExternalApprovalsPlugin.options),
+            ...externalApprovalTasks(ExternalApprovalsPlugin.options),
         ];
         config.customFields.Order = [
             ...(config.customFields.Order ?? []),

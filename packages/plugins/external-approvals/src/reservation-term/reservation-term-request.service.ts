@@ -11,6 +11,7 @@ import { ExternalReservationApprovalRequest } from '../entities/external-reserva
 import { DEFAULT_SOURCE_ID, EXTERNAL_APPROVALS_OPTIONS } from '../types';
 import type { ExternalApprovalsOptions } from '../types';
 import { buildReservationTermBody } from './reservation-term-body';
+import { withdrawTermOutbox } from './reservation-term-withdraw';
 
 interface FactsRow {
     uuid: string;
@@ -51,7 +52,10 @@ export class ReservationTermApprovalRequestService implements OnApplicationBoots
 
     onApplicationBootstrap(): void {
         if (this.options.instanceType !== 'central') return;
-        this.port.register({ enqueue: (ctx, id) => this.enqueue(ctx, id) });
+        this.port.register({
+            enqueue: (ctx, id) => this.enqueue(ctx, id),
+            withdraw: (ctx, id, version) => withdrawTermOutbox(this.connection, ctx, id, version),
+        });
     }
 
     // One row per request version: a repeat of the same filing is a no-op.
