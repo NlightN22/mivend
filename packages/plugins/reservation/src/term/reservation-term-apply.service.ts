@@ -13,7 +13,12 @@ import { ReservationTermRequest } from '../entities/reservation-term-request.ent
 import { Reservation } from '../entities/reservation.entity';
 import { ReservationFailureService } from '../reservation-failure.service';
 import { isExpectedReservationError } from '../reservation-failure';
-import { OrderNotEligibleError } from '../reservation-errors';
+import {
+    ErpExportDataMissingError,
+    InvalidMultiplicityError,
+    OrderNotEligibleError,
+} from '../reservation-errors';
+import { findApprovalBlock } from '../reservation-gates';
 import { ReservationService } from '../reservation.service';
 import { stampStaffConfirmation } from '../reservation-staff-confirm';
 import { OrderStaffConfirmedEvent } from '../reservation.events';
@@ -21,6 +26,7 @@ import { releaseSoftRows } from '../soft-reservation';
 import { loggerCtx } from '../types';
 import { confirmTerm, localDate } from './reservation-term-dates';
 import { firstReservedAt } from './reservation-term-plan';
+import { AWAITING_OTHER_APPROVAL } from './reservation-term.types';
 import type {
     ReservationTermApplyOutcome,
     ReservationTermFailureCode,
@@ -84,22 +90,60 @@ export class ReservationTermApplyService {
                 const result = await this.apply(txCtx, row);
                 row.applyOutcome = result.outcome;
                 row.statusReason = result.detail ?? row.statusReason;
-                await this.history.createHistoryEntryForOrder(
-                    {
-                        ctx: txCtx,
-                        orderId: row.orderId,
-                        type: HistoryEntryType.ORDER_NOTE,
-                        data: {
-                            note: `Reservation term request ${row.number} approved: ${result.outcome}`,
-                        },
-                    },
-                    false,
-                );
+                await this.noteApproved(txCtx, row);
             }
             await repo.save(row);
             if (row.kind === 'confirm') await this.dropHold(txCtx, row.orderId);
             return { applied: true };
         });
+    }
+
+    // Applies a confirmation that waited for another approval; false when there is none to apply.
+    // A refusal is thrown and the term keeps waiting, so a later release still uses its days.
+    async applyWaiting(ctx: RequestContext, orderId: string): Promise<boolean> {
+        try {
+            return await withAggregateLock(
+                this.connection,
+                ctx,
+                `reserve-order:${orderId}`,
+                async txCtx => {
+                    const repo = this.connection.getRepository(txCtx, ReservationTermRequest);
+                    const row = await repo.findOne({
+                        where: { orderId, kind: 'confirm' },
+                        order: { id: 'DESC' },
+                    });
+                    if (row?.applyOutcome !== AWAITING_OTHER_APPROVAL) return false;
+                    const result = await this.apply(txCtx, row, 'throw');
+                    row.applyOutcome = result.outcome;
+                    await this.noteApproved(txCtx, row);
+                    await repo.save(row);
+                    return result.outcome !== 'date-passed';
+                },
+            );
+        } catch (error) {
+            // The mark reserveOrder made was rolled back with this transaction.
+            if (
+                error instanceof InvalidMultiplicityError ||
+                error instanceof ErpExportDataMissingError
+            ) {
+                await this.reservations.markReservationFailed(ctx, orderId);
+            }
+            throw error;
+        }
+    }
+
+    private async noteApproved(ctx: RequestContext, row: ReservationTermRequest): Promise<void> {
+        await this.history.createHistoryEntryForOrder(
+            {
+                ctx,
+                orderId: row.orderId,
+                type: HistoryEntryType.ORDER_NOTE,
+                data: {
+                    note: `Reservation term request ${row.number} approved: ${row.applyOutcome}`,
+                },
+            },
+            false,
+        );
     }
 
     // The hold of an order that meanwhile waits for another approval belongs to that approval.
@@ -115,6 +159,7 @@ export class ReservationTermApplyService {
     private async apply(
         ctx: RequestContext,
         row: ReservationTermRequest,
+        onRefusal: 'record' | 'throw' = 'record',
     ): Promise<{ outcome: ReservationTermApplyOutcome; detail?: string }> {
         const order = await this.connection
             .getRepository(ctx, Order)
@@ -134,6 +179,9 @@ export class ReservationTermApplyService {
             return { outcome: 'applied' };
         }
         if (days < 1) return { outcome: 'date-passed' };
+        if (await findApprovalBlock(this.connection, ctx, row.orderId)) {
+            return { outcome: AWAITING_OTHER_APPROVAL };
+        }
         try {
             const reserved = await withSavepoint(this.connection, ctx, () =>
                 this.reservations.reserveOrder(
@@ -147,7 +195,10 @@ export class ReservationTermApplyService {
             return { outcome: reserved.length > 0 ? 'applied' : 'no-active-reservation' };
         } catch (error) {
             // A business refusal is recorded on the document; anything else rolls back and is redelivered.
-            if (!(error instanceof OrderNotEligibleError) && !isExpectedReservationError(error)) {
+            if (
+                onRefusal === 'throw' ||
+                (!(error instanceof OrderNotEligibleError) && !isExpectedReservationError(error))
+            ) {
                 throw error;
             }
             const failure = await this.failures.describe(ctx, error);

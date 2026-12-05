@@ -11,6 +11,9 @@ export type ReservationTermStatus =
 // Why a request that could not be decided failed; only 'delivery' and 'rejected-body' may be resent.
 export type ReservationTermFailureCode = 'delivery' | 'rejected-body' | 'total-above-cap';
 
+// An approved confirmation kept for the release of another approval the order still waits for.
+export const AWAITING_OTHER_APPROVAL = 'awaiting-other-approval';
+
 // What happened to an approved term; every value but 'applied' means nothing was changed.
 export type ReservationTermApplyOutcome =
     | 'applied'
@@ -18,7 +21,9 @@ export type ReservationTermApplyOutcome =
     | 'no-active-reservation'
     | 'already-longer'
     | 'date-passed'
-    | 'reserve-refused';
+    | 'reserve-refused'
+    | typeof AWAITING_OTHER_APPROVAL
+    | 'withdrawn-by-release';
 
 export const RESERVATION_TERM_ERRORS = {
     open: 'RESERVATION_TERM_ALREADY_REQUESTED',

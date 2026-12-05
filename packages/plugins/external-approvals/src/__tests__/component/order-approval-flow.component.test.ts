@@ -2,7 +2,11 @@ import { describe, expect, it, vi } from 'vitest';
 import type { RequestContext } from '@vendure/core';
 
 import type { ApprovalState } from '../../approval-state';
-import { OrderApprovalFlowService, releaseApproved } from '../../order-approval-flow.service';
+import {
+    OrderApprovalFlowService,
+    SqlReserveForApproval,
+    releaseApproved,
+} from '../../order-approval-flow.service';
 import type { ReserveForApproval } from '../../order-approval-flow.service';
 import type { OrderFlowRow, OrderFlowStore } from '../../order-flow.store';
 import { ApprovalPendingError } from '@mivend/plugin-reservation';
@@ -50,6 +54,7 @@ function setup(reserveImpl?: () => Promise<unknown>) {
                     return [];
                 }),
         ),
+        applyWaitingTerm: vi.fn().mockResolvedValue(false),
         recordFailure: vi.fn().mockResolvedValue(undefined),
     };
     const cancel = { cancelOpen: vi.fn().mockResolvedValue(undefined) };
@@ -58,6 +63,31 @@ function setup(reserveImpl?: () => Promise<unknown>) {
 }
 
 describe('release on approval', () => {
+    it('reserves with a waiting approved term instead of the default days', async () => {
+        const reservations = { reserveOrder: vi.fn().mockResolvedValue([]) };
+        const terms = {
+            applyWaiting: vi.fn().mockResolvedValueOnce(true).mockResolvedValue(false),
+        };
+        const reserver = new SqlReserveForApproval(
+            reservations as never,
+            {} as never,
+            { defaultReservationDays: () => 3 } as never,
+            terms as never,
+        );
+        await reserver.reserve(ctx, 7);
+        expect(reservations.reserveOrder).not.toHaveBeenCalled();
+        await reserver.reserve(ctx, 7);
+        expect(reservations.reserveOrder).toHaveBeenCalledWith(ctx, 7, 3, 'external-approval');
+    });
+
+    it('still applies a waiting term when another trigger reserved the order first', async () => {
+        const { store, reserver } = setup();
+        store.row = { ...store.row, reservationState: 'RESERVED' };
+        expect(await releaseApproved(store, reserver, ctx, 7)).toBe('skipped');
+        expect(reserver.applyWaitingTerm).toHaveBeenCalledWith(ctx, 7);
+        expect(reserver.reserve).not.toHaveBeenCalled();
+    });
+
     it('reserves an approved held order once, a redelivery is a no-op', async () => {
         const { store, reserver } = setup();
         expect(await releaseApproved(store, reserver, ctx, 7)).toBe('released');

@@ -33,6 +33,7 @@ import { findBounded, withAggregateLock } from 'shared';
 import {
     assertApprovalOpen,
     assertOrderSellable,
+    findApprovalBlock,
     isReserveSettled,
     loadReservableOrder,
 } from './reservation-gates';
@@ -72,8 +73,6 @@ export class ReservationService {
                 `reserve-order:${orderId}`,
                 async txCtx => {
                     const reservationRepo = this.connection.getRepository(txCtx, Reservation);
-                    await assertApprovalOpen(this.connection, txCtx, orderId);
-
                     const existingActive = await findBounded(reservationRepo, {
                         where: { orderId: String(orderId), status: 'active' },
                     });
@@ -81,6 +80,8 @@ export class ReservationService {
                         if (
                             trigger === 'manual' &&
                             administratorId != null &&
+                            // Already reserved: returned as is, but nothing is confirmed while an approval waits.
+                            !(await findApprovalBlock(this.connection, txCtx, orderId)) &&
                             (await stampStaffConfirmation(
                                 this.connection,
                                 txCtx,
@@ -92,6 +93,7 @@ export class ReservationService {
                         }
                         return existingActive;
                     }
+                    await assertApprovalOpen(this.connection, txCtx, orderId);
 
                     const order = await loadReservableOrder(this.connection, txCtx, orderId);
                     // An automatic TTL is cut to the ceiling; a manual term was decided by the approvals service.

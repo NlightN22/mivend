@@ -5,6 +5,7 @@ import { withAggregateLock } from 'shared';
 import { ReservationTermRequest } from '../entities/reservation-term-request.entity';
 import { ReservationService } from '../reservation.service';
 import { ReservationTermRequestPort } from './reservation-term-request.port';
+import { AWAITING_OTHER_APPROVAL } from './reservation-term.types';
 
 export const STAFF_RELEASE_REASON = 'The reservation was released by staff';
 
@@ -21,6 +22,13 @@ export class ReservationTermReleaseService {
         return withAggregateLock(this.connection, ctx, `reserve-order:${orderId}`, async txCtx => {
             const released = await this.reservations.releaseReservations(txCtx, orderId);
             const repo = this.connection.getRepository(txCtx, ReservationTermRequest);
+            const waiting = await repo.findOne({
+                where: { orderId: String(orderId), applyOutcome: AWAITING_OTHER_APPROVAL },
+            });
+            if (waiting) {
+                Object.assign(waiting, { applyOutcome: 'withdrawn-by-release' });
+                await repo.save(waiting);
+            }
             const open = await repo.findOne({
                 where: { orderId: String(orderId), status: 'submitted' },
             });

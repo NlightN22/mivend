@@ -5,6 +5,7 @@ import {
     ReservationFailureService,
     ReservationService,
     ReservationSettings,
+    ReservationTermApplyService,
     isExpectedReservationError,
 } from '@mivend/plugin-reservation';
 
@@ -17,6 +18,8 @@ import { loggerCtx } from './types';
 
 export interface ReserveForApproval {
     reserve(ctx: RequestContext, orderId: number): Promise<unknown>;
+    // An approved confirmation term that waited for this approval; false when there is none.
+    applyWaitingTerm(ctx: RequestContext, orderId: number): Promise<boolean>;
     recordFailure(ctx: RequestContext, orderId: number, error: unknown): Promise<void>;
 }
 
@@ -29,9 +32,15 @@ export class SqlReserveForApproval implements ReserveForApproval {
         private readonly reservations: ReservationService,
         private readonly failures: ReservationFailureService,
         private readonly settings: ReservationSettings,
+        private readonly terms: ReservationTermApplyService,
     ) {}
 
-    reserve(ctx: RequestContext, orderId: number): Promise<unknown> {
+    applyWaitingTerm(ctx: RequestContext, orderId: number): Promise<boolean> {
+        return this.terms.applyWaiting(ctx, String(orderId));
+    }
+
+    async reserve(ctx: RequestContext, orderId: number): Promise<unknown> {
+        if (await this.applyWaitingTerm(ctx, orderId)) return;
         return this.reservations.reserveOrder(
             ctx,
             orderId,
@@ -95,8 +104,12 @@ export async function releaseApproved(
 ): Promise<ReleaseOutcome> {
     const row = await store.read(ctx, orderId);
     if (!row || row.approvalState !== 'APPROVED' || row.state === 'Cancelled') return 'skipped';
-    if (row.reservationState === 'RESERVED') return 'skipped';
     try {
+        if (row.reservationState === 'RESERVED') {
+            // Reserved by another trigger meanwhile: a waiting term still lengthens it.
+            await reserver.applyWaitingTerm(ctx, orderId);
+            return 'skipped';
+        }
         await reserver.reserve(ctx, orderId);
         return 'released';
     } catch (error) {

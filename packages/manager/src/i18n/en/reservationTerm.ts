@@ -38,6 +38,10 @@ export default {
             'The whole reservation would be longer than the approvals service allows. Request a shorter term.',
     },
     notApplied: {
+        'awaiting-other-approval':
+            'The other approval is still open: the reservation will be made with this term once it passes.',
+        'withdrawn-by-release':
+            'The reservation was released by staff, so the approved term was not applied.',
         'order-cancelled': 'The order was cancelled, so the approved term was not applied.',
         'no-active-reservation':
             'There is no active reservation any more, so the approved term was not applied.',

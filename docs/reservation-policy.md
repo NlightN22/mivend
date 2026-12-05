@@ -35,7 +35,7 @@ Mivend holds no threshold, role ceiling or approver for a term a person chooses:
 
 | Action | Right | Checked at filing | On approval |
 | --- | --- | --- | --- |
-| `confirmOrder(orderId, reservationDays, justification)` | `ConfirmOrder`, order scope | the gates of `reserveOrder` (approval state, eligibility, check holds, pack size, ERP export data) | `reserveOrder(..., 'manual')` with the typed days; an order reserved meanwhile is only lengthened |
+| `confirmOrder(orderId, reservationDays, justification)` | `ConfirmOrder`, order scope | the gates of `reserveOrder` (approval state, eligibility, check holds, pack size, ERP export data) | `reserveOrder(..., 'manual')` with the typed days; an order reserved meanwhile is only lengthened; while the order waits for another approval the approved term is kept (`awaiting-other-approval`) and the release of that approval reserves with its days; a manual release withdraws it |
 | `extendOrderReservation(orderId, newEndDate, justification)` | `UpdateOrder`, order scope | an active reservation; the date after today and after the current end; a reason | the active rows end at the date, `interventionFlaggedAt` is cleared |
 
 - An order that already holds an automatic reserve is confirmed without a request: only the staff-confirmation stamp is set.
