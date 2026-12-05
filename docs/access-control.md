@@ -280,6 +280,11 @@ who reads whole plans. Plan against fact also needs `ReadAnalytics`. `ManageSale
 
 `ReadTerritories` opens territories, `EditTerritories` creates them, changes members and assignee and requests transfers of counterparties between territories (the author must change the source territory; the target picker lists the territories of the channel from every department, name, department and head only; the approval itself belongs to the approvals service). Scope resource `territory`: manager `own` (the territories the manager currently serves, read only), department head `department` (the reporting team, the head and everybody below at any depth, whatever the department: reads the territories the team leads or serves, changes the ones it leads), general director `all`. A territory out of scope answers as missing. `BeTerritoryAssignee` (manager, department head; release 1.1.82) marks who may be chosen as the assignee of a territory: the picker query and `setTerritoryAssignee` / territory creation check it. `ManageSalesChannels` (general director, superadmin) maintains the company-wide sales channel directory in System settings; readers of territories read it. Defaults are delivered by release grants (releases 1.1.70 and 1.1.76, the latter for `ManageSalesChannels`). A reader of the receiving territory sees the name and ERP id snapshot of the counterparties of a transfer whose source is in another department, regardless of counterparty visibility (owner decision: the approver needs it). Details: `docs/territories.md`.
 
+`customerPlanTotalLevel`, `customerPlanTotals` and `customerPlanTotalsFor` (consolidated plan total per customer, read
+only, #446) need `ReadTerritories` AND `ReadSalesPlans` and follow the `territory` scope, not the plan tree: amounts of
+territories the caller does not see are never added or returned (only the mark `otherTerritory`), and a person outside the
+caller's reporting team answers as missing. Details: `docs/sales-planning.md`.
+
 ### Bulk operations (#337)
 
 One permission per operation type, never one for the whole menu item; the executor declares it and the catalog,

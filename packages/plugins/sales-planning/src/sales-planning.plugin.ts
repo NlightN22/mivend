@@ -10,6 +10,10 @@ import { PlanCoverageProductsService } from './coverage/plan-coverage-products.s
 import { PlanCoverageResolver } from './coverage/plan-coverage.resolver';
 import { PlanCoverageService } from './coverage/plan-coverage.service';
 import { SalesPlan } from './entities/sales-plan.entity';
+import { CustomerTotalPeopleService } from './totals/customer-total-people.service';
+import { CustomerTotalScopeService } from './totals/customer-total-scope.service';
+import { CustomerTotalResolver } from './totals/customer-total.resolver';
+import { CustomerTotalService } from './totals/customer-total.service';
 import { SalesPlanCancellation } from './entities/sales-plan-cancellation.entity';
 import { PlanCancellationRequestPort } from './plan-cancellation-request.port';
 import { SalesPlanCancellationDecisionService } from './sales-plan-cancellation-decision.service';
@@ -99,6 +103,9 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         SalesPlanFrozenScopeService,
         PlanCoverageService,
         PlanCoverageProductsService,
+        CustomerTotalScopeService,
+        CustomerTotalPeopleService,
+        CustomerTotalService,
         SalesPlanFrozenCustomersService,
         SalesPlanFrozenPairsService,
         KpiFactSourceService,
@@ -148,6 +155,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
             SalesPlanRangeResolver,
             SalesPlanCancellationResolver,
             PlanCoverageResolver,
+            CustomerTotalResolver,
             SalesPlanFrozenResolver,
         ],
     },

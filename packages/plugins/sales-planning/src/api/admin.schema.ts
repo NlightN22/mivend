@@ -3,6 +3,7 @@ import { gql } from 'graphql-tag';
 
 import { cancellationSdl } from './cancellation.schema';
 import { coverageSdl } from './coverage.schema';
+import { customerTotalSdl } from './customer-total.schema';
 import { frozenSdl } from './frozen.schema';
 import { kpisSdl } from './kpis.schema';
 import { linesSdl } from './lines.schema';
@@ -23,4 +24,5 @@ export const adminApiExtensions: DocumentNode = gql`
     ${cancellationSdl}
     ${frozenSdl}
     ${coverageSdl}
+    ${customerTotalSdl}
 `;

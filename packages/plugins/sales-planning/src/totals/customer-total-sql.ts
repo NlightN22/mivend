@@ -1,0 +1,121 @@
+// Named parameters of every query built here; visibility parameters come from visibilityClause.
+// A plan is counted when its approved version has the same basis and KPI definition and lies inside the period.
+const PLANS = `
+    pl AS (SELECT p."id" AS "planId", p."number", p."territoryId", p."periodStart" AS "s", p."periodEnd" AS "e",
+            v."id" AS "versionId", v."basis", v."snapshot" -> 'kpis' -> :ctMetric AS "kpi",
+            (p."effectiveVersionId" IS NOT NULL) AS "approved"
+        FROM "sales_plan" p
+        JOIN "sales_plan_version" v ON v."id" = COALESCE(p."effectiveVersionId",
+            (SELECT lv."id" FROM "sales_plan_version" lv WHERE lv."planId" = p."id" ORDER BY lv."versionNumber" DESC LIMIT 1))
+        WHERE p."territoryId" IS NOT NULL AND p."periodStart" <= :ctTo::date AND p."periodEnd" >= :ctFrom::date
+          AND (p."effectiveVersionId" IS NOT NULL OR v."status" IN ('draft', 'submitted', 'returned')))`;
+
+const STATE = `CASE
+    WHEN NOT pl."approved" THEN 'draft'
+    WHEN pl."basis" <> :ctBasis THEN 'otherBasis'
+    WHEN pl."kpi" ->> 'unit' IS DISTINCT FROM :ctUnit OR pl."kpi" ->> 'factSource' IS DISTINCT FROM :ctSource
+      OR NOT (pl."kpi" -> 'filters' @> :ctFilters::jsonb AND pl."kpi" -> 'filters' <@ :ctFilters::jsonb) THEN 'otherDefinition'
+    WHEN pl."s" >= :ctFrom::date AND pl."e" <= :ctTo::date THEN 'inside'
+    WHEN pl."s" <= :ctFrom::date AND pl."e" >= :ctTo::date THEN 'longer'
+    ELSE 'partial' END`;
+
+// Overlapping inside plans of one slot (primary: the channel; product: the territory) count once: the longest wins.
+const parts = (visible: string): string => `
+    raw AS (SELECT c."id" AS "counterpartyId", t."id" AS "territoryId", pl."planId", pl."number", pl."s", pl."e",
+            CASE WHEN t."type" = 'primary' THEN 'c' || t."channelId" ELSE 't' || t."id" END AS "slot",
+            (t."id" IN (SELECT "id" FROM vis)) AS "visible", ${STATE} AS "base",
+            sum(l."amount")::float8 AS "amount", max(mg."subjectId") AS "managerErpId"
+        FROM pl
+        JOIN "territory" t ON t."id" = pl."territoryId"
+        JOIN "sales_plan_line" l ON l."versionId" = pl."versionId" AND l."kind" = 'customer' AND l."metric" = :ctMetric
+        LEFT JOIN "sales_plan_line" mg ON mg."id" = l."parentLineId" AND mg."kind" = 'manager'
+        JOIN "counterparty" c ON c."erpId" = l."subjectId"
+        ${visible}
+        GROUP BY c."id", t."id", pl."planId", pl."number", pl."s", pl."e", pl."approved", pl."basis", pl."kpi"),
+    ov AS (SELECT DISTINCT a."counterpartyId", a."planId" FROM raw a
+        JOIN raw b ON b."counterpartyId" = a."counterpartyId" AND b."slot" = a."slot" AND b."planId" <> a."planId"
+        WHERE a."base" = 'inside' AND b."base" = 'inside' AND a."visible" AND b."visible"
+          AND b."s" <= a."e" AND b."e" >= a."s"
+          AND (b."e" - b."s" > a."e" - a."s" OR (b."e" - b."s" = a."e" - a."s"
+            AND (b."s" < a."s" OR (b."s" = a."s" AND b."planId" < a."planId"))))),
+    part AS (SELECT raw.*, CASE WHEN raw."base" <> 'inside' THEN raw."base"
+            WHEN ov."planId" IS NULL THEN 'counted' ELSE 'overlap' END AS "state"
+        FROM raw LEFT JOIN ov ON ov."counterpartyId" = raw."counterpartyId" AND ov."planId" = raw."planId")`;
+
+const MEMBERSHIP_IN_PERIOD = `m."validFrom" <= :ctTo::date AND (m."validTo" IS NULL OR m."validTo" > :ctFrom::date)`;
+
+const visibleTerritories = (visibility: string | null): string =>
+    `vis AS (SELECT t."id" FROM "territory" t ${visibility ? `WHERE ${visibility}` : ''})`;
+
+// The ERP id of the administrator a column points at.
+const erpOf = (idSql: string): string =>
+    `(SELECT ad."customFieldsErpid" FROM "administrator" ad WHERE ad."id"::text = ${idSql} AND ad."deletedAt" IS NULL)`;
+
+const ASSIGNEE = `(SELECT a."administratorId" FROM "territory_assignee" a WHERE a."territoryId" = pr."territoryId"
+    AND a."validFrom" <= :ctToday::date AND (a."validTo" IS NULL OR a."validTo" > :ctToday::date) LIMIT 1)`;
+
+// One row per customer with a part the caller sees; team = false places everybody (the whole company).
+export function customerTotalCtes(visibility: string | null, team: boolean): string {
+    const inTeam = (sql: string): string =>
+        team ? `CASE WHEN ${sql} IN (:...ctTeam) THEN ${sql} END` : sql;
+    return `${visibleTerritories(visibility)}, ${PLANS}, ${parts('')},
+    seen AS (SELECT "counterpartyId" FROM part WHERE "visible"
+        UNION SELECT m."counterpartyId" FROM "territory_member" m JOIN vis ON vis."id" = m."territoryId"
+            WHERE ${MEMBERSHIP_IN_PERIOD}),
+    pr AS (SELECT u."counterpartyId", u."territoryId", bool_or(u."state" = 'counted') AS "counted",
+            sum(u."amount") FILTER (WHERE u."state" = 'counted') AS "amount",
+            bool_or(u."state" = 'draft') AS "draft",
+            bool_or(u."state" IN ('longer', 'partial', 'overlap', 'otherBasis', 'otherDefinition')) AS "notAdded",
+            COALESCE(max(u."managerErpId") FILTER (WHERE u."state" = 'counted'), max(u."managerErpId")) AS "managerErpId"
+        FROM (SELECT "counterpartyId", "territoryId", "state", "amount", "managerErpId" FROM part
+            UNION ALL SELECT m."counterpartyId", m."territoryId", NULL, NULL, NULL FROM "territory_member" m
+                WHERE ${MEMBERSHIP_IN_PERIOD}) u
+        WHERE u."counterpartyId" IN (SELECT "counterpartyId" FROM seen)
+        GROUP BY u."counterpartyId", u."territoryId"),
+    pp AS (SELECT pr.*, t."type", (pr."territoryId" IN (SELECT "id" FROM vis)) AS "visible",
+            COALESCE(${inTeam('pr."managerErpId"')}, ${inTeam(erpOf(ASSIGNEE))},
+                ${inTeam(erpOf('t."headAdministratorId"'))}) AS "person"
+        FROM pr JOIN "territory" t ON t."id" = pr."territoryId"),
+    cust AS (SELECT pp."counterpartyId",
+            (array_agg(pp."person" ORDER BY (pp."type" = 'primary') DESC, pp."counted" IS TRUE DESC, pp."territoryId")
+                FILTER (WHERE pp."visible"))[1] AS "person",
+            sum(pp."amount") FILTER (WHERE pp."visible") AS "total",
+            sum(pp."amount") FILTER (WHERE pp."visible" AND pp."type" = 'primary') AS "primaryAmount",
+            sum(pp."amount") FILTER (WHERE pp."visible" AND pp."type" = 'product') AS "productAmount",
+            COALESCE(bool_or(pp."visible" AND pp."type" = 'primary'), false)
+                AND NOT COALESCE(bool_or(pp."visible" AND pp."type" = 'primary' AND pp."counted"), false) AS "missingPrimary",
+            COALESCE(bool_or(pp."visible" AND pp."type" = 'product' AND pp."counted" IS NOT TRUE), false) AS "missingProduct",
+            COALESCE(bool_or(pp."visible" AND pp."draft"), false) AS "draftOnly",
+            COALESCE(bool_or(pp."visible" AND pp."notAdded"), false) AS "notAdded",
+            bool_or(NOT pp."visible") AS "otherTerritory"
+        FROM pp GROUP BY pp."counterpartyId")`;
+}
+
+export const customerRows = (): string => `
+    SELECT cust.*, c."shortName" AS "counterpartyName", c."erpId" AS "counterpartyErpId"
+    FROM cust JOIN "counterparty" c ON c."id" = cust."counterpartyId"`;
+
+export const personRows = (): string => `
+    SELECT cust."person", count(*)::int AS "customers", sum(cust."total") AS "total",
+        sum(cust."primaryAmount") AS "primaryAmount", sum(cust."productAmount") AS "productAmount",
+        count(*) FILTER (WHERE cust."missingPrimary")::int AS "missingPrimary",
+        count(*) FILTER (WHERE cust."missingProduct")::int AS "missingProduct",
+        count(*) FILTER (WHERE cust."draftOnly")::int AS "draftOnly",
+        count(*) FILTER (WHERE cust."notAdded")::int AS "notAdded",
+        count(*) FILTER (WHERE cust."otherTerritory")::int AS "otherTerritory"
+    FROM cust GROUP BY cust."person"`;
+
+// The plans of the visible parts of the page's customers, and their memberships in the same territories.
+export function partDetailCtes(visibility: string | null): string {
+    return `${visibleTerritories(visibility)}, ${PLANS},
+    ${parts('WHERE c."id" IN (:...ctIds)')}`;
+}
+
+export const planDetailRows = (): string => `
+    SELECT part."counterpartyId", part."territoryId", part."planId", part."number", part."s"::text AS "periodStart",
+        part."e"::text AS "periodEnd", part."amount", part."state" FROM part WHERE part."visible"`;
+
+export const membershipRows = (): string => `
+    SELECT m."counterpartyId", m."territoryId", m."validFrom"::text AS "validFrom", m."validTo"::text AS "validTo"
+    FROM "territory_member" m JOIN vis ON vis."id" = m."territoryId"
+    WHERE m."counterpartyId" IN (:...ctIds) AND ${MEMBERSHIP_IN_PERIOD}`;

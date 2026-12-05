@@ -56,7 +56,7 @@ range stays as it is until they change the rules or apply the gain ("Range gains
 Separate commercial responsibility, no double counting. The fact is split by sales lines, not by document: each line
 gets its territory by department, channel, counterparty, product and operation date; a line in the range of a product
 territory of the customer belongs to it, otherwise to the primary one. Plans use the same range split; consolidation
-removes double counts. Example: a customer turnover of 1,000,000 with 200,000 in the range of a product territory gives
+removes double counts. The read-only total of plans per customer: `docs/sales-planning.md`. Example: a customer turnover of 1,000,000 with 200,000 in the range of a product territory gives
 800,000 to the primary manager, 200,000 to the product one, 1,000,000 in total. Debt stays on the counterparty. Approved
 plans are not changed automatically when members or ranges change; the approved members and range are versioned.
 

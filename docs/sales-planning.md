@@ -163,6 +163,36 @@ customer lines; readers of the whole plan also see every frozen member without a
 remainder is not listed). A customer outside the caller's counterparty visibility stays unnamed and cannot be matched by name. The fact of
 a customers page is read with `salesPlanLineFacts` (see "Fact and plan against fact").
 
+## Consolidated total per customer (#446)
+
+A read-only figure: approved primary territory plans plus approved product territory plans of one customer. Nothing is
+stored, split or approved, and no plan changes. Page **Planning > Plan totals** (`/planning/customer-totals`) and the
+column "Customer total" on the customers tab of a territory plan (over the plan period and basis). API:
+`customerPlanTotalLevel`, `customerPlanTotals`, `customerPlanTotalsFor` (at most 200 customers), rights
+`ReadTerritories` and `ReadSalesPlans`.
+
+- **What is added.** Customer lines of the effective approved version of territory plans, for one KPI and one basis.
+  "Same KPI definition" is the current unit, fact source and slice sets of the KPI; a plan frozen with others is shown
+  as `otherDefinition` and not added (a rename changes nothing). Plan lines carry no currency: all amounts are minor
+  units of the portal currency. Ratio (non-additive) KPIs are refused. Plans without a territory are not part of it.
+- **Periods.** Plans lying inside the selected period are summed. A plan covering more than the period (`longer`) or
+  overlapping it partly (`partial`) is never spread or added. Of overlapping inside plans of one slot (primary
+  territories: the channel; a product territory: itself) only the longest counts, then the earliest, then the oldest;
+  the others are `overlap`.
+- **Marks.** A draft or submitted plan without an approved version is shown without its amount. A customer with a
+  visible primary or product territory (member in the period, or a plan line) and no added plan there is marked, and
+  months with a day no added plan covers are listed.
+- **Visibility.** The territory scope by the reporting hierarchy: only parts of territories the caller sees are shown
+  and added, and overlaps are judged among them. A customer with anything in another territory carries only the mark
+  `otherTerritory`: no amount, name or plan state of it leaves the server.
+- **Hierarchy levels.** A customer sits on one person: the plan manager (else the current assignee, else the territory
+  head) of its first visible part, the primary one first, taken inside the caller's team. A level sums the customers of
+  the person and everybody below, so nothing is counted twice, also with several heads.
+- **Reads.** One SQL aggregate grouped by person for the levels, one server page for the customers; more than 5,000
+  people is an error, never a partial sum.
+- **Not built: plan against fact** for the total. The fact reads are per plan version and its frozen members and ranges;
+  a consolidated fact would need new analytics calls per plan and period, so it is left out.
+
 ## Parts
 
 Approval goes level by level, each through the common approvals service (`docs/external-approvals.md`); no sign-off step lives in mivend.
