@@ -25,8 +25,8 @@ export interface TurnoverSlice {
     customerIds: string[];
     // Narrows the other selectors (AND, subtree); never offered alone, so the viewer scope always applies.
     customerGroupIds?: string[];
-    // Customers whose MAIN manager is one of these (AND with customerIds when both are given).
-    counterpartyManagerIds?: string[];
+    // Customers listing one of these as a manager, main or not (AND with customerIds when both are given).
+    counterpartyAnyManagerIds?: string[];
     condition?: Partial<SliceCondition>;
     negateCondition?: boolean;
     // A line also has to match any of these (when given) and none of the excluded ones; each must be non-empty.

@@ -211,14 +211,17 @@ describe('OrderSliceAnalyticsService manager slices', () => {
     const byManager = (sliceId: string, managers: string[]) => ({
         sliceId,
         customerIds: [] as string[],
-        counterpartyManagerIds: managers,
+        counterpartyAnyManagerIds: managers,
     });
     const sentSlices = () => getOrderTurnoverBySlices.mock.calls[0][0].slices;
 
     it('sends a slice of managers alone for an unrestricted viewer', async () => {
         getOrderTurnoverBySlices.mockResolvedValue([]);
         await service.query(ctx, input([byManager('a', ['m1'])]));
-        expect(sentSlices()[0]).toMatchObject({ customerIds: [], counterpartyManagerIds: ['m1'] });
+        expect(sentSlices()[0]).toMatchObject({
+            customerIds: [],
+            counterpartyAnyManagerIds: ['m1'],
+        });
     });
 
     it('narrows it to the visible customers and managers', async () => {
@@ -229,7 +232,7 @@ describe('OrderSliceAnalyticsService manager slices', () => {
         expect(sentSlices()).toHaveLength(1);
         expect(sentSlices()[0]).toMatchObject({
             customerIds: ['c1', 'c2'],
-            counterpartyManagerIds: ['m1'],
+            counterpartyAnyManagerIds: ['m1'],
         });
     });
 

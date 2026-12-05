@@ -5,7 +5,7 @@ Updated: 2026-12-05
 ## #446 product territories and plans (releases 1.1.92-1.1.113, closure audit 2026-12-05)
 - Docs: `docs/territories.md` (effective dates, transfers, coverage), `docs/territories-product.md` (ranges, controls, gains, "Not built"), `docs/sales-planning.md` (territory plans, frozen composition, fact split, cancellation), `docs/external-approvals.md`.
 - Invariants: nobody picks a date for a territory change (policy in `territories.md`); a plan version freezes customers and product ranges; a saved territory range never follows an ERP reclassification by itself (violation, then a managed gain); a controlled range (monitoring only) does, from today, in the `territories-product-coverage` pass.
-- Product coverage shows controlled range update failures and the pair table size. Left: plan amounts not split by range. #460 (shared product selection, fact conditions, sales-basis split) is separate; its left: manager facts of product sets (analytics), converting brand/group lists, the remaining id limits (`docs/product-selection.md`).
+- Product coverage shows controlled range update failures and the pair table size. Left: plan amounts not split by range. #460 (shared product selection, fact conditions, sales-basis split) is separate; its left: converting brand/group lists, the remaining id limits (`docs/product-selection.md`).
 - E2E group `manager-territories` passed 5/5 (1.1.115); plan cancellation and outside-plan routes need an approvals service the e2e stack lacks.
 
 ## #405 contract files (implemented on a branch, awaiting audit; release 1.1.50)

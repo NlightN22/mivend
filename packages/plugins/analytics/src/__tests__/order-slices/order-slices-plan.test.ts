@@ -54,7 +54,7 @@ describe('slice plan', () => {
         const managers = {
             sliceId: 'm',
             customerIds: [],
-            counterpartyManagerIds: ids(10_000, 'm'),
+            counterpartyAnyManagerIds: ids(10_000, 'm'),
         };
         expect(expandSlices([managers])).toHaveLength(1);
         const calls = packCalls(
@@ -62,7 +62,7 @@ describe('slice plan', () => {
         );
         expect(calls.map(c => c.length)).toEqual([5, 1]);
         expect(() =>
-            expandSlices([{ ...managers, counterpartyManagerIds: ids(10_001, 'm') }]),
+            expandSlices([{ ...managers, counterpartyAnyManagerIds: ids(10_001, 'm') }]),
         ).toThrow(QueryTooLargeError);
     });
 

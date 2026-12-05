@@ -93,27 +93,18 @@ and fact segment, from the rules the version froze:
 ## Manager figures
 
 A manager line of a plan without a territory counts all the manager's customers, planned or not, as the plain fact does
-(`DIMENSION_COUNTERPARTY_MANAGER` without "main manager only": every manager the ERP lists on the customer). The slices
-call can select by the **main** manager only (`counterparty_manager_ids`), which is not that definition: on dev data a
-manager with no main customer but about a thousand listed ones would read zero. So each manager gets two disjoint slices:
-
-- the main-manager selector;
-- the ids of the customers whose ERP mirror (`counterparty_erp.managerIds`) lists the manager while `managerId` is
-  someone else (at most 50,000 pairs per read, above it `fact request too large`).
-
-The two add up to the plain definition (checked on dev: equal to the cent for the eight managers with order lines).
-The second part rests on our mirror: a customer whose manager list never reached it is missed there, and while analytics
-and mivend disagree about a main manager a customer can be counted twice or not at all. Department and head lines are
-the sums of the manager lines below them, as everywhere. The viewer's visible customers narrow both slices; a manager
-outside the viewer's team, and for a limited viewer a manager without a line, has no figure, never zero. Manager and
-customer slices share one query, so they share its budget: a plan past it has no figure on any line.
+(`DIMENSION_COUNTERPARTY_MANAGER` without "main manager only": every manager the ERP lists on the customer). Each manager
+is one slice with the selector of the same definition (`counterparty_any_manager_ids`, contract v0.17.0): the main manager
+and every other listed one, each customer counted once per manager. A customer with several managers counts for each of
+them. Department and head lines are the sums of the manager lines below them, as everywhere. The viewer's visible
+customers narrow the slice; a manager outside the viewer's team, and for a limited viewer a manager without a line, has
+no figure, never zero. Manager and customer slices share one query, so they share its budget: a plan past it has no
+figure on any line.
 
 ## Brand and product group lists stay lists
 
 Converting them would still change facts, so no data migration was written:
 
-- Manager figures of a product set rest partly on our manager mirror (above); a brand or group list is counted by
-  analytics from its own links.
 - A territory plan reads a product set over lines: the manager's turnover outside the territory (`outsideFact`) is
   empty there, and the read has the slice budget instead of the plain call budget. A list without product ranges keeps both.
 - On the sales basis a brand or group list has no figure, a product set shows revenue without VAT: the same definition
@@ -124,12 +115,11 @@ rule per member window (dated by its months) on live sets and KPIs only.
 
 ## What analytics can take
 
-Contract pin and slices copy (`order-slices.proto.ts`) v0.16.0; the manager selector and the AND of one property's entries
-are in use. Asked from analytics (our product need defines the filter):
+Contract pin and slices copy (`order-slices.proto.ts`) v0.17.0; the any-manager selector and the AND of one property's
+entries are in use. Asked from analytics (our product need defines the filter):
 
 | Need | Wanted shape |
 | --- | --- |
-| Manager figures of a product set without our mirror | the slice selector over every manager of a customer, not only the main one |
 | Product name part in a rule | `ProductCondition.name_contains`, case-insensitive |
 | Text characteristics longer than 100 characters | `contains` over the whole value |
 | A selection above the id limits | stored product sets referenced by id |
@@ -144,7 +134,7 @@ A figure past a limit is refused whole (`fact request too large` or the named er
 | 10,000 ids per list, 45,000 ids per selection part, 50,000 per slice and per call | rules with no condition form: name part, text over 100 characters, explicit products, our own data gaps (no ERP id, a non-category collection, an ambiguous property) | `name_contains`, whole-text `contains`; stored product sets for large explicit selections |
 | The same id limits on a territory range sent as ids | the saved range differs from its rules (reclassification, a product deleted before the freeze still matching), or no exact intersection with a KPI product set | stored product sets; for the intersection a second include list ANDed with the first |
 | 20 conditions per side, 50 property filters per condition | many compound rules (they fall back to ids) | an analytics limit; stored product sets |
-| 80 slices per call and 25 calls per read (sales basis: 40 and 4) | one slice per customer (two per manager) and dated window, also with conditions | sales: a higher scan limit and throughput; stored sets do not reduce slices |
+| 80 slices per call and 25 calls per read (sales basis: 40 and 4) | one slice per customer or manager and dated window, also with conditions | sales: a higher scan limit and throughput; stored sets do not reduce slices |
 | 100,000 range rows read per fact | territory plans with many customers times products, conditions or not | ours: the comparison and the id fallback load the saved rows |
 | 50,000 evaluated periods or 1,000 frozen rules per product territory | beyond it that territory goes as ids | ours |
 | 50,000 ids in one plan snapshot | member lists per month, territory members, ids named by frozen rules | ours; brand and group lists cannot become rules yet (above) |

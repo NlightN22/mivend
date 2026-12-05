@@ -90,7 +90,7 @@ export class OrderSlicesClient {
                         sliceId: slice.sliceId,
                         customerIds: slice.customerIds,
                         customerGroupIds: slice.customerGroupIds ?? [],
-                        counterpartyManagerIds: slice.counterpartyManagerIds ?? [],
+                        counterpartyAnyManagerIds: slice.counterpartyAnyManagerIds ?? [],
                         condition: wireCondition(slice.condition),
                         includeConditions: (slice.includeConditions ?? []).map(wireCondition),
                         excludeConditions: (slice.excludeConditions ?? []).map(wireCondition),

@@ -13,7 +13,7 @@ const fieldIds = (message: string): Record<string, number> => {
     return Object.fromEntries(Object.values(type.fields).map(f => [f.name, f.id]));
 };
 
-describe('analytics contract v0.16.0 consumer copy of order_slices', () => {
+describe('analytics contract v0.17.0 consumer copy of order_slices', () => {
     it('carries the slice request and row fields', () => {
         expect(fieldIds('GetOrderTurnoverBySlicesRequest')).toEqual({
             from: 1,
@@ -35,6 +35,7 @@ describe('analytics contract v0.16.0 consumer copy of order_slices', () => {
             includeConditions: 8,
             excludeConditions: 9,
             counterpartyManagerIds: 10,
+            counterpartyAnyManagerIds: 11,
         });
         expect(fieldIds('ProductCondition')).toEqual({
             productIds: 1,

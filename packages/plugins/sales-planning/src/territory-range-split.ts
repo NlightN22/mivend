@@ -195,30 +195,24 @@ export function withSelection(
     return out;
 }
 
-// The two selectors of one manager's customers, as the plain fact counts them: main by the analytics selector,
-// the others the ERP lists the manager on by id. They never share a customer, so the two add up.
-export function managerSlices(
-    managers: ReadonlyArray<readonly [string, readonly string[]]>,
-    base: SplitBase,
-): SplitSlice[] {
+// Every customer the ERP lists the manager on, main or not, as the plain fact counts them.
+export function managerSlices(managers: readonly string[], base: SplitBase): SplitSlice[] {
     const condition = {
         manufacturerIds: [...base.manufacturerIds],
         productCategoryIds: [...base.productCategoryIds],
     };
     const customerGroupIds = [...base.customerGroupIds];
-    return managers.flatMap(([manager, others], index) => {
-        const main: TurnoverSlice = {
+    return managers.map((manager, index) => ({
+        slice: {
             sliceId: `g${index}`,
             customerIds: [],
-            counterpartyManagerIds: [manager],
+            counterpartyAnyManagerIds: [manager],
             customerGroupIds,
             condition,
-        };
-        const rest: TurnoverSlice[] = others.length
-            ? [{ sliceId: `h${index}`, customerIds: [...others], customerGroupIds, condition }]
-            : [];
-        return [main, ...rest].map(slice => ({ slice, customer: manager, kind: 'all' as const }));
-    });
+        },
+        customer: manager,
+        kind: 'all',
+    }));
 }
 
 // Primary: the customer's lines minus the lines in its product ranges; product: the lines in the range.

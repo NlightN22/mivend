@@ -24,7 +24,7 @@ const conditionLists = (c: Partial<SliceCondition> | undefined): string[][] => [
 
 const idLists = (slice: TurnoverSlice): string[][] => [
     slice.customerGroupIds ?? [],
-    slice.counterpartyManagerIds ?? [],
+    slice.counterpartyAnyManagerIds ?? [],
     ...[
         slice.condition,
         ...(slice.includeConditions ?? []),

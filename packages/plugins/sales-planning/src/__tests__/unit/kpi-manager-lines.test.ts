@@ -24,7 +24,7 @@ function make({ managers = null, visible = null, amounts = {} }: Setup) {
         state: 'OK',
         limitedToVisibleCustomers: visible !== null,
         rows: input.slices.flatMap(slice => {
-            const owner = slice.counterpartyManagerIds?.[0] ?? slice.customerIds[0];
+            const owner = slice.counterpartyAnyManagerIds?.[0] ?? slice.customerIds[0];
             const kind = slice.sliceId[0];
             const amount = amounts[`${kind}:${owner}`];
             return amount
@@ -55,10 +55,7 @@ function make({ managers = null, visible = null, amounts = {} }: Setup) {
         customers: ['c1'],
         windows: new Map(),
         selection,
-        managers: new Map([
-            ['m1', ['co1']],
-            ['m2', []],
-        ]),
+        managers: ['m1', 'm2'],
     } as unknown as LineRead;
     const read = () =>
         source.fetchSplit({} as never, line, {
@@ -69,16 +66,15 @@ function make({ managers = null, visible = null, amounts = {} }: Setup) {
 }
 
 describe('manager lines over product rules', () => {
-    it('adds the main manager selector and the other listed customers, both cut by the rules', async () => {
+    it('asks one slice per manager over every listed customer, cut by the rules', async () => {
         const { read, query } = make({
-            amounts: { 'a:c1': '1.00', 'g:m1': '10.00', 'h:co1': '0.50' },
+            amounts: { 'a:c1': '1.00', 'g:m1': '10.50' },
         });
         const tables = await read();
         const sent = query.mock.calls[0][1].slices;
-        expect(sent.map(s => [s.customerIds, s.counterpartyManagerIds])).toEqual([
+        expect(sent.map(s => [s.customerIds, s.counterpartyAnyManagerIds])).toEqual([
             [['c1'], undefined],
             [[], ['m1']],
-            [['co1'], undefined],
             [[], ['m2']],
         ]);
         for (const slice of sent) {
@@ -96,14 +92,14 @@ describe('manager lines over product rules', () => {
     it('asks nothing about a manager outside the team of the viewer and gives it no zero', async () => {
         const { read, query } = make({ managers: new Set(['m1']) });
         const tables = await read();
-        const asked = query.mock.calls[0][1].slices.flatMap(s => s.counterpartyManagerIds ?? []);
+        const asked = query.mock.calls[0][1].slices.flatMap(s => s.counterpartyAnyManagerIds ?? []);
         expect(asked).toEqual(['m1']);
         expect([...tables!.managers!.values]).toEqual([['m1', 0]]);
         expect(tables!.managers!.complete).toBe(false);
     });
 
     it('leaves a manager without a line unknown for a viewer limited to some customers', async () => {
-        const { read } = make({ visible: new Set(['c1', 'co1']), amounts: { 'h:co1': '2.00' } });
+        const { read } = make({ visible: new Set(['c1']), amounts: { 'g:m1': '2.00' } });
         const tables = await read();
         expect([...tables!.managers!.values]).toEqual([['m1', 200]]);
         expect(tables!.managers!.complete).toBe(false);

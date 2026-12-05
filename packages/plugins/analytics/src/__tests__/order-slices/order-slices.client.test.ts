@@ -40,7 +40,7 @@ describe('order slices client over gRPC', () => {
                     sliceId: 's1',
                     customerIds: ['c1'],
                     customerGroupIds: ['g1'],
-                    counterpartyManagerIds: ['m1'],
+                    counterpartyAnyManagerIds: ['m1'],
                     condition: {
                         productCategoryIds: ['cat1'],
                         propertyFilters: [
@@ -55,7 +55,7 @@ describe('order slices client over gRPC', () => {
         expect(asked.customerIds).toEqual(['c1']);
         expect(asked.customerGroupIds).toEqual(['g1']);
         expect(asked.condition.productCategoryIds).toEqual(['cat1']);
-        expect(asked.counterpartyManagerIds).toEqual(['m1']);
+        expect(asked.counterpartyAnyManagerIds).toEqual(['m1']);
         const [filter, flagged] = asked.condition.propertyFilters;
         expect(flagged.andWithSameProperty).toBe(true);
         expect(filter).toMatchObject({ propertyId: 'x', min: 0 });

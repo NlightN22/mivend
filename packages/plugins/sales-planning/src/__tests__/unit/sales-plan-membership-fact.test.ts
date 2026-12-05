@@ -60,7 +60,6 @@ function make(basis: PlanBasis, customers: string[], membership: Membership): Ha
         { rangesFor: async () => ({ mode: 'primary', rows: [], membership }) } as never,
         { pending: async () => [] } as never,
         { windows: async () => null } as never,
-        {} as never,
     );
     const facts = async (): Promise<Array<number | string | null>> =>
         (

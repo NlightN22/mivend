@@ -86,7 +86,6 @@ import {
 } from './trading-point.resolver';
 import { CreditTermResolver } from './credit-term.resolver';
 import { CounterpartyService } from './counterparty.service';
-import { CoManagedCustomersService } from './co-managed-customers.service';
 import { CounterpartySuggestService } from './counterparty-suggest.service';
 import { TradingPointSuggestService } from './trading-point-suggest.service';
 import { TradingPointService } from './trading-point.service';
@@ -252,7 +251,6 @@ const adminResolvers = [
         CounterpartyManagerReassignExecutor,
         CounterpartyManagerRemoveExecutor,
         CounterpartyService,
-        CoManagedCustomersService,
         CounterpartyErpDriftService,
         CounterpartyErpMirrorService,
         CounterpartySnapshotService,
@@ -299,7 +297,6 @@ const adminResolvers = [
     ],
     exports: [
         CounterpartyService,
-        CoManagedCustomersService,
         CreditTermApplyService,
         CreditTermRequestPort,
         CreditTermSeedService,

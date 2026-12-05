@@ -42,8 +42,8 @@ export interface TableInput {
     overLines: boolean;
     wantManagers: boolean;
     wantCustomers: boolean;
-    // Over lines only: the managers to count, with the customers they have without being the main one.
-    managers: ReadonlyMap<string, readonly string[]> | null;
+    // Over lines only: the managers to count.
+    managers: readonly string[] | null;
     read: FactRead;
 }
 

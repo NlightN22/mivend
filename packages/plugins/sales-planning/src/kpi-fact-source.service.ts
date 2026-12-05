@@ -33,8 +33,8 @@ export interface LineRead {
     conditionWindows?: ReadonlyMap<string, RangeWindow[]> | null;
     // The product rules of the KPI, compiled; null when it has no product set.
     selection: SliceSelection[] | null;
-    // Managers to count over the same lines, with the customers each has without being the main manager.
-    managers?: ReadonlyMap<string, readonly string[]> | null;
+    // Managers to count over the same lines.
+    managers?: readonly string[] | null;
     // Cuts the slices to the days each customer was a member; absent counts the whole period.
     clip?: ((slices: SplitSlice[]) => SplitSlice[]) | null;
 }
@@ -145,14 +145,14 @@ export class KpiFactSourceService {
             read.budget.exceeded = true;
             return null;
         }
-        if (split.length === 0 && !managers?.size) {
+        if (split.length === 0 && !managers?.length) {
             const none: FactTable = { values: new Map(), complete: true, currency: null };
             return { ...none, ...(managers ? { managers: none } : {}) };
         }
         read.scope ??= this.slices.visibleScope(ctx);
         const scope = await read.scope;
         // A manager outside the viewer's team gets no figure, never zero.
-        const asked = [...(managers ?? [])].filter(([id]) => scope.managers?.has(id) ?? true);
+        const asked = (managers ?? []).filter(id => scope.managers?.has(id) ?? true);
         const counted = managerSlices(asked, base);
         const ofManagers = selection ? withSelection(counted, selection) : counted;
         if (!ofManagers) {
@@ -195,7 +195,7 @@ export class KpiFactSourceService {
                       managers: table(
                           'product',
                           ofManagers,
-                          complete && asked.length === managers.size,
+                          complete && asked.length === managers.length,
                       ),
                   }
                 : {}),

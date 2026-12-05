@@ -1,4 +1,4 @@
-// The consumer's copy of analytics.v1 order_slices.proto (contract v0.16.0, go_package option dropped, the ERP product name removed from comments).
+// The consumer's copy of analytics.v1 order_slices.proto (contract v0.17.0, go_package option dropped, the ERP product name removed from comments).
 // Keep it identical to the contract; update it together with the version note in docs/analytics.md.
 export const ORDER_SLICES_PROTO = `
 syntax = "proto3";
@@ -112,9 +112,10 @@ message TurnoverSlice {
   // characters (runes).
   string slice_id = 1;
   // The customers of the slice: the listed ids, the members of the listed
-  // counterparty groups (subtree) and the counterparties whose MAIN manager is
-  // one of counterparty_manager_ids. The lists given are combined by AND. At
-  // least one of the three is required.
+  // counterparty groups (subtree), the counterparties whose MAIN manager is
+  // one of counterparty_manager_ids and the counterparties that list one of
+  // counterparty_any_manager_ids. The lists given are combined by AND. At least
+  // one of the four is required.
   repeated string customer_ids = 2;
   repeated string customer_group_ids = 3;
   // Empty condition: all lines of the customers.
@@ -152,6 +153,16 @@ message TurnoverSlice {
   // with customer_ids and customer_group_ids. At most 10000 ids, counted toward
   // the 50000 ids of the request like customer_ids (RESOURCE_EXHAUSTED).
   repeated string counterparty_manager_ids = 10;
+  // Ids of managers: the slice takes the counterparties that list any of them
+  // as a manager, the main one or any other the ERP lists on the counterparty
+  // (the semantics of GetOrderTurnover with main_manager_only=false). A deleted
+  // counterparty or one without a known manager is never taken. It is a
+  // customer selector like counterparty_manager_ids and combines with it, with
+  // customer_ids and with customer_group_ids by AND; the rules for both bases,
+  // conditions, validity dates and the id budget (10000 per slice, within the
+  // 50000 of the request, RESOURCE_EXHAUSTED) are the same. An empty id is
+  // INVALID_ARGUMENT. Satisfies the "at least one selector" rule.
+  repeated string counterparty_any_manager_ids = 11;
 }
 
 message GetOrderTurnoverBySlicesRequest {

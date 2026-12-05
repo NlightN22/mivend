@@ -11,8 +11,6 @@ import {
     MAX_SALES_CALLS_PER_READ,
     newSliceCallBudget,
 } from '@mivend/plugin-analytics';
-import { CoManagedCustomersService } from '@mivend/plugin-counterparty';
-import { QueryTooLargeError } from 'shared';
 import { factOutcomes, noFact, type FactOutcome, type Outcomes } from './kpi-fact-outcome';
 import { salesWindows, segmentSelection } from './kpi-product-selection';
 import { MAX_FACT_CALLS, factSegments, planFactFilters, productRulesOf } from './kpi-rules';
@@ -58,7 +56,6 @@ export class SalesPlanFactService {
         private readonly ranges: TerritoryRangeRowsService,
         private readonly acks: SalesPlanRangeAckService,
         private readonly rangeConditions: TerritoryRangeConditionsService,
-        private readonly coManaged: CoManagedCustomersService,
     ) {}
 
     async fact(
@@ -213,18 +210,10 @@ export class SalesPlanFactService {
             return noFact('fact request too large');
         }
         // Product rules outside a territory plan: a manager line counts all the manager's customers, planned or not.
-        let managers: Map<string, string[]> | null = null;
         const managerIds = [
             ...new Set(kpiLines.filter(l => l.kind === 'manager').map(l => l.subjectId)),
         ];
-        if (overLines && !territory && managerIds.length > 0) {
-            try {
-                managers = await this.coManaged.of(ctx, managerIds);
-            } catch (error) {
-                if (error instanceof QueryTooLargeError) return noFact('fact request too large');
-                throw error;
-            }
-        }
+        const managers = overLines && !territory && managerIds.length > 0 ? managerIds : null;
         const tables = await factTables(this.source, ctx, {
             basis: version.basis,
             timeZone,
