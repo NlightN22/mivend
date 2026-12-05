@@ -10,7 +10,7 @@ Paths are under `packages/plugins/` unless noted.
 
 | # | Place (file:line) | Effect on user | Policy? | Recommendation |
 |---|---|---|---|---|
-| 1 | `apps/server/src/vendure-config.ts:598` (core default `arrangingPaymentRequiresStock`, not overridden); `erp-integration/src/branch-stock-location.strategy.ts:28`; `handlers/product.handler.ts:467` (`trackInventory TRUE`) | Core caps cart add/adjust to free stock (`InsufficientStockError`) and refuses checkout when short. Inferred from code, not run live | No (`order.warehouse-stock` has no say) | Move (cart cap, checkout block). Owner decision: conflicts in spirit with #437 "reserve what is free"; needs config or strategy change, and `block` allowed at checkout |
+| 1 | `apps/server/src/vendure-config.ts:598` (core default `arrangingPaymentRequiresStock`, not overridden); `erp-integration/src/branch-stock-location.strategy.ts:28`; `handlers/product.handler.ts:467` (`trackInventory TRUE`) | Core caps cart add/adjust to free stock (`InsufficientStockError`) and refuses checkout when short. Inferred from code, not run live | Yes: ordering above stock is allowed, `order.warehouse-stock` at `cart` is the control (#463) | Done |
 | 2 | `erp-integration/src/order-submitted.builder.ts:76-81`; `external-approvals/src/order-floor-guard.service.ts` | Line below or without floor price: placement goes to manager, ERP send skipped until approved (also `deferred-payment/src/credit-placement.service.ts:95`) | Yes: the ERP send is `order.price-approval` (#463) | Done for the send; placement routing unchanged |
 | 3 | `order-submitted.builder.ts:79`; `external-approvals/src/order-discount-guard.service.ts` | Manual line discount: send held until approval or "not required" | Yes: the ERP send is `order.discount-approval` (#463) | Done for the send; placement routing unchanged |
 | 4 | `order-submitted.builder.ts:86`; `external-approvals/src/order-payment-guard.service.ts` | Prepayment order not sent until paid in full or approved | Yes: the ERP send is `order.prepayment-unpaid` (#463) | Done for the send; placement routing unchanged |
@@ -70,8 +70,8 @@ Rows 21 and 27 (warehouse shortage) are addressed by the check `order.warehouse-
 
 | # | file:line | Frontend condition | What the user sees | Recommendation |
 |--|--|--|--|--|
-|1|U/MvProductCard/MvProductCard.vue:112,244; U/MvProductRow/MvProductRow.vue:145,295|stock level `out` (missing/unknown level also counts as out)|Customer gets no add-to-cart control in lists|Check (cart stage, stock) with current block as default; owner to confirm against "reserve what is free"|
-|2|S/pages/catalog/ProductBuyPanel.vue:152|`stockVariant === 'out'`|Add to cart disabled on product page|Same check as #1|
+|1|U/MvProductCard/MvProductCard.vue:112,244; U/MvProductRow/MvProductRow.vue:145,295|stock level `out` (missing/unknown level also counts as out)|Customer gets no add-to-cart control in lists|Done (#463): stock no longer removes the buy control|
+|2|S/pages/catalog/ProductBuyPanel.vue:152|`stockVariant === 'out'`|Add to cart disabled on product page|Done (#463): stock no longer removes the buy control|
 |3|S/pages/cart/CartSummary.vue:29-47|any line `availableForOrder === false`|Checkout button disabled for the whole cart, "blocked" text|Check `order.line-unavailable` (cart/checkout); server must enforce the same|
 |4|S/pages/cart/CartItem.vue:142-147; CartItemList.vue:30-35,108|same flag|Red "unavailable" badge, separate blocked group|Render finding of #3; tone from consequence|
 |5|S/stores/checkout.ts:89-99; S/stores/cart.ts:357-367|delivery type not eligible, or courier without a trading point|Blocker text/error toast, placement stops|Check (extend `delivery.freight-trading-point` to checkout); eligibility itself stays Vendure|

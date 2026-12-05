@@ -45,6 +45,9 @@ import { ReservationSettings } from './reservation-settings';
 import { ReservationAccessService } from './reservation-access.service';
 import { ReservationAvailabilityService } from './reservation-availability.service';
 import { ProductVariantStockResolver } from './product-variant-stock.resolver';
+import { AllowOrderOverStockService } from './over-stock/allow-order-over-stock.service';
+import { OrderLineShortOfStockResolver } from './over-stock/order-line-short-of-stock.resolver';
+import { WarehouseStockCartInterceptor } from './over-stock/warehouse-stock-cart.interceptor';
 import { StockLevelService } from './stock-level.service';
 import { OrderCancelResultService } from './order-cancel-result.service';
 import { OrderErpStatusService } from './order-erp-status.service';
@@ -159,6 +162,7 @@ import { RESERVATION_NOTIFICATION_TYPES } from './notification-types';
         OrderErpStatusService,
         ReservationAvailabilityService,
         StockLevelService,
+        AllowOrderOverStockService,
         ErpOrderReserveService,
         ReservationViewService,
         ReservationSettings,
@@ -194,10 +198,15 @@ import { RESERVATION_NOTIFICATION_TYPES } from './notification-types';
         schema: gql`
             ${shopCancelOrderSchema}
             ${shopReservationViewSchema}
+            extend type OrderLine {
+                "More is ordered than the warehouses can give now."
+                shortOfStock: Boolean!
+            }
         `,
         resolvers: [
             OrderLineReservationResolver,
             ProductVariantStockResolver,
+            OrderLineShortOfStockResolver,
             ShopCancelOrderResolver,
             OrderCancelResultResolver,
             OrderCancellableResolver,
@@ -232,6 +241,10 @@ import { RESERVATION_NOTIFICATION_TYPES } from './notification-types';
             ...(config.orderOptions.process ?? []),
             orderCheckFlagProcess,
             orderCancelReleaseProcess,
+        ];
+        config.orderOptions.orderInterceptors = [
+            ...(config.orderOptions.orderInterceptors ?? []),
+            new WarehouseStockCartInterceptor(),
         ];
         config.schedulerOptions.tasks = [
             ...(config.schedulerOptions.tasks ?? []),

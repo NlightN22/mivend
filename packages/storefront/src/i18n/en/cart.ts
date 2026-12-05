@@ -1,5 +1,7 @@
 export default {
     cart: {
+        shortOfStock:
+            'Not enough in stock right now. We will accept the order and do our best to supply it as soon as possible.',
         title: 'Cart',
         items: '{n} item | {n} items',
         hint: 'Prices and stock will be verified before sending the order to ERP. After submission the order awaits confirmation.',

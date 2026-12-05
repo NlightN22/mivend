@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { IconPackage } from '@tabler/icons-vue';
+import ShortOfStockMark from '../../components/ShortOfStockMark.vue';
 import CartLinePrice from '../../components/CartLinePrice.vue';
 import { assetUrl } from '../../composables/assetUrl';
 import { brandOf } from '../../utils/brand';
@@ -61,7 +62,10 @@ const totalQty = computed(() => cartStore.totalQuantity);
                     <IconPackage v-else :size="24" stroke-width="1.6" aria-hidden="true" />
                 </div>
                 <div class="checkout-items__info">
-                    <div class="checkout-items__name">{{ line.productVariant.product.name }}</div>
+                    <div class="checkout-items__name">
+                        {{ line.productVariant.product.name }}
+                        <ShortOfStockMark v-if="line.shortOfStock" />
+                    </div>
                     <div class="checkout-items__meta">
                         {{ metaLabel(line) }}
                     </div>

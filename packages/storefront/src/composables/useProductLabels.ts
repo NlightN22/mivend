@@ -25,7 +25,6 @@ export function useProductLabels(): ComputedRef<ProductLabels> {
                 previousPhoto: t('productCard.previousPhoto'),
                 nextPhoto: t('productCard.nextPhoto'),
                 addToCart: t('productCard.addToCart'),
-                viewAnalogs: t('productCard.viewAnalogs'),
                 logInForPrices: t('productCard.logInForPrices'),
                 favorite: t('productCard.favorite'),
             },

@@ -2,7 +2,7 @@
 import { formatMoney } from '../../i18n/format';
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { MvTierLadder, stockVariantFromLevel, type TierLadder } from '@mivend/ui-kit';
+import { MvTierLadder, type TierLadder } from '@mivend/ui-kit';
 import { useProductLabels } from '../../composables/useProductLabels';
 import { useDemoMode } from '../../composables/useDemoMode';
 import { noPriceAction } from './noPriceAction';
@@ -43,7 +43,6 @@ const emit = defineEmits<{
 const { t } = useI18n();
 const labels = useProductLabels();
 const noPrice = noPriceAction(useDemoMode().demoAllowed);
-const stockVariant = computed(() => stockVariantFromLevel(props.stockLevel));
 const unitPrice = computed(() =>
     props.price !== undefined && props.salesUnit
         ? props.price * props.salesUnit.ratio
@@ -149,7 +148,7 @@ function onStepper(lineId: string | undefined, value: number): void {
                 v-else
                 class="buy-panel__add"
                 type="button"
-                :disabled="!showPrices || stockVariant === 'out'"
+                :disabled="!showPrices"
                 @click="emit('add-to-cart', addQty)"
             >
                 {{ t('buyPanel.addToCart') }}

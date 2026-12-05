@@ -15,7 +15,6 @@ export interface ProductCardLabels {
     previousPhoto: string;
     nextPhoto: string;
     addToCart: string;
-    viewAnalogs: string;
     logInForPrices: string;
     favorite: string;
 }
@@ -24,7 +23,6 @@ const DEFAULT_LABELS: ProductCardLabels = {
     previousPhoto: 'Previous photo',
     nextPhoto: 'Next photo',
     addToCart: 'Add to cart',
-    viewAnalogs: 'View analogs',
     logInForPrices: 'Log in to see prices',
     favorite: 'Toggle favorite',
 };
@@ -100,7 +98,6 @@ const emit = defineEmits<{
     'add-to-cart': [variantId: string | undefined];
     'update-cart-qty': [lineId: string, qty: number];
     'toggle-favorite': [variantId: string | undefined];
-    'view-analogs': [variantId: string | undefined];
 }>();
 
 const imageIndex = ref(0);
@@ -108,8 +105,6 @@ const imageCount = computed(() => props.images?.length ?? 0);
 function step(delta: number): void {
     imageIndex.value = (imageIndex.value + delta + imageCount.value) % imageCount.value;
 }
-
-const canOrder = computed(() => props.stockVariant !== 'out');
 </script>
 
 <template>
@@ -241,35 +236,25 @@ const canOrder = computed(() => props.stockVariant !== 'out');
                     />
                 </div>
                 <template v-if="showActions">
-                    <template v-if="canOrder">
-                        <MvQtyStepper
-                            v-if="cartQty && cartQty > 0"
-                            :model-value="cartQty"
-                            :min="0"
-                            :step="qtyStep"
-                            editable
-                            :labels="stepperLabels"
-                            class="mv-product-card__stepper"
-                            @update:model-value="
-                                val => cartLineId && emit('update-cart-qty', cartLineId, val)
-                            "
-                        />
-                        <button
-                            v-else
-                            class="mv-product-card__buy"
-                            type="button"
-                            @click="emit('add-to-cart', variantId)"
-                        >
-                            {{ text.addToCart }}
-                        </button>
-                    </template>
+                    <MvQtyStepper
+                        v-if="cartQty && cartQty > 0"
+                        :model-value="cartQty"
+                        :min="0"
+                        :step="qtyStep"
+                        editable
+                        :labels="stepperLabels"
+                        class="mv-product-card__stepper"
+                        @update:model-value="
+                            val => cartLineId && emit('update-cart-qty', cartLineId, val)
+                        "
+                    />
                     <button
                         v-else
-                        class="mv-product-card__analogs"
+                        class="mv-product-card__buy"
                         type="button"
-                        @click="emit('view-analogs', variantId)"
+                        @click="emit('add-to-cart', variantId)"
                     >
-                        {{ text.viewAnalogs }}
+                        {{ text.addToCart }}
                     </button>
                 </template>
             </template>
@@ -503,18 +488,6 @@ const canOrder = computed(() => props.stockVariant !== 'out');
 .mv-product-card__stepper {
     width: 100%;
     justify-content: space-between;
-}
-
-.mv-product-card__analogs {
-    width: 100%;
-    height: 40px;
-    border: none;
-    border-radius: 12px;
-    background: var(--app-fill-soft);
-    color: var(--app-text-deep);
-    font-size: 14px;
-    font-weight: 800;
-    cursor: pointer;
 }
 
 .mv-product-card__guest {

@@ -23,7 +23,7 @@ export class OrderWarehouseStockRegistrar implements OnModuleInit {
         this.registry.registerCheck<OrderCheckSubject>({
             code: ORDER_WAREHOUSE_STOCK,
             subjectType: ORDER_SUBJECT_TYPE,
-            stages: ['checkout', 'pre-reserve', 'pre-send-to-erp', 'on-edit'],
+            stages: ['cart', 'checkout', 'pre-reserve', 'pre-send-to-erp', 'on-edit'],
             description: 'The branch warehouses cannot cover the ordered quantity of a line.',
             evaluate: async (subject, { ctx }) =>
                 evaluateWarehouseStock(subject, await this.obtainable(ctx, subject)),

@@ -2732,6 +2732,8 @@ export type OrderLine = Node & {
     reserved: Scalars['Boolean']['output'];
     /** Earliest end of the hold, when known. */
     reservedUntil?: Maybe<Scalars['DateTime']['output']>;
+    /** More is ordered than the warehouses can give now. */
+    shortOfStock: Scalars['Boolean']['output'];
     taxLines: Array<TaxLine>;
     taxRate: Scalars['Float']['output'];
     tierProgress?: Maybe<TierProgress>;
@@ -3111,7 +3113,7 @@ export type PaymentRefund = {
 export enum Permission {
     /** Adjust an order line price directly, as long as it stays at/above the floor price (layer 5 gate) */
     AdjustPriceWithinLimit = 'AdjustPriceWithinLimit',
-    /** Decide a step of a priceAdjustmentApproval or discountGrantApproval chain (layer 5) */
+    /** Decide a step of a discountGrantApproval chain (layer 5) */
     ApproveDiscountRequest = 'ApproveDiscountRequest',
     /** Decide a step of a securityLimitApproval chain (layer 5) */
     ApproveSecurityLimit = 'ApproveSecurityLimit',
@@ -3235,8 +3237,6 @@ export enum Permission {
     ManageCounterpartyPortalAccess = 'ManageCounterpartyPortalAccess',
     /** Add/remove CounterpartyTeamMember rows (backup/observer) for a counterparty — same department/all scoping as ReassignCounterpartyManager, but for the additional team beyond the Owner */
     ManageCounterpartyTeam = 'ManageCounterpartyTeam',
-    /** Set the maximum order line discount per employee and product scope (layer 5) */
-    ManageDiscountLimits = 'ManageDiscountLimits',
     /** Read reconciliation discrepancies against Integration Service and manually trigger a re-check (issue #84) */
     ManageErpIntegration = 'ManageErpIntegration',
     /** Maintain the directory of sales channels in system settings: create, rename, activate and deactivate (#433) */
@@ -5972,6 +5972,7 @@ export type OrderDetailQuery = {
         lines: Array<{
             id: string;
             quantity: number;
+            shortOfStock: boolean;
             discountedUnitPriceWithTax: any;
             discountedLinePriceWithTax: any;
             reserved: boolean;
@@ -6279,6 +6280,7 @@ export type ActiveOrderQuery = {
         lines: Array<{
             id: string;
             quantity: number;
+            shortOfStock: boolean;
             discountedLinePrice: any;
             discountedLinePriceWithTax: any;
             discountedUnitPriceWithTax: any;
@@ -7735,6 +7737,7 @@ export const OrderDetailDocument = new TypedDocumentString(`
     lines {
       id
       quantity
+      shortOfStock
       discountedUnitPriceWithTax
       discountedLinePriceWithTax
       reserved
@@ -8103,6 +8106,7 @@ export const ActiveOrderDocument = new TypedDocumentString(`
     lines {
       id
       quantity
+      shortOfStock
       featuredAsset {
         preview
       }

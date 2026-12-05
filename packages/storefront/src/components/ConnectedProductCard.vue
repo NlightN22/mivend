@@ -120,7 +120,6 @@ function toggleFavorite(): void {
         @add-to-cart="add"
         @update-cart-qty="updateQty"
         @toggle-favorite="toggleFavorite"
-        @view-analogs="() => {}"
     />
     <MvProductCard
         v-else
@@ -132,6 +131,5 @@ function toggleFavorite(): void {
         @add-to-cart="add"
         @update-cart-qty="updateQty"
         @toggle-favorite="toggleFavorite"
-        @view-analogs="() => {}"
     />
 </template>

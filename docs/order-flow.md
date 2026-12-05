@@ -353,6 +353,15 @@ release the reservation. Tradeoff: a rejected order holds stock for its review w
 that TTL tight and monitor slow-to-approve orders separately, rather than reordering the
 steps.
 
+### Ordering above stock
+
+A customer may order more than the warehouses hold, zero stock included, and is ready to wait (#463). The server keeps
+core's `outOfStockThreshold` at a back-order value on every start, which lifts the cart and checkout caps of core; the
+control is the `order.warehouse-stock` check: its `cart` policy refuses the quantity only when set to `block`
+(default `warn`). The shop API flags such a line with `OrderLine.shortOfStock` (a cart is judged live, a placed order
+by its stored finding) and the storefront marks it with a warning icon and a tooltip without stock figures. The
+reserve still takes only what is free.
+
 ### Courier (freight) delivery
 
 Courier delivery is its own plugin, `plugin-freight-shipping` (ShippingMethod code

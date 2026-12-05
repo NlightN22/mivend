@@ -44,6 +44,8 @@ const orderDetail: typeof en = {
         REGISTRATION_REJECTED: 'Заказ не был принят, отмена недоступна.',
     },
     cancelFailed: 'Не удалось отменить заказ. Попробуйте позже.',
+    actAsCustomer: 'Работать под клиентом',
+    actAsOpening: 'Открываем…',
     actAsFailed: 'Не удалось начать работу от имени клиента',
     reservation: {
         daysInvalid: 'Срок резерва должен быть целым положительным числом дней',

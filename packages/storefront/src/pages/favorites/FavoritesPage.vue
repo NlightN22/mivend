@@ -45,7 +45,7 @@ const availableCount = computed(
 async function handleAddAll(): Promise<void> {
     for (const p of shown.value) {
         const v = p.variants[0];
-        if (!v || !isAvailable(v.stockLevel)) continue;
+        if (!v) continue;
         await addToCart(v.id, v);
     }
 }

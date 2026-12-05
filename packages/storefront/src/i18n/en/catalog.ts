@@ -93,7 +93,6 @@ export default {
         addToCart: 'Add to cart',
         add: '+ Add',
         analogs: 'Analogs',
-        viewAnalogs: 'View analogs',
         logInForPrices: 'Log in to see prices',
         logIn: 'Log in',
         favorite: 'Toggle favorite',
@@ -112,7 +111,7 @@ export default {
         high: 'In stock',
         medium: 'Sufficient',
         low: 'Low stock',
-        out: 'Out of stock',
+        out: 'On order',
     },
     home: {
         newArrivals: 'New Arrivals',

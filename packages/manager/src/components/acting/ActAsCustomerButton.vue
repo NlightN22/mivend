@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { MvButton, MvNotice } from '@mivend/ui-kit';
+import { useI18n } from 'vue-i18n';
 import { useActAsCustomer } from '../../composables/useActAsCustomer';
 
+const { t } = useI18n();
 const props = defineProps<{ counterpartyId: string }>();
 const { allowed, starting, error, start } = useActAsCustomer(() => props.counterpartyId);
 </script>
@@ -9,7 +11,7 @@ const { allowed, starting, error, start } = useActAsCustomer(() => props.counter
 <template>
     <div v-if="allowed" class="act-as-customer">
         <MvButton :disabled="starting" @click="start">
-            {{ starting ? 'Opening…' : 'Act as customer' }}
+            {{ t(starting ? 'orderDetail.actAsOpening' : 'orderDetail.actAsCustomer') }}
         </MvButton>
         <MvNotice v-if="error" variant="error">{{ error }}</MvNotice>
     </div>

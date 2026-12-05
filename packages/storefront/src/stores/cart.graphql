@@ -8,6 +8,7 @@ query ActiveOrder {
         lines {
             id
             quantity
+            shortOfStock
             featuredAsset {
                 preview
             }

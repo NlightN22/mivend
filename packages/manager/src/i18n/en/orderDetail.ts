@@ -42,6 +42,8 @@ export default {
         REGISTRATION_REJECTED: 'The order registration was rejected; cancellation is unavailable.',
     },
     cancelFailed: 'Failed to cancel the order. Try again later.',
+    actAsCustomer: 'Act as customer',
+    actAsOpening: 'Opening…',
     actAsFailed: 'Could not start acting as the customer',
     reservation: {
         daysInvalid: 'Reservation period must be a positive number of days',

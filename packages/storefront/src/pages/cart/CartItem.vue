@@ -8,6 +8,7 @@ import { MvFavoriteButton, MvStatusBadge, MvTooltip, stockVariantFromLevel } fro
 import { assetUrl } from '../../composables/assetUrl';
 import { useFavoritesStore } from '../../stores/favorites';
 import { useCartStore, type CartLine } from '../../stores/cart';
+import ShortOfStockMark from '../../components/ShortOfStockMark.vue';
 import CartLinePrice from '../../components/CartLinePrice.vue';
 import { brandOf } from '../../utils/brand';
 import { usePackagesOnly } from '../../composables/usePackagesOnly';
@@ -139,6 +140,7 @@ function cancelRemove(): void {
             </div>
             <div class="cart-item__pills">
                 <MvStockBadge :variant="stockVariant" :labels="labels.stock" />
+                <ShortOfStockMark v-if="line.shortOfStock" />
                 <MvStatusBadge
                     v-if="line.productVariant.availableForOrder === false"
                     variant="danger"

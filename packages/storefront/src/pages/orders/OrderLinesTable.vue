@@ -4,6 +4,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvLineChangeCell, MvStatusBadge } from '@mivend/ui-kit';
 import type { OrderDetail } from './useOrderDetail';
+import ShortOfStockMark from '../../components/ShortOfStockMark.vue';
 import { formatAmount } from './orderFormat';
 import { useLineChanges } from './useLineChanges';
 
@@ -49,7 +50,10 @@ function formatUntil(iso: string): string {
             <tbody>
                 <tr v-for="line in order.lines" :key="line.id">
                     <td class="olt-sku">{{ line.productVariant.sku }}</td>
-                    <td>{{ line.productVariant.product.name }}</td>
+                    <td>
+                        {{ line.productVariant.product.name }}
+                        <ShortOfStockMark v-if="line.shortOfStock" />
+                    </td>
                     <td v-if="anyReserved" class="olt-reserve">
                         <template v-if="line.reserved">
                             <MvStatusBadge variant="success">{{

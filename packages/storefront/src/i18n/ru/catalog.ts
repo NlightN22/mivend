@@ -95,7 +95,6 @@ const ru: typeof en = {
         addToCart: 'В корзину',
         add: '+ Добавить',
         analogs: 'Аналоги',
-        viewAnalogs: 'Посмотреть аналоги',
         logInForPrices: 'Войдите, чтобы увидеть цены',
         logIn: 'Войти',
         favorite: 'В избранное',
@@ -114,7 +113,7 @@ const ru: typeof en = {
         high: 'В наличии',
         medium: 'Достаточно',
         low: 'Мало',
-        out: 'Нет в наличии',
+        out: 'Под заказ',
     },
     home: {
         newArrivals: 'Новинки',

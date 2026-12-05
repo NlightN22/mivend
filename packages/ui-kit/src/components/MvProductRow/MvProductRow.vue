@@ -5,7 +5,6 @@ import MvStockBadge from '../MvStockBadge/MvStockBadge.vue';
 import {
     type StockBadgeLabels,
     type StockVariant,
-    stockVariantFromQuantity,
 } from '../MvStockBadge/stock-variant';
 import { IconInfoCircle } from '@tabler/icons-vue';
 import MvQtyStepper, { type QtyStepperLabels } from '../MvQtyStepper/MvQtyStepper.vue';
@@ -26,7 +25,6 @@ export interface ProductRowLabels {
     logIn: string;
     floorPrice: string;
     add: string;
-    analogs: string;
     favorite: string;
 }
 
@@ -42,7 +40,6 @@ const DEFAULT_LABELS: ProductRowLabels = {
     logIn: 'Log in',
     floorPrice: 'Floor price',
     add: '+ Add',
-    analogs: 'Analogs',
     favorite: 'Toggle favorite',
 };
 
@@ -130,19 +127,9 @@ const emit = defineEmits<{
     'add-to-cart': [variantId: string | undefined];
     'update-cart-qty': [lineId: string, qty: number];
     'toggle-favorite': [variantId: string | undefined];
-    'view-analogs': [];
 }>();
 
-const effectiveStockVariant = computed(
-    (): StockVariant =>
-        props.stock !== undefined
-            ? stockVariantFromQuantity(props.stock)
-            : (props.stockVariant ?? 'out'),
-);
-
 const showPack = computed(() => !props.showMultiplicity && props.packLabel !== undefined);
-
-const canOrder = computed(() => effectiveStockVariant.value !== 'out');
 
 function onStepperChange(qty: number): void {
     if (props.cartLineId) emit('update-cart-qty', props.cartLineId, qty);
@@ -292,36 +279,25 @@ function onStepperChange(qty: number): void {
             />
             <div v-if="showActions" class="mv-product-row__control">
                 <slot name="actions">
-                    <template v-if="canOrder">
-                        <MvQtyStepper
-                            v-if="cartQty > 0"
-                            :model-value="cartQty"
-                            :min="0"
-                            :step="qtyStep"
-                            editable
-                            size="sm"
-                            :labels="stepperLabels"
-                            @update:model-value="onStepperChange"
-                        />
-                        <button
-                            v-else
-                            class="mv-product-row__add-btn"
-                            type="button"
-                            :disabled="!showPrices"
-                            @click="emit('add-to-cart', variantId)"
-                        >
-                            {{ text.add }}
-                        </button>
-                    </template>
-                    <template v-else>
-                        <button
-                            class="mv-product-row__analog-btn"
-                            type="button"
-                            @click="emit('view-analogs')"
-                        >
-                            {{ text.analogs }}
-                        </button>
-                    </template>
+                    <MvQtyStepper
+                        v-if="cartQty > 0"
+                        :model-value="cartQty"
+                        :min="0"
+                        :step="qtyStep"
+                        editable
+                        size="sm"
+                        :labels="stepperLabels"
+                        @update:model-value="onStepperChange"
+                    />
+                    <button
+                        v-else
+                        class="mv-product-row__add-btn"
+                        type="button"
+                        :disabled="!showPrices"
+                        @click="emit('add-to-cart', variantId)"
+                    >
+                        {{ text.add }}
+                    </button>
                 </slot>
             </div>
         </div>
@@ -565,20 +541,6 @@ function onStepperChange(qty: number): void {
     cursor: not-allowed;
 }
 
-.mv-product-row__analog-btn {
-    width: 100%;
-    height: 36px;
-    border: 1.5px solid var(--app-nav-border-strong);
-    border-radius: 10px;
-    background: transparent;
-    color: var(--app-nav-label);
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-    transition:
-        border-color 0.15s,
-        color 0.15s;
-}
 .mv-product-row__analog-btn:hover {
     border-color: var(--el-color-primary);
     color: var(--el-color-primary);

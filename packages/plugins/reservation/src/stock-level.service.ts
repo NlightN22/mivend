@@ -98,6 +98,18 @@ export class StockLevelService {
             .map(w => w.erpId);
     }
 
+    // What the viewer's branch can give one order line now (best location), and that branch.
+    async getViewerReservable(
+        ctx: RequestContext,
+        variantIds: ID[],
+    ): Promise<{ branchId: string | null; free: Map<string, number> }> {
+        const branchId = await this.getViewerBranchId(ctx);
+        return {
+            branchId,
+            free: await this.availabilityService.getReservableBatch(ctx, variantIds, branchId),
+        };
+    }
+
     // A logged-in customer's counterparty branch, else the global default branch (guests too).
     private async getViewerBranchId(ctx: RequestContext): Promise<string | null> {
         if (ctx.activeUserId) {

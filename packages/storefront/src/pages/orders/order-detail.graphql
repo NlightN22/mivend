@@ -13,6 +13,7 @@ query OrderDetail($id: ID!) {
         lines {
             id
             quantity
+            shortOfStock
             discountedUnitPriceWithTax
             discountedLinePriceWithTax
             reserved
