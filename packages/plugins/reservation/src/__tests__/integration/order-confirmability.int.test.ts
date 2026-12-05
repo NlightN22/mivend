@@ -94,6 +94,16 @@ describe('orderConfirmability (integration, real Postgres)', () => {
     });
 
     it.each<[OrderConfirmBlocker, () => Promise<string>, string]>([
+        [
+            'APPROVAL_PENDING',
+            () => seed({ fields: { approvalState: 'AWAITING_APPROVAL' } }),
+            'refused',
+        ],
+        [
+            'APPROVAL_NOT_PASSED',
+            () => seed({ fields: { approvalState: 'NEEDS_MANAGER_DECISION' } }),
+            'refused',
+        ],
         ['EXTERNAL_ORDER', () => seed({ fields: { isExternal: true } }), 'refused'],
         ['NO_LINES', () => seed({ lines: false }), 'refused'],
         ['CANCELLED', () => seed({ state: 'Cancelled' }), 'refused'],
@@ -128,9 +138,9 @@ describe('orderConfirmability (integration, real Postgres)', () => {
     it('lists every reason that applies at once', async () => {
         world.failing.add('hold');
         world.contract = false;
-        const orderId = await seed({ fields: { erpOrderId: 'erp-order-1' } });
+        const orderId = await seed({ fields: { approvalState: 'AWAITING_APPROVAL' } });
         expect((await read(orderId)).reasons).toEqual([
-            'ERP_REGISTERED',
+            'APPROVAL_PENDING',
             'HELD_BY_CHECKS',
             'ERP_CONTRACT_MISSING',
         ]);

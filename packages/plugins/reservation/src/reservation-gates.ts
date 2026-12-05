@@ -31,9 +31,8 @@ export async function findApprovalBlock(
     ctx: RequestContext,
     orderId: ID,
 ): Promise<ApprovalBlockCode | null> {
-    const order = await connection
-        .getRepository(ctx, Order)
-        .findOne({ where: { id: orderId }, select: ['id', 'customFields'] });
+    // No `select`: TypeORM silently skips an embedded `customFields` named in it.
+    const order = await connection.getRepository(ctx, Order).findOne({ where: { id: orderId } });
     const state = (order?.customFields as { approvalState?: string } | undefined)?.approvalState;
     if (state === 'AWAITING_APPROVAL') return 'APPROVAL_PENDING';
     if (state === 'NEEDS_MANAGER_DECISION') return 'APPROVAL_NOT_PASSED';
