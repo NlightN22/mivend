@@ -14,11 +14,15 @@ export interface DraftProductList {
     loading: Ref<boolean>;
     error: Ref<string>;
     searchTooShort: Ref<boolean>;
+    // Reads the first page again, also when it is already shown.
+    reload: () => void;
 }
 
 // Reads one bounded page of the products the draft rules give; a stale page never replaces a newer one.
-export function useDraftProductList(
-    load: (page: { search: string; skip: number; take: number }) => Promise<DraftProductPage>,
+export function useDraftProductList<T extends DraftProductPage = DraftProductPage>(
+    load: (page: { search: string; skip: number; take: number }) => Promise<T>,
+    // Called only for the answer whose rows are shown.
+    accept?: (value: T) => void,
 ): DraftProductList {
     const search = ref('');
     const page = ref(1);
@@ -47,6 +51,7 @@ export function useDraftProductList(
             error.value = result.ok ? '' : result.message;
             items.value = result.ok ? result.value.items : [];
             totalItems.value = result.ok ? result.value.totalItems : 0;
+            if (result.ok) accept?.(result.value);
         },
     );
 
@@ -64,5 +69,12 @@ export function useDraftProductList(
     onBeforeUnmount(() => clearTimeout(timer));
     void run();
 
-    return { search, page, items, totalItems, loading, error, searchTooShort };
+    function reload(): void {
+        clearTimeout(timer);
+        if (searchTooShort.value) search.value = '';
+        if (page.value === 1) void run();
+        else page.value = 1;
+    }
+
+    return { search, page, items, totalItems, loading, error, searchTooShort, reload };
 }

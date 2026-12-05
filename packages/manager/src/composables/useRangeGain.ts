@@ -25,19 +25,15 @@ export function useRangeGain(territoryId: string): RangeGainState {
     const gain = shallowRef<RangeGain | null>(null);
     const saving = ref(false);
     const failure = ref<{ key: string; message: string } | null>(null);
-    // The set of the first load is the one confirmed: a change seen while paging is refused, never taken silently.
+    // The set of the first shown load is the one confirmed: a change seen while paging is refused, never taken silently.
     let seen: RangeGain | null = null;
-    const load = async (page: {
-        search: string;
-        skip: number;
-        take: number;
-    }): Promise<RangeGain> => {
-        const next = await fetchRangeGain(territoryId, page);
-        gain.value = next;
-        seen ??= next;
-        return next;
-    };
-    const list = useDraftProductList(load);
+    const list = useDraftProductList(
+        page => fetchRangeGain(territoryId, page),
+        shown => {
+            gain.value = shown;
+            seen ??= shown;
+        },
+    );
 
     async function apply(): Promise<boolean> {
         const current = gain.value;
@@ -51,12 +47,10 @@ export function useRangeGain(territoryId: string): RangeGainState {
             console.warn('[territories] could not apply the range gain:', e);
             const key = territoryErrorKey(e, FALLBACK);
             failure.value = { key, message: key === FALLBACK ? serverMessage(e) : '' };
-            // The day or the set may have moved: the dialog shows the current ones before a retry.
+            // The day or the set may have moved: nothing can be confirmed until the current rows are shown.
             seen = null;
-            await load({ search: list.search.value.trim(), skip: 0, take: 20 }).catch(
-                () => undefined,
-            );
-            list.page.value = 1;
+            gain.value = null;
+            list.reload();
             return false;
         } finally {
             saving.value = false;
