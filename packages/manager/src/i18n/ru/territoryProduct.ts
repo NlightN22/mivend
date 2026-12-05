@@ -37,7 +37,8 @@ export default {
         periodRange: 'с {from} по {to}',
         periodMonths: 'с {from} по {to} включительно',
         throughMonth: 'По {month} включительно',
-        lastMonth: 'Последний месяц правила',
+        lastMonthOptional: 'Последний месяц действия (необязательно)',
+        endDateOptional: 'Дата окончания правила (необязательно)',
         monthInvalid:
             'Выберите более поздний месяц: правила текущего и прошлых месяцев сохраняются.',
         confirmClearSet:

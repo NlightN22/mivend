@@ -20,11 +20,14 @@ function pickMonth(month: string): void {
 
 <template>
     <span class="rule-validity">
+        <span v-if="editing" class="rule-validity__caption">{{
+            t(`territoryProduct.range.${monthly ? 'lastMonthOptional' : 'endDateOptional'}`)
+        }}</span>
         <MvInput
             v-if="editing && monthly"
             type="month"
             size="sm"
-            :aria-label="t('territoryProduct.range.lastMonth')"
+            :aria-label="t('territoryProduct.range.lastMonthOptional')"
             :model-value="modelValue ? lastMonthOfRule(modelValue) : ''"
             @update:model-value="pickMonth(String($event))"
         />
@@ -63,8 +66,15 @@ function pickMonth(month: string): void {
 <style scoped>
 .rule-validity {
     display: inline-flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 4px;
+    justify-content: flex-end;
+    gap: 4px 8px;
+}
+
+.rule-validity__caption {
+    color: var(--app-text-grey);
+    font-size: 12px;
 }
 
 .rule-validity__label,
