@@ -10,6 +10,7 @@ import {
     MAX_EFFECTIVE_PRODUCTS,
     MAX_PAIRS_PER_TERRITORY,
 } from './product-limits';
+import { covers, type ProductPeriods } from './product-transfer-periods';
 import type { ProductConflictDto } from './product-rule-types';
 import { ProductRangeService } from './product-range.service';
 import {
@@ -57,7 +58,7 @@ export class ProductTransferPlanService {
         const toId = Number(to.id);
         const moved = await this.sql.selected(ctx, fromId, selectionRows(selection, day), day);
         const sourceStored = await this.sql.stored(ctx, fromId, day);
-        const targetStored = await this.sql.stored(ctx, toId, day);
+        const targetExpected = await this.sql.expected(ctx, toId, fromId, moved, day);
         const source = await this.side(
             ctx,
             await this.sql.rules(ctx, fromId, day),
@@ -72,13 +73,13 @@ export class ProductTransferPlanService {
             selection,
             day,
             'target',
-            after => [...moved].some(id => !after.has(id)),
+            after => [...moved].some(id => !covers(after.get(id), targetExpected.get(id))),
         );
         const blockers = rangeBlockers({
             moved,
             sourceStored,
             sourceAfter: source.after,
-            targetStored,
+            targetExpected,
             targetAfter: target.after,
         });
         const rules = Math.max(
@@ -117,8 +118,8 @@ export class ProductTransferPlanService {
         selection: readonly ProductRuleFilter[],
         day: string,
         side: 'source' | 'target',
-        needsRules: (after: Set<number>) => boolean,
-    ): Promise<{ plan: RulePlan; after: Set<number> }> {
+        needsRules: (after: ProductPeriods) => boolean,
+    ): Promise<{ plan: RulePlan; after: ProductPeriods }> {
         let plan = planTransferRules(stored, selection, day, side, false);
         let after = await this.sql.effective(ctx, plan.rows, day);
         if (needsRules(after)) {

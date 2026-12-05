@@ -73,31 +73,56 @@ describe('planTransferRules', () => {
 });
 
 describe('rangeBlockers', () => {
-    const sets = (over: Partial<Record<string, number[]>> = {}): RangeSets => {
-        const of = (key: string, fallback: number[]): Set<number> => new Set(over[key] ?? fallback);
-        return {
-            moved: of('moved', [1]),
-            sourceStored: of('sourceStored', [1, 2]),
-            sourceAfter: of('sourceAfter', [2]),
-            targetStored: of('targetStored', [3]),
-            targetAfter: of('targetAfter', [1, 3]),
-        };
-    };
+    const OPEN = '{[2099-01-01,)}';
+    const UNTIL = '{[2099-01-01,2099-06-01)}';
+    const LATE = '{[2099-06-01,)}';
+    const all = (...ids: number[]): Map<number, string> => new Map(ids.map(id => [id, OPEN]));
+    const sets = (over: Partial<RangeSets> = {}): RangeSets => ({
+        moved: new Set([1]),
+        sourceStored: all(1, 2),
+        sourceAfter: all(2),
+        targetExpected: all(1, 3),
+        targetAfter: all(1, 3),
+        ...over,
+    });
 
     it('passes an exact move', () => {
         expect(rangeBlockers(sets())).toEqual([]);
     });
 
     it('names what is not exact', () => {
-        expect(rangeBlockers(sets({ moved: [] }))).toEqual([{ code: 'nothing_to_move', count: 0 }]);
-        expect(rangeBlockers(sets({ sourceAfter: [2, 9] }))).toEqual([
+        expect(rangeBlockers(sets({ moved: new Set() }))).toEqual([
+            { code: 'nothing_to_move', count: 0 },
+        ]);
+        expect(rangeBlockers(sets({ sourceAfter: all(2, 9) }))).toEqual([
             { code: 'source_drift', count: 1 },
         ]);
-        expect(rangeBlockers(sets({ targetAfter: [3] }))).toEqual([
+        expect(rangeBlockers(sets({ targetAfter: all(3) }))).toEqual([
             { code: 'target_excluded', count: 1 },
         ]);
-        expect(rangeBlockers(sets({ targetAfter: [1, 3, 7] }))).toEqual([
+        expect(rangeBlockers(sets({ targetAfter: all(1, 3, 7) }))).toEqual([
             { code: 'target_extra', count: 1 },
+        ]);
+    });
+
+    it('compares the days, not only the products', () => {
+        const ending = new Map([
+            [1, UNTIL],
+            [3, OPEN],
+        ]);
+        expect(rangeBlockers(sets({ targetExpected: ending }))).toEqual([
+            { code: 'target_extra', count: 1 },
+        ]);
+        const late = new Map([
+            [1, LATE],
+            [3, OPEN],
+        ]);
+        expect(rangeBlockers(sets({ targetAfter: late }))).toEqual([
+            { code: 'target_excluded', count: 1 },
+        ]);
+        const kept = new Map([[2, UNTIL]]);
+        expect(rangeBlockers(sets({ sourceAfter: kept }))).toEqual([
+            { code: 'source_drift', count: 1 },
         ]);
     });
 });

@@ -6,6 +6,7 @@ import type { ProductRuleRow, StoredRule } from 'shared';
 import { TerritoryProductRule } from '../entities/territory-product-rule.entity';
 import { MAX_EFFECTIVE_PRODUCTS } from './product-limits';
 import { NAME_SQL } from './product-list-sql';
+import type { ProductPeriods } from './product-transfer-periods';
 import {
     MAX_SHOWN_PRODUCTS,
     PREVIEW_FALLBACK_CUSTOMERS,
@@ -16,8 +17,13 @@ import {
 const RULE_CEILING = 2_000;
 const SET_CEILING = MAX_EFFECTIVE_PRODUCTS + 1;
 
-const STORED = `SELECT DISTINCT "productId" FROM territory_product_range
-    WHERE "territoryId" = $1 AND ("validTo" IS NULL OR "validTo" > $2::date)`;
+// Merged periods per product from the day on; $1 the day, $2 a territory, optionally the products $4 of territory $3.
+const storedSql = (withMoved: boolean): string =>
+    `SELECT "productId", range_agg(daterange(GREATEST("validFrom", $1::date), "validTo"))::text AS periods
+     FROM territory_product_range
+     WHERE ("validTo" IS NULL OR "validTo" > $1::date) AND ("territoryId" = $2${
+         withMoved ? ' OR ("territoryId" = $3 AND "productId" = ANY($4::int[]))' : ''
+     }) GROUP BY "productId"`;
 
 const CURRENT = (alias: string, day: string): string =>
     `${alias}."validFrom" <= ${day}::date AND (${alias}."validTo" IS NULL OR ${alias}."validTo" > ${day}::date)`;
@@ -44,8 +50,19 @@ export class ProductTransferSqlService {
             }));
     }
 
-    async stored(ctx: RequestContext, territoryId: number, day: string): Promise<Set<number>> {
-        return this.ids(ctx, STORED, [territoryId, day]);
+    stored(ctx: RequestContext, territoryId: number, day: string): Promise<ProductPeriods> {
+        return this.periods(ctx, storedSql(false), [day, territoryId]);
+    }
+
+    // What the target should hold after the move: its own periods and the moved ones of the source.
+    expected(
+        ctx: RequestContext,
+        targetId: number,
+        sourceId: number,
+        moved: ReadonlySet<number>,
+        day: string,
+    ): Promise<ProductPeriods> {
+        return this.periods(ctx, storedSql(true), [day, targetId, sourceId, [...moved]]);
     }
 
     // The products of the stored source range that the selection matches.
@@ -68,17 +85,18 @@ export class ProductTransferSqlService {
         );
     }
 
-    // The products the rules give from the day on, capped at the limit plus one.
-    async effective(
+    // The periods the rules give from the day on, capped at the limit plus one products.
+    effective(
         ctx: RequestContext,
         rules: readonly ProductRuleRow[],
         day: string,
-    ): Promise<Set<number>> {
+    ): Promise<ProductPeriods> {
         const params = new SqlParams();
-        return this.ids(
+        return this.periods(
             ctx,
             `WITH ${effectiveRangeCte(rules, day, params)}
-             SELECT "productId" FROM (SELECT DISTINCT "productId" FROM eff_range LIMIT ${SET_CEILING}) q`,
+             SELECT * FROM (SELECT "productId", range_agg(daterange("validFrom", "validTo"))::text AS periods
+                FROM eff_range GROUP BY "productId" LIMIT ${SET_CEILING}) q`,
             params.values,
         );
     }
@@ -143,6 +161,21 @@ export class ProductTransferSqlService {
             movingCount: totals.moving,
             gainingCount: totals.gaining,
         };
+    }
+
+    private async periods(
+        ctx: RequestContext,
+        sql: string,
+        params: unknown[],
+    ): Promise<ProductPeriods> {
+        const rows = await ctxQueryBounded<{ productId: number; periods: string }>(
+            this.connection,
+            ctx,
+            sql,
+            params,
+            SET_CEILING,
+        );
+        return new Map(rows.map(row => [row.productId, row.periods]));
     }
 
     private async ids(ctx: RequestContext, sql: string, params: unknown[]): Promise<Set<number>> {

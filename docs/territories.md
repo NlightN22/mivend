@@ -153,7 +153,9 @@ territories of their customers), computed at submit and again at the approval, n
   both ranges and uniqueness slices are rebuilt in one transaction under the channel lock. A rule that repeats a filter
   with the opposite effect is closed instead (an including one on the source, an excluding one on the target), so a
   range can be moved back; the new rule is added only if that is not enough.
-- **Exact or not at all.** The source loses exactly the moved products and the target gains only them. Blockers:
+- **Exact or not at all.** Compared per product and period from the day: the source loses exactly the periods of the
+  moved products and the target gains exactly those. So a range the source holds only until an end date cannot move
+  (the target's new rule is open), nor can one the target excludes for a while. Blockers:
   `nothing_to_move`, `source_drift` (the saved source range differs from what its rules give, for example after an ERP
   reclassification, whose handling is a later stage), `target_excluded`, `target_extra` (the filter or a drift would give
   the target other products), `conflicts` (customers of the target hold the products in a third territory),

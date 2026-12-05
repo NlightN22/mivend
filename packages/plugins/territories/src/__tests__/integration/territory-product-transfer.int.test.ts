@@ -138,6 +138,26 @@ describe('preview', () => {
         expect(await codes(third, BRAND)).toEqual(['target_excluded']);
     });
 
+    it('refuses a move that would lose the end day of the source range', async () => {
+        await f.productRules.set(f.ctx, from, [
+            { exclude: false, filter: BRAND, validTo: '2099-06-01' },
+        ]);
+        const preview = await f.productTransfers.preview(f.ctx, input(to, BRAND));
+        expect(preview.blockers).toEqual([{ code: 'target_extra', count: 2 }]);
+        await expect(submitted(to)).rejects.toThrow(/target_extra/);
+    });
+
+    it('refuses a move into a temporary exclude of the target: nobody would hold the days', async () => {
+        await f.productRules.set(f.ctx, to, [
+            { exclude: false, filter: { manufacturerIds: [30] } },
+            { exclude: false, filter: BRAND },
+            { exclude: true, filter: { productIds: [p.boltA] }, validTo: '2099-06-01' },
+        ]);
+        const preview = await f.productTransfers.preview(f.ctx, input(to, BRAND));
+        expect(preview.blockers).toEqual([{ code: 'target_excluded', count: 1 }]);
+        await expect(submitted(to)).rejects.toThrow(/target_excluded/);
+    });
+
     it('reports a customer who already holds the products in a third territory', async () => {
         await include(third, { productIds: [p.screw] });
         const other = await f.territory('fourth', 'dept-1', 'b2b', '2', 'product');

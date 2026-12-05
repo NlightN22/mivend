@@ -2,6 +2,7 @@ import { UserInputError } from '@vendure/core';
 import { normalizeFilter, normalizeRules } from 'shared';
 import type { ProductRuleFilter, ProductRuleRow, StoredRule } from 'shared';
 
+import { covers, type ProductPeriods } from './product-transfer-periods';
 import type { TransferBlocker } from './product-transfer-types';
 
 export interface RulePlan {
@@ -57,31 +58,37 @@ export function planTransferRules(
 export const openRuleCount = (rows: readonly ProductRuleRow[], day: string): number =>
     rows.filter(r => r.validTo === null || (r.validTo > day && r.validTo > r.validFrom)).length;
 
+// Product periods from the transfer day on.
 export interface RangeSets {
     moved: ReadonlySet<number>;
-    sourceStored: ReadonlySet<number>;
-    sourceAfter: ReadonlySet<number>;
-    targetStored: ReadonlySet<number>;
-    targetAfter: ReadonlySet<number>;
+    sourceStored: ProductPeriods;
+    sourceAfter: ProductPeriods;
+    // The stored target periods united with the periods that move.
+    targetExpected: ProductPeriods;
+    targetAfter: ProductPeriods;
 }
 
-const count = (values: Iterable<number>, test: (id: number) => boolean): number => {
+const count = (ids: Iterable<number>, test: (id: number) => boolean): number => {
     let n = 0;
-    for (const id of values) if (test(id)) n += 1;
+    for (const id of new Set(ids)) if (test(id)) n += 1;
     return n;
 };
 
-// A transfer is exact: the source loses the moved products and nothing else changes, the target gains them and nothing else.
+// A transfer is exact day by day: the source loses the moved periods and nothing else, the target gains them and nothing else.
 export function rangeBlockers(sets: RangeSets): TransferBlocker[] {
-    const { moved, sourceStored, sourceAfter, targetStored, targetAfter } = sets;
+    const { moved, sourceStored, sourceAfter, targetExpected, targetAfter } = sets;
     if (moved.size === 0) return [{ code: 'nothing_to_move', count: 0 }];
-    const sourceDrift =
-        count(sourceAfter, id => !sourceStored.has(id) || moved.has(id)) +
-        count(sourceStored, id => !moved.has(id) && !sourceAfter.has(id));
-    const excluded = count(moved, id => !targetAfter.has(id));
-    const extra =
-        count(targetAfter, id => !targetStored.has(id) && !moved.has(id)) +
-        count(targetStored, id => !moved.has(id) && !targetAfter.has(id));
+    const sourceDrift = count(
+        [...sourceStored.keys(), ...sourceAfter.keys()],
+        id => sourceAfter.get(id) !== (moved.has(id) ? undefined : sourceStored.get(id)),
+    );
+    const excluded = count(moved, id => !covers(targetAfter.get(id), targetExpected.get(id)));
+    const extra = count(
+        [...targetExpected.keys(), ...targetAfter.keys()],
+        id =>
+            !covers(targetExpected.get(id), targetAfter.get(id)) ||
+            (!moved.has(id) && !covers(targetAfter.get(id), targetExpected.get(id))),
+    );
     const found: TransferBlocker[] = [
         { code: 'source_drift', count: sourceDrift },
         { code: 'target_excluded', count: excluded },

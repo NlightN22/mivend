@@ -144,10 +144,11 @@ export default {
             products_limit: 'The target range would hold too many products ({n}).',
             pairs_limit: 'The target would hold too many customer and product pairs ({n}).',
             source_drift:
-                'The saved range of this territory differs from what its rules give now ({n} products). Save the range again first.',
-            target_excluded: 'The rules of the target territory exclude {n} of these products.',
+                'The saved range of this territory differs in products or dates from what its rules give now (products: {n}). Save the range again first.',
+            target_excluded:
+                'The rules of the target territory exclude some of these products for all or part of the time, so nobody would hold them then (products: {n}).',
             target_extra:
-                'The target would also receive {n} products that do not move from here. Narrow the conditions or save the range of the target again.',
+                'The target would receive products or days that do not move from here, for example when this range holds them only until an end date (products: {n}). Check the end dates, narrow the conditions or save the range of the target again.',
             conflicts:
                 'Customers of the target already hold these products in other territories ({n}).',
         },
