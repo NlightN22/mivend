@@ -20,8 +20,6 @@ export interface OutcomeInput {
     managers: FactTable | null;
     customers: FactTable | null;
     territory: boolean;
-    // Product rules outside a territory plan: analytics cannot count them for all customers of a manager.
-    customersOnly: boolean;
     linesWithoutVat: boolean;
 }
 
@@ -36,16 +34,11 @@ export function factOutcomes(input: OutcomeInput): Outcomes {
     const outside = input.territory
         ? outsideOfLines(lines, input.managers, fact)
         : new Map<number, number>();
-    const kinds = new Map(lines.map(line => [line.id, line.kind]));
     return lineId => {
         const value = fact.get(lineId) ?? null;
-        const missing =
-            input.customersOnly && kinds.get(lineId) !== 'customer'
-                ? 'product rules by manager not supported'
-                : 'analytics unavailable';
         return {
             fact: value,
-            reason: value === null ? missing : null,
+            reason: value === null ? 'analytics unavailable' : null,
             outside: outside.get(lineId) ?? null,
             linesWithoutVat: value !== null && input.linesWithoutVat,
         };

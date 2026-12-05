@@ -11,7 +11,7 @@ import type { FactAmountRow, FactTable } from './sales-plan-fact-calc';
 import { dominantCurrency, minorByDimension } from './sales-plan-fact-calc';
 import type { FactFilterPlan } from './kpi-rules';
 import { businessTimeZone } from './sales-plan-period';
-import { customerFacts, splitSlices, withSelection } from './territory-range-split';
+import { customerFacts, managerSlices, splitSlices, withSelection } from './territory-range-split';
 import type { RangeWindow, SliceSelection, SplitMode, SplitSlice } from './territory-range-split';
 import type { PlanBasis } from './types';
 
@@ -33,9 +33,14 @@ export interface LineRead {
     conditionWindows?: ReadonlyMap<string, RangeWindow[]> | null;
     // The product rules of the KPI, compiled; null when it has no product set.
     selection: SliceSelection[] | null;
+    // Managers to count over the same lines, with the customers each has without being the main manager.
+    managers?: ReadonlyMap<string, readonly string[]> | null;
     // Cuts the slices to the days each customer was a member; absent counts the whole period.
     clip?: ((slices: SplitSlice[]) => SplitSlice[]) | null;
 }
+
+// Customer figures, and the manager figures when managers were asked.
+export type LineTables = FactTable & { managers?: FactTable };
 
 // One analytics call per KPI and level: the frozen slice filters go to the call, the amounts are read back in minor units.
 @Injectable()
@@ -106,22 +111,27 @@ export class KpiFactSourceService {
             conditionWindows,
             selection,
             clip,
+            managers,
         }: LineRead,
         read: SplitRead,
-    ): Promise<FactTable | null> {
+    ): Promise<LineTables | null> {
         const groups = await this.slices.resolveGroups(ctx, filters.groupFilters);
         if (groups.state !== 'OK') {
             read.budget.exceeded = true;
             return null;
         }
         // A group filter that resolves to nothing gives no figure, as in the plain fact; never an unfiltered read.
-        if (groups.empty) return { values: new Map(), complete: false, currency: null };
+        if (groups.empty) {
+            const none: FactTable = { values: new Map(), complete: false, currency: null };
+            return { ...none, ...(managers ? { managers: none } : {}) };
+        }
+        const base = {
+            manufacturerIds: filters.manufacturerIds,
+            productCategoryIds: groups.productCategoryIds,
+            customerGroupIds: groups.customerGroupIds,
+        };
         const slicesOf = (of: ReadonlyMap<string, RangeWindow[]>): SplitSlice[] | null => {
-            const ranged = splitSlices(mode, customers, of, {
-                manufacturerIds: filters.manufacturerIds,
-                productCategoryIds: groups.productCategoryIds,
-                customerGroupIds: groups.customerGroupIds,
-            });
+            const ranged = splitSlices(mode, customers, of, base);
             const member = clip ? clip(ranged) : ranged;
             return selection ? withSelection(member, selection) : member;
         };
@@ -135,17 +145,29 @@ export class KpiFactSourceService {
             read.budget.exceeded = true;
             return null;
         }
-        if (split.length === 0) return { values: new Map(), complete: true, currency: null };
+        if (split.length === 0 && !managers?.size) {
+            const none: FactTable = { values: new Map(), complete: true, currency: null };
+            return { ...none, ...(managers ? { managers: none } : {}) };
+        }
         read.scope ??= this.slices.visibleScope(ctx);
+        const scope = await read.scope;
+        // A manager outside the viewer's team gets no figure, never zero.
+        const asked = [...(managers ?? [])].filter(([id]) => scope.managers?.has(id) ?? true);
+        const counted = managerSlices(asked, base);
+        const ofManagers = selection ? withSelection(counted, selection) : counted;
+        if (!ofManagers) {
+            read.budget.exceeded = true;
+            return null;
+        }
         const result = await this.slices.query(ctx, {
             ...period,
             basis: sliceBasis,
-            scope: await read.scope,
+            scope,
             budget: read.budget,
             granularity: 'NONE',
             timeZone: businessTimeZone(),
             organizationIds: filters.organizationIds,
-            slices: split.map(entry => entry.slice),
+            slices: [...split, ...ofManagers].map(entry => entry.slice),
         });
         if (result.state === 'TOO_LARGE') read.budget.exceeded = true;
         if (result.state !== 'OK') return null;
@@ -154,13 +176,29 @@ export class KpiFactSourceService {
             currency: row.currency,
             amount: row.productAmount,
         }));
-        const customerOf = new Map(split.map(entry => [entry.slice.sliceId, entry.customer]));
-        const answered = new Set(result.rows.flatMap(row => customerOf.get(row.sliceId) ?? []));
+        const minor = minorByDimension(rows);
         const complete = !result.limitedToVisibleCustomers;
+        const table = (by: SplitMode, entries: SplitSlice[], whole: boolean): FactTable => {
+            const ownerOf = new Map(entries.map(entry => [entry.slice.sliceId, entry.customer]));
+            const answered = new Set(result.rows.flatMap(row => ownerOf.get(row.sliceId) ?? []));
+            return {
+                values: customerFacts(by, entries, minor, answered, complete),
+                complete: whole,
+                currency: dominantCurrency(rows),
+            };
+        };
         return {
-            values: customerFacts(mode, split, minorByDimension(rows), answered, complete),
-            complete,
-            currency: dominantCurrency(rows),
+            ...table(mode, split, complete),
+            // Every slice of a manager counts up, as the lines of a product plan do.
+            ...(managers
+                ? {
+                      managers: table(
+                          'product',
+                          ofManagers,
+                          complete && asked.length === managers.size,
+                      ),
+                  }
+                : {}),
         };
     }
 

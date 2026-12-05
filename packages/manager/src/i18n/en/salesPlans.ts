@@ -203,8 +203,6 @@ export default {
                 'No fact: the filters of this KPI are not supported by the analytics service yet.',
             emptySliceSet: 'No fact: a slice set of this KPI has no members in the plan period.',
             noFactSource: 'No fact: this KPI has no fact source yet.',
-            productRulesByManager:
-                'No fact: this KPI filters by product rules, and in a plan without a territory the analytics service cannot yet count them for all customers of a manager. Open the line: customer lines have the fact.',
             noAnalyticsRight: 'No fact: you have no right to read the analytics.',
             mixedCurrencies:
                 'No fact: the lines of this KPI are in different currencies, so they are not added.',

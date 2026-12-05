@@ -85,34 +85,47 @@ async function categoryIds(
     return erp.length === ids.length ? erp.sort() : null;
 }
 
-// Analytics ORs the entries of one property and ANDs different properties, so each rule entry needs a property of its own.
+// A rule ANDs its entries; the characteristics of one key are one OR group.
 async function propertyFilters(
     db: Db,
     ctx: RequestContext,
     filter: ProductRuleFilter,
 ): Promise<SelectionPropertyFilter[] | null> {
-    const out: SelectionPropertyFilter[] = [];
-    const used = new Set<string>();
+    const facets: SelectionPropertyFilter[] = [];
     for (const values of filter.properties ?? []) {
         const entry = await facetFilter(db, ctx, values);
-        if (!entry || used.has(entry.propertyId)) return null;
-        used.add(entry.propertyId);
-        out.push(entry);
+        if (!entry) return null;
+        facets.push(entry);
     }
+    const typed: SelectionPropertyFilter[] = [];
     const byKey = new Map<string, TypedCharacteristic[]>();
     for (const entry of filter.characteristics ?? []) {
         byKey.set(entry.key, [...(byKey.get(entry.key) ?? []), entry]);
     }
     for (const [key, entries] of byKey) {
         const propertyId = await propertyByName(db, ctx, key);
-        if (!propertyId || used.has(propertyId)) return null;
-        used.add(propertyId);
+        if (!propertyId) return null;
         if (entries.some(e => e.kind === 'text') && (await hasLongText(db, ctx, propertyId))) {
             return null;
         }
-        out.push(...entries.map(entry => typedFilter(propertyId, entry)));
+        typed.push(...entries.map(entry => typedFilter(propertyId, entry)));
     }
-    return out;
+    return [...andFacets(facets, typed), ...typed];
+}
+
+// Analytics ORs the unflagged entries of one property: only the characteristics group or the first facet entry stays unflagged.
+function andFacets(
+    facets: readonly SelectionPropertyFilter[],
+    typed: readonly SelectionPropertyFilter[],
+): SelectionPropertyFilter[] {
+    const taken = new Set(typed.map(entry => entry.propertyId));
+    return facets.map(entry => {
+        if (!taken.has(entry.propertyId)) {
+            taken.add(entry.propertyId);
+            return entry;
+        }
+        return { ...entry, andWithSameProperty: true };
+    });
 }
 
 function typedFilter(propertyId: string, entry: TypedCharacteristic): SelectionPropertyFilter {

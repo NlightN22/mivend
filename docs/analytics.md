@@ -97,7 +97,7 @@ integration service: the sum of order amounts, not sales documents; cancelled an
 - **Failure.** The report returns a state (`OK`, `NOT_CONFIGURED`, `TOO_LARGE`, `UNAVAILABLE`), never partial rows.
   A bad request is a user input error. The key never appears in logs or messages.
 
-## Slices by product range (contract v0.15.0)
+## Slices by product range (contract v0.16.0)
 
 `analytics.v1.OrderSliceMetricsService/GetOrderTurnoverBySlices` returns order-line turnover per slice: customers (by id or
 counterparty group) x a product condition (products, manufacturers, manufacturer groups, categories; OR inside a list, AND
@@ -111,6 +111,9 @@ the order client).
 - **Scope.** The customer ids of every slice are intersected with the viewer's visible customers (as in the order report);
   a slice left without customers is dropped and `limitedToVisibleCustomers` is set. Slices take ERP customer ids only: a
   group-only slice cannot be cut to the viewer's scope, so it is not offered.
+- **Manager slices (v0.16.0).** A slice may select by `counterpartyManagerIds` (the customer's main manager) instead of
+  customer ids. The viewer's team visibility cuts the managers and the visible customers are added beside them; a slice
+  with nothing left is dropped, never sent wider.
 - **Budgets.** At most 80 slices and 50,000 ids per call (the service allows 200 slices, 10,000 ids per list, 50,000 per
   request, and answers `DEADLINE_EXCEEDED` after 25 s). A slice with more than 10,000 customers is split into disjoint
   chunks and the rows are added back exactly (decimal strings, never floats). A condition list above 10,000 ids, a slice above 50,000 ids, or more
@@ -135,7 +138,7 @@ the order client).
   (and is unset for negated slices), so `OrderSliceAnalyticsService` returns none. The manager portal waits 120 s for a
   fact.
 
-The consumers are the sales plan facts by product range and by product rules (`docs/sales-planning.md`); the contract pin in `infrastructure/service-contracts.json` is v0.16.0 (additive over v0.15.0: a slice selector by main manager id and AND between entries of one property; the vendored copies carry neither yet) (`CustomerBaseService` is not consumed). No report page uses it yet.
+The consumers are the sales plan facts by product range and by product rules (`docs/sales-planning.md`); the contract pin in `infrastructure/service-contracts.json` is v0.16.0, as is the slices copy (`CustomerBaseService` is not consumed). No report page uses it yet.
 
 ## Sales report (#397)
 

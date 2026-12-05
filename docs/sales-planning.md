@@ -70,10 +70,10 @@ reader (`ReadSalesPlans`) sees the KPI list, the slice set list and their member
   starts after the current month, closing the rules that count from then. At most 50 rules per change. A draft is
   previewed as a count (capped at 10,000, then "more than") and a paged product list. A plan freezes the rules that apply on
   some day of its period (not the products they match); their named ids count against the snapshot limit below. The fact
-  is read through the slices call with the compiled rules (`docs/product-selection.md`): customer lines, and in a
-  territory plan the lines above them as their sums. Manager and department lines of a plan without a territory answer
-  `product rules by manager not supported` (their customer lines have the fact: in such a plan the fact panel opens
-  its lines down to the customers); `empty slice set` when some day of the plan selects nothing.
+  is read through the slices call with the compiled rules (`docs/product-selection.md`): customer lines, in a
+  territory plan the lines above them as their sums, and in a plan without a territory the manager lines over all the
+  manager's customers (`docs/product-selection.md`, "Manager figures") with department and head lines as their sums;
+  `empty slice set` when some day of the plan selects nothing.
 - **Plan creation** takes `kpiCodes` (1 to 20 active KPIs whose window overlaps the period; a plan covers at most 36 months) and freezes them: the definitions
   and, once per set (however many KPIs share it), the members of the set **for each month** of the period, stored as runs `{from, to, members}` of consecutive
   months with identical members, not as their union (a year with an unchanged set is one run). One plan stores at most 50,000 member ids in all its

@@ -50,6 +50,22 @@ describe('slice plan', () => {
         expect(new Set(wire.map(w => w.origin))).toEqual(new Set(['big']));
     });
 
+    it('keeps a slice of managers alone and counts its ids', () => {
+        const managers = {
+            sliceId: 'm',
+            customerIds: [],
+            counterpartyManagerIds: ids(10_000, 'm'),
+        };
+        expect(expandSlices([managers])).toHaveLength(1);
+        const calls = packCalls(
+            expandSlices(Array.from({ length: 6 }, (_, i) => ({ ...managers, sliceId: `m${i}` }))),
+        );
+        expect(calls.map(c => c.length)).toEqual([5, 1]);
+        expect(() =>
+            expandSlices([{ ...managers, counterpartyManagerIds: ids(10_001, 'm') }]),
+        ).toThrow(QueryTooLargeError);
+    });
+
     it('answers too large for a condition list above 10000 ids and for too many calls', () => {
         expect(() => expandSlices([slice('s', 1, 10_001)])).toThrow(QueryTooLargeError);
         const many = expandSlices(Array.from({ length: 80 * 25 + 1 }, (_, i) => slice(`s${i}`)));

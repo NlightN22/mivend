@@ -4,38 +4,25 @@ import { EntityNotFoundError, RequestContext, TransactionalConnection } from '@v
 import { SalesPlan } from './entities/sales-plan.entity';
 import type { SalesPlanLine } from './entities/sales-plan-line.entity';
 import type { SalesPlanVersion } from './entities/sales-plan-version.entity';
-import { KpiFactSourceService, type SplitRead } from './kpi-fact-source.service';
+import { KpiFactSourceService } from './kpi-fact-source.service';
+import { factTables, type FactRead, type SegmentRead } from './kpi-fact-tables';
 import {
     MAX_CALLS_PER_READ,
     MAX_SALES_CALLS_PER_READ,
     newSliceCallBudget,
 } from '@mivend/plugin-analytics';
+import { CoManagedCustomersService } from '@mivend/plugin-counterparty';
+import { QueryTooLargeError } from 'shared';
 import { factOutcomes, noFact, type FactOutcome, type Outcomes } from './kpi-fact-outcome';
 import { salesWindows, segmentSelection } from './kpi-product-selection';
-import {
-    MAX_FACT_CALLS,
-    factSegments,
-    planFactFilters,
-    productRulesOf,
-    type FactFilterPlan,
-    type FactSegment,
-} from './kpi-rules';
-import { mapLimit } from './map-limit';
-import {
-    coversAll,
-    onlyCustomers,
-    windowReads,
-    withMembership,
-    type Segment,
-} from './membership-days';
+import { MAX_FACT_CALLS, factSegments, planFactFilters, productRulesOf } from './kpi-rules';
+import { windowReads } from './membership-days';
 import { levelOf } from './line-scope';
-import { sumTables, type FactTable } from './sales-plan-fact-calc';
 import { SalesPlanLinesService } from './sales-plan-lines.service';
 import { SalesPlanRangeAckService } from './sales-plan-range-ack.service';
-import { businessTimeZone, periodBounds } from './sales-plan-period';
+import { businessTimeZone } from './sales-plan-period';
 import { TerritoryRangeConditionsService } from './territory-range-conditions.service';
 import { TerritoryRangeRowsService } from './territory-range-rows.service';
-import { windowsByCustomer, type RangeWindow, type SliceSelection } from './territory-range-split';
 import type { PlanBasis } from './types';
 
 export interface SalesPlanFactRowDto {
@@ -71,6 +58,7 @@ export class SalesPlanFactService {
         private readonly ranges: TerritoryRangeRowsService,
         private readonly acks: SalesPlanRangeAckService,
         private readonly rangeConditions: TerritoryRangeConditionsService,
+        private readonly coManaged: CoManagedCustomersService,
     ) {}
 
     async fact(
@@ -224,78 +212,43 @@ export class SalesPlanFactService {
         if (read.calls > MAX_FACT_CALLS || read.salesWindowCalls > MAX_CALLS_PER_READ) {
             return noFact('fact request too large');
         }
-        const currencies = new Set<string>();
-        const table = async (by: 'manager' | 'customer'): Promise<FactTable | null> => {
-            const plain = async (
-                window: Segment,
-                filters: FactFilterPlan,
-            ): Promise<FactTable | null> =>
-                this.source.fetch(
-                    ctx,
-                    version.basis,
-                    by,
-                    periodBounds(window.from, window.to, timeZone),
-                    filters,
-                );
-            const jobs =
-                by === 'customer' && !overLines
-                    ? reads.map(({ window, filters }) => async () => {
-                          const found = await plain(window, filters);
-                          return found && onlyCustomers(found, window.customers);
-                      })
-                    : plans.map(({ segment, filters, selection, conditionWindows }) => () => {
-                          if (by !== 'customer' || !overLines) return plain(segment, filters);
-                          return this.source.fetchSplit(
-                              ctx,
-                              {
-                                  basis: version.basis,
-                                  mode: ranges?.mode ?? 'primary',
-                                  period: periodBounds(segment.from, segment.to, timeZone),
-                                  filters,
-                                  customers: customerIds,
-                                  windows: windowsByCustomer(ranges?.rows ?? [], segment, timeZone),
-                                  conditionWindows,
-                                  selection,
-                                  clip:
-                                      member && !coversAll(member, customerIds, segment)
-                                          ? slices =>
-                                                withMembership(slices, member, segment, timeZone)
-                                          : null,
-                              },
-                              read,
-                          );
-                      });
-            // Sales calls queue in the service against their own deadline, so they go one by one.
-            const tables = await mapLimit(jobs, overLines && sales ? 1 : FACT_CONCURRENCY);
-            for (const entry of tables) if (entry?.currency) currencies.add(entry.currency);
-            return tables.every((t): t is FactTable => t !== null) ? sumTables(tables) : null;
-        };
-        const [managers, customers] = await Promise.all([
-            !overLines && kpiLines.some(line => line.kind !== 'customer') ? table('manager') : null,
-            kpiLines.some(line => line.kind === 'customer') || territory ? table('customer') : null,
-        ]);
+        // Product rules outside a territory plan: a manager line counts all the manager's customers, planned or not.
+        let managers: Map<string, string[]> | null = null;
+        const managerIds = [
+            ...new Set(kpiLines.filter(l => l.kind === 'manager').map(l => l.subjectId)),
+        ];
+        if (overLines && !territory && managerIds.length > 0) {
+            try {
+                managers = await this.coManaged.of(ctx, managerIds);
+            } catch (error) {
+                if (error instanceof QueryTooLargeError) return noFact('fact request too large');
+                throw error;
+            }
+        }
+        const tables = await factTables(this.source, ctx, {
+            basis: version.basis,
+            timeZone,
+            plans,
+            reads,
+            customers: customerIds,
+            rows: ranges?.rows ?? [],
+            mode: ranges?.mode ?? 'primary',
+            member,
+            overLines,
+            wantManagers: kpiLines.some(line => line.kind !== 'customer'),
+            wantCustomers: kpiLines.some(line => line.kind === 'customer') || territory,
+            managers,
+            read,
+        });
         // Months answered in different currencies are never added up.
-        if (currencies.size > 1) return noFact('mixed currencies');
+        if (tables.currencies.size > 1) return noFact('mixed currencies');
         if (overLines && read.budget.exceeded) return noFact('fact request too large');
         return factOutcomes({
             lines: kpiLines,
-            managers,
-            customers,
+            managers: tables.managers,
+            customers: tables.customers,
             territory,
-            customersOnly: rules !== null && !territory,
             linesWithoutVat: overLines && sales,
         });
     }
-}
-
-const FACT_CONCURRENCY = 4;
-
-// What one fact read spends: the slice budget, the plain calls and the plain sales calls added by member windows.
-type FactRead = SplitRead & { calls: number; salesWindowCalls: number };
-
-interface SegmentRead {
-    segment: FactSegment;
-    filters: FactFilterPlan;
-    selection: SliceSelection[] | null;
-    conditionWindows: Map<string, RangeWindow[]> | null;
 }

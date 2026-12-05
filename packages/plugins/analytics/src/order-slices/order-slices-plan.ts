@@ -24,6 +24,7 @@ const conditionLists = (c: Partial<SliceCondition> | undefined): string[][] => [
 
 const idLists = (slice: TurnoverSlice): string[][] => [
     slice.customerGroupIds ?? [],
+    slice.counterpartyManagerIds ?? [],
     ...[
         slice.condition,
         ...(slice.includeConditions ?? []),
@@ -41,7 +42,10 @@ export function expandSlices(slices: readonly TurnoverSlice[]): WireSlice[] {
         if (idLists(slice).some(list => list.length > MAX_IDS_PER_LIST)) {
             throw new QueryTooLargeError(MAX_IDS_PER_LIST);
         }
-        for (let i = 0; i < slice.customerIds.length; i += MAX_IDS_PER_LIST) {
+        // A slice defined by managers alone has no customer list to cut.
+        const parts = Math.max(1, Math.ceil(slice.customerIds.length / MAX_IDS_PER_LIST));
+        for (let part = 0; part < parts; part += 1) {
+            const i = part * MAX_IDS_PER_LIST;
             wire.push({
                 origin: slice.sliceId,
                 slice: {

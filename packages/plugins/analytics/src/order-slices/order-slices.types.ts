@@ -16,13 +16,17 @@ export interface SlicePropertyFilter {
     min?: number;
     max?: number;
     boolValue?: boolean;
+    // ANDed with the other entries of the same property instead of ORed.
+    andWithSameProperty?: boolean;
 }
 
 export interface TurnoverSlice {
     sliceId: string;
     customerIds: string[];
-    // Narrows customerIds (AND, subtree); never offered alone, so the viewer scope always applies.
+    // Narrows the other selectors (AND, subtree); never offered alone, so the viewer scope always applies.
     customerGroupIds?: string[];
+    // Customers whose MAIN manager is one of these (AND with customerIds when both are given).
+    counterpartyManagerIds?: string[];
     condition?: Partial<SliceCondition>;
     negateCondition?: boolean;
     // A line also has to match any of these (when given) and none of the excluded ones; each must be non-empty.
@@ -77,7 +81,8 @@ export const newSliceCallBudget = (total: number = MAX_CALLS_PER_READ): SliceCal
     exceeded: false,
 });
 
-// The viewer's visible customers, read once and shared by every query of one read; null means no restriction.
+// What the viewer may see, read once and shared by every query of one read; null means no restriction.
 export interface SliceScope {
     visible: ReadonlySet<string> | null;
+    managers: ReadonlySet<string> | null;
 }

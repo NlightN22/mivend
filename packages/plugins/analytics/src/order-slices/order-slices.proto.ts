@@ -1,4 +1,4 @@
-// The consumer's copy of analytics.v1 order_slices.proto (contract v0.15.0, go_package option dropped, the ERP product name removed from comments).
+// The consumer's copy of analytics.v1 order_slices.proto (contract v0.16.0, go_package option dropped, the ERP product name removed from comments).
 // Keep it identical to the contract; update it together with the version note in docs/analytics.md.
 export const ORDER_SLICES_PROTO = `
 syntax = "proto3";
@@ -63,8 +63,9 @@ message ProductCondition {
   repeated string manufacturer_group_ids = 3;
   repeated string product_category_ids = 4;
   // Product property conditions: entries with the same property_id are ORed
-  // (whatever their kinds), entries of different properties are ANDed, and the
-  // result is ANDed with the other lists. At most 50 entries (INVALID_ARGUMENT
+  // (whatever their kinds) unless an entry sets and_with_same_property, entries
+  // of different properties are ANDed, and the result is ANDed with the other
+  // lists. At most 50 entries (INVALID_ARGUMENT
   // above); each value_ids list has at most 10000 ids and the value ids count
   // toward the 50000 ids of the request (RESOURCE_EXHAUSTED). A product
   // matches an entry when one of its values of that property satisfies it (see
@@ -85,6 +86,14 @@ message ProductCondition {
 // A kind matches only values of its own kind. Only text values up to 100
 // characters are stored; contains never matches a longer one. New condition kinds are added later as new
 // fields of this message.
+//
+// Combination of the entries of ONE property (the same property_id): by default
+// they are ORed. An entry with and_with_same_property set is not part of that OR
+// but a condition of its own that must hold as well: the entries without the
+// flag form one OR group (if there are any) and every flagged entry is one more
+// group, all groups of the property are ANDed. A product with a multi-valued
+// property is "having value A and value B" with two entries (the second flagged),
+// or with both flagged. Entries of different properties stay ANDed.
 message PropertyFilter {
   // The id of the property (ERP property id); required.
   string property_id = 1;
@@ -93,15 +102,19 @@ message PropertyFilter {
   optional double min = 4;
   optional double max = 5;
   optional bool bool_value = 6;
+  // true: this entry is ANDed with the other entries of the same property
+  // instead of ORed, see above. Default false keeps the old behavior.
+  bool and_with_same_property = 7;
 }
 
 message TurnoverSlice {
   // Echoed in every result row; required, unique in the request, at most 128
   // characters (runes).
   string slice_id = 1;
-  // The customers of the slice: the listed ids and/or the members of the listed
-  // counterparty groups (subtree). Combined by AND when both are given. At least
-  // one of them is required.
+  // The customers of the slice: the listed ids, the members of the listed
+  // counterparty groups (subtree) and the counterparties whose MAIN manager is
+  // one of counterparty_manager_ids. The lists given are combined by AND. At
+  // least one of the three is required.
   repeated string customer_ids = 2;
   repeated string customer_group_ids = 3;
   // Empty condition: all lines of the customers.
@@ -130,6 +143,15 @@ message TurnoverSlice {
   // customers minus the excluded ones.
   repeated ProductCondition include_conditions = 8;
   repeated ProductCondition exclude_conditions = 9;
+  // Ids of managers: the slice takes the counterparties whose main manager is
+  // any of them (a department line is the list of its managers; a counterparty
+  // with other, non-main managers only is not taken; a counterparty without a
+  // known main manager or a deleted one is never taken). It is a customer
+  // selector like customer_ids: it works with both bases, with condition,
+  // include_conditions, exclude_conditions and the validity dates, and AND
+  // with customer_ids and customer_group_ids. At most 10000 ids, counted toward
+  // the 50000 ids of the request like customer_ids (RESOURCE_EXHAUSTED).
+  repeated string counterparty_manager_ids = 10;
 }
 
 message GetOrderTurnoverBySlicesRequest {

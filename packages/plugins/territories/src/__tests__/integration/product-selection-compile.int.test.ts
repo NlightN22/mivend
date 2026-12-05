@@ -133,6 +133,40 @@ describe('compileSelection', () => {
         expect(period.include).toEqual([{ productIds: ['e3'] }]);
     });
 
+    it('keeps two entries of one property both required, the characteristics of one key staying ORed', async () => {
+        const second = await one(
+            `INSERT INTO facet_value ("facetId", code) VALUES (1, '20 l') RETURNING id`,
+        );
+        await f.dataSource.query(
+            `INSERT INTO erp_property_value ("entityId", "propertyId", name) VALUES ('v20', 'p-vol', '20 l')`,
+        );
+        const both = rule({ properties: [[ids.value], [second]] });
+        expect((await only([both])).include).toEqual([
+            {
+                propertyFilters: [
+                    { propertyId: 'p-vol', valueIds: ['multi', 'v4'] },
+                    { propertyId: 'p-vol', valueIds: ['v20'], andWithSameProperty: true },
+                ],
+            },
+        ]);
+        const typed = rule({
+            properties: [[second]],
+            characteristics: [
+                { key: 'Volume', kind: 'number', min: 1 },
+                { key: 'Volume', kind: 'number', max: 0 },
+            ],
+        });
+        expect((await only([typed])).include).toEqual([
+            {
+                propertyFilters: [
+                    { propertyId: 'p-vol', valueIds: ['v20'], andWithSameProperty: true },
+                    { propertyId: 'p-vol', min: 1 },
+                    { propertyId: 'p-vol', max: 0 },
+                ],
+            },
+        ]);
+    });
+
     it('sends typed conditions by the property id', async () => {
         const period = await only([
             rule({ characteristics: [{ key: 'Note', kind: 'text', contains: 'cold' }] }),

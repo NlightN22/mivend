@@ -1,3 +1,4 @@
+import { QueryTooLargeError } from 'shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { salesWindows } from '../../kpi-product-selection';
@@ -46,9 +47,16 @@ const snapshot = {
 };
 const table = { values: new Map([['c1', 100]]), complete: true, currency: 'RUB' };
 
+const coManaged = vi.fn();
+
 function make(basis: PlanBasis, territory: boolean, period = ['2026-12-01', '2026-12-31']) {
     const fetch = vi.fn();
-    const fetchSplit = vi.fn(async () => table);
+    const fetchSplit = vi.fn(async (_ctx: unknown, line: { managers?: unknown }) => ({
+        ...table,
+        ...(line.managers
+            ? { managers: { values: new Map([['m', 500]]), complete: true, currency: 'RUB' } }
+            : {}),
+    }));
     const service = new SalesPlanFactService(
         {
             getRepository: () => ({
@@ -69,6 +77,7 @@ function make(basis: PlanBasis, territory: boolean, period = ['2026-12-01', '202
         { rangesFor: async () => ({ mode: 'primary', rows: [] }) } as never,
         { pending: async () => [] } as never,
         { windows: async () => null } as never,
+        { of: coManaged } as never,
     );
     const read = async (ids: number[]) =>
         (await service.fact({} as never, 1, null, true, ids)).rows;
@@ -76,6 +85,7 @@ function make(basis: PlanBasis, territory: boolean, period = ['2026-12-01', '202
 }
 
 beforeEach(() => {
+    coManaged.mockReset().mockResolvedValue(new Map([['m', ['c9']]]));
     compile.mockReset().mockResolvedValue({
         state: 'OK',
         periods: [
@@ -90,17 +100,28 @@ beforeEach(() => {
 });
 
 describe('fact of a KPI with product rules', () => {
-    it('reads customer lines by slices and says why manager and department lines have none', async () => {
+    it('counts a manager line over all the manager customers, the department as its managers', async () => {
         const { read, fetch, fetchSplit } = make('orders', false);
         const rows = await read([1, 2, 3]);
         expect(fetch).not.toHaveBeenCalled();
         expect(fetchSplit).toHaveBeenCalledTimes(1);
+        expect(coManaged).toHaveBeenCalledWith(expect.anything(), ['m']);
         expect(rows.map(r => [r.fact, r.unavailableReason])).toEqual([
-            [null, 'product rules by manager not supported'],
-            [null, 'product rules by manager not supported'],
+            [500, null],
+            [500, null],
             [100, null],
         ]);
         expect(rows[2].linesWithoutVat).toBe(false);
+    });
+
+    it('gives no figure when the other customers of the managers pass the read ceiling', async () => {
+        coManaged.mockRejectedValue(new QueryTooLargeError(1));
+        const { read, fetchSplit } = make('orders', false);
+        expect((await read([2]))[0]).toMatchObject({
+            fact: null,
+            unavailableReason: 'fact request too large',
+        });
+        expect(fetchSplit).not.toHaveBeenCalled();
     });
 
     it('sums a territory plan from its customers, on the sales basis as revenue without VAT', async () => {

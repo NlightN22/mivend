@@ -13,6 +13,8 @@ export interface SelectionPropertyFilter {
     min?: number;
     max?: number;
     boolValue?: boolean;
+    // ANDed with the other entries of the same property; without it they are ORed.
+    andWithSameProperty?: boolean;
 }
 
 // One analytics product condition in ERP ids: OR inside a list, AND between lists. Never empty.

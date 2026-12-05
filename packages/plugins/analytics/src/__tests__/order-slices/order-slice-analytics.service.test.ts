@@ -10,10 +10,11 @@ import type { SliceTurnoverRow } from '../../order-slices/order-slices.types';
 const ctx = {} as RequestContext;
 const getOrderTurnoverBySlices = vi.fn();
 const visibleCustomerErpIds = vi.fn();
+const visibleManagerErpIds = vi.fn();
 const erpIds = vi.fn();
 const service = new OrderSliceAnalyticsService(
     { getOrderTurnoverBySlices } as never,
-    { visibleCustomerErpIds } as never,
+    { visibleCustomerErpIds, visibleManagerErpIds } as never,
     { resolver: async () => (v: string) => v } as never,
     { erpIds } as never,
 );
@@ -38,6 +39,7 @@ const input = (
 beforeEach(() => {
     getOrderTurnoverBySlices.mockReset();
     visibleCustomerErpIds.mockReset().mockResolvedValue(null);
+    visibleManagerErpIds.mockReset().mockResolvedValue(null);
 });
 
 describe('OrderSliceAnalyticsService', () => {
@@ -202,6 +204,40 @@ describe('OrderSliceAnalyticsService groups', () => {
         expect(await service.resolveGroups(ctx, [{ kind: 'CUSTOMER_GROUP', ids: many }])).toEqual({
             state: 'TOO_LARGE',
         });
+    });
+});
+
+describe('OrderSliceAnalyticsService manager slices', () => {
+    const byManager = (sliceId: string, managers: string[]) => ({
+        sliceId,
+        customerIds: [] as string[],
+        counterpartyManagerIds: managers,
+    });
+    const sentSlices = () => getOrderTurnoverBySlices.mock.calls[0][0].slices;
+
+    it('sends a slice of managers alone for an unrestricted viewer', async () => {
+        getOrderTurnoverBySlices.mockResolvedValue([]);
+        await service.query(ctx, input([byManager('a', ['m1'])]));
+        expect(sentSlices()[0]).toMatchObject({ customerIds: [], counterpartyManagerIds: ['m1'] });
+    });
+
+    it('narrows it to the visible customers and managers', async () => {
+        visibleCustomerErpIds.mockResolvedValue(['c1', 'c2']);
+        visibleManagerErpIds.mockResolvedValue(['m1']);
+        getOrderTurnoverBySlices.mockResolvedValue([]);
+        await service.query(ctx, input([byManager('a', ['m1', 'm2']), byManager('b', ['m2'])]));
+        expect(sentSlices()).toHaveLength(1);
+        expect(sentSlices()[0]).toMatchObject({
+            customerIds: ['c1', 'c2'],
+            counterpartyManagerIds: ['m1'],
+        });
+    });
+
+    it('sends nothing, never a wider slice, to a viewer without a visible customer', async () => {
+        visibleCustomerErpIds.mockResolvedValue([]);
+        const result = await service.query(ctx, input([byManager('a', ['m1'])]));
+        expect(getOrderTurnoverBySlices).not.toHaveBeenCalled();
+        expect(result).toMatchObject({ state: 'OK', rows: [], limitedToVisibleCustomers: true });
     });
 });
 

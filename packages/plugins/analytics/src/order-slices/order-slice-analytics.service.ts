@@ -12,6 +12,7 @@ import { sumDecimals } from '../order-analytics/order-turnover-merge';
 import { SalesCurrencyResolverService } from '../sales-analytics/sales-currency-resolver.service';
 import { OrderSlicesClient } from './order-slices.client';
 import { expandSlices, packCalls } from './order-slices-plan';
+import { cutToScope } from './order-slices-scope';
 import type { WireSlice } from './order-slices-plan';
 import {
     MAX_ABORT_ATTEMPTS,
@@ -42,7 +43,7 @@ export interface OrderSliceAnalyticsInput {
     timeZone?: string | null;
     basis?: SliceBasis;
     organizationIds?: string[];
-    // Customer ids are ERP ids; they are cut to the viewer's visible customers here.
+    // Ids are ERP ids; customers and managers are cut to what the viewer may see here.
     slices: TurnoverSlice[];
     // Shared by the queries of one read: the scope is read once, the call budget is spent across all of them.
     scope?: SliceScope;
@@ -98,8 +99,13 @@ export class OrderSliceAnalyticsService {
     }
 
     async visibleScope(ctx: RequestContext): Promise<SliceScope> {
-        const visible = await this.scope.visibleCustomerErpIds(ctx);
-        return { visible: visible === null ? null : new Set(visible) };
+        const [visible, managers] = await Promise.all([
+            this.scope.visibleCustomerErpIds(ctx),
+            this.scope.visibleManagerErpIds(ctx),
+        ]);
+        const set = (ids: string[] | null): Set<string> | null =>
+            ids === null ? null : new Set(ids);
+        return { visible: set(visible), managers: set(managers) };
     }
 
     // Calls these slices take; infinite when they do not fit the limits of the service at all.
@@ -120,16 +126,9 @@ export class OrderSliceAnalyticsService {
             const ids = input.slices.map(s => s.sliceId);
             if (new Set(ids).size !== ids.length)
                 throw new UserInputError('slice ids must be unique');
-            const allowed = (input.scope ?? (await this.visibleScope(ctx))).visible;
-            const slices = input.slices
-                .map(slice => ({
-                    ...slice,
-                    customerIds: allowed
-                        ? slice.customerIds.filter(id => allowed.has(id))
-                        : slice.customerIds,
-                }))
-                .filter(slice => slice.customerIds.length > 0);
-            const limited = allowed !== null;
+            const scope = input.scope ?? (await this.visibleScope(ctx));
+            const slices = input.slices.flatMap(slice => cutToScope(slice, scope) ?? []);
+            const limited = scope.visible !== null;
             const calls = packCalls(expandSlices(slices), maxSlices(input.basis));
             spend(input.budget, calls.length);
             const rows: SliceTurnoverRow[] = [];
