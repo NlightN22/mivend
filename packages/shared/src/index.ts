@@ -191,6 +191,13 @@ export {
     SqlParams,
     planRuleChange,
     toRuleInputs,
+    PRODUCT_PREVIEW_CAP,
+    MAX_PRODUCT_LIST_TAKE,
+    MIN_PRODUCT_LIST_SEARCH,
+    NAME_SQL,
+    normalizePaging,
+    productListSql,
+    readProductList,
 } from './product-selection';
 export type {
     ProductRuleFilter,
@@ -201,5 +208,7 @@ export type {
     RuleChange,
     StoredRule,
     RuleInputArgs,
+    ProductListItemDto,
+    ProductListPaging,
 } from './product-selection';
 export { assertIsoDay } from './iso-day';

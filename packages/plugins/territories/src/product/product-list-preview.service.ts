@@ -1,16 +1,18 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
-import { ctxQuery, effectiveRangeCte, SqlParams, type ProductRuleRow } from 'shared';
+import {
+    effectiveRangeCte,
+    normalizePaging,
+    readProductList,
+    SqlParams,
+    type ProductListItemDto,
+    type ProductListPaging,
+    type ProductRuleRow,
+} from 'shared';
 
 import { finalRangeCte, TERRITORY_RANGE, type RangeTable } from './product-rule-sql';
-import { normalizePaging, productListSql, type ProductListPaging } from './product-list-sql';
 
-export interface ProductListItemDto {
-    id: string;
-    name: string;
-    code: string | null;
-    brandName: string | null;
-}
+export type { ProductListItemDto };
 
 // The effective products of a draft rule set, read-only and one bounded page at a time.
 @Injectable()
@@ -25,7 +27,7 @@ export class ProductListPreviewService {
         return normalizePaging(args);
     }
 
-    async list(
+    list(
         ctx: RequestContext,
         ownerId: number,
         rules: readonly ProductRuleRow[],
@@ -37,19 +39,6 @@ export class ProductListPreviewService {
         const territoryRef = params.add(ownerId);
         const dayRef = params.add(day);
         const cte = `${effectiveRangeCte(rules, day, params)},\n${finalRangeCte(territoryRef, dayRef, target)}`;
-        const sql = productListSql(cte, params, paging);
-        const items = await ctxQuery<ProductListItemDto[]>(
-            this.connection,
-            ctx,
-            sql.page,
-            params.values,
-        );
-        const [row] = await ctxQuery<Array<{ total: number }>>(
-            this.connection,
-            ctx,
-            sql.count,
-            params.values.slice(0, sql.countParamCount),
-        );
-        return { items, totalItems: row?.total ?? 0 };
+        return readProductList(this.connection, ctx, cte, params, paging);
     }
 }

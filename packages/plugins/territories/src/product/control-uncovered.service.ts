@@ -8,6 +8,8 @@ import {
     effectiveRangeCte,
     SqlParams,
     type ProductRuleRow,
+    NAME_SQL,
+    normalizePaging,
 } from 'shared';
 
 import { todayIso } from '../date-rules';
@@ -29,7 +31,6 @@ import {
     TODAY,
 } from './control-uncovered-list-query';
 import { MAX_EFFECTIVE_PRODUCTS } from './product-limits';
-import { NAME_SQL, normalizePaging } from './product-list-sql';
 import type { ProductListItemDto } from './product-list-preview.service';
 import { finalRangeCte, CONTROL_RANGE } from './product-rule-sql';
 

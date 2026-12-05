@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { SqlParams } from 'shared';
+import {
+    MAX_PRODUCT_LIST_TAKE as MAX_LIST_TAKE,
+    normalizePaging,
+    productListSql,
+    SqlParams,
+} from 'shared';
 
 import { normalizeBrandArgs } from '../../product/manufacturer-lookup.service';
-import { MAX_LIST_TAKE, normalizePaging, productListSql } from '../../product/product-list-sql';
 
 describe('normalizePaging', () => {
     it('caps the page and clamps the offset', () => {

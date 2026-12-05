@@ -1,11 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
-import { ctxQueryBounded, effectiveRangeCte, findBounded, SqlParams } from 'shared';
+import { ctxQueryBounded, effectiveRangeCte, findBounded, SqlParams, NAME_SQL } from 'shared';
 import type { ProductRuleRow, StoredRule } from 'shared';
 
 import { TerritoryProductRule } from '../entities/territory-product-rule.entity';
 import { MAX_EFFECTIVE_PRODUCTS } from './product-limits';
-import { NAME_SQL } from './product-list-sql';
 import type { ProductPeriods } from './product-transfer-periods';
 import {
     MAX_SHOWN_PRODUCTS,
