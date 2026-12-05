@@ -131,9 +131,9 @@ bounded before anything is written:
   an end after today) count toward the pair limit; closed history rows are kept but free.
 - A conflict or a violation intentionally names the other territory and its counterparty ERP id to a head who may not
   see that territory, because that is the information needed to resolve the clash.
-- A rebuild runs inside the limits in one transaction under the channel lock. An ERP classification change rebuilds
-  nothing: the background detection goes territory by territory and only records violations, over-limit ones among them.
-- The total size of `territory_counterparty_product` is not shown in the portal (see "Not built").
+- A rebuild runs inside the limits in one transaction under the channel lock. An ERP classification change rebuilds no
+  territory range: the background detection goes territory by territory and only records violations, over-limit ones among them.
+- The size of `territory_counterparty_product` is shown on the product coverage page ("Size of the uniqueness table").
 
 ### Slice 1: what is built
 
@@ -187,7 +187,8 @@ journal records `TerritoryProductRule`; the range and the slices are derived and
   rows are upserted with `INSERT ... ON CONFLICT`, and open rows whose key is no longer found are resolved
   (`resolvedAt`), so a rule change that restores consistency resolves the violation on the next run. An inactive territory
   resolves its own.
-- Scheduled task `territories-product-coverage` (every 30 minutes, worker, central instance only) runs territory by
+- Scheduled task `territories-product-coverage` (every 30 minutes, worker, central instance only) rebuilds the
+  controlled ranges, measures the uniqueness table and, between the two, runs the detection territory by
   territory in batches of 100; a failing territory is logged and the run fails after the others are done.
 - Notification type `territory.product-violation` (not sent for a gain, which is a Work task; `NotificationSender`, registered by the plugin, label and description in
   the manager `notificationSettings`): sent to the head and the current assignee of the territory and, for an overlap, of
@@ -251,12 +252,20 @@ primary territory still serves everything else; a control is a monitoring rule, 
   typed characteristics, name part, explicit products; include and exclude; validity; the same limits). Table
   `territory_product_control_rule` (channelId, exclude, validFrom, validTo, filter jsonb, uuid) mirrors
   `territory_product_rule`; the materialized range `territory_product_control_range` (channelId, productId, validFrom,
-  validTo) is rebuilt on every rule change with the shared `effectiveRangeCte`, under the channel lock. The editor, preview
+  validTo) is rebuilt on every rule change with the shared `effectiveRangeCte`, under the channel lock, and brought up
+  to the rules by the background pass ("Reclassification"). The editor, preview
   and limits are the territory range ones, keyed by the channel instead of the territory.
 - **Who sets it.** The holder of the right that sets the controlled groups of a channel; it lives on the Sales channels page
   (Planning menu) beside "Controlled groups".
-- **Reclassification.** The controlled range is rebuilt on a rule change only; products the ERP later moves into or out of
-  its rules count after the next save.
+- **Reclassification.** A control assigns nothing, so unlike a territory range it follows the ERP by itself: the
+  `territories-product-coverage` pass rebuilds it channel by channel under the channel lock, from the current day on and
+  never backdated. Only the products whose current or future periods differ from the rules are rewritten; past periods
+  stay. There is no responsibility to confirm, so there is no violation, manual apply or next plan boundary here.
+- **Limits and failures of that rebuild.** Over the products limit the saved range is kept; an error keeps it too, fails
+  the task run and is retried. Both are stored per channel (`territory_product_control_refresh`: status `ok`,
+  `over_limit` or `failed`, last check, last change) and shown on the product coverage page
+  (`productControlRefreshStates`, `ReadTerritories`); a successful pass or rule save clears them. The range is derived
+  data, so the change is not journaled.
 - **Uncovered pairs** are counted, never enumerated: controlled customers x products of the control range today, minus the
   rows of `territory_counterparty_product` (channel, today) inside that set. The page lists customers with their number of
   uncovered products (search by name, paging, a drill-down of the products of one customer) and shows the totals as cards:
@@ -266,6 +275,14 @@ primary territory still serves everything else; a control is a monitoring rule, 
   limits is refused like a territory range.
 - **No notification or violation row in the first step**: the page is the control. A scheduled alert can follow when the
   owner asks for it.
+
+## Size of the uniqueness table
+
+There is no limit on the whole table, only the pair limit of one territory, so the page shows the largest territory
+against that limit (a warning from 80%), the current and future pairs of all territories and all rows with history. The
+background pass counts them into one row (`territory_product_size`); a page view reads that row
+(`territoryProductSize`, `ReadTerritories`), so the numbers are up to one pass old. The largest territory is named only
+for a caller who sees every territory. A limit on the whole table would be a new rule for the owner to set.
 
 ## Range gains
 
@@ -292,6 +309,5 @@ ERP changed its group, brand or characteristics. It is measured from the next pl
 ## Not built
 
 - Plan amounts are not split by product range.
-- The size of the uniqueness table is not shown in the portal.
 
 Approval routes are Work's business; the area of a head follows the reporting hierarchy (#445).

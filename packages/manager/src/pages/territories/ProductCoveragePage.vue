@@ -8,6 +8,8 @@ import ProductUncoveredTable from '../../components/territories/ProductUncovered
 import { useTerritoryProductCoverage } from '../../composables/useTerritoryProductCoverage';
 import ProductCoverageCards from '../../components/territories/ProductCoverageCards.vue';
 import ProductViolationsTable from '../../components/territories/ProductViolationsTable.vue';
+import ProductControlRefreshStatus from '../../components/territories/ProductControlRefreshStatus.vue';
+import ProductSizeCards from '../../components/territories/ProductSizeCards.vue';
 
 const { t } = useI18n();
 const authStore = useAuthStore();
@@ -37,6 +39,7 @@ const uncovered = useProductUncovered();
             {{ t('territoryProduct.uncovered.title') }}
         </h2>
         <p class="product-coverage-page__hint">{{ t('territoryProduct.uncovered.hint') }}</p>
+        <ProductControlRefreshStatus />
         <ProductUncoveredCards
             :summary="uncovered.summary.value"
             :failed="uncovered.summaryFailed.value"
@@ -53,6 +56,7 @@ const uncovered = useProductUncovered();
             :state="state"
             :administrator-id="authStore.administrator?.id ?? 'anonymous'"
         />
+        <ProductSizeCards />
         <PlanCoverageSection v-if="authStore.hasPermission('ReadSalesPlans')" type="product" />
     </div>
 </template>

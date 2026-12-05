@@ -208,9 +208,29 @@ export default {
         title: 'Controlled product range',
         hint: 'Pick the products that customers of the watched groups need a product territory for. A pair of a customer and a product that no product territory of the channel serves is shown on the product coverage page.',
     },
+    size: {
+        title: 'Customer and product pairs of product territories',
+        hint: 'The table that keeps one product territory per customer and product. The limit applies to the current and future pairs of one territory.',
+        largest: 'Largest territory',
+        largestCaption: 'of {limit} pairs allowed',
+        largestNamed: 'of {limit} pairs allowed: {territory}',
+        counted: 'Current and future pairs, all territories',
+        rows: 'All rows, history included',
+        measuredAt: 'Counted {date}.',
+        notMeasured: 'Not counted yet; the background pass counts it every half hour.',
+        failedTitle: 'The size could not load',
+    },
     uncovered: {
         title: 'Products without a territory',
         hint: 'Customers of the watched groups and the controlled products no product territory of their channel serves. A customer in two channels is counted in each of them.',
+        refresh: {
+            checked:
+                'The controlled ranges follow the ERP classification automatically; last checked {date}.',
+            over_limit:
+                'Channel "{channel}": the automatic update of {date} was refused, the rules now give more products than the limit. The saved range is kept: narrow the rules.',
+            failed: 'Channel "{channel}": the automatic update of {date} failed. The saved range is kept; the update is retried.',
+            failedTitle: 'The state of the controlled ranges could not load',
+        },
         cards: {
             products: 'Controlled products',
             pairs: 'Uncovered pairs',

@@ -47,6 +47,9 @@ export const EXCLUDED_ENTITIES: Readonly<Record<string, string>> = {
         'inbox bookkeeping of the result consumer; the decision is journaled on ExternalApprovalRequest',
     TerritoryProductRange: 'derived from the product rules, rebuilt on every rule change',
     TerritoryProductControlRange: 'derived from the control rules, rebuilt on every rule change',
+    TerritoryProductControlRefresh:
+        'bookkeeping of the background rebuild of the controlled ranges',
+    TerritoryProductSize: 'counted size of a derived table, rewritten by every background pass',
     TerritoryProductViolation:
         'derived detection findings, rewritten by every detection run and resolved on their own',
     TerritoryCounterpartyProduct:

@@ -8952,6 +8952,18 @@ export type ProductControlPreview = {
     uncoveredPairs: Maybe<Scalars['Float']['output']>;
 };
 
+/** The last automatic rebuild of a channel's controlled range (status: ok, over_limit or failed). */
+export type ProductControlRefreshState = {
+    /** When the rebuild last changed the range; null if it never did. */
+    changedAt: Maybe<Scalars['DateTime']['output']>;
+    /** Products changed by that rebuild. */
+    changedProducts: Scalars['Int']['output'];
+    channelId: Scalars['ID']['output'];
+    channelName: Scalars['String']['output'];
+    checkedAt: Scalars['DateTime']['output'];
+    status: Scalars['String']['output'];
+};
+
 export type ProductControlRule = {
     channelId: Scalars['ID']['output'];
     exclude: Scalars['Boolean']['output'];
@@ -10007,6 +10019,7 @@ export type Query = {
     problemProductPhotos: ProductPhotoList;
     /** Get a Product either by id or slug. If neither id nor slug is specified, an error will result. */
     product: Maybe<Product>;
+    productControlRefreshStates: Array<ProductControlRefreshState>;
     /** Current and future controlled range rules of a channel; includeClosed adds the closed ones. */
     productControlRules: Array<ProductControlRule>;
     productControlSummary: ProductControlSummary;
@@ -10154,6 +10167,8 @@ export type Query = {
     territoryProductCoverage: TerritoryProductCoverage;
     /** Current and future rules of a product territory; includeClosed adds the closed ones. */
     territoryProductRules: Array<TerritoryProductRule>;
+    /** Null until the first background pass. */
+    territoryProductSize: Maybe<TerritoryProductSize>;
     territoryProductTransferPreview: TerritoryProductTransferPreview;
     /** Product coverage violations inside the caller's territory scope, newest first. */
     territoryProductViolations: TerritoryProductViolationList;
@@ -13597,6 +13612,20 @@ export type TerritoryProductRulesPreview = {
     pairs: Scalars['Int']['output'];
     pairsLimit: Scalars['Int']['output'];
     productsLimit: Scalars['Int']['output'];
+};
+
+/** The size of the product uniqueness table as the background pass last counted it. */
+export type TerritoryProductSize = {
+    /** Current and future pairs; only these count toward the per territory limit. */
+    countedPairs: Scalars['Int']['output'];
+    largestPairs: Scalars['Int']['output'];
+    /** The largest territory; null for a caller who does not see every territory. */
+    largestTerritoryId: Maybe<Scalars['ID']['output']>;
+    largestTerritoryName: Maybe<Scalars['String']['output']>;
+    measuredAt: Scalars['DateTime']['output'];
+    pairsLimit: Scalars['Int']['output'];
+    /** All rows, closed history included. */
+    totalRows: Scalars['Int']['output'];
 };
 
 /** What stops a product transfer; the code is translated by the client. */
@@ -20398,6 +20427,33 @@ export type RecheckTerritoryProductCoverageMutationVariables = Exact<{
 
 export type RecheckTerritoryProductCoverageMutation = {
     recheckTerritoryProductCoverage: Array<{ id: string }>;
+};
+
+export type ProductControlRefreshStatesQueryVariables = Exact<{ [key: string]: never }>;
+
+export type ProductControlRefreshStatesQuery = {
+    productControlRefreshStates: Array<{
+        channelId: string;
+        channelName: string;
+        status: string;
+        checkedAt: any;
+        changedAt: any | null;
+        changedProducts: number;
+    }>;
+};
+
+export type TerritoryProductSizeQueryVariables = Exact<{ [key: string]: never }>;
+
+export type TerritoryProductSizeQuery = {
+    territoryProductSize: {
+        totalRows: number;
+        countedPairs: number;
+        largestPairs: number;
+        pairsLimit: number;
+        largestTerritoryId: string | null;
+        largestTerritoryName: string | null;
+        measuredAt: any;
+    } | null;
 };
 
 export type TerritoryRangeGainQueryVariables = Exact<{
@@ -27815,6 +27871,37 @@ export const RecheckTerritoryProductCoverageDocument = new TypedDocumentString(`
     `) as unknown as TypedDocumentString<
     RecheckTerritoryProductCoverageMutation,
     RecheckTerritoryProductCoverageMutationVariables
+>;
+export const ProductControlRefreshStatesDocument = new TypedDocumentString(`
+    query ProductControlRefreshStates {
+  productControlRefreshStates {
+    channelId
+    channelName
+    status
+    checkedAt
+    changedAt
+    changedProducts
+  }
+}
+    `) as unknown as TypedDocumentString<
+    ProductControlRefreshStatesQuery,
+    ProductControlRefreshStatesQueryVariables
+>;
+export const TerritoryProductSizeDocument = new TypedDocumentString(`
+    query TerritoryProductSize {
+  territoryProductSize {
+    totalRows
+    countedPairs
+    largestPairs
+    pairsLimit
+    largestTerritoryId
+    largestTerritoryName
+    measuredAt
+  }
+}
+    `) as unknown as TypedDocumentString<
+    TerritoryProductSizeQuery,
+    TerritoryProductSizeQueryVariables
 >;
 export const TerritoryRangeGainDocument = new TypedDocumentString(`
     query TerritoryRangeGain($territoryId: ID!, $search: String, $skip: Int, $take: Int) {

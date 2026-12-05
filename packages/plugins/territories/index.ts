@@ -45,3 +45,5 @@ export {
 export type { RangeChangeSummary, MovedPair } from './src/product/territory-range-change.service';
 export { TerritoryScopeService } from './src/territory-scope.service';
 export { visibilityClause } from './src/scope-rules';
+export { TerritoryProductControlRefresh } from './src/entities/territory-product-control-refresh.entity';
+export { TerritoryProductSize } from './src/entities/territory-product-size.entity';

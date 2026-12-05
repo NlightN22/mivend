@@ -15,6 +15,13 @@ import { territoryProductSchema } from './api/product.schema';
 import { territoryTransferSchema } from './api/transfer.schema';
 import { territoryViolationSchema } from './api/violation.schema';
 import { territoryRangeGainSchema } from './api/range-gain.schema';
+import { productPassSchema } from './api/product-pass.schema';
+import { TerritoryProductControlRefresh } from './entities/territory-product-control-refresh.entity';
+import { TerritoryProductSize } from './entities/territory-product-size.entity';
+import { ControlRefreshService } from './product/control-refresh.service';
+import { ProductCoveragePassService } from './product/product-coverage-pass.service';
+import { ProductSizeService } from './product/product-size.service';
+import { TerritoryProductPassResolver } from './territory-product-pass.resolver';
 import { TerritoryRangeGainApplication } from './entities/territory-range-gain-application.entity';
 import { RangeGainFeedService } from './product/range-gain-feed.service';
 import { RangeGainReadService } from './product/range-gain-read.service';
@@ -109,6 +116,8 @@ import { ProductTransferSqlService } from './product/product-transfer-sql.servic
         TerritoryRangeChange,
         TerritoryProductViolation,
         TerritoryRangeGainApplication,
+        TerritoryProductControlRefresh,
+        TerritoryProductSize,
     ],
     providers: [
         registerNotificationTypes([PRODUCT_VIOLATION_NOTIFICATION_TYPE]),
@@ -152,6 +161,9 @@ import { ProductTransferSqlService } from './product/product-transfer-sql.servic
         ProductCoverageService,
         ControlRulesService,
         ControlUncoveredService,
+        ControlRefreshService,
+        ProductSizeService,
+        ProductCoveragePassService,
         TerritoryRangeChangeService,
         RangeGainReadService,
         RangeGainService,
@@ -176,6 +188,7 @@ import { ProductTransferSqlService } from './product/product-transfer-sql.servic
             territoryViolationSchema,
             productControlSchema,
             territoryRangeGainSchema,
+            productPassSchema,
         ]),
         resolvers: [
             TerritoriesResolver,
@@ -185,6 +198,7 @@ import { ProductTransferSqlService } from './product/product-transfer-sql.servic
             TerritoryViolationResolver,
             TerritoryProductControlResolver,
             TerritoryRangeGainResolver,
+            TerritoryProductPassResolver,
         ],
     },
     configuration: (config: RuntimeVendureConfig) => {

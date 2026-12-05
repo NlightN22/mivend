@@ -10,6 +10,9 @@ import { SalesChannel } from '../../entities/sales-channel.entity';
 import { Territory } from '../../entities/territory.entity';
 import { TerritoryRangeChangeService } from '../../product/territory-range-change.service';
 import { ControlRulesService } from '../../product/control-rules.service';
+import type { ControlRefreshService } from '../../product/control-refresh.service';
+import type { ProductCoveragePassService } from '../../product/product-coverage-pass.service';
+import type { ProductSizeService } from '../../product/product-size.service';
 import { ControlUncoveredService } from '../../product/control-uncovered.service';
 import { ProductCoverageService } from '../../product/product-coverage.service';
 import { ViolationDetectionService } from '../../product/violation-detection.service';
@@ -51,6 +54,9 @@ export interface Fixture {
     violations: ViolationReadService;
     productCoverage: ProductCoverageService;
     controlRules: ControlRulesService;
+    controlRefresh: ControlRefreshService;
+    productSize: ProductSizeService;
+    coveragePass: ProductCoveragePassService;
     controlUncovered: ControlUncoveredService;
     // Notifications the sender was asked to store, with the violation uuid as the source.
     sent: Array<{ recipientId: string; sourceId: string; sourceType: string }>;

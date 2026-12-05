@@ -21,6 +21,7 @@ import { todayIso } from '../date-rules';
 import { SalesChannel } from '../entities/sales-channel.entity';
 import { TerritoryProductControlRule } from '../entities/territory-product-control-rule.entity';
 import { channelLockKey } from '../territory-member.service';
+import { ControlRefreshService } from './control-refresh.service';
 import { ControlUncoveredService } from './control-uncovered.service';
 import { MAX_EFFECTIVE_PRODUCTS } from './product-limits';
 import { ProductListPreviewService, type ProductListItemDto } from './product-list-preview.service';
@@ -72,6 +73,7 @@ export class ControlRulesService {
         private readonly ranges: ProductRangeService,
         private readonly lists: ProductListPreviewService,
         private readonly uncovered: ControlUncoveredService,
+        private readonly refresh: ControlRefreshService,
     ) {}
 
     async list(
@@ -176,6 +178,7 @@ export class ControlRulesService {
                 ),
             );
             await this.ranges.rebuild(txCtx, channelId, change.rows, day, CONTROL_RANGE);
+            await this.refresh.clearFailure(txCtx, channelId);
             const kept = stored.filter(rule => change.kept.includes(Number(rule.id)));
             return [...kept, ...saved].map(toDto);
         });

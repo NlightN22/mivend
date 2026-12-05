@@ -1,0 +1,22 @@
+query ProductControlRefreshStates {
+    productControlRefreshStates {
+        channelId
+        channelName
+        status
+        checkedAt
+        changedAt
+        changedProducts
+    }
+}
+
+query TerritoryProductSize {
+    territoryProductSize {
+        totalRows
+        countedPairs
+        largestPairs
+        pairsLimit
+        largestTerritoryId
+        largestTerritoryName
+        measuredAt
+    }
+}

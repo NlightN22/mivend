@@ -6,6 +6,9 @@ import { createTestConnection, testRequestContext } from 'shared';
 import { AdministratorDirectory } from '../../administrator-directory';
 import { TerritoryRangeChangeService } from '../../product/territory-range-change.service';
 import { ControlRulesService } from '../../product/control-rules.service';
+import { ControlRefreshService } from '../../product/control-refresh.service';
+import { ProductCoveragePassService } from '../../product/product-coverage-pass.service';
+import { ProductSizeService } from '../../product/product-size.service';
 import { ControlUncoveredService } from '../../product/control-uncovered.service';
 import { ProductCoverageService } from '../../product/product-coverage.service';
 import { ViolationDetectionService } from '../../product/violation-detection.service';
@@ -117,11 +120,13 @@ export async function createFixture(
         dates,
     );
     const controlUncovered = new ControlUncoveredService(connection, scopes);
+    const controlRefresh = new ControlRefreshService(connection, ranges);
     const controlRules = new ControlRulesService(
         connection,
         ranges,
         new ProductListPreviewService(connection),
         controlUncovered,
+        controlRefresh,
     );
     const gainReads = new RangeGainReadService(
         connection,
@@ -147,6 +152,8 @@ export async function createFixture(
         dates,
         detection,
     );
+    const productSize = new ProductSizeService(connection, scopes);
+    const coveragePass = new ProductCoveragePassService(controlRefresh, detection, productSize);
     const port = { enqueued: [] as number[], cancelled: [] as number[] };
     const transferPort = {
         enqueue: async (_ctx: unknown, id: number) => void port.enqueued.push(id),
@@ -179,6 +186,9 @@ export async function createFixture(
         violations: new ViolationReadService(connection, scopes),
         productCoverage: new ProductCoverageService(connection, scopes),
         controlRules,
+        controlRefresh,
+        productSize,
+        coveragePass,
         controlUncovered,
         sent,
         ...fixtureSeeders(dataSource),
