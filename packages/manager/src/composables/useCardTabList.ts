@@ -18,6 +18,8 @@ export interface CardTabListState {
     sort: Ref<CardTabSort>;
     page: Ref<number>;
     pageSize: Ref<number>;
+    // The quick-filter chip; '' for a list without chips.
+    view: Ref<string>;
 }
 
 export interface CardTabListOptions {
@@ -26,9 +28,11 @@ export interface CardTabListOptions {
     sortFields: string[];
     defaultSort: CardTabSort;
     onChange: () => void;
+    // The chips of the list, the default one first.
+    views?: readonly string[];
 }
 
-const URL_KEYS = ['search', 'filters', 'sortField', 'sortDir', 'pageSize', 'page'];
+const URL_KEYS = ['search', 'filters', 'sortField', 'sortDir', 'pageSize', 'page', 'view'];
 
 export function cardTabOpenedWithLink(urlPrefix: string, query: Record<string, unknown>): boolean {
     return URL_KEYS.some(k => `${urlPrefix}${k}` in query);
@@ -36,13 +40,14 @@ export function cardTabOpenedWithLink(urlPrefix: string, query: Record<string, u
 
 // Search, filters, sort, page and page size of a customer card tab live in the URL under the tab's prefix.
 export function useCardTabList(options: CardTabListOptions): CardTabListState {
-    const { urlPrefix, filterColumns, sortFields, defaultSort, onChange } = options;
+    const { urlPrefix, filterColumns, sortFields, defaultSort, onChange, views } = options;
     const defaults: Record<string, string> = {
         search: '',
         filters: '',
         sortField: defaultSort.field,
         sortDir: defaultSort.dir,
         pageSize: '10',
+        ...(views ? { view: views[0] } : {}),
     };
     const { fromQuery, toQuery } = useUrlSyncedState(defaults, urlPrefix);
     const url = { ...defaults };
@@ -57,10 +62,12 @@ export function useCardTabList(options: CardTabListOptions): CardTabListState {
     });
     const pageSize = ref(Number(url.pageSize) > 0 ? Number(url.pageSize) : 10);
 
-    watch([search, conditions, sort, pageSize], () => {
+    const view = ref(views?.find(v => v === url.view) ?? views?.[0] ?? '');
+
+    watch([search, conditions, sort, pageSize, view], () => {
         page.value = 1;
     });
-    watch([search, conditions, sort, pageSize, page], () => {
+    watch([search, conditions, sort, pageSize, view, page], () => {
         onChange();
         toQuery(
             {
@@ -69,10 +76,11 @@ export function useCardTabList(options: CardTabListOptions): CardTabListState {
                 sortField: sort.value.field,
                 sortDir: sort.value.dir,
                 pageSize: String(pageSize.value),
+                ...(views ? { view: view.value } : {}),
             },
             page,
         );
     });
 
-    return { search, conditions, sort, page, pageSize };
+    return { search, conditions, sort, page, pageSize, view };
 }

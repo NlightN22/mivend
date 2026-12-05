@@ -17,7 +17,8 @@ export function usePlanCoverageList<T>(options: {
     urlPrefix: string;
     columns: AdvancedDataTableColumn[];
     defaultSort: CardTabSort;
-    fetch: (query: CoverageListQuery) => Promise<{ items: T[]; totalItems: number }>;
+    views?: readonly string[];
+    fetch: (query: CoverageListQuery, view: string) => Promise<{ items: T[]; totalItems: number }>;
 }): PlanCoverageListState<T> {
     const filterColumns = toFilterColumns(options.columns);
     const items = shallowRef<T[]>([]);
@@ -30,18 +31,20 @@ export function usePlanCoverageList<T>(options: {
         sortFields: options.columns.flatMap(c => (c.sortField ? [c.sortField] : [])),
         defaultSort: options.defaultSort,
         onChange: () => reload(),
+        views: options.views,
     });
     const { loading, run } = useLatestRequest(
         async () => {
             try {
-                return await options.fetch({
+                const query: CoverageListQuery = {
                     search: list.search.value,
                     conditions: list.conditions.value,
                     columns: filterColumns,
                     sort: list.sort.value,
                     take: list.pageSize.value,
                     skip: (list.page.value - 1) * list.pageSize.value,
-                });
+                };
+                return await options.fetch(query, list.view.value);
             } catch (e) {
                 console.warn('[plan coverage] could not load the list:', e);
                 return null;

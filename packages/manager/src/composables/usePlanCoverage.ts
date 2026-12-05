@@ -1,4 +1,4 @@
-import { computed, onMounted, ref, watch, type Ref } from 'vue';
+import { computed, onMounted, ref, type Ref } from 'vue';
 import {
     PLAN_STATE_VIEWS,
     fetchOutsideCustomers,
@@ -18,7 +18,6 @@ import {
     outsideField,
 } from '../components/territories/planCoverageColumns';
 import { usePlanCoverageList, type PlanCoverageListState } from './usePlanCoverageList';
-import { useUrlSyncedState } from './useUrlSyncedState';
 
 export interface PlanCoverageState {
     summary: Ref<PlanCoverageSummary | null>;
@@ -31,18 +30,14 @@ export interface PlanCoverageState {
 }
 
 export function usePlanCoverage(type: CoverageType): PlanCoverageState {
-    const { fromQuery, toQuery } = useUrlSyncedState({ view: 'all' }, 'ps');
-    const url = { view: 'all' };
-    const unused = ref(1);
-    fromQuery(url, unused);
-    const view = ref<PlanStateView>(PLAN_STATE_VIEWS.find(v => v === url.view) ?? 'all');
-
     const states = usePlanCoverageList<PlanStateItem>({
         urlPrefix: 'ps',
         columns: buildPlanStateColumns(type),
         defaultSort: { field: outsideField(type), dir: 'DESC' },
-        fetch: query => fetchPlanStates(type, query, view.value),
+        views: PLAN_STATE_VIEWS,
+        fetch: (query, chip) => fetchPlanStates(type, query, chip as PlanStateView),
     });
+    const view = states.view as Ref<PlanStateView>;
     const outside = usePlanCoverageList<OutsideCustomer>({
         urlPrefix: 'po',
         columns: buildOutsideColumns(type),
@@ -51,12 +46,6 @@ export function usePlanCoverage(type: CoverageType): PlanCoverageState {
                 ? { field: 'outsidePairs', dir: 'DESC' }
                 : { field: 'since', dir: 'DESC' },
         fetch: query => fetchOutsideCustomers(type, query),
-    });
-
-    watch(view, value => {
-        toQuery({ view: value }, unused);
-        if (states.page.value === 1) states.reload();
-        else states.page.value = 1;
     });
 
     const summary = ref<PlanCoverageSummary | null>(null);
