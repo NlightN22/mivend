@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection, UserInputError } from '@vendure/core';
-import { ctxQueryBounded, withAggregateLock } from 'shared';
+import { ctxQueryBounded, normalizePaging, withAggregateLock } from 'shared';
 
 import { EffectiveDateService } from '../effective-date.service';
 import { Territory } from '../entities/territory.entity';
@@ -15,7 +15,6 @@ import {
     MAX_PAIRS_PER_TERRITORY,
 } from './product-limits';
 import type { ProductListItemDto } from './product-list-preview.service';
-import { normalizePaging } from './product-list-sql';
 import type { ProductConflictDto } from './product-rule-types';
 import { assertPairsWithinLimit, assertProductsWithinLimit } from './product-rule-validation';
 import { ProductSliceService } from './product-slice.service';

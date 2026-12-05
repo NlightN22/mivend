@@ -10087,7 +10087,7 @@ export type Query = {
     /** One page (take at most 50) of the products the saved rules match from today on; a search needs 3 characters. */
     salesSliceProducts: TerritoryProductList;
     salesSliceRuleDates: SalesSliceRuleDates;
-    /** Current and future rules of a product set; includeClosed adds the closed ones. */
+    /** Current and future rules of a product set; includeClosed adds the closed ones (the newest 2000). */
     salesSliceRules: Array<SalesSliceRule>;
     /** One set by exactly one of id or code; an unknown one is a not-found error. */
     salesSliceSet: SalesSliceSet;

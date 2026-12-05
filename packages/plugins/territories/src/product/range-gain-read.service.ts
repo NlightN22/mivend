@@ -1,10 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
-import { ctxQuery, ctxQueryBounded, SqlParams } from 'shared';
+import {
+    ctxQuery,
+    ctxQueryBounded,
+    productListSql,
+    SqlParams,
+    type ProductListPaging,
+} from 'shared';
 
 import { MAX_EFFECTIVE_PRODUCTS, MAX_PAIRS_PER_TERRITORY } from './product-limits';
 import type { ProductListItemDto } from './product-list-preview.service';
-import { productListSql, type ProductListPaging } from './product-list-sql';
 import { ProductRangeService, type ConflictGroups } from './product-range.service';
 import { countedPairSql, pairsSelectSql } from './product-rule-sql';
 import { ProductTransferSqlService } from './product-transfer-sql.service';
