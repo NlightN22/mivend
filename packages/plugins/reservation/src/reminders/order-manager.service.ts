@@ -21,4 +21,17 @@ export class OrderManagerService {
         );
         return rows[0]?.id ?? null;
     }
+
+    async ordersWithManager(ctx: RequestContext, orderIds: string[]): Promise<Set<string>> {
+        if (orderIds.length === 0) return new Set();
+        const rows = await ctxQueryBounded<{ orderId: string }>(
+            this.connection,
+            ctx,
+            `SELECT o.id::text AS "orderId" FROM "order" o ${ORDER_MANAGER_JOIN}
+              WHERE o.id = ANY($1) AND a.id IS NOT NULL`,
+            [orderIds],
+            orderIds.length,
+        );
+        return new Set(rows.map(row => row.orderId));
+    }
 }

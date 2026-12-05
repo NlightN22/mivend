@@ -111,6 +111,7 @@ describe('manual reservation terms (real Postgres)', () => {
             { releaseDue: async () => 0 } as never,
             { expireDueSoft: async () => 0 } as never,
             new ReservationSettings({}),
+            { ordersWithManager: async () => new Set<string>() } as never,
         );
 
         await Promise.all([sweep.expireDueReservations(), approve(Number(request.id))]);

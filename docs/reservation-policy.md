@@ -91,6 +91,11 @@ Code: `plugin-reservation/src/reminders`; it runs in the `reservation-expiry` ta
 - The customer gets no end reminder, only `reservation-released` after an automatic release: expiry (cancel or return
   to the confirmation queue), held-order and point-confirmation expiry that held stock, ERP rejection timeout, the
   prepaid valve. Manual releases and requested cancellations send nothing.
+- At its end a prepaid reserve sends the staff broadcast `reservation-intervention` only when the order has no manager
+  (as defined above: an administrator who is not deleted); a managed order is covered by the reminders. Either way the
+  reserve is marked (`interventionFlaggedAt`) and not looked at again until its end date changes: a manager removed
+  later brings no broadcast, one assigned later only gets what the reminders and the valve still send. A failed manager
+  lookup or send leaves the reserve unmarked for the next sweep.
 - These are local notifications, not tasks; each type has its own enabling date (the migration enables the new ones).
 
 ## Removed

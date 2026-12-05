@@ -206,6 +206,7 @@ describe('soft reservation (integration, real Postgres)', () => {
             { releaseDue: async () => 0 } as never,
             { expireDueSoft: async (c: unknown) => calls.push(c) } as never,
             new ReservationSettings({}),
+            { ordersWithManager: async () => new Set<string>() } as never,
         );
         await expiry.expireDueReservations();
         expect(calls).toHaveLength(1);

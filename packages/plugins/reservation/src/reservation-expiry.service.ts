@@ -8,13 +8,15 @@ import {
 import { NotificationSender } from '@mivend/plugin-notification';
 
 import { RESERVATION_NOTIFICATION_TYPES } from './notification-types';
-import { withSavepoint } from 'shared';
 import { In, LessThanOrEqual } from 'typeorm';
 
 import { Reservation } from './entities/reservation.entity';
 import { OrderCancellationService } from './order-cancellation.service';
 import type { CancelOutcome } from './order-cancellation.service';
 import { RejectedOrderReleaseService } from './rejected-order-release.service';
+import { OrderManagerService } from './reminders/order-manager.service';
+import { expirySourceId } from './reservation-expiry-source';
+import { flagPrepaidDue } from './reservation-prepaid-flag';
 import { notifyCustomerOfRelease } from './reservation-release-notice';
 import { ReservationSettings } from './reservation-settings';
 import { SoftReservationService } from './soft-reservation.service';
@@ -27,10 +29,6 @@ const ERP_OWNED_GRACE_MS = 24 * 60 * 60 * 1000;
 
 const SWEEP_BATCH_SIZE = 200;
 
-// The end date is part of the key, so a lengthened reserve is announced again when its new end passes.
-export const expirySourceId = (row: Reservation): string =>
-    `${String(row.id)}:${row.expiresAt.getTime()}`;
-
 // Called by the reservation-expiry ScheduledTask with a fresh RequestContext. Cancel flow: docs/order-contracts.md.
 @Injectable()
 export class ReservationExpiryService {
@@ -42,6 +40,7 @@ export class ReservationExpiryService {
         private rejectedRelease: RejectedOrderReleaseService,
         private softReservations: SoftReservationService,
         private settings: ReservationSettings,
+        private managers: OrderManagerService,
     ) {}
 
     // Rejected orders first (their reserve is released and committed), then the TTL deadline (docs/order-flow.md "On expiry").
@@ -104,7 +103,13 @@ export class ReservationExpiryService {
         const nonPrepaidDue = dueRows.filter(row => row.creationMethod !== 'auto-prepaid');
         const prepaidDue = dueRows.filter(row => row.creationMethod === 'auto-prepaid');
         return {
-            flagged: await this.flagPrepaid(ctx, prepaidDue),
+            flagged: await flagPrepaidDue(
+                this.connection,
+                this.notificationSender,
+                this.managers,
+                ctx,
+                prepaidDue,
+            ),
             nonPrepaidDue,
             size: dueRows.length,
             lastId: dueRows.length > 0 ? String(dueRows[dueRows.length - 1]!.id) : null,
@@ -113,47 +118,6 @@ export class ReservationExpiryService {
 
     private heldAfter(now: Date): Date {
         return new Date(now.getTime() - this.settings.pendingExtensionGraceDays() * 86_400_000);
-    }
-
-    // A prepaid reserve is not expired at its end (the safety valve releases it later); staff are told once. It is
-    // idempotent by (sourceType, sourceId); the savepoint keeps a failed one from aborting the sweep.
-    private async flagPrepaid(ctx: RequestContext, rows: Reservation[]): Promise<number> {
-        if (rows.length === 0) return 0;
-        // No signed-in administrator on this timer sweep: broadcast instead of guessing a recipient.
-        const notified: Reservation[] = [];
-        for (const row of rows) {
-            try {
-                await withSavepoint(this.connection, ctx, () =>
-                    this.notificationSender.send(ctx, {
-                        recipientType: 'administrator-broadcast',
-                        kind: 'error',
-                        sourceType: RESERVATION_NOTIFICATION_TYPES.intervention,
-                        sourceId: expirySourceId(row),
-                        orderId: row.orderId,
-                        title: 'Prepaid reservation needs manual intervention',
-                        message: `Reservation ${String(row.id)} (order ${row.orderId}) expired at ${row.expiresAt.toISOString()} without release.`,
-                    }),
-                );
-                notified.push(row);
-            } catch (error) {
-                Logger.error(
-                    `Reservation notification prepaid:${String(row.id)} failed: ${(error as Error).message}`,
-                    loggerCtx,
-                );
-            }
-        }
-        if (notified.length === 0) return 0;
-        await this.connection
-            .getRepository(ctx, Reservation)
-            .update({ id: In(notified.map(row => row.id)) }, { interventionFlaggedAt: new Date() });
-        for (const row of notified) {
-            Logger.warn(
-                `Prepaid reservation ${String(row.id)} (order ${row.orderId}) expired at ` +
-                    `${row.expiresAt.toISOString()} without release — needs manual intervention.`,
-                loggerCtx,
-            );
-        }
-        return notified.length;
     }
 
     // Pending/unregistered orders are cancelled; a registered or in-progress one is left to the ERP.

@@ -12,7 +12,7 @@ export default {
         'reservation-intervention': {
             label: 'Prepaid reservation needs manual intervention',
             description:
-                'Staff broadcast when a prepaid reservation expired without being released and needs a manual decision.',
+                'Staff broadcast when a prepaid reservation expired without being released and the counterparty has no assigned manager.',
         },
         'reservation-erp-owned': {
             label: 'Reservation past its deadline, order is in the ERP',

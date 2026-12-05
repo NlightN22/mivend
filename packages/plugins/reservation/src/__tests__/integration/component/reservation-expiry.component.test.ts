@@ -66,6 +66,8 @@ let eventBusShim: { publish: ReturnType<typeof vi.fn> };
 // The real cancel flow has its own lock/Postgres tests (order-cancellation.concurrency.test.ts);
 // here it is a seam that reports the outcome the sweep must react to.
 let cancellationShim: { cancel: ReturnType<typeof vi.fn> };
+// The lookup SQL itself runs against real tables in reservation-reminders.int.test.ts.
+const managersShim = { ordersWithManager: vi.fn() };
 const NOT_CANCELLABLE_PAID = { kind: 'not-cancellable', reason: 'paid' } as const;
 
 const { schema, extra } = testSchemaOptions('reservation_expiry_component');
@@ -136,6 +138,7 @@ beforeAll(async () => {
         rejectedRelease,
         { expireDueSoft: async () => 0 } as never,
         new ReservationSettings({}),
+        managersShim as never,
     );
 });
 
@@ -152,6 +155,8 @@ beforeEach(async () => {
     eventBusShim.publish.mockClear();
     cancellationShim.cancel.mockReset();
     cancellationShim.cancel.mockResolvedValue(NOT_CANCELLABLE_PAID);
+    managersShim.ordersWithManager.mockReset();
+    managersShim.ordersWithManager.mockResolvedValue(new Set());
 });
 
 async function seedOrder(
@@ -302,6 +307,35 @@ describe('ReservationExpiryService.expireDueReservations (component, real Postgr
         // repeat sweep" requirement from docs/testing-patterns.md's Retry and recovery pattern.
         const secondRun = await service.expireDueReservations();
         expect(secondRun).toBe(0);
+    });
+
+    it('a failed manager lookup keeps the sweep going and leaves the prepaid row for the next one', async () => {
+        managersShim.ordersWithManager.mockImplementationOnce(async (ctx: TxContext) =>
+            connectionShim.getRepository(ctx as never, 'Channel' as never).query('SELECT 1/0'),
+        );
+        const prepaidOrder = await seedOrder('RESERVED');
+        const manualOrder = await seedOrder('RESERVED');
+        const repo = realDataSource.getRepository(TestReservation);
+        await repo.save(
+            dueReservation({ orderId: prepaidOrder.id, creationMethod: 'auto-prepaid' }),
+        );
+        await repo.save(dueReservation({ orderId: manualOrder.id, creationMethod: 'manual' }));
+
+        expect(await service.expireDueReservations()).toBe(1);
+
+        const prepaid = (): Promise<TestReservation> =>
+            repo.findOneByOrFail({ orderId: prepaidOrder.id });
+        expect((await prepaid()).interventionFlaggedAt).toBeNull();
+        expect((await repo.findOneByOrFail({ orderId: manualOrder.id })).status).toBe('expired');
+        expect(notificationServiceShim.send).not.toHaveBeenCalledWith(
+            expect.anything(),
+            expect.objectContaining({ sourceType: 'reservation-intervention' }),
+        );
+
+        managersShim.ordersWithManager.mockResolvedValue(new Set([prepaidOrder.id]));
+        expect(await service.expireDueReservations()).toBe(1);
+        expect((await prepaid()).interventionFlaggedAt).not.toBeNull();
+        expect((await prepaid()).status).toBe('active');
     });
 
     it('two concurrent sweeps over the same due row end in one consistent state', async () => {

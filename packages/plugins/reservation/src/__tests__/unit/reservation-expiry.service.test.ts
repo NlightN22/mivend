@@ -21,6 +21,7 @@ describe('ReservationExpiryService.expireDueReservations', () => {
         rejectedRelease: { releaseDue: ReturnType<typeof vi.fn> };
         softReservations: { expireDueSoft: ReturnType<typeof vi.fn> };
         cancellation: { cancel: ReturnType<typeof vi.fn> };
+        managers: { ordersWithManager: ReturnType<typeof vi.fn> };
     } {
         // Lock must be taken via createQueryBuilder().setLock(); repo.find() would not lock the rows.
         const reservationQueryBuilder = {
@@ -57,6 +58,7 @@ describe('ReservationExpiryService.expireDueReservations', () => {
         const notificationService = { send: vi.fn(async () => ({})) };
         const rejectedRelease = { releaseDue: vi.fn(async () => rejectedReleased) };
         const softReservations = { expireDueSoft: vi.fn(async () => 0) };
+        const managers = { ordersWithManager: vi.fn(async () => new Set<string>()) };
         return {
             service: new ReservationExpiryService(
                 connection as never,
@@ -66,7 +68,9 @@ describe('ReservationExpiryService.expireDueReservations', () => {
                 rejectedRelease as never,
                 softReservations as never,
                 { pendingExtensionGraceDays: () => 3 } as never,
+                managers as never,
             ),
+            managers,
             softReservations,
             txReservationRepo,
             txOrderRepo,
@@ -276,6 +280,38 @@ describe('ReservationExpiryService.expireDueReservations', () => {
                 sourceType: 'reservation-intervention',
                 sourceId: `res-1:${new Date('2026-01-01').getTime()}`,
             }),
+        );
+    });
+
+    it('broadcasts only for orders without a manager, marks both, and looks managers up once', async () => {
+        const row = (id: string, orderId: string): Record<string, unknown> => ({
+            id,
+            orderId,
+            creationMethod: 'auto-prepaid',
+            expiresAt: new Date('2026-01-01'),
+        });
+        const { service, managers, notificationService, txReservationRepo } = createService([
+            row('res-1', 'order-1'),
+            row('res-2', 'order-1'),
+            row('res-3', 'order-2'),
+        ]);
+        managers.ordersWithManager.mockResolvedValue(new Set(['order-1']));
+
+        expect(await service.expireDueReservations()).toBe(3);
+
+        expect(managers.ordersWithManager).toHaveBeenCalledTimes(1);
+        expect(managers.ordersWithManager).toHaveBeenCalledWith(expect.anything(), [
+            'order-1',
+            'order-2',
+        ]);
+        expect(notificationService.send).toHaveBeenCalledTimes(1);
+        expect(notificationService.send).toHaveBeenCalledWith(
+            expect.anything(),
+            expect.objectContaining({ orderId: 'order-2' }),
+        );
+        expect(txReservationRepo.update).toHaveBeenCalledWith(
+            { id: expect.objectContaining({ value: ['res-1', 'res-2', 'res-3'] }) },
+            { interventionFlaggedAt: expect.any(Date) },
         );
     });
 

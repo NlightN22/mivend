@@ -37,6 +37,7 @@ async function sweptOrders(): Promise<string[]> {
         { releaseDue: async () => 0 } as never,
         { expireDueSoft: async () => 0 } as never,
         new ReservationSettings({}),
+        { ordersWithManager: async () => new Set<string>() } as never,
     ).expireDueReservations();
     return swept;
 }

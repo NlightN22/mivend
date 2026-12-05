@@ -112,6 +112,21 @@ const to = (recipient: string): Array<Record<string, string>> =>
     sent.filter(n => n.recipientId === recipient);
 
 describe('reservation reminders', () => {
+    it('names, in one read, only the orders whose counterparty has a live manager', async () => {
+        await db.query(
+            `INSERT INTO administrator ("customFieldsErpid", "deletedAt") VALUES ('gone', now())`,
+        );
+        await db.query(`INSERT INTO counterparty ("assignedManagerId") VALUES (NULL), ('3')`);
+        const managed = await reserve('1001', -1);
+        const unassigned = await reserve('1002', -1, { counterpartyId: '2' });
+        const deleted = await reserve('1003', -1, { counterpartyId: '3' });
+        const orphan = await reserve('1004', -1, { counterpartyId: '99' });
+
+        await expect(
+            managers.ordersWithManager(ctx, [managed, unassigned, deleted, orphan]),
+        ).resolves.toEqual(new Set([managed]));
+    });
+
     it('sends the manager one digest of reserves ending within 3 days, and nothing twice', async () => {
         await reserve('1001', 2);
         await reserve('1002', 1);
