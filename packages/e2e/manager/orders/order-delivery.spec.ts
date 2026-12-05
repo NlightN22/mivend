@@ -185,7 +185,7 @@ test.describe('delivery point of a staff-created order @on:manager-operator', ()
         });
     });
 
-    test('a courier order with no chosen point is refused at the placement transition', async () => {
+    test('a courier order with no chosen point enters placement and is flagged, not refused', async () => {
         const orderId = await draftWithLine(coreToken, ids);
         created.push(orderId);
         await adminGql(
@@ -215,10 +215,7 @@ test.describe('delivery point of a staff-created order @on:manager-operator', ()
             { id: orderId },
             coreToken,
         );
-        expect(transition.data.transitionOrderToState.__typename).toBe('OrderStateTransitionError');
-        expect(transition.data.transitionOrderToState.transitionError).toContain(
-            'needs a trading point',
-        );
+        expect(transition.data.transitionOrderToState.__typename).toBe('Order');
     });
 
     test('staff switch a placed order to courier and back to self-pickup before it is sent', async () => {

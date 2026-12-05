@@ -101,6 +101,10 @@ const orderLines: typeof en = {
         requireApproval: 'Нужно согласование',
     },
     checkTitles: {
+        priceApprovalWaiting: 'Цена ниже минимальной ждёт согласования',
+        discountApprovalWaiting: 'Ручная скидка ждёт согласования',
+        creditApprovalWaiting: 'Превышение лимита или просрочка ждёт согласования',
+        prepaymentUnpaid: 'Предоплата не получена и не согласована',
         warehouseStockShort: 'На складах меньше, чем заказано',
         contractMissing: 'Нет договора с организацией, которая продаёт эту позицию',
         stockShort: 'У организации, которая продаёт эту позицию, остаток меньше нужного',

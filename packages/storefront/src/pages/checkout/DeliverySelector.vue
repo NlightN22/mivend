@@ -42,8 +42,7 @@ const modalOpen = ref(false);
                     {{ $t('delivery.courier') }}
                 </div>
                 <p v-if="!courierAvailable" class="delivery-selector__card-note">
-                    {{ $t('delivery.courierNeedsPoint') }}
-                    <RouterLink :to="addPointLink">{{ $t('delivery.addPoint') }}</RouterLink>
+                    {{ $t('delivery.courierUnavailable') }}
                 </p>
                 <p v-else class="delivery-selector__card-note">
                     {{ $t('delivery.courierNote') }}
@@ -90,6 +89,10 @@ const modalOpen = ref(false);
                 {{ $t('delivery.change') }}
             </button>
         </div>
+        <p v-if="showPointStrip && !tradingPoint" class="delivery-selector__card-note">
+            {{ $t('delivery.courierPointPending') }}
+            <RouterLink :to="addPointLink">{{ $t('delivery.addPoint') }}</RouterLink>
+        </p>
         <p v-if="checkoutStore.deliveryBlocker" class="delivery-selector__blocker">
             {{ checkoutStore.deliveryBlocker }}
         </p>

@@ -50,6 +50,10 @@ const TITLE_KEYS: Record<string, string> = {
     'delivery.freight-trading-point.missing': 'freightTradingPointMissing',
     'order.multiplicity.violated': 'multiplicityViolated',
     'credit.limit.exceeded': 'creditLimitExceeded',
+    'order.price-approval.waiting': 'priceApprovalWaiting',
+    'order.discount-approval.waiting': 'discountApprovalWaiting',
+    'order.credit-approval.waiting': 'creditApprovalWaiting',
+    'order.prepayment-unpaid.waiting': 'prepaymentUnpaid',
     'order.below-floor-price.below-floor': 'belowFloor',
     'order.below-floor-price.no-floor': 'noFloor',
 };

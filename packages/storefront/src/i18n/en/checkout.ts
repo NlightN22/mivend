@@ -37,8 +37,9 @@ export default {
         title: 'Delivery',
         subtitle: 'Choose delivery method for your order.',
         courier: 'Courier',
-        courierNeedsPoint: 'Courier delivery needs a trading point.',
-        courierNeedsPointBlocker: 'Select a trading point to use courier delivery',
+        courierUnavailable: 'Courier delivery is not available.',
+        courierPointPending:
+            'No trading point yet: the order will be accepted and a manager will arrange the delivery.',
         courierNote: 'Delivery to the trading point, per contract terms.',
         addPoint: 'Add trading point',
         pickup: 'Self-pickup',

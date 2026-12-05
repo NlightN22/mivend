@@ -2,6 +2,7 @@ import { concatAST } from 'graphql';
 import { NotificationPlugin } from '@mivend/plugin-notification';
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
 import type { RuntimeVendureConfig, Type } from '@vendure/core';
+import { ChecksPlugin } from '@mivend/plugin-checks';
 import { AnalyticsPlugin } from '@mivend/plugin-analytics';
 import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
 import { DeferredPaymentPlugin } from '@mivend/plugin-deferred-payment';
@@ -80,6 +81,7 @@ import { FloorFactsService } from './floor-facts.service';
 import { OrderCreditGuardService } from './order-credit-guard.service';
 import { OrderDiscountGuardService } from './order-discount-guard.service';
 import { OrderFloorGuardService } from './order-floor-guard.service';
+import { OrderSendChecksRegistrar } from './order-send-checks.registrar';
 import { OrderPrepaidAdapter } from './order-prepaid.adapter';
 import { OrderPaymentGuardService } from './order-payment-guard.service';
 import { ExternalApprovalRequestService } from './external-approval-request.service';
@@ -107,6 +109,7 @@ import type { ExternalApprovalsOptions } from './types';
     imports: [
         PluginCommonModule,
         AnalyticsPlugin,
+        ChecksPlugin,
         CounterpartyPlugin,
         DeferredPaymentPlugin,
         ErpOrderPlugin,
@@ -151,6 +154,7 @@ import type { ExternalApprovalsOptions } from './types';
         OrderPaymentGuardService,
         OrderPrepaidAdapter,
         OrderCreditGuardService,
+        OrderSendChecksRegistrar,
         {
             provide: APPROVAL_KINDS,
             useFactory: (

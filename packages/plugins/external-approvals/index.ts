@@ -8,3 +8,10 @@ export * from './src/order-floor-guard.service';
 export * from './src/order-discount-guard.service';
 export * from './src/order-payment-guard.service';
 export * from './src/order-credit-guard.service';
+export {
+    ORDER_CREDIT_APPROVAL,
+    ORDER_DISCOUNT_APPROVAL,
+    ORDER_PREPAYMENT_UNPAID,
+    ORDER_PRICE_APPROVAL,
+    OrderSendChecksRegistrar,
+} from './src/order-send-checks.registrar';

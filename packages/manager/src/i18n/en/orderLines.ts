@@ -97,6 +97,10 @@ export default {
         requireApproval: 'Needs approval',
     },
     checkTitles: {
+        priceApprovalWaiting: 'A price below the floor waits for an approval',
+        discountApprovalWaiting: 'A manual discount waits for an approval',
+        creditApprovalWaiting: 'Credit limit or overdue debt waits for an approval',
+        prepaymentUnpaid: 'The prepayment is not received and not approved',
         warehouseStockShort: 'The warehouses cannot cover the ordered quantity',
         contractMissing: 'No contract with the organization that sells this line',
         stockShort: 'The organization that sells this line has less stock than needed',

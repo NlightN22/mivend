@@ -12,16 +12,8 @@ import {
 } from '@mivend/plugin-counterparty';
 import { ctxQuery, hasFreightShippingLine } from 'shared';
 import { CustomerPricingService } from '@mivend/plugin-customer-pricing';
-import {
-    CREDIT_SKIP_REASON,
-    OrderCreditGuardService,
-    OrderDiscountGuardService,
-    OrderFloorGuardService,
-    OrderPaymentGuardService,
-} from '@mivend/plugin-external-approvals';
-
 import { APPROVAL_SKIP_REASON, approvalBlocksExport } from './order-checks/approval-send-hold';
-import { PAYMENT_SKIP_REASON } from './order-checks/payment-send-hold';
+import { approvalSkipReason } from './order-checks/send-skip-reason';
 import { HELD_SKIP_REASON, OrderSendHoldService } from './order-checks/order-send-hold.service';
 import { OrderReservationSource } from './order-reservation-source';
 import { outboundSend, outboundSkip, OutboundGateway } from './outbound-gateway';
@@ -47,10 +39,6 @@ export class OrderSubmittedBuilder {
         private readonly statuses: OrderStatusReferenceService,
         private readonly tradingPointService: TradingPointService,
         private readonly sendHold: OrderSendHoldService,
-        private readonly floorGuard: OrderFloorGuardService,
-        private readonly paymentGuard: OrderPaymentGuardService,
-        private readonly creditGuard: OrderCreditGuardService,
-        private readonly discountGuard: OrderDiscountGuardService,
     ) {}
 
     async build(ctx: RequestContext, orderId: ID, orderCode: string): Promise<OutboundBuildResult> {
@@ -74,18 +62,9 @@ export class OrderSubmittedBuilder {
         const approvalState = (order.customFields as { approvalState?: string } | undefined)
             ?.approvalState;
         if (approvalBlocksExport(approvalState)) return outboundSkip(APPROVAL_SKIP_REASON);
-        if (await this.floorGuard.blocksSend(ctx, orderId)) {
-            return outboundSkip(APPROVAL_SKIP_REASON);
-        }
-        if (await this.discountGuard.blocksSend(ctx, orderId)) {
-            return outboundSkip(APPROVAL_SKIP_REASON);
-        }
-        if (await this.creditGuard.blocksSend(ctx, orderId)) {
-            return outboundSkip(CREDIT_SKIP_REASON);
-        }
-        if (await this.paymentGuard.blocksSend(ctx, orderId)) {
-            return outboundSkip(PAYMENT_SKIP_REASON);
-        }
+        const holds = await this.sendHold.holds(ctx, String(orderId));
+        const approvalReason = approvalSkipReason(holds.codes);
+        if (approvalReason) return outboundSkip(approvalReason);
 
         const alreadySubmitted = await this.wasAlreadySubmitted(ctx, orderId, order);
         if (alreadySubmitted) {
@@ -114,7 +93,7 @@ export class OrderSubmittedBuilder {
         const priceTypeId = priceType?.externalId ?? null;
         const { warehouseId, reserveUntil } = await this.reservationSource.load(ctx, order);
         if (!warehouseId) return outboundSkip('order has no warehouse for the ERP');
-        if (await this.sendHold.isHeld(ctx, String(orderId))) {
+        if (holds.failed || holds.codes.size > 0) {
             return outboundSkip(HELD_SKIP_REASON);
         }
         const productExternalIdByProductId = await this.loadProductExternalIds(
@@ -207,6 +186,9 @@ export class OrderSubmittedBuilder {
             : null;
         if (!point) return { skipReason: COURIER_WITHOUT_POINT_SKIP_REASON };
         if (point.customerOwned) return { skipReason: COURIER_POINT_UNCONFIRMED_SKIP_REASON };
+        if (!point.isActive || point.customerStatus !== 'active') {
+            return { skipReason: COURIER_WITHOUT_POINT_SKIP_REASON };
+        }
         return {
             pointOfSaleId: point.erpId,
             ...(order.customFields?.deliveryAddress

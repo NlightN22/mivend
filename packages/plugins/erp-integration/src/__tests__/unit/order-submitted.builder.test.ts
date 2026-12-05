@@ -83,7 +83,13 @@ function makeBuilder(options: {
     creditBlocked?: boolean;
     priorOutboxEntries?: Array<{ payload: { orderId?: string }; status: string }>;
     linesWithoutIdentity?: string[];
-    tradingPoint?: { erpId: string; address: string; customerOwned: boolean } | null;
+    tradingPoint?: {
+        erpId: string;
+        address: string;
+        customerOwned: boolean;
+        isActive?: boolean;
+        customerStatus?: string;
+    } | null;
 }): OrderSubmittedBuilder {
     const query = vi.fn(async (sql: string) =>
         sql.includes('stock_location')
@@ -151,12 +157,28 @@ function makeBuilder(options: {
         { isPackagesOnly: vi.fn(async () => options.packagesOnly === true) } as never,
         identityService(options.linesWithoutIdentity ?? []) as never,
         { dictionary: async () => testOrderStatusDictionary() } as never,
-        { findById: vi.fn().mockResolvedValue(options.tradingPoint ?? null) } as never,
-        { isHeld: vi.fn().mockResolvedValue(false) } as never,
-        { blocksSend: vi.fn().mockResolvedValue(options.floorBlocked === true) } as never,
-        { blocksSend: vi.fn().mockResolvedValue(options.paymentBlocked === true) } as never,
-        { blocksSend: vi.fn().mockResolvedValue(options.creditBlocked === true) } as never,
-        { blocksSend: vi.fn().mockResolvedValue(options.discountBlocked === true) } as never,
+        {
+            findById: vi
+                .fn()
+                .mockResolvedValue(
+                    options.tradingPoint
+                        ? { isActive: true, customerStatus: 'active', ...options.tradingPoint }
+                        : null,
+                ),
+        } as never,
+        {
+            holds: vi.fn().mockResolvedValue({
+                codes: new Set(
+                    [
+                        options.floorBlocked && 'order.price-approval',
+                        options.discountBlocked && 'order.discount-approval',
+                        options.creditBlocked && 'order.credit-approval',
+                        options.paymentBlocked && 'order.prepayment-unpaid',
+                    ].filter(Boolean),
+                ),
+                failed: false,
+            }),
+        } as never,
     );
 }
 
@@ -589,7 +611,7 @@ describe('OrderSubmittedBuilder', () => {
         },
     );
 
-    it('skips an order the floor guard blocks even though its approval state is not blocking', async () => {
+    it('skips an order the price approval check holds even though its approval state is not blocking', async () => {
         const line: TestLine = {
             id: 'line-1',
             quantity: 2,
@@ -615,7 +637,7 @@ describe('OrderSubmittedBuilder', () => {
         expect(await build(builder)).toEqual({ kind: 'skip', reason: APPROVAL_SKIP_REASON });
     });
 
-    it('skips an order the discount guard blocks even though its approval state is not blocking', async () => {
+    it('skips an order the discount approval check holds even though its approval state is not blocking', async () => {
         const line: TestLine = {
             id: 'line-1',
             quantity: 2,
@@ -869,6 +891,20 @@ describe('OrderSubmittedBuilder', () => {
                 reason: 'trading point not confirmed by the ERP yet',
             });
         });
+
+        it.each([{ isActive: false }, { customerStatus: 'hidden' }])(
+            'skips a courier order whose point is unusable (%j)',
+            async unusable => {
+                const result = await buildDeliveryResult('freight-delivery', {
+                    ...point,
+                    ...unusable,
+                });
+                expect(result).toEqual({
+                    kind: 'skip',
+                    reason: 'courier delivery without a trading point',
+                });
+            },
+        );
 
         it('sends neither field for pickup', async () => {
             const payload = await buildDelivery('pickup', point);

@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { freightPointGuard, FREIGHT_WITHOUT_POINT_MESSAGE } from '../../freight-point.guard';
+import { freightPointGuard, FOREIGN_POINT_MESSAGE } from '../../freight-point.guard';
 
 const orderRepo = { findOne: vi.fn() };
 const shippingRepo = { find: vi.fn() };
@@ -10,14 +10,12 @@ const connection = {
 };
 const tradingPoints = { findById: vi.fn(), getPreferredForCustomer: vi.fn() };
 const counterparties = { getForCustomer: vi.fn() };
-const administrators = { findOneByUserId: vi.fn() };
 const injector = {
     get: (token: { name: string }) =>
         ({
             TransactionalConnection: connection,
             TradingPointService: tradingPoints,
             CounterpartyService: counterparties,
-            AdministratorService: administrators,
         })[token.name],
 };
 
@@ -35,47 +33,29 @@ describe('freightPointGuard', () => {
         );
         freightPointGuard.init?.(injector as never);
         shippingRepo.find.mockResolvedValue([{ shippingMethod: { code: 'freight-delivery' } }]);
-        administrators.findOneByUserId.mockResolvedValue({ id: 'admin-1' });
         counterparties.getForCustomer.mockResolvedValue({ id: 5 });
     });
 
-    it('lets a staff courier order through when its chosen point belongs to the order client', async () => {
+    it('lets a courier order through when its point belongs to the order client', async () => {
         orderRepo.findOne.mockResolvedValue({ customFields: { tradingPointId: '9' } });
         tradingPoints.findById.mockResolvedValue(activePoint);
         expect(await run('Draft')).toBeUndefined();
     });
 
-    it('refuses a staff courier order with no chosen point, even though the customer has a preferred one', async () => {
+    it('does not refuse a courier order with no point or an unusable one: the check holds it', async () => {
         orderRepo.findOne.mockResolvedValue({ customFields: {} });
-        tradingPoints.getPreferredForCustomer.mockResolvedValue(activePoint);
-        expect(await run('Draft')).toBe(FREIGHT_WITHOUT_POINT_MESSAGE);
-    });
-
-    it('refuses a staff courier order whose point is inactive or of another counterparty', async () => {
+        expect(await run('Draft')).toBeUndefined();
+        expect(await run('ArrangingPayment', 'PaymentSettled')).toBeUndefined();
         orderRepo.findOne.mockResolvedValue({ customFields: { tradingPointId: '9' } });
         tradingPoints.findById.mockResolvedValue({ ...activePoint, isActive: false });
-        expect(await run('Draft')).toBe(FREIGHT_WITHOUT_POINT_MESSAGE);
-        tradingPoints.findById.mockResolvedValue({ ...activePoint, counterpartyId: '6' });
-        expect(await run('Draft')).toBe(FREIGHT_WITHOUT_POINT_MESSAGE);
+        expect(await run('Draft')).toBeUndefined();
     });
 
-    it("uses the customer's preferred point for a storefront order and refuses when there is none", async () => {
-        administrators.findOneByUserId.mockResolvedValue(null);
-        tradingPoints.getPreferredForCustomer.mockResolvedValue(activePoint);
-        expect(await run()).toBeUndefined();
-        tradingPoints.getPreferredForCustomer.mockResolvedValue(null);
-        expect(await run()).toBe(FREIGHT_WITHOUT_POINT_MESSAGE);
-    });
-
-    it('checks the rule again on payment, after the shipping method may have been changed', async () => {
-        orderRepo.findOne.mockResolvedValue({ customFields: {} });
-        expect(await run('ArrangingPayment', 'PaymentSettled')).toBe(FREIGHT_WITHOUT_POINT_MESSAGE);
-        expect(await run('ArrangingPayment', 'PaymentAuthorized')).toBe(
-            FREIGHT_WITHOUT_POINT_MESSAGE,
-        );
+    it('refuses a point of another counterparty at placement and again on payment', async () => {
         orderRepo.findOne.mockResolvedValue({ customFields: { tradingPointId: '9' } });
-        tradingPoints.findById.mockResolvedValue(activePoint);
-        expect(await run('ArrangingPayment', 'PaymentSettled')).toBeUndefined();
+        tradingPoints.findById.mockResolvedValue({ ...activePoint, counterpartyId: '6' });
+        expect(await run('Draft')).toBe(FOREIGN_POINT_MESSAGE);
+        expect(await run('ArrangingPayment', 'PaymentAuthorized')).toBe(FOREIGN_POINT_MESSAGE);
     });
 
     it('does not touch a pickup order or a transition that is not the placement', async () => {

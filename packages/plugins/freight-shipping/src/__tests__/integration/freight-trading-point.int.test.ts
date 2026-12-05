@@ -220,21 +220,15 @@ describe('preferred trading point self-healing', () => {
 });
 
 describe('freight eligibility and order guard', () => {
-    it('is not eligible with no points, nor with only inactive or hidden ones', async () => {
+    it('is eligible for a counterparty buyer even without a usable point: the check holds the order', async () => {
         const buyer = await addBuyer();
-        expect(await eligible(buyer.customerId)).toBe(false);
-        await addPoint(buyer.counterpartyId, 'Off', { isActive: false });
-        await addPoint(buyer.counterpartyId, 'Hidden', { customerStatus: 'hidden' });
-        expect(await eligible(buyer.customerId)).toBe(false);
+        expect(await eligible(buyer.customerId)).toBe(true);
+        await addPoint(buyer.counterpartyId, 'Closed', { isActive: false });
+        expect(await eligible(buyer.customerId)).toBe(true);
     });
 
-    it('is eligible with an active point and ignores other counterparties', async () => {
-        const a = await addBuyer();
-        const b = await addBuyer();
-        await addPoint(b.counterpartyId, 'Other point');
-        expect(await eligible(a.customerId)).toBe(false);
-        await addPoint(a.counterpartyId, 'Own point');
-        expect(await eligible(a.customerId)).toBe(true);
+    it('is not eligible without a counterparty', async () => {
+        expect(await eligible(999999)).toBe(false);
     });
 
     it('reports freight without a usable point and passes with one', async () => {

@@ -18,6 +18,9 @@
             "path": "../analytics"
         },
         {
+            "path": "../checks"
+        },
+        {
             "path": "../counterparty"
         },
         {

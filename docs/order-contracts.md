@@ -494,11 +494,10 @@ with a point; otherwise it is a pickup and carries neither.
   order lock; a point of another counterparty is refused; `null` clears it). Placement snapshots that point.
   With no point chosen and a pickup shipping line the order is self-pickup: no `tradingPointId`, no
   `deliveryAddress`, never the customer's preferred point (the branch scope still comes from it).
-- Courier needs a point, enforced on the server (`freightPointGuard`, an order process on the
-  `AddingItems`/`Draft` -> `ArrangingPayment` transition and again on `ArrangingPayment` -> `PaymentAuthorized`/`PaymentSettled`,
-  because the shipping method can change in between; the refusal reaches the client as the transition error):
-  a staff order needs its own chosen point of the client's counterparty, a storefront order needs a usable preferred
-  point. The submit event never downgrades such an order to pickup: a courier order without a known point is skipped
+- A courier order without a usable point is accepted and held (#463): `delivery.freight-trading-point` holds the reserve
+  (hard) and the ERP send is skipped. `freightPointGuard` refuses only a point of another counterparty. The courier
+  method is offered to every counterparty buyer.
+  The submit event never downgrades such an order to pickup: a courier order without a known point is skipped
   with the reason `courier delivery without a trading point` (a `skipped` outbox row, counted in the integration
   health panel, and an error finding of `delivery.freight-trading-point` on the order page, which judges a placed order
   by its own stored point) until staff set a point or switch to pickup, which re-drives the row at once.

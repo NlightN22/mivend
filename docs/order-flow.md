@@ -355,12 +355,10 @@ steps.
 ### Courier (freight) delivery
 
 Courier delivery is its own plugin, `plugin-freight-shipping` (ShippingMethod code
-`freight-delivery`, created idempotently at boot like `pickup`). It is available only when the
-customer's counterparty has at least one active, non-hidden trading point
-(`freightEligibilityChecker`, so `eligibleShippingMethods` simply omits it otherwise), and an
-check `delivery.freight-trading-point` reports an existing order that ships by that method when the
-customer has no usable preferred trading point. Placement itself refuses a courier order without a
-usable point (`freightPointGuard`, #245). The preferred point is assigned automatically
+`freight-delivery`, created idempotently at boot like `pickup`). It is offered to every counterparty buyer
+(`freightEligibilityChecker`). A courier order without a usable point is accepted: the check
+`delivery.freight-trading-point` holds it and the ERP send waits for a point (#463); `freightPointGuard`
+refuses only a point of another counterparty. The preferred point is assigned automatically
 (see `docs/access-control.md`, "The preferred trading point is self-healing"). The storefront
 renders the delivery options from `eligibleShippingMethods` and applies the method the customer
 selected; the shipping price is currently zero (price rules are not defined yet). A manager creating

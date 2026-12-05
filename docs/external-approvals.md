@@ -387,7 +387,10 @@ approval card shows the real state).
 
 ## Guards right before the ERP send (#437)
 
-The order builder skips the send, with a distinct reason, until each guard passes; a skipped send is rebuilt by the held-send redrive (events and a periodic sweep).
+Each guard is an order check at `pre-send-to-erp` with default `hold` (#463): `order.price-approval`, `order.discount-approval`,
+`order.credit-approval`, `order.prepayment-unpaid`. Price and credit are hard (no policy weakens them); the discount and
+prepayment policies can be relaxed, which releases only the send: an order still waiting on its approval state stays held.
+The order builder skips the send, with a distinct reason, until each check passes; a skipped send is rebuilt by the held-send redrive (events and a periodic sweep).
 
 - **Floor** (`OrderFloorGuardService`): a line below or without a floor needs an approved request of the current body.
 - **Discount above the limit** (`OrderDiscountGuardService`): an order with a judged manual discount needs an approved (or `not-required`), not withdrawn `discount.above-limit` request whose body hash equals the current body, so any change of a line, price or setter makes the old approval stale. A held order is always blocked.

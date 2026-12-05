@@ -4,7 +4,6 @@ import { createPinia, setActivePinia } from 'pinia';
 vi.mock('../../api/client', () => ({ shopApi: vi.fn() }));
 
 import { shopApi } from '../../api/client';
-import { useAuthStore } from '../../stores/auth';
 import { useCheckoutStore } from '../../stores/checkout';
 type EligibleResult = MockedFunction<typeof shopApi>;
 
@@ -28,15 +27,11 @@ describe('checkout store delivery methods', () => {
         expect(store.deliveryBlocker).toBeNull();
     });
 
-    it('keeps courier selected when eligible but blocks it without a preferred trading point', async () => {
+    it('does not block courier without a preferred trading point: the server holds the order', async () => {
         eligible('pickup', 'freight-delivery');
         const store = useCheckoutStore();
         await store.loadDeliveryMethods();
-        expect(store.availableDeliveries).toEqual(['courier', 'pickup']);
         expect(store.selectedDelivery).toBe('courier');
-        expect(store.deliveryBlocker).toMatch(/trading point/);
-
-        useAuthStore().customer = { preferredTradingPoint: { id: '1' } } as never;
         expect(store.deliveryBlocker).toBeNull();
     });
 

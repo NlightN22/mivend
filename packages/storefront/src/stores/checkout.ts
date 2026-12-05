@@ -10,7 +10,6 @@ import {
     type CreditPolicyPreview,
 } from '../utils/checkoutPolicy';
 import { SHIPPING_CODE_BY_DELIVERY, type DeliveryType } from '../utils/deliveryMethods';
-import { useAuthStore } from './auth';
 import { i18n } from '../i18n';
 
 export interface CreditPreview extends CreditPolicyPreview {
@@ -90,9 +89,6 @@ export const useCheckoutStore = defineStore('checkout', () => {
         if (!deliveryLoaded.value) return null;
         if (!availableDeliveries.value.includes(selectedDelivery.value)) {
             return i18n.global.t('cartErrors.deliveryUnavailable');
-        }
-        if (selectedDelivery.value === 'courier' && !useAuthStore().tradingPoint) {
-            return i18n.global.t('delivery.courierNeedsPointBlocker');
         }
         return null;
     });
