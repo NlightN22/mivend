@@ -185,6 +185,31 @@ describe('product rules of a slice set', () => {
     });
 });
 
+describe('many saves of one set', { timeout: 180_000 }, () => {
+    const fifty = (shift: number): ProductRuleInput[] =>
+        Array.from({ length: 50 }, (_, i) => include([i + 1 + shift]));
+
+    it('inserts nothing when the rules are saved unchanged', async () => {
+        await rules.set(ctx, setId, fifty(0), '2026-01-01');
+        for (let save = 0; save < 45; save += 1) await rules.set(ctx, setId, fifty(0));
+        expect(await rules.list(ctx, setId, true)).toHaveLength(50);
+    });
+
+    it('stays readable and editable after more changed saves than one read may load', async () => {
+        await rules.set(ctx, setId, fifty(0), '2026-01-01');
+        for (let save = 1; save <= 45; save += 1) await rules.set(ctx, setId, fifty(save * 100));
+        const [{ total }] = await dataSource.query(
+            'SELECT count(*)::int AS total FROM sales_slice_set_rule',
+        );
+        expect(total).toBeGreaterThan(2_000);
+        expect(await rules.list(ctx, setId, false)).toHaveLength(100);
+        expect(await rules.list(ctx, setId, true)).toHaveLength(100);
+        expect((await rules.preview(ctx, setId, [include([1])])).matchedProducts).toBe(2);
+        await rules.set(ctx, setId, [include([1])]);
+        expect((await rules.products(ctx, setId, {})).totalItems).toBe(3);
+    });
+});
+
 describe('freezing product rules into a plan', () => {
     async function productKpi(): Promise<string> {
         const set = await sets.read(ctx, { id: setId });

@@ -40,4 +40,31 @@ describe('planRuleChange', () => {
             planRuleChange([], [{ ...input, validTo: '2026-06-01' }], '2026-06-01'),
         ).toThrow(/must end after/);
     });
+
+    it('keeps a rule the change repeats, whatever the order of its lists, and inserts only the rest', () => {
+        const old: StoredRule = {
+            ...stored(1, '2026-01-01', null),
+            filter: { properties: [[5], [3, 4]], manufacturerIds: [1, 2] },
+        };
+        const same = {
+            exclude: false,
+            filter: { manufacturerIds: [2, 1], properties: [[4, 3], [5]] },
+        };
+        const plan = planRuleChange([old], [same, input], '2026-06-01');
+        expect(plan.kept).toEqual([1]);
+        expect(plan.closed).toEqual([]);
+        expect(plan.added).toEqual([input]);
+    });
+
+    it('does not keep a rule that starts later or ends differently', () => {
+        const repeated = { exclude: false, filter: { manufacturerIds: [1] } };
+        const pending = planRuleChange([stored(1, '2026-09-01', null)], [repeated], '2026-06-01');
+        expect(pending.added).toEqual([repeated]);
+        const ended = planRuleChange(
+            [stored(1, '2026-01-01', '2026-12-01')],
+            [repeated],
+            '2026-06-01',
+        );
+        expect(ended.closed).toEqual([{ id: 1, validTo: '2026-06-01' }]);
+    });
 });

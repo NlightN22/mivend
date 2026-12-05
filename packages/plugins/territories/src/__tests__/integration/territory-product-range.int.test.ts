@@ -132,7 +132,7 @@ describe('exclusion rules and periods', () => {
         expect(await covered('2026-03-01')).toEqual(['BOLT m10', 'Bolt M8']);
     });
 
-    it('a change closes the old rules and keeps the periods before the day', async () => {
+    it('a change closes the dropped rules only and keeps the periods before the day', async () => {
         await f.productRules.set(
             f.ctx,
             territory,
@@ -150,7 +150,10 @@ describe('exclusion rules and periods', () => {
         const current = await f.productRules.list(f.ctx, territory, false);
         expect(current).toHaveLength(1);
         const all = await f.productRules.list(f.ctx, territory, true);
-        expect(all.filter(rule => rule.validTo === '2026-06-01')).toHaveLength(2);
+        expect(all.map(rule => [rule.exclude, rule.validFrom, rule.validTo])).toEqual([
+            [false, '2026-01-01', null],
+            [true, '2026-01-01', '2026-06-01'],
+        ]);
     });
 
     it('a rule set that ends in the past of the next change is void, not an error', async () => {

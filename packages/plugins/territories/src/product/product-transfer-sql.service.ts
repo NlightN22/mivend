@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
-import { ctxQueryBounded, effectiveRangeCte, findBounded, SqlParams, NAME_SQL } from 'shared';
+import { ctxQueryBounded, effectiveRangeCte, SqlParams, NAME_SQL, rulesFrom } from 'shared';
 import type { ProductRuleRow, StoredRule } from 'shared';
 
 import { TerritoryProductRule } from '../entities/territory-product-rule.entity';
@@ -13,7 +13,6 @@ import {
     type TransferProduct,
 } from './product-transfer-types';
 
-const RULE_CEILING = 2_000;
 const SET_CEILING = MAX_EFFECTIVE_PRODUCTS + 1;
 
 // Merged periods per product from the day on; $1 the day, $2 a territory, optionally the products $4 of territory $3.
@@ -33,20 +32,14 @@ export class ProductTransferSqlService {
     constructor(private readonly connection: TransactionalConnection) {}
 
     async rules(ctx: RequestContext, territoryId: number, day: string): Promise<StoredRule[]> {
-        const rows = await findBounded(
-            this.connection.getRepository(ctx, TerritoryProductRule),
-            { where: { territoryId } },
-            RULE_CEILING,
-        );
-        return rows
-            .filter(row => row.validTo === null || row.validTo > day)
-            .map(row => ({
-                id: Number(row.id),
-                exclude: row.exclude,
-                validFrom: row.validFrom,
-                validTo: row.validTo,
-                filter: row.filter,
-            }));
+        const repo = this.connection.getRepository(ctx, TerritoryProductRule);
+        return (await rulesFrom(repo, 'territoryId', territoryId, day)).map(row => ({
+            id: Number(row.id),
+            exclude: row.exclude,
+            validFrom: row.validFrom,
+            validTo: row.validTo,
+            filter: row.filter,
+        }));
     }
 
     stored(ctx: RequestContext, territoryId: number, day: string): Promise<ProductPeriods> {

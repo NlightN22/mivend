@@ -62,7 +62,7 @@ afterAll(async () => {
 });
 
 describe('controlled range rules', () => {
-    it('rebuilds the range on every save and keeps the closed history', async () => {
+    it('rebuilds the range on every save, keeps a repeated rule and the closed history', async () => {
         await f.controlRules.set(f.ctx, channel, [rule([p.a, p.b, p.c])], '2026-01-01');
         expect(await f.controlRules.list(f.ctx, channel, false)).toHaveLength(1);
         await f.controlRules.set(
@@ -77,7 +77,13 @@ describe('controlled range rules', () => {
             [channel, p.c],
         );
         expect(rows).toEqual([{ productId: p.c, validTo: '2026-06-01' }]);
-        expect(await f.controlRules.list(f.ctx, channel, true)).toHaveLength(3);
+        expect(await f.controlRules.list(f.ctx, channel, true)).toHaveLength(2);
+        await f.controlRules.set(f.ctx, channel, [rule([p.a, p.b, p.c])], '2026-09-01');
+        const all = await f.controlRules.list(f.ctx, channel, true);
+        expect(all.map(r => [r.exclude, r.validFrom, r.validTo])).toEqual([
+            [false, '2026-01-01', null],
+            [true, '2026-06-01', '2026-09-01'],
+        ]);
     });
 
     it('previews the products and the uncovered pairs of a draft without saving', async () => {

@@ -6,7 +6,6 @@ import {
     UserInputError,
 } from '@vendure/core';
 import {
-    findBounded,
     withAggregateLock,
     assertIsoDay,
     type ProductRuleInput,
@@ -14,8 +13,9 @@ import {
     normalizeRules,
     planRuleChange,
     type StoredRule,
+    ruleHistory,
+    rulesFrom,
 } from 'shared';
-import { Brackets } from 'typeorm';
 
 import { todayIso } from '../date-rules';
 import { SalesChannel } from '../entities/sales-channel.entity';
@@ -27,8 +27,6 @@ import { ProductListPreviewService, type ProductListItemDto } from './product-li
 import { ProductRangeService } from './product-range.service';
 import { CONTROL_RANGE } from './product-rule-sql';
 import { assertProductsWithinLimit } from './product-rule-validation';
-
-const RULE_CEILING = 2_000;
 
 export interface ProductControlRuleDto {
     id: string;
@@ -81,22 +79,11 @@ export class ControlRulesService {
         channelId: number,
         includeClosed: boolean,
     ): Promise<ProductControlRuleDto[]> {
-        const qb = this.connection
-            .getRepository(ctx, TerritoryProductControlRule)
-            .createQueryBuilder('r')
-            .where('"r"."channelId" = :channelId', { channelId })
-            .orderBy('"r"."validFrom"', 'ASC')
-            .addOrderBy('"r"."id"', 'ASC');
-        if (!includeClosed) {
-            qb.andWhere(
-                new Brackets(w =>
-                    w
-                        .where('"r"."validTo" IS NULL')
-                        .orWhere('"r"."validTo" > :today', { today: todayIso() }),
-                ),
-            );
-        }
-        return (await qb.take(RULE_CEILING + 1).getMany()).slice(0, RULE_CEILING).map(toDto);
+        const repo = this.connection.getRepository(ctx, TerritoryProductControlRule);
+        const rows = includeClosed
+            ? await ruleHistory(repo, 'channelId', channelId)
+            : await rulesFrom(repo, 'channelId', channelId, todayIso());
+        return rows.map(toDto);
     }
 
     async preview(
@@ -108,7 +95,7 @@ export class ControlRulesService {
         await this.channel(ctx, channelId);
         const day = assertIsoDay(validFromInput ?? todayIso(), 'validFrom');
         const change = planRuleChange(
-            await this.stored(ctx, channelId, day),
+            (await this.stored(ctx, channelId, day)).map(toStored),
             normalizeRules(inputs),
             day,
         );
@@ -145,7 +132,7 @@ export class ControlRulesService {
         const paging = this.lists.paging(args);
         const day = assertIsoDay(args.validFrom ?? todayIso(), 'validFrom');
         const change = planRuleChange(
-            await this.stored(ctx, channelId, day),
+            (await this.stored(ctx, channelId, day)).map(toStored),
             normalizeRules(inputs),
             day,
         );
@@ -162,11 +149,8 @@ export class ControlRulesService {
         const normalized = normalizeRules(inputs);
         return withAggregateLock(this.connection, ctx, channelLockKey(channelId), async txCtx => {
             await this.channel(txCtx, channelId);
-            const change = planRuleChange(
-                await this.stored(txCtx, channelId, day),
-                normalized,
-                day,
-            );
+            const stored = await this.stored(txCtx, channelId, day);
+            const change = planRuleChange(stored.map(toStored), normalized, day);
             const products = await this.ranges.countProducts(
                 txCtx,
                 channelId,
@@ -180,7 +164,7 @@ export class ControlRulesService {
                 await repo.update({ id: closed.id }, { validTo: closed.validTo });
             }
             const saved = await repo.save(
-                normalized.map(
+                change.added.map(
                     input =>
                         new TerritoryProductControlRule({
                             channelId,
@@ -192,16 +176,18 @@ export class ControlRulesService {
                 ),
             );
             await this.ranges.rebuild(txCtx, channelId, change.rows, day, CONTROL_RANGE);
-            return saved.map(toDto);
+            const kept = stored.filter(rule => change.kept.includes(Number(rule.id)));
+            return [...kept, ...saved].map(toDto);
         });
     }
 
-    private stored(ctx: RequestContext, channelId: number, day: string): Promise<StoredRule[]> {
-        return findBounded(
-            this.connection.getRepository(ctx, TerritoryProductControlRule),
-            { where: { channelId } },
-            RULE_CEILING,
-        ).then(rows => rows.filter(row => row.validTo === null || row.validTo > day).map(toStored));
+    private stored(
+        ctx: RequestContext,
+        channelId: number,
+        day: string,
+    ): Promise<TerritoryProductControlRule[]> {
+        const repo = this.connection.getRepository(ctx, TerritoryProductControlRule);
+        return rulesFrom(repo, 'channelId', channelId, day);
     }
 
     private async channel(ctx: RequestContext, channelId: number): Promise<void> {

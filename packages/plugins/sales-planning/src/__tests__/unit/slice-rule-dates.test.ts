@@ -4,17 +4,14 @@ import { frozenSetIds } from '../../kpi-rules';
 import { assertRuleDay, sliceRuleDates } from '../../slice-rule-dates';
 
 describe('sliceRuleDates', () => {
-    it('lets a first definition start in any month, also after only void rules', () => {
-        const dates = sliceRuleDates(
-            [{ validFrom: '2027-03-01', validTo: '2027-03-01' }],
-            '2026-12-05',
-        );
+    it('lets a first definition start in any month', () => {
+        const dates = sliceRuleDates(false, '2026-12-05');
         expect(dates).toEqual({ earliestStart: null, defaultStart: '2026-12-01' });
         expect(assertRuleDay('2024-01-01', dates)).toBe('2024-01-01');
     });
 
     it('starts a later change after the current month, across a year end', () => {
-        const dates = sliceRuleDates([{ validFrom: '2026-01-01', validTo: null }], '2026-12-31');
+        const dates = sliceRuleDates(true, '2026-12-31');
         expect(dates).toEqual({ earliestStart: '2027-01-01', defaultStart: '2027-01-01' });
         expect(() => assertRuleDay('2026-12-01', dates)).toThrow(/are kept/);
     });

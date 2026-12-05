@@ -2,10 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import {
     ctxQueryBounded,
-    findBounded,
     effectiveRangeCte,
     SqlParams,
     type ProductRuleRow,
+    rulesFrom,
 } from 'shared';
 
 import { TerritoryProductRule } from '../entities/territory-product-rule.entity';
@@ -15,7 +15,6 @@ import { finalRangeCte, pairsSelectSql } from './product-rule-sql';
 import { RangeGainReadService } from './range-gain-read.service';
 import type { DriftMeasure } from './violation-rules';
 
-const RULE_CEILING = 2_000;
 const OVERLAP_GROUP_CEILING = 1_000;
 
 // Compares the rules' fresh effective set with the materialized range; reads only, never writes the range or the slices.
@@ -52,19 +51,13 @@ export class ViolationDriftService {
         territoryId: number,
         day: string,
     ): Promise<ProductRuleRow[]> {
-        const rows = await findBounded(
-            this.connection.getRepository(ctx, TerritoryProductRule),
-            { where: { territoryId } },
-            RULE_CEILING,
-        );
-        return rows
-            .filter(row => row.validTo === null || row.validTo > day)
-            .map(row => ({
-                exclude: row.exclude,
-                validFrom: row.validFrom,
-                validTo: row.validTo,
-                filter: row.filter,
-            }));
+        const repo = this.connection.getRepository(ctx, TerritoryProductRule);
+        return (await rulesFrom(repo, 'territoryId', territoryId, day)).map(row => ({
+            exclude: row.exclude,
+            validFrom: row.validFrom,
+            validTo: row.validTo,
+            filter: row.filter,
+        }));
     }
 
     // Products whose stored periods from `day` on are not fully inside the fresh periods.

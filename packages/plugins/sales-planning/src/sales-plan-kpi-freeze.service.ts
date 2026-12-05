@@ -1,13 +1,18 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection, UserInputError } from '@vendure/core';
-import { QueryTooLargeError, findBounded, getManyBounded, withAggregateLock } from 'shared';
+import {
+    QueryTooLargeError,
+    findBounded,
+    getManyBounded,
+    withAggregateLock,
+    RULE_HISTORY_CEILING,
+} from 'shared';
 import { In } from 'typeorm';
 
 import { SalesPlanMetric } from './entities/sales-plan-metric.entity';
 import { SalesSliceSet } from './entities/sales-slice-set.entity';
 import { SalesSliceSetMember } from './entities/sales-slice-set-member.entity';
 import { SalesSliceSetRule } from './entities/sales-slice-set-rule.entity';
-import { SLICE_RULE_CEILING } from './slice-rule.service';
 import {
     MAX_FROZEN_MEMBER_IDS,
     MAX_PLAN_MONTHS,
@@ -150,7 +155,7 @@ export class SalesPlanKpiFreezeService {
                 )
                 .orderBy('r.validFrom', 'ASC')
                 .addOrderBy('r.id', 'ASC'),
-            SLICE_RULE_CEILING,
+            RULE_HISTORY_CEILING,
         );
         return rows.map(({ uuid, exclude, validFrom, validTo, filter }) => ({
             uuid,

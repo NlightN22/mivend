@@ -1,5 +1,5 @@
 import { UserInputError } from '@vendure/core';
-import { assertIsoDay, type ProductRuleInput, type ProductRuleRow } from 'shared';
+import { assertIsoDay, type ProductRuleInput } from 'shared';
 
 import { isMonthStart, monthBounds } from './kpi-rules';
 
@@ -15,12 +15,8 @@ const nextMonthStart = (month: string): string => {
 };
 
 // A first definition may start in any month; a later change starts after the current month, which keeps its rules.
-export function sliceRuleDates(
-    stored: readonly Pick<ProductRuleRow, 'validFrom' | 'validTo'>[],
-    today: string,
-): SliceRuleDates {
+export function sliceRuleDates(defined: boolean, today: string): SliceRuleDates {
     const month = today.slice(0, 7);
-    const defined = stored.some(rule => rule.validTo === null || rule.validTo > rule.validFrom);
     if (!defined) return { earliestStart: null, defaultStart: `${month}-01` };
     const next = nextMonthStart(month);
     return { earliestStart: next, defaultStart: next };

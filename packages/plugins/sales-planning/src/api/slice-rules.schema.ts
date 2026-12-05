@@ -25,7 +25,7 @@ export const sliceRulesSdl = `
     }
 
     extend type Query {
-        "Current and future rules of a product set; includeClosed adds the closed ones."
+        "Current and future rules of a product set; includeClosed adds the closed ones (the newest 2000)."
         salesSliceRules(setId: ID!, includeClosed: Boolean): [SalesSliceRule!]!
         "One page (take at most 50) of the products the saved rules match from today on; a search needs 3 characters."
         salesSliceProducts(setId: ID!, search: String, skip: Int, take: Int): TerritoryProductList!

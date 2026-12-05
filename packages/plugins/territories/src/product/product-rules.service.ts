@@ -1,14 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection, UserInputError } from '@vendure/core';
 import {
-    findBounded,
     withAggregateLock,
     planRuleChange,
     type StoredRule,
     normalizeRules,
     type ProductRuleInput,
+    ruleHistory,
+    rulesFrom,
 } from 'shared';
-import { Brackets } from 'typeorm';
 
 import { todayIso } from '../date-rules';
 import { EffectiveDateService } from '../effective-date.service';
@@ -27,8 +27,6 @@ import { ProductRangeService } from './product-range.service';
 import { assertPairsWithinLimit, assertProductsWithinLimit } from './product-rule-validation';
 import type { ProductRulesPreviewDto, TerritoryProductRuleDto } from './product-rule-types';
 import { ProductSliceService } from './product-slice.service';
-
-const RULE_CEILING = 2_000;
 
 const toDto = (row: TerritoryProductRule): TerritoryProductRuleDto => ({
     id: String(row.id),
@@ -67,25 +65,11 @@ export class ProductRulesService {
         includeClosed: boolean,
     ): Promise<TerritoryProductRuleDto[]> {
         if (!(await this.read.get(ctx, territoryId))) return [];
-        const qb = this.connection
-            .getRepository(ctx, TerritoryProductRule)
-            .createQueryBuilder('r')
-            .where('"r"."territoryId" = :territoryId', { territoryId })
-            .orderBy('"r"."validFrom"', 'ASC')
-            .addOrderBy('"r"."id"', 'ASC');
-        if (!includeClosed) {
-            qb.andWhere(
-                new Brackets(w =>
-                    w
-                        .where('"r"."validTo" IS NULL')
-                        // A rule closed before it started never applied.
-                        .orWhere('"r"."validTo" > :today AND "r"."validTo" > "r"."validFrom"', {
-                            today: todayIso(),
-                        }),
-                ),
-            );
-        }
-        return (await qb.take(RULE_CEILING + 1).getMany()).slice(0, RULE_CEILING).map(toDto);
+        const repo = this.connection.getRepository(ctx, TerritoryProductRule);
+        const rows = includeClosed
+            ? await ruleHistory(repo, 'territoryId', territoryId)
+            : await rulesFrom(repo, 'territoryId', territoryId, todayIso());
+        return rows.map(toDto);
     }
 
     async preview(
@@ -96,7 +80,7 @@ export class ProductRulesService {
         const territory = await this.writableProduct(ctx, territoryId);
         const day = await this.dates.productBoundary(ctx, territory, null);
         const change = planRuleChange(
-            await this.stored(ctx, territoryId, day),
+            (await this.stored(ctx, territoryId, day)).map(toStored),
             normalizeRules(inputs),
             day,
         );
@@ -129,7 +113,7 @@ export class ProductRulesService {
         const paging = this.lists.paging(args);
         const day = await this.dates.productBoundary(ctx, territory, null);
         const change = planRuleChange(
-            await this.stored(ctx, territoryId, day),
+            (await this.stored(ctx, territoryId, day)).map(toStored),
             normalizeRules(inputs),
             day,
         );
@@ -154,11 +138,8 @@ export class ProductRulesService {
                 if (fresh.status !== 'active')
                     throw new UserInputError('The territory is not active');
                 const day = await this.dates.productBoundary(txCtx, fresh, null);
-                const change = planRuleChange(
-                    await this.stored(txCtx, territoryId, day),
-                    normalized,
-                    day,
-                );
+                const stored = await this.stored(txCtx, territoryId, day);
+                const change = planRuleChange(stored.map(toStored), normalized, day);
                 const measure = await this.ranges.measure(txCtx, territoryId, change.rows, day);
                 assertProductsWithinLimit(measure.effectiveProducts);
                 assertPairsWithinLimit(measure.pairs);
@@ -167,7 +148,7 @@ export class ProductRulesService {
                     await repo.update({ id: closed.id }, { validTo: closed.validTo });
                 }
                 const saved = await repo.save(
-                    normalized.map(
+                    change.added.map(
                         input =>
                             new TerritoryProductRule({
                                 territoryId,
@@ -180,17 +161,19 @@ export class ProductRulesService {
                 );
                 await this.ranges.rebuild(txCtx, territoryId, change.rows, day);
                 await this.slices.refresh(txCtx, territoryId, null);
-                return saved.map(toDto);
+                const kept = stored.filter(rule => change.kept.includes(Number(rule.id)));
+                return [...kept, ...saved].map(toDto);
             },
         );
     }
 
-    private stored(ctx: RequestContext, territoryId: number, day: string): Promise<StoredRule[]> {
-        return findBounded(
-            this.connection.getRepository(ctx, TerritoryProductRule),
-            { where: { territoryId } },
-            RULE_CEILING,
-        ).then(rows => rows.filter(row => row.validTo === null || row.validTo > day).map(toStored));
+    private async stored(
+        ctx: RequestContext,
+        territoryId: number,
+        day: string,
+    ): Promise<TerritoryProductRule[]> {
+        const repo = this.connection.getRepository(ctx, TerritoryProductRule);
+        return rulesFrom(repo, 'territoryId', territoryId, day);
     }
 
     private async writableProduct(ctx: RequestContext, territoryId: number): Promise<Territory> {

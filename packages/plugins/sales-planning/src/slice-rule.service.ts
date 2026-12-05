@@ -8,7 +8,6 @@ import {
 import {
     ctxQueryBounded,
     effectiveRangeCte,
-    findBounded,
     normalizePaging,
     normalizeRules,
     planRuleChange,
@@ -20,7 +19,11 @@ import {
     type ProductRuleInput,
     type ProductRuleRow,
     type StoredRule,
+    everApplied,
+    ruleHistory,
+    rulesFrom,
 } from 'shared';
+import type { Repository } from 'typeorm';
 
 import { SalesSliceSet } from './entities/sales-slice-set.entity';
 import { SalesSliceSetRule } from './entities/sales-slice-set-rule.entity';
@@ -31,8 +34,6 @@ import {
     type SliceRuleDates,
 } from './slice-rule-dates';
 import { setLockKey } from './slice-set.service';
-
-export const SLICE_RULE_CEILING = 2_000;
 
 export interface SliceRulePreviewDto {
     effectiveDate: string;
@@ -57,18 +58,14 @@ export class SliceRuleService {
         includeClosed: boolean,
     ): Promise<SalesSliceSetRule[]> {
         await this.productSet(ctx, setId);
-        const day = today();
-        return (await this.stored(ctx, setId)).filter(
-            rule =>
-                includeClosed ||
-                rule.validTo === null ||
-                (rule.validTo > day && rule.validTo > rule.validFrom),
-        );
+        return includeClosed
+            ? ruleHistory(this.repo(ctx), 'setId', setId)
+            : rulesFrom(this.repo(ctx), 'setId', setId, today());
     }
 
     async dates(ctx: RequestContext, setId: number): Promise<SliceRuleDates> {
         await this.productSet(ctx, setId);
-        return sliceRuleDates(await this.stored(ctx, setId), today());
+        return this.ruleDates(ctx, setId);
     }
 
     async preview(
@@ -110,7 +107,8 @@ export class SliceRuleService {
     async products(ctx: RequestContext, setId: number, args: ListArgs): Promise<ProductPage> {
         const paging = normalizePaging(args);
         await this.productSet(ctx, setId);
-        return this.page(ctx, await this.stored(ctx, setId), today(), paging);
+        const day = today();
+        return this.page(ctx, await rulesFrom(this.repo(ctx), 'setId', setId, day), day, paging);
     }
 
     // Closes the rules that count from the day and opens the given ones; earlier months keep theirs.
@@ -124,18 +122,18 @@ export class SliceRuleService {
         assertRuleEnds(normalized);
         await this.productSet(ctx, setId);
         return withAggregateLock(this.connection, ctx, setLockKey(setId), async txCtx => {
-            const stored = await this.stored(txCtx, setId);
-            const dates = sliceRuleDates(stored, today());
+            const dates = await this.ruleDates(txCtx, setId);
             const day = assertRuleDay(validFrom ?? dates.defaultStart, dates);
+            const stored = await rulesFrom(this.repo(txCtx), 'setId', setId, day);
             const change = planRuleChange(stored.map(toStored), normalized, day);
-            const repo = this.connection.getRepository(txCtx, SalesSliceSetRule);
+            const repo = this.repo(txCtx);
             for (const closed of change.closed) {
                 const row = stored.find(rule => Number(rule.id) === closed.id) as SalesSliceSetRule;
                 row.validTo = closed.validTo;
                 await repo.save(row);
             }
-            return repo.save(
-                normalized.map(
+            const saved = await repo.save(
+                change.added.map(
                     input =>
                         new SalesSliceSetRule({
                             setId,
@@ -146,6 +144,7 @@ export class SliceRuleService {
                         }),
                 ),
             );
+            return [...stored.filter(rule => change.kept.includes(Number(rule.id))), ...saved];
         });
     }
 
@@ -158,9 +157,9 @@ export class SliceRuleService {
         await this.productSet(ctx, setId);
         const normalized = normalizeRules(inputs, 'The set');
         assertRuleEnds(normalized);
-        const stored = await this.stored(ctx, setId);
-        const dates = sliceRuleDates(stored, today());
+        const dates = await this.ruleDates(ctx, setId);
         const day = assertRuleDay(validFrom ?? dates.defaultStart, dates);
+        const stored = await rulesFrom(this.repo(ctx), 'setId', setId, day);
         return { rows: planRuleChange(stored.map(toStored), normalized, day).rows, day };
     }
 
@@ -175,12 +174,12 @@ export class SliceRuleService {
         return readProductList(this.connection, ctx, cte, params, paging, 'eff_range');
     }
 
-    private stored(ctx: RequestContext, setId: number): Promise<SalesSliceSetRule[]> {
-        return findBounded(
-            this.connection.getRepository(ctx, SalesSliceSetRule),
-            { where: { setId }, order: { validFrom: 'ASC', id: 'ASC' } },
-            SLICE_RULE_CEILING,
-        );
+    private repo(ctx: RequestContext): Repository<SalesSliceSetRule> {
+        return this.connection.getRepository(ctx, SalesSliceSetRule);
+    }
+
+    private async ruleDates(ctx: RequestContext, setId: number): Promise<SliceRuleDates> {
+        return sliceRuleDates(await everApplied(this.repo(ctx), 'setId', setId), today());
     }
 
     private async productSet(ctx: RequestContext, setId: number): Promise<void> {
