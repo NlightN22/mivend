@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { ctxQueryBounded } from 'shared';
 
@@ -17,6 +17,7 @@ export interface RangeGainFeedItem {
 const MAX_FEED_TERRITORIES = 500;
 const SAMPLES = 10;
 const RECIPIENT_CEILING = 5_000;
+const LOGGED_TERRITORIES = 20;
 
 // The head of the territory; a head without an ERP id is a data error and goes to the top of the hierarchy.
 const ASSIGNEE_SQL = `COALESCE((SELECT NULLIF(a."customFieldsErpid", '') FROM "administrator" a
@@ -28,6 +29,8 @@ const OPEN_GAINS = `FROM territory_product_violation v JOIN territory t ON t.id 
 // What the heads have to look at: the territories with an open gain, recounted now.
 @Injectable()
 export class RangeGainFeedService {
+    private readonly logger = new Logger('TerritoryRangeGains');
+
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly gains: RangeGainReadService,
@@ -35,14 +38,21 @@ export class RangeGainFeedService {
     ) {}
 
     async recipients(ctx: RequestContext): Promise<string[]> {
-        const rows = await ctxQueryBounded<{ id: string }>(
+        const rows = await ctxQueryBounded<{ id: string | null; territoryIds: number[] }>(
             this.connection,
             ctx,
-            `SELECT DISTINCT ${ASSIGNEE_SQL} AS id ${OPEN_GAINS} AND ${ASSIGNEE_SQL} IS NOT NULL`,
+            `SELECT ${ASSIGNEE_SQL} AS id, (array_agg(t.id ORDER BY t.id))[1:${LOGGED_TERRITORIES}] AS "territoryIds"
+             ${OPEN_GAINS} GROUP BY 1`,
             [],
             RECIPIENT_CEILING,
         );
-        return rows.map(row => row.id);
+        for (const row of rows) {
+            if (row.id !== null) continue;
+            this.logger.warn(
+                `No range gain task: the head has no ERP id and the hierarchy has no single top (territories ${row.territoryIds.join(', ')})`,
+            );
+        }
+        return rows.flatMap(row => (row.id === null ? [] : [row.id]));
     }
 
     async listForRecipient(ctx: RequestContext, erpId: string): Promise<RangeGainFeedItem[]> {

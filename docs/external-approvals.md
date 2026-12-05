@@ -552,7 +552,8 @@ table, `taskKind` column, daily pass, sender, close event, notification type `te
 before its start date), with these differences:
 
 - The assignee is the ERP id of the territory head; a head without one is a data error and goes to the top of the
-  reporting hierarchy.
+  reporting hierarchy. With no single top either there is no recipient: no task is sent for that territory, and the
+  daily pass logs a warning naming it.
 - The business key is `range-gain:<assignee>:<episode>`: Work keys tasks by business key, so it must not meet the
   unassigned list of the same person.
 - Items are territories (`territoryId` is the territory uuid), with the product count recounted at planning time and up

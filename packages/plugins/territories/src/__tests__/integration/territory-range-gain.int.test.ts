@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Logger } from '@nestjs/common';
 import { dropTestSchema, PRODUCT_MANUFACTURER_COLUMN, type ProductRuleInput } from 'shared';
 
 import { todayIso } from '../../date-rules';
@@ -228,6 +229,32 @@ describe('a reclassification gain', () => {
         await apply(a);
         expect(await f.gainFeed.recipients(f.ctx)).toEqual([]);
         expect(await f.gainFeed.listForRecipient(f.ctx, 'erp-1')).toEqual([]);
+    });
+});
+
+describe('the recipient of a head without an ERP id', () => {
+    beforeEach(async () => {
+        await f.dataSource.query(`UPDATE "administrator" SET "customFieldsErpid" = NULL`);
+        await reclassify(late, 10);
+        await f.detection.runAll(f.ctx);
+    });
+
+    it('is the single top of the hierarchy', async () => {
+        await f.dataSource.query(
+            `INSERT INTO "employee_manager" ("erpId", "absenceReason")
+             VALUES ('erp-top', 'EMPLOYEE_MANAGER_ABSENCE_REASON_ROOT_ROW')`,
+        );
+        expect(await f.gainFeed.recipients(f.ctx)).toEqual(['erp-top']);
+    });
+
+    it('is nobody without a single top, and the territory is named in a warning', async () => {
+        const warn = vi.spyOn(Logger.prototype, 'warn').mockImplementation(() => undefined);
+        try {
+            expect(await f.gainFeed.recipients(f.ctx)).toEqual([]);
+            expect(warn).toHaveBeenCalledWith(expect.stringContaining(`(territories ${a})`));
+        } finally {
+            warn.mockRestore();
+        }
     });
 });
 
