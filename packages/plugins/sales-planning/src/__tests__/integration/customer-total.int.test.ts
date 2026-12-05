@@ -112,6 +112,16 @@ async function plan(
     });
 }
 
+// A territory refuses a second plan over a covered day; plans overlapping from before that rule are moved onto it.
+async function overlappingPlan(from: string, to: string, amount: number): Promise<void> {
+    const apart = (day: string): string => day.replace(/^2999/, '2998');
+    await plan(f.primary, apart(from), apart(to), amount);
+    await f.dataSource.query(
+        `UPDATE "sales_plan" SET "periodStart" = $1, "periodEnd" = $2 WHERE "periodStart" = $3`,
+        [from, to, apart(from)],
+    );
+}
+
 const only = async (period: typeof YEAR): Promise<CustomerTotalDto> => {
     const page = await totals.list(f.ctx, period, null, {});
     expect(page.totalItems).toBe(1);
@@ -163,7 +173,7 @@ describe('consolidated customer plan total', () => {
 
     it('counts the longer plan once when plans inside the period overlap', async () => {
         await plan(f.primary, YEAR.from, YEAR.to, 1200);
-        await plan(f.primary, JANUARY.from, JANUARY.to, 100);
+        await overlappingPlan(JANUARY.from, JANUARY.to, 100);
 
         const row = await only(YEAR);
 
@@ -173,8 +183,8 @@ describe('consolidated customer plan total', () => {
 
     it('leaves out only what overlaps a counted plan, not what overlaps a left out one', async () => {
         await plan(f.primary, '2999-01-01', '2999-03-31', 900);
-        await plan(f.primary, '2999-03-01', '2999-04-30', 500);
-        await plan(f.primary, '2999-04-01', '2999-04-30', 100);
+        await overlappingPlan('2999-03-01', '2999-04-30', 500);
+        await overlappingPlan('2999-04-01', '2999-04-30', 100);
 
         const row = await only(YEAR);
 
