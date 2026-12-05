@@ -25,14 +25,13 @@ export class ReservationTermReleaseService {
                 where: { orderId: String(orderId), status: 'submitted' },
             });
             if (open) {
-                await repo.update(
-                    { id: open.id },
-                    {
-                        status: 'cancelled',
-                        statusReason: STAFF_RELEASE_REASON,
-                        decidedAt: new Date(),
-                    },
-                );
+                // save, not update: the change journal needs the row identity.
+                Object.assign(open, {
+                    status: 'cancelled',
+                    statusReason: STAFF_RELEASE_REASON,
+                    decidedAt: new Date(),
+                });
+                await repo.save(open);
                 await this.port.withdraw(txCtx, Number(open.id), open.version);
             }
             return released;

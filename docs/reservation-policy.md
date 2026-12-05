@@ -50,6 +50,10 @@ Mivend holds no threshold, role ceiling or approver for a term a person chooses:
   `resendReservationTermRequest` as the next version.
 - Applying runs under the `reserve-order:<orderId>` lock and only moves a `submitted` request of the same version, so a
   redelivered result applies once. Filing and applying write order history notes; the request row is journaled with the actor.
+- A manual release (`releaseOrderReservation`) withdraws the order's open request: the document becomes `cancelled`, the
+  approvals service is asked to cancel it, and a late approval changes nothing.
+- A confirmation approved after an earlier reserve of the order is cut so that the total from the first reserve does not
+  exceed the approved `totalDays`; with no days left it ends as `date-passed`.
 - The expiry sweep is not delayed by an open extension request: a non-prepaid reserve that runs out while it waits is
   expired as usual and the approval then changes nothing.
 - The expiry notifications are keyed by reservation and end date, so a lengthened reserve is announced again.
