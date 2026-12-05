@@ -500,7 +500,7 @@ service (`docs/reservation-policy.md`, "Manual terms"); mivend holds no threshol
 `ReservationTermRequestPort` (unique `(documentUuid, documentVersion)`; a branch instance answers that the service is not
 connected). Sender, retry and result routing are the credit-term ones.
 
-Body (contract 3.0.0, agreed but not yet published): `approvalType` `reservation.extension`, `documentId`,
+Body (contract 3.0.0): `approvalType` `reservation.extension`, `documentId`,
 `documentVersion`, `documentNumber`, `initiator` the filing staff member's ERP id, `counterparty {id, name, url?}`,
 optional https `documentUrl` (the order), and `reservationExtension`: `customer {id, name}`, `currentExpiry` (omitted for a
 first reservation), `requestedDays` (1..365: days added, the typed days for a confirmation), `totalDays` (1..365, not

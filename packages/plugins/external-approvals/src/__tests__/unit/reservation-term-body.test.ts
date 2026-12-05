@@ -64,7 +64,7 @@ describe('reservation term cross rule', () => {
     it('refuses a total below the days asked', () => {
         const body = buildReservationTermBody({ ...facts, requestedDays: 30 }, options);
         expect(approvalBodyViolations(body)).toEqual([
-            'reservationExtension.totalDays must not be below requestedDays',
+            'reservationExtension.totalDays is below requestedDays',
         ]);
     });
 });
