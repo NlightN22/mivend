@@ -192,7 +192,13 @@ The plan owner or the company-wide scope with `SubmitSalesPlans` asks to cancel 
 (1..2000), while `periodEnd` is today or later. The version stays effective until the approvals service approves it
 (`docs/external-approvals.md`, "Sales plan cancellation"). Approved: the version becomes `cancelled`, the plan has no
 effective version, and `reviseSalesPlan` makes the new draft (the only way to redo a plan; no justification is needed).
-GraphQL: `salesPlanCancellationState(planId)`, `requestSalesPlanCancellation(planId, reason)`; `SalesPlan.canRevise` tells
+A cancellation and an open revision never live together, both checked under the plan lock: asking while a version is
+`draft` or `submitted` is refused (`PLAN_CANCEL_OPEN_REVISION`: withdraw the draft or wait for the decision), and
+`reviseSalesPlan` is refused while a cancellation waits (`PLAN_REVISE_CANCELLATION_PENDING`). An approval that still
+finds an open version (data older than the rule) or another effective version is not applied: the request is `stale`,
+the plan stays active, and the card says so until a later version is approved.
+GraphQL: `salesPlanCancellationState(planId)` (`canCancel`, `blockedReason`), `requestSalesPlanCancellation(planId, reason)`;
+`SalesPlan.canRevise` tells
 whether a new revision may be started. The reason and the comment are shown to readers of the whole plan only.
 
 ## Access

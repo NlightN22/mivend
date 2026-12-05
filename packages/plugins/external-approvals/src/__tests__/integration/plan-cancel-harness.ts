@@ -13,6 +13,7 @@ import {
     SalesPlanLine,
     SalesPlanMetric,
     SalesPlanPart,
+    SalesPlanService,
     SalesPlanVersion,
 } from '@mivend/plugin-sales-planning';
 import {
@@ -49,6 +50,7 @@ export interface PlanCancelHarness {
     dataSource: DataSource;
     service: SalesPlanCancellationService;
     lifecycle: SalesPlanLifecycleService;
+    plans: SalesPlanService;
     results: PlanCancelResultHandler;
     sender: PlanCancelSenderService;
     createApproval: ReturnType<typeof vi.fn>;
@@ -91,16 +93,19 @@ export function usePlanCancelHarness(name: string): PlanCancelHarness {
             managerPublicUrl: 'https://manager.example.com',
         }).onApplicationBootstrap();
         const decisions = new SalesPlanCancellationDecisionService(connection);
+        const scopes = {
+            resolve: async () => ({
+                ...h.scope,
+                readErpIds: new Set<string>(),
+                departmentErpIds: null,
+                rootDepartmentErpId: null,
+            }),
+        } as never;
+        // Only revise of a plan without a territory is used, which needs no other collaborator.
+        h.plans = new SalesPlanService(connection, {} as never, {} as never, {} as never);
         h.service = new SalesPlanCancellationService(
             connection,
-            {
-                resolve: async () => ({
-                    ...h.scope,
-                    readErpIds: new Set<string>(),
-                    departmentErpIds: null,
-                    rootDepartmentErpId: null,
-                }),
-            } as never,
+            scopes,
             { isVisible: async () => true } as never,
             { next: async () => String(++sequence).padStart(10, '0') } as never,
             port,

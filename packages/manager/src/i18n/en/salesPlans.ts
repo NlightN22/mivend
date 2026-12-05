@@ -99,12 +99,18 @@ export default {
         reason: 'Reason for cancelling the plan',
         reasonRequired: 'Give a reason.',
         note: 'The plan stays active until the cancellation is approved.',
-        pending: 'Cancellation {number} is waiting for approval. The plan stays active until then.',
+        pending:
+            'Cancellation {number} is waiting for approval. Until then the plan stays active and no new version can be started.',
         approved: 'The plan was cancelled (request {number}). Create a new version to plan again.',
         approvedAuto:
             'The plan was cancelled, approved automatically (request {number}). Create a new version to plan again.',
         rejected: 'Cancellation {number} was rejected. The plan stays active.',
         returned: 'Cancellation {number} was returned without a decision. The plan stays active.',
+        stale: 'Cancellation {number} was approved but not applied: the plan got another version. The plan stays active. If it still has to be cancelled, first withdraw the draft or wait for the decision on the open version, then request the cancellation again.',
+        openRevision:
+            'To cancel the plan, first withdraw the draft of the new version or wait for the decision on the version under approval.',
+        reviseBlocked:
+            'A new version cannot be started while the plan cancellation waits for approval. Wait for the decision first.',
         reasonLabel: 'Reason: {text}',
         commentLabel: 'Comment: {text}',
         failed: 'Could not send the cancellation. Check the connection and try again.',

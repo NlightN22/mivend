@@ -3,6 +3,7 @@ import { RequestContext, TransactionalConnection, UserInputError } from '@vendur
 import { NumberingService } from '@mivend/plugin-numbering';
 import { findBounded, withAggregateLock } from 'shared';
 
+import { plansAwaitingCancellation, reviseCancellationPending } from './cancellation-rules';
 import { SalesPlan } from './entities/sales-plan.entity';
 import { assertDropConfirmed, compositionLocked } from './composition-errors';
 import { assertMembersOnly } from './composition-rules';
@@ -192,6 +193,8 @@ export class SalesPlanService {
             const plan = await this.connection
                 .getRepository(txCtx, SalesPlan)
                 .findOneByOrFail({ id: planId });
+            const awaiting = await plansAwaitingCancellation(this.connection, txCtx, [plan]);
+            if (awaiting.size > 0) throw reviseCancellationPending();
             const drafts = await loadDrafts(this.connection, txCtx, source.id as number);
             const territorySource = plan.territoryId !== null ? source.snapshot : null;
             const revised = territorySource

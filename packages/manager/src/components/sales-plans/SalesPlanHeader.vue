@@ -56,6 +56,7 @@ const ACTION_ERRORS: Record<string, string> = {
     RANGE_CHANGES_NOT_ACKNOWLEDGED: 'salesPlans.rangeChanges.notAcknowledged',
     COMPOSITION_CHANGED: 'salesPlans.composition.changed',
     COMPOSITION_LOCKED: 'salesPlans.composition.locked',
+    PLAN_REVISE_CANCELLATION_PENDING: 'salesPlans.cancellation.reviseBlocked',
 };
 const actionErrorKey = computed(
     () => ACTION_ERRORS[props.actionErrorCode ?? ''] ?? 'salesPlans.card.actionFailed',

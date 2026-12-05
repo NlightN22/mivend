@@ -226,6 +226,7 @@ fragment SalesPlanCancellationFields on SalesPlanCancellation {
 query SalesPlanCancellationState($planId: ID!) {
     salesPlanCancellationState(planId: $planId) {
         canCancel
+        blockedReason
         cancellation {
             ...SalesPlanCancellationFields
         }

@@ -21,6 +21,7 @@ import {
     withAggregateLock,
 } from 'shared';
 
+import { SalesPlanCancellation } from '../../entities/sales-plan-cancellation.entity';
 import { SalesPlan } from '../../entities/sales-plan.entity';
 import { SalesPlanVersion } from '../../entities/sales-plan-version.entity';
 import { SalesPlanRangeAckService } from '../../sales-plan-range-ack.service';
@@ -30,6 +31,7 @@ import { planLockKey } from '../../sales-plan.service';
 // Real Postgres: the read of pending changes, the refusal, the stored acknowledgement and the plan lock around them.
 const { schema, extra } = testSchemaOptions('sales_plan_range_ack');
 const ENTITIES = [
+    SalesPlanCancellation,
     SalesChannel,
     Territory,
     TerritoryMember,

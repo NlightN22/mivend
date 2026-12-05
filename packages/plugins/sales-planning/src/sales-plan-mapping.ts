@@ -40,7 +40,7 @@ export function toPlanDto(
     departments: ReadonlyMap<string, string>,
     owners: ReadonlyMap<string, string>,
     // wholeRead: the caller reads the whole plan, so the owner and the justification are shown.
-    may: { whole: boolean; lines: boolean; wholeRead: boolean },
+    may: { whole: boolean; lines: boolean; wholeRead: boolean; cancellationPending: boolean },
 ): SalesPlanDto {
     return {
         id: String(plan.id),
@@ -62,7 +62,8 @@ export function toPlanDto(
         latestVersion: toVersionDto(plan, latest, may.wholeRead),
         canEdit: may.whole && latest.status === 'draft',
         canEditLines: may.lines && latest.status === 'draft',
-        canRevise: may.whole && !OPEN_VERSION_STATUSES.includes(latest.status),
+        canRevise:
+            may.whole && !may.cancellationPending && !OPEN_VERSION_STATUSES.includes(latest.status),
         createdAt: plan.createdAt,
     };
 }

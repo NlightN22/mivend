@@ -9,6 +9,11 @@ import {
 import { NumberingService } from '@mivend/plugin-numbering';
 import { withAggregateLock } from 'shared';
 
+import {
+    PLAN_CANCEL_OPEN_REVISION,
+    cancelOpenRevision,
+    hasOpenVersion,
+} from './cancellation-rules';
 import { SalesPlan } from './entities/sales-plan.entity';
 import { SalesPlanCancellation } from './entities/sales-plan-cancellation.entity';
 import { readsWholePlan, writesWholePlan } from './line-scope';
@@ -46,13 +51,16 @@ export class SalesPlanCancellationService {
             .find({ where: { planId }, order: { id: 'DESC' }, take: 1 });
         const pending =
             latest?.status === 'pending' && latest.versionId === plan.effectiveVersionId;
+        const mayAsk =
+            maySubmit &&
+            writesWholePlan(access) &&
+            plan.effectiveVersionId !== null &&
+            !pending &&
+            stillRunning(plan);
+        const blocked = mayAsk && (await hasOpenVersion(this.connection, ctx, planId));
         return {
-            canCancel:
-                maySubmit &&
-                writesWholePlan(access) &&
-                plan.effectiveVersionId !== null &&
-                !pending &&
-                stillRunning(plan),
+            canCancel: mayAsk && !blocked,
+            blockedReason: blocked ? PLAN_CANCEL_OPEN_REVISION : null,
             cancellation: latest ? toDto(latest, readsWholePlan(access)) : null,
         };
     }
@@ -84,6 +92,7 @@ export class SalesPlanCancellationService {
             const repo = this.connection.getRepository(txCtx, SalesPlanCancellation);
             const open = await repo.findOneBy({ versionId, status: 'pending' });
             if (open) return toDto(open, true);
+            if (await hasOpenVersion(this.connection, txCtx, planId)) throw cancelOpenRevision();
             const saved = await repo.save(
                 new SalesPlanCancellation({
                     number: await this.numbering.next(txCtx, 'sales-plan-cancellation'),

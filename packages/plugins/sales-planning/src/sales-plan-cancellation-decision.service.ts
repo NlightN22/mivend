@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { EntityNotFoundError, RequestContext, TransactionalConnection } from '@vendure/core';
 import { withAggregateLock } from 'shared';
 
+import { hasOpenVersion } from './cancellation-rules';
 import { SalesPlan } from './entities/sales-plan.entity';
 import { SalesPlanCancellation } from './entities/sales-plan-cancellation.entity';
 import { SalesPlanVersion } from './entities/sales-plan-version.entity';
@@ -12,10 +13,14 @@ import type { DecisionOutcome } from './types';
 const MAX_COMMENT = 2_000;
 export const CANCELLATION_ENDED_COMMENT = 'cancelled by the approvals service';
 export const STALE_COMMENT = 'the effective version of the plan changed';
+export const OPEN_REVISION_COMMENT = 'the plan has an open version';
 
 export type CancellationDecisionResult =
     | { applied: true }
-    | { applied: false; reason: 'not-pending' | 'stale-revision' | 'stale-version' };
+    | {
+          applied: false;
+          reason: 'not-pending' | 'stale-revision' | 'stale-version' | 'open-revision';
+      };
 
 // Results of the approvals service move a cancellation, under the plan lock.
 @Injectable()
@@ -52,10 +57,11 @@ export class SalesPlanCancellationDecisionService {
             row.decidedAt = new Date();
             row.decidedBy = input.decidedBy.slice(0, 250);
             row.auto = input.auto;
-            const stale = input.outcome === 'approved' && plan.effectiveVersionId !== row.versionId;
+            const stale =
+                input.outcome === 'approved' ? await this.staleReason(txCtx, plan, row) : null;
             if (stale) {
                 row.status = 'stale';
-                row.comment = STALE_COMMENT;
+                row.comment = stale === 'open-revision' ? OPEN_REVISION_COMMENT : STALE_COMMENT;
             } else {
                 row.status = input.outcome === 'cancelled' ? 'returned' : input.outcome;
                 const comment =
@@ -63,10 +69,21 @@ export class SalesPlanCancellationDecisionService {
                 row.comment = comment ? comment.slice(0, MAX_COMMENT) : null;
             }
             await repo.save(row);
-            if (stale) return { applied: false, reason: 'stale-version' };
+            if (stale) return { applied: false, reason: stale };
             if (row.status === 'approved') await this.cancelEffective(txCtx, plan, row.versionId);
             return { applied: true };
         });
+    }
+
+    // Approving an open version later would bring the cancelled plan back, so the approval is not applied.
+    private async staleReason(
+        ctx: RequestContext,
+        plan: SalesPlan,
+        row: SalesPlanCancellation,
+    ): Promise<'stale-version' | 'open-revision' | null> {
+        if (plan.effectiveVersionId !== row.versionId) return 'stale-version';
+        const open = await hasOpenVersion(this.connection, ctx, row.planId);
+        return open ? 'open-revision' : null;
     }
 
     private async cancelEffective(

@@ -1,5 +1,6 @@
 import { ref, watch, type Ref } from 'vue';
 import { useLatestRequest } from '@mivend/ui-kit';
+import { AdminApiError } from '../api/client';
 import {
     fetchSalesPlanCancellation,
     requestSalesPlanCancellation,
@@ -11,6 +12,7 @@ export interface SalesPlanCancellationForm {
     loadFailed: Ref<boolean>;
     sending: Ref<boolean>;
     sendFailed: Ref<boolean>;
+    sendErrorCode: Ref<string | null>;
     request: (reason: string) => Promise<boolean>;
     reload: () => void;
 }
@@ -23,6 +25,7 @@ export function useSalesPlanCancellation(
     const loadFailed = ref(false);
     const sending = ref(false);
     const sendFailed = ref(false);
+    const sendErrorCode = ref<string | null>(null);
 
     const { run } = useLatestRequest(
         async () => {
@@ -44,6 +47,7 @@ export function useSalesPlanCancellation(
     async function request(reason: string): Promise<boolean> {
         sending.value = true;
         sendFailed.value = false;
+        sendErrorCode.value = null;
         try {
             await requestSalesPlanCancellation(planId(), reason);
             await run();
@@ -51,11 +55,20 @@ export function useSalesPlanCancellation(
         } catch (e) {
             console.warn('[sales-plans] the cancellation was not sent:', e);
             sendFailed.value = true;
+            sendErrorCode.value = e instanceof AdminApiError ? (e.code ?? null) : null;
             return false;
         } finally {
             sending.value = false;
         }
     }
 
-    return { state, loadFailed, sending, sendFailed, request, reload: () => void run() };
+    return {
+        state,
+        loadFailed,
+        sending,
+        sendFailed,
+        sendErrorCode,
+        request,
+        reload: () => void run(),
+    };
 }

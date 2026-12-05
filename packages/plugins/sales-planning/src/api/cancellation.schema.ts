@@ -25,8 +25,10 @@ export const cancellationSdl = `
     }
 
     type SalesPlanCancellationState {
-        "True for the plan owner or the company-wide scope with the submit right, while an approved version is active, the period is not over and nothing waits."
+        "True for the plan owner or the company-wide scope with the submit right, while an approved version is active, the period is not over, nothing waits and no version is open."
         canCancel: Boolean!
+        "PLAN_CANCEL_OPEN_REVISION when only an open version keeps the caller from asking."
+        blockedReason: String
         "The newest request of the plan."
         cancellation: SalesPlanCancellation
     }
@@ -36,7 +38,7 @@ export const cancellationSdl = `
     }
 
     extend type Mutation {
-        "Asking again while a request waits returns that request."
+        "Asking again while a request waits returns that request. Refused with PLAN_CANCEL_OPEN_REVISION."
         requestSalesPlanCancellation(planId: ID!, reason: String!): SalesPlanCancellation!
     }
 `;

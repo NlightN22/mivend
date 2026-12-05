@@ -106,5 +106,6 @@ export interface SalesPlanCancellationDto {
 
 export interface SalesPlanCancellationStateDto {
     canCancel: boolean;
+    blockedReason: string | null;
     cancellation: SalesPlanCancellationDto | null;
 }

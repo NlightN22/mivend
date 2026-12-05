@@ -6,7 +6,12 @@ import { useSalesPlanCancellation } from '../../composables/useSalesPlanCancella
 
 const MAX_REASON = 2000;
 
-const props = defineProps<{ planId: string; effectiveVersionId: string | null }>();
+const props = defineProps<{
+    planId: string;
+    effectiveVersionId: string | null;
+    // When the effective version was approved; a later approval makes a stale result old news.
+    effectiveDecidedAt: string | null;
+}>();
 const emit = defineEmits<{ changed: [] }>();
 
 const { t } = useI18n();
@@ -18,7 +23,10 @@ const cancellation = useSalesPlanCancellation(
 // A finished request is told only while it still says something about the plan as it is now.
 const shown = computed(() => {
     const row = cancellation.state.value?.cancellation;
-    if (!row || row.status === 'stale') return null;
+    if (!row) return null;
+    if (row.status === 'stale') {
+        return (props.effectiveDecidedAt ?? '') > (row.decidedAt ?? '') ? null : row;
+    }
     if (row.status === 'approved') return props.effectiveVersionId === null ? row : null;
     return row.versionId === props.effectiveVersionId ? row : null;
 });
@@ -28,6 +36,15 @@ const noticeKey = computed(() => {
     const auto = row.status === 'approved' && row.auto;
     return `salesPlans.cancellation.${auto ? 'approvedAuto' : row.status}`;
 });
+
+const blocked = computed(
+    () => cancellation.state.value?.blockedReason === 'PLAN_CANCEL_OPEN_REVISION',
+);
+const sendErrorKey = computed(() =>
+    cancellation.sendErrorCode.value === 'PLAN_CANCEL_OPEN_REVISION'
+        ? 'salesPlans.cancellation.openRevision'
+        : 'salesPlans.cancellation.failed',
+);
 
 const open = ref(false);
 const reason = ref('');
@@ -54,10 +71,13 @@ async function confirm(): Promise<void> {
         <div v-if="shown.reason">
             {{ t('salesPlans.cancellation.reasonLabel', { text: shown.reason }) }}
         </div>
-        <div v-if="shown.comment">
+        <div v-if="shown.comment && shown.status !== 'stale'">
             {{ t('salesPlans.cancellation.commentLabel', { text: shown.comment }) }}
         </div>
     </MvNotice>
+    <MvNotice v-if="blocked" variant="info">{{
+        t('salesPlans.cancellation.openRevision')
+    }}</MvNotice>
     <div v-if="cancellation.state.value?.canCancel" class="sales-plan-cancellation">
         <MvButton variant="secondary" @click="open = true">{{
             t('salesPlans.cancellation.action')
@@ -77,7 +97,7 @@ async function confirm(): Promise<void> {
         </MvFormField>
         <p v-if="missing">{{ t('salesPlans.cancellation.reasonRequired') }}</p>
         <MvNotice v-if="cancellation.sendFailed.value" variant="warning">{{
-            t('salesPlans.cancellation.failed')
+            t(sendErrorKey)
         }}</MvNotice>
         <div class="sales-plan-cancellation__actions">
             <MvButton variant="secondary" @click="open = false">{{ t('common.cancel') }}</MvButton>

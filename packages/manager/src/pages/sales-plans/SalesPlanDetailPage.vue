@@ -64,6 +64,11 @@ const metricChips = computed(() =>
 const activeMetric = computed(
     () => state.kpis.value.find(m => m.code === state.metric.value) ?? null,
 );
+const effectiveDecidedAt = computed(() => {
+    const card = state.card.value;
+    const effective = card?.versions.find(v => v.id === card.plan.effectiveVersionId);
+    return effective?.decidedAt ?? null;
+});
 const topLines = ref<SalesPlanLine[]>([]);
 const part = computed(() => {
     const only = topLines.value.length === 1 ? topLines.value[0] : null;
@@ -104,6 +109,7 @@ const part = computed(() => {
             :key="state.card.value.plan.latestVersion.id"
             :plan-id="state.card.value.plan.id"
             :effective-version-id="state.card.value.plan.effectiveVersionId"
+            :effective-decided-at="effectiveDecidedAt"
             @changed="state.reload"
         />
 

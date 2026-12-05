@@ -11,6 +11,7 @@ import {
     TerritoryRangeChange,
     TerritoryTransferRequest,
 } from '@mivend/plugin-territories';
+import { SalesPlanCancellation } from '../../entities/sales-plan-cancellation.entity';
 import { SalesPlan } from '../../entities/sales-plan.entity';
 import { SalesPlanVersion } from '../../entities/sales-plan-version.entity';
 import { SalesPlanVersionRange } from '../../entities/sales-plan-version-range.entity';
@@ -24,6 +25,7 @@ import { testDataSourceConnectionOptions } from 'shared';
 import { PRODUCT_MANUFACTURER_COLUMN } from '@mivend/plugin-territories/dist/src/product/product-rule-sql';
 
 export const ENTITIES = [
+    SalesPlanCancellation,
     SalesChannel,
     Territory,
     TerritoryMember,

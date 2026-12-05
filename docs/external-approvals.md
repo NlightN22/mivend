@@ -288,7 +288,7 @@ Body: `documentId` the uuid of the effective plan version, `documentVersion` 1, 
 Sender, retry and result routing are the plan part ones. `approved` cancels the version, clears `effectiveVersionId` and the
 next planner pass closes open `plan.review` tasks; the redo is the normal `reviseSalesPlan`. `rejected` keeps the plan active
 with the comment; `returned`, `cancelled` and a terminal send error mark the request `returned`. An approval for a version
-that is no longer effective is `stale`. The event may arrive before the HTTP answer; `auto` is stored on the cancellation.
+that is no longer effective, or of a plan that has an open version, is `stale`. The event may arrive before the HTTP answer; `auto` is stored on the cancellation.
 The external tab lists these rows as type `plan-cancel`, visible like the whole plan.
 
 ## External tab and card link (#435)

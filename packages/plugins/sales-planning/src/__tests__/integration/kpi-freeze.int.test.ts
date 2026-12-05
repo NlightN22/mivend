@@ -11,6 +11,7 @@ import {
     testSchemaOptions,
 } from 'shared';
 
+import { SalesPlanCancellation } from '../../entities/sales-plan-cancellation.entity';
 import { SalesPlan } from '../../entities/sales-plan.entity';
 import { SalesPlanLine } from '../../entities/sales-plan-line.entity';
 import { SalesPlanMetric } from '../../entities/sales-plan-metric.entity';
@@ -35,6 +36,7 @@ let sequence = 0;
 const { schema, extra } = testSchemaOptions('sales_plan_kpis');
 const ctx = testRequestContext;
 const ENTITIES = [
+    SalesPlanCancellation,
     SalesPlan,
     SalesPlanVersion,
     SalesPlanLine,

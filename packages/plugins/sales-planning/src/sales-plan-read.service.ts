@@ -4,6 +4,7 @@ import { Department } from '@mivend/plugin-access-control';
 import { clampSkip, clampTake, ctxQueryBounded, findBounded, getRawManyBounded } from 'shared';
 import type { SelectQueryBuilder } from 'typeorm';
 
+import { plansAwaitingCancellation } from './cancellation-rules';
 import { SalesPlan } from './entities/sales-plan.entity';
 import { SalesPlanMetric } from './entities/sales-plan-metric.entity';
 import { SalesPlanVersion } from './entities/sales-plan-version.entity';
@@ -267,6 +268,7 @@ export class SalesPlanReadService {
             ctx,
             plans.map(p => p.ownerAdministratorId),
         );
+        const awaiting = await plansAwaitingCancellation(this.connection, ctx, plans);
         const byId = new Map(plans.map(plan => [plan.id as number, plan]));
         return planIds.flatMap(id => {
             const plan = byId.get(id);
@@ -278,6 +280,7 @@ export class SalesPlanReadService {
                     whole: writesWholePlan(access) && canEditRight,
                     lines: canEditRight,
                     wholeRead: readsWholePlan(access),
+                    cancellationPending: awaiting.has(id),
                 }),
             ];
         });

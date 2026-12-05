@@ -12,6 +12,7 @@ import {
     testSchemaOptions,
 } from 'shared';
 
+import { SalesPlanCancellation } from '../../entities/sales-plan-cancellation.entity';
 import { SalesPlan } from '../../entities/sales-plan.entity';
 import { SalesPlanLine } from '../../entities/sales-plan-line.entity';
 import { SalesPlanMetric } from '../../entities/sales-plan-metric.entity';
@@ -58,6 +59,7 @@ const enqueued: number[] = [];
 const { schema, extra } = testSchemaOptions('sales_plan_access');
 const ctx = testRequestContext;
 const ENTITIES = [
+    SalesPlanCancellation,
     SalesPlan,
     SalesPlanVersion,
     SalesPlanLine,
@@ -877,6 +879,35 @@ describe('more concurrent writers', () => {
         await Promise.all([a, b]);
         expect(await exists('customer-9')).toBe(true);
         expect(await exists('customer-8')).toBe(true);
+    });
+});
+
+describe('revising while a cancellation waits', () => {
+    it('is not offered on the card until the cancellation is answered', async () => {
+        const { planId, versionId } = await draft();
+        await dataSource.query(`UPDATE sales_plan_version SET status = 'approved' WHERE id = $1`, [
+            versionId,
+        ]);
+        await dataSource.query(`UPDATE sales_plan SET "effectiveVersionId" = $2 WHERE id = $1`, [
+            planId,
+            versionId,
+        ]);
+        const repo = dataSource.getRepository(SalesPlanCancellation);
+        const pending = await repo.save(
+            new SalesPlanCancellation({
+                number: '1',
+                planId,
+                versionId,
+                revision: 1,
+                reason: 'Why',
+                status: 'pending',
+                initiatorAdministratorId: OWNER,
+            }),
+        );
+        scope = scopes.owner();
+        expect((await read.plan(ctx, planId, true))?.canRevise).toBe(false);
+        await repo.update(pending.id as number, { status: 'rejected' });
+        expect((await read.plan(ctx, planId, true))?.canRevise).toBe(true);
     });
 });
 

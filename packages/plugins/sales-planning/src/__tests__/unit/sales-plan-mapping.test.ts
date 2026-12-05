@@ -36,6 +36,7 @@ describe('toPlanDto', () => {
             whole: true,
             lines: true,
             wholeRead: true,
+            cancellationPending: false,
         });
         expect(dto).toMatchObject({
             ownerAdministratorId: '7',
@@ -50,6 +51,7 @@ describe('toPlanDto', () => {
             whole: false,
             lines: true,
             wholeRead: false,
+            cancellationPending: false,
         });
         expect(dto).toMatchObject({
             ownerAdministratorId: null,
@@ -57,5 +59,14 @@ describe('toPlanDto', () => {
             departmentName: 'Sales',
         });
         expect(dto.latestVersion.justification).toBeNull();
+    });
+
+    it('offers no revision while a cancellation waits', () => {
+        const approved = { ...version, status: 'approved' } as SalesPlanVersion;
+        const may = { whole: true, lines: true, wholeRead: true };
+        const dto = (cancellationPending: boolean): ReturnType<typeof toPlanDto> =>
+            toPlanDto(plan, approved, departments, owners, { ...may, cancellationPending });
+        expect(dto(false).canRevise).toBe(true);
+        expect(dto(true).canRevise).toBe(false);
     });
 });

@@ -121,7 +121,7 @@ describe('the result of a cancellation', () => {
         expect((await plan()).version).toBe('approved');
     });
 
-    it('serialises with the approval of a newer revision: one effective version or none', async () => {
+    it('serialises with the approval of a newer revision: the newer version stays effective', async () => {
         const s = await h.seedPlan();
         await h.service.request(ctx, s.planId, 'Why');
         const { id: next } = await h.one<{ id: number }>(
@@ -140,8 +140,8 @@ describe('the result of a cancellation', () => {
             }),
         ]);
         expect((await plan()).effective).toBe(next);
-        const outcome = (await cancellation()).status;
-        expect((await plan()).version).toBe(outcome === 'stale' ? 'superseded' : 'cancelled');
+        expect((await cancellation()).status).toBe('stale');
+        expect((await plan()).version).toBe('superseded');
     });
 });
 

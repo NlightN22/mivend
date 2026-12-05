@@ -5363,7 +5363,7 @@ export type Mutation = {
     requestPriceAdjustment: PriceAdjustmentResult;
     /** Issues (or returns the unchanged) current proforma invoice snapshots of a placed, not cancelled order; changed content makes a new version. Idempotent per order content. */
     requestProformaInvoicesForOrder: Array<ProformaInvoice>;
-    /** Asking again while a request waits returns that request. */
+    /** Asking again while a request waits returns that request. Refused with PLAN_CANCEL_OPEN_REVISION. */
     requestSalesPlanCancellation: SalesPlanCancellation;
     requestTwoFactorRecovery: RequestTwoFactorRecoveryResult;
     /** Returns outbox rows that gave up publishing (status failed) to pending so the next sweep retries them. Returns how many moved (issue #200). */
@@ -11678,7 +11678,9 @@ export type SalesPlanCancellation = {
 };
 
 export type SalesPlanCancellationState = {
-    /** True for the plan owner or the company-wide scope with the submit right, while an approved version is active, the period is not over and nothing waits. */
+    /** PLAN_CANCEL_OPEN_REVISION when only an open version keeps the caller from asking. */
+    blockedReason: Maybe<Scalars['String']['output']>;
+    /** True for the plan owner or the company-wide scope with the submit right, while an approved version is active, the period is not over, nothing waits and no version is open. */
     canCancel: Scalars['Boolean']['output'];
     /** The newest request of the plan. */
     cancellation: Maybe<SalesPlanCancellation>;
@@ -18375,6 +18377,7 @@ export type SalesPlanCancellationStateQueryVariables = Exact<{
 export type SalesPlanCancellationStateQuery = {
     salesPlanCancellationState: {
         canCancel: boolean;
+        blockedReason: string | null;
         cancellation: {
             id: string;
             number: string;
@@ -25282,6 +25285,7 @@ export const SalesPlanCancellationStateDocument = new TypedDocumentString(`
     query SalesPlanCancellationState($planId: ID!) {
   salesPlanCancellationState(planId: $planId) {
     canCancel
+    blockedReason
     cancellation {
       ...SalesPlanCancellationFields
     }
