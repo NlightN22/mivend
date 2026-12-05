@@ -4,9 +4,9 @@ Updated: 2026-12-05
 
 ## #446 product territories and plans (releases 1.1.92-1.1.113, closure audit 2026-12-05)
 - Docs: `docs/territories.md` (effective dates, transfers, coverage), `docs/territories-product.md` (ranges, controls, gains, "Not built"), `docs/sales-planning.md` (territory plans, frozen composition, fact split, cancellation), `docs/external-approvals.md`.
-- Invariants: nobody picks a date for a territory change (policy in `territories.md`); a plan version freezes customers and product ranges; the saved range never follows an ERP reclassification by itself (violation, then a managed gain).
-- Left: plan amounts not split by range; slices-table size not shown in the portal; controlled ranges are not rebuilt on reclassification. #460 (shared product selection, fact conditions, sales-basis split) is separate; its left: manager facts of product sets (analytics), converting brand/group lists, the remaining id limits (`docs/product-selection.md`).
-- E2E group `manager-territories` (written, not yet run); plan cancellation and outside-plan routes need an approvals service the e2e stack lacks.
+- Invariants: nobody picks a date for a territory change (policy in `territories.md`); a plan version freezes customers and product ranges; a saved territory range never follows an ERP reclassification by itself (violation, then a managed gain); a controlled range (monitoring only) does, from today, in the `territories-product-coverage` pass.
+- Left: plan amounts not split by range; the coverage page shows controlled range update failures and the pair table size (`feat/446-gaps`, awaiting audit). #460 (shared product selection, fact conditions, sales-basis split) is separate; its left: manager facts of product sets (analytics), converting brand/group lists, the remaining id limits (`docs/product-selection.md`).
+- E2E group `manager-territories` passed 5/5 (1.1.115); plan cancellation and outside-plan routes need an approvals service the e2e stack lacks.
 
 ## #405 contract files (implemented on a branch, awaiting audit; release 1.1.50)
 - `ContractFile` (counterparty plugin, table `contract_file`): uuid, contract id, kind scan | power-of-attorney-scan | other, mime, size, uploader (file on disk under the uuid). Never sent to the ERP. One scan per contract (a new scan replaces it under `withAggregateLock`), other kinds accumulate.
