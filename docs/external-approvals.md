@@ -105,7 +105,7 @@ Every request body is checked before sending against `packages/plugins/external-
 The service publishes each final result to a result topic as plain JSON (UTF-8, no schema registry); the message key is
 the `approvalId`, so results of one approval arrive in order. Mivend consumes it from the worker process with its own
 `kafkajs` consumer (separate from the ERP integration consumer: different broker and format). The notifications topic is
-not consumed.
+not consumed, so Work's `approval.reassigned` and `action-task.reassigned` (4.0.0) never reach Mivend.
 
 Envelope: `eventId`, `eventType` (`approval.completed`, `approval.returned` or `approval.cancelled`),
 `schemaVersion` (1), `occurredAt`, `producer` (not validated), `correlationId`, `causationId` (the request

@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { EventBus, Logger, RequestContextService } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
 
-import { isIgnoredWorkEvent, parseApprovalMessage } from './approval-event';
+import { parseApprovalMessage } from './approval-event';
 import type { ApprovalEvent } from './approval-event';
 import type { ApprovalState } from './approval-state';
 import { computeOrderApproval } from './order-approval-aggregate';
@@ -54,7 +54,6 @@ export class ApprovalResultService {
     ) {}
 
     async handle(message: ResultMessage): Promise<HandleOutcome> {
-        if (isIgnoredWorkEvent(message.value)) return 'foreign';
         const ctx = await this.requestContextService.create({ apiType: 'admin' });
         const closed = await this.taskCloses.tryHandle(ctx, message.value);
         if (closed) return closed;
