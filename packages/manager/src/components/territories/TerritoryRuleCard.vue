@@ -20,6 +20,8 @@ const props = defineProps<{
     labels: RangeLabels;
     validFrom: string;
     index: number;
+    // A transfer selection has no end day.
+    noValidity?: boolean;
 }>();
 const emit = defineEmits<{ 'update:draft': [value: RuleDraft]; remove: [] }>();
 const { t } = useI18n();
@@ -80,11 +82,13 @@ const pickAction = (key: string): void => {
                 summary
             }}</span>
             <RuleValidity
+                v-if="!noValidity"
                 class="rule-card__validity"
                 :model-value="draft.validTo"
                 @update:model-value="patch({ validTo: $event })"
             />
             <MvActionMenu
+                :class="{ 'rule-card__menu--end': noValidity }"
                 :items="[
                     { key: 'remove', label: t('territoryProduct.range.removeRule'), danger: true },
                 ]"
@@ -170,6 +174,7 @@ const pickAction = (key: string): void => {
     font-size: 13px;
 }
 
+.rule-card__menu--end,
 .rule-card__validity {
     margin-inline-start: auto;
 }

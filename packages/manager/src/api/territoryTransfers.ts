@@ -42,7 +42,7 @@ export async function fetchTerritoryTransfers(
 
 export async function fetchTransferTargets(
     channelId: string,
-    options: { take: number; search?: string },
+    options: { take: number; search?: string; type?: string },
 ): Promise<Array<{ id: string; name: string; departmentName: string | null }>> {
     return (await adminApi(TerritoryTransferTargetsDocument, { channelId, options }))
         .territoryTransferTargets.items;

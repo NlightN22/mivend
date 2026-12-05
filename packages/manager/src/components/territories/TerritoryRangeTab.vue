@@ -14,7 +14,8 @@ import TerritoryRangeResult from './TerritoryRangeResult.vue';
 import TerritoryRuleBlock from './TerritoryRuleBlock.vue';
 import TerritoryRuleSummary from './TerritoryRuleSummary.vue';
 
-const props = defineProps<{ subject: RangeSubject; canEdit: boolean }>();
+const props = defineProps<{ subject: RangeSubject; canEdit: boolean; canTransfer?: boolean }>();
+const emit = defineEmits<{ transfer: [] }>();
 const { t } = useI18n();
 const editor = useTerritoryRangeEditor(computed(() => props.subject));
 const labels = useRangeLabels();
@@ -50,9 +51,15 @@ async function startEdit(): Promise<void> {
     <MvSkeleton v-else-if="editor.loading.value && !editor.saved.value.length" />
     <div v-else-if="!editor.editing.value" class="range-tab">
         <p class="range-tab__hint">{{ t(`territoryProduct.range.hint.${kind}`) }}</p>
-        <MvButton v-if="canEdit" class="range-tab__edit" @click="startEdit">{{
-            t('territoryProduct.range.edit')
-        }}</MvButton>
+        <div v-if="canEdit" class="range-tab__buttons">
+            <MvButton @click="startEdit">{{ t('territoryProduct.range.edit') }}</MvButton>
+            <MvButton
+                v-if="canTransfer && editor.saved.value.length"
+                variant="secondary"
+                @click="emit('transfer')"
+                >{{ t('territories.productTransfer.open') }}</MvButton
+            >
+        </div>
         <ul v-if="editor.saved.value.length" class="range-tab__rules">
             <TerritoryRuleSummary
                 v-for="rule in editor.saved.value"
@@ -169,8 +176,10 @@ async function startEdit(): Promise<void> {
     font-size: 14px;
 }
 
-.range-tab__edit {
-    align-self: flex-start;
+.range-tab__buttons {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
 }
 
 .range-tab__rules {

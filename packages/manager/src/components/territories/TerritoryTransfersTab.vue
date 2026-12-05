@@ -14,14 +14,14 @@ import { useTerritoryTransfers } from '../../composables/useTerritoryTransfers';
 import { formatDate } from '../../i18n/format';
 import { buildTransferColumns } from './territoryTransferColumns';
 
-const props = defineProps<{ territoryId: string; canEdit: boolean }>();
+const props = defineProps<{ territoryId: string; canEdit: boolean; territoryType: string }>();
 const emit = defineEmits<{ changed: [] }>();
 const { t, te } = useI18n();
 const state = useTerritoryTransfers(
     computed(() => props.territoryId),
     () => emit('changed'),
 );
-const columns = buildTransferColumns();
+const columns = buildTransferColumns(props.territoryType === 'product');
 const { state: tableState } = useDataTableState<{ [key: string]: unknown }>(
     'territory-transfers-v1',
     {
@@ -40,7 +40,7 @@ const rows = computed(() =>
         id: r.id,
         number: r.number,
         route: `${r.fromTerritoryName} → ${r.toTerritoryName}`,
-        count: String(r.counterpartyCount),
+        count: String(r.kind === 'product' ? r.productCount : r.counterpartyCount),
         effectiveDate: formatDate(r.effectiveDate),
         status: r.status,
         approvalUrl: r.approvalUrl ?? null,

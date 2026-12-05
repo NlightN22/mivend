@@ -1,6 +1,8 @@
 fragment TerritoryTransferFields on TerritoryTransferRequest {
     id
     number
+    kind
+    productCount
     fromTerritoryId
     fromTerritoryName
     toTerritoryId
@@ -60,5 +62,48 @@ query TerritoryTransferTargets($channelId: ID!, $options: TerritoryTransferTarge
             headAdministratorId
         }
         totalItems
+    }
+}
+
+query TerritoryProductTransferPreview($input: TerritoryProductTransferInput!) {
+    territoryProductTransferPreview(input: $input) {
+        effectiveDate
+        receivingHeadAdministratorId
+        receivingHeadName
+        productCount
+        products {
+            id
+            name
+        }
+        customers {
+            fallbackCount
+            fallbackWithoutPrimary
+            fallback {
+                counterpartyId
+                name
+                hasPrimary
+            }
+            movingCount
+            gainingCount
+        }
+        blockers {
+            code
+            count
+        }
+        conflicts {
+            counterpartyId
+            counterpartyErpId
+            otherTerritoryId
+            otherTerritoryName
+            products
+            from
+            to
+        }
+    }
+}
+
+mutation CreateTerritoryProductTransferRequest($input: CreateTerritoryProductTransferInput!) {
+    createTerritoryProductTransferRequest(input: $input) {
+        id
     }
 }

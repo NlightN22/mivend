@@ -1943,6 +1943,13 @@ export type CreateTerritoryInput = {
     type?: InputMaybe<Scalars['String']['input']>;
 };
 
+export type CreateTerritoryProductTransferInput = {
+    fromTerritoryId: Scalars['ID']['input'];
+    reason: Scalars['String']['input'];
+    selection: Array<TerritoryProductRuleFilterInput>;
+    toTerritoryId: Scalars['ID']['input'];
+};
+
 export type CreateTerritoryTransferInput = {
     counterpartyIds: Array<Scalars['ID']['input']>;
     fromTerritoryId: Scalars['ID']['input'];
@@ -5144,6 +5151,7 @@ export type Mutation = {
     /** Create a new TaxRate */
     createTaxRate: TaxRate;
     createTerritory: Territory;
+    createTerritoryProductTransferRequest: TerritoryTransferRequest;
     createTerritoryTransferRequest: TerritoryTransferRequest;
     /** Create a new Zone */
     createZone: Zone;
@@ -5921,6 +5929,10 @@ export type MutationCreateTaxRateArgs = {
 
 export type MutationCreateTerritoryArgs = {
     input: CreateTerritoryInput;
+};
+
+export type MutationCreateTerritoryProductTransferRequestArgs = {
+    input: CreateTerritoryProductTransferInput;
 };
 
 export type MutationCreateTerritoryTransferRequestArgs = {
@@ -10117,12 +10129,13 @@ export type Query = {
     territoryProductCoverage: TerritoryProductCoverage;
     /** Current and future rules of a product territory; includeClosed adds the closed ones. */
     territoryProductRules: Array<TerritoryProductRule>;
+    territoryProductTransferPreview: TerritoryProductTransferPreview;
     /** Product coverage violations inside the caller's territory scope, newest first. */
     territoryProductViolations: TerritoryProductViolationList;
     territoryTransferPreview: TerritoryTransferPreview;
     /** Requests where the territory is the source or the target, newest first. */
     territoryTransferRequests: TerritoryTransferRequestList;
-    /** Active territories of the channel from every department, by name. */
+    /** Active territories of the channel and type from every department, by name. */
     territoryTransferTargets: TerritoryTransferTargetList;
     testEligibleShippingMethods: Array<ShippingMethodQuote>;
     testShippingMethod: TestShippingMethodResult;
@@ -11139,6 +11152,10 @@ export type QueryTerritoryProductConflictsArgs = {
 export type QueryTerritoryProductRulesArgs = {
     includeClosed?: InputMaybe<Scalars['Boolean']['input']>;
     territoryId: Scalars['ID']['input'];
+};
+
+export type QueryTerritoryProductTransferPreviewArgs = {
+    input: TerritoryProductTransferInput;
 };
 
 export type QueryTerritoryProductViolationsArgs = {
@@ -13484,6 +13501,54 @@ export type TerritoryProductRulesPreview = {
     productsLimit: Scalars['Int']['output'];
 };
 
+/** What stops a product transfer; the code is translated by the client. */
+export type TerritoryProductTransferBlocker = {
+    code: Scalars['String']['output'];
+    count: Scalars['Int']['output'];
+};
+
+export type TerritoryProductTransferCustomer = {
+    counterpartyId: Scalars['ID']['output'];
+    erpId: Scalars['String']['output'];
+    hasPrimary: Scalars['Boolean']['output'];
+    name: Scalars['String']['output'];
+};
+
+export type TerritoryProductTransferCustomers = {
+    /** The first of them, the ones without a primary territory first. */
+    fallback: Array<TerritoryProductTransferCustomer>;
+    /** Customers of the source only: the moved products fall back to their primary manager. */
+    fallbackCount: Scalars['Int']['output'];
+    fallbackWithoutPrimary: Scalars['Int']['output'];
+    gainingCount: Scalars['Int']['output'];
+    movingCount: Scalars['Int']['output'];
+};
+
+export type TerritoryProductTransferInput = {
+    fromTerritoryId: Scalars['ID']['input'];
+    /** The products of the source range any of these filters matches. */
+    selection: Array<TerritoryProductRuleFilterInput>;
+    toTerritoryId: Scalars['ID']['input'];
+};
+
+export type TerritoryProductTransferPreview = {
+    blockers: Array<TerritoryProductTransferBlocker>;
+    conflicts: Array<TerritoryProductConflict>;
+    customers: TerritoryProductTransferCustomers;
+    effectiveDate: Scalars['String']['output'];
+    productCount: Scalars['Int']['output'];
+    /** The first moved products by name, at most 50. */
+    products: Array<TerritoryProductTransferProduct>;
+    receivingHeadAdministratorId: Scalars['ID']['output'];
+    receivingHeadName: Maybe<Scalars['String']['output']>;
+};
+
+export type TerritoryProductTransferProduct = {
+    erpId: Maybe<Scalars['String']['output']>;
+    id: Scalars['ID']['output'];
+    name: Scalars['String']['output'];
+};
+
 /** A product coverage violation found by the detection run (type: overlap, lost or over_limit; status: open or resolved). */
 export type TerritoryProductViolation = {
     counterpartyErpId: Maybe<Scalars['String']['output']>;
@@ -13556,8 +13621,16 @@ export type TerritoryTransferPreview = {
     receivingHeadName: Maybe<Scalars['String']['output']>;
 };
 
-/** Moves counterparties between two territories of one channel; the approval id is the external service's id. */
+export type TerritoryTransferProduct = {
+    erpId: Maybe<Scalars['String']['output']>;
+    id: Scalars['ID']['output'];
+    name: Scalars['String']['output'];
+};
+
+/** Moves counterparties or a product range between two territories of one channel; the approval id is the external service's id. */
 export type TerritoryTransferRequest = {
+    /** Product kind: the customers of both territories on the day. */
+    affectedCustomerCount: Scalars['Int']['output'];
     approvalId: Maybe<Scalars['String']['output']>;
     /** The card of the approval in the approvals service, once it has an approval id. */
     approvalUrl: Maybe<Scalars['String']['output']>;
@@ -13569,7 +13642,13 @@ export type TerritoryTransferRequest = {
     fromTerritoryName: Scalars['String']['output'];
     id: Scalars['ID']['output'];
     initiatorAdministratorId: Scalars['ID']['output'];
+    /** counterparty or product. */
+    kind: Scalars['String']['output'];
     number: Scalars['String']['output'];
+    /** Product kind: the size of the moved range. */
+    productCount: Scalars['Int']['output'];
+    /** Product kind: the moved products shown on the approval card, at most 500. */
+    products: Array<TerritoryTransferProduct>;
     reason: Scalars['String']['output'];
     receivingHeadAdministratorId: Maybe<Scalars['ID']['output']>;
     /** draft, submitted, approved, rejected, returned, cancelled or failed. */
@@ -13602,6 +13681,8 @@ export type TerritoryTransferTargetOptions = {
     search?: InputMaybe<Scalars['String']['input']>;
     skip?: InputMaybe<Scalars['Int']['input']>;
     take?: InputMaybe<Scalars['Int']['input']>;
+    /** primary (default) or product. */
+    type?: InputMaybe<Scalars['String']['input']>;
 };
 
 /** A typed characteristic condition: text contains, an inclusive number range or a yes/no value. */
@@ -20087,6 +20168,8 @@ export type RecheckTerritoryProductCoverageMutation = {
 export type TerritoryTransferFieldsFragment = {
     id: string;
     number: string;
+    kind: string;
+    productCount: number;
     fromTerritoryId: string;
     fromTerritoryName: string;
     toTerritoryId: string;
@@ -20112,6 +20195,8 @@ export type TerritoryTransfersPageQuery = {
         items: Array<{
             id: string;
             number: string;
+            kind: string;
+            productCount: number;
             fromTerritoryId: string;
             fromTerritoryName: string;
             toTerritoryId: string;
@@ -20157,6 +20242,8 @@ export type SubmitTerritoryTransferRequestMutation = {
     submitTerritoryTransferRequest: {
         id: string;
         number: string;
+        kind: string;
+        productCount: number;
         fromTerritoryId: string;
         fromTerritoryName: string;
         toTerritoryId: string;
@@ -20195,6 +20282,45 @@ export type TerritoryTransferTargetsQuery = {
             headAdministratorId: string;
         }>;
     };
+};
+
+export type TerritoryProductTransferPreviewQueryVariables = Exact<{
+    input: TerritoryProductTransferInput;
+}>;
+
+export type TerritoryProductTransferPreviewQuery = {
+    territoryProductTransferPreview: {
+        effectiveDate: string;
+        receivingHeadAdministratorId: string;
+        receivingHeadName: string | null;
+        productCount: number;
+        products: Array<{ id: string; name: string }>;
+        customers: {
+            fallbackCount: number;
+            fallbackWithoutPrimary: number;
+            movingCount: number;
+            gainingCount: number;
+            fallback: Array<{ counterpartyId: string; name: string; hasPrimary: boolean }>;
+        };
+        blockers: Array<{ code: string; count: number }>;
+        conflicts: Array<{
+            counterpartyId: string;
+            counterpartyErpId: string;
+            otherTerritoryId: string;
+            otherTerritoryName: string;
+            products: number;
+            from: string;
+            to: string | null;
+        }>;
+    };
+};
+
+export type CreateTerritoryProductTransferRequestMutationVariables = Exact<{
+    input: CreateTerritoryProductTransferInput;
+}>;
+
+export type CreateTerritoryProductTransferRequestMutation = {
+    createTerritoryProductTransferRequest: { id: string };
 };
 
 export type TwoFactorStatusQueryVariables = Exact<{ [key: string]: never }>;
@@ -21536,6 +21662,8 @@ export const TerritoryTransferFieldsFragmentDoc = new TypedDocumentString(
     fragment TerritoryTransferFields on TerritoryTransferRequest {
   id
   number
+  kind
+  productCount
   fromTerritoryId
   fromTerritoryName
   toTerritoryId
@@ -27296,6 +27424,8 @@ export const TerritoryTransfersPageDocument = new TypedDocumentString(`
     fragment TerritoryTransferFields on TerritoryTransferRequest {
   id
   number
+  kind
+  productCount
   fromTerritoryId
   fromTerritoryName
   toTerritoryId
@@ -27346,6 +27476,8 @@ export const SubmitTerritoryTransferRequestDocument = new TypedDocumentString(`
     fragment TerritoryTransferFields on TerritoryTransferRequest {
   id
   number
+  kind
+  productCount
   fromTerritoryId
   fromTerritoryName
   toTerritoryId
@@ -27388,6 +27520,57 @@ export const TerritoryTransferTargetsDocument = new TypedDocumentString(`
     `) as unknown as TypedDocumentString<
     TerritoryTransferTargetsQuery,
     TerritoryTransferTargetsQueryVariables
+>;
+export const TerritoryProductTransferPreviewDocument = new TypedDocumentString(`
+    query TerritoryProductTransferPreview($input: TerritoryProductTransferInput!) {
+  territoryProductTransferPreview(input: $input) {
+    effectiveDate
+    receivingHeadAdministratorId
+    receivingHeadName
+    productCount
+    products {
+      id
+      name
+    }
+    customers {
+      fallbackCount
+      fallbackWithoutPrimary
+      fallback {
+        counterpartyId
+        name
+        hasPrimary
+      }
+      movingCount
+      gainingCount
+    }
+    blockers {
+      code
+      count
+    }
+    conflicts {
+      counterpartyId
+      counterpartyErpId
+      otherTerritoryId
+      otherTerritoryName
+      products
+      from
+      to
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<
+    TerritoryProductTransferPreviewQuery,
+    TerritoryProductTransferPreviewQueryVariables
+>;
+export const CreateTerritoryProductTransferRequestDocument = new TypedDocumentString(`
+    mutation CreateTerritoryProductTransferRequest($input: CreateTerritoryProductTransferInput!) {
+  createTerritoryProductTransferRequest(input: $input) {
+    id
+  }
+}
+    `) as unknown as TypedDocumentString<
+    CreateTerritoryProductTransferRequestMutation,
+    CreateTerritoryProductTransferRequestMutationVariables
 >;
 export const TwoFactorStatusDocument = new TypedDocumentString(`
     query TwoFactorStatus {

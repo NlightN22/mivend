@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, defineAsyncComponent } from 'vue';
+import { computed, defineAsyncComponent, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
 import { MvErrorState, MvSkeleton } from '@mivend/ui-kit';
@@ -12,6 +12,10 @@ import { useAuthStore } from '../../stores/auth';
 import TerritoryMembersTab from '../../components/territories/TerritoryMembersTab.vue';
 import TerritoryRangeTab from '../../components/territories/TerritoryRangeTab.vue';
 import TerritoryTransfersTab from '../../components/territories/TerritoryTransfersTab.vue';
+
+const TerritoryProductTransferForm = defineAsyncComponent(
+    () => import('../../components/territories/TerritoryProductTransferForm.vue'),
+);
 
 const TerritoryJournalTab = defineAsyncComponent(
     () => import('../../components/territories/TerritoryJournalTab.vue'),
@@ -33,13 +37,19 @@ const tabs = computed(() =>
     ALL_TABS.filter(tab => {
         const isProduct = card.territory.value?.type === 'product';
         if (tab === 'range') return isProduct;
-        if (tab === 'transfers') return !isProduct;
         if (tab === 'plan') return authStore.hasPermission('ReadSalesPlans');
         if (tab === 'journal') return authStore.hasPermission('ReadChangeJournal');
         return true;
     }),
 );
 const { activeTab, selectTab } = useTabSync<Tab>(ALL_TABS, 'members');
+const transferring = ref(false);
+watch([id, activeTab], () => (transferring.value = false));
+function transferred(): void {
+    transferring.value = false;
+    selectTab('transfers');
+    void card.reload();
+}
 </script>
 
 <template>
@@ -70,15 +80,25 @@ const { activeTab, selectTab } = useTabSync<Tab>(ALL_TABS, 'members');
             :territory-type="card.territory.value.type"
             @changed="card.reload"
         />
+        <TerritoryProductTransferForm
+            v-else-if="activeTab === 'range' && tabs.includes('range') && transferring"
+            :territory-id="id"
+            :channel-id="card.territory.value.channelId"
+            @close="transferring = false"
+            @done="transferred"
+        />
         <TerritoryRangeTab
             v-else-if="activeTab === 'range' && tabs.includes('range')"
             :subject="{ kind: 'territory', id }"
             :can-edit="card.territory.value.canEdit"
+            :can-transfer="card.territory.value.canEdit && card.territory.value.status === 'active'"
+            @transfer="transferring = true"
         />
         <TerritoryTransfersTab
             v-else-if="activeTab === 'transfers' && tabs.includes('transfers')"
             :territory-id="id"
             :can-edit="card.territory.value.canEdit"
+            :territory-type="card.territory.value.type"
             @changed="card.reload"
         />
         <TerritoryAssigneesTab
