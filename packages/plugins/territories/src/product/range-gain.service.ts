@@ -95,15 +95,9 @@ export class RangeGainService {
         if (territory.type !== 'product') {
             throw new UserInputError('Only a product territory has a range');
         }
-        const applied = await withAggregateLock(
-            this.connection,
-            ctx,
-            channelLockKey(territory.channelId),
-            txCtx => this.applyLocked(txCtx, territoryId, expected),
+        return withAggregateLock(this.connection, ctx, channelLockKey(territory.channelId), txCtx =>
+            this.applyLocked(txCtx, territoryId, expected),
         );
-        // Closes the violation at once; the scheduled detection repeats it anyway.
-        await this.detection.detect(ctx, territoryId);
-        return applied;
     }
 
     private async applyLocked(
@@ -133,6 +127,8 @@ export class RangeGainService {
                 productIds: ids,
             }),
         );
+        // Inside the same transaction: a failed recheck rolls the write back, never reports failure after it.
+        await this.detection.detect(ctx, territoryId);
         return { effectiveDate: day, productCount: ids.length };
     }
 

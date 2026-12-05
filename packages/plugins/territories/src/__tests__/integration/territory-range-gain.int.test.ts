@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { dropTestSchema, PRODUCT_MANUFACTURER_COLUMN, type ProductRuleInput } from 'shared';
 
 import { todayIso } from '../../date-rules';
@@ -153,6 +153,22 @@ describe('a reclassification gain', () => {
         const before = await snapshot();
         await expect(apply(a, 1)).rejects.toThrow();
         expect(await snapshot()).toBe(before);
+    });
+
+    it('writes nothing when the recheck of the violation fails', async () => {
+        await reclassify(late, 10);
+        await f.detection.runAll(f.ctx);
+        const before = await snapshot();
+        const recheck = vi
+            .spyOn(f.detection, 'detect')
+            .mockRejectedValueOnce(new Error('recheck failed'));
+        try {
+            await expect(apply(a, 1)).rejects.toThrow('recheck failed');
+        } finally {
+            recheck.mockRestore();
+        }
+        expect(await snapshot()).toBe(before);
+        expect(await openGains()).toHaveLength(1);
     });
 
     it('leaves a lost product in the saved range', async () => {

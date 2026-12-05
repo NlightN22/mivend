@@ -25,7 +25,7 @@ export class TerritoryRangeGainResolver {
         return this.gains.preview(ctx, entityId(args.territoryId), args);
     }
 
-    // No @Transaction: the service commits under the channel lock and then rechecks the violation.
+    // No @Transaction: the service opens its own under the channel lock.
     @Mutation()
     @Allow(EDIT)
     applyTerritoryRangeGain(

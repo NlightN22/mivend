@@ -275,7 +275,8 @@ ERP changed its group, brand or characteristics. It is measured from the next pl
 
 - **Managed operation.** `applyTerritoryRangeGain(territoryId, effectiveDate, productCount)` (`EditTerritories`,
   territory scope), under the channel lock, adds only the missing periods from the boundary on, rebuilds the uniqueness
-  slices and writes a `territory_range_gain_application` record (journaled, so the person is known). Nothing before the
+  slices, writes a `territory_range_gain_application` record (journaled, so the person is known) and rechecks the
+  violations, all in one transaction. Nothing before the
   day changes, and nothing is removed: lost products are a separate matter. The slice refresh records the range change
   the primary plans read.
 - **All or nothing.** The day and the product count must equal the preview (`TERRITORY_RANGE_GAIN_CHANGED`), the range
