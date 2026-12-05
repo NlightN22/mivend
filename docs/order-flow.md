@@ -292,6 +292,7 @@ for `softReservationMinutes` (plugin option, default 60 = 1 hour), so another cu
 - **Ends by:** approval (the real reserve releases the soft rows in its transaction, then allocates), rejection or return,
   cancel, a line or delivery edit (the approval flow creates a fresh hold), or expiry (the sweep flips due rows to
   `expired`, no side effects). A failed soft hold is logged and never fails the approval request.
+- The same hold is taken while a manual confirmation term waits for its decision (`docs/reservation-policy.md`).
 
 ### Durations and the ceiling
 

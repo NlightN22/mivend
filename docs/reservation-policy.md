@@ -6,7 +6,7 @@ One source for how long stock stays held and who may lengthen it. Decided 2026-1
 
 | Kind (`creationMethod`) | Started by | Duration | Ceiling applies |
 | --- | --- | --- | --- |
-| `soft-hold` | An order waiting for an external approval (`soft-reservation.service.ts`) | 1 hour: `ReservationSettings.softReservationMinutes()`, default `DEFAULT_SOFT_RESERVATION_MINUTES = 60` (`types.ts`) | No: it is internal (`status = 'soft'`), never sent to the ERP, released when the real reserve is made |
+| `soft-hold` | An order waiting for an external approval or a manual confirmation term (`soft-reservation.service.ts`) | 1 hour: `ReservationSettings.softReservationMinutes()`, default `DEFAULT_SOFT_RESERVATION_MINUTES = 60` (`types.ts`) | No: it is internal (`status = 'soft'`), never sent to the ERP, released when the real reserve is made |
 | `manual` | A manager's `confirmOrder`, applied when the approvals service approves the typed term | The days the manager types | No: the approvals service decides |
 | `auto-trust-rule` | The placement route `erp-now`, or `autoReserveOnPlacement` | `placement.reserveDays` (branch `prepaymentReserveDays`), else `defaultReservationDays` (3) | Yes, cut to it |
 | `auto-prepaid` | A settled card payment (`after-payment` route) | `DEFAULT_PREPAID_RESERVATION_TTL_DAYS = 30` | Yes, cut to it |
@@ -54,9 +54,23 @@ Mivend holds no threshold, role ceiling or approver for a term a person chooses:
   approvals service is asked to cancel it, and a late approval changes nothing.
 - A confirmation approved after an earlier reserve of the order is cut so that the total from the first reserve does not
   exceed the approved `totalDays`; with no days left it ends as `date-passed`.
-- The expiry sweep is not delayed by an open extension request: a non-prepaid reserve that runs out while it waits is
-  expired as usual and the approval then changes nothing.
+- While a confirmation request waits, the order holds its free stock with the `soft-hold` (1 hour); every decision on the
+  request releases it, unless the order meanwhile waits for another approval. Taking the hold never fails the filing.
+- While an extension request waits, a non-prepaid reserve that runs out is not expired for
+  `pendingExtensionGraceDays` (3) after its end; a decision or the end of that period returns it to the usual sweep.
 - The expiry notifications are keyed by reservation and end date, so a lengthened reserve is announced again.
+
+## Safety valve and reminders (decided 2026-12-05, not implemented yet)
+
+- A non-prepaid reserve is already bounded by its end date; the pending-extension wait above is the only delay.
+- Prepaid safety valve: 14 days after the end only the reserve is released; the order and the money stay, and the
+  order's manager is told to reserve again or refund. Orders the ERP owns are left to the ERP.
+- End reminders: every reserve, whatever its length, 3 days before the end; shipped orders and orders with an open
+  extension are skipped.
+- Recipient: the order's manager; the manager's head only once the end has passed and the reserve is still held.
+- One digest list per manager per day as portal notifications, never one per order; tasks, if ever needed, only
+  through the approvals and tasks service.
+- The customer gets no end reminder, only a message that the reserve has been released.
 
 ## Removed
 

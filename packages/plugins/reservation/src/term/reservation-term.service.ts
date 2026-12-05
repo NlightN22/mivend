@@ -4,6 +4,7 @@ import { HistoryEntryType } from '@vendure/common/lib/generated-types';
 import {
     EventBus,
     HistoryService,
+    Logger,
     Order,
     RequestContext,
     TransactionalConnection,
@@ -12,7 +13,7 @@ import {
 import { AccessScopeService } from '@mivend/plugin-access-control';
 import { ContractService, CounterpartyService } from '@mivend/plugin-counterparty';
 import { PackagingPolicyService } from '@mivend/plugin-moq';
-import { findBounded, withAggregateLock } from 'shared';
+import { findBounded, withAggregateLock, withSavepoint } from 'shared';
 
 import { ReservationTermRequest } from '../entities/reservation-term-request.entity';
 import type { Reservation } from '../entities/reservation.entity';
@@ -28,6 +29,8 @@ import { assertApprovalOpen, assertOrderSellable, loadReservableOrder } from '..
 import { ReservationService } from '../reservation.service';
 import { stampStaffConfirmation } from '../reservation-staff-confirm';
 import { OrderStaffConfirmedEvent } from '../reservation.events';
+import { SoftReservationService } from '../soft-reservation.service';
+import { loggerCtx } from '../types';
 import { addDays, localDate, totalDaysFrom } from './reservation-term-dates';
 import {
     activeRows,
@@ -65,6 +68,7 @@ export class ReservationTermService {
         private orderChecks: OrderChecksService,
         private prepaid: OrderPrepaidPortRegistry,
         private port: ReservationTermRequestPort,
+        private softReservations: SoftReservationService,
     ) {}
 
     // An order that already holds an automatic reserve is only stamped as staff-confirmed: no term is chosen.
@@ -114,6 +118,7 @@ export class ReservationTermService {
                     targetExpiresAt: null,
                     justification: justification?.trim().slice(0, MAX_JUSTIFICATION) || null,
                 });
+                await this.hold(txCtx, orderId);
                 return [];
             });
         } catch (error) {
@@ -194,6 +199,7 @@ export class ReservationTermService {
             });
             const saved = await txRepo.save(row);
             await this.port.enqueue(txCtx, Number(saved.id));
+            if (saved.kind === 'confirm') await this.hold(txCtx, row.orderId);
             await this.note(txCtx, order.id, `Reservation term request ${saved.number} sent again`);
             return saved;
         });
@@ -268,6 +274,17 @@ export class ReservationTermService {
                 : `reservation for ${draft.requestedDays} days`;
         await this.note(ctx, order.id, `Reservation term request ${saved.number}: ${what}`);
         return saved;
+    }
+
+    // A short soft hold while the confirmation waits; failing to take it never fails the filing.
+    private async hold(ctx: RequestContext, orderId: ID): Promise<void> {
+        try {
+            await withSavepoint(this.connection, ctx, () =>
+                this.softReservations.softReserveOrder(ctx, orderId),
+            );
+        } catch (error) {
+            Logger.warn(`Soft hold of order ${orderId} failed: ${String(error)}`, loggerCtx);
+        }
     }
 
     private async stamp(ctx: RequestContext, orderId: ID): Promise<void> {

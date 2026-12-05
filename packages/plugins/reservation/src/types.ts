@@ -51,6 +51,7 @@ export const RESERVATION_PLUGIN_OPTIONS = Symbol('RESERVATION_PLUGIN_OPTIONS');
 export const DEFAULT_RESERVATION_DAYS = 3;
 export const DEFAULT_REJECTED_ORDER_RELEASE_DAYS = 3;
 export const DEFAULT_SOFT_RESERVATION_MINUTES = 60;
+export const DEFAULT_PENDING_EXTENSION_GRACE_DAYS = 3;
 export const DEFAULT_PREPAID_RESERVATION_TTL_DAYS = 30;
 export const EXPIRY_POLL_INTERVAL_DEFAULT = 60_000;
 
@@ -61,6 +62,8 @@ export interface ReservationPluginOptions {
     rejectedOrderReleaseDays?: number;
     // How long an order waiting for an external approval holds its free stock internally (docs/order-flow.md).
     softReservationMinutes?: number;
+    // How long past its end a non-prepaid reserve waits for an open extension decision.
+    pendingExtensionGraceDays?: number;
     expiryPollIntervalMs?: number;
 }
 

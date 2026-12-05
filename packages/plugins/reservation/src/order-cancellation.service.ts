@@ -16,14 +16,13 @@ import { NotificationSender } from '@mivend/plugin-notification';
 import { RESERVATION_NOTIFICATION_TYPES } from './notification-types';
 import { findBounded, withOrderCancelLocks } from 'shared';
 
-import { LessThanOrEqual } from 'typeorm';
-
 import { Reservation } from './entities/reservation.entity';
 import { decideCancellation, erpStageFacts } from './order-cancellation.decision';
 import type { CancelDecision, CancelRefusal } from './order-cancellation.decision';
 import { OrderCancellationPortRegistry } from './order-cancellation.port';
 import { OrderNotEligibleError } from './reservation-errors';
 import { ReservationService } from './reservation.service';
+import { NOT_HELD_BY_PENDING_EXTENSION } from './term/pending-extension';
 
 export type CancelReason =
     | 'reserve-expired'
@@ -46,6 +45,8 @@ export interface CancelOptions {
     requestRegistered?: boolean;
     // Reserve deadline sweep: skip when no active reservation is due by then (extended or released since the sweep read it).
     reserveDueBy?: Date;
+    // With reserveDueBy: rows ended after this wait for their open extension request.
+    extensionHeldAfter?: Date;
     // Re-checked under the order locks; false returns 'reserve-not-due' (the caller's own deadline moved or passed).
     stillDue?: (ctx: RequestContext, order: Order) => Promise<boolean>;
 }
@@ -80,10 +81,7 @@ export class OrderCancellationService {
                 throw new OrderNotEligibleError('Orders from the ERP are managed there');
             }
 
-            if (
-                options.reserveDueBy &&
-                !(await this.hasReserveDueBy(txCtx, orderId, options.reserveDueBy))
-            ) {
+            if (options.reserveDueBy && !(await this.hasReserveDueBy(txCtx, orderId, options))) {
                 return { kind: 'reserve-not-due' };
             }
 
@@ -151,14 +149,21 @@ export class OrderCancellationService {
         });
     }
 
-    private async hasReserveDueBy(ctx: RequestContext, orderId: ID, dueBy: Date): Promise<boolean> {
-        return this.connection.getRepository(ctx, Reservation).exists({
-            where: {
-                orderId: String(orderId),
-                status: 'active',
-                expiresAt: LessThanOrEqual(dueBy),
-            },
-        });
+    private hasReserveDueBy(
+        ctx: RequestContext,
+        orderId: ID,
+        { reserveDueBy, extensionHeldAfter }: CancelOptions,
+    ): Promise<boolean> {
+        const query = this.connection
+            .getRepository(ctx, Reservation)
+            .createQueryBuilder('reservation')
+            .where('reservation.orderId = :orderId', { orderId: String(orderId) })
+            .andWhere('reservation.status = :status', { status: 'active' })
+            .andWhere('reservation.expiresAt <= :reserveDueBy', { reserveDueBy });
+        if (extensionHeldAfter) {
+            query.andWhere(NOT_HELD_BY_PENDING_EXTENSION, { heldAfter: extensionHeldAfter });
+        }
+        return query.getExists();
     }
 
     private async decide(

@@ -107,6 +107,9 @@ beforeAll(async () => {
         synchronize: true,
     });
     await realDataSource.initialize();
+    await realDataSource.query(
+        'CREATE TABLE reservation_term_request ("orderId" varchar, kind varchar, status varchar)',
+    );
     await seedTestOrderStatuses((sql, params) => realDataSource.query(sql, params));
 
     connectionShim = buildConnectionShim();
@@ -132,6 +135,7 @@ beforeAll(async () => {
         cancellationShim as never,
         rejectedRelease,
         { expireDueSoft: async () => 0 } as never,
+        new ReservationSettings({}),
     );
 });
 
@@ -193,7 +197,11 @@ describe('ReservationExpiryService.expireDueReservations (component, real Postgr
             expect.anything(),
             order.id,
             'reserve-expired',
-            { requestRegistered: false, reserveDueBy: expect.any(Date) },
+            {
+                requestRegistered: false,
+                reserveDueBy: expect.any(Date),
+                extensionHeldAfter: expect.any(Date),
+            },
         );
         const reloadedOrder = await realDataSource
             .getRepository(TestOrder)

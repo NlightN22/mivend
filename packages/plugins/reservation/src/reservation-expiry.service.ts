@@ -15,7 +15,9 @@ import { Reservation } from './entities/reservation.entity';
 import { OrderCancellationService } from './order-cancellation.service';
 import type { CancelOutcome } from './order-cancellation.service';
 import { RejectedOrderReleaseService } from './rejected-order-release.service';
+import { ReservationSettings } from './reservation-settings';
 import { SoftReservationService } from './soft-reservation.service';
+import { NOT_HELD_BY_PENDING_EXTENSION } from './term/pending-extension';
 import { loggerCtx } from './types';
 
 // A registered/in-progress order is left to the ERP's own release job; staff hear about it only
@@ -38,6 +40,7 @@ export class ReservationExpiryService {
         private cancellation: OrderCancellationService,
         private rejectedRelease: RejectedOrderReleaseService,
         private softReservations: SoftReservationService,
+        private settings: ReservationSettings,
     ) {}
 
     // Rejected orders first (their reserve is released and committed), then the TTL deadline (docs/order-flow.md "On expiry").
@@ -90,7 +93,8 @@ export class ReservationExpiryService {
             .setOnLocked('skip_locked')
             .where('reservation.status = :status', { status: 'active' })
             .andWhere('reservation.expiresAt <= :now', { now: new Date() })
-            .andWhere('reservation.interventionFlaggedAt IS NULL');
+            .andWhere('reservation.interventionFlaggedAt IS NULL')
+            .andWhere(NOT_HELD_BY_PENDING_EXTENSION, { heldAfter: this.heldAfter(new Date()) });
         if (afterId !== null) query.andWhere('reservation.id > :afterId', { afterId });
         const dueRows = await query
             .orderBy('reservation.id', 'ASC')
@@ -104,6 +108,10 @@ export class ReservationExpiryService {
             size: dueRows.length,
             lastId: dueRows.length > 0 ? String(dueRows[dueRows.length - 1]!.id) : null,
         };
+    }
+
+    private heldAfter(now: Date): Date {
+        return new Date(now.getTime() - this.settings.pendingExtensionGraceDays() * 86_400_000);
     }
 
     // A prepaid reserve is never expired automatically; staff are told once. The notification is
@@ -164,6 +172,7 @@ export class ReservationExpiryService {
                 outcome = await this.cancellation.cancel(ctx, orderId, 'reserve-expired', {
                     requestRegistered: false,
                     reserveDueBy: sweptAt,
+                    extensionHeldAfter: this.heldAfter(sweptAt),
                 });
             } catch (error) {
                 // One failing order must not starve the others; the sweep fails after the loop.

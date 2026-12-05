@@ -17,6 +17,7 @@ import { OrderNotEligibleError } from '../reservation-errors';
 import { ReservationService } from '../reservation.service';
 import { stampStaffConfirmation } from '../reservation-staff-confirm';
 import { OrderStaffConfirmedEvent } from '../reservation.events';
+import { releaseSoftRows } from '../soft-reservation';
 import { loggerCtx } from '../types';
 import { confirmTerm, localDate } from './reservation-term-dates';
 import { firstReservedAt } from './reservation-term-plan';
@@ -96,8 +97,19 @@ export class ReservationTermApplyService {
                 );
             }
             await repo.save(row);
+            if (row.kind === 'confirm') await this.dropHold(txCtx, row.orderId);
             return { applied: true };
         });
+    }
+
+    // The hold of an order that meanwhile waits for another approval belongs to that approval.
+    private async dropHold(ctx: RequestContext, orderId: string): Promise<void> {
+        const order = await this.connection
+            .getRepository(ctx, Order)
+            .findOne({ where: { id: orderId } });
+        const fields = order?.customFields as { approvalState?: string } | undefined;
+        if (fields?.approvalState === 'AWAITING_APPROVAL') return;
+        await releaseSoftRows(this.connection, ctx, orderId);
     }
 
     private async apply(

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 
 import { ReservationExpiryService } from '../../reservation-expiry.service';
 import { ReservationSettings } from '../../reservation-settings';
@@ -13,6 +13,12 @@ import {
 } from './reserve-order.harness';
 
 const h = useReserveOrderHarness('soft_reservation');
+
+beforeAll(async () => {
+    await h.dataSource.query(
+        'CREATE TABLE reservation_term_request ("orderId" varchar, kind varchar, status varchar)',
+    );
+});
 
 function softService(minutes = 60): SoftReservationService {
     return new SoftReservationService(
@@ -183,6 +189,7 @@ describe('soft reservation (integration, real Postgres)', () => {
             {} as never,
             { releaseDue: async () => 0 } as never,
             { expireDueSoft: async (c: unknown) => calls.push(c) } as never,
+            new ReservationSettings({}),
         );
         await expiry.expireDueReservations();
         expect(calls).toHaveLength(1);

@@ -65,6 +65,7 @@ describe('ReservationExpiryService.expireDueReservations', () => {
                 cancellation as never,
                 rejectedRelease as never,
                 softReservations as never,
+                { pendingExtensionGraceDays: () => 3 } as never,
             ),
             softReservations,
             txReservationRepo,
@@ -91,7 +92,11 @@ describe('ReservationExpiryService.expireDueReservations', () => {
             expect.anything(),
             'order-1',
             'reserve-expired',
-            { requestRegistered: false, reserveDueBy: expect.any(Date) },
+            {
+                requestRegistered: false,
+                reserveDueBy: expect.any(Date),
+                extensionHeldAfter: expect.any(Date),
+            },
         );
         expect(txOrderRepo.update).not.toHaveBeenCalled();
     });
