@@ -1,9 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { ID } from '@vendure/common/lib/shared-types';
-import { Order, RequestContext, TransactionalConnection } from '@vendure/core';
+import { Logger, Order, RequestContext, TransactionalConnection } from '@vendure/core';
 import { ContractService, CounterpartyService } from '@mivend/plugin-counterparty';
 import { PackagingPolicyService } from '@mivend/plugin-moq';
-import { withAggregateLock } from 'shared';
+import { withAggregateLock, withSavepoint } from 'shared';
 import { In } from 'typeorm';
 
 import { Reservation } from './entities/reservation.entity';
@@ -13,6 +13,8 @@ import { lockStockLevelsInOrder } from './reservation-location-picker';
 import { findErpExportGaps, findMultiplicityViolations } from './reservation-preflight';
 import { ReservationSettings } from './reservation-settings';
 import { releaseSoftRows } from './soft-reservation';
+import { hasOpenTermRequest } from './term/reservation-term-plan';
+import { loggerCtx } from './types';
 
 const SOFT_SWEEP_BATCH = 500;
 
@@ -29,7 +31,7 @@ export class SoftReservationService {
     ) {}
 
     // Best effort and silent: nothing here changes the reservation state or publishes an event.
-    async softReserveOrder(ctx: RequestContext, orderId: ID): Promise<number> {
+    async softReserveOrder(ctx: RequestContext, orderId: ID, until?: Date): Promise<number> {
         return withAggregateLock(this.connection, ctx, `reserve-order:${orderId}`, async txCtx => {
             const repo = this.connection.getRepository(txCtx, Reservation);
             const held = await repo.count({
@@ -88,7 +90,7 @@ export class SoftReservationService {
                     branchId,
                     reservationDays: 0,
                     trigger: 'soft-hold',
-                    soft: { holdMinutes: this.settings.softReservationMinutes() },
+                    soft: { holdMinutes: this.settings.softReservationMinutes(), until },
                 },
             );
             await repo.save(rows);
@@ -100,6 +102,55 @@ export class SoftReservationService {
         return withAggregateLock(this.connection, ctx, `reserve-order:${orderId}`, txCtx =>
             releaseSoftRows(this.connection, txCtx, orderId),
         );
+    }
+
+    // The end of the live hold of an order that still waits for an approval or a term; null otherwise.
+    async waitingHoldDeadline(
+        ctx: RequestContext,
+        order: Order,
+        rows: Reservation[],
+    ): Promise<Date | null> {
+        const now = Date.now();
+        const live = rows.filter(r => r.status === 'soft' && r.expiresAt.getTime() > now);
+        if (live.length === 0) return null;
+        const { approvalState } = order.customFields as { approvalState?: string };
+        const waits =
+            approvalState === 'AWAITING_APPROVAL' ||
+            approvalState === 'NEEDS_MANAGER_DECISION' ||
+            (await hasOpenTermRequest(this.connection, ctx, order.id));
+        return waits ? new Date(Math.min(...live.map(r => r.expiresAt.getTime()))) : null;
+    }
+
+    // Retakes the hold an edit dropped, for the edited lines and with the same end: an edit never extends it.
+    async restoreHold(ctx: RequestContext, orderId: ID, until: Date): Promise<void> {
+        await this.bestEffort(orderId, () =>
+            withSavepoint(this.connection, ctx, () => this.softReserveOrder(ctx, orderId, until)),
+        );
+    }
+
+    // A new request version starts a fresh hold; a failure keeps the previous one.
+    async renewHold(ctx: RequestContext, orderId: ID): Promise<void> {
+        await this.bestEffort(orderId, () =>
+            withAggregateLock(this.connection, ctx, `reserve-order:${orderId}`, async txCtx => {
+                await releaseSoftRows(this.connection, txCtx, orderId);
+                await this.softReserveOrder(txCtx, orderId);
+            }),
+        );
+    }
+
+    async releaseUnlessTermWaits(ctx: RequestContext, orderId: ID): Promise<void> {
+        await withAggregateLock(this.connection, ctx, `reserve-order:${orderId}`, async txCtx => {
+            if (await hasOpenTermRequest(this.connection, txCtx, orderId)) return;
+            await releaseSoftRows(this.connection, txCtx, orderId);
+        });
+    }
+
+    private async bestEffort(orderId: ID, work: () => Promise<unknown>): Promise<void> {
+        try {
+            await work();
+        } catch (error) {
+            Logger.warn(`Soft hold of order ${orderId} failed: ${String(error)}`, loggerCtx);
+        }
     }
 
     // Bounded batches; SKIP LOCKED leaves rows another sweep or an order lock holder is flipping.

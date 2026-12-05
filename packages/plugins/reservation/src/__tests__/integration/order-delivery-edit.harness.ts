@@ -21,7 +21,18 @@ export class TestShippingLine {
     order!: TestOrder;
 }
 
+@Entity('reservation_test_term_request')
+export class TestTermRequest {
+    @PrimaryGeneratedColumn() id!: number;
+    @Column({ type: 'varchar' }) orderId!: string;
+    @Column({ type: 'varchar' }) status!: string;
+}
+
 export const deliveryExtras: HarnessExtras = {
-    entities: [TestShippingMethod, TestShippingLine],
-    entityMap: { ShippingMethod: TestShippingMethod, ShippingLine: TestShippingLine },
+    entities: [TestShippingMethod, TestShippingLine, TestTermRequest],
+    entityMap: {
+        ShippingMethod: TestShippingMethod,
+        ShippingLine: TestShippingLine,
+        ReservationTermRequest: TestTermRequest,
+    },
 };

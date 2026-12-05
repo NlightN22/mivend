@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { DeferredCreditAssessmentService } from '@mivend/plugin-deferred-payment';
+import { SoftReservationService } from '@mivend/plugin-reservation';
 import { Order, TransactionalConnection } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
 
@@ -65,6 +66,7 @@ export class OrderEditReevaluationService {
         private readonly assessment: SqlEditAssessment,
         private readonly requests: ExternalApprovalRequestService,
         private readonly cancel: ApprovalCancelService,
+        private readonly holds: SoftReservationService,
     ) {}
 
     reevaluate(ctx: RequestContext, orderId: number): Promise<ReevaluationOutcome> {
@@ -73,6 +75,7 @@ export class OrderEditReevaluationService {
             this.assessment,
             this.requests,
             this.cancel,
+            this.holds,
             ctx,
             orderId,
         );
@@ -84,6 +87,7 @@ export async function reevaluateEditedOrder(
     assessment: EditAssessment,
     requests: Pick<ExternalApprovalRequestService, 'ensureRequested'>,
     cancel: Pick<ApprovalCancelService, 'cancelOpen'>,
+    holds: Pick<SoftReservationService, 'renewHold' | 'releaseUnlessTermWaits'>,
     ctx: RequestContext,
     orderId: number,
 ): Promise<ReevaluationOutcome> {
@@ -99,11 +103,13 @@ export async function reevaluateEditedOrder(
                 }
             });
         }
-        await requests.ensureRequested(ctx, orderId, new Set(plan.withdraw));
+        const result = await requests.ensureRequested(ctx, orderId, new Set(plan.withdraw));
+        // The edit restored the previous hold; a changed request gets a fresh one instead.
+        if (result === 'created') await holds.renewHold(ctx, orderId);
         return 'requested';
     }
     if (row.approvalState === 'NOT_REQUIRED') return 'skipped';
-    return store.inLock(ctx, orderId, async tx => {
+    const outcome = await store.inLock(ctx, orderId, async tx => {
         const current = await store.read(tx, orderId);
         if (
             !current ||
@@ -120,4 +126,6 @@ export async function reevaluateEditedOrder(
         await cancel.cancelOpen(tx, orderId, EDIT_CANCEL_REASON);
         return 'cleared' as const;
     });
+    if (outcome === 'cleared') await holds.releaseUnlessTermWaits(ctx, orderId);
+    return outcome;
 }

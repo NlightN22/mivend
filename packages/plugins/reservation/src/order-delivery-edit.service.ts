@@ -66,7 +66,7 @@ export class OrderDeliveryEditService {
                 .where('o.id = :id', { id: orderId })
                 .getOne();
             if (!order) throw new UserInputError('Order not found');
-            await this.guard.assertEditable(txCtx, order);
+            const restoreHold = await this.guard.assertEditable(txCtx, order);
             const point =
                 method === 'COURIER' ? await this.ownPoint(txCtx, order, tradingPointId) : null;
             await this.switchShippingMethod(txCtx, order, method);
@@ -89,6 +89,7 @@ export class OrderDeliveryEditService {
                 },
                 false,
             );
+            await restoreHold();
             await this.orderChecks.run(txCtx, String(orderId), 'on-edit');
             await this.eventBus.publish(new OrderDeliveryEditedEvent(txCtx, orderId));
         });

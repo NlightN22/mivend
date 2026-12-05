@@ -298,8 +298,11 @@ meanwhile.
 - **Visible as a hold:** availability (ATP, the in-stock filter, the reserve check) and the holders list subtract soft rows.
   The order's own soft rows are added back where its own free stock is shown (shippable amount).
 - **Ends by:** approval (the real reserve releases the soft rows in its transaction, then allocates), rejection or return,
-  cancel, a line or delivery edit (the approval flow creates a fresh hold), or expiry (the sweep flips due rows to
+  cancel, a line or delivery edit (see below), or expiry (the sweep flips due rows to
   `expired`, no side effects; the order stays waiting for the approval without stock). A failed soft hold is logged and never fails the approval request.
+- **Edits:** an edit of a waiting order retakes the hold for the edited lines with the same end, so it never extends
+  the 4 days; an ended hold is not revived. A changed approval request (a new version) starts a fresh hold; when the
+  edit leaves nothing to wait for, the hold is released.
 - The same hold is taken while a manual confirmation term waits for its decision (`docs/reservation-policy.md`).
 
 ### Durations and the ceiling

@@ -198,6 +198,7 @@ function build(setup: Setup = {}): BuildResult {
                 skipPendingSubmission: skipPending,
             }),
         } as never,
+        {} as never,
     );
     const stock = {
         createAllocationsForOrderLines: vi.fn(async () => []),

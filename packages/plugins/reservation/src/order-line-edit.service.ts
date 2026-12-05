@@ -223,9 +223,9 @@ export class OrderLineEditService {
                 'surcharges',
             ]);
             if (!order) throw new UserInputError('Order not found');
-            await this.guard.assertEditable(txCtx, order);
+            const restoreHold = await this.guard.assertEditable(txCtx, order);
             const note = await change(txCtx, order);
-            if (note === null) return;
+            if (note === null) return restoreHold();
             await this.history.createHistoryEntryForOrder(
                 {
                     ctx: txCtx,
@@ -236,6 +236,7 @@ export class OrderLineEditService {
                 false,
             );
             await this.editPorts.afterLinesEdited(txCtx, String(orderId));
+            await restoreHold();
             await this.orderChecks.run(txCtx, String(orderId), 'on-edit');
             this.eventBus.publish(new OrderLinesEditedEvent(txCtx, orderId, kind));
         });

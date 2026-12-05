@@ -6,6 +6,11 @@ import { decideEdit, erpStageFacts } from './order-cancellation.decision';
 import type { CancelSubmission, EditRefusal } from './order-cancellation.decision';
 import { OrderCancellationPortRegistry } from './order-cancellation.port';
 import { ReservationService } from './reservation.service';
+import { SoftReservationService } from './soft-reservation.service';
+
+// Run after the change: retakes the soft hold of a waiting order, if the edit dropped one.
+export type RestoreHold = () => Promise<void>;
+const NOTHING_TO_RESTORE: RestoreHold = async () => undefined;
 
 const EDIT_REFUSALS: Record<EditRefusal, string> = {
     cancelled: 'The order is cancelled',
@@ -20,20 +25,23 @@ export class OrderLineEditGuard {
         private statuses: OrderStatusReferenceService,
         private reservations: ReservationService,
         private cancelPorts: OrderCancellationPortRegistry,
+        private softReservations: SoftReservationService,
     ) {}
 
     // Same stage facts as order cancellation (decideEdit). A reservation does not block an edit: it is
     // released here under the same lock, the order returns to the confirmation queue and staff re-confirm.
-    async assertEditable(ctx: RequestContext, order: Order): Promise<void> {
+    async assertEditable(ctx: RequestContext, order: Order): Promise<RestoreHold> {
         const submission = await this.assertStageEditable(ctx, order);
         const port = this.cancelPorts.get();
         const rows = await this.reservations.findForOrder(ctx, order.id);
         if (!rows.some(r => r.status === 'active')) {
-            // A soft hold carries the old quantities: drop it, the approval flow re-creates it.
-            if (rows.some(r => r.status === 'soft')) {
-                await this.reservations.releaseReservations(ctx, order.id);
-            }
-            return;
+            if (!rows.some(r => r.status === 'soft')) return NOTHING_TO_RESTORE;
+            // A soft hold carries the old quantities: drop it and retake it after the change.
+            const until = await this.softReservations.waitingHoldDeadline(ctx, order, rows);
+            await this.reservations.releaseReservations(ctx, order.id);
+            return until
+                ? () => this.softReservations.restoreHold(ctx, order.id, until)
+                : NOTHING_TO_RESTORE;
         }
         if (
             submission === 'pending' &&
@@ -46,6 +54,7 @@ export class OrderLineEditGuard {
             throw new UserInputError(EDIT_REFUSALS['sent-to-erp']);
         }
         await this.reservations.releaseReservations(ctx, order.id);
+        return NOTHING_TO_RESTORE;
     }
 
     // The refusals of assertEditable without its side effect (no reservation is released).

@@ -12,7 +12,7 @@ export interface AllocationParams {
     trigger: ReservationCreationMethod;
     administratorId?: ID;
     // A soft hold is internal: other status, holds for minutes instead of days.
-    soft?: { holdMinutes: number };
+    soft?: { holdMinutes: number; until?: Date };
 }
 
 async function nextGeneration(
@@ -32,6 +32,7 @@ async function nextGeneration(
 }
 
 export function holdExpiry(now: Date, params: AllocationParams): Date {
+    if (params.soft?.until) return params.soft.until;
     const ms = params.soft
         ? params.soft.holdMinutes * 60 * 1000
         : params.reservationDays * 24 * 60 * 60 * 1000;

@@ -3,6 +3,8 @@ import type { RequestContext } from '@vendure/core';
 
 import { OrderDeliveryEditService } from '../../order-delivery-edit.service';
 import { OrderLineEditGuard } from '../../order-line-edit.guard';
+import { ReservationSettings } from '../../reservation-settings';
+import { SoftReservationService } from '../../soft-reservation.service';
 import {
     mockCtx,
     TestOrder,
@@ -15,11 +17,23 @@ import {
     deliveryExtras,
     TestShippingLine,
     TestShippingMethod,
+    TestTermRequest,
 } from './order-delivery-edit.harness';
 
 const h = useReserveOrderHarness('order_delivery_edit', deliveryExtras);
 
 const point = { id: 9, name: 'North Depot', address: 'North Ave 42' };
+
+function softService(): SoftReservationService {
+    return new SoftReservationService(
+        h.connection,
+        { findBranchStockLocationIds: async () => [String(h.location.id)] } as never,
+        { getForCustomer: async () => ({ erpId: 'counterparty-x' }) } as never,
+        { resolveOrderContract: async () => ({ erpId: 'contract-x' }) } as never,
+        { requiredMultiple: async () => 1 } as never,
+        new ReservationSettings({}),
+    );
+}
 
 function deliveryService(published: string[] = []): OrderDeliveryEditService {
     const qb = { alias: 'o', andWhere: () => qb, getOne: async () => ({}) };
@@ -30,6 +44,7 @@ function deliveryService(published: string[] = []): OrderDeliveryEditService {
             { dictionary: async () => ({ get: () => null }) } as never,
             h.service,
             { get: () => ({ submissionState: async () => 'none' }) } as never,
+            softService(),
         ),
         { createHistoryEntryForOrder: async () => undefined } as never,
         { findVisibleForCounterparty: async () => [point] } as never,
@@ -45,7 +60,7 @@ type PlacedOrderWithReservationResult = Promise<{
     pickup: { code: string } & TestShippingMethod;
 }>;
 
-async function placedOrderWithReservation(): PlacedOrderWithReservationResult {
+async function placedOrderWithReservation(reserve = true): PlacedOrderWithReservationResult {
     const [freight, pickup] = await h.dataSource
         .getRepository(TestShippingMethod)
         .save([{ code: 'freight-delivery' }, { code: 'pickup' }]);
@@ -67,7 +82,9 @@ async function placedOrderWithReservation(): PlacedOrderWithReservationResult {
     const shippingLine = await h.dataSource
         .getRepository(TestShippingLine)
         .save({ orderId: order.id, shippingMethodId: pickup.id });
-    await h.service.reserveOrder(mockCtx as RequestContext, order.id, 7, 'manual');
+    if (reserve) {
+        await h.service.reserveOrder(mockCtx as RequestContext, order.id, 7, 'manual');
+    }
     return { order, shippingLine, freight, pickup };
 }
 
@@ -78,7 +95,8 @@ const reservationStatuses = async (orderId: string): Promise<string[]> =>
 
 beforeEach(async () => {
     await h.dataSource.query(
-        'TRUNCATE TABLE reservation_test_shipping_line, reservation_test_shipping_method CASCADE',
+        'TRUNCATE TABLE reservation_test_shipping_line, reservation_test_shipping_method, ' +
+            'reservation_test_term_request CASCADE',
     );
 });
 
@@ -113,5 +131,65 @@ describe('OrderDeliveryEditService (integration, real Postgres)', () => {
             .getRepository(TestShippingLine)
             .findOneByOrFail({ id: shippingLine.id });
         expect(line.shippingMethodId).toBe(pickup.id);
+    });
+
+    type Wait = 'approval' | 'term';
+
+    async function waitingOrder(wait: Wait, hoursLeft: number): Promise<{ id: string; end: Date }> {
+        const { order } = await placedOrderWithReservation(false);
+        if (wait === 'approval') {
+            await h.dataSource
+                .getRepository(TestOrder)
+                .update(order.id, { customFields: { approvalState: 'AWAITING_APPROVAL' } });
+        } else {
+            await h.dataSource
+                .getRepository(TestTermRequest)
+                .save({ orderId: order.id, status: 'submitted' });
+        }
+        const end = new Date(Date.now() + hoursLeft * 3_600_000);
+        await softService().softReserveOrder(mockCtx, order.id, end);
+        return { id: order.id, end };
+    }
+
+    const softRows = (orderId: string): Promise<TestReservation[]> =>
+        h.dataSource.getRepository(TestReservation).find({ where: { orderId, status: 'soft' } });
+
+    it.each(['approval', 'term'] as const)(
+        'a delivery edit in the %s wait retakes the soft hold with the same end',
+        async wait => {
+            const { id, end } = await waitingOrder(wait, 20);
+
+            await deliveryService().setDelivery(mockCtx, id, 'COURIER', '9');
+
+            expect((await softRows(id)).map(r => [r.quantity, r.expiresAt])).toEqual([[5, end]]);
+        },
+    );
+
+    it.each(['approval', 'term'] as const)(
+        'a delivery edit in the %s wait does not revive an ended hold',
+        async wait => {
+            const { id } = await waitingOrder(wait, -1);
+
+            await deliveryService().setDelivery(mockCtx, id, 'COURIER', '9');
+
+            expect(await softRows(id)).toEqual([]);
+        },
+    );
+
+    it('a renewed hold starts again; clearing the approval drops it unless a term waits', async () => {
+        const approval = await waitingOrder('approval', 1);
+        await softService().renewHold(mockCtx, approval.id);
+        const [renewed] = await softRows(approval.id);
+        expect(renewed!.expiresAt.getTime() - renewed!.reservedAt.getTime()).toBe(4 * 86_400_000);
+
+        await softService().releaseUnlessTermWaits(mockCtx, approval.id);
+        expect(await softRows(approval.id)).toEqual([]);
+
+        await h.dataSource
+            .getRepository(TestTermRequest)
+            .save({ orderId: approval.id, status: 'submitted' });
+        await softService().softReserveOrder(mockCtx, approval.id);
+        await softService().releaseUnlessTermWaits(mockCtx, approval.id);
+        expect(await softRows(approval.id)).toHaveLength(1);
     });
 });

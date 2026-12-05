@@ -13,6 +13,7 @@ function build(): { guard: OrderLineEditGuard; release: ReturnType<typeof vi.fn>
         {
             get: () => ({ submissionState: async () => 'none', skipPendingSubmission: vi.fn() }),
         } as never,
+        {} as never,
     );
     return { guard, release };
 }

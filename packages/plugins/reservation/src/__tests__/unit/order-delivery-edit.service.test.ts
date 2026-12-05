@@ -30,7 +30,7 @@ const connection = {
 };
 const visibleQb = { alias: 'order', andWhere: vi.fn(), getOne: vi.fn() };
 const visibility = { buildVisibleOrdersQuery: vi.fn() };
-const guard = { assertEditable: vi.fn() };
+const guard = { assertEditable: vi.fn(async () => async () => undefined) };
 const history = { createHistoryEntryForOrder: vi.fn() };
 const tradingPoints = { findVisibleForCounterparty: vi.fn() };
 const counterparties = { getForCustomer: vi.fn() };

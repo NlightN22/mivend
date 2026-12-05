@@ -75,6 +75,7 @@ function editService(
             { dictionary: async () => ({ get: () => null }) } as never,
             h.service,
             { get: () => ({ submissionState: async () => 'none' }) } as never,
+            {} as never,
         ),
         orderService as never,
         { createHistoryEntryForOrder: async () => undefined } as never,

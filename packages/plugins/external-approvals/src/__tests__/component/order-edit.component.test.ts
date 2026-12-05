@@ -33,6 +33,7 @@ function setup(
     } as unknown as OrderFlowStore;
     const requests = { ensureRequested: vi.fn().mockResolvedValue('created') };
     const cancel = { cancelOpen: vi.fn().mockResolvedValue(undefined) };
+    const holds = { renewHold: vi.fn(), releaseUnlessTermWaits: vi.fn() };
     const assessment = {
         stillExceeded: async () => exceeded,
         plan: async (_c: unknown, _i: number, creditRequired: boolean) => ({
@@ -43,12 +44,28 @@ function setup(
     let exceeded = false;
     const run = (value: boolean) => {
         exceeded = value;
-        return reevaluateEditedOrder(store, assessment, requests, cancel, ctx, 7);
+        return reevaluateEditedOrder(store, assessment, requests, cancel, holds, ctx, 7);
     };
-    return { row, store, requests, cancel, run };
+    return { row, store, requests, cancel, holds, run };
 }
 
 describe('order edited while held for credit', () => {
+    it('renews the soft hold only for a new request version, and releases it once nothing is required', async () => {
+        const changed = setup('AWAITING_APPROVAL');
+        await changed.run(true);
+        expect(changed.holds.renewHold).toHaveBeenCalledWith(ctx, 7);
+
+        const same = setup('AWAITING_APPROVAL');
+        same.requests.ensureRequested.mockResolvedValue('unchanged');
+        await same.run(true);
+        expect(same.holds.renewHold).not.toHaveBeenCalled();
+        expect(same.holds.releaseUnlessTermWaits).not.toHaveBeenCalled();
+
+        const cleared = setup('AWAITING_APPROVAL');
+        await cleared.run(false);
+        expect(cleared.holds.releaseUnlessTermWaits).toHaveBeenCalledWith(ctx, 7);
+    });
+
     it('asks for a new request version while still over the limit, leaving the state to the request service', async () => {
         const { requests, run } = setup('AWAITING_APPROVAL');
         expect(await run(true)).toBe('requested');

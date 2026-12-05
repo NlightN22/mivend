@@ -255,6 +255,10 @@ describe('floor request flow', () => {
                     assessment,
                     service,
                     { cancelOpen: async () => undefined },
+                    {
+                        renewHold: async () => undefined,
+                        releaseUnlessTermWaits: async () => undefined,
+                    },
                     ctx,
                     id,
                 ),
