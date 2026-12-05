@@ -135,7 +135,7 @@ export default {
         moving: 'Customers moving with the products',
         gaining: 'Customers of the target gaining the products',
         moved: 'What moves',
-        more: 'and {n} more',
+        shownOf: 'Shown {shown} of {total}',
         fallbackList: 'Customers of this territory only',
         noPrimary: 'no primary territory',
         blockers: {

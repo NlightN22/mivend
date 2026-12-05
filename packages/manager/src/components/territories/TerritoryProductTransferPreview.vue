@@ -10,6 +10,10 @@ const blocker = (code: string, count: number): string =>
     te(`territories.productTransfer.blockers.${code}`)
         ? t(`territories.productTransfer.blockers.${code}`, { n: n(count) })
         : code;
+const shownOf = (shown: number, total: number): string =>
+    t('territories.productTransfer.shownOf', { shown: n(shown), total: n(total) });
+const conflictTotal = (preview: ProductTransferPreview): number =>
+    preview.blockers.find(b => b.code === 'conflicts')?.count ?? 0;
 const period = (from: string, to: string | null): string =>
     `${formatDate(from)} – ${to ? formatDate(to) : '…'}`;
 </script>
@@ -69,6 +73,9 @@ const period = (from: string, to: string | null): string =>
                 }}
             </li>
         </ul>
+        <p v-if="conflictTotal(preview) > preview.conflicts.length" class="transfer-preview__muted">
+            {{ shownOf(preview.conflicts.length, conflictTotal(preview)) }}
+        </p>
         <template v-if="preview.products.length">
             <h3 class="transfer-preview__title">{{ t('territories.productTransfer.moved') }}</h3>
             <ul class="transfer-preview__list">
@@ -78,11 +85,7 @@ const period = (from: string, to: string | null): string =>
                 v-if="preview.productCount > preview.products.length"
                 class="transfer-preview__muted"
             >
-                {{
-                    t('territories.productTransfer.more', {
-                        n: n(preview.productCount - preview.products.length),
-                    })
-                }}
+                {{ shownOf(preview.products.length, preview.productCount) }}
             </p>
         </template>
         <template v-if="preview.customers.fallback.length">
@@ -91,7 +94,11 @@ const period = (from: string, to: string | null): string =>
             </h3>
             <ul class="transfer-preview__list">
                 <li v-for="c in preview.customers.fallback" :key="c.counterpartyId">
-                    <RouterLink :to="`/customers/${c.counterpartyId}`">{{ c.name }}</RouterLink>
+                    <RouterLink
+                        class="transfer-preview__link"
+                        :to="`/customers/${c.counterpartyId}`"
+                        >{{ c.name }}</RouterLink
+                    >
                     <span v-if="!c.hasPrimary" class="transfer-preview__warn">
                         — {{ t('territories.productTransfer.noPrimary') }}</span
                     >
@@ -101,11 +108,7 @@ const period = (from: string, to: string | null): string =>
                 v-if="preview.customers.fallbackCount > preview.customers.fallback.length"
                 class="transfer-preview__muted"
             >
-                {{
-                    t('territories.productTransfer.more', {
-                        n: n(preview.customers.fallbackCount - preview.customers.fallback.length),
-                    })
-                }}
+                {{ shownOf(preview.customers.fallback.length, preview.customers.fallbackCount) }}
             </p>
         </template>
     </section>
@@ -158,6 +161,17 @@ const period = (from: string, to: string | null): string =>
     flex-direction: column;
     gap: 4px;
     font-size: 14px;
+}
+
+.transfer-preview__link {
+    color: var(--el-text-color-primary);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.transfer-preview__link:hover,
+.transfer-preview__link:focus-visible {
+    text-decoration: underline;
 }
 
 .transfer-preview__warn {
