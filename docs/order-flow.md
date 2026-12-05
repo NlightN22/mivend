@@ -358,8 +358,8 @@ Courier delivery is its own plugin, `plugin-freight-shipping` (ShippingMethod co
 `freight-delivery`, created idempotently at boot like `pickup`). It is offered to every counterparty buyer
 (`freightEligibilityChecker`). A courier order without a usable point is accepted: the check
 `delivery.freight-trading-point` holds it and the ERP send waits for a point (#463); `freightPointGuard`
-refuses only a point of another counterparty. A held courier order that is not prepaid is not reserved
-and falls under the held-order expiry; a point the buyer adds after placement does not reach the placed order, staff
+refuses only a point of another counterparty. A held courier order is not reserved, paid or not, and an
+unpaid one falls under the held-order expiry; a point the buyer adds after placement does not reach the placed order, staff
 set it (a buyer-added point also needs its ERP id). The preferred point is assigned automatically
 (see `docs/access-control.md`, "The preferred trading point is self-healing"). The storefront
 renders the delivery options from `eligibleShippingMethods` and applies the method the customer
