@@ -1,7 +1,7 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
-export class TerritoryRangeGain1791701600000 implements MigrationInterface {
-    name = 'TerritoryRangeGain1791701600000';
+export class TerritoryRangeGain1791701700000 implements MigrationInterface {
+    name = 'TerritoryRangeGain1791701700000';
 
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(
