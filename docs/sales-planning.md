@@ -129,6 +129,11 @@ of its heads; the assignee's turnover outside the members is shown separately (`
   When lines with entered figures would leave, nothing changes and `COMPOSITION_DROPS_LINES` lists them; the same call with the returned
   confirmation as `confirmDrop` accepts exactly that loss. Customer lines kept outside the members are frozen with their ranges too.
   A territory plan refuses new customer lines outside the frozen members (`CUSTOMER_OUTSIDE_COMPOSITION`).
+- **A customer once per KPI.** A territory plan holds a customer on one line of a KPI, whichever manager line it hangs under, because
+  the head and department facts add customer lines up. `saveSalesPlanLines` refuses a tree with a repeat, and adding a line under a line refuses a
+  customer the plan keeps already (`CUSTOMER_REPEATED`); a move removes and adds in one call. A revision or refresh adds no member line for a
+  customer that stays on another line. Repeats stored before the rule are carried over and their lines stay editable; removing the extra line clears
+  one (a whole-tree save must leave it out). Until then their turnover counts twice above them. Non-territory plans have no such rule.
 - **Backfill (best effort).** Territory versions that were `draft`, `submitted` or `approved` at the migration got ranges and rules from the live data of that moment,
   for the snapshot members and the customer lines; what the ranges were when they were approved cannot be restored. Versions in other statuses have no frozen rows, so their fact is not split.
 - **Access.** Creating and revising a territory plan is gated by the plan access (department scope, plan visibility), never by the caller's territory visibility: the composition is read

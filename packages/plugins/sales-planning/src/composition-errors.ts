@@ -7,6 +7,7 @@ export const COMPOSITION_CHANGED = 'COMPOSITION_CHANGED';
 export const COMPOSITION_LOCKED = 'COMPOSITION_LOCKED';
 export const COMPOSITION_DROPS_LINES = 'COMPOSITION_DROPS_LINES';
 export const CUSTOMER_OUTSIDE_COMPOSITION = 'CUSTOMER_OUTSIDE_COMPOSITION';
+export const CUSTOMER_REPEATED = 'CUSTOMER_REPEATED';
 
 const refusal = (code: string, message: string): GraphQLError =>
     new GraphQLError(message, { extensions: { code } });
@@ -65,3 +66,6 @@ export const customerOutsideComposition = (): GraphQLError =>
         CUSTOMER_OUTSIDE_COMPOSITION,
         'A territory plan takes only the customers of its frozen composition',
     );
+
+export const customerRepeated = (): GraphQLError =>
+    refusal(CUSTOMER_REPEATED, 'A territory plan holds a customer only once per KPI');

@@ -233,6 +233,8 @@ export default {
         },
         outside:
             'This customer is not part of the composition of the territory plan. Refresh the composition if the customer joined the territory.',
+        repeated:
+            'This customer already has a line of this KPI in the territory plan. Remove that line first: a customer is planned once per KPI.',
     },
     rangeChanges: {
         title: 'Product range changes to take into account',

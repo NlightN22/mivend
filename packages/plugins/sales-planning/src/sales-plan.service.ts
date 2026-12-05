@@ -6,7 +6,7 @@ import { findBounded, withAggregateLock } from 'shared';
 import { plansAwaitingCancellation, reviseCancellationPending } from './cancellation-rules';
 import { SalesPlan } from './entities/sales-plan.entity';
 import { assertDropConfirmed, compositionLocked } from './composition-errors';
-import { assertMembersOnly } from './composition-rules';
+import { assertCustomersOnce, assertMembersOnly } from './composition-rules';
 import { SalesPlanLine } from './entities/sales-plan-line.entity';
 import { SalesPlanPart } from './entities/sales-plan-part.entity';
 import { SalesPlanVersion } from './entities/sales-plan-version.entity';
@@ -138,6 +138,7 @@ export class SalesPlanService {
                 await loadDrafts(this.connection, txCtx, versionId),
                 lines,
             );
+            assertCustomersOnce(version.snapshot, [], lines);
             await repo.delete({ versionId });
             await insertLevels(repo, versionId, lines);
         });

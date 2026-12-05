@@ -1,4 +1,4 @@
-import { customerOutsideComposition } from './composition-errors';
+import { customerOutsideComposition, customerRepeated } from './composition-errors';
 import type { PlanSnapshot } from './types';
 
 // New customer lines of a territory plan stay inside the frozen members; lines it already has are left alone.
@@ -12,6 +12,24 @@ export function assertMembersOnly(
     for (const line of existing) if (line.kind === 'customer') allowed.add(line.subjectId);
     if (incoming.some(line => line.kind === 'customer' && !allowed.has(line.subjectId))) {
         throw customerOutsideComposition();
+    }
+}
+
+type CustomerLine = { kind: string; subjectId: string; metric: string };
+
+// A repeated customer is counted twice in the fact. Repeats already among the kept lines stay editable and removable.
+export function assertCustomersOnce(
+    snapshot: PlanSnapshot | null,
+    kept: readonly CustomerLine[],
+    added: readonly CustomerLine[],
+): void {
+    if (!snapshot?.territory) return;
+    const keyOf = (line: CustomerLine): string => `${line.metric}|${line.subjectId}`;
+    const seen = new Set(kept.filter(line => line.kind === 'customer').map(keyOf));
+    for (const line of added) {
+        if (line.kind !== 'customer') continue;
+        if (seen.has(keyOf(line))) throw customerRepeated();
+        seen.add(keyOf(line));
     }
 }
 

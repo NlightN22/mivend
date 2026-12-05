@@ -52,6 +52,22 @@ export function territoryLines(metrics: readonly string[], c: PlanComposition): 
     ]);
 }
 
+// Customers on lines the retake keeps outside the assignee's manager line.
+function survivingCustomers(
+    lines: readonly LineDraft[],
+    departmentKey: string,
+    gone: ReadonlySet<string>,
+): Set<string> {
+    const byKey = new Map(lines.map(l => [l.key, l]));
+    const survives = (l: LineDraft): boolean => {
+        if (gone.has(l.key)) return false;
+        if (l.parentKey === null || l.parentKey === departmentKey) return true;
+        const parent = byKey.get(l.parentKey);
+        return !gone.has(l.parentKey) && parent !== undefined && survives(parent);
+    };
+    return new Set(lines.filter(l => l.kind === 'customer' && survives(l)).map(l => l.subjectId));
+}
+
 // A revision re-takes the composition: amounts of kept lines stay, new members start at zero, the rest leaves.
 export function reconcileTerritoryLines(
     existing: readonly LineDraft[],
@@ -84,7 +100,9 @@ export function reconcileTerritoryLines(
                 };
                 result.push(managerLine);
                 const kept = new Map(members.map(l => [l.subjectId, l]));
+                const elsewhere = survivingCustomers(mine, department.key, gone);
                 for (const erpId of c.memberErpIds) {
+                    if (!kept.has(erpId) && elsewhere.has(erpId)) continue;
                     result.push(
                         kept.get(erpId) ??
                             line(

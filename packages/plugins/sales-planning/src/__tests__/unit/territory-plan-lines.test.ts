@@ -56,6 +56,20 @@ describe('reconcileTerritoryLines', () => {
         expect(() => validateLineTree(next)).not.toThrow();
     });
 
+    it('adds no second line for a member the owner keeps under another head', () => {
+        const [department, head, manager, , c2] = territoryLines(['turnover'], base);
+        const other = { ...head, key: 'h2', subjectId: 'head-2' };
+        const otherManager = { ...manager, key: 'm2', parentKey: 'h2', subjectId: 'mgr-2' };
+        const moved = { ...c2, key: 'x', parentKey: 'm2', subjectId: 'c1', amount: 700 };
+        const next = reconcileTerritoryLines(
+            [department, head, manager, c2, other, otherManager, moved],
+            ['turnover'],
+            base,
+        );
+        expect(subjects(next, 'customer')).toEqual(['c1', 'c2']);
+        expect(next.find(l => l.subjectId === 'c1')?.amount).toBe(700);
+    });
+
     it('moves the manager line to a new assignee keeping its amount and customers', () => {
         const lines = edited().map(l => (l.kind === 'manager' ? { ...l, amount: 900 } : l));
         const next = reconcileTerritoryLines(lines, ['turnover'], {

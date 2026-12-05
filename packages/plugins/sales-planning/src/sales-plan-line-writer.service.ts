@@ -8,7 +8,7 @@ import {
 } from '@vendure/core';
 import { findBounded, withAggregateLock } from 'shared';
 
-import { assertMembersOnly } from './composition-rules';
+import { assertCustomersOnce, assertMembersOnly } from './composition-rules';
 import { SalesPlan } from './entities/sales-plan.entity';
 import { SalesPlanLine } from './entities/sales-plan-line.entity';
 import { SalesPlanVersion } from './entities/sales-plan-version.entity';
@@ -179,10 +179,9 @@ export class SalesPlanLineWriterService {
                     amount: upsert.amount,
                 });
             }
-            validateLineTree([
-                ...lines.filter(line => !doomed.has(line.id as number)).map(draftOf),
-                ...fresh,
-            ]);
+            const kept = lines.filter(line => !doomed.has(line.id as number));
+            validateLineTree([...kept.map(draftOf), ...fresh]);
+            assertCustomersOnce(version.snapshot, kept, fresh);
             assertMembersOnly(version.snapshot, lines, fresh);
             await this.customers.assertVisible(
                 ctx,
