@@ -1,0 +1,98 @@
+fragment CustomerPlanTotalSumsFields on CustomerPlanTotalSums {
+    customers
+    total
+    primaryAmount
+    productAmount
+    missingPrimary
+    missingProduct
+    draftOnly
+    notAdded
+    otherTerritory
+}
+
+fragment CustomerPlanTotalFields on CustomerPlanTotal {
+    counterpartyId
+    counterpartyName
+    total
+    primaryAmount
+    productAmount
+    missingPrimary
+    missingProduct
+    draftOnly
+    notAdded
+    otherTerritory
+    uncoveredMonths
+    parts {
+        territoryId
+        territoryName
+        territoryType
+        channelName
+        amount
+        uncoveredMonths
+        plans {
+            planId
+            number
+            periodStart
+            periodEnd
+            amount
+            state
+        }
+    }
+}
+
+query CustomerPlanTotalMetrics {
+    salesPlanMetrics {
+        code
+        name
+        additive
+    }
+}
+
+query CustomerPlanTotalLevel(
+    $period: CustomerPlanTotalPeriod!
+    $person: String
+    $skip: Int
+    $take: Int
+) {
+    customerPlanTotalLevel(period: $period, person: $person, skip: $skip, take: $take) {
+        path {
+            personErpId
+            name
+        }
+        node {
+            personErpId
+            name
+            totals {
+                ...CustomerPlanTotalSumsFields
+            }
+        }
+        children {
+            personErpId
+            name
+            totals {
+                ...CustomerPlanTotalSumsFields
+            }
+        }
+        childCount
+        directCustomers
+    }
+}
+
+query CustomerPlanTotals(
+    $period: CustomerPlanTotalPeriod!
+    $person: String
+    $options: CustomerPlanTotalListOptions
+) {
+    customerPlanTotals(period: $period, person: $person, options: $options) {
+        items {
+            ...CustomerPlanTotalFields
+        }
+        totalItems
+    }
+}
+
+query CustomerPlanTotalsFor($period: CustomerPlanTotalPeriod!, $counterpartyIds: [ID!]!) {
+    customerPlanTotalsFor(period: $period, counterpartyIds: $counterpartyIds) {
+        ...CustomerPlanTotalFields
+    }
+}

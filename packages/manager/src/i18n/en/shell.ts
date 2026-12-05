@@ -9,6 +9,7 @@ export default {
         settlements: 'Settlements',
         planning: 'Planning',
         salesPlans: 'Sales plans',
+        planTotals: 'Plan totals',
         planKpis: 'Plan KPIs',
         sliceSets: 'Slice sets',
         salesChannels: 'Sales channels',

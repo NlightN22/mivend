@@ -63,6 +63,16 @@ export function useNavItems(approvalsBadgeCount: Ref<number>): UseNavItems {
             ...(authStore.hasPermission('ReadSalesPlans')
                 ? [{ label: t('shell.nav.salesPlans'), path: '/sales-plans', icon: 'salesPlans' }]
                 : []),
+            ...(authStore.hasPermission('ReadSalesPlans') &&
+            authStore.hasPermission('ReadTerritories')
+                ? [
+                      {
+                          label: t('shell.nav.planTotals'),
+                          path: '/planning/customer-totals',
+                          icon: 'planTotals',
+                      },
+                  ]
+                : []),
             ...(authStore.hasPermission('ReadSalesPlans')
                 ? [
                       {
@@ -222,6 +232,12 @@ export function useNavItems(approvalsBadgeCount: Ref<number>): UseNavItems {
                 key: 'salesPlans',
                 label: t('shell.nav.salesPlans'),
                 path: '/sales-plans',
+            });
+        if (authStore.hasPermission('ReadSalesPlans') && authStore.hasPermission('ReadTerritories'))
+            items.push({
+                key: 'planTotals',
+                label: t('shell.nav.planTotals'),
+                path: '/planning/customer-totals',
             });
         if (authStore.hasPermission('ReadSalesPlans'))
             items.push({ key: 'planKpis', label: t('shell.nav.planKpis'), path: '/planning/kpis' });

@@ -17,6 +17,7 @@ const KEYS = [
     'planning',
     'salesPlans',
     'planKpis',
+    'planTotals',
     'sliceSets',
     'salesChannels',
     'territories',

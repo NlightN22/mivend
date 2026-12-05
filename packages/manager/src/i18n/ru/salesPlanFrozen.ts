@@ -1,6 +1,7 @@
 export default {
     tabs: { lines: 'Строки плана', customers: 'Клиенты', products: 'Товары' },
     columns: {
+        customerTotal: 'Итого по клиенту',
         customer: 'Клиент',
         membership: 'Состав',
         amount: 'План',

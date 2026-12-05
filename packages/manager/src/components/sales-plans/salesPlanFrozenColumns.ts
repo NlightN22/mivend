@@ -29,7 +29,7 @@ const money = (field: string, priority: number, width: number): AdvancedDataTabl
     filterConfig: NOT_FILTERED,
 });
 
-export function buildFrozenCustomerColumns(): AdvancedDataTableColumn[] {
+export function buildFrozenCustomerColumns(withTotal = false): AdvancedDataTableColumn[] {
     return [
         customer(220),
         {
@@ -57,6 +57,7 @@ export function buildFrozenCustomerColumns(): AdvancedDataTableColumn[] {
         money('proposal', 5, 175),
         money('fact', 8, 120),
         money('gap', 7, 195),
+        ...(withTotal ? [money('customerTotal', 8, 175)] : []),
     ];
 }
 

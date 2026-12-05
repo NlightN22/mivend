@@ -110,6 +110,12 @@ export const router = createRouter({
                     meta: { requiresAuth: true },
                 },
                 {
+                    path: 'planning/customer-totals',
+                    name: 'plan-customer-totals',
+                    component: () => import('../pages/sales-plans/PlanTotalsPage.vue'),
+                    meta: { requiresAuth: true },
+                },
+                {
                     path: 'territories',
                     name: 'territories',
                     component: () => import('../pages/territories/TerritoriesPage.vue'),

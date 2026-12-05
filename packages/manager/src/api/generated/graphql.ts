@@ -2529,6 +2529,124 @@ export type CustomerListOptions = {
     take?: InputMaybe<Scalars['Int']['input']>;
 };
 
+export type CustomerPlanTotal = {
+    counterpartyId: Scalars['ID']['output'];
+    counterpartyName: Scalars['String']['output'];
+    draftOnly: Scalars['Boolean']['output'];
+    missingPrimary: Scalars['Boolean']['output'];
+    missingProduct: Scalars['Boolean']['output'];
+    notAdded: Scalars['Boolean']['output'];
+    /** Part of the customer belongs to a territory the caller may not see; nothing else is told about it. */
+    otherTerritory: Scalars['Boolean']['output'];
+    parts: Array<CustomerPlanTotalPart>;
+    primaryAmount: Maybe<Scalars['Money']['output']>;
+    productAmount: Maybe<Scalars['Money']['output']>;
+    /** Sum of the counted plans of the visible parts; null when none is counted. */
+    total: Maybe<Scalars['Money']['output']>;
+    /** Months with no counted primary plan; empty when no primary part is visible. */
+    uncoveredMonths: Array<Scalars['String']['output']>;
+};
+
+export type CustomerPlanTotalFilterParameter = {
+    _and?: InputMaybe<Array<CustomerPlanTotalFilterParameter>>;
+    _or?: InputMaybe<Array<CustomerPlanTotalFilterParameter>>;
+    counterpartyName?: InputMaybe<StringOperators>;
+    draftOnly?: InputMaybe<BooleanOperators>;
+    missingPrimary?: InputMaybe<BooleanOperators>;
+    missingProduct?: InputMaybe<BooleanOperators>;
+    notAdded?: InputMaybe<BooleanOperators>;
+    otherTerritory?: InputMaybe<BooleanOperators>;
+    total?: InputMaybe<NumberOperators>;
+};
+
+export type CustomerPlanTotalLevel = {
+    childCount: Scalars['Int']['output'];
+    /** Direct subordinates with customers, the largest total first. */
+    children: Array<CustomerPlanTotalNode>;
+    directCustomers: Scalars['Int']['output'];
+    node: CustomerPlanTotalNode;
+    /** From the top of what the caller sees down to the person. */
+    path: Array<CustomerPlanTotalPerson>;
+};
+
+export type CustomerPlanTotalList = {
+    items: Array<CustomerPlanTotal>;
+    totalItems: Scalars['Int']['output'];
+};
+
+export type CustomerPlanTotalListOptions = {
+    /** Only the customers placed on the person itself. */
+    directOnly?: InputMaybe<Scalars['Boolean']['input']>;
+    filter?: InputMaybe<CustomerPlanTotalFilterParameter>;
+    /** Substring match against the customer name and ERP id. */
+    search?: InputMaybe<Scalars['String']['input']>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    sort?: InputMaybe<CustomerPlanTotalSortParameter>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type CustomerPlanTotalNode = {
+    name: Maybe<Scalars['String']['output']>;
+    /** Null for the top of the whole company. */
+    personErpId: Maybe<Scalars['String']['output']>;
+    totals: CustomerPlanTotalSums;
+};
+
+export type CustomerPlanTotalPart = {
+    amount: Maybe<Scalars['Money']['output']>;
+    channelName: Scalars['String']['output'];
+    plans: Array<CustomerPlanTotalPlan>;
+    territoryId: Scalars['ID']['output'];
+    territoryName: Scalars['String']['output'];
+    /** primary or product. */
+    territoryType: Scalars['String']['output'];
+    /** Months of the membership in the period with no counted plan (YYYY-MM). */
+    uncoveredMonths: Array<Scalars['String']['output']>;
+};
+
+export type CustomerPlanTotalPeriod = {
+    basis: SalesPlanBasis;
+    /** First and last day (ISO dates). */
+    from: Scalars['String']['input'];
+    /** KPI code; only plans with its current definition (unit, fact source, slice sets) are added. */
+    metric: Scalars['String']['input'];
+    to: Scalars['String']['input'];
+};
+
+export type CustomerPlanTotalPerson = {
+    name: Maybe<Scalars['String']['output']>;
+    personErpId: Scalars['String']['output'];
+};
+
+export type CustomerPlanTotalPlan = {
+    /** Null for a draft: only approved amounts are shown. */
+    amount: Maybe<Scalars['Money']['output']>;
+    number: Scalars['String']['output'];
+    periodEnd: Scalars['String']['output'];
+    periodStart: Scalars['String']['output'];
+    planId: Scalars['ID']['output'];
+    /** counted, draft, longer, partial, overlap, otherBasis or otherDefinition; only counted is added. */
+    state: Scalars['String']['output'];
+};
+
+export type CustomerPlanTotalSortParameter = {
+    counterpartyName?: InputMaybe<SortOrder>;
+    total?: InputMaybe<SortOrder>;
+};
+
+/** Sums and numbers of customers (the flags count customers). */
+export type CustomerPlanTotalSums = {
+    customers: Scalars['Int']['output'];
+    draftOnly: Scalars['Int']['output'];
+    missingPrimary: Scalars['Int']['output'];
+    missingProduct: Scalars['Int']['output'];
+    notAdded: Scalars['Int']['output'];
+    otherTerritory: Scalars['Int']['output'];
+    primaryAmount: Maybe<Scalars['Money']['output']>;
+    productAmount: Maybe<Scalars['Money']['output']>;
+    total: Maybe<Scalars['Money']['output']>;
+};
+
 export type CustomerSortParameter = {
     counterpartyId?: InputMaybe<SortOrder>;
     createdAt?: InputMaybe<SortOrder>;
@@ -9861,6 +9979,11 @@ export type Query = {
     customerGroups: CustomerGroupList;
     /** Real DB-level filtered + paginated order list for one customer, bucketed by real captured-payment status (unpaid/partial/paid) — see AdminOrderPaymentViewResolver. Used by CustomerOrdersTab.vue's Unpaid/Partially paid/Paid view chips. */
     customerOrdersByPaymentView: OrderList;
+    /** Needs ReadTerritories and ReadSalesPlans; territory scope and reporting hierarchy. */
+    customerPlanTotalLevel: CustomerPlanTotalLevel;
+    customerPlanTotals: CustomerPlanTotalList;
+    /** At most 200 customers; one with no visible part is left out. */
+    customerPlanTotalsFor: Array<CustomerPlanTotal>;
     customers: CustomerList;
     /** Get metrics for the given date range and metric types. */
     dashboardMetricSummary: Array<DashboardMetricSummary>;
@@ -10446,6 +10569,24 @@ export type QueryCustomerOrdersByPaymentViewArgs = {
     customerId: Scalars['ID']['input'];
     options?: InputMaybe<OrderListOptions>;
     paymentView: Scalars['String']['input'];
+};
+
+export type QueryCustomerPlanTotalLevelArgs = {
+    period: CustomerPlanTotalPeriod;
+    person?: InputMaybe<Scalars['String']['input']>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type QueryCustomerPlanTotalsArgs = {
+    options?: InputMaybe<CustomerPlanTotalListOptions>;
+    period: CustomerPlanTotalPeriod;
+    person?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type QueryCustomerPlanTotalsForArgs = {
+    counterpartyIds: Array<Scalars['ID']['input']>;
+    period: CustomerPlanTotalPeriod;
 };
 
 export type QueryCustomersArgs = {
@@ -15617,6 +15758,177 @@ export type SetCreditWarningPercentMutationVariables = Exact<{
 }>;
 
 export type SetCreditWarningPercentMutation = { setCreditWarningPercent: number };
+
+export type CustomerPlanTotalSumsFieldsFragment = {
+    customers: number;
+    total: any | null;
+    primaryAmount: any | null;
+    productAmount: any | null;
+    missingPrimary: number;
+    missingProduct: number;
+    draftOnly: number;
+    notAdded: number;
+    otherTerritory: number;
+};
+
+export type CustomerPlanTotalFieldsFragment = {
+    counterpartyId: string;
+    counterpartyName: string;
+    total: any | null;
+    primaryAmount: any | null;
+    productAmount: any | null;
+    missingPrimary: boolean;
+    missingProduct: boolean;
+    draftOnly: boolean;
+    notAdded: boolean;
+    otherTerritory: boolean;
+    uncoveredMonths: Array<string>;
+    parts: Array<{
+        territoryId: string;
+        territoryName: string;
+        territoryType: string;
+        channelName: string;
+        amount: any | null;
+        uncoveredMonths: Array<string>;
+        plans: Array<{
+            planId: string;
+            number: string;
+            periodStart: string;
+            periodEnd: string;
+            amount: any | null;
+            state: string;
+        }>;
+    }>;
+};
+
+export type CustomerPlanTotalMetricsQueryVariables = Exact<{ [key: string]: never }>;
+
+export type CustomerPlanTotalMetricsQuery = {
+    salesPlanMetrics: Array<{ code: string; name: string; additive: boolean }>;
+};
+
+export type CustomerPlanTotalLevelQueryVariables = Exact<{
+    period: CustomerPlanTotalPeriod;
+    person?: InputMaybe<Scalars['String']['input']>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+}>;
+
+export type CustomerPlanTotalLevelQuery = {
+    customerPlanTotalLevel: {
+        childCount: number;
+        directCustomers: number;
+        path: Array<{ personErpId: string; name: string | null }>;
+        node: {
+            personErpId: string | null;
+            name: string | null;
+            totals: {
+                customers: number;
+                total: any | null;
+                primaryAmount: any | null;
+                productAmount: any | null;
+                missingPrimary: number;
+                missingProduct: number;
+                draftOnly: number;
+                notAdded: number;
+                otherTerritory: number;
+            };
+        };
+        children: Array<{
+            personErpId: string | null;
+            name: string | null;
+            totals: {
+                customers: number;
+                total: any | null;
+                primaryAmount: any | null;
+                productAmount: any | null;
+                missingPrimary: number;
+                missingProduct: number;
+                draftOnly: number;
+                notAdded: number;
+                otherTerritory: number;
+            };
+        }>;
+    };
+};
+
+export type CustomerPlanTotalsQueryVariables = Exact<{
+    period: CustomerPlanTotalPeriod;
+    person?: InputMaybe<Scalars['String']['input']>;
+    options?: InputMaybe<CustomerPlanTotalListOptions>;
+}>;
+
+export type CustomerPlanTotalsQuery = {
+    customerPlanTotals: {
+        totalItems: number;
+        items: Array<{
+            counterpartyId: string;
+            counterpartyName: string;
+            total: any | null;
+            primaryAmount: any | null;
+            productAmount: any | null;
+            missingPrimary: boolean;
+            missingProduct: boolean;
+            draftOnly: boolean;
+            notAdded: boolean;
+            otherTerritory: boolean;
+            uncoveredMonths: Array<string>;
+            parts: Array<{
+                territoryId: string;
+                territoryName: string;
+                territoryType: string;
+                channelName: string;
+                amount: any | null;
+                uncoveredMonths: Array<string>;
+                plans: Array<{
+                    planId: string;
+                    number: string;
+                    periodStart: string;
+                    periodEnd: string;
+                    amount: any | null;
+                    state: string;
+                }>;
+            }>;
+        }>;
+    };
+};
+
+export type CustomerPlanTotalsForQueryVariables = Exact<{
+    period: CustomerPlanTotalPeriod;
+    counterpartyIds: Array<Scalars['ID']['input']> | Scalars['ID']['input'];
+}>;
+
+export type CustomerPlanTotalsForQuery = {
+    customerPlanTotalsFor: Array<{
+        counterpartyId: string;
+        counterpartyName: string;
+        total: any | null;
+        primaryAmount: any | null;
+        productAmount: any | null;
+        missingPrimary: boolean;
+        missingProduct: boolean;
+        draftOnly: boolean;
+        notAdded: boolean;
+        otherTerritory: boolean;
+        uncoveredMonths: Array<string>;
+        parts: Array<{
+            territoryId: string;
+            territoryName: string;
+            territoryType: string;
+            channelName: string;
+            amount: any | null;
+            uncoveredMonths: Array<string>;
+            plans: Array<{
+                planId: string;
+                number: string;
+                periodStart: string;
+                periodEnd: string;
+                amount: any | null;
+                state: string;
+            }>;
+        }>;
+    }>;
+};
 
 export type CustomerListItemFieldsFragment = {
     id: string;
@@ -21283,6 +21595,56 @@ export const CounterpartyTeamMemberFieldsFragmentDoc = new TypedDocumentString(
     `,
     { fragmentName: 'CounterpartyTeamMemberFields' },
 ) as unknown as TypedDocumentString<CounterpartyTeamMemberFieldsFragment, unknown>;
+export const CustomerPlanTotalSumsFieldsFragmentDoc = new TypedDocumentString(
+    `
+    fragment CustomerPlanTotalSumsFields on CustomerPlanTotalSums {
+  customers
+  total
+  primaryAmount
+  productAmount
+  missingPrimary
+  missingProduct
+  draftOnly
+  notAdded
+  otherTerritory
+}
+    `,
+    { fragmentName: 'CustomerPlanTotalSumsFields' },
+) as unknown as TypedDocumentString<CustomerPlanTotalSumsFieldsFragment, unknown>;
+export const CustomerPlanTotalFieldsFragmentDoc = new TypedDocumentString(
+    `
+    fragment CustomerPlanTotalFields on CustomerPlanTotal {
+  counterpartyId
+  counterpartyName
+  total
+  primaryAmount
+  productAmount
+  missingPrimary
+  missingProduct
+  draftOnly
+  notAdded
+  otherTerritory
+  uncoveredMonths
+  parts {
+    territoryId
+    territoryName
+    territoryType
+    channelName
+    amount
+    uncoveredMonths
+    plans {
+      planId
+      number
+      periodStart
+      periodEnd
+      amount
+      state
+    }
+  }
+}
+    `,
+    { fragmentName: 'CustomerPlanTotalFields' },
+) as unknown as TypedDocumentString<CustomerPlanTotalFieldsFragment, unknown>;
 export const CustomerListItemFieldsFragmentDoc = new TypedDocumentString(
     `
     fragment CustomerListItemFields on Counterparty {
@@ -23008,6 +23370,138 @@ export const SetCreditWarningPercentDocument = new TypedDocumentString(`
     `) as unknown as TypedDocumentString<
     SetCreditWarningPercentMutation,
     SetCreditWarningPercentMutationVariables
+>;
+export const CustomerPlanTotalMetricsDocument = new TypedDocumentString(`
+    query CustomerPlanTotalMetrics {
+  salesPlanMetrics {
+    code
+    name
+    additive
+  }
+}
+    `) as unknown as TypedDocumentString<
+    CustomerPlanTotalMetricsQuery,
+    CustomerPlanTotalMetricsQueryVariables
+>;
+export const CustomerPlanTotalLevelDocument = new TypedDocumentString(`
+    query CustomerPlanTotalLevel($period: CustomerPlanTotalPeriod!, $person: String, $skip: Int, $take: Int) {
+  customerPlanTotalLevel(
+    period: $period
+    person: $person
+    skip: $skip
+    take: $take
+  ) {
+    path {
+      personErpId
+      name
+    }
+    node {
+      personErpId
+      name
+      totals {
+        ...CustomerPlanTotalSumsFields
+      }
+    }
+    children {
+      personErpId
+      name
+      totals {
+        ...CustomerPlanTotalSumsFields
+      }
+    }
+    childCount
+    directCustomers
+  }
+}
+    fragment CustomerPlanTotalSumsFields on CustomerPlanTotalSums {
+  customers
+  total
+  primaryAmount
+  productAmount
+  missingPrimary
+  missingProduct
+  draftOnly
+  notAdded
+  otherTerritory
+}`) as unknown as TypedDocumentString<
+    CustomerPlanTotalLevelQuery,
+    CustomerPlanTotalLevelQueryVariables
+>;
+export const CustomerPlanTotalsDocument = new TypedDocumentString(`
+    query CustomerPlanTotals($period: CustomerPlanTotalPeriod!, $person: String, $options: CustomerPlanTotalListOptions) {
+  customerPlanTotals(period: $period, person: $person, options: $options) {
+    items {
+      ...CustomerPlanTotalFields
+    }
+    totalItems
+  }
+}
+    fragment CustomerPlanTotalFields on CustomerPlanTotal {
+  counterpartyId
+  counterpartyName
+  total
+  primaryAmount
+  productAmount
+  missingPrimary
+  missingProduct
+  draftOnly
+  notAdded
+  otherTerritory
+  uncoveredMonths
+  parts {
+    territoryId
+    territoryName
+    territoryType
+    channelName
+    amount
+    uncoveredMonths
+    plans {
+      planId
+      number
+      periodStart
+      periodEnd
+      amount
+      state
+    }
+  }
+}`) as unknown as TypedDocumentString<CustomerPlanTotalsQuery, CustomerPlanTotalsQueryVariables>;
+export const CustomerPlanTotalsForDocument = new TypedDocumentString(`
+    query CustomerPlanTotalsFor($period: CustomerPlanTotalPeriod!, $counterpartyIds: [ID!]!) {
+  customerPlanTotalsFor(period: $period, counterpartyIds: $counterpartyIds) {
+    ...CustomerPlanTotalFields
+  }
+}
+    fragment CustomerPlanTotalFields on CustomerPlanTotal {
+  counterpartyId
+  counterpartyName
+  total
+  primaryAmount
+  productAmount
+  missingPrimary
+  missingProduct
+  draftOnly
+  notAdded
+  otherTerritory
+  uncoveredMonths
+  parts {
+    territoryId
+    territoryName
+    territoryType
+    channelName
+    amount
+    uncoveredMonths
+    plans {
+      planId
+      number
+      periodStart
+      periodEnd
+      amount
+      state
+    }
+  }
+}`) as unknown as TypedDocumentString<
+    CustomerPlanTotalsForQuery,
+    CustomerPlanTotalsForQueryVariables
 >;
 export const CustomersPageDocument = new TypedDocumentString(`
     query CustomersPage($options: CounterpartyListOptions) {

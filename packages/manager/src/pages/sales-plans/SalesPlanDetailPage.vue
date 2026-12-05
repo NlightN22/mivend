@@ -33,6 +33,13 @@ const diff = useSalesPlanDiff();
 const composition = computed(() => Boolean(state.card.value?.plan.territoryId));
 const { tab, select: selectTab } = useSalesPlanTab(() => composition.value);
 
+const totalPeriod = computed(() => {
+    const plan = state.card.value?.plan;
+    const basis = state.version.value?.basis;
+    if (!plan || !basis || !authStore.hasPermission('ReadTerritories')) return null;
+    return { from: plan.periodStart.slice(0, 10), to: plan.periodEnd.slice(0, 10), basis };
+});
+
 const tree = ref<{ reload: () => Promise<void> } | null>(null);
 const editing = useSalesPlanEditing(
     () => state.version.value?.id ?? null,
@@ -146,6 +153,7 @@ const part = computed(() => {
                 :key="composed"
                 :version-id="state.version.value.id"
                 :metric="state.metric.value"
+                :total-period="totalPeriod"
             />
         </template>
         <SalesPlanProductsTab

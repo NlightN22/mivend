@@ -10,16 +10,23 @@ import {
     type LineFact,
 } from '../../api/salesPlanFrozen';
 import { useFrozenList } from '../../composables/useFrozenList';
+import { usePlanCustomerTotals, type PlanPeriod } from '../../composables/usePlanCustomerTotals';
+import PlanTotalPartsDialog from '../plan-totals/PlanTotalPartsDialog.vue';
 import { useCurrency } from '../../composables/useCurrency';
 import { factReasonKey } from '../../utils/salesPlanFactReason';
 import { customerRowFigures } from '../../utils/salesPlanRowFact';
 import SalesPlanFrozenTable from './SalesPlanFrozenTable.vue';
 import { buildFrozenCustomerColumns } from './salesPlanFrozenColumns';
 
-const props = defineProps<{ versionId: string; metric: string }>();
+const props = defineProps<{
+    versionId: string;
+    metric: string;
+    // The plan period and basis the consolidated customer total is read for; null without the rights.
+    totalPeriod: PlanPeriod | null;
+}>();
 const { t } = useI18n();
 const { formatMinorExact } = useCurrency();
-const columns = buildFrozenCustomerColumns();
+const columns = buildFrozenCustomerColumns(props.totalPeriod !== null);
 const list = useFrozenList({
     urlPrefix: 'fc',
     columns,
@@ -53,6 +60,11 @@ watch(items, () => {
 
 const linesWithoutVat = computed(() => [...facts.value.values()].some(f => f.linesWithoutVat));
 
+const totals = usePlanCustomerTotals(
+    () => (props.totalPeriod ? { ...props.totalPeriod, metric: props.metric } : null),
+    () => items.value.flatMap(c => (c.customerId ? [c.customerId] : [])),
+);
+
 const money = (value: unknown): string =>
     value === null || value === undefined ? '—' : formatMinorExact(Number(value));
 const rows = computed(() =>
@@ -68,6 +80,7 @@ const rows = computed(() =>
             proposal: money(c.proposalAmount),
             fact: money(figures.fact),
             gap: money(figures.gap),
+            customerTotal: money(totals.of(c.customerId)?.total),
             reason: fact && fact.fact === null ? t(factReasonKey(fact.unavailableReason)) : null,
         };
     }),
@@ -79,6 +92,9 @@ type Row = (typeof rows.value)[number];
     <MvNotice v-if="factFailed" variant="warning">{{ t('salesPlanFrozen.factFailed') }}</MvNotice>
     <MvNotice v-if="linesWithoutVat" variant="info">{{
         t('salesPlans.fact.linesWithoutVat')
+    }}</MvNotice>
+    <MvNotice v-if="totals.failed.value" variant="warning">{{
+        t('planTotals.tabFailed')
     }}</MvNotice>
     <SalesPlanFrozenTable
         :state="list"
@@ -106,5 +122,32 @@ type Row = (typeof rows.value)[number];
         <template #cell-fact="{ data }">
             <span :title="(data as Row).reason ?? undefined">{{ (data as Row).fact }}</span>
         </template>
+        <template #cell-customerTotal="{ data }">
+            <button
+                v-if="totals.of((data as Row).customerId)"
+                type="button"
+                class="mv-cell-link plan-customer-total"
+                @click.stop="totals.open((data as Row).customerId)"
+            >
+                {{ (data as Row).customerTotal }}
+            </button>
+            <template v-else>—</template>
+        </template>
     </SalesPlanFrozenTable>
+    <PlanTotalPartsDialog
+        v-if="totals.opened.value"
+        :customer="totals.opened.value"
+        @close="totals.close"
+    />
 </template>
+
+<style scoped>
+.plan-customer-total {
+    background: none;
+    border: 0;
+    padding: 0;
+    font: inherit;
+    cursor: pointer;
+    color: var(--el-color-primary);
+}
+</style>
