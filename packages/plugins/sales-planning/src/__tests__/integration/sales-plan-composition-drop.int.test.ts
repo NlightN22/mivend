@@ -3,7 +3,8 @@ import { ctxQuery, dropTestSchema, withAggregateLock } from 'shared';
 
 import { COMPOSITION_DROPS_LINES, CompositionDropsLinesError } from '../../composition-errors';
 import { planLockKey } from '../../sales-plan.service';
-import { createCompositionFixture, PERIOD, type CompositionFixture } from './composition-fixture';
+import { createCompositionFixture, type CompositionFixture } from './composition-fixture';
+import { frozenPairs } from './composition-reads';
 
 // Real Postgres: a refresh never loses entered amounts unconfirmed, and kept customer lines keep their range split.
 let f: CompositionFixture;
@@ -147,13 +148,7 @@ describe('a kept customer line outside the members', () => {
         }
         return plan;
     }
-    const split = async (versionId: number): Promise<string[]> =>
-        (
-            (await f.rows.rangesFor(f.ctx, versionId, f.primary, ['cp-1', 'cp-2'], PERIOD))?.rows ??
-            []
-        )
-            .map(row => `${row.customerErpId}:${row.productErpId}`)
-            .sort();
+    const split = (versionId: number): Promise<string[]> => frozenPairs(f, versionId);
     const both = ['cp-1:p-bolt', 'cp-2:p-bolt'];
 
     it('gets its ranges frozen by a refresh and the submit then passes', async () => {

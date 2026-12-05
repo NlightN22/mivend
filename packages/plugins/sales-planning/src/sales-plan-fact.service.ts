@@ -5,7 +5,11 @@ import { SalesPlan } from './entities/sales-plan.entity';
 import type { SalesPlanLine } from './entities/sales-plan-line.entity';
 import type { SalesPlanVersion } from './entities/sales-plan-version.entity';
 import { KpiFactSourceService, type SplitRead } from './kpi-fact-source.service';
-import { MAX_SALES_CALLS_PER_READ, newSliceCallBudget } from '@mivend/plugin-analytics';
+import {
+    MAX_CALLS_PER_READ,
+    MAX_SALES_CALLS_PER_READ,
+    newSliceCallBudget,
+} from '@mivend/plugin-analytics';
 import { factOutcomes, noFact, type FactOutcome, type Outcomes } from './kpi-fact-outcome';
 import { salesWindows, segmentSelection } from './kpi-product-selection';
 import {
@@ -174,17 +178,14 @@ export class SalesPlanFactService {
             ...new Set(kpiLines.filter(l => l.kind === 'customer').map(l => l.subjectId)),
         ];
         const ranges = territory
-            ? await this.ranges.rangesFor(
-                  ctx,
-                  version.id as number,
-                  plan.territoryId as number,
-                  customerIds,
-                  { from: plan.periodStart, to: plan.periodEnd },
-              )
+            ? await this.ranges.rangesFor(ctx, plan.territoryId as number, customerIds, {
+                  from: plan.periodStart,
+                  to: plan.periodEnd,
+              })
             : null;
         const rules = productRulesOf(kpi, sets);
-        // Product ranges and product rules can only be read over lines, customer by customer.
-        const overLines = rules !== null || (ranges?.rows.length ?? 0) > 0;
+        // Product ranges and rules are read over lines; a product plan always is, an empty range counting nothing.
+        const overLines = rules !== null || ranges?.mode === 'product' || !!ranges?.rows.length;
         const sales = version.basis === 'sales';
         const segments = factSegments(kpi, sets, plan.periodStart, plan.periodEnd).flatMap(
             segment => (overLines && sales ? salesWindows(segment) : [segment]),
@@ -220,7 +221,7 @@ export class SalesPlanFactService {
         const extra = overLines ? 0 : Math.max(0, reads.length - plans.length);
         read.calls += extra;
         if (version.basis === 'sales') read.salesWindowCalls += extra;
-        if (read.calls > MAX_FACT_CALLS || read.salesWindowCalls > MAX_SALES_CALLS_PER_READ) {
+        if (read.calls > MAX_FACT_CALLS || read.salesWindowCalls > MAX_CALLS_PER_READ) {
             return noFact('fact request too large');
         }
         const currencies = new Set<string>();

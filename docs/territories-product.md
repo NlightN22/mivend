@@ -58,7 +58,8 @@ gets its territory by department, channel, counterparty, product and operation d
 territory of the customer belongs to it, otherwise to the primary one. Plans use the same range split; consolidation
 removes double counts. The read-only total of plans per customer: `docs/sales-planning.md`. Example: a customer turnover of 1,000,000 with 200,000 in the range of a product territory gives
 800,000 to the primary manager, 200,000 to the product one, 1,000,000 in total. Debt stays on the counterparty. Approved
-plans are not changed automatically when members or ranges change; the approved members and range are versioned.
+plans are not changed automatically when members or ranges change; the approved members and range are versioned, and
+the fact follows the day-by-day history, so the former holder keeps the sales before a change (`docs/sales-planning.md`).
 
 **Built (fact only).** `salesPlanFact` of a territory plan splits the customer fact by the ranges: a primary plan
 subtracts the lines in the ranges of the customer's product territories, a product plan counts only the lines in its own

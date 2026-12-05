@@ -70,8 +70,8 @@ on its own catalogue data, so a product whose properties have not reached it yet
 
 ## Territory facts
 
-The saved range (`sales_plan_version_range`) is what responsibility and uniqueness are based on, and reclassification
-never rewrites it. So its rules are re-evaluated at fact time (`TerritoryRangeConditionsService`), per product territory
+The saved range history of the product territories is what responsibility, uniqueness and the fact are based on
+(`docs/sales-planning.md`, "Product ranges follow history"), and reclassification never rewrites it. So its rules are re-evaluated at fact time (`TerritoryRangeConditionsService`), per product territory
 and fact segment, from the rules the version froze:
 
 - A customer's range of one territory may go as conditions only when, on every day it holds a saved product, the
@@ -127,7 +127,7 @@ A figure past a limit is refused whole (`fact request too large` or the named er
 | The same id limits on a territory range sent as ids | the saved range differs from its rules (reclassification, a product deleted before the freeze still matching), or no exact intersection with a KPI product set | stored product sets; for the intersection a second include list ANDed with the first |
 | 20 conditions per side, 50 property filters per condition | many compound rules (they fall back to ids) | an analytics limit; stored product sets |
 | 80 slices per call and 25 calls per read (sales basis: 40 and 4) | one slice per customer and dated window, also with conditions | sales: a higher scan limit and throughput; stored sets do not reduce slices |
-| 100,000 frozen range rows read per fact | territory plans with many customers times products, conditions or not | ours: the comparison and the id fallback load the saved rows |
+| 100,000 range rows read per fact | territory plans with many customers times products, conditions or not | ours: the comparison and the id fallback load the saved rows |
 | 50,000 evaluated periods or 1,000 frozen rules per product territory | beyond it that territory goes as ids | ours |
 | 50,000 ids in one plan snapshot | member lists per month, territory members, ids named by frozen rules | ours; brand and group lists cannot become rules yet (above) |
 | 200 fact calls per request, 1000 groups per group filter | long plans with changing member lists, wide group lists | ours and the report caps |

@@ -85,10 +85,8 @@ const create = async (territoryId: number): Promise<{ planId: number; versionId:
     return { planId: plan.id as number, versionId: version.id as number };
 };
 
-const days = async (versionId: number, territoryId: number): Promise<unknown> =>
-    (await f.rows.rangesFor(f.ctx, versionId, territoryId, ['cp-1'], period))?.membership?.get(
-        'cp-1',
-    );
+const days = async (territoryId: number): Promise<unknown> =>
+    (await f.rows.rangesFor(f.ctx, territoryId, ['cp-1'], period))?.membership?.get('cp-1');
 
 const close = (versionId: number): Promise<unknown> =>
     f.dataSource.query(`UPDATE "sales_plan_version" SET "status" = 'returned' WHERE "id" = $1`, [
@@ -99,15 +97,11 @@ describe('a transfer inside a running period', () => {
     it('keeps the former holder line with the days before the move, a revision too', async () => {
         const former = await create(f.primary);
         await moveToday(await targetTerritory());
-        expect(await days(former.versionId, f.primary)).toEqual([
-            { from: '2026-01-01', to: today },
-        ]);
+        expect(await days(f.primary)).toEqual([{ from: '2026-01-01', to: today }]);
         await close(former.versionId);
         const next = await f.plans.revise(f.ctx, former.planId, null, '1');
         expect(next.snapshot?.members).toEqual(['cp-1']);
-        expect(await days(next.id as number, f.primary)).toEqual([
-            { from: '2026-01-01', to: today },
-        ]);
+        expect(await days(f.primary)).toEqual([{ from: '2026-01-01', to: today }]);
     });
 
     it('gives the new holder a line only from a revision, counted from the join day', async () => {
@@ -115,11 +109,9 @@ describe('a transfer inside a running period', () => {
         const holder = await create(target);
         await moveToday(target);
         await close(holder.versionId);
-        expect((await f.rows.rangesFor(f.ctx, holder.versionId, target, [], period)) ?? null).toBe(
-            null,
-        );
+        expect((await f.rows.rangesFor(f.ctx, target, [], period)) ?? null).toBe(null);
         const next = await f.plans.revise(f.ctx, holder.planId, null, '1');
         expect(next.snapshot?.members).toEqual(['cp-1']);
-        expect(await days(next.id as number, target)).toEqual([{ from: today, to: null }]);
+        expect(await days(target)).toEqual([{ from: today, to: null }]);
     });
 });

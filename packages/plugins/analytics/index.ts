@@ -16,6 +16,7 @@ export type {
     SliceGroups,
 } from './src/order-slices/order-slice-analytics.service';
 export {
+    MAX_CALLS_PER_READ,
     MAX_IDS_PER_CALL,
     MAX_SALES_CALLS_PER_READ,
     newSliceCallBudget,

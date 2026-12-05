@@ -44,6 +44,8 @@ export interface CompositionFixture {
     transfers: TerritoryTransferApplyService;
     plans: SalesPlanService;
     rows: TerritoryRangeRowsService;
+    members: TerritoryMemberService;
+    rules: ProductRulesService;
     primary: number;
     channel: number;
     reset: () => Promise<void>;
@@ -150,6 +152,8 @@ export async function createCompositionFixture(tag: string): Promise<Composition
         transfers: new TerritoryTransferApplyService(connection, dates, {} as never),
         plans,
         rows: new TerritoryRangeRowsService(connection),
+        members,
+        rules,
         get primary() {
             return ids.primary;
         },

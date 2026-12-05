@@ -5,6 +5,7 @@ import { channelLockKey } from '@mivend/plugin-territories';
 import { COMPOSITION_CHANGED, COMPOSITION_LOCKED } from '../../composition-errors';
 import { planLockKey } from '../../sales-plan.service';
 import { createCompositionFixture, PERIOD, type CompositionFixture } from './composition-fixture';
+import { frozenPairs } from './composition-reads';
 
 // Real Postgres, real territory writers: the frozen composition of a plan, its check at the first part submit and the lock around it.
 let f: CompositionFixture;
@@ -23,13 +24,10 @@ afterAll(async () => {
 });
 
 const changed = { extensions: { code: COMPOSITION_CHANGED } };
-const productsOf = async (versionId: number): Promise<string[]> =>
-    (
-        (await f.rows.rangesFor(f.ctx, versionId, f.primary, ['cp-1', 'cp-2'], PERIOD))?.rows ?? []
-    ).map(row => `${row.customerErpId}:${row.productErpId}`);
+const productsOf = (versionId: number): Promise<string[]> => frozenPairs(f, versionId);
 
 describe('frozen composition', () => {
-    it('keeps the fact ranges of an approved version when the territory changes, a revision picks them up', async () => {
+    it('keeps the frozen ranges of an approved version when the territory changes, a revision picks them up', async () => {
         const { planId, versionId } = await f.createPlan();
         expect(await productsOf(versionId)).toEqual(['cp-1:p-bolt']);
         await f.submit(versionId);

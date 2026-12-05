@@ -156,7 +156,7 @@ const frozen = async (
 ): ReturnType<TerritoryRangeRowsService['rangesFor']> => {
     await freeze.drop(ctx, 1);
     await freeze.capture(ctx, 1, { territoryId, customers, period });
-    return service.rangesFor(ctx, 1, territoryId, customers, period);
+    return service.rangesFor(ctx, territoryId, customers, period);
 };
 
 describe('TerritoryRangeRowsService', () => {

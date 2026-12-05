@@ -133,7 +133,8 @@ of its heads; the assignee's turnover outside the members is shown separately (`
   drops the manager and customer lines (all of them when the head has no ERP id) with their amounts from the new version; the previous version keeps them.
 - **Frozen composition (decision of 2026-12-04).** A version freezes its customers (`snapshot.members`) and their product ranges: `sales_plan_version_range`
   (customer and product ERP ids, product territory, dates) and the rules behind them (`sales_plan_version_rule`), filled set-based when the version is composed
-  (creation, revision, refresh) under the territory channel lock. The fact reads these rows, so a later range edit never changes an approved plan's fact.
+  (creation, revision, refresh) under the territory channel lock. These rows are the composition the version was approved with (tabs, submit check,
+  rule conditions); the fact is cut by the range history instead (owner, 2026-12-05, "Fact by membership days").
 - **Check at the first part submit.** Under the plan lock and then the channel lock (territory writers never take the plan lock) the composition of `composedOn`
   is read again: head, assignee, members, and the days of the period each (customer, product, product territory) range covers. A difference refuses the submit with
   `COMPOSITION_CHANGED`; later parts of the same version are not checked. A member who joins after `composedOn` is a mid-period change and waits for a revision;
@@ -149,7 +150,7 @@ of its heads; the assignee's turnover outside the members is shown separately (`
   customer that stays on another line. Repeats stored before the rule are carried over and their lines stay editable; removing the extra line clears
   one (a whole-tree save must leave it out). Until then their turnover counts twice above them. Non-territory plans have no such rule.
 - **Backfill (best effort).** Territory versions that were `draft`, `submitted` or `approved` at the migration got ranges and rules from the live data of that moment,
-  for the snapshot members and the customer lines; what the ranges were when they were approved cannot be restored. Versions in other statuses have no frozen rows, so their fact is not split.
+  for the snapshot members and the customer lines; what the ranges were when they were approved cannot be restored. Versions in other statuses have no frozen rows; their composition tabs show no pairs.
 - **Access.** Creating and revising a territory plan is gated by the plan access (department scope, plan visibility), never by the caller's territory visibility: the composition is read
   without the territory scope, so a reviser who does not see the territory (for example the plan owner) still gets the same composition as the head.
 - The territory plan list is `salesPlans` filtered by `territoryId`; the territory card has a Plan tab with it.
@@ -338,19 +339,29 @@ composition, the lines and the amounts do not change. It holds for every version
   on the plain path, customers with the same member days share one read of those days (both bases, same measure as the
   whole period); days nobody was a member are not asked. Over lines (product ranges or product rules), the all-lines slice
   and the subtracted range slices of a customer are cut to the same days, so nothing is subtracted outside them.
-- The added reads count toward the 200 plain calls of one fact read, and on the sales basis at most 25 added reads; past
-  either, the figure is `fact request too large`, never a part. Slice calls keep their own budget.
+- The plain analytics calls take one period for the whole request, and only the slices call takes dates per customer. The slices
+  measure is another one (order-line amounts; sales as revenue without VAT, services not counted) with 4 sales calls per
+  fact read, so a plain-path plan keeps its measure and pays one more call per extra stretch of member days, per KPI and
+  month segment. The added reads count toward the 200 plain calls of one fact read; on the sales basis at most 25 added reads,
+  summed over all KPIs. Consequence: on the sales basis a plan with many different move or join days (for example two KPIs
+  with more than 13 stretches each) shows `fact request too large` for the KPI that passes the limit and those after it;
+  a figure shown is always whole. Over lines, member days are slice dates and add no calls unless a customer left and came
+  back, which takes one more slice.
 - `outsideFact` stays the assignee's whole turnover of the period minus the member-day figures.
-- Product territory plans are not cut by membership: they count their frozen dated ranges, which a revision retakes from
-  history. An approved product plan therefore keeps its ranges after a product move, as primary plans keep subtracting
-  the ranges they froze.
+
+**Product ranges follow history (owner, 2026-12-05).** Product territory plans count, and primary plans subtract, the
+(customer, product) days the range history holds at the time of the read, approved versions included, not the days frozen
+at composition. After a product move the former holder keeps the sales before the move day and the new holder counts them
+from it; a product gained today enters the product plan and leaves the primary plan from today, so no sale is counted
+twice or lost between the two. Compositions, lines and amounts stay. A customer without a line in a product plan is
+outside it although the primary plan already subtracts its range.
 
 **Fact by product range (territory plans).** A territory plan counts a customer line over order (or sale) lines split by
 the product ranges of product territories (`docs/territories-product.md`, "Plans and facts"), through the analytics slices
 call (`docs/analytics.md`). For a primary territory plan the customer's figure is all its lines minus the lines in the
 ranges of its product territories in the same channel; for a product territory plan it is the lines in the territory's own
-range. The ranges are the ones the version froze (`sales_plan_version_range`: member periods crossed with range periods,
-ERP product ids), cut by each fact segment; they are sent as the frozen rules' conditions while those still give the
+range. The ranges are those of the history at the read (member periods crossed with range periods, ERP product ids), cut by
+each fact segment; they are sent as the frozen rules' conditions while those still give the
 saved range, otherwise as ids (`docs/product-selection.md`, "Territory facts"). One slice per customer is sent (the call answers per slice, so a customer line cannot
 share a slice with other customers, and customers with identical ranges are not merged).
 
@@ -359,7 +370,8 @@ share a slice with other customers, and customers with identical ranges are not 
   manager, head and department lines are the sums of the customer figures (no separate manager-dimension call), so the
   product manager gets only the range and the primary manager the rest, and the whole plan has one definition. Because the
   manager's whole turnover is not available over lines, `outsideFact` is empty (`null`) for such a plan.
-- A territory whose members have no range inside the period takes the old path with no extra call: the result is the same.
+- A primary plan whose members have no range inside the period takes the plain path with no extra call: the result is the same.
+  A product plan is always read over lines; without a range day it counts nothing.
 - **Limits of one fact read.** All slice calls of one `salesPlanFact` read (all KPIs, months and levels) share one counter
   of 25 calls; past it every figure answers `fact request too large`, never a part. The viewer's visible customers are read
   once per fact read.

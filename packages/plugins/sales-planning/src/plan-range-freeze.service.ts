@@ -9,7 +9,7 @@ export interface FreezeScope {
 }
 
 // Parameters: $1 territory, $2 customer ERP ids, $3 period start, $4 period end (inclusive).
-const LIVE_RANGES = `
+export const LIVE_RANGES = `
     SELECT c."erpId" AS "customerErpId", p."customFieldsExternalid" AS "productErpId",
            cp."territoryId" AS "productTerritoryId", cp."validFrom", cp."validTo"
       FROM "territory" t
