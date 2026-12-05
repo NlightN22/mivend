@@ -150,16 +150,76 @@ describe('territory fill by filters', () => {
         ]);
     });
 
-    it('refuses a product fill that overlaps in a later batch and leaves nothing', async () => {
+    it('skips the customers whose products another territory holds and adds all the others', async () => {
         const holder = await productTerritory('p');
         const target = await productTerritory('q', 2);
         const total = MEMBER_BATCH_LIMIT + 3;
         await seedCounterparties(total);
-        await f.members.add(f.ctx, holder, [total], '2026-01-01');
-        await expect(f.fill.confirm(f.ctx, target, {}, total, '2026-02-01')).rejects.toMatchObject({
-            extensions: { code: 'TERRITORY_FILL_PRODUCT_REFUSED' },
+        await f.members.add(f.ctx, holder, [1, total], '2026-01-01');
+
+        const preview = await f.fill.preview(f.ctx, target, {}, { take: 50 }, '2026-02-01');
+        expect(preview).toMatchObject({
+            totalMatching: total,
+            addableCount: total - 2,
+            takenCount: 0,
+            conflictCount: 2,
         });
-        expect(await countIn(target)).toBe(0);
+        expect(preview.conflicts.map(c => c.id).sort()).toEqual(['1', String(total)].sort());
+        expect(preview.conflicts[0]).toMatchObject({
+            otherTerritoryName: 'p',
+            otherTerritories: 1,
+            products: 1,
+        });
+        expect(preview.items.find(i => i.id === '1')?.productConflict).toBe(true);
+        const capped = await f.fill.preview(f.ctx, target, {}, { take: 1 }, '2026-02-01');
+        expect([capped.conflicts.length, capped.conflictCount]).toEqual([1, 2]);
+
+        expect(await f.fill.confirm(f.ctx, target, {}, total - 2, '2026-02-01')).toBe(total - 2);
+        expect(await countIn(target)).toBe(total - 2);
+        expect(await countIn(holder)).toBe(2);
+        const after = await f.fill.preview(f.ctx, target, {}, {}, '2026-02-01');
+        expect(after).toMatchObject({ addableCount: 0, takenCount: total - 2, conflictCount: 2 });
+        await expect(f.fill.confirm(f.ctx, target, {}, 0)).rejects.toMatchObject({
+            extensions: { code: 'TERRITORY_FILL_NOTHING' },
+        });
+    });
+
+    it('does not skip a customer whose other range ends before the members would start', async () => {
+        const holder = await productTerritory('p');
+        const target = await productTerritory('q', 2);
+        const cp = Number((await f.counterparty(true)).id);
+        await f.members.add(f.ctx, holder, [cp], '2020-01-01');
+        await f.dataSource.query(
+            `UPDATE territory_counterparty_product SET "validTo" = '2026-02-01' WHERE "territoryId" = $1`,
+            [holder],
+        );
+        const preview = await f.fill.preview(f.ctx, target, {}, {}, '2026-02-01');
+        expect(preview).toMatchObject({ addableCount: 1, conflictCount: 0 });
+    });
+
+    it('never lets a skipped customer take a place in a portion', async () => {
+        const holder = await productTerritory('p');
+        const target = await productTerritory('q', 2);
+        const total = FILL_CEILING + 4;
+        await seedCounterparties(total);
+        await f.members.add(f.ctx, holder, [1, 2], '2026-01-01');
+        const start = '2099-01-01';
+        expect(await f.fill.confirm(f.ctx, target, {}, total - 2, start)).toBe(FILL_CEILING);
+        expect(await f.fill.confirm(f.ctx, target, {}, 2, start)).toBe(2);
+        const after = await f.fill.preview(f.ctx, target, {}, { take: 0 }, start);
+        expect(after).toMatchObject({ addableCount: 0, conflictCount: 2 });
+    }, 300_000);
+
+    it('keeps one holder when two product territories fill the same customer at once', async () => {
+        const first = await productTerritory('p');
+        const second = await productTerritory('q', 2);
+        await f.counterparty(true);
+        const results = await Promise.allSettled([
+            f.fill.confirm(f.ctx, first, {}, 1, '2026-02-01'),
+            f.fill.confirm(f.ctx, second, {}, 1, '2026-02-01'),
+        ]);
+        expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(1);
+        expect((await countIn(first)) + (await countIn(second))).toBe(1);
     });
 
     it('fills a set over the ceiling in repeated confirms, lowest ids first', async () => {

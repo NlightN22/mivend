@@ -7,14 +7,17 @@ import { formatDate } from '../../i18n/format';
 import { withEntityOptions } from '../../api/entityFilters';
 import { buildCustomersColumns } from '../customers/customersColumns';
 import { useTerritoryFill } from '../../composables/useTerritoryFill';
+import TerritoryFillSkipped from './TerritoryFillSkipped.vue';
 
-const props = defineProps<{ territoryId: string }>();
+const props = defineProps<{ territoryId: string; territoryType: string }>();
 const emit = defineEmits<{ close: []; filled: [] }>();
 const { t } = useI18n();
 const fill = useTerritoryFill(toRef(props, 'territoryId'));
 const columns = computed(() =>
     toFilterColumns(withEntityOptions(buildCustomersColumns({ managerFilter: true }))),
 );
+
+const isProduct = computed(() => props.territoryType === 'product');
 
 watch([fill.conditions, fill.search], fill.reset);
 
@@ -33,7 +36,9 @@ async function confirm(): Promise<void> {
         @close="emit('close')"
     >
         <form class="territory-fill" novalidate @submit.prevent="fill.runPreview">
-            <p class="territory-fill__hint">{{ t('territories.fill.hint') }}</p>
+            <p class="territory-fill__hint">
+                {{ t(isProduct ? 'territories.fill.hintProduct' : 'territories.fill.hint') }}
+            </p>
             <MvFormField :label="t('territories.add.search')">
                 <MvInput
                     v-model="fill.search.value"
@@ -57,20 +62,33 @@ async function confirm(): Promise<void> {
             <template v-if="fill.preview.value">
                 <p class="territory-fill__summary">
                     {{
-                        t('territories.fill.summary', {
-                            addable: fill.preview.value.addableCount,
-                            taken: fill.preview.value.takenCount,
-                        })
+                        t(
+                            isProduct
+                                ? 'territories.fill.summaryProduct'
+                                : 'territories.fill.summary',
+                            {
+                                addable: fill.preview.value.addableCount,
+                                taken: fill.preview.value.takenCount,
+                                skipped: fill.preview.value.conflictCount,
+                            },
+                        )
                     }}
                 </p>
                 <ul class="territory-fill__list">
                     <li
                         v-for="item in fill.preview.value.items"
                         :key="item.id"
-                        :class="{ 'territory-fill__taken': item.takenInChannel }"
+                        :class="{
+                            'territory-fill__taken': item.takenInChannel || item.productConflict,
+                        }"
                     >
                         {{ item.name }}
-                        <span v-if="item.takenInChannel">{{ t('territories.fill.taken') }}</span>
+                        <span v-if="item.takenInChannel">{{
+                            t(isProduct ? 'territories.fill.takenHere' : 'territories.fill.taken')
+                        }}</span>
+                        <span v-else-if="item.productConflict">{{
+                            t('territories.fill.skippedMark')
+                        }}</span>
                     </li>
                 </ul>
                 <p
@@ -83,6 +101,11 @@ async function confirm(): Promise<void> {
                         })
                     }}
                 </p>
+                <TerritoryFillSkipped
+                    v-if="fill.preview.value.conflictCount > 0"
+                    :conflicts="fill.preview.value.conflicts"
+                    :total="fill.preview.value.conflictCount"
+                />
                 <MvNotice variant="info">{{
                     t('territories.effective.starts', {
                         date: formatDate(fill.preview.value.effectiveDate),

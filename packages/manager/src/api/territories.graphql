@@ -106,11 +106,20 @@ query TerritoryFillPreview(
         addableCount
         fillCeiling
         takenCount
+        conflictCount
+        conflicts {
+            id
+            name
+            otherTerritoryName
+            otherTerritories
+            products
+        }
         items {
             id
             erpId
             name
             takenInChannel
+            productConflict
         }
     }
 }

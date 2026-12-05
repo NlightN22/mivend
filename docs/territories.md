@@ -185,7 +185,12 @@ Queries `territoryNextEffectiveDate(territoryId, counterpartyIds)` (`EditTerrito
 ## Fill by filters and settings
 
 `previewTerritoryFill` (it also answers the day the members would start) takes the standard counterparty conditions (inside the caller's counterparty scope, active
-only) and answers the counts plus a page of the matches, marking those already in a territory of the channel. The
+only) and answers the counts plus a page of the matches, marking those already in a territory of the channel. For a
+product territory (owner, 2026-12-05) a customer whose products of the range another product territory holds on the
+member period is left out of the addable set like a taken one: `conflictCount` counts them and `conflicts` lists the
+first by name with the holding territory (the portal says "shown N of M" and stays open after the confirm). The skip is
+part of the query, before the ceiling, so a skipped customer never takes a place in a portion. Adding by hand still
+refuses the whole request and names the overlap, as it does for a taken primary customer. The
 confirm `fillTerritoryFromFilters` repeats the same query under the channel lock and refuses when the addable count
 differs from the previewed one; it adds through the member add path. The create flow opens the fill dialog on the new
 territory. One confirm adds at most `fillCeiling` (10 000, returned by the preview), the lowest counterparty ids
@@ -195,8 +200,8 @@ until nothing is left. Members already added are not addable again, a later star
 end). The members are checked and saved in batches of 500 inside the one channel-lock transaction, so each confirm is
 all or nothing; a product territory refreshes its slices once for the whole set (one range change). The limit of 500
 per request stays for manual add, close and transfer. Refusals carry codes the portal translates:
-`TERRITORY_FILL_SET_CHANGED`, `TERRITORY_FILL_NOTHING`, `TERRITORY_FILL_PRODUCT_REFUSED` (product overlap or pair
-limit), `TERRITORY_INACTIVE`, `FORBIDDEN`. The portal sends the confirm once with a 120 s timeout; with no server
+`TERRITORY_FILL_SET_CHANGED`, `TERRITORY_FILL_NOTHING`, `TERRITORY_FILL_PRODUCT_REFUSED` (the pair limit of the
+territory, which still refuses the whole confirm), `TERRITORY_INACTIVE`, `FORBIDDEN`. The portal sends the confirm once with a 120 s timeout; with no server
 answer (timeout, 502/503/504) it asks to check the members instead of repeating. The portal nginx template gives
 `/admin-api` `proxy_read_timeout 130s`; a proxy in front of it (host nginx, default 60 s) needs the same, otherwise a
 long fill ends with that "no answer" text while the server still commits.

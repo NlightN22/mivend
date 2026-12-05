@@ -147,6 +147,7 @@ watch(
     <TerritoryFillDialog
         v-if="filling"
         :territory-id="territoryId"
+        :territory-type="territoryType"
         @close="filling = false"
         @filled="
             state.reload();

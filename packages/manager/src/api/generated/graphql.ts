@@ -13454,6 +13454,15 @@ export type TerritoryCoverageCard = {
     withoutTerritory: Scalars['Int']['output'];
 };
 
+export type TerritoryFillConflict = {
+    id: Scalars['ID']['output'];
+    name: Scalars['String']['output'];
+    otherTerritories: Scalars['Int']['output'];
+    /** One of the territories that hold the overlapping products. */
+    otherTerritoryName: Scalars['String']['output'];
+    products: Scalars['Int']['output'];
+};
+
 /** The standard counterparty list conditions, applied on top of the caller's visibility. */
 export type TerritoryFillCriteriaInput = {
     filter?: InputMaybe<CounterpartyFilterParameter>;
@@ -13463,6 +13472,10 @@ export type TerritoryFillCriteriaInput = {
 
 export type TerritoryFillPreview = {
     addableCount: Scalars['Int']['output'];
+    /** Matches a product territory cannot take because of a product overlap. */
+    conflictCount: Scalars['Int']['output'];
+    /** The first of them by name, as many as the preview page. */
+    conflicts: Array<TerritoryFillConflict>;
     /** The day the members would start. */
     effectiveDate: Scalars['String']['output'];
     /** The most one confirm adds; a larger set is filled by repeating the preview and the confirm. */
@@ -13476,6 +13489,8 @@ export type TerritoryFillPreviewItem = {
     erpId: Scalars['String']['output'];
     id: Scalars['ID']['output'];
     name: Scalars['String']['output'];
+    /** Another product territory holds products of this territory's range for it: skipped on confirm. */
+    productConflict: Scalars['Boolean']['output'];
     /** Already in a territory of the channel: skipped on confirm. */
     takenInChannel: Scalars['Boolean']['output'];
 };
@@ -20236,7 +20251,21 @@ export type TerritoryFillPreviewQuery = {
         addableCount: number;
         fillCeiling: number;
         takenCount: number;
-        items: Array<{ id: string; erpId: string; name: string; takenInChannel: boolean }>;
+        conflictCount: number;
+        conflicts: Array<{
+            id: string;
+            name: string;
+            otherTerritoryName: string;
+            otherTerritories: number;
+            products: number;
+        }>;
+        items: Array<{
+            id: string;
+            erpId: string;
+            name: string;
+            takenInChannel: boolean;
+            productConflict: boolean;
+        }>;
     };
 };
 
@@ -27844,11 +27873,20 @@ export const TerritoryFillPreviewDocument = new TypedDocumentString(`
     addableCount
     fillCeiling
     takenCount
+    conflictCount
+    conflicts {
+      id
+      name
+      otherTerritoryName
+      otherTerritories
+      products
+    }
     items {
       id
       erpId
       name
       takenInChannel
+      productConflict
     }
   }
 }

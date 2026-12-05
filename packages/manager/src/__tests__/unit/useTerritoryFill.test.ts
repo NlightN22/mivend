@@ -52,6 +52,24 @@ describe('useTerritoryFill', () => {
         expect(adminApi.mock.calls[3][1]).toMatchObject({ expectedCount: 500 });
     });
 
+    it('keeps the dialog on a fresh preview while some customers are skipped', async () => {
+        const skipping = (addable: number): object => ({
+            previewTerritoryFill: {
+                ...(preview(addable) as { previewTerritoryFill: object }).previewTerritoryFill,
+                conflictCount: 2,
+            },
+        });
+        adminApi
+            .mockResolvedValueOnce(skipping(3))
+            .mockResolvedValueOnce({ fillTerritoryFromFilters: 3 })
+            .mockResolvedValueOnce(skipping(0));
+        const fill = useTerritoryFill(ref('1'));
+        await fill.runPreview();
+        expect(await fill.confirm()).toBe('more');
+        expect([fill.added.value, fill.batch.value]).toEqual([3, 0]);
+        expect(fill.preview.value?.conflictCount).toBe(2);
+    });
+
     it('sends the confirm once, with a long timeout', async () => {
         adminApi
             .mockResolvedValueOnce(preview(786))

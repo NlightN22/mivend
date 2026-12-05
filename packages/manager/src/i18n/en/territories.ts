@@ -16,7 +16,7 @@ export default {
         fillNothing: 'No customer can be added by these conditions.',
         fillSetChanged: 'The set of customers changed since the preview. Build the preview again.',
         fillProductRefused:
-            'Nothing was added: these customers overlap another product territory on the same products, or the territory would exceed its limit. Narrow the conditions.',
+            'The product territory cannot take this many customer and product pairs. Narrow the conditions or the range.',
         notInTeam: 'The chosen person is not in your team: pick yourself or somebody below you.',
         unknownDepartment:
             'The chosen department was not found. Reload the page and pick it again.',
@@ -214,6 +214,15 @@ export default {
         preview: 'Preview',
         previewFailed: 'The preview could not be built. Try again in a moment.',
         summary: 'Can be added: {addable}. Already in a territory of this channel: {taken}.',
+        hintProduct:
+            'Set the conditions, check the preview, then confirm. Customers already in this territory and customers whose products another product territory holds are skipped.',
+        summaryProduct:
+            'Can be added: {addable}. Already in this territory: {taken}. Skipped because of a product overlap: {skipped}.',
+        takenHere: 'already in this territory',
+        skippedMark: 'skipped: product overlap',
+        skippedTitle: 'Skipped because of a product overlap (shown {shown} of {total})',
+        skippedReason: '{n} product(s) of the range already in territory "{territory}"',
+        skippedMore: 'and in {n} more territories',
         taken: 'already in a territory',
         more: 'And {n} more are not shown.',
         confirm: 'Add {n}',

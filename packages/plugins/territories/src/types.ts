@@ -108,7 +108,23 @@ export interface TerritoryFillPreviewDto {
     addableCount: number;
     fillCeiling: number;
     takenCount: number;
-    items: Array<{ id: string; erpId: string; name: string; takenInChannel: boolean }>;
+    conflictCount: number;
+    conflicts: TerritoryFillConflictDto[];
+    items: Array<{
+        id: string;
+        erpId: string;
+        name: string;
+        takenInChannel: boolean;
+        productConflict: boolean;
+    }>;
+}
+
+export interface TerritoryFillConflictDto {
+    id: string;
+    name: string;
+    otherTerritoryName: string;
+    otherTerritories: number;
+    products: number;
 }
 
 export interface TerritoryCoverageCardDto {

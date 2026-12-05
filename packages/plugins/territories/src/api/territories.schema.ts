@@ -203,6 +203,17 @@ export const territoriesApiExtensions: DocumentNode = gql`
         name: String!
         "Already in a territory of the channel: skipped on confirm."
         takenInChannel: Boolean!
+        "Another product territory holds products of this territory's range for it: skipped on confirm."
+        productConflict: Boolean!
+    }
+
+    type TerritoryFillConflict {
+        id: ID!
+        name: String!
+        "One of the territories that hold the overlapping products."
+        otherTerritoryName: String!
+        otherTerritories: Int!
+        products: Int!
     }
 
     type TerritoryFillPreview {
@@ -213,6 +224,10 @@ export const territoriesApiExtensions: DocumentNode = gql`
         "The most one confirm adds; a larger set is filled by repeating the preview and the confirm."
         fillCeiling: Int!
         takenCount: Int!
+        "Matches a product territory cannot take because of a product overlap."
+        conflictCount: Int!
+        "The first of them by name, as many as the preview page."
+        conflicts: [TerritoryFillConflict!]!
         items: [TerritoryFillPreviewItem!]!
     }
 

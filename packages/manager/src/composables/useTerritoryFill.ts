@@ -79,7 +79,8 @@ export function useTerritoryFill(territoryId: Ref<string>): TerritoryFillState {
         failed.value = null;
         try {
             const count = await fillTerritoryFromFilters(territoryId.value, criteria(), expected);
-            if (count >= expected) return 'done';
+            // With skipped ones the dialog stays on a fresh preview, so they and their reason are not lost.
+            if (count >= expected && !preview.value.conflictCount) return 'done';
             await runPreview();
             added.value = count;
             return 'more';
