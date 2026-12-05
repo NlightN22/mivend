@@ -128,10 +128,12 @@ the order client).
   rules of KPI product sets and of territory ranges (`docs/product-selection.md`, "Territory facts"); their ids count
   toward the id limits. The property and product filters v0.14.1 added to the other calls are not in our copies.
 - **Sales basis** (`basis = SALES`, v0.14.1): realization lines net of returns, revenue without VAT, services and sales
-  corrections not counted; `order_count` unset for negated slices. The service scans at most 2 million lines per call
-  (about a year), runs these calls one at a time (about 7 to 10 s each) under a 25 s deadline and may switch the basis off
-  (`UNIMPLEMENTED`). We send at most 40 slices per call and 4 calls per fact read, cut periods into parts of at most 12
-  months and send them one by one; any failed or too large call gives no figure.
+  corrections not counted. The service scans all organizations when none is named (about 7 s for a month, 8 s for a
+  year), runs these calls one at a time under a 25 s deadline and may switch the basis off (`UNIMPLEMENTED`). We send at
+  most 40 slices per call and 4 calls per fact read, cut periods into parts of at most 12 months and send them one by
+  one; any failed or too large call gives no figure. `order_count` of this basis can be slightly low in the service
+  (and is unset for negated slices), so `OrderSliceAnalyticsService` returns none. The manager portal waits 120 s for a
+  fact.
 
 The consumers are the sales plan facts by product range and by product rules (`docs/sales-planning.md`); the contract pin in `infrastructure/service-contracts.json` is v0.16.0 (additive over v0.15.0: a slice selector by main manager id and AND between entries of one property; the vendored copies carry neither yet) (`CustomerBaseService` is not consumed). No report page uses it yet.
 

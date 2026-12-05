@@ -164,7 +164,12 @@ export class OrderSliceAnalyticsService {
                     organizationIds: input.organizationIds ?? [],
                     slices: call.map(item => item.slice),
                 });
-                return rows.map(r => ({ ...r, sliceId: origin.get(r.sliceId) ?? r.sliceId }));
+                return rows.map(r => ({
+                    ...r,
+                    sliceId: origin.get(r.sliceId) ?? r.sliceId,
+                    // Analytics can count sales documents slightly low (#460): no count rather than a wrong one.
+                    orderCount: input.basis === 'SALES' ? null : r.orderCount,
+                }));
             } catch (error) {
                 const retry =
                     error instanceof OrderMetricsError &&

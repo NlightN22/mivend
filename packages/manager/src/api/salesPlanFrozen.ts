@@ -14,6 +14,7 @@ import {
     type SalesPlanFrozenPairsQuery,
     type SalesPlanLineFactsQuery,
 } from './generated/graphql';
+import { FACT_REQUEST } from './salesPlans';
 
 export type FrozenCustomer =
     SalesPlanFrozenCustomersQuery['salesPlanFrozenCustomers']['items'][number];
@@ -64,6 +65,6 @@ export async function fetchFrozenPairs(
 }
 
 export async function fetchLineFacts(versionId: string, lineIds: string[]): Promise<LineFact[]> {
-    return (await adminApi(SalesPlanLineFactsDocument, { versionId, lineIds })).salesPlanLineFacts
-        .rows;
+    return (await adminApi(SalesPlanLineFactsDocument, { versionId, lineIds }, FACT_REQUEST))
+        .salesPlanLineFacts.rows;
 }

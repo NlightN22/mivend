@@ -204,3 +204,14 @@ describe('OrderSliceAnalyticsService groups', () => {
         });
     });
 });
+
+describe('OrderSliceAnalyticsService sales basis', () => {
+    it('asks without organizations and gives no document count, unlike the orders basis', async () => {
+        getOrderTurnoverBySlices.mockImplementation(async () => [row('w0', '0.10')]);
+        const one = input([{ sliceId: 'a', customerIds: ['c1'] }]);
+        const sales = await service.query(ctx, { ...one, basis: 'SALES' });
+        expect(getOrderTurnoverBySlices.mock.calls[0][0].organizationIds).toEqual([]);
+        expect(sales.rows[0]).toMatchObject({ productAmount: '0.10', orderCount: null });
+        expect((await service.query(ctx, one)).rows[0].orderCount).toBe(1);
+    });
+});
