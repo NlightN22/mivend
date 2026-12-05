@@ -1,5 +1,10 @@
 import { effectiveRangeCte, SqlParams, type ProductRuleRow } from 'shared';
 
+// Names exactly the (product, period) rows of a set, so a confirmation never covers rows the caller was not shown.
+export const gainDigestSql = (from: string): string =>
+    `(SELECT encode(sha256(convert_to(COALESCE(string_agg(concat_ws(':', "productId", "validFrom", "validTo"),
+        ',' ORDER BY "productId", "validFrom"), ''), 'UTF8')), 'hex') FROM ${from})`;
+
 // A gain is what the saved rules give from `day` on and the saved range does not hold yet.
 // CTE list ending in `gain_range` (the missing periods) and `after_range` (the saved range with them added).
 export function gainCte(

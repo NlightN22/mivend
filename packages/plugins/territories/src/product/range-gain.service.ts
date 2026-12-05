@@ -20,11 +20,14 @@ import type { ProductConflictDto } from './product-rule-types';
 import { assertPairsWithinLimit, assertProductsWithinLimit } from './product-rule-validation';
 import { ProductSliceService } from './product-slice.service';
 import { RangeGainReadService } from './range-gain-read.service';
+import { gainDigestSql } from './range-gain-sql';
 import { ViolationDetectionService } from './violation-detection.service';
 
 export interface RangeGainPreviewDto {
     effectiveDate: string;
     productCount: number;
+    // Names the exact gained set; empty over a limit, where nothing can be applied.
+    confirmation: string;
     conflictCount: number;
     conflicts: ProductConflictDto[];
     overProductsLimit: boolean;
@@ -36,6 +39,11 @@ export interface RangeGainPreviewDto {
 }
 
 export interface ApplyRangeGainInput {
+    effectiveDate: string;
+    confirmation: string;
+}
+
+export interface RangeGainAppliedDto {
     effectiveDate: string;
     productCount: number;
 }
@@ -71,10 +79,16 @@ export class RangeGainService {
             overProductsLimit || overPairsLimit
                 ? { items: [], total: 0 }
                 : await this.gains.conflicts(ctx, territoryId, day);
+        // Before the page: a change in between makes the confirmation older than the rows, so apply refuses.
+        const confirmation =
+            overProductsLimit || overPairsLimit
+                ? ''
+                : await this.gains.digest(ctx, territoryId, day);
         const page = await this.gains.list(ctx, territoryId, day, paging);
         return {
             effectiveDate: day,
             productCount: size.products,
+            confirmation,
             conflictCount: conflicts.total,
             conflicts: conflicts.items.slice(0, MAX_CONFLICT_GROUPS),
             overProductsLimit,
@@ -85,12 +99,12 @@ export class RangeGainService {
         };
     }
 
-    // Adds exactly the previewed number of products from the previewed day, or nothing.
+    // Adds exactly the previewed set from the previewed day, or nothing.
     async apply(
         ctx: RequestContext,
         territoryId: number,
         expected: ApplyRangeGainInput,
-    ): Promise<ApplyRangeGainInput> {
+    ): Promise<RangeGainAppliedDto> {
         const territory = await this.scopes.loadWritable(ctx, territoryId);
         if (territory.type !== 'product') {
             throw new UserInputError('Only a product territory has a range');
@@ -104,7 +118,7 @@ export class RangeGainService {
         ctx: RequestContext,
         territoryId: number,
         expected: ApplyRangeGainInput,
-    ): Promise<ApplyRangeGainInput> {
+    ): Promise<RangeGainAppliedDto> {
         const fresh = await this.product(ctx, territoryId);
         if (fresh.status !== 'active') throw new TerritoryRefusalError('territoryInactive');
         const day = await this.dates.productBoundary(ctx, fresh, null);
@@ -113,9 +127,9 @@ export class RangeGainService {
         if (size.products === 0) throw new TerritoryRefusalError('rangeGainNothing');
         assertProductsWithinLimit(size.productsAfter);
         assertPairsWithinLimit(size.pairsAfter);
-        const ids = await this.insert(ctx, territoryId, day);
-        // Counted on what was written: a classification change between preview and write rolls all of it back.
-        if (ids.length !== expected.productCount) {
+        const { ids, digest } = await this.insert(ctx, territoryId, day);
+        // Taken from the written rows: a classification change since the preview rolls all of it back.
+        if (digest !== expected.confirmation) {
             throw new TerritoryRefusalError('rangeGainChanged');
         }
         await this.slices.refresh(ctx, territoryId, null);
@@ -132,20 +146,25 @@ export class RangeGainService {
         return { effectiveDate: day, productCount: ids.length };
     }
 
-    private async insert(ctx: RequestContext, territoryId: number, day: string): Promise<number[]> {
+    private async insert(
+        ctx: RequestContext,
+        territoryId: number,
+        day: string,
+    ): Promise<{ ids: number[]; digest: string }> {
         const { cte, params, territoryRef } = await this.gains.build(ctx, territoryId, day);
-        const rows = await ctxQueryBounded<{ productId: number }>(
+        const [row] = await ctxQueryBounded<{ ids: number[]; digest: string }>(
             this.connection,
             ctx,
             `WITH ${cte}, added AS (
                 INSERT INTO territory_product_range ("territoryId", "productId", "validFrom", "validTo")
                 SELECT ${territoryRef}::int, "productId", "validFrom", "validTo" FROM gain_range
-                RETURNING "productId")
-             SELECT DISTINCT "productId" FROM added ORDER BY "productId"`,
+                RETURNING "productId", "validFrom", "validTo")
+             SELECT ARRAY(SELECT DISTINCT "productId" FROM added ORDER BY 1) AS ids,
+                    ${gainDigestSql('added')} AS digest`,
             params.values,
-            MAX_EFFECTIVE_PRODUCTS,
+            1,
         );
-        return rows.map(row => row.productId);
+        return row;
     }
 
     private product(ctx: RequestContext, territoryId: number): Promise<Territory> {

@@ -273,16 +273,17 @@ A gain is a product the saved rules of a product territory give that the saved r
 ERP changed its group, brand or characteristics. It is measured from the next plan boundary (`docs/territories.md`,
 "Effective dates"): what is missing before that day can no longer be applied and is not reported.
 
-- **Managed operation.** `applyTerritoryRangeGain(territoryId, effectiveDate, productCount)` (`EditTerritories`,
+- **Managed operation.** `applyTerritoryRangeGain(territoryId, effectiveDate, confirmation)` (`EditTerritories`,
   territory scope), under the channel lock, adds only the missing periods from the boundary on, rebuilds the uniqueness
   slices, writes a `territory_range_gain_application` record (journaled, so the person is known) and rechecks the
   violations, all in one transaction. Nothing before the
   day changes, and nothing is removed: lost products are a separate matter. The slice refresh records the range change
   the primary plans read.
-- **All or nothing.** The day and the product count must equal the preview (`TERRITORY_RANGE_GAIN_CHANGED`), the range
-  must stay inside the limits, and no customer may hold a gained product in another territory.
-- **Preview.** `territoryRangeGain(territoryId, search, skip, take)` (`ReadTerritories`): the day, the count, conflicts,
-  limit flags and one page of the gained products.
+- **All or nothing.** The day and the confirmation must equal the preview (`TERRITORY_RANGE_GAIN_CHANGED`; the
+  confirmation is a digest of the exact products and periods, checked against the written rows), the range must stay
+  inside the limits, and no customer may hold a gained product in another territory.
+- **Preview.** `territoryRangeGain(territoryId, search, skip, take)` (`ReadTerritories`): the day, the count, the
+  confirmation, conflicts, limit flags and one page of the gained products.
 - **Portal.** The product coverage page lists gains among the violations; "New products" opens the list with "Apply from
   the next boundary".
 - **Transfers.** A range transfer is blocked (`source_drift`, `target_extra`) while either side has an unapplied gain.

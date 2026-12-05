@@ -46,8 +46,13 @@ const openGains = (): Promise<Array<Record<string, unknown>>> =>
         `SELECT "territoryId", "productCount" FROM territory_product_violation
          WHERE type = 'gain' AND status = 'open'`,
     );
-const apply = (territoryId: number, productCount: number, effectiveDate = NEXT) =>
-    f.rangeGains.apply(f.ctx, territoryId, { effectiveDate, productCount });
+const previewed = async (territoryId: number) => {
+    const { effectiveDate, confirmation } = await f.rangeGains.preview(f.ctx, territoryId, {});
+    return { effectiveDate, confirmation };
+};
+const apply = async (territoryId: number) =>
+    f.rangeGains.apply(f.ctx, territoryId, await previewed(territoryId));
+const refusedAsChanged = { extensions: { code: 'TERRITORY_RANGE_GAIN_CHANGED' } };
 
 beforeAll(async () => {
     f = await createFixture('territories_range_gain');
@@ -97,7 +102,7 @@ describe('a reclassification gain', () => {
     it('is applied from the next boundary only, recorded, and resolves its violation', async () => {
         await reclassify(late, 10);
         await f.detection.runAll(f.ctx);
-        await expect(apply(a, 1)).resolves.toEqual({ effectiveDate: NEXT, productCount: 1 });
+        await expect(apply(a)).resolves.toEqual({ effectiveDate: NEXT, productCount: 1 });
         expect(await holds(a, late, todayIso())).toBe(false);
         expect(await holds(a, late, NEXT)).toBe(true);
         expect(await holds(a, bolt, todayIso())).toBe(true);
@@ -116,29 +121,36 @@ describe('a reclassification gain', () => {
         expect(
             await rows(`SELECT "territoryId", "productIds" FROM territory_range_gain_application`),
         ).toEqual([{ territoryId: a, productIds: [late] }]);
-        await expect(apply(a, 1)).rejects.toMatchObject({
+        await expect(apply(a)).rejects.toMatchObject({
             extensions: { code: 'TERRITORY_RANGE_GAIN_NOTHING' },
         });
     });
 
     it('never starts inside an approved plan period', async () => {
         await reclassify(late, 10);
+        const early = await previewed(a);
         f.state.planEnd = '2099-03-31';
-        await expect(apply(a, 1)).rejects.toMatchObject({
-            extensions: { code: 'TERRITORY_RANGE_GAIN_CHANGED' },
-        });
-        await apply(a, 1, '2099-04-01');
+        await expect(f.rangeGains.apply(f.ctx, a, early)).rejects.toMatchObject(refusedAsChanged);
+        await apply(a);
         expect(await holds(a, late, '2099-03-31')).toBe(false);
         expect(await holds(a, late, '2099-04-01')).toBe(true);
     });
 
-    it('writes nothing when the set differs from the preview', async () => {
+    it('writes nothing when one product replaced another since the preview', async () => {
+        const other = await f.product('Other bolt', 88);
         await reclassify(late, 10);
+        const seen = await previewed(a);
+        await reclassify(late, 77);
+        await reclassify(other, 10);
+        const now = await f.rangeGains.preview(f.ctx, a, {});
+        expect(now.productCount).toBe(1);
+        expect(now.confirmation).not.toBe(seen.confirmation);
         const before = await snapshot();
-        await expect(apply(a, 2)).rejects.toMatchObject({
-            extensions: { code: 'TERRITORY_RANGE_GAIN_CHANGED' },
-        });
+        await expect(f.rangeGains.apply(f.ctx, a, seen)).rejects.toMatchObject(refusedAsChanged);
         expect(await snapshot()).toBe(before);
+        await apply(a);
+        expect(await holds(a, other, NEXT)).toBe(true);
+        expect(await holds(a, late, NEXT)).toBe(false);
     });
 
     it('writes nothing when a customer holds the product in another territory', async () => {
@@ -151,7 +163,7 @@ describe('a reclassification gain', () => {
         );
         expect((await f.rangeGains.preview(f.ctx, a, {})).conflictCount).toBe(1);
         const before = await snapshot();
-        await expect(apply(a, 1)).rejects.toThrow();
+        await expect(apply(a)).rejects.toThrow();
         expect(await snapshot()).toBe(before);
     });
 
@@ -163,7 +175,7 @@ describe('a reclassification gain', () => {
             .spyOn(f.detection, 'detect')
             .mockRejectedValueOnce(new Error('recheck failed'));
         try {
-            await expect(apply(a, 1)).rejects.toThrow('recheck failed');
+            await expect(apply(a)).rejects.toThrow('recheck failed');
         } finally {
             recheck.mockRestore();
         }
@@ -174,13 +186,17 @@ describe('a reclassification gain', () => {
     it('leaves a lost product in the saved range', async () => {
         await reclassify(late, 10);
         await reclassify(bolt, 99);
-        await apply(a, 1);
+        await apply(a);
         expect(await holds(a, bolt, NEXT)).toBe(true);
     });
 
     it('is applied once by two concurrent writers', async () => {
         await reclassify(late, 10);
-        const results = await Promise.allSettled([apply(a, 1), apply(a, 1)]);
+        const seen = await previewed(a);
+        const results = await Promise.allSettled([
+            f.rangeGains.apply(f.ctx, a, seen),
+            f.rangeGains.apply(f.ctx, a, seen),
+        ]);
         expect(results.map(r => r.status).sort()).toEqual(['fulfilled', 'rejected']);
         expect(
             await rows(`SELECT 1 FROM territory_product_range WHERE "productId" = $1`, [late]),
@@ -189,9 +205,10 @@ describe('a reclassification gain', () => {
 
     it('is not applied outside the territory scope', async () => {
         await reclassify(late, 10);
+        const seen = await previewed(a);
         f.state.scope = { kind: 'none' } as never;
         const before = await snapshot();
-        await expect(apply(a, 1)).rejects.toThrow();
+        await expect(f.rangeGains.apply(f.ctx, a, seen)).rejects.toThrow();
         await expect(f.rangeGains.preview(f.ctx, a, {})).rejects.toThrow();
         expect(await snapshot()).toBe(before);
     });
@@ -208,7 +225,7 @@ describe('a reclassification gain', () => {
                 sampleProducts: ['Late bolt'],
             }),
         ]);
-        await apply(a, 1);
+        await apply(a);
         expect(await f.gainFeed.recipients(f.ctx)).toEqual([]);
         expect(await f.gainFeed.listForRecipient(f.ctx, 'erp-1')).toEqual([]);
     });
@@ -232,7 +249,7 @@ describe('a transfer after a gain', () => {
             expect(blocked.blockers.map(x => x.code)).toContain(
                 side === 'source' ? 'source_drift' : 'target_extra',
             );
-            await apply(gaining, 1);
+            await apply(gaining);
             expect((await f.productTransfers.preview(f.ctx, input)).blockers).toEqual([]);
             const request = await f.productTransfers.create(f.ctx, { ...input, reason: 'Move' });
             await f.transfers.submit(f.ctx, Number(request.id));

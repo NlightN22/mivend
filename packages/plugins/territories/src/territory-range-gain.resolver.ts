@@ -6,6 +6,7 @@ import { entityId } from './entity-id';
 import {
     RangeGainService,
     type ApplyRangeGainInput,
+    type RangeGainAppliedDto,
     type RangeGainPreviewDto,
 } from './product/range-gain.service';
 
@@ -30,8 +31,8 @@ export class TerritoryRangeGainResolver {
     @Allow(EDIT)
     applyTerritoryRangeGain(
         @Ctx() ctx: RequestContext,
-        @Args() args: { territoryId: ID; effectiveDate: string; productCount: number },
-    ): Promise<ApplyRangeGainInput> {
+        @Args() args: { territoryId: ID } & ApplyRangeGainInput,
+    ): Promise<RangeGainAppliedDto> {
         return this.gains.apply(ctx, entityId(args.territoryId), args);
     }
 }

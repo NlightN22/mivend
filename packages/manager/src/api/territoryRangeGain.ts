@@ -17,12 +17,12 @@ export async function fetchRangeGain(
 
 export async function applyRangeGain(
     territoryId: string,
-    gain: Pick<RangeGain, 'effectiveDate' | 'productCount'>,
+    seen: Pick<RangeGain, 'effectiveDate' | 'confirmation'>,
 ): Promise<void> {
     await adminApi(ApplyTerritoryRangeGainDocument, {
         territoryId,
-        effectiveDate: gain.effectiveDate,
-        productCount: gain.productCount,
+        effectiveDate: seen.effectiveDate,
+        confirmation: seen.confirmation,
     });
 }
 

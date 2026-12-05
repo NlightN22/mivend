@@ -8,7 +8,7 @@ import { productListSql, type ProductListPaging } from './product-list-sql';
 import { ProductRangeService, type ConflictGroups } from './product-range.service';
 import { countedPairSql, pairsSelectSql } from './product-rule-sql';
 import { ProductTransferSqlService } from './product-transfer-sql.service';
-import { gainCte } from './range-gain-sql';
+import { gainCte, gainDigestSql } from './range-gain-sql';
 
 export interface RangeGainSize {
     // Distinct gained products, and the products and pairs of the range with them; each capped at its limit plus one.
@@ -68,6 +68,19 @@ export class RangeGainReadService {
             1,
         );
         return row;
+    }
+
+    // The digest of the whole gained set from the day; meant for a set inside the limits.
+    async digest(ctx: RequestContext, territoryId: number, day: string): Promise<string> {
+        const { cte, params } = await this.build(ctx, territoryId, day);
+        const [row] = await ctxQueryBounded<{ digest: string }>(
+            this.connection,
+            ctx,
+            `WITH ${cte} SELECT ${gainDigestSql('gain_range')} AS digest`,
+            params.values,
+            1,
+        );
+        return row.digest;
     }
 
     // Customers whose slices with the gained products would hit another territory of theirs.

@@ -6,6 +6,8 @@ export const territoryRangeGainSchema: DocumentNode = gql`
     type TerritoryRangeGain {
         effectiveDate: String!
         productCount: Int!
+        "Names the exact gained set (products and periods); send it back to apply. Empty over a limit."
+        confirmation: String!
         conflictCount: Int!
         conflicts: [TerritoryProductConflict!]!
         overProductsLimit: Boolean!
@@ -32,11 +34,11 @@ export const territoryRangeGainSchema: DocumentNode = gql`
     }
 
     extend type Mutation {
-        "Adds the gained products from the previewed day (EditTerritories, territory scope); refused when the day or the count changed."
+        "Adds the gained products from the previewed day (EditTerritories, territory scope); refused when the day or the gained set changed."
         applyTerritoryRangeGain(
             territoryId: ID!
             effectiveDate: String!
-            productCount: Int!
+            confirmation: String!
         ): TerritoryRangeGainApplied!
     }
 `;

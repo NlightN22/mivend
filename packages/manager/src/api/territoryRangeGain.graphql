@@ -2,6 +2,7 @@ query TerritoryRangeGain($territoryId: ID!, $search: String, $skip: Int, $take: 
     territoryRangeGain(territoryId: $territoryId, search: $search, skip: $skip, take: $take) {
         effectiveDate
         productCount
+        confirmation
         conflictCount
         conflicts {
             counterpartyId
@@ -24,11 +25,15 @@ query TerritoryRangeGain($territoryId: ID!, $search: String, $skip: Int, $take: 
     }
 }
 
-mutation ApplyTerritoryRangeGain($territoryId: ID!, $effectiveDate: String!, $productCount: Int!) {
+mutation ApplyTerritoryRangeGain(
+    $territoryId: ID!
+    $effectiveDate: String!
+    $confirmation: String!
+) {
     applyTerritoryRangeGain(
         territoryId: $territoryId
         effectiveDate: $effectiveDate
-        productCount: $productCount
+        confirmation: $confirmation
     ) {
         effectiveDate
         productCount

@@ -5033,7 +5033,7 @@ export type Mutation = {
     applyCounterpartyPortalAccessChanges: Array<CounterpartyPortalAccessChangeResult>;
     /** Applies the given coupon code to the draft Order */
     applyCouponCodeToDraftOrder: ApplyCouponCodeResult;
-    /** Adds the gained products from the previewed day (EditTerritories, territory scope); refused when the day or the count changed. */
+    /** Adds the gained products from the previewed day (EditTerritories, territory scope); refused when the day or the gained set changed. */
     applyTerritoryRangeGain: TerritoryRangeGainApplied;
     /** Assign assets to channel */
     assignAssetsToChannel: Array<Asset>;
@@ -5648,8 +5648,8 @@ export type MutationApplyCouponCodeToDraftOrderArgs = {
 };
 
 export type MutationApplyTerritoryRangeGainArgs = {
+    confirmation: Scalars['String']['input'];
     effectiveDate: Scalars['String']['input'];
-    productCount: Scalars['Int']['input'];
     territoryId: Scalars['ID']['input'];
 };
 
@@ -13614,6 +13614,8 @@ export type TerritoryProductViolationSortParameter = {
 
 /** Products the saved rules of a product territory give from the next plan period but its saved range does not hold. */
 export type TerritoryRangeGain = {
+    /** Names the exact gained set (products and periods); send it back to apply. Empty over a limit. */
+    confirmation: Scalars['String']['output'];
     conflictCount: Scalars['Int']['output'];
     conflicts: Array<TerritoryProductConflict>;
     effectiveDate: Scalars['String']['output'];
@@ -20214,6 +20216,7 @@ export type TerritoryRangeGainQuery = {
     territoryRangeGain: {
         effectiveDate: string;
         productCount: number;
+        confirmation: string;
         conflictCount: number;
         overProductsLimit: boolean;
         overPairsLimit: boolean;
@@ -20234,7 +20237,7 @@ export type TerritoryRangeGainQuery = {
 export type ApplyTerritoryRangeGainMutationVariables = Exact<{
     territoryId: Scalars['ID']['input'];
     effectiveDate: Scalars['String']['input'];
-    productCount: Scalars['Int']['input'];
+    confirmation: Scalars['String']['input'];
 }>;
 
 export type ApplyTerritoryRangeGainMutation = {
@@ -27499,6 +27502,7 @@ export const TerritoryRangeGainDocument = new TypedDocumentString(`
   ) {
     effectiveDate
     productCount
+    confirmation
     conflictCount
     conflicts {
       counterpartyId
@@ -27522,11 +27526,11 @@ export const TerritoryRangeGainDocument = new TypedDocumentString(`
 }
     `) as unknown as TypedDocumentString<TerritoryRangeGainQuery, TerritoryRangeGainQueryVariables>;
 export const ApplyTerritoryRangeGainDocument = new TypedDocumentString(`
-    mutation ApplyTerritoryRangeGain($territoryId: ID!, $effectiveDate: String!, $productCount: Int!) {
+    mutation ApplyTerritoryRangeGain($territoryId: ID!, $effectiveDate: String!, $confirmation: String!) {
   applyTerritoryRangeGain(
     territoryId: $territoryId
     effectiveDate: $effectiveDate
-    productCount: $productCount
+    confirmation: $confirmation
   ) {
     effectiveDate
     productCount
