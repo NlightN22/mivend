@@ -48,7 +48,8 @@ set as the saved range for the segment; otherwise the fact is requested by the i
 
 ## What analytics can take
 
-Checked against analytics contracts v0.13.1, the pin in `infrastructure/service-contracts.json`. Mivend's proto copy of
+Checked against analytics contracts v0.13.1; the pin is now v0.15.0, and v0.14.1 adds slice include and exclude
+conditions and the missing property and product id filters, not yet used here. Mivend's proto copy of
 the slices call (`order-slices.proto.ts`) is still v0.12.1, so property conditions are not sent today.
 
 - `GetOrderTurnoverBySlices`: product ids, manufacturers, manufacturer groups, product categories, and since v0.13.0

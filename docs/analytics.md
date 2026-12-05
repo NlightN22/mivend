@@ -126,8 +126,8 @@ the order client).
   go beside customer ids (AND).
 - **Property conditions** (`property_filters`, v0.13.0, limits v0.13.1) are in the client; value ids count toward the id
   limits. No consumer sends them: territory ranges built from property rules reach the service as effective product ids.
-  `GetGrossProfit` has no property or product id filters, `GetOrderTurnover` has no property filters. A slice takes
-  one condition or its complement. Planned use: `docs/product-selection.md` (#460).
+  The client does not yet carry the v0.14.1 additions (include and exclude conditions per slice, `basis`, property
+  and product filters on the other calls). Planned use: `docs/product-selection.md` (#460).
 
 The first consumer is the territory plan fact by product range (`docs/sales-planning.md`); the contract pin in `infrastructure/service-contracts.json` is v0.15.0 (additive over v0.13.1: slice include and exclude conditions, `basis`, property filters on other calls, `CustomerBaseService`; the vendored copies carry none of them yet). No report page uses it yet.
 
