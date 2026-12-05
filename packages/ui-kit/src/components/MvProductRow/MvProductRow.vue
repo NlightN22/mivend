@@ -2,10 +2,7 @@
 import { computed } from 'vue';
 import MvAmountDisplay from '../MvAmountDisplay/MvAmountDisplay.vue';
 import MvStockBadge from '../MvStockBadge/MvStockBadge.vue';
-import {
-    type StockBadgeLabels,
-    type StockVariant,
-} from '../MvStockBadge/stock-variant';
+import { type StockBadgeLabels, type StockVariant } from '../MvStockBadge/stock-variant';
 import { IconInfoCircle } from '@tabler/icons-vue';
 import MvQtyStepper, { type QtyStepperLabels } from '../MvQtyStepper/MvQtyStepper.vue';
 import MvTooltip from '../MvTooltip/MvTooltip.vue';
