@@ -1,8 +1,8 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
 // Manual reservation terms are decided by the external approvals service (#357); the local role limit is gone.
-export class ReservationTermApprovals1791701000000 implements MigrationInterface {
-    name = 'ReservationTermApprovals1791701000000';
+export class ReservationTermApprovals1791701200000 implements MigrationInterface {
+    name = 'ReservationTermApprovals1791701200000';
 
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(
