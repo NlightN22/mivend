@@ -5033,6 +5033,8 @@ export type Mutation = {
     applyCounterpartyPortalAccessChanges: Array<CounterpartyPortalAccessChangeResult>;
     /** Applies the given coupon code to the draft Order */
     applyCouponCodeToDraftOrder: ApplyCouponCodeResult;
+    /** Adds the gained products from the previewed day (EditTerritories, territory scope); refused when the day or the count changed. */
+    applyTerritoryRangeGain: TerritoryRangeGainApplied;
     /** Assign assets to channel */
     assignAssetsToChannel: Array<Asset>;
     /** Assigns Collections to the specified Channel */
@@ -5643,6 +5645,12 @@ export type MutationApplyCounterpartyPortalAccessChangesArgs = {
 export type MutationApplyCouponCodeToDraftOrderArgs = {
     couponCode: Scalars['String']['input'];
     orderId: Scalars['ID']['input'];
+};
+
+export type MutationApplyTerritoryRangeGainArgs = {
+    effectiveDate: Scalars['String']['input'];
+    productCount: Scalars['Int']['input'];
+    territoryId: Scalars['ID']['input'];
 };
 
 export type MutationAssignAssetsToChannelArgs = {
@@ -10132,6 +10140,7 @@ export type Query = {
     territoryProductTransferPreview: TerritoryProductTransferPreview;
     /** Product coverage violations inside the caller's territory scope, newest first. */
     territoryProductViolations: TerritoryProductViolationList;
+    territoryRangeGain: TerritoryRangeGain;
     territoryTransferPreview: TerritoryTransferPreview;
     /** Requests where the territory is the source or the target, newest first. */
     territoryTransferRequests: TerritoryTransferRequestList;
@@ -11160,6 +11169,13 @@ export type QueryTerritoryProductTransferPreviewArgs = {
 
 export type QueryTerritoryProductViolationsArgs = {
     options?: InputMaybe<TerritoryProductViolationListOptions>;
+};
+
+export type QueryTerritoryRangeGainArgs = {
+    search?: InputMaybe<Scalars['String']['input']>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+    territoryId: Scalars['ID']['input'];
 };
 
 export type QueryTerritoryTransferPreviewArgs = {
@@ -13422,6 +13438,7 @@ export type TerritoryProductCoverage = {
     controlledCounterparties: Scalars['Int']['output'];
     /** Null when there are no pairs. */
     coverageShare: Maybe<Scalars['Float']['output']>;
+    openGain: Scalars['Int']['output'];
     openLost: Scalars['Int']['output'];
     openOverLimit: Scalars['Int']['output'];
     openOverlap: Scalars['Int']['output'];
@@ -13549,7 +13566,7 @@ export type TerritoryProductTransferProduct = {
     name: Scalars['String']['output'];
 };
 
-/** A product coverage violation found by the detection run (type: overlap, lost or over_limit; status: open or resolved). */
+/** A product coverage violation found by the detection run (type: overlap, lost, over_limit or gain; status: open or resolved). */
 export type TerritoryProductViolation = {
     counterpartyErpId: Maybe<Scalars['String']['output']>;
     /** The first counterparty of an overlap. */
@@ -13593,6 +13610,26 @@ export type TerritoryProductViolationSortParameter = {
     detectedAt?: InputMaybe<SortOrder>;
     productCount?: InputMaybe<SortOrder>;
     type?: InputMaybe<SortOrder>;
+};
+
+/** Products the saved rules of a product territory give from the next plan period but its saved range does not hold. */
+export type TerritoryRangeGain = {
+    conflictCount: Scalars['Int']['output'];
+    conflicts: Array<TerritoryProductConflict>;
+    effectiveDate: Scalars['String']['output'];
+    /** One page of the gained products; a search needs 3 characters. */
+    items: Array<TerritoryProductListItem>;
+    overPairsLimit: Scalars['Boolean']['output'];
+    overProductsLimit: Scalars['Boolean']['output'];
+    pairsLimit: Scalars['Int']['output'];
+    productCount: Scalars['Int']['output'];
+    productsLimit: Scalars['Int']['output'];
+    totalItems: Scalars['Int']['output'];
+};
+
+export type TerritoryRangeGainApplied = {
+    effectiveDate: Scalars['String']['output'];
+    productCount: Scalars['Int']['output'];
 };
 
 export type TerritorySortParameter = {
@@ -20123,6 +20160,7 @@ export type TerritoryProductCoverageQuery = {
         openOverlap: number;
         openLost: number;
         openOverLimit: number;
+        openGain: number;
         controlledCounterparties: number;
         activeProducts: number;
         pairs: number;
@@ -20163,6 +20201,44 @@ export type RecheckTerritoryProductCoverageMutationVariables = Exact<{
 
 export type RecheckTerritoryProductCoverageMutation = {
     recheckTerritoryProductCoverage: Array<{ id: string }>;
+};
+
+export type TerritoryRangeGainQueryVariables = Exact<{
+    territoryId: Scalars['ID']['input'];
+    search?: InputMaybe<Scalars['String']['input']>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+}>;
+
+export type TerritoryRangeGainQuery = {
+    territoryRangeGain: {
+        effectiveDate: string;
+        productCount: number;
+        conflictCount: number;
+        overProductsLimit: boolean;
+        overPairsLimit: boolean;
+        totalItems: number;
+        conflicts: Array<{
+            counterpartyId: string;
+            counterpartyErpId: string;
+            otherTerritoryId: string;
+            otherTerritoryName: string;
+            products: number;
+            from: string;
+            to: string | null;
+        }>;
+        items: Array<{ id: string; name: string; code: string | null; brandName: string | null }>;
+    };
+};
+
+export type ApplyTerritoryRangeGainMutationVariables = Exact<{
+    territoryId: Scalars['ID']['input'];
+    effectiveDate: Scalars['String']['input'];
+    productCount: Scalars['Int']['input'];
+}>;
+
+export type ApplyTerritoryRangeGainMutation = {
+    applyTerritoryRangeGain: { effectiveDate: string; productCount: number };
 };
 
 export type TerritoryTransferFieldsFragment = {
@@ -27365,6 +27441,7 @@ export const TerritoryProductCoverageDocument = new TypedDocumentString(`
     openOverlap
     openLost
     openOverLimit
+    openGain
     controlledCounterparties
     activeProducts
     pairs
@@ -27411,6 +27488,53 @@ export const RecheckTerritoryProductCoverageDocument = new TypedDocumentString(`
     `) as unknown as TypedDocumentString<
     RecheckTerritoryProductCoverageMutation,
     RecheckTerritoryProductCoverageMutationVariables
+>;
+export const TerritoryRangeGainDocument = new TypedDocumentString(`
+    query TerritoryRangeGain($territoryId: ID!, $search: String, $skip: Int, $take: Int) {
+  territoryRangeGain(
+    territoryId: $territoryId
+    search: $search
+    skip: $skip
+    take: $take
+  ) {
+    effectiveDate
+    productCount
+    conflictCount
+    conflicts {
+      counterpartyId
+      counterpartyErpId
+      otherTerritoryId
+      otherTerritoryName
+      products
+      from
+      to
+    }
+    overProductsLimit
+    overPairsLimit
+    items {
+      id
+      name
+      code
+      brandName
+    }
+    totalItems
+  }
+}
+    `) as unknown as TypedDocumentString<TerritoryRangeGainQuery, TerritoryRangeGainQueryVariables>;
+export const ApplyTerritoryRangeGainDocument = new TypedDocumentString(`
+    mutation ApplyTerritoryRangeGain($territoryId: ID!, $effectiveDate: String!, $productCount: Int!) {
+  applyTerritoryRangeGain(
+    territoryId: $territoryId
+    effectiveDate: $effectiveDate
+    productCount: $productCount
+  ) {
+    effectiveDate
+    productCount
+  }
+}
+    `) as unknown as TypedDocumentString<
+    ApplyTerritoryRangeGainMutation,
+    ApplyTerritoryRangeGainMutationVariables
 >;
 export const TerritoryTransfersPageDocument = new TypedDocumentString(`
     query TerritoryTransfersPage($territoryId: ID!, $options: TerritoryTransferListOptions) {

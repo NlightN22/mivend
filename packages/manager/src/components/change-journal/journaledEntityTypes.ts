@@ -193,6 +193,7 @@ export const JOURNALED_ENTITY_TYPES: readonly string[] = [
     'TerritoryMember',
     'TerritoryAssignee',
     'TerritoryProductRule',
+    'TerritoryRangeGainApplication',
     'TerritoryProductControlRule',
     'TerritoryTransferRequest',
     'LegalNameAbbreviation',

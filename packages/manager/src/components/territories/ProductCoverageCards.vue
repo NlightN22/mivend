@@ -1,7 +1,12 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import { MvErrorState, MvKpiCard, MvKpiCarousel, MvSkeleton } from '@mivend/ui-kit';
-import { formatShare, type ProductCoverage } from '../../api/territoryProductCoverage';
+import {
+    VIOLATION_TYPES,
+    formatShare,
+    openCount,
+    type ProductCoverage,
+} from '../../api/territoryProductCoverage';
 
 defineProps<{ coverage: ProductCoverage | null; failed: boolean }>();
 defineEmits<{ retry: [] }>();
@@ -22,23 +27,11 @@ const { t, n } = useI18n();
             :value="coverage.productTerritories"
         />
         <MvKpiCard
-            v-for="type in ['overlap', 'lost', 'over_limit'] as const"
+            v-for="type in VIOLATION_TYPES"
             :key="type"
             :label="t(`territoryProduct.productCoverage.cards.open.${type}`)"
-            :value="
-                type === 'overlap'
-                    ? coverage.openOverlap
-                    : type === 'lost'
-                      ? coverage.openLost
-                      : coverage.openOverLimit
-            "
-            :accent="
-                (type === 'overlap'
-                    ? coverage.openOverlap
-                    : type === 'lost'
-                      ? coverage.openLost
-                      : coverage.openOverLimit) > 0
-            "
+            :value="openCount(coverage, type)"
+            :accent="openCount(coverage, type) > 0"
         />
         <MvKpiCard
             :label="t('territoryProduct.productCoverage.cards.share')"

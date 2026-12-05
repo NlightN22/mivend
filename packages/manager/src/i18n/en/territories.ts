@@ -23,6 +23,8 @@ export default {
         channelInactive: 'The sales channel is not active. Pick another channel.',
         cannotBeAssignee: 'The chosen person cannot be responsible for a territory.',
         forbidden: 'You do not have permission for this action.',
+        rangeGainNothing: 'There are no new products left to apply.',
+        rangeGainChanged: 'The date or the set of products changed. Check them and apply again.',
     },
     dateInvalid: 'Use a valid date',
     list: {

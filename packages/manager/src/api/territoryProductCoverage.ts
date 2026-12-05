@@ -17,11 +17,21 @@ export type ProductCoverage = TerritoryProductCoverageQuery['territoryProductCov
 export type ProductViolation =
     TerritoryProductViolationsQuery['territoryProductViolations']['items'][number];
 
-export const VIOLATION_TYPES = ['overlap', 'lost', 'over_limit'] as const;
+export const VIOLATION_TYPES = ['overlap', 'lost', 'over_limit', 'gain'] as const;
 export const VIOLATION_STATUSES = ['open', 'resolved'] as const;
 export const VIOLATION_SORT_FIELDS = ['detectedAt', 'type', 'productCount'];
 
 export type ViolationTypeCode = (typeof VIOLATION_TYPES)[number];
+
+const OPEN_COUNTERS = {
+    overlap: 'openOverlap',
+    lost: 'openLost',
+    over_limit: 'openOverLimit',
+    gain: 'openGain',
+} as const;
+
+export const openCount = (coverage: ProductCoverage, type: ViolationTypeCode): number =>
+    coverage[OPEN_COUNTERS[type]];
 
 // Unknown codes from a newer server fall back to the raw code, never to a wrong label.
 export const violationTypeKey = (type: string): string =>

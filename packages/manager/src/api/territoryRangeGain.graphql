@@ -1,0 +1,36 @@
+query TerritoryRangeGain($territoryId: ID!, $search: String, $skip: Int, $take: Int) {
+    territoryRangeGain(territoryId: $territoryId, search: $search, skip: $skip, take: $take) {
+        effectiveDate
+        productCount
+        conflictCount
+        conflicts {
+            counterpartyId
+            counterpartyErpId
+            otherTerritoryId
+            otherTerritoryName
+            products
+            from
+            to
+        }
+        overProductsLimit
+        overPairsLimit
+        items {
+            id
+            name
+            code
+            brandName
+        }
+        totalItems
+    }
+}
+
+mutation ApplyTerritoryRangeGain($territoryId: ID!, $effectiveDate: String!, $productCount: Int!) {
+    applyTerritoryRangeGain(
+        territoryId: $territoryId
+        effectiveDate: $effectiveDate
+        productCount: $productCount
+    ) {
+        effectiveDate
+        productCount
+    }
+}

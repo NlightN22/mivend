@@ -4,6 +4,7 @@ query TerritoryProductCoverage {
         openOverlap
         openLost
         openOverLimit
+        openGain
         controlledCounterparties
         activeProducts
         pairs

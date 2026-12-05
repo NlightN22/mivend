@@ -11,6 +11,8 @@ const REASONS = new Map<string, string>(
         TERRITORY_FILL_NOTHING: 'territories.errors.fillNothing',
         TERRITORY_FILL_SET_CHANGED: 'territories.errors.fillSetChanged',
         TERRITORY_FILL_PRODUCT_REFUSED: 'territories.errors.fillProductRefused',
+        TERRITORY_RANGE_GAIN_NOTHING: 'territories.errors.rangeGainNothing',
+        TERRITORY_RANGE_GAIN_CHANGED: 'territories.errors.rangeGainChanged',
         FORBIDDEN: 'territories.errors.forbidden',
     }),
 );

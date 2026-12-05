@@ -51,6 +51,7 @@ export default {
         TerritoryMember: 'Territory member',
         TerritoryAssignee: 'Territory assignee',
         TerritoryProductRule: 'Territory product rule',
+        TerritoryRangeGainApplication: 'Applied range gain',
         TerritoryProductControlRule: 'Channel controlled range rule',
         TerritoryTransferRequest: 'Territory transfer request',
     },

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
     MvAdvancedDataTable,
@@ -20,6 +20,7 @@ import { formatDateTime } from '../../i18n/format';
 import { sortFromState, sortToState } from '../../composables/useCardTabTable';
 import { useAuthStore } from '../../stores/auth';
 import { buildProductViolationColumns } from './productViolationColumns';
+import TerritoryRangeGainDialog from './TerritoryRangeGainDialog.vue';
 
 const props = defineProps<{ state: TerritoryProductCoverageState; administratorId: string }>();
 const c = props.state;
@@ -36,7 +37,7 @@ const columns = computed(() =>
 );
 
 const { state: tableState } = useDataTableState<{ [key: string]: unknown; search: string }>(
-    `territory-product-violations-v1:${props.administratorId}`,
+    `territory-product-violations-v3:${props.administratorId}`,
     {
         columnOrder: baseColumns.map(col => col.field),
         columnWidths: Object.fromEntries(baseColumns.map(col => [col.field, col.width])),
@@ -79,6 +80,13 @@ const rows = computed(() =>
     })),
 );
 type Row = (typeof rows.value)[number];
+const gainOf = ref<Row | null>(null);
+const isOpenGain = (row: Row): boolean => row.type === 'gain' && row.status === 'open';
+function applied(): void {
+    gainOf.value = null;
+    c.reload();
+    void c.reloadCoverage();
+}
 const typeLabel = (type: string): string =>
     t(`territoryProduct.productCoverage.types.${violationTypeKey(type)}`);
 </script>
@@ -134,13 +142,14 @@ const typeLabel = (type: string): string =>
             >
         </template>
         <template #cell-territory="{ data }">
-            <RouterLink :to="`/territories/${(data as Row).territoryId}`">{{
+            <RouterLink class="violation-link" :to="`/territories/${(data as Row).territoryId}`">{{
                 (data as Row).territory
             }}</RouterLink>
         </template>
         <template #cell-otherTerritory="{ data }">
             <RouterLink
                 v-if="(data as Row).otherTerritoryId"
+                class="violation-link"
                 :to="`/territories/${(data as Row).otherTerritoryId}`"
                 >{{ (data as Row).otherTerritory }}</RouterLink
             >
@@ -149,6 +158,7 @@ const typeLabel = (type: string): string =>
         <template #cell-counterparty="{ data }">
             <RouterLink
                 v-if="(data as Row).counterpartyId"
+                class="violation-link"
                 :to="`/customers/${(data as Row).counterpartyId}`"
                 >{{ (data as Row).counterparty }}</RouterLink
             >
@@ -158,8 +168,11 @@ const typeLabel = (type: string): string =>
             formatDateTime((data as Row).detectedAt)
         }}</template>
         <template #cell-actions="{ data }">
+            <MvButton v-if="isOpenGain(data as Row)" size="sm" @click="gainOf = data as Row">{{
+                t('territoryProduct.gain.review')
+            }}</MvButton>
             <MvButton
-                v-if="canRecheck"
+                v-else-if="canRecheck"
                 variant="secondary"
                 size="sm"
                 :loading="c.rechecking.value === (data as Row).territoryId"
@@ -168,4 +181,24 @@ const typeLabel = (type: string): string =>
             >
         </template>
     </MvAdvancedDataTable>
+    <TerritoryRangeGainDialog
+        v-if="gainOf"
+        :territory-id="gainOf.territoryId"
+        :territory-name="gainOf.territory"
+        :can-edit="canRecheck"
+        @close="gainOf = null"
+        @applied="applied"
+    />
 </template>
+
+<style scoped>
+.violation-link {
+    color: var(--el-text-color-primary);
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.violation-link:hover {
+    text-decoration: underline;
+}
+</style>

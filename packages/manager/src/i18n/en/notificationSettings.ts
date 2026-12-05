@@ -62,10 +62,15 @@ export default {
                 description:
                     "A daily task for the head of the customer's manager listing customers that have no territory in a channel.",
             },
+            'range-gain': {
+                label: 'Heads: products gained by a product territory range',
+                description:
+                    'A daily task for the head of a product territory listing the territories whose rules give products their saved range does not hold yet.',
+            },
             'product-violation': {
                 label: 'Heads and assignees: product territory coverage violation',
                 description:
-                    'A notice to the heads and current assignees of the territories involved when an ERP classification change makes a product territory overlap another, lose products to the primary territory or exceed a size limit.',
+                    'A notice to the heads and current assignees of the territories involved when an ERP classification change makes a product territory overlap another, keep products that no longer match its rules or exceed a size limit.',
             },
         },
     },
