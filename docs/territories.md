@@ -69,7 +69,7 @@ history, so earlier days stay with the former holder. `EffectiveDateService` is 
   before it, and a territory with any of them cannot be closed. A range rule closed before it started is hidden.
 - The coverage views count a customer with a running or scheduled primary record as covered.
 - Plans do not follow by themselves: approved amounts and frozen compositions stay; a primary plan fact counts each
-  customer only on its member days (`docs/sales-planning.md`, "Fact by membership days").
+  customer on its member days and on the unheld days before them (`docs/sales-planning.md`, "Fact by membership days").
 
 ## Rules added by the audit
 

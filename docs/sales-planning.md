@@ -326,13 +326,18 @@ caller's visible lines get a row. `gap` is fact minus plan. In a plan without a 
 down to its customers, a page of lines at a time (`salesPlanLineFacts`); a territory plan has the customers tab.
 
 **Fact by membership days (primary territory plans; owner, 2026-12-05).** A customer line counts only the days of the
-plan period on which the customer really was a member of the territory: until the move day the sales stay with the former
+plan period on which the customer was a member of the territory, plus the unheld days below: until the move day the sales stay with the former
 holder, from it they go to the new one. The days come from the membership history at the time of the read; the frozen
 composition, the lines and the amounts do not change. It holds for every version, approved ones included.
 
+- **Unheld days (owner, 2026-12-05).** Days of the plan period on which no primary territory of the same channel held the
+  customer go to the territory that takes the customer next, so a first assignment made mid-period counts from the period
+  start. This also covers a gap after a former holder (the former holder keeps its own days) and a gap before a return to
+  the same territory. Records of other channels and of product territories hold nothing; a removed or empty record never
+  held anything. Days after which nobody took the customer inside the period count for nobody. Membership records are not
+  backdated. Product territory plans have no such rule (open point).
 - A customer without a line in the plan of the new holder is outside that plan until a revision. A customer with a line
-  and no member day in the period reads zero (a first assignment made mid-period counts from that day, not from the period
-  start; a customer line kept outside the members counts only its member days).
+  and no member day in the period reads zero (a customer line kept outside the members counts only its member days).
 - A revision, a refresh and the creation take as members everyone who was a member on some day from the period start to
   the composition day, so the former holder keeps the line of a moved customer and the new holder gets one.
 - When every customer of the read was a member for the whole of a month segment, the read is the same as before. Otherwise,

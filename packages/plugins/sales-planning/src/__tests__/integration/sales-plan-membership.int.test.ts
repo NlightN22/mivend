@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { Territory, TerritoryTransferRequest } from '@mivend/plugin-territories';
+import { SalesChannel, Territory, TerritoryTransferRequest } from '@mivend/plugin-territories';
 import { dropTestSchema } from 'shared';
 
 import { createCompositionFixture, type CompositionFixture } from './composition-fixture';
@@ -28,12 +28,12 @@ const period = {
     to: iso(new Date(now.getFullYear(), now.getMonth() + 2, 0)),
 };
 
-async function targetTerritory(): Promise<number> {
+async function targetTerritory(channelId = f.channel): Promise<number> {
     const saved = await f.dataSource.getRepository(Territory).save(
         new Territory({
             name: 'target',
             departmentErpId: 'dept-1',
-            channelId: f.channel,
+            channelId,
             headAdministratorId: '1',
             type: 'primary',
         }),
@@ -113,5 +113,46 @@ describe('a transfer inside a running period', () => {
         const next = await f.plans.revise(f.ctx, holder.planId, null, '1');
         expect(next.snapshot?.members).toEqual(['cp-1']);
         expect(await days(target)).toEqual([{ from: today, to: null }]);
+    });
+});
+
+describe('days nobody held the customer', () => {
+    const record = (
+        territoryId: number,
+        from: string,
+        to: string | null,
+        channel = f.channel,
+    ): Promise<unknown> =>
+        f.dataSource.query(
+            `INSERT INTO "territory_member" ("uuid", "territoryId", "counterpartyId", "channelId", "kind", "validFrom", "validTo")
+             SELECT gen_random_uuid(), $1, "id", $2, 'primary', $3, $4 FROM "counterparty" WHERE "erpId" = 'cp-1'`,
+            [territoryId, channel, from, to],
+        );
+    const forget = (): Promise<unknown> => f.dataSource.query(`DELETE FROM "territory_member"`);
+
+    it('counts a first assignment made today from the period start, records untouched', async () => {
+        await forget();
+        await record(f.primary, today, null);
+        expect(await days(f.primary)).toEqual([{ from: period.from, to: null }]);
+        const [row] = await f.dataSource.query(
+            `SELECT "validFrom"::text AS "from" FROM "territory_member"`,
+        );
+        expect(row.from).toBe(today);
+    });
+
+    it('leaves the former holder its days and ignores other channels and empty records', async () => {
+        const target = await targetTerritory();
+        const other = await f.dataSource
+            .getRepository(SalesChannel)
+            .save(new SalesChannel({ name: 'retail', active: true }));
+        const elsewhere = await targetTerritory(Number(other.id));
+        const gap = `${period.from.slice(0, 8)}02`;
+        await forget();
+        await record(f.primary, '2026-01-01', gap);
+        await record(elsewhere, '2026-01-01', null, Number(other.id));
+        await record(await targetTerritory(), today, today);
+        await record(target, today, null);
+        expect(await days(f.primary)).toEqual([{ from: '2026-01-01', to: gap }]);
+        expect(await days(target)).toEqual([{ from: gap, to: null }]);
     });
 });

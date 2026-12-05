@@ -3,7 +3,7 @@ import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { Territory } from '@mivend/plugin-territories';
 import { ctxQueryBounded } from 'shared';
 
-import { mergeWindows, type DayWindow, type Membership } from './membership-days';
+import { claimedDays, type ChannelRecord, type Membership } from './membership-days';
 import { LIVE_RANGES } from './plan-range-freeze.service';
 import type { FrozenRangeRow, SplitMode } from './territory-range-split';
 
@@ -12,7 +12,7 @@ export const MAX_RANGE_ROWS = 100_000;
 export interface TerritoryRanges {
     mode: SplitMode;
     rows: FrozenRangeRow[];
-    // Primary plans: each customer's actual member days inside the period; null or absent counts the whole period.
+    // Primary plans: the days each customer counts for the territory; null or absent counts the whole period.
     membership?: Membership | null;
 }
 
@@ -45,32 +45,35 @@ export class TerritoryRangeRowsService {
         );
         const membership =
             mode === 'primary'
-                ? await this.memberDays(ctx, territoryId, customerErpIds, period)
+                ? await this.memberDays(ctx, territory, customerErpIds, period)
                 : null;
         return { mode, rows, membership };
     }
 
     private async memberDays(
         ctx: RequestContext,
-        territoryId: number,
+        territory: Territory,
         customerErpIds: readonly string[],
         period: { from: string; to: string },
     ): Promise<Membership> {
-        const records = await ctxQueryBounded<DayWindow & { erpId: string }>(
+        const records = await ctxQueryBounded<ChannelRecord & { erpId: string }>(
             this.connection,
             ctx,
-            `SELECT c."erpId", m."validFrom"::text AS "from", m."validTo"::text AS "to"
+            `SELECT c."erpId", m."validFrom"::text AS "from", m."validTo"::text AS "to",
+                    m."territoryId" = $1 AS "own"
              FROM "territory_member" m JOIN "counterparty" c ON c."id" = m."counterpartyId"
-             WHERE m."territoryId" = $1 AND c."erpId" = ANY($2::text[])
+             WHERE m."channelId" = $5 AND m."kind" = 'primary' AND c."erpId" = ANY($2::text[])
                AND m."validFrom" <= $4::date AND (m."validTo" IS NULL OR m."validTo" > $3::date)
                AND (m."validTo" IS NULL OR m."validTo" > m."validFrom")`,
-            [territoryId, customerErpIds, period.from, period.to],
+            [territory.id, customerErpIds, period.from, period.to, territory.channelId],
             MAX_RANGE_ROWS,
         );
-        const byCustomer = new Map<string, DayWindow[]>();
-        for (const { erpId, from, to } of records) {
-            byCustomer.set(erpId, [...(byCustomer.get(erpId) ?? []), { from, to }]);
+        const byCustomer = new Map<string, ChannelRecord[]>();
+        for (const { erpId, ...record } of records) {
+            byCustomer.set(erpId, [...(byCustomer.get(erpId) ?? []), record]);
         }
-        return new Map(customerErpIds.map(id => [id, mergeWindows(byCustomer.get(id) ?? [])]));
+        return new Map(
+            customerErpIds.map(id => [id, claimedDays(byCustomer.get(id) ?? [], period.from)]),
+        );
     }
 }

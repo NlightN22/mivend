@@ -46,6 +46,26 @@ function inside(
     });
 }
 
+// A membership record of the channel's primary territories; `own` marks those of the plan's territory.
+export interface ChannelRecord extends DayWindow {
+    own: boolean;
+}
+
+// Own member days, each start moved back over the days since the period start on which no record held the customer.
+export function claimedDays(records: readonly ChannelRecord[], periodStart: string): DayWindow[] {
+    const claimed = records.flatMap(({ own, from, to }) => {
+        if (!own) return [];
+        const since = records
+            .filter(r => r.from < from)
+            .reduce((day, r) => {
+                const end = r.to === null || r.to > from ? from : r.to;
+                return end > day ? end : day;
+            }, periodStart);
+        return [{ from: since < from ? since : from, to }];
+    });
+    return mergeWindows(claimed);
+}
+
 const whole = (days: ReadonlyArray<{ from: string; to: string }>, segment: Segment): boolean =>
     days.length === 1 && days[0].from === segment.from && days[0].to === dayAfter(segment.to);
 

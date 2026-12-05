@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, type Mock } from 'vitest';
 
-import { mergeWindows, withMembership, type Membership } from '../../membership-days';
+import { claimedDays, mergeWindows, withMembership, type Membership } from '../../membership-days';
 import { SalesPlanFactService } from '../../sales-plan-fact.service';
 import { splitSlices, windowsByCustomer } from '../../territory-range-split';
 import type { PlanBasis } from '../../types';
@@ -126,6 +126,53 @@ describe('member days', () => {
                 { from: '2026-01-01', to: '2026-12-10' },
             ]),
         ).toEqual([{ from: '2026-01-01', to: null }]);
+    });
+
+    it.each([
+        ['a first assignment', [[true, '12-15', null]], [['12-01', null]]],
+        [
+            'a transfer',
+            [
+                [false, '01-01', '12-15'],
+                [true, '12-15', null],
+            ],
+            [['12-15', null]],
+        ],
+        [
+            'a gap after a former holder',
+            [
+                [true, '12-20', null],
+                [false, '01-01', '12-10'],
+            ],
+            [['12-10', null]],
+        ],
+        [
+            'a return to the same territory',
+            [
+                [true, '01-01', '12-05'],
+                [true, '12-20', null],
+            ],
+            [['01-01', null]],
+        ],
+        [
+            'a gap another territory took first',
+            [
+                [false, '12-10', '12-20'],
+                [true, '12-20', null],
+            ],
+            [['12-20', null]],
+        ],
+        ['a gap nobody of this territory ends', [[false, '12-15', null]], []],
+    ] as const)('gives the unheld days to the next holder: %s', (_name, records, expected) => {
+        const day = (d: string): string => `2026-${d}`;
+        const rows = records.map(([own, from, to]) => ({
+            own,
+            from: day(from),
+            to: to === null ? null : day(to),
+        }));
+        expect(claimedDays(rows, DECEMBER.from)).toEqual(
+            expected.map(([from, to]) => ({ from: day(from), to })),
+        );
     });
 
     it('cuts the all-lines slice and the subtracted range parts to the same days', () => {
