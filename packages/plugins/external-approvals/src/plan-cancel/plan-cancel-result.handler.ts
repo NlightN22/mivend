@@ -125,19 +125,6 @@ export class PlanCancelResultHandler {
         return null;
     }
 
-    private async find(
-        ctx: RequestContext,
-        event: ApprovalEvent,
-    ): Promise<(CancelRequestRow & { planId: number }) | null> {
-        const [row] = await ctxQuery<Array<CancelRequestRow & { planId: number }>>(
-            this.connection,
-            ctx,
-            FIND,
-            [event.payload.approvalId, event.causationId ?? null],
-        );
-        return row ?? null;
-    }
-
     private async insert(
         ctx: RequestContext,
         event: ApprovalEvent,
