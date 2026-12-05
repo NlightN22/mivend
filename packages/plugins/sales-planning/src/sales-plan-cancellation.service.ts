@@ -24,7 +24,7 @@ import type {
 } from './sales-plan-api.types';
 import { SalesPlanReadService } from './sales-plan-read.service';
 import { SalesPlanScopeService, accessOf, type PlanScope } from './sales-plan-scope.service';
-import { todayIso } from './sales-plan-territory.service';
+import { todayIso } from '@mivend/plugin-territories';
 import { planLockKey } from './sales-plan.service';
 import { MAX_CANCELLATION_REASON } from './types';
 

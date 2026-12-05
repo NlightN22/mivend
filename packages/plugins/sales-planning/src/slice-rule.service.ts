@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { todayIso } from '@mivend/plugin-territories';
 import {
     EntityNotFoundError,
     RequestContext,
@@ -45,8 +46,6 @@ export interface SliceRulePreviewDto {
 type ListArgs = { search?: string | null; skip?: number | null; take?: number | null };
 type ProductPage = { items: ProductListItemDto[]; totalItems: number };
 
-const today = (): string => new Date().toISOString().slice(0, 10);
-
 // The dated product rules of a product slice set: the shared rule model, nothing materialized.
 @Injectable()
 export class SliceRuleService {
@@ -60,7 +59,7 @@ export class SliceRuleService {
         await this.productSet(ctx, setId);
         return includeClosed
             ? ruleHistory(this.repo(ctx), 'setId', setId)
-            : rulesFrom(this.repo(ctx), 'setId', setId, today());
+            : rulesFrom(this.repo(ctx), 'setId', setId, todayIso());
     }
 
     async dates(ctx: RequestContext, setId: number): Promise<SliceRuleDates> {
@@ -107,7 +106,7 @@ export class SliceRuleService {
     async products(ctx: RequestContext, setId: number, args: ListArgs): Promise<ProductPage> {
         const paging = normalizePaging(args);
         await this.productSet(ctx, setId);
-        const day = today();
+        const day = todayIso();
         return this.page(ctx, await rulesFrom(this.repo(ctx), 'setId', setId, day), day, paging);
     }
 
@@ -179,7 +178,7 @@ export class SliceRuleService {
     }
 
     private async ruleDates(ctx: RequestContext, setId: number): Promise<SliceRuleDates> {
-        return sliceRuleDates(await everApplied(this.repo(ctx), 'setId', setId), today());
+        return sliceRuleDates(await everApplied(this.repo(ctx), 'setId', setId), todayIso());
     }
 
     private async productSet(ctx: RequestContext, setId: number): Promise<void> {

@@ -6,7 +6,7 @@ import type { ObjectLiteral, SelectQueryBuilder } from 'typeorm';
 
 import { SalesPlanMetric } from '../entities/sales-plan-metric.entity';
 import { MAX_PLAN_MONTHS, monthsOf } from '../kpi-rules';
-import { todayIso } from '../sales-plan-territory.service';
+import { todayIso } from '@mivend/plugin-territories';
 import { PLAN_BASES } from '../types';
 import type { CustomerTotalPeriod } from './customer-total.types';
 

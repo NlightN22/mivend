@@ -5,7 +5,7 @@ import {
     TransactionalConnection,
     UserInputError,
 } from '@vendure/core';
-import { TerritoryCompositionService } from '@mivend/plugin-territories';
+import { TerritoryCompositionService, todayIso } from '@mivend/plugin-territories';
 import { findBounded, QueryTooLargeError } from 'shared';
 
 import { splitRetake } from './composition-drop';
@@ -30,8 +30,6 @@ export interface ComposedTerritory {
         Pick<PlanSnapshot, 'territory' | 'head' | 'assignee' | 'members' | 'composedOn'>
     >;
 }
-
-export const todayIso = (): string => new Date().toISOString().slice(0, 10);
 
 // A territory plan takes its department, manager line and customer lines from the territory composition on a day.
 @Injectable()

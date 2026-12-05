@@ -14,7 +14,7 @@ import { SalesPlanNamesService, subjectKey } from './sales-plan-names.service';
 import { SalesPlanLinesService } from './sales-plan-lines.service';
 import { SalesPlanRangeAckService } from './sales-plan-range-ack.service';
 import { businessTimeZone, periodBounds } from './sales-plan-period';
-import { todayIso } from './sales-plan-territory.service';
+import { todayIso } from '@mivend/plugin-territories';
 import { windowsByCustomer, type SplitMode } from './territory-range-split';
 
 export interface RangeSuggestion {

@@ -17,7 +17,7 @@ import {
 import type { ObjectLiteral, SelectQueryBuilder } from 'typeorm';
 
 import { SalesPlan } from '../entities/sales-plan.entity';
-import { todayIso } from '../sales-plan-territory.service';
+import { todayIso } from '@mivend/plugin-territories';
 import { CUSTOMER_LIST, TERRITORY_LIST } from './plan-coverage-list-query';
 import { countRows, pageWithTotal } from './plan-coverage-page';
 import {

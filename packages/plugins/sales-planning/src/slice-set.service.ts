@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { todayIso } from '@mivend/plugin-territories';
 import {
     EntityNotFoundError,
     RequestContext,
@@ -158,9 +159,9 @@ export class SliceSetService {
             this.connection,
             ctx,
             `SELECT "setId", COUNT(*)::int AS count FROM "${table}"
-              WHERE "setId" = ANY($1) AND "validFrom" <= current_date AND ("validTo" IS NULL OR current_date ${untilBefore} "validTo")
+              WHERE "setId" = ANY($1) AND "validFrom" <= $2 AND ("validTo" IS NULL OR $2 ${untilBefore} "validTo")
               GROUP BY "setId"`,
-            [ids],
+            [ids, todayIso()],
             ids.length,
         );
         return new Map(rows.map(row => [row.setId, row.count]));

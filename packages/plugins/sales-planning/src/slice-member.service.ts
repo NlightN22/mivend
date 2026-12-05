@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { todayIso } from '@mivend/plugin-territories';
 import {
     EntityNotFoundError,
     RequestContext,
@@ -164,7 +165,7 @@ export class SliceMemberService {
                 throw new UserInputError(
                     'End on the last day of a month, not before the member starts',
                 );
-            if (to < monthBounds(new Date().toISOString().slice(0, 7)).to) {
+            if (to < monthBounds(todayIso().slice(0, 7)).to) {
                 throw new UserInputError(
                     'A member cannot be ended before the end of the current month',
                 );
@@ -186,7 +187,7 @@ export class SliceMemberService {
         return withAggregateLock(this.connection, ctx, setLockKey(member.setId), async txCtx => {
             const repo = this.connection.getRepository(txCtx, SalesSliceSetMember);
             const row = await repo.findOneByOrFail({ id: memberId });
-            if (row.validFrom <= new Date().toISOString().slice(0, 10)) {
+            if (row.validFrom <= todayIso()) {
                 throw new UserInputError('A member that has started is ended, not removed');
             }
             await repo.delete({ id: memberId });
