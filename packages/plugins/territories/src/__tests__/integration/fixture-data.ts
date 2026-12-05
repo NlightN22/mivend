@@ -1,10 +1,10 @@
 import type { DataSource } from 'typeorm';
 import { Counterparty, CounterpartyGroupErp } from '@mivend/plugin-counterparty';
+import { PRODUCT_MANUFACTURER_COLUMN } from 'shared';
 
 import { SalesChannel } from '../../entities/sales-channel.entity';
 import { Territory } from '../../entities/territory.entity';
 import { TerritoryControl } from '../../entities/territory-control.entity';
-import { PRODUCT_MANUFACTURER_COLUMN } from '../../product/product-rule-sql';
 import type { Fixture } from './fixture-types';
 
 type Seeders = Pick<

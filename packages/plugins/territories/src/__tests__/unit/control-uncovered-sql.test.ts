@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { SqlParams } from 'shared';
 
 import {
     draftRangeCte,
@@ -6,7 +7,6 @@ import {
     storedRangeCte,
     uncoveredCtes,
 } from '../../product/control-uncovered-sql';
-import { SqlParams } from '../../product/product-rule-sql';
 
 describe('uncovered pair SQL', () => {
     it('binds the day, the team, the channel and the customer as parameters in order', () => {

@@ -1,0 +1,29 @@
+// The product selection rule model shared by its owners (docs/product-selection.md). Backend-only.
+export type {
+    ProductRuleFilter,
+    ProductRuleInput,
+    ProductRuleRow,
+    TypedCharacteristic,
+    TypedCharacteristicKind,
+} from './types';
+export {
+    MAX_CHARACTERISTIC_KEY_LENGTH,
+    MAX_CONTAINS_LENGTH,
+    MAX_EXPLICIT_PRODUCTS_PER_RULE,
+    MAX_RULES_PER_TERRITORY,
+    MAX_TYPED_CONDITIONS_PER_RULE,
+    MIN_NAME_PART_LENGTH,
+} from './limits';
+export { normalizeFilter, normalizeRules } from './validation';
+export { normalizeTyped, typedConditionsSql, TYPED_VALUE_TABLE } from './typed-characteristics';
+export {
+    activeRules,
+    effectiveRangeCte,
+    filterConditionSql,
+    PRODUCT_MANUFACTURER_COLUMN,
+    SqlParams,
+} from './sql';
+export { planRuleChange } from './versioning';
+export type { RuleChange, StoredRule } from './versioning';
+export { toRuleInputs } from './args';
+export type { RuleInputArgs } from './args';

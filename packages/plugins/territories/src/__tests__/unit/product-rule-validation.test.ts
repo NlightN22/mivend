@@ -1,15 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import { MAX_RULES_PER_TERRITORY, normalizeFilter, normalizeRules } from 'shared';
 
-import {
-    MAX_EFFECTIVE_PRODUCTS,
-    MAX_PAIRS_PER_TERRITORY,
-    MAX_RULES_PER_TERRITORY,
-} from '../../product/product-limits';
+import { MAX_EFFECTIVE_PRODUCTS, MAX_PAIRS_PER_TERRITORY } from '../../product/product-limits';
 import {
     assertPairsWithinLimit,
     assertProductsWithinLimit,
-    normalizeFilter,
-    normalizeRules,
 } from '../../product/product-rule-validation';
 
 describe('normalizeFilter', () => {

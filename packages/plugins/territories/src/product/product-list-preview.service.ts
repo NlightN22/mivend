@@ -1,16 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
-import { ctxQuery } from 'shared';
+import { ctxQuery, effectiveRangeCte, SqlParams, type ProductRuleRow } from 'shared';
 
-import {
-    effectiveRangeCte,
-    finalRangeCte,
-    SqlParams,
-    TERRITORY_RANGE,
-    type RangeTable,
-} from './product-rule-sql';
+import { finalRangeCte, TERRITORY_RANGE, type RangeTable } from './product-rule-sql';
 import { normalizePaging, productListSql, type ProductListPaging } from './product-list-sql';
-import type { ProductRuleRow } from './product-rule-types';
 
 export interface ProductListItemDto {
     id: string;

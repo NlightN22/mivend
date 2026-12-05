@@ -1,8 +1,11 @@
-import { PRODUCT_MANUFACTURER_COLUMN } from '../../product/product-rule-sql';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { dropTestSchema } from 'shared';
+import {
+    dropTestSchema,
+    PRODUCT_MANUFACTURER_COLUMN,
+    type ProductRuleFilter,
+    type ProductRuleInput,
+} from 'shared';
 
-import type { ProductRuleFilter, ProductRuleInput } from '../../product/product-rule-types';
 import { createFixture, type Fixture } from './fixture';
 
 // Real Postgres: the rule filter, the date multiranges and the limits are evaluated in SQL.

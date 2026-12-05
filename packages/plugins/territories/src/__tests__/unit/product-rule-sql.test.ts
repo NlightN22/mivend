@@ -1,15 +1,13 @@
 import { describe, expect, it } from 'vitest';
-
 import {
     activeRules,
-    countedPairSql,
-    CONTROL_RANGE,
     effectiveRangeCte,
-    finalRangeCte,
     filterConditionSql,
     SqlParams,
-} from '../../product/product-rule-sql';
-import type { ProductRuleRow } from '../../product/product-rule-types';
+    type ProductRuleRow,
+} from 'shared';
+
+import { countedPairSql, CONTROL_RANGE, finalRangeCte } from '../../product/product-rule-sql';
 
 const rule = (over: Partial<ProductRuleRow>): ProductRuleRow => ({
     exclude: false,

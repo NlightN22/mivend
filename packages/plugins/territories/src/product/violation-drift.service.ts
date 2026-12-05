@@ -1,12 +1,17 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
-import { ctxQueryBounded, findBounded } from 'shared';
+import {
+    ctxQueryBounded,
+    findBounded,
+    effectiveRangeCte,
+    SqlParams,
+    type ProductRuleRow,
+} from 'shared';
 
 import { TerritoryProductRule } from '../entities/territory-product-rule.entity';
 import { MAX_EFFECTIVE_PRODUCTS, MAX_PAIRS_PER_TERRITORY } from './product-limits';
 import { ProductRangeService } from './product-range.service';
-import { effectiveRangeCte, finalRangeCte, pairsSelectSql, SqlParams } from './product-rule-sql';
-import type { ProductRuleRow } from './product-rule-types';
+import { finalRangeCte, pairsSelectSql } from './product-rule-sql';
 import type { DriftMeasure } from './violation-rules';
 
 const RULE_CEILING = 2_000;

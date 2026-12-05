@@ -1,5 +1,6 @@
+import { SqlParams } from 'shared';
+
 import { CONTROLLED_GROUPS_SQL } from '../control-closure';
-import { SqlParams } from './product-rule-sql';
 
 export interface UncoveredScope {
     todayRef: string;

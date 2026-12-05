@@ -21,8 +21,7 @@ import { SalesPlanMetric } from '../../entities/sales-plan-metric.entity';
 import { SalesPlanPart } from '../../entities/sales-plan-part.entity';
 import { SalesSliceSet } from '../../entities/sales-slice-set.entity';
 import { SalesSliceSetMember } from '../../entities/sales-slice-set-member.entity';
-import { testDataSourceConnectionOptions } from 'shared';
-import { PRODUCT_MANUFACTURER_COLUMN } from '@mivend/plugin-territories/dist/src/product/product-rule-sql';
+import { testDataSourceConnectionOptions, PRODUCT_MANUFACTURER_COLUMN } from 'shared';
 
 export const ENTITIES = [
     SalesPlanCancellation,

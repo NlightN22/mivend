@@ -6,7 +6,8 @@ anything marked **planned** is a decision, not code.
 | Part | Status |
 | --- | --- |
 | Territory ranges and controlled ranges as product rules (`docs/territories-product.md`) | implemented |
-| One shared selection shape and code path for both owners | planned |
+| Shared rule shape, validation, evaluation and versioning in `packages/shared/src/product-selection` | implemented, used by territories |
+| The same code path used by KPI slice sets | planned |
 | Product rules on KPI product slice sets | planned |
 | Plans freeze rules instead of member ids | planned |
 | Compiler to nothing, conditions or ids; fact requests with conditions | planned |

@@ -172,3 +172,34 @@ export { toAlphaCurrency } from './currency-code';
 export * from './object-store';
 export * from './testing/memory-object-store';
 export * from './testing/test-object-bucket';
+export {
+    MAX_CHARACTERISTIC_KEY_LENGTH,
+    MAX_CONTAINS_LENGTH,
+    MAX_EXPLICIT_PRODUCTS_PER_RULE,
+    MAX_RULES_PER_TERRITORY,
+    MAX_TYPED_CONDITIONS_PER_RULE,
+    MIN_NAME_PART_LENGTH,
+    normalizeFilter,
+    normalizeRules,
+    normalizeTyped,
+    typedConditionsSql,
+    TYPED_VALUE_TABLE,
+    activeRules,
+    effectiveRangeCte,
+    filterConditionSql,
+    PRODUCT_MANUFACTURER_COLUMN,
+    SqlParams,
+    planRuleChange,
+    toRuleInputs,
+} from './product-selection';
+export type {
+    ProductRuleFilter,
+    ProductRuleInput,
+    ProductRuleRow,
+    TypedCharacteristic,
+    TypedCharacteristicKind,
+    RuleChange,
+    StoredRule,
+    RuleInputArgs,
+} from './product-selection';
+export { assertIsoDay } from './iso-day';

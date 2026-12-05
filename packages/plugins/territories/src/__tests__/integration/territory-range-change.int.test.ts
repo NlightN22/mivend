@@ -1,7 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { dropTestSchema } from 'shared';
+import { dropTestSchema, type ProductRuleInput } from 'shared';
 
-import type { ProductRuleInput } from '../../product/product-rule-types';
 import { createFixture, type Fixture } from './fixture';
 
 // Real Postgres: what a product territory gained is decided by SQL over the slices, and read back by the primary territory's members.

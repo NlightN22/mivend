@@ -1,6 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection, UserInputError } from '@vendure/core';
-import { findBounded, withAggregateLock } from 'shared';
+import {
+    findBounded,
+    withAggregateLock,
+    planRuleChange,
+    type StoredRule,
+    normalizeRules,
+    type ProductRuleInput,
+} from 'shared';
 import { Brackets } from 'typeorm';
 
 import { todayIso } from '../date-rules';
@@ -17,17 +24,8 @@ import {
 } from './product-limits';
 import { ProductListPreviewService, type ProductListItemDto } from './product-list-preview.service';
 import { ProductRangeService } from './product-range.service';
-import { planRuleChange, type StoredRule } from './product-rule-versioning';
-import {
-    assertPairsWithinLimit,
-    assertProductsWithinLimit,
-    normalizeRules,
-} from './product-rule-validation';
-import type {
-    ProductRuleInput,
-    ProductRulesPreviewDto,
-    TerritoryProductRuleDto,
-} from './product-rule-types';
+import { assertPairsWithinLimit, assertProductsWithinLimit } from './product-rule-validation';
+import type { ProductRulesPreviewDto, TerritoryProductRuleDto } from './product-rule-types';
 import { ProductSliceService } from './product-slice.service';
 
 const RULE_CEILING = 2_000;

@@ -1,6 +1,7 @@
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { Allow, Ctx, ID, RequestContext, Transaction } from '@vendure/core';
 import { CustomPermission } from '@mivend/plugin-access-control';
+import { toRuleInputs, type RuleInputArgs } from 'shared';
 
 import { entityId } from './entity-id';
 import {
@@ -15,7 +16,6 @@ import {
     type UncoveredListArgs as UncoveredListOptions,
 } from './product/control-uncovered.service';
 import type { ProductListItemDto } from './product/product-list-preview.service';
-import { toRuleInputs, type RuleInputArgs } from './product/product-rule-args';
 
 const READ = CustomPermission.ReadTerritories.Permission;
 const MANAGE = CustomPermission.ManageSalesChannels.Permission;

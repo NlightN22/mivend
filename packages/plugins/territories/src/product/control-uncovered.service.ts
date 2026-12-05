@@ -1,6 +1,14 @@
 import { Injectable } from '@nestjs/common';
 import { EntityNotFoundError, RequestContext, TransactionalConnection } from '@vendure/core';
-import { ctxQuery, ctxQueryBounded, type ListFilter, type ListSort } from 'shared';
+import {
+    ctxQuery,
+    ctxQueryBounded,
+    type ListFilter,
+    type ListSort,
+    effectiveRangeCte,
+    SqlParams,
+    type ProductRuleRow,
+} from 'shared';
 
 import { todayIso } from '../date-rules';
 import { SalesChannel } from '../entities/sales-channel.entity';
@@ -23,8 +31,7 @@ import {
 import { MAX_EFFECTIVE_PRODUCTS } from './product-limits';
 import { NAME_SQL, normalizePaging } from './product-list-sql';
 import type { ProductListItemDto } from './product-list-preview.service';
-import { effectiveRangeCte, finalRangeCte, CONTROL_RANGE, SqlParams } from './product-rule-sql';
-import type { ProductRuleRow } from './product-rule-types';
+import { finalRangeCte, CONTROL_RANGE } from './product-rule-sql';
 
 export interface ControlSummaryDto {
     controlledProducts: number;

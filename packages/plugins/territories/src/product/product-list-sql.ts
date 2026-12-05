@@ -1,7 +1,7 @@
 import { UserInputError } from '@vendure/core';
+import { SqlParams } from 'shared';
 
 import { MAX_EFFECTIVE_PRODUCTS } from './product-limits';
-import { SqlParams } from './product-rule-sql';
 
 export const MAX_LIST_TAKE = 50;
 export const MIN_LIST_SEARCH = 3;

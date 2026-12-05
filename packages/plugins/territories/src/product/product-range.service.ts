@@ -1,6 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
-import { ctxQuery, ctxQueryBounded } from 'shared';
+import {
+    ctxQuery,
+    ctxQueryBounded,
+    effectiveRangeCte,
+    SqlParams,
+    type ProductRuleRow,
+} from 'shared';
 
 import {
     MAX_CONFLICT_GROUPS,
@@ -9,14 +15,12 @@ import {
 } from './product-limits';
 import {
     countedPairSql,
-    effectiveRangeCte,
     finalRangeCte,
     pairsSelectSql,
-    SqlParams,
     TERRITORY_RANGE,
     type RangeTable,
 } from './product-rule-sql';
-import type { ProductConflictDto, ProductRuleRow } from './product-rule-types';
+import type { ProductConflictDto } from './product-rule-types';
 
 const CONFLICT_SCAN = 1_000;
 

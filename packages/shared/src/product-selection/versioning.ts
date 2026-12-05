@@ -1,7 +1,7 @@
 import { UserInputError } from '@vendure/core';
 
-import { assertIsoDay } from '../date-rules';
-import type { ProductRuleInput, ProductRuleRow } from './product-rule-types';
+import { assertIsoDay } from '../iso-day';
+import type { ProductRuleInput, ProductRuleRow } from './types';
 
 export interface StoredRule extends ProductRuleRow {
     id: number;

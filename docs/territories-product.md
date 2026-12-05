@@ -149,7 +149,7 @@ bounded before anything is written:
   its backfill has run a typed include rule matches nothing and an exclude rule excludes nothing: create real rules after it), `namePart`
   (case-insensitive, any translation), `productIds`; the conditions of one rule are ANDed. Weight is left out: the
   ERP weight is a field of the sales unit on the variant, not a product weight. Evaluation is in Postgres
-  (`product/product-rule-sql.ts`); the shared list filter engine does not fit, it filters list rows by operators on a
+  (`packages/shared/src/product-selection/sql.ts`); the shared list filter engine does not fit, it filters list rows by operators on a
   query builder, while a rule is a stored fixed-shape object producing periods.
 - `territory_product_range` (derived): included periods minus excluded periods per product with `range_agg` and
   multirange subtraction. A change closes the open rules on the start of the next plan period (a rule that has not started ends on its own

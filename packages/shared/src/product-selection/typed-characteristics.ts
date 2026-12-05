@@ -4,9 +4,9 @@ import {
     MAX_CHARACTERISTIC_KEY_LENGTH,
     MAX_CONTAINS_LENGTH,
     MAX_TYPED_CONDITIONS_PER_RULE,
-} from './product-limits';
-import type { SqlParams } from './product-rule-sql';
-import type { TypedCharacteristic } from './product-rule-types';
+} from './limits';
+import type { SqlParams } from './sql';
+import type { TypedCharacteristic } from './types';
 
 // Typed values of a product owner (kept by the property values stream); the key is the property name in erp_property.
 export const TYPED_VALUE_TABLE = 'erp_property_typed_value';

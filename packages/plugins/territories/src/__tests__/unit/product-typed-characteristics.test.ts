@@ -1,16 +1,13 @@
 import { describe, expect, it } from 'vitest';
-
 import {
     filterConditionSql,
     PRODUCT_MANUFACTURER_COLUMN,
     SqlParams,
-} from '../../product/product-rule-sql';
-import { normalizeFilter } from '../../product/product-rule-validation';
-import {
+    normalizeFilter,
     normalizeTyped,
     TYPED_VALUE_TABLE,
     typedConditionsSql,
-} from '../../product/product-typed-characteristics';
+} from 'shared';
 
 describe('typed characteristic conditions', () => {
     it('normalizes text, number and boolean entries and trims text', () => {

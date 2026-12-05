@@ -1,19 +1,18 @@
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { Allow, Ctx, ID, RequestContext, Transaction } from '@vendure/core';
 import { CustomPermission } from '@mivend/plugin-access-control';
+import { type ProductRuleInput, toRuleInputs, type RuleInputArgs } from 'shared';
 
 import { entityId } from './entity-id';
 import { ProductConflictsService } from './product/product-conflicts.service';
 import type {
     ProductConflictDto,
-    ProductRuleInput,
     ProductRulesPreviewDto,
     TerritoryProductRuleDto,
 } from './product/product-rule-types';
 import { ManufacturerLookupService, type BrandDto } from './product/manufacturer-lookup.service';
 import type { ProductListItemDto } from './product/product-list-preview.service';
 import { ProductRulesService } from './product/product-rules.service';
-import { toRuleInputs, type RuleInputArgs } from './product/product-rule-args';
 
 const READ = CustomPermission.ReadTerritories.Permission;
 const EDIT = CustomPermission.EditTerritories.Permission;

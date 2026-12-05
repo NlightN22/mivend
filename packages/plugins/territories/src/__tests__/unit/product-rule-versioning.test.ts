@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
-
-import { planRuleChange, type StoredRule } from '../../product/product-rule-versioning';
+import { planRuleChange, type StoredRule } from 'shared';
 
 const stored = (id: number, validFrom: string, validTo: string | null): StoredRule => ({
     id,

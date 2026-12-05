@@ -1,10 +1,10 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import type { RequestContext, TransactionalConnection } from '@vendure/core';
+import type { ProductRuleInput } from 'shared';
 
 import { EffectiveDateService } from '../../effective-date.service';
 import { PlanPeriodPort } from '../../plan-period.port';
 import type { ProductRulesService } from '../../product/product-rules.service';
-import type { ProductRuleInput } from '../../product/product-rule-types';
 import type { TerritoryFillService } from '../../territory-fill.service';
 import type { TerritoryMemberService } from '../../territory-member.service';
 import type { TerritoryTransferService } from '../../territory-transfer.service';

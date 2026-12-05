@@ -4,9 +4,13 @@ import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-str
 import { Department } from '@mivend/plugin-access-control';
 import { ChangeJournalEntry, ChangeJournalSubscriber } from '@mivend/plugin-change-journal';
 import { Counterparty, CounterpartyGroupErp } from '@mivend/plugin-counterparty';
-import { createTestSchema, testDataSourceConnectionOptions, testSchemaOptions } from 'shared';
+import {
+    createTestSchema,
+    testDataSourceConnectionOptions,
+    testSchemaOptions,
+    PRODUCT_MANUFACTURER_COLUMN,
+} from 'shared';
 
-import { PRODUCT_MANUFACTURER_COLUMN } from '../../product/product-rule-sql';
 import { SalesChannel } from '../../entities/sales-channel.entity';
 import { TerritoryControl } from '../../entities/territory-control.entity';
 import { Territory } from '../../entities/territory.entity';

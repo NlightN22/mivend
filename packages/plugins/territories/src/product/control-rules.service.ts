@@ -5,10 +5,19 @@ import {
     TransactionalConnection,
     UserInputError,
 } from '@vendure/core';
-import { findBounded, withAggregateLock } from 'shared';
+import {
+    findBounded,
+    withAggregateLock,
+    assertIsoDay,
+    type ProductRuleInput,
+    type ProductRuleRow,
+    normalizeRules,
+    planRuleChange,
+    type StoredRule,
+} from 'shared';
 import { Brackets } from 'typeorm';
 
-import { assertIsoDay, todayIso } from '../date-rules';
+import { todayIso } from '../date-rules';
 import { SalesChannel } from '../entities/sales-channel.entity';
 import { TerritoryProductControlRule } from '../entities/territory-product-control-rule.entity';
 import { channelLockKey } from '../territory-member.service';
@@ -17,9 +26,7 @@ import { MAX_EFFECTIVE_PRODUCTS } from './product-limits';
 import { ProductListPreviewService, type ProductListItemDto } from './product-list-preview.service';
 import { ProductRangeService } from './product-range.service';
 import { CONTROL_RANGE } from './product-rule-sql';
-import type { ProductRuleInput, ProductRuleRow } from './product-rule-types';
-import { assertProductsWithinLimit, normalizeRules } from './product-rule-validation';
-import { planRuleChange, type StoredRule } from './product-rule-versioning';
+import { assertProductsWithinLimit } from './product-rule-validation';
 
 const RULE_CEILING = 2_000;
 

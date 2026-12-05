@@ -1,13 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { assertIsoDay } from 'shared';
 
-import {
-    assertCloseDate,
-    assertIsoDay,
-    findOverlap,
-    isCurrent,
-    overlaps,
-    todayIso,
-} from '../../date-rules';
+import { assertCloseDate, findOverlap, isCurrent, overlaps, todayIso } from '../../date-rules';
 
 const open = (validFrom: string): { validFrom: string; validTo: null } => ({
     validFrom,

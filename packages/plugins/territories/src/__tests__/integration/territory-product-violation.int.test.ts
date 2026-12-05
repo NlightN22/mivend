@@ -1,8 +1,6 @@
-import { PRODUCT_MANUFACTURER_COLUMN } from '../../product/product-rule-sql';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { dropTestSchema } from 'shared';
+import { dropTestSchema, PRODUCT_MANUFACTURER_COLUMN, type ProductRuleInput } from 'shared';
 
-import type { ProductRuleInput } from '../../product/product-rule-types';
 import { createFixture, type Fixture } from './fixture';
 
 // Real Postgres: drift is measured in SQL, one open row per dedupe key is a partial unique index.

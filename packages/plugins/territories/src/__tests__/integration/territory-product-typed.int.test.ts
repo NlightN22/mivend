@@ -1,8 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { dropTestSchema } from 'shared';
+import { dropTestSchema, type TypedCharacteristic } from 'shared';
 
 import { createFixture, type Fixture } from './fixture';
-import type { TypedCharacteristic } from '../../product/product-rule-types';
 
 // Real Postgres: typed characteristic conditions read erp_property and erp_property_typed_value by the product's ERP id.
 let f: Fixture;

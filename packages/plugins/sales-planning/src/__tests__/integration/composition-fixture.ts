@@ -13,7 +13,6 @@ import { AdministratorDirectory } from '@mivend/plugin-territories/dist/src/admi
 import { ProductRangeService } from '@mivend/plugin-territories/dist/src/product/product-range.service';
 import { ProductRulesService } from '@mivend/plugin-territories/dist/src/product/product-rules.service';
 import { ProductSliceService } from '@mivend/plugin-territories/dist/src/product/product-slice.service';
-import { PRODUCT_MANUFACTURER_COLUMN } from '@mivend/plugin-territories/dist/src/product/product-rule-sql';
 import { TerritoryMemberService } from '@mivend/plugin-territories/dist/src/territory-member.service';
 import {
     createTestConnection,
@@ -21,6 +20,7 @@ import {
     testDataSourceConnectionOptions,
     testRequestContext,
     testSchemaOptions,
+    PRODUCT_MANUFACTURER_COLUMN,
 } from 'shared';
 
 import { PlanRangeFreezeService } from '../../plan-range-freeze.service';

@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
-import { ctxQuery, ctxQueryBounded } from 'shared';
+import { ctxQuery, ctxQueryBounded, SqlParams } from 'shared';
 
 import {
     assertNoConflicts,
@@ -11,7 +11,7 @@ import { MAX_PAIRS_PER_TERRITORY } from './product-limits';
 import { TerritoryRangeChange } from '../entities/territory-range-change.entity';
 import { gainedPairs, type RangeGain, type SlicePair } from './range-gain';
 import { ProductRangeService, type ConflictGroups } from './product-range.service';
-import { countedPairSql, pairsSelectSql, SqlParams } from './product-rule-sql';
+import { countedPairSql, pairsSelectSql } from './product-rule-sql';
 import { assertPairsWithinLimit } from './product-rule-validation';
 
 const STORED_RANGE = (territoryRef: string): string =>

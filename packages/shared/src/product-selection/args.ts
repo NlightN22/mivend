@@ -1,8 +1,4 @@
-import type {
-    ProductRuleFilter,
-    ProductRuleInput,
-    TypedCharacteristic,
-} from './product-rule-types';
+import type { ProductRuleFilter, ProductRuleInput, TypedCharacteristic } from './types';
 
 type IdLike = string | number;
 
