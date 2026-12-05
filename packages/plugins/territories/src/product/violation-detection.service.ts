@@ -2,7 +2,6 @@ import { Injectable, Logger } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { ctxQuery, withAggregateLock } from 'shared';
 
-import { todayIso } from '../date-rules';
 import { EffectiveDateService } from '../effective-date.service';
 import { Territory } from '../entities/territory.entity';
 import { channelLockKey } from '../territory-member.service';
@@ -79,12 +78,7 @@ export class ViolationDetectionService {
                     fresh.status === 'active'
                         ? classifyDrift(
                               territoryId,
-                              await this.drift.measure(
-                                  txCtx,
-                                  territoryId,
-                                  todayIso(),
-                                  await this.dates.productBoundary(txCtx, fresh, null),
-                              ),
+                              await this.drift.measure(txCtx, territoryId, this.dates.today()),
                           )
                         : [];
                 return this.record(txCtx, fresh, findings);

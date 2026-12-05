@@ -22,11 +22,7 @@ const period = (from: string, to: string | null): string =>
     <section class="transfer-preview">
         <MvNotice variant="info">
             <p class="transfer-preview__line">
-                {{
-                    t('territories.effective.nextPeriod', {
-                        date: formatDate(preview.effectiveDate),
-                    })
-                }}
+                {{ t('territories.effective.onApproval') }}
             </p>
             <p class="transfer-preview__line">
                 {{

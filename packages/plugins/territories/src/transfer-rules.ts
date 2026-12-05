@@ -9,6 +9,8 @@ export interface MoveRecord extends DatedRecord {
 
 export interface MovePlan {
     closeIds: number[];
+    // Records that started on the day itself: the move corrects them, they never covered an earlier day.
+    removeIds: number[];
     problems: string[];
 }
 
@@ -20,6 +22,7 @@ export function planMove(
     day: string,
 ): MovePlan {
     const closeIds: number[] = [];
+    const removeIds: number[] = [];
     const problems: string[] = [];
     for (const counterpartyId of counterpartyIds) {
         const own = records.filter(record => record.counterpartyId === counterpartyId);
@@ -28,8 +31,10 @@ export function planMove(
         );
         if (!open) {
             problems.push(`Counterparty ${counterpartyId} is not a current member of the source`);
-        } else if (day <= open.validFrom) {
-            problems.push(`Counterparty ${counterpartyId} joined the source on or after ${day}`);
+        } else if (day < open.validFrom) {
+            problems.push(
+                `Counterparty ${counterpartyId} joins the source only on ${open.validFrom}`,
+            );
         } else if (
             findOverlap(
                 own.filter(record => record.id !== open.id),
@@ -37,9 +42,11 @@ export function planMove(
             )
         ) {
             problems.push(`Counterparty ${counterpartyId} has a record that overlaps from ${day}`);
+        } else if (day === open.validFrom) {
+            removeIds.push(open.id);
         } else {
             closeIds.push(open.id);
         }
     }
-    return { closeIds, problems };
+    return { closeIds, removeIds, problems };
 }

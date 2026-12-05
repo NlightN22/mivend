@@ -77,8 +77,8 @@ export class ProductRulesService {
         territoryId: number,
         inputs: readonly ProductRuleInput[],
     ): Promise<ProductRulesPreviewDto> {
-        const territory = await this.writableProduct(ctx, territoryId);
-        const day = await this.dates.productBoundary(ctx, territory, null);
+        await this.writableProduct(ctx, territoryId);
+        const day = this.dates.today();
         const change = planRuleChange(
             (await this.stored(ctx, territoryId, day)).map(toStored),
             normalizeRules(inputs),
@@ -109,9 +109,9 @@ export class ProductRulesService {
             take?: number | null;
         },
     ): Promise<{ items: ProductListItemDto[]; totalItems: number }> {
-        const territory = await this.writableProduct(ctx, territoryId);
+        await this.writableProduct(ctx, territoryId);
         const paging = this.lists.paging(args);
-        const day = await this.dates.productBoundary(ctx, territory, null);
+        const day = this.dates.today();
         const change = planRuleChange(
             (await this.stored(ctx, territoryId, day)).map(toStored),
             normalizeRules(inputs),
@@ -137,7 +137,7 @@ export class ProductRulesService {
                     .findOneByOrFail({ id: territoryId });
                 if (fresh.status !== 'active')
                     throw new UserInputError('The territory is not active');
-                const day = await this.dates.productBoundary(txCtx, fresh, null);
+                const day = this.dates.today();
                 const stored = await this.stored(txCtx, territoryId, day);
                 const change = planRuleChange(stored.map(toStored), normalized, day);
                 const measure = await this.ranges.measure(txCtx, territoryId, change.rows, day);

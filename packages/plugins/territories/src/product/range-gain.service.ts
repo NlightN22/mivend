@@ -47,7 +47,7 @@ export interface RangeGainAppliedDto {
     productCount: number;
 }
 
-// The managed operation that adds gained products to a saved range, from the next plan period and never earlier.
+// The managed operation that adds gained products to a saved range, from today and never earlier.
 @Injectable()
 export class RangeGainService {
     constructor(
@@ -69,8 +69,8 @@ export class RangeGainService {
         if (!(await this.read.get(ctx, territoryId))) {
             throw new UserInputError('Territory not found');
         }
-        const territory = await this.product(ctx, territoryId);
-        const day = await this.dates.productBoundary(ctx, territory, null);
+        await this.product(ctx, territoryId);
+        const day = this.dates.today();
         const size = await this.gains.size(ctx, territoryId, day);
         const overProductsLimit = size.productsAfter > MAX_EFFECTIVE_PRODUCTS;
         const overPairsLimit = size.pairsAfter > MAX_PAIRS_PER_TERRITORY;
@@ -120,7 +120,7 @@ export class RangeGainService {
     ): Promise<RangeGainAppliedDto> {
         const fresh = await this.product(ctx, territoryId);
         if (fresh.status !== 'active') throw new TerritoryRefusalError('territoryInactive');
-        const day = await this.dates.productBoundary(ctx, fresh, null);
+        const day = this.dates.today();
         if (day !== expected.effectiveDate) throw new TerritoryRefusalError('rangeGainChanged');
         const size = await this.gains.size(ctx, territoryId, day);
         if (size.products === 0) throw new TerritoryRefusalError('rangeGainNothing');

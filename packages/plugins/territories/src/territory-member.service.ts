@@ -47,33 +47,12 @@ export class TerritoryMemberService {
         const ids = uniqueIds(counterpartyIds);
         const { channelId } = await this.scopes.loadWritable(ctx, territoryId);
         return withAggregateLock(this.connection, ctx, channelLockKey(channelId), async txCtx => {
-            const territory = await this.reloadActive(txCtx, territoryId);
-            return this.addLocked(
-                txCtx,
-                territoryId,
-                ids,
-                await this.startDay(txCtx, territory, ids),
-            );
+            return this.addLocked(txCtx, territoryId, ids, this.today());
         });
     }
 
-    // A first assignment counts from today; a product range waits for the next plan period.
-    startDay(ctx: RequestContext, territory: Territory, ids: readonly number[]): Promise<string> {
-        return territory.type === 'product'
-            ? this.dates.productBoundary(ctx, territory, ids)
-            : Promise.resolve(this.dates.today());
-    }
-
-    // What the portal shows before a change that waits for the next plan period; the write recomputes it.
-    async nextEffectiveDate(
-        ctx: RequestContext,
-        territoryId: number,
-        counterpartyIds: readonly number[] | null,
-    ): Promise<string> {
-        const territory = await this.scopes.loadWritable(ctx, territoryId);
-        if (territory.type !== 'product') return this.dates.boundary(ctx, [territoryId]);
-        const ids = counterpartyIds?.length ? uniqueIds(counterpartyIds) : null;
-        return this.dates.productBoundary(ctx, territory, ids);
+    today(): string {
+        return this.dates.today();
     }
 
     // The caller holds the channel lock inside a transaction.
@@ -184,12 +163,8 @@ export class TerritoryMemberService {
             const territory = await this.connection
                 .getRepository(txCtx, Territory)
                 .findOneByOrFail({ id: territoryId });
-            const isProduct = territory.type === 'product';
-            const day = isProduct
-                ? await this.dates.productBoundary(txCtx, territory, ids)
-                : this.dates.today();
-            const closed = await closeMembers(this.connection, txCtx, territory, ids, day);
-            if (isProduct) await this.slices.refresh(txCtx, territoryId, ids);
+            const closed = await closeMembers(this.connection, txCtx, territory, ids, this.today());
+            if (territory.type === 'product') await this.slices.refresh(txCtx, territoryId, ids);
             return closed;
         });
     }

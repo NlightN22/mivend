@@ -2,14 +2,12 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { EntityNotFoundError } from '@vendure/core';
 import { dropTestSchema } from 'shared';
 
-import { firstDayOfNextMonth } from '../../effective-date.rules';
 import { todayIso } from '../../date-rules';
 import { TerritoryTransferRequest } from '../../entities/territory-transfer-request.entity';
 import { createFixture, type Fixture } from './fixture';
 import { transferHelpers } from './transfer-helpers';
 
 // Real Postgres: the channel lock, the open-member index and the status guard decide who wins when moves race.
-const DAY = '2099-01-01';
 let f: Fixture;
 let from: number;
 let toSameHead: number;
@@ -23,7 +21,6 @@ async function draft(toId: number, counterpartyIds: number[]): Promise<number> {
         toTerritoryId: String(toId),
         counterpartyIds: counterpartyIds.map(String),
         reason: 'Rebalance',
-        effectiveDate: DAY,
     });
     return Number(row.id);
 }
@@ -45,17 +42,12 @@ afterAll(async () => {
 });
 
 describe('preview and create', () => {
-    it('names the receiving head and the day: the next month, or after the approved period', async () => {
-        const next = firstDayOfNextMonth(todayIso());
+    it('names the receiving head and today as the day', async () => {
         expect(await f.transfers.preview(f.ctx, from, toOtherHead)).toEqual({
-            effectiveDate: next,
+            effectiveDate: todayIso(),
             receivingHeadAdministratorId: '2',
             receivingHeadName: 'Person 2',
         });
-        f.state.planEnd = '2099-03-31';
-        expect((await f.transfers.preview(f.ctx, from, toSameHead)).effectiveDate).toBe(
-            '2099-04-01',
-        );
     });
 
     it('keeps a numeric number and a snapshot, and refuses non-members, inactive ones and another channel', async () => {
@@ -84,7 +76,7 @@ describe('preview and create', () => {
 });
 
 describe('one head on both sides', () => {
-    it('still goes to the service; the automatic result moves at the boundary', async () => {
+    it('still goes to the service; the automatic result moves today', async () => {
         const cp = await member(from);
         const id = await draft(toSameHead, [cp]);
         await f.transfers.submit(f.ctx, id);
@@ -93,8 +85,12 @@ describe('one head on both sides', () => {
         expect(await openTerritory(cp)).toBe(from);
         await approve(id);
         const rows = await membersOf(cp);
-        expect(rows[0]).toMatchObject({ territoryId: from, validTo: DAY });
-        expect(rows[1]).toMatchObject({ territoryId: toSameHead, validFrom: DAY, validTo: null });
+        expect(rows[0]).toMatchObject({ territoryId: from, validTo: todayIso() });
+        expect(rows[1]).toMatchObject({
+            territoryId: toSameHead,
+            validFrom: todayIso(),
+            validTo: null,
+        });
     });
 
     it('lets the head of the receiving territory submit', async () => {
@@ -231,7 +227,7 @@ describe('targets', () => {
         const far = Number((await f.territory('Far', 'dept-9', 'b2b', '5')).id);
         f.state.scope = { kind: 'department', administratorId: '1' };
         expect(await f.transfers.preview(f.ctx, from, far)).toEqual({
-            effectiveDate: firstDayOfNextMonth(todayIso()),
+            effectiveDate: todayIso(),
             receivingHeadAdministratorId: '5',
             receivingHeadName: 'Person 5',
         });

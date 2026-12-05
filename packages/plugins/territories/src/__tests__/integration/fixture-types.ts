@@ -93,8 +93,6 @@ export interface Fixture {
         erpIds: Map<string, string>;
         // Administrators whose role lacks the assignee right.
         notAssignees: Set<string>;
-        // The latest end of the approved plans running today, as sales planning would report it.
-        planEnd: string | null;
     };
     reset: () => Promise<void>;
     counterparty: (

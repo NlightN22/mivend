@@ -4,7 +4,6 @@ import {
     AddTerritoryMembersDocument,
     CreateTerritoryDocument,
     SetTerritoryAssigneeDocument,
-    TerritoryNextEffectiveDateDocument,
     CloseTerritoryDocument,
     DeleteTerritoryDocument,
     RenameTerritoryDocument,
@@ -102,15 +101,6 @@ export async function setTerritoryAssignee(
     administratorId: string,
 ): Promise<void> {
     await adminApi(SetTerritoryAssigneeDocument, { territoryId, administratorId });
-}
-
-// The day a change waiting for the next plan period would start.
-export async function fetchNextEffectiveDate(
-    territoryId: string,
-    counterpartyIds?: string[],
-): Promise<string> {
-    return (await adminApi(TerritoryNextEffectiveDateDocument, { territoryId, counterpartyIds }))
-        .territoryNextEffectiveDate;
 }
 
 export async function renameTerritory(territoryId: string, name: string): Promise<void> {

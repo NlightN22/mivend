@@ -173,7 +173,3 @@ query TerritoryHeadCandidates {
         name
     }
 }
-
-query TerritoryNextEffectiveDate($territoryId: ID!, $counterpartyIds: [ID!]) {
-    territoryNextEffectiveDate(territoryId: $territoryId, counterpartyIds: $counterpartyIds)
-}

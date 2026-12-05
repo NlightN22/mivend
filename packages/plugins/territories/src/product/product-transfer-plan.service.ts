@@ -40,11 +40,8 @@ export class ProductTransferPlanService {
         private readonly dates: EffectiveDateService,
     ) {}
 
-    // The later of the two product boundaries: no approved period of either side or of their customers changes.
-    async boundary(ctx: RequestContext, from: Territory, to: Territory): Promise<string> {
-        const source = await this.dates.productBoundary(ctx, from, null);
-        const target = await this.dates.productBoundary(ctx, to, null);
-        return source > target ? source : target;
+    today(): string {
+        return this.dates.today();
     }
 
     async plan(

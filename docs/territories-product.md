@@ -76,8 +76,8 @@ Members are kept continuously with a start and an optional end date. A new custo
 outside the plan. An active customer is never left without a primary territory; closing without a move is only for a
 closed or inactive customer. A move between primary territories does not end product assignments (a change of department
 or channel needs a compatibility check). Product moves are controlled and checked for range overlap; ending product
-responsibility returns the range to the primary territory. Changes take effect from the start of the next plan period
-(`docs/territories.md`, "Effective dates"); nobody picks the date. History of assignments, ranges and members must restore responsibility on any date.
+responsibility returns the range to the primary territory. Changes take effect from today, a transfer from the day of its
+approval (`docs/territories.md`, "Effective dates"); nobody picks the date. History of assignments, ranges and members must restore responsibility on any date.
 
 A transfer request keeps its number, source and target, counterparties, reason, effective date, status and approver; for
 a product move it shows the range transferred, and a partial range move must define both ranges and recheck overlaps.
@@ -152,7 +152,7 @@ bounded before anything is written:
   (`packages/shared/src/product-selection/sql.ts`); the shared list filter engine does not fit, it filters list rows by operators on a
   query builder, while a rule is a stored fixed-shape object producing periods.
 - `territory_product_range` (derived): included periods minus excluded periods per product with `range_agg` and
-  multirange subtraction. A change closes the open rules on the start of the next plan period (a rule that has not started ends on its own
+  multirange subtraction. A change closes the open rules today (a rule that has not started ends on its own
   start day), opens the new ones from it, drops the range periods from that day and rebuilds them; periods before the
   day are kept. The same CTE (`effectiveRangeCte`) serves the preview and the rebuild.
 - `territory_counterparty_product` (derived): member period x range period, with `channelId` in the key and the
@@ -183,7 +183,7 @@ journal records `TerritoryProductRule`; the range and the slices are derived and
   and never writes the range or the slices. `lost`: a product's stored periods are not inside the fresh ones (a product
   left the rules or the catalogue; it stays in the saved range until the rules are saved again). `overlap`: the fresh pairs hit slices of another territory of the same counterparty.
   `over_limit`: the fresh set exceeds a slice-1 limit (then overlaps and gains are not evaluated). `gain`: from the next
-  plan boundary on, the rules give a product a period the saved range does not hold ("Range gains").
+  today on, the rules give a product a period the saved range does not hold ("Range gains").
 - One territory is detected in one transaction under the channel lock (rules, range and members are read under it); the open
   rows are upserted with `INSERT ... ON CONFLICT`, and open rows whose key is no longer found are resolved
   (`resolvedAt`), so a rule change that restores consistency resolves the violation on the next run. An inactive territory
@@ -261,7 +261,7 @@ primary territory still serves everything else; a control is a monitoring rule, 
 - **Reclassification.** A control assigns nothing, so unlike a territory range it follows the ERP by itself: the
   `territories-product-coverage` pass rebuilds it channel by channel under the channel lock, from the current day on and
   never backdated. Only the products whose current or future periods differ from the rules are rewritten; past periods
-  stay. There is no responsibility to confirm, so there is no violation, manual apply or next plan boundary here.
+  stay. There is no responsibility to confirm, so there is no violation, manual apply here.
 - **Limits and failures of that rebuild.** The products limit of a controlled range counts only products with a period
   from today on (ended history is free), on a rule save, its preview and the rebuild. Over the limit the saved range is
   kept; an error keeps it too, fails the task run and is retried. Both are stored per channel (`territory_product_control_refresh`: status `ok`,
@@ -289,11 +289,11 @@ for a caller who sees every territory. A limit on the whole table would be a new
 ## Range gains
 
 A gain is a product the saved rules of a product territory give that the saved range does not hold, typically after the
-ERP changed its group, brand or characteristics. It is measured from the next plan boundary (`docs/territories.md`,
-"Effective dates"): what is missing before that day can no longer be applied and is not reported.
+ERP changed its group, brand or characteristics. It is measured from today (`docs/territories.md`,
+"Effective dates"): what is missing before today is never applied and is not reported.
 
 - **Managed operation.** `applyTerritoryRangeGain(territoryId, effectiveDate, confirmation)` (`EditTerritories`,
-  territory scope), under the channel lock, adds only the missing periods from the boundary on, rebuilds the uniqueness
+  territory scope), under the channel lock, adds only the missing periods from today on, rebuilds the uniqueness
   slices, writes a `territory_range_gain_application` record (journaled, so the person is known) and rechecks the
   violations, all in one transaction. Nothing before the
   day changes, and nothing is removed: lost products are a separate matter. The slice refresh records the range change
@@ -304,7 +304,7 @@ ERP changed its group, brand or characteristics. It is measured from the next pl
 - **Preview.** `territoryRangeGain(territoryId, search, skip, take)` (`ReadTerritories`): the day, the count, the
   confirmation, conflicts, limit flags and one page of the gained products.
 - **Portal.** The product coverage page lists gains among the violations; "New products" opens the list with "Apply from
-  the next boundary".
+  today".
 - **Transfers.** A range transfer is blocked (`source_drift`, `target_extra`) while either side has an unapplied gain.
 - **Task.** See `docs/external-approvals.md`, "Range gain task".
 

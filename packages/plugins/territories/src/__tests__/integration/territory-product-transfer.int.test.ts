@@ -2,7 +2,6 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { dropTestSchema, type ProductRuleFilter } from 'shared';
 
 import { todayIso } from '../../date-rules';
-import { firstDayOfNextMonth } from '../../effective-date.rules';
 import { TerritoryTransferRequest } from '../../entities/territory-transfer-request.entity';
 import type { ProductTransferInput } from '../../product/product-transfer-types';
 import { createFixture, type Fixture } from './fixture';
@@ -14,8 +13,9 @@ let from: number;
 let to: number;
 let third: number;
 let p: Record<string, number>;
-const NEXT = firstDayOfNextMonth(todayIso());
+const NOW = todayIso();
 const SINCE = '2026-01-01';
+const EARLIER = '2026-06-01';
 const BRAND: ProductRuleFilter = { manufacturerIds: [10] };
 
 const { statusOf, approve } = transferHelpers(() => f);
@@ -99,7 +99,7 @@ describe('preview', () => {
         await customer(to);
         const preview = await f.productTransfers.preview(f.ctx, input(to, BRAND));
         expect(preview.blockers).toEqual([]);
-        expect(preview.effectiveDate).toBe(NEXT);
+        expect(preview.effectiveDate).toBe(NOW);
         expect(preview.products.map(x => x.name)).toEqual(['Bolt A', 'Bolt B']);
         expect(preview.customers).toMatchObject({
             fallbackCount: 1,
@@ -108,12 +108,6 @@ describe('preview', () => {
             gainingCount: 1,
         });
         expect(preview.customers.fallback[0].counterpartyId).toBe(String(only));
-    });
-
-    it('starts after the approved plan period and never earlier', async () => {
-        f.state.planEnd = '2099-03-31';
-        const preview = await f.productTransfers.preview(f.ctx, input(to, BRAND));
-        expect(preview.effectiveDate).toBe('2099-04-01');
     });
 
     it('refuses what is not an exact move', async () => {
@@ -182,23 +176,22 @@ describe('apply', () => {
         const only = await customer(from);
         const shared = await customer(from, to);
         const id = await submitted(to);
-        expect(await covered(from, NEXT)).toEqual([p.boltA, p.boltB, p.nut]);
+        expect(await covered(from, NOW)).toEqual([p.boltA, p.boltB, p.nut]);
         await approve(id);
         expect(await statusOf(id)).toBe('approved');
-        expect(await covered(from, NEXT)).toEqual([p.nut]);
-        expect(await covered(to, NEXT)).toEqual([p.boltA, p.boltB, p.screw]);
-        // Nothing changes inside the current period.
-        expect(await covered(from, todayIso())).toEqual([p.boltA, p.boltB, p.nut]);
-        expect(await covered(to, todayIso())).toEqual([p.screw]);
-        expect(await holder(shared, p.boltA, NEXT)).toEqual([to]);
-        expect(await holder(shared, p.boltA, todayIso())).toEqual([from]);
-        expect(await holder(only, p.boltA, NEXT)).toEqual([]);
+        expect(await covered(from, NOW)).toEqual([p.nut]);
+        expect(await covered(to, NOW)).toEqual([p.boltA, p.boltB, p.screw]);
+        // Nothing before the day of the approval changes: the former holder keeps the earlier days.
+        expect(await covered(from, EARLIER)).toEqual([p.boltA, p.boltB, p.nut]);
+        expect(await covered(to, EARLIER)).toEqual([p.screw]);
+        expect(await holder(shared, p.boltA, NOW)).toEqual([to]);
+        expect(await holder(shared, p.boltA, EARLIER)).toEqual([from]);
+        expect(await holder(only, p.boltA, NOW)).toEqual([]);
         expect(await approve(id)).toMatchObject({ applied: false });
     });
 
     it('a range moves back by closing the rules the first move added', async () => {
         await approve(await submitted(to));
-        f.state.planEnd = '2099-03-31';
         const back = await f.productTransfers.create(f.ctx, {
             fromTerritoryId: String(to),
             toTerritoryId: String(from),
@@ -208,15 +201,17 @@ describe('apply', () => {
         await f.transfers.submit(f.ctx, Number(back.id));
         await approve(Number(back.id));
         expect(await statusOf(Number(back.id))).toBe('approved');
-        expect(await covered(from, '2099-04-01')).toEqual([p.boltA, p.boltB, p.nut]);
-        expect(await covered(to, '2099-04-01')).toEqual([p.screw]);
+        expect(await covered(from, NOW)).toEqual([p.boltA, p.boltB, p.nut]);
+        expect(await covered(to, NOW)).toEqual([p.screw]);
     });
 
-    it('a late approval rolls the day forward', async () => {
+    it('takes the day of the approval whatever day the request stored', async () => {
         const id = await submitted(to);
-        f.state.planEnd = '2099-06-30';
+        await f.dataSource.query(
+            `UPDATE territory_transfer_request SET "effectiveDate" = '2999-01-01'`,
+        );
         await approve(id);
-        expect((await row(id)).effectiveDate).toBe('2099-07-01');
+        expect((await row(id)).effectiveDate).toBe(NOW);
     });
 
     it('fails without writing when the products changed since the request', async () => {
@@ -225,11 +220,11 @@ describe('apply', () => {
         await f.productRules.set(f.ctx, from, [
             { exclude: false, filter: { manufacturerIds: [10, 20] } },
         ]);
-        expect(await covered(from, NEXT)).toContain(added);
+        expect(await covered(from, NOW)).toContain(added);
         await approve(id);
         expect(await statusOf(id)).toBe('failed');
         expect((await row(id)).statusReason).toMatch(/changed since/);
-        expect(await covered(to, NEXT)).toEqual([p.screw]);
+        expect(await covered(to, NOW)).toEqual([p.screw]);
     });
 
     it('two racing results for the same products: one moves them, the other fails', async () => {
@@ -242,9 +237,9 @@ describe('apply', () => {
             'approved',
             'failed',
         ]);
-        const targets = [await covered(to, NEXT), await covered(third, NEXT)];
+        const targets = [await covered(to, NOW), await covered(third, NOW)];
         expect(targets.filter(range => range.includes(p.boltA))).toHaveLength(1);
-        expect(await covered(from, NEXT)).toEqual([p.nut]);
-        expect(await holder(cp, p.boltA, NEXT)).toEqual([]);
+        expect(await covered(from, NOW)).toEqual([p.nut]);
+        expect(await holder(cp, p.boltA, NOW)).toEqual([]);
     });
 });

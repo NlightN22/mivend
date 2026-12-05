@@ -16,6 +16,7 @@ describe('planMove', () => {
     it('closes the open record of the source', () => {
         expect(planMove([record({})], [100], 10, '2026-12-01')).toEqual({
             closeIds: [1],
+            removeIds: [],
             problems: [],
         });
     });
@@ -28,8 +29,13 @@ describe('planMove', () => {
         expect(planMove([], [100], 10, '2026-12-01').closeIds).toEqual([]);
     });
 
-    it('refuses a day that is not after the start of the open record', () => {
-        expect(planMove([record({})], [100], 10, '2026-01-01').problems[0]).toMatch(/joined/);
+    it('removes a record that started on the day and refuses one that starts later', () => {
+        expect(planMove([record({})], [100], 10, '2026-01-01')).toEqual({
+            closeIds: [],
+            removeIds: [1],
+            problems: [],
+        });
+        expect(planMove([record({})], [100], 10, '2025-12-31').problems[0]).toMatch(/only on/);
     });
 
     it('refuses a day that overlaps another record of the counterparty, but not an earlier closed one', () => {

@@ -135,7 +135,6 @@ watch(
     <TerritoryAddMembersDialog
         v-if="adding"
         :territory-id="territoryId"
-        :territory-type="territoryType"
         @close="adding = false"
         @added="
             adding = false;

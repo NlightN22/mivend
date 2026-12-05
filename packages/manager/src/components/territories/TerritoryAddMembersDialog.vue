@@ -2,13 +2,12 @@
 import { toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvCheckbox, MvFormField, MvInput, MvModal, MvNotice } from '@mivend/ui-kit';
-import { formatDate } from '../../i18n/format';
 import { useAddTerritoryMembers } from '../../composables/useAddTerritoryMembers';
 
-const props = defineProps<{ territoryId: string; territoryType: string }>();
+const props = defineProps<{ territoryId: string }>();
 const emit = defineEmits<{ close: []; added: [] }>();
 const { t } = useI18n();
-const form = useAddTerritoryMembers(toRef(props, 'territoryId'), props.territoryType === 'product');
+const form = useAddTerritoryMembers(toRef(props, 'territoryId'));
 
 async function submit(): Promise<void> {
     if (await form.submit()) emit('added');
@@ -50,12 +49,7 @@ async function submit(): Promise<void> {
             <p class="territory-add__count">
                 {{ t('territories.add.picked', { n: form.picked.value.size }) }}
             </p>
-            <MvNotice v-if="territoryType !== 'product'" variant="info">{{
-                t('territories.effective.membersToday')
-            }}</MvNotice>
-            <MvNotice v-else-if="form.startsOn.value" variant="info">{{
-                t('territories.effective.nextPeriod', { date: formatDate(form.startsOn.value) })
-            }}</MvNotice>
+            <MvNotice variant="info">{{ t('territories.effective.membersToday') }}</MvNotice>
             <MvNotice v-if="form.saveFailed.value" variant="warning">
                 {{ t('territories.add.failed') }}
                 <span v-if="form.saveMessage.value" class="territory-add__detail">{{

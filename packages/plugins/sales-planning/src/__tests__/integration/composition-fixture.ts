@@ -31,7 +31,7 @@ import { SalesPlanService } from '../../sales-plan.service';
 import { TerritoryRangeRowsService } from '../../territory-range-rows.service';
 import { SalesPlanLine } from '../../entities/sales-plan-line.entity';
 import { ENTITIES, installExtension, TABLES_SQL } from './composition-tables';
-import { pinnedDates, type PinnedDates } from './pinned-dates';
+import { PinnedDates } from './pinned-dates';
 
 export const PERIOD = { from: '2999-12-01', to: '2999-12-31' };
 
@@ -88,7 +88,7 @@ export async function createCompositionFixture(tag: string): Promise<Composition
     );
     const ranges = new ProductRangeService(connection);
     const slices = new ProductSliceService(connection, ranges);
-    const dates = pinnedDates(connection);
+    const dates = new PinnedDates();
     const members = new TerritoryMemberService(connection, scopes, counterparties, slices, dates);
     const rules = new ProductRulesService(
         connection,

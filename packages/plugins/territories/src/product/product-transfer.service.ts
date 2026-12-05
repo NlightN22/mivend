@@ -39,7 +39,7 @@ export class ProductTransferService {
     ): Promise<ProductTransferPreviewDto> {
         const selection = normalizeSelection(input.selection);
         const { from, to } = await this.pair(ctx, input);
-        const day = await this.plans.boundary(ctx, from, to);
+        const day = this.plans.today();
         const plan = await this.plans.plan(ctx, from, to, selection, day);
         const head = to.headAdministratorId;
         const names = await this.directory.names(ctx, [head]);
@@ -78,7 +78,7 @@ export class ProductTransferService {
             channelLockKey(from.channelId),
             async txCtx => {
                 const pair = await this.pair(txCtx, input);
-                const day = await this.plans.boundary(txCtx, pair.from, pair.to);
+                const day = this.plans.today();
                 const plan = await this.plans.plan(txCtx, pair.from, pair.to, selection, day);
                 if (plan.blockers.length > 0) {
                     throw new UserInputError(describeBlockers(plan.blockers));

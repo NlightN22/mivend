@@ -69,7 +69,7 @@ export class RangeGainFeedService {
             const territory = await this.connection
                 .getRepository(ctx, Territory)
                 .findOneByOrFail({ id });
-            const day = await this.dates.productBoundary(ctx, territory, null);
+            const day = this.dates.today();
             const page = await this.gains.list(ctx, id, day, {
                 search: '',
                 skip: 0,

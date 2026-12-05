@@ -10,11 +10,6 @@ vi.mock('../../api/territoryProduct', () => ({
     setTerritoryRules: (...args: unknown[]) => setTerritoryRules(...args),
 }));
 
-vi.mock('../../api/territories', async original => ({
-    ...(await original<typeof import('../../api/territories')>()),
-    fetchNextEffectiveDate: async () => '2027-01-01',
-}));
-
 import { useTerritoryRangeEditor } from '../../composables/useTerritoryRangeEditor';
 
 const ok = (over: Partial<TerritoryRulesPreview> = {}): TerritoryRulesPreview => ({

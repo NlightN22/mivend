@@ -11,7 +11,6 @@ import { findBounded, getManyBounded } from 'shared';
 import { In } from 'typeorm';
 
 import { AdministratorDirectory } from './administrator-directory';
-import { EffectiveDateService } from './effective-date.service';
 import { entityId } from './entity-id';
 import { Territory } from './entities/territory.entity';
 import { TerritoryMember } from './entities/territory-member.entity';
@@ -37,17 +36,16 @@ export class TerritoryTransferService {
         private readonly directory: AdministratorDirectory,
         private readonly apply: TerritoryTransferApplyService,
         private readonly port: TransferRequestPort,
-        private readonly dates: EffectiveDateService,
         private readonly pairs: TransferPairService,
         private readonly products: ProductTransferApplyService,
     ) {}
 
     async preview(ctx: RequestContext, fromId: number, toId: number): Promise<TransferPreviewDto> {
-        const { from, to } = await this.pairs.load(ctx, fromId, toId, 'primary');
+        const { to } = await this.pairs.load(ctx, fromId, toId, 'primary');
         const head = to.headAdministratorId;
         const names = await this.directory.names(ctx, [head]);
         return {
-            effectiveDate: await this.dates.boundary(ctx, [Number(from.id), Number(to.id)]),
+            effectiveDate: this.apply.today(),
             receivingHeadAdministratorId: head,
             receivingHeadName: names.get(head) ?? null,
         };
@@ -74,10 +72,8 @@ export class TerritoryTransferService {
         const actor = (await this.scopes.resolve(ctx)).administratorId;
         if (!actor) throw new UserInputError('Your account is not an administrator');
         return this.connection.withTransaction(ctx, async txCtx => {
-            const effectiveDate = await this.dates.boundary(txCtx, [
-                Number(from.id),
-                Number(to.id),
-            ]);
+            // Until the decision the request carries the day it was made; the move takes the day of the approval.
+            const effectiveDate = this.apply.today();
             const snapshot = await this.snapshot(txCtx, from, ids, effectiveDate);
             return this.connection.getRepository(txCtx, TerritoryTransferRequest).save(
                 new TerritoryTransferRequest({
@@ -113,7 +109,7 @@ export class TerritoryTransferService {
                 if (!('plan' in checked)) throw new UserInputError(checked.problems.join('; '));
                 row.effectiveDate = checked.day;
             } else {
-                row.effectiveDate = await this.apply.moveDay(txCtx, row);
+                row.effectiveDate = this.apply.today();
             }
             await this.resolveParticipants(txCtx, row, to);
             row.status = 'submitted';

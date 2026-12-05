@@ -2,12 +2,11 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { dropTestSchema } from 'shared';
 
 import { todayIso } from '../../date-rules';
-import { firstDayOfNextMonth } from '../../effective-date.rules';
 import { TerritoryMember } from '../../entities/territory-member.entity';
 import { TerritoryTransferRequest } from '../../entities/territory-transfer-request.entity';
 import { createFixture, type Fixture } from './fixture';
 
-// Real Postgres: the day a move starts and what the scheduled records mean meanwhile.
+// Real Postgres: a move takes the day of its approval; same-day corrections and records stored for a later day.
 const DAY = '2099-01-01';
 let f: Fixture;
 let from: number;
@@ -31,7 +30,6 @@ async function draft(toId: number, counterpartyIds: number[]): Promise<number> {
         toTerritoryId: String(toId),
         counterpartyIds: counterpartyIds.map(String),
         reason: 'Rebalance',
-        effectiveDate: DAY,
     });
     return Number(row.id);
 }
@@ -60,45 +58,87 @@ afterAll(async () => {
     await dropTestSchema(f.schema);
 });
 
+const rowsOf = async (counterpartyId: number): Promise<Array<[number, string, string | null]>> =>
+    (await membersOf(counterpartyId)).map(m => [m.territoryId, m.validFrom, m.validTo]);
+
+async function moveNow(source: number, target: number, cp: number): Promise<void> {
+    from = source;
+    const id = await draft(target, [cp]);
+    await f.transfers.submit(f.ctx, id);
+    await approve(id);
+}
+
 describe('the date', () => {
     const effectiveDateOf = async (id: number): Promise<string> =>
         (await f.dataSource.getRepository(TerritoryTransferRequest).findOneByOrFail({ id }))
             .effectiveDate;
 
-    it('rolls an old date forward at submit and at a late approval, never to today', async () => {
-        const next = firstDayOfNextMonth(todayIso());
-        const cp = await member(from);
-        const id = await draft(toOtherHead, [cp]);
-        await f.dataSource.query(
-            `UPDATE territory_transfer_request SET "effectiveDate" = '2020-01-01'`,
-        );
-        await f.transfers.submit(f.ctx, id);
-        expect(await effectiveDateOf(id)).toBe(next);
-        f.state.planEnd = '2098-06-30';
-        await approve(id);
-        expect(await effectiveDateOf(id)).toBe('2098-07-01');
-        expect((await membersOf(cp))[0].validTo).toBe('2098-07-01');
-    });
+    it.each(['2020-01-01', '2999-01-01'])(
+        'is the day of the approval for a request that stored %s',
+        async stored => {
+            const cp = await member(from);
+            const id = await draft(toOtherHead, [cp]);
+            await f.transfers.submit(f.ctx, id);
+            await f.dataSource.query(`UPDATE territory_transfer_request SET "effectiveDate" = $1`, [
+                stored,
+            ]);
+            await approve(id);
+            expect(await effectiveDateOf(id)).toBe(todayIso());
+            expect(await rowsOf(cp)).toEqual([
+                [from, '2026-01-01', todayIso()],
+                [toOtherHead, todayIso(), null],
+            ]);
+        },
+    );
 
-    it('keeps the running membership until the day, lists both records and refuses a second move', async () => {
+    it('corrects a membership that started the same day instead of leaving an empty one', async () => {
+        const source = from;
+        const cp = await member(source);
+        await moveNow(source, toOtherHead, cp);
+        await moveNow(toOtherHead, toSameHead, cp);
+        expect(await rowsOf(cp)).toEqual([
+            [source, '2026-01-01', todayIso()],
+            [toSameHead, todayIso(), null],
+        ]);
+        await moveNow(toSameHead, source, cp);
+        expect(await rowsOf(cp)).toEqual([
+            [source, '2026-01-01', todayIso()],
+            [source, todayIso(), null],
+        ]);
+    });
+});
+
+describe('a move stored for a later day', () => {
+    async function scheduled(): Promise<number> {
         const cp = await member(from);
         const id = await draft(toOtherHead, [cp]);
         await f.transfers.submit(f.ctx, id);
         await approve(id);
+        await f.dataSource.query(
+            `UPDATE territory_member SET "validTo" = $1 WHERE "territoryId" = $2`,
+            [DAY, from],
+        );
+        await f.dataSource.query(
+            `UPDATE territory_member SET "validFrom" = $1 WHERE "territoryId" = $2`,
+            [DAY, toOtherHead],
+        );
+        return cp;
+    }
+
+    it('stays valid: both records are listed and neither side moves again before it', async () => {
+        const cp = await scheduled();
         for (const territory of [from, toOtherHead]) {
             expect((await f.read.members(f.ctx, territory, {})).totalItems).toBe(1);
         }
         expect((await f.read.get(f.ctx, from))?.currentMemberCount).toBe(1);
         expect((await f.read.get(f.ctx, toOtherHead))?.currentMemberCount).toBe(0);
         await expect(draft(toSameHead, [cp])).rejects.toThrow(/not a current member/);
-        await expect(f.lifecycle.close(f.ctx, from)).rejects.toThrow(/customers/);
+        from = toOtherHead;
+        await expect(draft(toSameHead, [cp])).rejects.toThrow(/only on 2099-01-01/);
     });
 
-    it('closing a customer that has a scheduled move ends it today and withdraws the move', async () => {
-        const cp = await member(from);
-        const id = await draft(toOtherHead, [cp]);
-        await f.transfers.submit(f.ctx, id);
-        await approve(id);
+    it('closing a customer that has one ends it today and withdraws the move', async () => {
+        const cp = await scheduled();
         await f.dataSource.query(`UPDATE "counterparty" SET "isActive" = false`);
         await f.members.close(f.ctx, from, [cp]);
         expect(await membersOf(cp)).toMatchObject([{ territoryId: from, validTo: todayIso() }]);

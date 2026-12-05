@@ -136,7 +136,8 @@ of its heads; the assignee's turnover outside the members is shown separately (`
   (creation, revision, refresh) under the territory channel lock. The fact reads these rows, so a later range edit never changes an approved plan's fact.
 - **Check at the first part submit.** Under the plan lock and then the channel lock (territory writers never take the plan lock) the composition of `composedOn`
   is read again: head, assignee, members, and the days of the period each (customer, product, product territory) range covers. A difference refuses the submit with
-  `COMPOSITION_CHANGED`; later parts of the same version are not checked. A member who joins after `composedOn` is a mid-period change and waits for a revision.
+  `COMPOSITION_CHANGED`; later parts of the same version are not checked. A member who joins after `composedOn` is a mid-period change and waits for a revision;
+  a change made on the day of `composedOn` or inside the range days of the period is seen by this check.
 - **Refresh.** `refreshSalesPlanComposition(versionId)` (`EditSalesPlans`, plan owner) retakes the composition of a draft like a revision does; once a part exists it
   is refused with `COMPOSITION_LOCKED` (withdraw the draft, then revise).
   When lines with entered figures would leave, nothing changes and `COMPOSITION_DROPS_LINES` lists them; the same call with the returned
@@ -155,9 +156,11 @@ of its heads; the assignee's turnover outside the members is shown separately (`
 
 Territories (the unit a plan is set on, with dated members and an assignee): `docs/territories.md`.
 
-Territory changes never reach inside an approved running period (#446): the territories plugin dates them with the
-latest end of the approved plans that cover today, which this plugin reports through `PlanPeriodPort`
-(`docs/territories.md`, "Effective dates"). A transfer into an approved future period raises `plan.review`.
+Territory changes count from the day they are made, running periods included (`docs/territories.md`, "Effective dates").
+An approved version keeps its frozen composition and amounts. An approved transfer whose day falls inside or before a plan
+period raises `plan.review` until a revision verifies the composition after the decision. A primary territory fact is not
+cut by membership days: until revised, the former plan keeps counting a moved customer for the whole period, and a revision
+of the new holder counts the customer for the whole period as well (open point).
 
 ### Composition tabs
 

@@ -154,7 +154,7 @@ export default {
         count: 'New products: {n}',
         empty: 'No new products',
         review: 'New products',
-        apply: 'Apply from the next boundary',
+        apply: 'Apply from today',
         applyFailed: 'The products could not be applied.',
         overLimit: 'With these products the range would exceed its limit. Narrow the rules first.',
         conflicts:

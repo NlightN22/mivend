@@ -38,11 +38,11 @@ test.describe.serial('product territory range @on:manager-general-director', () 
         if (channelId) await deactivateChannel(channelId);
     });
 
-    test('a rule is saved from the next plan period, with no date to pick', async ({ page }) => {
+    test('a rule is saved from today, with no date to pick', async ({ page }) => {
         await page.goto(`/territories/${sourceId}?tab=range`);
         const main = page.getByRole('main');
         await main.getByRole('button', { name: 'Edit range' }).click();
-        await expect(main.getByText('the start of the next plan period')).toBeVisible();
+        await expect(main.getByText('The change takes effect today')).toBeVisible();
         await main.getByRole('button', { name: 'Add an including rule' }).click();
         await main.getByRole('button', { name: 'Add condition' }).click();
         await page.getByRole('menuitem', { name: 'Part of the name' }).click();
@@ -65,7 +65,7 @@ test.describe.serial('product territory range @on:manager-general-director', () 
         await page.getByRole('menuitem', { name: 'Part of the name' }).click();
         await main.locator('.rule-condition').getByRole('textbox').fill(TOKEN);
         const preview = main.locator('.transfer-preview');
-        await expect(preview.getByText('the start of the next plan period')).toBeVisible();
+        await expect(preview.getByText('on the day it is approved')).toBeVisible();
         await expect(preview.getByText(FIRST)).toBeVisible();
         await expect(preview.getByRole('link', { name: customer })).toBeVisible();
         await expect(preview.getByText('no primary territory')).toBeVisible();
@@ -84,7 +84,7 @@ test.describe.serial('product territory range @on:manager-general-director', () 
         const dialog = page.getByRole('dialog');
         await expect(dialog.getByText(GAINED)).toBeVisible();
         await expect(dialog.getByText(FIRST)).toHaveCount(0);
-        await dialog.getByRole('button', { name: 'Apply from the next boundary' }).click();
+        await dialog.getByRole('button', { name: 'Apply from today' }).click();
         await expect(dialog).toBeHidden();
         await expect(row.getByRole('button', { name: 'New products' })).toHaveCount(0);
     });

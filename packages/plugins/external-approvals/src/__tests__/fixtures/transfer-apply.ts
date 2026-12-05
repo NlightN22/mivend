@@ -1,7 +1,6 @@
 import type { TransactionalConnection } from '@vendure/core';
 import {
     EffectiveDateService,
-    PlanPeriodPort,
     ProductRangeService,
     ProductSliceService,
     ProductTransferApplyService,
@@ -10,11 +9,9 @@ import {
     TerritoryTransferApplyService,
 } from '@mivend/plugin-territories';
 
-// The real mover with no approved plan anywhere.
+// The real mover.
 export function transferApply(connection: TransactionalConnection): TerritoryTransferApplyService {
-    const periods = new PlanPeriodPort();
-    periods.register({ latestApprovedEnd: async () => null });
-    const dates = new EffectiveDateService(connection, periods);
+    const dates = new EffectiveDateService();
     const ranges = new ProductRangeService(connection);
     const plans = new ProductTransferPlanService(
         new ProductTransferSqlService(connection),

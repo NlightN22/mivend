@@ -26,12 +26,7 @@ export class ViolationDriftService {
         private readonly gains: RangeGainReadService,
     ) {}
 
-    async measure(
-        ctx: RequestContext,
-        territoryId: number,
-        day: string,
-        boundary: string,
-    ): Promise<DriftMeasure> {
+    async measure(ctx: RequestContext, territoryId: number, day: string): Promise<DriftMeasure> {
         const rules = await this.rules(ctx, territoryId, day);
         const size = await this.ranges.measure(ctx, territoryId, rules, day);
         const lostProducts = await this.lost(ctx, territoryId, rules, day);
@@ -39,7 +34,7 @@ export class ViolationDriftService {
             size.effectiveProducts > MAX_EFFECTIVE_PRODUCTS || size.pairs > MAX_PAIRS_PER_TERRITORY;
         return {
             lostProducts,
-            gainedProducts: overLimit ? 0 : await this.gains.count(ctx, territoryId, boundary),
+            gainedProducts: overLimit ? 0 : await this.gains.count(ctx, territoryId, day),
             freshProducts: size.effectiveProducts,
             freshPairs: size.pairs,
             overlaps: overLimit ? [] : await this.overlaps(ctx, territoryId, rules, day),

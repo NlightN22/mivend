@@ -424,8 +424,8 @@ order flow's mapping and retry; a terminal answer or an exhausted budget returns
 Body: `approvalType` `territory.transfer`, `documentId` the request `uuid`, `documentVersion` 1, `initiator` and
 `participants.receivingHead` as ERP user ids (they may be the same person), optional https `documentUrl`
 (`<MANAGER_PUBLIC_URL>/territories/<source territory id>`), no currency, and `territoryTransfer`: `number`, `fromTerritory` and `toTerritory`
-(`{id: territory uuid, name}`), `counterparties` (`{id: ERP id, name}`, at most 500), `reason`, `effectiveDate` (the start of the next plan period, computed by mivend at submit; the move may start later when
-the approval is late).
+(`{id: territory uuid, name}`), `counterparties` (`{id: ERP id, name}`, at most 500), `reason`, `effectiveDate` (the day of the submit: the earliest day the move can happen; it takes the day of the approval,
+`docs/territories.md`, "Effective dates").
 
 The result (`approval.completed`) is found by `approvalId` or `causationId` (the request key or the cancel key), applied under the channel lock of the request and stored in
 `external_approval_result` like the other kinds: approved moves the members, rejected, returned and cancelled leave them; another version or a
@@ -563,7 +563,7 @@ before its start date), with these differences:
 ## Plan review task (#457)
 
 A territory transfer raises the same task (#446): an approved transfer whose day falls before the end of a plan of the
-source or target territory whose period was still ahead at the decision, while no revision of that plan has been
+source or target territory, a running period included, while no revision of that plan has been
 submitted since. `businessKey` is the transfer uuid, `productTerritoryName` the other territory, `rangeSummary` says how many customers move in or out.
 
 When a product range takes customers' products from the primary territory of a plan that has an approved version, the plan

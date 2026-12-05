@@ -9,7 +9,6 @@ import { TerritoryMember } from './entities/territory-member.entity';
 import { TerritoryTransferRequest } from './entities/territory-transfer-request.entity';
 import { EffectiveDateService } from './effective-date.service';
 import { ProductTransferApplyService } from './product/product-transfer-apply.service';
-import { rolledForward } from './effective-date.rules';
 import { channelLockKey, MEMBER_BATCH_LIMIT } from './territory-member.service';
 import { planMove } from './transfer-rules';
 import type { TransferOutcome } from './transfer-types';
@@ -33,10 +32,8 @@ export class TerritoryTransferApplyService {
         private readonly products: ProductTransferApplyService,
     ) {}
 
-    // The boundary of now, or the later date the request already names.
-    async moveDay(ctx: RequestContext, row: TerritoryTransferRequest): Promise<string> {
-        const boundary = await this.dates.boundary(ctx, [row.fromTerritoryId, row.toTerritoryId]);
-        return rolledForward(row.effectiveDate ?? boundary, boundary);
+    today(): string {
+        return this.dates.today();
     }
 
     // Takes the lock of the channel the request moves counterparties in, then runs the work in its transaction.
@@ -90,7 +87,7 @@ export class TerritoryTransferApplyService {
     // Returns what stops the move; nothing is written when there is a problem.
     private async move(txCtx: RequestContext, row: TerritoryTransferRequest): Promise<string[]> {
         const ids = row.counterparties.map(c => c.counterpartyId);
-        const day = await this.moveDay(txCtx, row);
+        const day = this.today();
         const target = await this.connection
             .getRepository(txCtx, Territory)
             .findOneBy({ id: row.toTerritoryId });
@@ -123,6 +120,7 @@ export class TerritoryTransferApplyService {
         const closing = records.filter(record => plan.closeIds.includes(Number(record.id)));
         for (const record of closing) record.validTo = day;
         await members.save(closing);
+        await members.remove(records.filter(record => plan.removeIds.includes(Number(record.id))));
         await members.save(
             ids.map(
                 counterpartyId =>

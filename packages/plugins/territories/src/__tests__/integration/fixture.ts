@@ -50,7 +50,7 @@ import {
     datedRules,
     datedTransfers,
     datedWrite,
-    pinnedDates,
+    PinnedDates,
 } from './dated-services';
 
 import { createFixtureDatabase } from './fixture-db';
@@ -108,7 +108,7 @@ export async function createFixture(
     );
     const ranges = new ProductRangeService(connection);
     const slices = new ProductSliceService(connection, ranges);
-    const dates = pinnedDates(connection, () => state.planEnd);
+    const dates = new PinnedDates();
     const members = new TerritoryMemberService(connection, scopes, counterparties, slices, dates);
     const productRules = new ProductRulesService(
         connection,
@@ -216,7 +216,6 @@ export async function createFixture(
                 directory,
                 transferApply,
                 transferPort,
-                dates,
                 pairs,
                 productApply,
             ),

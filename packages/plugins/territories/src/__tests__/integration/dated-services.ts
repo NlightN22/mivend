@@ -1,9 +1,8 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
-import type { RequestContext, TransactionalConnection } from '@vendure/core';
+import type { RequestContext } from '@vendure/core';
 import type { ProductRuleInput } from 'shared';
 
 import { EffectiveDateService } from '../../effective-date.service';
-import { PlanPeriodPort } from '../../plan-period.port';
 import type { ProductRulesService } from '../../product/product-rules.service';
 import type { TerritoryFillService } from '../../territory-fill.service';
 import type { TerritoryMemberService } from '../../territory-member.service';
@@ -26,19 +25,6 @@ export class PinnedDates extends EffectiveDateService {
     override today(): string {
         return this.pinned.getStore() ?? super.today();
     }
-
-    override async boundary(ctx: Ctx, territoryIds: readonly number[]): Promise<string> {
-        return this.pinned.getStore() ?? super.boundary(ctx, territoryIds);
-    }
-}
-
-export function pinnedDates(
-    connection: TransactionalConnection,
-    planEnd: () => string | null,
-): PinnedDates {
-    const port = new PlanPeriodPort();
-    port.register({ latestApprovedEnd: async () => planEnd() });
-    return new PinnedDates(connection, port);
 }
 
 type Members = TerritoryMemberService;
@@ -48,7 +34,7 @@ type Fill = TerritoryFillService;
 type Transfers = TerritoryTransferService;
 type Result<S, K extends keyof S> = S[K] extends (...args: never[]) => infer R ? R : never;
 
-export interface DatedMembers extends Pick<Members, 'nextEffectiveDate'> {
+export interface DatedMembers {
     add(c: Ctx, t: number, ids: readonly number[], day?: string): Result<Members, 'add'>;
     close(c: Ctx, t: number, ids: readonly number[], day?: string): Result<Members, 'close'>;
 }
@@ -56,7 +42,6 @@ export interface DatedMembers extends Pick<Members, 'nextEffectiveDate'> {
 export const datedMembers = (d: PinnedDates, s: Members): DatedMembers => ({
     add: (c, t, ids, day) => d.on(day, () => s.add(c, t, ids)),
     close: (c, t, ids, day) => d.on(day, () => s.close(c, t, ids)),
-    nextEffectiveDate: s.nextEffectiveDate.bind(s),
 });
 
 export interface DatedWrite extends Pick<

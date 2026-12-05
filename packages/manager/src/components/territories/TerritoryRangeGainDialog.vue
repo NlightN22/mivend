@@ -36,11 +36,7 @@ async function apply(): Promise<void> {
             <p class="range-gain__hint">{{ t('territoryProduct.gain.hint') }}</p>
             <MvNotice v-if="gain && gain.productCount > 0" variant="info">
                 <p class="range-gain__line">
-                    {{
-                        t('territories.effective.nextPeriod', {
-                            date: formatDate(gain.effectiveDate),
-                        })
-                    }}
+                    {{ t('territories.effective.changeToday') }}
                 </p>
                 <p class="range-gain__line">
                     {{ t('territoryProduct.gain.count', { n: n(gain.productCount) }) }}

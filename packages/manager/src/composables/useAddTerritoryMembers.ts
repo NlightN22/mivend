@@ -1,14 +1,12 @@
-import { ref, watch, type Ref } from 'vue';
+import { ref, type Ref } from 'vue';
 import { useDebouncedSearch, type DebouncedSearch } from './useDebouncedSearch';
 import { fetchCustomersPage, type CustomerListItem } from '../api/customers';
-import { addTerritoryMembers, fetchNextEffectiveDate } from '../api/territories';
+import { addTerritoryMembers } from '../api/territories';
 import { serverMessage } from '../api/territoryProductRules';
 
 export interface AddTerritoryMembersState {
     search: DebouncedSearch<CustomerListItem[]>;
     picked: Ref<Map<string, string>>;
-    // The start of the next plan period; empty for a primary territory, whose members start today.
-    startsOn: Ref<string>;
     saving: Ref<boolean>;
     saveFailed: Ref<boolean>;
     saveMessage: Ref<string>;
@@ -17,30 +15,13 @@ export interface AddTerritoryMembersState {
 }
 
 // Candidates come from the customers the caller may list; the server re-checks visibility and the channel.
-export function useAddTerritoryMembers(
-    territoryId: Ref<string>,
-    isProduct: boolean,
-): AddTerritoryMembersState {
+export function useAddTerritoryMembers(territoryId: Ref<string>): AddTerritoryMembersState {
     const search = useDebouncedSearch<CustomerListItem[]>(
         async term =>
             (await fetchCustomersPage({ search: term, status: 'active', take: 20 })).items,
         [],
     );
     const picked = ref(new Map<string, string>());
-    const startsOn = ref('');
-    watch(
-        picked,
-        async chosen => {
-            if (!isProduct) return;
-            try {
-                const day = await fetchNextEffectiveDate(territoryId.value, [...chosen.keys()]);
-                if (picked.value === chosen) startsOn.value = day;
-            } catch (e) {
-                console.warn('[territories] could not date the change:', e);
-            }
-        },
-        { immediate: true },
-    );
     const saving = ref(false);
     const saveFailed = ref(false);
     const saveMessage = ref('');
@@ -72,7 +53,6 @@ export function useAddTerritoryMembers(
     return {
         search,
         picked,
-        startsOn,
         saving,
         saveFailed,
         saveMessage,

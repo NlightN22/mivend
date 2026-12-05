@@ -3,7 +3,6 @@ import { Logger } from '@nestjs/common';
 import { dropTestSchema, PRODUCT_MANUFACTURER_COLUMN, type ProductRuleInput } from 'shared';
 
 import { todayIso } from '../../date-rules';
-import { firstDayOfNextMonth } from '../../effective-date.rules';
 import { createFixture, type Fixture } from './fixture';
 import { transferHelpers } from './transfer-helpers';
 
@@ -15,7 +14,7 @@ let cp: number;
 let bolt: number;
 let late: number;
 
-const NEXT = firstDayOfNextMonth(todayIso());
+const NOW = todayIso();
 const brand = (manufacturerId: number): ProductRuleInput => ({
     exclude: false,
     filter: { manufacturerIds: [manufacturerId] },
@@ -83,14 +82,14 @@ afterAll(async () => {
 });
 
 describe('a reclassification gain', () => {
-    it('is a violation and a preview from the next boundary, and nothing is written by either', async () => {
+    it('is a violation and a preview from today, and nothing is written by either', async () => {
         await reclassify(late, 10);
         const before = await snapshot();
         await f.detection.runAll(f.ctx);
         expect(await openGains()).toEqual([{ territoryId: a, productCount: 1 }]);
         const preview = await f.rangeGains.preview(f.ctx, a, {});
         expect(preview).toMatchObject({
-            effectiveDate: NEXT,
+            effectiveDate: NOW,
             productCount: 1,
             conflictCount: 0,
             totalItems: 1,
@@ -100,25 +99,25 @@ describe('a reclassification gain', () => {
         expect(f.sent).toEqual([]);
     });
 
-    it('is applied from the next boundary only, recorded, and resolves its violation', async () => {
+    it('is applied from today only, recorded, and resolves its violation', async () => {
         await reclassify(late, 10);
         await f.detection.runAll(f.ctx);
-        await expect(apply(a)).resolves.toEqual({ effectiveDate: NEXT, productCount: 1 });
-        expect(await holds(a, late, todayIso())).toBe(false);
-        expect(await holds(a, late, NEXT)).toBe(true);
-        expect(await holds(a, bolt, todayIso())).toBe(true);
+        await expect(apply(a)).resolves.toEqual({ effectiveDate: NOW, productCount: 1 });
+        expect(await holds(a, late, '2026-06-01')).toBe(false);
+        expect(await holds(a, late, NOW)).toBe(true);
+        expect(await holds(a, bolt, '2026-06-01')).toBe(true);
         expect(await openGains()).toEqual([]);
         const slices = await rows(
             `SELECT "validFrom"::text AS "from" FROM territory_counterparty_product WHERE "productId" = $1`,
             [late],
         );
-        expect(slices).toEqual([{ from: NEXT }]);
+        expect(slices).toEqual([{ from: NOW }]);
         const changes = await rows(
             `SELECT "effectiveFrom"::text AS "from", "productIds" FROM territory_range_change
              WHERE $1 = ANY("productIds") AND "effectiveFrom" = $2::date`,
-            [late, NEXT],
+            [late, NOW],
         );
-        expect(changes).toEqual([{ from: NEXT, productIds: [late] }]);
+        expect(changes).toEqual([{ from: NOW, productIds: [late] }]);
         expect(
             await rows(`SELECT "territoryId", "productIds" FROM territory_range_gain_application`),
         ).toEqual([{ territoryId: a, productIds: [late] }]);
@@ -127,14 +126,10 @@ describe('a reclassification gain', () => {
         });
     });
 
-    it('never starts inside an approved plan period', async () => {
+    it('refuses a preview made for another day', async () => {
         await reclassify(late, 10);
-        const early = await previewed(a);
-        f.state.planEnd = '2099-03-31';
+        const early = { ...(await previewed(a)), effectiveDate: '2026-01-01' };
         await expect(f.rangeGains.apply(f.ctx, a, early)).rejects.toMatchObject(refusedAsChanged);
-        await apply(a);
-        expect(await holds(a, late, '2099-03-31')).toBe(false);
-        expect(await holds(a, late, '2099-04-01')).toBe(true);
     });
 
     it('writes nothing when one product replaced another since the preview', async () => {
@@ -150,8 +145,8 @@ describe('a reclassification gain', () => {
         await expect(f.rangeGains.apply(f.ctx, a, seen)).rejects.toMatchObject(refusedAsChanged);
         expect(await snapshot()).toBe(before);
         await apply(a);
-        expect(await holds(a, other, NEXT)).toBe(true);
-        expect(await holds(a, late, NEXT)).toBe(false);
+        expect(await holds(a, other, NOW)).toBe(true);
+        expect(await holds(a, late, NOW)).toBe(false);
     });
 
     it('writes nothing when a customer holds the product in another territory', async () => {
@@ -188,7 +183,7 @@ describe('a reclassification gain', () => {
         await reclassify(late, 10);
         await reclassify(bolt, 99);
         await apply(a);
-        expect(await holds(a, bolt, NEXT)).toBe(true);
+        expect(await holds(a, bolt, NOW)).toBe(true);
     });
 
     it('is applied once by two concurrent writers', async () => {
@@ -282,8 +277,8 @@ describe('a transfer after a gain', () => {
             await f.transfers.submit(f.ctx, Number(request.id));
             await approve(Number(request.id));
             expect(await statusOf(Number(request.id))).toBe('approved');
-            expect(await holds(b, bolt, NEXT)).toBe(true);
-            expect(await holds(gaining, late, NEXT)).toBe(true);
+            expect(await holds(b, bolt, NOW)).toBe(true);
+            expect(await holds(gaining, late, NOW)).toBe(true);
         },
     );
 });

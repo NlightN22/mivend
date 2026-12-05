@@ -273,8 +273,6 @@ export const territoriesApiExtensions: DocumentNode = gql`
             take: Int
             skip: Int
         ): TerritoryFillPreview!
-        "The day a change that waits for the next plan period would start; with counterparties, their primary plans count too (EditTerritories)."
-        territoryNextEffectiveDate(territoryId: ID!, counterpartyIds: [ID!]): String!
         territoryCoverage: [TerritoryCoverageCard!]!
         "Active counterparties with no current territory in the channel, inside the department scope of the caller."
         counterpartiesWithoutTerritory(

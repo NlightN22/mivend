@@ -14,7 +14,7 @@ export interface ViolationFinding {
 
 export interface DriftMeasure {
     lostProducts: number;
-    // Products the rules give from the next plan period that the saved range misses.
+    // Products the rules give from today that the saved range misses.
     gainedProducts: number;
     // Counted up to the limit plus one.
     freshProducts: number;

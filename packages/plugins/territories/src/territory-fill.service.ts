@@ -30,12 +30,6 @@ const TAKEN_SQL = `EXISTS (SELECT 1 FROM "territory_member" "tm" WHERE "tm"."cou
 
 const CONFLICT_SQL = productConflictSql('c.id');
 
-interface Selection {
-    ids: number[];
-    total: number;
-    day: string;
-}
-
 // Fills a territory from the standard counterparty filters; the preview and the confirm share one query.
 @Injectable()
 export class TerritoryFillService {
@@ -56,7 +50,8 @@ export class TerritoryFillService {
         const qb = await this.matching(ctx, criteria, territory);
         const totalMatching = await qb.clone().getCount();
         const freeCount = await qb.clone().andWhere(`NOT ${TAKEN_SQL}`).getCount();
-        const selection = await this.select(ctx, qb, territory);
+        const day = this.members.today();
+        const selection = await this.addable(qb, territory, day);
         const isProduct = territory.type === 'product';
         const take = clampTake(page.take ?? undefined);
         const rows =
@@ -83,7 +78,7 @@ export class TerritoryFillService {
                       }>();
         const conflictCount = freeCount - selection.total;
         return {
-            effectiveDate: selection.day,
+            effectiveDate: day,
             totalMatching,
             addableCount: selection.total,
             fillCeiling: FILL_CEILING,
@@ -114,26 +109,12 @@ export class TerritoryFillService {
             channelLockKey(territory.channelId),
             async txCtx => {
                 const qb = await this.matching(txCtx, criteria, territory);
-                const found = await this.select(txCtx, qb, territory);
+                const day = this.members.today();
+                const found = await this.addable(qb, territory, day);
                 assertFillMatchesPreview(expectedCount, found.total);
-                return this.addAll(txCtx, territory, found.ids, found.day);
+                return this.addAll(txCtx, territory, found.ids, day);
             },
         );
-    }
-
-    // The day depends on who is added and the overlaps depend on the day, so it only moves forward until both agree.
-    private async select(
-        ctx: RequestContext,
-        qb: SelectQueryBuilder<Counterparty>,
-        territory: Territory,
-    ): Promise<Selection> {
-        let day = await this.members.startDay(ctx, territory, []);
-        for (;;) {
-            const found = await this.addable(qb, territory, day);
-            const needed = await this.members.startDay(ctx, territory, found.ids);
-            if (needed <= day) return { ...found, day };
-            day = needed;
-        }
     }
 
     // The first addable ids up to the ceiling, counted by the same statement so the guard covers the whole set.

@@ -35,13 +35,21 @@ const { state: tableState } = useDataTableState<{ [key: string]: unknown }>(
     { columns, allowedFilterKeys: [], externallyOwned: { pageSize: true, filterKeys: [] } },
 );
 
+// A request carries a real day only once it is applied; until then the move takes the day of the decision.
+function movedOn(status: string, day: string): string {
+    if (status === 'approved') return formatDate(day);
+    return status === 'draft' || status === 'submitted'
+        ? t('territories.transfers.onApproval')
+        : '—';
+}
+
 const rows = computed(() =>
     state.items.value.map(r => ({
         id: r.id,
         number: r.number,
         route: `${r.fromTerritoryName} → ${r.toTerritoryName}`,
         count: String(r.kind === 'product' ? r.productCount : r.counterpartyCount),
-        effectiveDate: formatDate(r.effectiveDate),
+        effectiveDate: movedOn(r.status, r.effectiveDate),
         status: r.status,
         approvalUrl: r.approvalUrl ?? null,
         cancellable: props.canEdit && canCancelTransfer(r.status),

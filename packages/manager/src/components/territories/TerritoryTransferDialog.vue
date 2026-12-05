@@ -2,7 +2,6 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvFormField, MvInput, MvModal, MvNotice, MvSelect } from '@mivend/ui-kit';
-import { formatDate } from '../../i18n/format';
 import { useTerritoryTransferDialog } from '../../composables/useTerritoryTransferDialog';
 
 const props = defineProps<{ territoryId: string; channelId: string; counterpartyIds: string[] }>();
@@ -42,11 +41,7 @@ async function submit(): Promise<void> {
             </MvFormField>
             <MvNotice v-if="form.preview.value" variant="info">
                 <p class="territory-transfer__line">
-                    {{
-                        t('territories.effective.nextPeriod', {
-                            date: formatDate(form.preview.value.effectiveDate),
-                        })
-                    }}
+                    {{ t('territories.effective.onApproval') }}
                 </p>
                 <p class="territory-transfer__line">
                     {{ t('territories.transfer.approval', { head: headName }) }}

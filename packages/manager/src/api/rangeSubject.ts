@@ -6,7 +6,6 @@ import {
     setTerritoryRules,
     type DraftProductPage,
 } from './territoryProduct';
-import { fetchNextEffectiveDate } from './territories';
 import {
     fetchSliceDraftProducts,
     fetchSliceProducts,
@@ -68,7 +67,6 @@ export function rangeApi(subject: RangeSubject): RangeApi {
               preview: rules => previewTerritoryRules(id, rules),
               set: rules => setTerritoryRules(id, rules),
               products: (rules, _from, page) => fetchDraftProducts(id, rules, page),
-              nextDate: () => fetchNextEffectiveDate(id),
           }
         : {
               fetchRules: () => fetchControlRules(id),

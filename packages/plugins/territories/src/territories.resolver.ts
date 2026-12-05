@@ -142,19 +142,6 @@ export class TerritoriesResolver {
     }
 
     @Query()
-    @Allow(EDIT)
-    territoryNextEffectiveDate(
-        @Ctx() ctx: RequestContext,
-        @Args() args: { territoryId: ID; counterpartyIds?: ID[] },
-    ): Promise<string> {
-        return this.members.nextEffectiveDate(
-            ctx,
-            entityId(args.territoryId),
-            args.counterpartyIds?.map(Number) ?? null,
-        );
-    }
-
-    @Query()
     @Allow(READ)
     territoryCoverage(@Ctx() ctx: RequestContext): ReturnType<TerritoryCoverageService['cards']> {
         return this.coverage.cards(ctx);

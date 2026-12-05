@@ -168,17 +168,25 @@ describe('database invariants', () => {
 });
 
 describe('dates nobody picks', () => {
-    it('adds a primary member from today and a product member from the next plan period', async () => {
+    it('adds primary and product members from today and keeps the history of an earlier one', async () => {
         const cp = Number((await f.counterparty(true)).id);
         const product = Number((await f.territory('range', 'dept-1', 'b2b', '1', 'product')).id);
         expect((await f.members.add(f.ctx, b2bA, [cp]))[0].validFrom).toBe(todayIso());
-        f.state.planEnd = '2999-03-31';
-        expect((await f.members.add(f.ctx, product, [cp]))[0].validFrom).toBe('2999-04-01');
-        expect(await f.members.nextEffectiveDate(f.ctx, product, [cp])).toBe('2999-04-01');
-        // Closing a product member that has not started withdraws it.
+        expect((await f.members.add(f.ctx, product, [cp]))[0].validFrom).toBe(todayIso());
+        const rows = (): Promise<unknown[]> =>
+            f.dataSource.query(
+                `SELECT "validFrom"::text AS "from", "validTo"::text AS "to" FROM territory_member
+                 WHERE kind = 'product' ORDER BY "validFrom"`,
+            );
+        // Added and closed on one day: a correction, it never covered a day.
         await f.members.close(f.ctx, product, [cp]);
-        expect(
-            await f.dataSource.query(`SELECT 1 FROM territory_member WHERE kind = 'product'`),
-        ).toEqual([]);
+        expect(await rows()).toEqual([]);
+        await f.members.add(f.ctx, product, [cp], '2026-01-01');
+        await f.members.close(f.ctx, product, [cp]);
+        await f.members.add(f.ctx, product, [cp]);
+        expect(await rows()).toEqual([
+            { from: '2026-01-01', to: todayIso() },
+            { from: todayIso(), to: null },
+        ]);
     });
 });

@@ -1,7 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 
-import { rolledForward } from '../effective-date.rules';
 import { Territory } from '../entities/territory.entity';
 import { TerritoryProductRule } from '../entities/territory-product-rule.entity';
 import type { TerritoryTransferRequest } from '../entities/territory-transfer-request.entity';
@@ -36,7 +35,7 @@ export class ProductTransferApplyService {
         if (!move || !from || !to || from.status !== 'active' || to.status !== 'active') {
             return { problems: ['Both territories must be active'] };
         }
-        const day = rolledForward(row.effectiveDate, await this.plans.boundary(ctx, from, to));
+        const day = this.plans.today();
         const plan = await this.plans.plan(ctx, from, to, move.selection, day);
         if (plan.blockers.length > 0) return { problems: [describeBlockers(plan.blockers)] };
         if (!sameProducts(move.productIds, plan.productIds)) {

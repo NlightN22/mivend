@@ -28,7 +28,6 @@ const { territory, control, slice } = vi.hoisted(() => ({
 vi.mock('../../api/territoryProduct', () => territory);
 vi.mock('../../api/territoryProductControl', () => control);
 vi.mock('../../api/sliceRules', () => slice);
-vi.mock('../../api/territories', () => ({ fetchNextEffectiveDate: async () => '2027-01-01' }));
 
 import { rangeApi } from '../../api/rangeSubject';
 
@@ -50,7 +49,7 @@ describe('rangeApi', () => {
         expect(territory.previewTerritoryRules).toHaveBeenCalledWith('5', []);
         expect(territory.setTerritoryRules).toHaveBeenCalledWith('5', []);
         expect(territory.fetchDraftProducts).toHaveBeenCalledWith('5', [], page);
-        expect(await api.nextDate?.()).toBe('2027-01-01');
+        expect(api.nextDate).toBeUndefined();
         expect(control.fetchControlRules).not.toHaveBeenCalled();
     });
 

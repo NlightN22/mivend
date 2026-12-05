@@ -136,7 +136,7 @@ const move = (decidedAt: string, status = 'approved', day = '2026-12-01'): Promi
         [day, status, decidedAt],
     );
 
-describe('a transfer into an approved future period', () => {
+describe('a transfer into an approved plan period', () => {
     it('is pending for the plans of both sides', async () => {
         await move('2026-11-10T10:00:00Z');
         expect((await service.candidatePlanIds(ctx)).map(r => r.id).sort()).toEqual([1, 2]);
@@ -154,16 +154,16 @@ describe('a transfer into an approved future period', () => {
 
     it.each([
         ['a request that is not approved', '2026-11-10T10:00:00Z', 'submitted', '2026-12-01'],
-        [
-            'a period already running at the decision',
-            '2026-12-02T10:00:00Z',
-            'approved',
-            '2027-01-01',
-        ],
         ['a day after the period', '2026-11-10T10:00:00Z', 'approved', '2027-01-01'],
     ])('asks nothing for %s', async (_name, decidedAt, status, day) => {
         await move(decidedAt, status, day);
         expect(await service.candidatePlanIds(ctx)).toEqual([]);
+    });
+
+    it('asks for the running plans when the move is made inside their period', async () => {
+        await move('2026-12-02T10:00:00Z', 'approved', '2026-12-02');
+        expect((await service.candidatePlanIds(ctx)).map(r => r.id).sort()).toEqual([1, 2]);
+        expect((await service.pending(ctx, 1))[0].effectiveFrom).toBe('2026-12-02');
     });
 });
 

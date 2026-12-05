@@ -49,27 +49,26 @@ its range instead, "Product range transfers").
 
 ## Effective dates
 
-Nobody picks a date for a territory change (owner, 2026-12-04): nothing is backdated and nothing changes inside the
-current plan period. `EffectiveDateService` dates every writer; the next plan period starts the day after the latest end
-of the approved plans of the affected territories that cover today, and on the first day of next month with none
-(`PlanPeriodPort`, declared here and implemented by sales-planning; unconnected, nothing is dated).
+Territories are always in force; only plans have periods (owner, 2026-12-05, replacing the 12-04 next-plan-period rule).
+Every territory change counts from today, nobody picks a day and nothing is backdated: memberships and ranges keep their
+history, so earlier days stay with the former holder. `EffectiveDateService` is the one place that gives the day.
 
 | Change | Starts |
 | --- | --- |
-| First assignment of an unassigned customer to a primary territory (add, fill) | today |
-| Closing an inactive customer (every running or scheduled primary record of the channel) | today |
-| Assignee change (creation included) | today |
-| Transfer between territories | next plan period (source and target) |
-| Product member add, fill or close; product range rules; applying a range gain | next plan period (the product territory and the primary territories of the customers concerned) |
+| Member add, fill or close (both types); closing an inactive customer; assignee change; product range rules; applying a range gain | today |
+| Transfer of customers or of a product range | the day of the decision (today when no approval is needed) |
 | Controlled product ranges of a channel | the chosen day, unchanged |
 
-- A record that has not started when it is closed or replaced is removed (a same-day assignee correction included).
-- A date fixed earlier is checked again at submit and at the approval: if it is not after today or before the boundary of
-  that moment, the change rolls to the boundary, never to today. The request keeps the day the move really started.
-- Future-dated records are normal. "Current" is `validFrom <= today < validTo`; the member list shows every record that
-  has not ended (the scheduled ones marked), a running membership with a scheduled end cannot be moved again, and a
-  territory with any of them cannot be closed. A range rule closed before it started is hidden.
+- A product change that would give one customer a product in two product territories on one day is refused and names the
+  other territory; a fill skips and lists those customers.
+- A membership that started today and is closed or moved today is removed: a same-day correction, it covered no earlier day.
+- A request carries the day it was made until the decision, then the day the move really happened. A request stored with a
+  later day under the old rule moves on the day of its approval.
+- Records already applied for a later day stay valid. "Current" is `validFrom <= today < validTo`; the member list shows
+  every record that has not ended (the scheduled ones marked), a membership with a scheduled end or start cannot be moved
+  before it, and a territory with any of them cannot be closed. A range rule closed before it started is hidden.
 - The coverage views count a customer with a running or scheduled primary record as covered.
+- Plans do not follow by themselves: approved amounts and frozen compositions stay (`docs/sales-planning.md`).
 
 ## Rules added by the audit
 
@@ -128,7 +127,7 @@ the debt stays with the counterparty.
   authoritative. The receiving head is the head of the target territory; both ERP user ids must exist.
 - **The move.** Under the channel lock (`territory-channel:<channelId>`, the same key as adding members) the open record in the source is
   closed with `validTo` = the move day and a new record opens in the target from the same day (no gap, no overlap). The day is
-  the boundary fixed at submit, or the boundary of the approval when that is later. The result of an approval is applied once per request
+  the day of the approval. The result of an approval is applied once per request
   (a repeat, another version or a request that is no longer submitted changes nothing); a move that cannot be applied any
   more (a counterparty left the source, has a scheduled move or became inactive meanwhile) sets the request to `failed` with the reason and moves
   nobody.
@@ -146,8 +145,7 @@ the debt stays with the counterparty.
 
 A request of kind `product` moves part of the range of one product territory to another product territory of the same
 channel as one operation. Rights, scope, number, statuses, approval, withdrawal and the effective date policy are those
-of a counterparty transfer; the date is the later of the two product boundaries (both territories and the primary
-territories of their customers), computed at submit and again at the approval, never picked.
+of a counterparty transfer; the move takes the day of the approval, never picked.
 
 - **Selection.** A list of product filters of the shared shape (`docs/product-selection.md`); the moved products are
   those of the saved source range that any filter matches.
@@ -179,12 +177,12 @@ when. The territory card Journal tab reads the territory, its members and its as
 
 ## Admin API
 
-Queries `territoryNextEffectiveDate(territoryId, counterpartyIds)` (`EditTerritories`), `salesChannels` (directory, optional `activeOnly`), `territories` (list, shared list filter engine; filter `channelId`, sort `channelName`), `territory`, `territoryMembers` (option `search`: counterparty name, ERP id or tax number), `territoryJournal`, `counterpartiesWithoutTerritory`; mutations `createSalesChannel`, `renameSalesChannel`, `setSalesChannelActive` (names are checked under the lock `sales-channel-names`), `createTerritory(channelId, headAdministratorId)`, `setTerritoryHead`,
+Queries `salesChannels` (directory, optional `activeOnly`), `territories` (list, shared list filter engine; filter `channelId`, sort `channelName`), `territory`, `territoryMembers` (option `search`: counterparty name, ERP id or tax number), `territoryJournal`, `counterpartiesWithoutTerritory`; mutations `createSalesChannel`, `renameSalesChannel`, `setSalesChannelActive` (names are checked under the lock `sales-channel-names`), `createTerritory(channelId, headAdministratorId)`, `setTerritoryHead`,
 `addTerritoryMembers`, `closeTerritoryMembers`, `setTerritoryAssignee`, the transfer operations above. Lists are paginated on the server.
 
 ## Fill by filters and settings
 
-`previewTerritoryFill` (it also answers the day the members would start) takes the standard counterparty conditions (inside the caller's counterparty scope, active
+`previewTerritoryFill` (it also answers the day the members start: today) takes the standard counterparty conditions (inside the caller's counterparty scope, active
 only) and answers the counts plus a page of the matches, marking those already in a territory of the channel. For a
 product territory (owner, 2026-12-05) a customer whose products of the range another product territory holds on the
 member period is left out of the addable set like a taken one: `conflictCount` counts them and `conflicts` lists the
@@ -234,7 +232,7 @@ tab or transfer action. The Range tab lists the saved rules (including or exclud
 and an editor: the result block (products, pairs, conflicts, limits) sits on top, then two blocks, Include and Exclude, of
 collapsible rules. A rule shows only the conditions in use (group, brand, property, name part, specific products, added from a
 menu) as chips with names, AND between conditions and OR between rules; the end day is set on click. A bottom bar holds the day
-the change starts, View products (a paged list of the draft's products), Cancel and Save. The result is debounced and marked
+the change starts (today), View products (a paged list of the draft's products), Cancel and Save. The result is debounced and marked
 as recalculating; Save is off while it is pending, over a limit, in conflict or a rule is incomplete. Adding members shows the server's conflict message. The page
 "Product coverage" (`/territory-product-coverage`, `ReadTerritories`) is separate from "Coverage and control".
 

@@ -96,7 +96,7 @@ async function startEdit(): Promise<void> {
     </div>
     <form v-else class="range-tab" novalidate @submit.prevent="save">
         <MvNotice v-if="editor.dateFixed.value" variant="info">{{
-            t('territories.effective.nextPeriod', { date: formatDate(editor.validFrom.value) })
+            t('territories.effective.changeToday')
         }}</MvNotice>
         <TerritoryRangeResult
             :preview="editor.preview.value"

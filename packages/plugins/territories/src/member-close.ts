@@ -10,7 +10,7 @@ import { MEMBER_BATCH_LIMIT } from './member-limits';
 const live = (record: TerritoryMember, day: string): boolean =>
     record.validTo === null || record.validTo > day;
 
-// Under the channel lock. `day` is today for a primary territory, the next plan boundary for a product one.
+// Under the channel lock; `day` is the day the membership ends.
 export async function closeMembers(
     connection: TransactionalConnection,
     ctx: RequestContext,

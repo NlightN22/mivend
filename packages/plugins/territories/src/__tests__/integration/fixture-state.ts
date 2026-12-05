@@ -10,7 +10,6 @@ export const initialState = (): Fixture['state'] => ({
     teamErpIds: new Map(),
     realHierarchy: false,
     notAssignees: new Set(),
-    planEnd: null,
     erpIds: new Map([
         ['1', 'erp-1'],
         ['2', 'erp-2'],
@@ -33,7 +32,6 @@ export async function resetFixture(
     state.teamErpIds.clear();
     state.realHierarchy = false;
     state.notAssignees.clear();
-    state.planEnd = null;
     state.erpIds = initialState().erpIds;
     sent.length = 0;
     port.enqueued.length = 0;

@@ -107,9 +107,9 @@ export default {
     effective: {
         membersToday: 'The customers join from today.',
         assigneeToday: 'The new assignee counts from today; earlier days do not change.',
-        starts: 'The customers join from {date}.',
-        nextPeriod:
-            'The change takes effect on {date}, the start of the next plan period. Nothing changes before it.',
+        changeToday: 'The change takes effect today; earlier days do not change.',
+        onApproval:
+            'The change takes effect on the day it is approved (today when no approval is needed); earlier days do not change.',
     },
     transfer: {
         title: 'Transfer customers',
@@ -157,6 +157,7 @@ export default {
         failed: 'The transfer could not be requested. Check that you and the target head have ERP users.',
     },
     transfers: {
+        onApproval: 'on approval',
         empty: 'No transfers yet',
         loadFailedTitle: 'The transfers could not load',
         loadFailedMessage: 'Try again in a moment.',

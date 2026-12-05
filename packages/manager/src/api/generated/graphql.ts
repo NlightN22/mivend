@@ -10285,8 +10285,6 @@ export type Query = {
     /** Journal entries of the territory, its members and its assignees (ReadChangeJournal), newest first. */
     territoryJournal: ChangeJournalPage;
     territoryMembers: TerritoryMemberList;
-    /** The day a change that waits for the next plan period would start; with counterparties, their primary plans count too (EditTerritories). */
-    territoryNextEffectiveDate: Scalars['String']['output'];
     territoryOutsidePlanCustomers: TerritoryOutsidePlanCustomerList;
     /** Products of one customer of a product territory outside its approved plan; a page of at most 50. */
     territoryOutsidePlanProducts: TerritoryOutsidePlanProductList;
@@ -11336,11 +11334,6 @@ export type QueryTerritoryJournalArgs = {
 
 export type QueryTerritoryMembersArgs = {
     options?: InputMaybe<TerritoryMemberListOptions>;
-    territoryId: Scalars['ID']['input'];
-};
-
-export type QueryTerritoryNextEffectiveDateArgs = {
-    counterpartyIds?: InputMaybe<Array<Scalars['ID']['input']>>;
     territoryId: Scalars['ID']['input'];
 };
 
@@ -20315,13 +20308,6 @@ export type TerritoryHeadCandidatesQuery = {
     territoryHeadCandidates: Array<{ id: string; name: string }>;
 };
 
-export type TerritoryNextEffectiveDateQueryVariables = Exact<{
-    territoryId: Scalars['ID']['input'];
-    counterpartyIds?: InputMaybe<Array<Scalars['ID']['input']> | Scalars['ID']['input']>;
-}>;
-
-export type TerritoryNextEffectiveDateQuery = { territoryNextEffectiveDate: string };
-
 export type TerritoryControlsQueryVariables = Exact<{ [key: string]: never }>;
 
 export type TerritoryControlsQuery = {
@@ -27958,17 +27944,6 @@ export const TerritoryHeadCandidatesDocument = new TypedDocumentString(`
     `) as unknown as TypedDocumentString<
     TerritoryHeadCandidatesQuery,
     TerritoryHeadCandidatesQueryVariables
->;
-export const TerritoryNextEffectiveDateDocument = new TypedDocumentString(`
-    query TerritoryNextEffectiveDate($territoryId: ID!, $counterpartyIds: [ID!]) {
-  territoryNextEffectiveDate(
-    territoryId: $territoryId
-    counterpartyIds: $counterpartyIds
-  )
-}
-    `) as unknown as TypedDocumentString<
-    TerritoryNextEffectiveDateQuery,
-    TerritoryNextEffectiveDateQueryVariables
 >;
 export const TerritoryControlsDocument = new TypedDocumentString(`
     query TerritoryControls {

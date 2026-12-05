@@ -44,7 +44,7 @@ const pickMonth = (month: string): void => {
                 :model-value="validFrom ? monthOf(validFrom) : ''"
                 @update:model-value="pickMonth(String($event))"
             />
-            <strong v-else-if="dateFixed">{{ formatDate(validFrom) }}</strong>
+            <strong v-else-if="dateFixed">{{ t('territoryProduct.range.today') }}</strong>
             <MvDateField
                 v-else-if="editing"
                 :model-value="validFrom"

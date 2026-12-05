@@ -5,11 +5,11 @@ import { dropTestSchema, withAggregateLock } from 'shared';
 import { COMPOSITION_CHANGED } from '../../composition-errors';
 import { createCompositionFixture, type CompositionFixture } from './composition-fixture';
 
-// Real Postgres: a transfer dated by the approved plans, and a move racing a plan submit under the channel lock.
+// Real Postgres: a transfer takes the day of its approval, and a move racing a plan submit under the channel lock.
 let f: CompositionFixture;
 
 beforeAll(async () => {
-    f = await createCompositionFixture('sales_plan_transfer_boundary');
+    f = await createCompositionFixture('sales_plan_transfer_day');
 });
 
 beforeEach(async () => {
@@ -21,10 +21,7 @@ afterAll(async () => {
     await dropTestSchema(f.schema);
 });
 
-const iso = (date: Date): string => date.toISOString().slice(0, 10);
-const now = new Date();
-const monthStart = (offset: number): string =>
-    iso(new Date(Date.UTC(now.getFullYear(), now.getMonth() + offset, 1)));
+const today = new Intl.DateTimeFormat('en-CA').format(new Date());
 
 async function submittedMove(): Promise<number> {
     const target = await f.dataSource.getRepository(Territory).save(
@@ -67,33 +64,41 @@ const moved = async (id: number): Promise<{ status: string; effectiveDate: strin
         )
     )[0];
 
-describe('the boundary from the approved plans', () => {
-    it('rolls a late approval to the first day of next month without an approved plan', async () => {
-        const id = await submittedMove();
-        await approve(id);
-        expect(await moved(id)).toEqual({ status: 'approved', effectiveDate: monthStart(1) });
-    });
-
-    it('waits for the end of an approved plan of the target that covers today; a draft does not count', async () => {
-        const id = await submittedMove();
-        const [{ toTerritoryId }] = await f.dataSource.query(
-            `SELECT "toTerritoryId" FROM "territory_transfer_request"`,
-        );
-        const insert = (number: string, end: string, effective: number | null): Promise<unknown> =>
-            f.dataSource.query(
-                `INSERT INTO "sales_plan" ("uuid", "number", "periodStart", "periodEnd", "departmentErpId", "ownerAdministratorId", "territoryId", "effectiveVersionId")
-                 VALUES (gen_random_uuid(), $1, $2, $3, 'dept-1', '1', $4, $5)`,
-                [number, monthStart(0), end, toTerritoryId, effective],
+describe('the day of a transfer', () => {
+    it.each(['2000-01-01', '2999-01-01'])(
+        'is the day of the approval whatever day the request stored (%s)',
+        async stored => {
+            const id = await submittedMove();
+            await f.dataSource.query(
+                `UPDATE "territory_transfer_request" SET "effectiveDate" = $1`,
+                [stored],
             );
-        await insert('1', iso(new Date(Date.UTC(now.getFullYear(), now.getMonth() + 3, 0))), 1);
-        await insert('2', iso(new Date(Date.UTC(now.getFullYear(), now.getMonth() + 9, 0))), null);
-        await approve(id);
-        expect(await moved(id)).toEqual({ status: 'approved', effectiveDate: monthStart(3) });
+            await approve(id);
+            expect(await moved(id)).toEqual({ status: 'approved', effectiveDate: today });
+        },
+    );
+
+    it('keeps the frozen composition of an approved plan, the former holder keeps the earlier days', async () => {
+        const { versionId } = await f.createPlan();
+        const frozen = (): Promise<unknown[]> =>
+            f.dataSource.query(
+                `SELECT * FROM "sales_plan_version_range" WHERE "versionId" = $1 ORDER BY id`,
+                [versionId],
+            );
+        const before = await frozen();
+        await approve(await submittedMove());
+        expect(await frozen()).toEqual(before);
+        const history = await f.dataSource.query(
+            `SELECT "validFrom"::text AS "from", "validTo"::text AS "to" FROM "territory_member"
+             WHERE "territoryId" = $1`,
+            [f.primary],
+        );
+        expect(history).toEqual([{ from: '2026-01-01', to: today }]);
     });
 });
 
 describe('a move against a plan submit', () => {
-    it('makes a submit that comes second see the scheduled move and refuse', async () => {
+    it('makes a submit that comes second see the move and refuse', async () => {
         const { versionId } = await f.createPlan();
         const id = await submittedMove();
         let submitted: Promise<unknown> | undefined;
