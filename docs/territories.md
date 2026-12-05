@@ -201,6 +201,23 @@ the change starts, View products (a paged list of the draft's products), Cancel 
 as recalculating; Save is off while it is pending, over a limit, in conflict or a rule is incomplete. Adding members shows the server's conflict message. The page
 "Product coverage" (`/territory-product-coverage`, `ReadTerritories`) is separate from "Coverage and control".
 
+## Outside the approved plan
+
+Both coverage pages show what the approved plans covering today do not hold, over active territories of
+the page's type inside the caller's territory scope (the reporting hierarchy, any depth). Needs `ReadTerritories` and
+`ReadSalesPlans`; no plan figure is returned.
+
+- **State** of a territory: `planned` (some plan of today has an effective version), `cancelled` (none has, and a plan of today
+  had an approved cancellation; a withdrawn draft does not count), else `noPlan`. Only a planned territory has "outside".
+- **Customers**: current members absent from the members and customer lines of every effective version of today. A
+  membership that has not started is not counted.
+- **Product pairs**: today's (customer, product) slices of a product territory with no frozen row of today in those versions.
+  A product without an ERP id can never be frozen and is left out. Counted set-based in Postgres; one customer's products are read on demand.
+- **Without assignee**: territories with current members and no current assignee who is a live administrator.
+- API: `territoryPlanCoverage`, `territoryPlanStates`, `territoryOutsidePlanCustomers` (server pages, shared list filter
+  engine), `territoryOutsidePlanProducts`. No index was added: a coverage read takes all current slices of the visible
+  territories, and the frozen rows are already indexed by version.
+
 ## Plan review task
 
 A range change that takes products from a primary territory with an approved plan also sends the plan owner a Work task

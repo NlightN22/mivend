@@ -10106,6 +10106,12 @@ export type Query = {
     territoryMembers: TerritoryMemberList;
     /** The day a change that waits for the next plan period would start; with counterparties, their primary plans count too (EditTerritories). */
     territoryNextEffectiveDate: Scalars['String']['output'];
+    territoryOutsidePlanCustomers: TerritoryOutsidePlanCustomerList;
+    /** Products of one customer of a product territory outside its approved plan; a page of at most 50. */
+    territoryOutsidePlanProducts: TerritoryOutsidePlanProductList;
+    /** type is primary or product. Needs ReadTerritories and ReadSalesPlans; territory scope. */
+    territoryPlanCoverage: TerritoryPlanCoverage;
+    territoryPlanStates: TerritoryPlanStateList;
     /** Product overlaps the stored members and range would have with other product territories. */
     territoryProductConflicts: TerritoryProductConflictList;
     territoryProductCoverage: TerritoryProductCoverage;
@@ -11102,6 +11108,28 @@ export type QueryTerritoryMembersArgs = {
 export type QueryTerritoryNextEffectiveDateArgs = {
     counterpartyIds?: InputMaybe<Array<Scalars['ID']['input']>>;
     territoryId: Scalars['ID']['input'];
+};
+
+export type QueryTerritoryOutsidePlanCustomersArgs = {
+    options?: InputMaybe<TerritoryOutsidePlanCustomerListOptions>;
+    type: Scalars['String']['input'];
+};
+
+export type QueryTerritoryOutsidePlanProductsArgs = {
+    counterpartyId: Scalars['ID']['input'];
+    search?: InputMaybe<Scalars['String']['input']>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+    territoryId: Scalars['ID']['input'];
+};
+
+export type QueryTerritoryPlanCoverageArgs = {
+    type: Scalars['String']['input'];
+};
+
+export type QueryTerritoryPlanStatesArgs = {
+    options?: InputMaybe<TerritoryPlanStateListOptions>;
+    type: Scalars['String']['input'];
 };
 
 export type QueryTerritoryProductConflictsArgs = {
@@ -13230,6 +13258,126 @@ export type TerritoryMemberListOptions = {
     search?: InputMaybe<Scalars['String']['input']>;
     skip?: InputMaybe<Scalars['Int']['input']>;
     take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type TerritoryOutsidePlanCustomer = {
+    channelId: Scalars['ID']['output'];
+    channelName: Scalars['String']['output'];
+    counterpartyId: Scalars['ID']['output'];
+    counterpartyName: Scalars['String']['output'];
+    /** Null for primary territories. */
+    outsidePairs: Maybe<Scalars['Int']['output']>;
+    /** ISO date the current membership started. */
+    since: Maybe<Scalars['String']['output']>;
+    territoryId: Scalars['ID']['output'];
+    territoryName: Scalars['String']['output'];
+};
+
+export type TerritoryOutsidePlanCustomerFilterParameter = {
+    _and?: InputMaybe<Array<TerritoryOutsidePlanCustomerFilterParameter>>;
+    _or?: InputMaybe<Array<TerritoryOutsidePlanCustomerFilterParameter>>;
+    channelId?: InputMaybe<StringOperators>;
+    counterpartyName?: InputMaybe<StringOperators>;
+    outsidePairs?: InputMaybe<NumberOperators>;
+    since?: InputMaybe<DateOperators>;
+    territoryName?: InputMaybe<StringOperators>;
+};
+
+export type TerritoryOutsidePlanCustomerList = {
+    items: Array<TerritoryOutsidePlanCustomer>;
+    totalItems: Scalars['Int']['output'];
+};
+
+export type TerritoryOutsidePlanCustomerListOptions = {
+    filter?: InputMaybe<TerritoryOutsidePlanCustomerFilterParameter>;
+    /** Substring match against the customer name and ERP id. */
+    search?: InputMaybe<Scalars['String']['input']>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    sort?: InputMaybe<TerritoryOutsidePlanCustomerSortParameter>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type TerritoryOutsidePlanCustomerSortParameter = {
+    counterpartyName?: InputMaybe<SortOrder>;
+    outsidePairs?: InputMaybe<SortOrder>;
+    since?: InputMaybe<SortOrder>;
+    territoryName?: InputMaybe<SortOrder>;
+};
+
+export type TerritoryOutsidePlanProduct = {
+    brandName: Maybe<Scalars['String']['output']>;
+    code: Maybe<Scalars['String']['output']>;
+    id: Scalars['ID']['output'];
+    name: Scalars['String']['output'];
+};
+
+export type TerritoryOutsidePlanProductList = {
+    items: Array<TerritoryOutsidePlanProduct>;
+    totalItems: Scalars['Int']['output'];
+};
+
+/** What is outside the approved plans covering today, over the visible active territories of one type. */
+export type TerritoryPlanCoverage = {
+    /** Territories whose plan of today was cancelled and has no approved version since. */
+    cancelled: Scalars['Int']['output'];
+    /** Territories with no approved plan covering today. */
+    noPlan: Scalars['Int']['output'];
+    /** Primary: current members absent from the approved composition. Product: customers with a pair outside it. */
+    outsideCustomers: Scalars['Int']['output'];
+    /** Product territories: current (customer, product) pairs absent from the frozen rows; 0 for primary. */
+    outsidePairs: Scalars['Float']['output'];
+    planned: Scalars['Int']['output'];
+    territories: Scalars['Int']['output'];
+    /** Territories with current members and no current assignee. */
+    withoutAssignee: Scalars['Int']['output'];
+};
+
+export type TerritoryPlanState = {
+    /** assigned or none. */
+    assignee: Scalars['String']['output'];
+    channelId: Scalars['ID']['output'];
+    channelName: Scalars['String']['output'];
+    members: Scalars['Int']['output'];
+    /** Null unless planned. */
+    outsideCustomers: Maybe<Scalars['Int']['output']>;
+    outsidePairs: Maybe<Scalars['Int']['output']>;
+    /** planned, noPlan or cancelled. */
+    planState: Scalars['String']['output'];
+    territoryId: Scalars['ID']['output'];
+    territoryName: Scalars['String']['output'];
+};
+
+export type TerritoryPlanStateFilterParameter = {
+    _and?: InputMaybe<Array<TerritoryPlanStateFilterParameter>>;
+    _or?: InputMaybe<Array<TerritoryPlanStateFilterParameter>>;
+    assignee?: InputMaybe<StringOperators>;
+    channelId?: InputMaybe<StringOperators>;
+    members?: InputMaybe<NumberOperators>;
+    outsideCustomers?: InputMaybe<NumberOperators>;
+    outsidePairs?: InputMaybe<NumberOperators>;
+    planState?: InputMaybe<StringOperators>;
+    territoryName?: InputMaybe<StringOperators>;
+};
+
+export type TerritoryPlanStateList = {
+    items: Array<TerritoryPlanState>;
+    totalItems: Scalars['Int']['output'];
+};
+
+export type TerritoryPlanStateListOptions = {
+    filter?: InputMaybe<TerritoryPlanStateFilterParameter>;
+    /** Substring match against the territory name. */
+    search?: InputMaybe<Scalars['String']['input']>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    sort?: InputMaybe<TerritoryPlanStateSortParameter>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type TerritoryPlanStateSortParameter = {
+    members?: InputMaybe<SortOrder>;
+    outsideCustomers?: InputMaybe<SortOrder>;
+    outsidePairs?: InputMaybe<SortOrder>;
+    territoryName?: InputMaybe<SortOrder>;
 };
 
 /** Where one counterparty would hold products already held by another product territory. */
@@ -17390,6 +17538,91 @@ export type PaymentsPageQuery = {
             proformaInvoiceNumber: string | null;
             orderCode: string | null;
         }>;
+    };
+};
+
+export type TerritoryPlanCoverageQueryVariables = Exact<{
+    type: Scalars['String']['input'];
+}>;
+
+export type TerritoryPlanCoverageQuery = {
+    territoryPlanCoverage: {
+        territories: number;
+        planned: number;
+        noPlan: number;
+        cancelled: number;
+        withoutAssignee: number;
+        outsideCustomers: number;
+        outsidePairs: number;
+    };
+};
+
+export type TerritoryPlanStatesQueryVariables = Exact<{
+    type: Scalars['String']['input'];
+    options?: InputMaybe<TerritoryPlanStateListOptions>;
+}>;
+
+export type TerritoryPlanStatesQuery = {
+    territoryPlanStates: {
+        totalItems: number;
+        items: Array<{
+            territoryId: string;
+            territoryName: string;
+            channelId: string;
+            channelName: string;
+            planState: string;
+            members: number;
+            assignee: string;
+            outsideCustomers: number | null;
+            outsidePairs: number | null;
+        }>;
+    };
+};
+
+export type TerritoryPlanStateCountsQueryVariables = Exact<{
+    type: Scalars['String']['input'];
+}>;
+
+export type TerritoryPlanStateCountsQuery = {
+    all: { totalItems: number };
+    withoutPlan: { totalItems: number };
+    withoutAssignee: { totalItems: number };
+    outside: { totalItems: number };
+};
+
+export type TerritoryOutsidePlanCustomersQueryVariables = Exact<{
+    type: Scalars['String']['input'];
+    options?: InputMaybe<TerritoryOutsidePlanCustomerListOptions>;
+}>;
+
+export type TerritoryOutsidePlanCustomersQuery = {
+    territoryOutsidePlanCustomers: {
+        totalItems: number;
+        items: Array<{
+            territoryId: string;
+            territoryName: string;
+            channelId: string;
+            channelName: string;
+            counterpartyId: string;
+            counterpartyName: string;
+            since: string | null;
+            outsidePairs: number | null;
+        }>;
+    };
+};
+
+export type TerritoryOutsidePlanProductsQueryVariables = Exact<{
+    territoryId: Scalars['ID']['input'];
+    counterpartyId: Scalars['ID']['input'];
+    search?: InputMaybe<Scalars['String']['input']>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+}>;
+
+export type TerritoryOutsidePlanProductsQuery = {
+    territoryOutsidePlanProducts: {
+        totalItems: number;
+        items: Array<{ id: string; name: string; code: string | null; brandName: string | null }>;
     };
 };
 
@@ -24555,6 +24788,113 @@ export const PaymentsPageDocument = new TypedDocumentString(`
   proformaInvoiceNumber
   orderCode
 }`) as unknown as TypedDocumentString<PaymentsPageQuery, PaymentsPageQueryVariables>;
+export const TerritoryPlanCoverageDocument = new TypedDocumentString(`
+    query TerritoryPlanCoverage($type: String!) {
+  territoryPlanCoverage(type: $type) {
+    territories
+    planned
+    noPlan
+    cancelled
+    withoutAssignee
+    outsideCustomers
+    outsidePairs
+  }
+}
+    `) as unknown as TypedDocumentString<
+    TerritoryPlanCoverageQuery,
+    TerritoryPlanCoverageQueryVariables
+>;
+export const TerritoryPlanStatesDocument = new TypedDocumentString(`
+    query TerritoryPlanStates($type: String!, $options: TerritoryPlanStateListOptions) {
+  territoryPlanStates(type: $type, options: $options) {
+    items {
+      territoryId
+      territoryName
+      channelId
+      channelName
+      planState
+      members
+      assignee
+      outsideCustomers
+      outsidePairs
+    }
+    totalItems
+  }
+}
+    `) as unknown as TypedDocumentString<
+    TerritoryPlanStatesQuery,
+    TerritoryPlanStatesQueryVariables
+>;
+export const TerritoryPlanStateCountsDocument = new TypedDocumentString(`
+    query TerritoryPlanStateCounts($type: String!) {
+  all: territoryPlanStates(type: $type, options: {take: 0}) {
+    totalItems
+  }
+  withoutPlan: territoryPlanStates(
+    type: $type
+    options: {take: 0, filter: {planState: {in: ["noPlan", "cancelled"]}}}
+  ) {
+    totalItems
+  }
+  withoutAssignee: territoryPlanStates(
+    type: $type
+    options: {take: 0, filter: {assignee: {eq: "none"}, members: {gt: 0}}}
+  ) {
+    totalItems
+  }
+  outside: territoryPlanStates(
+    type: $type
+    options: {take: 0, filter: {outsideCustomers: {gt: 0}}}
+  ) {
+    totalItems
+  }
+}
+    `) as unknown as TypedDocumentString<
+    TerritoryPlanStateCountsQuery,
+    TerritoryPlanStateCountsQueryVariables
+>;
+export const TerritoryOutsidePlanCustomersDocument = new TypedDocumentString(`
+    query TerritoryOutsidePlanCustomers($type: String!, $options: TerritoryOutsidePlanCustomerListOptions) {
+  territoryOutsidePlanCustomers(type: $type, options: $options) {
+    items {
+      territoryId
+      territoryName
+      channelId
+      channelName
+      counterpartyId
+      counterpartyName
+      since
+      outsidePairs
+    }
+    totalItems
+  }
+}
+    `) as unknown as TypedDocumentString<
+    TerritoryOutsidePlanCustomersQuery,
+    TerritoryOutsidePlanCustomersQueryVariables
+>;
+export const TerritoryOutsidePlanProductsDocument = new TypedDocumentString(`
+    query TerritoryOutsidePlanProducts($territoryId: ID!, $counterpartyId: ID!, $search: String, $skip: Int, $take: Int) {
+  territoryOutsidePlanProducts(
+    territoryId: $territoryId
+    counterpartyId: $counterpartyId
+    search: $search
+    skip: $skip
+    take: $take
+  ) {
+    items {
+      id
+      name
+      code
+      brandName
+    }
+    totalItems
+  }
+}
+    `) as unknown as TypedDocumentString<
+    TerritoryOutsidePlanProductsQuery,
+    TerritoryOutsidePlanProductsQueryVariables
+>;
 export const PositionRoleRulesDocument = new TypedDocumentString(`
     query PositionRoleRules {
   positionRoleRules {

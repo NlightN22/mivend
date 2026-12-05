@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '../../stores/auth';
+import PlanCoverageSection from '../../components/territories/PlanCoverageSection.vue';
 import { useProductUncovered } from '../../composables/useProductUncovered';
 import ProductUncoveredCards from '../../components/territories/ProductUncoveredCards.vue';
 import ProductUncoveredTable from '../../components/territories/ProductUncoveredTable.vue';
@@ -52,6 +53,7 @@ const uncovered = useProductUncovered();
             :state="state"
             :administrator-id="authStore.administrator?.id ?? 'anonymous'"
         />
+        <PlanCoverageSection v-if="authStore.hasPermission('ReadSalesPlans')" type="product" />
     </div>
 </template>
 

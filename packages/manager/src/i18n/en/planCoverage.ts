@@ -1,0 +1,46 @@
+export default {
+    title: 'Approved plans of today',
+    hint: {
+        primary:
+            'Current customers that the approved plan covering today does not hold. A territory without an approved plan is listed by its state, its customers are not counted as outside.',
+        product:
+            'Current customer and product pairs that the approved plan covering today does not hold. A territory without an approved plan is listed by its state, its pairs are not counted as outside.',
+    },
+    outsideTitle: 'Outside the plan',
+    territoriesTitle: 'Territories: plan and assignee',
+    drillTitle: 'Products outside the plan: {customer}',
+    searchCustomer: 'Search by customer name or ERP id',
+    searchTerritory: 'Search by territory name',
+    noOutside: 'Nothing is outside the approved plans',
+    noTerritories: 'No territories',
+    noMatch: 'Nothing matches the filters',
+    failedTitle: 'The plan coverage could not load',
+    failedMessage: 'Try again in a moment.',
+    cards: {
+        outside: { primary: 'Customers outside the plan', product: 'Pairs outside the plan' },
+        customersCaption: 'Customers: {n}',
+        plannedCaption: 'Territories with a plan: {planned} of {total}',
+        noPlan: 'Territories without a plan',
+        cancelled: 'Territories with a cancelled plan',
+        withoutAssignee: 'Members but no assignee',
+    },
+    views: {
+        all: 'All',
+        withoutPlan: 'No approved plan',
+        withoutAssignee: 'No assignee',
+        outside: 'Outside the plan',
+    },
+    state: { any: 'Any', planned: 'Approved plan', noPlan: 'No plan', cancelled: 'Plan cancelled' },
+    assignee: { any: 'Any', assigned: 'Assigned', none: 'Nobody' },
+    columns: {
+        customer: 'Customer',
+        territory: 'Territory',
+        channel: 'Channel',
+        since: 'Member since',
+        planState: 'Plan',
+        members: 'Customers',
+        assignee: 'Assignee',
+        outsideCustomers: 'Outside the plan',
+        outsidePairs: 'Pairs outside',
+    },
+};

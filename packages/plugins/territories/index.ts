@@ -36,3 +36,5 @@ export {
     TOO_MANY_RANGE_CHANGES,
 } from './src/product/territory-range-change.service';
 export type { RangeChangeSummary, MovedPair } from './src/product/territory-range-change.service';
+export { TerritoryScopeService } from './src/territory-scope.service';
+export { visibilityClause } from './src/scope-rules';

@@ -1,0 +1,95 @@
+query TerritoryPlanCoverage($type: String!) {
+    territoryPlanCoverage(type: $type) {
+        territories
+        planned
+        noPlan
+        cancelled
+        withoutAssignee
+        outsideCustomers
+        outsidePairs
+    }
+}
+
+query TerritoryPlanStates($type: String!, $options: TerritoryPlanStateListOptions) {
+    territoryPlanStates(type: $type, options: $options) {
+        items {
+            territoryId
+            territoryName
+            channelId
+            channelName
+            planState
+            members
+            assignee
+            outsideCustomers
+            outsidePairs
+        }
+        totalItems
+    }
+}
+
+query TerritoryPlanStateCounts($type: String!) {
+    all: territoryPlanStates(type: $type, options: { take: 0 }) {
+        totalItems
+    }
+    withoutPlan: territoryPlanStates(
+        type: $type
+        options: { take: 0, filter: { planState: { in: ["noPlan", "cancelled"] } } }
+    ) {
+        totalItems
+    }
+    withoutAssignee: territoryPlanStates(
+        type: $type
+        options: { take: 0, filter: { assignee: { eq: "none" }, members: { gt: 0 } } }
+    ) {
+        totalItems
+    }
+    outside: territoryPlanStates(
+        type: $type
+        options: { take: 0, filter: { outsideCustomers: { gt: 0 } } }
+    ) {
+        totalItems
+    }
+}
+
+query TerritoryOutsidePlanCustomers(
+    $type: String!
+    $options: TerritoryOutsidePlanCustomerListOptions
+) {
+    territoryOutsidePlanCustomers(type: $type, options: $options) {
+        items {
+            territoryId
+            territoryName
+            channelId
+            channelName
+            counterpartyId
+            counterpartyName
+            since
+            outsidePairs
+        }
+        totalItems
+    }
+}
+
+query TerritoryOutsidePlanProducts(
+    $territoryId: ID!
+    $counterpartyId: ID!
+    $search: String
+    $skip: Int
+    $take: Int
+) {
+    territoryOutsidePlanProducts(
+        territoryId: $territoryId
+        counterpartyId: $counterpartyId
+        search: $search
+        skip: $skip
+        take: $take
+    ) {
+        items {
+            id
+            name
+            code
+            brandName
+        }
+        totalItems
+    }
+}

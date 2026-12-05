@@ -6,6 +6,9 @@ import { NumberingPlugin } from '@mivend/plugin-numbering';
 import { TerritoriesPlugin } from '@mivend/plugin-territories';
 
 import { adminApiExtensions } from './api/admin.schema';
+import { PlanCoverageProductsService } from './coverage/plan-coverage-products.service';
+import { PlanCoverageResolver } from './coverage/plan-coverage.resolver';
+import { PlanCoverageService } from './coverage/plan-coverage.service';
 import { SalesPlan } from './entities/sales-plan.entity';
 import { SalesPlanCancellation } from './entities/sales-plan-cancellation.entity';
 import { PlanCancellationRequestPort } from './plan-cancellation-request.port';
@@ -89,6 +92,8 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         SalesPlanWriteService,
         SalesPlanFactService,
         SalesPlanFrozenScopeService,
+        PlanCoverageService,
+        PlanCoverageProductsService,
         SalesPlanFrozenCustomersService,
         SalesPlanFrozenPairsService,
         KpiFactSourceService,
@@ -134,6 +139,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
             SalesPlanningKpiResolver,
             SalesPlanRangeResolver,
             SalesPlanCancellationResolver,
+            PlanCoverageResolver,
             SalesPlanFrozenResolver,
         ],
     },

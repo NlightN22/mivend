@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvFilterChips } from '@mivend/ui-kit';
 import { useAuthStore } from '../../stores/auth';
+import PlanCoverageSection from '../../components/territories/PlanCoverageSection.vue';
 import { useTerritoryCoverage } from '../../composables/useTerritoryCoverage';
 import CoverageCards from '../../components/territories/CoverageCards.vue';
 import NoChannelsNotice from '../../components/territories/NoChannelsNotice.vue';
@@ -43,6 +44,7 @@ const showList = computed(() => coverage.cards.value.length > 0);
                 :coverage="coverage"
                 :administrator-id="authStore.administrator?.id ?? 'anonymous'"
             />
+            <PlanCoverageSection v-if="authStore.hasPermission('ReadSalesPlans')" type="primary" />
         </template>
     </div>
 </template>

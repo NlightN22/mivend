@@ -138,6 +138,7 @@ import { TransferRequestPort } from './transfer-request.port';
         TerritoryRangeChangeService,
     ],
     exports: [
+        TerritoryScopeService,
         TerritoryRangeChangeService,
         TerritoryReadService,
         TerritoryCompositionService,
