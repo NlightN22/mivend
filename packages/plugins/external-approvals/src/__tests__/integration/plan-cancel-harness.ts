@@ -15,6 +15,7 @@ import {
     SalesPlanPart,
     SalesPlanService,
     SalesPlanVersion,
+    SalesPlanRangeDismissal,
 } from '@mivend/plugin-sales-planning';
 import {
     createTestConnection,
@@ -38,6 +39,7 @@ const ctx = testRequestContext;
 const ENTITIES = [
     SalesPlan,
     SalesPlanVersion,
+    SalesPlanRangeDismissal,
     SalesPlanLine,
     SalesPlanMetric,
     SalesPlanPart,

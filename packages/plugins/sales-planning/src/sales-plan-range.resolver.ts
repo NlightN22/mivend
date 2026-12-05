@@ -1,8 +1,16 @@
-import { Args, Query, Resolver } from '@nestjs/graphql';
-import { Allow, Ctx, ID, RequestContext, TransactionalConnection } from '@vendure/core';
+import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
+import {
+    Allow,
+    Ctx,
+    ID,
+    RequestContext,
+    Transaction,
+    TransactionalConnection,
+} from '@vendure/core';
 import { CustomPermission } from '@mivend/plugin-access-control';
 
 import { SalesPlanRangeAckService } from './sales-plan-range-ack.service';
+import { SalesPlanRangeDismissService } from './sales-plan-range-dismiss.service';
 import {
     SalesPlanRangeSuggestionService,
     type RangeSuggestion,
@@ -11,6 +19,7 @@ import { SalesPlanReadService } from './sales-plan-read.service';
 import { SalesPlan } from './entities/sales-plan.entity';
 
 const READ = CustomPermission.ReadSalesPlans.Permission;
+const SUBMIT = CustomPermission.SubmitSalesPlans.Permission;
 
 @Resolver()
 export class SalesPlanRangeResolver {
@@ -18,6 +27,7 @@ export class SalesPlanRangeResolver {
         private readonly connection: TransactionalConnection,
         private readonly read: SalesPlanReadService,
         private readonly acks: SalesPlanRangeAckService,
+        private readonly dismissals: SalesPlanRangeDismissService,
         private readonly suggestions: SalesPlanRangeSuggestionService,
     ) {}
 
@@ -35,6 +45,7 @@ export class SalesPlanRangeResolver {
             recordedAt: Date;
             customers: number;
             products: number;
+            canDismiss: boolean;
         }>
     > {
         const plan = await this.read.plan(ctx, Number(args.planId), false);
@@ -43,6 +54,10 @@ export class SalesPlanRangeResolver {
             .getRepository(ctx, SalesPlan)
             .findOneByOrFail({ id: Number(args.planId) });
         const pending = await this.acks.pending(ctx, entity);
+        const canDismiss =
+            pending.length > 0 &&
+            ctx.userHasPermissions([SUBMIT]) &&
+            (await this.dismissals.mayDismiss(ctx, entity));
         return pending.map(change => ({
             id: change.uuid,
             productTerritoryId: String(change.productTerritoryId),
@@ -51,7 +66,20 @@ export class SalesPlanRangeResolver {
             recordedAt: change.recordedAt,
             customers: change.customers,
             products: change.products,
+            canDismiss,
         }));
+    }
+
+    @Mutation()
+    @Transaction()
+    @Allow(SUBMIT)
+    async dismissSalesPlanRangeChange(
+        @Ctx() ctx: RequestContext,
+        // The change uuid is a String argument: an ID argument is decoded as a numeric entity id.
+        @Args() args: { planId: ID; changeUuid: string; comment: string },
+    ): Promise<boolean> {
+        await this.dismissals.dismiss(ctx, Number(args.planId), args.changeUuid, args.comment);
+        return true;
     }
 
     @Query()

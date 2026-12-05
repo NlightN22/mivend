@@ -4,6 +4,7 @@ import { MvButton, MvCheckbox, MvNotice, MvPanel } from '@mivend/ui-kit';
 import { formatDate } from '../../i18n/format';
 import { useCurrency } from '../../composables/useCurrency';
 import type { SalesPlanRangeChange, SalesPlanRangeSuggestion } from '../../api/salesPlans';
+import SalesPlanRangeDismiss from './SalesPlanRangeDismiss.vue';
 
 defineProps<{
     changes: SalesPlanRangeChange[];
@@ -11,10 +12,14 @@ defineProps<{
     suggestions: SalesPlanRangeSuggestion[];
     ticked: string[];
     busy: boolean;
+    // A draft being written ticks the changes off; without one they can only be dismissed.
+    acknowledging: boolean;
+    planId: string;
 }>();
 const emit = defineEmits<{
     toggle: [id: string, on: boolean];
     apply: [lineId: string, minor: number];
+    dismissed: [];
 }>();
 
 const { t } = useI18n();
@@ -42,10 +47,13 @@ const changeText = (change: SalesPlanRangeChange): string =>
         <MvNotice v-if="tooMany" variant="warning">{{
             t('salesPlans.rangeChanges.tooMany')
         }}</MvNotice>
-        <MvNotice v-else variant="warning">{{ t('salesPlans.rangeChanges.intro') }}</MvNotice>
+        <MvNotice v-else variant="warning">{{
+            t(`salesPlans.rangeChanges.${acknowledging ? 'intro' : 'introReview'}`)
+        }}</MvNotice>
         <ul class="range-changes">
             <li v-for="change in changes" :key="change.id" class="range-changes__change">
                 <MvCheckbox
+                    v-if="acknowledging"
                     multiline
                     :model-value="ticked.includes(change.id)"
                     @update:model-value="emit('toggle', change.id, $event)"
@@ -57,6 +65,15 @@ const changeText = (change: SalesPlanRangeChange): string =>
                         }}</span>
                     </span>
                 </MvCheckbox>
+                <span v-else class="range-changes__text">{{ changeText(change) }}</span>
+                <SalesPlanRangeDismiss
+                    v-if="change.canDismiss"
+                    class="range-changes__dismiss"
+                    :plan-id="planId"
+                    :change-id="change.id"
+                    :text="changeText(change)"
+                    @dismissed="emit('dismissed')"
+                />
             </li>
         </ul>
         <template v-if="suggestions.length">
@@ -109,6 +126,11 @@ const changeText = (change: SalesPlanRangeChange): string =>
 }
 .range-changes__change > * {
     padding: 10px 12px;
+}
+.range-changes__change > .range-changes__dismiss {
+    justify-self: start;
+    margin: 0 12px 10px;
+    padding: 0;
 }
 .range-changes__text {
     min-width: 0;

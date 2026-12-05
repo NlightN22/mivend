@@ -40,6 +40,8 @@ import { SalesPlanDepartmentsService } from './sales-plan-departments.service';
 import { SalesPlanLineWriterService } from './sales-plan-line-writer.service';
 import { KpiFactSourceService } from './kpi-fact-source.service';
 import { SalesPlanRangeAckService } from './sales-plan-range-ack.service';
+import { SalesPlanRangeDismissService } from './sales-plan-range-dismiss.service';
+import { SalesPlanRangeDismissal } from './entities/sales-plan-range-dismissal.entity';
 import { SalesPlanRangeResolver } from './sales-plan-range.resolver';
 import { SalesPlanRangeSuggestionService } from './sales-plan-range-suggestion.service';
 import { TerritoryRangeConditionsService } from './territory-range-conditions.service';
@@ -85,6 +87,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         SalesPlanMetric,
         SalesPlanPart,
         SalesPlanCancellation,
+        SalesPlanRangeDismissal,
         SalesSliceSet,
         SalesSliceSetMember,
         SalesSliceSetRule,
@@ -112,6 +115,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         TerritoryRangeConditionsService,
         PlanRangeFreezeService,
         SalesPlanRangeAckService,
+        SalesPlanRangeDismissService,
         SalesPlanRangeSuggestionService,
         SalesPlanKpiService,
         SalesPlanKpiFreezeService,

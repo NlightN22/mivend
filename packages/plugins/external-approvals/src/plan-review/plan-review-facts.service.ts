@@ -64,7 +64,9 @@ export class PlanReviewFactsService {
                            AND NOT EXISTS (
                                 SELECT 1 FROM sales_plan_version v2
                                  WHERE v2."planId" = p.id AND v2.status IN ('draft', 'submitted', 'approved', 'superseded')
-                                   AND v2."acknowledgedRangeChanges" @> to_jsonb(ch.uuid::text))))
+                                   AND v2."acknowledgedRangeChanges" @> to_jsonb(ch.uuid::text))
+                           AND NOT EXISTS (SELECT 1 FROM sales_plan_range_dismissal dm
+                                 WHERE dm."planId" = p.id AND dm."changeUuid" = ch.uuid)))
                  OR EXISTS (SELECT 1 FROM external_plan_review_task k WHERE k."planId" = p.id AND k.status = 'open')`,
             [],
             50_000,

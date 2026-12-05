@@ -11,6 +11,7 @@ import {
     SalesPlanLine,
     SalesPlanPart,
     SalesPlanVersion,
+    SalesPlanRangeDismissal,
 } from '@mivend/plugin-sales-planning';
 import {
     SalesChannel,
@@ -31,6 +32,7 @@ const ENTITIES = [
     TerritoryTransferRequest,
     SalesPlan,
     SalesPlanVersion,
+    SalesPlanRangeDismissal,
     SalesPlanLine,
     SalesPlanPart,
     ExternalPlanReviewTask,
@@ -71,7 +73,7 @@ export async function seedPlanReview(
 ): Promise<number> {
     const ctx = testRequestContext;
     await dataSource.query(
-        `TRUNCATE external_plan_review_task, territory_member, territory_counterparty_product, territory_range_change, sales_plan_part, sales_plan_line, sales_plan_version, sales_plan, territory, sales_channel, department, administrator, channel, notification_type_setting, territory_transfer_request RESTART IDENTITY CASCADE`,
+        `TRUNCATE external_plan_review_task, territory_member, territory_counterparty_product, territory_range_change, sales_plan_part, sales_plan_line, sales_plan_version, sales_plan_range_dismissal, sales_plan, territory, sales_channel, department, administrator, channel, notification_type_setting, territory_transfer_request RESTART IDENTITY CASCADE`,
     );
     await dataSource.query(`INSERT INTO "channel" ("defaultCurrencyCode") VALUES ('RUB')`);
     await dataSource.query(`INSERT INTO "administrator" ("customFieldsErpid") VALUES ('head-1')`);

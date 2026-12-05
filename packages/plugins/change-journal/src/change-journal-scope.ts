@@ -266,6 +266,7 @@ export const JOURNALED_ENTITIES: readonly string[] = [
     'CreditTermRequest',
     'SalesPlanPart',
     'SalesPlanCancellation',
+    'SalesPlanRangeDismissal',
     'Reservation',
     'ReservationTermRequest',
     'ReservationReconciliationIssue',

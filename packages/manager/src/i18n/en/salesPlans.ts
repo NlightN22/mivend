@@ -246,6 +246,18 @@ export default {
             'This customer already has a line of this KPI in the territory plan. Remove that line first: a customer is planned once per KPI.',
     },
     rangeChanges: {
+        introReview:
+            'Products of some customers of this territory moved to a product territory. Revise the plan, or say that the change does not affect it.',
+        dismiss: {
+            action: 'Does not affect the plan',
+            title: 'The change does not affect the plan',
+            note: 'The change leaves the list and the review task closes without a plan revision. This cannot be undone.',
+            comment: 'Comment',
+            commentRequired: 'A comment is required.',
+            confirm: 'Confirm',
+            failed: 'Could not save. Try again.',
+            notPending: 'This change is no longer waiting for an answer.',
+        },
         title: 'Product range changes to take into account',
         intro: 'Products of some customers of this territory moved to a product territory. Tick each change once the plan takes it into account; the plan cannot be sent until all are ticked.',
         taken: 'Taken into account in this plan',

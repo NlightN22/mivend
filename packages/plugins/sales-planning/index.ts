@@ -34,3 +34,5 @@ export { SalesPlanMetric } from './src/entities/sales-plan-metric.entity';
 export type { LineAllocation, LineDraft } from './src/line-tree';
 export * from './src/types';
 export { SalesPlanRangeAckService } from './src/sales-plan-range-ack.service';
+export { SalesPlanRangeDismissService } from './src/sales-plan-range-dismiss.service';
+export { SalesPlanRangeDismissal } from './src/entities/sales-plan-range-dismissal.entity';

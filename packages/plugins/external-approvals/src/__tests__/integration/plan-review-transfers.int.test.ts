@@ -10,6 +10,7 @@ import {
     SalesPlanPart,
     SalesPlanPartDecisionService,
     SalesPlanPartService,
+    SalesPlanRangeDismissal,
     SalesPlanVersion,
 } from '@mivend/plugin-sales-planning';
 import { SalesChannel, Territory, TerritoryTransferRequest } from '@mivend/plugin-territories';
@@ -23,6 +24,7 @@ import {
 } from 'shared';
 
 import { rangeSummaryOf } from '../../plan-review/plan-review-body';
+import { PlanReviewResolutionService } from '../../plan-review/plan-review-resolution.service';
 import { PlanReviewTransfersService } from '../../plan-review/plan-review-transfers.service';
 
 // Real Postgres: which approved transfers still ask for a review of a plan.
@@ -35,6 +37,7 @@ const ENTITIES = [
     SalesPlanVersion,
     SalesPlanLine,
     SalesPlanPart,
+    SalesPlanRangeDismissal,
     TerritoryTransferRequest,
 ];
 let dataSource: DataSource;
@@ -262,11 +265,14 @@ describe('a transfer decided while a plan goes through its parts', () => {
         await decide(await send(original.manager, 'manager'), 'approved');
         await decide(await send(original.top, 'owner'), 'approved');
         await moveNow();
-        expect(await service.pending(ctx, 1)).toHaveLength(1);
+        const [asked] = await service.pending(ctx, 1);
+        const resolutions = new PlanReviewResolutionService(createTestConnection(dataSource));
+        expect(await resolutions.of(ctx, 1, asked.uuid, false)).toBeNull();
         const revision = await draft(2);
         expect(await service.pending(ctx, 1)).toHaveLength(1);
         const first = await send(revision.manager, 'manager');
         expect(await service.pending(ctx, 1)).toEqual([]);
+        expect(await resolutions.of(ctx, 1, asked.uuid, false)).toEqual({ resolution: 'revised' });
         await decide(first, 'approved');
         await decide(await send(revision.top, 'owner'), 'approved');
         expect(await service.pending(ctx, 1)).toEqual([]);

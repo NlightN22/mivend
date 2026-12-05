@@ -388,19 +388,25 @@ share a slice with other customers, and customers with identical ranges are not 
 **Range changes and the plan revision (#457).** When a product territory gains (customer, product) pairs it did not hold,
 the slice refresh records a `territory_range_change` (uuid, product territory, channel, effective date, pairs). The plan of a
 primary territory lists the changes recorded since the plan was made, effective by the period end, that still hold pairs of its members, minus the ones a
-covering revision acknowledged (`salesPlanRangeChanges(planId)`).
+covering revision acknowledged and the dismissed ones (`salesPlanRangeChanges(planId)`).
 
 - **Acknowledgement.** Submitting the department part of a territory plan needs every listed change in
   `acknowledgedRangeChanges` (`submitSalesPlanVersion`, `submitSalesPlanPart`); otherwise `RANGE_CHANGES_NOT_ACKNOWLEDGED` with the
   missing uuids. The check and the stored uuids (`sales_plan_version.acknowledgedRangeChanges`) run under the plan lock; a
   draft, submitted, approved or superseded revision covers its uuids, a withdrawn or rejected one does not, so nothing is listed again after a covering revision.
+- **Does not affect the plan.** Instead of revising, whoever may submit a revision of the whole plan (`SubmitSalesPlans`,
+  an ERP user id, every top line owned: the plan owner or the company-wide scope) dismisses one change with a mandatory
+  comment (`dismissSalesPlanRangeChange(planId, changeUuid, comment)`, `canDismiss` on the list). It is stored per plan and
+  change (`sales_plan_range_dismissal`: who, when, comment; journaled), cannot be undone, and the change leaves the card,
+  the submit requirement, the fact mark and the Work task. It runs under the plan lock: a repeat keeps the first comment,
+  and after a submit that covered the change it answers `RANGE_CHANGE_NOT_PENDING`.
 - **Suggested number.** `salesPlanRangeSuggestions(versionId)`, draft only: for each customer line of an affected customer, the
   line amount times the share left after the moved range in the customer's fact of the last three months (two bounded slice
   reads on one `SliceCallBudget`, product mode and primary mode). KPIs with slice filters, a non-orders basis, a fact the caller cannot read or a
   viewer-limited answer give no suggestion, never an error. Nothing is saved; the form applies it as an ordinary amount edit.
 - **Who sees what.** The list names the product territory to every reader of the plan, whether or not the reader sees that territory. At most 500 uncovered changes are listed; beyond that the card and the submit are refused with `TOO_MANY_RANGE_CHANGES` (translated in the portal) instead of a partial list. A change reads back only the pairs it gained (customer and product ids stored on the record), never later slices of the territory. The read joins the stored customer ids and product ids as a cross product, so one refresh that gains (C1, A) and (C2, B) may also count (C1, B) or (C2, A) when the territory already held them; this is rare and far smaller than reading all pairs.
-- **Mark.** The top-level `salesPlanFact` rows of such a plan carry `rangeChangedOn` (earliest uncovered effective date) until a revision covers it; informational, blocks nothing.
-- The plan owner also gets a Work task `plan.review` for each uncovered change; it closes when a revision covers the change (`docs/external-approvals.md`, "Plan review task").
+- **Mark.** The top-level `salesPlanFact` rows of such a plan carry `rangeChangedOn` (earliest uncovered effective date) until a revision covers it or it is dismissed; informational, blocks nothing.
+- The plan owner also gets a Work task `plan.review` for each uncovered change; it closes when a revision covers the change or it is dismissed (`docs/external-approvals.md`, "Plan review task").
 
 ## Stages
 

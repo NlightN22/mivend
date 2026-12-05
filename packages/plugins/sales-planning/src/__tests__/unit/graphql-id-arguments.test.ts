@@ -21,3 +21,14 @@ describe('range change acknowledgements as GraphQL sends them', () => {
         expect(args.acknowledgedRangeChanges).toEqual([UUID]);
     });
 });
+
+describe('a dismissed range change as GraphQL sends it', () => {
+    it('reaches the mutation as the uuid that was sent', () => {
+        const args = asGraphql(
+            `mutation ($planId: ID!, $changeUuid: String!, $comment: String!) {
+                dismissSalesPlanRangeChange(planId: $planId, changeUuid: $changeUuid, comment: $comment) }`,
+            { planId: '1', changeUuid: UUID, comment: 'x' },
+        );
+        expect(args.changeUuid).toBe(UUID);
+    });
+});

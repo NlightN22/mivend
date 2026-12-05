@@ -7,6 +7,7 @@ import {
 } from '@mivend/plugin-territories';
 import { findBounded } from 'shared';
 
+import { SalesPlanRangeDismissal } from './entities/sales-plan-range-dismissal.entity';
 import { SalesPlan } from './entities/sales-plan.entity';
 import { SalesPlanVersion } from './entities/sales-plan-version.entity';
 import {
@@ -17,7 +18,7 @@ import {
 
 const COVERING = ['draft', 'submitted', 'approved', 'superseded'];
 
-// Range changes that took responsibility from a primary territory since its plan was made, until a revision covers them.
+// Range changes that took responsibility from a primary territory since its plan was made, until answered.
 @Injectable()
 export class SalesPlanRangeAckService {
     private readonly memo = new WeakMap<
@@ -41,6 +42,15 @@ export class SalesPlanRangeAckService {
         return read;
     }
 
+    // Past the per-request memory: for a decision taken under the plan lock.
+    fresh(ctx: RequestContext, plan: SalesPlan): Promise<RangeChangeSummary[]> {
+        return this.load(ctx, plan);
+    }
+
+    forget(ctx: RequestContext, planId: number): void {
+        this.memo.get(ctx)?.delete(planId);
+    }
+
     private async load(ctx: RequestContext, plan: SalesPlan): Promise<RangeChangeSummary[]> {
         if (plan.territoryId === null) return [];
         const territory = await this.connection
@@ -52,9 +62,17 @@ export class SalesPlanRangeAckService {
             { where: { planId: plan.id as number } },
             1_000,
         );
-        const covered = versions
-            .filter(version => COVERING.includes(version.status))
-            .flatMap(version => version.acknowledgedRangeChanges);
+        const dismissed = await findBounded(
+            this.connection.getRepository(ctx, SalesPlanRangeDismissal),
+            { where: { planId: plan.id as number } },
+            10_000,
+        );
+        const covered = [
+            ...versions
+                .filter(version => COVERING.includes(version.status))
+                .flatMap(version => version.acknowledgedRangeChanges),
+            ...dismissed.map(row => row.changeUuid),
+        ];
         return this.changes.summaries(
             ctx,
             plan.territoryId,

@@ -119,7 +119,12 @@ query SalesPlanRangeChanges($planId: ID!) {
         effectiveFrom
         customers
         products
+        canDismiss
     }
+}
+
+mutation DismissSalesPlanRangeChange($planId: ID!, $changeUuid: String!, $comment: String!) {
+    dismissSalesPlanRangeChange(planId: $planId, changeUuid: $changeUuid, comment: $comment)
 }
 
 query SalesPlanRangeSuggestions($versionId: ID!) {

@@ -2,6 +2,7 @@ import type { StatusBadgeVariant } from '@mivend/ui-kit';
 import { adminApi } from './client';
 import {
     CancelSalesPlanDraftDocument,
+    DismissSalesPlanRangeChangeDocument,
     ProposeSalesPlanLinesDocument,
     RefreshSalesPlanCompositionDocument,
     ReviseSalesPlanDocument,
@@ -151,6 +152,7 @@ export interface SalesPlanRangeChange {
     effectiveFrom: string;
     customers: number;
     products: number;
+    canDismiss: boolean;
 }
 
 export interface SalesPlanRangeSuggestion {
@@ -164,6 +166,14 @@ export interface SalesPlanRangeSuggestion {
 
 export async function fetchSalesPlanRangeChanges(planId: string): Promise<SalesPlanRangeChange[]> {
     return (await adminApi(SalesPlanRangeChangesDocument, { planId })).salesPlanRangeChanges;
+}
+
+export async function dismissSalesPlanRangeChange(
+    planId: string,
+    changeUuid: string,
+    comment: string,
+): Promise<void> {
+    await adminApi(DismissSalesPlanRangeChangeDocument, { planId, changeUuid, comment });
 }
 
 // Never an error for the form: a failed read is just no suggestion.

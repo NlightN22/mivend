@@ -53,7 +53,7 @@ is overdue, never above `currentDebt`), a non-empty `counterparty.name` (legal n
 (from the line's reference price, never below 0, 0 when the reference is unknown); `territory.transfer` carries
 `counterpartiesCount` equal to the list size. The floor request reads the order once more (reference price via `LineDiscountService`); that runs in the order-placed subscriber and the ERP-submit guard, not in the checkout request. A body with an empty name or order number is not thrown on: it fails the schema at send time and ends as a `rejected-body` request. `discountLimitPercent` is never sent. `discount.above-limit` lines have no
 product name field in the published contract, so none is sent. `credit.term-extension` sends no `documentNumber`: the
-extension request has no human number. The request schema pins the released contract (see `x-source-contract`, now 4.0.0, openapiSha256 0130c592af3b…, commit bfc6da2). It lists only the kinds mivend sends or is about to send; `reservation.extension` follows 3.0.0 (`totalDays` required, no sender yet) and `sales-plan.cancellation` follows 2.5.0.
+extension request has no human number. The request schema pins the released contract (see `x-source-contract`, now 5.1.0, openapiSha256 13a78d8112bb…, commit a03dc45). It lists only the kinds mivend sends or is about to send; `reservation.extension` follows 3.0.0 (`totalDays` required, no sender yet) and `sales-plan.cancellation` follows 2.5.0.
 
 ## Body facts
 
@@ -105,7 +105,7 @@ Every request body is checked before sending against `packages/plugins/external-
 The service publishes each final result to a result topic as plain JSON (UTF-8, no schema registry); the message key is
 the `approvalId`, so results of one approval arrive in order. Mivend consumes it from the worker process with its own
 `kafkajs` consumer (separate from the ERP integration consumer: different broker and format). The notifications topic is
-not consumed, so Work's `approval.reassigned` and `action-task.reassigned` (4.0.0) never reach Mivend.
+not consumed, so Work's `approval.reassigned` and `action-task.reassigned` (4.0.0; 5.1.0 adds the trigger `escalation`) never reach Mivend.
 
 Envelope: `eventId`, `eventType` (`approval.completed`, `approval.returned` or `approval.cancelled`),
 `schemaVersion` (1), `occurredAt`, `producer` (not validated), `correlationId`, `causationId` (the request
@@ -582,11 +582,17 @@ version (the turnover KPI when there is one) in the channel's default currency; 
   which only recorded the change.
 - Opening is controlled by the notification type `plan.review` (no enabling date, no new task; a cleared date does not close
   open tasks). Closing is not gated.
-- Closing: when the change is no longer pending (a revision that covers it was submitted with its uuid, or its acknowledged
-  version is approved), the same POST with `closed: true` and the next revision (no `planReview`; outcome `auto-closed`). A
+- Closing: when the change is no longer pending (a revision that covers it was submitted with its uuid, its acknowledged
+  version is approved, or it was dismissed on the plan card as not affecting the plan), the same POST with `closed: true` and the next revision (no `planReview`; outcome `auto-closed`). A
   task Work never received is closed locally. If the plan owner changes while a task is open, the old task is closed and a
   new one opens with business key `<change uuid>:<n>` (n = tasks of that change so far), because Work refuses the same key
   with another assignee; one change that touches several plans likewise gets `<uuid>`, `<uuid>:1`, and so on.
+- Close resolution (contract 5.1.0, only mivend closes these tasks): the close request carries `resolution` `revised` (a
+  revision of the plan covering the change was submitted or approved), `not-affected` (dismissed; `reason` is the comment,
+  1 to 2000 characters) or `reassigned` (the owner changed while the change is still pending); `revised` wins over
+  `not-affected`. It is read under the change lock when the closing body is built and then resent unchanged. A close
+  for any other cause (the plan was cancelled, the change no longer reaches its members) carries neither field, and
+  `reason` is never sent without `resolution`. Transfers have no entry on the card's list, so they cannot be dismissed.
 - Failures have a ceiling: a body Work rejects (a 4xx that resending cannot fix) stays `failed` and visible in the row and the log;
   a transient failure is re-queued by the planner after an hour, at most 3 times (`plannerRequeues`). A closing request that failed is re-queued as it is, never with a new revision. Candidates are plans with an approved version and an unacknowledged change that still reaches their members (the same join as the card), so a covered change costs nothing per pass.
 - A covering revision that is later rejected makes the change pending again, but its task row is already closed, so the same owner gets no new task; the card in the portal still lists the change. This is deliberate. Rows that are not idle (queued, sent, failed) are counted in the exchange health like the territory task episodes; the problem list does not name them, so a failed task shows as a count and in the sender's error log.

@@ -19,6 +19,7 @@ import {
 import { PlanReviewFactsService, type PlanReviewPlanFacts } from './plan-review-facts.service';
 import { PlanReviewTransfersService, type ReviewChange } from './plan-review-transfers.service';
 import { planReview, type ReviewTaskState } from './plan-review-plan';
+import { PlanReviewResolutionService } from './plan-review-resolution.service';
 
 export const planReviewLockKey = (changeUuid: string): string => `plan-review:${changeUuid}`;
 
@@ -45,6 +46,7 @@ export class PlanReviewPlannerService {
         private readonly facts: PlanReviewFactsService,
         private readonly acks: SalesPlanRangeAckService,
         private readonly transfers: PlanReviewTransfersService,
+        private readonly resolutions: PlanReviewResolutionService,
         private readonly settings: NotificationTypeSettingService,
         private readonly requestContextService: RequestContextService,
         @Inject(EXTERNAL_APPROVALS_OPTIONS) private readonly options: ExternalApprovalsOptions,
@@ -154,7 +156,13 @@ export class PlanReviewPlannerService {
                     );
                     return true;
                 }
-                if (decision.kind === 'close') return this.close(txCtx, latest);
+                if (decision.kind === 'close') {
+                    const reassigned =
+                        change !== null &&
+                        !!facts?.ownerErpId &&
+                        facts.ownerErpId !== latest.ownerErpId;
+                    return this.close(txCtx, planId, changeUuid, latest, reassigned);
+                }
                 return this.open(txCtx, planId, changeUuid, change, facts);
             },
         );
@@ -170,7 +178,13 @@ export class PlanReviewPlannerService {
     }
 
     // A task Work never received is closed here; one it knows gets a closing revision.
-    private async close(ctx: RequestContext, latest: TaskRow): Promise<boolean> {
+    private async close(
+        ctx: RequestContext,
+        planId: number,
+        changeUuid: string,
+        latest: TaskRow,
+        reassigned: boolean,
+    ): Promise<boolean> {
         if (latest.lastSentAt === null) {
             // The sender claims without this lock: a row it took meanwhile is left to the next pass.
             await ctxQuery(
@@ -189,6 +203,7 @@ export class PlanReviewPlannerService {
             businessKey: latest.businessKey,
             revision,
             ownerErpId: latest.ownerErpId,
+            resolution: await this.resolutions.of(ctx, planId, changeUuid, reassigned),
         });
         await ctxQuery(
             this.connection,

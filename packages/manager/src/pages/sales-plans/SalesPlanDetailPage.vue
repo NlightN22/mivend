@@ -52,13 +52,24 @@ const canWrite = computed(
         authStore.hasPermission('EditSalesPlans') &&
         state.version.value?.status === 'draft',
 );
+// A refresh keeps the version id, so the tables below are remounted to read the new lines.
+const composed = ref(0);
 const rangeChanges = useSalesPlanRangeChanges(
     () => state.card.value?.plan.id ?? null,
     () => state.version.value?.id ?? null,
-    () => canWrite.value,
+    // Those who may submit see the changes without a draft too: they can dismiss them.
+    () => canWrite.value || authStore.hasPermission('SubmitSalesPlans'),
 );
-// A refresh keeps the version id, so the tables below are remounted to read the new lines.
-const composed = ref(0);
+const showRangeChanges = computed(
+    () =>
+        (rangeChanges.changes.value.length > 0 || rangeChanges.tooMany.value) &&
+        (canWrite.value || rangeChanges.changes.value.some(change => change.canDismiss)),
+);
+function afterDismissal(): void {
+    // The fact tables carry the range mark, so they are read again.
+    composed.value += 1;
+    rangeChanges.reload();
+}
 async function refreshComposition(confirmDrop?: string): Promise<void> {
     await state.refreshComposition(confirmDrop);
     composed.value += 1;
@@ -108,7 +119,7 @@ const part = computed(() => {
             :action-overlap="state.actionOverlap.value"
             :part="part"
             @revise="state.revise"
-            :submit-blocked="!rangeChanges.allTicked.value"
+            :submit-blocked="canWrite && !rangeChanges.allTicked.value"
             @submit="state.submit(rangeChanges.ticked.value)"
             @withdraw="state.withdraw"
             @refresh="refreshComposition()"
@@ -125,7 +136,9 @@ const part = computed(() => {
         />
 
         <SalesPlanRangeChanges
-            v-if="canWrite && (rangeChanges.changes.value.length || rangeChanges.tooMany.value)"
+            v-if="showRangeChanges"
+            :acknowledging="canWrite"
+            :plan-id="state.card.value.plan.id"
             :changes="rangeChanges.changes.value"
             :too-many="rangeChanges.tooMany.value"
             :suggestions="rangeChanges.suggestions.value"
@@ -133,6 +146,7 @@ const part = computed(() => {
             :busy="editing.saving.value"
             @toggle="rangeChanges.toggle"
             @apply="applySuggestion"
+            @dismissed="afterDismissal"
         />
 
         <ManagerCardTabs

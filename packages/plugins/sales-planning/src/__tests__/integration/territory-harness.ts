@@ -13,6 +13,7 @@ import {
 } from 'shared';
 
 import { SalesPlanCancellation } from '../../entities/sales-plan-cancellation.entity';
+import { SalesPlanRangeDismissal } from '../../entities/sales-plan-range-dismissal.entity';
 import { SalesPlan } from '../../entities/sales-plan.entity';
 import { SalesPlanLine } from '../../entities/sales-plan-line.entity';
 import { SalesPlanMetric } from '../../entities/sales-plan-metric.entity';
@@ -37,6 +38,7 @@ import { SalesPlanningResolver } from '../../sales-planning.resolver';
 
 const ENTITIES = [
     SalesPlanCancellation,
+    SalesPlanRangeDismissal,
     SalesPlan,
     SalesPlanVersion,
     SalesPlanLine,

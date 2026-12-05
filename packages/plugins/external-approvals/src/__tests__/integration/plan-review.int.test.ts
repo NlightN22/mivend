@@ -13,6 +13,7 @@ import type { ApprovalsClient } from '../../approvals.client';
 import { PlanReviewCloseHandler } from '../../plan-review/plan-review-close.handler';
 import { PlanReviewFactsService } from '../../plan-review/plan-review-facts.service';
 import { PlanReviewTransfersService } from '../../plan-review/plan-review-transfers.service';
+import { PlanReviewResolutionService } from '../../plan-review/plan-review-resolution.service';
 import { PlanReviewPlannerService } from '../../plan-review/plan-review-planner.service';
 import { PlanReviewSenderService } from '../../plan-review/plan-review-sender.service';
 
@@ -55,6 +56,7 @@ beforeAll(async () => {
         new PlanReviewFactsService(connection),
         { pending: async () => pending } as never,
         new PlanReviewTransfersService(connection),
+        new PlanReviewResolutionService(connection),
         settings,
         requestContextService as never,
         {

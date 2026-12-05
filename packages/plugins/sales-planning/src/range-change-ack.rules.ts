@@ -11,6 +11,23 @@ export class RangeChangesNotAcknowledgedError extends GraphQLError {
     }
 }
 
+export const RANGE_CHANGE_NOT_PENDING = 'RANGE_CHANGE_NOT_PENDING';
+export const MAX_DISMISSAL_COMMENT = 2000;
+
+// The change is covered by a revision, no longer reaches the plan, or never did.
+export class RangeChangeNotPendingError extends GraphQLError {
+    constructor(changeUuid: string) {
+        super('The product range change is no longer pending for this plan', {
+            extensions: { code: RANGE_CHANGE_NOT_PENDING, changeUuid },
+        });
+    }
+}
+
+export function dismissalComment(raw: string): string | null {
+    const text = raw.trim();
+    return text.length > 0 && text.length <= MAX_DISMISSAL_COMMENT ? text : null;
+}
+
 // The pending changes the submit input does not name; the extra uuids of the input are ignored.
 export function unacknowledged(
     pending: readonly { uuid: string }[],

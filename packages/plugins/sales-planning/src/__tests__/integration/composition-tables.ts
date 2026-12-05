@@ -12,6 +12,7 @@ import {
     TerritoryTransferRequest,
 } from '@mivend/plugin-territories';
 import { SalesPlanCancellation } from '../../entities/sales-plan-cancellation.entity';
+import { SalesPlanRangeDismissal } from '../../entities/sales-plan-range-dismissal.entity';
 import { SalesPlan } from '../../entities/sales-plan.entity';
 import { SalesPlanVersion } from '../../entities/sales-plan-version.entity';
 import { SalesPlanVersionRange } from '../../entities/sales-plan-version-range.entity';
@@ -26,6 +27,7 @@ import { testDataSourceConnectionOptions, PRODUCT_MANUFACTURER_COLUMN } from 'sh
 
 export const ENTITIES = [
     SalesPlanCancellation,
+    SalesPlanRangeDismissal,
     SalesChannel,
     Territory,
     TerritoryMember,

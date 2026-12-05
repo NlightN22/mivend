@@ -2,8 +2,8 @@
     "$schema": "http://json-schema.org/draft-07/schema#",
     "$id": "approval-request.schema.json",
     "x-source-contract": {
-        "file": "contracts/openapi/work-api.v1.yaml at Work main (contract 4.0.0, commit bfc6da2)",
-        "sha256": "0130c592af3b7310bf7b92b86428db3d9a5a3993830021fce239d99d8b01fc86"
+        "file": "contracts/openapi/work-api.v1.yaml at Work main (contract 5.1.0, commit a03dc45)",
+        "sha256": "13a78d8112bbc5475648eea41f95020ce99d17fd80245ea1bd98a1954ed2821c"
     },
     "title": "ApprovalRequestContract",
     "description": "Every bound the approvals service enforces on a request body (sizes, lengths, enums, signs, required parts per approval type). Cross-field rules live in request-cross-rules.ts. Update both only after the published contract changes. Only the kinds mivend sends or is about to send are listed.",
@@ -667,10 +667,30 @@
                 },
                 "documentUrl": { "$ref": "#/$defs/link" },
                 "closed": { "type": "boolean" },
-                "planReview": { "$ref": "#/$defs/planReview" }
+                "planReview": { "$ref": "#/$defs/planReview" },
+                "resolution": { "enum": ["revised", "not-affected", "reassigned"] },
+                "reason": { "type": "string", "maxLength": 2000, "pattern": "\\S" }
             },
+            "dependencies": { "reason": ["resolution"] },
             "anyOf": [{ "required": ["department"] }, { "required": ["assignee"] }],
             "allOf": [
+                {
+                    "if": { "required": ["resolution"] },
+                    "then": {
+                        "required": ["closed"],
+                        "properties": {
+                            "kind": { "const": "plan.review" },
+                            "closed": { "const": true }
+                        }
+                    }
+                },
+                {
+                    "if": {
+                        "required": ["resolution"],
+                        "properties": { "resolution": { "const": "not-affected" } }
+                    },
+                    "then": { "required": ["reason"] }
+                },
                 {
                     "if": { "properties": { "kind": { "const": "territory.unassigned" } } },
                     "then": {

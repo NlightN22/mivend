@@ -3,7 +3,7 @@
     "$id": "floor-approval.schema.json",
     "x-source-contract": {
         "file": "contracts/openapi/work-api.v1.yaml (schema CreateApproval/Line, price.below-floor, commit f0ab519)",
-        "sha256": "0130c592af3b7310bf7b92b86428db3d9a5a3993830021fce239d99d8b01fc86"
+        "sha256": "13a78d8112bbc5475648eea41f95020ce99d17fd80245ea1bd98a1954ed2821c"
     },
     "title": "FloorApprovalLines",
     "description": "Manually maintained neutral copy of the price.below-floor request fields. The yaml itself was not available when the final contract shipped.",

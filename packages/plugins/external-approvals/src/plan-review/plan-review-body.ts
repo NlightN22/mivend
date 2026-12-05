@@ -33,6 +33,13 @@ export interface PlanReviewBody {
     department?: { id: string; name: string };
     planReview?: Record<string, unknown>;
     closed?: true;
+    resolution?: PlanReviewResolution['resolution'];
+    reason?: string;
+}
+
+export interface PlanReviewResolution {
+    resolution: 'revised' | 'not-affected' | 'reassigned';
+    reason?: string;
 }
 
 // The first task of a change keeps the change uuid; each further one (another plan or owner) gets a counted suffix.
@@ -89,6 +96,7 @@ export function buildPlanReviewCloseBody(input: {
     businessKey: string;
     revision: number;
     ownerErpId: string;
+    resolution?: PlanReviewResolution | null;
 }): PlanReviewBody {
     return {
         source: input.sourceId,
@@ -97,5 +105,11 @@ export function buildPlanReviewCloseBody(input: {
         revision: input.revision,
         assignee: { system: 'erp', id: input.ownerErpId },
         closed: true,
+        ...(input.resolution && {
+            resolution: input.resolution.resolution,
+            ...(input.resolution.reason && {
+                reason: clip(input.resolution.reason, MAX_SUMMARY),
+            }),
+        }),
     };
 }

@@ -5380,6 +5380,8 @@ export type Mutation = {
     deleteZones: Array<DeletionResponse>;
     /** Resolves a failed inbox row that can never be replayed (e.g. undecodable, no entity id) with a required reason; the row leaves the failures list permanently. Needs RecoverIntegrationEvents. */
     dismissFailedIntegrationInbox: Scalars['Boolean']['output'];
+    /** Records that a listed product range change does not affect the plan; same scope as submitting a revision. A repeat keeps the first comment; RANGE_CHANGE_NOT_PENDING when the change is already answered. */
+    dismissSalesPlanRangeChange: Scalars['Boolean']['output'];
     /**
      * Duplicate an existing entity using a specific EntityDuplicator.
      * Since v2.2.0.
@@ -6321,6 +6323,12 @@ export type MutationDeleteZonesArgs = {
 export type MutationDismissFailedIntegrationInboxArgs = {
     id: Scalars['ID']['input'];
     reason: Scalars['String']['input'];
+};
+
+export type MutationDismissSalesPlanRangeChangeArgs = {
+    changeUuid: Scalars['String']['input'];
+    comment: Scalars['String']['input'];
+    planId: Scalars['ID']['input'];
 };
 
 export type MutationDuplicateEntityArgs = {
@@ -12318,8 +12326,10 @@ export type SalesPlanPartStatus =
     | 'submitted'
     | 'superseded';
 
-/** A product range change that took pairs of customers away from the primary territory of a plan; it stops being listed once a revision acknowledges it. */
+/** A product range change that took pairs of customers away from the primary territory of a plan; it stops being listed once a revision acknowledges it or it is dismissed as not affecting the plan. */
 export type SalesPlanRangeChange = {
+    /** Whether the caller may answer that the change does not affect the plan. */
+    canDismiss: Scalars['Boolean']['output'];
     /** Customers of the plan's territory that now have products with the product territory. */
     customers: Scalars['Int']['output'];
     /** ISO date the products moved from. */
@@ -19238,8 +19248,17 @@ export type SalesPlanRangeChangesQuery = {
         effectiveFrom: string;
         customers: number;
         products: number;
+        canDismiss: boolean;
     }>;
 };
+
+export type DismissSalesPlanRangeChangeMutationVariables = Exact<{
+    planId: Scalars['ID']['input'];
+    changeUuid: Scalars['String']['input'];
+    comment: Scalars['String']['input'];
+}>;
+
+export type DismissSalesPlanRangeChangeMutation = { dismissSalesPlanRangeChange: boolean };
 
 export type SalesPlanRangeSuggestionsQueryVariables = Exact<{
     versionId: Scalars['ID']['input'];
@@ -26819,11 +26838,24 @@ export const SalesPlanRangeChangesDocument = new TypedDocumentString(`
     effectiveFrom
     customers
     products
+    canDismiss
   }
 }
     `) as unknown as TypedDocumentString<
     SalesPlanRangeChangesQuery,
     SalesPlanRangeChangesQueryVariables
+>;
+export const DismissSalesPlanRangeChangeDocument = new TypedDocumentString(`
+    mutation DismissSalesPlanRangeChange($planId: ID!, $changeUuid: String!, $comment: String!) {
+  dismissSalesPlanRangeChange(
+    planId: $planId
+    changeUuid: $changeUuid
+    comment: $comment
+  )
+}
+    `) as unknown as TypedDocumentString<
+    DismissSalesPlanRangeChangeMutation,
+    DismissSalesPlanRangeChangeMutationVariables
 >;
 export const SalesPlanRangeSuggestionsDocument = new TypedDocumentString(`
     query SalesPlanRangeSuggestions($versionId: ID!) {

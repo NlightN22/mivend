@@ -39,6 +39,7 @@ import { ExternalPlanReviewTask } from './entities/external-plan-review-task.ent
 import { PlanReviewCloseHandler } from './plan-review/plan-review-close.handler';
 import { PlanReviewFactsService } from './plan-review/plan-review-facts.service';
 import { PlanReviewTransfersService } from './plan-review/plan-review-transfers.service';
+import { PlanReviewResolutionService } from './plan-review/plan-review-resolution.service';
 import { PlanReviewPlannerService } from './plan-review/plan-review-planner.service';
 import { PlanReviewSenderService } from './plan-review/plan-review-sender.service';
 import { RangeGainTaskPlannerService } from './territory-task/range-gain-planner.service';
@@ -215,6 +216,7 @@ import type { ExternalApprovalsOptions } from './types';
         PlanReviewFactsService,
         PlanReviewTransfersService,
         PlanReviewPlannerService,
+        PlanReviewResolutionService,
         PlanReviewSenderService,
         PlanReviewCloseHandler,
     ],

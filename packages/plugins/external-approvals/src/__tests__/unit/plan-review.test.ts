@@ -82,6 +82,34 @@ describe('plan review body', () => {
         expect(actionTaskViolations(body)).toEqual([]);
     });
 
+    it.each([
+        ['revised', undefined],
+        ['reassigned', undefined],
+        ['not-affected', 'stock only'],
+    ] as const)('closes with the resolution %s within the contract', (resolution, reason) => {
+        const body = buildPlanReviewCloseBody({
+            sourceId: 'mivend',
+            businessKey: facts.changeUuid,
+            revision: 2,
+            ownerErpId: 'head-1',
+            resolution: { resolution, reason },
+        });
+        expect(body.resolution).toBe(resolution);
+        expect(body.reason).toBe(reason);
+        expect('reason' in body).toBe(reason !== undefined);
+        expect(actionTaskViolations(body)).toEqual([]);
+    });
+
+    it.each([
+        ['not-affected without a reason', { closed: true, resolution: 'not-affected' }],
+        ['a blank reason', { closed: true, resolution: 'not-affected', reason: '  ' }],
+        ['a reason without a resolution', { closed: true, reason: 'x' }],
+        ['a resolution on an open task', { resolution: 'revised' }],
+        ['an unknown resolution', { closed: true, resolution: 'done' }],
+    ])('rejects %s', (_n, over) => {
+        expect(actionTaskViolations({ ...buildPlanReviewBody(input), ...over })).not.toEqual([]);
+    });
+
     it('uses the change uuid first and a counted suffix after, with a stable idempotency key per revision', () => {
         expect(planReviewKey(facts.changeUuid, 0)).toBe(facts.changeUuid);
         expect(planReviewKey(facts.changeUuid, 2)).toBe(`${facts.changeUuid}:2`);
