@@ -32,7 +32,7 @@ const channel = (): AdvancedDataTableColumn => ({
     ...entityFilter('salesChannel', { serverField: 'channelId', nullable: false }),
 });
 
-const count = (field: string, label: string, badge = false): AdvancedDataTableColumn => ({
+const count = (field: string, label: string): AdvancedDataTableColumn => ({
     field,
     header: col(label),
     sortField: field,
@@ -43,7 +43,6 @@ const count = (field: string, label: string, badge = false): AdvancedDataTableCo
     filterConfig: NOT_FILTERED,
     filterType: 'number',
     filterOperators: [...NUMBER_OPERATORS],
-    mobile: badge ? { badge: true } : undefined,
 });
 
 export const outsideField = (type: CoverageType): 'outsideCustomers' | 'outsidePairs' =>
@@ -103,14 +102,14 @@ export function buildOutsideColumns(type: CoverageType): AdvancedDataTableColumn
             field: 'since',
             header: col('since'),
             sortField: 'since',
-            width: 150,
-            minWidth: 130,
+            width: 180,
+            minWidth: 175,
             priority: 6,
             filterConfig: NOT_FILTERED,
             filterType: 'date',
         },
         ...(type === 'product'
-            ? [{ ...count('outsidePairs', 'outsidePairs', true), width: 190, minWidth: 180 }]
+            ? [{ ...count('outsidePairs', 'outsidePairs'), width: 190, minWidth: 180 }]
             : []),
     ];
 }
