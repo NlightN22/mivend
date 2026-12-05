@@ -2,10 +2,11 @@
 import { useI18n } from 'vue-i18n';
 import { useCurrency } from '../../composables/useCurrency';
 import { formatTotals } from './balanceFormat';
-import { contractAlmostExhausted, contractDebtTotals, type BalanceRow } from './balanceView';
+import { contractCreditLevel, contractDebtTotals, type BalanceRow } from './balanceView';
 import type { BalanceContract } from './useBalance';
 
-defineProps<{
+const props = defineProps<{
+    warningPercent: number;
     used: number;
     total: number;
     available: number;
@@ -18,6 +19,8 @@ defineProps<{
 const { t } = useI18n();
 const { formatCurrencyAmount } = useCurrency();
 const dash = '—';
+const level = (contract: BalanceContract): string | null =>
+    contractCreditLevel(contract, props.balances, props.warningPercent);
 const days = (n: number | null | undefined): string => (n ? t('balance.days', n) : dash);
 </script>
 
@@ -77,11 +80,12 @@ const days = (n: number | null | undefined): string => (n ? t('balance.days', n)
                     <div class="bal-cell__label">{{ t('balance.cells.maxDebtDays') }}</div>
                     <div class="bal-cell__value">{{ days(c.debtDaysLimit) }}</div>
                 </div>
-                <span
-                    v-if="contractAlmostExhausted(c, balances)"
-                    class="bal-pill bal-pill--warning"
-                    >{{ t('balance.status.nearlyUsed') }}</span
-                >
+                <span v-if="level(c) === 'exceeded'" class="bal-pill bal-pill--danger">{{
+                    t('balance.status.exceeded')
+                }}</span>
+                <span v-else-if="level(c) === 'near'" class="bal-pill bal-pill--warning">{{
+                    t('balance.status.nearlyUsed')
+                }}</span>
                 <span v-else class="bal-pill">{{ t('balance.status.active') }}</span>
             </div>
         </div>

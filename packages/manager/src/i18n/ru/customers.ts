@@ -9,7 +9,7 @@ const customers: typeof en = {
             activeClients: 'Активны в ERP',
             creditUsed: 'Использовано кредита',
             creditUsedCaption:
-                '{count} клиент выше 80% | {count} клиента выше 80% | {count} клиентов выше 80%',
+                '{count} клиент от {percent}% | {count} клиента от {percent}% | {count} клиентов от {percent}%',
             expiringDiscounts: 'Скоро истекают скидки',
         },
         attention: {

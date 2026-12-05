@@ -15,6 +15,7 @@ import {
 } from '../../api/customers';
 import { fetchExpiringDiscountGrants } from '../../api/discounts';
 import CustomersList from '../../components/customers/CustomersList.vue';
+import { useCreditWarningPercent } from '../../composables/useCreditWarningPercent';
 import NeedsAttentionPanel, {
     type AttentionEntry,
 } from '../../components/customers/NeedsAttentionPanel.vue';
@@ -28,6 +29,7 @@ const title = computed(() =>
 );
 
 const { formatWhole } = useCurrency();
+const { percent: warningPercent } = useCreditWarningPercent();
 
 // KPIs and "Needs attention" come from dedicated summary/top-N backend queries: they must
 // reflect the FULL visible set, not the list's current page or filter.
@@ -56,7 +58,7 @@ const attentionItems = computed<AttentionEntry[]>(() => {
             title: c.shortName,
             meta: t('customers.page.attention.highUsage', { percent }),
             tag: t('customers.page.attention.riskTag'),
-            variant: 'danger',
+            variant: c.creditBalance > c.creditLimit ? 'danger' : 'warning',
         };
     });
     const expiring: AttentionEntry[] = [...expiringGrantsByCustomerId.value.entries()]
@@ -122,7 +124,7 @@ onMounted(async () => {
                 :caption="
                     t(
                         'customers.page.kpi.creditUsedCaption',
-                        { count: highUsageCount },
+                        { count: highUsageCount, percent: warningPercent },
                         highUsageCount,
                     )
                 "

@@ -4,7 +4,8 @@ import { useI18n } from 'vue-i18n';
 import { MvErrorState } from '@mivend/ui-kit';
 import { useAuthStore } from '../../stores/auth';
 import { useDemoMode } from '../../composables/useDemoMode';
-import { isLimitAlmostExhausted, usedPercent } from '../../utils/creditLimit';
+import { useCreditWarningPercent } from '../../composables/useCreditWarningPercent';
+import { creditLevel, usedPercent } from '../../utils/creditLimit';
 import AccountSidebar from './AccountSidebar.vue';
 import BalanceMetrics from './BalanceMetrics.vue';
 import BalanceLimit from './BalanceLimit.vue';
@@ -29,8 +30,12 @@ const deferralDays = computed(() => authStore.counterparty?.paymentDelayDays ?? 
 const overdue = computed(() => overdueTotals(balances.value));
 const overdueText = computed(() => formatTotals(overdue.value));
 const next = computed(() => nextPayment(unpaid.value));
+const warningPercent = useCreditWarningPercent();
 const restrictionKeys = computed(() =>
-    restrictions(overdue.value.length > 0, isLimitAlmostExhausted(used.value, limit.value)),
+    restrictions(
+        overdue.value.length > 0,
+        creditLevel(used.value, limit.value, warningPercent.value),
+    ),
 );
 
 onMounted(load);
@@ -83,6 +88,7 @@ onMounted(load);
                     </div>
 
                     <BalanceLimit
+                        :warning-percent="warningPercent"
                         :used="used"
                         :total="limit"
                         :available="available"
@@ -97,7 +103,11 @@ onMounted(load);
                 <aside class="bal-aside">
                     <BalancePayPanel :contracts="contracts" :unpaid="unpaid" />
                     <BalanceNextPayment :next="next" />
-                    <BalanceRestrictions :items="restrictionKeys" :overdue="overdueText" />
+                    <BalanceRestrictions
+                        :warning-percent="warningPercent"
+                        :items="restrictionKeys"
+                        :overdue="overdueText"
+                    />
                 </aside>
             </div>
         </section>

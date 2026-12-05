@@ -3818,6 +3818,7 @@ export type GlobalSettings = {
 
 export type GlobalSettingsCustomFields = {
     autoReserveOnPlacement: Maybe<Scalars['Boolean']['output']>;
+    creditWarningPercent: Maybe<Scalars['Int']['output']>;
     defaultBranchId: Maybe<Scalars['String']['output']>;
     defaultLanguage: Maybe<Scalars['String']['output']>;
     deferredOrderMaxAgeDays: Maybe<Scalars['Int']['output']>;
@@ -5414,6 +5415,7 @@ export type Mutation = {
     /** Manual branch pick that the automatic department rule never overwrites; null clears it. */
     setCounterpartyBranchOverride: Scalars['Boolean']['output'];
     setCreditTermLimit: CreditTermLimit;
+    setCreditWarningPercent: Scalars['Int']['output'];
     setCustomerForDraftOrder: SetCustomerForDraftOrderResult;
     setDefaultBranch: Branch;
     setDepartmentBranch: Scalars['Boolean']['output'];
@@ -6603,6 +6605,10 @@ export type MutationSetCreditTermLimitArgs = {
     maxAmount?: InputMaybe<Scalars['Int']['input']>;
     maxExtraDays: Scalars['Int']['input'];
     roleCode: Scalars['String']['input'];
+};
+
+export type MutationSetCreditWarningPercentArgs = {
+    percent: Scalars['Int']['input'];
 };
 
 export type MutationSetCustomerForDraftOrderArgs = {
@@ -9848,6 +9854,8 @@ export type Query = {
     /** Payment term extension requests of a counterparty the caller can see, newest first */
     creditTermExtensionRequests: Array<CreditTermExtensionRequest>;
     creditTermLimit: Maybe<CreditTermLimit>;
+    /** Share of the credit limit, in percent, from which it counts as nearly used */
+    creditWarningPercent: Scalars['Int']['output'];
     customer: Maybe<Customer>;
     customerGroup: Maybe<CustomerGroup>;
     customerGroups: CustomerGroupList;
@@ -15599,6 +15607,16 @@ export type RemoveCounterpartyTeamMemberMutationVariables = Exact<{
 }>;
 
 export type RemoveCounterpartyTeamMemberMutation = { removeCounterpartyTeamMember: boolean };
+
+export type CreditWarningPercentQueryVariables = Exact<{ [key: string]: never }>;
+
+export type CreditWarningPercentQuery = { creditWarningPercent: number };
+
+export type SetCreditWarningPercentMutationVariables = Exact<{
+    percent: Scalars['Int']['input'];
+}>;
+
+export type SetCreditWarningPercentMutation = { setCreditWarningPercent: number };
 
 export type CustomerListItemFieldsFragment = {
     id: string;
@@ -22972,6 +22990,22 @@ export const RemoveCounterpartyTeamMemberDocument = new TypedDocumentString(`
     `) as unknown as TypedDocumentString<
     RemoveCounterpartyTeamMemberMutation,
     RemoveCounterpartyTeamMemberMutationVariables
+>;
+export const CreditWarningPercentDocument = new TypedDocumentString(`
+    query CreditWarningPercent {
+  creditWarningPercent
+}
+    `) as unknown as TypedDocumentString<
+    CreditWarningPercentQuery,
+    CreditWarningPercentQueryVariables
+>;
+export const SetCreditWarningPercentDocument = new TypedDocumentString(`
+    mutation SetCreditWarningPercent($percent: Int!) {
+  setCreditWarningPercent(percent: $percent)
+}
+    `) as unknown as TypedDocumentString<
+    SetCreditWarningPercentMutation,
+    SetCreditWarningPercentMutationVariables
 >;
 export const CustomersPageDocument = new TypedDocumentString(`
     query CustomersPage($options: CounterpartyListOptions) {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-    contractAlmostExhausted,
+    contractCreditLevel,
     contractDebtMinor,
     dueTotals,
     isOverdue,
@@ -11,7 +11,7 @@ import {
     restrictions,
     type UnpaidDoc,
 } from '../pages/account/balanceView';
-import { isLimitAlmostExhausted, usedPercent } from '../utils/creditLimit';
+import { creditLevel, usedPercent } from '../utils/creditLimit';
 
 const doc = (patch: Partial<UnpaidDoc>): UnpaidDoc => ({
     id: '1',
@@ -75,21 +75,25 @@ describe('balance view', () => {
             { contractId: '2', currency: 'RUB', currentBalance: 99999, overdue: 0 },
         ];
         expect(contractDebtMinor('1', balances)).toBe(85000);
-        expect(contractAlmostExhausted({ id: '1', creditLimit: 1000 }, balances)).toBe(true);
-        expect(contractAlmostExhausted({ id: '1', creditLimit: null }, balances)).toBe(false);
+        expect(contractCreditLevel({ id: '1', creditLimit: 1000 }, balances, 80)).not.toBeNull();
+        expect(contractCreditLevel({ id: '1', creditLimit: null }, balances, 80)).toBeNull();
     });
 
     it('lists only facts as restrictions', () => {
-        expect(restrictions(false, false)).toEqual(['none']);
-        expect(restrictions(true, true)).toEqual(['overdue', 'nearly']);
+        expect(restrictions(false, null)).toEqual(['none']);
+        expect(restrictions(true, 'near')).toEqual(['overdue', 'nearly']);
+        expect(restrictions(false, 'exceeded')).toEqual(['exceeded']);
     });
 });
 
 describe('credit limit thresholds', () => {
     it('warns below 20% remaining and never without a limit', () => {
-        expect(isLimitAlmostExhausted(81, 100)).toBe(true);
-        expect(isLimitAlmostExhausted(80, 100)).toBe(false);
-        expect(isLimitAlmostExhausted(10, 0)).toBe(false);
+        expect(creditLevel(80, 100, 80)).toBe('near');
+        expect(creditLevel(100, 100, 80)).toBe('near');
+        expect(creditLevel(101, 100, 80)).toBe('exceeded');
+        expect(creditLevel(79, 100, 80)).toBeNull();
+        expect(creditLevel(80, 100, 90)).toBeNull();
+        expect(creditLevel(10, 0, 80)).toBeNull();
     });
 
     it('clamps the used percent', () => {

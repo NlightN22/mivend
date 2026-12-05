@@ -121,6 +121,7 @@ export default {
             terms: 'Payment terms',
             deferredLimit: 'Deferred {n} day · limit {amount} | Deferred {n} days · limit {amount}',
             limit: 'limit {amount}',
+            exceeded: 'Credit limit exceeded',
             almostReached: 'Credit limit almost reached',
             notice: 'Credit limit notice',
             noticeText: 'When placing a large order the system will show a warning at checkout.',

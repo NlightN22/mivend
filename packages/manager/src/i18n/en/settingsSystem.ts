@@ -28,6 +28,20 @@ export default {
     breadcrumb: 'Workspace / System settings',
     notAuthorized: 'Not authorized',
     policies: {
+        creditWarning: {
+            title: 'Credit limit warning',
+            lead: 'From this share of the limit the debt is shown in yellow in both portals; above the limit it is red.',
+            field: 'Warn from, % of the limit',
+            save: 'Save',
+            failed: 'Could not save the threshold',
+        },
+        stageHints: {
+            cart: 'When a customer, or staff acting as one, adds goods',
+            checkout: 'When the order is submitted from the customer portal, acting included',
+            'pre-reserve': 'Before reserving, automatically or when a manager confirms',
+            'on-edit': 'When a manager changes a placed order',
+            'pre-send-to-erp': 'The last check before sending to the ERP',
+        },
         columns: {
             control: 'Control',
             stage: 'Stage',

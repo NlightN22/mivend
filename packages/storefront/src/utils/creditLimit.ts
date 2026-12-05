@@ -1,9 +1,16 @@
-// Below this share of the limit left, the limit counts as almost exhausted (account dashboard and balance page).
-export const LIMIT_REMAINING_WARNING_SHARE = 0.2;
+export const DEFAULT_CREDIT_WARNING_PERCENT = 80;
 
-export function isLimitAlmostExhausted(used: number, limit: number | null): boolean {
-    if (!limit || limit <= 0) return false;
-    return limit - used < limit * LIMIT_REMAINING_WARNING_SHARE;
+export type CreditLevel = 'exceeded' | 'near' | null;
+
+// Yellow from the configured share of the limit, red only above the limit (docs/payments.md).
+export function creditLevel(
+    used: number,
+    limit: number | null,
+    warningPercent: number,
+): CreditLevel {
+    if (!limit || limit <= 0) return null;
+    if (used > limit) return 'exceeded';
+    return used * 100 >= limit * warningPercent ? 'near' : null;
 }
 
 export function usedPercent(used: number, limit: number): number {

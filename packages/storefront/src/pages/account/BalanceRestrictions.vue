@@ -1,12 +1,10 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
-import { LIMIT_REMAINING_WARNING_SHARE } from '../../utils/creditLimit';
 import type { RestrictionKey } from './balanceView';
 
-defineProps<{ items: RestrictionKey[]; overdue: string }>();
+defineProps<{ items: RestrictionKey[]; overdue: string; warningPercent: number }>();
 
 const { t } = useI18n();
-const percent = Math.round(LIMIT_REMAINING_WARNING_SHARE * 100);
 </script>
 
 <template>
@@ -17,7 +15,12 @@ const percent = Math.round(LIMIT_REMAINING_WARNING_SHARE * 100);
             <div v-for="key in items" :key="key">
                 <div class="bal-mini-title">{{ t(`balance.restrictions.${key}Title`) }}</div>
                 <div class="bal-mini-note">
-                    {{ t(`balance.restrictions.${key}Note`, { amount: overdue, percent }) }}
+                    {{
+                        t(`balance.restrictions.${key}Note`, {
+                            amount: overdue,
+                            percent: warningPercent,
+                        })
+                    }}
                 </div>
             </div>
         </div>

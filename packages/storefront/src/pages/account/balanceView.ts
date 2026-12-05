@@ -1,4 +1,4 @@
-import { isLimitAlmostExhausted } from '../../utils/creditLimit';
+import { creditLevel, type CreditLevel } from '../../utils/creditLimit';
 
 export interface UnpaidDoc {
     id: string;
@@ -80,21 +80,24 @@ export function contractDebtMinor(contractId: string, balances: readonly Balance
         .reduce((sum, b) => sum + Number(b.currentBalance), 0);
 }
 
-export function contractAlmostExhausted(
+export function contractCreditLevel(
     contract: ContractTerms,
     balances: readonly BalanceRow[],
-): boolean {
-    return isLimitAlmostExhausted(
+    warningPercent: number,
+): CreditLevel {
+    return creditLevel(
         contractDebtMinor(contract.id, balances) / 100,
         contract.creditLimit ?? null,
+        warningPercent,
     );
 }
 
-export type RestrictionKey = 'overdue' | 'nearly' | 'none';
+export type RestrictionKey = 'overdue' | 'exceeded' | 'nearly' | 'none';
 
-export function restrictions(hasOverdue: boolean, limitNearlyUsed: boolean): RestrictionKey[] {
+export function restrictions(hasOverdue: boolean, level: CreditLevel): RestrictionKey[] {
     const keys: RestrictionKey[] = [];
     if (hasOverdue) keys.push('overdue');
-    if (limitNearlyUsed) keys.push('nearly');
+    if (level === 'exceeded') keys.push('exceeded');
+    if (level === 'near') keys.push('nearly');
     return keys.length ? keys : ['none'];
 }

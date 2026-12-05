@@ -5,7 +5,12 @@ import { isRowDirty, policyCaption, type PolicyRow } from '../../utils/checkPoli
 
 defineProps<{ rows: PolicyRow[]; savingKey: string | null }>();
 defineEmits<{ save: [row: PolicyRow]; reset: [row: PolicyRow] }>();
-const { t } = useI18n();
+const { t, te } = useI18n();
+// An unknown stage code simply has no caption.
+const stageHint = (stage: string): string =>
+    te(`settingsSystem.policies.stageHints.${stage}`)
+        ? t(`settingsSystem.policies.stageHints.${stage}`)
+        : '';
 </script>
 
 <template>
@@ -29,6 +34,9 @@ const { t } = useI18n();
                     </td>
                     <td>
                         {{ row.stage }}
+                        <div v-if="stageHint(row.stage)" class="policies__desc">
+                            {{ stageHint(row.stage) }}
+                        </div>
                         <MvStatusBadge v-if="row.branchId && row.inherited" variant="neutral">
                             {{ t('settingsSystem.policies.globalDefault') }}
                         </MvStatusBadge>

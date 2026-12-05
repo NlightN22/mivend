@@ -3844,6 +3844,8 @@ export type Query = {
     collection?: Maybe<Collection>;
     /** A list of Collections available to the shop */
     collections: CollectionList;
+    /** Share of the credit limit, in percent, from which it counts as nearly used */
+    creditWarningPercent: Scalars['Int']['output'];
     deferredCreditPreview: DeferredCreditPreview;
     /** Returns a list of payment methods and their eligibility based on the current active Order */
     eligiblePaymentMethods: Array<PaymentMethodQuote>;
@@ -5456,6 +5458,10 @@ export type CatalogCollectionBySlugQueryVariables = Exact<{
 }>;
 
 export type CatalogCollectionBySlugQuery = { collection?: { id: string } | null };
+
+export type CreditWarningPercentQueryVariables = Exact<{ [key: string]: never }>;
+
+export type CreditWarningPercentQuery = { creditWarningPercent: number };
 
 export type SearchSuggestionsQueryVariables = Exact<{
     term: Scalars['String']['input'];
@@ -7174,6 +7180,14 @@ export const CatalogCollectionBySlugDocument = new TypedDocumentString(`
     `) as unknown as TypedDocumentString<
     CatalogCollectionBySlugQuery,
     CatalogCollectionBySlugQueryVariables
+>;
+export const CreditWarningPercentDocument = new TypedDocumentString(`
+    query CreditWarningPercent {
+  creditWarningPercent
+}
+    `) as unknown as TypedDocumentString<
+    CreditWarningPercentQuery,
+    CreditWarningPercentQueryVariables
 >;
 export const SearchSuggestionsDocument = new TypedDocumentString(`
     query SearchSuggestions($term: String!, $collectionSlug: String) {

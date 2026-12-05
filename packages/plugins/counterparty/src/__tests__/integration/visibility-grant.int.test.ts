@@ -117,6 +117,9 @@ beforeAll(async () => {
         synchronize: true,
     });
     await dataSource.initialize();
+    await dataSource.query(
+        `CREATE TABLE global_settings (id serial PRIMARY KEY, "customFieldsCreditwarningpercent" int)`,
+    );
     conn = mirrored();
     reader = new VisibilityGrantReader(conn);
     interface ViewerRowResult {

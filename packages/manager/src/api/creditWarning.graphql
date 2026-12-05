@@ -1,0 +1,7 @@
+query CreditWarningPercent {
+    creditWarningPercent
+}
+
+mutation SetCreditWarningPercent($percent: Int!) {
+    setCreditWarningPercent(percent: $percent)
+}

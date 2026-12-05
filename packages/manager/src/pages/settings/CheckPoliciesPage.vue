@@ -5,6 +5,7 @@ import { MvFormField, MvNotice, MvPanel, MvSelect } from '@mivend/ui-kit';
 import { fetchBranchOptions, type BranchOption } from '../../api/branchSettings';
 import { useAuthStore } from '../../stores/auth';
 import { useCheckPolicies } from '../../composables/useCheckPolicies';
+import CreditWarningPanel from '../../components/settings/CreditWarningPanel.vue';
 import CheckPoliciesTable from '../../components/settings/CheckPoliciesTable.vue';
 
 const { t } = useI18n();
@@ -47,6 +48,8 @@ onMounted(() => {
         <h1 class="check-policies__title">{{ t('settingsSystem.policies.title') }}</h1>
 
         <MvNotice v-if="error" variant="error">{{ error }}</MvNotice>
+
+        <CreditWarningPanel />
 
         <MvPanel :title="t('settingsSystem.policies.orderControls')">
             <p class="check-policies__lead">

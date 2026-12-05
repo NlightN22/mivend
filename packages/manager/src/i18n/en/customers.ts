@@ -6,7 +6,8 @@ export default {
         kpi: {
             activeClients: 'Active in ERP',
             creditUsed: 'Credit balance used',
-            creditUsedCaption: '{count} customer above 80% | {count} customers above 80%',
+            creditUsedCaption:
+                '{count} customer at {percent}% or more | {count} customers at {percent}% or more',
             expiringDiscounts: 'Discounts expiring soon',
         },
         attention: {

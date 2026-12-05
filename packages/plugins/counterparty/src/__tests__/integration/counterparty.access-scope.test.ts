@@ -87,6 +87,9 @@ beforeAll(async () => {
         synchronize: true,
     });
     await dataSource.initialize();
+    await dataSource.query(
+        `CREATE TABLE global_settings (id serial PRIMARY KEY, "customFieldsCreditwarningpercent" int)`,
+    );
 
     const connectionShim = {
         getRepository: () => dataSource.getRepository(TestCounterparty),
@@ -320,7 +323,7 @@ describe('CounterpartyService.findVisiblePage/findOneVisible/getSummary/findHigh
         expect(summary.highUsageCount).toBe(1); // only cp-a is >= 80% (900/1000)
     });
 
-    it('findHighUsage returns only counterparties at/above 80% usage, ordered, limited', async () => {
+    it('findHighUsage returns only counterparties from the configured usage (80% by default), ordered, limited', async () => {
         await dataSource.getRepository(TestCounterparty).save([
             {
                 erpId: 'cp-low',
@@ -348,6 +351,20 @@ describe('CounterpartyService.findVisiblePage/findOneVisible/getSummary/findHigh
         const result = await service.findHighUsage(mockCtx, 5);
 
         expect(result.map(c => c.erpId)).toEqual(['cp-high', 'cp-mid-high']);
+    });
+
+    it('findHighUsage follows the configured threshold', async () => {
+        const before = await service.findHighUsage(mockCtx, 50);
+        await dataSource.query(
+            `INSERT INTO global_settings ("customFieldsCreditwarningpercent") VALUES (100)`,
+        );
+        try {
+            const strict = await service.findHighUsage(mockCtx, 50);
+            expect(strict.every(c => c.creditBalance >= c.creditLimit)).toBe(true);
+            expect(strict.length).toBeLessThanOrEqual(before.length);
+        } finally {
+            await dataSource.query('TRUNCATE global_settings');
+        }
     });
 
     it('findVisiblePage filters by groupLabel (exact match)', async () => {

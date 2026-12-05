@@ -3,7 +3,8 @@ import { computed } from 'vue';
 import { useAuthStore } from '../../stores/auth';
 import { useCurrency } from '../../composables/useCurrency';
 import { useDemoMode } from '../../composables/useDemoMode';
-import { isLimitAlmostExhausted } from '../../utils/creditLimit';
+import { useCreditWarningPercent } from '../../composables/useCreditWarningPercent';
+import { creditLevel } from '../../utils/creditLimit';
 
 const { demoAllowed } = useDemoMode();
 const authStore = useAuthStore();
@@ -11,9 +12,10 @@ const { formatCurrencyAmount } = useCurrency();
 const tradingPoint = computed(() => authStore.tradingPoint);
 const counterparty = computed(() => authStore.counterparty);
 
-const limitWarning = computed(() => {
+const warningPercent = useCreditWarningPercent();
+const level = computed(() => {
     const cp = counterparty.value;
-    return !!cp && isLimitAlmostExhausted(cp.creditBalance, cp.creditLimit);
+    return cp ? creditLevel(cp.creditBalance, cp.creditLimit, warningPercent.value) : null;
 });
 </script>
 
@@ -69,10 +71,20 @@ const limitWarning = computed(() => {
             </div>
         </div>
 
-        <div v-if="limitWarning" class="trading-point-info__notice">
+        <div
+            v-if="level"
+            class="trading-point-info__notice"
+            :class="{ 'trading-point-info__notice--danger': level === 'exceeded' }"
+        >
             <div>⚠️</div>
             <div>
-                <strong>{{ $t('account.currentPoint.almostReached') }}</strong>
+                <strong>{{
+                    $t(
+                        level === 'exceeded'
+                            ? 'account.currentPoint.exceeded'
+                            : 'account.currentPoint.almostReached',
+                    )
+                }}</strong>
                 {{ $t('account.currentPoint.noticeText') }}
             </div>
         </div>
@@ -87,6 +99,10 @@ const limitWarning = computed(() => {
 </template>
 
 <style scoped>
+.trading-point-info__notice--danger {
+    color: var(--app-danger-fg);
+}
+
 .trading-point-info {
     background: var(--app-surface);
     border-radius: 28px;

@@ -1152,3 +1152,9 @@ Two different things, do not mix them up:
 - The counterparty setting `allowExceedingCreditLimit` and the storefront acknowledgement no longer affect the placement
   decision (the floor price and the credit limit are decided only by the approvals service); data and setting are kept
   until the owner decides on removing them.
+
+## Credit limit warning (#463)
+
+One setting, `GlobalSettings.creditWarningPercent` (default 80, edited on "Controls and policies" with
+`ManageCheckPolicies`): from this share of the credit limit both portals show yellow, above the limit red.
+It only marks; what an over-limit order does is the `credit.limit` check.

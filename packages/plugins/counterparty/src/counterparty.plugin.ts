@@ -1,3 +1,10 @@
+import {
+    CreditWarningAdminResolver,
+    CreditWarningService,
+    CreditWarningShopResolver,
+    DEFAULT_CREDIT_WARNING_PERCENT,
+} from './credit-warning';
+import { creditWarningAdminSchema, creditWarningShopSchema } from './credit-warning.schema';
 import { ErpIdLookupService } from './erp-id-lookup.service';
 import { StaffSearchPlugin } from '@mivend/plugin-staff-search';
 import { CounterpartySearchProvider } from './counterparty-search.provider';
@@ -220,8 +227,9 @@ const adminResolvers = [
             ${myContractsSchema}
             ${contractFileShopSchema}
             ${geoSchema}
+            ${creditWarningShopSchema}
         `,
-        resolvers: shopResolvers,
+        resolvers: [...shopResolvers, CreditWarningShopResolver],
     },
     adminApiExtensions: {
         schema: gql`
@@ -230,10 +238,12 @@ const adminResolvers = [
             ${powerOfAttorneyListSchema}
             ${contractFileAdminSchema}
             ${geoSchema}
+            ${creditWarningAdminSchema}
         `,
-        resolvers: adminResolvers,
+        resolvers: [...adminResolvers, CreditWarningAdminResolver],
     },
     providers: [
+        CreditWarningService,
         CounterpartySearchProvider,
         ...visibilityBundle.providers,
         CounterpartyPortalAccessExecutor,
@@ -310,8 +320,20 @@ const adminResolvers = [
         PowerOfAttorneyListService,
         CreditLimitCheckService,
         CreditLimitRecomputeService,
+        CreditWarningService,
     ],
     configuration: (config: RuntimeVendureConfig) => {
+        config.customFields.GlobalSettings = [
+            ...(config.customFields.GlobalSettings ?? []),
+            {
+                name: 'creditWarningPercent',
+                type: 'int' as const,
+                nullable: true,
+                public: false,
+                defaultValue: DEFAULT_CREDIT_WARNING_PERCENT,
+                label: [{ languageCode: LanguageCode.en, value: 'Credit limit warning from (%)' }],
+            },
+        ];
         config.customFields.Customer = [
             ...(config.customFields.Customer ?? []),
             {

@@ -22,6 +22,7 @@ import type { TableViewState } from '../../composables/tableViewState';
 import TableViewsMenu from '../TableViewsMenu.vue';
 import { sortFromState, sortToState } from '../bulk-operations/counterpartySort';
 import { withEntityOptions } from '../../api/entityFilters';
+import { useCreditWarningPercent } from '../../composables/useCreditWarningPercent';
 import { buildCustomersColumns, CUSTOMERS_DEFAULT_HIDDEN } from './customersColumns';
 import { innStatusBadge, portalStateBadge, usageVariant, type CustomerRow } from './customersRows';
 
@@ -51,6 +52,7 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
+const { percent: warningPercent } = useCreditWarningPercent();
 
 const COLUMNS = buildCustomersColumns({ managerFilter: true });
 const filterColumns = computed(() =>
@@ -274,7 +276,9 @@ function applyView(state: TableViewState): void {
                 <MvProgressBar
                     :value="(data as CustomerRow).creditUsagePercent ?? 0"
                     :max="100"
-                    :variant="usageVariant((data as CustomerRow).creditUsagePercent ?? 0)"
+                    :variant="
+                        usageVariant((data as CustomerRow).creditUsagePercent ?? 0, warningPercent)
+                    "
                 />
             </div>
             <span v-else class="mv-cell-amount">{{ (data as CustomerRow).creditBalance }}</span>

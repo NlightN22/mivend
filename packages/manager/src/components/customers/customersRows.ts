@@ -59,11 +59,13 @@ export function toCustomerRows(items: CustomerListItem[], src: CustomerRowSource
     });
 }
 
-// Same thresholds as the "Credit balance used" KPI caption on the customers page.
-export function usageVariant(percent: number): 'danger' | 'warn' | 'normal' {
-    if (percent >= 90) return 'danger';
-    if (percent >= 70) return 'warn';
-    return 'normal';
+// Yellow from the configured threshold, red only above the limit, as on every credit warning.
+export function usageVariant(
+    percent: number,
+    warningPercent: number,
+): 'danger' | 'warn' | 'normal' {
+    if (percent > 100) return 'danger';
+    return percent >= warningPercent ? 'warn' : 'normal';
 }
 
 const INN_STATUS_VARIANT = {
