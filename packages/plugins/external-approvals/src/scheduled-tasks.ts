@@ -14,6 +14,7 @@ import { ReservationTermSenderService } from './reservation-term/reservation-ter
 import { TransferCancelSenderService } from './transfer/transfer-cancel-sender.service';
 import { PlanReviewPlannerService } from './plan-review/plan-review-planner.service';
 import { PlanReviewSenderService } from './plan-review/plan-review-sender.service';
+import { RangeGainTaskPlannerService } from './territory-task/range-gain-planner.service';
 import { TerritoryTaskPlannerService } from './territory-task/territory-task-planner.service';
 import { TerritoryTaskSenderService } from './territory-task/territory-task-sender.service';
 import { TransferRequestSenderService } from './transfer/transfer-request-sender.service';
@@ -177,11 +178,13 @@ export function createTerritoryTaskPlanTask(options: ExternalApprovalsOptions): 
     return new ScheduledTask({
         id: 'external-approvals-territory-task-plan',
         description:
-            'Daily: queues the list of counterparties without a territory per department for the external task service (central only).',
+            'Daily: queues the lists of counterparties without a territory and of product range gains for the external task service (central only).',
         schedule: '0 0 5 * * *',
         execute: async ({ injector }) => {
             if (options.instanceType !== 'central') return { skipped: true };
-            return injector.get(TerritoryTaskPlannerService).planAll();
+            const unassigned = await injector.get(TerritoryTaskPlannerService).planAll();
+            const gains = await injector.get(RangeGainTaskPlannerService).planAll();
+            return { unassigned, gains };
         },
     });
 }

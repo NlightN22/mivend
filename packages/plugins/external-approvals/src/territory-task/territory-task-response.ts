@@ -1,3 +1,4 @@
+import type { TerritoryTaskKind } from '../entities/external-territory-task-episode.entity';
 import { decideRetry } from '../retry-policy';
 import { isRetryableStatus } from '../response-mapping';
 
@@ -33,6 +34,7 @@ export function mapTaskResponse(status: number, body: unknown): TaskSendResult {
 
 export interface ClaimedEpisode {
     id: number;
+    taskKind: TerritoryTaskKind;
     subjectErpId: string;
     subjectKind: 'assignee' | 'department';
     revision: number;

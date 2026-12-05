@@ -5,7 +5,9 @@ import { ctxQuery, ctxQueryBounded, withAggregateLock } from 'shared';
 
 import { loggerCtx } from '../types';
 import { TERRITORY_TASK_KIND } from './territory-task-body';
-import { territoryTaskLockKey } from './territory-task-planner.service';
+import type { TerritoryTaskKind } from '../entities/external-territory-task-episode.entity';
+import { territoryTaskLockKey } from './episode-queue';
+import { RANGE_GAIN_TASK_KIND } from './range-gain-body';
 
 export const ACTION_TASK_CLOSED = 'action-task.closed';
 const OUTCOMES = ['completed', 'auto-closed', 'superseded-by-new-episode'];
@@ -44,7 +46,12 @@ export class TerritoryTaskCloseHandler {
     constructor(private readonly connection: TransactionalConnection) {}
 
     async tryHandle(ctx: RequestContext, value: string | null): Promise<TaskCloseOutcome | null> {
-        const event = parseClosed(value);
+        let kind: TerritoryTaskKind = TERRITORY_TASK_KIND;
+        let event = parseClosed(value);
+        if (event === null) {
+            kind = RANGE_GAIN_TASK_KIND;
+            event = parseClosed(value, kind);
+        }
         if (event === null) return null;
         if (event === 'invalid') {
             Logger.warn('Rejected an action-task.closed message: invalid payload', loggerCtx);
@@ -53,15 +60,16 @@ export class TerritoryTaskCloseHandler {
         const [found] = await ctxQueryBounded<{ subjectErpId: string }>(
             this.connection,
             ctx,
-            `SELECT "subjectErpId" FROM external_territory_task_episode WHERE "businessKey" = $1`,
-            [event.businessKey],
+            `SELECT "subjectErpId" FROM external_territory_task_episode WHERE "businessKey" = $1 AND "taskKind" = $2`,
+            [event.businessKey, kind],
             1,
         );
         if (!found) return 'foreign';
+        const { businessKey, outcome } = event;
         return withAggregateLock(
             this.connection,
             ctx,
-            territoryTaskLockKey(found.subjectErpId),
+            territoryTaskLockKey(found.subjectErpId, kind),
             async txCtx => {
                 const updated = await ctxQuery<Array<{ id: number }>>(
                     this.connection,
@@ -71,7 +79,7 @@ export class TerritoryTaskCloseHandler {
                             "pendingBody" = NULL, "pendingHash" = NULL, "pendingCloses" = false,
                             "nextRetryAt" = NULL, "updatedAt" = now()
                       WHERE "businessKey" = $1 AND status = 'open' RETURNING id) SELECT id FROM upd`,
-                    [event.businessKey, event.outcome],
+                    [businessKey, outcome],
                 );
                 return updated.length > 0 ? 'applied' : 'duplicate';
             },

@@ -544,6 +544,23 @@ environment sends nothing. The daily planner reads the date under the department
 revisions and new episodes but does not close open tasks and does not drop requests already queued. Other existing
 notification types are not on this scheme yet.
 
+## Range gain task
+
+Kind `territory.range-gain` (contract 2.6.0): one open list per head of the product territories whose saved range misses
+products its rules give (`territories-product.md`, "Range gains"). It works like `territory.unassigned` (same episode
+table, `taskKind` column, daily pass, sender, close event, notification type `territory.range-gain` that sends nothing
+before its start date), with these differences:
+
+- The assignee is the ERP id of the territory head; a head without one is a data error and goes to the top of the
+  reporting hierarchy.
+- The business key is `range-gain:<assignee>:<episode>`: Work keys tasks by business key, so it must not meet the
+  unassigned list of the same person.
+- Items are territories (`territoryId` is the territory uuid), with the product count recounted at planning time and up
+  to 10 sample names, never more than the count; at most 500 territories.
+- `documentUrl` opens the product coverage page; Work refuses (400) a host outside `work.approval.link-hosts.<source>`,
+  which leaves the revision `failed` and visible in the approvals health counts.
+- A task completed while gains remain is followed by a new episode on the next daily pass.
+
 ## Plan review task (#457)
 
 A territory transfer raises the same task (#446): an approved transfer whose day falls before the end of a plan of the

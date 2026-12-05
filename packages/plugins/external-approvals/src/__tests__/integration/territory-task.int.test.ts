@@ -91,6 +91,7 @@ beforeAll(async () => {
         connection,
         { createActionTask } as unknown as ApprovalsClient,
         planner,
+        {} as never,
         requestContextService as never,
     );
     closer = new TerritoryTaskCloseHandler(connection);

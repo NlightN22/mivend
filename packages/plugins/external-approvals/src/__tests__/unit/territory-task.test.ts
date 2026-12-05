@@ -142,6 +142,7 @@ describe('Work answers', () => {
     const row: ClaimedEpisode = {
         id: 1,
         subjectErpId: 'd',
+        taskKind: 'territory.unassigned',
         subjectKind: 'department',
         revision: 2,
         idempotencyKey: 'k',

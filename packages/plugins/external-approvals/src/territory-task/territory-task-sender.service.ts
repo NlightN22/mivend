@@ -6,10 +6,10 @@ import { ctxQuery, withAggregateLock } from 'shared';
 import { ApprovalsClient } from '../approvals.client';
 import { ApprovalsClientError } from '../approvals-errors';
 import { loggerCtx } from '../types';
-import {
-    territoryTaskLockKey,
-    TerritoryTaskPlannerService,
-} from './territory-task-planner.service';
+import { territoryTaskLockKey } from './episode-queue';
+import { RANGE_GAIN_TASK_KIND } from './range-gain-body';
+import { RangeGainTaskPlannerService } from './range-gain-planner.service';
+import { TerritoryTaskPlannerService } from './territory-task-planner.service';
 import { mapTaskResponse, planRecord } from './territory-task-response';
 import type { ClaimedEpisode, RecordPlan, TaskSendResult } from './territory-task-response';
 
@@ -23,6 +23,7 @@ export class TerritoryTaskSenderService {
         private readonly connection: TransactionalConnection,
         private readonly client: ApprovalsClient,
         private readonly planner: TerritoryTaskPlannerService,
+        private readonly gainPlanner: RangeGainTaskPlannerService,
         private readonly requestContextService: RequestContextService,
     ) {}
 
@@ -32,10 +33,15 @@ export class TerritoryTaskSenderService {
         for (const row of rows) {
             const plan = planRecord(row, await this.send(row), new Date());
             const recorded = await this.record(ctx, row, plan);
-            if (recorded && plan.replan)
-                await this.planner.planOne(ctx, { kind: row.subjectKind, id: row.subjectErpId });
+            if (recorded && plan.replan) await this.replan(ctx, row);
         }
         return { claimed: rows.length };
+    }
+
+    private replan(ctx: RequestContext, row: ClaimedEpisode): Promise<boolean> {
+        return row.taskKind === RANGE_GAIN_TASK_KIND
+            ? this.gainPlanner.planOne(ctx, row.subjectErpId)
+            : this.planner.planOne(ctx, { kind: row.subjectKind, id: row.subjectErpId });
     }
 
     private claimDue(ctx: RequestContext, now: Date): Promise<ClaimedEpisode[]> {
@@ -51,7 +57,7 @@ export class TerritoryTaskSenderService {
                  UPDATE external_territory_task_episode r
                     SET "sendStatus" = 'sent', "nextRetryAt" = $2, "updatedAt" = now()
                    FROM due WHERE r.id = due.id
-                 RETURNING r.id, r."subjectErpId", r."subjectKind", r.revision, r."idempotencyKey", r."pendingBody",
+                 RETURNING r.id, r."taskKind", r."subjectErpId", r."subjectKind", r.revision, r."idempotencyKey", r."pendingBody",
                            r."pendingHash", r."pendingCloses", r."retryCount", r."firstFailedAt")
                  SELECT * FROM claimed`,
                 [now, new Date(now.getTime() + LEASE_MS)],
@@ -81,7 +87,7 @@ export class TerritoryTaskSenderService {
         return withAggregateLock(
             this.connection,
             ctx,
-            territoryTaskLockKey(row.subjectErpId),
+            territoryTaskLockKey(row.subjectErpId, row.taskKind),
             async txCtx => {
                 const updated = await ctxQuery<Array<{ id: number }>>(
                     this.connection,

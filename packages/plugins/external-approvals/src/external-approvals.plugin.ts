@@ -41,6 +41,7 @@ import { PlanReviewFactsService } from './plan-review/plan-review-facts.service'
 import { PlanReviewTransfersService } from './plan-review/plan-review-transfers.service';
 import { PlanReviewPlannerService } from './plan-review/plan-review-planner.service';
 import { PlanReviewSenderService } from './plan-review/plan-review-sender.service';
+import { RangeGainTaskPlannerService } from './territory-task/range-gain-planner.service';
 import { TerritoryTaskCloseHandler } from './territory-task/territory-task-close.handler';
 import { TerritoryTaskPlannerService } from './territory-task/territory-task-planner.service';
 import { TerritoryTaskTypeRegistrar } from './territory-task/territory-task-type.registrar';
@@ -207,6 +208,7 @@ import type { ExternalApprovalsOptions } from './types';
         ReservationTermCancelService,
         ReservationTermResultHandler,
         TerritoryTaskPlannerService,
+        RangeGainTaskPlannerService,
         TerritoryTaskSenderService,
         TerritoryTaskCloseHandler,
         TerritoryTaskTypeRegistrar,
