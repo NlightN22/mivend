@@ -71,6 +71,7 @@ export class TerritoryCompositionService {
             ctx,
             `SELECT DISTINCT c."erpId" FROM "territory_member" m JOIN "counterparty" c ON c."id" = m."counterpartyId"
              WHERE m."territoryId" = $1 AND m."validFrom" <= $2 AND (m."validTo" IS NULL OR m."validTo" > $3)
+               AND (m."validTo" IS NULL OR m."validTo" > m."validFrom")
              ORDER BY c."erpId"`,
             [territoryId, day, since],
             MAX_COMPOSITION_MEMBERS,
