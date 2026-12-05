@@ -10,6 +10,8 @@ export const TERRITORY_ERROR_CODES = {
     fillNothing: 'TERRITORY_FILL_NOTHING',
     fillSetChanged: 'TERRITORY_FILL_SET_CHANGED',
     fillProductRefused: 'TERRITORY_FILL_PRODUCT_REFUSED',
+    rangeGainNothing: 'TERRITORY_RANGE_GAIN_NOTHING',
+    rangeGainChanged: 'TERRITORY_RANGE_GAIN_CHANGED',
 } as const;
 
 const MESSAGES: Record<keyof typeof TERRITORY_ERROR_CODES, string> = {
@@ -21,6 +23,8 @@ const MESSAGES: Record<keyof typeof TERRITORY_ERROR_CODES, string> = {
     fillNothing: 'No counterparty can be added by this filter',
     fillSetChanged: 'The set changed since the preview: preview again',
     fillProductRefused: 'The product territory cannot take these counterparties',
+    rangeGainNothing: 'The range has no gained products to apply',
+    rangeGainChanged: 'The gain changed since the preview: preview again',
 };
 
 export class TerritoryRefusalError extends GraphQLError {

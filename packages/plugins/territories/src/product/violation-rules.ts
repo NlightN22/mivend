@@ -1,6 +1,6 @@
 import { MAX_EFFECTIVE_PRODUCTS, MAX_PAIRS_PER_TERRITORY } from './product-limits';
 
-export const VIOLATION_TYPES = ['overlap', 'lost', 'over_limit'] as const;
+export const VIOLATION_TYPES = ['overlap', 'lost', 'over_limit', 'gain'] as const;
 export type ViolationType = (typeof VIOLATION_TYPES)[number];
 export type ViolationStatus = 'open' | 'resolved';
 
@@ -14,6 +14,8 @@ export interface ViolationFinding {
 
 export interface DriftMeasure {
     lostProducts: number;
+    // Products the rules give from the next plan period that the saved range misses.
+    gainedProducts: number;
     // Counted up to the limit plus one.
     freshProducts: number;
     freshPairs: number;
@@ -55,6 +57,15 @@ export function classifyDrift(territoryId: number, drift: DriftMeasure): Violati
             productCount: drift.freshProducts,
         });
         return found;
+    }
+    if (drift.gainedProducts > 0) {
+        found.push({
+            type: 'gain',
+            territoryId,
+            otherTerritoryId: null,
+            counterpartyId: null,
+            productCount: drift.gainedProducts,
+        });
     }
     for (const overlap of drift.overlaps) {
         found.push({

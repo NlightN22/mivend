@@ -24,6 +24,8 @@ export { EffectiveDateService } from './src/effective-date.service';
 export { channelLockKey } from './src/territory-member.service';
 export * from './src/transfer-types';
 export { TerritoryUnassignedFeedService } from './src/territory-unassigned-feed.service';
+export { RangeGainFeedService } from './src/product/range-gain-feed.service';
+export type { RangeGainFeedItem } from './src/product/range-gain-feed.service';
 export type {
     UnassignedFeedItem,
     UnassignedRecipient,

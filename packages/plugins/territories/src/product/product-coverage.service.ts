@@ -16,6 +16,7 @@ export interface ProductCoverageDto {
     openOverlap: number;
     openLost: number;
     openOverLimit: number;
+    openGain: number;
     controlledCounterparties: number;
     activeProducts: number;
     pairs: number;
@@ -72,6 +73,7 @@ export class ProductCoverageService {
             openOverlap: violations.get('overlap') ?? 0,
             openLost: violations.get('lost') ?? 0,
             openOverLimit: violations.get('over_limit') ?? 0,
+            openGain: violations.get('gain') ?? 0,
             controlledCounterparties: counts?.controlled ?? 0,
             activeProducts: counts?.products ?? 0,
             pairs,

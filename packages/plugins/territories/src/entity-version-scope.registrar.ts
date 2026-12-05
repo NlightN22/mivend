@@ -7,10 +7,17 @@ import { In } from 'typeorm';
 import { TerritoryAssignee } from './entities/territory-assignee.entity';
 import { TerritoryMember } from './entities/territory-member.entity';
 import { TerritoryProductRule } from './entities/territory-product-rule.entity';
+import { TerritoryRangeGainApplication } from './entities/territory-range-gain-application.entity';
 import { TerritoryTransferRequest } from './entities/territory-transfer-request.entity';
 import { TerritoryReadService } from './territory-read.service';
 
 const ROW_CEILING = 100;
+
+type ChildEntity =
+    | typeof TerritoryMember
+    | typeof TerritoryAssignee
+    | typeof TerritoryProductRule
+    | typeof TerritoryRangeGainApplication;
 
 // The journal of a territory, its members and its assignees follows the territory scope.
 @Injectable()
@@ -31,6 +38,9 @@ export class EntityVersionScopeRegistrar implements OnApplicationBootstrap {
         );
         this.registry.register('TerritoryProductRule', (ctx, ids) =>
             this.visibleChildren(ctx, ids, TerritoryProductRule),
+        );
+        this.registry.register('TerritoryRangeGainApplication', (ctx, ids) =>
+            this.visibleChildren(ctx, ids, TerritoryRangeGainApplication),
         );
         this.registry.register('TerritoryTransferRequest', (ctx, ids) =>
             this.visibleTransfers(ctx, ids),
@@ -72,7 +82,7 @@ export class EntityVersionScopeRegistrar implements OnApplicationBootstrap {
     private async visibleChildren(
         ctx: RequestContext,
         ids: string[],
-        entity: typeof TerritoryMember | typeof TerritoryAssignee | typeof TerritoryProductRule,
+        entity: ChildEntity,
     ): Promise<Set<string>> {
         const numeric = ids.filter(id => /^\d+$/.test(id)).map(Number);
         if (numeric.length === 0) return new Set();

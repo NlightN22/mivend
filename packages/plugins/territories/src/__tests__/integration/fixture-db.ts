@@ -24,6 +24,7 @@ import { TerritoryProductControlRange } from '../../entities/territory-product-c
 import { TerritoryCounterpartyProduct } from '../../entities/territory-counterparty-product.entity';
 import { TerritoryRangeChange } from '../../entities/territory-range-change.entity';
 import { TerritoryProductViolation } from '../../entities/territory-product-violation.entity';
+import { TerritoryRangeGainApplication } from '../../entities/territory-range-gain-application.entity';
 
 const ENTITIES = [
     SalesChannel,
@@ -40,6 +41,7 @@ const ENTITIES = [
     TerritoryCounterpartyProduct,
     TerritoryRangeChange,
     TerritoryProductViolation,
+    TerritoryRangeGainApplication,
     Counterparty,
     Department,
     ChangeJournalEntry,
@@ -91,7 +93,7 @@ export async function createFixtureDatabase(
     await dataSource.initialize();
     await dataSource.query(
         `CREATE TABLE "administrator" ("id" integer PRIMARY KEY, "firstName" varchar NOT NULL DEFAULT '', "lastName" varchar NOT NULL DEFAULT '', "deletedAt" timestamp, "customFieldsErpid" varchar(255));
-         CREATE TABLE "employee_manager" ("id" serial PRIMARY KEY, "erpId" varchar NOT NULL, "managerErpIds" varchar[] NOT NULL DEFAULT '{}', "isActive" boolean NOT NULL DEFAULT true, "isDeleted" boolean NOT NULL DEFAULT false)`,
+         CREATE TABLE "employee_manager" ("id" serial PRIMARY KEY, "erpId" varchar NOT NULL, "managerErpIds" varchar[] NOT NULL DEFAULT '{}', "isActive" boolean NOT NULL DEFAULT true, "isDeleted" boolean NOT NULL DEFAULT false, "absenceReason" varchar)`,
     );
     await dataSource.query(PRODUCT_TABLES_SQL);
     return { schema, dataSource };

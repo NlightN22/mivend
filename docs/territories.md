@@ -58,7 +58,7 @@ of the approved plans of the affected territories that cover today, and on the f
 | Closing an inactive customer (every running or scheduled primary record of the channel) | today |
 | Assignee change (creation included) | today |
 | Transfer between territories | next plan period (source and target) |
-| Product member add, fill or close; product range rules | next plan period (the product territory and the primary territories of the customers concerned) |
+| Product member add, fill or close; product range rules; applying a range gain | next plan period (the product territory and the primary territories of the customers concerned) |
 | Controlled product ranges of a channel | the chosen day, unchanged |
 
 - A record that has not started when it is closed or replaced is removed (a same-day assignee correction included).
@@ -157,7 +157,7 @@ territories of their customers), computed at submit and again at the approval, n
   moved products and the target gains exactly those. So a range the source holds only until an end date cannot move
   (the target's new rule is open), nor can one the target excludes for a while. Blockers:
   `nothing_to_move`, `source_drift` (the saved source range differs from what its rules give, for example after an ERP
-  reclassification, whose handling is a later stage), `target_excluded`, `target_extra` (the filter or a drift would give
+  reclassification; gains are applied first, `territories-product.md` "Range gains"), `target_excluded`, `target_extra` (the filter or a drift would give
   the target other products), `conflicts` (customers of the target hold the products in a third territory),
   `products_limit`, `pairs_limit`, `rules_limit`.
 - **Approved snapshot.** The request keeps the filters and the moved product ids. Submit and approval check again; a

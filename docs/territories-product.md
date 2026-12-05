@@ -108,7 +108,8 @@ Decisions of the owner (2026-12-01) that fix the technical form; the slices belo
 - **Primary stays the remainder.** No rows are materialized for the primary territory: it owns what no product
   territory of the counterparty owns on that date.
 - **Classification change.** The materialized set is never rewritten behind the owners. A reclassification that would
-  make two ranges overlap, or leave a product without a territory, is recorded as a product-coverage violation
+  make two ranges overlap, leave the saved range with products that no longer match, or give the rules new products, is
+  recorded as a product-coverage violation
   (own table, own types, never mixed with the counterparty coverage) and the responsible are notified.
 
 **Shared selection (#460, planned).** This rule shape becomes the one product selection of territories and KPI slice sets,
@@ -174,22 +175,23 @@ journal records `TerritoryProductRule`; the range and the slices are derived and
 ### Slice 2: what is built
 
 - Table `territory_product_violation` (migration `1791619100000-territory-product-violations.ts`, derived, excluded from the
-  journal): `uuid`, `type` (`overlap`, `lost`, `over_limit`), `territoryId`, `otherTerritoryId`, `counterpartyId` (the first
+  journal): `uuid`, `type` (`overlap`, `lost`, `over_limit`, `gain`), `territoryId`, `otherTerritoryId`, `counterpartyId` (the first
   counterparty of an overlap), `productCount`, `dedupeKey`, `status` (`open`, `resolved`), `detectedAt`, `resolvedAt`. A
   partial unique index on `dedupeKey` where `status = 'open'` keeps one open row per key: `overlap:<territory>:<other>`,
-  `lost:<territory>`, `over_limit:<territory>`.
+  `lost:<territory>`, `over_limit:<territory>`,
+  `gain:<territory>`.
 - Detection compares, from today on, the effective set of the stored rules (the slice-1 CTE) with the materialized range
   and never writes the range or the slices. `lost`: a product's stored periods are not inside the fresh ones (a product
-  left the rules or the catalogue). `overlap`: the fresh pairs hit slices of another territory of the same counterparty.
-  `over_limit`: the fresh set exceeds a slice-1 limit (then overlaps are not evaluated). A fresh product that joins with no
-  overlap and no limit is not a violation; it enters the range when the owners save the rules again.
+  left the rules or the catalogue; it stays in the saved range until the rules are saved again). `overlap`: the fresh pairs hit slices of another territory of the same counterparty.
+  `over_limit`: the fresh set exceeds a slice-1 limit (then overlaps and gains are not evaluated). `gain`: from the next
+  plan boundary on, the rules give a product a period the saved range does not hold ("Range gains").
 - One territory is detected in one transaction under the channel lock (rules, range and members are read under it); the open
   rows are upserted with `INSERT ... ON CONFLICT`, and open rows whose key is no longer found are resolved
   (`resolvedAt`), so a rule change that restores consistency resolves the violation on the next run. An inactive territory
   resolves its own.
 - Scheduled task `territories-product-coverage` (every 30 minutes, worker, central instance only) runs territory by
   territory in batches of 100; a failing territory is logged and the run fails after the others are done.
-- Notification type `territory.product-violation` (`NotificationSender`, registered by the plugin, label and description in
+- Notification type `territory.product-violation` (not sent for a gain, which is a Work task; `NotificationSender`, registered by the plugin, label and description in
   the manager `notificationSettings`): sent to the head and the current assignee of the territory and, for an overlap, of
   the other territory, once per new violation (an update of an open row sends nothing). Like `territory.unassigned` it has
   no enabling date after the release: nothing is sent until the owner sets a date in System settings, Notifications.
@@ -265,8 +267,27 @@ primary territory still serves everything else; a control is a monitoring rule, 
 - **No notification or violation row in the first step**: the page is the control. A scheduled alert can follow when the
   owner asks for it.
 
+## Range gains
+
+A gain is a product the saved rules of a product territory give that the saved range does not hold, typically after the
+ERP changed its group, brand or characteristics. It is measured from the next plan boundary (`docs/territories.md`,
+"Effective dates"): what is missing before that day can no longer be applied and is not reported.
+
+- **Managed operation.** `applyTerritoryRangeGain(territoryId, effectiveDate, productCount)` (`EditTerritories`,
+  territory scope), under the channel lock, adds only the missing periods from the boundary on, rebuilds the uniqueness
+  slices and writes a `territory_range_gain_application` record (journaled, so the person is known). Nothing before the
+  day changes, and nothing is removed: lost products are a separate matter. The slice refresh records the range change
+  the primary plans read.
+- **All or nothing.** The day and the product count must equal the preview (`TERRITORY_RANGE_GAIN_CHANGED`), the range
+  must stay inside the limits, and no customer may hold a gained product in another territory.
+- **Preview.** `territoryRangeGain(territoryId, search, skip, take)` (`ReadTerritories`): the day, the count, conflicts,
+  limit flags and one page of the gained products.
+- **Portal.** The product coverage page lists gains among the violations; "New products" opens the list with "Apply from
+  the next boundary".
+- **Transfers.** A range transfer is blocked (`source_drift`, `target_extra`) while either side has an unapplied gain.
+- **Task.** See `docs/external-approvals.md`, "Range gain task".
+
 ## Open design points
 
-- How the owners are guided to apply a pure gain of a reclassification (a product joining a range) is not decided; it is not a violation.
 - Relation to #445: the area of a head follows the reporting hierarchy.
 - The approval routes are Work's business. Product range moves are built (`docs/territories.md`).

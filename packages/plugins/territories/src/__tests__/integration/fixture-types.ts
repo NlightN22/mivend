@@ -1,5 +1,7 @@
 import type { ProductTransferService } from '../../product/product-transfer.service';
 import { DataSource } from 'typeorm';
+import type { RangeGainFeedService } from '../../product/range-gain-feed.service';
+import type { RangeGainService } from '../../product/range-gain.service';
 import { type RequestContext } from '@vendure/core';
 import type { AccessScope } from '@mivend/plugin-access-control';
 import { Counterparty } from '@mivend/plugin-counterparty';
@@ -44,6 +46,8 @@ export interface Fixture {
     rangeChanges: TerritoryRangeChangeService;
     ranges: ProductRangeService;
     detection: ViolationDetectionService;
+    rangeGains: RangeGainService;
+    gainFeed: RangeGainFeedService;
     violations: ViolationReadService;
     productCoverage: ProductCoverageService;
     controlRules: ControlRulesService;

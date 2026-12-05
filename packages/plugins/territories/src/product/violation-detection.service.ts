@@ -3,6 +3,7 @@ import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { ctxQuery, withAggregateLock } from 'shared';
 
 import { todayIso } from '../date-rules';
+import { EffectiveDateService } from '../effective-date.service';
 import { Territory } from '../entities/territory.entity';
 import { channelLockKey } from '../territory-member.service';
 import { ViolationDriftService } from './violation-drift.service';
@@ -29,6 +30,7 @@ export class ViolationDetectionService {
         private readonly connection: TransactionalConnection,
         private readonly drift: ViolationDriftService,
         private readonly notifications: ViolationNotificationService,
+        private readonly dates: EffectiveDateService,
     ) {}
 
     async runAll(ctx: RequestContext): Promise<DetectionResult> {
@@ -77,7 +79,12 @@ export class ViolationDetectionService {
                     fresh.status === 'active'
                         ? classifyDrift(
                               territoryId,
-                              await this.drift.measure(txCtx, territoryId, todayIso()),
+                              await this.drift.measure(
+                                  txCtx,
+                                  territoryId,
+                                  todayIso(),
+                                  await this.dates.productBoundary(txCtx, fresh, null),
+                              ),
                           )
                         : [];
                 return this.record(txCtx, fresh, findings);

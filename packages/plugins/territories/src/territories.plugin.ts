@@ -14,6 +14,12 @@ import { productControlSchema } from './api/product-control.schema';
 import { territoryProductSchema } from './api/product.schema';
 import { territoryTransferSchema } from './api/transfer.schema';
 import { territoryViolationSchema } from './api/violation.schema';
+import { territoryRangeGainSchema } from './api/range-gain.schema';
+import { TerritoryRangeGainApplication } from './entities/territory-range-gain-application.entity';
+import { RangeGainFeedService } from './product/range-gain-feed.service';
+import { RangeGainReadService } from './product/range-gain-read.service';
+import { RangeGainService } from './product/range-gain.service';
+import { TerritoryRangeGainResolver } from './territory-range-gain.resolver';
 import { ControlRulesService } from './product/control-rules.service';
 import { ControlUncoveredService } from './product/control-uncovered.service';
 import { ProductConflictsService } from './product/product-conflicts.service';
@@ -102,6 +108,7 @@ import { ProductTransferSqlService } from './product/product-transfer-sql.servic
         TerritoryCounterpartyProduct,
         TerritoryRangeChange,
         TerritoryProductViolation,
+        TerritoryRangeGainApplication,
     ],
     providers: [
         registerNotificationTypes([PRODUCT_VIOLATION_NOTIFICATION_TYPE]),
@@ -146,6 +153,9 @@ import { ProductTransferSqlService } from './product/product-transfer-sql.servic
         ControlRulesService,
         ControlUncoveredService,
         TerritoryRangeChangeService,
+        RangeGainReadService,
+        RangeGainService,
+        RangeGainFeedService,
     ],
     exports: [
         TerritoryScopeService,
@@ -156,6 +166,7 @@ import { ProductTransferSqlService } from './product/product-transfer-sql.servic
         TransferRequestPort,
         PlanPeriodPort,
         TerritoryUnassignedFeedService,
+        RangeGainFeedService,
     ],
     adminApiExtensions: {
         schema: concatAST([
@@ -164,6 +175,7 @@ import { ProductTransferSqlService } from './product/product-transfer-sql.servic
             territoryProductSchema,
             territoryViolationSchema,
             productControlSchema,
+            territoryRangeGainSchema,
         ]),
         resolvers: [
             TerritoriesResolver,
@@ -172,6 +184,7 @@ import { ProductTransferSqlService } from './product/product-transfer-sql.servic
             TerritoryProductResolver,
             TerritoryViolationResolver,
             TerritoryProductControlResolver,
+            TerritoryRangeGainResolver,
         ],
     },
     configuration: (config: RuntimeVendureConfig) => {

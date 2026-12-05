@@ -9,9 +9,10 @@ export const PRODUCT_VIOLATION_NOTIFICATION_TYPE = 'territory.product-violation'
 
 const RECIPIENT_CEILING = 50;
 
-const TEXT: Record<ViolationFinding['type'], string> = {
+// A gain is not announced here: it is a task of the external service (territory.range-gain).
+const TEXT: Record<Exclude<ViolationFinding['type'], 'gain'>, string> = {
     overlap: 'would overlap with another product territory for a counterparty',
-    lost: 'no longer cover',
+    lost: 'no longer match the rules of',
     over_limit: 'exceeds a size limit after an ERP classification change',
 };
 
@@ -29,6 +30,8 @@ export class ViolationNotificationService {
         territoryName: string,
         finding: ViolationFinding,
     ): Promise<void> {
+        const { type } = finding;
+        if (type === 'gain') return;
         const ids = [finding.territoryId, finding.otherTerritoryId].filter(
             (id): id is number => id !== null,
         );
@@ -43,9 +46,9 @@ export class ViolationNotificationService {
             RECIPIENT_CEILING,
         );
         const subject =
-            finding.type === 'lost'
-                ? `${finding.productCount} products ${TEXT.lost} territory ${territoryName} and fall to the primary territory`
-                : `Territory ${territoryName} ${TEXT[finding.type]}`;
+            type === 'lost'
+                ? `${finding.productCount} products ${TEXT.lost} territory ${territoryName} but stay in its saved range until the rules are saved again`
+                : `Territory ${territoryName} ${TEXT[type]}`;
         for (const { administratorId } of rows) {
             await this.sender.send(ctx, {
                 recipientType: 'administrator',

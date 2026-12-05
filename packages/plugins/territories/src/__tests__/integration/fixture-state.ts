@@ -24,7 +24,7 @@ export async function resetFixture(
     port: Fixture['port'],
 ): Promise<void> {
     await dataSource.query(
-        'TRUNCATE "administrator", "employee_manager", "territory_control", "counterparty_group_erp", "territory_member", "territory_product_rule", "territory_product_range", "territory_product_control_rule", "territory_product_control_range", "territory_counterparty_product", "territory_range_change", "territory_product_violation", "product_translation", "product_variant", "product", "manufacturer", "collection_product_variants_product_variant", "product_facet_values_facet_value", "product_variant_facet_values_facet_value", "erp_property", "erp_property_typed_value", "sales_plan", "territory_assignee", "territory_transfer_request", "territory", "sales_channel", "counterparty", "department" RESTART IDENTITY CASCADE',
+        'TRUNCATE "administrator", "employee_manager", "territory_control", "counterparty_group_erp", "territory_member", "territory_product_rule", "territory_product_range", "territory_product_control_rule", "territory_product_control_range", "territory_counterparty_product", "territory_range_change", "territory_product_violation", "territory_range_gain_application", "product_translation", "product_variant", "product", "manufacturer", "collection_product_variants_product_variant", "product_facet_values_facet_value", "product_variant_facet_values_facet_value", "erp_property", "erp_property_typed_value", "sales_plan", "territory_assignee", "territory_transfer_request", "territory", "sales_channel", "counterparty", "department" RESTART IDENTITY CASCADE',
     );
     state.scope = { kind: 'all', administratorId: '1' };
     state.visible = null;

@@ -3,7 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { MAX_EFFECTIVE_PRODUCTS, MAX_PAIRS_PER_TERRITORY } from '../../product/product-limits';
 import { classifyDrift, dedupeKey } from '../../product/violation-rules';
 
-const clean = { lostProducts: 0, freshProducts: 5, freshPairs: 50, overlaps: [] };
+const clean = {
+    lostProducts: 0,
+    gainedProducts: 0,
+    freshProducts: 5,
+    freshPairs: 50,
+    overlaps: [],
+};
 
 describe('classifyDrift', () => {
     it('reports nothing when the fresh set matches', () => {
@@ -20,6 +26,14 @@ describe('classifyDrift', () => {
             ['lost', 3, null],
             ['overlap', 4, 2],
         ]);
+    });
+
+    it('reports gained products as their own violation, not above a limit', () => {
+        expect(classifyDrift(1, { ...clean, gainedProducts: 2 })).toEqual([
+            expect.objectContaining({ type: 'gain', productCount: 2 }),
+        ]);
+        const over = { ...clean, gainedProducts: 2, freshProducts: MAX_EFFECTIVE_PRODUCTS + 1 };
+        expect(classifyDrift(1, over).map(f => f.type)).toEqual(['over_limit']);
     });
 
     it('over a limit reports the limit and skips the overlaps it could not evaluate', () => {

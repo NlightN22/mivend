@@ -12,6 +12,7 @@ import { TerritoryProductRule } from '../entities/territory-product-rule.entity'
 import { MAX_EFFECTIVE_PRODUCTS, MAX_PAIRS_PER_TERRITORY } from './product-limits';
 import { ProductRangeService } from './product-range.service';
 import { finalRangeCte, pairsSelectSql } from './product-rule-sql';
+import { RangeGainReadService } from './range-gain-read.service';
 import type { DriftMeasure } from './violation-rules';
 
 const RULE_CEILING = 2_000;
@@ -23,9 +24,15 @@ export class ViolationDriftService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly ranges: ProductRangeService,
+        private readonly gains: RangeGainReadService,
     ) {}
 
-    async measure(ctx: RequestContext, territoryId: number, day: string): Promise<DriftMeasure> {
+    async measure(
+        ctx: RequestContext,
+        territoryId: number,
+        day: string,
+        boundary: string,
+    ): Promise<DriftMeasure> {
         const rules = await this.rules(ctx, territoryId, day);
         const size = await this.ranges.measure(ctx, territoryId, rules, day);
         const lostProducts = await this.lost(ctx, territoryId, rules, day);
@@ -33,6 +40,7 @@ export class ViolationDriftService {
             size.effectiveProducts > MAX_EFFECTIVE_PRODUCTS || size.pairs > MAX_PAIRS_PER_TERRITORY;
         return {
             lostProducts,
+            gainedProducts: overLimit ? 0 : await this.gains.count(ctx, territoryId, boundary),
             freshProducts: size.effectiveProducts,
             freshPairs: size.pairs,
             overlaps: overLimit ? [] : await this.overlaps(ctx, territoryId, rules, day),

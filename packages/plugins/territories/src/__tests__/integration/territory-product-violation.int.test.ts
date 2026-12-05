@@ -69,15 +69,15 @@ describe('product coverage violations', () => {
         expect(f.sent).toEqual([]);
     });
 
-    it('a reclassification records an overlap and a lost violation without touching the range', async () => {
+    it('a reclassification records overlap, gain and lost violations without touching the range', async () => {
         const before = await snapshot();
         await reclassifyNutToBrand10();
         const result = await f.detection.runAll(f.ctx);
-        expect(result.opened).toBe(2);
-        expect(await openKeys()).toEqual([`lost:${b}`, `overlap:${a}:${b}`]);
+        expect(result.opened).toBe(3);
+        expect(await openKeys()).toEqual([`gain:${a}`, `lost:${b}`, `overlap:${a}:${b}`]);
         expect(await snapshot()).toBe(before);
         const list = await f.violations.list(f.ctx, { take: 10 });
-        expect(list.totalItems).toBe(2);
+        expect(list.totalItems).toBe(3);
         const overlap = list.items.find(v => v.type === 'overlap');
         expect(overlap).toMatchObject({
             territoryName: 'Territory A',
@@ -101,7 +101,7 @@ describe('product coverage violations', () => {
         expect(f.sent.length).toBe(sentOnce);
         expect(
             Number((await rows(`SELECT count(*)::int AS n FROM territory_product_violation`))[0].n),
-        ).toBe(2);
+        ).toBe(3);
     });
 
     it('notifies the heads and the current assignees of the territories involved', async () => {
@@ -117,8 +117,10 @@ describe('product coverage violations', () => {
         await reclassifyNutToBrand10();
         await f.detection.runAll(f.ctx);
         await f.productRules.set(f.ctx, b, [brand(20)], '2026-02-01');
-        const result = await f.detection.runAll(f.ctx);
-        expect(result.resolved).toBe(2);
+        expect((await f.detection.runAll(f.ctx)).resolved).toBe(2);
+        expect(await openKeys()).toEqual([`gain:${a}`]);
+        await f.productRules.set(f.ctx, a, [brand(10)], '2026-02-01');
+        expect((await f.detection.runAll(f.ctx)).resolved).toBe(1);
         expect(await openKeys()).toEqual([]);
         const [resolved] = await rows(
             `SELECT "resolvedAt" FROM territory_product_violation WHERE "dedupeKey" = $1`,
@@ -165,8 +167,8 @@ describe('scope', () => {
     it('a head sees the violations of the own team and another team sees none', async () => {
         f.state.scope = { kind: 'department', administratorId: '1' };
         f.state.teams.set('1', ['1']);
-        expect((await f.violations.list(f.ctx, {})).totalItems).toBe(2);
-        expect((await f.productCoverage.summary(f.ctx)).openLost).toBe(1);
+        expect((await f.violations.list(f.ctx, {})).totalItems).toBe(3);
+        expect(await f.productCoverage.summary(f.ctx)).toMatchObject({ openLost: 1, openGain: 1 });
         f.state.scope = { kind: 'department', administratorId: '9' };
         f.state.teams.set('9', ['9']);
         expect((await f.violations.list(f.ctx, {})).totalItems).toBe(0);
@@ -228,7 +230,7 @@ describe('concurrent writers', () => {
     it('two detection runs leave one open row per key and one notification set', async () => {
         await reclassifyNutToBrand10();
         await Promise.all([f.detection.detect(f.ctx, a), f.detection.detect(f.ctx, a)]);
-        expect(await openKeys()).toEqual([`overlap:${a}:${b}`]);
+        expect(await openKeys()).toEqual([`gain:${a}`, `overlap:${a}:${b}`]);
         expect(f.sent).toHaveLength(2);
     });
 
@@ -242,6 +244,7 @@ describe('concurrent writers', () => {
         ]);
         const keys = await openKeys();
         expect(new Set(keys).size).toBe(keys.length);
+        await f.productRules.set(f.ctx, a, [brand(10)], '2026-03-01');
         await f.detection.runAll(f.ctx);
         expect(await openKeys()).toEqual([]);
     });

@@ -58,6 +58,10 @@ export class TerritoryJournalService {
                     entityType: 'TerritoryProductRule',
                     entityIds: await idsOf('territory_product_rule'),
                 },
+                {
+                    entityType: 'TerritoryRangeGainApplication',
+                    entityIds: await idsOf('territory_range_gain_application'),
+                },
                 { entityType: 'TerritoryTransferRequest', entityIds: transfers },
             ],
             page,

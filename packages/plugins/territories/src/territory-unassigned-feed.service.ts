@@ -4,6 +4,7 @@ import { ctxQueryBounded } from 'shared';
 
 import { CONTROLLED_GROUPS_SQL } from './control-closure';
 import { todayIso } from './date-rules';
+import { TOP_ERP_ID_SQL } from './hierarchy-top-sql';
 import { SINCE_SQL } from './unassigned-query';
 
 export interface UnassignedFeedItem {
@@ -36,10 +37,7 @@ export interface UnassignedRecipient {
 // with no manager the top of the hierarchy (a data error, the owner's rule); with no single top, the department.
 const HEAD_SQL = `(SELECT em."managerErpIds"[1] FROM "employee_manager" em WHERE em."erpId" = c."managerErpId"
     AND em."isActive" = true AND em."isDeleted" = false AND cardinality(em."managerErpIds") > 0)`;
-const TOP_SQL = `(SELECT MIN(em."erpId") FROM "employee_manager" em
-    WHERE em."absenceReason" = 'EMPLOYEE_MANAGER_ABSENCE_REASON_ROOT_ROW' AND em."isActive" = true AND em."isDeleted" = false
-    HAVING COUNT(*) = 1)`;
-const ASSIGNEE_SQL = `COALESCE(${HEAD_SQL}, c."managerErpId", ${TOP_SQL})`;
+const ASSIGNEE_SQL = `COALESCE(${HEAD_SQL}, c."managerErpId", ${TOP_ERP_ID_SQL})`;
 const RECIPIENT_FILTER = (kindParam: string, idParam: string): string =>
     `AND (CASE WHEN ${ASSIGNEE_SQL} IS NOT NULL THEN 'assignee' ELSE 'department' END) = ${kindParam}
      AND COALESCE(${ASSIGNEE_SQL}, c."departmentId") = ${idParam}`;

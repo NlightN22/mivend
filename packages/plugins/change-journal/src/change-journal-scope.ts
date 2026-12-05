@@ -280,6 +280,7 @@ export const JOURNALED_ENTITIES: readonly string[] = [
     'TerritoryMember',
     'TerritoryAssignee',
     'TerritoryProductRule',
+    'TerritoryRangeGainApplication',
     'TerritoryProductControlRule',
     'TerritoryTransferRequest',
     'LegalNameAbbreviation',

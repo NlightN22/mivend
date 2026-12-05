@@ -21,6 +21,9 @@ import { ProductTransferApplyService } from '../../product/product-transfer-appl
 import { ProductTransferPlanService } from '../../product/product-transfer-plan.service';
 import { ProductTransferService } from '../../product/product-transfer.service';
 import { ProductTransferSqlService } from '../../product/product-transfer-sql.service';
+import { RangeGainFeedService } from '../../product/range-gain-feed.service';
+import { RangeGainReadService } from '../../product/range-gain-read.service';
+import { RangeGainService } from '../../product/range-gain.service';
 import { TransferPairService } from '../../transfer-pair.service';
 import { SalesChannelService } from '../../sales-channel.service';
 import { TerritoryControlService } from '../../territory-control.service';
@@ -120,14 +123,29 @@ export async function createFixture(
         new ProductListPreviewService(connection),
         controlUncovered,
     );
+    const gainReads = new RangeGainReadService(
+        connection,
+        new ProductTransferSqlService(connection),
+        ranges,
+    );
     const sent: Fixture['sent'] = [];
     const sender = {
         send: async (_ctx: unknown, input: Fixture['sent'][number]) => void sent.push(input),
     } as never;
     const detection = new ViolationDetectionService(
         connection,
-        new ViolationDriftService(connection, ranges),
+        new ViolationDriftService(connection, ranges, gainReads),
         new ViolationNotificationService(connection, sender),
+        dates,
+    );
+    const rangeGains = new RangeGainService(
+        connection,
+        scopes,
+        read,
+        gainReads,
+        slices,
+        dates,
+        detection,
     );
     const port = { enqueued: [] as number[], cancelled: [] as number[] };
     const transferPort = {
@@ -156,6 +174,8 @@ export async function createFixture(
         slices,
         ranges,
         detection,
+        rangeGains,
+        gainFeed: new RangeGainFeedService(connection, gainReads, dates),
         violations: new ViolationReadService(connection, scopes),
         productCoverage: new ProductCoverageService(connection, scopes),
         controlRules,

@@ -2,7 +2,7 @@ import type { DocumentNode } from 'graphql';
 import { gql } from 'graphql-tag';
 
 export const territoryViolationSchema: DocumentNode = gql`
-    "A product coverage violation found by the detection run (type: overlap, lost or over_limit; status: open or resolved)."
+    "A product coverage violation found by the detection run (type: overlap, lost, over_limit or gain; status: open or resolved)."
     type TerritoryProductViolation {
         id: ID!
         uuid: String!
@@ -54,6 +54,7 @@ export const territoryViolationSchema: DocumentNode = gql`
         openOverlap: Int!
         openLost: Int!
         openOverLimit: Int!
+        openGain: Int!
         controlledCounterparties: Int!
         activeProducts: Int!
         pairs: Float!
