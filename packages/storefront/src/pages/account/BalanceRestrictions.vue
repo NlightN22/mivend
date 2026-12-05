@@ -13,7 +13,7 @@ const { t } = useI18n();
         <div class="bal-panel__sub">{{ t('balance.restrictions.sub') }}</div>
         <div class="bal-mini-list">
             <div v-for="key in items" :key="key">
-                <div class="bal-mini-title">{{ t(`balance.restrictions.${key}Title`) }}</div>
+                <div class="bal-mini-title" :class="`bal-mini-title--${key}`">{{ t(`balance.restrictions.${key}Title`) }}</div>
                 <div class="bal-mini-note">
                     {{
                         t(`balance.restrictions.${key}Note`, {

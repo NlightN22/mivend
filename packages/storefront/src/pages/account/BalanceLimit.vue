@@ -1,5 +1,7 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { creditLevel } from '../../utils/creditLimit';
 import { useCurrency } from '../../composables/useCurrency';
 import { formatTotals } from './balanceFormat';
 import { contractCreditLevel, contractDebtTotals, type BalanceRow } from './balanceView';
@@ -19,6 +21,7 @@ const props = defineProps<{
 const { t } = useI18n();
 const { formatCurrencyAmount } = useCurrency();
 const dash = '—';
+const totalLevel = computed(() => creditLevel(props.used, props.total, props.warningPercent));
 const level = (contract: BalanceContract): string | null =>
     contractCreditLevel(contract, props.balances, props.warningPercent);
 const days = (n: number | null | undefined): string => (n ? t('balance.days', n) : dash);
@@ -44,7 +47,11 @@ const days = (n: number | null | undefined): string => (n ? t('balance.days', n)
                 <span>{{ percent }}%</span>
             </div>
             <div class="bal-progress">
-                <div class="bal-progress__fill" :style="{ width: `${percent}%` }"></div>
+                <div
+                    class="bal-progress__fill"
+                    :class="totalLevel && `bal-progress__fill--${totalLevel}`"
+                    :style="{ width: `${percent}%` }"
+                ></div>
             </div>
             <div class="bal-progress-foot">
                 <span>{{

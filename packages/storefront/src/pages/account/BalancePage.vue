@@ -31,12 +31,8 @@ const overdue = computed(() => overdueTotals(balances.value));
 const overdueText = computed(() => formatTotals(overdue.value));
 const next = computed(() => nextPayment(unpaid.value));
 const warningPercent = useCreditWarningPercent();
-const restrictionKeys = computed(() =>
-    restrictions(
-        overdue.value.length > 0,
-        creditLevel(used.value, limit.value, warningPercent.value),
-    ),
-);
+const level = computed(() => creditLevel(used.value, limit.value, warningPercent.value));
+const restrictionKeys = computed(() => restrictions(overdue.value.length > 0, level.value));
 
 onMounted(load);
 </script>
@@ -67,6 +63,7 @@ onMounted(load);
             <div v-else class="bal-layout">
                 <div class="bal-main">
                     <BalanceMetrics
+                        :level="level"
                         :available="available"
                         :used="used"
                         :percent="percent"

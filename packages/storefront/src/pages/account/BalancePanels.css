@@ -57,6 +57,13 @@
     margin-top: 6px;
 }
 
+.bal-progress__fill--near {
+    background: var(--app-accent-orange-hover);
+}
+.bal-progress__fill--exceeded {
+    background: var(--app-danger-btn-hover);
+}
+
 /* Table rows */
 .bal-table {
     display: grid;
@@ -151,6 +158,12 @@
     color: var(--app-nav-text-strong);
     margin-bottom: 3px;
 }
+.bal-mini-title--nearly {
+    color: var(--app-warn-fg);
+}
+.bal-mini-title--exceeded {
+    color: var(--app-danger-fg);
+}
 .bal-mini-note {
     font-size: 12px;
     color: var(--app-nav-label);
@@ -200,7 +213,7 @@
 
 .bal-pill--danger {
     background: var(--app-danger-bg);
-    color: var(--app-orange-fg);
+    color: var(--app-danger-fg);
 }
 
 .bal-link {

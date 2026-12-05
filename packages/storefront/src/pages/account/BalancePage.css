@@ -112,6 +112,12 @@
 .bal-metric--green .bal-metric__value {
     color: var(--app-nav-accent);
 }
+.bal-metric--near .bal-metric__value {
+    color: var(--app-warn-fg);
+}
+.bal-metric--exceeded .bal-metric__value {
+    color: var(--app-danger-fg);
+}
 .bal-metric--orange .bal-metric__value {
     color: var(--app-stock-low-fg);
 }

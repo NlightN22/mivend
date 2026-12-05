@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
+import type { CreditLevel } from '../../utils/creditLimit';
 import { formatDate } from '../../i18n/format';
 import { useCurrency } from '../../composables/useCurrency';
 
 defineProps<{
     available: number;
+    level: CreditLevel;
     used: number;
     percent: number;
     deferralDays: number;
@@ -20,7 +22,7 @@ const shortDate = (iso: string): string =>
 
 <template>
     <div class="bal-metrics">
-        <div class="bal-metric bal-metric--green">
+        <div class="bal-metric" :class="`bal-metric--${level ?? 'green'}`">
             <div class="bal-metric__label">{{ t('balance.metrics.available.label') }}</div>
             <div class="bal-metric__value">{{ formatCurrencyAmount(available) }}</div>
             <div class="bal-metric__note">{{ t('balance.metrics.available.note') }}</div>
