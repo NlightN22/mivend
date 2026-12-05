@@ -198,7 +198,7 @@ export default {
             emptySliceSet: 'No fact: a slice set of this KPI has no members in the plan period.',
             noFactSource: 'No fact: this KPI has no fact source yet.',
             productRulesByManager:
-                'No fact: this KPI filters by product rules, and the analytics service cannot yet count them for all customers of a manager. Customer lines and territory plans have the fact.',
+                'No fact: this KPI filters by product rules, and in a plan without a territory the analytics service cannot yet count them for all customers of a manager. Territory plans have the fact.',
             noAnalyticsRight: 'No fact: you have no right to read the analytics.',
             mixedCurrencies:
                 'No fact: the lines of this KPI are in different currencies, so they are not added.',

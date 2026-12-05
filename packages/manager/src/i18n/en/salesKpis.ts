@@ -51,7 +51,7 @@ export default {
         activeNow: '{count} rules now',
         count: 'Rules: {count}',
         factScope:
-            'A KPI filtered by product rules has a fact on customer lines and in territory plans. In a plan without a territory, manager and department lines have no fact yet.',
+            'A KPI filtered by product rules has a fact in territory plans. In a plan without a territory, manager and department lines have no fact yet.',
     },
     members: {
         title: 'Members',
