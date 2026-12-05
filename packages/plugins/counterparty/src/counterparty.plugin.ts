@@ -331,6 +331,8 @@ const adminResolvers = [
                 nullable: true,
                 public: false,
                 defaultValue: DEFAULT_CREDIT_WARNING_PERCENT,
+                min: 1,
+                max: 100,
                 label: [{ languageCode: LanguageCode.en, value: 'Credit limit warning from (%)' }],
             },
         ];
