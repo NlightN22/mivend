@@ -16,7 +16,7 @@ const statusOptions = (): { value: string; label: string }[] =>
         label: tr(`territoryProduct.productCoverage.statuses.${value}`),
     }));
 
-// Widths sum 1155; the territory options are injected by the table.
+// Widths sum 1160; the territory options are injected by the table.
 export function buildProductViolationColumns(): AdvancedDataTableColumn[] {
     return [
         {
@@ -48,8 +48,8 @@ export function buildProductViolationColumns(): AdvancedDataTableColumn[] {
         {
             field: 'territory',
             header: col('territory'),
-            width: 150,
-            minWidth: 130,
+            width: 135,
+            minWidth: 125,
             priority: 8,
             filterConfig: NOT_FILTERED,
             filterType: 'select',
@@ -60,16 +60,16 @@ export function buildProductViolationColumns(): AdvancedDataTableColumn[] {
         {
             field: 'otherTerritory',
             header: col('otherTerritory'),
-            width: 165,
-            minWidth: 130,
+            width: 195,
+            minWidth: 190,
             priority: 4,
             filterConfig: NOT_FILTERED,
         },
         {
             field: 'counterparty',
             header: col('counterparty'),
-            width: 110,
-            minWidth: 100,
+            width: 115,
+            minWidth: 112,
             priority: 5,
             filterConfig: NOT_FILTERED,
         },
@@ -78,7 +78,7 @@ export function buildProductViolationColumns(): AdvancedDataTableColumn[] {
             header: col('productCount'),
             sortField: 'productCount',
             width: 140,
-            minWidth: 130,
+            minWidth: 138,
             priority: 7,
             align: 'end',
             filterConfig: NOT_FILTERED,
@@ -87,7 +87,7 @@ export function buildProductViolationColumns(): AdvancedDataTableColumn[] {
             field: 'detectedAt',
             header: col('detectedAt'),
             sortField: 'detectedAt',
-            width: 170,
+            width: 160,
             minWidth: 150,
             priority: 3,
             filterConfig: NOT_FILTERED,
@@ -96,8 +96,8 @@ export function buildProductViolationColumns(): AdvancedDataTableColumn[] {
         {
             field: 'actions',
             header: col('actions'),
-            width: 175,
-            minWidth: 170,
+            width: 170,
+            minWidth: 165,
             priority: 10,
             filterConfig: NOT_FILTERED,
         },

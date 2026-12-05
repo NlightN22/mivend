@@ -37,7 +37,7 @@ const columns = computed(() =>
 );
 
 const { state: tableState } = useDataTableState<{ [key: string]: unknown; search: string }>(
-    `territory-product-violations-v3:${props.administratorId}`,
+    `territory-product-violations-v6:${props.administratorId}`,
     {
         columnOrder: baseColumns.map(col => col.field),
         columnWidths: Object.fromEntries(baseColumns.map(col => [col.field, col.width])),
