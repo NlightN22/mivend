@@ -202,6 +202,7 @@ export {
     normalizePaging,
     productListSql,
     readProductList,
+    compileSelection,
 } from './product-selection';
 export type {
     ProductRuleFilter,
@@ -214,5 +215,9 @@ export type {
     RuleInputArgs,
     ProductListItemDto,
     ProductListPaging,
+    CompiledSelection,
+    SelectionCondition,
+    SelectionPeriod,
+    SelectionPropertyFilter,
 } from './product-selection';
 export { assertIsoDay } from './iso-day';

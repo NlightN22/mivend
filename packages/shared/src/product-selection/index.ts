@@ -38,3 +38,10 @@ export {
 } from './list';
 export type { ProductListItemDto, ProductListPaging } from './list';
 export { everApplied, RULE_HISTORY_CEILING, ruleHistory, rulesFrom } from './stored';
+export { compileSelection } from './analytics-compile';
+export type {
+    CompiledSelection,
+    SelectionCondition,
+    SelectionPeriod,
+    SelectionPropertyFilter,
+} from './analytics-conditions';
