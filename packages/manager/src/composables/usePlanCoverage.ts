@@ -1,10 +1,10 @@
-import { onMounted, ref, watch, type Ref } from 'vue';
+import { computed, onMounted, ref, watch, type Ref } from 'vue';
 import {
     PLAN_STATE_VIEWS,
     fetchOutsideCustomers,
     fetchPlanCoverage,
-    fetchPlanStateCounts,
     fetchPlanStates,
+    planStateCounts,
     type CoverageType,
     type OutsideCustomer,
     type PlanCoverageSummary,
@@ -61,13 +61,10 @@ export function usePlanCoverage(type: CoverageType): PlanCoverageState {
 
     const summary = ref<PlanCoverageSummary | null>(null);
     const summaryFailed = ref(false);
-    const counts = ref<PlanStateCounts | null>(null);
+    const counts = computed(() => (summary.value ? planStateCounts(summary.value) : null));
     async function reloadSummary(): Promise<void> {
         try {
-            [summary.value, counts.value] = await Promise.all([
-                fetchPlanCoverage(type),
-                fetchPlanStateCounts(type),
-            ]);
+            summary.value = await fetchPlanCoverage(type);
             summaryFailed.value = false;
         } catch (e) {
             console.warn('[plan coverage] could not load the summary:', e);

@@ -8,6 +8,7 @@ export interface PlanCoverageSummaryDto {
     noPlan: number;
     cancelled: number;
     withoutAssignee: number;
+    territoriesOutside: number;
     outsideCustomers: number;
     outsidePairs: number;
 }

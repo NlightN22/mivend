@@ -5,6 +5,7 @@ query TerritoryPlanCoverage($type: String!) {
         noPlan
         cancelled
         withoutAssignee
+        territoriesOutside
         outsideCustomers
         outsidePairs
     }
@@ -23,30 +24,6 @@ query TerritoryPlanStates($type: String!, $options: TerritoryPlanStateListOption
             outsideCustomers
             outsidePairs
         }
-        totalItems
-    }
-}
-
-query TerritoryPlanStateCounts($type: String!) {
-    all: territoryPlanStates(type: $type, options: { take: 0 }) {
-        totalItems
-    }
-    withoutPlan: territoryPlanStates(
-        type: $type
-        options: { take: 0, filter: { planState: { in: ["noPlan", "cancelled"] } } }
-    ) {
-        totalItems
-    }
-    withoutAssignee: territoryPlanStates(
-        type: $type
-        options: { take: 0, filter: { assignee: { eq: "none" }, members: { gt: 0 } } }
-    ) {
-        totalItems
-    }
-    outside: territoryPlanStates(
-        type: $type
-        options: { take: 0, filter: { outsideCustomers: { gt: 0 } } }
-    ) {
         totalItems
     }
 }

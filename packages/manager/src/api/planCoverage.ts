@@ -8,7 +8,6 @@ import {
     TerritoryOutsidePlanCustomersDocument,
     TerritoryOutsidePlanProductsDocument,
     TerritoryPlanCoverageDocument,
-    TerritoryPlanStateCountsDocument,
     TerritoryPlanStatesDocument,
     type TerritoryOutsidePlanCustomersQuery,
     type TerritoryPlanCoverageQuery,
@@ -36,7 +35,7 @@ export const PLAN_STATE_VARIANT = {
 } as const;
 export const ASSIGNEE_STATES = ['assigned', 'none'] as const;
 
-// Mirrors the aliases of TerritoryPlanStateCounts in planCoverage.graphql.
+// The summary counts the same sets, so the chips need no query of their own.
 const VIEW_FILTERS: Record<PlanStateView, TerritoryPlanStateFilterParameter | null> = {
     all: null,
     withoutPlan: { planState: { in: ['noPlan', 'cancelled'] } },
@@ -78,13 +77,12 @@ export async function fetchPlanCoverage(type: CoverageType): Promise<PlanCoverag
     return (await adminApi(TerritoryPlanCoverageDocument, { type })).territoryPlanCoverage;
 }
 
-export async function fetchPlanStateCounts(type: CoverageType): Promise<PlanStateCounts> {
-    const data = await adminApi(TerritoryPlanStateCountsDocument, { type });
+export function planStateCounts(summary: PlanCoverageSummary): PlanStateCounts {
     return {
-        all: data.all.totalItems,
-        withoutPlan: data.withoutPlan.totalItems,
-        withoutAssignee: data.withoutAssignee.totalItems,
-        outside: data.outside.totalItems,
+        all: summary.territories,
+        withoutPlan: summary.noPlan + summary.cancelled,
+        withoutAssignee: summary.withoutAssignee,
+        outside: summary.territoriesOutside,
     };
 }
 

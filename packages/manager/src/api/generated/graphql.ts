@@ -3434,7 +3434,7 @@ export type ExternalApprovalListItem = {
     createdAt: Scalars['DateTime']['output'];
     /** Controls of a credit request: limit-exceeded (amount) and/or overdue (term); null for other kinds. */
     creditTriggers: Maybe<Array<Scalars['String']['output']>>;
-    /** Order id or sales plan id. */
+    /** Order id (orders and reservation terms) or sales plan id. */
     documentId: Maybe<Scalars['ID']['output']>;
     /** Order code or plan part number. */
     documentNumber: Maybe<Scalars['String']['output']>;
@@ -3448,7 +3448,7 @@ export type ExternalApprovalListItem = {
     state: Scalars['String']['output'];
     /** Counterparty of an order, department of a plan part. */
     subject: Maybe<Scalars['String']['output']>;
-    /** order or plan. */
+    /** order, plan or reservation (a manual reservation term of an order). */
     type: Scalars['String']['output'];
 };
 
@@ -12054,7 +12054,7 @@ export type SalesPlanPart = {
     decidedAt: Maybe<Scalars['DateTime']['output']>;
     id: Maybe<Scalars['ID']['output']>;
     kind: SalesPlanPartKind;
-    /** Human number, <plan number>-<revision of the plan>-<ordinal>; null until the first submit. */
+    /** Human number, <plan number>-<revision of the plan>-<ordinal, two digits or more>; null until the first submit. */
     number: Maybe<Scalars['String']['output']>;
     /** The approver's comment of a returned or rejected part. */
     returnComment: Maybe<Scalars['String']['output']>;
@@ -13328,6 +13328,8 @@ export type TerritoryPlanCoverage = {
     outsidePairs: Scalars['Float']['output'];
     planned: Scalars['Int']['output'];
     territories: Scalars['Int']['output'];
+    /** Territories with at least one customer outside the plan. */
+    territoriesOutside: Scalars['Int']['output'];
     /** Territories with current members and no current assignee. */
     withoutAssignee: Scalars['Int']['output'];
 };
@@ -17552,6 +17554,7 @@ export type TerritoryPlanCoverageQuery = {
         noPlan: number;
         cancelled: number;
         withoutAssignee: number;
+        territoriesOutside: number;
         outsideCustomers: number;
         outsidePairs: number;
     };
@@ -17577,17 +17580,6 @@ export type TerritoryPlanStatesQuery = {
             outsidePairs: number | null;
         }>;
     };
-};
-
-export type TerritoryPlanStateCountsQueryVariables = Exact<{
-    type: Scalars['String']['input'];
-}>;
-
-export type TerritoryPlanStateCountsQuery = {
-    all: { totalItems: number };
-    withoutPlan: { totalItems: number };
-    withoutAssignee: { totalItems: number };
-    outside: { totalItems: number };
 };
 
 export type TerritoryOutsidePlanCustomersQueryVariables = Exact<{
@@ -24796,6 +24788,7 @@ export const TerritoryPlanCoverageDocument = new TypedDocumentString(`
     noPlan
     cancelled
     withoutAssignee
+    territoriesOutside
     outsideCustomers
     outsidePairs
   }
@@ -24824,34 +24817,6 @@ export const TerritoryPlanStatesDocument = new TypedDocumentString(`
     `) as unknown as TypedDocumentString<
     TerritoryPlanStatesQuery,
     TerritoryPlanStatesQueryVariables
->;
-export const TerritoryPlanStateCountsDocument = new TypedDocumentString(`
-    query TerritoryPlanStateCounts($type: String!) {
-  all: territoryPlanStates(type: $type, options: {take: 0}) {
-    totalItems
-  }
-  withoutPlan: territoryPlanStates(
-    type: $type
-    options: {take: 0, filter: {planState: {in: ["noPlan", "cancelled"]}}}
-  ) {
-    totalItems
-  }
-  withoutAssignee: territoryPlanStates(
-    type: $type
-    options: {take: 0, filter: {assignee: {eq: "none"}, members: {gt: 0}}}
-  ) {
-    totalItems
-  }
-  outside: territoryPlanStates(
-    type: $type
-    options: {take: 0, filter: {outsideCustomers: {gt: 0}}}
-  ) {
-    totalItems
-  }
-}
-    `) as unknown as TypedDocumentString<
-    TerritoryPlanStateCountsQuery,
-    TerritoryPlanStateCountsQueryVariables
 >;
 export const TerritoryOutsidePlanCustomersDocument = new TypedDocumentString(`
     query TerritoryOutsidePlanCustomers($type: String!, $options: TerritoryOutsidePlanCustomerListOptions) {

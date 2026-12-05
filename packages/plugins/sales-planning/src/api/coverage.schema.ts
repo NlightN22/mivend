@@ -10,6 +10,8 @@ export const coverageSdl = `
         cancelled: Int!
         "Territories with current members and no current assignee."
         withoutAssignee: Int!
+        "Territories with at least one customer outside the plan."
+        territoriesOutside: Int!
         "Primary: current members absent from the approved composition. Product: customers with a pair outside it."
         outsideCustomers: Int!
         "Product territories: current (customer, product) pairs absent from the frozen rows; 0 for primary."

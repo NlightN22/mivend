@@ -95,6 +95,7 @@ export const summaryRow = (): string => `
         count(*) FILTER (WHERE r."planState" = 'noPlan')::int AS "noPlan",
         count(*) FILTER (WHERE r."planState" = 'cancelled')::int AS "cancelled",
         count(*) FILTER (WHERE r."members" > 0 AND r."assignee" = 'none')::int AS "withoutAssignee",
+        count(*) FILTER (WHERE r."outsideCustomers" > 0)::int AS "territoriesOutside",
         (SELECT count(DISTINCT "counterpartyId") FROM outc)::int AS "outsideCustomers",
         COALESCE(sum(r."outsidePairs"), 0)::float8 AS "outsidePairs"
     FROM (${territoryRows()}) r`;

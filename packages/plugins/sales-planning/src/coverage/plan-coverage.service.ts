@@ -19,6 +19,7 @@ import type { ObjectLiteral, SelectQueryBuilder } from 'typeorm';
 import { SalesPlan } from '../entities/sales-plan.entity';
 import { todayIso } from '../sales-plan-territory.service';
 import { CUSTOMER_LIST, TERRITORY_LIST } from './plan-coverage-list-query';
+import { countRows, pageWithTotal } from './plan-coverage-page';
 import {
     coverageCtes,
     customerRows,
@@ -145,19 +146,10 @@ export class PlanCoverageService {
             qb.andWhere(`(${clause})`, { pcSearch: likeTerm(term) });
         }
         applyListFilter(config, qb, args.filter ?? undefined);
-        const count = await qb
-            .clone()
-            .select('count(*)::int', 'total')
-            .getRawOne<{ total: number }>();
-        const totalItems = count?.total ?? 0;
         const take = clampTake(args.take ?? undefined);
-        if (take === 0) return { items: [], totalItems };
+        if (take === 0) return { items: [], totalItems: await countRows(qb) };
         qb.select('u.*');
         applyListSort(config, qb, args.sort ?? undefined);
-        const items = await qb
-            .offset(clampSkip(args.skip ?? undefined))
-            .limit(take)
-            .getRawMany<T>();
-        return { items, totalItems };
+        return pageWithTotal<T>(qb, clampSkip(args.skip ?? undefined), take);
     }
 }
