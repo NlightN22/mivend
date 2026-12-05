@@ -217,7 +217,7 @@ counterparty coverage cards. The KPI "outside the plan" needs plans and is not i
 
 - Create form: type choice; a product territory opens on the Range tab after creation. List: Type column and filter.
 - Card of a product territory: Range tab (rules summary, editor, debounced preview with the limit state, Save gated by the
-  preview), no Transfers tab; members of a product territory are not offered a transfer. The page "Product coverage"
+  preview), a Transfers tab and range transfers (`docs/territories.md`, "Product range transfers"); members of a product territory are not offered a transfer. The page "Product coverage"
   (`/territory-product-coverage`): KPI cards from `territoryProductCoverage`, the violations list (server paging, sort and
   filters by type, status, territory and detected date) and a per-territory Recheck behind `EditTerritories`; type and status
   labels are translated by code.
@@ -269,4 +269,4 @@ primary territory still serves everything else; a control is a monitoring rule, 
 
 - How the owners are guided to apply a pure gain of a reclassification (a product joining a range) is not decided; it is not a violation.
 - Relation to #445: the area of a head follows the reporting hierarchy.
-- Resolution of a product move between territories (partial range moves) and the approval routes (Work's business).
+- The approval routes are Work's business. Product range moves are built (`docs/territories.md`).

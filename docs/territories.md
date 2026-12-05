@@ -140,6 +140,34 @@ the debt stays with the counterparty.
   preview of the day and the receiving head); the card has a Transfers tab with the status and the link to the approval.
   Closing an active member by hand is gone from the portal; `closeTerritoryMembers` stays for the closed counterparties of the source.
 
+## Product range transfers
+
+A request of kind `product` moves part of the range of one product territory to another product territory of the same
+channel as one operation. Rights, scope, number, statuses, approval, withdrawal and the effective date policy are those
+of a counterparty transfer; the date is the later of the two product boundaries (both territories and the primary
+territories of their customers), computed at submit and again at the approval, never picked.
+
+- **Selection.** A list of product filters of the shared shape (`docs/product-selection.md`); the moved products are
+  those of the saved source range that any filter matches.
+- **Rules on apply.** The source gets an excluding rule per filter and the target an including one, from the day, and
+  both ranges and uniqueness slices are rebuilt in one transaction under the channel lock. A rule that repeats a filter
+  with the opposite effect is closed instead (an including one on the source, an excluding one on the target), so a
+  range can be moved back; the new rule is added only if that is not enough.
+- **Exact or not at all.** The source loses exactly the moved products and the target gains only them. Blockers:
+  `nothing_to_move`, `source_drift` (the saved source range differs from what its rules give, for example after an ERP
+  reclassification, whose handling is a later stage), `target_excluded`, `target_extra` (the filter or a drift would give
+  the target other products), `conflicts` (customers of the target hold the products in a third territory),
+  `products_limit`, `pairs_limit`, `rules_limit`.
+- **Approved snapshot.** The request keeps the filters and the moved product ids. Submit and approval check again; a
+  blocker or a different product set sets an approved request to `failed` and writes nothing.
+- **Customers.** Members are not moved. A customer of the source only falls back to the primary manager for the moved
+  products; one in both moves with them; one of the target only gains them. The preview counts the three groups and
+  lists the first source-only customers, marking those without a primary territory.
+- **API.** `territoryProductTransferPreview`, `createTerritoryProductTransferRequest`; submit, cancel and the list are the
+  common ones; `territoryTransferTargets` takes `type: "product"`.
+- **Portal.** The Range tab of a product territory has "Transfer part of the range"; the Transfers tab lists the requests
+  with the number of products.
+
 ## Journal
 
 Every entity above is journaled by the change journal subscriber (`docs/change-journal.md`): who, what, before, after,

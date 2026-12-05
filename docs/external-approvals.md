@@ -437,6 +437,14 @@ Cancelling a submitted request: a row that was never sent is closed locally; oth
 with a stable `Idempotency-Key` and repeats until it gets an answer (200, 404 and 409 all mean the approval is off the open list).
 The approval card link in the portal is built from the approval id and `EXTERNAL_APPROVALS_BASE_URL`.
 
+### Product range transfers (`territory.product-transfer`)
+
+A transfer of kind `product` uses the same outbox table, sender, cancel sender and result handling. Body:
+`participants.receivingHead` (the head of the target territory; equal to the initiator means the service approves it
+itself) and `territoryProductTransfer`: `number`, `fromTerritory`, `toTerritory` (`{id, name}`), `productsCount`,
+`products` (`{id: product ERP id, name}`, the first 500 by name; a product without an ERP id is counted and not listed),
+`affectedCustomersCount`, `reason` (at most 2000), `effectiveDate`. `selectionSummary` is not sent.
+
 ## Discount grant approvals (`discount.grant`, #437)
 
 A customer-scoped discount grant (rule, counterparties, `validTo`) is approved by the approvals service instead of the internal approval workflow.
