@@ -1,12 +1,20 @@
 import { describe, expect, it } from 'vitest';
 
-import { filterByPhysicalStock, HAS_STOCK_FIELD, hasStockMapping } from '../../sellable-filter';
+import {
+    filterByPhysicalStock,
+    HAS_STOCK_FIELD,
+    hasStockMapping,
+    PRODUCT_HAS_STOCK_FIELD,
+} from '../../sellable-filter';
 
 describe('in-stock filter of the internal backend', () => {
-    it.each(['inStock', 'productInStock'])('moves the %s term to physical stock', field => {
+    it.each([
+        ['inStock', HAS_STOCK_FIELD],
+        ['productInStock', PRODUCT_HAS_STOCK_FIELD],
+    ])('moves the %s term to physical stock', (field, target) => {
         const query = { bool: { filter: [{ term: { [field]: true } }, { term: { sku: 'a' } }] } };
         expect(filterByPhysicalStock(query).bool.filter).toEqual([
-            { term: { [HAS_STOCK_FIELD]: true } },
+            { term: { [target]: true } },
             { term: { sku: 'a' } },
         ]);
     });

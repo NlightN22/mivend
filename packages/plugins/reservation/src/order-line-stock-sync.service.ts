@@ -25,20 +25,22 @@ export class OrderLineStockSyncService {
 
     async changeQuantity(
         ctx: RequestContext,
-        _order: Order,
+        order: Order,
         line: OrderLine,
         delta: number,
     ): Promise<void> {
         if (delta === 0) return;
         const current = await this.allocationOf(ctx, line.id);
-        if (!current.allocated) return;
+        // A placed line may hold no allocation at all: it was ordered with nothing in stock.
+        if (!current.allocated && !order.orderPlacedAt) return;
         if (delta > 0) {
             await this.stockMovement.createAllocationsForOrderLines(ctx, [
                 { orderLineId: line.id, quantity: delta },
             ]);
             return;
         }
-        const release = Math.min(-delta, current.net);
+        // Allocation may cover only part of the line; only what exceeds the new quantity is given back.
+        const release = Math.min(-delta, current.net - (line.quantity + delta));
         if (release > 0) await this.release(ctx, line, release);
     }
 
@@ -49,7 +51,13 @@ export class OrderLineStockSyncService {
         line: OrderLine,
         quantity: number,
     ): Promise<void> {
-        const owners = order.lines.filter(l => l.id != null);
+        const owners = order.orderPlacedAt ? [] : order.lines.filter(l => l.id != null);
+        if (order.orderPlacedAt) {
+            await this.stockMovement.createAllocationsForOrderLines(ctx, [
+                { orderLineId: line.id, quantity },
+            ]);
+            return;
+        }
         for (const owner of owners) {
             if ((await this.allocationOf(ctx, owner.id)).allocated) {
                 await this.stockMovement.createAllocationsForOrderLines(ctx, [

@@ -25,8 +25,10 @@ import { SearchResultResolver } from './search.resolver';
 import {
     HAS_ORGANIZATION_FIELD,
     HAS_STOCK_FIELD,
+    PRODUCT_HAS_STOCK_FIELD,
     hasOrganizationMapping,
     hasStockMapping,
+    productHasStockMapping,
 } from './sellable-filter';
 import { ShopSearchFacetValuesResolver } from './shop-search-facet-values.resolver';
 import { SearchService } from './search.service';
@@ -166,6 +168,9 @@ function buildElasticsearchPlugin(): Type<unknown> {
             [HAS_STOCK_FIELD]: {
                 type: 'boolean',
             },
+            [PRODUCT_HAS_STOCK_FIELD]: {
+                type: 'boolean',
+            },
             [HAS_ORGANIZATION_FIELD]: {
                 type: 'boolean',
             },
@@ -176,6 +181,7 @@ function buildElasticsearchPlugin(): Type<unknown> {
         },
         customProductMappings: {
             ...codeProductMappings,
+            hasStock: productHasStockMapping,
             fullName: {
                 graphQlType: 'String',
                 valueFn: product =>

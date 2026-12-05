@@ -162,6 +162,24 @@ describe('OrderLineStockSyncService (integration, real Postgres)', () => {
         expect(await stockState()).toEqual({ allocated: 3, net: 3 });
     });
 
+    it('a cut gives back only the allocation above the new quantity of a partly allocated line', async () => {
+        const { order, line } = await allocatedLine(10, false);
+        await moveStock('ALLOCATION', 1, [{ orderLineId: line.id, quantity: 5 }]);
+        await editService().setQuantity(mockCtx, order.id, line.id, 8);
+        expect(await stockState()).toEqual({ allocated: 5, net: 5 });
+        await editService().setQuantity(mockCtx, order.id, line.id, 3);
+        expect(await stockState()).toEqual({ allocated: 3, net: 3 });
+    });
+
+    it('raising a placed line that holds no allocation at all allocates the increase', async () => {
+        const { order, line } = await allocatedLine(10, false);
+        await h.dataSource
+            .getRepository(TestOrder)
+            .update({ id: order.id }, { orderPlacedAt: new Date() });
+        await editService().setQuantity(mockCtx, order.id, line.id, 12);
+        expect(await stockState()).toEqual({ allocated: 2, net: 2 });
+    });
+
     it('removing an allocated line releases it, drops its rows and keeps stockAllocated non-negative', async () => {
         const { order, line } = await allocatedLine(10, true);
         await editService().removeLine(mockCtx, order.id, line.id);

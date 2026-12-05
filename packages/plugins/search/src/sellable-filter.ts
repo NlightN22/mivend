@@ -10,6 +10,7 @@ export const hasOrganizationMapping = {
 };
 
 export const HAS_STOCK_FIELD = 'variant-hasStock';
+export const PRODUCT_HAS_STOCK_FIELD = 'product-hasStock';
 
 // The plugin's own `inStock` counts core's back-order threshold (ordering above stock), so it is always true.
 export const hasStockMapping = {
@@ -26,12 +27,31 @@ export const hasStockMapping = {
     },
 };
 
+export const productHasStockMapping = {
+    graphQlType: 'Boolean!' as const,
+    public: false,
+    valueFn: async (
+        _product: unknown,
+        variants: ProductVariant[],
+        languageCode: unknown,
+        injector: Injector,
+        ctx: RequestContext,
+    ): Promise<boolean> => {
+        for (const variant of variants) {
+            if (await hasStockMapping.valueFn(variant, languageCode, injector, ctx)) return true;
+        }
+        return false;
+    },
+};
+
 // Rewrites the plugin's `inStock` / `productInStock` filters onto the physical-stock field.
 export function filterByPhysicalStock<T extends BoolQuery>(query: T): T {
     query.bool.filter = query.bool.filter.map(clause => {
         const term = (clause as { term?: Record<string, unknown> }).term;
-        const value = term?.inStock ?? term?.productInStock;
-        return value === undefined ? clause : { term: { [HAS_STOCK_FIELD]: value } };
+        if (term?.inStock !== undefined) return { term: { [HAS_STOCK_FIELD]: term.inStock } };
+        if (term?.productInStock !== undefined)
+            return { term: { [PRODUCT_HAS_STOCK_FIELD]: term.productInStock } };
+        return clause;
     });
     return query;
 }

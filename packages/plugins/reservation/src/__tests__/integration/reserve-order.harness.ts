@@ -66,6 +66,7 @@ export class TestOrder {
     @JoinColumn({ name: 'customerId' })
     customer!: TestCustomer | null;
     @Column({ type: 'boolean', default: false }) active!: boolean;
+    @Column({ type: 'timestamp', nullable: true }) orderPlacedAt!: Date | null;
     @Column(() => TestOrderCustomFields) customFields!: TestOrderCustomFields;
     @Column({ type: 'varchar', default: 'PaymentAuthorized' }) state!: string;
     @Column({ type: 'varchar', default: 'ORD-1' }) code!: string;

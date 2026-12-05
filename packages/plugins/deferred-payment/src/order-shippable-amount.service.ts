@@ -58,7 +58,12 @@ export class OrderShippableAmountService {
         if (lines.length === 0) return [];
         const variantIds = [...new Set(lines.map(l => String(l.productVariantId)))];
         const locationIds = await this.availability.resolveStockLocationIds(ctx, branchId);
-        const free = await this.availability.getFreeByLocation(ctx, variantIds, locationIds);
+        const free = await this.availability.getFreeByLocation(
+            ctx,
+            variantIds,
+            locationIds,
+            lines.map(l => String(l.id)),
+        );
         const own = await findBounded(this.connection.getRepository(ctx, Reservation), {
             where: { orderId: String(order.id), status: In(['active', 'soft']) },
         });
