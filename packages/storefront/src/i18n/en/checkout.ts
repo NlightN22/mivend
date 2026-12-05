@@ -39,7 +39,7 @@ export default {
         courier: 'Courier',
         courierUnavailable: 'Courier delivery is not available.',
         courierPointPending:
-            'No trading point yet: the order will be accepted and a manager will arrange the delivery.',
+            'No trading point yet: the order will be accepted but not reserved or shipped until a manager sets one. Add it before placing the order.',
         courierNote: 'Delivery to the trading point, per contract terms.',
         addPoint: 'Add trading point',
         pickup: 'Self-pickup',

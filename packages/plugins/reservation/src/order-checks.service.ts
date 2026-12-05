@@ -61,7 +61,7 @@ export class OrderChecksService {
         });
     }
 
-    // A hold stops every trigger, a manual confirmation included; a failing check holds too (docs/checks-and-policies.md).
+    // A hold (send-only checks aside) stops every trigger, a manual confirmation included; a failing check holds too (docs/checks-and-policies.md).
     async isHeld(ctx: RequestContext, orderId: string): Promise<boolean> {
         const stages: OrderCheckStage[] = ['pre-reserve', 'pre-send-to-erp'];
         let stage: OrderCheckStage = stages[0];
@@ -70,11 +70,14 @@ export class OrderChecksService {
                 withSavepoint(this.connection, txCtx, async () => {
                     let held = false;
                     for (stage of stages) {
-                        const { strongestConsequence } = await this.run(txCtx, orderId, stage);
+                        const { findings } = await this.run(txCtx, orderId, stage);
                         held =
                             held ||
-                            strongestConsequence === 'hold' ||
-                            strongestConsequence === 'block';
+                            findings.some(
+                                f =>
+                                    (f.consequence === 'hold' || f.consequence === 'block') &&
+                                    !this.registry.getCheck(f.checkCode)?.sendOnly,
+                            );
                     }
                     return held;
                 }),

@@ -152,6 +152,8 @@ and checks are registered by the plugins that own them (the one exception is the
   extra ones are dropped and counted in the error log) and `orderCheckHealth` lists it as `check-run-failed` per
   stage for 7 days. In `reserveOrder` the checks run inside a savepoint, so a SQL error in a provider cannot
   abort the reserve's transaction. A manual or external-approval reserve of a held order is refused with the reason; the approvals sweep that retries it logs the refusal on every pass while the hold stays, and the held finding stays on the order card.
+- **Send-only checks.** A provider with `sendOnly: true` holds only the ERP send: `isHeld` (the reserve gate) ignores
+  its hold. The external approval checks (`docs/external-approvals.md`) are send-only.
 - **Hard controls.** A provider with `hard: true` cannot be disabled or weakened below `hold` by a policy row at
   `pre-reserve` and `pre-send-to-erp` (an update is rejected, a stored weaker row is raised at run time and in the policy list). The
   order data controls are hard (export data, seller organization, contract, freight trading point); the organization

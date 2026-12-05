@@ -25,6 +25,7 @@ describe('OrderSendChecksRegistrar', () => {
             const registry = register(blocked);
             for (const check of registry.listChecks()) {
                 expect(check.stages).toEqual(['pre-send-to-erp']);
+                expect(check.sendOnly).toBe(true);
                 expect(registry.defaultConsequence(check, 'pre-send-to-erp')).toBe('hold');
                 const found = await check.evaluate(
                     { orderId: '1' },

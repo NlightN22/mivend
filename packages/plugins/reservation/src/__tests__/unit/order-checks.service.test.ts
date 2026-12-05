@@ -10,15 +10,18 @@ import { OrderChecksService } from '../../order-checks.service';
 
 const ctx = {} as RequestContext;
 interface ServiceResult {
-    run: Mock<() => Promise<{ findings: never[]; strongestConsequence: string | null }>>;
+    run: Mock<() => Promise<{ findings: object[]; strongestConsequence: string | null }>>;
     record: Mock<() => Promise<undefined>>;
     orders: OrderChecksService;
 }
 
-function service(strongest: string | null | Error): ServiceResult {
+function service(strongest: string | null | Error, sendOnly = false): ServiceResult {
     const run = vi.fn(async () => {
         if (strongest instanceof Error) throw strongest;
-        return { findings: [], strongestConsequence: strongest };
+        const findings = strongest
+            ? [{ checkCode: 'erp.organization-stock', consequence: strongest }]
+            : [];
+        return { findings, strongestConsequence: strongest };
     });
     const checks = { runChecks: run, findResults: vi.fn(async () => []) };
     const record = vi.fn(async () => undefined);
@@ -44,7 +47,10 @@ function service(strongest: string | null | Error): ServiceResult {
                       },
                   },
     };
-    const registry = { listForStage: () => [{ code: 'erp.organization-stock' }] };
+    const registry = {
+        listForStage: () => [{ code: 'erp.organization-stock' }],
+        getCheck: () => ({ sendOnly }),
+    };
     const registrar = { visibleIds: async (_c: unknown, ids: string[]) => new Set(ids) };
     return {
         run,
@@ -64,6 +70,11 @@ describe('OrderChecksService.isHeld', () => {
         const { orders, run } = service('hold');
         expect(await orders.isHeld(ctx, '1')).toBe(true);
         expect(run).toHaveBeenCalledTimes(2);
+    });
+
+    it('ignores the hold of a send-only check', async () => {
+        const { orders } = service('hold', true);
+        expect(await orders.isHeld(ctx, '1')).toBe(false);
     });
 
     it('also holds a block consequence', async () => {

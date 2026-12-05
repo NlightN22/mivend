@@ -40,5 +40,7 @@ export interface CheckProvider<S = unknown> {
     defaultEnabled?: boolean | Readonly<Record<string, boolean>>;
     // A hard control: at the gating stages no policy row can turn it off or weaken it below `hold`.
     hard?: boolean;
+    // Gates only the outbound send of the subject: its hold never stops the reserve.
+    sendOnly?: boolean;
     evaluate(subject: S, context: CheckContext): Promise<Finding[]> | Finding[];
 }

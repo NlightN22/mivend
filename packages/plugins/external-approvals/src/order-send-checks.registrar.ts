@@ -67,6 +67,7 @@ export class OrderSendChecksRegistrar implements OnModuleInit {
                 description: check.description,
                 defaultConsequence: 'hold',
                 hard: check.hard,
+                sendOnly: true,
                 evaluate: async (subject, { ctx }) =>
                     (await check.holds(ctx, subject.orderId))
                         ? [{ severity: 'warning', facts: {}, messageKey: `${check.code}.waiting` }]

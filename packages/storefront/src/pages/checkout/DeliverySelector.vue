@@ -236,6 +236,11 @@ const modalOpen = ref(false);
     line-height: 1.4;
 }
 
+.delivery-selector__card-note a {
+    color: var(--app-nav-accent);
+    font-weight: 800;
+}
+
 @media (max-width: 900px) {
     .delivery-selector__grid {
         grid-template-columns: minmax(0, 1fr);
