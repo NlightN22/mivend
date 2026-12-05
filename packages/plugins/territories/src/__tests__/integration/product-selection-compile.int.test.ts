@@ -3,6 +3,7 @@ import {
     compileSelection,
     createTestConnection,
     dropTestSchema,
+    PRODUCT_MANUFACTURER_COLUMN,
     type CompiledSelection,
     type ProductRuleFilter,
     type ProductRuleRow,
@@ -203,7 +204,7 @@ describe('compileSelection', () => {
         const many = Array.from({ length: 21 }, () =>
             rule({ manufacturerIds: [ids.brand], productIds: [ids['Grease']] }),
         );
-        await f.dataSource.query(`UPDATE product SET "customFieldsManufacturerid" = $1`, [
+        await f.dataSource.query(`UPDATE product SET "${PRODUCT_MANUFACTURER_COLUMN}" = $1`, [
             ids.brand,
         ]);
         expect((await only(many)).include).toEqual([{ productIds: ['e3'] }]);
