@@ -60,6 +60,7 @@ export class SalesPlanFactService {
         versionId: number,
         parentLineId: number | null,
         mayReadFact: boolean,
+        lineIds?: readonly number[],
     ): Promise<SalesPlanFactDto> {
         const view = await this.lines.visibleLines(ctx, versionId);
         if (!view) throw new EntityNotFoundError('SalesPlanVersion', String(versionId));
@@ -102,13 +103,16 @@ export class SalesPlanFactService {
         const computedAt = new Date();
         // Only the top level carries the mark, so expanding a line costs no extra read.
         const rangeChangedOn =
-            parentLineId === null
+            parentLineId === null && !lineIds
                 ? ((await this.acks.pending(ctx, plan)).map(c => c.effectiveFrom).sort()[0] ?? null)
                 : null;
         return {
             versionId: String(versionId),
             basis: version.basis,
-            rows: levelOf(shown, parentLineId).map(line => {
+            rows: (lineIds
+                ? shown.filter(line => lineIds.includes(line.id as number))
+                : levelOf(shown, parentLineId)
+            ).map(line => {
                 const { fact, reason, outside } = outcomes.get(line.id as number) ?? {
                     fact: null,
                     reason: null,

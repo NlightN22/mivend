@@ -53,8 +53,8 @@ export const TABLES_SQL = `
 CREATE TABLE "administrator" ("id" integer PRIMARY KEY, "firstName" varchar NOT NULL DEFAULT '', "lastName" varchar NOT NULL DEFAULT '', "deletedAt" timestamp, "customFieldsErpid" varchar(255));
 CREATE TABLE "department" ("id" serial PRIMARY KEY, "erpId" varchar NOT NULL, "name" varchar);
 CREATE TABLE "product" ("id" serial PRIMARY KEY, "deletedAt" timestamp, "enabled" boolean NOT NULL DEFAULT true, "${PRODUCT_MANUFACTURER_COLUMN}" integer, "customFieldsExternalid" varchar);
-CREATE TABLE "product_translation" ("id" serial PRIMARY KEY, "baseId" integer NOT NULL, "name" varchar NOT NULL);
-CREATE TABLE "product_variant" ("id" serial PRIMARY KEY, "productId" integer NOT NULL, "deletedAt" timestamp);
+CREATE TABLE "product_translation" ("id" serial PRIMARY KEY, "baseId" integer NOT NULL, "name" varchar NOT NULL, "languageCode" varchar NOT NULL DEFAULT 'en');
+CREATE TABLE "product_variant" ("id" serial PRIMARY KEY, "productId" integer NOT NULL, "deletedAt" timestamp, "sku" varchar);
 CREATE TABLE "collection_product_variants_product_variant" ("collectionId" integer NOT NULL, "productVariantId" integer NOT NULL);
 CREATE TABLE "product_facet_values_facet_value" ("productId" integer NOT NULL, "facetValueId" integer NOT NULL);
 CREATE TABLE "product_variant_facet_values_facet_value" ("productVariantId" integer NOT NULL, "facetValueId" integer NOT NULL);

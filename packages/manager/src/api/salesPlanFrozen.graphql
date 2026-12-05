@@ -1,0 +1,53 @@
+query SalesPlanFrozenCustomers(
+    $versionId: ID!
+    $metric: String!
+    $options: SalesPlanFrozenCustomerListOptions
+) {
+    salesPlanFrozenCustomers(versionId: $versionId, metric: $metric, options: $options) {
+        items {
+            id
+            customerId
+            customerName
+            member
+            lineId
+            amount
+            proposalAmount
+        }
+        totalItems
+    }
+}
+
+query SalesPlanFrozenPairs($versionId: ID!, $options: SalesPlanFrozenPairListOptions) {
+    salesPlanFrozenPairs(versionId: $versionId, options: $options) {
+        territoryType
+        items {
+            id
+            customerErpId
+            customerId
+            customerName
+            productErpId
+            productName
+            productCode
+            productTerritoryId
+            productTerritoryName
+            validFrom
+            validTo
+        }
+        totalItems
+        productTerritories {
+            id
+            name
+        }
+    }
+}
+
+query SalesPlanLineFacts($versionId: ID!, $lineIds: [ID!]!) {
+    salesPlanLineFacts(versionId: $versionId, lineIds: $lineIds) {
+        rows {
+            lineId
+            fact
+            gap
+            unavailableReason
+        }
+    }
+}

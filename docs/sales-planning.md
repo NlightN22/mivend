@@ -141,6 +141,15 @@ Territory changes never reach inside an approved running period (#446): the terr
 latest end of the approved plans that cover today, which this plugin reports through `PlanPeriodPort`
 (`docs/territories.md`, "Effective dates"). A transfer into an approved future period raises `plan.review`.
 
+### Composition tabs
+
+A territory plan card has the tabs Plan lines, Customers and Products (`?tab=`), reading the frozen composition of the opened revision
+with server paging, sort and the list filter engine. Customers (`salesPlanFrozenCustomers`, one metric) are the customers of the visible
+customer lines; readers of the whole plan also see every frozen member without a line. Products (`salesPlanFrozenPairs`) are the frozen
+(customer, product) pairs of those customers: the range of a product plan, or what a primary plan gave to product territories (the
+remainder is not listed). A customer outside the caller's counterparty visibility stays unnamed and cannot be matched by name. The fact of
+a customers page is read with `salesPlanLineFacts` (see "Fact and plan against fact").
+
 ## Parts
 
 Approval goes level by level, each through the common approvals service (`docs/external-approvals.md`); no sign-off step lives in mivend.

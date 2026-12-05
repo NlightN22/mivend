@@ -41,6 +41,10 @@ import { SalesPlanKpiService } from './sales-plan-kpi.service';
 import { SliceMemberService } from './slice-member.service';
 import { SliceSetService } from './slice-set.service';
 import { SliceSubjectSourcesService } from './slice-subject-sources.service';
+import { SalesPlanFrozenCustomersService } from './sales-plan-frozen-customers.service';
+import { SalesPlanFrozenPairsService } from './sales-plan-frozen-pairs.service';
+import { SalesPlanFrozenScopeService } from './sales-plan-frozen-scope.service';
+import { SalesPlanFrozenResolver } from './sales-plan-frozen.resolver';
 import { SalesPlanFactService } from './sales-plan-fact.service';
 import { SalesPlanLifecycleService } from './sales-plan-lifecycle.service';
 import { SalesPlanLinesService } from './sales-plan-lines.service';
@@ -84,6 +88,9 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         SalesPlanLinesService,
         SalesPlanWriteService,
         SalesPlanFactService,
+        SalesPlanFrozenScopeService,
+        SalesPlanFrozenCustomersService,
+        SalesPlanFrozenPairsService,
         KpiFactSourceService,
         TerritoryRangeRowsService,
         PlanRangeFreezeService,
@@ -127,6 +134,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
             SalesPlanningKpiResolver,
             SalesPlanRangeResolver,
             SalesPlanCancellationResolver,
+            SalesPlanFrozenResolver,
         ],
     },
     compatibility: '>0.0.0',

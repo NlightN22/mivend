@@ -2,6 +2,7 @@ import type { DocumentNode } from 'graphql';
 import { gql } from 'graphql-tag';
 
 import { cancellationSdl } from './cancellation.schema';
+import { frozenSdl } from './frozen.schema';
 import { kpisSdl } from './kpis.schema';
 import { linesSdl } from './lines.schema';
 import { operationsSdl } from './operations.schema';
@@ -17,4 +18,5 @@ export const adminApiExtensions: DocumentNode = gql`
     ${rangeChangesSdl}
     ${operationsSdl}
     ${cancellationSdl}
+    ${frozenSdl}
 `;

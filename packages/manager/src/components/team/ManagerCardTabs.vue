@@ -29,6 +29,8 @@ const ICONS: Record<string, typeof IconUsers> = {
     assignees: IconUserCheck,
     journal: IconHistory,
     plan: IconTargetArrow,
+    lines: IconTargetArrow,
+    products: IconShoppingBag,
 };
 </script>
 

@@ -10025,8 +10025,14 @@ export type Query = {
     salesPlanCreatableDepartments: Array<SalesPlanCreatableDepartment>;
     /** Fact of the plan basis from the analytics service; rows of the top-level lines, or of the children of parentLineId. */
     salesPlanFact: SalesPlanFact;
+    /** Customers of the frozen composition inside the caller's visible lines; empty for a plan without a territory. */
+    salesPlanFrozenCustomers: SalesPlanFrozenCustomerList;
+    /** Frozen (customer, product) pairs of product territories for the visible customers: the own range of a product plan, the carved-out part of a primary plan. */
+    salesPlanFrozenPairs: SalesPlanFrozenPairList;
     /** KPI definitions; inactive ones only for a caller who manages KPIs. */
     salesPlanKpis: Array<SalesPlanKpi>;
+    /** Fact rows of the named visible lines (at most 200). */
+    salesPlanLineFacts: SalesPlanFact;
     /** Lines of one version and one metric, only those inside the caller's scope; a parent outside the scope is shown as a read-only total. */
     salesPlanLines: Array<SalesPlanLine>;
     salesPlanMetrics: Array<SalesPlanMetric>;
@@ -10896,9 +10902,25 @@ export type QuerySalesPlanFactArgs = {
     versionId: Scalars['ID']['input'];
 };
 
+export type QuerySalesPlanFrozenCustomersArgs = {
+    metric: Scalars['String']['input'];
+    options?: InputMaybe<SalesPlanFrozenCustomerListOptions>;
+    versionId: Scalars['ID']['input'];
+};
+
+export type QuerySalesPlanFrozenPairsArgs = {
+    options?: InputMaybe<SalesPlanFrozenPairListOptions>;
+    versionId: Scalars['ID']['input'];
+};
+
 export type QuerySalesPlanKpisArgs = {
     includeInactive?: InputMaybe<Scalars['Boolean']['input']>;
     search?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type QuerySalesPlanLineFactsArgs = {
+    lineIds: Array<Scalars['ID']['input']>;
+    versionId: Scalars['ID']['input'];
 };
 
 export type QuerySalesPlanLinesArgs = {
@@ -11768,6 +11790,105 @@ export type SalesPlanFilterParameter = {
     periodStart?: InputMaybe<DateOperators>;
     status?: InputMaybe<StringOperators>;
     territoryId?: InputMaybe<IdOperators>;
+};
+
+/** A customer of the composition a territory plan version froze, with the caller's visible lines of one metric. */
+export type SalesPlanFrozenCustomer = {
+    amount: Maybe<Scalars['Money']['output']>;
+    /** Null when the customer is outside the caller's counterparty visibility. */
+    customerId: Maybe<Scalars['ID']['output']>;
+    customerName: Maybe<Scalars['String']['output']>;
+    /** The customer ERP id; the row key. */
+    id: Scalars['ID']['output'];
+    /** The customer line of the metric, null when there is none. */
+    lineId: Maybe<Scalars['ID']['output']>;
+    /** True for a member of the frozen territory composition, false for a customer added by a line. */
+    member: Scalars['Boolean']['output'];
+    proposalAmount: Maybe<Scalars['Money']['output']>;
+};
+
+export type SalesPlanFrozenCustomerFilterParameter = {
+    _and?: InputMaybe<Array<SalesPlanFrozenCustomerFilterParameter>>;
+    _or?: InputMaybe<Array<SalesPlanFrozenCustomerFilterParameter>>;
+    amount?: InputMaybe<NumberOperators>;
+    customer?: InputMaybe<GroupStringOperators>;
+    /** member or added. */
+    membership?: InputMaybe<StringOperators>;
+};
+
+export type SalesPlanFrozenCustomerList = {
+    items: Array<SalesPlanFrozenCustomer>;
+    totalItems: Scalars['Int']['output'];
+};
+
+export type SalesPlanFrozenCustomerListOptions = {
+    filter?: InputMaybe<SalesPlanFrozenCustomerFilterParameter>;
+    /** Substring match against the customer name. */
+    search?: InputMaybe<Scalars['String']['input']>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    sort?: InputMaybe<SalesPlanFrozenCustomerSortParameter>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type SalesPlanFrozenCustomerSortParameter = {
+    amount?: InputMaybe<SortOrder>;
+    customer?: InputMaybe<SortOrder>;
+};
+
+/** A (customer, product) pair a version froze as the range of a product territory. */
+export type SalesPlanFrozenPair = {
+    customerErpId: Scalars['String']['output'];
+    customerId: Maybe<Scalars['ID']['output']>;
+    customerName: Maybe<Scalars['String']['output']>;
+    id: Scalars['ID']['output'];
+    productCode: Maybe<Scalars['String']['output']>;
+    productErpId: Scalars['String']['output'];
+    productName: Maybe<Scalars['String']['output']>;
+    productTerritoryId: Scalars['ID']['output'];
+    productTerritoryName: Maybe<Scalars['String']['output']>;
+    /** ISO date. */
+    validFrom: Scalars['String']['output'];
+    /** ISO date of the last day, null while open. */
+    validTo: Maybe<Scalars['String']['output']>;
+};
+
+export type SalesPlanFrozenPairFilterParameter = {
+    _and?: InputMaybe<Array<SalesPlanFrozenPairFilterParameter>>;
+    _or?: InputMaybe<Array<SalesPlanFrozenPairFilterParameter>>;
+    customer?: InputMaybe<GroupStringOperators>;
+    productCode?: InputMaybe<StringOperators>;
+    productName?: InputMaybe<StringOperators>;
+    productTerritoryId?: InputMaybe<IdOperators>;
+    validFrom?: InputMaybe<DateOperators>;
+};
+
+export type SalesPlanFrozenPairList = {
+    items: Array<SalesPlanFrozenPair>;
+    /** The product territories among the visible pairs, for the filter. */
+    productTerritories: Array<SalesPlanFrozenTerritory>;
+    /** primary or product; null when the plan has no frozen composition. */
+    territoryType: Maybe<Scalars['String']['output']>;
+    totalItems: Scalars['Int']['output'];
+};
+
+export type SalesPlanFrozenPairListOptions = {
+    filter?: InputMaybe<SalesPlanFrozenPairFilterParameter>;
+    /** Substring match against the customer name, the product name and the product code. */
+    search?: InputMaybe<Scalars['String']['input']>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    sort?: InputMaybe<SalesPlanFrozenPairSortParameter>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type SalesPlanFrozenPairSortParameter = {
+    customer?: InputMaybe<SortOrder>;
+    productName?: InputMaybe<SortOrder>;
+    validFrom?: InputMaybe<SortOrder>;
+};
+
+export type SalesPlanFrozenTerritory = {
+    id: Scalars['ID']['output'];
+    name: Scalars['String']['output'];
 };
 
 /** A plannable measure; data, defined by the owner in settings. Every edit bumps definitionVersion. */
@@ -17938,6 +18059,69 @@ export type CreateSalesPlanMutationVariables = Exact<{
 }>;
 
 export type CreateSalesPlanMutation = { createSalesPlan: { id: string; number: string } };
+
+export type SalesPlanFrozenCustomersQueryVariables = Exact<{
+    versionId: Scalars['ID']['input'];
+    metric: Scalars['String']['input'];
+    options?: InputMaybe<SalesPlanFrozenCustomerListOptions>;
+}>;
+
+export type SalesPlanFrozenCustomersQuery = {
+    salesPlanFrozenCustomers: {
+        totalItems: number;
+        items: Array<{
+            id: string;
+            customerId: string | null;
+            customerName: string | null;
+            member: boolean;
+            lineId: string | null;
+            amount: any | null;
+            proposalAmount: any | null;
+        }>;
+    };
+};
+
+export type SalesPlanFrozenPairsQueryVariables = Exact<{
+    versionId: Scalars['ID']['input'];
+    options?: InputMaybe<SalesPlanFrozenPairListOptions>;
+}>;
+
+export type SalesPlanFrozenPairsQuery = {
+    salesPlanFrozenPairs: {
+        territoryType: string | null;
+        totalItems: number;
+        items: Array<{
+            id: string;
+            customerErpId: string;
+            customerId: string | null;
+            customerName: string | null;
+            productErpId: string;
+            productName: string | null;
+            productCode: string | null;
+            productTerritoryId: string;
+            productTerritoryName: string | null;
+            validFrom: string;
+            validTo: string | null;
+        }>;
+        productTerritories: Array<{ id: string; name: string }>;
+    };
+};
+
+export type SalesPlanLineFactsQueryVariables = Exact<{
+    versionId: Scalars['ID']['input'];
+    lineIds: Array<Scalars['ID']['input']> | Scalars['ID']['input'];
+}>;
+
+export type SalesPlanLineFactsQuery = {
+    salesPlanLineFacts: {
+        rows: Array<{
+            lineId: string;
+            fact: any | null;
+            gap: any | null;
+            unavailableReason: string | null;
+        }>;
+    };
+};
 
 export type SalesPlanKpiFieldsFragment = {
     code: string;
@@ -24966,6 +25150,69 @@ export const CreateSalesPlanDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<CreateSalesPlanMutation, CreateSalesPlanMutationVariables>;
+export const SalesPlanFrozenCustomersDocument = new TypedDocumentString(`
+    query SalesPlanFrozenCustomers($versionId: ID!, $metric: String!, $options: SalesPlanFrozenCustomerListOptions) {
+  salesPlanFrozenCustomers(
+    versionId: $versionId
+    metric: $metric
+    options: $options
+  ) {
+    items {
+      id
+      customerId
+      customerName
+      member
+      lineId
+      amount
+      proposalAmount
+    }
+    totalItems
+  }
+}
+    `) as unknown as TypedDocumentString<
+    SalesPlanFrozenCustomersQuery,
+    SalesPlanFrozenCustomersQueryVariables
+>;
+export const SalesPlanFrozenPairsDocument = new TypedDocumentString(`
+    query SalesPlanFrozenPairs($versionId: ID!, $options: SalesPlanFrozenPairListOptions) {
+  salesPlanFrozenPairs(versionId: $versionId, options: $options) {
+    territoryType
+    items {
+      id
+      customerErpId
+      customerId
+      customerName
+      productErpId
+      productName
+      productCode
+      productTerritoryId
+      productTerritoryName
+      validFrom
+      validTo
+    }
+    totalItems
+    productTerritories {
+      id
+      name
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<
+    SalesPlanFrozenPairsQuery,
+    SalesPlanFrozenPairsQueryVariables
+>;
+export const SalesPlanLineFactsDocument = new TypedDocumentString(`
+    query SalesPlanLineFacts($versionId: ID!, $lineIds: [ID!]!) {
+  salesPlanLineFacts(versionId: $versionId, lineIds: $lineIds) {
+    rows {
+      lineId
+      fact
+      gap
+      unavailableReason
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<SalesPlanLineFactsQuery, SalesPlanLineFactsQueryVariables>;
 export const SalesPlanKpisDocument = new TypedDocumentString(`
     query SalesPlanKpis($includeInactive: Boolean, $search: String) {
   salesPlanKpis(includeInactive: $includeInactive, search: $search) {

@@ -10,7 +10,10 @@ import { useSalesPlanRangeChanges } from '../../composables/useSalesPlanRangeCha
 import { useSalesPlanEditing } from '../../composables/useSalesPlanEditing';
 import type { SalesPlanLine } from '../../api/salesPlans';
 import { metricLabel } from '../../utils/salesPlanMetric';
-import SalesPlanCancellation from '../../components/sales-plans/SalesPlanCancellation.vue';
+import ManagerCardTabs from '../../components/team/ManagerCardTabs.vue';
+import SalesPlanCustomersTab from '../../components/sales-plans/SalesPlanCustomersTab.vue';
+import SalesPlanProductsTab from '../../components/sales-plans/SalesPlanProductsTab.vue';
+import { SALES_PLAN_TABS, useSalesPlanTab } from '../../composables/useSalesPlanTab';
 import SalesPlanDropConfirm from '../../components/sales-plans/SalesPlanDropConfirm.vue';
 import SalesPlanDiffPanel from '../../components/sales-plans/SalesPlanDiffPanel.vue';
 import SalesPlanFactPanel from '../../components/sales-plans/SalesPlanFactPanel.vue';
@@ -26,6 +29,9 @@ const authStore = useAuthStore();
 const id = computed(() => String(route.params.id));
 const state = useSalesPlanCard(id);
 const diff = useSalesPlanDiff();
+// Only a territory plan froze a composition.
+const composition = computed(() => Boolean(state.card.value?.plan.territoryId));
+const { tab, select: selectTab } = useSalesPlanTab(() => composition.value);
 
 const tree = ref<{ reload: () => Promise<void> } | null>(null);
 const editing = useSalesPlanEditing(
@@ -64,11 +70,6 @@ const metricChips = computed(() =>
 const activeMetric = computed(
     () => state.kpis.value.find(m => m.code === state.metric.value) ?? null,
 );
-const effectiveDecidedAt = computed(() => {
-    const card = state.card.value;
-    const effective = card?.versions.find(v => v.id === card.plan.effectiveVersionId);
-    return effective?.decidedAt ?? null;
-});
 const topLines = ref<SalesPlanLine[]>([]);
 const part = computed(() => {
     const only = topLines.value.length === 1 ? topLines.value[0] : null;
@@ -103,14 +104,7 @@ const part = computed(() => {
             @submit="state.submit(rangeChanges.ticked.value)"
             @withdraw="state.withdraw"
             @refresh="refreshComposition()"
-        />
-
-        <SalesPlanCancellation
-            :key="state.card.value.plan.latestVersion.id"
-            :plan-id="state.card.value.plan.id"
-            :effective-version-id="state.card.value.plan.effectiveVersionId"
-            :effective-decided-at="effectiveDecidedAt"
-            @changed="state.reload"
+            @cancelled="state.reload"
         />
 
         <SalesPlanDropConfirm
@@ -133,58 +127,88 @@ const part = computed(() => {
             @apply="applySuggestion"
         />
 
-        <MvPanel :title="t('salesPlans.lines.title')">
-            <template #header-actions>
-                <MvFilterChips
-                    :chips="metricChips"
-                    :active="state.metric.value ?? ''"
-                    @select="state.selectMetric"
-                />
-            </template>
-            <MvNotice v-if="editing.failed.value" variant="warning">{{
-                t('salesPlans.lines.saveFailed')
-            }}</MvNotice>
-            <MvNotice v-if="state.kpisFailed.value" variant="warning">{{
-                t('salesPlans.lines.kpisFailed')
-            }}</MvNotice>
-            <SalesPlanLineTree
-                v-if="state.version.value && state.metric.value"
+        <ManagerCardTabs
+            v-if="composition"
+            class="sales-plan-page__tabs"
+            :active="tab"
+            :tabs="SALES_PLAN_TABS"
+            label-prefix="salesPlanFrozen.tabs"
+            @select="selectTab"
+        />
+
+        <template v-if="tab === 'customers' && state.version.value && state.metric.value">
+            <MvFilterChips
+                :chips="metricChips"
+                :active="state.metric.value"
+                @select="state.selectMetric"
+            />
+            <SalesPlanCustomersTab
                 :key="composed"
-                ref="tree"
                 :version-id="state.version.value.id"
                 :metric="state.metric.value"
-                :editing="canWrite && !editing.saving.value"
-                @edit-amount="editing.editAmount"
-                @edit-proposal="editing.editProposal"
-                @roots="topLines = $event"
             />
-        </MvPanel>
-
-        <SalesPlanKpiInfo v-if="activeMetric" :kpi="activeMetric" />
-
-        <SalesPlanFactPanel
-            v-if="state.version.value && activeMetric"
+        </template>
+        <SalesPlanProductsTab
+            v-else-if="tab === 'products' && state.version.value"
             :key="composed"
             :version-id="state.version.value.id"
-            :metric="activeMetric"
-            :lines="topLines"
         />
 
-        <SalesPlanDiffPanel
-            v-if="diff.rows.value !== null"
-            :rows="diff.rows.value"
-            :loading="diff.loading.value"
-            :failed="diff.failed.value"
-            @close="diff.close"
-            @retry="state.reload"
-        />
+        <!-- Kept mounted: the header reads the caller's own line from the tree. -->
+        <div v-show="tab === 'lines'" class="sales-plan-page">
+            <MvPanel :title="t('salesPlans.lines.title')">
+                <template #header-actions>
+                    <MvFilterChips
+                        :chips="metricChips"
+                        :active="state.metric.value ?? ''"
+                        @select="state.selectMetric"
+                    />
+                </template>
+                <MvNotice v-if="editing.failed.value" variant="warning">{{
+                    t('salesPlans.lines.saveFailed')
+                }}</MvNotice>
+                <MvNotice v-if="state.kpisFailed.value" variant="warning">{{
+                    t('salesPlans.lines.kpisFailed')
+                }}</MvNotice>
+                <SalesPlanLineTree
+                    v-if="state.version.value && state.metric.value"
+                    :key="composed"
+                    ref="tree"
+                    :version-id="state.version.value.id"
+                    :metric="state.metric.value"
+                    :editing="canWrite && !editing.saving.value"
+                    @edit-amount="editing.editAmount"
+                    @edit-proposal="editing.editProposal"
+                    @roots="topLines = $event"
+                />
+            </MvPanel>
 
-        <SalesPlanVersions
-            :versions="state.card.value.versions"
-            :selected-id="state.version.value?.id ?? null"
-            @select="state.selectVersion"
-            @compare="diff.open"
-        />
+            <SalesPlanKpiInfo v-if="activeMetric" :kpi="activeMetric" />
+
+            <SalesPlanFactPanel
+                v-if="state.version.value && activeMetric"
+                :key="composed"
+                :version-id="state.version.value.id"
+                :metric="activeMetric"
+                :lines="topLines"
+            />
+
+            <SalesPlanDiffPanel
+                v-if="diff.rows.value !== null"
+                :rows="diff.rows.value"
+                :loading="diff.loading.value"
+                :failed="diff.failed.value"
+                @close="diff.close"
+                @retry="state.reload"
+            />
+
+            <SalesPlanVersions
+                :versions="state.card.value.versions"
+                :selected-id="state.version.value?.id ?? null"
+                @select="state.selectVersion"
+                @compare="diff.open"
+            />
+        </div>
     </div>
 </template>
 
@@ -193,5 +217,9 @@ const part = computed(() => {
     display: flex;
     flex-direction: column;
     gap: 18px;
+}
+.sales-plan-page__tabs {
+    margin-bottom: 0;
+    overflow-x: auto;
 }
 </style>

@@ -1,0 +1,110 @@
+import type { AdvancedDataTableColumn } from '@mivend/ui-kit';
+import { tr } from '../../utils/lazyLabels';
+import { entityFilter } from '../../api/entityFilters';
+
+const NOT_FILTERED = { type: 'none' } as const;
+const TEXT = ['contains', 'notContains', 'eq', 'notEq'] as const;
+const col = (field: string): string => tr(`salesPlanFrozen.columns.${field}`);
+
+const customer = (width: number): AdvancedDataTableColumn => ({
+    field: 'customer',
+    header: col('customer'),
+    sortField: 'customer',
+    width,
+    minWidth: 180,
+    priority: 10,
+    required: true,
+    filterConfig: NOT_FILTERED,
+    ...entityFilter('customer'),
+    mobile: { primary: true },
+});
+
+const money = (field: string, priority: number): AdvancedDataTableColumn => ({
+    field,
+    header: col(field),
+    width: 180,
+    minWidth: 140,
+    priority,
+    align: 'end',
+    filterConfig: NOT_FILTERED,
+});
+
+export function buildFrozenCustomerColumns(): AdvancedDataTableColumn[] {
+    return [
+        customer(260),
+        {
+            field: 'membership',
+            header: col('membership'),
+            width: 170,
+            minWidth: 140,
+            priority: 6,
+            filterConfig: NOT_FILTERED,
+            filterType: 'select',
+            filterOperators: ['in', 'notIn'],
+            filterOptions: ['member', 'added'].map(value => ({
+                value,
+                label: tr(`salesPlanFrozen.membership.${value}`),
+            })),
+            mobile: { badge: true },
+        },
+        {
+            ...money('amount', 9),
+            sortField: 'amount',
+            filterType: 'number',
+            filterScale: 100,
+            filterOperators: ['eq', 'gt', 'gte', 'lt', 'lte', 'between'],
+        },
+        money('proposal', 5),
+        money('fact', 8),
+        money('gap', 7),
+    ];
+}
+
+export function buildFrozenPairColumns(): AdvancedDataTableColumn[] {
+    const date = (field: string, priority: number): AdvancedDataTableColumn => ({
+        field,
+        header: col(field),
+        width: 130,
+        minWidth: 110,
+        priority,
+        filterConfig: NOT_FILTERED,
+    });
+    return [
+        customer(220),
+        {
+            field: 'productName',
+            header: col('product'),
+            sortField: 'productName',
+            width: 260,
+            minWidth: 180,
+            priority: 9,
+            filterConfig: NOT_FILTERED,
+            filterType: 'string',
+            filterOperators: [...TEXT],
+        },
+        {
+            field: 'productCode',
+            header: col('productCode'),
+            width: 180,
+            minWidth: 150,
+            priority: 6,
+            filterConfig: NOT_FILTERED,
+            filterType: 'string',
+            filterOperators: [...TEXT],
+        },
+        {
+            field: 'productTerritory',
+            header: col('productTerritory'),
+            width: 240,
+            minWidth: 190,
+            priority: 8,
+            filterConfig: NOT_FILTERED,
+            filterType: 'select',
+            filterField: 'productTerritoryId',
+            filterOptions: [],
+            filterOperators: ['in', 'notIn'],
+        },
+        { ...date('validFrom', 7), sortField: 'validFrom', filterType: 'date' },
+        date('validTo', 5),
+    ];
+}

@@ -17,7 +17,10 @@ import {
     type SalesPlanStatus,
     type SalesPlanVersion,
 } from '../../api/salesPlans';
+import { useSalesPlanCancellation } from '../../composables/useSalesPlanCancellation';
 import { formatPeriod } from './salesPlansRows';
+import SalesPlanCancelAction from './SalesPlanCancelAction.vue';
+import SalesPlanCancellation from './SalesPlanCancellation.vue';
 
 const props = defineProps<{
     card: SalesPlanCard;
@@ -35,6 +38,7 @@ const emit = defineEmits<{
     submit: [];
     withdraw: [];
     refresh: [];
+    cancelled: [];
 }>();
 
 const { t } = useI18n();
@@ -42,6 +46,14 @@ const pageUrl = (): string => window.location.href;
 const authStore = useAuthStore();
 const plan = computed(() => props.card.plan);
 const latest = computed(() => plan.value.latestVersion);
+const cancellation = useSalesPlanCancellation(
+    () => plan.value.id,
+    // The blocked state follows the open revision, so its status counts too.
+    () => `${plan.value.effectiveVersionId}:${latest.value.id}:${latest.value.status}`,
+);
+const effectiveDecidedAt = computed(
+    () => props.card.versions.find(v => v.id === plan.value.effectiveVersionId)?.decidedAt ?? null,
+);
 const status = computed(() => latest.value.status as SalesPlanStatus);
 
 const mayEdit = computed(() => plan.value.canEdit && authStore.hasPermission('EditSalesPlans'));
@@ -81,9 +93,6 @@ function confirmRevise(): void {
             <RouterLink to="/sales-plans">{{ t('salesPlans.card.breadcrumb') }}</RouterLink> /
             {{ plan.number }}
         </div>
-        <MvNotice v-for="code in plan.warnings" :key="code" variant="warning">{{
-            t(`salesPlans.warning.${code}`)
-        }}</MvNotice>
         <div class="sales-plan-header__row">
             <h1 class="sales-plan-header__title">
                 {{ plan.number }}
@@ -112,6 +121,7 @@ function confirmRevise(): void {
                     @click="emit('refresh')"
                     >{{ t('salesPlans.composition.refresh') }}</MvButton
                 >
+                <SalesPlanCancelAction :cancellation="cancellation" @changed="emit('cancelled')" />
                 <MvButton
                     v-if="isDraft && maySubmit"
                     :loading="busy"
@@ -133,10 +143,20 @@ function confirmRevise(): void {
             {{ t(`salesPlans.basis.${latest.basis}`) }}
             <template v-if="plan.ownerName && !part"> · {{ plan.ownerName }}</template>
         </p>
-        <MvNotice v-if="status === 'submitted'" variant="info">{{
-            t('salesPlans.card.submittedNote')
-        }}</MvNotice>
-        <MvNotice v-if="actionError" variant="warning">{{ t(actionErrorKey) }}</MvNotice>
+        <div class="sales-plan-header__notices">
+            <MvNotice v-for="code in plan.warnings" :key="code" variant="warning">{{
+                t(`salesPlans.warning.${code}`)
+            }}</MvNotice>
+            <MvNotice v-if="status === 'submitted'" variant="info">{{
+                t('salesPlans.card.submittedNote')
+            }}</MvNotice>
+            <MvNotice v-if="actionError" variant="warning">{{ t(actionErrorKey) }}</MvNotice>
+            <SalesPlanCancellation
+                :cancellation="cancellation"
+                :effective-version-id="plan.effectiveVersionId"
+                :effective-decided-at="effectiveDecidedAt"
+            />
+        </div>
     </header>
 
     <MvModal
@@ -203,6 +223,17 @@ function confirmRevise(): void {
     margin: 8px 0 0;
     color: var(--app-text-body2);
     font-size: 14px;
+}
+
+.sales-plan-header__notices {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: 14px;
+}
+
+.sales-plan-header__notices:empty {
+    display: none;
 }
 
 .sales-plan-header__modal-actions {
