@@ -3,6 +3,7 @@ import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { NotificationSender } from '@mivend/plugin-notification';
 import { ctxQueryBounded } from 'shared';
 
+import { todayIso } from '../date-rules';
 import type { ViolationFinding } from './violation-rules';
 
 export const PRODUCT_VIOLATION_NOTIFICATION_TYPE = 'territory.product-violation';
@@ -40,9 +41,9 @@ export class ViolationNotificationService {
             ctx,
             `SELECT "headAdministratorId" AS "administratorId" FROM territory WHERE id = ANY($1)
              UNION SELECT "administratorId" FROM territory_assignee
-             WHERE "territoryId" = ANY($1) AND "validFrom" <= CURRENT_DATE
-               AND ("validTo" IS NULL OR "validTo" > CURRENT_DATE)`,
-            [ids],
+             WHERE "territoryId" = ANY($1) AND "validFrom" <= $2
+               AND ("validTo" IS NULL OR "validTo" > $2)`,
+            [ids, todayIso()],
             RECIPIENT_CEILING,
         );
         const subject =

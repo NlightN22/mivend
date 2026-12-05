@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
     activeRules,
     effectiveRangeCte,
@@ -72,7 +72,13 @@ describe('effectiveRangeCte', () => {
 
 describe('countedPairSql', () => {
     it('counts only pairs that are open or end after today', () => {
-        expect(countedPairSql('q')).toBe('(q."validTo" IS NULL OR q."validTo" > CURRENT_DATE)');
+        vi.stubEnv('TZ', 'Etc/GMT-7');
+        vi.useFakeTimers({ now: new Date('2026-03-10T20:00:00Z') });
+        expect(countedPairSql('q')).toBe(
+            `(q."validTo" IS NULL OR q."validTo" > '2026-03-11'::date)`,
+        );
+        vi.useRealTimers();
+        vi.unstubAllEnvs();
     });
 });
 

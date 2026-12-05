@@ -1,3 +1,5 @@
+import { todayIso } from '../date-rules';
+
 // Where a materialized range lives: a territory's own range or the controlled range of a channel.
 export interface RangeTable {
     table: string;
@@ -37,4 +39,4 @@ export const pairsSelectSql = (range: string, territoryRef: string, extraWhere =
 
 // Only pairs that are current or future count toward the pair limit; closed history is kept but free.
 export const countedPairSql = (alias: string): string =>
-    `(${alias}."validTo" IS NULL OR ${alias}."validTo" > CURRENT_DATE)`;
+    `(${alias}."validTo" IS NULL OR ${alias}."validTo" > '${todayIso()}'::date)`;
