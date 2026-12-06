@@ -38,6 +38,8 @@ import { SalesPlanCustomerGuardService } from './sales-plan-customer-guard.servi
 import { SalesPlanSubjectsService } from './sales-plan-subjects.service';
 import { SalesPlanDepartmentsService } from './sales-plan-departments.service';
 import { SalesPlanLineWriterService } from './sales-plan-line-writer.service';
+import { CountFactService } from './count-fact.service';
+import { CountFactMembersService } from './count-fact-members.service';
 import { KpiFactSourceService } from './kpi-fact-source.service';
 import { SalesPlanRangeAckService } from './sales-plan-range-ack.service';
 import { SalesPlanRangeDismissService } from './sales-plan-range-dismiss.service';
@@ -115,6 +117,8 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         SalesPlanFrozenCustomersService,
         SalesPlanFrozenPairsService,
         KpiFactSourceService,
+        CountFactService,
+        CountFactMembersService,
         TerritoryRangeRowsService,
         TerritoryRangeConditionsService,
         PlanRangeFreezeService,

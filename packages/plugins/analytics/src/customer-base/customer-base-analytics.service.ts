@@ -6,7 +6,13 @@ import { OrderMetricsError } from '../order-analytics/order-metrics.types';
 import { CustomerBaseClient } from './customer-base.client';
 import { dayWindow } from './day-window';
 import { MAX_UNIT_IDS, MAX_UNIT_PAGE, UNIT_STATES } from './customer-base.types';
-import type { UnitActivityRow, UnitSort, UnitState } from './customer-base.types';
+import type {
+    ActiveUnitCountRequest,
+    ActiveUnitCountRow,
+    UnitActivityRow,
+    UnitSort,
+    UnitState,
+} from './customer-base.types';
 
 export type UnitListOutcome = 'OK' | 'NOT_CONFIGURED' | 'TOO_LARGE' | 'UNAVAILABLE';
 
@@ -26,6 +32,11 @@ export interface UnitListResult {
     rows: UnitActivityRow[];
     totalItems: number;
     stateCounts: Record<UnitState, number>;
+}
+
+export interface ActiveUnitCountResult {
+    outcome: UnitListOutcome;
+    rows: ActiveUnitCountRow[];
 }
 
 const none = (outcome: UnitListOutcome): UnitListResult => ({
@@ -77,6 +88,17 @@ export class CustomerBaseAnalyticsService {
             };
         } catch (error) {
             return this.failure(error);
+        }
+    }
+
+    // Distinct units per set and month; the ids of all sets share the 50,000 of one call, more is TOO_LARGE.
+    async countActiveUnits(request: ActiveUnitCountRequest): Promise<ActiveUnitCountResult> {
+        const ids = request.sets.reduce((total, set) => total + set.unitIds.length, 0);
+        if (ids > MAX_UNIT_IDS) return { outcome: 'TOO_LARGE', rows: [] };
+        try {
+            return { outcome: 'OK', rows: await this.client.getActiveUnitCount(request) };
+        } catch (error) {
+            return { outcome: this.failure(error).outcome, rows: [] };
         }
     }
 

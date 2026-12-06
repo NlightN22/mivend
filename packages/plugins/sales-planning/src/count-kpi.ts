@@ -11,10 +11,6 @@ export const MAX_PLAN_COUNT = 999_999_999;
 export const COUNT_KPI_NEEDS_TERRITORY = 'COUNT_KPI_NEEDS_TERRITORY';
 export const COUNT_CUSTOMER_LINE = 'COUNT_CUSTOMER_LINE';
 
-// The service has no figure for active units yet, so a source alone does not mean a fact.
-export const hasFact = (factSource: string | null): boolean =>
-    factSource !== null && factSource !== ACTIVE_UNITS_SOURCE;
-
 export function countParams(threshold: number | null): KpiCountParams {
     if (threshold !== null && (!Number.isSafeInteger(threshold) || threshold <= 0)) {
         throw new UserInputError('The amount threshold is empty or a positive amount');
@@ -64,15 +60,19 @@ export function assertCountLines(
     }
 }
 
+type ChainLine = { kind: string; subjectId: string; parentLineId: number | null };
+
+// The composed chain: the top department line, the territory head and the assignee; other lines have no customer set.
+export const inComposedChain = (snapshot: PlanSnapshot, line: ChainLine): boolean =>
+    (line.kind === 'department' && line.parentLineId === null) ||
+    (line.kind === 'head' && line.subjectId === snapshot.head?.erpId) ||
+    (line.kind === 'manager' && line.subjectId === snapshot.assignee?.erpId);
+
 // The frozen members behind a line of a count KPI; a line outside the composed chain has none. Null for other KPIs.
 export function totalBaseOf(
     snapshot: PlanSnapshot | null,
-    line: { kind: string; metric: string; subjectId: string; parentLineId: number | null },
+    line: ChainLine & { metric: string },
 ): number | null {
     if (snapshot?.kpis[line.metric]?.unit !== COUNT_UNIT) return null;
-    const composed =
-        (line.kind === 'department' && line.parentLineId === null) ||
-        (line.kind === 'head' && line.subjectId === snapshot.head?.erpId) ||
-        (line.kind === 'manager' && line.subjectId === snapshot.assignee?.erpId);
-    return composed ? (snapshot.members?.length ?? 0) : 0;
+    return inComposedChain(snapshot, line) ? (snapshot.members?.length ?? 0) : 0;
 }

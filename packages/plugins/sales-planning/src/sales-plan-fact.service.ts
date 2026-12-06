@@ -6,6 +6,8 @@ import type { SalesPlanLine } from './entities/sales-plan-line.entity';
 import type { SalesPlanVersion } from './entities/sales-plan-version.entity';
 import { COUNT_UNIT } from './count-kpi';
 import { GrossProfitFactService } from './gross-profit-fact.service';
+import { CountFactService } from './count-fact.service';
+import type { CountMonth } from './count-fact-plan';
 import { KpiFactSourceService } from './kpi-fact-source.service';
 import { factTables, type FactRead, type SegmentRead } from './kpi-fact-tables';
 import {
@@ -45,6 +47,10 @@ export interface SalesPlanFactRowDto {
     linesWithoutVat: boolean;
     // Gross profit only: sale lines of the figure and how many have a cost; null for other facts.
     coverage: LineCoverage | null;
+    // Count KPIs: the month the figure is of, the customers of the node that day and the figures of every started month.
+    factMonth: string | null;
+    factBase: number | null;
+    months: CountMonth[] | null;
     // The earliest day a range change took customers from the territory and no revision covers it (ISO date).
     rangeChangedOn: string | null;
     computedAt: Date;
@@ -67,6 +73,7 @@ export class SalesPlanFactService {
         private readonly acks: SalesPlanRangeAckService,
         private readonly rangeConditions: TerritoryRangeConditionsService,
         private readonly grossProfit: GrossProfitFactService,
+        private readonly counts: CountFactService,
     ) {}
 
     async fact(
@@ -134,9 +141,10 @@ export class SalesPlanFactService {
                 ? shown.filter(line => lineIds.includes(line.id as number))
                 : levelOf(shown, parentLineId)
             ).map(line => {
-                const { fact, reason, outside, linesWithoutVat, coverage } = outcomes.get(
+                const { fact, reason, outside, linesWithoutVat, coverage, count } = outcomes.get(
                     line.id as number,
                 ) ?? { fact: null, reason: null, outside: null };
+                const latest = count?.months.find(m => m.month === count.month);
                 return {
                     lineId: String(line.id),
                     metric: line.metric,
@@ -147,6 +155,9 @@ export class SalesPlanFactService {
                     unavailableReason: fact === null ? reason : null,
                     linesWithoutVat: linesWithoutVat ?? false,
                     coverage: coverage ?? null,
+                    factMonth: count?.month ?? null,
+                    factBase: latest?.base ?? null,
+                    months: count?.months ?? null,
                     rangeChangedOn,
                     computedAt,
                 };
@@ -168,9 +179,10 @@ export class SalesPlanFactService {
     ): Promise<Outcomes> {
         const kpi = version.snapshot?.kpis[code];
         if (!kpi) return noFact('no fact source');
-        // Active units are never emulated from turnover.
-        if (kpi.unit === COUNT_UNIT) return noFact('active units not available');
         if (!mayReadFact) return noFact('no analytics right');
+        if (kpi.unit === COUNT_UNIT) {
+            return this.counts.read(ctx, { version, plan, code, lines: kpiLines, read });
+        }
         const gross = kpi.factSource === 'gross-profit';
         if (gross && version.basis !== 'sales') return noFact('sales basis only');
         const sets = version.snapshot?.sets ?? {};

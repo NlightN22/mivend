@@ -21,4 +21,10 @@ export default {
     territoryOnly: 'KPIs counting active customers can be planned in territory plans only.',
     customersNote:
         'These customers form the total base. A KPI counting active customers has no targets per customer.',
+    fact: {
+        base: 'of {base} customers',
+        coverage: 'coverage {value}',
+        month: 'Month {month}',
+        series: 'By month',
+    },
 };

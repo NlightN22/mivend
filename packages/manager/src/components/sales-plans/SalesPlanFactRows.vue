@@ -2,12 +2,14 @@
 import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvSkeleton, MvStatusBadge } from '@mivend/ui-kit';
+import SalesPlanCountFact from './SalesPlanCountFact.vue';
 import SalesPlanRowToggle from './SalesPlanRowToggle.vue';
 import { useLineAmounts } from '../../composables/useLineAmounts';
 import { drillRows, type SalesPlanFactDrill } from '../../composables/useSalesPlanFactDrill';
 import {
     SALES_PLAN_KIND_VARIANT,
     type FactCoverage,
+    type SalesPlanFactMonth,
     type SalesPlanLine,
 } from '../../api/salesPlans';
 import { factReasonKey } from '../../utils/salesPlanFactReason';
@@ -17,6 +19,9 @@ export interface FactFigures {
     gap: number | null;
     unavailableReason: string | null;
     coverage?: FactCoverage | null;
+    factMonth?: string | null;
+    factBase?: number | null;
+    months?: SalesPlanFactMonth[] | null;
 }
 
 const props = defineProps<{
@@ -62,6 +67,9 @@ const rows = computed(() => [
                       gap: row.child.fact?.gap ?? null,
                       unavailableReason: row.child.fact?.unavailableReason ?? null,
                       coverage: row.child.fact?.coverage ?? null,
+                      factMonth: null,
+                      factBase: null,
+                      months: null,
                   },
               }
             : row,
@@ -97,6 +105,13 @@ const rows = computed(() => [
                 <span v-if="row.figures.coverage" class="sales-plan-fact__coverage">{{
                     coverageText(row.figures.coverage)
                 }}</span>
+                <SalesPlanCountFact
+                    v-if="count && row.figures.months"
+                    :month="row.figures.factMonth ?? null"
+                    :base="row.figures.factBase ?? null"
+                    :fact="row.figures.fact"
+                    :months="row.figures.months"
+                />
             </td>
             <td class="sales-plan-fact__num">{{ money(row.figures.gap) }}</td>
         </tr>

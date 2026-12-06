@@ -12,7 +12,6 @@ import { SalesPlanMetric } from './entities/sales-plan-metric.entity';
 import { SalesSliceSet } from './entities/sales-slice-set.entity';
 import { MAX_KPI_FILTERS, assertWindow, resolveCode } from './kpi-rules';
 import { measureOf } from './kpi-measure';
-import { hasFact } from './count-kpi';
 import type { KpiCountParams, SliceDimension } from './types';
 
 export interface SalesPlanKpiInput {
@@ -206,7 +205,7 @@ export class SalesPlanKpiService {
             unit: row.unit,
             additive: row.additive,
             factSource: row.factSource,
-            factAvailable: hasFact(row.factSource),
+            factAvailable: row.factSource !== null,
             count: row.countParams,
             filters: filtersOf(row),
             validFrom: asDate(row.validFrom),

@@ -85,6 +85,13 @@ export interface FactCoverage {
     linesEstimated: number;
 }
 
+export interface SalesPlanFactMonth {
+    month: string;
+    fact: number | null;
+    base: number | null;
+    unavailableReason: string | null;
+}
+
 export interface SalesPlanFactRow {
     lineId: string;
     metric: string;
@@ -97,6 +104,10 @@ export interface SalesPlanFactRow {
     linesWithoutVat: boolean;
     // Gross profit only: sale lines of the figure and how many have a cost.
     coverage: FactCoverage | null;
+    // Count KPIs: the month fact is of, the customers of the node that day and the figure of every started month.
+    factMonth: string | null;
+    factBase: number | null;
+    months: SalesPlanFactMonth[] | null;
     // ISO date a product range took customers from the territory and no revision covers yet.
     rangeChangedOn: string | null;
     computedAt: string;

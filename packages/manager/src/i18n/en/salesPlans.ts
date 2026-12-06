@@ -202,8 +202,12 @@ export default {
             unsupportedFilter:
                 'No fact: the filters of this KPI are not supported by the analytics service yet.',
             emptySliceSet: 'No fact: a slice set of this KPI has no members in the plan period.',
-            activeUnitsUnavailable:
-                'No fact yet: the analytics service does not count active customers.',
+            productRangeNotCounted:
+                'No fact: this territory has product ranges, which the count of active customers cannot follow.',
+            customersHidden:
+                'No fact: you see only some of the customers of this node, so a partial count is not shown.',
+            periodNotStarted: 'No fact yet: the first month of the plan has not started.',
+            noCustomerSet: 'No fact: this line has no customer set of its own.',
             noFactSource: 'No fact: this KPI has no fact source yet.',
             noAnalyticsRight: 'No fact: you have no right to read the analytics.',
             mixedCurrencies:

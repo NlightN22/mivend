@@ -17,8 +17,11 @@ import type { WireTimestamp } from '../order-analytics/order-metrics-grpc';
 import { ORDER_SLICES_PROTO } from '../order-slices/order-slices.proto';
 import { CUSTOMER_BASE_PROTO } from './customer-base.proto';
 import { OrderMetricsError } from '../order-analytics/order-metrics.types';
+import { activeUnitCountWire } from './active-unit-count-wire';
 import { UNIT_STATES } from './customer-base.types';
 import type {
+    ActiveUnitCountRequest,
+    ActiveUnitCountRow,
     UnitActivityPage,
     UnitActivityRequest,
     UnitActivityRow,
@@ -45,7 +48,19 @@ interface WireResponse {
     stateCounts: Array<{ state: string; units: string | number }>;
 }
 
+interface WireCountRow {
+    periodStart?: WireTimestamp | null;
+    activeUnits: string | number;
+    setId: string;
+}
+
 type BaseClient = grpc.Client & {
+    GetActiveUnitCount: (
+        request: object,
+        metadata: grpc.Metadata,
+        options: grpc.CallOptions,
+        callback: (error: grpc.ServiceError | null, response?: { rows: WireCountRow[] }) => void,
+    ) => void;
     ListUnitActivity: (
         request: object,
         metadata: grpc.Metadata,
@@ -137,6 +152,28 @@ export class CustomerBaseClient {
             nextPageToken: response.nextPageToken,
             stateCounts,
         };
+    }
+
+    // One call: the net amount of a unit is summed over the lines the filters keep, per month and per set.
+    async getActiveUnitCount(request: ActiveUnitCountRequest): Promise<ActiveUnitCountRow[]> {
+        const key = await readBearerKey(this.options);
+        const metadata = new grpc.Metadata();
+        metadata.set('authorization', `Bearer ${key}`);
+        const client = this.connection();
+        const response = await new Promise<{ rows: WireCountRow[] }>((resolve, reject) => {
+            client.GetActiveUnitCount(
+                activeUnitCountWire(request),
+                metadata,
+                { deadline: Date.now() + CALL_TIMEOUT_MS },
+                (error, result) =>
+                    error ? reject(toClientError(error)) : resolve(result ?? { rows: [] }),
+            );
+        });
+        return response.rows.map(row => ({
+            setId: row.setId,
+            periodStart: fromTimestamp(row.periodStart),
+            activeUnits: Number(row.activeUnits),
+        }));
     }
 
     private connection(): BaseClient {

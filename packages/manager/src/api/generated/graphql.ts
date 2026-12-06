@@ -12169,22 +12169,35 @@ export type SalesPlanFact = {
     versionId: Scalars['ID']['output'];
 };
 
+export type SalesPlanFactMonth = {
+    base: Maybe<Scalars['Int']['output']>;
+    fact: Maybe<Scalars['Int']['output']>;
+    month: Scalars['String']['output'];
+    unavailableReason: Maybe<Scalars['String']['output']>;
+};
+
 export type SalesPlanFactRow = {
     computedAt: Scalars['DateTime']['output'];
     /** Gross profit only: coverage of the figure by cost; null for other facts and when there are no sale lines. */
     coverage: Maybe<GrossProfitCoverage>;
     fact: Maybe<Scalars['Money']['output']>;
+    /** Count KPIs: the customers the node held on the day counted in factMonth (the base the coverage is measured on). */
+    factBase: Maybe<Scalars['Int']['output']>;
+    /** Count KPIs: the month (YYYY-MM) fact is of, the latest started one; null for other KPIs. */
+    factMonth: Maybe<Scalars['String']['output']>;
     gap: Maybe<Scalars['Money']['output']>;
     lineId: Scalars['ID']['output'];
     /** The figure is revenue of sale lines without VAT, services not counted. */
     linesWithoutVat: Scalars['Boolean']['output'];
     metric: Scalars['String']['output'];
+    /** Count KPIs: one figure per started month of the plan, never added up; null for other KPIs. */
+    months: Maybe<Array<SalesPlanFactMonth>>;
     /** Territory plans, manager line: the assignee's turnover outside the territory members (whole turnover minus the members); null when unknown. */
     outsideFact: Maybe<Scalars['Money']['output']>;
     plan: Scalars['Money']['output'];
     /** Primary territory plans, top-level rows: the earliest ISO date a product range took customers' products away from the territory while no revision covers it; the comparison with the plan before it is not like for like. */
     rangeChangedOn: Maybe<Scalars['String']['output']>;
-    /** Why fact is null: unsupported filter, empty slice set, no fact source, no analytics right, mixed currencies, active units not available, fact request too large, analytics unavailable, sales basis only, other currency, no cost or manager level unavailable (gross profit). */
+    /** Why fact is null: unsupported filter, empty slice set, no fact source, no analytics right, mixed currencies, product range not counted, customers hidden, period not started, no customer set, fact request too large, analytics unavailable, sales basis only, other currency, no cost or manager level unavailable (gross profit). */
     unavailableReason: Maybe<Scalars['String']['output']>;
 };
 
@@ -19476,8 +19489,16 @@ export type SalesPlanFactQuery = {
             unavailableReason: string | null;
             rangeChangedOn: string | null;
             linesWithoutVat: boolean;
+            factMonth: string | null;
+            factBase: number | null;
             computedAt: any;
             coverage: { linesTotal: number; linesWithCost: number; linesEstimated: number } | null;
+            months: Array<{
+                month: string;
+                fact: number | null;
+                base: number | null;
+                unavailableReason: string | null;
+            }> | null;
         }>;
     };
 };
@@ -27169,6 +27190,14 @@ export const SalesPlanFactDocument = new TypedDocumentString(`
         linesTotal
         linesWithCost
         linesEstimated
+      }
+      factMonth
+      factBase
+      months {
+        month
+        fact
+        base
+        unavailableReason
       }
       computedAt
     }

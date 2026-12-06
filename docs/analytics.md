@@ -141,7 +141,7 @@ the order client).
   `proxy_read_timeout 130s` on `/admin-api` like the portal template; without it the host default cuts at 60 s (a read of
   4 sales calls, about 35 s, fits).
 
-The consumers are the sales plan facts by product range and by product rules (`docs/sales-planning.md`); the contract pin in `infrastructure/service-contracts.json` is v0.18.0; the slices copy is v0.17.0 (unchanged in v0.18.0 apart from comments). `CustomerBaseService.ListUnitActivity` is consumed by the fading customers list below; `GetActiveUnitCount` is not.
+The consumers are the sales plan facts by product range and by product rules (`docs/sales-planning.md`); the contract pin in `infrastructure/service-contracts.json` is v0.18.0; the slices copy is v0.17.0 (unchanged in v0.18.0 apart from comments). `CustomerBaseService.ListUnitActivity` is consumed by the fading customers list below; `GetActiveUnitCount` is consumed by the count KPI fact below.
 
 ## Sales report (#397)
 
@@ -266,3 +266,21 @@ not in the management currency and are mapped to null, coverage counts lines wit
 exactly), codes of one currency merged, `RESOURCE_EXHAUSTED` answers `TOO_LARGE`. The shared call budget of a read applies. The consumer is the sales
 plan fact (`docs/sales-planning.md`, "Gross profit fact (#459)"). Organizations are sent as the KPI names them (empty means
 all); no per-organization split is made in code.
+
+## Active unit count (#464 stage 2, contract v0.18.0)
+
+`CustomerBaseService/GetActiveUnitCount` counts the distinct customers whose net shipments (sales minus returns, no VAT,
+no services) in a month are above zero and at least the threshold. The entry point is
+`CustomerBaseAnalyticsService.countActiveUnits` (client `getActiveUnitCount`); the consumer is the count KPI fact
+(`docs/sales-planning.md`, "Count KPIs").
+
+- **Request.** Unit `COUNTERPARTY`, basis `WITHOUT_VAT`, granularity `MONTH`, no split, the management currency;
+  `criteria.threshold` is a decimal of major units, empty for any positive net. The product, brand, group, organization
+  and customer-group filters are `criteria` lists (ANDed on the lines before a unit amount is summed). The customers are
+  `unit_sets` (one set per distinct member list, `set_id` unique), never `criteria.counterparty_ids`; a call sends at
+  most 50,000 ids over all sets, more is `TOO_LARGE` without a call (the consumer packs sets into calls first).
+- **Rows.** A row is per set and month; a missing row is zero. The bucket start is read as a month through
+  `start + 12 h` in UTC, so a local and a UTC midnight give the same month.
+- **Failure closes.** Same mapping as the list: `TOO_LARGE`, `NOT_CONFIGURED`, `UNAVAILABLE`; no rows, never a partial figure.
+- **Test double.** `startEchoOrderMetricsServer` records every request (`activeCountRequests`) and answers one row per set.
+

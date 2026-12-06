@@ -10,7 +10,6 @@ import type {
     SalesPlanPartDto,
     SalesPlanVersionDto,
 } from './sales-plan-api.types';
-import { hasFact } from './count-kpi';
 import type { DiffRow } from './sales-plan-diff';
 import { SalesPlanFactService, type SalesPlanFactDto } from './sales-plan-fact.service';
 import { SalesPlanLineWriterService } from './sales-plan-line-writer.service';
@@ -134,7 +133,7 @@ export class SalesPlanningResolver {
                 code: metric.code,
                 name: metric.name,
                 additive: metric.additive,
-                factAvailable: hasFact(metric.factSource),
+                factAvailable: metric.factSource !== null,
             }));
     }
 

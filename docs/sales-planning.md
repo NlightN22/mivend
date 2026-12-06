@@ -107,7 +107,28 @@ threshold are frozen with the KPI (`count`).
 - **Total base** of a line (`SalesPlanLine.totalBase`) is the number of frozen members for the composed chain (top
   department, territory head, assignee) and 0 for a line outside it. Planned coverage is computed from it by the
   portal and not stored; a figure above the base only warns.
-- **Fact** is unavailable (`active units not available`) until the analytics call exists; it is never derived from turnover.
+- **Fact** (stage 2) is the number of distinct active customers of the plan node per started calendar month, from
+  analytics `GetActiveUnitCount` (`docs/analytics.md`, "Active unit count"); never derived from turnover.
+  - Counting rule: net sales without VAT, no services, the window is the calendar month, `criteria.threshold` is the
+    KPI's frozen threshold (unset = any positive net). The frozen slice sets map to the call exactly as the money slices
+    map (brands, product groups, customer groups, organizations through `planFactFilters`; product rules through the same
+    compiled selection). The call has one include condition and independent exclude lists, so rules with several include
+    alternatives, a compound exclude or a change inside the month give `unsupported filter`, never a different figure.
+  - The node's customer set is the territory's primary members on the month's last day (today for a running month): a
+    customer who moved during the month counts where he is at month end, with the whole month. The department, head and
+    manager lines of the composed chain share one set and one figure; a line outside the chain has none (`no customer set`).
+  - Per month a row has the figure and `base`, the members that day (the fact total base; coverage = figure / base is
+    shown beside the frozen base). `fact` of the line is the latest started month, `months` is the series; counts are
+    never summed across months, levels or children, and plans with several months show every month.
+  - Calls: months with the same members share one set, sets are packed into calls under 50,000 ids, calls of one read
+    share the call budget of the fact read and go one by one (about 3-5 s each); no call per customer. An exhausted
+    budget or a too large answer is `fact request too large`.
+  - Null with a translated reason, never a partial count: the viewer's scope hides any member of the node
+    (`customers hidden`); analytics unknown, failed or unconfigured (`analytics unavailable`); no month started
+    (`period not started`); **product ranges**: a territory that has product range rows inside the plan period (the
+    primary one loses the range, the product one counts only it) is `product range not counted`, because the call has
+    one customer set and no per-customer product list, so neither the range nor the remainder can be said; product
+    territories give the same reason.
 - **Approval** (Work contract 5.2.0): a part anchored on a count line sends one total `active-customers`, an integer
   string of at most nine digits (the currency does not apply). A cancellation sends it only when the version has exactly
   one count top line and omits it otherwise; counts are never summed, and money and count totals may mix.

@@ -1,3 +1,5 @@
+import type { SlicePropertyFilter } from '../order-slices/order-slices.types';
+
 export const UNIT_STATES = ['ACTIVE', 'FADING', 'LOST', 'NEW'] as const;
 export type UnitState = (typeof UNIT_STATES)[number];
 
@@ -42,4 +44,55 @@ export interface UnitActivityPage {
     rows: UnitActivityRow[];
     nextPageToken: string;
     stateCounts: Record<UnitState, number>;
+}
+
+// Product and customer filters of one count call, all in ERP ids; they are ANDed on the lines before a unit amount is summed.
+export interface ActiveUnitFilters {
+    counterpartyGroupIds: string[];
+    organizationIds: string[];
+    manufacturerIds: string[];
+    manufacturerGroupIds: string[];
+    productCategoryIds: string[];
+    productIds: string[];
+    propertyFilters: SlicePropertyFilter[];
+    excludeManufacturerIds: string[];
+    excludeManufacturerGroupIds: string[];
+    excludeProductCategoryIds: string[];
+    excludeProductIds: string[];
+}
+
+export const noUnitFilters = (): ActiveUnitFilters => ({
+    counterpartyGroupIds: [],
+    organizationIds: [],
+    manufacturerIds: [],
+    manufacturerGroupIds: [],
+    productCategoryIds: [],
+    productIds: [],
+    propertyFilters: [],
+    excludeManufacturerIds: [],
+    excludeManufacturerGroupIds: [],
+    excludeProductCategoryIds: [],
+    excludeProductIds: [],
+});
+
+export interface UnitSet {
+    setId: string;
+    // Counterparty ERP ids, already cut to what the viewer may see.
+    unitIds: string[];
+}
+
+export interface ActiveUnitCountRequest {
+    from: Date;
+    to: Date;
+    timeZone: string;
+    // Decimal string with at most two fraction digits; empty means any positive net shipment.
+    threshold: string;
+    filters: ActiveUnitFilters;
+    sets: UnitSet[];
+}
+
+export interface ActiveUnitCountRow {
+    setId: string;
+    periodStart: Date | null;
+    activeUnits: number;
 }

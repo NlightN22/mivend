@@ -112,6 +112,14 @@ query SalesPlanFact($versionId: ID!) {
                 linesWithCost
                 linesEstimated
             }
+            factMonth
+            factBase
+            months {
+                month
+                fact
+                base
+                unavailableReason
+            }
             computedAt
         }
     }

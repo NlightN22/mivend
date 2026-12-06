@@ -12,6 +12,8 @@ export interface EchoOrderMetricsServer {
     address: string;
     // Every ListUnitActivity request the double received, times left out.
     unitListRequests: Array<Record<string, unknown>>;
+    // Every GetActiveUnitCount request, times left out.
+    activeCountRequests: Array<Record<string, unknown>>;
     stop: () => Promise<void>;
 }
 
@@ -147,7 +149,31 @@ export async function startEchoOrderMetricsServer(key: string): Promise<EchoOrde
         'UNIT_STATE_LOST',
         'UNIT_STATE_NEW',
     ];
+    const activeCountRequests: Array<Record<string, unknown>> = [];
     server.addService(loaded.analytics.v1.CustomerBaseService.service, {
+        // One row per set for its first month, the units being the ids of the set.
+        GetActiveUnitCount: (
+            call: grpc.ServerUnaryCall<
+                { criteria: object; unitSets: Array<{ setId: string; unitIds: string[] }> },
+                unknown
+            >,
+            cb: grpc.sendUnaryData<object>,
+        ) => {
+            if (call.metadata.get('authorization')[0] !== `Bearer ${key}`) {
+                cb({ code: grpc.status.UNAUTHENTICATED, name: 'Unauthenticated', message: '' });
+                return;
+            }
+            activeCountRequests.push({
+                ...call.request,
+                criteria: { ...call.request.criteria, from: 0, to: 0 },
+            });
+            cb(null, {
+                rows: call.request.unitSets.map(set => ({
+                    setId: set.setId,
+                    activeUnits: String(set.unitIds.length),
+                })),
+            });
+        },
         // One unit per asked counterparty id, the state by position; pages by an offset token.
         ListUnitActivity: (
             call: grpc.ServerUnaryCall<
@@ -227,6 +253,7 @@ export async function startEchoOrderMetricsServer(key: string): Promise<EchoOrde
     return {
         address,
         unitListRequests,
+        activeCountRequests,
         stop: () => {
             server.forceShutdown();
             return Promise.resolve();

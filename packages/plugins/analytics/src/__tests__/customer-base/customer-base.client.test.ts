@@ -3,6 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
+import { noUnitFilters } from '../../customer-base/customer-base.types';
 import { CustomerBaseClient } from '../../customer-base/customer-base.client';
 import type { UnitActivityRequest } from '../../customer-base/customer-base.types';
 import { startEchoOrderMetricsServer } from '../../testing/echo-order-metrics-server';
@@ -71,6 +72,49 @@ describe('customer base client over gRPC', () => {
         for (const key of ['fadingGaps', 'lostGaps', 'minGapDays', 'lostDays']) {
             expect([undefined, '', 0]).toContain(asked[key]);
         }
+    });
+
+    it('sends the counterparty unit, net sales without VAT, the threshold, the filters and the sets', async () => {
+        const rows = await client.getActiveUnitCount({
+            from: new Date('2026-11-01T00:00:00Z'),
+            to: new Date('2026-12-01T00:00:00Z'),
+            timeZone: 'UTC',
+            threshold: '150.00',
+            filters: {
+                ...noUnitFilters(),
+                manufacturerIds: ['m1'],
+                counterpartyGroupIds: ['g1'],
+                excludeProductIds: ['x1'],
+            },
+            sets: [
+                { setId: 's1', unitIds: ['a', 'b'] },
+                { setId: 's2', unitIds: ['b'] },
+            ],
+        });
+        const asked = server.activeCountRequests.at(-1) as {
+            criteria: Record<string, unknown>;
+            granularity: string;
+            splitDimension: string;
+            unitSets: unknown[];
+        };
+        expect(asked.criteria).toMatchObject({
+            unit: 'ACTIVITY_UNIT_COUNTERPARTY',
+            basis: 'AMOUNT_BASIS_WITHOUT_VAT',
+            threshold: '150.00',
+            manufacturerIds: ['m1'],
+            counterpartyGroupIds: ['g1'],
+            excludeProductIds: ['x1'],
+            counterpartyIds: [],
+        });
+        expect(asked.granularity).toBe('GRANULARITY_MONTH');
+        expect(asked.unitSets).toEqual([
+            { setId: 's1', unitIds: ['a', 'b'] },
+            { setId: 's2', unitIds: ['b'] },
+        ]);
+        expect(rows.map(r => [r.setId, r.activeUnits])).toEqual([
+            ['s1', 2],
+            ['s2', 1],
+        ]);
     });
 
     it('is refused without the key', async () => {

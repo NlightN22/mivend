@@ -1,0 +1,31 @@
+import { toTimestamp } from '../order-analytics/order-metrics-grpc';
+import type { ActiveUnitCountRequest } from './customer-base.types';
+
+// Counterparty unit, net sales without VAT; the currency stays the management one.
+export function activeUnitCountWire(request: ActiveUnitCountRequest): object {
+    const { filters } = request;
+    return {
+        criteria: {
+            from: toTimestamp(request.from),
+            to: toTimestamp(request.to),
+            timeZone: request.timeZone,
+            unit: 'ACTIVITY_UNIT_COUNTERPARTY',
+            threshold: request.threshold,
+            basis: 'AMOUNT_BASIS_WITHOUT_VAT',
+            counterpartyGroupIds: filters.counterpartyGroupIds,
+            organizationIds: filters.organizationIds,
+            manufacturerIds: filters.manufacturerIds,
+            manufacturerGroupIds: filters.manufacturerGroupIds,
+            productCategoryIds: filters.productCategoryIds,
+            productIds: filters.productIds,
+            propertyFilters: filters.propertyFilters,
+            excludeManufacturerIds: filters.excludeManufacturerIds,
+            excludeManufacturerGroupIds: filters.excludeManufacturerGroupIds,
+            excludeProductCategoryIds: filters.excludeProductCategoryIds,
+            excludeProductIds: filters.excludeProductIds,
+        },
+        granularity: 'GRANULARITY_MONTH',
+        splitDimension: 'ACTIVITY_SPLIT_NONE',
+        unitSets: request.sets.map(set => ({ setId: set.setId, unitIds: set.unitIds })),
+    };
+}

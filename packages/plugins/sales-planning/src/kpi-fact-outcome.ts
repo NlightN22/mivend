@@ -1,3 +1,4 @@
+import type { CountMonth } from './count-fact-plan';
 import type { SalesPlanLine } from './entities/sales-plan-line.entity';
 import { factOfLines, outsideOfLines, type FactLine, type FactTable } from './sales-plan-fact-calc';
 
@@ -9,6 +10,8 @@ export interface FactOutcome {
     linesWithoutVat?: boolean;
     // Gross profit only: how many sale lines have a cost; null for every other fact.
     coverage?: LineCoverage | null;
+    // Count KPIs: the month the figure is of and the series of started months, never summed.
+    count?: { month: string; months: CountMonth[] };
 }
 
 export interface LineCoverage {

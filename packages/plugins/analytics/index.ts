@@ -35,11 +35,21 @@ export type { ClientSalesTotals } from './src/sales-analytics/sales-client-total
 export { CustomerBaseClient } from './src/customer-base/customer-base.client';
 export { CustomerBaseAnalyticsService } from './src/customer-base/customer-base-analytics.service';
 export type {
+    ActiveUnitCountResult,
     UnitListInput,
     UnitListOutcome,
     UnitListResult,
 } from './src/customer-base/customer-base-analytics.service';
-export type { UnitActivityRow, UnitSort, UnitState } from './src/customer-base/customer-base.types';
+export type {
+    ActiveUnitCountRequest,
+    ActiveUnitCountRow,
+    ActiveUnitFilters,
+    UnitActivityRow,
+    UnitSet,
+    UnitSort,
+    UnitState,
+} from './src/customer-base/customer-base.types';
+export { MAX_UNIT_IDS, noUnitFilters } from './src/customer-base/customer-base.types';
 export { UNIT_STATES } from './src/customer-base/customer-base.types';
 export { GrossProfitAnalyticsService } from './src/gross-profit/gross-profit-analytics.service';
 export type {
