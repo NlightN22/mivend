@@ -2,6 +2,7 @@ import { concatAST } from 'graphql';
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
 import type { RuntimeVendureConfig } from '@vendure/core';
 import { AccessControlPlugin } from '@mivend/plugin-access-control';
+import { AnalyticsPlugin } from '@mivend/plugin-analytics';
 import { ChangeJournalPlugin } from '@mivend/plugin-change-journal';
 import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
 import { NotificationPlugin, registerNotificationTypes } from '@mivend/plugin-notification';
@@ -16,6 +17,11 @@ import { territoryTransferSchema } from './api/transfer.schema';
 import { territoryViolationSchema } from './api/violation.schema';
 import { territoryRangeGainSchema } from './api/range-gain.schema';
 import { productPassSchema } from './api/product-pass.schema';
+import { fadingSchema } from './api/fading.schema';
+import { FadingBaseService } from './fading/fading-base.service';
+import { FadingDetailsService } from './fading/fading-details.service';
+import { FadingResolver } from './fading/fading.resolver';
+import { FadingService } from './fading/fading.service';
 import { TerritoryProductControlRefresh } from './entities/territory-product-control-refresh.entity';
 import { TerritoryProductSize } from './entities/territory-product-size.entity';
 import { ControlRefreshService } from './product/control-refresh.service';
@@ -94,6 +100,7 @@ import { ProductTransferSqlService } from './product/product-transfer-sql.servic
     imports: [
         PluginCommonModule,
         AccessControlPlugin,
+        AnalyticsPlugin,
         CounterpartyPlugin,
         VersioningPlugin,
         ChangeJournalPlugin,
@@ -166,6 +173,9 @@ import { ProductTransferSqlService } from './product/product-transfer-sql.servic
         RangeGainReadService,
         RangeGainService,
         RangeGainFeedService,
+        FadingBaseService,
+        FadingDetailsService,
+        FadingService,
     ],
     exports: [
         TerritoryScopeService,
@@ -186,6 +196,7 @@ import { ProductTransferSqlService } from './product/product-transfer-sql.servic
             productControlSchema,
             territoryRangeGainSchema,
             productPassSchema,
+            fadingSchema,
         ]),
         resolvers: [
             TerritoriesResolver,
@@ -196,6 +207,7 @@ import { ProductTransferSqlService } from './product/product-transfer-sql.servic
             TerritoryProductControlResolver,
             TerritoryRangeGainResolver,
             TerritoryProductPassResolver,
+            FadingResolver,
         ],
     },
     configuration: (config: RuntimeVendureConfig) => {

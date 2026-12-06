@@ -9,13 +9,13 @@ describe('analytics report registry', () => {
         expect(new Set(keys).size).toBe(keys.length);
     });
 
-    it('describes every report completely and keeps only the orders and sales reports available', () => {
+    it('describes every report completely and keeps only the orders, sales and fading customers reports available', () => {
         for (const r of ANALYTICS_REPORTS) {
             for (const field of [r.key, r.title, r.description, r.area, r.permission, r.note]) {
                 expect(field.trim(), r.key).not.toBe('');
             }
             expect(r.status, r.key).toBe(
-                ['orders', 'sales'].includes(r.key) ? 'available' : 'planned',
+                ['orders', 'sales', 'fading-customers'].includes(r.key) ? 'available' : 'planned',
             );
         }
     });
@@ -39,12 +39,15 @@ describe('analytics report registry', () => {
         expect(reportsFor(ANALYTICS_REPORTS, () => false)).toEqual([]);
         expect(reportsFor(ANALYTICS_REPORTS, () => true)).toEqual(ANALYTICS_REPORTS);
         const only = ANALYTICS_REPORTS[0].permission;
-        expect(reportsFor(ANALYTICS_REPORTS, p => p === only).length).toBe(
-            ANALYTICS_REPORTS.length,
-        );
+        const withoutSecond = reportsFor(ANALYTICS_REPORTS, p => p === only).map(r => r.key);
+        expect(withoutSecond).not.toContain('fading-customers');
+        expect(withoutSecond.length).toBe(ANALYTICS_REPORTS.length - 1);
+        expect(
+            reportsFor(ANALYTICS_REPORTS, p => p === only || p === 'ReadTerritories').length,
+        ).toBe(ANALYTICS_REPORTS.length);
         const mixed = [
             ...ANALYTICS_REPORTS,
-            { ...ANALYTICS_REPORTS[0], key: 'x', permission: 'Other' },
+            { ...ANALYTICS_REPORTS[0], key: 'x', permission: 'Other', alsoPermission: undefined },
         ];
         expect(reportsFor(mixed, p => p === 'Other').map(r => r.key)).toEqual(['x']);
     });

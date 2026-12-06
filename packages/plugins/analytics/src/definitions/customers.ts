@@ -4,6 +4,17 @@ const permission = 'ReadAnalytics';
 
 export const CUSTOMER_REPORTS: AnalyticsReport[] = [
     {
+        key: 'fading-customers',
+        title: 'Fading customers',
+        description:
+            'A work list of the customers of your territories and team, judged by their own shipment rhythm.',
+        area: 'customers',
+        permission,
+        alsoPermission: 'ReadTerritories',
+        status: 'available',
+        note: 'Read from the analytics service (customer base): states, gaps and counts are the service; the list is cut to the territories and reporting team of the viewer before the call. Not a plan figure, no stored statuses.',
+    },
+    {
         key: 'churned-customers',
         title: 'Churned customers',
         description:

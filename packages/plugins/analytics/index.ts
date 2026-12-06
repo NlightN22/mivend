@@ -32,3 +32,12 @@ export type {
 } from './src/order-slices/order-slices.types';
 export { SalesClientTotalsService } from './src/sales-analytics/sales-client-totals.service';
 export type { ClientSalesTotals } from './src/sales-analytics/sales-client-totals.service';
+export { CustomerBaseClient } from './src/customer-base/customer-base.client';
+export { CustomerBaseAnalyticsService } from './src/customer-base/customer-base-analytics.service';
+export type {
+    UnitListInput,
+    UnitListOutcome,
+    UnitListResult,
+} from './src/customer-base/customer-base-analytics.service';
+export type { UnitActivityRow, UnitSort, UnitState } from './src/customer-base/customer-base.types';
+export { UNIT_STATES } from './src/customer-base/customer-base.types';

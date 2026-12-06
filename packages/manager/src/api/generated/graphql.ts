@@ -3803,6 +3803,72 @@ export type FacetValueTranslationInput = {
     name?: InputMaybe<Scalars['String']['input']>;
 };
 
+export type FadingCustomer = {
+    /** Net of returns, without VAT, over the window of the list. */
+    amount: Scalars['Money']['output'];
+    /** Null when the customer is no longer known here. */
+    counterpartyId: Maybe<Scalars['ID']['output']>;
+    counterpartyName: Scalars['String']['output'];
+    daysSinceLast: Scalars['Int']['output'];
+    lastShipmentDate: Maybe<Scalars['DateTime']['output']>;
+    /** Null with fewer than two shipment days. */
+    medianGapDays: Maybe<Scalars['Float']['output']>;
+    responsibleNames: Array<Scalars['String']['output']>;
+    shipmentDays: Scalars['Int']['output'];
+    state: FadingState;
+    territoryNames: Array<Scalars['String']['output']>;
+};
+
+export type FadingCustomerFilterParameter = {
+    _and?: InputMaybe<Array<FadingCustomerFilterParameter>>;
+    _or?: InputMaybe<Array<FadingCustomerFilterParameter>>;
+    /** The administrator id of the responsible person; a chosen person stands for the whole team. */
+    assigneeId?: InputMaybe<StringOperators>;
+    shortName?: InputMaybe<GroupStringOperators>;
+    territoryName?: InputMaybe<StringOperators>;
+};
+
+export type FadingCustomerList = {
+    items: Array<FadingCustomer>;
+    outcome: FadingOutcome;
+    /** Customers of the caller's scope after the filters, with or without shipments. */
+    scopeCustomers: Scalars['Int']['output'];
+    /** Over the whole filtered set, whatever states are chosen. */
+    stateCounts: Array<FadingStateCount>;
+    /** Customers in the chosen states. */
+    totalItems: Scalars['Int']['output'];
+};
+
+export type FadingCustomerListOptions = {
+    filter?: InputMaybe<FadingCustomerFilterParameter>;
+    /** Substring of the customer name or ERP id. */
+    search?: InputMaybe<Scalars['String']['input']>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    /** Without it the largest gap since the last shipment comes first. */
+    sort?: InputMaybe<FadingCustomerSort>;
+    /** Empty means every state. */
+    states?: InputMaybe<Array<FadingState>>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type FadingCustomerSort = {
+    dir: SortOrder;
+    field: FadingSortField;
+};
+
+/** OK, or why no rows came: the analytics service is not configured, unavailable or the list is too large. */
+export type FadingOutcome = 'NOT_CONFIGURED' | 'OK' | 'TOO_LARGE' | 'UNAVAILABLE';
+
+export type FadingSortField = 'daysSince' | 'gapsSinceLast' | 'lastShipmentDate';
+
+/** The state of a customer by its own shipment rhythm, as the analytics service decides it. */
+export type FadingState = 'ACTIVE' | 'FADING' | 'LOST' | 'NEW';
+
+export type FadingStateCount = {
+    customers: Scalars['Int']['output'];
+    state: FadingState;
+};
+
 export type FailedIntegrationInboxEvent = {
     attempts: Scalars['Int']['output'];
     entityId: Scalars['String']['output'];
@@ -10051,6 +10117,8 @@ export type Query = {
     facetValue: Maybe<FacetValue>;
     facetValues: FacetValueList;
     facets: FacetList;
+    /** Needs ReadTerritories and ReadAnalytics; customers of the caller's territories and reporting team, figures from the analytics service. */
+    fadingCustomers: FadingCustomerList;
     /** Dead-lettered inbound Kafka events, newest first — for the manager-portal dashboard's integration-health panel (issue #76). */
     failedIntegrationInboxEvents: FailedIntegrationInboxEventList;
     floorPrice: Maybe<Scalars['Float']['output']>;
@@ -10709,6 +10777,10 @@ export type QueryFacetValuesArgs = {
 
 export type QueryFacetsArgs = {
     options?: InputMaybe<FacetListOptions>;
+};
+
+export type QueryFadingCustomersArgs = {
+    options?: InputMaybe<FadingCustomerListOptions>;
 };
 
 export type QueryFailedIntegrationInboxEventsArgs = {
@@ -17094,6 +17166,31 @@ export type ExternalApprovalsQuery = {
             approvalUrl: string | null;
             failureKind: string | null;
             creditTriggers: Array<string> | null;
+        }>;
+    };
+};
+
+export type FadingCustomersQueryVariables = Exact<{
+    options?: InputMaybe<FadingCustomerListOptions>;
+}>;
+
+export type FadingCustomersQuery = {
+    fadingCustomers: {
+        outcome: FadingOutcome;
+        totalItems: number;
+        scopeCustomers: number;
+        stateCounts: Array<{ state: FadingState; customers: number }>;
+        items: Array<{
+            counterpartyId: string | null;
+            counterpartyName: string;
+            territoryNames: Array<string>;
+            responsibleNames: Array<string>;
+            lastShipmentDate: any | null;
+            daysSinceLast: number;
+            medianGapDays: number | null;
+            shipmentDays: number;
+            amount: any;
+            state: FadingState;
         }>;
     };
 };
@@ -24770,6 +24867,31 @@ export const ExternalApprovalsDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<ExternalApprovalsQuery, ExternalApprovalsQueryVariables>;
+export const FadingCustomersDocument = new TypedDocumentString(`
+    query FadingCustomers($options: FadingCustomerListOptions) {
+  fadingCustomers(options: $options) {
+    outcome
+    totalItems
+    scopeCustomers
+    stateCounts {
+      state
+      customers
+    }
+    items {
+      counterpartyId
+      counterpartyName
+      territoryNames
+      responsibleNames
+      lastShipmentDate
+      daysSinceLast
+      medianGapDays
+      shipmentDays
+      amount
+      state
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<FadingCustomersQuery, FadingCustomersQueryVariables>;
 export const GeoConfigDocument = new TypedDocumentString(`
     query GeoConfig {
   geoConfig {

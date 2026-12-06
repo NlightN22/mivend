@@ -6,6 +6,8 @@ export interface AnalyticsReport {
     description: string;
     area: string;
     permission: string;
+    // A second right the report needs beside `permission`.
+    alsoPermission?: string;
     status: ReportStatus;
     note: string;
 }

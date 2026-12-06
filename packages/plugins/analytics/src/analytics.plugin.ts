@@ -14,6 +14,8 @@ import { OrderAnalyticsResolver } from './order-analytics/order-analytics.resolv
 import { OrderAnalyticsScopeService } from './order-analytics/order-analytics-scope.service';
 import { OrderAnalyticsService } from './order-analytics/order-analytics.service';
 import { OrderMetricsClient } from './order-analytics/order-metrics.client';
+import { CustomerBaseAnalyticsService } from './customer-base/customer-base-analytics.service';
+import { CustomerBaseClient } from './customer-base/customer-base.client';
 import { OrderSliceAnalyticsService } from './order-slices/order-slice-analytics.service';
 import { OrderSlicesClient } from './order-slices/order-slices.client';
 import { SalesAnalyticsResolver } from './sales-analytics/sales-analytics.resolver';
@@ -36,6 +38,8 @@ import type { AnalyticsPluginOptions } from './types';
         OrderAnalyticsService,
         OrderSlicesClient,
         OrderSliceAnalyticsService,
+        CustomerBaseClient,
+        CustomerBaseAnalyticsService,
         OrderAnalyticsFilterValuesService,
         SalesMetricsClient,
         SalesAnalyticsService,
@@ -44,6 +48,7 @@ import type { AnalyticsPluginOptions } from './types';
     exports: [
         OrderAnalyticsService,
         OrderSliceAnalyticsService,
+        CustomerBaseAnalyticsService,
         SalesAnalyticsService,
         SalesClientTotalsService,
     ],

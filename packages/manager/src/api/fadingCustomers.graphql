@@ -1,0 +1,23 @@
+query FadingCustomers($options: FadingCustomerListOptions) {
+    fadingCustomers(options: $options) {
+        outcome
+        totalItems
+        scopeCustomers
+        stateCounts {
+            state
+            customers
+        }
+        items {
+            counterpartyId
+            counterpartyName
+            territoryNames
+            responsibleNames
+            lastShipmentDate
+            daysSinceLast
+            medianGapDays
+            shipmentDays
+            amount
+            state
+        }
+    }
+}

@@ -4,10 +4,13 @@ import * as protobuf from 'protobufjs';
 
 import { ORDER_METRICS_PROTO, TIMESTAMP_PROTO } from '../order-analytics/order-metrics.proto';
 import { ORDER_SLICES_PROTO } from '../order-slices/order-slices.proto';
+import { CUSTOMER_BASE_PROTO } from '../customer-base/customer-base.proto';
 import { SALES_METRICS_PROTO } from '../sales-analytics/sales-metrics.proto';
 
 export interface EchoOrderMetricsServer {
     address: string;
+    // Every ListUnitActivity request the double received, times left out.
+    unitListRequests: Array<Record<string, unknown>>;
     stop: () => Promise<void>;
 }
 
@@ -18,6 +21,7 @@ export async function startEchoOrderMetricsServer(key: string): Promise<EchoOrde
     protobuf.parse(ORDER_METRICS_PROTO, root);
     protobuf.parse(SALES_METRICS_PROTO, root);
     protobuf.parse(ORDER_SLICES_PROTO, root);
+    protobuf.parse(CUSTOMER_BASE_PROTO, root);
     const loaded = grpc.loadPackageDefinition(
         protoLoader.fromJSON(root.toJSON(), { longs: String, enums: String, defaults: true }),
     ) as unknown as {
@@ -26,6 +30,7 @@ export async function startEchoOrderMetricsServer(key: string): Promise<EchoOrde
                 OrderMetricsService: grpc.ServiceClientConstructor;
                 SalesMetricsService: grpc.ServiceClientConstructor;
                 OrderSliceMetricsService: grpc.ServiceClientConstructor;
+                CustomerBaseService: grpc.ServiceClientConstructor;
             };
         };
     };
@@ -132,6 +137,58 @@ export async function startEchoOrderMetricsServer(key: string): Promise<EchoOrde
             });
         },
     });
+    const unitListRequests: Array<Record<string, unknown>> = [];
+    const UNIT_STATES = [
+        'UNIT_STATE_ACTIVE',
+        'UNIT_STATE_FADING',
+        'UNIT_STATE_LOST',
+        'UNIT_STATE_NEW',
+    ];
+    server.addService(loaded.analytics.v1.CustomerBaseService.service, {
+        // One unit per asked counterparty id, the state by position; pages by an offset token.
+        ListUnitActivity: (
+            call: grpc.ServerUnaryCall<
+                {
+                    criteria: { counterpartyIds: string[]; from: object; to: object };
+                    states: string[];
+                    pageSize: number;
+                    pageToken: string;
+                },
+                unknown
+            >,
+            cb: grpc.sendUnaryData<object>,
+        ) => {
+            if (call.metadata.get('authorization')[0] !== `Bearer ${key}`) {
+                cb({ code: grpc.status.UNAUTHENTICATED, name: 'Unauthenticated', message: '' });
+                return;
+            }
+            const { criteria, states, pageSize, pageToken } = call.request;
+            unitListRequests.push({ ...call.request, criteria: { ...criteria, from: 0, to: 0 } });
+            const units = criteria.counterpartyIds.map((unitId, index) => ({
+                unitId,
+                state: UNIT_STATES[index % 4],
+            }));
+            const listed = units.filter(u => states.length === 0 || states.includes(u.state));
+            const start = Number(pageToken || 0);
+            const size = pageSize || 200;
+            const next = start + size < listed.length ? String(start + size) : '';
+            cb(null, {
+                rows: listed.slice(start, start + size).map(u => ({
+                    ...u,
+                    shipmentDays: 4,
+                    medianGapDays: '10.0',
+                    amount: '100.50',
+                    daysSinceLast: 20,
+                    gapsSinceLast: '2.00',
+                })),
+                nextPageToken: next,
+                stateCounts: UNIT_STATES.map(state => ({
+                    state,
+                    units: String(units.filter(u => u.state === state).length),
+                })).filter(entry => entry.units !== '0'),
+            });
+        },
+    });
     const address = await new Promise<string>((resolve, reject) =>
         server.bindAsync('127.0.0.1:0', grpc.ServerCredentials.createInsecure(), (err, port) =>
             err ? reject(err) : resolve(`127.0.0.1:${port}`),
@@ -139,6 +196,7 @@ export async function startEchoOrderMetricsServer(key: string): Promise<EchoOrde
     );
     return {
         address,
+        unitListRequests,
         stop: () => {
             server.forceShutdown();
             return Promise.resolve();

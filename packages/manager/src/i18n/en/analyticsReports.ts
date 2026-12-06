@@ -1,4 +1,10 @@
 export default {
+    'fading-customers': {
+        title: 'Fading customers',
+        description:
+            'A work list of the customers of your territories and team, judged by their own shipment rhythm.',
+        note: 'Read from the analytics service (customer base): states, gaps and counts are the service; the list is cut to the territories and reporting team of the viewer before the call. Not a plan figure, no stored statuses.',
+    },
     orders: {
         title: 'Orders',
         description:

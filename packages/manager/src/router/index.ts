@@ -425,6 +425,16 @@ export const router = createRouter({
                     },
                 },
                 {
+                    path: 'analytics/fading-customers',
+                    name: 'analytics-fading-customers',
+                    component: () => import('../pages/analytics/FadingCustomersPage.vue'),
+                    meta: {
+                        requiresAuth: true,
+                        title: 'Fading customers',
+                        requiresAnyPermission: ['ReadAnalytics'],
+                    },
+                },
+                {
                     path: 'analytics/:report',
                     name: 'analytics-report',
                     component: () => import('../pages/analytics/AnalyticsReportPage.vue'),

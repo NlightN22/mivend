@@ -141,7 +141,7 @@ the order client).
   `proxy_read_timeout 130s` on `/admin-api` like the portal template; without it the host default cuts at 60 s (a read of
   4 sales calls, about 35 s, fits).
 
-The consumers are the sales plan facts by product range and by product rules (`docs/sales-planning.md`); the contract pin in `infrastructure/service-contracts.json` is v0.17.0, as is the slices copy (`CustomerBaseService` is not consumed). No report page uses it yet.
+The consumers are the sales plan facts by product range and by product rules (`docs/sales-planning.md`); the contract pin in `infrastructure/service-contracts.json` is v0.18.0; the slices copy is v0.17.0 (unchanged in v0.18.0 apart from comments). `CustomerBaseService.ListUnitActivity` is consumed by the fading customers list below; `GetActiveUnitCount` is not.
 
 ## Sales report (#397)
 
@@ -222,3 +222,33 @@ customers), a manufacturer card and product sales when a product card exists in 
 - Brand chips and the brand source for the brand reports.
 - Scoping of report rows by counterparty scope and manager visibility.
 - The assortment churn data (no source yet).
+
+## Fading customers (#464, contract v0.18.0)
+
+`analytics.v1.CustomerBaseService/ListUnitActivity` returns, per customer, the last and first shipment day, shipment
+days, the median gap, the net amount of the window, the days since the last shipment and a state (`ACTIVE`, `FADING`,
+`LOST`, `NEW`) judged by the customer's own rhythm. Shipments are sales net of returns, without VAT. The consumer's copy
+of the proto is `customer-base.proto.ts`; the client is `CustomerBaseClient`, the entry point
+`CustomerBaseAnalyticsService.listUnits` (same key file, address and credentials as the other clients).
+
+- **Everything comes from the service.** The states, the gaps, the days, the sort, the paging and the counts per state
+  are the service's; mivend computes and post-filters nothing. The multipliers (1.5 and 3 gaps), the lost age (365
+  days), the new rule (fewer than 3 shipment days, 90 days) and the minimum gap (7 days) are the service defaults and are
+  never sent. A customer with no shipment in the history window is not listed (the page tells how many customers are in
+  scope).
+- **Window.** The amount window is the last 90 local days (business time zone) and the states are judged as of today. All
+  three bounds are whole local days, so every page of one list sends the identical request and the service cache
+  (2 minutes) answers the next pages. Each distinct request recomputes the list in the service (about 4-6 s).
+- **Paging.** The service pages forward by token, 1000 rows per request (the maximum); mivend follows tokens until the
+  asked rows (`skip + take`) are in and cuts them. The total is the sum of `state_counts` over the chosen states.
+- **Scope before the call.** The id set sent is the customers of the caller's visible territories (primary members open
+  today; own territories, plus the ones led or served by the reporting team, `docs/territories.md`), cut by the
+  counterparty visibility (`visibleErpIdsSql`) and by the filters (customer name and customer group with subgroups,
+  territory name, assignee with the assignee's whole reporting team, search). An empty set never reaches the service
+  (an empty `counterparty_ids` means everybody). More than 50,000 ids is `TOO_LARGE` without a call.
+- **Failure closes.** `RESOURCE_EXHAUSTED` (the service limit is 100,000 units) is `TOO_LARGE`; an unreachable or erroring
+  service is `UNAVAILABLE`, a missing key `NOT_CONFIGURED`; the page shows a translated reason and no rows, never a
+  partial list.
+- **Rights.** The admin query `fadingCustomers` needs `ReadTerritories` and `ReadAnalytics`. The page is
+  `/analytics/fading-customers`, a report of the Analytics catalog (`fading-customers`, needs both rights). It is a work list: no stored statuses, no tasks, not a KPI, not in
+  plans. The "lost customers" 60/90/180 rule of the manager card (`docs/manager-card.md`) is a separate, unchanged rule.

@@ -2296,6 +2296,9 @@ importers:
       '@mivend/plugin-access-control':
         specifier: workspace:*
         version: link:../access-control
+      '@mivend/plugin-analytics':
+        specifier: workspace:*
+        version: link:../analytics
       '@mivend/plugin-change-journal':
         specifier: workspace:*
         version: link:../change-journal
