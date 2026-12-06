@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router';
+import { isMissingPermission } from './permissions';
 import { useAuthStore } from '../stores/auth';
 import {
     ERP_DOCUMENT_KINDS,
@@ -431,7 +432,7 @@ export const router = createRouter({
                     meta: {
                         requiresAuth: true,
                         title: 'Fading customers',
-                        requiresAnyPermission: ['ReadAnalytics'],
+                        requiresAllPermissions: ['ReadAnalytics', 'ReadTerritories'],
                     },
                 },
                 {
@@ -466,13 +467,6 @@ export const router = createRouter({
     ],
 });
 
-function isMissingPermission(
-    required: unknown,
-    authStore: { hasPermission: (name: string) => boolean },
-): boolean {
-    return Array.isArray(required) && !required.some(name => authStore.hasPermission(String(name)));
-}
-
 router.beforeEach(async (to, _from, next) => {
     const authStore = useAuthStore();
     await authStore.init();
@@ -480,7 +474,7 @@ router.beforeEach(async (to, _from, next) => {
     // exhausted) proceeds so a prolonged outage never bounces a valid session to login.
     if (to.meta.requiresAuth && authStore.authStatus === 'unauthenticated') {
         next({ path: '/login', query: { redirect: to.fullPath } });
-    } else if (isMissingPermission(to.meta.requiresAnyPermission, authStore)) {
+    } else if (isMissingPermission(to.meta, authStore)) {
         next({ path: '/' });
     } else {
         next();

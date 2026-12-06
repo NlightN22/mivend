@@ -28,12 +28,13 @@ describe('analyticsReports access', () => {
         const list = await reports(actor);
         expect(list.length).toBeGreaterThan(0);
         expect(list.filter(r => r.status === 'available').map(r => r.key)).toEqual([
+            'fading-customers',
             'orders',
             'sales',
         ]);
         expect(
             list
-                .filter(r => !['orders', 'sales'].includes(r.key))
+                .filter(r => !['fading-customers', 'orders', 'sales'].includes(r.key))
                 .every(r => r.status === 'planned'),
         ).toBe(true);
     });
