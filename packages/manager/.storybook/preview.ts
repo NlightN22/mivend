@@ -21,6 +21,7 @@ import {
 } from '@mivend/ui-kit';
 
 import { router } from '../src/router';
+import { i18n } from '../src/i18n';
 import { extractOperationName, resetMocks, resolveMock } from './graphql-mock-registry';
 import { registerDefaultMocks } from './default-mocks';
 
@@ -34,6 +35,7 @@ setActivePinia(pinia);
 setup(app => {
     app.use(pinia);
     app.use(router);
+    app.use(i18n);
     app.use(ElementPlus);
     for (const [name, component] of Object.entries(ElementPlusIconsVue)) {
         app.component(name, component);

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Order, RequestContext, TransactionalConnection } from '@vendure/core';
 import { OrderStatusReferenceService } from '@mivend/plugin-erp-order';
-import { withOrderCancelLocks } from 'shared';
+import { withOrderCancelLocks, withSavepoint } from 'shared';
 
 import { ErpOrderReserveService } from './erp-order-reserve.service';
 import { OrderChecksService } from './order-checks.service';
@@ -55,7 +55,7 @@ export class ReservationOrderStateSyncService {
             await this.connection.getRepository(ctx, Order).update(order.id, { customFields });
             order.customFields = { ...order.customFields, ...customFields };
         }
-        if (paidChanged) await this.orderChecks.run(ctx, orderId, 'on-edit');
+        if (paidChanged) await this.rerunChecks(ctx, orderId);
 
         await this.orderErpStatus.apply(
             ctx,
@@ -79,5 +79,16 @@ export class ReservationOrderStateSyncService {
             'order-state',
             (await this.statuses.dictionary(ctx)).has(input.derivedStatus, 'warehouseStarted'),
         );
+    }
+
+    // An informational recompute never aborts the ERP message: a failing check is recorded and rolled back to its savepoint.
+    private async rerunChecks(ctx: RequestContext, orderId: string): Promise<void> {
+        try {
+            await withSavepoint(this.connection, ctx, () =>
+                this.orderChecks.run(ctx, orderId, 'on-edit'),
+            );
+        } catch (error) {
+            this.orderChecks.recordFailure(orderId, 'on-edit', error);
+        }
     }
 }

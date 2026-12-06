@@ -1118,10 +1118,12 @@ describe('ReservationWriteOffSyncService.handleOrderChanged', () => {
     let service: ReservationWriteOffSyncService;
     let stateService: ReservationOrderStateSyncService;
     const orderChecksRun = vi.fn();
+    const recordFailure = vi.fn();
     const ctx = {} as unknown as RequestContext;
 
     beforeEach(() => {
-        orderChecksRun.mockClear();
+        orderChecksRun.mockReset();
+        recordFailure.mockClear();
         orderErpStatus.apply.mockClear();
         orderRepo = {
             findOne: vi.fn(async () => ({ id: 'order-1', customFields: {} })),
@@ -1171,7 +1173,7 @@ describe('ReservationWriteOffSyncService.handleOrderChanged', () => {
             orderErpStatus as never,
             { dictionary: async () => testOrderStatusDictionary() } as never,
             erpReserve as never,
-            { run: orderChecksRun } as never,
+            { run: orderChecksRun, recordFailure } as never,
         );
     });
 
@@ -1431,6 +1433,16 @@ describe('ReservationWriteOffSyncService.handleOrderChanged', () => {
             orderChecksRun.mockClear();
             await stateService.handleOrderState(ctx, state({ paidAmountMinor: null }));
             expect(orderChecksRun).not.toHaveBeenCalled();
+        });
+
+        it('applies the state and records the failure when the check rerun throws', async () => {
+            orderChecksRun.mockRejectedValueOnce(new Error('stock check broke'));
+
+            await stateService.handleOrderState(ctx, state({ paidAmountMinor: 5000 }));
+
+            expect(orderRepo.update.mock.calls[0][1].customFields).toEqual({ erpPaidAmount: 5000 });
+            expect(orderErpStatus.apply).toHaveBeenCalled();
+            expect(recordFailure).toHaveBeenCalledWith('order-1', 'on-edit', expect.any(Error));
         });
 
         it('stores the received accounting facts and never touches the order status fields', async () => {
