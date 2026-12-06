@@ -32,6 +32,7 @@ import { OrderCheckStaleService } from './order-check-stale.service';
 import { OrderCheckSubjectLoader } from './order-check-subject-loader.service';
 import { OrderCheckSubjectRegistrar } from './order-check-subject.registrar';
 import { OrderExportDataRegistrar } from './order-export-data.registrar';
+import { OrderOverpaidRegistrar } from './order-overpaid.registrar';
 import { OrderWarehouseStockRegistrar } from './order-warehouse-stock.registrar';
 import { orderCheckFlagProcess } from './order-check-flag.process';
 import { OrderChecksListener } from './order-checks.listener';
@@ -142,6 +143,7 @@ import { reservationReminderProviders } from './reminders/reservation-reminder.p
         OrderCheckSubjectLoader,
         OrderCheckSubjectRegistrar,
         OrderExportDataRegistrar,
+        OrderOverpaidRegistrar,
         OrderWarehouseStockRegistrar,
         OrderChecksService,
         OrderCheckStaleService,

@@ -12,6 +12,8 @@ const subject = (over: Partial<OrderCheckSubject> = {}): OrderCheckSubject => ({
     branchId: null,
     buyerCounterpartyId: 'cp-1',
     warehouseErpId: 'wh-1',
+    totalWithTax: 1000,
+    paidAmountMinor: null,
     lines: [
         {
             lineId: 'l-1',

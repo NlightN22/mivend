@@ -29,6 +29,9 @@ export interface OrderCheckSubject {
     branchId: string | null;
     buyerCounterpartyId: string | null;
     warehouseErpId: string | null;
+    totalWithTax: number;
+    // The ERP-reported paid amount in minor units; null until the ERP has reported one.
+    paidAmountMinor: number | null;
     lines: OrderCheckLine[];
 }
 

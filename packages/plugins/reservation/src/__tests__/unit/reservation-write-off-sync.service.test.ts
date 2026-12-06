@@ -1117,9 +1117,11 @@ describe('ReservationWriteOffSyncService.handleOrderChanged', () => {
     };
     let service: ReservationWriteOffSyncService;
     let stateService: ReservationOrderStateSyncService;
+    const orderChecksRun = vi.fn();
     const ctx = {} as unknown as RequestContext;
 
     beforeEach(() => {
+        orderChecksRun.mockClear();
         orderErpStatus.apply.mockClear();
         orderRepo = {
             findOne: vi.fn(async () => ({ id: 'order-1', customFields: {} })),
@@ -1169,6 +1171,7 @@ describe('ReservationWriteOffSyncService.handleOrderChanged', () => {
             orderErpStatus as never,
             { dictionary: async () => testOrderStatusDictionary() } as never,
             erpReserve as never,
+            { run: orderChecksRun } as never,
         );
     });
 
@@ -1418,6 +1421,16 @@ describe('ReservationWriteOffSyncService.handleOrderChanged', () => {
 
             expect(orderRepo.update).toHaveBeenCalledTimes(1);
             expect(orderRepo.update.mock.calls[0][1].customFields).toEqual({ erpPaidAmount: 5000 });
+        });
+
+        it('re-runs the on-edit checks only when the paid amount changed', async () => {
+            await stateService.handleOrderState(ctx, state({ paidAmountMinor: 5000 }));
+            expect(orderChecksRun).toHaveBeenCalledTimes(1);
+            expect(orderChecksRun.mock.calls[0][2]).toBe('on-edit');
+
+            orderChecksRun.mockClear();
+            await stateService.handleOrderState(ctx, state({ paidAmountMinor: null }));
+            expect(orderChecksRun).not.toHaveBeenCalled();
         });
 
         it('stores the received accounting facts and never touches the order status fields', async () => {

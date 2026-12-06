@@ -199,6 +199,8 @@ watch([orderId, reservations], () => {
                         :order="order"
                         :retro-total="retro.shown.value ? retro.total.value : null"
                         :line-discounts="edit.lineDiscounts.value"
+                        :findings="findings"
+                        :consequences="consequences"
                     >
                         <template #flag>
                             <MvDocumentCell

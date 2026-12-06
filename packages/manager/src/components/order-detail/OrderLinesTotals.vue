@@ -6,13 +6,19 @@ import { MvDocumentTotals, type DocTotalRow } from '@mivend/ui-kit';
 import type { LineDiscount } from '../../api/orderLineDiscounts';
 import type { OrderDetail } from '../../api/orderDetail';
 import { orderTotalRows } from '../../utils/orderTotalRows';
+import type { OrderCheckFinding } from '../../utils/orderCheckMessages';
+import { findingTone } from '../../utils/orderLineProblems';
+import type { FindingConsequence } from '../../utils/findingConsequence';
 import OrderOverpaymentNotice from './OrderOverpaymentNotice.vue';
 
+const ORDER_OVERPAID = 'order.overpaid';
 const { t } = useI18n();
 const props = defineProps<{
     order: OrderDetail;
     retroTotal: number | null;
     lineDiscounts: Map<string, LineDiscount>;
+    findings: OrderCheckFinding[];
+    consequences: Map<string, FindingConsequence>;
 }>();
 
 function money(amount: number): string {
@@ -62,12 +68,7 @@ const shortage = computed(
         props.order.soldTotalWithTax == null &&
         props.order.shippableAmount < props.order.totalWithTax,
 );
-const paid = computed(() => props.order.customFields.erpPaidAmount);
-const overpaid = computed(() =>
-    paid.value != null && paid.value > props.order.totalWithTax
-        ? paid.value - props.order.totalWithTax
-        : null,
-);
+const overpaid = computed(() => props.findings.find(f => f.checkCode === ORDER_OVERPAID) ?? null);
 </script>
 
 <template>
@@ -81,5 +82,9 @@ const overpaid = computed(() =>
             {{ row.value }}
         </template>
     </MvDocumentTotals>
-    <OrderOverpaymentNotice v-if="overpaid !== null" :amount="money(overpaid)" />
+    <OrderOverpaymentNotice
+        v-if="overpaid"
+        :amount="money(overpaid.facts.overpaidMinor ?? 0)"
+        :tone="findingTone(overpaid, consequences)"
+    />
 </template>

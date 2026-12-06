@@ -233,7 +233,7 @@ multiple; the last line cannot be removed (cancel the order instead).
   already within stock is a no-op returning no lines.
 - **Overpayment.** If the edited total falls below what was paid, nothing is credited by mivend: payments are money
   on the counterparty balance held in the ERP, and an overpayment is an advance the ERP offsets against the next sales
-  invoice (`docs/payments.md`); the order page shows "overpaid by Z" from `erpPaidAmount` and, when overpaid, a warning notice under the totals saying
+  invoice (`docs/payments.md`); the order page shows "overpaid by Z" from `erpPaidAmount` and, through the check `order.overpaid` (`on-edit`, default `warn`, re-run when the ERP reports a changed paid amount; a policy turns it off), a notice under the totals, toned by the policy consequence, saying
   the amount is not refunded by mivend and stays as an ERP advance for the next sales invoice. mivend has no
   refund-to-balance mechanism and none was invented.
 - No customer notification and no credit-limit re-evaluation on an edit (owner decision).

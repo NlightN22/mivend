@@ -130,6 +130,7 @@ export function buildCancellationFixture(h: ReserveOrderHarness): CancellationFi
         (fixture.writeOff as unknown as { orderErpStatus: OrderErpStatusService }).orderErpStatus,
         statuses,
         { record: async () => undefined } as never,
+        { run: async () => undefined } as never,
     );
     return fixture;
 }

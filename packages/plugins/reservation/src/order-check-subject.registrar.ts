@@ -28,7 +28,7 @@ export class OrderCheckSubjectRegistrar implements OnModuleInit {
             loadSubject: (ctx, orderId) => this.loader.load(ctx, orderId),
             lockKey: orderLockKey,
             dataVersion: subject =>
-                `${subject.warehouseErpId ?? ''}:${subject.lines.map(l => `${l.lineId}x${l.quantity}`).join(',')}`,
+                `${subject.warehouseErpId ?? ''}:${subject.totalWithTax}:${subject.paidAmountMinor ?? ''}:${subject.lines.map(l => `${l.lineId}x${l.quantity}`).join(',')}`,
             visibleSubjectIds: (ctx, ids) => this.visibleIds(ctx, ids),
         });
     }

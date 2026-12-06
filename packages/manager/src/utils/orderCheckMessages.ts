@@ -24,6 +24,7 @@ export interface OrderCheckFacts {
     requiredMultiple?: number;
     availableCredit?: number;
     orderAmount?: number;
+    overpaidMinor?: number;
 }
 
 export interface OrderCheckFinding {
@@ -49,6 +50,7 @@ const TITLE_KEYS: Record<string, string> = {
     'erp.export-data-missing.warehouse': 'warehouseExportMissing',
     'delivery.freight-trading-point.missing': 'freightTradingPointMissing',
     'order.multiplicity.violated': 'multiplicityViolated',
+    'order.overpaid.paid-above-total': 'overpaid',
     'credit.limit.exceeded': 'creditLimitExceeded',
     'order.price-approval.waiting': 'priceApprovalWaiting',
     'order.discount-approval.waiting': 'discountApprovalWaiting',

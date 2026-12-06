@@ -35,6 +35,8 @@ export class OrderCheckSubjectLoader {
             branchId: order.customFields?.branchId ?? null,
             buyerCounterpartyId: counterparty ? String(counterparty.id) : null,
             warehouseErpId: await this.resolveWarehouse(ctx, order),
+            totalWithTax: order.totalWithTax,
+            paidAmountMinor: order.customFields?.erpPaidAmount ?? null,
             lines: order.lines.map(line => ({
                 lineId: String(line.id),
                 productVariantId: String(line.productVariantId),

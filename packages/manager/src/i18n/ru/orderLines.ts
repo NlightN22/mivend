@@ -115,6 +115,7 @@ const orderLines: typeof en = {
         warehouseExportMissing: 'Для этого заказа не определён склад ERP',
         freightTradingPointMissing: 'Для доставки нужна действующая торговая точка',
         multiplicityViolated: 'Количество не кратно размеру упаковки',
+        overpaid: 'Оплачено больше суммы заказа',
         creditLimitExceeded: 'Заказ превышает доступный кредит покупателя',
         belowFloor: 'Цена за единицу ниже минимальной',
         noFloor: 'Для товара не известна минимальная цена',

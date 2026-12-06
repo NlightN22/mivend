@@ -111,6 +111,7 @@ export default {
         warehouseExportMissing: 'No ERP warehouse is resolved for this order',
         freightTradingPointMissing: 'Freight delivery needs an active trading point',
         multiplicityViolated: 'The quantity is not a multiple of the pack size',
+        overpaid: 'The paid amount is above the order total',
         creditLimitExceeded: "The order exceeds the buyer's available credit",
         belowFloor: 'The unit price is below the floor price',
         noFloor: 'The product has no known floor price',

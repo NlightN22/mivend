@@ -4,6 +4,7 @@ import { OrderStatusReferenceService } from '@mivend/plugin-erp-order';
 import { withOrderCancelLocks } from 'shared';
 
 import { ErpOrderReserveService } from './erp-order-reserve.service';
+import { OrderChecksService } from './order-checks.service';
 import { OrderErpStatusService } from './order-erp-status.service';
 import { UnknownOrderUuidError } from './reservation-errors';
 import { ReservationWriteOffSyncService } from './reservation-write-off-sync.service';
@@ -18,6 +19,7 @@ export class ReservationOrderStateSyncService {
         private orderErpStatus: OrderErpStatusService,
         private statuses: OrderStatusReferenceService,
         private erpReserve: ErpOrderReserveService,
+        private orderChecks: OrderChecksService,
     ) {}
 
     async handleOrderState(ctx: RequestContext, input: OrderStateInput): Promise<void> {
@@ -44,12 +46,16 @@ export class ReservationOrderStateSyncService {
             .findOne({ where: { id: orderId } });
         if (!order) throw new UnknownOrderUuidError(`order-state: Order ${orderId} not found`);
 
+        const paidChanged =
+            input.paidAmountMinor != null &&
+            input.paidAmountMinor !== (order.customFields.erpPaidAmount ?? null);
         const customFields: Partial<typeof order.customFields> = { ...input.erpFacts };
         if (input.paidAmountMinor != null) customFields.erpPaidAmount = input.paidAmountMinor;
         if (Object.keys(customFields).length > 0) {
             await this.connection.getRepository(ctx, Order).update(order.id, { customFields });
             order.customFields = { ...order.customFields, ...customFields };
         }
+        if (paidChanged) await this.orderChecks.run(ctx, orderId, 'on-edit');
 
         await this.orderErpStatus.apply(
             ctx,
