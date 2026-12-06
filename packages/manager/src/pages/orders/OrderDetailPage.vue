@@ -16,7 +16,11 @@ import { useOrderLineEdit } from '../../composables/useOrderLineEdit';
 import { useReservationActions } from '../../composables/useReservationActions';
 import { contractBlockedSkus } from '../../utils/orderLineChecks';
 import { toDocFlag } from '../../utils/orderDocFlags';
-import { contractBlockedTone, contractMissingTone, orderLevelProblem } from '../../utils/orderLineProblems';
+import {
+    contractBlockedTone,
+    contractMissingTone,
+    orderLevelProblem,
+} from '../../utils/orderLineProblems';
 import { orderNotes, type PanelNotes } from '../../utils/orderPanelNotes';
 import OrderReservationTerm from '../../components/order-detail/OrderReservationTerm.vue';
 import OrderExternalApproval from '../../components/order-detail/OrderExternalApproval.vue';
