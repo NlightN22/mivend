@@ -18,7 +18,10 @@ describe('constructor injection tokens', () => {
         for (const file of sources(SRC)) {
             const text = readFileSync(file, 'utf8');
             if (!text.includes('@Injectable')) continue;
-            const ctor = /constructor\(([\s\S]*?)\)\s*\{/.exec(text)?.[1] ?? '';
+            const ctor = (/constructor\(([\s\S]*?)\)\s*\{/.exec(text)?.[1] ?? '').replace(
+                /@Inject\([^)]*\)[^,]*/g,
+                '',
+            );
             for (const m of text.matchAll(/^import type \{([^}]+)\}/gm)) {
                 for (const name of m[1].split(',').map(s => s.trim())) {
                     if (name && new RegExp(`:\\s*${name}\\b`).test(ctor))
