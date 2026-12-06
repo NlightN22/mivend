@@ -110,7 +110,7 @@ Rows 21 and 27 (warehouse shortage) are addressed by the check `order.warehouse-
 |38|M/components/order-detail/OrderLinesTotals.vue:43-64,80|own shippable < total; moves the flag|"Shippable" emphasised, ordered demoted|Keep (presentation of server amounts)|
 |39|M/components/order-detail/OrderLinesTotals.vue:65-70,84; OrderOverpaymentNotice.vue:10|paid > total|Hand-set `warning` overpayment notice|Check `order.overpaid`|
 |40|M/components/order-detail/OrderHeader.vue:54-59|server booleans creditLimitExceeded/creditOverdue|Always `warning` badges, even if policy is hold|Done (#463): the badge tone is the consequence of the `credit.limit` checkout policy|
-|41|M/components/orders/ordersListRows.ts:65-68|same booleans|List chips always `warning`|Same as #40|
+|41|M/components/orders/ordersListRows.ts:65-68|same booleans|The list shows flags only as a `+N` count with a text title, so no tone is displayed|Nothing to colour (re-checked in #463); the count stays|
 |42|M/components/orders/ordersListRows.ts:71-74; api/orders-list.ts:52-56|reserve failed / any check findings fixed `warning`; view chips own tones (overdue `danger`)|Chips ignore worst consequence|Server returns worst consequence per order; shared mapping|
 |43|M/components/orders/ordersListRows.ts:78-79|state PaymentSettled|"Shipment overdue" attention text with no date test|Check `order.shipment-overdue` with a real term|
 |44|M/components/orders/ordersListRows.ts:69-70; order-detail/OrderErpRegistration.vue:38-55|ERP rejected / not registered|`danger` / `warning` badges|Rejected: planned `erp.registration-rejected` finding (inventory row 11); not-registered: keep as status|
