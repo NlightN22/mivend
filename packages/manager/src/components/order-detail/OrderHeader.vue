@@ -11,7 +11,7 @@ import type { useReservationActions } from '../../composables/useReservationActi
 import OrderHeaderActions from './OrderHeaderActions.vue';
 import OrderHeaderFields from './OrderHeaderFields.vue';
 import { heldConfirmationCase } from '../../utils/confirmationHold';
-import { toneOfConsequence } from '../../utils/problemTone';
+import { toneOfConsequence, type ProblemTone } from '../../utils/problemTone';
 import { policyStageKey, type FindingConsequence } from '../../utils/findingConsequence';
 import PaymentReceivedPanel from './PaymentReceivedPanel.vue';
 
@@ -24,6 +24,7 @@ const props = defineProps<{
     reservation: ReturnType<typeof useReservationActions>;
     contractLocked: boolean;
     blockedSkus: string[];
+    blockedTone: ProblemTone;
     canEditDelivery: boolean;
     consequences: Map<string, FindingConsequence>;
 }>();
@@ -123,6 +124,7 @@ const customerName = computed(() => {
             :reserved-until="reservation.expiresAt.value"
             :contract-locked="contractLocked"
             :blocked-skus="blockedSkus"
+            :blocked-tone="blockedTone"
             :can-edit-delivery="canEditDelivery"
             @changed="$emit('changed')"
         />

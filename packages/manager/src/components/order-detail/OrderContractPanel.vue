@@ -8,8 +8,14 @@ import {
     setOrderContract,
     type OrderContractOption,
 } from '../../api/reservation';
+import type { ProblemTone } from '../../utils/problemTone';
 
-const props = defineProps<{ orderId: string; locked: boolean; blockedSkus: string[] }>();
+const props = defineProps<{
+    orderId: string;
+    locked: boolean;
+    blockedSkus: string[];
+    blockedTone: ProblemTone;
+}>();
 const emit = defineEmits<{ changed: [] }>();
 
 const { t } = useI18n();
@@ -66,7 +72,10 @@ watch(() => props.orderId, load, { immediate: true });
                 />
                 <MvPopover v-if="blockedSkus.length">
                     <template #trigger>
-                        <MvFlagChip tone="danger" :label="t('orderDetail.contract.showBlocked')" />
+                        <MvFlagChip
+                            :tone="blockedTone"
+                            :label="t('orderDetail.contract.showBlocked')"
+                        />
                     </template>
                     {{ t('orderDetail.contract.blocked', { skus: blockedSkus.join(', ') }) }}
                 </MvPopover>

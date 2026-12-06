@@ -124,6 +124,17 @@ export function lineProblems(
     return { cells, stripe };
 }
 
+// The tone of the contract flag by the order header: the worst consequence of its blocking findings.
+export function contractBlockedTone(
+    findings: OrderCheckFinding[],
+    consequences: Map<string, FindingConsequence>,
+): ProblemTone {
+    const tones = findings
+        .filter(f => f.checkCode === CONTRACT_CODE)
+        .map(f => findingTone(f, consequences));
+    return worstTone(tones) ?? 'warning';
+}
+
 // Findings about the order itself (credit, contract, export data), shown by the total.
 export function orderLevelProblem(
     findings: OrderCheckFinding[],

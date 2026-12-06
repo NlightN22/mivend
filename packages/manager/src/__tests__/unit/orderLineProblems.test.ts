@@ -5,6 +5,7 @@ import type { OrderReservation } from '../../api/reservation';
 import type { FindingConsequence } from '../../utils/findingConsequence';
 import type { OrderCheckFinding } from '../../utils/orderCheckMessages';
 import {
+    contractBlockedTone,
     findingTone,
     LineProblems,
     lineProblems,
@@ -139,5 +140,31 @@ describe('order level problem', () => {
             orderLevelProblem([finding('erp.organization-stock'), credit], new Map())?.findings,
         ).toEqual([credit]);
         expect(orderLevelProblem([finding('erp.organization-stock')], new Map())).toBeNull();
+    });
+});
+
+describe('contract flag tone', () => {
+    const CONTRACT = 'erp.contract-with-storage-organization';
+
+    it('is the worst consequence of the contract findings, warn when there are none', () => {
+        const a = finding(CONTRACT, { id: 'a' });
+        const b = finding(CONTRACT, { id: 'b' });
+        const info = (value: string): FindingConsequence => ({
+            consequence: value,
+            label: value,
+            variant: 'info',
+            holdsConfirmation: false,
+        });
+        expect(
+            contractBlockedTone(
+                [a, b],
+                new Map([
+                    ['a', info('warn')],
+                    ['b', info('hold')],
+                ]),
+            ),
+        ).toBe('danger');
+        expect(contractBlockedTone([a], new Map([['a', info('warn')]]))).toBe('warning');
+        expect(contractBlockedTone([], new Map())).toBe('warning');
     });
 });

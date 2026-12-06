@@ -2,6 +2,7 @@
 import { useI18n } from 'vue-i18n';
 import { formatDate } from '../../i18n/format';
 import type { OrderDetail } from '../../api/orderDetail';
+import type { ProblemTone } from '../../utils/problemTone';
 import { isNotRegisteredInErp } from '../../composables/isNotRegisteredInErp';
 import OrderContractPanel from './OrderContractPanel.vue';
 import OrderDeliveryPanel from './OrderDeliveryPanel.vue';
@@ -14,6 +15,7 @@ defineProps<{
     reservedUntil: string | null;
     contractLocked: boolean;
     blockedSkus: string[];
+    blockedTone: ProblemTone;
     canEditDelivery: boolean;
 }>();
 defineEmits<{ changed: [] }>();
@@ -32,6 +34,7 @@ defineEmits<{ changed: [] }>();
                     :order-id="order.id"
                     :locked="contractLocked"
                     :blocked-skus="blockedSkus"
+                    :blocked-tone="blockedTone"
                     @changed="$emit('changed')"
                 />
             </dd>

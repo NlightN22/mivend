@@ -15,6 +15,7 @@ import { useOrderRetroBonus } from '../../composables/useOrderRetroBonus';
 import { useOrderLineEdit } from '../../composables/useOrderLineEdit';
 import { useReservationActions } from '../../composables/useReservationActions';
 import { contractBlockedSkus } from '../../utils/orderLineChecks';
+import { contractBlockedTone } from '../../utils/orderLineProblems';
 import { toDocFlag } from '../../utils/orderDocFlags';
 import { orderLevelProblem } from '../../utils/orderLineProblems';
 import { orderNotes, type PanelNotes } from '../../utils/orderPanelNotes';
@@ -141,6 +142,7 @@ watch([orderId, reservations], () => {
             :reservation="reservation"
             :contract-locked="reservations.some(r => r.status === 'active')"
             :blocked-skus="contractBlockedSkus(findings, order.lines)"
+            :blocked-tone="contractBlockedTone(findings, consequences)"
             :can-edit-delivery="canEditLines"
             :consequences="consequences"
             @recompute="recompute"
