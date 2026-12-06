@@ -1,7 +1,7 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
-export class OrderOverpaidBackfill1791702500000 implements MigrationInterface {
-    name = 'OrderOverpaidBackfill1791702500000';
+export class OrderOverpaidBackfill1791702600000 implements MigrationInterface {
+    name = 'OrderOverpaidBackfill1791702600000';
 
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(
