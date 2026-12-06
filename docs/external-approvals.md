@@ -289,6 +289,23 @@ with the comment; `returned`, `cancelled` and a terminal send error mark the req
 that is no longer effective, or of a plan that has an open version, is `stale`. The event may arrive before the HTTP answer; `auto` is stored on the cancellation.
 The external tab lists these rows as type `plan-cancel`, visible like the whole plan.
 
+## Slice set approval (`slice-set.approval`, #466)
+
+A slice set is a management decision about the commercial focus, so it is approved only through the service (the approver
+is chosen by roles in the service; an initiator who is the approver skips the step there, mivend adds no approver logic).
+`requestSalesSliceSetApproval` (right `ManageSalesPlanKpis`) writes one `sales_slice_set_approval` row (`number` from its own
+sequence, `revision` per set, `contentVersion` of the set at request time, one `pending` row per set) and, in the same
+transaction under the set lock, one `external_slice_set_request` row. Asking again while it waits returns the same request.
+
+Body: `documentId` the uuid of the set, `documentVersion` the revision, `documentNumber` the request number, `initiator`,
+optional https `documentUrl` (the set card, `/planning/slice-sets/<code>`), `sliceSet`: `code`, `name`, `dimension`, `activeMemberCount`, `activeRuleCount`,
+optional `setUrl`. Sender, retry and result routing are the plan cancellation ones.
+
+`approved` makes the set `approved`; `rejected` keeps it a draft with the comment; `returned`, `cancelled` and a terminal send
+error mark the request `returned`. An approval for a set whose content changed after the request (`contentVersion` differs) is
+`stale` and the set stays a draft. The external tab lists these rows as type `slice-set` (document id is the set code) to holders of `ManageSalesPlanKpis`. The request schema lists the kind ahead of the published contract: it must be agreed with
+the approvals service before the first request is sent.
+
 ## External tab and card link (#435)
 
 The admin query `externalApprovals(options)` lists order and sales plan part requests (one derived table over both request
