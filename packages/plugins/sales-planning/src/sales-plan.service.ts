@@ -7,6 +7,7 @@ import { plansAwaitingCancellation, reviseCancellationPending } from './cancella
 import { SalesPlan } from './entities/sales-plan.entity';
 import { assertDropConfirmed, compositionLocked } from './composition-errors';
 import { assertCustomersOnce, assertMembersOnly } from './composition-rules';
+import { assertCountPlanHasTerritory } from './count-kpi';
 import { SalesPlanLine } from './entities/sales-plan-line.entity';
 import { SalesPlanPart } from './entities/sales-plan-part.entity';
 import { SalesPlanVersion } from './entities/sales-plan-version.entity';
@@ -63,6 +64,7 @@ export class SalesPlanService {
                 input.periodEnd,
             );
             const territoryId = input.territoryId ?? null;
+            assertCountPlanHasTerritory(frozen.kpis, territoryId);
             if (territoryId !== null) {
                 const period = { from: input.periodStart, to: input.periodEnd };
                 await claimTerritoryPeriod(this.connection, txCtx, { territoryId, ...period });
@@ -74,7 +76,7 @@ export class SalesPlanService {
                           txCtx,
                           territoryId,
                           input.periodStart,
-                          Object.keys(frozen.kpis),
+                          frozen.kpis,
                           frozen.sets,
                       );
             const number = await this.numbering.next(txCtx, 'sales-plan');
@@ -106,7 +108,7 @@ export class SalesPlanService {
                 },
             });
             if (composed) {
-                const lines = this.territories.linesFor(Object.keys(frozen.kpis), composed);
+                const lines = this.territories.linesFor(frozen.kpis, composed);
                 await this.territories.freezeRanges(
                     txCtx,
                     plan,

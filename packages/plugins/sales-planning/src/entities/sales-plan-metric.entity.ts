@@ -2,6 +2,8 @@ import { DeepPartial } from '@vendure/common/lib/shared-types';
 import { VendureEntity } from '@vendure/core';
 import { Column, Entity, Index } from 'typeorm';
 
+import type { KpiCountParams } from '../types';
+
 // A KPI definition: data, not code. definitionVersion is bumped on every edit; a plan keeps the version it froze.
 @Entity()
 @Index('IDX_sales_plan_metric_code', ['code'], { unique: true })
@@ -26,6 +28,10 @@ export class SalesPlanMetric extends VendureEntity {
 
     @Column({ type: 'varchar', default: 'money' })
     unit!: string;
+
+    // Set for the count unit only.
+    @Column({ type: 'jsonb', nullable: true })
+    countParams!: KpiCountParams | null;
 
     // The slice sets the fact is counted over, by set code: [{ setCode }].
     @Column({ type: 'jsonb', default: () => "'[]'" })

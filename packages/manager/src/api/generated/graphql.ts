@@ -12103,7 +12103,7 @@ export type SalesPlanFactRow = {
     plan: Scalars['Money']['output'];
     /** Primary territory plans, top-level rows: the earliest ISO date a product range took customers' products away from the territory while no revision covers it; the comparison with the plan before it is not like for like. */
     rangeChangedOn: Maybe<Scalars['String']['output']>;
-    /** Why fact is null: unsupported filter, empty slice set, no fact source, no analytics right, mixed currencies, fact request too large or analytics unavailable. */
+    /** Why fact is null: unsupported filter, empty slice set, no fact source, no analytics right, mixed currencies, active units not available, fact request too large or analytics unavailable. */
     unavailableReason: Maybe<Scalars['String']['output']>;
 };
 
@@ -12227,17 +12227,29 @@ export type SalesPlanKpi = {
     active: Scalars['Boolean']['output'];
     additive: Scalars['Boolean']['output'];
     code: Scalars['String']['output'];
+    /** Count KPIs only. */
+    count: Maybe<SalesPlanKpiCount>;
     definitionVersion: Scalars['Int']['output'];
-    /** False without a fact source. */
+    /** False without a fact source and, so far, for activeUnits. */
     factAvailable: Scalars['Boolean']['output'];
-    /** The analytics measure of the fact (turnover: orders or sales net of returns by the plan basis); null = no fact yet. */
+    /** The analytics measure of the fact (turnover: orders or sales net of returns by the plan basis; activeUnits: the count unit); null = no fact. */
     factSource: Maybe<Scalars['String']['output']>;
     filters: Array<SalesPlanKpiFilter>;
     name: Scalars['String']['output'];
-    /** money (the only unit so far). */
+    /** money, or count (a number of active units; never summed). */
     unit: Scalars['String']['output'];
     validFrom: Maybe<Scalars['DateTime']['output']>;
     validTo: Maybe<Scalars['DateTime']['output']>;
+};
+
+/** What a count KPI counts: counterparties with net shipments in a calendar month. */
+export type SalesPlanKpiCount = {
+    /** counterparty */
+    countingUnit: Scalars['String']['output'];
+    /** Minor units; null = any positive net shipment. */
+    thresholdAmount: Maybe<Scalars['Money']['output']>;
+    /** calendarMonth */
+    window: Scalars['String']['output'];
 };
 
 export type SalesPlanKpiFilter = {
@@ -12254,6 +12266,8 @@ export type SalesPlanKpiInput = {
     additive: Scalars['Boolean']['input'];
     /** Optional on create (generated from the name); ignored on update. */
     code?: InputMaybe<Scalars['String']['input']>;
+    /** Count KPIs only: minor units, positive; empty = any positive net shipment. */
+    countThresholdAmount?: InputMaybe<Scalars['Money']['input']>;
     factSource?: InputMaybe<Scalars['String']['input']>;
     /** At most one set per dimension. */
     filters?: InputMaybe<Array<SalesPlanKpiFilterInput>>;
@@ -12263,6 +12277,7 @@ export type SalesPlanKpiInput = {
     validTo?: InputMaybe<Scalars['DateTime']['input']>;
 };
 
+/** For a count KPI the amount fields hold numbers of units, not money, and nothing is allocated or summed. */
 export type SalesPlanLine = {
     /** Sum of the child lines; remainder = amount - allocated, negative when over allocated. */
     allocated: Scalars['Money']['output'];
@@ -12282,6 +12297,8 @@ export type SalesPlanLine = {
     subjectId: Scalars['String']['output'];
     subjectName: Maybe<Scalars['String']['output']>;
     targetAmount: Scalars['Money']['output'];
+    /** Count KPIs: the frozen members behind the line (planned coverage = amount / totalBase); null for other KPIs. */
+    totalBase: Maybe<Scalars['Int']['output']>;
 };
 
 /** A single-cell edit of a draft line; omitted amounts stay as they are. */
@@ -12469,6 +12486,7 @@ export type SalesPlanVersionDiffRow = {
 export type SalesPlanVersionKpi = {
     additive: Scalars['Boolean']['output'];
     code: Scalars['String']['output'];
+    count: Maybe<SalesPlanKpiCount>;
     definitionVersion: Scalars['Int']['output'];
     factSource: Maybe<Scalars['String']['output']>;
     filters: Array<SalesPlanVersionKpiFilter>;
@@ -19050,6 +19068,7 @@ export type SalesPlanKpiFieldsFragment = {
     validTo: any | null;
     active: boolean;
     definitionVersion: number;
+    count: { thresholdAmount: any | null } | null;
     filters: Array<{ dimension: SalesSliceDimension; setCode: string; setName: string }>;
 };
 
@@ -19070,6 +19089,7 @@ export type SalesPlanKpisQuery = {
         validTo: any | null;
         active: boolean;
         definitionVersion: number;
+        count: { thresholdAmount: any | null } | null;
         filters: Array<{ dimension: SalesSliceDimension; setCode: string; setName: string }>;
     }>;
 };
@@ -19090,6 +19110,7 @@ export type CreateSalesPlanKpiMutation = {
         validTo: any | null;
         active: boolean;
         definitionVersion: number;
+        count: { thresholdAmount: any | null } | null;
         filters: Array<{ dimension: SalesSliceDimension; setCode: string; setName: string }>;
     };
 };
@@ -19111,6 +19132,7 @@ export type UpdateSalesPlanKpiMutation = {
         validTo: any | null;
         active: boolean;
         definitionVersion: number;
+        count: { thresholdAmount: any | null } | null;
         filters: Array<{ dimension: SalesSliceDimension; setCode: string; setName: string }>;
     };
 };
@@ -19132,6 +19154,7 @@ export type SetSalesPlanKpiActiveMutation = {
         validTo: any | null;
         active: boolean;
         definitionVersion: number;
+        count: { thresholdAmount: any | null } | null;
         filters: Array<{ dimension: SalesSliceDimension; setCode: string; setName: string }>;
     };
 };
@@ -19148,6 +19171,7 @@ export type SalesPlanVersionKpisQuery = {
         additive: boolean;
         factSource: string | null;
         definitionVersion: number;
+        count: { thresholdAmount: any | null } | null;
         filters: Array<{
             dimension: SalesSliceDimension;
             setCode: string;
@@ -19210,6 +19234,7 @@ export type SalesPlanLineFieldsFragment = {
     editable: boolean;
     proposable: boolean;
     canAddChildren: boolean;
+    totalBase: number | null;
 };
 
 export type SalesPlansPageQueryVariables = Exact<{
@@ -19322,6 +19347,7 @@ export type SalesPlanLinesQuery = {
         editable: boolean;
         proposable: boolean;
         canAddChildren: boolean;
+        totalBase: number | null;
     }>;
 };
 
@@ -22277,6 +22303,9 @@ export const SalesPlanKpiFieldsFragmentDoc = new TypedDocumentString(
   validTo
   active
   definitionVersion
+  count {
+    thresholdAmount
+  }
   filters {
     dimension
     setCode
@@ -22348,6 +22377,7 @@ export const SalesPlanLineFieldsFragmentDoc = new TypedDocumentString(
   editable
   proposable
   canAddChildren
+  totalBase
 }
     `,
     { fragmentName: 'SalesPlanLineFields' },
@@ -26742,6 +26772,9 @@ export const SalesPlanKpisDocument = new TypedDocumentString(`
   validTo
   active
   definitionVersion
+  count {
+    thresholdAmount
+  }
   filters {
     dimension
     setCode
@@ -26765,6 +26798,9 @@ export const CreateSalesPlanKpiDocument = new TypedDocumentString(`
   validTo
   active
   definitionVersion
+  count {
+    thresholdAmount
+  }
   filters {
     dimension
     setCode
@@ -26791,6 +26827,9 @@ export const UpdateSalesPlanKpiDocument = new TypedDocumentString(`
   validTo
   active
   definitionVersion
+  count {
+    thresholdAmount
+  }
   filters {
     dimension
     setCode
@@ -26817,6 +26856,9 @@ export const SetSalesPlanKpiActiveDocument = new TypedDocumentString(`
   validTo
   active
   definitionVersion
+  count {
+    thresholdAmount
+  }
   filters {
     dimension
     setCode
@@ -26835,6 +26877,9 @@ export const SalesPlanVersionKpisDocument = new TypedDocumentString(`
     additive
     factSource
     definitionVersion
+    count {
+      thresholdAmount
+    }
     filters {
       dimension
       setCode
@@ -26965,6 +27010,7 @@ export const SalesPlanLinesDocument = new TypedDocumentString(`
   editable
   proposable
   canAddChildren
+  totalBase
 }`) as unknown as TypedDocumentString<SalesPlanLinesQuery, SalesPlanLinesQueryVariables>;
 export const SalesPlanFactDocument = new TypedDocumentString(`
     query SalesPlanFact($versionId: ID!) {

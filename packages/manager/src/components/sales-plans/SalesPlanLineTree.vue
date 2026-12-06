@@ -20,6 +20,8 @@ const props = defineProps<{
     metric: string;
     // The version is a draft and the caller may change it; each line still says if it is editable.
     editing: boolean;
+    // A count KPI: numbers of units against the total base, nothing allocated.
+    count: boolean;
 }>();
 const emit = defineEmits<{
     'edit-amount': [line: SalesPlanLine, minor: number];
@@ -29,6 +31,7 @@ const emit = defineEmits<{
 
 const { t } = useI18n();
 const { currencyCode } = useCurrency();
+const currencySuffix = computed(() => (props.count ? '' : `, ${currencyCode.value}`));
 const tree = useSalesPlanTree(
     () => props.versionId,
     () => props.metric,
@@ -82,13 +85,21 @@ watch(
                         <th>{{ t('salesPlans.lines.subject') }}</th>
                         <th class="sales-plan-tree__num">{{ t('salesPlans.lines.target') }}</th>
                         <th class="sales-plan-tree__num">
-                            {{ t('salesPlans.lines.proposal') }}, {{ currencyCode }}
+                            {{ t('salesPlans.lines.proposal') }}{{ currencySuffix }}
                         </th>
                         <th class="sales-plan-tree__num">
-                            {{ t('salesPlans.lines.amount') }}, {{ currencyCode }}
+                            {{ t('salesPlans.lines.amount') }}{{ currencySuffix }}
                         </th>
-                        <th class="sales-plan-tree__num">{{ t('salesPlans.lines.allocated') }}</th>
-                        <th class="sales-plan-tree__num">{{ t('salesPlans.lines.remainder') }}</th>
+                        <th class="sales-plan-tree__num">
+                            {{
+                                t(count ? 'salesPlanCount.totalBase' : 'salesPlans.lines.allocated')
+                            }}
+                        </th>
+                        <th class="sales-plan-tree__num">
+                            {{
+                                t(count ? 'salesPlanCount.coverage' : 'salesPlans.lines.remainder')
+                            }}
+                        </th>
                     </tr>
                 </thead>
                 <tbody>
@@ -120,6 +131,7 @@ watch(
                             v-else
                             :node="row.node"
                             :editing="editing"
+                            :count="count"
                             @toggle="tree.toggle(row.node.line.id)"
                             @edit-amount="emit('edit-amount', row.node.line, $event)"
                             @edit-proposal="emit('edit-proposal', row.node.line, $event)"

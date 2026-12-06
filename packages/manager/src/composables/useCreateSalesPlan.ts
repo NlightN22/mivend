@@ -9,6 +9,7 @@ import {
 import type { SalesPlanBasis } from '../api/generated/graphql';
 import { fetchKpis, kpiValidFor, type SalesPlanKpi } from '../api/salesPlanKpis';
 import { salesPlanOverlap, type SalesPlanOverlap } from './salesPlanOverlap';
+import { isCountKpi } from '../utils/salesPlanCount';
 import {
     periodError,
     presetPeriod,
@@ -30,6 +31,8 @@ export interface CreateSalesPlanForm {
     kpis: ComputedRef<SalesPlanKpi[]>;
     kpiCodes: Ref<string[]>;
     kpisFailed: Ref<boolean>;
+    // Count KPIs of the period left out because the plan has no territory.
+    countHidden: ComputedRef<boolean>;
     kpiError: ComputedRef<boolean>;
     period: ComputedRef<PlanPeriod | null>;
     departmentError: ComputedRef<boolean>;
@@ -122,11 +125,13 @@ export function useCreateSalesPlan(
             });
     });
     // A plan can be measured only by the KPIs valid in its period; a choice that stops being valid is dropped.
-    const kpis = computed(() =>
+    const inPeriod = computed(() =>
         period.value && !rawProblem.value
             ? allKpis.value.filter(k => kpiValidFor(k, period.value as PlanPeriod))
             : [],
     );
+    const kpis = computed(() => inPeriod.value.filter(k => territoryId !== null || !isCountKpi(k)));
+    const countHidden = computed(() => kpis.value.length < inPeriod.value.length);
     watch(kpis, list => {
         kpiCodes.value = kpiCodes.value.filter(code => list.some(k => k.code === code));
     });
@@ -183,6 +188,7 @@ export function useCreateSalesPlan(
         kpis,
         kpiCodes,
         kpisFailed,
+        countHidden,
         kpiError,
         period,
         departmentError,

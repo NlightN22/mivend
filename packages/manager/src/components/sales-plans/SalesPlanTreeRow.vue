@@ -3,13 +3,9 @@ import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvInput, MvStatusBadge } from '@mivend/ui-kit';
 import SalesPlanRowToggle from './SalesPlanRowToggle.vue';
-import { useCurrency } from '../../composables/useCurrency';
-import {
-    minorToInputText,
-    parseMajorToMinor,
-    proposalGap,
-    remainderVariant,
-} from '../../utils/salesPlanAmounts';
+import { useLineAmounts } from '../../composables/useLineAmounts';
+import { proposalGap, remainderVariant } from '../../utils/salesPlanAmounts';
+import { exceedsBase, plannedCoverage } from '../../utils/salesPlanCount';
 import { SALES_PLAN_KIND_VARIANT, type SalesPlanLine } from '../../api/salesPlans';
 
 export interface TreeRowNode {
@@ -18,7 +14,7 @@ export interface TreeRowNode {
     expanded: boolean;
 }
 
-const props = defineProps<{ node: TreeRowNode; editing: boolean }>();
+const props = defineProps<{ node: TreeRowNode; editing: boolean; count: boolean }>();
 const emit = defineEmits<{
     toggle: [];
     'edit-amount': [minor: number];
@@ -27,15 +23,30 @@ const emit = defineEmits<{
 }>();
 
 const { t } = useI18n();
-const { formatMinorExact } = useCurrency();
+const amounts = useLineAmounts(() => props.count);
 
-const money = (value: unknown): string => formatMinorExact(Number(value));
+const money = (value: unknown): string => amounts.show(Number(value));
+const totalBase = (): number | null =>
+    props.node.line.totalBase === null ? null : Number(props.node.line.totalBase);
+const coverage = (): string | null => plannedCoverage(Number(props.node.line.amount), totalBase());
+const aboveBase = (): boolean =>
+    exceedsBase(
+        {
+            amount: Number(props.node.line.amount),
+            targetAmount: Number(props.node.line.targetAmount),
+            proposalAmount:
+                props.node.line.proposalAmount === null
+                    ? null
+                    : Number(props.node.line.proposalAmount),
+        },
+        totalBase(),
+    );
 const gap = (): number | null =>
     proposalGap(
         props.node.line.proposalAmount === null ? null : Number(props.node.line.proposalAmount),
         Number(props.node.line.amount),
     );
-const signed = (value: number): string => `${value > 0 ? '+' : ''}${formatMinorExact(value)}`;
+const signed = (value: number): string => `${value > 0 ? '+' : ''}${amounts.show(value)}`;
 
 const canExpand = props.node.line.kind !== 'customer';
 // Managers add customers under their line; heads and above set amounts only.
@@ -48,12 +59,12 @@ const invalid = ref<Record<Field, boolean>>({ amount: false, proposal: false });
 function shown(field: Field): string {
     if (typed.value[field] !== undefined) return typed.value[field] as string;
     const stored = field === 'amount' ? props.node.line.amount : props.node.line.proposalAmount;
-    return stored === null ? '' : minorToInputText(Number(stored));
+    return stored === null ? '' : amounts.toInput(Number(stored));
 }
 function commit(field: Field): void {
     const text = typed.value[field];
     if (text === undefined || text.trim() === '') return;
-    const minor = parseMajorToMinor(text);
+    const minor = amounts.parse(text);
     invalid.value[field] = minor === null;
     if (minor === null) return;
     typed.value[field] = undefined;
@@ -120,8 +131,17 @@ function commit(field: Field): void {
             />
             <template v-else>{{ money(node.line.amount) }}</template>
         </td>
-        <td class="sales-plan-row__num">{{ money(node.line.allocated) }}</td>
-        <td class="sales-plan-row__num">
+        <td v-if="count" class="sales-plan-row__num">{{ money(totalBase() ?? 0) }}</td>
+        <td v-else class="sales-plan-row__num">{{ money(node.line.allocated) }}</td>
+        <td v-if="count" class="sales-plan-row__num">
+            {{ coverage() ?? '—' }}
+            <div v-if="aboveBase()" class="sales-plan-row__warning">
+                <MvStatusBadge variant="warning">{{
+                    t('salesPlanCount.aboveBase', { base: money(totalBase() ?? 0) })
+                }}</MvStatusBadge>
+            </div>
+        </td>
+        <td v-else class="sales-plan-row__num">
             <MvStatusBadge
                 v-if="canExpand"
                 :variant="remainderVariant(Number(node.line.remainder))"
@@ -143,6 +163,10 @@ td {
 }
 .sales-plan-row__field {
     min-width: 120px;
+}
+.sales-plan-row__warning {
+    margin-top: 2px;
+    white-space: normal;
 }
 .sales-plan-row__gap {
     margin-top: 2px;

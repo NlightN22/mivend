@@ -3,7 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvSkeleton, MvStatusBadge } from '@mivend/ui-kit';
 import SalesPlanRowToggle from './SalesPlanRowToggle.vue';
-import { useCurrency } from '../../composables/useCurrency';
+import { useLineAmounts } from '../../composables/useLineAmounts';
 import { drillRows, type SalesPlanFactDrill } from '../../composables/useSalesPlanFactDrill';
 import { SALES_PLAN_KIND_VARIANT, type SalesPlanLine } from '../../api/salesPlans';
 import { factReasonKey } from '../../utils/salesPlanFactReason';
@@ -19,15 +19,16 @@ const props = defineProps<{
     figures: FactFigures & { plan: number };
     // Null: the table does not open lines (a territory plan lists its customers on their own tab).
     drill: SalesPlanFactDrill | null;
+    count: boolean;
 }>();
 
 const { t } = useI18n();
-const { formatMinorExact } = useCurrency();
+const amounts = useLineAmounts(() => props.count);
 
 const money = (value: number | null | undefined): string =>
     value === null || value === undefined
         ? t('salesPlans.fact.unavailable')
-        : formatMinorExact(Number(value));
+        : amounts.show(Number(value));
 // A missing fact says why in words, never a bare zero or dash.
 const factText = (figures: FactFigures | null): string =>
     figures && figures.fact !== null

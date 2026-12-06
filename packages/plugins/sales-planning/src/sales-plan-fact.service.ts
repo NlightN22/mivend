@@ -4,6 +4,7 @@ import { EntityNotFoundError, RequestContext, TransactionalConnection } from '@v
 import { SalesPlan } from './entities/sales-plan.entity';
 import type { SalesPlanLine } from './entities/sales-plan-line.entity';
 import type { SalesPlanVersion } from './entities/sales-plan-version.entity';
+import { COUNT_UNIT } from './count-kpi';
 import { KpiFactSourceService } from './kpi-fact-source.service';
 import { factTables, type FactRead, type SegmentRead } from './kpi-fact-tables';
 import {
@@ -81,7 +82,7 @@ export class SalesPlanFactService {
             const segments = kpi
                 ? factSegments(kpi, version.snapshot?.sets ?? {}, plan.periodStart, plan.periodEnd)
                 : [];
-            return total + segments.length * levels;
+            return total + (kpi?.unit === COUNT_UNIT ? 0 : segments.length * levels);
         }, 0);
         const read: FactRead = {
             calls,
@@ -156,6 +157,8 @@ export class SalesPlanFactService {
     ): Promise<Outcomes> {
         const kpi = version.snapshot?.kpis[code];
         if (!kpi) return noFact('no fact source');
+        // Active units are never emulated from turnover.
+        if (kpi.unit === COUNT_UNIT) return noFact('active units not available');
         if (!mayReadFact) return noFact('no analytics right');
         const sets = version.snapshot?.sets ?? {};
         const territory = (plan.territoryId ?? null) !== null;

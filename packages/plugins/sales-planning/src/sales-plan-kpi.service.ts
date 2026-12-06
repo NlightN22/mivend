@@ -10,14 +10,10 @@ import { In } from 'typeorm';
 
 import { SalesPlanMetric } from './entities/sales-plan-metric.entity';
 import { SalesSliceSet } from './entities/sales-slice-set.entity';
-import {
-    MAX_KPI_FILTERS,
-    SUPPORTED_FACT_SOURCES,
-    SUPPORTED_UNITS,
-    assertWindow,
-    resolveCode,
-} from './kpi-rules';
-import type { SliceDimension } from './types';
+import { MAX_KPI_FILTERS, assertWindow, resolveCode } from './kpi-rules';
+import { measureOf } from './kpi-measure';
+import { hasFact } from './count-kpi';
+import type { KpiCountParams, SliceDimension } from './types';
 
 export interface SalesPlanKpiInput {
     code?: string | null;
@@ -26,6 +22,8 @@ export interface SalesPlanKpiInput {
     additive: boolean;
     factSource?: string | null;
     filters?: Array<{ setCode: string }> | null;
+    // Count KPIs only: minor units; empty = any positive net shipment.
+    countThresholdAmount?: number | null;
     validFrom?: Date | null;
     validTo?: Date | null;
 }
@@ -40,6 +38,7 @@ export interface SalesPlanKpiDto {
     filters: Array<{ dimension: SliceDimension; setCode: string; setName: string }>;
     validFrom: Date | null;
     validTo: Date | null;
+    count: KpiCountParams | null;
     active: boolean;
     definitionVersion: number;
 }
@@ -108,7 +107,11 @@ export class SalesPlanKpiService {
         return withAggregateLock(this.connection, ctx, kpiLockKey(code), async txCtx => {
             const repo = this.connection.getRepository(txCtx, SalesPlanMetric);
             const row = await this.row(txCtx, code);
-            Object.assign(row, await this.fields(txCtx, input));
+            const fields = await this.fields(txCtx, input);
+            if (fields.unit !== row.unit) {
+                throw new UserInputError('The unit of a KPI does not change');
+            }
+            Object.assign(row, fields);
             row.definitionVersion += 1;
             return (await this.toDtos(txCtx, [await repo.save(row)]))[0];
         });
@@ -130,22 +133,19 @@ export class SalesPlanKpiService {
     ): Promise<
         Pick<
             SalesPlanMetric,
-            'name' | 'unit' | 'additive' | 'factSource' | 'factFilters' | 'validFrom' | 'validTo'
+            | 'name'
+            | 'unit'
+            | 'additive'
+            | 'factSource'
+            | 'countParams'
+            | 'factFilters'
+            | 'validFrom'
+            | 'validTo'
         >
     > {
         const name = input.name.trim();
         if (!name) throw new UserInputError('A KPI needs a name');
-        const unit = input.unit ?? 'money';
-        if (!(SUPPORTED_UNITS as readonly string[]).includes(unit)) {
-            throw new UserInputError('Only money KPIs are supported yet');
-        }
-        const factSource = input.factSource ?? null;
-        if (
-            factSource !== null &&
-            !(SUPPORTED_FACT_SOURCES as readonly string[]).includes(factSource)
-        ) {
-            throw new UserInputError(`Unknown fact source ${factSource}`);
-        }
+        const measure = measureOf(input);
         const codes = [...new Set((input.filters ?? []).map(filter => filter.setCode))];
         if (codes.length > MAX_KPI_FILTERS)
             throw new UserInputError(`At most ${MAX_KPI_FILTERS} slice sets`);
@@ -165,9 +165,7 @@ export class SalesPlanKpiService {
         assertWindow(validFrom, validTo);
         return {
             name,
-            unit,
-            additive: input.additive,
-            factSource,
+            ...measure,
             factFilters: codes.map(setCode => ({ setCode })),
             validFrom,
             validTo,
@@ -208,7 +206,8 @@ export class SalesPlanKpiService {
             unit: row.unit,
             additive: row.additive,
             factSource: row.factSource,
-            factAvailable: row.factSource !== null,
+            factAvailable: hasFact(row.factSource),
+            count: row.countParams,
             filters: filtersOf(row),
             validFrom: asDate(row.validFrom),
             validTo: asDate(row.validTo),

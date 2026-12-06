@@ -58,6 +58,7 @@ export interface SalesPlanLineDto {
     editable: boolean;
     proposable: boolean;
     canAddChildren: boolean;
+    totalBase: number | null;
 }
 
 export interface SalesPlanListOptions {

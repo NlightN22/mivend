@@ -21,6 +21,7 @@ const facts: PlanCancelFacts = {
         { metric: 'turnover', amountMinor: 123456 },
         { metric: 'gross-profit', amountMinor: -50 },
     ],
+    activeCustomers: null,
     customerCount: 4,
     productTerritoryCount: 2,
 };
@@ -46,6 +47,35 @@ describe('sales-plan.cancellation body', () => {
                 planUrl: 'https://manager.example.com/sales-plans/5',
             },
         });
+    });
+
+    it('adds the count total beside the money totals, never summed with them', () => {
+        const body = buildPlanCancelBody({ ...facts, activeCustomers: 120 }, options);
+        expect(approvalBodyViolations(body)).toEqual([]);
+        expect(body.salesPlanCancellation.totals).toEqual([
+            { metric: 'turnover', amount: '1234.56' },
+            { metric: 'gross-profit', amount: '-0.50' },
+            { metric: 'active-customers', amount: '120' },
+        ]);
+        expect(body.currency).toBe('RUB');
+    });
+
+    it('needs no currency when the only total is a count', () => {
+        const body = buildPlanCancelBody({ ...facts, totals: [], activeCustomers: 0 }, options);
+        expect(approvalBodyViolations(body)).toEqual([]);
+        expect(body).not.toHaveProperty('currency');
+        expect(body.salesPlanCancellation.totals).toEqual([
+            { metric: 'active-customers', amount: '0' },
+        ]);
+    });
+
+    it('is refused by the contract when a count total carries decimals or a minus', () => {
+        const body = buildPlanCancelBody({ ...facts, totals: [], activeCustomers: 5 }, options);
+        for (const amount of ['5.00', '-5', '1000000000']) {
+            const bad = structuredClone(body);
+            bad.salesPlanCancellation.totals![0].amount = amount;
+            expect(approvalBodyViolations(bad)).not.toEqual([]);
+        }
     });
 
     it('sends no currency without totals, no territory count without a territory, no insecure link', () => {

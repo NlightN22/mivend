@@ -53,7 +53,7 @@ is overdue, never above `currentDebt`), a non-empty `counterparty.name` (legal n
 (from the line's reference price, never below 0, 0 when the reference is unknown); `territory.transfer` carries
 `counterpartiesCount` equal to the list size. The floor request reads the order once more (reference price via `LineDiscountService`); that runs in the order-placed subscriber and the ERP-submit guard, not in the checkout request. A body with an empty name or order number is not thrown on: it fails the schema at send time and ends as a `rejected-body` request. `discountLimitPercent` is never sent. `discount.above-limit` lines have no
 product name field in the published contract, so none is sent. `credit.term-extension` sends no `documentNumber`: the
-extension request has no human number. The request schema pins the released contract (see `x-source-contract`, now 5.1.0, openapiSha256 13a78d8112bb…, commit a03dc45). It lists only the kinds mivend sends or is about to send; `reservation.extension` follows 3.0.0 (`totalDays` required, no sender yet) and `sales-plan.cancellation` follows 2.5.0.
+extension request has no human number. The request schema pins the released contract (see `x-source-contract`, now 5.2.0, openapiSha256 8bdebdd245dd…, commit 1fb1893). It lists only the kinds mivend sends or is about to send; `reservation.extension` follows 3.0.0 (`totalDays` required, no sender yet) and `sales-plan.cancellation` follows 2.5.0.
 
 ## Body facts
 
@@ -264,7 +264,7 @@ Request body (the pinned request schema lists the kind): `approvalType` `sales-p
 `initiator` and `participants.manager` the ERP user id of the submitter, `currency` the default channel currency, optional https
 `documentUrl` (`<MANAGER_PUBLIC_URL>/sales-plans/<plan id>`), and `salesPlan`: `number` (the part number), `period.from`/`to`, `basis`,
 optional `justification`, `scope` `{kind, subjectName}` (kind `department`, `head` or `manager`), `department.id`/`name`, and `totals`
-(`metric`, `amount` as an exact decimal string of the part's top line).
+(`metric`, `amount` as an exact decimal string of the part's top line; a count KPI sends metric `active-customers` with an integer string of at most nine digits, one total per request).
 
 The health view (`externalApprovalHealth`) counts the plan part requests with the order ones in the request counts and the oldest waiting
 age; its problem list stays about orders (it carries an order id and code), so a failed part request is visible to its author as a returned part
@@ -278,9 +278,9 @@ sequence, one `pending` row per effective version) and, in the same transaction 
 `external_plan_cancel_request` row. Asking again while it waits returns the same request.
 
 Body: `documentId` the uuid of the effective plan version, `documentVersion` 1, 2, ... per request of that version,
-`documentNumber` the cancellation number, `initiator`, optional https `documentUrl`, `currency` only with totals, and
+`documentNumber` the cancellation number, `initiator`, optional https `documentUrl`, `currency` only with a money total, and
 `salesPlanCancellation`: `number` (`<plan>-NN`), `period`, `department`, `scope` (kind `department`), `reason`, `totals`
-(the top lines of the `turnover` and `gross-profit` KPIs, omitted when the plan has neither), `composition`
+(the top lines of the `turnover` and `gross-profit` KPIs, plus `active-customers` when the version has exactly one count top line; omitted when none applies; `currency` only with a money total), `composition`
 (`customerCount`: distinct customer lines; `productTerritoryCount`: territory plans only, from the frozen ranges), `planUrl`.
 
 Sender, retry and result routing are the plan part ones. `approved` cancels the version, clears `effectiveVersionId` and the

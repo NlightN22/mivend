@@ -90,18 +90,30 @@ export const kpisSdl = `
     type SalesPlanKpi {
         code: String!
         name: String!
-        "money (the only unit so far)."
+        "money, or count (a number of active units; never summed)."
         unit: String!
         additive: Boolean!
-        "The analytics measure of the fact (turnover: orders or sales net of returns by the plan basis); null = no fact yet."
+        "The analytics measure of the fact (turnover: orders or sales net of returns by the plan basis; activeUnits: the count unit); null = no fact."
         factSource: String
-        "False without a fact source."
+        "False without a fact source and, so far, for activeUnits."
         factAvailable: Boolean!
         filters: [SalesPlanKpiFilter!]!
         validFrom: DateTime
         validTo: DateTime
         active: Boolean!
         definitionVersion: Int!
+        "Count KPIs only."
+        count: SalesPlanKpiCount
+    }
+
+    "What a count KPI counts: counterparties with net shipments in a calendar month."
+    type SalesPlanKpiCount {
+        "counterparty"
+        countingUnit: String!
+        "calendarMonth"
+        window: String!
+        "Minor units; null = any positive net shipment."
+        thresholdAmount: Money
     }
 
     input SalesPlanKpiFilterInput {
@@ -119,6 +131,8 @@ export const kpisSdl = `
         filters: [SalesPlanKpiFilterInput!]
         validFrom: DateTime
         validTo: DateTime
+        "Count KPIs only: minor units, positive; empty = any positive net shipment."
+        countThresholdAmount: Money
     }
 
     type SalesPlanVersionKpiFilter {
@@ -139,6 +153,7 @@ export const kpisSdl = `
         additive: Boolean!
         factSource: String
         definitionVersion: Int!
+        count: SalesPlanKpiCount
         filters: [SalesPlanVersionKpiFilter!]!
     }
 

@@ -1,5 +1,6 @@
 // SDL fragment composed in admin.schema.ts.
 export const linesSdl = `
+    "For a count KPI the amount fields hold numbers of units, not money, and nothing is allocated or summed."
     type SalesPlanLine {
         id: ID!
         parentLineId: ID
@@ -19,6 +20,8 @@ export const linesSdl = `
         proposable: Boolean!
         "True when the caller may create lines under it with replaceSalesPlanLinesUnder."
         canAddChildren: Boolean!
+        "Count KPIs: the frozen members behind the line (planned coverage = amount / totalBase); null for other KPIs."
+        totalBase: Int
     }
     type SalesPlanFactRow {
         lineId: ID!
@@ -28,7 +31,7 @@ export const linesSdl = `
         gap: Money
         "Territory plans, manager line: the assignee's turnover outside the territory members (whole turnover minus the members); null when unknown."
         outsideFact: Money
-        "Why fact is null: unsupported filter, empty slice set, no fact source, no analytics right, mixed currencies, fact request too large or analytics unavailable."
+        "Why fact is null: unsupported filter, empty slice set, no fact source, no analytics right, mixed currencies, active units not available, fact request too large or analytics unavailable."
         unavailableReason: String
         "Primary territory plans, top-level rows: the earliest ISO date a product range took customers' products away from the territory while no revision covers it; the comparison with the plan before it is not like for like."
         rangeChangedOn: String

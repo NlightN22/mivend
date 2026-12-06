@@ -1,4 +1,4 @@
-import { minorToDecimal } from '../plan/plan-request-body';
+import { ACTIVE_CUSTOMERS_METRIC, countToText, minorToDecimal } from '../plan/plan-request-body';
 import { documentNumberOf, httpsLink } from '../request-links';
 import type { UserRef } from '../types';
 
@@ -21,6 +21,8 @@ export interface PlanCancelFacts {
     initiatorErpId: string;
     currency: string;
     totals: Array<{ metric: string; amountMinor: number }>;
+    // The one count top line of the version; null when there is none or several (counts are never summed).
+    activeCustomers: number | null;
     customerCount: number;
     // Null for a plan without a territory: it has no product territories to count.
     productTerritoryCount: number | null;
@@ -54,10 +56,17 @@ export function buildPlanCancelBody(
     const planUrl = httpsLink(options.managerPublicUrl, `/sales-plans/${facts.planId}`);
     const documentNumber = documentNumberOf(facts.cancellationNumber);
     const name = (facts.departmentName?.trim() || facts.departmentErpId).slice(0, 200);
-    const totals = facts.totals.map(total => ({
+    const money = facts.totals.map(total => ({
         metric: total.metric,
         amount: minorToDecimal(total.amountMinor),
     }));
+    const totals =
+        facts.activeCustomers === null
+            ? money
+            : [
+                  ...money,
+                  { metric: ACTIVE_CUSTOMERS_METRIC, amount: countToText(facts.activeCustomers) },
+              ];
     return {
         source: options.sourceId,
         approvalType: PLAN_CANCEL_TYPE,
@@ -65,7 +74,7 @@ export function buildPlanCancelBody(
         documentVersion: facts.revision,
         ...(documentNumber && { documentNumber }),
         initiator: { system: 'erp', id: facts.initiatorErpId },
-        ...(totals.length > 0 && { currency: facts.currency }),
+        ...(money.length > 0 && { currency: facts.currency }),
         ...(planUrl && { documentUrl: planUrl }),
         salesPlanCancellation: {
             number: facts.versionNumber,

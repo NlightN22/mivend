@@ -12,9 +12,11 @@ import {
     type SalesSliceDimension,
     type SliceSetOption,
 } from '../api/salesSlices';
+import { parseMajorToMinor } from '../utils/salesPlanAmounts';
+import { COUNT_UNIT } from '../utils/salesPlanCount';
 import { monthRangeError, type MonthRangeError } from '../utils/salesMonths';
 
-export type KpiFieldError = 'nameRequired';
+export type KpiFieldError = 'nameRequired' | 'badThreshold';
 
 export interface SalesPlanKpiForm {
     draft: Ref<KpiDraft>;
@@ -25,6 +27,7 @@ export interface SalesPlanKpiForm {
     choose: (dimension: SalesSliceDimension, setCode: string) => void;
     errors: ComputedRef<{
         name: KpiFieldError | null;
+        threshold: KpiFieldError | null;
         range: MonthRangeError | null;
     }>;
     submitting: Ref<boolean>;
@@ -35,12 +38,19 @@ export interface SalesPlanKpiForm {
 const BLANK: KpiDraft = {
     code: '',
     name: '',
+    unit: 'money',
     additive: true,
     factSource: '',
+    threshold: '',
     setCodes: [],
     validFromMonth: '',
     validToMonth: '',
 };
+
+const badThreshold = (draft: KpiDraft): boolean =>
+    draft.unit === COUNT_UNIT &&
+    draft.threshold.trim() !== '' &&
+    !parseMajorToMinor(draft.threshold);
 
 // Create or edit one KPI; an edit keeps the code and the server bumps the definition version.
 export function useSalesPlanKpiForm(source: SalesPlanKpi | null): SalesPlanKpiForm {
@@ -83,6 +93,7 @@ export function useSalesPlanKpiForm(source: SalesPlanKpi | null): SalesPlanKpiFo
 
     const errors = computed(() => ({
         name: attempted.value && draft.value.name.trim() === '' ? ('nameRequired' as const) : null,
+        threshold: attempted.value && badThreshold(draft.value) ? ('badThreshold' as const) : null,
         range:
             attempted.value || draft.value.validFromMonth || draft.value.validToMonth
                 ? monthRangeError(draft.value.validFromMonth, draft.value.validToMonth, false)
@@ -93,7 +104,7 @@ export function useSalesPlanKpiForm(source: SalesPlanKpi | null): SalesPlanKpiFo
         attempted.value = true;
         failed.value = false;
         const e = errors.value;
-        if (e.name || e.range) return null;
+        if (e.name || e.threshold || e.range) return null;
         submitting.value = true;
         try {
             return source ? await updateKpi(draft.value) : await createKpi(draft.value);

@@ -8,7 +8,7 @@ import { CANCEL_TOTAL_METRICS, type PlanCancelFacts } from './plan-cancel-body';
 
 type FactsRow = Omit<
     PlanCancelFacts,
-    'versionNumber' | 'totals' | 'initiatorErpId' | 'currency'
+    'versionNumber' | 'totals' | 'activeCustomers' | 'initiatorErpId' | 'currency'
 > & {
     versionId: number;
     planNumber: string;
@@ -38,6 +38,11 @@ const TOTALS_SQL = `SELECT metric, sum(amount)::text AS amount FROM sales_plan_l
     WHERE "versionId" = $1 AND "parentLineId" IS NULL AND metric = ANY($2::text[])
     GROUP BY metric ORDER BY metric DESC`;
 
+const COUNT_TOTALS_SQL = `SELECT l.amount::text AS amount FROM sales_plan_line l
+    JOIN sales_plan_version v ON v.id = l."versionId"
+    WHERE l."versionId" = $1 AND l."parentLineId" IS NULL
+      AND v.snapshot->'kpis'->l.metric->>'unit' = 'count'`;
+
 // Reads the plan tables of the sales-planning plugin directly, like the part approval request does.
 @Injectable()
 export class PlanCancelFactsService {
@@ -55,8 +60,16 @@ export class PlanCancelFactsService {
             [versionId, [...CANCEL_TOTAL_METRICS]],
             CANCEL_TOTAL_METRICS.length,
         );
+        const counts = await ctxQueryBounded<{ amount: string }>(
+            this.connection,
+            ctx,
+            COUNT_TOTALS_SQL,
+            [versionId],
+            20,
+        );
         return {
             ...facts,
+            activeCustomers: counts.length === 1 ? Number(counts[0].amount) : null,
             initiatorErpId: row.initiatorErpId,
             currency: row.currency,
             versionNumber: planVersionNumber(planNumber, revisionOfPlan),

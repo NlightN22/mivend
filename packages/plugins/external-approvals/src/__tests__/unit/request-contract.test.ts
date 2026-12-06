@@ -73,6 +73,7 @@ const partFacts: PartFacts = {
     submitterErpId: 'staff-1',
     currency: 'RUB',
     metric: 'turnover',
+    unit: 'money',
     amountMinor: 123456,
 };
 const transferFacts: TransferFacts = {

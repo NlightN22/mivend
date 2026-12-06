@@ -126,7 +126,7 @@ export default {
         always: 'Всегда',
         chips: { all: 'Все', active: 'Действующие', inactive: 'Выключенные' },
         status: { active: 'Действует', inactive: 'Выключен' },
-        factSource: { turnover: 'Оборот' },
+        factSource: { turnover: 'Оборот', activeUnits: 'Активные клиенты' },
         columns: {
             code: 'Код',
             name: 'Название',
@@ -155,6 +155,7 @@ export default {
             failed: 'KPI не сохранён. Проверьте значения и повторите.',
             errors: {
                 nameRequired: 'Введите название.',
+                badThreshold: 'Введите положительную сумму или оставьте поле пустым.',
             },
         },
     },

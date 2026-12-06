@@ -203,6 +203,8 @@ export default {
         reason: {
             unsupportedFilter: 'Факта нет: аналитика пока не поддерживает фильтры этого KPI.',
             emptySliceSet: 'Факта нет: в наборе среза этого KPI нет участников в периоде плана.',
+            activeUnitsUnavailable:
+                'Факта пока нет: сервис аналитики еще не считает активных клиентов.',
             noFactSource: 'Факта нет: у этого KPI пока нет источника факта.',
             noAnalyticsRight: 'Факта нет: у вас нет права читать аналитику.',
             mixedCurrencies:

@@ -57,6 +57,13 @@ export interface FrozenSet {
     rules?: FrozenRule[];
 }
 
+// What a count KPI counts; the threshold (minor units, null = any positive net shipment) is a filter of the fact.
+export interface KpiCountParams {
+    countingUnit: 'counterparty';
+    window: 'calendarMonth';
+    thresholdAmount: number | null;
+}
+
 // The KPI definition frozen into the version, so a later edit of the KPI or its sets never changes the plan or its fact.
 // A filter names a set by code; the members live in snapshot.sets.
 export interface FrozenKpi {
@@ -66,6 +73,8 @@ export interface FrozenKpi {
     factSource: string | null;
     definitionVersion: number;
     filters: Array<{ setCode: string }>;
+    // Count KPIs only.
+    count?: KpiCountParams;
 }
 
 // A territory plan freezes the composition it was built from; the assignee and the members are ERP ids.

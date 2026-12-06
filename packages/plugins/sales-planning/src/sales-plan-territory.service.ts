@@ -14,6 +14,7 @@ import { frozenCustomers, sameComposition } from './composition-rules';
 import type { SalesPlan } from './entities/sales-plan.entity';
 import { SalesPlanLine } from './entities/sales-plan-line.entity';
 import type { SalesPlanVersion } from './entities/sales-plan-version.entity';
+import { countMetricsOf } from './count-kpi';
 import type { LineDraft } from './line-tree';
 import { MAX_FROZEN_MEMBER_IDS, frozenSetIds } from './kpi-rules';
 import { PlanRangeFreezeService, type FreezeScope } from './plan-range-freeze.service';
@@ -22,7 +23,7 @@ import {
     territoryLines,
     type PlanComposition,
 } from './territory-plan-lines';
-import { PLAN_LINE_CEILING, type FrozenSet, type PlanSnapshot } from './types';
+import { PLAN_LINE_CEILING, type FrozenKpi, type FrozenSet, type PlanSnapshot } from './types';
 
 export interface ComposedTerritory {
     composition: PlanComposition;
@@ -44,7 +45,7 @@ export class SalesPlanTerritoryService {
         ctx: RequestContext,
         territoryId: number,
         day: string,
-        metrics: readonly string[],
+        kpis: Readonly<Record<string, FrozenKpi>>,
         sets: Record<string, FrozenSet>,
         periodStart = day,
     ): Promise<ComposedTerritory> {
@@ -55,7 +56,9 @@ export class SalesPlanTerritoryService {
             if (error instanceof QueryTooLargeError) throw tooLarge();
             throw error;
         }
-        if (found.memberErpIds.length * metrics.length + 2 * metrics.length > PLAN_LINE_CEILING) {
+        const metrics = Object.keys(kpis).length;
+        const perMember = metrics - countMetricsOf(kpis).size;
+        if (found.memberErpIds.length * perMember + 2 * metrics > PLAN_LINE_CEILING) {
             throw tooLarge();
         }
         if (found.memberErpIds.length + frozenSetIds(sets) > MAX_FROZEN_MEMBER_IDS)
@@ -83,8 +86,8 @@ export class SalesPlanTerritoryService {
         };
     }
 
-    linesFor(metrics: readonly string[], composed: ComposedTerritory): LineDraft[] {
-        return territoryLines(metrics, composed.composition);
+    linesFor(kpis: Readonly<Record<string, FrozenKpi>>, composed: ComposedTerritory): LineDraft[] {
+        return territoryLines(Object.keys(kpis), withCounts(composed, kpis));
     }
 
     // A revision or a refresh re-takes the composition on its own day; the amounts of lines that stay are kept.
@@ -94,20 +97,26 @@ export class SalesPlanTerritoryService {
         source: PlanSnapshot,
         lines: readonly LineDraft[],
     ): Promise<{ snapshot: PlanSnapshot; lines: LineDraft[]; dropped: LineDraft[] }> {
-        const metrics = Object.keys(source.kpis);
         const today = todayIso();
         const day = today > plan.periodStart ? today : plan.periodStart;
         const composed = await this.compose(
             ctx,
             plan.territoryId as number,
             day,
-            metrics,
+            source.kpis,
             source.sets,
             plan.periodStart,
         );
         return {
             snapshot: { ...source, ...composed.snapshot },
-            ...splitRetake(lines, reconcileTerritoryLines(lines, metrics, composed.composition)),
+            ...splitRetake(
+                lines,
+                reconcileTerritoryLines(
+                    lines,
+                    Object.keys(source.kpis),
+                    withCounts(composed, source.kpis),
+                ),
+            ),
         };
     }
 
@@ -138,7 +147,7 @@ export class SalesPlanTerritoryService {
             ctx,
             plan.territoryId,
             snapshot.composedOn,
-            Object.keys(snapshot.kpis),
+            snapshot.kpis,
             snapshot.sets,
             plan.periodStart,
         );
@@ -164,6 +173,11 @@ export class SalesPlanTerritoryService {
         return (person?.customFields as { erpId?: string | null } | undefined)?.erpId ?? null;
     }
 }
+
+const withCounts = (
+    composed: ComposedTerritory,
+    kpis: Readonly<Record<string, FrozenKpi>>,
+): PlanComposition => ({ ...composed.composition, countMetrics: countMetricsOf(kpis) });
 
 const freezeScope = (
     plan: SalesPlan,

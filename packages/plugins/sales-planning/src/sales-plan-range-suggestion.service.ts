@@ -87,7 +87,8 @@ export class SalesPlanRangeSuggestionService {
     ): Promise<RangeSuggestion[]> {
         const kpi = version.snapshot?.kpis[code];
         const lines = customerLines.filter(line => line.metric === code);
-        if (!kpi || kpi.filters.length > 0 || version.basis !== 'orders') return [];
+        if (!kpi || kpi.unit !== 'money' || kpi.filters.length > 0 || version.basis !== 'orders')
+            return [];
         const window = lastMonthsWindow(todayIso(), SUGGESTION_MONTHS);
         const verdict = planFactFilters(kpi, {}, 'orders', { ...window, members: {} });
         if (!verdict.ok || verdict.plan.groupFilters.length > 0) return [];

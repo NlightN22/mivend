@@ -9,6 +9,7 @@ import {
 import { findBounded, withAggregateLock } from 'shared';
 
 import { assertCustomersOnce, assertMembersOnly } from './composition-rules';
+import { assertCountLines } from './count-kpi';
 import { SalesPlan } from './entities/sales-plan.entity';
 import { SalesPlanLine } from './entities/sales-plan-line.entity';
 import { SalesPlanVersion } from './entities/sales-plan-version.entity';
@@ -59,7 +60,7 @@ export class SalesPlanLineWriterService {
                     throw new UserInputError('Invalid amount');
             }
         }
-        return this.inDraft(ctx, versionId, async ({ lines, access, locked, repo }) => {
+        return this.inDraft(ctx, versionId, async ({ version, lines, access, locked, repo }) => {
             const byId = new Map(lines.map(line => [String(line.id), line]));
             const touched = changes.map(change => {
                 const line = visibleLine(byId, access, change.lineId);
@@ -70,6 +71,7 @@ export class SalesPlanLineWriterService {
                 return line;
             });
             validateLineTree(lines.map(draftOf));
+            assertCountLines(version.snapshot, lines);
             await repo.save(touched, { chunk: 1000 });
         });
     }
@@ -84,7 +86,7 @@ export class SalesPlanLineWriterService {
             if (!isMinorUnits(proposal.proposalAmount))
                 throw new UserInputError('Invalid proposal');
         }
-        return this.inDraft(ctx, versionId, async ({ lines, access, locked, repo }) => {
+        return this.inDraft(ctx, versionId, async ({ version, lines, access, locked, repo }) => {
             const byId = new Map(lines.map(line => [String(line.id), line]));
             const touched = proposals.map(proposal => {
                 const line = visibleLine(byId, access, proposal.lineId);
@@ -93,6 +95,7 @@ export class SalesPlanLineWriterService {
                 line.proposalAmount = proposal.proposalAmount;
                 return line;
             });
+            assertCountLines(version.snapshot, lines);
             await repo.save(touched, { chunk: 1000 });
         });
     }
@@ -181,6 +184,7 @@ export class SalesPlanLineWriterService {
             }
             const kept = lines.filter(line => !doomed.has(line.id as number));
             validateLineTree([...kept.map(draftOf), ...fresh]);
+            assertCountLines(version.snapshot, [...edited, ...fresh]);
             assertCustomersOnce(version.snapshot, kept, fresh);
             assertMembersOnly(version.snapshot, lines, fresh);
             await this.customers.assertVisible(

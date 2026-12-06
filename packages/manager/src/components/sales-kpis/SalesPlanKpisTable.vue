@@ -16,9 +16,11 @@ import { useSalesPlanKpiList, type KpiView } from '../../composables/useSalesPla
 import type { SalesPlanKpi } from '../../api/salesPlanKpis';
 import { formatMonth } from '../../utils/salesMonths';
 import { tr } from '../../utils/lazyLabels';
+import { useCurrency } from '../../composables/useCurrency';
 import SalesPlanKpiFormModal from './SalesPlanKpiFormModal.vue';
 
 const { t } = useI18n();
+const { formatMinorExact } = useCurrency();
 const list = useSalesPlanKpiList();
 const formKpi = ref<SalesPlanKpi | null>(null);
 const formOpen = ref(false);
@@ -53,9 +55,9 @@ const COLUMNS: AdvancedDataTableColumn[] = [
         get header() {
             return col('factSource');
         },
-        width: 110,
+        width: 170,
         priority: 6,
-        minWidth: 90,
+        minWidth: 150,
         filterConfig: NOT_FILTERED,
     },
     {
@@ -117,6 +119,7 @@ type Row = {
     code: string;
     name: string;
     factSource: string;
+    threshold: string | null;
     filters: string;
     validity: string;
     version: number;
@@ -131,6 +134,7 @@ const rows = computed<Row[]>(() =>
         factSource: kpi.factSource
             ? t(`salesKpis.kpis.factSource.${kpi.factSource}`)
             : t('salesKpis.kpis.noFactSource'),
+        threshold: thresholdText(kpi),
         filters: kpi.filters.length
             ? kpi.filters
                   .map(f => `${t(`salesKpis.dimension.${f.dimension}`)}: ${f.setName}`)
@@ -147,6 +151,13 @@ const rows = computed<Row[]>(() =>
         kpi,
     })),
 );
+
+function thresholdText(kpi: SalesPlanKpi): string | null {
+    const amount = kpi.count?.thresholdAmount;
+    return amount
+        ? t('salesPlanCount.threshold.line', { amount: formatMinorExact(Number(amount)) })
+        : null;
+}
 
 const chips = computed<FilterChip[]>(() =>
     (['all', 'active', 'inactive'] as KpiView[]).map(key => ({
@@ -223,6 +234,14 @@ function saved(): void {
         <template #toolbar-end>
             <MvButton @click="openForm(null)">{{ t('salesKpis.kpis.create') }}</MvButton>
         </template>
+        <template #cell-factSource="{ data }">
+            <div class="kpi-fact">
+                <span>{{ (data as Row).factSource }}</span>
+                <span v-if="(data as Row).threshold" class="kpi-fact__threshold">{{
+                    (data as Row).threshold
+                }}</span>
+            </div>
+        </template>
         <template #cell-status="{ data }">
             <MvStatusBadge :variant="(data as Row).active ? 'success' : 'neutral'">{{
                 t(`salesKpis.kpis.status.${(data as Row).active ? 'active' : 'inactive'}`)
@@ -248,6 +267,16 @@ function saved(): void {
 </template>
 
 <style scoped>
+.kpi-fact {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+.kpi-fact__threshold {
+    color: var(--app-text-grey);
+    font-size: 12px;
+}
 .kpi-actions {
     display: flex;
     flex-direction: column;

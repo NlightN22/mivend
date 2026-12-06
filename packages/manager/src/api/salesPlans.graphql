@@ -50,6 +50,7 @@ fragment SalesPlanLineFields on SalesPlanLine {
     editable
     proposable
     canAddChildren
+    totalBase
 }
 
 query SalesPlansPage($options: SalesPlanListOptions) {

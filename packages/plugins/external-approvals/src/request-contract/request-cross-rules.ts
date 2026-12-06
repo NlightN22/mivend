@@ -89,7 +89,8 @@ function planRules(body: Rec): string[] {
 function cancellationRules(body: Rec): string[] {
     const plan = isRec(body.salesPlanCancellation) ? body.salesPlanCancellation : {};
     const problems = planFactRules('salesPlanCancellation', plan);
-    if (list(plan.totals).length > 0 && body.currency === undefined) {
+    const moneyTotals = list(plan.totals).filter(t => t.metric !== 'active-customers');
+    if (moneyTotals.length > 0 && body.currency === undefined) {
         problems.push('currency is required when salesPlanCancellation.totals is sent');
     }
     return problems;

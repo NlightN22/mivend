@@ -29,8 +29,12 @@ const money = (field: string, priority: number, width: number): AdvancedDataTabl
     filterConfig: NOT_FILTERED,
 });
 
-export function buildFrozenCustomerColumns(withTotal = false): AdvancedDataTableColumn[] {
-    return [
+// A count KPI has no figures per customer: the list is the total base only.
+export function buildFrozenCustomerColumns(
+    withTotal = false,
+    count = false,
+): AdvancedDataTableColumn[] {
+    const columns: AdvancedDataTableColumn[] = [
         customer(220),
         {
             field: 'membership',
@@ -59,6 +63,7 @@ export function buildFrozenCustomerColumns(withTotal = false): AdvancedDataTable
         money('gap', 7, 195),
         ...(withTotal ? [money('customerTotal', 8, 175)] : []),
     ];
+    return count ? columns.slice(0, 2) : columns;
 }
 
 export function buildFrozenPairColumns(): AdvancedDataTableColumn[] {

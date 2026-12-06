@@ -5,6 +5,7 @@ import { clampSkip, findBounded } from 'shared';
 import { SalesPlanLine } from './entities/sales-plan-line.entity';
 import { SalesPlan } from './entities/sales-plan.entity';
 import { SalesPlanVersion } from './entities/sales-plan-version.entity';
+import { totalBaseOf } from './count-kpi';
 import { allocateLines, type LineAllocation } from './line-tree';
 import { levelOf, lineAccess, type LineAccess } from './line-scope';
 import type { SalesPlanLineDto } from './sales-plan-api.types';
@@ -56,6 +57,7 @@ export class SalesPlanLinesService {
         return page.map(line => {
             const sums = allocation.get(line.id as number);
             const id = line.id as number;
+            const totalBase = totalBaseOf(version.snapshot, line);
             return {
                 id: String(line.id),
                 parentLineId: line.parentLineId === null ? null : String(line.parentLineId),
@@ -70,7 +72,13 @@ export class SalesPlanLinesService {
                 remainder: sums?.remainder ?? 0,
                 editable: draft && canEditRight && access.writable.has(id),
                 proposable: draft && canEditRight && access.proposable.has(id),
-                canAddChildren: draft && canEditRight && access.attachable.has(id),
+                // Customer lines are the only children the editor adds under a manager; a count KPI has none.
+                canAddChildren:
+                    draft &&
+                    canEditRight &&
+                    access.attachable.has(id) &&
+                    !(line.kind === 'manager' && totalBase !== null),
+                totalBase,
             };
         });
     }

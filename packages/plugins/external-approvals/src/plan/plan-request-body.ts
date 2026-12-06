@@ -21,6 +21,8 @@ export interface PartFacts {
     submitterErpId: string;
     currency: string;
     metric: string;
+    // count: the amount is a number of active customers, not minor units of money.
+    unit: string;
     amountMinor: number;
 }
 
@@ -43,6 +45,17 @@ export interface PlanRequestBody {
         department: { id: string; name: string };
         totals: Array<{ metric: string; amount: string }>;
     };
+}
+
+export const ACTIVE_CUSTOMERS_METRIC = 'active-customers';
+const MAX_COUNT = 999_999_999;
+
+// A count is a non-negative whole number of at most nine digits; the currency does not apply to it.
+export function countToText(count: number): string {
+    if (!Number.isSafeInteger(count) || count < 0 || count > MAX_COUNT) {
+        throw new Error(`A count of active customers must be 0..${MAX_COUNT}, got ${count}`);
+    }
+    return String(count);
 }
 
 // Minor units to an exact decimal string; a float would round a large plan.
@@ -81,7 +94,11 @@ export function buildPlanRequestBody(
                 subjectName: (facts.subjectName?.trim() || departmentName).slice(0, 200),
             },
             department: { id: facts.departmentErpId, name: departmentName },
-            totals: [{ metric: facts.metric, amount: minorToDecimal(facts.amountMinor) }],
+            totals: [
+                facts.unit === 'count'
+                    ? { metric: ACTIVE_CUSTOMERS_METRIC, amount: countToText(facts.amountMinor) }
+                    : { metric: facts.metric, amount: minorToDecimal(facts.amountMinor) },
+            ],
         },
     };
 }

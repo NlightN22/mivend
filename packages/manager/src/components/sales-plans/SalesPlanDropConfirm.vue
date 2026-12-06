@@ -5,6 +5,7 @@ import { useCurrency } from '../../composables/useCurrency';
 import type { VersionKpi } from '../../api/salesPlanKpis';
 import type { DroppedPlanLine, PendingDrop } from '../../composables/useCompositionRefresh';
 import { metricLabel } from '../../utils/salesPlanMetric';
+import { formatCount, isCountKpi } from '../../utils/salesPlanCount';
 
 const props = defineProps<{ pending: PendingDrop; kpis: VersionKpi[]; busy: boolean }>();
 const emit = defineEmits<{ confirm: []; close: [] }>();
@@ -16,11 +17,14 @@ const metricName = (code: string): string =>
     metricLabel(code, props.kpis.find(kpi => kpi.code === code)?.name ?? code);
 
 function amounts(line: DroppedPlanLine): string {
+    const count = isCountKpi(props.kpis.find(kpi => kpi.code === line.metric));
     return (['amount', 'targetAmount', 'proposalAmount'] as const)
         .filter(field => Number(line[field] ?? 0) !== 0)
         .map(field =>
             t(`salesPlans.composition.drop.${field}`, {
-                value: formatMinorExact(Number(line[field])),
+                value: count
+                    ? formatCount(Number(line[field]))
+                    : formatMinorExact(Number(line[field])),
             }),
         )
         .join(', ');

@@ -4,7 +4,7 @@ import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { SalesPlanVersion } from './entities/sales-plan-version.entity';
 import { SalesPlanReadService } from './sales-plan-read.service';
 import { SalesPlanScopeService } from './sales-plan-scope.service';
-import type { SliceDimension } from './types';
+import type { KpiCountParams, SliceDimension } from './types';
 
 export interface VersionKpiDto {
     code: string;
@@ -13,6 +13,7 @@ export interface VersionKpiDto {
     additive: boolean;
     factSource: string | null;
     definitionVersion: number;
+    count: KpiCountParams | null;
     filters: Array<{
         dimension: SliceDimension;
         setCode: string;
@@ -44,6 +45,7 @@ export class SalesPlanVersionKpisService {
             additive: kpi.additive,
             factSource: kpi.factSource,
             definitionVersion: kpi.definitionVersion,
+            count: kpi.count ?? null,
             filters: kpi.filters.flatMap(({ setCode }) => {
                 const set = version.snapshot?.sets?.[setCode];
                 return set

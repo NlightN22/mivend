@@ -10,6 +10,7 @@ import { useSalesPlanRangeChanges } from '../../composables/useSalesPlanRangeCha
 import { useSalesPlanEditing } from '../../composables/useSalesPlanEditing';
 import type { SalesPlanLine } from '../../api/salesPlans';
 import { metricLabel } from '../../utils/salesPlanMetric';
+import { isCountKpi } from '../../utils/salesPlanCount';
 import ManagerCardTabs from '../../components/team/ManagerCardTabs.vue';
 import SalesPlanCustomersTab from '../../components/sales-plans/SalesPlanCustomersTab.vue';
 import SalesPlanProductsTab from '../../components/sales-plans/SalesPlanProductsTab.vue';
@@ -91,6 +92,7 @@ const metricChips = computed(() =>
 const activeMetric = computed(
     () => state.kpis.value.find(m => m.code === state.metric.value) ?? null,
 );
+const countMetric = computed(() => isCountKpi(activeMetric.value));
 const topLines = ref<SalesPlanLine[]>([]);
 const part = computed(() => {
     const only = topLines.value.length === 1 ? topLines.value[0] : null;
@@ -176,9 +178,10 @@ const part = computed(() => {
                 @select="state.selectMetric"
             />
             <SalesPlanCustomersTab
-                :key="composed"
+                :key="`${composed}:${countMetric}`"
                 :version-id="state.version.value.id"
                 :metric="state.metric.value"
+                :count="countMetric"
                 :total-period="totalPeriod"
             />
         </template>
@@ -210,6 +213,7 @@ const part = computed(() => {
                     ref="tree"
                     :version-id="state.version.value.id"
                     :metric="state.metric.value"
+                    :count="countMetric"
                     :editing="canWrite && !editing.saving.value"
                     @edit-amount="editing.editAmount"
                     @edit-proposal="editing.editProposal"
@@ -231,6 +235,7 @@ const part = computed(() => {
             <SalesPlanDiffPanel
                 v-if="diff.rows.value !== null"
                 :rows="diff.rows.value"
+                :kpis="state.kpis.value"
                 :loading="diff.loading.value"
                 :failed="diff.failed.value"
                 @close="diff.close"

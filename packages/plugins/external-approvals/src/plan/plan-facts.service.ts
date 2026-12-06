@@ -18,7 +18,8 @@ const FACTS_SQL = `SELECT p.id AS "partId", p.uuid AS "partUuid", p.revision AS 
         v.justification, pl."departmentErpId", d.name AS "departmentName",
         CASE l.kind WHEN 'department' THEN ad.name
              ELSE NULLIF(trim(concat(a."firstName", ' ', a."lastName")), '') END AS "subjectName",
-        sub."customFieldsErpid" AS "submitterErpId", l.metric, l.amount AS "amountMinor",
+        sub."customFieldsErpid" AS "submitterErpId", l.metric,
+        COALESCE(v.snapshot->'kpis'->l.metric->>'unit', 'money') AS unit, l.amount AS "amountMinor",
         (SELECT "defaultCurrencyCode" FROM channel ORDER BY id LIMIT 1) AS currency
     FROM sales_plan_part p
     JOIN sales_plan pl ON pl.id = p."planId"

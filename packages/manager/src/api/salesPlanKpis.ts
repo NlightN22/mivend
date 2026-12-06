@@ -10,12 +10,15 @@ import {
 } from './generated/graphql';
 import { asDateTime, monthEnd, monthOf, monthStart } from '../utils/salesMonths';
 import type { PlanPeriod } from '../utils/salesPlanPeriod';
+import { minorToInputText, parseMajorToMinor } from '../utils/salesPlanAmounts';
+import { COUNT_UNIT } from '../utils/salesPlanCount';
 
 export type SalesPlanKpi = SalesPlanKpiFieldsFragment;
 export type VersionKpi = SalesPlanVersionKpisQuery['salesPlanVersionKpis'][number];
 
-// The only fact source today; a KPI without one has no fact yet.
+// The fact sources a money KPI can take; a count KPI always counts active units.
 export const FACT_SOURCES = ['turnover'] as const;
+export const KPI_UNITS = ['money', 'count'] as const;
 
 export async function fetchKpis(includeInactive: boolean, search = ''): Promise<SalesPlanKpi[]> {
     const data = await adminApi(SalesPlanKpisDocument, {
@@ -32,8 +35,11 @@ export async function fetchVersionKpis(versionId: string): Promise<VersionKpi[]>
 export interface KpiDraft {
     code: string;
     name: string;
+    unit: string;
     additive: boolean;
     factSource: string;
+    // Count KPIs: the amount threshold as typed, empty = any positive net shipment.
+    threshold: string;
     // One set code per dimension, empty = no filter on it.
     setCodes: string[];
     validFromMonth: string;
@@ -45,15 +51,19 @@ export function kpiInput(draft: KpiDraft): {
     unit: string;
     additive: boolean;
     factSource: string | null;
+    countThresholdAmount: number | null;
     filters: { setCode: string }[];
     validFrom: string | null;
     validTo: string | null;
 } {
+    const count = draft.unit === COUNT_UNIT;
     return {
         name: draft.name.trim(),
-        unit: 'money',
-        additive: draft.additive,
-        factSource: draft.factSource || null,
+        unit: draft.unit,
+        additive: !count && draft.additive,
+        factSource: count ? 'activeUnits' : draft.factSource || null,
+        countThresholdAmount:
+            count && draft.threshold.trim() ? parseMajorToMinor(draft.threshold) : null,
         filters: draft.setCodes.filter(Boolean).map(setCode => ({ setCode })),
         validFrom: draft.validFromMonth ? asDateTime(monthStart(draft.validFromMonth)) : null,
         validTo: draft.validToMonth ? asDateTime(monthEnd(draft.validToMonth)) : null,
@@ -63,8 +73,12 @@ export function kpiInput(draft: KpiDraft): {
 export const draftOf = (kpi: SalesPlanKpi): KpiDraft => ({
     code: kpi.code,
     name: kpi.name,
+    unit: kpi.unit,
     additive: kpi.additive,
     factSource: kpi.factSource ?? '',
+    threshold: kpi.count?.thresholdAmount
+        ? minorToInputText(Number(kpi.count.thresholdAmount))
+        : '',
     setCodes: kpi.filters.map(f => f.setCode),
     validFromMonth: kpi.validFrom ? monthOf(kpi.validFrom) : '',
     validToMonth: kpi.validTo ? monthOf(kpi.validTo) : '',

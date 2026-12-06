@@ -25,6 +25,7 @@ const FACTS_SQL = `SELECT p.id AS "planId", p.number AS "planNumber", p."departm
     LEFT JOIN LATERAL (
         SELECT l.amount FROM sales_plan_line l
          WHERE l."versionId" = v.id AND l."parentLineId" IS NULL
+           AND COALESCE(v.snapshot->'kpis'->l.metric->>'unit', 'money') = 'money'
          ORDER BY (v.snapshot->'kpis'->l.metric->>'factSource' = 'turnover') DESC NULLS LAST, l.id LIMIT 1
     ) top ON true
     WHERE p.id = $1`;

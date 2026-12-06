@@ -2,17 +2,28 @@
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvErrorState, MvNotice, MvPanel, MvSkeleton } from '@mivend/ui-kit';
 import { useCurrency } from '../../composables/useCurrency';
+import type { VersionKpi } from '../../api/salesPlanKpis';
+import { formatCount, isCountKpi } from '../../utils/salesPlanCount';
 import type { SalesPlanDiffRow } from '../../api/salesPlans';
 
-defineProps<{ rows: SalesPlanDiffRow[]; loading: boolean; failed: boolean }>();
+const props = defineProps<{
+    rows: SalesPlanDiffRow[];
+    loading: boolean;
+    failed: boolean;
+    kpis: VersionKpi[];
+}>();
 const emit = defineEmits<{ close: []; retry: [] }>();
 
 const { t } = useI18n();
 const { formatMinorExact } = useCurrency();
-const money = (value: number | null): string =>
-    value === null ? '—' : formatMinorExact(Number(value));
+const shown = (row: SalesPlanDiffRow, value: number | null): string => {
+    if (value === null) return '—';
+    const count = isCountKpi(props.kpis.find(kpi => kpi.code === row.metric));
+    return count ? formatCount(Number(value)) : formatMinorExact(Number(value));
+};
 const delta = (row: SalesPlanDiffRow): string =>
-    money(
+    shown(
+        row,
         (row.after === null ? 0 : Number(row.after)) -
             (row.before === null ? 0 : Number(row.before)),
     );
@@ -49,8 +60,8 @@ const delta = (row: SalesPlanDiffRow): string =>
                             {{ t(`salesPlans.lines.kind.${row.kind}`) }} {{ row.subjectId }} ·
                             {{ row.metric }}
                         </td>
-                        <td class="sales-plan-diff__num">{{ money(row.before) }}</td>
-                        <td class="sales-plan-diff__num">{{ money(row.after) }}</td>
+                        <td class="sales-plan-diff__num">{{ shown(row, row.before) }}</td>
+                        <td class="sales-plan-diff__num">{{ shown(row, row.after) }}</td>
                         <td class="sales-plan-diff__num">{{ delta(row) }}</td>
                     </tr>
                 </tbody>

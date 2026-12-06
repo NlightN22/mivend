@@ -28,6 +28,7 @@ const facts: PartFacts = {
     submitterErpId: 'head-1',
     currency: 'RUB',
     metric: 'turnover',
+    unit: 'money',
     amountMinor: 123_456_789,
 };
 const options = { sourceId: 'mivend', managerPublicUrl: 'https://manager.example.com' };
@@ -59,6 +60,23 @@ describe('buildPlanRequestBody', () => {
             department: { id: 'department-1', name: 'Department 1' },
             totals: [{ metric: 'turnover', amount: '1234567.89' }],
         });
+    });
+
+    it('sends a count as active-customers, an integer string, valid for the contract', () => {
+        const body = buildPlanRequestBody(
+            { ...facts, metric: 'my-count-kpi', unit: 'count', amountMinor: 42 },
+            options,
+        );
+        expect(body.salesPlan.totals).toEqual([{ metric: 'active-customers', amount: '42' }]);
+        expect(approvalBodyViolations(body)).toEqual([]);
+    });
+
+    it('refuses a count the contract cannot take instead of sending a wrong figure', () => {
+        for (const amountMinor of [-1, 1_000_000_000, 1.5]) {
+            expect(() =>
+                buildPlanRequestBody({ ...facts, unit: 'count', amountMinor }, options),
+            ).toThrow('active customers');
+        }
     });
 
     it('numbers a part so that the pinned contract accepts the request', () => {

@@ -168,6 +168,7 @@ describe('KPI form', () => {
         const source = {
             code: 'focus',
             name: 'Focus',
+            unit: 'money',
             additive: true,
             factSource: 'turnover',
             filters: [{ dimension: 'brand', setCode: 'brands-a', setName: 'Brands A' }],

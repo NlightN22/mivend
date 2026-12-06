@@ -23,10 +23,13 @@ const props = defineProps<{
     metric: string;
     // The plan period and basis the consolidated customer total is read for; null without the rights.
     totalPeriod: PlanPeriod | null;
+    // A count KPI: the customers are its total base, without targets or facts of their own.
+    count: boolean;
 }>();
 const { t } = useI18n();
 const { formatMinorExact } = useCurrency();
-const columns = buildFrozenCustomerColumns(props.totalPeriod !== null);
+const withTotal = props.totalPeriod !== null && !props.count;
+const columns = buildFrozenCustomerColumns(withTotal, props.count);
 const list = useFrozenList({
     urlPrefix: 'fc',
     columns,
@@ -61,7 +64,7 @@ watch(items, () => {
 const linesWithoutVat = computed(() => [...facts.value.values()].some(f => f.linesWithoutVat));
 
 const totals = usePlanCustomerTotals(
-    () => (props.totalPeriod ? { ...props.totalPeriod, metric: props.metric } : null),
+    () => (withTotal ? { ...props.totalPeriod!, metric: props.metric } : null),
     () => items.value.flatMap(c => (c.customerId ? [c.customerId] : [])),
 );
 
@@ -89,6 +92,7 @@ type Row = (typeof rows.value)[number];
 </script>
 
 <template>
+    <MvNotice v-if="count" variant="info">{{ t('salesPlanCount.customersNote') }}</MvNotice>
     <MvNotice v-if="factFailed" variant="warning">{{ t('salesPlanFrozen.factFailed') }}</MvNotice>
     <MvNotice v-if="linesWithoutVat" variant="info">{{
         t('salesPlans.fact.linesWithoutVat')
@@ -101,7 +105,7 @@ type Row = (typeof rows.value)[number];
         :columns="columns"
         :rows="rows"
         :total-items="list.result.value?.totalItems ?? 0"
-        views-key="sales-plan-frozen-customers"
+        :views-key="count ? 'sales-plan-frozen-base' : 'sales-plan-frozen-customers'"
         :search-placeholder="t('salesPlanFrozen.customers.search')"
         :empty-text="t('salesPlanFrozen.customers.empty')"
     >

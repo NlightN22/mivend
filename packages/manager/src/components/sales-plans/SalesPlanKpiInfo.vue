@@ -1,11 +1,13 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n';
 import { MvPanel } from '@mivend/ui-kit';
+import { useCurrency } from '../../composables/useCurrency';
 import { metricLabel } from '../../utils/salesPlanMetric';
 import type { VersionKpi } from '../../api/salesPlanKpis';
 
 defineProps<{ kpi: VersionKpi }>();
 const { t } = useI18n();
+const { formatMinorExact } = useCurrency();
 </script>
 
 <template>
@@ -25,6 +27,26 @@ const { t } = useI18n();
                 <dt>{{ t('salesPlans.kpi.version') }}</dt>
                 <dd>{{ kpi.definitionVersion }}</dd>
             </div>
+            <template v-if="kpi.count">
+                <div>
+                    <dt>{{ t('salesPlanCount.params.countingUnit') }}</dt>
+                    <dd>{{ t('salesPlanCount.params.counterparty') }}</dd>
+                </div>
+                <div>
+                    <dt>{{ t('salesPlanCount.params.window') }}</dt>
+                    <dd>{{ t('salesPlanCount.params.calendarMonth') }}</dd>
+                </div>
+                <div>
+                    <dt>{{ t('salesPlanCount.threshold.label') }}</dt>
+                    <dd>
+                        {{
+                            kpi.count.thresholdAmount
+                                ? formatMinorExact(Number(kpi.count.thresholdAmount))
+                                : t('salesPlanCount.threshold.any')
+                        }}
+                    </dd>
+                </div>
+            </template>
             <div v-for="filter in kpi.filters" :key="`${filter.dimension}:${filter.setCode}`">
                 <dt>{{ t(`salesKpis.dimension.${filter.dimension}`) }}</dt>
                 <dd>

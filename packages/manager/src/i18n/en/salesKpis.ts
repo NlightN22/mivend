@@ -126,7 +126,7 @@ export default {
         always: 'Always',
         chips: { all: 'All', active: 'Active', inactive: 'Inactive' },
         status: { active: 'Active', inactive: 'Inactive' },
-        factSource: { turnover: 'Turnover' },
+        factSource: { turnover: 'Turnover', activeUnits: 'Active customers' },
         columns: {
             code: 'Code',
             name: 'Name',
@@ -154,6 +154,7 @@ export default {
             failed: 'The KPI was not saved. Check the values and try again.',
             errors: {
                 nameRequired: 'Enter a name.',
+                badThreshold: 'Enter a positive amount or leave the field empty.',
             },
         },
     },

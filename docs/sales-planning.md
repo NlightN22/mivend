@@ -61,7 +61,7 @@ reader (`ReadSalesPlans`) sees the KPI list, the slice set list and their member
   = counterparty group, `priceType`, `organization`). A member has `validFrom`/`validTo`; both are whole months (first and last day), so a month has one
   set of members and rotation is just dated rows (a member can leave and return, never overlapping itself). A member that has started is ended, not removed, and an end cannot lie before the end of the current month (a past month is never rewritten).
   Names are resolved from the real masters. One set is read by `salesSliceSet(id | code)` (exactly one argument; unknown = not found). A set is edited by the owner only; every change is journaled.
-- **KPI definition**: code, name, unit (`money`, the only one so far), additive flag, fact source (`turnover`: orders or sales net of returns by the plan basis,
+- **KPI definition**: code, name, unit (`money` or `count`, see "Count KPIs"; never changed after creation), additive flag, fact source (`turnover`: orders or sales net of returns by the plan basis,
   null = no fact yet), at most one slice set per dimension as filters, a validity window, an active flag and a definition version that every edit bumps.
   `turnover` and `gross-profit` are KPIs like any other (gross profit has no fact source yet).
 - **Product sets (#460, dimension `product`):** no members; dated include/exclude product rules of the shared shape
@@ -93,6 +93,24 @@ reader (`ReadSalesPlans`) sees the KPI list, the slice set list and their member
   the call in line mode (the amount is the sum of the matching lines). On the sales basis only the customer group filter exists. A price type, and any
   dimension the basis cannot take, gives no figure and the row says `unsupported filter`; a set with no members in the period says `empty slice set`; a KPI
   without a source `no fact source`. Never zero.
+
+### Count KPIs (active customer base, #464)
+
+Unit `count`, fact source `activeUnits`, never additive. It counts counterparties with a positive shipment net of
+returns (no VAT, no services) in a calendar month, restricted to the KPI slice sets; an optional amount threshold
+(minor units, empty = any positive net shipment) is a filter for the analytics service. Counting unit, window and
+threshold are frozen with the KPI (`count`).
+
+- **Territory plans only** (`COUNT_KPI_NEEDS_TERRITORY`). Lines hold whole numbers (0 to 999999999) in the amount
+  fields on department, head and manager lines; there are no customer lines (`COUNT_CUSTOMER_LINE`). Nothing is summed
+  across levels, months or slices.
+- **Total base** of a line (`SalesPlanLine.totalBase`) is the number of frozen members for the composed chain (top
+  department, territory head, assignee) and 0 for a line outside it. Planned coverage is computed from it by the
+  portal and not stored; a figure above the base only warns.
+- **Fact** is unavailable (`active units not available`) until the analytics call exists; it is never derived from turnover.
+- **Approval** (Work contract 5.2.0): a part anchored on a count line sends one total `active-customers`, an integer
+  string of at most nine digits (the currency does not apply). A cancellation sends it only when the version has exactly
+  one count top line and omits it otherwise; counts are never summed, and money and count totals may mix.
 
 ### Allocation rules
 

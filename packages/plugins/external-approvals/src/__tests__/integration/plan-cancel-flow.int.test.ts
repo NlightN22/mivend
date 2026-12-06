@@ -46,6 +46,40 @@ describe('asking to cancel an approved plan', () => {
         expect((await h.service.state(ctx, s.planId, true)).canCancel).toBe(false);
     });
 
+    it('sends the count total only when the version has exactly one count top line, never summed', async () => {
+        const s = await h.seedPlan();
+        const addCount = (metric: string, amount: number): Promise<unknown> =>
+            h.dataSource.query(
+                `INSERT INTO sales_plan_line ("versionId", kind, "subjectId", metric, "targetAmount", amount)
+                 VALUES ($1, 'department', 'dept-1', $2, $3, $3)`,
+                [s.versionId, metric, amount],
+            );
+        const totals = async (): Promise<unknown> => {
+            await h.dataSource.query(
+                `TRUNCATE external_plan_cancel_request, sales_plan_cancellation`,
+            );
+            await h.service.request(ctx, s.planId, 'Why');
+            const { requestBody } = await h.one<{
+                requestBody: { salesPlanCancellation: { totals: unknown } };
+            }>(`SELECT "requestBody" FROM external_plan_cancel_request`);
+            return requestBody.salesPlanCancellation.totals;
+        };
+        const kpi = (unit: string): string => JSON.stringify({ unit });
+        await h.dataSource.query(
+            `UPDATE sales_plan_version SET snapshot = jsonb_build_object('kpis',
+               jsonb_build_object('turnover', $2::jsonb, 'acb-a', $3::jsonb, 'acb-b', $3::jsonb))
+             WHERE id = $1`,
+            [s.versionId, kpi('money'), kpi('count')],
+        );
+        await addCount('acb-a', 120);
+        expect(await totals()).toEqual([
+            { metric: 'turnover', amount: '1000.00' },
+            { metric: 'active-customers', amount: '120' },
+        ]);
+        await addCount('acb-b', 80);
+        expect(await totals()).toEqual([{ metric: 'turnover', amount: '1000.00' }]);
+    });
+
     it('refuses a blank or long reason, a finished period, no active version and a foreign scope', async () => {
         const s = await h.seedPlan();
         await expect(h.service.request(ctx, s.planId, '  ')).rejects.toThrow(/reason/);

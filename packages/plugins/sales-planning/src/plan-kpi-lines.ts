@@ -1,3 +1,4 @@
+import { assertCountLines } from './count-kpi';
 import type { LineDraft } from './line-tree';
 import type { PlanSnapshot } from './types';
 
@@ -13,4 +14,5 @@ export function assertKnownKpis(snapshot: PlanSnapshot | null, lines: readonly L
     const known = snapshot?.kpis ?? {};
     const missing = [...new Set(lines.map(line => line.metric))].filter(code => !(code in known));
     if (missing.length) throw new Error(`Unknown plan metric ${missing.join(', ')}`);
+    assertCountLines(snapshot, lines);
 }

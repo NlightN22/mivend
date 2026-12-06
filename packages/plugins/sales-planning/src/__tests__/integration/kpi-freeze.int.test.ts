@@ -226,7 +226,7 @@ describe('KPI definitions', () => {
         ).rejects.toThrow(/One slice set per dimension/);
         await expect(
             kpis.create(ctx, { code: 'pieces', name: 'Pieces', additive: true, unit: 'pieces' }),
-        ).rejects.toThrow(/money/);
+        ).rejects.toThrow(/Unknown KPI unit/);
         const edited = await kpis.update(ctx, 'focus-turnover', {
             code: 'focus-turnover',
             name: 'Focus turnover renamed',

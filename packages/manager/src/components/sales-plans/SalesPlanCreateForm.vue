@@ -131,6 +131,9 @@ const showYear = computed(() => form.preset.value !== 'custom');
                     t('salesPlans.create.kpisEmpty')
                 }}</MvNotice>
                 <MvMultiSelect v-else v-model="form.kpiCodes.value" :options="kpiOptions" />
+                <p v-if="form.countHidden.value" class="sales-plan-create__note">
+                    {{ t('salesPlanCount.territoryOnly') }}
+                </p>
             </MvFormField>
 
             <MvFormField :label="t('salesPlans.create.basis')">
@@ -194,6 +197,11 @@ const showYear = computed(() => form.preset.value !== 'custom');
 }
 .sales-plan-create__hint {
     margin: -8px 0 0;
+    color: var(--app-text-grey);
+    font-size: 13px;
+}
+.sales-plan-create__note {
+    margin: 6px 0 0;
     color: var(--app-text-grey);
     font-size: 13px;
 }

@@ -16,6 +16,7 @@ import { useSalesPlanFact } from '../../composables/useSalesPlanFact';
 import type { SalesPlanLine } from '../../api/salesPlans';
 import type { VersionKpi } from '../../api/salesPlanKpis';
 import { metricLabel } from '../../utils/salesPlanMetric';
+import { isCountKpi } from '../../utils/salesPlanCount';
 
 const props = defineProps<{
     versionId: string;
@@ -100,6 +101,7 @@ const computedAt = computed(() => rows.value[0]?.computedAt ?? null);
                                 :line="row.line"
                                 :figures="row"
                                 :drill="expandable ? drill : null"
+                                :count="isCountKpi(metric)"
                             />
                         </tbody>
                     </table>

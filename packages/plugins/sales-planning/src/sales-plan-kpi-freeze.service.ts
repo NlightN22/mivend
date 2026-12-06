@@ -131,6 +131,7 @@ export class SalesPlanKpiFreezeService {
                     factSource: kpi.factSource,
                     definitionVersion: kpi.definitionVersion,
                     filters: kpi.factFilters.map(({ setCode }) => ({ setCode })),
+                    ...(kpi.countParams ? { count: kpi.countParams } : {}),
                 };
             }
             return { kpis, sets: frozenSets };

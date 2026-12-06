@@ -7,6 +7,8 @@ export interface PlanComposition {
     // Null: nobody is assigned on the day, so the plan has no manager and no customer lines.
     assigneeErpId: string | null;
     memberErpIds: readonly string[];
+    // KPIs counted in units: no customer lines.
+    countMetrics?: ReadonlySet<string>;
 }
 
 const line = (
@@ -26,6 +28,9 @@ const line = (
     amount: 0,
 });
 
+const lineMembers = (c: PlanComposition, metric: string): readonly string[] =>
+    c.countMetrics?.has(metric) ? [] : c.memberErpIds;
+
 // Department, the territory head, the assignee's manager line and the members as customer lines, per KPI.
 export function territoryLines(metrics: readonly string[], c: PlanComposition): LineDraft[] {
     return metrics.flatMap(metric => [
@@ -38,7 +43,7 @@ export function territoryLines(metrics: readonly string[], c: PlanComposition): 
                       ? []
                       : [
                             line(`m:${metric}`, `h:${metric}`, 'manager', c.assigneeErpId, metric),
-                            ...c.memberErpIds.map(erpId =>
+                            ...lineMembers(c, metric).map(erpId =>
                                 line(
                                     `c:${metric}:${erpId}`,
                                     `m:${metric}`,
@@ -101,7 +106,7 @@ export function reconcileTerritoryLines(
                 result.push(managerLine);
                 const kept = new Map(members.map(l => [l.subjectId, l]));
                 const elsewhere = survivingCustomers(mine, department.key, gone);
-                for (const erpId of c.memberErpIds) {
+                for (const erpId of lineMembers(c, metric)) {
                     if (!kept.has(erpId) && elsewhere.has(erpId)) continue;
                     result.push(
                         kept.get(erpId) ??

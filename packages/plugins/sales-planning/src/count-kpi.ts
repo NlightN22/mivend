@@ -1,0 +1,78 @@
+import { UserInputError } from '@vendure/core';
+import { GraphQLError } from 'graphql';
+
+import type { LineDraft } from './line-tree';
+import type { FrozenKpi, KpiCountParams, PlanSnapshot } from './types';
+
+export const COUNT_UNIT = 'count';
+export const ACTIVE_UNITS_SOURCE = 'activeUnits';
+export const MAX_PLAN_COUNT = 999_999_999;
+
+export const COUNT_KPI_NEEDS_TERRITORY = 'COUNT_KPI_NEEDS_TERRITORY';
+export const COUNT_CUSTOMER_LINE = 'COUNT_CUSTOMER_LINE';
+
+// The service has no figure for active units yet, so a source alone does not mean a fact.
+export const hasFact = (factSource: string | null): boolean =>
+    factSource !== null && factSource !== ACTIVE_UNITS_SOURCE;
+
+export function countParams(threshold: number | null): KpiCountParams {
+    if (threshold !== null && (!Number.isSafeInteger(threshold) || threshold <= 0)) {
+        throw new UserInputError('The amount threshold is empty or a positive amount');
+    }
+    return { countingUnit: 'counterparty', window: 'calendarMonth', thresholdAmount: threshold };
+}
+
+export const countMetricsOf = (kpis: Readonly<Record<string, FrozenKpi>>): Set<string> =>
+    new Set(
+        Object.entries(kpis)
+            .filter(([, kpi]) => kpi.unit === COUNT_UNIT)
+            .map(([code]) => code),
+    );
+
+export function assertCountPlanHasTerritory(
+    kpis: Readonly<Record<string, FrozenKpi>>,
+    territoryId: number | null,
+): void {
+    if (territoryId === null && countMetricsOf(kpis).size > 0) {
+        throw new GraphQLError('A count KPI can be planned in territory plans only', {
+            extensions: { code: COUNT_KPI_NEEDS_TERRITORY },
+        });
+    }
+}
+
+type CountedLine = Pick<LineDraft, 'kind' | 'metric' | 'targetAmount' | 'amount'> & {
+    proposalAmount: number | null;
+};
+
+// Lines of a count KPI hold whole numbers of units on department, head and manager lines only.
+export function assertCountLines(
+    snapshot: PlanSnapshot | null,
+    lines: readonly CountedLine[],
+): void {
+    const counts = countMetricsOf(snapshot?.kpis ?? {});
+    for (const line of lines) {
+        if (!counts.has(line.metric)) continue;
+        if (line.kind === 'customer') {
+            throw new GraphQLError('A count KPI has no customer lines', {
+                extensions: { code: COUNT_CUSTOMER_LINE },
+            });
+        }
+        const values = [line.targetAmount, line.amount, line.proposalAmount ?? 0];
+        if (values.some(value => value > MAX_PLAN_COUNT)) {
+            throw new UserInputError(`A count is at most ${MAX_PLAN_COUNT}`);
+        }
+    }
+}
+
+// The frozen members behind a line of a count KPI; a line outside the composed chain has none. Null for other KPIs.
+export function totalBaseOf(
+    snapshot: PlanSnapshot | null,
+    line: { kind: string; metric: string; subjectId: string; parentLineId: number | null },
+): number | null {
+    if (snapshot?.kpis[line.metric]?.unit !== COUNT_UNIT) return null;
+    const composed =
+        (line.kind === 'department' && line.parentLineId === null) ||
+        (line.kind === 'head' && line.subjectId === snapshot.head?.erpId) ||
+        (line.kind === 'manager' && line.subjectId === snapshot.assignee?.erpId);
+    return composed ? (snapshot.members?.length ?? 0) : 0;
+}

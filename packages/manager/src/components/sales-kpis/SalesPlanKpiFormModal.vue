@@ -11,7 +11,7 @@ import {
     MvSelect,
 } from '@mivend/ui-kit';
 import { useSalesPlanKpiForm } from '../../composables/useSalesPlanKpiForm';
-import { FACT_SOURCES, type SalesPlanKpi } from '../../api/salesPlanKpis';
+import { FACT_SOURCES, KPI_UNITS, type SalesPlanKpi } from '../../api/salesPlanKpis';
 import { SLICE_DIMENSIONS } from '../../api/salesSlices';
 
 const props = defineProps<{ kpi: SalesPlanKpi | null }>();
@@ -20,6 +20,9 @@ const emit = defineEmits<{ close: []; saved: [kpi: SalesPlanKpi] }>();
 const { t } = useI18n();
 const form = useSalesPlanKpiForm(props.kpi);
 
+const unitOptions = computed(() =>
+    KPI_UNITS.map(value => ({ value, label: t(`salesPlanCount.unit.${value}`) })),
+);
 const factOptions = computed(() => [
     { value: '', label: t('salesKpis.kpis.form.noFactSource') },
     ...FACT_SOURCES.map(value => ({ value, label: t(`salesKpis.kpis.factSource.${value}`) })),
@@ -57,14 +60,37 @@ async function submit(): Promise<void> {
             >
                 <MvInput v-model="form.draft.value.name" :error="!!form.errors.value.name" />
             </MvFormField>
-            <MvCheckbox
-                v-model="form.draft.value.additive"
-                :label="t('salesKpis.kpis.form.additive')"
-            />
-            <MvFormField :label="t('salesKpis.kpis.form.factSource')">
-                <MvSelect v-model="form.draft.value.factSource" :options="factOptions" />
-                <p class="kpi-form__hint">{{ t('salesKpis.kpis.form.factSourceHint') }}</p>
+            <MvFormField :label="t('salesPlanCount.unit.label')">
+                <MvSelect
+                    v-model="form.draft.value.unit"
+                    :options="unitOptions"
+                    :disabled="form.editing"
+                />
             </MvFormField>
+            <template v-if="form.draft.value.unit === 'count'">
+                <MvNotice variant="info">{{ t('salesPlanCount.definition') }}</MvNotice>
+                <MvFormField
+                    :label="t('salesPlanCount.threshold.label')"
+                    :error="message(form.errors.value.threshold)"
+                >
+                    <MvInput
+                        v-model="form.draft.value.threshold"
+                        inputmode="numeric"
+                        :error="!!form.errors.value.threshold"
+                    />
+                    <p class="kpi-form__hint">{{ t('salesPlanCount.threshold.hint') }}</p>
+                </MvFormField>
+            </template>
+            <template v-else>
+                <MvCheckbox
+                    v-model="form.draft.value.additive"
+                    :label="t('salesKpis.kpis.form.additive')"
+                />
+                <MvFormField :label="t('salesKpis.kpis.form.factSource')">
+                    <MvSelect v-model="form.draft.value.factSource" :options="factOptions" />
+                    <p class="kpi-form__hint">{{ t('salesKpis.kpis.form.factSourceHint') }}</p>
+                </MvFormField>
+            </template>
             <fieldset class="kpi-form__sets">
                 <legend>{{ t('salesKpis.kpis.form.filters') }}</legend>
                 <MvNotice v-if="form.setsFailed.value" class="kpi-form__wide" variant="warning">{{
