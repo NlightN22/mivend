@@ -94,6 +94,7 @@ const orderLines: typeof en = {
         reject: 'Отклонить',
     },
     consequence: {
+        caption: 'Последствие:',
         info: 'Информация',
         warn: 'Предупреждение',
         hold: 'Задерживает подтверждение',

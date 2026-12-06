@@ -42,7 +42,11 @@ export function toDocFlag(problem: CellProblem, caps: OrderFlagCaps): DocFlag {
                     text: findingTitle(f.messageKey),
                     detail: findingDetail(f) ?? undefined,
                     badge: consequence
-                        ? { label: consequence.label, variant: consequence.variant }
+                        ? {
+                              label: consequence.label,
+                              variant: consequence.variant,
+                              caption: tr('orderLines.consequence.caption'),
+                          }
                         : undefined,
                 };
             }),

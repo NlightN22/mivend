@@ -11,7 +11,7 @@ defineProps<{ notes: DocFlagNote[] }>();
             <span class="flag-notes__text">{{ note.text }}</span>
             <span v-if="note.detail" class="flag-notes__meta">{{ note.detail }}</span>
             <span v-if="note.badge" class="flag-notes__consequence">
-                <span class="flag-notes__meta">Consequence:</span>
+                <span class="flag-notes__meta">{{ note.badge.caption }}</span>
                 <MvStatusBadge :variant="note.badge.variant">{{ note.badge.label }}</MvStatusBadge>
             </span>
         </li>

@@ -90,6 +90,7 @@ export default {
         reject: 'Reject',
     },
     consequence: {
+        caption: 'Consequence:',
         info: 'Info',
         warn: 'Warning',
         hold: 'Holds confirmation',

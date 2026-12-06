@@ -30,7 +30,7 @@ const rows: DemoRow[] = [
                 notes: [
                     {
                         text: 'The unit price is below the floor',
-                        badge: { label: 'Block', variant: 'danger' },
+                        badge: { label: 'Block', variant: 'danger', caption: 'Consequence:' },
                     },
                 ],
                 actions: [{ key: 'reject', label: 'Reject', variant: 'secondary' }],

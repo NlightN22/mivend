@@ -30,7 +30,12 @@ describe('toDocFlag', () => {
         });
         expect(flag.tone).toBe('orange');
         expect(flag.notes[0].text).toBe('Requires approval');
-        expect(flag.notes[1].badge).toEqual({ label: 'Label', variant: 'danger' });
+        expect(flag.notes[1].badge).toEqual({
+            label: 'Label',
+            variant: 'danger',
+            caption: expect.any(String),
+        });
+        expect(flag.notes[1].badge?.caption).not.toBe('');
     });
 
     it('offers confirm and reject as the caller may', () => {

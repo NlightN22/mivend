@@ -6,7 +6,7 @@ export type DocStripe = DocTone | 'ok';
 export interface DocFlagNote {
     text: string;
     detail?: string;
-    badge?: { label: string; variant: StatusBadgeVariant };
+    badge?: { label: string; variant: StatusBadgeVariant; caption: string };
 }
 
 export interface DocFlagAction {
