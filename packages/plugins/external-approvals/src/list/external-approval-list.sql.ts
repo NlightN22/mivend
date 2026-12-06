@@ -35,6 +35,12 @@ export const APPROVAL_UNION_SQL = `(
     JOIN "sales_plan" pl ON pl."id" = c."planId"
     LEFT JOIN "department" d ON d."erpId" = pl."departmentErpId"
     UNION ALL
+    SELECT 'slice-set', q."uuid"::text, s."code", a."number", s."name",
+        NULL, q."createdAt", ${STATE_SQL}, q."approvalId", q."httpStatus", NULL::int, NULL::jsonb
+    FROM "external_slice_set_request" q
+    JOIN "sales_slice_set_approval" a ON a."id" = q."approvalRequestId"
+    JOIN "sales_slice_set" s ON s."id" = a."setId"
+    UNION ALL
     SELECT 'reservation', q."uuid"::text, o."id"::text, o."code", counterparty."shortName",
         t."number", q."createdAt", ${STATE_SQL}, q."approvalId", q."httpStatus", NULL::int, NULL::jsonb
     FROM "external_reservation_approval_request" q

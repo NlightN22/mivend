@@ -51,6 +51,7 @@ export class ApprovalHealthService {
                     SELECT status, outcome FROM external_approval_request
                     UNION ALL SELECT status, outcome FROM external_plan_approval_request
                     UNION ALL SELECT status, outcome FROM external_plan_cancel_request
+                    UNION ALL SELECT status, outcome FROM external_slice_set_request
                     UNION ALL SELECT status, outcome FROM external_transfer_approval_request
                     UNION ALL SELECT status, outcome FROM external_grant_approval_request
                     UNION ALL SELECT status, outcome FROM external_credit_term_approval_request
@@ -73,6 +74,7 @@ export class ApprovalHealthService {
                    FROM (SELECT status, "sentAt", "createdAt" FROM external_approval_request
                          UNION ALL SELECT status, "sentAt", "createdAt" FROM external_plan_approval_request
                          UNION ALL SELECT status, "sentAt", "createdAt" FROM external_plan_cancel_request
+                         UNION ALL SELECT status, "sentAt", "createdAt" FROM external_slice_set_request
                          UNION ALL SELECT status, "sentAt", "createdAt" FROM external_transfer_approval_request
                          UNION ALL SELECT status, "sentAt", "createdAt" FROM external_grant_approval_request
                          UNION ALL SELECT status, "sentAt", "createdAt" FROM external_credit_term_approval_request

@@ -30,6 +30,7 @@ import { ExternalApprovalRequest } from './entities/external-approval-request.en
 import { ExternalApprovalResult } from './entities/external-approval-result.entity';
 import { ExternalPlanApprovalRequest } from './entities/external-plan-approval-request.entity';
 import { ExternalPlanCancelRequest, PLAN_CANCEL_PROVIDERS } from './plan-cancel/providers';
+import { ExternalSliceSetRequest, SLICE_SET_PROVIDERS } from './slice-set/providers';
 import { ExternalTransferApprovalRequest } from './entities/external-transfer-approval-request.entity';
 import { TransferApprovalRequestService } from './transfer/transfer-approval-request.service';
 import { TransferCancelSenderService } from './transfer/transfer-cancel-sender.service';
@@ -127,6 +128,7 @@ import type { ExternalApprovalsOptions } from './types';
         ExternalApprovalResult,
         ExternalPlanApprovalRequest,
         ExternalPlanCancelRequest,
+        ExternalSliceSetRequest,
         ExternalTransferApprovalRequest,
         ExternalGrantApprovalRequest,
         ExternalCreditTermApprovalRequest,
@@ -193,6 +195,7 @@ import type { ExternalApprovalsOptions } from './types';
         PlanRequestSenderService,
         PlanResultHandler,
         ...PLAN_CANCEL_PROVIDERS,
+        ...SLICE_SET_PROVIDERS,
         TransferApprovalRequestService,
         TransferRequestSenderService,
         TransferCancelSenderService,

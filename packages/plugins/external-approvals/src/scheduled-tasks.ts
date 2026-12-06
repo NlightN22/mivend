@@ -7,6 +7,7 @@ import { RequestCancelSenderService } from './request-cancel-sender.service';
 import { RequestSenderService } from './request-sender.service';
 import { PlanRequestSenderService } from './plan/plan-request-sender.service';
 import { PlanCancelSenderService } from './plan-cancel/plan-cancel-sender.service';
+import { SliceSetSenderService } from './slice-set/slice-set-sender.service';
 import { GrantRequestSenderService } from './grant/grant-request-sender.service';
 import { CreditTermRequestSenderService } from './credit-term/credit-term-request-sender.service';
 import { ReservationTermCancelService } from './reservation-term/reservation-term-cancel.service';
@@ -91,7 +92,8 @@ export function createPlanApprovalSenderTask(options: ExternalApprovalsOptions):
             if (options.instanceType !== 'central') return { skipped: true };
             const parts = await injector.get(PlanRequestSenderService).processDue();
             const cancels = await injector.get(PlanCancelSenderService).processDue();
-            return { claimed: parts.claimed + cancels.claimed };
+            const sets = await injector.get(SliceSetSenderService).processDue();
+            return { claimed: parts.claimed + cancels.claimed + sets.claimed };
         },
     });
 }

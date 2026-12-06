@@ -9,6 +9,7 @@ import { computeOrderApproval } from './order-approval-aggregate';
 import { OrderApprovalResolvedEvent } from './order-approval-resolved.event';
 import { decideResult, lastDecisionComment } from './result-decision';
 import { PlanCancelResultHandler } from './plan-cancel/plan-cancel-result.handler';
+import { SliceSetResultHandler } from './slice-set/slice-set-result.handler';
 import { PlanResultHandler } from './plan/plan-result.handler';
 import { PlanReviewCloseHandler } from './plan-review/plan-review-close.handler';
 import { TerritoryTaskCloseHandler } from './territory-task/territory-task-close.handler';
@@ -45,6 +46,7 @@ export class ApprovalResultService {
         private readonly requestContextService: RequestContextService,
         private readonly planResults: PlanResultHandler,
         private readonly planCancels: PlanCancelResultHandler,
+        private readonly sliceSets: SliceSetResultHandler,
         private readonly transferResults: TransferResultHandler,
         private readonly grantResults: GrantResultHandler,
         private readonly creditTermResults: CreditTermResultHandler,
@@ -63,6 +65,8 @@ export class ApprovalResultService {
         if (plan) return plan;
         const cancel = await this.planCancels.tryHandle(ctx, message.value);
         if (cancel) return cancel;
+        const sliceSet = await this.sliceSets.tryHandle(ctx, message.value);
+        if (sliceSet) return sliceSet;
         const transfer = await this.transferResults.tryHandle(ctx, message.value);
         if (transfer) return transfer;
         const grant = await this.grantResults.tryHandle(ctx, message.value);

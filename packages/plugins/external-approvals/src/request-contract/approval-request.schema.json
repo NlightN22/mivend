@@ -23,7 +23,8 @@
                 "discount.grant",
                 "credit.term-extension",
                 "reservation.extension",
-                "sales-plan.cancellation"
+                "sales-plan.cancellation",
+                "slice-set.approval"
             ]
         },
         "documentId": { "$ref": "#/$defs/t128" },
@@ -67,7 +68,8 @@
         "discountGrant": { "$ref": "#/$defs/discountGrant" },
         "creditTermExtension": { "$ref": "#/$defs/creditTermExtension" },
         "reservationExtension": { "$ref": "#/$defs/reservationExtension" },
-        "salesPlanCancellation": { "$ref": "#/$defs/salesPlanCancellation" }
+        "salesPlanCancellation": { "$ref": "#/$defs/salesPlanCancellation" },
+        "sliceSet": { "$ref": "#/$defs/sliceSet" }
     },
     "allOf": [
         {
@@ -232,6 +234,25 @@
                         "documentUrl",
                         "participants",
                         "salesPlanCancellation"
+                    ]
+                }
+            }
+        },
+        {
+            "if": { "properties": { "approvalType": { "const": "slice-set.approval" } } },
+            "then": {
+                "required": ["sliceSet"],
+                "properties": { "documentId": { "$ref": "#/$defs/uuid" } },
+                "propertyNames": {
+                    "enum": [
+                        "source",
+                        "approvalType",
+                        "documentId",
+                        "documentVersion",
+                        "documentNumber",
+                        "initiator",
+                        "documentUrl",
+                        "sliceSet"
                     ]
                 }
             }
@@ -558,6 +579,19 @@
                     }
                 },
                 "planUrl": { "$ref": "#/$defs/link" }
+            }
+        },
+        "sliceSet": {
+            "type": "object",
+            "required": ["code", "name", "dimension", "activeMemberCount", "activeRuleCount"],
+            "additionalProperties": false,
+            "properties": {
+                "code": { "$ref": "#/$defs/t100" },
+                "name": { "$ref": "#/$defs/t200" },
+                "dimension": { "$ref": "#/$defs/t64" },
+                "activeMemberCount": { "$ref": "#/$defs/count" },
+                "activeRuleCount": { "$ref": "#/$defs/count" },
+                "setUrl": { "$ref": "#/$defs/link" }
             }
         },
         "count": { "type": "integer", "minimum": 0, "maximum": 1000000000 },

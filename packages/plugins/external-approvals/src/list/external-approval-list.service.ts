@@ -133,6 +133,9 @@ export class ExternalApprovalListService {
                 if (ors.length > 0) parts.push(`(${planTypes} AND (${ors.join(' OR ')}))`);
             }
         }
+        if (ctx.userHasPermissions([CustomPermission.ManageSalesPlanKpis.Permission])) {
+            parts.push(`"r"."type" = 'slice-set'`);
+        }
         qb.andWhere(parts.length ? `(${parts.join(' OR ')})` : '1 = 0', params);
     }
 }
