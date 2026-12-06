@@ -12,6 +12,7 @@ import {
 } from 'shared';
 
 import { SalesSliceSet } from '../../entities/sales-slice-set.entity';
+import { SalesSliceSetApproval } from '../../entities/sales-slice-set-approval.entity';
 import { SalesSliceSetMember } from '../../entities/sales-slice-set-member.entity';
 import { SalesSliceSetRule } from '../../entities/sales-slice-set-rule.entity';
 import { SliceMemberService } from '../../slice-member.service';
@@ -24,7 +25,7 @@ let members: SliceMemberService;
 
 const { schema, extra } = testSchemaOptions('sales_slice_set_read');
 const ctx = testRequestContext;
-const ENTITIES = [SalesSliceSet, SalesSliceSetMember, SalesSliceSetRule];
+const ENTITIES = [SalesSliceSet, SalesSliceSetApproval, SalesSliceSetMember, SalesSliceSetRule];
 
 beforeAll(async () => {
     setEntityIdStrategy(new AutoIncrementIdStrategy(), ENTITIES);

@@ -20,6 +20,7 @@ import { SalesPlanLine } from '../../entities/sales-plan-line.entity';
 import { SalesPlanMetric } from '../../entities/sales-plan-metric.entity';
 import { SalesPlanVersion } from '../../entities/sales-plan-version.entity';
 import { SalesSliceSet } from '../../entities/sales-slice-set.entity';
+import { SalesSliceSetApproval } from '../../entities/sales-slice-set-approval.entity';
 import { SalesSliceSetMember } from '../../entities/sales-slice-set-member.entity';
 import { SalesSliceSetRule } from '../../entities/sales-slice-set-rule.entity';
 import { planFactFilters, factSegments } from '../../kpi-rules';
@@ -51,6 +52,7 @@ const ENTITIES = [
     SalesPlanLine,
     SalesPlanMetric,
     SalesSliceSet,
+    SalesSliceSetApproval,
     SalesSliceSetMember,
     SalesSliceSetRule,
 ];
@@ -214,6 +216,7 @@ describe('many saves of one set', { timeout: 180_000 }, () => {
 
 describe('freezing product rules into a plan', () => {
     async function productKpi(): Promise<string> {
+        await dataSource.query(`UPDATE sales_slice_set SET status = 'approved'`);
         const set = await sets.read(ctx, { id: setId });
         const kpi = await kpis.create(ctx, {
             name: 'Focus products',
@@ -224,12 +227,14 @@ describe('freezing product rules into a plan', () => {
         expect(kpi.factAvailable).toBe(true);
         return kpi.code;
     }
-    const plan = (
+    // A set edited after its approval is a draft again, so each plan starts from an approved set.
+    const plan = async (
         code: string,
         from: string,
         to: string,
-    ): ReturnType<SalesPlanService['createPlan']> =>
-        plans.createPlan(ctx, {
+    ): ReturnType<SalesPlanService['createPlan']> => {
+        await dataSource.query(`UPDATE sales_slice_set SET status = 'approved'`);
+        return plans.createPlan(ctx, {
             periodStart: from,
             periodEnd: to,
             departmentErpId: 'dept-1',
@@ -238,6 +243,7 @@ describe('freezing product rules into a plan', () => {
             kpiCodes: [code],
             createdByAdministratorId: '7',
         });
+    };
 
     it('stores the rules valid in the period, not product ids, and a later change leaves them alone', async () => {
         await rules.set(ctx, setId, [include([1], '2026-03-01'), include([2])], '2026-01-01');

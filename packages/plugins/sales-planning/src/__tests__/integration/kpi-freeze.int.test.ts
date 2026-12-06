@@ -18,6 +18,7 @@ import { SalesPlanLine } from '../../entities/sales-plan-line.entity';
 import { SalesPlanMetric } from '../../entities/sales-plan-metric.entity';
 import { SalesPlanVersion } from '../../entities/sales-plan-version.entity';
 import { SalesSliceSet } from '../../entities/sales-slice-set.entity';
+import { SalesSliceSetApproval } from '../../entities/sales-slice-set-approval.entity';
 import { SalesSliceSetMember } from '../../entities/sales-slice-set-member.entity';
 import { SalesSliceSetRule } from '../../entities/sales-slice-set-rule.entity';
 import { SalesPlanKpiFreezeService } from '../../sales-plan-kpi-freeze.service';
@@ -45,6 +46,7 @@ const ENTITIES = [
     SalesPlanLine,
     SalesPlanMetric,
     SalesSliceSet,
+    SalesSliceSetApproval,
     SalesSliceSetMember,
     SalesSliceSetRule,
 ];
@@ -94,8 +96,12 @@ beforeEach(async () => {
     );
 });
 
+const approveSet = (id: string): Promise<unknown> =>
+    dataSource.query(`UPDATE sales_slice_set SET status = 'approved' WHERE id = $1`, [id]);
+
 async function focusKpi(): Promise<{ setId: number }> {
     const set = await sets.create(ctx, { code: 'focus', name: 'Focus brands', dimension: 'brand' });
+    await approveSet(set.id);
     await kpis.create(ctx, {
         code: 'focus-turnover',
         name: 'Focus turnover',
@@ -121,6 +127,13 @@ const createPlan = (
         kpiCodes,
         createdByAdministratorId: '7',
     });
+
+const createApprovedPlan = async (
+    ...args: Parameters<typeof createPlan>
+): ReturnType<typeof createPlan> => {
+    await dataSource.query(`UPDATE sales_slice_set SET status = 'approved'`);
+    return createPlan(...args);
+};
 
 describe('slice sets', () => {
     it('creates a set, adds members for whole months with their names, and lists them paged and searched', async () => {
@@ -212,10 +225,40 @@ describe('slice sets', () => {
     });
 });
 
+describe('slice set approval gate', () => {
+    it('refuses a draft set as a KPI filter and a plan whose set went back to draft', async () => {
+        const draft = await sets.create(ctx, {
+            code: 'draft-set',
+            name: 'Draft',
+            dimension: 'brand',
+        });
+        const input = {
+            code: 'k-draft',
+            name: 'K',
+            additive: true,
+            filters: [{ setCode: 'draft-set' }],
+        };
+        await expect(kpis.create(ctx, input)).rejects.toThrow('awaiting approval');
+        await approveSet(draft.id);
+        await kpis.create(ctx, input);
+        await dataSource.query(`UPDATE sales_slice_set SET status = 'draft' WHERE id = $1`, [
+            draft.id,
+        ]);
+        await expect(createPlan(['k-draft'], '2026-12-01', '2026-12-31')).rejects.toThrow(
+            'awaiting approval',
+        );
+    });
+});
+
 describe('KPI definitions', () => {
     it('keeps one set per dimension, money only, and bumps the version on every edit', async () => {
         await focusKpi();
-        await sets.create(ctx, { code: 'second', name: 'Second brands', dimension: 'brand' });
+        const second = await sets.create(ctx, {
+            code: 'second',
+            name: 'Second brands',
+            dimension: 'brand',
+        });
+        await approveSet(second.id);
         await expect(
             kpis.create(ctx, {
                 code: 'two-brands',
@@ -257,9 +300,8 @@ describe('freezing KPIs into a plan', () => {
         ]);
         const frozen = async (from: string, to: string, dept: string): Promise<string[][]> =>
             (
-                (await createPlan(['focus-turnover'], from, to, dept)).version.snapshot?.sets[
-                    'focus'
-                ].runs ?? []
+                (await createApprovedPlan(['focus-turnover'], from, to, dept)).version.snapshot
+                    ?.sets['focus'].runs ?? []
             ).map(run => run.members);
         expect(await frozen('2026-12-01', '2026-12-31', 'd-dec')).toEqual([['brand-a']]);
         expect(await frozen('2027-01-01', '2027-01-31', 'd-jan')).toEqual([['brand-b']]);
@@ -276,6 +318,7 @@ describe('freezing KPIs into a plan', () => {
         await members.addMembers(ctx, setId, [
             { subjectId: 'brand-a', validFrom: d('2026-01-01') },
         ]);
+        await approveSet(String(setId));
         await kpis.create(ctx, {
             code: 'twin',
             name: 'Twin',
@@ -283,7 +326,7 @@ describe('freezing KPIs into a plan', () => {
             factSource: 'turnover',
             filters: [{ setCode: 'focus' }],
         });
-        const { version } = await createPlan(
+        const { version } = await createApprovedPlan(
             ['focus-turnover', 'twin'],
             '2026-01-01',
             '2026-12-31',
@@ -306,9 +349,9 @@ describe('freezing KPIs into a plan', () => {
                 [setId, mm, `2027-${mm}-01`],
             );
         }
-        await expect(createPlan(['focus-turnover'], '2027-01-01', '2027-06-30')).rejects.toThrow(
-            /too large for this period/,
-        );
+        await expect(
+            createApprovedPlan(['focus-turnover'], '2027-01-01', '2027-06-30'),
+        ).rejects.toThrow(/too large for this period/);
         expect(await dataSource.query('SELECT 1 FROM sales_plan')).toHaveLength(0);
         expect(await dataSource.query('SELECT 1 FROM sales_plan_version')).toHaveLength(0);
     });
@@ -319,7 +362,7 @@ describe('freezing KPIs into a plan', () => {
             { subjectId: 'brand-a', validFrom: d('2026-12-01') },
         ]);
         await expect(
-            createPlan(['focus-turnover'], '2026-01-01', '2029-12-31', 'd-long'),
+            createApprovedPlan(['focus-turnover'], '2026-01-01', '2029-12-31', 'd-long'),
         ).rejects.toThrow(/at most 36 months/);
         await kpis.create(ctx, {
             code: 'second-kpi',
@@ -329,8 +372,8 @@ describe('freezing KPIs into a plan', () => {
             filters: [{ setCode: 'focus' }],
         });
         await Promise.all([
-            createPlan(['focus-turnover', 'second-kpi'], '2026-12-01', '2026-12-31', 'd-1'),
-            createPlan(['second-kpi', 'focus-turnover'], '2026-12-01', '2026-12-31', 'd-2'),
+            createApprovedPlan(['focus-turnover', 'second-kpi'], '2026-12-01', '2026-12-31', 'd-1'),
+            createApprovedPlan(['second-kpi', 'focus-turnover'], '2026-12-01', '2026-12-31', 'd-2'),
         ]);
         expect(await dataSource.query('SELECT 1 FROM sales_plan')).toHaveLength(2);
     });
@@ -340,7 +383,11 @@ describe('freezing KPIs into a plan', () => {
         const [a] = await members.addMembers(ctx, setId, [
             { subjectId: 'brand-a', validFrom: d('2026-12-01') },
         ]);
-        const { version } = await createPlan(['focus-turnover'], '2026-12-01', '2026-12-31');
+        const { version } = await createApprovedPlan(
+            ['focus-turnover'],
+            '2026-12-01',
+            '2026-12-31',
+        );
         const before = (
             await dataSource.query('SELECT snapshot FROM sales_plan_version WHERE id = $1', [
                 version.id,
@@ -381,7 +428,11 @@ describe('freezing KPIs into a plan', () => {
             additive: true,
             factSource: 'turnover',
         });
-        const { plan, version } = await createPlan(['focus-turnover'], '2026-12-01', '2026-12-31');
+        const { plan, version } = await createApprovedPlan(
+            ['focus-turnover'],
+            '2026-12-01',
+            '2026-12-31',
+        );
         await expect(
             plans.saveLines(ctx, version.id as number, [
                 {
@@ -425,17 +476,21 @@ describe('freezing KPIs into a plan', () => {
             validFrom: d('2027-03-01'),
             validTo: d('2027-05-31'),
         });
-        await expect(createPlan(['seasonal'], '2026-12-01', '2026-12-31')).rejects.toThrow(
+        await expect(createApprovedPlan(['seasonal'], '2026-12-01', '2026-12-31')).rejects.toThrow(
             /not available/,
         );
-        await expect(createPlan(['seasonal'], '2027-04-01', '2027-04-30')).resolves.toBeTruthy();
+        await expect(
+            createApprovedPlan(['seasonal'], '2027-04-01', '2027-04-30'),
+        ).resolves.toBeTruthy();
         await kpis.setActive(ctx, 'focus-turnover', false);
         await expect(
-            createPlan(['focus-turnover'], '2026-12-01', '2026-12-31', 'd2'),
+            createApprovedPlan(['focus-turnover'], '2026-12-01', '2026-12-31', 'd2'),
         ).rejects.toThrow(/not available/);
-        await expect(createPlan([], '2026-12-01', '2026-12-31', 'd3')).rejects.toThrow(/Pick 1 to/);
-        await expect(createPlan(['nope'], '2026-12-01', '2026-12-31', 'd4')).rejects.toThrow(
-            /not available/,
+        await expect(createApprovedPlan([], '2026-12-01', '2026-12-31', 'd3')).rejects.toThrow(
+            /Pick 1 to/,
         );
+        await expect(
+            createApprovedPlan(['nope'], '2026-12-01', '2026-12-31', 'd4'),
+        ).rejects.toThrow(/not available/);
     });
 });

@@ -138,6 +138,19 @@ describe('ExternalApprovalListService scope', () => {
         );
     });
 
+    it('adds the slice set approvals only for the owner of KPIs', async () => {
+        const owner = service(
+            ['ManageSalesPlanKpis'],
+            { wholePlanIds: [], anchorLineIds: [] },
+            null,
+        );
+        await owner.svc.list(owner.ctx, { take: 0 });
+        expect(owner.where[0][0]).toBe(`("r"."type" = 'slice-set')`);
+        const reader = service(['ReadSalesPlans'], { wholePlanIds: null, anchorLineIds: [] }, null);
+        await reader.svc.list(reader.ctx, { take: 0 });
+        expect(reader.where[0][0]).not.toContain('slice-set');
+    });
+
     it('shows no plan rows when no plan is visible', async () => {
         const { svc, ctx, where } = service(
             ['ReadSalesPlans'],

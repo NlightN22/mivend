@@ -101,6 +101,15 @@ beforeAll(async () => {
     await dataSource.query(`CREATE TABLE external_plan_cancel_request (
         id SERIAL PRIMARY KEY, uuid uuid NOT NULL, "cancellationId" int, status varchar NOT NULL, outcome varchar,
         "approvalId" varchar, "httpStatus" int, "createdAt" timestamp NOT NULL DEFAULT now())`);
+    await dataSource.query(
+        `CREATE TABLE sales_slice_set (id SERIAL PRIMARY KEY, code varchar, name varchar)`,
+    );
+    await dataSource.query(
+        `CREATE TABLE sales_slice_set_approval (id SERIAL PRIMARY KEY, number varchar, "setId" int)`,
+    );
+    await dataSource.query(`CREATE TABLE external_slice_set_request (
+        id SERIAL PRIMARY KEY, uuid uuid NOT NULL, "approvalRequestId" int, status varchar NOT NULL, outcome varchar,
+        "approvalId" varchar, "httpStatus" int, "createdAt" timestamp NOT NULL DEFAULT now())`);
     await dataSource.query(`CREATE TABLE external_approval_request (
         id SERIAL PRIMARY KEY, uuid uuid NOT NULL, "orderId" int NOT NULL, number varchar NOT NULL,
         status varchar NOT NULL, outcome varchar, "approvalId" varchar, "httpStatus" int, "requestBody" jsonb NOT NULL DEFAULT '{}',
@@ -120,7 +129,7 @@ beforeEach(async () => {
     visibleOrders = null;
     visibleParts = { wholePlanIds: null, anchorLineIds: [] };
     await dataSource.query(
-        `TRUNCATE "order", customer, counterparty, department, sales_plan, sales_plan_part, external_approval_request, external_plan_approval_request, external_plan_cancel_request, sales_plan_cancellation, sales_plan_line, reservation_term_request, external_reservation_approval_request RESTART IDENTITY`,
+        `TRUNCATE "order", customer, counterparty, department, sales_plan, sales_plan_part, external_approval_request, external_plan_approval_request, external_plan_cancel_request, sales_plan_cancellation, sales_plan_line, reservation_term_request, external_reservation_approval_request, sales_slice_set, sales_slice_set_approval, external_slice_set_request RESTART IDENTITY`,
     );
     await dataSource.query(`INSERT INTO counterparty ("shortName") VALUES ('customer-123')`);
     await dataSource.query(`INSERT INTO department ("erpId", name) VALUES ('dep-1', 'branch-a')`);
@@ -231,6 +240,27 @@ describe('ExternalApprovalListService on Postgres', () => {
         visibleParts = { wholePlanIds: [], anchorLineIds: [top] };
         expect((await service().list(ctx, {})).items).toMatchObject([
             { type: 'plan-cancel', documentNumber: '0010000009', documentId: String(planId) },
+        ]);
+    });
+
+    it('lists a slice set approval by the set code and request number, for the owner of KPIs only', async () => {
+        await dataSource.query(
+            `INSERT INTO sales_slice_set (code, name) VALUES ('focus-brands', 'Focus brands')`,
+        );
+        await dataSource.query(
+            `INSERT INTO sales_slice_set_approval (number, "setId") VALUES ('0010000004', 1)`,
+        );
+        await dataSource.query(
+            `INSERT INTO external_slice_set_request (uuid, "approvalRequestId", status) VALUES ($1, 1, 'accepted')`,
+            [randomUUID()],
+        );
+        expect((await service().list(ctx, {})).items).toMatchObject([
+            {
+                type: 'slice-set',
+                documentId: 'focus-brands',
+                documentNumber: '0010000004',
+                state: 'waiting',
+            },
         ]);
     });
 
