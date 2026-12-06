@@ -78,6 +78,7 @@ export async function customerFact(f: CompositionFixture, versionId: number): Pr
         { pending: async () => [] } as never,
         { windows: async () => null } as never,
         {} as never,
+        {} as never,
     );
     const { rows } = await service.fact(f.ctx, versionId, null, true, [line.id as number]);
     if (rows[0].fact === null) throw new Error(String(rows[0].unavailableReason));

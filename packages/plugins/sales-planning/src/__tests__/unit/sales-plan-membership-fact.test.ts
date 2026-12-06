@@ -61,6 +61,7 @@ function make(basis: PlanBasis, customers: string[], membership: Membership): Ha
         { pending: async () => [] } as never,
         { windows: async () => null } as never,
         {} as never,
+        {} as never,
     );
     const facts = async (): Promise<Array<number | string | null>> =>
         (
