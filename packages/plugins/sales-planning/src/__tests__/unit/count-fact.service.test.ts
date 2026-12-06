@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
+import { QueryTooLargeError } from 'shared';
+
 import { CountFactService } from '../../count-fact.service';
 import type { FrozenKpi, FrozenSet } from '../../types';
 
@@ -28,6 +30,7 @@ interface Setup {
     visible?: string[] | null;
     answer?: { outcome: string; rows: unknown[] };
     ranges?: unknown;
+    rangesThrow?: Error;
     budget?: number;
     period?: [string, string];
     groups?: unknown;
@@ -83,7 +86,12 @@ function make(setup: Setup = {}) {
         slices as never,
         base as never,
         members as never,
-        { rangesFor: async () => setup.ranges ?? null } as never,
+        {
+            rangesFor: async () => {
+                if (setup.rangesThrow) throw setup.rangesThrow;
+                return setup.ranges ?? null;
+            },
+        } as never,
     );
     const budget = { remaining: setup.budget ?? 25, exceeded: false };
     const run = async (): Promise<ReturnType<Awaited<ReturnType<CountFactService['read']>>>[]> => {
@@ -246,6 +254,17 @@ describe('CountFactService', () => {
         });
         expect((await run())[0]).toMatchObject({ fact: null, reason: 'product range not counted' });
         expect(base.countActiveUnits).not.toHaveBeenCalled();
+    });
+
+    it('answers the product range reason, not an error, when the range rows are too many to read', async () => {
+        const { run, base } = make({ rangesThrow: new QueryTooLargeError(100_000) });
+        expect((await run())[0]).toMatchObject({ fact: null, reason: 'product range not counted' });
+        expect(base.countActiveUnits).not.toHaveBeenCalled();
+    });
+
+    it('does not hide other range read errors', async () => {
+        const { run } = make({ rangesThrow: new Error('db down') });
+        await expect(run()).rejects.toThrow('db down');
     });
 
     it('has no figure for a product territory', async () => {

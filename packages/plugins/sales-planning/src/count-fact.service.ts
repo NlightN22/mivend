@@ -131,11 +131,17 @@ export class CountFactService {
         members: ReadonlyMap<string, string[]>,
     ): Promise<string | null> {
         const all = [...new Set([...members.values()].flat())];
-        const found = await this.ranges.rangesFor(ctx, plan.territoryId as number, all, {
-            from: plan.periodStart,
-            to: plan.periodEnd,
-        });
-        return found && found.rows.length > 0 ? 'product range not counted' : null;
+        try {
+            const found = await this.ranges.rangesFor(ctx, plan.territoryId as number, all, {
+                from: plan.periodStart,
+                to: plan.periodEnd,
+            });
+            return found && found.rows.length > 0 ? 'product range not counted' : null;
+        } catch (error) {
+            // Too many range rows to check: a number cannot be shown safely.
+            if (error instanceof QueryTooLargeError) return 'product range not counted';
+            throw error;
+        }
     }
 
     private async segmentRead(
