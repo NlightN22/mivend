@@ -37,7 +37,7 @@ export const EXTERNAL_STATES = [
     'failed',
     'not-required',
 ] as const;
-export const EXTERNAL_TYPES = ['order', 'plan', 'plan-cancel', 'reservation'] as const;
+export const EXTERNAL_TYPES = ['order', 'plan', 'plan-cancel', 'slice-set', 'reservation'] as const;
 
 export const EXTERNAL_VIEWS = [
     { key: 'all', state: '' },
@@ -73,6 +73,8 @@ export function externalDocumentPath(item: ExternalApprovalItem): string | null 
         return `/orders/${item.documentNumber}`;
     if ((item.type === 'plan' || item.type === 'plan-cancel') && item.documentId)
         return `/sales-plans/${item.documentId}`;
+    if (item.type === 'slice-set' && item.documentId)
+        return `/planning/slice-sets/${encodeURIComponent(item.documentId)}`;
     return null;
 }
 

@@ -5571,6 +5571,8 @@ export type Mutation = {
     requestProformaInvoicesForOrder: Array<ProformaInvoice>;
     /** Asking again while a request waits returns that request. Refused with PLAN_CANCEL_OPEN_REVISION. */
     requestSalesPlanCancellation: SalesPlanCancellation;
+    /** Asks the approvals service to approve a draft set; asking again while it waits returns the same request. */
+    requestSalesSliceSetApproval: SalesSliceSet;
     requestTwoFactorRecovery: RequestTwoFactorRecoveryResult;
     /** Returns outbox rows that gave up publishing (status failed) to pending so the next sweep retries them. Returns how many moved (issue #200). */
     requeueFailedIntegrationOutbox: Scalars['Int']['output'];
@@ -6685,6 +6687,10 @@ export type MutationRequestProformaInvoicesForOrderArgs = {
 export type MutationRequestSalesPlanCancellationArgs = {
     planId: Scalars['ID']['input'];
     reason: Scalars['String']['input'];
+};
+
+export type MutationRequestSalesSliceSetApprovalArgs = {
+    id: Scalars['ID']['input'];
 };
 
 export type MutationRequestTwoFactorRecoveryArgs = {
@@ -12677,12 +12683,24 @@ export type SalesSliceSet = {
     activeMemberCount: Scalars['Int']['output'];
     /** Product rules valid today (product sets only). */
     activeRuleCount: Scalars['Int']['output'];
+    /** The latest approval request of the set. */
+    approval: Maybe<SalesSliceSetApproval>;
     code: Scalars['String']['output'];
     createdAt: Scalars['DateTime']['output'];
     dimension: SalesSliceDimension;
     id: Scalars['ID']['output'];
     name: Scalars['String']['output'];
+    /** draft or approved; only an approved set can be a KPI filter. */
+    status: Scalars['String']['output'];
     uuid: Scalars['String']['output'];
+};
+
+export type SalesSliceSetApproval = {
+    comment: Maybe<Scalars['String']['output']>;
+    decidedAt: Maybe<Scalars['DateTime']['output']>;
+    number: Scalars['String']['output'];
+    /** pending, approved, rejected, returned or stale. */
+    status: Scalars['String']['output'];
 };
 
 export type SalesSliceSetListOptions = {
@@ -19775,6 +19793,13 @@ export type SalesSliceSetFieldsFragment = {
     activeMemberCount: number;
     activeRuleCount: number;
     createdAt: any;
+    status: string;
+    approval: {
+        number: string;
+        status: string;
+        comment: string | null;
+        decidedAt: any | null;
+    } | null;
 };
 
 export type SalesSliceMemberFieldsFragment = {
@@ -19801,6 +19826,13 @@ export type SalesSliceSetsPageQuery = {
             activeMemberCount: number;
             activeRuleCount: number;
             createdAt: any;
+            status: string;
+            approval: {
+                number: string;
+                status: string;
+                comment: string | null;
+                decidedAt: any | null;
+            } | null;
         }>;
     };
 };
@@ -19809,7 +19841,12 @@ export type SalesSliceSetOptionsQueryVariables = Exact<{ [key: string]: never }>
 
 export type SalesSliceSetOptionsQuery = {
     salesSliceSets: {
-        items: Array<{ code: string; name: string; dimension: SalesSliceDimension }>;
+        items: Array<{
+            code: string;
+            name: string;
+            dimension: SalesSliceDimension;
+            status: string;
+        }>;
     };
 };
 
@@ -19826,6 +19863,13 @@ export type SalesSliceSetCardQuery = {
         activeMemberCount: number;
         activeRuleCount: number;
         createdAt: any;
+        status: string;
+        approval: {
+            number: string;
+            status: string;
+            comment: string | null;
+            decidedAt: any | null;
+        } | null;
     };
 };
 
@@ -19870,6 +19914,13 @@ export type CreateSalesSliceSetMutation = {
         activeMemberCount: number;
         activeRuleCount: number;
         createdAt: any;
+        status: string;
+        approval: {
+            number: string;
+            status: string;
+            comment: string | null;
+            decidedAt: any | null;
+        } | null;
     };
 };
 
@@ -19887,6 +19938,36 @@ export type RenameSalesSliceSetMutation = {
         activeMemberCount: number;
         activeRuleCount: number;
         createdAt: any;
+        status: string;
+        approval: {
+            number: string;
+            status: string;
+            comment: string | null;
+            decidedAt: any | null;
+        } | null;
+    };
+};
+
+export type RequestSalesSliceSetApprovalMutationVariables = Exact<{
+    id: Scalars['ID']['input'];
+}>;
+
+export type RequestSalesSliceSetApprovalMutation = {
+    requestSalesSliceSetApproval: {
+        id: string;
+        code: string;
+        name: string;
+        dimension: SalesSliceDimension;
+        activeMemberCount: number;
+        activeRuleCount: number;
+        createdAt: any;
+        status: string;
+        approval: {
+            number: string;
+            status: string;
+            comment: string | null;
+            decidedAt: any | null;
+        } | null;
     };
 };
 
@@ -22537,6 +22618,13 @@ export const SalesSliceSetFieldsFragmentDoc = new TypedDocumentString(
   activeMemberCount
   activeRuleCount
   createdAt
+  status
+  approval {
+    number
+    status
+    comment
+    decidedAt
+  }
 }
     `,
     { fragmentName: 'SalesSliceSetFields' },
@@ -27496,6 +27584,13 @@ export const SalesSliceSetsPageDocument = new TypedDocumentString(`
   activeMemberCount
   activeRuleCount
   createdAt
+  status
+  approval {
+    number
+    status
+    comment
+    decidedAt
+  }
 }`) as unknown as TypedDocumentString<SalesSliceSetsPageQuery, SalesSliceSetsPageQueryVariables>;
 export const SalesSliceSetOptionsDocument = new TypedDocumentString(`
     query SalesSliceSetOptions {
@@ -27504,6 +27599,7 @@ export const SalesSliceSetOptionsDocument = new TypedDocumentString(`
       code
       name
       dimension
+      status
     }
   }
 }
@@ -27525,6 +27621,13 @@ export const SalesSliceSetCardDocument = new TypedDocumentString(`
   activeMemberCount
   activeRuleCount
   createdAt
+  status
+  approval {
+    number
+    status
+    comment
+    decidedAt
+  }
 }`) as unknown as TypedDocumentString<SalesSliceSetCardQuery, SalesSliceSetCardQueryVariables>;
 export const SalesSliceSetMembersDocument = new TypedDocumentString(`
     query SalesSliceSetMembers($setId: ID!, $options: SalesSliceMemberListOptions) {
@@ -27571,6 +27674,13 @@ export const CreateSalesSliceSetDocument = new TypedDocumentString(`
   activeMemberCount
   activeRuleCount
   createdAt
+  status
+  approval {
+    number
+    status
+    comment
+    decidedAt
+  }
 }`) as unknown as TypedDocumentString<
     CreateSalesSliceSetMutation,
     CreateSalesSliceSetMutationVariables
@@ -27589,9 +27699,41 @@ export const RenameSalesSliceSetDocument = new TypedDocumentString(`
   activeMemberCount
   activeRuleCount
   createdAt
+  status
+  approval {
+    number
+    status
+    comment
+    decidedAt
+  }
 }`) as unknown as TypedDocumentString<
     RenameSalesSliceSetMutation,
     RenameSalesSliceSetMutationVariables
+>;
+export const RequestSalesSliceSetApprovalDocument = new TypedDocumentString(`
+    mutation RequestSalesSliceSetApproval($id: ID!) {
+  requestSalesSliceSetApproval(id: $id) {
+    ...SalesSliceSetFields
+  }
+}
+    fragment SalesSliceSetFields on SalesSliceSet {
+  id
+  code
+  name
+  dimension
+  activeMemberCount
+  activeRuleCount
+  createdAt
+  status
+  approval {
+    number
+    status
+    comment
+    decidedAt
+  }
+}`) as unknown as TypedDocumentString<
+    RequestSalesSliceSetApprovalMutation,
+    RequestSalesSliceSetApprovalMutationVariables
 >;
 export const AddSalesSliceMembersDocument = new TypedDocumentString(`
     mutation AddSalesSliceMembers($setId: ID!, $members: [SalesSliceMemberInput!]!) {

@@ -117,6 +117,7 @@ export default {
             order: 'Order',
             plan: 'Sales plan part',
             'plan-cancel': 'Sales plan cancellation',
+            'slice-set': 'Slice set approval',
             reservation: 'Reservation term',
             unknown: 'Unknown',
         },

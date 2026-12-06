@@ -5,6 +5,7 @@ import {
     EndSalesSliceMemberDocument,
     RemoveSalesSliceMemberDocument,
     RenameSalesSliceSetDocument,
+    RequestSalesSliceSetApprovalDocument,
     SalesSliceSetCardDocument,
     SalesSliceSetMembersDocument,
     SalesSliceSetOptionsDocument,
@@ -58,6 +59,7 @@ export interface SliceSetOption {
     code: string;
     name: string;
     dimension: SalesSliceDimension;
+    status: string;
 }
 
 // The dictionary the KPI form picks from, one set per dimension.
@@ -124,6 +126,11 @@ export async function createSliceSet(
 
 export async function renameSliceSet(id: string, name: string): Promise<SliceSet> {
     return (await adminApi(RenameSalesSliceSetDocument, { id, name })).renameSalesSliceSet;
+}
+
+export async function requestSliceSetApproval(id: string): Promise<SliceSet> {
+    return (await adminApi(RequestSalesSliceSetApprovalDocument, { id }))
+        .requestSalesSliceSetApproval;
 }
 
 export interface NewMember {

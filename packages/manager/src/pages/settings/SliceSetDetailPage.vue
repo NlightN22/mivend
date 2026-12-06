@@ -2,8 +2,17 @@
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { useRoute } from 'vue-router';
-import { MvButton, MvErrorState, MvFormField, MvInput, MvPanel, MvSkeleton } from '@mivend/ui-kit';
+import {
+    MvButton,
+    MvErrorState,
+    MvStatusBadge,
+    MvFormField,
+    MvInput,
+    MvPanel,
+    MvSkeleton,
+} from '@mivend/ui-kit';
 import { useAuthStore } from '../../stores/auth';
+import { BADGE_VARIANT, sliceSetBadge } from '../../utils/sliceSetState';
 import { useSliceSetCard } from '../../composables/useSliceSetCard';
 import SliceMemberAddPanel from '../../components/sales-kpis/SliceMemberAddPanel.vue';
 import SliceMembersPanel from '../../components/sales-kpis/SliceMembersPanel.vue';
@@ -17,6 +26,10 @@ const code = computed(() => String(route.params.code));
 const card = useSliceSetCard(() => code.value);
 const canManage = computed(() => auth.hasPermission('ManageSalesPlanKpis'));
 
+const badge = computed(() => (card.set.value ? sliceSetBadge(card.set.value) : 'draft'));
+const mayRequest = computed(
+    () => canManage.value && badge.value !== 'approved' && badge.value !== 'pending',
+);
 const renaming = ref(false);
 const draft = ref('');
 const nameError = computed(() => renaming.value && draft.value.trim() === '');
@@ -55,6 +68,12 @@ async function saveRename(): Promise<void> {
             </div>
             <div class="slice-set-page__title-row">
                 <h1 class="slice-set-page__title">{{ card.set.value.name }}</h1>
+                <MvStatusBadge :variant="BADGE_VARIANT[badge]">{{
+                    t(`salesKpis.sets.state.${badge}`)
+                }}</MvStatusBadge>
+                <MvButton v-if="mayRequest" @click="card.requestApproval">{{
+                    t('salesKpis.sets.card.requestApproval')
+                }}</MvButton>
                 <MvButton v-if="canManage && !renaming" variant="secondary" @click="startRename">{{
                     t('salesKpis.sets.card.rename')
                 }}</MvButton>
@@ -68,6 +87,19 @@ async function saveRename(): Promise<void> {
                               count: card.set.value.activeMemberCount,
                           })
                 }}
+            </p>
+            <p
+                v-if="card.set.value.approval?.comment && badge !== 'approved'"
+                class="slice-set-page__meta"
+            >
+                {{
+                    t('salesKpis.sets.card.lastComment', {
+                        comment: card.set.value.approval.comment,
+                    })
+                }}
+            </p>
+            <p v-if="card.actionFailed.value" class="slice-set-page__meta">
+                {{ t('salesKpis.sets.card.actionFailed') }}
             </p>
         </header>
 

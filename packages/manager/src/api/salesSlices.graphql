@@ -6,6 +6,13 @@ fragment SalesSliceSetFields on SalesSliceSet {
     activeMemberCount
     activeRuleCount
     createdAt
+    status
+    approval {
+        number
+        status
+        comment
+        decidedAt
+    }
 }
 
 fragment SalesSliceMemberFields on SalesSliceMember {
@@ -33,6 +40,7 @@ query SalesSliceSetOptions {
             code
             name
             dimension
+            status
         }
     }
 }
@@ -67,6 +75,12 @@ mutation CreateSalesSliceSet($input: CreateSalesSliceSetInput!) {
 
 mutation RenameSalesSliceSet($id: ID!, $name: String!) {
     renameSalesSliceSet(id: $id, name: $name) {
+        ...SalesSliceSetFields
+    }
+}
+
+mutation RequestSalesSliceSetApproval($id: ID!) {
+    requestSalesSliceSetApproval(id: $id) {
         ...SalesSliceSetFields
     }
 }

@@ -117,6 +117,7 @@ export default {
             order: 'Заказ',
             plan: 'Часть плана продаж',
             'plan-cancel': 'Отмена плана продаж',
+            'slice-set': 'Согласование набора срезов',
             reservation: 'Срок резерва',
             unknown: 'Неизвестно',
         },

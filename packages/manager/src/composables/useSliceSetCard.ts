@@ -6,6 +6,7 @@ import {
     fetchSliceSetByCode,
     removeSliceMember,
     renameSliceSet,
+    requestSliceSetApproval,
     type SliceMember,
     type SliceSet,
 } from '../api/salesSlices';
@@ -28,6 +29,7 @@ export interface SliceSetCard {
     reloadMembers: () => void;
     actionFailed: Ref<boolean>;
     rename: (name: string) => Promise<boolean>;
+    requestApproval: () => Promise<boolean>;
     endMember: (member: SliceMember, month: string) => Promise<boolean>;
     removeMember: (member: SliceMember) => Promise<boolean>;
     notFound: ComputedRef<boolean>;
@@ -135,6 +137,7 @@ export function useSliceSetCard(code: () => string): SliceSetCard {
         pageSize,
         reloadMembers,
         actionFailed,
+        requestApproval: () => act(() => requestSliceSetApproval(set.value?.id ?? ''), reloadSet),
         rename: name => act(() => renameSliceSet(set.value?.id ?? '', name), reloadSet),
         endMember: (member, month) =>
             act(

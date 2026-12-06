@@ -75,7 +75,9 @@ export function useSalesPlanKpiForm(source: SalesPlanKpi | null): SalesPlanKpiFo
     const setsByDimension = computed(() => {
         const out = {} as Record<SalesSliceDimension, SliceSetOption[]>;
         for (const dimension of SLICE_DIMENSIONS) {
-            out[dimension] = sets.value.filter(s => s.dimension === dimension);
+            out[dimension] = sets.value.filter(
+                s => s.dimension === dimension && s.status === 'approved',
+            );
         }
         return out;
     });

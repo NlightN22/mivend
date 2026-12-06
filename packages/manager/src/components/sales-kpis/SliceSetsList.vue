@@ -17,6 +17,7 @@ import {
 import { useSliceSetsList } from '../../composables/useSliceSetsList';
 import { SLICE_DIMENSIONS, type SliceSet } from '../../api/salesSlices';
 import { tr } from '../../utils/lazyLabels';
+import { BADGE_VARIANT, sliceSetBadge, type SliceSetBadge } from '../../utils/sliceSetState';
 import SliceSetCreateModal from './SliceSetCreateModal.vue';
 
 const { t } = useI18n();
@@ -61,6 +62,16 @@ const COLUMNS: AdvancedDataTableColumn[] = [
         mobile: { badge: true },
     },
     {
+        field: 'state',
+        get header() {
+            return col('state');
+        },
+        width: 150,
+        priority: 8,
+        minWidth: 110,
+        filterConfig: NOT_FILTERED,
+    },
+    {
         field: 'members',
         get header() {
             return col('members');
@@ -89,6 +100,7 @@ type Row = {
     code: string;
     name: string;
     dimension: string;
+    state: SliceSetBadge;
     members: string;
     createdAt: string;
 };
@@ -98,6 +110,7 @@ const rows = computed<Row[]>(() =>
         code: item.code,
         name: item.name,
         dimension: t(`salesKpis.dimension.${item.dimension}`),
+        state: sliceSetBadge(item),
         members:
             item.dimension === 'product'
                 ? t('salesKpis.rules.count', { count: item.activeRuleCount })
@@ -200,6 +213,11 @@ function onCreated(code: string): void {
         </template>
         <template #cell-dimension="{ data }">
             <MvStatusBadge clamp>{{ (data as Row).dimension }}</MvStatusBadge>
+        </template>
+        <template #cell-state="{ data }">
+            <MvStatusBadge :variant="BADGE_VARIANT[(data as Row).state]" clamp>{{
+                t(`salesKpis.sets.state.${(data as Row).state}`)
+            }}</MvStatusBadge>
         </template>
         <template #cell-members="{ data }">{{ (data as Row).members }}</template>
         <template #cell-createdAt="{ data }">
