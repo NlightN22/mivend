@@ -7,6 +7,14 @@ export interface FactOutcome {
     outside: number | null;
     // The figure is revenue of sale lines without VAT, services not counted.
     linesWithoutVat?: boolean;
+    // Gross profit only: how many sale lines have a cost; null for every other fact.
+    coverage?: LineCoverage | null;
+}
+
+export interface LineCoverage {
+    linesTotal: number;
+    linesWithCost: number;
+    linesEstimated: number;
 }
 
 export type Outcomes = (lineId: number) => FactOutcome;

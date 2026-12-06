@@ -23,6 +23,13 @@ export const linesSdl = `
         "Count KPIs: the frozen members behind the line (planned coverage = amount / totalBase); null for other KPIs."
         totalBase: Int
     }
+    "Gross profit fact: sale lines of the figure, those with a cost, and those whose cost is an estimate."
+    type GrossProfitCoverage {
+        linesTotal: Int!
+        linesWithCost: Int!
+        linesEstimated: Int!
+    }
+
     type SalesPlanFactRow {
         lineId: ID!
         metric: String!
@@ -31,12 +38,14 @@ export const linesSdl = `
         gap: Money
         "Territory plans, manager line: the assignee's turnover outside the territory members (whole turnover minus the members); null when unknown."
         outsideFact: Money
-        "Why fact is null: unsupported filter, empty slice set, no fact source, no analytics right, mixed currencies, active units not available, fact request too large or analytics unavailable."
+        "Why fact is null: unsupported filter, empty slice set, no fact source, no analytics right, mixed currencies, active units not available, fact request too large, analytics unavailable, sales basis only, other currency, no cost or manager level unavailable (gross profit)."
         unavailableReason: String
         "Primary territory plans, top-level rows: the earliest ISO date a product range took customers' products away from the territory while no revision covers it; the comparison with the plan before it is not like for like."
         rangeChangedOn: String
         "The figure is revenue of sale lines without VAT, services not counted."
         linesWithoutVat: Boolean!
+        "Gross profit only: coverage of the figure by cost; null for other facts and when there are no sale lines."
+        coverage: GrossProfitCoverage
         computedAt: DateTime!
     }
 

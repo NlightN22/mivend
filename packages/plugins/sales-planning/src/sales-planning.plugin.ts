@@ -59,6 +59,7 @@ import { SalesPlanFrozenCustomersService } from './sales-plan-frozen-customers.s
 import { SalesPlanFrozenPairsService } from './sales-plan-frozen-pairs.service';
 import { SalesPlanFrozenScopeService } from './sales-plan-frozen-scope.service';
 import { SalesPlanFrozenResolver } from './sales-plan-frozen.resolver';
+import { GrossProfitFactService } from './gross-profit-fact.service';
 import { SalesPlanFactService } from './sales-plan-fact.service';
 import { SalesPlanLifecycleService } from './sales-plan-lifecycle.service';
 import { SalesPlanLinesService } from './sales-plan-lines.service';
@@ -104,6 +105,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         SalesPlanLinesService,
         SalesPlanWriteService,
         SalesPlanFactService,
+        GrossProfitFactService,
         SalesPlanFrozenScopeService,
         PlanCoverageService,
         PlanCoverageProductsService,

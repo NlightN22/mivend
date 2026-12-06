@@ -252,3 +252,17 @@ of the proto is `customer-base.proto.ts`; the client is `CustomerBaseClient`, th
 - **Rights.** The admin query `fadingCustomers` needs `ReadTerritories` and `ReadAnalytics`. The page is
   `/analytics/fading-customers`, a report of the Analytics catalog (`fading-customers`, needs both rights). It is a work list: no stored statuses, no tasks, not a KPI, not in
   plans. The "lost customers" 60/90/180 rule of the manager card (`docs/manager-card.md`) is a separate, unchanged rule.
+
+## Gross profit (#459)
+
+`analytics.v1.GrossProfitService/GetGrossProfit`, contract v0.17.0; the consumer's copy of the proto is `gross-profit.proto.ts`
+(imports the shared `PropertyFilter` and `Granularity`), the client is `GrossProfitClient` (same key file, address and
+credentials as the order client). Sales basis only (`ORDERS` is `UNIMPLEMENTED`). A row carries `revenue_net`,
+`covered_revenue_net`, `cost`, `gross_profit` and a `coverage` message; cost and profit are empty strings in a row that is
+not in the management currency and are mapped to null, coverage counts lines with and without a cost by reason.
+
+`GrossProfitAnalyticsService.query` is the entry point: customers are required, cut to the viewer's visible customers
+(`limitedToVisibleCustomers`), sent in parts of 1000 customers or product ids (disjoint, so figures and counters add up
+exactly), codes of one currency merged, `RESOURCE_EXHAUSTED` answers `TOO_LARGE`. The shared call budget of a read applies. The consumer is the sales
+plan fact (`docs/sales-planning.md`, "Gross profit fact (#459)"). Organizations are sent as the KPI names them (empty means
+all); no per-organization split is made in code.

@@ -8,6 +8,10 @@ const KEYS: Record<string, string> = {
     'mixed currencies': 'mixedCurrencies',
     'fact request too large': 'requestTooLarge',
     'analytics unavailable': 'analyticsUnavailable',
+    'sales basis only': 'salesBasisOnly',
+    'other currency': 'otherCurrency',
+    'no cost': 'noCost',
+    'manager level unavailable': 'managerLevelUnavailable',
 };
 
 export const factReasonKey = (reason: string | null): string =>

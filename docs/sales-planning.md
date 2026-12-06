@@ -22,7 +22,7 @@ drivers, opportunities, KPI pay); those are later stages and are only placed her
 | --- | --- | --- |
 | Plan, versions, lines, allocation, status, audit | mivend (PostgreSQL) | A business document with an org tree, owners and an approval; not an analytics table. |
 | Fact (turnover, sales net of returns) | analytics service | Read over gRPC, ready aggregates. |
-| Gross profit | analytics service | Needs the cost of each sold line fixed at the sale date (average purchase price). The service fixes it; mivend does not compute margins. Until it can, a plan carries turnover only. |
+| Gross profit | analytics service | Cost per sold line on the sale date (`GetGrossProfit`, sales basis only). Mivend does not compute margins; see "Gross profit fact (#459)". |
 | Forecast, potential | analytics service (later) | Dated, with a method and history; never overwrites a plan. |
 | Approval process | external approvals service | `POST /api/v1/approvals`, result event `approval.completed.v1` with `entityId` and `entityVersion`. |
 | Historical plans | ERP, through the Integration Service | Seed only; the register is not exported yet. |
@@ -61,9 +61,9 @@ reader (`ReadSalesPlans`) sees the KPI list, the slice set list and their member
   = counterparty group, `priceType`, `organization`). A member has `validFrom`/`validTo`; both are whole months (first and last day), so a month has one
   set of members and rotation is just dated rows (a member can leave and return, never overlapping itself). A member that has started is ended, not removed, and an end cannot lie before the end of the current month (a past month is never rewritten).
   Names are resolved from the real masters. One set is read by `salesSliceSet(id | code)` (exactly one argument; unknown = not found). A set is edited by the owner only; every change is journaled.
-- **KPI definition**: code, name, unit (`money` or `count`, see "Count KPIs"; never changed after creation), additive flag, fact source (`turnover`: orders or sales net of returns by the plan basis,
+- **KPI definition**: code, name, unit (`money` or `count`, see "Count KPIs"; never changed after creation), additive flag, fact source (`turnover`: orders or sales net of returns by the plan basis; `gross-profit`: sales basis only,
   null = no fact yet), at most one slice set per dimension as filters, a validity window, an active flag and a definition version that every edit bumps.
-  `turnover` and `gross-profit` are KPIs like any other (gross profit has no fact source yet).
+  `turnover` and `gross-profit` are KPIs like any other (gross profit has the `gross-profit` fact source, see "Gross profit fact (#459)").
 - **Product sets (#460, dimension `product`):** no members; dated include/exclude product rules of the shared shape
   (`docs/product-selection.md`, table `sales_slice_set_rule`, nothing materialized). Rules start and end on the first day of a
   month (`validTo` is the first day a rule no longer applies). The first definition may start in any month; a later change
@@ -438,6 +438,29 @@ covering revision acknowledged and the dismissed ones (`salesPlanRangeChanges(pl
 - **Who sees what.** The list names the product territory to every reader of the plan, whether or not the reader sees that territory. At most 500 uncovered changes are listed; beyond that the card and the submit are refused with `TOO_MANY_RANGE_CHANGES` (translated in the portal) instead of a partial list. A change reads back only the pairs it gained (customer and product ids stored on the record), never later slices of the territory. The read joins the stored customer ids and product ids as a cross product, so one refresh that gains (C1, A) and (C2, B) may also count (C1, B) or (C2, A) when the territory already held them; this is rare and far smaller than reading all pairs.
 - **Mark.** The top-level `salesPlanFact` rows of such a plan carry `rangeChangedOn` (earliest uncovered effective date) until a revision covers it or it is dismissed; informational, blocks nothing.
 - The plan owner also gets a Work task `plan.review` for each uncovered change; it closes when a revision covers the change or it is dismissed (`docs/external-approvals.md`, "Plan review task").
+
+## Gross profit fact (#459)
+
+Fact source `gross-profit` reads `GrossProfitService/GetGrossProfit` (contract v0.17.0, `GrossProfitAnalyticsService`):
+revenue without VAT minus the cost of the sold lines, net of returns, services not counted.
+
+- **Sales basis only.** A plan on the orders basis shows no fact (`unavailableReason` = `sales basis only`), never zero.
+- **Coverage.** Every figure carries `coverage` (`linesTotal`, `linesWithCost`, `linesEstimated`) and the portal shows it
+  next to the figure. The figure covers only lines with a cost; lines without one are never counted as zero cost. When
+  lines exist and none has a cost the line has no fact (`no cost`). Coverage of a territory manager line adds its customers.
+- **Currency.** A row outside the management currency comes back without cost and profit; the read then has no figure
+  (`other currency`).
+- **Level.** The call reads per customer (dimension `COUNTERPARTY`), cut to the viewer's visible customers. Customer lines,
+  and manager lines of a territory plan (the sum of the member customers), have a figure; manager, department and head lines of
+  a plan without a territory have none (`manager level unavailable`): the call's manager dimension is the responsible person
+  of the document, not the customer's manager.
+- **Scope.** Brand, product category, customer group and organization sets, and product sets (id lists, property conditions) go
+  to the call as request filters; membership days cut the period like for turnover. A selection that does not fit one
+  condition (several includes that are not product-id lists, a list the KPI and the selection both set, an exclude with
+  several lists or a property) gives no fact (`unsupported filter`), never a wider request. Territory plans with product
+  ranges have no gross profit fact yet (the call has no per-customer product windows).
+- **Budget.** One call per customer part (1000 customers or product ids per call), membership window, selection period
+  and 12-month part; calls share the sales budget of a fact read (4); over it the answer is `fact request too large`.
 
 ## Stages
 

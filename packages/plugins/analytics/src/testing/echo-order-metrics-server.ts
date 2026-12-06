@@ -5,6 +5,7 @@ import * as protobuf from 'protobufjs';
 import { ORDER_METRICS_PROTO, TIMESTAMP_PROTO } from '../order-analytics/order-metrics.proto';
 import { ORDER_SLICES_PROTO } from '../order-slices/order-slices.proto';
 import { CUSTOMER_BASE_PROTO } from '../customer-base/customer-base.proto';
+import { GROSS_PROFIT_PROTO } from '../gross-profit/gross-profit.proto';
 import { SALES_METRICS_PROTO } from '../sales-analytics/sales-metrics.proto';
 
 export interface EchoOrderMetricsServer {
@@ -21,6 +22,7 @@ export async function startEchoOrderMetricsServer(key: string): Promise<EchoOrde
     protobuf.parse(ORDER_METRICS_PROTO, root);
     protobuf.parse(SALES_METRICS_PROTO, root);
     protobuf.parse(ORDER_SLICES_PROTO, root);
+    protobuf.parse(GROSS_PROFIT_PROTO, root);
     protobuf.parse(CUSTOMER_BASE_PROTO, root);
     const loaded = grpc.loadPackageDefinition(
         protoLoader.fromJSON(root.toJSON(), { longs: String, enums: String, defaults: true }),
@@ -30,6 +32,7 @@ export async function startEchoOrderMetricsServer(key: string): Promise<EchoOrde
                 OrderMetricsService: grpc.ServiceClientConstructor;
                 SalesMetricsService: grpc.ServiceClientConstructor;
                 OrderSliceMetricsService: grpc.ServiceClientConstructor;
+                GrossProfitService: grpc.ServiceClientConstructor;
                 CustomerBaseService: grpc.ServiceClientConstructor;
             };
         };
@@ -186,6 +189,33 @@ export async function startEchoOrderMetricsServer(key: string): Promise<EchoOrde
                     state,
                     units: String(units.filter(u => u.state === state).length),
                 })).filter(entry => entry.units !== '0'),
+            });
+        },
+    });
+    server.addService(loaded.analytics.v1.GrossProfitService.service, {
+        GetGrossProfit: (
+            call: grpc.ServerUnaryCall<Record<string, unknown>, unknown>,
+            cb: grpc.sendUnaryData<object>,
+        ) => {
+            if (call.metadata.get('authorization')[0] !== `Bearer ${key}`) {
+                cb({ code: grpc.status.UNAUTHENTICATED, name: 'Unauthenticated', message: '' });
+                return;
+            }
+            const asked = { ...call.request };
+            delete asked.from;
+            delete asked.to;
+            cb(null, {
+                rows: [
+                    {
+                        dimensionId: JSON.stringify(asked),
+                        currency: '643',
+                        revenueNet: '0.00',
+                        coveredRevenueNet: '',
+                        cost: '',
+                        grossProfit: '',
+                        coverage: { linesTotal: '3', linesWithCost: '2', linesEstimated: '1' },
+                    },
+                ],
             });
         },
     });

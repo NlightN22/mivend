@@ -41,3 +41,10 @@ export type {
 } from './src/customer-base/customer-base-analytics.service';
 export type { UnitActivityRow, UnitSort, UnitState } from './src/customer-base/customer-base.types';
 export { UNIT_STATES } from './src/customer-base/customer-base.types';
+export { GrossProfitAnalyticsService } from './src/gross-profit/gross-profit-analytics.service';
+export type {
+    GrossProfitInput,
+    GrossProfitResult,
+} from './src/gross-profit/gross-profit-analytics.service';
+export { emptyGrossProfitFilters } from './src/gross-profit/gross-profit.types';
+export type { GrossProfitFilters, GrossProfitRow } from './src/gross-profit/gross-profit.types';

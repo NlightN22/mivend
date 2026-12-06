@@ -107,6 +107,11 @@ query SalesPlanFact($versionId: ID!) {
             unavailableReason
             rangeChangedOn
             linesWithoutVat
+            coverage {
+                linesTotal
+                linesWithCost
+                linesEstimated
+            }
             computedAt
         }
     }

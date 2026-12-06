@@ -5,13 +5,18 @@ import { MvButton, MvSkeleton, MvStatusBadge } from '@mivend/ui-kit';
 import SalesPlanRowToggle from './SalesPlanRowToggle.vue';
 import { useLineAmounts } from '../../composables/useLineAmounts';
 import { drillRows, type SalesPlanFactDrill } from '../../composables/useSalesPlanFactDrill';
-import { SALES_PLAN_KIND_VARIANT, type SalesPlanLine } from '../../api/salesPlans';
+import {
+    SALES_PLAN_KIND_VARIANT,
+    type FactCoverage,
+    type SalesPlanLine,
+} from '../../api/salesPlans';
 import { factReasonKey } from '../../utils/salesPlanFactReason';
 
 export interface FactFigures {
     fact: number | null;
     gap: number | null;
     unavailableReason: string | null;
+    coverage?: FactCoverage | null;
 }
 
 const props = defineProps<{
@@ -35,6 +40,14 @@ const factText = (figures: FactFigures | null): string =>
         ? money(figures.fact)
         : t(factReasonKey(figures?.unavailableReason ?? null));
 
+// Gross profit counts only lines with a cost; the rest are told, never counted as zero.
+const coverageText = (c: FactCoverage): string =>
+    t(c.linesEstimated > 0 ? 'salesPlans.fact.coverageEstimated' : 'salesPlans.fact.coverage', {
+        withCost: c.linesWithCost,
+        total: c.linesTotal,
+        estimated: c.linesEstimated,
+    });
+
 const rows = computed(() => [
     { type: 'line' as const, depth: 0, line: props.line, figures: props.figures },
     ...(props.drill ? drillRows(props.drill.nodes, props.line.id) : []).map(row =>
@@ -48,6 +61,7 @@ const rows = computed(() => [
                       fact: row.child.fact?.fact ?? null,
                       gap: row.child.fact?.gap ?? null,
                       unavailableReason: row.child.fact?.unavailableReason ?? null,
+                      coverage: row.child.fact?.coverage ?? null,
                   },
               }
             : row,
@@ -80,6 +94,9 @@ const rows = computed(() => [
                 :class="{ 'sales-plan-fact__reason': row.figures.fact === null }"
             >
                 {{ factText(row.figures) }}
+                <span v-if="row.figures.coverage" class="sales-plan-fact__coverage">{{
+                    coverageText(row.figures.coverage)
+                }}</span>
             </td>
             <td class="sales-plan-fact__num">{{ money(row.figures.gap) }}</td>
         </tr>
@@ -130,6 +147,12 @@ td {
 .sales-plan-fact__num {
     text-align: right;
     white-space: nowrap;
+}
+.sales-plan-fact__coverage {
+    display: block;
+    white-space: normal;
+    font-size: 12px;
+    color: var(--app-text-grey);
 }
 .sales-plan-fact__reason {
     white-space: normal;

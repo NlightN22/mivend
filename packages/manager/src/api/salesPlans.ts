@@ -79,6 +79,12 @@ export async function fetchSalesPlanLines(
     return data.salesPlanLines;
 }
 
+export interface FactCoverage {
+    linesTotal: number;
+    linesWithCost: number;
+    linesEstimated: number;
+}
+
 export interface SalesPlanFactRow {
     lineId: string;
     metric: string;
@@ -89,6 +95,8 @@ export interface SalesPlanFactRow {
     unavailableReason: string | null;
     // The figure is revenue of sale lines without VAT, services not counted.
     linesWithoutVat: boolean;
+    // Gross profit only: sale lines of the figure and how many have a cost.
+    coverage: FactCoverage | null;
     // ISO date a product range took customers from the territory and no revision covers yet.
     rangeChangedOn: string | null;
     computedAt: string;

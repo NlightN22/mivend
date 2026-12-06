@@ -17,7 +17,7 @@ export type SalesPlanKpi = SalesPlanKpiFieldsFragment;
 export type VersionKpi = SalesPlanVersionKpisQuery['salesPlanVersionKpis'][number];
 
 // The fact sources a money KPI can take; a count KPI always counts active units.
-export const FACT_SOURCES = ['turnover'] as const;
+export const FACT_SOURCES = ['turnover', 'gross-profit'] as const;
 export const KPI_UNITS = ['money', 'count'] as const;
 
 export async function fetchKpis(includeInactive: boolean, search = ''): Promise<SalesPlanKpi[]> {

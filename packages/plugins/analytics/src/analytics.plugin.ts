@@ -13,6 +13,8 @@ import { OrderAnalyticsLabelsService } from './order-analytics/order-analytics-l
 import { OrderAnalyticsResolver } from './order-analytics/order-analytics.resolver';
 import { OrderAnalyticsScopeService } from './order-analytics/order-analytics-scope.service';
 import { OrderAnalyticsService } from './order-analytics/order-analytics.service';
+import { GrossProfitAnalyticsService } from './gross-profit/gross-profit-analytics.service';
+import { GrossProfitClient } from './gross-profit/gross-profit.client';
 import { OrderMetricsClient } from './order-analytics/order-metrics.client';
 import { CustomerBaseAnalyticsService } from './customer-base/customer-base-analytics.service';
 import { CustomerBaseClient } from './customer-base/customer-base.client';
@@ -41,11 +43,14 @@ import type { AnalyticsPluginOptions } from './types';
         CustomerBaseClient,
         CustomerBaseAnalyticsService,
         OrderAnalyticsFilterValuesService,
+        GrossProfitClient,
+        GrossProfitAnalyticsService,
         SalesMetricsClient,
         SalesAnalyticsService,
         SalesClientTotalsService,
     ],
     exports: [
+        GrossProfitAnalyticsService,
         OrderAnalyticsService,
         OrderSliceAnalyticsService,
         CustomerBaseAnalyticsService,

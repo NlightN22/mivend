@@ -3,7 +3,7 @@ import { UserInputError } from '@vendure/core';
 import type { FrozenKpi, FrozenRule, FrozenSet, SliceDimension } from './types';
 
 // Fact sources the analytics calls can serve; the KPI list itself is data.
-export const SUPPORTED_FACT_SOURCES = ['turnover', 'activeUnits'] as const;
+export const SUPPORTED_FACT_SOURCES = ['turnover', 'activeUnits', 'gross-profit'] as const;
 export const SUPPORTED_UNITS = ['money', 'count'] as const;
 export const MAX_KPI_FILTERS = 5;
 

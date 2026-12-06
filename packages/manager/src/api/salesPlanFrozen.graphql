@@ -49,6 +49,11 @@ query SalesPlanLineFacts($versionId: ID!, $lineIds: [ID!]!) {
             gap
             unavailableReason
             linesWithoutVat
+            coverage {
+                linesTotal
+                linesWithCost
+                linesEstimated
+            }
         }
     }
 }

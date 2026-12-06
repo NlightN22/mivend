@@ -112,6 +112,7 @@ function make(
         { rangesFor: async () => ranges } as never,
         { pending: async () => [] } as never,
         { windows: async () => null } as never,
+        {} as never,
     );
     return { service, query, visibleScope, orders };
 }

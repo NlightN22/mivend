@@ -1,0 +1,60 @@
+import type { OrderGranularity } from '../order-analytics/order-metrics.types';
+import type { SlicePropertyFilter } from '../order-slices/order-slices.types';
+
+export type GrossProfitDimension = 'NONE' | 'COUNTERPARTY';
+
+export interface GrossProfitFilters {
+    counterpartyIds: string[];
+    organizationIds: string[];
+    manufacturerIds: string[];
+    manufacturerGroupIds: string[];
+    productCategoryIds: string[];
+    counterpartyGroupIds: string[];
+    productIds: string[];
+    propertyFilters: SlicePropertyFilter[];
+    excludeManufacturerIds: string[];
+    excludeManufacturerGroupIds: string[];
+    excludeProductCategoryIds: string[];
+    excludeProductIds: string[];
+}
+
+export interface GrossProfitRequest extends GrossProfitFilters {
+    from: Date;
+    to: Date;
+    granularity: OrderGranularity;
+    dimension: GrossProfitDimension;
+    timeZone: string;
+}
+
+export interface GrossProfitCoverage {
+    linesTotal: number;
+    linesWithCost: number;
+    linesEstimated: number;
+}
+
+// Money fields are decimal strings; null when the row is not in the management currency (the service sends them empty).
+export interface GrossProfitRow {
+    periodStart: Date | null;
+    dimensionId: string;
+    currency: string;
+    revenueNet: string;
+    coveredRevenueNet: string | null;
+    cost: string | null;
+    grossProfit: string | null;
+    coverage: GrossProfitCoverage;
+}
+
+export const emptyGrossProfitFilters = (): GrossProfitFilters => ({
+    counterpartyIds: [],
+    organizationIds: [],
+    manufacturerIds: [],
+    manufacturerGroupIds: [],
+    productCategoryIds: [],
+    counterpartyGroupIds: [],
+    productIds: [],
+    propertyFilters: [],
+    excludeManufacturerIds: [],
+    excludeManufacturerGroupIds: [],
+    excludeProductCategoryIds: [],
+    excludeProductIds: [],
+});

@@ -5,6 +5,7 @@ import { SalesPlan } from './entities/sales-plan.entity';
 import type { SalesPlanLine } from './entities/sales-plan-line.entity';
 import type { SalesPlanVersion } from './entities/sales-plan-version.entity';
 import { COUNT_UNIT } from './count-kpi';
+import { GrossProfitFactService } from './gross-profit-fact.service';
 import { KpiFactSourceService } from './kpi-fact-source.service';
 import { factTables, type FactRead, type SegmentRead } from './kpi-fact-tables';
 import {
@@ -12,7 +13,13 @@ import {
     MAX_SALES_CALLS_PER_READ,
     newSliceCallBudget,
 } from '@mivend/plugin-analytics';
-import { factOutcomes, noFact, type FactOutcome, type Outcomes } from './kpi-fact-outcome';
+import {
+    factOutcomes,
+    noFact,
+    type FactOutcome,
+    type LineCoverage,
+    type Outcomes,
+} from './kpi-fact-outcome';
 import { salesWindows, segmentSelection } from './kpi-product-selection';
 import { MAX_FACT_CALLS, factSegments, planFactFilters, productRulesOf } from './kpi-rules';
 import { windowReads } from './membership-days';
@@ -36,6 +43,8 @@ export interface SalesPlanFactRowDto {
     unavailableReason: string | null;
     // True when the figure is revenue of sale lines without VAT, services not counted.
     linesWithoutVat: boolean;
+    // Gross profit only: sale lines of the figure and how many have a cost; null for other facts.
+    coverage: LineCoverage | null;
     // The earliest day a range change took customers from the territory and no revision covers it (ISO date).
     rangeChangedOn: string | null;
     computedAt: Date;
@@ -57,6 +66,7 @@ export class SalesPlanFactService {
         private readonly ranges: TerritoryRangeRowsService,
         private readonly acks: SalesPlanRangeAckService,
         private readonly rangeConditions: TerritoryRangeConditionsService,
+        private readonly grossProfit: GrossProfitFactService,
     ) {}
 
     async fact(
@@ -124,7 +134,7 @@ export class SalesPlanFactService {
                 ? shown.filter(line => lineIds.includes(line.id as number))
                 : levelOf(shown, parentLineId)
             ).map(line => {
-                const { fact, reason, outside, linesWithoutVat } = outcomes.get(
+                const { fact, reason, outside, linesWithoutVat, coverage } = outcomes.get(
                     line.id as number,
                 ) ?? { fact: null, reason: null, outside: null };
                 return {
@@ -136,6 +146,7 @@ export class SalesPlanFactService {
                     outsideFact: fact === null ? null : outside,
                     unavailableReason: fact === null ? reason : null,
                     linesWithoutVat: linesWithoutVat ?? false,
+                    coverage: coverage ?? null,
                     rangeChangedOn,
                     computedAt,
                 };
@@ -160,6 +171,8 @@ export class SalesPlanFactService {
         // Active units are never emulated from turnover.
         if (kpi.unit === COUNT_UNIT) return noFact('active units not available');
         if (!mayReadFact) return noFact('no analytics right');
+        const gross = kpi.factSource === 'gross-profit';
+        if (gross && version.basis !== 'sales') return noFact('sales basis only');
         const sets = version.snapshot?.sets ?? {};
         const territory = (plan.territoryId ?? null) !== null;
         const customerIds = [
@@ -173,7 +186,8 @@ export class SalesPlanFactService {
             : null;
         const rules = productRulesOf(kpi, sets);
         // Product ranges and rules are read over lines; a product plan always is, an empty range counting nothing.
-        const overLines = rules !== null || ranges?.mode === 'product' || !!ranges?.rows.length;
+        const overLines =
+            gross || rules !== null || ranges?.mode === 'product' || !!ranges?.rows.length;
         const sales = version.basis === 'sales';
         const segments = factSegments(kpi, sets, plan.periodStart, plan.periodEnd).flatMap(
             segment => (overLines && sales ? salesWindows(segment) : [segment]),
@@ -199,6 +213,19 @@ export class SalesPlanFactService {
                 filters: verdict.plan,
                 selection: compiled?.selection ?? null,
                 conditionWindows,
+            });
+        }
+        if (gross) {
+            // Product ranges of a territory are read by slices, which the gross profit call does not have.
+            if (ranges?.rows.length) return noFact('unsupported filter');
+            return this.grossProfit.outcomes(ctx, {
+                lines: kpiLines,
+                plans,
+                customerIds,
+                member: ranges?.membership,
+                territory,
+                timeZone,
+                budget: read.budget,
             });
         }
         // A primary plan counts a customer only on the days it was a member of the territory.
