@@ -4092,6 +4092,13 @@ export type GrantedRetroBonusSortParameter = {
     updatedAt?: InputMaybe<SortOrder>;
 };
 
+/** Gross profit fact: sale lines of the figure, those with a cost, and those whose cost is an estimate. */
+export type GrossProfitCoverage = {
+    linesEstimated: Scalars['Int']['output'];
+    linesTotal: Scalars['Int']['output'];
+    linesWithCost: Scalars['Int']['output'];
+};
+
 /** String operators plus the customer-group pair: inGroup and notInGroup take group labels. */
 export type GroupStringOperators = {
     contains?: InputMaybe<Scalars['String']['input']>;
@@ -12164,6 +12171,8 @@ export type SalesPlanFact = {
 
 export type SalesPlanFactRow = {
     computedAt: Scalars['DateTime']['output'];
+    /** Gross profit only: coverage of the figure by cost; null for other facts and when there are no sale lines. */
+    coverage: Maybe<GrossProfitCoverage>;
     fact: Maybe<Scalars['Money']['output']>;
     gap: Maybe<Scalars['Money']['output']>;
     lineId: Scalars['ID']['output'];
@@ -12175,7 +12184,7 @@ export type SalesPlanFactRow = {
     plan: Scalars['Money']['output'];
     /** Primary territory plans, top-level rows: the earliest ISO date a product range took customers' products away from the territory while no revision covers it; the comparison with the plan before it is not like for like. */
     rangeChangedOn: Maybe<Scalars['String']['output']>;
-    /** Why fact is null: unsupported filter, empty slice set, no fact source, no analytics right, mixed currencies, active units not available, fact request too large or analytics unavailable. */
+    /** Why fact is null: unsupported filter, empty slice set, no fact source, no analytics right, mixed currencies, active units not available, fact request too large, analytics unavailable, sales basis only, other currency, no cost or manager level unavailable (gross profit). */
     unavailableReason: Maybe<Scalars['String']['output']>;
 };
 
@@ -19150,6 +19159,7 @@ export type SalesPlanLineFactsQuery = {
             gap: any | null;
             unavailableReason: string | null;
             linesWithoutVat: boolean;
+            coverage: { linesTotal: number; linesWithCost: number; linesEstimated: number } | null;
         }>;
     };
 };
@@ -19467,6 +19477,7 @@ export type SalesPlanFactQuery = {
             rangeChangedOn: string | null;
             linesWithoutVat: boolean;
             computedAt: any;
+            coverage: { linesTotal: number; linesWithCost: number; linesEstimated: number } | null;
         }>;
     };
 };
@@ -26873,6 +26884,11 @@ export const SalesPlanLineFactsDocument = new TypedDocumentString(`
       gap
       unavailableReason
       linesWithoutVat
+      coverage {
+        linesTotal
+        linesWithCost
+        linesEstimated
+      }
     }
   }
 }
@@ -27149,6 +27165,11 @@ export const SalesPlanFactDocument = new TypedDocumentString(`
       unavailableReason
       rangeChangedOn
       linesWithoutVat
+      coverage {
+        linesTotal
+        linesWithCost
+        linesEstimated
+      }
       computedAt
     }
   }
