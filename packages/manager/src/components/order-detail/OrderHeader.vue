@@ -25,6 +25,7 @@ const props = defineProps<{
     contractLocked: boolean;
     blockedSkus: string[];
     blockedTone: ProblemTone;
+    missingTone: ProblemTone;
     canEditDelivery: boolean;
     consequences: Map<string, FindingConsequence>;
 }>();
@@ -125,6 +126,7 @@ const customerName = computed(() => {
             :contract-locked="contractLocked"
             :blocked-skus="blockedSkus"
             :blocked-tone="blockedTone"
+            :missing-tone="missingTone"
             :can-edit-delivery="canEditDelivery"
             @changed="$emit('changed')"
         />

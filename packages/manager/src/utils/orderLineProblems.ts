@@ -5,6 +5,7 @@ import type { OrderCheckFinding } from './orderCheckMessages';
 import {
     BELOW_FLOOR_CODE,
     CONTRACT_CODE,
+    CONTRACT_UNRESOLVED_CODE,
     STOCK_CODE,
     WAREHOUSE_STOCK_CODE,
     listedFindings,
@@ -131,6 +132,17 @@ export function contractBlockedTone(
 ): ProblemTone {
     const tones = findings
         .filter(f => f.checkCode === CONTRACT_CODE)
+        .map(f => findingTone(f, consequences));
+    return worstTone(tones) ?? 'warning';
+}
+
+// The tone of the "no usable contract" notice: its finding's consequence, a warning while none is stored.
+export function contractMissingTone(
+    findings: OrderCheckFinding[],
+    consequences: Map<string, FindingConsequence>,
+): ProblemTone {
+    const tones = findings
+        .filter(f => f.checkCode === CONTRACT_UNRESOLVED_CODE)
         .map(f => findingTone(f, consequences));
     return worstTone(tones) ?? 'warning';
 }

@@ -15,6 +15,7 @@ const props = defineProps<{
     locked: boolean;
     blockedSkus: string[];
     blockedTone: ProblemTone;
+    missingTone: ProblemTone;
 }>();
 const emit = defineEmits<{ changed: [] }>();
 
@@ -59,7 +60,10 @@ watch(() => props.orderId, load, { immediate: true });
 
 <template>
     <div class="order-contract">
-        <MvNotice v-if="!options.length && !error" variant="warning">
+        <MvNotice
+            v-if="!options.length && !error"
+            :variant="missingTone === 'danger' ? 'error' : 'warning'"
+        >
             {{ t('orderDetail.contract.none') }}
         </MvNotice>
         <template v-else-if="options.length">

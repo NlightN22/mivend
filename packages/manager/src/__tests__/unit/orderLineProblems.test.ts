@@ -6,6 +6,7 @@ import type { FindingConsequence } from '../../utils/findingConsequence';
 import type { OrderCheckFinding } from '../../utils/orderCheckMessages';
 import {
     contractBlockedTone,
+    contractMissingTone,
     findingTone,
     LineProblems,
     lineProblems,
@@ -166,5 +167,16 @@ describe('contract flag tone', () => {
         ).toBe('danger');
         expect(contractBlockedTone([a], new Map([['a', info('warn')]]))).toBe('warning');
         expect(contractBlockedTone([], new Map())).toBe('warning');
+    });
+});
+
+describe('contractMissingTone', () => {
+    it('follows the consequence of the unresolved-contract finding and defaults to a warning', () => {
+        const f = finding('order.contract-unresolved', { id: 'u', lineRef: null });
+        const info = (consequence: string): FindingConsequence =>
+            ({ consequence }) as unknown as FindingConsequence;
+        expect(contractMissingTone([f], new Map([['u', info('hold')]]))).toBe('danger');
+        expect(contractMissingTone([f], new Map([['u', info('warn')]]))).toBe('warning');
+        expect(contractMissingTone([], new Map())).toBe('warning');
     });
 });

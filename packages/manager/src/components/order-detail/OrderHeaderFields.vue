@@ -16,6 +16,7 @@ defineProps<{
     contractLocked: boolean;
     blockedSkus: string[];
     blockedTone: ProblemTone;
+    missingTone: ProblemTone;
     canEditDelivery: boolean;
 }>();
 defineEmits<{ changed: [] }>();
@@ -35,6 +36,7 @@ defineEmits<{ changed: [] }>();
                     :locked="contractLocked"
                     :blocked-skus="blockedSkus"
                     :blocked-tone="blockedTone"
+                    :missing-tone="missingTone"
                     @changed="$emit('changed')"
                 />
             </dd>

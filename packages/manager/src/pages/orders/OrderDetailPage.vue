@@ -16,7 +16,7 @@ import { useOrderLineEdit } from '../../composables/useOrderLineEdit';
 import { useReservationActions } from '../../composables/useReservationActions';
 import { contractBlockedSkus } from '../../utils/orderLineChecks';
 import { toDocFlag } from '../../utils/orderDocFlags';
-import { contractBlockedTone, orderLevelProblem } from '../../utils/orderLineProblems';
+import { contractBlockedTone, contractMissingTone, orderLevelProblem } from '../../utils/orderLineProblems';
 import { orderNotes, type PanelNotes } from '../../utils/orderPanelNotes';
 import OrderReservationTerm from '../../components/order-detail/OrderReservationTerm.vue';
 import OrderExternalApproval from '../../components/order-detail/OrderExternalApproval.vue';
@@ -142,6 +142,7 @@ watch([orderId, reservations], () => {
             :contract-locked="reservations.some(r => r.status === 'active')"
             :blocked-skus="contractBlockedSkus(findings, order.lines)"
             :blocked-tone="contractBlockedTone(findings, consequences)"
+            :missing-tone="contractMissingTone(findings, consequences)"
             :can-edit-delivery="canEditLines"
             :consequences="consequences"
             @recompute="recompute"
