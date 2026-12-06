@@ -6,7 +6,7 @@ import type { OrderManagerService } from './reminders/order-manager.service';
 import { REASON_LABEL } from './reservation-failure';
 import type { ReservationFailure } from './reservation-failure';
 
-// The order's manager is told; an order without one goes to every staff member who can see it. A repeat of the same reason on the same order is one notification.
+// The order's manager is told; an order without one goes to every staff member who can see it. One open row per order: a repeat or a changed reason updates it, and a successful reserve resolves it.
 export async function notifyReservationRefused(
     connection: TransactionalConnection,
     sender: NotificationSender,
@@ -23,7 +23,7 @@ export async function notifyReservationRefused(
         recipientId: manager,
         kind: 'error',
         sourceType: RESERVATION_NOTIFICATION_TYPES.reserveRefused,
-        sourceId: `${order.code}:${failure.reason}:${failure.detail}`.slice(0, 250),
+        sourceId: order.code,
         orderId,
         title: 'The order could not be reserved',
         message: `Order ${order.code}: ${REASON_LABEL[failure.reason]}. ${failure.detail}`,

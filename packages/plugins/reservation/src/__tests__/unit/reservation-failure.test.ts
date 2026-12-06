@@ -189,10 +189,11 @@ describe('ReservationFailureService.record notification', () => {
         expect(update).toHaveBeenCalled();
     });
 
-    it('uses the same source id for the same refusal so a repeat is one notification', async () => {
+    it('keys the notification by the order, so a repeat or a changed reason updates one open row', async () => {
         const { service, send } = setup('42');
         await service.record(ctx, '5', refusal);
-        await service.record(ctx, '5', refusal);
-        expect(send.mock.calls[0][1].sourceId).toBe(send.mock.calls[1][1].sourceId);
+        await service.record(ctx, '5', new OrderNotEligibleError('not today'));
+        expect(send.mock.calls[0][1].sourceId).toBe('1000-5');
+        expect(send.mock.calls[1][1].sourceId).toBe('1000-5');
     });
 });
