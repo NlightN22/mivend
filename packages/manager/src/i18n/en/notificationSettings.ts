@@ -24,6 +24,11 @@ export default {
             description:
                 'Staff broadcast when a reservation was released because its order stayed rejected by the ERP too long.',
         },
+        'reservation-refused': {
+            label: 'The order could not be reserved',
+            description:
+                "Sent to the order's manager, or to every staff member who sees the order when it has none, when a reserve is refused (for example a quantity that is not a multiple of the pack size), with the reason and the lines.",
+        },
         'reservation-reconciliation': {
             label: 'Reservation and ERP drift',
             description:

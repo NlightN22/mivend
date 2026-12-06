@@ -82,9 +82,13 @@ describe('isExpectedReservationError / variantIdsOf', () => {
 
 describe('ReservationFailureService.toStaffError', () => {
     const ctx = {} as unknown as RequestContext;
-    const service = new ReservationFailureService({
-        getRepository: () => ({ find: vi.fn(async () => [{ id: 9, sku: '574726' }]) }),
-    } as unknown as TransactionalConnection);
+    const service = new ReservationFailureService(
+        {
+            getRepository: () => ({ find: vi.fn(async () => [{ id: 9, sku: '574726' }]) }),
+        } as unknown as TransactionalConnection,
+        { send: vi.fn() } as never,
+        { managerOf: vi.fn() } as never,
+    );
 
     it('gives the manager the same reason and SKU lines as the order page', async () => {
         const error = new ErpExportDataMissingError(false, [
@@ -111,5 +115,84 @@ describe('ReservationFailureService.toStaffError', () => {
     it('hands any other error back untouched', async () => {
         const error = new Error('db down');
         expect(await service.toStaffError(ctx, error)).toBe(error);
+    });
+});
+
+interface SendInput {
+    recipientType: string;
+    recipientId?: string | null;
+    orderId: string;
+    sourceType: string;
+    sourceId: string;
+    message: string;
+}
+
+describe('ReservationFailureService.record notification', () => {
+    const ctx = {} as unknown as RequestContext;
+    const setup = (managerId: string | null, sendError?: Error) => {
+        const update = vi.fn(async () => undefined);
+        const send = vi.fn(async (_ctx: unknown, _input: SendInput) => {
+            if (sendError) throw sendError;
+            return null;
+        });
+        const connection = {
+            getRepository: () => ({
+                update,
+                query: vi.fn(async () => undefined),
+                find: vi.fn(async () => [{ id: 9, sku: '574726' }]),
+                findOne: vi.fn(async () => ({ id: 5, code: '1000-5' })),
+            }),
+        } as unknown as TransactionalConnection;
+        const service = new ReservationFailureService(
+            connection,
+            { send } as never,
+            {
+                managerOf: vi.fn(async () => managerId),
+            } as never,
+        );
+        return { service, send, update };
+    };
+    const refusal = new InvalidMultiplicityError([
+        { orderLineId: '1', productVariantId: '9', quantity: 25, multiplicity: 10 },
+    ]);
+
+    it("tells the order's manager about a refused reserve, naming the line and the pack", async () => {
+        const { service, send } = setup('42');
+        await service.record(ctx, '5', refusal);
+        expect(send).toHaveBeenCalledTimes(1);
+        const input = send.mock.calls[0][1];
+        expect(input).toMatchObject({
+            recipientType: 'administrator',
+            recipientId: '42',
+            orderId: '5',
+            sourceType: 'reservation-refused',
+        });
+        expect(input.message).toContain('SKU 574726: quantity 25, pack 10');
+    });
+
+    it('goes to every staff member who sees the order when it has no manager', async () => {
+        const { service, send } = setup(null);
+        await service.record(ctx, '5', refusal);
+        expect(send.mock.calls[0][1].recipientType).toBe('administrator-broadcast');
+    });
+
+    it('does not notify for an unexpected error and still records it', async () => {
+        const { service, send, update } = setup('42');
+        await service.record(ctx, '5', new Error('db down'));
+        expect(update).toHaveBeenCalled();
+        expect(send).not.toHaveBeenCalled();
+    });
+
+    it('keeps the recorded reason when the notification cannot be sent', async () => {
+        const { service, update } = setup('42', new Error('down'));
+        await expect(service.record(ctx, '5', refusal)).resolves.toBeUndefined();
+        expect(update).toHaveBeenCalled();
+    });
+
+    it('uses the same source id for the same refusal so a repeat is one notification', async () => {
+        const { service, send } = setup('42');
+        await service.record(ctx, '5', refusal);
+        await service.record(ctx, '5', refusal);
+        expect(send.mock.calls[0][1].sourceId).toBe(send.mock.calls[1][1].sourceId);
     });
 });

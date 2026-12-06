@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Column, DataSource, Entity, PrimaryGeneratedColumn } from 'typeorm';
 import { Order, ProductVariant } from '@vendure/core';
 import {
@@ -70,7 +70,11 @@ beforeAll(async () => {
                       : (entity as never),
             ),
     };
-    failures = new ReservationFailureService(connection as never);
+    failures = new ReservationFailureService(
+        connection as never,
+        { send: vi.fn(async () => null) } as never,
+        { managerOf: vi.fn(async () => null) } as never,
+    );
     reservations = new ReservationService(
         connection as never,
         null as never,

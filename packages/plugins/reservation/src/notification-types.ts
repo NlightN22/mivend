@@ -8,4 +8,5 @@ export const RESERVATION_NOTIFICATION_TYPES = {
     overdueDigest: 'reservation-overdue-digest',
     prepaidReleaseDigest: 'reservation-prepaid-release-digest',
     customerReleased: 'reservation-released',
+    reserveRefused: 'reservation-refused',
 } as const;

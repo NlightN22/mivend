@@ -24,6 +24,7 @@ One list of what mivend sends as a notification, who gets it, what triggers it a
 | `reservation-erp-owned` | reservation | Staff broadcast | A reservation is active past its deadline while its order is in the ERP |
 | `reservation-rejected-release` | reservation | Staff broadcast | A reservation was released after the order stayed rejected by the ERP |
 | `reservation-reconciliation` | reservation | Staff broadcast | Reconciliation found a reservation/ERP difference |
+| `reservation-refused` | reservation | The order's manager, else a staff broadcast limited to the order's viewers | A reserve was refused for a domain reason (not a multiple of the pack, missing ERP data, order not eligible); one notification per order and reason |
 | `order-cancellation` | reservation | Staff broadcast | A cancellation could not be completed or needs attention |
 | `erp-reconciliation` | erp-integration | The administrator who started the reconciliation | A new difference found by an ERP reconciliation run |
 | `point-confirmation-expired` | erp-integration | Staff broadcast | An order expired while its delivery point is unconfirmed and could not be cancelled |

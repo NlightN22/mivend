@@ -8,6 +8,9 @@ import {
     UserInputError,
 } from '@vendure/core';
 import { GraphQLError } from 'graphql';
+import { Logger } from '@nestjs/common';
+import type { NotificationSender } from '@mivend/plugin-notification';
+import { withSavepoint } from 'shared';
 import { In } from 'typeorm';
 
 import {
@@ -18,12 +21,19 @@ import {
 } from './reservation-failure';
 import type { ReservationFailure } from './reservation-failure';
 import { ApprovalPendingError } from './reservation-errors';
+import { notifyReservationRefused } from './reservation-failure-notice';
+import type { OrderManagerService } from './reminders/order-manager.service';
+import { loggerCtx } from './types';
 
 // Staff-visible reason for a failed automatic reserve (#199). Cleared by ReservationService when
 // any reserve succeeds (setOrderReservationState -> RESERVED).
 @Injectable()
 export class ReservationFailureService {
-    constructor(private connection: TransactionalConnection) {}
+    constructor(
+        private connection: TransactionalConnection,
+        private sender: NotificationSender,
+        private managers: OrderManagerService,
+    ) {}
 
     // A partial customFields update: only these three columns are written, never the whole entity
     // (docs/concurrency.md; an unhydrated Order must not go through save()).
@@ -56,5 +66,24 @@ export class ReservationFailureService {
             reservationFailedAt: new Date(),
         };
         await this.connection.getRepository(ctx, Order).update(orderId, { customFields });
+        if (!isExpectedReservationError(error)) return;
+        try {
+            await withSavepoint(this.connection, ctx, () =>
+                notifyReservationRefused(
+                    this.connection,
+                    this.sender,
+                    this.managers,
+                    ctx,
+                    String(orderId),
+                    failure,
+                ),
+            );
+        } catch (notifyError) {
+            Logger.error(
+                `Refusal notification for order ${String(orderId)} failed: ${(notifyError as Error).message}`,
+                undefined,
+                loggerCtx,
+            );
+        }
     }
 }

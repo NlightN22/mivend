@@ -90,7 +90,11 @@ export function useReservationTerms(name: string) {
             { publish: () => undefined } as never,
             history as never,
             h.service,
-            new ReservationFailureService(h.connection),
+            new ReservationFailureService(
+                h.connection,
+                { send: async () => null } as never,
+                { managerOf: async () => null } as never,
+            ),
         );
 
     const requests = (): Promise<TestTermRequest[]> =>
