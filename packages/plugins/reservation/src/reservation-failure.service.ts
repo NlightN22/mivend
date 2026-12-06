@@ -9,7 +9,7 @@ import {
 } from '@vendure/core';
 import { GraphQLError } from 'graphql';
 import { Logger } from '@nestjs/common';
-import type { NotificationSender } from '@mivend/plugin-notification';
+import { NotificationSender } from '@mivend/plugin-notification';
 import { withSavepoint } from 'shared';
 import { In } from 'typeorm';
 
@@ -22,7 +22,7 @@ import {
 import type { ReservationFailure } from './reservation-failure';
 import { ApprovalPendingError } from './reservation-errors';
 import { notifyReservationRefused } from './reservation-failure-notice';
-import type { OrderManagerService } from './reminders/order-manager.service';
+import { OrderManagerService } from './reminders/order-manager.service';
 import { loggerCtx } from './types';
 
 // Staff-visible reason for a failed automatic reserve (#199). Cleared by ReservationService when
