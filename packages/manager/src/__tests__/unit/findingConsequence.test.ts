@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { CheckDefinition, CheckPolicy } from '../../api/checkPolicies';
-import { consequencesByFinding, describeConsequence } from '../../utils/findingConsequence';
+import {
+    consequencesByFinding,
+    describeConsequence,
+    policyStageKey,
+} from '../../utils/findingConsequence';
 import type { OrderCheckFinding } from '../../utils/orderCheckMessages';
 
 const def = (over: Partial<CheckDefinition>): CheckDefinition => ({
@@ -111,5 +115,24 @@ describe('holding consequences', () => {
             true,
             true,
         ]);
+    });
+
+    it('exposes the effective consequence of every stage of a check, off when the policy is disabled', () => {
+        const defs = [
+            def({
+                code: 'credit.limit',
+                stages: ['checkout', 'on-edit'],
+                defaultConsequence: 'hold',
+            }),
+        ];
+        const result = consequencesByFinding([], defs, [
+            policy({ checkCode: 'credit.limit', stage: 'checkout', consequence: 'warn' }),
+        ]);
+        expect(result.get(policyStageKey('credit.limit', 'checkout'))?.consequence).toBe('warn');
+        expect(result.get(policyStageKey('credit.limit', 'on-edit'))?.consequence).toBe('hold');
+        const off = consequencesByFinding([], defs, [
+            policy({ checkCode: 'credit.limit', stage: 'checkout', enabled: false }),
+        ]);
+        expect(off.get(policyStageKey('credit.limit', 'checkout'))?.consequence).toBe('off');
     });
 });

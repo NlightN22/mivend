@@ -142,6 +142,7 @@ watch([orderId, reservations], () => {
             :contract-locked="reservations.some(r => r.status === 'active')"
             :blocked-skus="contractBlockedSkus(findings, order.lines)"
             :can-edit-delivery="canEditLines"
+            :consequences="consequences"
             @recompute="recompute"
             @cut="edit.cutToStock"
             @changed="data.reload"

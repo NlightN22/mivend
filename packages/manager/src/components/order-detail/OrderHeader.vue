@@ -11,6 +11,8 @@ import type { useReservationActions } from '../../composables/useReservationActi
 import OrderHeaderActions from './OrderHeaderActions.vue';
 import OrderHeaderFields from './OrderHeaderFields.vue';
 import { heldConfirmationCase } from '../../utils/confirmationHold';
+import { toneOfConsequence } from '../../utils/problemTone';
+import { policyStageKey, type FindingConsequence } from '../../utils/findingConsequence';
 import PaymentReceivedPanel from './PaymentReceivedPanel.vue';
 
 const { t } = useI18n();
@@ -23,6 +25,7 @@ const props = defineProps<{
     contractLocked: boolean;
     blockedSkus: string[];
     canEditDelivery: boolean;
+    consequences: Map<string, FindingConsequence>;
 }>();
 defineEmits<{ recompute: []; cut: []; changed: [] }>();
 
@@ -31,6 +34,21 @@ const heldCase = computed(() =>
         ? heldConfirmationCase(props.order.payments ?? [])
         : null,
 );
+
+// The tone of a placement badge is the consequence of the policy that decides it; a policy that is off keeps the warn tone.
+const creditTone = computed(() =>
+    toneOfConsequence(
+        props.consequences.get(policyStageKey('credit.limit', 'checkout'))?.consequence ?? 'warn',
+    ),
+);
+const heldTone = computed(() => {
+    const code = props.order.payments
+        ?.map(p => (p.metadata as { placement?: { confirmationCase?: string } } | null)?.placement)
+        .find(placement => placement?.confirmationCase)?.confirmationCase;
+    return toneOfConsequence(
+        (code && props.consequences.get(policyStageKey(code, 'placement'))?.consequence) || 'warn',
+    );
+});
 
 const customerName = computed(() => {
     const { customer, counterparty } = props.order;
@@ -51,13 +69,13 @@ const customerName = computed(() => {
                 <MvStatusBadge :variant="ORDER_STATE_BADGE_VARIANT[order.state] ?? 'neutral'">
                     {{ ORDER_STATE_LABEL[order.state] ?? order.state }}
                 </MvStatusBadge>
-                <MvStatusBadge v-if="order.creditLimitExceeded" variant="warning">
+                <MvStatusBadge v-if="order.creditLimitExceeded" :variant="creditTone">
                     {{ t('orderDetail.header.creditLimitExceeded') }}
                 </MvStatusBadge>
-                <MvStatusBadge v-if="order.creditOverdue" variant="warning">
+                <MvStatusBadge v-if="order.creditOverdue" :variant="creditTone">
                     {{ t('orderDetail.header.creditOverdue') }}
                 </MvStatusBadge>
-                <MvStatusBadge v-if="heldCase" variant="warning">
+                <MvStatusBadge v-if="heldCase" :variant="heldTone">
                     {{ t('orderDetail.header.awaitingConfirmation', { case: heldCase }) }}
                 </MvStatusBadge>
                 <PaymentReceivedPanel

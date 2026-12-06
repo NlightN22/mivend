@@ -109,12 +109,12 @@ Rows 21 and 27 (warehouse shortage) are addressed by the check `order.warehouse-
 |37|M/composables/useReservationActions.ts:61-62|no role limit row: extend hidden|Action missing, no reason|`manager.reservation-extension-days` already covers; show action and the server finding|
 |38|M/components/order-detail/OrderLinesTotals.vue:43-64,80|own shippable < total; moves the flag|"Shippable" emphasised, ordered demoted|Keep (presentation of server amounts)|
 |39|M/components/order-detail/OrderLinesTotals.vue:65-70,84; OrderOverpaymentNotice.vue:10|paid > total|Hand-set `warning` overpayment notice|Check `order.overpaid`|
-|40|M/components/order-detail/OrderHeader.vue:54-59|server booleans creditLimitExceeded/creditOverdue|Always `warning` badges, even if policy is hold|Render `credit.limit` finding, tone from consequence|
+|40|M/components/order-detail/OrderHeader.vue:54-59|server booleans creditLimitExceeded/creditOverdue|Always `warning` badges, even if policy is hold|Done (#463): the badge tone is the consequence of the `credit.limit` checkout policy|
 |41|M/components/orders/ordersListRows.ts:65-68|same booleans|List chips always `warning`|Same as #40|
 |42|M/components/orders/ordersListRows.ts:71-74; api/orders-list.ts:52-56|reserve failed / any check findings fixed `warning`; view chips own tones (overdue `danger`)|Chips ignore worst consequence|Server returns worst consequence per order; shared mapping|
 |43|M/components/orders/ordersListRows.ts:78-79|state PaymentSettled|"Shipment overdue" attention text with no date test|Check `order.shipment-overdue` with a real term|
 |44|M/components/orders/ordersListRows.ts:69-70; order-detail/OrderErpRegistration.vue:38-55|ERP rejected / not registered|`danger` / `warning` badges|Rejected: planned `erp.registration-rejected` finding (inventory row 11); not-registered: keep as status|
-|45|M/components/order-detail/OrderHeader.vue:29-34,60-62; utils/confirmationHold.ts:29|AWAITING_CONFIRMATION + placement metadata|`warning` badge although consequence is hold|Policy exists (`payment.confirmation.*`); tone from consequence|
+|45|M/components/order-detail/OrderHeader.vue:29-34,60-62; utils/confirmationHold.ts:29|AWAITING_CONFIRMATION + placement metadata|`warning` badge although consequence is hold|Done (#463): the badge tone is the consequence of the `payment.confirmation.*` placement policy|
 |46|M/components/order-detail/ProformaInvoicesPanel.vue:115 (customer: S ProformaInvoiceVersionNotice.vue)|server orderChangedDifference not null|`warning` "order changed" notice|Check `order.proforma-outdated`|
 |47|M/components/order-detail/PaymentReceivedPanel.vue:14-37|manual method + Authorized|`warning` "awaiting payment" + confirm|Keep (payment state, not a control)|
 |48|M/components/order-detail/OrderCustomerSummary.vue:33-41|overdue amount > 0|Highlighted overdue sum and days|`credit.limit` overdue finding for tone|
