@@ -6,6 +6,7 @@ export type NumberingDocumentType =
     | 'discount-grant'
     | 'sales-plan'
     | 'sales-plan-cancellation'
+    | 'slice-set-approval'
     | 'external-approval'
     | 'territory-transfer';
 
@@ -18,6 +19,7 @@ export const NUMBERING_SEQUENCE_NAMES: Record<NumberingDocumentType, string> = {
     'discount-grant': 'mivend_number_seq_discount_grant',
     'sales-plan': 'mivend_number_seq_sales_plan',
     'sales-plan-cancellation': 'mivend_number_seq_sales_plan_cancellation',
+    'slice-set-approval': 'mivend_number_seq_slice_set_approval',
     'external-approval': 'mivend_number_seq_external_approval',
     'territory-transfer': 'mivend_number_seq_territory_transfer',
 };

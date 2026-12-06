@@ -32,6 +32,17 @@ export type SliceDimension = (typeof SLICE_DIMENSIONS)[number];
 // `product` sets are product rules (docs/product-selection.md); every other dimension is a dated member list.
 export type MemberDimension = Exclude<SliceDimension, 'product'>;
 
+export const SLICE_SET_STATES = ['draft', 'approved'] as const;
+export type SliceSetState = (typeof SLICE_SET_STATES)[number];
+export const SLICE_SET_APPROVAL_STATUSES = [
+    'pending',
+    'approved',
+    'rejected',
+    'returned',
+    'stale',
+] as const;
+export type SliceSetApprovalStatus = (typeof SLICE_SET_APPROVAL_STATUSES)[number];
+
 export const PLAN_CANCELLATION_STATUSES = [
     'pending',
     'approved',

@@ -11,6 +11,7 @@ import { In } from 'typeorm';
 
 import { SalesPlanMetric } from './entities/sales-plan-metric.entity';
 import { SalesSliceSet } from './entities/sales-slice-set.entity';
+import { assertSetsApproved } from './slice-set-state';
 import { SalesSliceSetMember } from './entities/sales-slice-set-member.entity';
 import { SalesSliceSetRule } from './entities/sales-slice-set-rule.entity';
 import {
@@ -81,6 +82,7 @@ export class SalesPlanKpiFreezeService {
                 : [];
             if (sets.length !== setCodes.length)
                 throw new UserInputError('A slice set of the KPI no longer exists');
+            assertSetsApproved(sets);
             for (const set of [...sets].sort((a, b) => (a.id as number) - (b.id as number))) {
                 await withAggregateLock(
                     this.connection,

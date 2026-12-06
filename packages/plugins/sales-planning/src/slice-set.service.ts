@@ -11,7 +11,13 @@ import { clampSkip, clampTake, ctxQueryBounded, getPageAndCount } from 'shared';
 import { SalesSliceSet } from './entities/sales-slice-set.entity';
 import { resolveCode } from './kpi-rules';
 import { likeTerm } from './slice-subject-sources.service';
-import { SLICE_DIMENSIONS, type SliceDimension } from './types';
+import { SalesSliceSetApproval } from './entities/sales-slice-set-approval.entity';
+import {
+    SLICE_DIMENSIONS,
+    type SliceDimension,
+    type SliceSetApprovalStatus,
+    type SliceSetState,
+} from './types';
 
 export interface SliceSetDto {
     id: string;
@@ -24,6 +30,15 @@ export interface SliceSetDto {
     // Product rules valid today (product sets only).
     activeRuleCount: number;
     createdAt: Date;
+    status: SliceSetState;
+    approval: SliceSetApprovalDto | null;
+}
+
+export interface SliceSetApprovalDto {
+    number: string;
+    status: SliceSetApprovalStatus;
+    comment: string | null;
+    decidedAt: Date | null;
 }
 
 export interface SliceMemberDto {
@@ -135,6 +150,7 @@ export class SliceSetService {
         const ids = sets.map(set => set.id as number);
         const members = await this.activeCounts(ctx, ids, 'sales_slice_set_member', '<=');
         const rules = await this.activeCounts(ctx, ids, 'sales_slice_set_rule', '<');
+        const approvals = await this.latestApprovals(ctx, ids);
         return sets.map(set => ({
             id: String(set.id),
             uuid: set.uuid,
@@ -144,7 +160,30 @@ export class SliceSetService {
             activeMemberCount: members.get(set.id as number) ?? 0,
             activeRuleCount: rules.get(set.id as number) ?? 0,
             createdAt: set.createdAt,
+            status: set.status,
+            approval: approvals.get(set.id as number) ?? null,
         }));
+    }
+
+    private async latestApprovals(
+        ctx: RequestContext,
+        ids: number[],
+    ): Promise<Map<number, SliceSetApprovalDto>> {
+        if (ids.length === 0) return new Map();
+        const rows = await ctxQueryBounded<SalesSliceSetApproval>(
+            this.connection,
+            ctx,
+            `SELECT DISTINCT ON ("setId") "setId", number, status, comment, "decidedAt"
+               FROM sales_slice_set_approval WHERE "setId" = ANY($1) ORDER BY "setId", id DESC`,
+            [ids],
+            ids.length,
+        );
+        return new Map(
+            rows.map(r => [
+                r.setId,
+                { number: r.number, status: r.status, comment: r.comment, decidedAt: r.decidedAt },
+            ]),
+        );
     }
 
     // A member's validTo is its last day, a rule's validTo the first day it no longer applies.

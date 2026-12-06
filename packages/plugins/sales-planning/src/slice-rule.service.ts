@@ -27,6 +27,7 @@ import {
 import type { Repository } from 'typeorm';
 
 import { SalesSliceSet } from './entities/sales-slice-set.entity';
+import { markSetEdited } from './slice-set-state';
 import { SalesSliceSetRule } from './entities/sales-slice-set-rule.entity';
 import {
     assertRuleDay,
@@ -126,6 +127,7 @@ export class SliceRuleService {
             const stored = await rulesFrom(this.repo(txCtx), 'setId', setId, day);
             const change = planRuleChange(stored.map(toStored), normalized, day);
             const repo = this.repo(txCtx);
+            await markSetEdited(this.connection, txCtx, setId);
             for (const closed of change.closed) {
                 const row = stored.find(rule => Number(rule.id) === closed.id) as SalesSliceSetRule;
                 row.validTo = closed.validTo;

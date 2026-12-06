@@ -41,3 +41,16 @@ export {
     type PendingPlanChange,
 } from './src/sales-plan-transfer-review.service';
 export { SalesPlanRangeDismissal } from './src/entities/sales-plan-range-dismissal.entity';
+export {
+    SliceSetApprovalRequestPort,
+    type SliceSetApprovalEnqueuer,
+} from './src/slice-set-approval-request.port';
+export {
+    SliceSetApprovalDecisionService,
+    type SliceSetDecisionResult,
+} from './src/slice-set-approval-decision.service';
+export { SalesSliceSetApproval } from './src/entities/sales-slice-set-approval.entity';
+export { setLockKey } from './src/slice-set.service';
+export { SalesSliceSet } from './src/entities/sales-slice-set.entity';
+export { SliceSetApprovalService } from './src/slice-set-approval.service';
+export { markSetEdited } from './src/slice-set-state';

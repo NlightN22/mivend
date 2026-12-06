@@ -55,6 +55,10 @@ import { SalesPlanKpiFreezeService } from './sales-plan-kpi-freeze.service';
 import { SalesPlanTerritoryService } from './sales-plan-territory.service';
 import { SalesPlanKpiService } from './sales-plan-kpi.service';
 import { SliceMemberService } from './slice-member.service';
+import { SalesSliceSetApproval } from './entities/sales-slice-set-approval.entity';
+import { SliceSetApprovalDecisionService } from './slice-set-approval-decision.service';
+import { SliceSetApprovalRequestPort } from './slice-set-approval-request.port';
+import { SliceSetApprovalService } from './slice-set-approval.service';
 import { SliceSetService } from './slice-set.service';
 import { SliceSubjectSourcesService } from './slice-subject-sources.service';
 import { SalesPlanFrozenCustomersService } from './sales-plan-frozen-customers.service';
@@ -94,6 +98,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         SalesPlanCancellation,
         SalesPlanRangeDismissal,
         SalesSliceSet,
+        SalesSliceSetApproval,
         SalesSliceSetMember,
         SalesSliceSetRule,
     ],
@@ -131,6 +136,9 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         SalesPlanTerritoryService,
         SalesPlanVersionKpisService,
         SliceSetService,
+        SliceSetApprovalService,
+        SliceSetApprovalDecisionService,
+        SliceSetApprovalRequestPort,
         SliceMemberService,
         SliceRuleService,
         SliceSubjectSourcesService,
@@ -157,6 +165,8 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         SalesPlanTransferReviewService,
         SalesPlanCancellationDecisionService,
         PlanCancellationRequestPort,
+        SliceSetApprovalDecisionService,
+        SliceSetApprovalRequestPort,
     ],
     adminApiExtensions: {
         schema: adminApiExtensions,

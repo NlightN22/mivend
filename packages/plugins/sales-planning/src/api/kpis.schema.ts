@@ -22,6 +22,18 @@ export const kpisSdl = `
         "Product rules valid today (product sets only)."
         activeRuleCount: Int!
         createdAt: DateTime!
+        "draft or approved; only an approved set can be a KPI filter."
+        status: String!
+        "The latest approval request of the set."
+        approval: SalesSliceSetApproval
+    }
+
+    type SalesSliceSetApproval {
+        number: String!
+        "pending, approved, rejected, returned or stale."
+        status: String!
+        comment: String
+        decidedAt: DateTime
     }
 
     type SalesSliceSetPage {
@@ -177,6 +189,8 @@ export const kpisSdl = `
     extend type Mutation {
         createSalesSliceSet(input: CreateSalesSliceSetInput!): SalesSliceSet!
         renameSalesSliceSet(id: ID!, name: String!): SalesSliceSet!
+        "Asks the approvals service to approve a draft set; asking again while it waits returns the same request."
+        requestSalesSliceSetApproval(id: ID!): SalesSliceSet!
         "Adds up to 500 members; whole months, no overlap with the same member."
         addSalesSliceMembers(setId: ID!, members: [SalesSliceMemberInput!]!): [SalesSliceMember!]!
         "Ends a member on the last day of a month: earlier than before and not before the end of the current month (history is not rewritten)."

@@ -1,3 +1,4 @@
+import { SliceSetApprovalService } from './slice-set-approval.service';
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { Allow, Ctx, ID, RequestContext, Transaction, UserInputError } from '@vendure/core';
 import { CustomPermission } from '@mivend/plugin-access-control';
@@ -27,6 +28,7 @@ export class SalesPlanningKpiResolver {
     constructor(
         private readonly kpis: SalesPlanKpiService,
         private readonly sets: SliceSetService,
+        private readonly approvals: SliceSetApprovalService,
         private readonly members: SliceMemberService,
         private readonly sources: SliceSubjectSourcesService,
         private readonly versionKpis: SalesPlanVersionKpisService,
@@ -118,6 +120,17 @@ export class SalesPlanningKpiResolver {
         @Args() args: { id: ID; name: string },
     ): Promise<SliceSetDto> {
         return this.sets.rename(ctx, Number(args.id), args.name);
+    }
+
+    @Mutation()
+    @Transaction()
+    @Allow(MANAGE)
+    async requestSalesSliceSetApproval(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { id: ID },
+    ): Promise<SliceSetDto> {
+        await this.approvals.request(ctx, Number(args.id));
+        return this.sets.read(ctx, { id: args.id });
     }
 
     @Mutation()

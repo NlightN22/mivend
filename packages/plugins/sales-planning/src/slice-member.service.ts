@@ -9,6 +9,7 @@ import {
 import { clampSkip, clampTake, findBounded, getPageAndCount, withAggregateLock } from 'shared';
 
 import { SalesSliceSet } from './entities/sales-slice-set.entity';
+import { markSetEdited } from './slice-set-state';
 import { SalesSliceSetMember } from './entities/sales-slice-set-member.entity';
 import { assertWindow, isMonthEnd, isMonthStart, monthBounds, overlaps } from './kpi-rules';
 import { setLockKey, type SliceMemberDto, type SliceMemberInput } from './slice-set.service';
@@ -132,6 +133,7 @@ export class SliceMemberService {
                     );
                 taken.push(member);
             }
+            await markSetEdited(this.connection, txCtx, setId);
             const saved = await repo.save(
                 wanted.map(
                     m =>
@@ -173,6 +175,7 @@ export class SliceMemberService {
             if (row.validTo !== null && to >= row.validTo)
                 throw new UserInputError('A member can only be ended earlier');
             row.validTo = to;
+            await markSetEdited(this.connection, txCtx, row.setId);
             const set = await this.set(txCtx, row.setId);
             const names = await this.sources.names(txCtx, set.dimension as MemberDimension, [
                 row.subjectId,
@@ -190,6 +193,7 @@ export class SliceMemberService {
             if (row.validFrom <= todayIso()) {
                 throw new UserInputError('A member that has started is ended, not removed');
             }
+            await markSetEdited(this.connection, txCtx, row.setId);
             await repo.delete({ id: memberId });
             return true;
         });

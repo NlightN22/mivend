@@ -10,6 +10,7 @@ import { In } from 'typeorm';
 
 import { SalesPlanMetric } from './entities/sales-plan-metric.entity';
 import { SalesSliceSet } from './entities/sales-slice-set.entity';
+import { assertSetsApproved } from './slice-set-state';
 import { MAX_KPI_FILTERS, assertWindow, resolveCode } from './kpi-rules';
 import { measureOf } from './kpi-measure';
 import type { KpiCountParams, SliceDimension } from './types';
@@ -156,6 +157,7 @@ export class SalesPlanKpiService {
               )
             : [];
         if (sets.length !== codes.length) throw new UserInputError('Unknown slice set');
+        assertSetsApproved(sets);
         if (new Set(sets.map(set => set.dimension)).size !== sets.length) {
             throw new UserInputError('One slice set per dimension');
         }
