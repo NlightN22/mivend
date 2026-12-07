@@ -223,7 +223,7 @@ describe('TeamDirectoryService.findPage', () => {
         const petr = await repo.findOneByOrFail({ lastName: 'Stockman' });
         subordinates = [String(petr.id)];
 
-        const { items } = await service.findPage(ctx, { filter: { statuses: ['active'] } });
+        const { items } = await service.findPage(ctx, {});
 
         expect(items.find(i => i.erpId === 'e-3')?.lastName).toBe('Stockman');
         expect(items.find(i => i.erpId === 'e-4')?.lastName).toBeNull();
