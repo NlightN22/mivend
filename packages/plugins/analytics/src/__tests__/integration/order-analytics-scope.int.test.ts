@@ -2,7 +2,11 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { Column, DataSource, DeleteDateColumn, Entity, PrimaryGeneratedColumn } from 'typeorm';
 import type { RequestContext, TransactionalConnection } from '@vendure/core';
 import { Administrator } from '@vendure/core';
-import type { AccessScope, AccessScopeService } from '@mivend/plugin-access-control';
+import type {
+    AccessScope,
+    AccessScopeService,
+    ReportingHierarchyService,
+} from '@mivend/plugin-access-control';
 import { Counterparty, TradingPoint } from '@mivend/plugin-counterparty';
 import type { CounterpartyService } from '@mivend/plugin-counterparty';
 import {
@@ -82,6 +86,7 @@ const { schema, extra } = testSchemaOptions('analytics_order_scope');
 const resolveTeamVisibilityScope = vi.fn<() => Promise<AccessScope>>();
 const visibleErpIds = vi.fn();
 const findOneVisible = vi.fn();
+const team = vi.fn();
 let dataSource: DataSource;
 let scopeService: OrderAnalyticsScopeService;
 let labelsService: OrderAnalyticsLabelsService;
@@ -118,6 +123,7 @@ beforeAll(async () => {
         { visibleErpIds, findOneVisible } as unknown as CounterpartyService,
         { resolveTeamVisibilityScope } as unknown as AccessScopeService,
         connection,
+        { team } as unknown as ReportingHierarchyService,
     );
     labelsService = new OrderAnalyticsLabelsService(connection);
 });
@@ -138,6 +144,7 @@ beforeEach(async () => {
         await dataSource.getRepository(entity).createQueryBuilder().delete().execute();
     }
     resolveTeamVisibilityScope.mockReset();
+    team.mockReset().mockResolvedValue({ administratorIds: [], erpIds: [] });
 });
 
 async function seedAdministrators(): Promise<number[]> {
@@ -185,40 +192,57 @@ describe('OrderAnalyticsScopeService.visibleManagerErpIds (real Postgres)', () =
         expect(await scopeService.visibleManagerErpIds(ctx)).toEqual(['m-b']);
     });
 
-    it('"department" sees its own department\'s managers with an ERP id, not another department', async () => {
-        await seedAdministrators();
+    it('"department" sees the managers below the viewer whatever their department, not others', async () => {
+        const [idA] = await seedAdministrators();
+        team.mockResolvedValue({ administratorIds: [], erpIds: ['m-a', 'm-c', 'm-no-admin'] });
         resolveTeamVisibilityScope.mockResolvedValue({
             kind: 'department',
+            administratorId: idA,
             departmentId: 'dept-1',
-        });
-
-        expect((await scopeService.visibleManagerErpIds(ctx))?.sort()).toEqual(['m-a', 'm-b']);
-    });
-
-    it('"department" adds the granted managers outside the department', async () => {
-        const [, , idC] = await seedAdministrators();
-        resolveTeamVisibilityScope.mockResolvedValue({
-            kind: 'department',
-            departmentId: 'dept-1',
-            grantedManagerIds: [String(idC)],
         });
 
         expect((await scopeService.visibleManagerErpIds(ctx))?.sort()).toEqual([
             'm-a',
-            'm-b',
             'm-c',
+            'm-no-admin',
         ]);
+        expect(team).toHaveBeenCalledWith(ctx, String(idA));
     });
 
-    it('never lists a soft-deleted manager', async () => {
-        const [idA] = await seedAdministrators();
-        await dataSource.getRepository(TestAdministrator).softDelete(idA);
+    it('"department" adds the granted managers', async () => {
+        const [idA, , idC] = await seedAdministrators();
+        team.mockResolvedValue({ administratorIds: [], erpIds: ['m-a'] });
         resolveTeamVisibilityScope.mockResolvedValue({
             kind: 'department',
+            administratorId: idA,
+            grantedManagerIds: [String(idC)],
+        });
+
+        expect((await scopeService.visibleManagerErpIds(ctx))?.sort()).toEqual(['m-a', 'm-c']);
+    });
+
+    it('without a hierarchy the viewer sees only themselves, not their department', async () => {
+        const [idA] = await seedAdministrators();
+        team.mockResolvedValue({ administratorIds: [], erpIds: [] });
+        resolveTeamVisibilityScope.mockResolvedValue({
+            kind: 'department',
+            administratorId: idA,
             departmentId: 'dept-1',
         });
 
-        expect(await scopeService.visibleManagerErpIds(ctx)).toEqual(['m-b']);
+        expect(await scopeService.visibleManagerErpIds(ctx)).toEqual(['m-a']);
+    });
+
+    it('never lists a soft-deleted granted manager', async () => {
+        const [idA, idB] = await seedAdministrators();
+        await dataSource.getRepository(TestAdministrator).softDelete(idB);
+        resolveTeamVisibilityScope.mockResolvedValue({
+            kind: 'department',
+            administratorId: idA,
+            grantedManagerIds: [String(idB)],
+        });
+
+        expect(await scopeService.visibleManagerErpIds(ctx)).toEqual(['m-a']);
     });
 });
 

@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { Administrator, RequestContext, TransactionalConnection } from '@vendure/core';
-import { AccessScopeService } from '@mivend/plugin-access-control';
+import { AccessScopeService, ReportingHierarchyService } from '@mivend/plugin-access-control';
 import { CounterpartyService } from '@mivend/plugin-counterparty';
 import { getManyBounded } from 'shared';
 
@@ -18,6 +18,7 @@ export class OrderAnalyticsScopeService {
         private readonly counterpartyService: CounterpartyService,
         private readonly accessScopeService: AccessScopeService,
         private readonly connection: TransactionalConnection,
+        private readonly hierarchy: ReportingHierarchyService,
     ) {}
 
     visibleCustomerErpIds(ctx: RequestContext): Promise<string[] | null> {
@@ -40,26 +41,29 @@ export class OrderAnalyticsScopeService {
         );
     }
 
-    // Same people the team directory shows: all, the viewer's own department plus grants, or only the viewer.
+    // The viewer, everybody below them in the reporting hierarchy (any depth, whatever department) and granted managers.
     async visibleManagerErpIds(ctx: RequestContext): Promise<string[] | null> {
         const scope = await this.accessScopeService.resolveTeamVisibilityScope(ctx);
         if (scope.kind === 'all') return null;
-        const qb = this.connection
-            .getRepository(ctx, Administrator)
-            .createQueryBuilder('a')
-            .where('a.deletedAt IS NULL');
-        if (scope.kind === 'own') {
-            qb.andWhere('a.id = :adminId', { adminId: scope.administratorId });
-        } else {
-            const granted = scope.grantedManagerIds ?? [];
-            qb.andWhere(
-                `(a.customFields.departmentId = :departmentId${granted.length ? ' OR a.id IN (:...granted)' : ''})`,
-                { departmentId: scope.departmentId ?? null, granted },
-            );
+        const erpIds = new Set<string>();
+        const ownId = scope.administratorId == null ? null : String(scope.administratorId);
+        if (scope.kind === 'department' && ownId != null) {
+            for (const erpId of (await this.hierarchy.team(ctx, ownId)).erpIds) erpIds.add(erpId);
         }
-        const admins = await getManyBounded(qb, MAX_VISIBLE_MANAGERS);
-        return admins
-            .map(a => (a.customFields as AdministratorCustomFields).erpId)
-            .filter((id): id is string => !!id);
+        const people = [...(ownId == null ? [] : [ownId]), ...(scope.grantedManagerIds ?? [])];
+        if (people.length === 0) return [...erpIds];
+        const admins = await getManyBounded(
+            this.connection
+                .getRepository(ctx, Administrator)
+                .createQueryBuilder('a')
+                .where('a.deletedAt IS NULL')
+                .andWhere('a.id IN (:...people)', { people }),
+            MAX_VISIBLE_MANAGERS,
+        );
+        for (const admin of admins) {
+            const erpId = (admin.customFields as AdministratorCustomFields).erpId;
+            if (erpId) erpIds.add(erpId);
+        }
+        return [...erpIds];
     }
 }
