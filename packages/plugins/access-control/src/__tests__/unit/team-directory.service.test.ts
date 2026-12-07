@@ -20,6 +20,7 @@ function build(
     admins: unknown[],
     visibility: 'all' | 'department',
     ownDepartmentId = 'dept-sales',
+    subordinateIds: string[] = [],
 ): Built {
     const qb: Record<string, unknown> = {};
     for (const m of ['andWhere', 'leftJoinAndSelect', 'orderBy', 'skip', 'take']) {
@@ -33,7 +34,7 @@ function build(
     const service = new TeamDirectoryService(
         connection,
         {
-            resolveBranch: async () => ({ kind: 'branch', branchId: 'branch-a' }),
+            resolveBranch: async () => ({ kind: 'branch', branchId: 'branch-a', subordinateIds }),
         } as unknown as TeamAdministratorService,
         {
             getOwnDepartmentId: async () => ownDepartmentId,
@@ -95,6 +96,17 @@ describe('TeamDirectoryService.findPage', () => {
         const { service } = build([admin(2, 'dept-stock')], 'all');
 
         expect((await service.findPage(ctx, {})).items[0].lastName).toBe('Last2');
+    });
+
+    it('the branch scope also takes the subordinates of any branch', async () => {
+        const { service, qb } = build([admin(1, 'dept-sales')], 'all', 'dept-sales', ['7', '9']);
+
+        await service.findPage(ctx, {});
+
+        expect(qb.andWhere).toHaveBeenCalledWith(
+            '(a.customFields.branchId = :scopeBranch OR a.id IN (:...scopeSubordinates))',
+            { scopeBranch: 'branch-a', scopeSubordinates: ['7', '9'] },
+        );
     });
 
     it('take 0 runs a bare count without joins', async () => {
