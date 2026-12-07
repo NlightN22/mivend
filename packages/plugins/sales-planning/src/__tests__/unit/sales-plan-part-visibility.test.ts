@@ -51,8 +51,8 @@ function visibility(
         administratorId: '1',
         callerErpId: null,
         readErpIds: new Set(),
-        departmentErpIds: null,
-        rootDepartmentErpId: null,
+        teamErpIds: new Set<string>(),
+        teamAdministratorIds: [],
         ...scope,
     };
     return new SalesPlanPartVisibilityService(
@@ -86,21 +86,19 @@ describe('SalesPlanPartVisibilityService', () => {
 
     it('shows a head the own line and every line below, not the other head', async () => {
         const v = await visibility({
-            kind: 'department',
+            kind: 'team',
             readErpIds: new Set(['head-1']),
+            teamErpIds: new Set(['head-1']),
             callerErpId: 'head-1',
-            departmentErpIds: ['dept-1'],
-            rootDepartmentErpId: 'dept-1',
         });
         expect(v.wholePlanIds).toEqual([]);
         expect(sorted(v.anchorLineIds)).toEqual([2, 3, 4, 5]);
     });
 
-    it('shows the head of a parent department every part of the plan', async () => {
+    it('shows the head of the plan owner every part of the plan', async () => {
         const v = await visibility({
-            kind: 'department',
-            departmentErpIds: ['dept-0', 'dept-1'],
-            rootDepartmentErpId: 'dept-0',
+            kind: 'team',
+            teamAdministratorIds: ['99'],
         });
         expect(v).toEqual({ wholePlanIds: [1], anchorLineIds: [] });
     });

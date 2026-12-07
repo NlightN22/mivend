@@ -56,15 +56,15 @@ const person = (administratorId: string, callerErpId: string): PlanScope => ({
     administratorId,
     callerErpId,
     readErpIds: new Set([callerErpId]),
-    departmentErpIds: null,
-    rootDepartmentErpId: null,
+    teamErpIds: new Set<string>(),
+    teamAdministratorIds: [],
 });
 const SCOPES: Record<string, PlanScope> = {
     head: {
         ...person('2', 'head-2'),
-        kind: 'department',
-        departmentErpIds: ['dept-1'],
-        rootDepartmentErpId: 'dept-1',
+        kind: 'team',
+        teamErpIds: new Set(['head-2']),
+        teamAdministratorIds: ['2'],
     },
     manager: person('3', 'mgr-3'),
     director: { ...person('1', 'director'), kind: 'all' },

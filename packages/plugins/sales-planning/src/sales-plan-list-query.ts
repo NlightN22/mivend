@@ -46,10 +46,9 @@ export function ownerSql(scope: PlanScope): { sql: string; params: Record<string
         whole.push(`${PLAN}."ownerAdministratorId" = :planOwnerSelf`);
         params.planOwnerSelf = scope.administratorId;
     }
-    const above = (scope.departmentErpIds ?? []).filter(id => id !== scope.rootDepartmentErpId);
-    if (scope.kind === 'department' && above.length > 0) {
-        whole.push(`${PLAN}."departmentErpId" IN (:...planOwnerAbove)`);
-        params.planOwnerAbove = above;
+    if (scope.kind === 'team' && scope.teamAdministratorIds.length > 0) {
+        whole.push(`${PLAN}."ownerAdministratorId" IN (:...planOwnerTeam)`);
+        params.planOwnerTeam = scope.teamAdministratorIds;
     }
     if (whole.length === 0) return { sql: 'NULL', params };
     return {

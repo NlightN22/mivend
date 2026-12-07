@@ -5,37 +5,32 @@ import {
     RequestContext,
     TransactionalConnection,
 } from '@vendure/core';
-import { AccessScopeService, Department } from '@mivend/plugin-access-control';
+import { AccessScopeService, ReportingHierarchyService } from '@mivend/plugin-access-control';
 import { findBounded } from 'shared';
 import { In } from 'typeorm';
 
-import { departmentSubtree, type PlanAccess } from './line-scope';
+import type { PlanAccess } from './line-scope';
 
-const DEPARTMENT_CEILING = 5_000;
 const GRANT_CEILING = 1_000;
 
 export interface PlanScope {
-    kind: 'own' | 'department' | 'all';
+    kind: 'own' | 'team' | 'all';
     administratorId: string | null;
     // The caller's own ERP id; the ERP user the head and manager lines are tied to.
     callerErpId: string | null;
-    // The caller plus granted managers: head and manager lines readable on their own account.
+    // The caller, granted managers and the reporting team: head and manager lines readable on their own account.
     readErpIds: Set<string>;
-    // The caller's department and the ones below it; null for the whole company.
-    departmentErpIds: string[] | null;
-    rootDepartmentErpId: string | null;
+    // The caller and all subordinates at any depth, whatever department or branch; empty outside the team scope.
+    teamErpIds: Set<string>;
+    teamAdministratorIds: string[];
 }
 
-export const accessOf = (
-    scope: PlanScope,
-    plan: { departmentErpId: string; ownerAdministratorId: string },
-): PlanAccess => ({
+export const accessOf = (scope: PlanScope, plan: { ownerAdministratorId: string }): PlanAccess => ({
     kind: scope.kind,
     readErpIds: scope.readErpIds,
     writeErpId: scope.callerErpId,
-    departmentErpIds: scope.departmentErpIds ? new Set(scope.departmentErpIds) : null,
-    rootDepartmentErpId: scope.rootDepartmentErpId,
-    planDepartmentErpId: plan.departmentErpId,
+    teamErpIds: scope.teamErpIds,
+    ownerInTeam: scope.teamAdministratorIds.includes(plan.ownerAdministratorId),
     isOwner: scope.administratorId !== null && plan.ownerAdministratorId === scope.administratorId,
 });
 
@@ -50,6 +45,7 @@ export class SalesPlanScopeService {
         private readonly connection: TransactionalConnection,
         private readonly accessScope: AccessScopeService,
         private readonly administrators: AdministratorService,
+        private readonly hierarchy: ReportingHierarchyService,
     ) {}
 
     async resolve(ctx: RequestContext): Promise<PlanScope> {
@@ -68,29 +64,23 @@ export class SalesPlanScopeService {
         const erpIdOf = (id: string): string | null =>
             (people.find(p => String(p.id) === id)?.customFields as ErpIdFields | undefined)
                 ?.erpId ?? null;
+        const readErpIds = new Set(ids.map(erpIdOf).filter((erpId): erpId is string => !!erpId));
         const base = {
             administratorId,
             callerErpId: administratorId ? erpIdOf(administratorId) : null,
-            readErpIds: new Set(ids.map(erpIdOf).filter((erpId): erpId is string => !!erpId)),
         };
-        if (scope.kind === 'all') {
-            return { ...base, kind: 'all', departmentErpIds: null, rootDepartmentErpId: null };
-        }
-        if (scope.kind === 'department') {
-            const departments = await findBounded(
-                this.connection.getRepository(ctx, Department),
-                {},
-                DEPARTMENT_CEILING,
-            );
-            const root = scope.departmentId ?? null;
+        if (scope.kind === 'department' && administratorId) {
+            const team = await this.hierarchy.team(ctx, administratorId);
             return {
                 ...base,
-                kind: 'department',
-                departmentErpIds: root ? departmentSubtree(root, departments) : [],
-                rootDepartmentErpId: root,
+                kind: 'team',
+                readErpIds: new Set([...readErpIds, ...team.erpIds]),
+                teamErpIds: new Set(team.erpIds),
+                teamAdministratorIds: team.administratorIds,
             };
         }
-        return { ...base, kind: 'own', departmentErpIds: null, rootDepartmentErpId: null };
+        const kind = scope.kind === 'all' ? 'all' : 'own';
+        return { ...base, kind, readErpIds, teamErpIds: new Set(), teamAdministratorIds: [] };
     }
 
     // The scope of a superadmin carries no administrator id, so it is read from the signed-in user.

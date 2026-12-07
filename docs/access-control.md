@@ -270,10 +270,8 @@ Saved views are capped (name 80, pageKey 64 of `[A-Za-z0-9._-]`, filters 16 KB J
 
 `ReadSalesPlans` opens plans, `EditSalesPlans` changes a draft, `SubmitSalesPlans` (department head, general director) sends it to
 the approvals service. The same right asks to cancel an approved plan (`requestSalesPlanCancellation`), for the plan owner and the `all` scope only; the deciders are chosen by the service (#446). Visibility and writes follow the plan tree, not only the role: a person sees the own line (a `head` or
-`manager` line carrying their ERP user id, or the department line of their own department inside a parent plan) and everything
-below it, the plan owner and the `all` scope see the whole plan, and the head of a parent department reads the plan of a
-department below. Nothing above the own line is shown. The `salesPlan` scope (manager `own`, department head `department`,
-general director `all`) decides who may create plans (department scope for the own subtree, `all` for any, `own` none) and
+`manager` line carrying their ERP user id, or a subordinate's line, in any plan, or the sub-department line whose people are all in their team) and everything
+below it, the plan owner and the `all` scope see the whole plan, and the head of the plan owner (reporting hierarchy, any depth) reads it too. Nothing above the own line is shown. The `salesPlan` scope (manager `own`, head `department` = the caller's reporting team, general director `all`) follows the reporting hierarchy, never the department: it decides who may create plans (the departments of the team for the `department` level, `all` for any, `own` none) and
 who reads whole plans. Plan against fact also needs `ReadAnalytics`. `ManageSalesPlanKpis` (general director, superadmin only; delivered by the 1.1.68 release grant) defines the KPIs and slice sets and is the only right that changes them; every plan reader (`ReadSalesPlans`) sees the KPI list, the slice set list and their members read-only, plus the frozen KPIs of a version. Access review: the right gates only definitions, never a plan or a figure; sets hold ids and names of masters (manufacturers, categories, counterparty groups, price types, organizations), not amounts, so reading them is safe; the picker used to add members (`ManageSalesPlanKpis`) returns at most 20 names of those masters. The list follows the latest revision, a revision list only the revisions with a line of the caller, and the justification is shown to readers of the whole plan only. Details and the role x level table: `docs/sales-planning.md`.
 
 ### Territories (#433)
@@ -604,7 +602,7 @@ Counterparty, order and document visibility keep the branch rules below. Everyth
 responsibility (territories, coverage and control lists, Work task grouping, manager cards, approvals) must follow
 the reporting hierarchy: the head and all subordinates down the chain at any depth, whatever department, branch or
 territory they sit in. The source is the `employee-manager` stream (`managerUserIds` point up from the subordinate).
-The department stays a reporting cut (for example in plans), never an access rule. Built in #445 for territories (visibility, head and assignee, coverage lists, the Work task recipient) and the manager cards.
+The department stays a reporting cut (for example in plans), never an access rule; sales plans and plan KPIs follow it too (2026-12-08). Built in #445 for territories (visibility, head and assignee, coverage lists, the Work task recipient) and the manager cards.
 
 ### Branch scope gates counterparties, orders and documents; the hierarchy adds people — `departmentId` never gates anything
 

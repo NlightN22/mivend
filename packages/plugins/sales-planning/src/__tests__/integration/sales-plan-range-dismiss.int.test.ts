@@ -29,8 +29,8 @@ const owner: PlanScope = {
     administratorId: '1',
     callerErpId: 'head-1',
     readErpIds: new Set(['head-1']),
-    departmentErpIds: null,
-    rootDepartmentErpId: null,
+    teamErpIds: new Set<string>(),
+    teamAdministratorIds: [],
 };
 let scope: PlanScope;
 let visible: boolean;

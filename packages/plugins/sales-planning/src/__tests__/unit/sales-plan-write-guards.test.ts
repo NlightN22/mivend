@@ -5,12 +5,12 @@ import { SalesPlanDepartmentsService } from '../../sales-plan-departments.servic
 import { SalesPlanWriteService } from '../../sales-plan-write.service';
 
 const scopeOf = (over: Partial<PlanScope>): PlanScope => ({
-    kind: 'department',
+    kind: 'team',
     administratorId: '1',
     callerErpId: 'head-1',
     readErpIds: new Set(['head-1']),
-    departmentErpIds: ['dept-1'],
-    rootDepartmentErpId: 'dept-1',
+    teamErpIds: new Set(['head-1']),
+    teamAdministratorIds: ['1'],
     ...over,
 });
 
@@ -26,6 +26,7 @@ const make = (scope: PlanScope, ownDepartment: string | null = 'dept-1'): SalesP
         {} as never,
         {} as never,
         {} as never,
+        { teamDepartments: async () => ['dept-1'] } as never,
     );
 
 const args = {
@@ -38,18 +39,34 @@ const ctx = {} as never;
 
 describe('create', () => {
     it('is closed to a manager', async () => {
-        const write = make(scopeOf({ kind: 'own', departmentErpIds: null }));
+        const write = make(
+            scopeOf({ kind: 'own', teamErpIds: new Set(), teamAdministratorIds: [] }),
+        );
         await expect(write.create(ctx, { ...args, departmentErpId: 'dept-1' })).rejects.toThrow();
     });
 
-    it('is closed to a department head outside the own subtree', async () => {
+    it('is closed to a head for a department outside the departments of the own team', async () => {
         await expect(
             make(scopeOf({})).create(ctx, { ...args, departmentErpId: 'dept-9' }),
         ).rejects.toThrow();
     });
 
+    it('opens a territory plan only when the territory head is in the own team', async () => {
+        const territories = {
+            getUnscoped: async () => ({ departmentErpId: 'dept-9', headAdministratorId: '5' }),
+        };
+        const build = (team: string[]): SalesPlanWriteService =>
+            Object.assign(make(scopeOf({ teamAdministratorIds: team })), { territories });
+        await expect(
+            build(['1']).create(ctx, { ...args, territoryId: '3' } as never),
+        ).rejects.toThrow(/Forbidden|not allowed|forbidden/i);
+    });
+
     it('asks to choose a department when the caller has none and names none', async () => {
-        const write = make(scopeOf({ kind: 'all', departmentErpIds: null }), null);
+        const write = make(
+            scopeOf({ kind: 'all', teamErpIds: new Set(), teamAdministratorIds: [] }),
+            null,
+        );
         await expect(write.create(ctx, args)).rejects.toThrow(/Choose the department/);
     });
 });
@@ -60,23 +77,22 @@ describe('canCreate', () => {
             {} as never,
             { resolve: async () => scope } as never,
             {} as never,
+            {} as never,
         );
 
-    it('is true for a department head with a department and for the company-wide scope, false for a manager or without the right', async () => {
+    it('is true for a head with a reporting team with a department and for the company-wide scope, false for a manager or without the right', async () => {
         expect(await departments(scopeOf({})).canCreate(ctx, true)).toBe(true);
         expect(
-            await departments(scopeOf({ kind: 'all', departmentErpIds: null })).canCreate(
-                ctx,
-                true,
-            ),
+            await departments(
+                scopeOf({ kind: 'all', teamErpIds: new Set(), teamAdministratorIds: [] }),
+            ).canCreate(ctx, true),
         ).toBe(true);
         expect(
-            await departments(scopeOf({ kind: 'own', departmentErpIds: null })).canCreate(
-                ctx,
-                true,
-            ),
+            await departments(
+                scopeOf({ kind: 'own', teamErpIds: new Set(), teamAdministratorIds: [] }),
+            ).canCreate(ctx, true),
         ).toBe(false);
-        expect(await departments(scopeOf({ departmentErpIds: [] })).canCreate(ctx, true)).toBe(
+        expect(await departments(scopeOf({ teamErpIds: new Set() })).canCreate(ctx, true)).toBe(
             false,
         );
         expect(await departments(scopeOf({})).canCreate(ctx, false)).toBe(false);

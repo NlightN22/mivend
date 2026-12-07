@@ -9,15 +9,15 @@ export interface ScopeLine {
 
 // Who is asking and how they stand to one plan: the salesPlan scope resolved against the plan row.
 export interface PlanAccess {
-    kind: 'own' | 'department' | 'all';
-    // ERP ids whose head and manager lines the caller may read: the caller plus granted managers.
+    kind: 'own' | 'team' | 'all';
+    // ERP ids whose head and manager lines the caller may read: the caller, granted managers and the reporting team.
     readErpIds: ReadonlySet<string>;
-    // The caller's own ERP id; only lines carrying it are the caller's to change.
+    // The caller's own ERP id; only lines carrying it are the caller's to answer for.
     writeErpId: string | null;
-    // The caller's department and the ones below it, ERP ids; null for the whole company.
-    departmentErpIds: ReadonlySet<string> | null;
-    rootDepartmentErpId: string | null;
-    planDepartmentErpId: string;
+    // The caller and every subordinate at any depth (ERP ids): their lines are the caller's to plan; empty outside the team scope.
+    teamErpIds: ReadonlySet<string>;
+    // The plan owner is the caller or in the caller's reporting team.
+    ownerInTeam: boolean;
     isOwner: boolean;
 }
 
@@ -35,13 +35,10 @@ export interface LineAccess {
     wholePlanWrite: boolean;
 }
 
-// The owner and the company-wide scope see the whole plan, and so does the head of a parent department.
+// The owner and the company-wide scope see the whole plan, and so does the head of the owner (any depth).
 export function readsWholePlan(access: PlanAccess): boolean {
-    if (access.kind === 'all' || access.isOwner) return true;
     return (
-        access.kind === 'department' &&
-        access.departmentErpIds?.has(access.planDepartmentErpId) === true &&
-        access.planDepartmentErpId !== access.rootDepartmentErpId
+        access.kind === 'all' || access.isOwner || (access.kind === 'team' && access.ownerInTeam)
     );
 }
 
@@ -65,8 +62,11 @@ function descendants(
     return seen;
 }
 
+const isPerson = (line: ScopeLine): boolean => line.kind === 'head' || line.kind === 'manager';
+
 export function lineAccess(lines: readonly ScopeLine[], access: PlanAccess): LineAccess {
     const children = new Map<number, number[]>();
+    const byId = new Map(lines.map(line => [line.id, line]));
     for (const line of lines) {
         if (line.parentLineId === null) continue;
         children.set(line.parentLineId, [...(children.get(line.parentLineId) ?? []), line.id]);
@@ -74,57 +74,44 @@ export function lineAccess(lines: readonly ScopeLine[], access: PlanAccess): Lin
     const tops = lines.filter(line => line.parentLineId === null).map(line => line.id);
     const wholeWrite = writesWholePlan(access);
     const reads = (line: ScopeLine): boolean =>
-        (line.kind === 'head' || line.kind === 'manager') && access.readErpIds.has(line.subjectId);
+        isPerson(line) && access.readErpIds.has(line.subjectId);
     const mine = (line: ScopeLine): boolean =>
-        (line.kind === 'head' || line.kind === 'manager') && line.subjectId === access.writeErpId;
-    const headed = (line: ScopeLine): boolean =>
-        access.kind === 'department' &&
-        line.kind === 'department' &&
-        line.parentLineId !== null &&
-        line.subjectId === access.rootDepartmentErpId;
+        isPerson(line) && line.subjectId === access.writeErpId;
+    const inTeam = (line: ScopeLine): boolean =>
+        isPerson(line) && access.teamErpIds.has(line.subjectId);
+    // A sub-department line is the caller's when every person planned under it is in the caller's team and one of them is the caller.
+    const headed = (line: ScopeLine): boolean => {
+        if (access.kind !== 'team' || line.kind !== 'department' || line.parentLineId === null) {
+            return false;
+        }
+        const people = [...descendants([line.id], children, true)]
+            .map(id => byId.get(id) as ScopeLine)
+            .filter(isPerson);
+        return people.length > 0 && people.every(inTeam) && people.some(mine);
+    };
     const anchors = readsWholePlan(access)
         ? tops
         : lines.filter(line => reads(line) || headed(line)).map(line => line.id);
     const own = lines.filter(line => mine(line) || headed(line)).map(line => line.id);
+    const team =
+        access.kind === 'team'
+            ? lines.filter(line => inTeam(line) && !mine(line)).map(line => line.id)
+            : [];
     // The plan owner keeps the own head or manager line: a territory plan's head is both.
     const owned = new Set(wholeWrite ? [...tops, ...own] : own);
     const below = descendants([...owned], children, false);
-    const ownBelow = descendants(own, children, false);
+    const teamReach = descendants(team, children, true);
     return {
         visible: descendants(anchors, children, true),
         owned,
-        writable: new Set([...below, ...(wholeWrite ? tops : [])]),
+        writable: new Set([...below, ...teamReach, ...(wholeWrite ? tops : [])]),
         proposable:
             access.kind === 'all'
                 ? new Set(lines.map(line => line.id))
-                : new Set([...own, ...ownBelow]),
-        attachable: new Set([...owned, ...below]),
+                : new Set([...own, ...descendants(own, children, false)]),
+        attachable: new Set([...owned, ...below, ...teamReach]),
         wholePlanWrite: wholeWrite,
     };
-}
-
-// Pure and cycle safe: the department itself plus every department below it.
-export function departmentSubtree(
-    rootErpId: string,
-    departments: ReadonlyArray<{ erpId: string; parentErpId: string | null }>,
-): string[] {
-    const children = new Map<string, string[]>();
-    for (const department of departments) {
-        if (department.parentErpId === null) continue;
-        children.set(department.parentErpId, [
-            ...(children.get(department.parentErpId) ?? []),
-            department.erpId,
-        ]);
-    }
-    const seen = new Set<string>();
-    const stack = [rootErpId];
-    while (stack.length > 0) {
-        const erpId = stack.pop() as string;
-        if (seen.has(erpId)) continue;
-        seen.add(erpId);
-        stack.push(...(children.get(erpId) ?? []));
-    }
-    return [...seen];
 }
 
 // One level of the visible lines: the roots (no parent, or a parent the caller cannot see) or the children of one line.

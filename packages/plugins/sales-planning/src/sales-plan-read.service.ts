@@ -142,12 +142,6 @@ export class SalesPlanReadService {
             params.push([...scope.readErpIds]);
             parts.push(`("kind" IN ('head', 'manager') AND "subjectId" = ANY($${params.length}))`);
         }
-        if (scope.kind === 'department' && scope.rootDepartmentErpId) {
-            params.push([scope.rootDepartmentErpId]);
-            parts.push(
-                `("kind" = 'department' AND "parentLineId" IS NOT NULL AND "subjectId" = ANY($${params.length}))`,
-            );
-        }
         if (parts.length === 0) return new Set();
         const rows = await ctxQueryBounded<{ versionId: number }>(
             this.connection,
@@ -195,7 +189,7 @@ export class SalesPlanReadService {
         return qb;
     }
 
-    // A plan is listed when the caller owns it, heads a department above it, or has a line of their own in it.
+    // A plan is listed when the caller or someone below them owns it, or carries a line of theirs.
     private applyVisibility(
         qb: SelectQueryBuilder<SalesPlan>,
         scope: PlanScope,
@@ -208,10 +202,9 @@ export class SalesPlanReadService {
             conditions.push('"p"."ownerAdministratorId" = :scopeAdmin');
             params.scopeAdmin = scope.administratorId;
         }
-        const above = (scope.departmentErpIds ?? []).filter(id => id !== scope.rootDepartmentErpId);
-        if (scope.kind === 'department' && above.length > 0) {
-            conditions.push('"p"."departmentErpId" IN (:...scopeAbove)');
-            params.scopeAbove = above;
+        if (scope.kind === 'team' && scope.teamAdministratorIds.length > 0) {
+            conditions.push('"p"."ownerAdministratorId" IN (:...scopeTeam)');
+            params.scopeTeam = scope.teamAdministratorIds;
         }
         const lineIn = (where: string): string =>
             mode === 'latest'
@@ -227,14 +220,6 @@ export class SalesPlanReadService {
                 ),
             );
             params.scopePeople = [...scope.readErpIds];
-        }
-        if (scope.kind === 'department' && scope.rootDepartmentErpId) {
-            conditions.push(
-                lineIn(
-                    `"sl"."kind" = 'department' AND "sl"."parentLineId" IS NOT NULL AND "sl"."subjectId" IN (:...scopeSub)`,
-                ),
-            );
-            params.scopeSub = [scope.rootDepartmentErpId];
         }
         qb.andWhere(conditions.length ? `(${conditions.join(' OR ')})` : '1 = 0', params);
     }

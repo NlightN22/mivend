@@ -8,8 +8,8 @@ const scope = (over: Partial<PlanScope>): PlanScope => ({
     administratorId: null,
     callerErpId: null,
     readErpIds: new Set(),
-    departmentErpIds: null,
-    rootDepartmentErpId: null,
+    teamErpIds: new Set(),
+    teamAdministratorIds: [],
     ...over,
 });
 
@@ -20,17 +20,16 @@ describe('ownerSql', () => {
         expect(params).toEqual({});
     });
 
-    it('gates the owner by own plans and by departments above the root for a department scope', () => {
+    it('gates the owner by own plans and by the plans of owners in the reporting team', () => {
         const { sql, params } = ownerSql(
             scope({
-                kind: 'department',
+                kind: 'team',
                 administratorId: '7',
-                departmentErpIds: ['root', 'child'],
-                rootDepartmentErpId: 'root',
+                teamAdministratorIds: ['7', '8'],
             }),
         );
         expect(sql).toContain('CASE WHEN');
-        expect(params).toEqual({ planOwnerSelf: '7', planOwnerAbove: ['child'] });
+        expect(params).toEqual({ planOwnerSelf: '7', planOwnerTeam: ['7', '8'] });
     });
 
     it('hides the owner entirely from a caller with no whole-plan reads', () => {

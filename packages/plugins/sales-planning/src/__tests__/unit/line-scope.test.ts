@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-    departmentSubtree,
     levelOf,
     lineAccess,
     readsWholePlan,
@@ -35,22 +34,21 @@ const access = (over: Partial<PlanAccess>): PlanAccess => ({
     kind: 'own',
     readErpIds: new Set(),
     writeErpId: null,
-    departmentErpIds: null,
-    rootDepartmentErpId: null,
-    planDepartmentErpId: 'dept-1',
+    teamErpIds: new Set(),
+    ownerInTeam: false,
     isOwner: false,
     ...over,
 });
 const ids = (set: Set<number>): number[] => [...set].sort((a, b) => a - b);
 
 const manager = access({ readErpIds: new Set(['mgr-1']), writeErpId: 'mgr-1' });
-const head = access({
-    kind: 'department',
-    readErpIds: new Set(['head-1']),
-    writeErpId: 'head-1',
-    departmentErpIds: new Set(['dept-1', 'dept-sub']),
-    rootDepartmentErpId: 'dept-1',
+const teamOf = (...erpIds: string[]): Partial<PlanAccess> => ({
+    kind: 'team',
+    readErpIds: new Set(erpIds),
+    teamErpIds: new Set(erpIds),
+    writeErpId: erpIds[0],
 });
+const head = access(teamOf('head-1', 'mgr-1', 'mgr-2'));
 
 describe('manager', () => {
     const view = lineAccess(tree, manager);
@@ -114,34 +112,53 @@ describe('a plan owner who holds a line below the top', () => {
     });
 });
 
-describe('head of a parent or a sub-department', () => {
-    it('a head of a parent department reads the whole plan below, and changes nothing', () => {
-        const parent = access({
-            kind: 'department',
-            departmentErpIds: new Set(['dept-0', 'dept-1', 'dept-sub']),
-            rootDepartmentErpId: 'dept-0',
-            writeErpId: 'boss-0',
-        });
+describe('the reporting hierarchy, not the department', () => {
+    it('a head of the plan owner reads the whole plan below and changes nothing', () => {
+        const parent = access({ ...teamOf('boss-0'), ownerInTeam: true });
         expect(readsWholePlan(parent)).toBe(true);
         const view = lineAccess(tree, parent);
         expect(ids(view.visible)).toHaveLength(12);
         expect(view.writable.size).toBe(0);
     });
 
-    it('a head of a sub-department sees that department line and below, and sets what is below it', () => {
-        const sub = access({
-            kind: 'department',
-            departmentErpIds: new Set(['dept-sub']),
-            rootDepartmentErpId: 'dept-sub',
-            writeErpId: 'boss-sub',
-        });
-        const view = lineAccess(tree, sub);
-        expect(ids(view.visible)).toEqual([10, 11, 12]);
+    it('a head sees and sets a subordinate of another department, at any depth, without a line of the own', () => {
+        const boss = access(teamOf('boss-9', 'head-3', 'mgr-4'));
+        const view = lineAccess(tree, boss);
+        expect(ids(view.visible)).toEqual([11, 12]);
         expect(ids(view.writable)).toEqual([11, 12]);
-        expect(ids(view.proposable)).toEqual([10, 11, 12]);
+        expect(view.owned.size).toBe(0);
     });
 
-    it('a non-owner head of the plan department does not read the whole plan', () => {
+    it('a peer in the same department is not visible without a hierarchy link', () => {
+        const view = lineAccess(tree, head);
+        expect(view.visible.has(8)).toBe(false);
+        expect(view.visible.has(9)).toBe(false);
+        expect(view.writable.has(9)).toBe(false);
+    });
+
+    it('a head who answers for every person under a sub-department line owns that line', () => {
+        const sub = access(teamOf('head-3', 'mgr-4'));
+        const view = lineAccess(tree, sub);
+        expect(ids(view.visible)).toEqual([10, 11, 12]);
+        expect(ids(view.owned)).toEqual([10, 11]);
+        expect(view.writable.has(10)).toBe(false);
+    });
+
+    it("a sub-department line with a person outside the team is not the caller's", () => {
+        const sub = access(teamOf('head-3'));
+        expect(lineAccess(tree, sub).owned.has(10)).toBe(false);
+    });
+
+    it('without a hierarchy the caller keeps the own line only', () => {
+        const alone = access({
+            kind: 'team',
+            ...{ readErpIds: new Set(['mgr-3']) },
+            writeErpId: 'mgr-3',
+        });
+        expect(ids(lineAccess(tree, alone).visible)).toEqual([9]);
+    });
+
+    it('does not read the whole plan as a head of a line below the top', () => {
         expect(readsWholePlan(head)).toBe(false);
     });
 });
@@ -159,25 +176,5 @@ describe('levelOf', () => {
         expect(levelOf(visible, 2)).toEqual([]);
         expect(levelOf(visible, 1)).toEqual([]);
         expect(levelOf(visible, 99)).toEqual([]);
-    });
-});
-
-describe('departmentSubtree', () => {
-    it('collects the department and every department below it, once', () => {
-        const departments = [
-            { erpId: 'a', parentErpId: null },
-            { erpId: 'b', parentErpId: 'a' },
-            { erpId: 'c', parentErpId: 'b' },
-            { erpId: 'd', parentErpId: 'x' },
-        ];
-        expect(departmentSubtree('b', departments).sort()).toEqual(['b', 'c']);
-    });
-
-    it('survives a cycle in the ERP data', () => {
-        const departments = [
-            { erpId: 'a', parentErpId: 'b' },
-            { erpId: 'b', parentErpId: 'a' },
-        ];
-        expect(departmentSubtree('a', departments).sort()).toEqual(['a', 'b']);
     });
 });

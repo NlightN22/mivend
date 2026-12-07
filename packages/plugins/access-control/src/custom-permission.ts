@@ -177,7 +177,7 @@ export const CustomPermission = {
     ReadSalesPlans: new PermissionDefinition({
         name: 'ReadSalesPlans',
         description:
-            'Open the sales plans inside the caller scope (own lines, department subtree or all, resource salesPlan); plan against fact needs ReadAnalytics too',
+            'Open the sales plans inside the caller scope (own lines, the reporting team or all, resource salesPlan); plan against fact needs ReadAnalytics too',
     }),
     EditSalesPlans: new PermissionDefinition({
         name: 'EditSalesPlans',

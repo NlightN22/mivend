@@ -2,7 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { DataSource } from 'typeorm';
 import { AutoIncrementIdStrategy } from '@vendure/core';
 import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-strategy';
-import { Department } from '@mivend/plugin-access-control';
+import { Department, EmployeeManager } from '@mivend/plugin-access-control';
 import {
     createTestConnection,
     createTestSchema,
@@ -72,82 +72,42 @@ const ENTITIES = [
     SalesSliceSetMember,
     SalesSliceSetRule,
     Department,
+    EmployeeManager,
 ];
 
 const OWNER = '7';
+const person = (
+    kind: PlanScope['kind'],
+    administratorId: string,
+    erpId: string,
+    team: Record<string, string> = {},
+): PlanScope => ({
+    kind,
+    administratorId,
+    callerErpId: erpId,
+    readErpIds: new Set([erpId, ...Object.keys(team)]),
+    teamErpIds: new Set(kind === 'team' ? [erpId, ...Object.keys(team)] : []),
+    teamAdministratorIds: kind === 'team' ? [administratorId, ...Object.values(team)] : [],
+});
 const scopes = {
-    manager: (): PlanScope => ({
-        kind: 'own',
-        administratorId: '9',
-        callerErpId: 'mgr-1',
-        readErpIds: new Set(['mgr-1']),
-        departmentErpIds: null,
-        rootDepartmentErpId: null,
-    }),
-    head: (): PlanScope => ({
-        kind: 'department',
-        administratorId: '8',
-        callerErpId: 'head-1',
-        readErpIds: new Set(['head-1']),
-        departmentErpIds: ['dept-1', 'dept-sub'],
-        rootDepartmentErpId: 'dept-1',
-    }),
-    owner: (): PlanScope => ({
-        kind: 'department',
-        administratorId: OWNER,
-        callerErpId: 'boss',
-        readErpIds: new Set(['boss']),
-        departmentErpIds: ['dept-1', 'dept-sub'],
-        rootDepartmentErpId: 'dept-1',
-    }),
-    manager2: (): PlanScope => ({
-        kind: 'own',
-        administratorId: '11',
-        callerErpId: 'mgr-2',
-        readErpIds: new Set(['mgr-2']),
-        departmentErpIds: null,
-        rootDepartmentErpId: null,
-    }),
-    head2: (): PlanScope => ({
-        kind: 'department',
-        administratorId: '12',
-        callerErpId: 'head-2',
-        readErpIds: new Set(['head-2']),
-        departmentErpIds: ['dept-1', 'dept-sub'],
-        rootDepartmentErpId: 'dept-1',
-    }),
-    manager3: (): PlanScope => ({
-        kind: 'own',
-        administratorId: '10',
-        callerErpId: 'mgr-3',
-        readErpIds: new Set(['mgr-3']),
-        departmentErpIds: null,
-        rootDepartmentErpId: null,
-    }),
-    parentHead: (): PlanScope => ({
-        kind: 'department',
-        administratorId: '5',
-        callerErpId: 'boss-0',
-        readErpIds: new Set(['boss-0']),
-        departmentErpIds: ['dept-0', 'dept-1', 'dept-sub'],
-        rootDepartmentErpId: 'dept-0',
-    }),
-    director: (): PlanScope => ({
-        kind: 'all',
-        administratorId: '1',
-        callerErpId: 'director',
-        readErpIds: new Set(['director']),
-        departmentErpIds: null,
-        rootDepartmentErpId: null,
-    }),
-    stranger: (): PlanScope => ({
-        kind: 'own',
-        administratorId: '99',
-        callerErpId: 'mgr-99',
-        readErpIds: new Set(['mgr-99']),
-        departmentErpIds: null,
-        rootDepartmentErpId: null,
-    }),
+    manager: (): PlanScope => person('own', '9', 'mgr-1'),
+    head: (): PlanScope => person('team', '8', 'head-1', { 'mgr-1': '9', 'mgr-2': '13' }),
+    owner: (): PlanScope =>
+        person('team', OWNER, 'boss', {
+            'head-1': '8',
+            'head-2': '12',
+            'mgr-1': '9',
+            'mgr-2': '13',
+            'mgr-3': '14',
+            'sub-1': '15',
+        }),
+    manager2: (): PlanScope => person('own', '11', 'mgr-2'),
+    head2: (): PlanScope => person('team', '12', 'head-2', { 'mgr-3': '14' }),
+    manager3: (): PlanScope => person('own', '10', 'mgr-3'),
+    parentHead: (): PlanScope =>
+        person('team', '5', 'boss-0', { boss: OWNER, 'head-1': '8', 'head-2': '12' }),
+    director: (): PlanScope => person('all', '1', 'director'),
+    stranger: (): PlanScope => person('own', '99', 'mgr-99'),
 };
 
 beforeAll(async () => {
@@ -220,6 +180,9 @@ beforeAll(async () => {
     );
     decisions = new SalesPlanPartDecisionService(connection, lifecycle);
     writer = new SalesPlanLineWriterService(connection, scopeService, read, guard, parts);
+    departments = new SalesPlanDepartmentsService(connection, scopeService, read, {
+        getOwnDepartmentId: async () => 'dept-1',
+    } as never);
     write = new SalesPlanWriteService(
         connection,
         plans,
@@ -231,9 +194,9 @@ beforeAll(async () => {
         parts,
         {} as never,
         names,
+        departments,
     );
     subjects = new SalesPlanSubjectsService(counterparties);
-    departments = new SalesPlanDepartmentsService(connection, scopeService, read);
 });
 
 afterAll(async () => {
@@ -246,7 +209,7 @@ beforeEach(async () => {
     visibleCustomers = ['customer-1', 'customer-2', 'customer-3', 'customer-8', 'customer-9'];
     scope = scopes.owner();
     await dataSource.query(
-        'TRUNCATE sales_plan, sales_plan_version, sales_plan_line, sales_plan_metric, sales_plan_part, sales_slice_set, sales_slice_set_member, sales_slice_set_rule, department RESTART IDENTITY',
+        'TRUNCATE sales_plan, sales_plan_version, sales_plan_line, sales_plan_metric, sales_plan_part, sales_slice_set, sales_slice_set_member, sales_slice_set_rule, department, employee_manager RESTART IDENTITY',
     );
     await dataSource.query(
         `INSERT INTO sales_plan_metric (code, name, additive, "definitionVersion") VALUES ('turnover', 'Turnover', true, 1)`,
@@ -255,6 +218,11 @@ beforeEach(async () => {
         `INSERT INTO department ("erpId", name, "parentErpId", "isActive") VALUES
          ('dept-0', 'Parent', NULL, true), ('dept-1', 'Sales', 'dept-0', true),
          ('dept-sub', 'Sub', 'dept-1', true), ('dept-off', 'Off', NULL, false)`,
+    );
+    await dataSource.query(
+        `INSERT INTO employee_manager ("erpId", "managerErpIds", "departmentErpId") VALUES
+         ('head-1', '{boss}', 'dept-1'), ('sub-1', '{head-1}', 'dept-sub'),
+         ('far-1', '{boss-0}', 'dept-0')`,
     );
 });
 
@@ -681,7 +649,7 @@ describe('what the owner and the director may change', () => {
         await expect(write.submit(ctx, versionId)).rejects.toThrow(/approved first/);
     });
 
-    it('the head of the parent department reads but changes nothing', async () => {
+    it('the head of the plan owner reads but changes nothing', async () => {
         const { versionId } = await draft();
         scope = scopes.parentHead();
         await expect(
@@ -707,7 +675,7 @@ describe('creating a plan', () => {
         kpiCodes: ['turnover'],
     };
 
-    it('is open to a department head for the own department and below, in their name', async () => {
+    it('is open to a head for the own department and the departments of the team, in their name', async () => {
         scope = scopes.owner();
         const id = await write.create(ctx, period);
         const [plan] = await dataSource.query(
@@ -720,7 +688,7 @@ describe('creating a plan', () => {
         ).resolves.toBeTruthy();
     });
 
-    it('refuses a department outside the scope and a period that already has a plan', async () => {
+    it('refuses a department outside the team and a period that already has a plan', async () => {
         scope = scopes.owner();
         await expect(write.create(ctx, { ...period, departmentErpId: 'dept-0' })).rejects.toThrow();
         await write.create(ctx, period);
@@ -741,7 +709,7 @@ describe('creating a plan', () => {
         expect(plan.ownerAdministratorId).toBe('55');
     });
 
-    it('offers the departments of the subtree with the plan of the period, none to a manager', async () => {
+    it('offers the departments of the reporting team with the plan of the period, none to a manager', async () => {
         await draft();
         scope = scopes.owner();
         const list = await departments.creatable(
@@ -1259,5 +1227,55 @@ describe('guards that share the plan lock', () => {
             expect(status).toBe('cancelled');
             expect(part).toBeUndefined();
         }
+    });
+});
+
+describe('the reporting hierarchy, not the department (plan scope)', () => {
+    const lineIds = async (versionId: number): Promise<string[]> => (await seen(versionId)).sort();
+
+    it('a head sees and changes a subordinate of another department without a line of the own', async () => {
+        const { planId, versionId } = await draft('dept-other');
+        const boss = person('team', '30', 'boss-9', { 'head-2': '12', 'mgr-3': '14' });
+        scope = boss;
+        expect((await read.list(ctx, {}, true)).totalItems).toBe(1);
+        expect(await read.plan(ctx, planId, true)).not.toBeNull();
+        expect(await lineIds(versionId)).toEqual(['head-2']);
+        await writer.updateLines(ctx, versionId, [{ lineId: await idOf('mgr-3'), amount: 405 }]);
+        expect(await amountOf('mgr-3')).toBe(405);
+    });
+
+    it('a non-subordinate in the same department sees nothing of the others', async () => {
+        const { versionId } = await draft();
+        scope = scopes.manager2();
+        expect(await seen(versionId)).toEqual(['head-1']);
+        await expect(
+            writer.updateLines(ctx, versionId, [{ lineId: await idOf('customer-1'), amount: 1 }]),
+        ).rejects.toThrow();
+        scope = scopes.manager3();
+        expect(await seen(versionId)).toEqual(['head-2']);
+    });
+
+    it('follows a deep chain and falls back to the own lines without a hierarchy', async () => {
+        const { versionId } = await draft('dept-other');
+        scope = person('team', '31', 'top', {
+            'head-1': '8',
+            'mgr-1': '9',
+            'mgr-2': '13',
+            'head-2': '12',
+            'mgr-3': '14',
+        });
+        expect(await lineIds(versionId)).toEqual(['head-1', 'head-2']);
+        scope = person('team', '32', 'mgr-3');
+        expect(await seen(versionId)).toEqual(['head-2']);
+        scope = person('team', '33', 'nobody');
+        expect(await seen(versionId)).toEqual([]);
+    });
+
+    it('lists only the plans owned or carrying lines of the own team', async () => {
+        await draft('dept-other');
+        scope = person('team', '34', 'unrelated', { 'x-1': '35' });
+        expect((await read.list(ctx, {}, true)).totalItems).toBe(0);
+        scope = scopes.parentHead();
+        expect((await read.list(ctx, {}, true)).totalItems).toBe(1);
     });
 });

@@ -319,32 +319,36 @@ scope and the plan tree decide the rest. The model is a classic hierarchy: every
 only the own line and everything below it. Nothing above the own line is shown, not even as a total.
 
 The caller is tied to a line by the administrator's ERP id (`customFields.erpId`, the ERP user): a `head` or `manager`
-line carries it as `subjectId`. A department line is tied by the caller's department (the scope's department and the ones
-below it) and by plan ownership (`ownerAdministratorId`).
+line carries it as `subjectId`. The axis is the reporting hierarchy (`employee-manager` stream, any depth, whatever department or
+branch; `ReportingHierarchyService.team`), never the department: the `department` scope level means "the caller's reporting team".
+A person sees and sets the lines of the team (the caller and every subordinate) and what is below them, even in a plan of another
+department where the caller has no line of the own; a peer who is not a subordinate is not visible. A sub-department line is the
+caller's when every person planned under it is in the caller's team and one of them is the caller. The department of a plan
+is a label (grouping, filters, one plan per department and period), not a gate.
 
 | Who | Sees | Changes amounts of | Proposes / adds lines under | Plan as a whole |
 | --- | --- | --- | --- | --- |
 | Manager (`own`) | own manager line and its customers | customer lines below the own line | own line and below | none; creates no plan |
-| Head of a group (department scope, own `head` line) | own head line and everything below, not a peer head, not the department | manager lines below the own head line and what is below them | own head line and below | none |
-| Head of a sub-department (department scope) | the department line of the own department inside the parent plan and below | everything below that line | that line and below | none |
-| Plan owner (department scope) | the whole plan | every line, the top line included | every line | save, revise, withdraw, submit |
-| Head of a parent department | the whole plan of a department below the own one | nothing | nothing | none |
+| Head of a group (team scope, own `head` line) | own head line and everything below, not a peer head, not the department | manager lines below the own head line, the lines of every subordinate of the team in any plan, and what is below them | own head line, team lines and below | none |
+| Head of a sub-department (team scope) | the sub-department line whose people are all in the own team, and below | everything below that line | that line and below | none |
+| Plan owner (team scope) | the whole plan | every line, the top line included | every line | save, revise, withdraw, submit |
+| Head of the plan owner (any depth above) | the whole plan | the lines of the own team only | team lines and below | none |
 | General director (`all`), superadmin | every plan | every line | every line | everything; may name another owner |
 
 - Proposals (`proposalAmount`): a person proposes on the own line and below. The plan owner proposes only on the own lines (not on a
   line they merely set from above); the general director (`all`) may propose on any line.
 - A target is set from above: the own line's target is never changed by its holder, only proposed on (`proposalAmount`).
-- The list, the plan card and the status counts follow the latest revision: a plan is listed when the caller owns it, heads a
-  department above it, or has a line of the own in the latest revision; a revision made without the person drops it from
+- The list, the plan card and the status counts follow the latest revision: a plan is listed when the caller or someone of the caller's team owns it, or
+  the latest revision has a line of the caller or of the team; a revision made without the person drops it from
   their list. A revision list shows a person only the revisions that carry a line of their own (readers of the whole plan see all),
   and lines, diff and fact follow the revision that is read. For anyone else everything answers as if the plan did not exist.
-- The justification of a revision and the plan owner (`ownerName`, `ownerAdministratorId`) are shown only to readers of the whole plan (owner, parent-department head, general director); a manager or a head sees `null`. The department name stays visible: it is the context the person is planning in, like the period, not a figure or a person they have no line with.
-- `salesPlanCapabilities { canCreate }` tells the registry whether to offer the create button: true for a department head with a department, the general director and a superadmin who hold `EditSalesPlans`, false for a manager; it reads the right and the scope only.
+- The justification of a revision and the plan owner (`ownerName`, `ownerAdministratorId`) are shown only to readers of the whole plan (owner, the head of the owner, general director); a manager or a head sees `null`. The department name stays visible: it is the context the person is planning in, like the period, not a figure or a person they have no line with.
+- `salesPlanCapabilities { canCreate }` tells the registry whether to offer the create button: true for a head with a reporting team, the general director and a superadmin who hold `EditSalesPlans`, false for a manager; it reads the right and the scope only.
 - Allocation sums, the remainder, the fact and the revision diff are computed over the visible lines only.
-- Creating a plan: a department head for the own department and the ones below it (department taken from the caller when not
-  named), the general director for any; a manager none. The creator owns the plan (only the general director may name another owner).
+- Creating a plan: a head for the departments of the own reporting team (the own one and the departments of the subordinates;
+  taken from the caller when not named; a territory plan needs the territory head to be in the team), the general director for any; a manager none. The creator owns the plan (only the general director may name another owner).
   A department that already has a plan for the period is refused with a clear error. `salesPlanCreatableDepartments` lists the
-  departments the form may offer, with the existing plan of the period.
+  departments of the team the form may offer, with the existing plan of the period.
 - Line-level writes (`updateSalesPlanLines`, `proposeSalesPlanLines`, `changeSalesPlanLinesUnder`) check every line against
   the table under the plan lock and validate the whole tree again. `changeSalesPlanLinesUnder` touches only the named lines
   (edit by `lineId`, create with a `key`, remove by id with what is below), so a client with a stale view cannot delete rows

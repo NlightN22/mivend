@@ -22,6 +22,7 @@ import { SalesPlanCustomerGuardService } from './sales-plan-customer-guard.servi
 import { SalesPlanPartService } from './sales-plan-part.service';
 import { SalesPlanLifecycleService } from './sales-plan-lifecycle.service';
 import { SalesPlanReadService } from './sales-plan-read.service';
+import { SalesPlanDepartmentsService } from './sales-plan-departments.service';
 import { SalesPlanScopeService, accessOf, type PlanScope } from './sales-plan-scope.service';
 import { SalesPlanService, planLockKey, type CreatePlanInput } from './sales-plan.service';
 import { PlanPeriodOverlapError } from './territory-plan-period';
@@ -61,9 +62,22 @@ export class SalesPlanWriteService {
         private readonly parts: SalesPlanPartService,
         private readonly territories: TerritoryReadService,
         private readonly names: SalesPlanNamesService,
+        private readonly departments: SalesPlanDepartmentsService,
     ) {}
 
-    // A department head plans for the own department and below, the company-wide scope for any; a manager creates none.
+    // A territory plan follows the territory head, who must be in the caller's team; any other plan the team's departments.
+    private async mayPlanFor(
+        ctx: RequestContext,
+        scope: PlanScope,
+        department: string,
+        territoryHead: string | undefined,
+    ): Promise<boolean> {
+        if (scope.kind === 'all') return true;
+        if (territoryHead !== undefined) return scope.teamAdministratorIds.includes(territoryHead);
+        return (await this.departments.teamDepartments(ctx, scope)).includes(department);
+    }
+
+    // A head plans for the departments of the own reporting team, the company-wide scope for any; a manager creates none.
     async create(ctx: RequestContext, args: CreateSalesPlanArgs): Promise<number> {
         const scope = await this.scopes.resolve(ctx);
         if (scope.kind === 'own') throw new ForbiddenError();
@@ -78,7 +92,7 @@ export class SalesPlanWriteService {
             (await this.accessScope.getOwnDepartmentId(ctx)) ??
             null;
         if (!department) throw new UserInputError('Choose the department the plan is for');
-        if (scope.departmentErpIds && !scope.departmentErpIds.includes(department)) {
+        if (!(await this.mayPlanFor(ctx, scope, department, territory?.headAdministratorId))) {
             throw new ForbiddenError();
         }
         const parentPlanId = args.parentPlanId ? Number(args.parentPlanId) : null;

@@ -20,8 +20,8 @@ const manager = (erpId: string): Record<string, unknown> => ({
     administratorId: '2',
     callerErpId: erpId,
     readErpIds: new Set([erpId]),
-    departmentErpIds: null,
-    rootDepartmentErpId: null,
+    teamErpIds: new Set<string>(),
+    teamAdministratorIds: [],
 });
 
 let customers: SalesPlanFrozenCustomersService;
