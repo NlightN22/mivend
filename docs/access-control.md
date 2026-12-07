@@ -381,7 +381,9 @@ subordinate at any depth, whatever their branch (`ReportingHierarchyService`); a
 a subordinate of another branch and to nobody else outside the branch; other scopes are unchanged. The customer-list
 manager filter (`counterpartyManagerOptions`) deliberately lists only managers who hold visible customers: it filters
 existing rows, the assignment pickers use `teamMembers`. Analytics manager visibility (`visibleManagerErpIds`) is the
-viewer, their subordinates and granted managers, not the department. This grants no administrator-management
+viewer, their subordinates and granted managers, not the department. One rule for every non-`all` scope (`department` and
+`own`): the reporting subordinates are added to the team, assignment targets and analytics managers; a subordinate's
+name is shown and searchable in `/team` even from another department. This grants no administrator-management
 permission. `teamDirectory` (`/team`) is a paginated list (`skip/take/search/filter`, `take: 0` for counts) over the same
 branch scope. It lists live administrators only; inactive (soft-deleted) ones, the `inactive` status and its chip count are served solely to callers holding `ManageAdministratorLifecycle` (the Settings > Users gate), for everyone else that status is empty and deleted rows never appear. `take` is capped at 100. Names outside the caller's department are null
 unless `teamVisibility` is `all`, and `search` never matches a name the caller cannot see (ERP id still matches). Approval escalation resolves its target by id directly (live administrators only),
@@ -604,7 +606,7 @@ the reporting hierarchy: the head and all subordinates down the chain at any dep
 territory they sit in. The source is the `employee-manager` stream (`managerUserIds` point up from the subordinate).
 The department stays a reporting cut (for example in plans), never an access rule. Built in #445 for territories (visibility, head and assignee, coverage lists, the Work task recipient) and the manager cards.
 
-### Branch scope is the only real filtering axis — `departmentId` never gates anything
+### Branch scope gates counterparties, orders and documents; the hierarchy adds people — `departmentId` never gates anything
 
 **`departmentId` (the ERP's own "Подразделение") is pure display/informational data — it must never
 gate visibility of anything, in any resource, full stop.** `branchId` (mivend's own `Branch`

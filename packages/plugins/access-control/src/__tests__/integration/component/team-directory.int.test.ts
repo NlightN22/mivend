@@ -217,6 +217,20 @@ describe('TeamDirectoryService.findPage', () => {
         expect(await lastNames({})).toEqual(['Nodept', 'Sales', 'Seller', 'Seller', 'Stockman']);
     });
 
+    it('a subordinate of another department shows a name and is found by last name; a stranger stays masked', async () => {
+        resolveCounterpartyScope.mockResolvedValue(branchA);
+        const repo = dataSource.getRepository(TestAdministrator);
+        const petr = await repo.findOneByOrFail({ lastName: 'Stockman' });
+        subordinates = [String(petr.id)];
+
+        const { items } = await service.findPage(ctx, { filter: { statuses: ['active'] } });
+
+        expect(items.find(i => i.erpId === 'e-3')?.lastName).toBe('Stockman');
+        expect(items.find(i => i.erpId === 'e-4')?.lastName).toBeNull();
+        expect((await service.findPage(ctx, { search: 'Stockman' })).totalItems).toBe(1);
+        expect((await service.findPage(ctx, { search: 'Nodept' })).totalItems).toBe(0);
+    });
+
     it('search never matches a masked name but still matches the ERP id', async () => {
         resolveCounterpartyScope.mockResolvedValue(branchA);
 

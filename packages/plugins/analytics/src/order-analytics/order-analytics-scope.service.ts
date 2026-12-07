@@ -47,7 +47,7 @@ export class OrderAnalyticsScopeService {
         if (scope.kind === 'all') return null;
         const erpIds = new Set<string>();
         const ownId = scope.administratorId == null ? null : String(scope.administratorId);
-        if (scope.kind === 'department' && ownId != null) {
+        if (ownId != null) {
             for (const erpId of (await this.hierarchy.team(ctx, ownId)).erpIds) erpIds.add(erpId);
         }
         const people = [...(ownId == null ? [] : [ownId]), ...(scope.grantedManagerIds ?? [])];

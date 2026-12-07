@@ -106,7 +106,8 @@ export class TeamDirectoryService {
             });
         }
         this.applyFilter(qb, options);
-        this.applySearch(qb, options.search, nameVisibleToAll, ownDepartmentId);
+        const subordinates = branch.kind === 'branch' ? branch.subordinateIds : [];
+        this.applySearch(qb, options.search, nameVisibleToAll, ownDepartmentId, subordinates);
         const take = Math.min(options.take ?? 20, MAX_TAKE);
         const { items: admins, totalItems } = await getPageAndCount(
             qb,
@@ -118,7 +119,13 @@ export class TeamDirectoryService {
                     .leftJoinAndSelect('user.roles', 'role')
                     .orderBy('a.id', 'ASC'),
         );
-        const items = await this.toMembers(ctx, admins, nameVisibleToAll, ownDepartmentId);
+        const items = await this.toMembers(
+            ctx,
+            admins,
+            nameVisibleToAll,
+            ownDepartmentId,
+            new Set(subordinates),
+        );
         return { items, totalItems };
     }
 
@@ -183,19 +190,19 @@ export class TeamDirectoryService {
         search: string | null | undefined,
         nameVisibleToAll: boolean,
         ownDepartmentId: string | null,
+        subordinateIds: string[],
     ): void {
         const term = search?.trim();
         if (!term) return;
         const pattern = `%${term.replace(/[\\%_]/g, '\\$&')}%`;
-        const nameVisible = nameVisibleToAll
-            ? 'TRUE'
-            : ownDepartmentId != null
-              ? `${DEPARTMENT} = :ownDepartmentId`
-              : 'FALSE';
+        const ownDepartment =
+            ownDepartmentId != null ? `${DEPARTMENT} = :ownDepartmentId` : 'FALSE';
+        const bySubordinate = subordinateIds.length ? 'a.id IN (:...nameSubordinates)' : 'FALSE';
+        const nameVisible = nameVisibleToAll ? 'TRUE' : `(${ownDepartment} OR ${bySubordinate})`;
         qb.andWhere(
             `(a.customFields.erpId ILIKE :pattern OR (${nameVisible} AND ` +
                 `concat_ws(' ', a.firstName, a.lastName) ILIKE :pattern))`,
-            { pattern, ownDepartmentId },
+            { pattern, ownDepartmentId, nameSubordinates: subordinateIds },
         );
     }
 
@@ -204,6 +211,7 @@ export class TeamDirectoryService {
         admins: Administrator[],
         nameVisibleToAll: boolean,
         ownDepartmentId: string | null,
+        subordinateIds: Set<string>,
     ): Promise<TeamDirectoryMember[]> {
         const erpIds = admins.flatMap(a => {
             const erpId = (a.customFields as AdministratorCustomFields | undefined)?.erpId;
@@ -219,7 +227,9 @@ export class TeamDirectoryService {
             const fields = (a.customFields ?? {}) as AdministratorCustomFields;
             const departmentId = fields.departmentId ?? null;
             const nameVisible =
-                nameVisibleToAll || (ownDepartmentId != null && departmentId === ownDepartmentId);
+                nameVisibleToAll ||
+                subordinateIds.has(String(a.id)) ||
+                (ownDepartmentId != null && departmentId === ownDepartmentId);
             const positionId = positionByErpId.get(fields.erpId ?? '') ?? null;
             return {
                 id: String(a.id),

@@ -109,6 +109,18 @@ describe('TeamDirectoryService.findPage', () => {
         );
     });
 
+    it('shows the name of a subordinate of another department', async () => {
+        const { service } = build([admin(1, 'dept-stock')], 'department', 'dept-sales', ['1']);
+
+        expect((await service.findPage(ctx, {})).items[0].lastName).toBe('Last1');
+    });
+
+    it('keeps the name of a non-subordinate of another department masked', async () => {
+        const { service } = build([admin(1, 'dept-stock')], 'department', 'dept-sales', ['2']);
+
+        expect((await service.findPage(ctx, {})).items[0].lastName).toBeNull();
+    });
+
     it('take 0 runs a bare count without joins', async () => {
         const { service, qb } = build([], 'all');
 
