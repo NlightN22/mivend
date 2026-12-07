@@ -32,6 +32,7 @@ describe('order check messages', () => {
             'erp.export-data-missing.product',
             'erp.export-data-missing.warehouse',
             'delivery.freight-trading-point.missing',
+            'delivery.freight-point-unconfirmed.waiting',
             'order.multiplicity.violated',
             'credit.limit.exceeded',
             'order.below-floor-price.below-floor',

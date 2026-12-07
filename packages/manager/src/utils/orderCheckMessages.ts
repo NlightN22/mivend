@@ -49,6 +49,7 @@ const TITLE_KEYS: Record<string, string> = {
     'erp.export-data-missing.product': 'productExportMissing',
     'erp.export-data-missing.warehouse': 'warehouseExportMissing',
     'delivery.freight-trading-point.missing': 'freightTradingPointMissing',
+    'delivery.freight-point-unconfirmed.waiting': 'freightPointUnconfirmedWaiting',
     'order.multiplicity.violated': 'multiplicityViolated',
     'order.overpaid.paid-above-total': 'overpaid',
     'credit.limit.exceeded': 'creditLimitExceeded',

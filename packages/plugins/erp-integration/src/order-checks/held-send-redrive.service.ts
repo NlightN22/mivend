@@ -15,10 +15,7 @@ import {
 } from '../integration-outbox-recovery.service';
 import { ERP_INTEGRATION_PLUGIN_OPTIONS } from '../types';
 import type { ErpIntegrationPluginOptions } from '../types';
-import {
-    COURIER_POINT_UNCONFIRMED_SKIP_REASON,
-    COURIER_WITHOUT_POINT_SKIP_REASON,
-} from '../order-submitted.builder';
+import { COURIER_WITHOUT_POINT_SKIP_REASON } from '../order-submitted.builder';
 import { CREDIT_SKIP_REASON, OrderApprovalResolvedEvent } from '@mivend/plugin-external-approvals';
 import { APPROVAL_SKIP_REASON } from './approval-send-hold';
 import { PAYMENT_SKIP_REASON } from './payment-send-hold';
@@ -97,8 +94,8 @@ export class HeldSendRedriveService implements OnApplicationBootstrap {
             ctx,
             `SELECT id FROM integration_outbox
               WHERE event_type = 'order.confirmed' AND status = 'skipped'
-                AND (last_error IN ($1, $4, $5, $7, $8)
-                     OR (last_error = $6 AND NOT EXISTS (SELECT 1 FROM "order" o
+                AND (last_error IN ($1, $4, $6, $7)
+                     OR (last_error = $5 AND NOT EXISTS (SELECT 1 FROM "order" o
                           WHERE o.id::text = payload ->> 'orderId'
                             AND o."customFieldsApprovalstate" IN ('AWAITING_APPROVAL', 'NEEDS_MANAGER_DECISION')))
                      OR (last_error LIKE 'rebuild failed:%' AND ($3 OR (
@@ -112,7 +109,6 @@ export class HeldSendRedriveService implements OnApplicationBootstrap {
                 orderId ?? null,
                 orderId !== undefined,
                 COURIER_WITHOUT_POINT_SKIP_REASON,
-                COURIER_POINT_UNCONFIRMED_SKIP_REASON,
                 APPROVAL_SKIP_REASON,
                 PAYMENT_SKIP_REASON,
                 CREDIT_SKIP_REASON,

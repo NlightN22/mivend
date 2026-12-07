@@ -3,10 +3,7 @@ import { OrderDeliveryEditedEvent } from '@mivend/plugin-reservation';
 import { OrderApprovalResolvedEvent } from '@mivend/plugin-external-approvals';
 import { APPROVAL_SKIP_REASON } from '../../order-checks/approval-send-hold';
 import { HeldSendRedriveService } from '../../order-checks/held-send-redrive.service';
-import {
-    COURIER_POINT_UNCONFIRMED_SKIP_REASON,
-    COURIER_WITHOUT_POINT_SKIP_REASON,
-} from '../../order-submitted.builder';
+import { COURIER_WITHOUT_POINT_SKIP_REASON } from '../../order-submitted.builder';
 
 describe('HeldSendRedriveService on a staff delivery edit', () => {
     it("rebuilds the order's courier-without-point skipped row right away", async () => {
@@ -33,7 +30,6 @@ describe('HeldSendRedriveService on a staff delivery edit', () => {
         const params = query.mock.calls[0][1] as unknown[];
         expect(params[1]).toBe('7');
         expect(params[3]).toBe(COURIER_WITHOUT_POINT_SKIP_REASON);
-        expect(params[4]).toBe(COURIER_POINT_UNCONFIRMED_SKIP_REASON);
         expect(recovery.rebuildSkipped).toHaveBeenCalledWith({}, 11);
     });
 
@@ -60,7 +56,7 @@ describe('HeldSendRedriveService on a staff delivery edit', () => {
 
             const [sql, params] = query.mock.calls[0] as [string, unknown[]];
             expect(params[1]).toBe('9');
-            expect(params[5]).toBe(APPROVAL_SKIP_REASON);
+            expect(params[4]).toBe(APPROVAL_SKIP_REASON);
             expect(sql).toContain("IN ('AWAITING_APPROVAL', 'NEEDS_MANAGER_DECISION')");
             expect(recovery.rebuildSkipped).toHaveBeenCalledWith({}, 12);
         },

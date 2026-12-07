@@ -71,13 +71,13 @@ describe('hasFreightWithoutTradingPoint', () => {
 });
 
 describe('hasFreightWithoutTradingPoint for a customer-added point', () => {
-    it('is a gap on a placed order, since the ERP does not know the point yet', async () => {
+    it("is not this check's gap: FREIGHT_POINT_UNCONFIRMED judges it", async () => {
         findById.mockResolvedValue({
             isActive: true,
             customerStatus: 'active',
             customerOwned: true,
         });
-        expect(await gap({ placedPointId: '9' })).toBe(true);
+        expect(await gap({ placedPointId: '9' })).toBe(false);
     });
 
     it('is no gap on a cart, where the preferred point is only a choice', async () => {

@@ -21,7 +21,6 @@ import type { OutboundBuildResult } from './outbound-gateway';
 import type { OrderSubmittedLine, OrderSubmittedPayload } from './schemas/order-submitted.schema';
 
 export const COURIER_WITHOUT_POINT_SKIP_REASON = 'courier delivery without a trading point';
-export const COURIER_POINT_UNCONFIRMED_SKIP_REASON = 'trading point not confirmed by the ERP yet';
 
 // Builds the single order.confirmed payload for one order, or a skip with the reason. Sent whole
 // or not at all: a partial order cannot be completed in the ERP later, a skipped one can be rebuilt.
@@ -187,8 +186,7 @@ export class OrderSubmittedBuilder {
             ? await this.tradingPointService.findById(ctx, tradingPointId)
             : null;
         if (!point) return { skipReason: COURIER_WITHOUT_POINT_SKIP_REASON };
-        if (point.customerOwned) return { skipReason: COURIER_POINT_UNCONFIRMED_SKIP_REASON };
-        if (!point.isActive || point.customerStatus !== 'active') {
+        if (point.customerOwned || !point.isActive || point.customerStatus !== 'active') {
             return { skipReason: COURIER_WITHOUT_POINT_SKIP_REASON };
         }
         return {

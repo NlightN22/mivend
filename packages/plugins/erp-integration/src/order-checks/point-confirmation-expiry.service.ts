@@ -5,25 +5,27 @@ import {
     RequestContextService,
     TransactionalConnection,
 } from '@vendure/core';
+import { FREIGHT_POINT_UNCONFIRMED } from '@mivend/plugin-freight-shipping';
 import { NotificationSender } from '@mivend/plugin-notification';
 import {
     OrderCancellationService,
+    OrderChecksService,
     ReservationSettings,
     heldByOpenApprovalWait,
 } from '@mivend/plugin-reservation';
 import type { CancelOutcome } from '@mivend/plugin-reservation';
 import { ctxQuery, withAggregateLock } from 'shared';
 
-import { COURIER_POINT_UNCONFIRMED_SKIP_REASON } from '../order-submitted.builder';
-
 const loggerCtx = 'PointConfirmationExpiry';
 const SWEEP_LIMIT = 200;
-const DUE_FROM = `FROM integration_outbox x
-               JOIN "order" o ON o.id::text = x.payload ->> 'orderId'
-              WHERE x.event_type = 'order.confirmed' AND x.status = 'skipped' AND x.last_error = $1
+const SEND_STAGE = 'pre-send-to-erp';
+const dueFrom = (stale: boolean): string => `FROM check_result r
+               JOIN "order" o ON o.id::text = r."subjectId"
+              WHERE r."subjectType" = 'order' AND r."checkCode" = '${FREIGHT_POINT_UNCONFIRMED}'
+                AND r.stage = '${SEND_STAGE}' AND r.stale = ${stale}
                 AND o.state <> 'Cancelled'
-                AND o."orderPlacedAt" + make_interval(days => $2::int) <= now()
-                AND NOT ${heldByOpenApprovalWait('$3')}`;
+                AND o."orderPlacedAt" + make_interval(days => $1::int) <= now()
+                AND NOT ${heldByOpenApprovalWait('$2')}`;
 export const POINT_CONFIRMATION_EXPIRED_SOURCE = 'point-confirmation-expired';
 
 export interface WaitingOrder {
@@ -70,7 +72,7 @@ export function expiryActionFor(outcome: CancelOutcome): ExpiryAction {
     }
 }
 
-// A courier order waiting for its customer-added point to be confirmed lives as long as a reservation
+// A courier order whose stored send-stage finding says its customer-added point is unconfirmed lives as long as a reservation
 // (order days or the default, from placement); then it is cancelled or, if it cannot be, staff are told once.
 @Injectable()
 export class PointConfirmationExpiryService {
@@ -80,10 +82,12 @@ export class PointConfirmationExpiryService {
         private readonly cancellation: OrderCancellationService,
         private readonly notificationSender: NotificationSender,
         private readonly settings: ReservationSettings,
+        private readonly orderChecks: OrderChecksService,
     ) {}
 
     async expireDue(): Promise<number> {
         const ctx = await this.requestContextService.create({ apiType: 'admin' });
+        await this.refreshStale(ctx);
         const due = await this.findDue(ctx);
         if (due.length === 0) return 0;
         let handled = 0;
@@ -112,18 +116,31 @@ export class PointConfirmationExpiryService {
         return handled;
     }
 
-    private dueParams(): [string, number, Date] {
-        return [
-            COURIER_POINT_UNCONFIRMED_SKIP_REASON,
-            this.settings.defaultReservationDays(),
-            new Date(),
-        ];
+    private dueParams(): [number, Date] {
+        return [this.settings.defaultReservationDays(), new Date()];
+    }
+
+    // A stored finding marked stale is recomputed before the sweep reads it; one that cannot be recomputed is not acted on.
+    private async refreshStale(ctx: RequestContext): Promise<void> {
+        const rows = await ctxQuery<Array<{ id: string }>>(
+            this.connection,
+            ctx,
+            `SELECT r."subjectId" AS id ${dueFrom(true)} GROUP BY r."subjectId" LIMIT ${SWEEP_LIMIT}`,
+            this.dueParams(),
+        );
+        for (const row of rows) {
+            try {
+                await this.orderChecks.run(ctx, row.id, SEND_STAGE);
+            } catch (error) {
+                this.orderChecks.recordFailure(row.id, SEND_STAGE, error);
+            }
+        }
     }
 
     private async isStillDue(ctx: RequestContext, order: Order): Promise<boolean> {
         const rows: unknown[] = await this.connection
             .getRepository(ctx, Order)
-            .query(`SELECT 1 ${DUE_FROM} AND o.id::text = $4 LIMIT 1`, [
+            .query(`SELECT 1 ${dueFrom(false)} AND o.id::text = $3 LIMIT 1`, [
                 ...this.dueParams(),
                 String(order.id),
             ]);
@@ -135,7 +152,7 @@ export class PointConfirmationExpiryService {
             this.connection,
             ctx,
             `SELECT DISTINCT o.id::text AS id, o.code, o."orderPlacedAt"
-               ${DUE_FROM}
+               ${dueFrom(false)}
               ORDER BY o."orderPlacedAt" LIMIT ${SWEEP_LIMIT}`,
             this.dueParams(),
         );

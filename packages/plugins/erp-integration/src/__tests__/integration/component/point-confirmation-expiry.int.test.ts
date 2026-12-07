@@ -12,10 +12,7 @@ import {
 
 import type { CancelOptions } from '@mivend/plugin-reservation';
 
-import { IntegrationOutboxEntry } from '../../../entities/integration-outbox-entry.entity';
-import { HELD_SKIP_REASON } from '../../../order-checks/order-send-hold.service';
 import { PointConfirmationExpiryService } from '../../../order-checks/point-confirmation-expiry.service';
-import { COURIER_POINT_UNCONFIRMED_SKIP_REASON } from '../../../order-submitted.builder';
 
 // Real Postgres: waiting orders past the deadline are cancelled or flagged once; others are untouched.
 @Entity('order')
@@ -42,8 +39,9 @@ let service: PointConfirmationExpiryService;
 const paidOrderIds = new Set<string>();
 const ctx = {} as never;
 
-const outbox = (): Repository<IntegrationOutboxEntry> =>
-    dataSource.getRepository(IntegrationOutboxEntry);
+const FINDING = 'delivery.freight-point-unconfirmed';
+const ordersRepo = (): Repository<TestOrder> => dataSource.getRepository(TestOrder);
+const orderChecksRun = vi.fn(async (_ctx: unknown, _orderId: string, _stage: string) => ({}));
 let beforeLockedCheck: ((orderId: string) => Promise<void>) | undefined;
 const cancel = vi.fn(
     async (_ctx: unknown, orderId: string, _reason: string, options?: CancelOptions) => {
@@ -68,23 +66,27 @@ const notifications = {
     ),
 };
 
+const addFinding = (
+    orderId: number,
+    opts: { code?: string; stage?: string; stale?: boolean } = {},
+): Promise<unknown> =>
+    dataSource.query('INSERT INTO check_result VALUES ($1, $2, $3, $4, $5)', [
+        'order',
+        String(orderId),
+        opts.code ?? FINDING,
+        opts.stage ?? 'pre-send-to-erp',
+        opts.stale ?? false,
+    ]);
+
 const waitingOrder = async (
     daysAgo: number,
-    lastError = COURIER_POINT_UNCONFIRMED_SKIP_REASON,
+    opts: { code?: string; stage?: string; stale?: boolean } = {},
 ): Promise<TestOrder> => {
-    const order = await dataSource.getRepository(TestOrder).save({
+    const order = await ordersRepo().save({
         code: `ORD-${randomUUID().slice(0, 6)}`,
         orderPlacedAt: new Date(Date.now() - daysAgo * 86_400_000),
     } as TestOrder);
-    await outbox().save(
-        outbox().create({
-            eventId: randomUUID(),
-            eventType: 'order.confirmed',
-            payload: { orderId: String(order.id), orderCode: order.code },
-            status: 'skipped',
-            lastError,
-        }),
-    );
+    await addFinding(order.id, opts);
     return order;
 };
 
@@ -98,7 +100,7 @@ beforeAll(async () => {
         ...testDataSourceConnectionOptions(),
         schema,
         extra,
-        entities: [IntegrationOutboxEntry, TestOrder, TestNotification],
+        entities: [TestOrder, TestNotification],
         synchronize: true,
     });
     await dataSource.initialize();
@@ -108,12 +110,17 @@ beforeAll(async () => {
     await dataSource.query(
         'CREATE TABLE reservation_term_request ("orderId" varchar, status varchar)',
     );
+    await dataSource.query(
+        `CREATE TABLE check_result ("subjectType" varchar, "subjectId" varchar, "checkCode" varchar,
+            stage varchar, stale boolean NOT NULL DEFAULT false)`,
+    );
     service = new PointConfirmationExpiryService(
         createTestConnection(dataSource),
         { create: async () => ctx } as never,
         { cancel } as never,
         notifications as never,
         { defaultReservationDays: () => 3 } as never,
+        { run: orderChecksRun, recordFailure: vi.fn() } as never,
     );
 });
 
@@ -122,8 +129,11 @@ afterEach(async () => {
     beforeLockedCheck = undefined;
     cancel.mockClear();
     notifications.send.mockClear();
-    await outbox().clear();
-    await dataSource.query('TRUNCATE "order", notification, reservation RESTART IDENTITY');
+    orderChecksRun.mockReset();
+    orderChecksRun.mockResolvedValue({});
+    await dataSource.query(
+        'TRUNCATE "order", notification, reservation, check_result RESTART IDENTITY',
+    );
 });
 
 afterAll(async () => {
@@ -155,13 +165,51 @@ describe('point-confirmation expiry', () => {
         expect(await dataSource.getRepository(TestNotification).count()).toBe(1);
     });
 
-    it('leaves a send held for another reason untouched', async () => {
-        const held = await waitingOrder(30, HELD_SKIP_REASON);
+    it('leaves orders without the send-stage finding untouched', async () => {
+        const otherCode = await waitingOrder(30, { code: 'delivery.freight-trading-point' });
+        const otherStage = await waitingOrder(30, { stage: 'pre-reserve' });
+        const cancelled = await waitingOrder(30);
+        await ordersRepo().update(cancelled.id, { state: 'Cancelled' });
 
         expect(await service.expireDue()).toBe(0);
 
         expect(cancel).not.toHaveBeenCalled();
-        expect(await stateOf(held.id)).toBe('ArrangingPayment');
+        expect(await stateOf(otherCode.id)).toBe('ArrangingPayment');
+        expect(await stateOf(otherStage.id)).toBe('ArrangingPayment');
+    });
+
+    it('recomputes a stale finding first: gone when the point got confirmed, kept when it still holds', async () => {
+        const confirmed = await waitingOrder(4, { stale: true });
+        const waiting = await waitingOrder(4, { stale: true });
+        orderChecksRun.mockImplementation(async (_c, orderId) => {
+            if (orderId === String(confirmed.id)) {
+                await dataSource.query('DELETE FROM check_result WHERE "subjectId" = $1', [
+                    orderId,
+                ]);
+            } else {
+                await dataSource.query(
+                    'UPDATE check_result SET stale = false WHERE "subjectId" = $1',
+                    [orderId],
+                );
+            }
+            return {};
+        });
+
+        expect(await service.expireDue()).toBe(1);
+
+        expect(await stateOf(confirmed.id)).toBe('ArrangingPayment');
+        expect(await stateOf(waiting.id)).toBe('Cancelled');
+        expect(orderChecksRun).toHaveBeenCalledTimes(2);
+    });
+
+    it('does not act on a stale finding that cannot be recomputed', async () => {
+        const order = await waitingOrder(4, { stale: true });
+        orderChecksRun.mockRejectedValue(new Error('boom'));
+
+        expect(await service.expireDue()).toBe(0);
+
+        expect(cancel).not.toHaveBeenCalled();
+        expect(await stateOf(order.id)).toBe('ArrangingPayment');
     });
 
     it('leaves an approval-waiting order while its soft hold lives, then cancels it', async () => {
@@ -189,7 +237,7 @@ describe('point-confirmation expiry', () => {
     it('does not cancel when the point got confirmed between the sweep read and the cancel', async () => {
         const order = await waitingOrder(4);
         beforeLockedCheck = async () => {
-            await outbox().update({ status: 'skipped' }, { status: 'published', lastError: null });
+            await dataSource.query('DELETE FROM check_result');
         };
 
         await service.expireDue();

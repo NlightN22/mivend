@@ -25,8 +25,8 @@ import {
 import { IntegrationOutboxEntry } from '../../../entities/integration-outbox-entry.entity';
 import { IntegrationOutboxService } from '../../../integration-outbox.service';
 import { OrderCancellationAdapter } from '../../../order-cancellation.adapter';
+import { HELD_SKIP_REASON } from '../../../order-checks/order-send-hold.service';
 import { PointConfirmationExpiryService } from '../../../order-checks/point-confirmation-expiry.service';
-import { COURIER_POINT_UNCONFIRMED_SKIP_REASON } from '../../../order-submitted.builder';
 import { OutboundGateway } from '../../../outbound-gateway';
 
 class TestOrderCustomFields {
@@ -85,6 +85,10 @@ beforeAll(async () => {
     await dataSource.query(
         'CREATE TABLE reservation_term_request ("orderId" varchar, status varchar)',
     );
+    await dataSource.query(
+        `CREATE TABLE check_result ("subjectType" varchar, "subjectId" varchar, "checkCode" varchar,
+            stage varchar, stale boolean NOT NULL DEFAULT false)`,
+    );
 
     const connection = {
         getRepository: (ctx: Ctx, entity: { name: string } | string) => {
@@ -135,12 +139,13 @@ beforeAll(async () => {
         cancellation,
         { send: async () => undefined } as never,
         { defaultReservationDays: () => 3 } as never,
+        { run: async () => ({}), recordFailure: () => undefined } as never,
     );
 });
 
 afterEach(async () => {
     await dataSource.query(
-        'TRUNCATE "order", payment, integration_outbox RESTART IDENTITY CASCADE',
+        'TRUNCATE "order", payment, integration_outbox, check_result RESTART IDENTITY CASCADE',
     );
 });
 
@@ -163,8 +168,12 @@ describe('point-confirmation expiry through the real cancel flow', () => {
                 eventType: 'order.confirmed',
                 payload: { orderId: String(order.id) },
                 status: 'skipped',
-                lastError: COURIER_POINT_UNCONFIRMED_SKIP_REASON,
+                lastError: HELD_SKIP_REASON,
             }),
+        );
+        await dataSource.query(
+            `INSERT INTO check_result VALUES ('order', $1, 'delivery.freight-point-unconfirmed', 'pre-send-to-erp', false)`,
+            [String(order.id)],
         );
 
         expect(await expiry.expireDue()).toBe(1);

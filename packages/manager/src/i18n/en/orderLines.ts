@@ -111,6 +111,7 @@ export default {
         productExportMissing: 'This product has no ERP id',
         warehouseExportMissing: 'No ERP warehouse is resolved for this order',
         freightTradingPointMissing: 'Freight delivery needs an active trading point',
+        freightPointUnconfirmedWaiting: 'Waiting for the ERP to confirm the delivery point',
         multiplicityViolated: 'The quantity is not a multiple of the pack size',
         overpaid: 'The paid amount is above the order total',
         creditLimitExceeded: "The order exceeds the buyer's available credit",

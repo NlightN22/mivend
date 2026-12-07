@@ -115,6 +115,7 @@ const orderLines: typeof en = {
         productExportMissing: 'У этого товара нет идентификатора в ERP',
         warehouseExportMissing: 'Для этого заказа не определён склад ERP',
         freightTradingPointMissing: 'Для доставки нужна действующая торговая точка',
+        freightPointUnconfirmedWaiting: 'Ожидается подтверждение точки доставки в ERP',
         multiplicityViolated: 'Количество не кратно размеру упаковки',
         overpaid: 'Оплачено больше суммы заказа',
         creditLimitExceeded: 'Заказ превышает доступный кредит покупателя',

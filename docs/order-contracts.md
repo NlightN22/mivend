@@ -146,6 +146,7 @@ Four controls that used to refuse checkout (or the reserve) are checks of the su
 | `order.line-without-organization`   | `sku`: no stamped organization and the variant has none     | `checkout` warn, `pre-reserve` hold, `on-edit` warn           |
 | `order.contract-unresolved`         | `reason: no-usable-order-contract` (buyer known, none picked) | `checkout` warn, `pre-reserve` hold, `pre-send-to-erp` hold (hard), `on-edit` warn |
 | `delivery.freight-trading-point`    | `reason: no-active-trading-point` (freight, no usable point) | `checkout` warn, `pre-reserve` hold, `pre-send-to-erp` hold (hard), `on-edit` warn |
+| `delivery.freight-point-unconfirmed` | `reason: trading-point-unconfirmed`, `tradingPointId`, `placedAt` (placed freight order, point added by the customer, no ERP id yet; message `delivery.freight-point-unconfirmed.waiting`) | `pre-reserve` hold (hard), `pre-send-to-erp` hold (hard), `on-edit` warn |
 | `erp.buyer-counterparty-missing`    | `reason: buyer-without-counterparty` (message `erp.export-data-missing.customer`) | `pre-send-to-erp` hold (hard) only |
 | `erp.export-data-missing`           | buyer without ERP counterparty, product without ERP id, no ERP warehouse | same                                             |
 | `order.multiplicity`                | `sku`, `quantity`, `requiredMultiple`                       | `cart` block, `pre-reserve` hold, `on-edit` warn; all off by default |
@@ -504,18 +505,19 @@ with a point; otherwise it is a pickup and carries neither.
   health panel), and an error finding of `delivery.freight-trading-point` on the order page, which judges a placed order
   by its own stored point), until staff set a point or switch to pickup, which re-drives the row at once.
   A customer-added point has no ERP id until staff confirm it and the ERP echoes it back (that flow is not built yet);
-  a point without an ERP id is never sent anywhere. A courier order to such a point is skipped the same way, with the
-  reason `trading point not confirmed by the ERP yet`, and the same `delivery.freight-trading-point` error finding. The
-  periodic `HeldSendRedriveService` sweep rebuilds the row once the point has an ERP id. Pickup orders are unaffected.
+  a point without an ERP id is never sent anywhere. A courier order to such a point is held the same way by its own
+  hard check `delivery.freight-point-unconfirmed` (the held reason; `delivery.freight-trading-point` does not flag it
+  any more; the builder's own skip for it is only a backstop). The periodic `HeldSendRedriveService` sweep rebuilds the row once the point has an ERP id. Pickup orders are unaffected.
   Such a waiting order has the same validity period as a reservation: `defaultReservationDays`, counted from placement (`orderPlacedAt`). Staff either get the point confirmed or
   switch the order to pickup with `setOrderDelivery` before it ends. Past the deadline `PointConfirmationExpiryService`
-  (a step of the held-send re-drive task, only for skipped rows with the unconfirmed-point reason, not other held
+  (a step of the held-send re-drive task, only for orders with a stored `delivery.freight-point-unconfirmed` finding at
+  `pre-send-to-erp` (a stale one is recomputed first, one that cannot be recomputed is not acted on), not other held
   sends, and not while an open approval or term wait has a live soft hold) cancels the order through `OrderCancellationService` with the reason `point-confirmation-expired`. When the
   cancel flow refuses (paid, in progress, shipped) it creates one staff notification (`sourceType`
   `point-confirmation-expired`, `sourceId` = order id, guarded by an advisory lock and an existence check) and leaves
   the order alone; the message names the reason in plain words. The deadline and the unconfirmed-point state are
   re-checked under the cancel locks (`CancelOptions.stillDue`), so an extended period or a point confirmed since the
-  sweep read the row skips the order. `orderPlacedAt` is a timestamp without time zone compared against the database
+  sweep read the finding skips the order. `orderPlacedAt` is a timestamp without time zone compared against the database
   `now()`, so the Node process and the database session time zone must both be UTC. The integration health panel does
   not count the skipped row of a cancelled order. One failing order does not stop the others. The sweep rebuilds every skipped courier row per tick,
   which is cheap while the backlog is small.

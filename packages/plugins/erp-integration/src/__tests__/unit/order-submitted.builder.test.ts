@@ -898,14 +898,14 @@ describe('OrderSubmittedBuilder', () => {
             expect(payload.deliveryAddress).toBe('Street 1');
         });
 
-        it('skips a courier order to a customer-added point, never sending it as pickup', async () => {
+        it('skips a courier order to a customer-added point (backstop of the held finding), never sending it as pickup', async () => {
             const result = await buildDeliveryResult('freight-delivery', {
                 ...point,
                 customerOwned: true,
             });
             expect(result).toEqual({
                 kind: 'skip',
-                reason: 'trading point not confirmed by the ERP yet',
+                reason: 'courier delivery without a trading point',
             });
         });
 

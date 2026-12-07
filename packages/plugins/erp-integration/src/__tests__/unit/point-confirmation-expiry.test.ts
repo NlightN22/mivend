@@ -39,29 +39,34 @@ describe('PointConfirmationExpiryService.expireDue', () => {
     interface BuildResult {
         service: PointConfirmationExpiryService;
         notifications: { send: Mock };
+        orderChecks: { run: Mock; recordFailure: Mock };
         query: Mock<(sql: string) => Promise<{ id: string; code: string }[]>>;
     }
 
-    const build = (cancel: ReturnType<typeof vi.fn>): BuildResult => {
+    const build = (cancel: ReturnType<typeof vi.fn>, stale: string[] = []): BuildResult => {
         const due = [
             { id: '1', code: 'A' },
             { id: '2', code: 'B' },
             { id: '3', code: 'C' },
         ];
-        const query = vi.fn(async (sql: string) => (sql.includes('SELECT DISTINCT') ? due : []));
+        const query = vi.fn(async (sql: string) =>
+            sql.includes('SELECT DISTINCT') ? due : stale.map(id => ({ id, code: '' })),
+        );
         const connection = {
             getRepository: () => ({ query }),
             withTransaction: vi.fn((ctx: unknown, work: (c: unknown) => unknown) => work(ctx)),
         };
         const notifications = { send: vi.fn().mockResolvedValue({}) };
+        const orderChecks = { run: vi.fn().mockResolvedValue({}), recordFailure: vi.fn() };
         const service = new PointConfirmationExpiryService(
             connection as never,
             { create: vi.fn().mockResolvedValue({}) } as never,
             { cancel } as never,
             notifications as never,
             { defaultReservationDays: () => 3 } as never,
+            orderChecks as never,
         );
-        return { service, notifications, query };
+        return { service, notifications, orderChecks, query };
     };
 
     it('passes the default days, cancels with the distinct reason and notifies only for refusals', async () => {
@@ -74,11 +79,7 @@ describe('PointConfirmationExpiryService.expireDue', () => {
 
         expect(await service.expireDue()).toBe(3);
 
-        expect((query.mock.calls[0] as unknown[])[1]).toEqual([
-            expect.anything(),
-            3,
-            expect.any(Date),
-        ]);
+        expect((query.mock.calls[0] as unknown[])[1]).toEqual([3, expect.any(Date)]);
         expect(cancel.mock.calls.map(c => c[2])).toEqual(
             Array(3).fill('point-confirmation-expired'),
         );
@@ -88,6 +89,22 @@ describe('PointConfirmationExpiryService.expireDue', () => {
             sourceId: '2',
             message: expect.stringContaining('settled payment'),
         });
+    });
+
+    it('recomputes a stale stored finding at the send stage before reading the due orders', async () => {
+        const cancel = vi.fn().mockResolvedValue({ kind: 'cancelled', eventSent: false });
+        const { service, orderChecks, query } = build(cancel, ['5', '6']);
+        orderChecks.run.mockRejectedValueOnce(new Error('no subject'));
+
+        await service.expireDue();
+
+        expect(orderChecks.run.mock.calls.map(c => c.slice(1))).toEqual([
+            ['5', 'pre-send-to-erp'],
+            ['6', 'pre-send-to-erp'],
+        ]);
+        expect(orderChecks.recordFailure).toHaveBeenCalledTimes(1);
+        expect(query.mock.calls[0][0]).toContain('r.stale = true');
+        expect(query.mock.calls[1][0]).toContain('r.stale = false');
     });
 
     it('a not-due outcome is neither a notification nor an error', async () => {

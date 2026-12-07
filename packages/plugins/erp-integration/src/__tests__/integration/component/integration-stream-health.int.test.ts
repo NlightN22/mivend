@@ -246,7 +246,7 @@ describe('integrationOutboxHealth', () => {
                 eventType: 'order.confirmed',
                 payload: { orderId: String(order.id) },
                 status: 'skipped',
-                lastError: 'trading point not confirmed by the ERP yet',
+                lastError: 'courier delivery without a trading point',
                 lastErrorAt: new Date(),
             });
         }

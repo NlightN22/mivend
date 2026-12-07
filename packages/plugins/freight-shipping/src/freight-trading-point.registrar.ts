@@ -9,11 +9,11 @@ import {
     hasFreightWithoutTradingPoint,
 } from './freight-trading-point.check';
 
-interface PointFields {
+export interface PointFields {
     tradingPointId?: string | null;
 }
 
-const isPlaced = (order: Order | null): boolean =>
+export const isPlaced = (order: Order | null): boolean =>
     !!order && order.state !== 'AddingItems' && order.state !== 'Draft';
 
 // The customer is never stopped at checkout; the manager stage holds the automatic reserve (#241).
