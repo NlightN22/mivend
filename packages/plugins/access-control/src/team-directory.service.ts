@@ -95,7 +95,15 @@ export class TeamDirectoryService {
         const qb = this.connection.getRepository(ctx, Administrator).createQueryBuilder('a');
         if (!seesInactive) qb.andWhere('a.deletedAt IS NULL');
         if (branch.kind === 'branch') {
-            qb.andWhere('a.customFields.branchId = :scopeBranch', { scopeBranch: branch.branchId });
+            const byBranch =
+                branch.branchId == null ? 'FALSE' : 'a.customFields.branchId = :scopeBranch';
+            const byHierarchy = branch.subordinateIds.length
+                ? 'a.id IN (:...scopeSubordinates)'
+                : 'FALSE';
+            qb.andWhere(`(${byBranch} OR ${byHierarchy})`, {
+                scopeBranch: branch.branchId,
+                scopeSubordinates: branch.subordinateIds,
+            });
         }
         this.applyFilter(qb, options);
         this.applySearch(qb, options.search, nameVisibleToAll, ownDepartmentId);

@@ -22,6 +22,7 @@ import type { AccessScopeService } from '../../../access-scope.service';
 import type { DepartmentService } from '../../../department.service';
 import type { ErpUserService } from '../../../erp-user.service';
 import type { PositionService } from '../../../position.service';
+import type { ReportingHierarchyService } from '../../../reporting-hierarchy.service';
 import { TeamAdministratorService } from '../../../team-administrator.service';
 import { TeamDirectoryService } from '../../../team-directory.service';
 import type { AccessScope } from '../../../types';
@@ -120,7 +121,9 @@ beforeAll(async () => {
     } as unknown as AccessScopeService;
     service = new TeamDirectoryService(
         connection,
-        new TeamAdministratorService(connection, accessScope),
+        new TeamAdministratorService(connection, accessScope, {
+            team: async () => ({ administratorIds: subordinates, erpIds: [] }),
+        } as unknown as ReportingHierarchyService),
         accessScope,
         {
             findAll: async () => [
@@ -157,10 +160,12 @@ afterAll(async () => {
 
 beforeEach(() => {
     vi.clearAllMocks();
+    subordinates = [];
     getOwnDepartmentId.mockResolvedValue('dept-sales');
     resolveTeamVisibilityScope.mockResolvedValue({ kind: 'department' });
 });
 
+let subordinates: string[] = [];
 const branchA: AccessScope = { kind: 'department', administratorId: 1, branchId: 'branch-a' };
 const allScope: AccessScope = { kind: 'all' };
 
@@ -172,6 +177,20 @@ async function lastNames(
 }
 
 describe('TeamDirectoryService.findPage', () => {
+    it('lists a subordinate of another branch with the own branch, not a stranger of it', async () => {
+        resolveCounterpartyScope.mockResolvedValue(branchA);
+        const before = (await service.findPage(ctx, {})).totalItems;
+        const boris = await dataSource
+            .getRepository(TestAdministrator)
+            .findOneByOrFail({ lastName: 'Elsewhere' });
+        subordinates = [String(boris.id)];
+
+        const page = await service.findPage(ctx, {});
+
+        expect(page.totalItems).toBe(before + 1);
+        expect(page.items.some(i => i.erpId === 'e-6')).toBe(true);
+    });
+
     it('masks names outside the own department and keeps the rest of the row', async () => {
         resolveCounterpartyScope.mockResolvedValue(branchA);
 

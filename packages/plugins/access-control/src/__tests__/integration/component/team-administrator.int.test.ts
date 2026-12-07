@@ -20,6 +20,7 @@ import {
 } from 'shared';
 
 import type { AccessScopeService } from '../../../access-scope.service';
+import type { ReportingHierarchyService } from '../../../reporting-hierarchy.service';
 import { TeamAdministratorService } from '../../../team-administrator.service';
 import type { AccessScope } from '../../../types';
 
@@ -67,6 +68,7 @@ const { schema, extra } = testSchemaOptions('access_control_team_administrator')
 let dataSource: DataSource;
 const resolveCounterpartyScope = vi.fn();
 let service: TeamAdministratorService;
+const team = vi.fn();
 const ids: Record<string, number> = {};
 
 async function addAdmin(
@@ -103,9 +105,13 @@ beforeAll(async () => {
             return dataSource.getRepository(TestAdministrator);
         },
     } as unknown as TransactionalConnection;
-    service = new TeamAdministratorService(connection, {
-        resolveCounterpartyScope,
-    } as unknown as AccessScopeService);
+    service = new TeamAdministratorService(
+        connection,
+        {
+            resolveCounterpartyScope,
+        } as unknown as AccessScopeService,
+        { team } as unknown as ReportingHierarchyService,
+    );
     await addAdmin('HeadA', 'branch-a', 'department-head');
     await addAdmin('ManagerA', 'branch-a', 'manager');
     await addAdmin('OperatorA', 'branch-a', 'operator');
@@ -121,6 +127,7 @@ afterAll(async () => {
 
 beforeEach(() => {
     vi.clearAllMocks();
+    team.mockResolvedValue({ administratorIds: [], erpIds: [] });
 });
 
 const branchA: AccessScope = { kind: 'department', administratorId: 1, branchId: 'branch-a' };
@@ -179,14 +186,52 @@ describe('TeamAdministratorService.findTeam', () => {
     });
 });
 
-describe('TeamAdministratorService.findInBranch', () => {
+const departmentA = (): AccessScope => ({ ...branchA, administratorId: ids.HeadA });
+
+describe('TeamAdministratorService.findAssignable', () => {
     it('finds a same-branch administrator the caller could not grant roles to', async () => {
-        const found = await service.findInBranch(ctx, 'branch-a', ids.ManagerA);
+        const found = await service.findAssignable(ctx, departmentA(), ids.ManagerA);
 
         expect(found?.lastName).toBe('ManagerA');
     });
 
     it.each(['ManagerB', 'Unbranched', 'GoneA'])('does not find %s', async lastName => {
-        expect(await service.findInBranch(ctx, 'branch-a', ids[lastName])).toBeUndefined();
+        expect(await service.findAssignable(ctx, departmentA(), ids[lastName])).toBeUndefined();
+    });
+
+    it('finds a subordinate of another branch, not a non-subordinate of that branch', async () => {
+        team.mockResolvedValue({ administratorIds: [String(ids.HeadA), String(ids.Unbranched)] });
+
+        expect(await service.findAssignable(ctx, departmentA(), ids.Unbranched)).toBeDefined();
+        expect(await service.findAssignable(ctx, departmentA(), ids.ManagerB)).toBeUndefined();
+    });
+
+    it('does not find a deactivated subordinate', async () => {
+        team.mockResolvedValue({ administratorIds: [String(ids.GoneA)] });
+
+        expect(await service.findAssignable(ctx, departmentA(), ids.GoneA)).toBeUndefined();
+    });
+});
+
+describe('TeamAdministratorService.findTeam hierarchy', () => {
+    it('lists a subordinate of another branch next to the own branch', async () => {
+        resolveCounterpartyScope.mockResolvedValue(departmentA());
+        team.mockResolvedValue({ administratorIds: [String(ids.HeadA), String(ids.ManagerB)] });
+
+        const found = await service.findTeam(ctx);
+
+        expect(found.map(a => a.lastName).sort()).toEqual([
+            'HeadA',
+            'ManagerA',
+            'ManagerB',
+            'OperatorA',
+        ]);
+    });
+
+    it('lists the subordinates of a head who has no branch', async () => {
+        resolveCounterpartyScope.mockResolvedValue({ kind: 'department', administratorId: 99 });
+        team.mockResolvedValue({ administratorIds: ['99', String(ids.ManagerB)] });
+
+        expect((await service.findTeam(ctx)).map(a => a.lastName)).toEqual(['ManagerB']);
     });
 });

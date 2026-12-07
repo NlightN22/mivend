@@ -27,13 +27,13 @@ vi.mock('shared', async importOriginal => ({
 
 const mockRepo = { findOne: vi.fn(), save: vi.fn(), update: vi.fn() };
 const mockConnection = { getRepository: vi.fn(() => mockRepo) };
-const mockTeamAdministratorService = { findInBranch: vi.fn(), findLive: vi.fn() };
+const mockTeamAdministratorService = { findAssignable: vi.fn(), findLive: vi.fn() };
 
-// Mirrors findInBranch: the target is found only when its branch equals the caller's.
+// Mirrors findAssignable: the target is found only when its branch equals the caller's.
 function targetInBranch(branchId: string | null): void {
-    mockTeamAdministratorService.findInBranch.mockImplementation(
-        async (_ctx: unknown, callerBranchId: string) =>
-            branchId != null && callerBranchId === branchId ? { id: 'admin-9' } : undefined,
+    mockTeamAdministratorService.findAssignable.mockImplementation(
+        async (_ctx: unknown, scope: AccessScope) =>
+            branchId != null && scope.branchId === branchId ? { id: 'admin-9' } : undefined,
     );
 }
 const mockVersioningService = { recordChange: vi.fn() };
@@ -203,7 +203,7 @@ describe('CounterpartyManagerAssignmentService.reassignOne (#366)', () => {
             changed: true,
         });
         expect(mockRepo.update).toHaveBeenCalledWith('cp-1', { assignedManagerId: null });
-        expect(mockTeamAdministratorService.findInBranch).not.toHaveBeenCalled();
+        expect(mockTeamAdministratorService.findAssignable).not.toHaveBeenCalled();
         expect(mockVersioningService.recordChange).toHaveBeenCalledWith(
             mockCtx,
             expect.objectContaining({
@@ -272,7 +272,7 @@ describe('CounterpartyManagerAssignmentService.reassignOne (#366)', () => {
         await expect(service.reassignOne(mockCtx, 'cp-1', 'admin-9')).rejects.toThrow(
             ForbiddenError,
         );
-        expect(mockTeamAdministratorService.findInBranch).not.toHaveBeenCalled();
+        expect(mockTeamAdministratorService.findAssignable).not.toHaveBeenCalled();
     });
 
     it('stops when the manager is no longer the one an undo expects', async () => {

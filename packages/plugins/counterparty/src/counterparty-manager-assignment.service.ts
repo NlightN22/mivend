@@ -100,18 +100,17 @@ export class CounterpartyManagerAssignmentService {
         );
     }
 
-    // A live administrator; for a department head also one of their own branch (never a deactivated one).
+    // A live administrator; for a department head also one of their own branch or subordinates (never a deactivated one).
     async isTargetAssignable(
         ctx: RequestContext,
         scope: AccessScope,
         administratorId: ID,
     ): Promise<boolean> {
         if (scope.kind === 'department') {
-            if (scope.branchId == null) return false;
             return (
-                (await this.teamAdministratorService.findInBranch(
+                (await this.teamAdministratorService.findAssignable(
                     ctx,
-                    scope.branchId,
+                    scope,
                     administratorId,
                 )) !== undefined
             );
@@ -119,17 +118,16 @@ export class CounterpartyManagerAssignmentService {
         return (await this.teamAdministratorService.findLive(ctx, administratorId)) !== undefined;
     }
 
-    // Branch is the only real scope axis (docs/access-control.md) — departmentId never gates this.
+    // The caller's branch or the reporting hierarchy below them (docs/access-control.md); departmentId never gates this.
     private async assertTargetAdministratorAssignable(
         ctx: RequestContext,
         scope: AccessScope,
         administratorId: ID,
     ): Promise<void> {
         if (scope.kind !== 'department') return;
-        if (scope.branchId == null) throw new ForbiddenError();
-        const target = await this.teamAdministratorService.findInBranch(
+        const target = await this.teamAdministratorService.findAssignable(
             ctx,
-            scope.branchId,
+            scope,
             administratorId,
         );
         if (!target) throw new ForbiddenError();

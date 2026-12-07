@@ -374,9 +374,14 @@ Create-only: roles and scope rows, payment methods (`enabled` from the env only 
 **Team pickers and manager reassignment (#231).** Since Vendure 3.7.3, `AdministratorService.findAll`/`findOne`
 hide every administrator holding a role the caller could not grant. `teamMembers` therefore lists
 colleagues through `TeamAdministratorService` for every `'department'`- and `'own'`-scoped caller
-(department-head, operator, manager): live administrators of the caller's own `branchId`, a branchless
-caller sees none; `'all'` lists every live administrator directly (Vendure's list would drop the same ones). Reassignment targets are checked against the
-branch for `'department'` only; other scopes are unchanged. This grants no administrator-management
+(department-head, operator, manager): live administrators of the caller's own `branchId` plus every reporting
+subordinate at any depth, whatever their branch (`ReportingHierarchyService`); a caller with neither sees none;
+`'all'` lists every live administrator directly (Vendure's list would drop the same ones). Reassignment targets for
+`'department'` are checked against the same set (branch members or subordinates), so a head can hand a customer to
+a subordinate of another branch and to nobody else outside the branch; other scopes are unchanged. The customer-list
+manager filter (`counterpartyManagerOptions`) deliberately lists only managers who hold visible customers: it filters
+existing rows, the assignment pickers use `teamMembers`. Analytics manager visibility (`visibleManagerErpIds`) is the
+viewer, their subordinates and granted managers, not the department. This grants no administrator-management
 permission. `teamDirectory` (`/team`) is a paginated list (`skip/take/search/filter`, `take: 0` for counts) over the same
 branch scope. It lists live administrators only; inactive (soft-deleted) ones, the `inactive` status and its chip count are served solely to callers holding `ManageAdministratorLifecycle` (the Settings > Users gate), for everyone else that status is empty and deleted rows never appear. `take` is capped at 100. Names outside the caller's department are null
 unless `teamVisibility` is `all`, and `search` never matches a name the caller cannot see (ERP id still matches). Approval escalation resolves its target by id directly (live administrators only),

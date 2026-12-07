@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { ID } from '@vendure/common/lib/shared-types';
 import { Administrator, RequestContext, TransactionalConnection } from '@vendure/core';
-import { IsNull } from 'typeorm';
+import { FindOptionsWhere, In, IsNull } from 'typeorm';
 
 import { AccessScopeService } from './access-scope.service';
+import { ReportingHierarchyService } from './reporting-hierarchy.service';
 import { AccessScope } from './types';
 
 const TEAM_LIST_LIMIT = 200;
@@ -11,38 +12,63 @@ const TEAM_LIST_LIMIT = 200;
 export type TeamBranchScope =
     | { kind: 'all' }
     | { kind: 'none' }
-    | { kind: 'branch'; branchId: string };
+    | { kind: 'branch'; branchId: string | null; subordinateIds: string[] };
 
 // Vendure 3.7.3's findAll hides administrators whose roles the caller could not grant, so the team
-// is read directly: 'all' sees every live administrator, others their branch (docs/access-control.md).
+// is read directly: 'all' sees every live administrator, others their branch plus every reporting subordinate.
 @Injectable()
 export class TeamAdministratorService {
     constructor(
         private connection: TransactionalConnection,
         private accessScopeService: AccessScopeService,
+        private hierarchy: ReportingHierarchyService,
     ) {}
 
-    // 'all' scope sees every branch; otherwise the caller's own branch, or nobody without one.
     async resolveBranch(ctx: RequestContext): Promise<TeamBranchScope> {
-        const scope = await this.accessScopeService.resolveCounterpartyScope(ctx);
+        return this.branchFor(ctx, await this.accessScopeService.resolveCounterpartyScope(ctx));
+    }
+
+    // 'all' sees every branch; otherwise the caller's branch and everybody below them in the hierarchy.
+    async branchFor(ctx: RequestContext, scope: AccessScope): Promise<TeamBranchScope> {
         if (scope.kind === 'all') return { kind: 'all' };
         const branchId =
             scope.kind === 'department' ? scope.branchId : await this.callerBranchId(ctx, scope);
-        return branchId == null ? { kind: 'none' } : { kind: 'branch', branchId: String(branchId) };
+        const subordinateIds =
+            scope.administratorId == null
+                ? []
+                : (await this.hierarchy.team(ctx, scope.administratorId)).administratorIds;
+        if (branchId == null && subordinateIds.length === 0) return { kind: 'none' };
+        return {
+            kind: 'branch',
+            branchId: branchId == null ? null : String(branchId),
+            subordinateIds,
+        };
     }
 
     async findTeam(ctx: RequestContext): Promise<Administrator[]> {
         const branch = await this.resolveBranch(ctx);
         if (branch.kind === 'none') return [];
         return this.connection.getRepository(ctx, Administrator).find({
-            where: {
-                deletedAt: IsNull(),
-                ...(branch.kind === 'branch' && { customFields: { branchId: branch.branchId } }),
-            },
+            where: branch.kind === 'all' ? { deletedAt: IsNull() } : this.inScope(branch),
             relations: ['user', 'user.roles'],
             order: { id: 'ASC' },
             take: TEAM_LIST_LIMIT,
         });
+    }
+
+    private inScope(
+        branch: Extract<TeamBranchScope, { kind: 'branch' }>,
+        administratorId?: ID,
+    ): FindOptionsWhere<Administrator>[] {
+        const own = administratorId == null ? {} : { id: administratorId };
+        const byHierarchy = branch.subordinateIds.length
+            ? [{ deletedAt: IsNull(), id: In(branch.subordinateIds), ...own }]
+            : [];
+        const byBranch =
+            branch.branchId == null
+                ? []
+                : [{ deletedAt: IsNull(), customFields: { branchId: branch.branchId }, ...own }];
+        return [...byBranch, ...byHierarchy];
     }
 
     private async callerBranchId(
@@ -64,19 +90,18 @@ export class TeamAdministratorService {
         return admin ?? undefined;
     }
 
-    // Undefined unless the target is a live administrator in the caller's branch.
-    async findInBranch(
+    // Undefined unless the target is a live administrator of the caller's branch or below them in the hierarchy.
+    async findAssignable(
         ctx: RequestContext,
-        branchId: ID,
+        scope: AccessScope,
         administratorId: ID,
     ): Promise<Administrator | undefined> {
-        const admin = await this.connection.getRepository(ctx, Administrator).findOne({
-            where: {
-                id: administratorId,
-                deletedAt: IsNull(),
-                customFields: { branchId: String(branchId) },
-            },
-        });
+        const branch = await this.branchFor(ctx, scope);
+        if (branch.kind === 'none') return undefined;
+        if (branch.kind === 'all') return this.findLive(ctx, administratorId);
+        const admin = await this.connection
+            .getRepository(ctx, Administrator)
+            .findOne({ where: this.inScope(branch, administratorId) });
         return admin ?? undefined;
     }
 }
