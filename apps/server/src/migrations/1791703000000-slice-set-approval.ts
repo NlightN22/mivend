@@ -1,8 +1,8 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
 // Slice sets get draft and approved states with approval in the approvals service (#466); existing sets stay usable.
-export class SliceSetApproval1791702700000 implements MigrationInterface {
-    name = 'SliceSetApproval1791702700000';
+export class SliceSetApproval1791703000000 implements MigrationInterface {
+    name = 'SliceSetApproval1791703000000';
 
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(
