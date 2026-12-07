@@ -335,6 +335,11 @@ is a label (grouping, filters, one plan per department and period), not a gate.
 | Head of the plan owner (any depth above) | the whole plan | the lines of the own team only | team lines and below | none |
 | General director (`all`), superadmin | every plan | every line | every line | everything; may name another owner |
 
+Limits by design: a head cannot give the first manager to a sub-department line that has nobody under it yet (the department is only a
+label, so the line is nobody's before a person is planned there); the plan owner or the company-wide scope fills it. Customer names
+under a subordinate of another branch stay masked by the counterparty branch scope, as everywhere. A team and a department list
+are bounded at 5000 people; a larger team fails closed with a query-too-large error.
+
 - Proposals (`proposalAmount`): a person proposes on the own line and below. The plan owner proposes only on the own lines (not on a
   line they merely set from above); the general director (`all`) may propose on any line.
 - A target is set from above: the own line's target is never changed by its holder, only proposed on (`proposalAmount`).

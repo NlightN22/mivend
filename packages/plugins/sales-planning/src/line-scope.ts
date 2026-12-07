@@ -100,7 +100,10 @@ export function lineAccess(lines: readonly ScopeLine[], access: PlanAccess): Lin
     // The plan owner keeps the own head or manager line: a territory plan's head is both.
     const owned = new Set(wholeWrite ? [...tops, ...own] : own);
     const below = descendants([...owned], children, false);
-    const teamReach = descendants(team, children, true);
+    // A team member's line above the caller's own never makes the caller's own line editable.
+    const teamReach = new Set(
+        [...descendants(team, children, true)].filter(id => !own.includes(id)),
+    );
     return {
         visible: descendants(anchors, children, true),
         owned,

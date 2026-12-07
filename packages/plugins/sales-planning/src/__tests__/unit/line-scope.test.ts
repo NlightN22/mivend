@@ -149,6 +149,13 @@ describe('the reporting hierarchy, not the department', () => {
         expect(lineAccess(tree, sub).owned.has(10)).toBe(false);
     });
 
+    it('a team line above the own line never makes the own target editable', () => {
+        const view = lineAccess(tree, access(teamOf('mgr-1', 'head-1')));
+        expect(view.writable.has(3)).toBe(false);
+        expect(view.writable.has(6)).toBe(true);
+        expect(view.writable.has(4)).toBe(true);
+    });
+
     it('without a hierarchy the caller keeps the own line only', () => {
         const alone = access({
             kind: 'team',
