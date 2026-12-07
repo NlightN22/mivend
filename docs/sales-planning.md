@@ -59,7 +59,7 @@ reader (`ReadSalesPlans`) sees the KPI list, the slice set list and their member
 
 - **Slice set**: a named list of members of one dimension (`brand` = manufacturer, `productGroup` = category collection, `customerGroup`
   = counterparty group, `priceType`, `organization`). A member has `validFrom`/`validTo`; both are whole months (first and last day), so a month has one
-  set of members and rotation is just dated rows (a member can leave and return, never overlapping itself). A member that has started is ended, not removed, and an end cannot lie before the end of the current month (a past month is never rewritten).
+  set of members and rotation is just dated rows (a member can leave and return, never overlapping itself). The add form starts members from the current local month with no end; "no backdating, no future start" is a form rule, the API accepts any month start. A member that has started is ended, not removed, and an end cannot lie before the end of the current month (a past month is never rewritten).
   Names are resolved from the real masters. One set is read by `salesSliceSet(id | code)` (exactly one argument; unknown = not found). A set is edited by the owner only; every change is journaled.
 - **Slice set states (#466):** a set is a `draft` or `approved`. Anyone with `ManageSalesPlanKpis` creates and edits a draft and
   sends it for approval (`requestSalesSliceSetApproval`); the approval kind `slice-set.approval` goes through the approvals service

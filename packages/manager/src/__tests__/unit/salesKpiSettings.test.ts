@@ -218,6 +218,22 @@ describe('adding slice members', () => {
         expect(form.picked.value).toEqual([]);
     });
 
+    it('starts members in the local month, not the UTC one', async () => {
+        const form: AddSliceMembers = mount(() =>
+            useAddSliceMembers(
+                () => 's1',
+                () => 'brand',
+            ),
+        );
+        form.pick({ subjectId: 'b1', name: 'Brand 1' });
+        vi.useFakeTimers().setSystemTime(new Date(2026, 11, 1, 2, 0, 0));
+        await form.submit();
+        vi.useRealTimers();
+        expect(sliceApi.addSliceMembers).toHaveBeenCalledWith('s1', [
+            { subjectId: 'b1', validFrom: '2026-12-01', validTo: null },
+        ]);
+    });
+
     it('keeps the choice and says so when the server refuses (an overlap)', async () => {
         sliceApi.addSliceMembers.mockRejectedValue(new Error('overlap'));
         const form: AddSliceMembers = mount(() =>

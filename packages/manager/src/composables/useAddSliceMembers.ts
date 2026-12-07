@@ -6,7 +6,7 @@ import {
     type MemberDimension,
     type SubjectOption,
 } from '../api/salesSlices';
-import { monthStart } from '../utils/salesMonths';
+import { currentMonth, monthStart } from '../utils/salesMonths';
 
 export const MAX_NEW_MEMBERS = 500;
 
@@ -68,7 +68,7 @@ export function useAddSliceMembers(
                 setId(),
                 picked.value.map(p => ({
                     subjectId: p.subjectId,
-                    validFrom: monthStart(new Date().toISOString().slice(0, 7)),
+                    validFrom: monthStart(currentMonth()),
                     validTo: null,
                 })),
             );
