@@ -30,6 +30,8 @@ One list of what mivend sends as a notification, who gets it, what triggers it a
 | `point-confirmation-expired` | erp-integration | Staff broadcast | An order expired while its delivery point is unconfirmed and could not be cancelled |
 | `payment-reconciliation` | acquiring | Staff broadcast | A payment reconciliation found a difference with the ERP |
 
+Staff notices `reservation-refused` and `point-confirmation-expired` store `<order number> <code>` as the first message line (a refused reserve adds its detail lines); the manager portal words title and text in the staff member's language (`utils/reservationNotice.ts`).
+
 ## Not under enabling dates
 
 - **Account and security e-mails** (password reset, e-mail verification and change, change notice, two-factor codes and

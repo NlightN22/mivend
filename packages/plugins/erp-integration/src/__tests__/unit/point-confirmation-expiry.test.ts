@@ -3,7 +3,7 @@ import type { CancelOutcome } from '@mivend/plugin-reservation';
 
 import {
     PointConfirmationExpiryService,
-    describeRefusal,
+    refusalKey,
     expiryActionFor,
 } from '../../order-checks/point-confirmation-expiry.service';
 
@@ -21,17 +21,15 @@ describe('expiryActionFor', () => {
     });
 });
 
-describe('describeRefusal', () => {
+describe('refusalKey', () => {
     it.each<[CancelOutcome, string]>([
-        [{ kind: 'not-cancellable', reason: 'paid' }, 'settled payment'],
-        [{ kind: 'not-cancellable', reason: 'in-progress' }, 'being processed'],
+        [{ kind: 'not-cancellable', reason: 'paid' }, 'paid'],
+        [{ kind: 'not-cancellable', reason: 'in-progress' }, 'in-progress'],
         [{ kind: 'not-cancellable', reason: 'shipped' }, 'shipped'],
-        [{ kind: 'not-cancellable', reason: 'registration-rejected' }, 'rejected'],
-        [{ kind: 'left-to-erp' }, 'left to it'],
-    ])('%j is plain English', (outcome, fragment) => {
-        const text = describeRefusal(outcome);
-        expect(text).toContain(fragment);
-        expect(text).not.toMatch(/left-to-erp|not-cancellable/);
+        [{ kind: 'not-cancellable', reason: 'registration-rejected' }, 'registration-rejected'],
+        [{ kind: 'left-to-erp' }, 'left-to-erp'],
+    ])('%j is the code %s', (outcome, key) => {
+        expect(refusalKey(outcome)).toBe(key);
     });
 });
 
@@ -87,7 +85,7 @@ describe('PointConfirmationExpiryService.expireDue', () => {
         expect(notifications.send.mock.calls[0][1]).toMatchObject({
             sourceType: 'point-confirmation-expired',
             sourceId: '2',
-            message: expect.stringContaining('settled payment'),
+            message: 'B paid',
         });
     });
 

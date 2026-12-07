@@ -25,3 +25,23 @@ describe('localizeReservationDigest', () => {
         expect(localizeReservationDigest(other)).toBe(other);
     });
 });
+
+describe('localizeReservationDigest staff notices', () => {
+    it('words a refused reserve and keeps the server detail lines', () => {
+        const out = localizeReservationDigest(
+            item('reservation-refused', '1001 INSUFFICIENT_STOCK\nSKU A: need 5, have 2'),
+        );
+
+        expect(out.title).toBe('The order could not be reserved');
+        expect(out.message).toBe('Order 1001: Not enough stock. SKU A: need 5, have 2');
+    });
+
+    it('words a point-confirmation expiry by its refusal code and falls back for an unknown one', () => {
+        const known = localizeReservationDigest(item('point-confirmation-expired', '1001 paid'));
+        const unknown = localizeReservationDigest(item('point-confirmation-expired', '1001 weird'));
+
+        expect(known.message).toContain('Order 1001');
+        expect(known.message).toContain('settled payment');
+        expect(unknown.message).toContain('the cancel flow refused it');
+    });
+});

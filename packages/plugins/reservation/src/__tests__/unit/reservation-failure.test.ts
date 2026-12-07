@@ -168,6 +168,7 @@ describe('ReservationFailureService.record notification', () => {
             sourceType: 'reservation-refused',
         });
         expect(input.message).toContain('SKU 574726: quantity 25, pack 10');
+        expect(input.message.split('\n')[0]).toMatch(/^\S+ [A-Z_]+$/);
     });
 
     it('goes to every staff member who sees the order when it has no manager', async () => {

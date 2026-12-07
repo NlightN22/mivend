@@ -2,6 +2,7 @@ import type { NotificationItem } from '@mivend/ui-kit';
 
 import { formatDate } from '../i18n/format';
 import { i18n } from '../i18n';
+import { localizeReservationNotice } from './reservationNotice';
 
 const DIGEST_KEYS: Record<string, string> = {
     'reservation-ending-digest': 'ending',
@@ -12,7 +13,7 @@ const DIGEST_KEYS: Record<string, string> = {
 // The server stores `<order number> <end day>` lines and a `+N` tail; the portal words them.
 export function localizeReservationDigest(item: NotificationItem): NotificationItem {
     const key = DIGEST_KEYS[item.sourceType];
-    if (!key) return item;
+    if (!key) return localizeReservationNotice(item);
     const { t } = i18n.global;
     const lines = item.message.split('\n').map(line => {
         if (line.startsWith('+')) return t('reservationDigest.more', { count: line.slice(1) });

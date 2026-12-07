@@ -3,7 +3,6 @@ import type { NotificationSender } from '@mivend/plugin-notification';
 
 import { RESERVATION_NOTIFICATION_TYPES } from './notification-types';
 import type { OrderManagerService } from './reminders/order-manager.service';
-import { REASON_LABEL } from './reservation-failure';
 import type { ReservationFailure } from './reservation-failure';
 
 // The order's manager is told; an order without one goes to every staff member who can see it. One open row per order: a repeat or a changed reason updates it, and a successful reserve resolves it.
@@ -26,6 +25,6 @@ export async function notifyReservationRefused(
         sourceId: order.code,
         orderId,
         title: 'The order could not be reserved',
-        message: `Order ${order.code}: ${REASON_LABEL[failure.reason]}. ${failure.detail}`,
+        message: `${order.code} ${failure.reason}\n${failure.detail}`,
     });
 }

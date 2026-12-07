@@ -35,25 +35,11 @@ export interface WaitingOrder {
 
 export type ExpiryAction = 'done' | 'notify';
 
-// Plain-English reason for staff; 'left-to-erp' means the ERP already holds the order.
-export function describeRefusal(outcome: CancelOutcome): string {
-    switch (outcome.kind) {
-        case 'left-to-erp':
-            return 'the order is registered in the ERP and is left to it';
-        case 'not-cancellable':
-            switch (outcome.reason) {
-                case 'paid':
-                    return 'the order has a settled payment';
-                case 'in-progress':
-                    return 'the order is already being processed';
-                case 'shipped':
-                    return 'the order has been shipped';
-                case 'registration-rejected':
-                    return 'the ERP rejected the order registration';
-            }
-            break;
-    }
-    return 'the cancel flow refused it';
+// A code, not text: the manager portal words it in the staff member's language.
+export function refusalKey(outcome: CancelOutcome): string {
+    if (outcome.kind === 'left-to-erp') return 'left-to-erp';
+    if (outcome.kind === 'not-cancellable') return outcome.reason;
+    return 'refused';
 }
 
 // Cancelled (or a cancel already in flight) ends the wait, and so does a deadline that moved or a point confirmed since the sweep read it; anything the cancel flow refuses needs staff.
@@ -180,7 +166,7 @@ export class PointConfirmationExpiryService {
                 sourceId: order.id,
                 orderId: String(order.id),
                 title: 'Order waiting for a delivery point confirmation has expired',
-                message: `Order ${order.code} passed its validity period while its delivery point is unconfirmed and cannot be cancelled automatically (${describeRefusal(outcome)}).`,
+                message: `${order.code} ${refusalKey(outcome)}`,
             });
         });
     }
