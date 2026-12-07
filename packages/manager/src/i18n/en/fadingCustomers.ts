@@ -1,7 +1,7 @@
 export default {
     breadcrumb: 'Analytics',
     title: 'Fading customers',
-    hint: 'A work list, not a plan figure. Each customer is judged by its own rhythm of shipments (net of returns, without VAT), as the analytics service counts it: the longer the silence compared with the usual gap between shipments, the closer to lost. Customers of your territories and your reporting team. The amount is for the last 90 days. A chosen assignee includes the whole team.',
+    hint: 'A work list, not a plan figure. Each customer is judged by its purchase cycle (net of returns, without VAT), as the analytics service counts it: its own gap between shipments, blended with the group cycle while there are few shipments. The longer the silence compared with the cycle, the closer to lost. Customers of your territories and your reporting team. The amount is for the last 90 days. A chosen assignee includes the whole team.',
     scope: 'Customers in your view: {n}. Only those with shipments are listed.',
     searchCustomer: 'Customer name or ERP id',
     noCustomers: 'No customers',
