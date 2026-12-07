@@ -6,7 +6,7 @@ import {
     type MemberDimension,
     type SubjectOption,
 } from '../api/salesSlices';
-import { monthEnd, monthRangeError, monthStart, type MonthRangeError } from '../utils/salesMonths';
+import { monthStart } from '../utils/salesMonths';
 
 export const MAX_NEW_MEMBERS = 500;
 
@@ -15,10 +15,7 @@ export interface AddSliceMembers {
     matches: Ref<SubjectOption[]>;
     searching: Ref<boolean>;
     picked: Ref<SubjectOption[]>;
-    fromMonth: Ref<string>;
-    toMonth: Ref<string>;
     pickedError: ComputedRef<'none' | 'tooMany' | null>;
-    rangeError: ComputedRef<MonthRangeError | null>;
     submitting: Ref<boolean>;
     failed: Ref<boolean>;
     pick: (option: SubjectOption) => void;
@@ -26,7 +23,7 @@ export interface AddSliceMembers {
     submit: () => Promise<boolean>;
 }
 
-// Adds members of one dimension to the set for whole months; the picker is searched on the server (20 at a time).
+// Adds members of one dimension to the set from the current month, open-ended; the picker is searched on the server.
 export function useAddSliceMembers(
     setId: () => string,
     dimension: () => MemberDimension,
@@ -40,8 +37,6 @@ export function useAddSliceMembers(
         [] as SubjectOption[],
     );
     const picked = ref<SubjectOption[]>([]);
-    const fromMonth = ref('');
-    const toMonth = ref('');
     const submitting = ref(false);
     const failed = ref(false);
     const attempted = ref(false);
@@ -55,11 +50,6 @@ export function useAddSliceMembers(
                 ? ('tooMany' as const)
                 : null,
     );
-    const rangeError = computed(() =>
-        attempted.value || fromMonth.value || toMonth.value
-            ? monthRangeError(fromMonth.value, toMonth.value)
-            : null,
-    );
 
     function pick(option: SubjectOption): void {
         if (!picked.value.some(p => p.subjectId === option.subjectId)) {
@@ -71,26 +61,18 @@ export function useAddSliceMembers(
     async function submit(): Promise<boolean> {
         attempted.value = true;
         failed.value = false;
-        if (
-            picked.value.length === 0 ||
-            picked.value.length > MAX_NEW_MEMBERS ||
-            monthRangeError(fromMonth.value, toMonth.value)
-        ) {
-            return false;
-        }
+        if (picked.value.length === 0 || picked.value.length > MAX_NEW_MEMBERS) return false;
         submitting.value = true;
         try {
             await addSliceMembers(
                 setId(),
                 picked.value.map(p => ({
                     subjectId: p.subjectId,
-                    validFrom: monthStart(fromMonth.value),
-                    validTo: toMonth.value ? monthEnd(toMonth.value) : null,
+                    validFrom: monthStart(new Date().toISOString().slice(0, 7)),
+                    validTo: null,
                 })),
             );
             picked.value = [];
-            fromMonth.value = '';
-            toMonth.value = '';
             attempted.value = false;
             return true;
         } catch (e) {
@@ -107,10 +89,7 @@ export function useAddSliceMembers(
         matches,
         searching,
         picked,
-        fromMonth,
-        toMonth,
         pickedError,
-        rangeError,
         submitting,
         failed,
         pick,

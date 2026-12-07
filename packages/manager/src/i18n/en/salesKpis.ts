@@ -106,11 +106,8 @@ export default {
             noMatches: 'Nothing found. Try another name.',
             picked: 'Chosen: {count}',
             unpick: 'Remove',
-            from: 'From month',
-            to: 'To month (empty = open)',
-            hint: 'Members start on the first day of a month and end on the last day of one.',
             submit: 'Add to the set',
-            failed: 'The members were not added. A member may already be in the set for these months.',
+            failed: 'The members were not added. A member may already be in the set.',
             errors: {
                 none: 'Choose at least one member.',
                 tooMany: 'Add at most 500 members at a time.',

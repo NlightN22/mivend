@@ -195,7 +195,7 @@ describe('adding slice members', () => {
         sliceApi.searchSliceSubjects.mockReset().mockResolvedValue([]);
     });
 
-    it('needs at least one member and a start month, sends whole months and clears after', async () => {
+    it('needs at least one member, starts them from the current month with no end and clears after', async () => {
         const form: AddSliceMembers = mount(() =>
             useAddSliceMembers(
                 () => 's1',
@@ -208,15 +208,12 @@ describe('adding slice members', () => {
         form.pick({ subjectId: 'b1', name: 'Brand 1' });
         form.pick({ subjectId: 'b2', name: 'Brand 2' });
         expect(form.picked.value).toHaveLength(2);
-        expect(await form.submit()).toBe(false);
-        expect(form.rangeError.value).toBe('fromRequired');
-
-        form.fromMonth.value = '2026-03';
-        form.toMonth.value = '2026-05';
+        vi.useFakeTimers().setSystemTime(new Date('2026-12-15T10:00:00Z'));
         expect(await form.submit()).toBe(true);
+        vi.useRealTimers();
         expect(sliceApi.addSliceMembers).toHaveBeenCalledWith('s1', [
-            { subjectId: 'b1', validFrom: '2026-03-01', validTo: '2026-05-31' },
-            { subjectId: 'b2', validFrom: '2026-03-01', validTo: '2026-05-31' },
+            { subjectId: 'b1', validFrom: '2026-12-01', validTo: null },
+            { subjectId: 'b2', validFrom: '2026-12-01', validTo: null },
         ]);
         expect(form.picked.value).toEqual([]);
     });
@@ -230,7 +227,6 @@ describe('adding slice members', () => {
             ),
         );
         form.pick({ subjectId: 'b1', name: 'Brand 1' });
-        form.fromMonth.value = '2026-03';
         expect(await form.submit()).toBe(false);
         expect(form.failed.value).toBe(true);
         expect(form.picked.value).toHaveLength(1);

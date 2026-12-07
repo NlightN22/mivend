@@ -62,27 +62,6 @@ async function submit(): Promise<void> {
                     </li>
                 </ul>
             </div>
-            <div class="member-add__months">
-                <MvFormField
-                    :label="t('salesKpis.members.add.from')"
-                    required
-                    :error="
-                        form.rangeError.value
-                            ? t(`salesKpis.members.errors.${form.rangeError.value}`)
-                            : undefined
-                    "
-                >
-                    <MvInput
-                        v-model="form.fromMonth.value"
-                        type="month"
-                        :error="!!form.rangeError.value"
-                    />
-                </MvFormField>
-                <MvFormField :label="t('salesKpis.members.add.to')">
-                    <MvInput v-model="form.toMonth.value" type="month" />
-                </MvFormField>
-            </div>
-            <p class="member-add__hint">{{ t('salesKpis.members.add.hint') }}</p>
             <MvNotice v-if="form.failed.value" variant="warning">{{
                 t('salesKpis.members.add.failed')
             }}</MvNotice>
@@ -132,16 +111,6 @@ async function submit(): Promise<void> {
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-}
-.member-add__months {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-    gap: 12px;
-}
-.member-add__hint {
-    margin: 0;
-    color: var(--app-text-grey);
-    font-size: 13px;
 }
 .member-add__actions {
     display: flex;
