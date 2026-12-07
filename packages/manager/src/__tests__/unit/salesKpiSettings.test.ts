@@ -226,9 +226,16 @@ describe('adding slice members', () => {
             ),
         );
         form.pick({ subjectId: 'b1', name: 'Brand 1' });
-        vi.useFakeTimers().setSystemTime(new Date(2026, 11, 1, 2, 0, 0));
-        await form.submit();
-        vi.useRealTimers();
+        const zone = process.env.TZ;
+        process.env.TZ = 'Asia/Bangkok';
+        vi.useFakeTimers().setSystemTime(new Date('2026-11-30T20:00:00Z'));
+        try {
+            await form.submit();
+        } finally {
+            vi.useRealTimers();
+            if (zone === undefined) delete process.env.TZ;
+            else process.env.TZ = zone;
+        }
         expect(sliceApi.addSliceMembers).toHaveBeenCalledWith('s1', [
             { subjectId: 'b1', validFrom: '2026-12-01', validTo: null },
         ]);
