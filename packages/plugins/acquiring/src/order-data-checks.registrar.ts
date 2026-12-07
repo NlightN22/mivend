@@ -19,8 +19,10 @@ interface OrderSubject {
 }
 
 const STAGES = ['checkout', 'pre-reserve', 'on-edit'];
+const CONTRACT_STAGES = ['checkout', 'pre-reserve', 'pre-send-to-erp', 'on-edit'];
 // The customer is never stopped at checkout; the manager stage holds the automatic reserve.
 const STAGE_DEFAULTS = { checkout: 'warn', 'pre-reserve': 'hold', 'on-edit': 'warn' } as const;
+const CONTRACT_STAGE_DEFAULTS = { ...STAGE_DEFAULTS, 'pre-send-to-erp': 'hold' } as const;
 
 @Injectable()
 export class OrderDataChecksRegistrar implements OnModuleInit {
@@ -51,10 +53,10 @@ export class OrderDataChecksRegistrar implements OnModuleInit {
         this.registry.registerCheck<OrderSubject>({
             code: CONTRACT_UNRESOLVED,
             subjectType: 'order',
-            stages: STAGES,
+            stages: CONTRACT_STAGES,
             hard: true,
             description: 'The buyer needs a usable contract to register the order in the ERP.',
-            stageDefaults: STAGE_DEFAULTS,
+            stageDefaults: CONTRACT_STAGE_DEFAULTS,
             evaluate: async (subject, { ctx }) => {
                 if (!subject.buyerCounterpartyId || !subject.customerId) return [];
                 const rows: { selected: string | null }[] = await this.connection

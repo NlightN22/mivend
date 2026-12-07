@@ -31,6 +31,7 @@ import { ReservationReconciliationIssue } from './entities/reservation-reconcili
 import { OrderCheckStaleService } from './order-check-stale.service';
 import { OrderCheckSubjectLoader } from './order-check-subject-loader.service';
 import { OrderCheckSubjectRegistrar } from './order-check-subject.registrar';
+import { OrderBuyerCounterpartyRegistrar } from './order-buyer-counterparty.registrar';
 import { OrderExportDataRegistrar } from './order-export-data.registrar';
 import { ReserveRefusedResolverListener } from './reserve-refused-resolver.listener';
 import { OrderOverpaidBackfillService } from './order-overpaid-backfill.service';
@@ -145,6 +146,7 @@ import { reservationReminderProviders } from './reminders/reservation-reminder.p
         OrderCheckSubjectLoader,
         OrderCheckSubjectRegistrar,
         OrderExportDataRegistrar,
+        OrderBuyerCounterpartyRegistrar,
         OrderOverpaidRegistrar,
         OrderOverpaidBackfillService,
         ReserveRefusedResolverListener,
