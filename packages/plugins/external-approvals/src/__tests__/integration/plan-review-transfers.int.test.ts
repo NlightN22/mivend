@@ -66,8 +66,8 @@ beforeAll(async () => {
             ...caller,
             kind: 'own',
             readErpIds: new Set([caller.callerErpId]),
-            departmentErpIds: null,
-            rootDepartmentErpId: null,
+            teamErpIds: new Set<string>(),
+            teamAdministratorIds: [] as string[],
         }),
     } as never;
     const port = new PlanPartRequestPort();

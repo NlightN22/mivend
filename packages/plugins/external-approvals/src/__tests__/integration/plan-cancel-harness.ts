@@ -99,8 +99,8 @@ export function usePlanCancelHarness(name: string): PlanCancelHarness {
             resolve: async () => ({
                 ...h.scope,
                 readErpIds: new Set<string>(),
-                departmentErpIds: null,
-                rootDepartmentErpId: null,
+                teamErpIds: new Set<string>(),
+                teamAdministratorIds: [] as string[],
             }),
         } as never;
         // Only revise of a plan without a territory is used, which needs no other collaborator.
