@@ -19,6 +19,8 @@ const row = (unitId: string): UnitActivityRow => ({
     amount: '1.00',
     state: 'FADING',
     daysSinceLast: 5,
+    cycleDays: null,
+    cycleBasis: null,
     gapsSinceLast: null,
 });
 const counts = { ACTIVE: 10, FADING: 4, LOST: 3, NEW: 1 };

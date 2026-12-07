@@ -71,6 +71,8 @@ export class FadingService {
                     lastShipmentDate: row.lastShipmentDate,
                     daysSinceLast: row.daysSinceLast,
                     medianGapDays: row.medianGapDays === null ? null : Number(row.medianGapDays),
+                    cycleDays: row.cycleDays,
+                    cycleBasis: row.cycleBasis,
                     shipmentDays: row.shipmentDays,
                     amount: decimalToMinor(row.amount),
                     state: row.state,

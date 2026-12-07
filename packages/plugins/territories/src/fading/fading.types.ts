@@ -1,4 +1,4 @@
-import type { UnitListOutcome, UnitState } from '@mivend/plugin-analytics';
+import type { CycleBasis, UnitListOutcome, UnitState } from '@mivend/plugin-analytics';
 import type { ListFilter } from 'shared';
 
 export type FadingSortField = 'lastShipmentDate' | 'daysSince' | 'gapsSinceLast';
@@ -20,6 +20,8 @@ export interface FadingCustomerDto {
     lastShipmentDate: Date | null;
     daysSinceLast: number;
     medianGapDays: number | null;
+    cycleDays: number | null;
+    cycleBasis: CycleBasis | null;
     shipmentDays: number;
     // Minor units of the management currency, net of returns.
     amount: number;

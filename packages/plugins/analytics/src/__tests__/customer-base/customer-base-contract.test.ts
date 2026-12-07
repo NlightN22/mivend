@@ -16,7 +16,7 @@ const fieldIds = (message: string): Record<string, number> =>
         Object.values(root.lookupType(`analytics.v1.${message}`).fields).map(f => [f.name, f.id]),
     );
 
-describe('analytics contract v0.18.0 consumer copy of customer_base', () => {
+describe('analytics contract v0.19.0 consumer copy of customer_base', () => {
     it('carries the list request, row and response fields', () => {
         expect(fieldIds('ListUnitActivityRequest')).toEqual({
             criteria: 1,
@@ -33,6 +33,7 @@ describe('analytics contract v0.18.0 consumer copy of customer_base', () => {
             newMaxShipments: 12,
             newWindowDays: 13,
             minGapDays: 14,
+            cyclePolicy: 15,
         });
         expect(fieldIds('UnitActivityRow')).toEqual({
             unitId: 1,
@@ -45,12 +46,15 @@ describe('analytics contract v0.18.0 consumer copy of customer_base', () => {
             state: 8,
             daysSinceLast: 9,
             gapsSinceLast: 10,
+            cycleDays: 11,
+            cycleBasis: 12,
         });
         expect(fieldIds('ListUnitActivityResponse')).toEqual({
             rows: 1,
             nextPageToken: 2,
             linesOtherCurrency: 3,
             stateCounts: 4,
+            groupCycleDays: 5,
         });
         expect(fieldIds('UnitStateCount')).toEqual({ state: 1, units: 2 });
     });

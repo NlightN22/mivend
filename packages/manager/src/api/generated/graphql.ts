@@ -3809,6 +3809,9 @@ export type FadingCustomer = {
     /** Null when the customer is no longer known here. */
     counterpartyId: Maybe<Scalars['ID']['output']>;
     counterpartyName: Scalars['String']['output'];
+    cycleBasis: Maybe<FadingCycleBasis>;
+    /** The cycle the state is judged by: own median gap, blended with the group cycle, or the group cycle alone. */
+    cycleDays: Maybe<Scalars['Float']['output']>;
     daysSinceLast: Scalars['Int']['output'];
     lastShipmentDate: Maybe<Scalars['DateTime']['output']>;
     /** Null with fewer than two shipment days. */
@@ -3855,6 +3858,8 @@ export type FadingCustomerSort = {
     dir: SortOrder;
     field: FadingSortField;
 };
+
+export type FadingCycleBasis = 'FALLBACK' | 'HYBRID' | 'OWN';
 
 /** OK, or why no rows came: the analytics service is not configured, unavailable or the list is too large. */
 export type FadingOutcome = 'NOT_CONFIGURED' | 'OK' | 'TOO_LARGE' | 'UNAVAILABLE';
@@ -8856,7 +8861,7 @@ export type Permission =
     | 'ReadProformaInvoice'
     /** Grants permission to read Promotion */
     | 'ReadPromotion'
-    /** Open the sales plans inside the caller scope (own lines, department subtree or all, resource salesPlan); plan against fact needs ReadAnalytics too */
+    /** Open the sales plans inside the caller scope (own lines, the reporting team or all, resource salesPlan); plan against fact needs ReadAnalytics too */
     | 'ReadSalesPlans'
     /** Grants permission to read Seller */
     | 'ReadSeller'
@@ -17228,6 +17233,8 @@ export type FadingCustomersQuery = {
             lastShipmentDate: any | null;
             daysSinceLast: number;
             medianGapDays: number | null;
+            cycleDays: number | null;
+            cycleBasis: FadingCycleBasis | null;
             shipmentDays: number;
             amount: any;
             state: FadingState;
@@ -25005,6 +25012,8 @@ export const FadingCustomersDocument = new TypedDocumentString(`
       lastShipmentDate
       daysSinceLast
       medianGapDays
+      cycleDays
+      cycleBasis
       shipmentDays
       amount
       state

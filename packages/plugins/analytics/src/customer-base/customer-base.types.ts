@@ -3,6 +3,9 @@ import type { SlicePropertyFilter } from '../order-slices/order-slices.types';
 export const UNIT_STATES = ['ACTIVE', 'FADING', 'LOST', 'NEW'] as const;
 export type UnitState = (typeof UNIT_STATES)[number];
 
+export const CYCLE_BASES = ['OWN', 'HYBRID', 'FALLBACK'] as const;
+export type CycleBasis = (typeof CYCLE_BASES)[number];
+
 export type UnitSort =
     | 'LAST_SHIPMENT_ASC'
     | 'LAST_SHIPMENT_DESC'
@@ -38,6 +41,9 @@ export interface UnitActivityRow {
     state: UnitState;
     daysSinceLast: number;
     gapsSinceLast: string | null;
+    // The cycle the state is judged by: own median gap, blended with the group cycle, or the group cycle alone.
+    cycleDays: number | null;
+    cycleBasis: CycleBasis | null;
 }
 
 export interface UnitActivityPage {

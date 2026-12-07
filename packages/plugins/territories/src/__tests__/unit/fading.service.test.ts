@@ -18,6 +18,8 @@ const unit = (unitId: string): UnitActivityRow => ({
     state: 'FADING',
     daysSinceLast: 35,
     gapsSinceLast: '2.80',
+    cycleDays: 12.5,
+    cycleBasis: 'OWN',
 });
 const ok = (ids: string[]): UnitListResult => ({
     outcome: 'OK',
@@ -69,6 +71,8 @@ describe('FadingService', () => {
         expect(list.items[0]).toMatchObject({
             amount: 150025,
             medianGapDays: 12.5,
+            cycleDays: 12.5,
+            cycleBasis: 'OWN',
             territoryNames: ['North'],
             responsibleNames: ['Person 3'],
             state: 'FADING',

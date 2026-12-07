@@ -55,7 +55,10 @@ const rows = computed(() =>
         assignee: item.responsibleNames.join(', ') || '—',
         lastShipment: item.lastShipmentDate ? formatDate(item.lastShipmentDate) : '—',
         daysSince: n(item.daysSinceLast),
-        medianGap: item.medianGapDays === null ? '—' : n(item.medianGapDays),
+        cycle:
+            item.cycleDays === null
+                ? '—'
+                : `${n(item.cycleDays, { maximumFractionDigits: 0 })} · ${t(`fadingCustomers.cycleBasis.${item.cycleBasis ?? 'OWN'}`)}`,
         shipmentDays: n(item.shipmentDays),
         amount: formatMinorExact(item.amount),
         item,

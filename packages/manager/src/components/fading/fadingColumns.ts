@@ -39,7 +39,7 @@ export function buildFadingColumns(): AdvancedDataTableColumn[] {
         },
         { ...plain('lastShipment', 130, 9), sortField: 'lastShipmentDate' },
         { ...plain('daysSince', 100, 9), align: 'end', sortField: 'daysSince' },
-        { ...plain('medianGap', 110, 5), align: 'end' },
+        { ...plain('cycle', 150, 5), align: 'end' },
         { ...plain('shipmentDays', 110, 4), align: 'end' },
         { ...plain('amount', 130, 6), align: 'end' },
         { ...plain('state', 110, 10), mobile: { badge: true } },

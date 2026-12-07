@@ -13,10 +13,15 @@ export default {
         assignee: 'Ответственный',
         lastShipment: 'Отгрузка',
         daysSince: 'Дней',
-        medianGap: 'Интервал',
+        cycle: 'Цикл, дн.',
         shipmentDays: 'Отгрузок',
         amount: 'Сумма 90 дн.',
         state: 'Состояние',
+    },
+    cycleBasis: {
+        OWN: 'свой',
+        HYBRID: 'смешанный',
+        FALLBACK: 'по группе',
     },
     views: {
         all: 'Все',

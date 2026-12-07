@@ -209,6 +209,8 @@ export async function startEchoOrderMetricsServer(key: string): Promise<EchoOrde
                     amount: '100.50',
                     daysSinceLast: 20,
                     gapsSinceLast: '2.00',
+                    cycleDays: 10,
+                    cycleBasis: 'CYCLE_BASIS_OWN',
                 })),
                 nextPageToken: next,
                 stateCounts: UNIT_STATES.map(state => ({

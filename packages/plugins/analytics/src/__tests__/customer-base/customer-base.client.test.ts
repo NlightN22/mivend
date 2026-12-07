@@ -50,6 +50,7 @@ describe('customer base client over gRPC', () => {
             sort: string;
             states: string[];
             pageSize: number;
+            cyclePolicy: { fallbackScope: string };
         };
         expect(asked.criteria.unit).toBe('ACTIVITY_UNIT_COUNTERPARTY');
         expect(asked.criteria.counterpartyIds).toEqual(['a', 'b', 'c', 'd', 'e']);
@@ -59,7 +60,15 @@ describe('customer base client over gRPC', () => {
             ['c', 'LOST'],
             ['d', 'NEW'],
         ]);
-        expect(page.rows[0]).toMatchObject({ amount: '100.50', medianGapDays: '10.0' });
+        expect(page.rows[0]).toMatchObject({
+            amount: '100.50',
+            medianGapDays: '10.0',
+            cycleDays: 10,
+            cycleBasis: 'OWN',
+        });
+        expect(asked.cyclePolicy).toMatchObject({
+            fallbackScope: 'CYCLE_FALLBACK_SCOPE_SAME_FILTER_SET',
+        });
         expect(page.stateCounts).toEqual({ ACTIVE: 2, FADING: 1, LOST: 1, NEW: 1 });
     });
 

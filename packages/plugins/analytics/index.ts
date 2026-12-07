@@ -44,13 +44,14 @@ export type {
     ActiveUnitCountRequest,
     ActiveUnitCountRow,
     ActiveUnitFilters,
+    CycleBasis,
     UnitActivityRow,
     UnitSet,
     UnitSort,
     UnitState,
 } from './src/customer-base/customer-base.types';
 export { MAX_UNIT_IDS, noUnitFilters } from './src/customer-base/customer-base.types';
-export { UNIT_STATES } from './src/customer-base/customer-base.types';
+export { CYCLE_BASES, UNIT_STATES } from './src/customer-base/customer-base.types';
 export { GrossProfitAnalyticsService } from './src/gross-profit/gross-profit-analytics.service';
 export type {
     GrossProfitInput,

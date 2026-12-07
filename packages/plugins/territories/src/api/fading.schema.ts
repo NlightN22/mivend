@@ -18,6 +18,12 @@ export const fadingSchema: DocumentNode = gql`
         UNAVAILABLE
     }
 
+    enum FadingCycleBasis {
+        OWN
+        HYBRID
+        FALLBACK
+    }
+
     type FadingCustomer {
         "Null when the customer is no longer known here."
         counterpartyId: ID
@@ -28,6 +34,9 @@ export const fadingSchema: DocumentNode = gql`
         daysSinceLast: Int!
         "Null with fewer than two shipment days."
         medianGapDays: Float
+        "The cycle the state is judged by: own median gap, blended with the group cycle, or the group cycle alone."
+        cycleDays: Float
+        cycleBasis: FadingCycleBasis
         shipmentDays: Int!
         "Net of returns, without VAT, over the window of the list."
         amount: Money!

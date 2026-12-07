@@ -18,10 +18,11 @@ import { ORDER_SLICES_PROTO } from '../order-slices/order-slices.proto';
 import { CUSTOMER_BASE_PROTO } from './customer-base.proto';
 import { OrderMetricsError } from '../order-analytics/order-metrics.types';
 import { activeUnitCountWire } from './active-unit-count-wire';
-import { UNIT_STATES } from './customer-base.types';
+import { CYCLE_BASES, UNIT_STATES } from './customer-base.types';
 import type {
     ActiveUnitCountRequest,
     ActiveUnitCountRow,
+    CycleBasis,
     UnitActivityPage,
     UnitActivityRequest,
     UnitActivityRow,
@@ -40,6 +41,8 @@ interface WireRow {
     state: string;
     daysSinceLast: number;
     gapsSinceLast: string;
+    cycleDays: number;
+    cycleBasis: string;
 }
 
 interface WireResponse {
@@ -93,6 +96,11 @@ const toState = (wire: string): UnitState => {
     return state;
 };
 
+const toBasis = (wire: string): CycleBasis | null => {
+    const basis = CYCLE_BASES.find(known => `CYCLE_BASIS_${known}` === wire);
+    return basis ?? null;
+};
+
 const toRow = (row: WireRow): UnitActivityRow => ({
     unitId: row.unitId,
     lastShipmentDate: fromTimestamp(row.lastShipmentDate),
@@ -103,9 +111,11 @@ const toRow = (row: WireRow): UnitActivityRow => ({
     state: toState(row.state),
     daysSinceLast: row.daysSinceLast,
     gapsSinceLast: row.gapsSinceLast || null,
+    cycleDays: row.cycleDays || null,
+    cycleBasis: toBasis(row.cycleBasis),
 });
 
-// Server-side only: one page per call; the thresholds are the service defaults, never sent.
+// Server-side only: one page per call; the cycle multipliers, the blend and the floor are the service defaults, only the fallback scope is named.
 @Injectable()
 export class CustomerBaseClient {
     private client: BaseClient | null = null;
@@ -134,6 +144,7 @@ export class CustomerBaseClient {
                     pageSize: request.pageSize,
                     pageToken: request.pageToken,
                     states: request.states.map(state => `UNIT_STATE_${state}`),
+                    cyclePolicy: { fallbackScope: 'CYCLE_FALLBACK_SCOPE_SAME_FILTER_SET' },
                 },
                 metadata,
                 { deadline: Date.now() + CALL_TIMEOUT_MS },

@@ -1,4 +1,4 @@
-// The consumer's copy of analytics.v1 customer_base.proto (contract v0.18.0, go_package option dropped).
+// The consumer's copy of analytics.v1 customer_base.proto (contract v0.19.0, go_package option dropped).
 // Keep it identical to the contract; update it together with the version note in docs/analytics.md.
 export const CUSTOMER_BASE_PROTO = `
 syntax = "proto3";
@@ -280,6 +280,62 @@ message ListUnitActivityRequest {
   // The median gap used for the states is at least this many days (a unit that
   // buys daily is not called fading after two quiet days); 0 means 7.
   int32 min_gap_days = 14;
+  // When set, the states use the cycle of each unit (see ActivityCyclePolicy)
+  // instead of the plain median gap; its multipliers win over fading_gaps and
+  // lost_gaps. The group cycle needs every unit of the criteria, so with
+  // cycle_policy the list limit (100000 units, RESOURCE_EXHAUSTED) counts all
+  // units of the filtered set, not only the active ones of only_active.
+  ActivityCyclePolicy cycle_policy = 15;
+}
+
+// Purchase-cycle rules of ListUnitActivity. Zero values mean the defaults.
+message ActivityCyclePolicy {
+  // Multipliers of the cycle: a unit is FADING above fading_cycle_multiplier
+  // cycles since the last shipment and LOST above lost_cycle_multiplier. Between
+  // 0.1 and 100; lost must not be below fading. Defaults 1.5 and 3.
+  double fading_cycle_multiplier = 1;
+  double lost_cycle_multiplier = 2;
+  // A unit with at least this many shipment days (2 to 1000) uses its own median
+  // gap as the cycle (basis OWN). 0 means 5. A unit with fewer shipment days is
+  // blended with the group cycle (HYBRID); only when the request has no group
+  // cycle at all does it keep its own median gap (basis OWN).
+  int32 own_min_shipments = 3;
+  // Fewer shipment days: the cycle blends the own median gap with the group
+  // cycle, weight of the own gap n/(n+blend_k) (basis HYBRID); a unit without a
+  // gap uses the group cycle (basis FALLBACK). 1 to 1000, default 5.
+  int32 blend_k = 4;
+  // Where the group cycle (the median of the own median gaps of the units that
+  // have own_min_shipments, at least the floor) is taken from. Default
+  // SAME_FILTER_SET: the units of this request before the only_active and states
+  // filters, so those filters never change a cycle or a state.
+  CycleFallbackScope fallback_scope = 5;
+  // The cycle is never below this many days, 0 to 365. 0 means min_gap_days.
+  int32 floor_cycle_days = 6;
+}
+
+enum CycleFallbackScope {
+  CYCLE_FALLBACK_SCOPE_UNSPECIFIED = 0;
+  // The units of the request (the default).
+  CYCLE_FALLBACK_SCOPE_SAME_FILTER_SET = 1;
+  // Reserved: every unit of the history without the criteria filters.
+  CYCLE_FALLBACK_SCOPE_OVERALL = 2;
+  // Reserved: the units of the same counterparty group.
+  CYCLE_FALLBACK_SCOPE_COUNTERPARTY_GROUP = 3;
+}
+
+enum CycleBasis {
+  // No cycle_policy in the request.
+  CYCLE_BASIS_UNSPECIFIED = 0;
+  // The own median gap of the unit is the cycle: it has own_min_shipments
+  // shipment days, or it has fewer and the request has no group cycle to blend
+  // with. Never below the floor.
+  CYCLE_BASIS_OWN = 1;
+  // The unit has a median gap but fewer than own_min_shipments shipment days:
+  // the cycle blends it with the group cycle by the weight n/(n+blend_k).
+  CYCLE_BASIS_HYBRID = 2;
+  // The unit has no gap (one shipment day): the cycle is the group cycle, or the
+  // floor when the request has no group cycle.
+  CYCLE_BASIS_FALLBACK = 3;
 }
 
 message UnitActivityRow {
@@ -310,6 +366,12 @@ message UnitActivityRow {
   // min_gap_days), a decimal with two fraction digits; empty when the unit has
   // fewer than two shipment days.
   string gaps_since_last = 10;
+  // With cycle_policy: the cycle in days the states were judged by (own, blended
+  // or the group cycle, never below the floor), and how it was obtained. With
+  // cycle_policy the gaps_since_last is days_since_last over cycle_days for every
+  // unit. Zero and UNSPECIFIED without cycle_policy.
+  double cycle_days = 11;
+  CycleBasis cycle_basis = 12;
 }
 
 message UnitStateCount {
@@ -327,5 +389,8 @@ message ListUnitActivityResponse {
   // Units per state over the whole result of the criteria and only_active, not
   // the page and not the states filter. Only states with units are listed.
   repeated UnitStateCount state_counts = 4;
+  // With cycle_policy: the group cycle in days used by the HYBRID and FALLBACK
+  // units; 0 when no unit of the request has own_min_shipments.
+  double group_cycle_days = 5;
 }
 `;

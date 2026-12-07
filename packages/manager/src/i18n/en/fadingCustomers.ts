@@ -13,10 +13,15 @@ export default {
         assignee: 'Assignee',
         lastShipment: 'Shipment',
         daysSince: 'Days',
-        medianGap: 'Usual gap',
+        cycle: 'Cycle, d',
         shipmentDays: 'Shipment days',
         amount: 'Amount, 90 d',
         state: 'State',
+    },
+    cycleBasis: {
+        OWN: 'own',
+        HYBRID: 'blended',
+        FALLBACK: 'group',
     },
     views: {
         all: 'All',

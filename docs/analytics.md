@@ -141,7 +141,7 @@ the order client).
   `proxy_read_timeout 130s` on `/admin-api` like the portal template; without it the host default cuts at 60 s (a read of
   4 sales calls, about 35 s, fits).
 
-The consumers are the sales plan facts by product range and by product rules (`docs/sales-planning.md`); the contract pin in `infrastructure/service-contracts.json` is v0.18.0; the slices copy is v0.17.0 (unchanged in v0.18.0 apart from comments). `CustomerBaseService.ListUnitActivity` is consumed by the fading customers list below; `GetActiveUnitCount` is consumed by the count KPI fact below.
+The consumers are the sales plan facts by product range and by product rules (`docs/sales-planning.md`); the contract pin in `infrastructure/service-contracts.json` is v0.19.0; the slices copy is v0.17.0 (unchanged in v0.18.0 apart from comments). `CustomerBaseService.ListUnitActivity` is consumed by the fading customers list below; `GetActiveUnitCount` is consumed by the count KPI fact below.
 
 ## Sales report (#397)
 
@@ -223,7 +223,7 @@ customers), a manufacturer card and product sales when a product card exists in 
 - Scoping of report rows by counterparty scope and manager visibility.
 - The assortment churn data (no source yet).
 
-## Fading customers (#464, contract v0.18.0)
+## Fading customers (#464, contract v0.19.0)
 
 `analytics.v1.CustomerBaseService/ListUnitActivity` returns, per customer, the last and first shipment day, shipment
 days, the median gap, the net amount of the window, the days since the last shipment and a state (`ACTIVE`, `FADING`,
@@ -232,9 +232,16 @@ of the proto is `customer-base.proto.ts`; the client is `CustomerBaseClient`, th
 `CustomerBaseAnalyticsService.listUnits` (same key file, address and credentials as the other clients).
 
 - **Everything comes from the service.** The states, the gaps, the days, the sort, the paging and the counts per state
-  are the service's; mivend computes and post-filters nothing. The multipliers (1.5 and 3 gaps), the lost age (365
-  days), the new rule (fewer than 3 shipment days, 90 days) and the minimum gap (7 days) are the service defaults and are
-  never sent. A customer with no shipment in the history window is not listed (the page tells how many customers are in
+  are the service's; mivend computes and post-filters nothing. The judging cycle is the service's
+  `cycle_policy` (v0.19.0) with its defaults: a customer with 5 or more shipment days is judged by its own median gap
+  (`OWN`), one with fewer by its own gap blended with the group cycle by weight n/(n+5) (`HYBRID`), one without a gap by
+  the group cycle (`FALLBACK`); never below 7 days. Fading is above 1.5 cycles, lost above 3. The group cycle is the
+  median of the own cycles of the customers in the same request. Only the fallback scope (`SAME_FILTER_SET`) is named in
+  the request, no multiplier is sent. The row carries `cycle_days` and `cycle_basis`, shown in the list as "Cycle, d"
+  with its basis. On the prod history 52-54% of the customers silent for 1.5 cycles buy again within 90 days and 42-46%
+  at 3 cycles (analytics `docs/customer-base.md`), so the return is gradual; a stricter "lost" is a larger
+  `lost_cycle_multiplier`, a service parameter we do not send yet. The new rule (fewer than 3 shipment days, 90 days)
+  and the lost age (365 days) are unchanged. A customer with no shipment in the history window is not listed (the page tells how many customers are in
   scope).
 - **Window.** The amount window is the last 90 local days (business time zone) and the states are judged as of today. All
   three bounds are whole local days, so every page of one list sends the identical request and the service cache
