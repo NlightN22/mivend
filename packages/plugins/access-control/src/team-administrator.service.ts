@@ -60,14 +60,23 @@ export class TeamAdministratorService {
         branch: Extract<TeamBranchScope, { kind: 'branch' }>,
         administratorId?: ID,
     ): FindOptionsWhere<Administrator>[] {
-        const own = administratorId == null ? {} : { id: administratorId };
-        const byHierarchy = branch.subordinateIds.length
-            ? [{ deletedAt: IsNull(), id: In(branch.subordinateIds), ...own }]
+        const subordinates =
+            administratorId == null
+                ? branch.subordinateIds
+                : branch.subordinateIds.filter(id => id === String(administratorId));
+        const byHierarchy = subordinates.length
+            ? [{ deletedAt: IsNull(), id: In(subordinates) }]
             : [];
         const byBranch =
             branch.branchId == null
                 ? []
-                : [{ deletedAt: IsNull(), customFields: { branchId: branch.branchId }, ...own }];
+                : [
+                      {
+                          deletedAt: IsNull(),
+                          customFields: { branchId: branch.branchId },
+                          ...(administratorId != null && { id: administratorId }),
+                      },
+                  ];
         return [...byBranch, ...byHierarchy];
     }
 
@@ -99,9 +108,9 @@ export class TeamAdministratorService {
         const branch = await this.branchFor(ctx, scope);
         if (branch.kind === 'none') return undefined;
         if (branch.kind === 'all') return this.findLive(ctx, administratorId);
-        const admin = await this.connection
-            .getRepository(ctx, Administrator)
-            .findOne({ where: this.inScope(branch, administratorId) });
+        const where = this.inScope(branch, administratorId);
+        if (where.length === 0) return undefined;
+        const admin = await this.connection.getRepository(ctx, Administrator).findOne({ where });
         return admin ?? undefined;
     }
 }
