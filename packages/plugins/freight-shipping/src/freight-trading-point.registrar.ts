@@ -29,10 +29,15 @@ export class FreightTradingPointRegistrar implements OnModuleInit {
         this.registry.registerCheck<{ orderId: string; customerId: string | null }>({
             code: FREIGHT_TRADING_POINT,
             subjectType: 'order',
-            stages: ['checkout', 'pre-reserve', 'on-edit'],
+            stages: ['checkout', 'pre-reserve', 'pre-send-to-erp', 'on-edit'],
             hard: true,
             description: 'Freight delivery needs an active trading point of the customer.',
-            stageDefaults: { checkout: 'warn', 'pre-reserve': 'hold', 'on-edit': 'warn' },
+            stageDefaults: {
+                checkout: 'warn',
+                'pre-reserve': 'hold',
+                'pre-send-to-erp': 'hold',
+                'on-edit': 'warn',
+            },
             evaluate: async (subject, { ctx }) => {
                 const order = await this.connection
                     .getRepository(ctx, Order)

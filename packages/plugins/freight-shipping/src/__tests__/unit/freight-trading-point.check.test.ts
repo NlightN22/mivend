@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { RequestContext } from '@vendure/core';
+import { hasFreightShippingLine } from 'shared';
 
 import {
     evaluateFreightTradingPoint,
@@ -100,4 +101,17 @@ describe('evaluateFreightTradingPoint', () => {
         ]);
         expect(evaluateFreightTradingPoint(false)).toEqual([]);
     });
+});
+
+describe('courier classification parity with the send builder', () => {
+    it.each([[['freight-delivery']], [['pickup']], [['pickup', 'freight-delivery']]])(
+        'the check and the builder agree for %j',
+        async codes => {
+            findByIds.mockResolvedValue(codes.map(code => ({ code })));
+            const builderSaysCourier = hasFreightShippingLine(
+                codes.map(code => ({ shippingMethod: { code } })),
+            );
+            expect(await gap({ placedPointId: null })).toBe(builderSaysCourier);
+        },
+    );
 });

@@ -71,6 +71,11 @@ export class OrderSubmittedBuilder {
             return outboundSkip(`order ${orderUuid} already submitted`);
         }
 
+        // A hold finding wins over the free-text skips below, which stay as a fail-closed backstop.
+        if (holds.failed || holds.codes.size > 0) {
+            return outboundSkip(HELD_SKIP_REASON);
+        }
+
         const counterparty = await this.counterpartyService.getForCustomer(ctx, order.customerId);
         if (!counterparty) {
             return outboundSkip(`no Counterparty for customer ${String(order.customerId)}`);
@@ -93,9 +98,6 @@ export class OrderSubmittedBuilder {
         const priceTypeId = priceType?.externalId ?? null;
         const { warehouseId, reserveUntil } = await this.reservationSource.load(ctx, order);
         if (!warehouseId) return outboundSkip('order has no warehouse for the ERP');
-        if (holds.failed || holds.codes.size > 0) {
-            return outboundSkip(HELD_SKIP_REASON);
-        }
         const productExternalIdByProductId = await this.loadProductExternalIds(
             ctx,
             order.lines.map(line => line.productVariant?.productId),

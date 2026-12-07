@@ -7,6 +7,7 @@ const ctx = {} as RequestContext;
 import { CREDIT_SKIP_REASON } from '@mivend/plugin-external-approvals';
 import { PAYMENT_SKIP_REASON } from '../../order-checks/payment-send-hold';
 import { APPROVAL_SKIP_REASON } from '../../order-checks/approval-send-hold';
+import { HELD_SKIP_REASON } from '../../order-checks/order-send-hold.service';
 import { OrderReservationSource } from '../../order-reservation-source';
 import { OrderSubmittedBuilder } from '../../order-submitted.builder';
 import type { OutboundBuildResult } from '../../outbound-gateway';
@@ -81,6 +82,7 @@ function makeBuilder(options: {
     discountBlocked?: boolean;
     paymentBlocked?: boolean;
     creditBlocked?: boolean;
+    holdCodes?: string[];
     priorOutboxEntries?: Array<{ payload: { orderId?: string }; status: string }>;
     linesWithoutIdentity?: string[];
     tradingPoint?: {
@@ -174,6 +176,7 @@ function makeBuilder(options: {
                         options.discountBlocked && 'order.discount-approval',
                         options.creditBlocked && 'order.credit-approval',
                         options.paymentBlocked && 'order.prepayment-unpaid',
+                        ...(options.holdCodes ?? []),
                     ].filter(Boolean),
                 ),
                 failed: false,
@@ -319,6 +322,20 @@ describe('OrderSubmittedBuilder', () => {
             kind: 'skip',
             reason: expect.stringContaining('no active contract'),
         });
+    });
+
+    it('reports the hold, not the free-text skip, when a hold finding and a missing counterparty coincide', async () => {
+        const builder = makeBuilder({
+            order: makeOrder([{ id: 'line-1', quantity: 1, productVariant: null }]),
+            reservations: [],
+            warehouseErpIdByLocationId: {},
+            productExternalIds: {},
+            counterparty: null,
+            priceType: null,
+            holdCodes: ['delivery.freight-trading-point'],
+        });
+
+        expect(await build(builder)).toEqual({ kind: 'skip', reason: HELD_SKIP_REASON });
     });
 
     it('skips the whole order, naming the line, when a line has no identity uuid', async () => {
