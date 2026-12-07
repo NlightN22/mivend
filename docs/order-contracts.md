@@ -144,8 +144,9 @@ Four controls that used to refuse checkout (or the reserve) are checks of the su
 | Code                                | Fact (`facts`)                                              | Stages (default consequence)                                  |
 | ----------------------------------- | ----------------------------------------------------------- | ------------------------------------------------------------- |
 | `order.line-without-organization`   | `sku`: no stamped organization and the variant has none     | `checkout` warn, `pre-reserve` hold, `on-edit` warn           |
-| `order.contract-unresolved`         | `reason: no-usable-order-contract` (buyer known, none picked) | same                                                        |
-| `delivery.freight-trading-point`    | `reason: no-active-trading-point` (freight, no usable point) | same                                                          |
+| `order.contract-unresolved`         | `reason: no-usable-order-contract` (buyer known, none picked) | `checkout` warn, `pre-reserve` hold, `pre-send-to-erp` hold (hard), `on-edit` warn |
+| `delivery.freight-trading-point`    | `reason: no-active-trading-point` (freight, no usable point) | `checkout` warn, `pre-reserve` hold, `pre-send-to-erp` hold (hard), `on-edit` warn |
+| `erp.buyer-counterparty-missing`    | `reason: buyer-without-counterparty` (message `erp.export-data-missing.customer`) | `pre-send-to-erp` hold (hard) only |
 | `erp.export-data-missing`           | buyer without ERP counterparty, product without ERP id, no ERP warehouse | same                                             |
 | `order.multiplicity`                | `sku`, `quantity`, `requiredMultiple`                       | `cart` block, `pre-reserve` hold, `on-edit` warn; all off by default |
 | `credit.limit`                      | `availableCredit`, `orderAmount`, `excessKopecks`           | `checkout` hold, `on-edit` warn                               |
@@ -156,18 +157,19 @@ Four controls that used to refuse checkout (or the reserve) are checks of the su
   confirming an order without a contract, an organization, a buyer or a product ERP id gets
   `ErpExportDataMissingError` (reservation state `FAILED`, nothing reserved) until the data is fixed, so
   `OrderSubmittedBuilder` is never reached for such an order. If a reservation exists and the contract
-  disappears later, the builder returns a skip with the reason (`no active contract for counterparty ...`),
-  never a throw (`order-submitted.builder.test.ts`; hold and gate: `reservation.service.test.ts`,
+  disappears later, the send is held by `order.contract-unresolved` at `pre-send-to-erp` (skip reason: the held reason
+  of an order check policy), never a throw (`order-submitted.builder.test.ts`; hold and gate: `reservation.service.test.ts`,
   `order-data-checks.int.test.ts`).
 - **A hold is not a bypass of a missing-data gate (owner decision).** Hold means "cannot proceed
   automatically"; the manual confirmation overrides only holds a manager can legitimately waive (the
-  organization-stock policy, freight without a trading point). The data the ERP event needs (usable contract,
+  organization-stock policy; freight without a trading point is not one, see below). The data the ERP event needs (usable contract,
   selling organization, buyer's and products' ERP ids, warehouse) is never waived: the reserve refuses the
   manual confirmation with `ErpExportDataMissingError`, shown to the manager as "Missing data for the ERP: no
   active contract (use Change contract on the order page); SKU X: missing organizationId", and the order page
   lists the same findings and offers "Change contract". So `order.confirmed` can never be built for such an
   order. Freight is not an ERP-export gate (the builder skips the send until the point is usable), so its
-  `pre-reserve` hold is the one a manager may override.
+  hold is the same kind of hold: per #437 no hold is waived by staff, the order leaves it only when the point
+  is set (or the order switched to pickup) and the checks are re-run.
 - `block` is allowed on the order subject at the stage `cart` only (a quantity that breaks the pack multiple is
   refused when it is added); never on `checkout` or later.
 - `credit.limit` at `checkout` is read by the placement decision (`assess` -> `decidePlacement`), not by
@@ -495,12 +497,12 @@ with a point; otherwise it is a pickup and carries neither.
   With no point chosen and a pickup shipping line the order is self-pickup: no `tradingPointId`, no
   `deliveryAddress`, never the customer's preferred point (the branch scope still comes from it).
 - A courier order without a usable point is accepted and held (#463): `delivery.freight-trading-point` holds the reserve
-  (hard) and the ERP send is skipped. `freightPointGuard` refuses only a point of another counterparty. The courier
+  and the ERP send (hard, `pre-send-to-erp` hold). `freightPointGuard` refuses only a point of another counterparty. The courier
   method is offered to every counterparty buyer.
   The submit event never downgrades such an order to pickup: a courier order without a known point is skipped
-  with the reason `courier delivery without a trading point` (a `skipped` outbox row, counted in the integration
-  health panel, and an error finding of `delivery.freight-trading-point` on the order page, which judges a placed order
-  by its own stored point) until staff set a point or switch to pickup, which re-drives the row at once.
+  with the held reason of an order check policy (a `skipped` outbox row; rows skipped earlier were rewritten to it by a migration; counted in the integration
+  health panel), and an error finding of `delivery.freight-trading-point` on the order page, which judges a placed order
+  by its own stored point), until staff set a point or switch to pickup, which re-drives the row at once.
   A customer-added point has no ERP id until staff confirm it and the ERP echoes it back (that flow is not built yet);
   a point without an ERP id is never sent anywhere. A courier order to such a point is skipped the same way, with the
   reason `trading point not confirmed by the ERP yet`, and the same `delivery.freight-trading-point` error finding. The
