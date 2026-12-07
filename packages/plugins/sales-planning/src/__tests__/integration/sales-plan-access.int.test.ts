@@ -651,7 +651,7 @@ describe('what the owner and the director may change', () => {
 
     it('the head of the plan owner reads but changes nothing', async () => {
         const { versionId } = await draft();
-        scope = scopes.parentHead();
+        scope = person('team', '5', 'boss-0', { boss: OWNER });
         await expect(
             writer.updateLines(ctx, versionId, [{ lineId: await idOf('head-1'), amount: 1 }]),
         ).rejects.toThrow();
@@ -1247,12 +1247,12 @@ describe('the reporting hierarchy, not the department (plan scope)', () => {
     it('a non-subordinate in the same department sees nothing of the others', async () => {
         const { versionId } = await draft();
         scope = scopes.manager2();
-        expect(await seen(versionId)).toEqual(['head-1']);
+        expect(await seen(versionId)).toEqual(['mgr-2']);
         await expect(
             writer.updateLines(ctx, versionId, [{ lineId: await idOf('customer-1'), amount: 1 }]),
         ).rejects.toThrow();
         scope = scopes.manager3();
-        expect(await seen(versionId)).toEqual(['head-2']);
+        expect(await seen(versionId)).toEqual(['mgr-3']);
     });
 
     it('follows a deep chain and falls back to the own lines without a hierarchy', async () => {
@@ -1266,7 +1266,7 @@ describe('the reporting hierarchy, not the department (plan scope)', () => {
         });
         expect(await lineIds(versionId)).toEqual(['head-1', 'head-2']);
         scope = person('team', '32', 'mgr-3');
-        expect(await seen(versionId)).toEqual(['head-2']);
+        expect(await seen(versionId)).toEqual(['mgr-3']);
         scope = person('team', '33', 'nobody');
         expect(await seen(versionId)).toEqual([]);
     });

@@ -14,7 +14,13 @@ let scope: Record<string, unknown>;
 // Counterparty erp ids whose names the caller may read; null for everything.
 let namable: string[] | null;
 
-const everything = { kind: 'all', administratorId: '1', readErpIds: new Set<string>() };
+const everything = {
+    kind: 'all',
+    administratorId: '1',
+    readErpIds: new Set<string>(),
+    teamErpIds: new Set<string>(),
+    teamAdministratorIds: [] as string[],
+};
 const manager = (erpId: string): Record<string, unknown> => ({
     kind: 'own',
     administratorId: '2',

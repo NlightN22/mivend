@@ -18,7 +18,13 @@ beforeAll(async () => {
     writer = new SalesPlanLineWriterService(
         f.connection,
         {
-            resolve: async () => ({ kind: 'all', administratorId: '1', readErpIds: new Set() }),
+            resolve: async () => ({
+                kind: 'all',
+                administratorId: '1',
+                readErpIds: new Set(),
+                teamErpIds: new Set(),
+                teamAdministratorIds: [],
+            }),
         } as never,
         { isVisible: async () => true } as never,
         { assertVisible: async () => undefined } as never,
