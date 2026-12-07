@@ -16,6 +16,7 @@ describe('sliceSetBadge', () => {
         expect(sliceSetBadge({ status: 'draft', approval: null })).toBe('draft');
         expect(sliceSetBadge({ status: 'draft', approval: approval('pending') })).toBe('pending');
         expect(sliceSetBadge({ status: 'draft', approval: approval('rejected') })).toBe('rejected');
-        expect(sliceSetBadge({ status: 'draft', approval: approval('stale') })).toBe('draft');
+        expect(sliceSetBadge({ status: 'draft', approval: approval('stale') })).toBe('stale');
+        expect(sliceSetBadge({ status: 'draft', approval: approval('returned') })).toBe('returned');
     });
 });

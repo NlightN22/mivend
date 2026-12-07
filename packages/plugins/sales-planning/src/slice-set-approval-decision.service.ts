@@ -8,8 +8,6 @@ import { setLockKey } from './slice-set.service';
 import type { DecisionOutcome } from './types';
 
 const MAX_COMMENT = 2_000;
-export const SET_CHANGED_COMMENT = 'the set changed after the request';
-export const SET_APPROVAL_ENDED_COMMENT = 'cancelled by the approvals service';
 
 export type SliceSetDecisionResult =
     | { applied: true }
@@ -52,11 +50,10 @@ export class SliceSetApprovalDecisionService {
             const stale = input.outcome === 'approved' && set.contentVersion !== row.contentVersion;
             if (stale) {
                 row.status = 'stale';
-                row.comment = SET_CHANGED_COMMENT;
+                row.comment = null;
             } else {
                 row.status = input.outcome === 'cancelled' ? 'returned' : input.outcome;
-                const comment =
-                    input.outcome === 'cancelled' ? SET_APPROVAL_ENDED_COMMENT : input.comment;
+                const comment = input.outcome === 'cancelled' ? null : input.comment;
                 row.comment = comment ? comment.slice(0, MAX_COMMENT) : null;
             }
             await repo.save(row);

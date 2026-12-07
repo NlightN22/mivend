@@ -43,6 +43,8 @@ export default {
             pending: 'На согласовании',
             approved: 'Согласован',
             rejected: 'Отклонён',
+            stale: 'Изменён после запроса',
+            returned: 'Возвращён',
         },
         card: {
             requestApproval: 'Отправить на согласование',

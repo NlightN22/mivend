@@ -133,7 +133,7 @@ export class SliceSetSenderService {
                 approvalId: row.approvalRequestId,
                 revision: row.documentVersion,
                 outcome: plan.decision,
-                comment: plan.status === 'failed' ? reason : null,
+                comment: null,
                 decidedBy:
                     plan.status === 'failed'
                         ? 'external-approvals: request failed'

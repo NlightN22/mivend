@@ -66,9 +66,21 @@ describe('the result of the approval', () => {
         await edit(id);
         expect(await h.results.tryHandle(ctx, await h.message())).toBe('stale');
         expect(await state()).toEqual({ status: 'draft', contentVersion: 2 });
-        expect(await approval()).toMatchObject({ status: 'stale' });
+        expect(await approval()).toMatchObject({ status: 'stale', comment: null });
         await h.service.request(ctx, id);
         expect(await approval()).toMatchObject({ status: 'pending', revision: 2 });
+    });
+
+    it('ends a request the service cancelled as returned with no system text', async () => {
+        const id = await h.seedSet();
+        await h.service.request(ctx, id);
+        const message = await h.message({
+            eventType: 'approval.cancelled',
+            payload: { outcome: 'cancelled' },
+        });
+        expect(await h.results.tryHandle(ctx, message)).toBe('applied');
+        expect(await approval()).toMatchObject({ status: 'returned', comment: null });
+        expect(await state()).toMatchObject({ status: 'draft' });
     });
 
     it('keeps a rejected set draft with the comment and allows a new request', async () => {
@@ -94,7 +106,7 @@ describe('the sender', () => {
         h.createApproval.mockResolvedValue({ status: 400, body: { message: 'bad' } });
         await h.sender.processDue();
         expect(await state()).toMatchObject({ status: 'draft' });
-        expect(await approval()).toMatchObject({ status: 'returned' });
+        expect(await approval()).toMatchObject({ status: 'returned', comment: null });
     });
 
     it('treats not-required as an automatic approval', async () => {

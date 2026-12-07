@@ -127,7 +127,9 @@ export class SliceRuleService {
             const stored = await rulesFrom(this.repo(txCtx), 'setId', setId, day);
             const change = planRuleChange(stored.map(toStored), normalized, day);
             const repo = this.repo(txCtx);
-            await markSetEdited(this.connection, txCtx, setId);
+            if (change.closed.length > 0 || change.added.length > 0) {
+                await markSetEdited(this.connection, txCtx, setId);
+            }
             for (const closed of change.closed) {
                 const row = stored.find(rule => Number(rule.id) === closed.id) as SalesSliceSetRule;
                 row.validTo = closed.validTo;

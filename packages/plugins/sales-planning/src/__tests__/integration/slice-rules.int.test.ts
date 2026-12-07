@@ -214,6 +214,20 @@ describe('many saves of one set', { timeout: 180_000 }, () => {
     });
 });
 
+describe('a save that changes nothing', () => {
+    it('keeps an approved set approved, and a real change returns it to draft', async () => {
+        const own = Number((await sets.create(ctx, { name: 'No-op', dimension: 'product' })).id);
+        await rules.set(ctx, own, [include([1])]);
+        await dataSource.query(`UPDATE sales_slice_set SET status = 'approved' WHERE id = $1`, [
+            own,
+        ]);
+        await rules.set(ctx, own, [include([1])]);
+        expect(await sets.read(ctx, { id: String(own) })).toMatchObject({ status: 'approved' });
+        await rules.set(ctx, own, [include([2])]);
+        expect(await sets.read(ctx, { id: String(own) })).toMatchObject({ status: 'draft' });
+    });
+});
+
 describe('freezing product rules into a plan', () => {
     async function productKpi(): Promise<string> {
         await dataSource.query(`UPDATE sales_slice_set SET status = 'approved'`);

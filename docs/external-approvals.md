@@ -303,7 +303,7 @@ optional `setUrl`. Sender, retry and result routing are the plan cancellation on
 
 `approved` makes the set `approved`; `rejected` keeps it a draft with the comment; `returned`, `cancelled` and a terminal send
 error mark the request `returned`. An approval for a set whose content changed after the request (`contentVersion` differs) is
-`stale` and the set stays a draft. The external tab lists these rows as type `slice-set` (document id is the set code) to holders of `ManageSalesPlanKpis`. The kind is part of the published contract since 5.5.0; `dimension` is a dictionary code (brand, productGroup,
+`stale` and the set stays a draft. `requestSalesSliceSetApproval` returns an open `pending` request even when the content has moved on since; that approval then ends `stale` and a new request is needed. System cases (`stale`, `returned`) store no comment; the manager portal shows them by status, and `comment` holds only the approver's own text. The external tab lists these rows as type `slice-set` (document id is the set code) to holders of `ManageSalesPlanKpis`. The kind is part of the published contract since 5.5.0; `dimension` is a dictionary code (brand, productGroup,
 customerGroup, priceType, organization, product) and a new code needs its row on the approvals service side first.
 
 ## External tab and card link (#435)

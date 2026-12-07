@@ -43,6 +43,8 @@ export default {
             pending: 'Awaiting approval',
             approved: 'Approved',
             rejected: 'Rejected',
+            stale: 'Changed after the request',
+            returned: 'Returned',
         },
         card: {
             requestApproval: 'Send for approval',
