@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
-import { admin, seed, staffToken } from '../harness/actors';
+import { DENIED, admin, seed, staffToken } from '../harness/actors';
 import {
+    APPROVAL_NON_READERS,
     APPROVAL_READERS,
     APPROVAL_REQUESTERS,
     VISIBLE_COUNTERPARTIES,
@@ -26,6 +27,17 @@ describe.each(APPROVAL_READERS)('payment term requests for %s', (key: ActorKey) 
             expect(r.data!.creditTermExtensionRequests.map(i => i.id)).toEqual(
                 visible.includes(k) ? [seed().approvals.creditTerms[k]] : [],
             );
+        }
+    });
+});
+
+describe.each(APPROVAL_NON_READERS)('payment term requests for %s', (key: ActorKey) => {
+    it('refuses the list without the request right, whatever the counterparty', async () => {
+        const token = await staffToken(key);
+        for (const k of KEYS) {
+            const r = await admin(token, TERMS, { e: counterpartyErpId(k) });
+            expect(r.errors.join(' ')).toMatch(DENIED);
+            expect(r.data).toBeNull();
         }
     });
 });
