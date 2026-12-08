@@ -272,7 +272,8 @@ not in the management currency and are mapped to null, coverage counts lines wit
 (`limitedToVisibleCustomers`), sent in parts of 1000 customers or product ids (disjoint, so figures and counters add up
 exactly), codes of one currency merged, `RESOURCE_EXHAUSTED` answers `TOO_LARGE`. The shared call budget of a read applies. The consumer is the sales
 plan fact (`docs/sales-planning.md`, "Gross profit fact (#459)"). Organizations are sent as the KPI names them (empty means
-all); an empty list is split in code into calls of 3 organizations from our own organization table, each part counted against the call budget, and the parts add up; any part error fails the whole read.
+all); an empty list is split in code into calls of 3 organizations from our own organization table, the budget counts logical calls, not organization groups (at most 12 groups, 36 organizations, else too large), and the parts add up; any part error fails the whole read.
+Our organization table must list every organization the analytics service scans: a missing one is a silent undercount. Time: 8 groups run serially, about 56 s at 7 s a call, within the portal's 120 s wait (prod measured about 1 s a call).
 
 ## Active unit count (#464 stage 2, contract v0.18.0)
 

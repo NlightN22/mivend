@@ -5,6 +5,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { OrderMetricsError } from '../../order-analytics/order-metrics.types';
 import { OrderSliceAnalyticsService } from '../../order-slices/order-slice-analytics.service';
 import type { OrderSliceAnalyticsInput } from '../../order-slices/order-slice-analytics.service';
+import { OrganizationSplitService } from '../../order-slices/organization-split.service';
+import {
+    newSliceCallBudget,
+    MAX_SALES_CALLS_PER_READ,
+} from '../../order-slices/order-slices.types';
 import type { SliceTurnoverRow } from '../../order-slices/order-slices.types';
 
 const ctx = {} as RequestContext;
@@ -290,5 +295,37 @@ describe('SALES basis without organizations', () => {
             .mockResolvedValueOnce([row('s1', '10.00')])
             .mockRejectedValueOnce(new Error('down'));
         await expect(split.query(ctx, input)).rejects.toThrow('down');
+    });
+});
+
+describe('SALES basis with 22 organizations on the real budget', () => {
+    it('counts reads, not groups, and succeeds', async () => {
+        const orgs = Array.from({ length: 22 }, (_, i) => ({
+            erpId: `o${String(i).padStart(2, '0')}`,
+        }));
+        const split = new OrganizationSplitService({
+            getRepository: () => ({ find: async () => orgs }),
+        } as never);
+        const svc = new OrderSliceAnalyticsService(
+            { getOrderTurnoverBySlices } as never,
+            { visibleCustomerErpIds, visibleManagerErpIds } as never,
+            { resolver: async () => (v: string) => v } as never,
+            { erpIds } as never,
+            split,
+        );
+        visibleCustomerErpIds.mockResolvedValue(null);
+        visibleManagerErpIds.mockResolvedValue(null);
+        getOrderTurnoverBySlices.mockReset();
+        getOrderTurnoverBySlices.mockResolvedValue([row('s1', '1.00')]);
+        const result = await svc.query(ctx, {
+            from: new Date('2026-01-01T00:00:00Z'),
+            to: new Date('2026-02-01T00:00:00Z'),
+            basis: 'SALES',
+            organizationIds: [],
+            slices: [{ sliceId: 's1', customerIds: ['c1'] }],
+            budget: newSliceCallBudget(MAX_SALES_CALLS_PER_READ),
+        });
+        expect(result.state).toBe('OK');
+        expect(getOrderTurnoverBySlices).toHaveBeenCalledTimes(8);
     });
 });

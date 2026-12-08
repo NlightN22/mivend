@@ -136,7 +136,7 @@ export class OrderSliceAnalyticsService {
                 input.basis === 'SALES'
                     ? await this.organizations.groups(ctx, input.organizationIds ?? [])
                     : [input.organizationIds ?? []];
-            spend(input.budget, calls.length * parts.length);
+            spend(input.budget, calls.length);
             const rows = await overGroups(parts, async organizationIds => {
                 const part: SliceTurnoverRow[] = [];
                 for (const call of calls)

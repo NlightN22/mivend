@@ -71,9 +71,9 @@ export class GrossProfitAnalyticsService {
             const products = chunk(input.productIds, MAX_FILTER_VALUES);
             for (const counterpartyIds of chunk(customers, MAX_FILTER_VALUES)) {
                 for (const productIds of products.length ? products : [[]]) {
+                    this.spend(input.budget);
                     rows.push(
                         ...(await overGroups(parts, organizationIds => {
-                            this.spend(input.budget);
                             return this.client.getGrossProfit({
                                 ...input,
                                 organizationIds,

@@ -1,7 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
+import { QueryTooLargeError } from 'shared';
 
 export const ORGANIZATIONS_PER_CALL = 3;
+// Groups run serially inside one logical call; this bounds the serial calls of a read.
+export const MAX_ORGANIZATION_GROUPS = 12;
 
 export const chunkIds = (ids: readonly string[], size: number): string[][] => {
     const parts: string[][] = [];
@@ -19,11 +22,18 @@ export class OrganizationSplitService {
         if (named.length > 0) return [[...named]];
         const rows = (await this.connection
             .getRepository(ctx, 'OrganizationRequisites' as never)
-            .find({ select: ['erpId'] as never, order: { erpId: 'ASC' } as never })) as unknown as Array<{
+            .find({
+                select: ['erpId'] as never,
+                order: { erpId: 'ASC' } as never,
+            })) as unknown as Array<{
             erpId: string;
         }>;
         const ids = rows.map(r => r.erpId).filter(Boolean);
-        return ids.length > 0 ? chunkIds(ids, ORGANIZATIONS_PER_CALL) : [[]];
+        if (ids.length === 0) return [[]];
+        const groups = chunkIds(ids, ORGANIZATIONS_PER_CALL);
+        if (groups.length > MAX_ORGANIZATION_GROUPS)
+            throw new QueryTooLargeError(MAX_ORGANIZATION_GROUPS);
+        return groups;
     }
 }
 

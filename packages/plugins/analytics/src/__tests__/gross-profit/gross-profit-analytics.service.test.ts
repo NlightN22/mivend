@@ -6,6 +6,11 @@ import { GrossProfitAnalyticsService } from '../../gross-profit/gross-profit-ana
 import type { GrossProfitInput } from '../../gross-profit/gross-profit-analytics.service';
 import { emptyGrossProfitFilters } from '../../gross-profit/gross-profit.types';
 import type { GrossProfitRow } from '../../gross-profit/gross-profit.types';
+import { OrganizationSplitService } from '../../order-slices/organization-split.service';
+import {
+    newSliceCallBudget,
+    MAX_SALES_CALLS_PER_READ,
+} from '../../order-slices/order-slices.types';
 import { OrderMetricsError } from '../../order-analytics/order-metrics.types';
 import type { OrderMetricsErrorKind } from '../../order-analytics/order-metrics.types';
 
@@ -220,5 +225,33 @@ describe('GrossProfitAnalyticsService organization groups', () => {
         getGrossProfit.mockReset();
         getGrossProfit.mockResolvedValueOnce([row()]).mockRejectedValueOnce(new Error('down'));
         await expect(split.query(ctx, input())).rejects.toThrow('down');
+    });
+});
+
+describe('GrossProfitAnalyticsService with 22 organizations on the real budget', () => {
+    const orgs = Array.from({ length: 22 }, (_, i) => ({
+        erpId: `o${String(i).padStart(2, '0')}`,
+    }));
+    const real = new GrossProfitAnalyticsService(
+        { getGrossProfit } as never,
+        { visibleCustomerErpIds } as never,
+        { resolver } as never,
+        new OrganizationSplitService({
+            getRepository: () => ({ find: async () => orgs }),
+        } as never),
+    );
+
+    it('counts one read, not one per group, and succeeds', async () => {
+        const result = await real.query(
+            ctx,
+            input({ budget: newSliceCallBudget(MAX_SALES_CALLS_PER_READ) }),
+        );
+        expect(result.state).toBe('OK');
+        expect(getGrossProfit).toHaveBeenCalledTimes(8);
+    });
+
+    it('fails closed when one group fails', async () => {
+        getGrossProfit.mockResolvedValueOnce([row()]).mockRejectedValueOnce(new Error('down'));
+        await expect(real.query(ctx, input())).rejects.toThrow('down');
     });
 });
