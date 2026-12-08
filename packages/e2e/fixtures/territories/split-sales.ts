@@ -1,8 +1,7 @@
 import { rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
-import { adminGql } from '../../helpers/api';
-import { runSql } from '../erp-documents/seed';
+import { adminGql, postBatch, waitForRun } from '../../helpers/api';
 import { directorToken } from './setup';
 
 const DIRECTOR_EMAIL = 'nikolai.director@mivend.dev';
@@ -25,14 +24,17 @@ export const writeSaleLines = (lines: SaleLine[]): void =>
     writeFileSync(ledgerFile(), JSON.stringify(lines));
 export const removeSaleLines = (): void => rmSync(ledgerFile(), { force: true });
 
-// Plan lines need a head and an assignee with an ERP id; the id is ERP-owned, so the throwaway database gets it directly.
-export const setDirectorErpId = (erpId: string | null): void =>
-    runSql(
-        `UPDATE administrator SET "customFieldsErpid" = ${erpId ? `'${erpId}'` : 'NULL'}
-         WHERE "emailAddress" = '${DIRECTOR_EMAIL}';`,
-    );
-export const linkDirector = (): void => setDirectorErpId(DIRECTOR_ERP_ID);
-export const unlinkDirector = (): void => setDirectorErpId(null);
+// Plan lines need a head and an assignee with an ERP id; the ERP user import links it (anchored once, so it stays).
+export async function linkDirector(): Promise<void> {
+    const exchangeId = `e2e-split-erp-user-${Date.now()}`;
+    await postBatch(exchangeId, [
+        {
+            type: 'erpUser',
+            data: { erpId: DIRECTOR_ERP_ID, email: DIRECTOR_EMAIL, fullName: 'Director' },
+        },
+    ]);
+    await waitForRun(exchangeId);
+}
 
 async function director<T>(query: string, variables?: Record<string, unknown>): Promise<T> {
     return (await adminGql<T>(query, variables, await directorToken())).data;

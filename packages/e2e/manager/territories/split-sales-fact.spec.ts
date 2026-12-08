@@ -17,7 +17,6 @@ import {
     removeSaleLines,
     setAmountsAndReadFact,
     setProductNameRule,
-    unlinkDirector,
     writeSaleLines,
     type PlanFactRow,
 } from '../../fixtures/territories/split-sales';
@@ -42,7 +41,7 @@ test.describe.serial('split territory plan on the sales basis @on:manager-genera
     let rows: { primary: PlanFactRow[]; product: PlanFactRow[] };
 
     test.beforeAll(async () => {
-        linkDirector();
+        await linkDirector();
         const now = new Date().toISOString();
         const line = (productId: string, amount: string, at = now) => ({
             customerId: E2E_COUNTERPARTY_ID,
@@ -82,7 +81,6 @@ test.describe.serial('split territory plan on the sales basis @on:manager-genera
         if (kpi) await deactivateKpi(kpi);
         if (channelId) await deactivateChannel(channelId);
         removeSaleLines();
-        unlinkDirector();
     });
 
     test('the primary plan counts the sales outside the product range', () => {
