@@ -93,7 +93,6 @@ export const adminApiSchema: DocumentNode = gql`
 
     type PriceAdjustmentResult {
         decision: String!
-        approvalRequestId: ID
     }
 
     input DiscountGrantInput {

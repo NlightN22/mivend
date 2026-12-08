@@ -11,7 +11,6 @@ export const discountRegistrySchema = gql`
         "Human-facing business number, taken when the request is filed; the grant it becomes keeps it."
         number: String!
         createdAt: DateTime!
-        approvalRequestId: ID
         "The DiscountRule.erpId the entry materializes into; a renewal names it. Null for ERP rules."
         ruleErpId: String
         discountRuleId: ID

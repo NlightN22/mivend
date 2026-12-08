@@ -23,13 +23,7 @@ export class DiscountRegistryEntry extends UuidEntity {
     @Column({ type: 'varchar' })
     number!: string;
 
-    // Stable for the entry's lifecycle: the request link never changes after approval.
-    // Null for ERP-pushed rules (no request, start 'materialized'); one id is always set.
-    @Index()
-    @Column({ type: 'varchar', nullable: true })
-    approvalRequestId!: string | null;
-
-    // The grant request filed in the approvals service; set instead of approvalRequestId for those.
+    // The grant request filed in the approvals service; null for ERP-pushed rules (they start 'materialized').
     @Index()
     @Column({ type: 'varchar', nullable: true })
     grantRequestId!: string | null;
@@ -39,7 +33,7 @@ export class DiscountRegistryEntry extends UuidEntity {
     ruleErpId!: string | null;
 
     // Set once the request is approved and a DiscountRule is materialized (portal-origin), or
-    // immediately for ERP-pushed rules (see approvalRequestId doc above).
+    // immediately for ERP-pushed rules.
     @Index()
     @Column({ type: 'varchar', nullable: true })
     discountRuleId!: string | null;

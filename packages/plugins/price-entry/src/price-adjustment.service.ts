@@ -23,7 +23,6 @@ import { loggerCtx } from './types';
 
 export interface PriceAdjustmentResult {
     decision: 'apply-directly';
-    approvalRequestId: ID | null;
 }
 
 // The price is applied at once; the order-level external approvals (floor, discount above the limit) hold the order.
@@ -96,7 +95,7 @@ export class PriceAdjustmentService {
             throw new ForbiddenError();
         }
         await this.applyPrice(ctx, orderId, orderLineId, requestedPrice, justification);
-        return { decision: 'apply-directly', approvalRequestId: null };
+        return { decision: 'apply-directly' };
     }
 
     // Runs inside the staff line edit path: its lock, editability guard, history and on-edit checks.

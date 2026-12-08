@@ -12,7 +12,7 @@ import { DiscountRegistryService } from './discount-registry.service';
 const loggerCtx = 'DiscountRulePlugin';
 
 // Portal-created rules get their registry entry from DiscountGrantService (approval flow).
-// upsert/bulkUpsert must skip upsertFromRule, or it creates a duplicate with no approvalRequestId.
+// upsert/bulkUpsert must skip upsertFromRule, or it creates a duplicate entry.
 function isPortalOrigin(erpId: string): boolean {
     return erpId.startsWith('portal-') || erpId.startsWith('seed-grant-');
 }

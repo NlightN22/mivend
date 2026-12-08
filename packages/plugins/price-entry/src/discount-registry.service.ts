@@ -47,7 +47,6 @@ export interface DiscountRegistryListOptions {
 }
 
 export interface DiscountRegistryEntryInput {
-    approvalRequestId: ID | null;
     grantRequestId?: ID | null;
     ruleErpId?: string | null;
     number?: string;
@@ -102,7 +101,6 @@ export class DiscountRegistryService {
         const repo = this.connection.getRepository(ctx, DiscountRegistryEntry);
         const entry = repo.create({
             number: input.number ?? (await this.numberingService.next(ctx, 'discount-grant')),
-            approvalRequestId: input.approvalRequestId ? String(input.approvalRequestId) : null,
             grantRequestId: input.grantRequestId ? String(input.grantRequestId) : null,
             ruleErpId: input.ruleErpId ?? null,
             discountRuleId: null,
@@ -136,7 +134,6 @@ export class DiscountRegistryService {
                     entry = repo.create({
                         number: await this.numberingService.next(txCtx, 'discount-grant'),
                         discountRuleId: String(rule.id),
-                        approvalRequestId: null,
                     });
                 }
                 entry.status = 'materialized';

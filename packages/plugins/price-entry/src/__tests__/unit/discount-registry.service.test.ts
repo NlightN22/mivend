@@ -39,7 +39,6 @@ const mockCtx = {} as unknown as RequestContext;
 
 function entryInput(overrides: Partial<Record<string, unknown>> = {}): Record<string, unknown> {
     return {
-        approvalRequestId: 'req-1',
         priceTypeCode: 'WHOLESALE',
         facetCode: 'brand',
         facetValueCode: 'acme',

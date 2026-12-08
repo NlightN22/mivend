@@ -96,7 +96,6 @@ export class DiscountGrantWorkRequestService {
             }),
         );
         const entry = await this.registry.createFromRequest(ctx, {
-            approvalRequestId: null,
             grantRequestId: request.id,
             ruleErpId: request.ruleErpId,
             number,

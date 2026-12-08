@@ -162,7 +162,7 @@ describe('PriceAdjustmentService', () => {
                 'client haggling',
             );
 
-            expect(result).toEqual({ decision: 'apply-directly', approvalRequestId: null });
+            expect(result).toEqual({ decision: 'apply-directly' });
             expect(orderService.adjustOrderLine).toHaveBeenCalledWith(ctx, 'order-1', 'line-1', 2, {
                 manualUnitPrice: 9000,
                 manualPriceReason: 'client haggling',
@@ -189,7 +189,7 @@ describe('PriceAdjustmentService', () => {
 
             const result = await service.requestAdjustment(ctx, 'order-1', 'line-1', 9000);
 
-            expect(result).toEqual({ decision: 'apply-directly', approvalRequestId: null });
+            expect(result).toEqual({ decision: 'apply-directly' });
             expect(orderService.adjustOrderLine).toHaveBeenCalled();
         });
 
@@ -209,7 +209,7 @@ describe('PriceAdjustmentService', () => {
                     9000,
                 );
 
-                expect(result).toEqual({ decision: 'apply-directly', approvalRequestId: null });
+                expect(result).toEqual({ decision: 'apply-directly' });
                 await expect(
                     service.requestAdjustment(mockCtx(['UpdateOrder']), 'order-1', 'line-1', 9000),
                 ).rejects.toThrow(ForbiddenError);
@@ -225,7 +225,7 @@ describe('PriceAdjustmentService', () => {
 
             const result = await service.requestAdjustment(ctx, 'order-1', 'line-1', 50);
 
-            expect(result).toEqual({ decision: 'apply-directly', approvalRequestId: null });
+            expect(result).toEqual({ decision: 'apply-directly' });
             expect(orderService.adjustOrderLine).toHaveBeenCalled();
             expect(lineEdit.edit).toHaveBeenCalledWith(
                 ctx,
@@ -245,7 +245,7 @@ describe('PriceAdjustmentService', () => {
                 10,
             );
 
-            expect(result).toEqual({ decision: 'apply-directly', approvalRequestId: null });
+            expect(result).toEqual({ decision: 'apply-directly' });
             expect(orderService.adjustOrderLine).toHaveBeenCalledWith(
                 expect.anything(),
                 'order-1',

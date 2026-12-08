@@ -15,7 +15,6 @@ export class TestRegistryEntry {
     @Column({ type: 'uuid', default: () => 'gen_random_uuid()' }) uuid!: string;
     @Column({ type: 'varchar', default: '1000000000' }) number!: string;
     @Column({ type: 'timestamp', default: () => 'now()' }) createdAt!: Date;
-    @Column({ type: 'varchar', nullable: true }) approvalRequestId!: string | null;
     @Column({ type: 'varchar', nullable: true }) discountRuleId!: string | null;
     @Column({ type: 'varchar' }) status!: string;
     @Column({ type: 'varchar' }) priceTypeCode!: string;
