@@ -116,9 +116,9 @@ export const PRODUCT = {
 } as const;
 
 export type GrantKey = 'allowed' | 'hidden' | 'confidential';
-export const GRANTS: Record<GrantKey, { code: string; by: 'manager-a' | 'superadmin' }> = {
-    allowed: { code: VIS_PRICE_TYPES.a, by: 'manager-a' },
-    hidden: { code: VIS_PRICE_TYPES.b, by: 'superadmin' },
-    confidential: { code: VIS_PRICE_TYPES.confidential, by: 'superadmin' },
+export const GRANTS: Record<GrantKey, { code: string }> = {
+    allowed: { code: VIS_PRICE_TYPES.a },
+    hidden: { code: VIS_PRICE_TYPES.b },
+    confidential: { code: VIS_PRICE_TYPES.confidential },
 };
 export const grantJustification = (key: GrantKey): string => `e2e-vis-grant-${key}`;

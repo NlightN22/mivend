@@ -20,7 +20,7 @@ export interface DiscountGrantRequestResult {
     status: string;
 }
 
-// Files a customer-scoped grant in the approvals service: the request row, its registry entry and the outbox row commit together.
+// Files a grant in the approvals service (no counterparties means company-wide): the request row, its registry entry and the outbox row commit together.
 @Injectable()
 export class DiscountGrantWorkRequestService {
     constructor(
@@ -64,9 +64,11 @@ export class DiscountGrantWorkRequestService {
         if (!(input.percent > 0 && input.percent <= 100)) {
             throw new UserInputError('The percent must be above 0 and at most 100');
         }
-        const known = await this.connection
-            .getRepository(ctx, Counterparty)
-            .count({ where: { id: In(ids) } });
+        const known = ids.length
+            ? await this.connection
+                  .getRepository(ctx, Counterparty)
+                  .count({ where: { id: In(ids) } })
+            : 0;
         if (known !== ids.length)
             throw new UserInputError('A counterparty of the grant is unknown');
 

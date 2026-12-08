@@ -234,7 +234,28 @@ const cases: Array<[string, () => unknown, string | null]> = [
     ['term: huge justification', () => term({ justification: huge }), null],
     ['grant: valid', () => grant({}), null],
     ['grant: empty justification', () => grant({ justification: ' ' }), 'justification'],
-    ['grant: no counterparties', () => grant({ counterparties: [] }), 'counterparties'],
+    ['grant: company-wide, no list', () => grant({ counterparties: [] }), null],
+    [
+        'grant: company-wide with a list',
+        () => {
+            const body = grant({}) as { discountGrant: Record<string, unknown> };
+            body.discountGrant.scope = 'all-customers';
+            return body;
+        },
+        'discountGrant',
+    ],
+    [
+        'grant: customers without a list',
+        () => {
+            const body = grant({ counterparties: [] }) as {
+                discountGrant: Record<string, unknown>;
+            };
+            delete body.discountGrant.scope;
+            body.discountGrant.counterparties = [];
+            return body;
+        },
+        'counterparties',
+    ],
     [
         'grant: 501 counterparties',
         () =>

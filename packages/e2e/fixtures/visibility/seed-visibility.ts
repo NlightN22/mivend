@@ -31,7 +31,7 @@ export async function seedVisibility(superadmin: string): Promise<VisIds> {
     const ids = await readVisIds(superadmin);
     await seedRelations(superadmin, ids);
     await seedOrders(superadmin, ids);
-    await seedGrants(superadmin);
+    await seedGrants();
     await seedSetups();
     return ids;
 }

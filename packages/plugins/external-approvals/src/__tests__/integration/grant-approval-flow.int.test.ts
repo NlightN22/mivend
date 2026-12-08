@@ -54,8 +54,11 @@ const registryStatus = async (): Promise<string> =>
 const grants = (): Promise<Array<{ number: string; scopeType: string }>> =>
     h.dataSource.query(`SELECT number, "scopeType" FROM discount_grant`);
 
-async function accepted(over: Record<string, unknown> = {}): Promise<Filed> {
-    const filed = await fileGrant(h, ids, over);
+async function accepted(
+    over: Record<string, unknown> = {},
+    forIds: string[] = ids,
+): Promise<Filed> {
+    const filed = await fileGrant(h, forIds, over);
     await h.dataSource.query(
         `UPDATE external_grant_approval_request SET status = 'accepted', "approvalId" = $1, "idempotencyKey" = $2`,
         [APPROVAL_ID, IDEMPOTENCY_KEY],
@@ -87,6 +90,19 @@ describe('filing a grant for approval', () => {
         expect(rows[0].requestBody.discountGrant.number).toMatch(/^[0-9]+$/);
         expect(await registryStatus()).toBe('pending');
         expect((await requestRow(filed.requestId)).status).toBe('submitted');
+    });
+
+    it('files a company-wide grant with scope all-customers and no counterparty list', async () => {
+        const filed = await fileGrant(h, [], { counterpartyIds: [] });
+        await h.requests.enqueue(ctx, filed.requestId);
+        const [row] = await outbox();
+        expect(row.requestBody).toMatchObject({
+            approvalType: 'discount.grant',
+            documentId: filed.uuid,
+            discountGrant: { scope: 'all-customers', percent: 7 },
+        });
+        expect(row.requestBody.discountGrant).not.toHaveProperty('counterparties');
+        expect(await registryStatus()).toBe('pending');
     });
 
     it('sends a renewal under its own document id with the replaced rule named', async () => {
@@ -124,6 +140,28 @@ describe('filing a grant for approval', () => {
 });
 
 describe('applying the result', () => {
+    it('creates one company-wide grant (scope all) on approved and stores a redelivery as a duplicate', async () => {
+        const filed = await accepted({ counterpartyIds: [] }, []);
+        const message = resultFor(filed.uuid, 'approved');
+        expect(await h.results.tryHandle(ctx, message)).toBe('applied');
+        expect(await h.results.tryHandle(ctx, message)).toBe('duplicate');
+        const rows = await grants();
+        expect(rows).toHaveLength(1);
+        expect(rows[0].scopeType).toBe('all');
+        expect(await registryStatus()).toBe('materialized');
+    });
+
+    it('applies one company-wide grant when two copies of the result race', async () => {
+        const filed = await accepted({ counterpartyIds: [] }, []);
+        const message = resultFor(filed.uuid, 'approved');
+        const outcomes = await Promise.all([
+            h.results.tryHandle(ctx, message),
+            h.results.tryHandle(ctx, message),
+        ]);
+        expect(outcomes.filter(o => o === 'applied')).toHaveLength(1);
+        expect(await grants()).toHaveLength(1);
+    });
+
     it('creates the grant once on approved and stores a redelivery as a duplicate', async () => {
         const filed = await accepted();
         const message = resultFor(filed.uuid, 'approved');

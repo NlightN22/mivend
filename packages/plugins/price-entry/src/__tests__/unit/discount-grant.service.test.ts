@@ -131,20 +131,17 @@ describe('DiscountGrantService', () => {
     });
 
     describe('requestGrant', () => {
-        it('always creates an approval request — there is no direct-apply tier', async () => {
+        it('files a company-wide grant in the approvals service too, with an empty counterparty list', async () => {
             const ctx = mockCtx(['RequestDiscountGrantApproval']);
             const result = await service.requestGrant(ctx, validInput);
 
-            expect(approvalRequestService.createRequest).toHaveBeenCalledWith(
+            expect(workRequests.file).toHaveBeenCalledWith(
                 ctx,
-                'discountGrantApproval',
                 expect.objectContaining({ priceTypeCode: 'WHOLESALE', percent: 7 }),
+                [],
             );
-            expect(result).toEqual({
-                id: 'entry-1',
-                number: 'test-discount-number',
-                status: 'pending',
-            });
+            expect(result).toEqual({ id: 'e2', number: '77', status: 'pending' });
+            expect(approvalRequestService.createRequest).not.toHaveBeenCalled();
             expect(discountRuleService.upsert).not.toHaveBeenCalled();
         });
 
@@ -436,16 +433,6 @@ describe('DiscountGrantService', () => {
     });
 
     describe('DiscountRegistryService integration', () => {
-        it('creates a registry entry when a grant is requested', async () => {
-            const ctx = mockCtx(['RequestDiscountGrantApproval']);
-            await service.requestGrant(ctx, validInput);
-
-            expect(discountRegistryService.createFromRequest).toHaveBeenCalledWith(
-                ctx,
-                expect.objectContaining({ approvalRequestId: 'req-1', priceTypeCode: 'WHOLESALE' }),
-            );
-        });
-
         it('marks the registry entry materialized when approved', async () => {
             approvalRequestService.decide.mockResolvedValue({
                 id: 'req-1',

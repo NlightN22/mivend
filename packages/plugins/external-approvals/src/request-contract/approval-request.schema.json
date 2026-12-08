@@ -466,29 +466,40 @@
         },
         "discountGrant": {
             "type": "object",
-            "required": [
-                "number",
-                "discountRuleId",
-                "percent",
-                "validTo",
-                "counterparties",
-                "justification"
-            ],
+            "required": ["number", "discountRuleId", "percent", "validTo", "justification"],
             "additionalProperties": false,
             "properties": {
+                "scope": { "enum": ["customers", "all-customers", null] },
                 "number": { "type": "string", "pattern": "^\\d{1,32}$" },
                 "discountRuleId": { "$ref": "#/$defs/t128" },
                 "percent": { "$ref": "#/$defs/percent" },
                 "validTo": { "$ref": "#/$defs/date" },
                 "counterparties": {
-                    "type": "array",
-                    "minItems": 1,
+                    "type": ["array", "null"],
                     "maxItems": 500,
                     "items": { "$ref": "#/$defs/idName" }
                 },
                 "justification": { "$ref": "#/$defs/t4000" },
                 "supersedesDiscountRuleId": { "$ref": "#/$defs/t128" }
-            }
+            },
+            "allOf": [
+                {
+                    "if": {
+                        "required": ["scope"],
+                        "properties": { "scope": { "const": "all-customers" } }
+                    },
+                    "then": {
+                        "not": {
+                            "required": ["counterparties"],
+                            "properties": { "counterparties": { "type": "array", "minItems": 1 } }
+                        }
+                    },
+                    "else": {
+                        "required": ["counterparties"],
+                        "properties": { "counterparties": { "type": "array", "minItems": 1 } }
+                    }
+                }
+            ]
         },
         "creditTermExtension": {
             "type": "object",

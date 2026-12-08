@@ -93,15 +93,18 @@ export class DiscountGrantApplyService {
             minWeightKg: payload.minWeightKg ?? null,
             minAmount: payload.minAmount ?? null,
         });
-        const counterparties = await this.connection
-            .getRepository(txCtx, Counterparty)
-            .findBy({ id: In(payload.counterpartyIds ?? []) });
+        const counterpartyIds = payload.counterpartyIds ?? [];
+        const counterparties = counterpartyIds.length
+            ? await this.connection
+                  .getRepository(txCtx, Counterparty)
+                  .findBy({ id: In(counterpartyIds) })
+            : [];
         const grants = this.connection.getRepository(txCtx, DiscountGrant);
         await grants.save(
             grants.create({
                 number: row.number,
                 discountRuleId: String(rule.id),
-                scopeType: 'customer',
+                scopeType: counterparties.length ? 'customer' : 'all',
                 validTo: new Date(payload.validTo),
                 sourceApprovalRequestId: row.uuid,
                 counterparties,

@@ -1,6 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 
-// Mirrors DiscountGrantRecord in ../../types.ts: a dev-seed customer discount grant settled without the approvals service.
+// Mirrors DiscountGrantRecord in ../../types.ts: a dev-seed discount grant (customer, or company-wide with an empty list) settled without the approvals service.
 export class DiscountGrantRecordDto {
     @ApiProperty({ description: 'Stable seed key; importing the same key again does nothing.' })
     erpId!: string;

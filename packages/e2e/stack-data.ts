@@ -237,7 +237,7 @@ export async function seedStackData(): Promise<unknown> {
         otherCounterpartyErpId: E2E_OTHER_COUNTERPARTY_ID,
     });
     await seedPendingGrantRequests(E2E_OTHER_COUNTERPARTY_ID);
-    if (adminToken) await seedCompanyWidePendingGrant(adminToken);
+    await seedCompanyWidePendingGrant();
     mark('discount grants');
     const visIds = await seedVisibility(adminToken);
     mark('visibility');

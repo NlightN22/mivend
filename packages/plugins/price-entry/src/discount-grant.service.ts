@@ -49,8 +49,7 @@ export class DiscountGrantService {
         private workRequests: DiscountGrantWorkRequestService,
     ) {}
 
-    // A customer-scoped grant is approved in the approvals service; a company-wide one has no counterparty
-    // snapshot to send and stays on the internal approval workflow.
+    // Every grant is approved in the approvals service; no counterparties means a company-wide grant.
     async requestGrant(
         ctx: RequestContext,
         input: DiscountGrantInput,
@@ -66,39 +65,8 @@ export class DiscountGrantService {
 
         // Vendure's ID scalar coerces [ID!] input to a number under the default id strategy.
         // Stringify explicitly so it matches the string ids returned by counterparties().
-        const counterpartyIds = input.counterpartyIds?.map(String) ?? null;
-        if (counterpartyIds?.length) return this.workRequests.file(ctx, input, counterpartyIds);
-
-        const payload: DiscountGrantPayload = {
-            ...input,
-            facetCode: input.facetCode ?? null,
-            facetValueCode: input.facetValueCode ?? null,
-            minWeightKg: input.minWeightKg ?? null,
-            minAmount: input.minAmount ?? null,
-            supersedesDiscountRuleId: input.supersedesDiscountRuleId ?? null,
-            counterpartyIds,
-            requestedByJustification: input.justification,
-        };
-        const request = await this.approvalRequestService.createRequest(
-            ctx,
-            DISCOUNT_GRANT_REQUEST_TYPE,
-            payload as unknown as Record<string, unknown>,
-        );
-
-        const entry = await this.discountRegistryService.createFromRequest(ctx, {
-            approvalRequestId: request.id,
-            ruleErpId: `portal-${request.id}`,
-            priceTypeCode: input.priceTypeCode,
-            facetCode: input.facetCode ?? null,
-            facetValueCode: input.facetValueCode ?? null,
-            percent: input.percent,
-            validFrom: new Date(input.validFrom),
-            validTo: new Date(input.validTo),
-            justification: input.justification,
-            counterpartyIds,
-        });
-
-        return { id: String(entry.id), number: entry.number, status: entry.status };
+        const counterpartyIds = (input.counterpartyIds ?? []).map(String);
+        return this.workRequests.file(ctx, input, counterpartyIds);
     }
 
     private async assertPayloadTypeAllowed(

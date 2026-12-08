@@ -48,8 +48,22 @@ describe('buildGrantRequestBody', () => {
         const { counterparties } = buildGrantRequestBody(facts, {
             sourceId: 'mivend',
         }).discountGrant;
-        expect(counterparties.map(c => c.id)).toEqual(['cp-1', 'cp-2']);
-        expect(counterparties[1].name).toHaveLength(200);
+        expect((counterparties ?? []).map(c => c.id)).toEqual(['cp-1', 'cp-2']);
+        expect(counterparties?.[1].name).toHaveLength(200);
+    });
+
+    it('marks a grant without counterparties as scope all-customers and sends no list', () => {
+        const { discountGrant } = buildGrantRequestBody(
+            { ...facts, counterparties: [] },
+            { sourceId: 'mivend' },
+        );
+        expect(discountGrant.scope).toBe('all-customers');
+        expect(discountGrant).not.toHaveProperty('counterparties');
+    });
+
+    it('sends no scope for a customer grant, so its body stays what it was', () => {
+        const { discountGrant } = buildGrantRequestBody(facts, { sourceId: 'mivend' });
+        expect(discountGrant).not.toHaveProperty('scope');
     });
 
     it('names the replaced rule only for a renewal', () => {

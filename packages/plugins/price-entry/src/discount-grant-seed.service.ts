@@ -23,7 +23,7 @@ export interface SeedGrantInput {
 
 const SEED_INITIATOR = 'seed';
 
-// Dev/test seeding: files a customer grant and settles it through the production apply code; nothing is sent to the approvals service.
+// Dev/test seeding: files a grant (customer or company-wide) and settles it through the production apply code; nothing is sent to the approvals service.
 @Injectable()
 export class DiscountGrantSeedService {
     constructor(

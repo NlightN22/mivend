@@ -61,7 +61,7 @@ export class GrantApprovalRequestService implements OnApplicationBootstrap {
                FROM counterparty WHERE id = ANY($1::int[]) ORDER BY id`,
             [ids.map(Number)],
         );
-        if (ids.length === 0 || counterparties.length !== ids.length) {
+        if (counterparties.length !== ids.length) {
             throw new UserInputError('The counterparties of the discount grant are not all known');
         }
         const body = buildGrantRequestBody(
