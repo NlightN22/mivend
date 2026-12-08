@@ -1,6 +1,6 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
-// Prod has no term request rows; a dev row is numbered in id order without the instance prefix.
+// Prod has no rows; dev rows get the bare 7-digit value (SQL cannot know the instance code).
 export class CreditTermRequestNumber1791703100000 implements MigrationInterface {
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(

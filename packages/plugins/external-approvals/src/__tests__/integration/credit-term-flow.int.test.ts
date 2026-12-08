@@ -65,6 +65,7 @@ describe('filing a term extension for approval', () => {
         expect(rows[0].requestBody).toMatchObject({
             approvalType: 'credit.term-extension',
             documentId: filed.uuid,
+            documentNumber: expect.stringMatching(/^100\d{7}$/),
             documentVersion: 1,
             initiator: { system: 'erp', id: 'staff-1' },
             currency: 'RUB',

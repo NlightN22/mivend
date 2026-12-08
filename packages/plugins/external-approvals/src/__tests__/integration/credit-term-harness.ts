@@ -103,7 +103,7 @@ export async function startHarness(schemaName: string): Promise<TermHarness> {
             {} as never,
             apply,
             port,
-            new NumberingService(connection, { instanceNumberCode: '' }),
+            new NumberingService(connection, { instanceNumberCode: '100' }),
         ),
         results: new CreditTermResultHandler(connection, apply),
         sender: new CreditTermRequestSenderService(

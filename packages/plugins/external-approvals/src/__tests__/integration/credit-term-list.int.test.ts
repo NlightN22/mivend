@@ -55,7 +55,7 @@ describe('credit term request numbers and list', () => {
         );
         const numbers = rows.map(r => r.number);
         expect(new Set(numbers).size).toBe(12);
-        expect(numbers.every(n => /^\d+$/.test(n))).toBe(true);
+        expect(numbers.every(n => /^100\d{7}$/.test(n))).toBe(true);
     });
 
     it('shows only requests of counterparties inside the visibility scope', async () => {
@@ -74,15 +74,15 @@ describe('credit term request numbers and list', () => {
         await file('cp-1');
         await file('cp-2');
         await file('cp-2');
-        const byNumber = await list.list(ctx, { filter: { number: { eq: '0000002' } } });
-        expect(byNumber.items.map(i => i.number)).toEqual(['0000002']);
+        const byNumber = await list.list(ctx, { filter: { number: { eq: '1000000002' } } });
+        expect(byNumber.items.map(i => i.number)).toEqual(['1000000002']);
         const byName = await list.list(ctx, {
             filter: { counterpartyName: { contains: 'short 2' } },
             sort: { number: 'ASC' },
         });
-        expect(byName.items.map(i => i.number)).toEqual(['0000002', '0000003']);
+        expect(byName.items.map(i => i.number)).toEqual(['1000000002', '1000000003']);
         const paged = await list.list(ctx, { take: 1, skip: 1, sort: { number: 'ASC' } });
-        expect(paged.items.map(i => i.number)).toEqual(['0000002']);
+        expect(paged.items.map(i => i.number)).toEqual(['1000000002']);
         expect(paged.totalItems).toBe(3);
     });
 
