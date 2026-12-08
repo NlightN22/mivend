@@ -3,6 +3,7 @@ export const MANAGER_SUBJECT_TYPE = 'manager';
 export const MANAGER_STAGES = {
     extendCreditTerm: 'extend-credit-term',
     adjustPrice: 'adjust-price',
+    addLine: 'add-line',
 } as const;
 
 // An action a manager is requesting right now; `params` are the action's own inputs.

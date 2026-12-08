@@ -413,6 +413,7 @@ function addService(edits: OrderLineEditService, qb: Record<string, unknown>): O
         { requiredMultiple: async () => 1 } as never,
         { addQuantity: async () => undefined } as never,
         { get: () => ({ hasCustomerPrice: async () => true }) } as never,
+        { assertAllowed: async () => undefined } as never,
     );
 }
 

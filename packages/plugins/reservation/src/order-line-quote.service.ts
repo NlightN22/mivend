@@ -16,11 +16,11 @@ import { LINE_PRICE_CHECK, type LinePriceCheck } from './line-price-check';
 import {
     findVariantBySku,
     MAX_LINE_QUANTITY,
-    noOrganizationMessage,
     noPriceMessage,
     sellerOrganizationOf,
 } from './order-line-sku';
 import { ReservationAvailabilityService } from './reservation-availability.service';
+import { StaffLineAddGate } from './staff-line-add.gate';
 
 export interface OrderLineQuote {
     variantId: string;
@@ -46,6 +46,7 @@ export class OrderLineQuoteService {
         private availability: ReservationAvailabilityService,
         private packaging: PackagingPolicyService,
         private moduleRef: ModuleRef,
+        private gate: StaffLineAddGate,
     ) {}
 
     async quote(
@@ -72,10 +73,13 @@ export class OrderLineQuoteService {
         const priced = await this.moduleRef
             .get<LinePriceCheck>(LINE_PRICE_CHECK, { strict: false })
             .quote(ctx, order, variant.id, existing + quantity);
+        await this.gate.assertAllowed(ctx, {
+            sku,
+            hasCustomerPrice: priced !== null,
+            hasOrganization: sellerOrganizationOf(variant) !== null,
+        });
+        // A quote has no price to show without one, whatever the policy says.
         if (!priced) throw new UserInputError(noPriceMessage(sku));
-        if (sellerOrganizationOf(variant) === null) {
-            throw new UserInputError(noOrganizationMessage(sku));
-        }
         const branchId = order.customFields?.branchId;
         const locations = branchId
             ? await this.availability.findBranchStockLocationIds(ctx, branchId)

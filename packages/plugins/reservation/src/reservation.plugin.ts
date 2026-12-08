@@ -82,6 +82,8 @@ import { adminOrderDeliveryEditSchema } from './order-delivery-edit.schema';
 import { OrderDeliveryEditService } from './order-delivery-edit.service';
 import { OrderLineAddService } from './order-line-add.service';
 import { OrderLineQuoteService } from './order-line-quote.service';
+import { StaffLineAddChecks } from './staff-line-add.checks';
+import { StaffLineAddGate } from './staff-line-add.gate';
 import { OrderLineEditGuard } from './order-line-edit.guard';
 import { ReservationDaysCeilingService } from './reservation-days-ceiling.service';
 import { OrderLineStockSyncService } from './order-line-stock-sync.service';
@@ -134,6 +136,8 @@ import { reservationReminderProviders } from './reminders/reservation-reminder.p
         OrderLineEditService,
         OrderLineAddService,
         OrderLineQuoteService,
+        StaffLineAddChecks,
+        StaffLineAddGate,
         OrderDeliveryEditService,
         OrderLineShortfallService,
         OrderLinesEditPortRegistry,

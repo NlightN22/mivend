@@ -9,16 +9,11 @@ import {
 } from '@vendure/core';
 import { PackagingPolicyService } from '@mivend/plugin-moq';
 
-import {
-    findVariantBySku,
-    MAX_LINE_QUANTITY,
-    noOrganizationMessage,
-    noPriceMessage,
-    sellerOrganizationOf,
-} from './order-line-sku';
+import { findVariantBySku, MAX_LINE_QUANTITY, sellerOrganizationOf } from './order-line-sku';
 import { LINE_PRICE_CHECK, type LinePriceCheck } from './line-price-check';
 import { OrderLineEditService } from './order-line-edit.service';
 import { OrderLineStockSyncService } from './order-line-stock-sync.service';
+import { StaffLineAddGate } from './staff-line-add.gate';
 
 // Staff adds a position to an unsent order by its article (#320); same lock, guard and on-edit checks as the other edits.
 @Injectable()
@@ -30,6 +25,7 @@ export class OrderLineAddService {
         private packaging: PackagingPolicyService,
         private stockSync: OrderLineStockSyncService,
         private moduleRef: ModuleRef,
+        private gate: StaffLineAddGate,
     ) {}
 
     async addBySku(ctx: RequestContext, orderId: ID, sku: string, quantity: number): Promise<void> {
@@ -45,9 +41,12 @@ export class OrderLineAddService {
             const priced = await this.moduleRef
                 .get<LinePriceCheck>(LINE_PRICE_CHECK, { strict: false })
                 .hasCustomerPrice(txCtx, order, variant.id);
-            if (!priced) throw new UserInputError(noPriceMessage(wanted));
             const organizationId = sellerOrganizationOf(variant);
-            if (organizationId === null) throw new UserInputError(noOrganizationMessage(wanted));
+            await this.gate.assertAllowed(txCtx, {
+                sku: wanted,
+                hasCustomerPrice: priced,
+                hasOrganization: organizationId !== null,
+            });
             const multiple = await this.packaging.requiredMultiple(
                 txCtx,
                 variant,

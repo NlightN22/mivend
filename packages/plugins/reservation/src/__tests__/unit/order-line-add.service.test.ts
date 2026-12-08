@@ -2,6 +2,7 @@ import { describe, expect, it, Mock, vi } from 'vitest';
 import type { RequestContext } from '@vendure/core';
 
 import { OrderLineAddService } from '../../order-line-add.service';
+import { gateWith } from './staff-line-gate.helper';
 
 const ctx = {} as unknown as RequestContext;
 interface BuildResult {
@@ -33,6 +34,7 @@ function build(
         multiple?: number;
         priced?: boolean;
         existing?: number;
+        consequence?: 'block' | 'warn';
     } = {},
 ): BuildResult {
     const order = {
@@ -79,6 +81,7 @@ function build(
         {
             get: () => ({ hasCustomerPrice: async () => opts.priced ?? true }),
         } as never,
+        gateWith(opts.consequence),
     );
     return { service, edits, modifier, stockSync, line };
 }
@@ -118,6 +121,12 @@ describe('OrderLineAddService', () => {
         const t = build({ priced: false });
         await expect(t.service.addBySku(ctx, '5', 'SKU-1', 1)).rejects.toThrow(/no price/);
         expect(t.modifier.getOrCreateOrderLine).not.toHaveBeenCalled();
+    });
+
+    it('adds an article with no customer price when its policy is softened to warn', async () => {
+        const t = build({ priced: false, consequence: 'warn' });
+        await t.service.addBySku(ctx, '5', 'SKU-1', 1);
+        expect(t.edits.persist).toHaveBeenCalled();
     });
 
     it('refuses an article that matches more than one product', async () => {

@@ -31,7 +31,7 @@ in-flight request the caller builds (`{ roleCode, branchId, params }`, `ManagerA
 subject type is **ephemeral**: it has no loader, lock or visibility, and its results are never stored
 (there is nothing to open later, recompute or mark stale), so the caller evaluates it with
 `ChecksService.evaluate` and acts on the strongest consequence instead of `runChecks`. Stages are the
-action requested: `extend-credit-term`, `adjust-price`. Allowed consequences:
+action requested: `extend-credit-term`, `adjust-price`, `add-line` (staff add or quote of an article; `manager.line-without-customer-price` and `manager.line-without-organization`, default `block`, #463). Allowed consequences:
 `info`, `warn`, `block`, plus `require-approval` at the two stages that have an approval executor.
 `branchId` is the actor's branch, so a branch override applies to managers of that branch. The checks
 are registered by the plugins that own the rule (rule text: `docs/access-control.md`, layer 5).

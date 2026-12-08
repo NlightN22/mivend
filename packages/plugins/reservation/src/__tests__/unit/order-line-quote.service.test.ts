@@ -2,6 +2,7 @@ import { EntityNotFoundError, UserInputError } from '@vendure/core';
 import { describe, expect, it, Mock, vi } from 'vitest';
 
 import { OrderLineQuoteService } from '../../order-line-quote.service';
+import { gateWith } from './staff-line-gate.helper';
 
 const ctx = {} as never;
 interface BuildResult {
@@ -83,6 +84,7 @@ function build(opts: {
         availability as never,
         { requiredMultiple: async () => opts.multiple ?? 1 } as never,
         { get: () => priceCheck } as never,
+        gateWith(),
     );
     return { service, availability, quoteFn };
 }
