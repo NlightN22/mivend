@@ -454,6 +454,7 @@ share a slice with other customers, and customers with identical ranges are not 
   the unsplit sales fact (document amounts). Range-change suggestions stay on the orders basis.
 - A viewer limited to some customers gets no figure for a customer the analytics scope hides (never zero).
 - Not built: the plans themselves are not split by range (a plan amount stays one per member line); only the fact is.
+- A split territory plan (primary plus product territories) on the sales basis has plan, fact and gap; the e2e spec `manager/territories/split-sales-fact` checks it against sale lines seeded in the analytics test double (`docs/e2e-testing.md`, group `manager-territories`).
 
 **Range changes and the plan revision (#457).** When a product territory gains (customer, product) pairs it did not hold,
 the slice refresh records a `territory_range_change` (uuid, product territory, channel, effective date, pairs). The plan of a

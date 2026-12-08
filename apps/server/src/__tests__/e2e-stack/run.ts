@@ -68,6 +68,8 @@ async function stopAndDrop(): Promise<void> {
         () => dropDatabase(name),
         () => deleteIndices(base, `${name}-`),
         async () => rmSync(resolve(STACK_DIR, `analytics-${name}.key`), { force: true }),
+        async () =>
+            rmSync(resolve(STACK_DIR, `analytics-${name}.sales-lines.json`), { force: true }),
         async () => rmSync(E2E_AUTH_DIR, { recursive: true, force: true }),
     ];
     for (const step of steps) await step().catch(error => console.error('e2e teardown:', error));
@@ -98,7 +100,10 @@ async function bootAndSeed(): Promise<void> {
     const analyticsKey = `e2e-${name}`;
     const analyticsKeyFile = resolve(STACK_DIR, `analytics-${name}.key`);
     writeFileSync(analyticsKeyFile, analyticsKey);
-    analyticsDouble = await startEchoOrderMetricsServer(analyticsKey);
+    analyticsDouble = await startEchoOrderMetricsServer(
+        analyticsKey,
+        resolve(STACK_DIR, `analytics-${name}.sales-lines.json`),
+    );
     const env = serverEnv(base, name, await createVhost(name), {
         address: analyticsDouble.address,
         keyFile: analyticsKeyFile,

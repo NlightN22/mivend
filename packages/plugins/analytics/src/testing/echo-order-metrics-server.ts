@@ -7,6 +7,7 @@ import { ORDER_SLICES_PROTO } from '../order-slices/order-slices.proto';
 import { CUSTOMER_BASE_PROTO } from '../customer-base/customer-base.proto';
 import { GROSS_PROFIT_PROTO } from '../gross-profit/gross-profit.proto';
 import { SALES_METRICS_PROTO } from '../sales-analytics/sales-metrics.proto';
+import { sliceRows } from './sales-slices-ledger';
 
 export interface EchoOrderMetricsServer {
     address: string;
@@ -17,8 +18,11 @@ export interface EchoOrderMetricsServer {
     stop: () => Promise<void>;
 }
 
-// Test double of the analytics service: one row whose dimension id is the JSON of what the server asked for (orders, sales; slices: one row per slice, the asked slice in `currency`).
-export async function startEchoOrderMetricsServer(key: string): Promise<EchoOrderMetricsServer> {
+// Test double of the analytics service (sale lines of ledgerFile are counted for basis SALES slices): one row whose dimension id is the JSON of what the server asked for (orders, sales; slices: one row per slice, the asked slice in `currency`).
+export async function startEchoOrderMetricsServer(
+    key: string,
+    ledgerFile?: string,
+): Promise<EchoOrderMetricsServer> {
     const root = new protobuf.Root();
     protobuf.parse(TIMESTAMP_PROTO, root);
     protobuf.parse(ORDER_METRICS_PROTO, root);
@@ -121,25 +125,22 @@ export async function startEchoOrderMetricsServer(key: string): Promise<EchoOrde
     });
     server.addService(loaded.analytics.v1.OrderSliceMetricsService.service, {
         GetOrderTurnoverBySlices: (
-            call: grpc.ServerUnaryCall<
-                { basis: string; slices: Array<{ sliceId: string }> },
-                unknown
-            >,
+            call: grpc.ServerUnaryCall<Parameters<typeof sliceRows>[0], unknown>,
             cb: grpc.sendUnaryData<object>,
         ) => {
             if (call.metadata.get('authorization')[0] !== `Bearer ${key}`) {
                 cb({ code: grpc.status.UNAUTHENTICATED, name: 'Unauthenticated', message: '' });
                 return;
             }
-            cb(null, {
-                rows: call.request.slices.map(slice => ({
-                    sliceId: slice.sliceId,
-                    currency: JSON.stringify({ ...slice, basis: call.request.basis }),
-                    productQuantity: '0.000',
-                    productAmount: '0.00',
-                    linesWithoutAmount: '0',
-                })),
-            });
+            try {
+                cb(null, { rows: sliceRows(call.request, ledgerFile) });
+            } catch (error) {
+                cb({
+                    code: grpc.status.INVALID_ARGUMENT,
+                    name: 'InvalidArgument',
+                    message: String(error),
+                });
+            }
         },
     });
     const unitListRequests: Array<Record<string, unknown>> = [];

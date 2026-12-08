@@ -17,7 +17,7 @@ import {
 const ERP_ID_PREFIX = 'e2e-erpdoc-';
 const LITERAL = (value: string): string => `'${value.replace(/'/g, "''")}'`;
 
-function runSql(sql: string): void {
+export function runSql(sql: string): void {
     const database = process.env.E2E_DB_NAME;
     if (!database || /staging/.test(database))
         throw new Error('ERP documents are seeded only into the throwaway E2E_DB_NAME database');
