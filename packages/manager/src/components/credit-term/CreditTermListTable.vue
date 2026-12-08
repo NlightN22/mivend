@@ -198,7 +198,9 @@ const row = (data: unknown): CreditTermTableRow => data as CreditTermTableRow;
         </template>
 
         <template #cell-customer="{ data }">
-            <span class="mv-cell-primary" :title="row(data).customer">{{ row(data).customer }}</span>
+            <span class="mv-cell-primary" :title="row(data).customer">{{
+                row(data).customer
+            }}</span>
         </template>
 
         <template #cell-extraDays="{ data }">
