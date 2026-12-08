@@ -1,5 +1,5 @@
-import { Injectable, Logger } from '@nestjs/common';
-import { RequestContext, TransactionalConnection } from '@vendure/core';
+import { Injectable } from '@nestjs/common';
+import { Logger, RequestContext, TransactionalConnection } from '@vendure/core';
 import { withAggregateLock } from 'shared';
 import { In } from 'typeorm';
 import { Counterparty } from '@mivend/plugin-counterparty';
@@ -9,8 +9,7 @@ import { DiscountGrantRequest } from './discount-grant-request.entity';
 import type { DiscountGrantRequestStatus } from './discount-grant-request.entity';
 import { DiscountRegistryService } from './discount-registry.service';
 import { DiscountRuleService } from './discount-rule.service';
-
-const logger = new Logger('DiscountGrantApply');
+import { loggerCtx } from './types';
 
 export type GrantOutcome = 'approved' | 'rejected' | 'returned' | 'cancelled';
 
@@ -102,8 +101,9 @@ export class DiscountGrantApplyService {
                   .findBy({ id: In(counterpartyIds) })
             : [];
         if (counterparties.length !== new Set(counterpartyIds.map(String)).size) {
-            logger.warn(
+            Logger.warn(
                 `Grant ${row.number}: ${counterpartyIds.length} counterparties requested, ${counterparties.length} found; the grant stays customer-scoped`,
+                loggerCtx,
             );
         }
         const grants = this.connection.getRepository(txCtx, DiscountGrant);
