@@ -143,7 +143,9 @@ threshold are frozen with the KPI (`count`).
   row per value sorted by customers, a customer without a brand, category or manager as an unnamed row the portal labels.
   A KPI that already restricts the dimension splits inside its filter. A customer can be active in several values, so
   rows are never added up and nothing is planned per value; the plan stays on the total. Any failure is a reason with
-  no rows, never partial rows.
+  no rows, never partial rows. The split is of the plan's customer set like the count fact itself (every line of the
+  chain shows the same number), so the line only decides whether the viewer may see it. Manager names are shown for any
+  manager linked to a visible customer, as on the customer card.
 - **Approval** (Work contract 5.2.0): a part anchored on a count line sends one total `active-customers`, an integer
   string of at most nine digits (the currency does not apply). A cancellation sends it only when the version has exactly
   one count top line and omits it otherwise; counts are never summed, and money and count totals may mix.
