@@ -1,3 +1,4 @@
+import { OrganizationSplitService } from './order-slices/organization-split.service';
 import { PluginCommonModule, Type, VendurePlugin } from '@vendure/core';
 import { AccessControlPlugin } from '@mivend/plugin-access-control';
 import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
@@ -39,6 +40,7 @@ import type { AnalyticsPluginOptions } from './types';
         OrderAnalyticsGroupsService,
         OrderAnalyticsService,
         OrderSlicesClient,
+        OrganizationSplitService,
         OrderSliceAnalyticsService,
         CustomerBaseClient,
         CustomerBaseAnalyticsService,

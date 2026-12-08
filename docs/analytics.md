@@ -133,7 +133,7 @@ the order client).
   toward the id limits. The property and product filters v0.14.1 added to the other calls are not in our copies.
 - **Sales basis** (`basis = SALES`, v0.14.1): realization lines net of returns, revenue without VAT, services and sales
   corrections not counted. The service scans all organizations when none is named (about 7 s for a month, 8 s for a
-  year), runs these calls one at a time under a 25 s deadline and may switch the basis off (`UNIMPLEMENTED`). We send at
+  year), runs these calls one at a time under a 25 s deadline (a call without organizations is therefore split in code into groups of 3 organizations, rows summed, #459/#460) and may switch the basis off (`UNIMPLEMENTED`). We send at
   most 40 slices per call and 4 calls per fact read, cut periods into parts of at most 12 months and send them one by
   one; any failed or too large call gives no figure. `order_count` of this basis can be slightly low in the service
   (and is unset for negated slices), so `OrderSliceAnalyticsService` returns none. The manager portal waits 120 s for a
@@ -272,7 +272,7 @@ not in the management currency and are mapped to null, coverage counts lines wit
 (`limitedToVisibleCustomers`), sent in parts of 1000 customers or product ids (disjoint, so figures and counters add up
 exactly), codes of one currency merged, `RESOURCE_EXHAUSTED` answers `TOO_LARGE`. The shared call budget of a read applies. The consumer is the sales
 plan fact (`docs/sales-planning.md`, "Gross profit fact (#459)"). Organizations are sent as the KPI names them (empty means
-all); no per-organization split is made in code.
+all); an empty list is split in code into calls of 3 organizations from our own organization table, each part counted against the call budget, and the parts add up; any part error fails the whole read.
 
 ## Active unit count (#464 stage 2, contract v0.18.0)
 

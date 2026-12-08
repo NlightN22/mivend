@@ -10,6 +10,7 @@ import { OrderMetricsError } from '../order-analytics/order-metrics.types';
 import type { OrderGranularity } from '../order-analytics/order-metrics.types';
 import { sumDecimals } from '../order-analytics/order-turnover-merge';
 import { SalesCurrencyResolverService } from '../sales-analytics/sales-currency-resolver.service';
+import { OrganizationSplitService, overGroups } from './organization-split.service';
 import { OrderSlicesClient } from './order-slices.client';
 import { expandSlices, packCalls } from './order-slices-plan';
 import { cutToScope } from './order-slices-scope';
@@ -76,6 +77,7 @@ export class OrderSliceAnalyticsService {
         private readonly scope: OrderAnalyticsScopeService,
         private readonly currencies: SalesCurrencyResolverService,
         private readonly groups: OrderAnalyticsGroupsService,
+        private readonly organizations: OrganizationSplitService,
     ) {}
 
     // The same translation and caps as the order report; the service expands the subtrees.
@@ -130,9 +132,17 @@ export class OrderSliceAnalyticsService {
             const slices = input.slices.flatMap(slice => cutToScope(slice, scope) ?? []);
             const limited = scope.visible !== null;
             const calls = packCalls(expandSlices(slices), maxSlices(input.basis));
-            spend(input.budget, calls.length);
-            const rows: SliceTurnoverRow[] = [];
-            for (const call of calls) rows.push(...(await this.callWithRetry(input, call)));
+            const parts =
+                input.basis === 'SALES'
+                    ? await this.organizations.groups(ctx, input.organizationIds ?? [])
+                    : [input.organizationIds ?? []];
+            spend(input.budget, calls.length * parts.length);
+            const rows = await overGroups(parts, async organizationIds => {
+                const part: SliceTurnoverRow[] = [];
+                for (const call of calls)
+                    part.push(...(await this.callWithRetry({ ...input, organizationIds }, call)));
+                return part;
+            });
             const toCode = await this.currencies.resolver(
                 ctx,
                 rows.map(r => r.currency),

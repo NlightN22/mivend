@@ -22,7 +22,7 @@ drivers, opportunities, KPI pay); those are later stages and are only placed her
 | --- | --- | --- |
 | Plan, versions, lines, allocation, status, audit | mivend (PostgreSQL) | A business document with an org tree, owners and an approval; not an analytics table. |
 | Fact (turnover, sales net of returns) | analytics service | Read over gRPC, ready aggregates. |
-| Gross profit | analytics service | Cost per sold line on the sale date (`GetGrossProfit`, sales basis only). Mivend does not compute margins; see "Gross profit fact (#459)". |
+| Gross profit | analytics service | Cost per sold line on the sale date (`GetGrossProfit`, sales basis only). Mivend does not compute margins; see "Gross profit fact (#459)". Sales-basis calls without organizations are split per group of 3 organizations by the analytics plugin and summed. |
 | Forecast, potential | analytics service (later) | Dated, with a method and history; never overwrites a plan. |
 | Approval process | external approvals service | `POST /api/v1/approvals`, result event `approval.completed.v1` with `entityId` and `entityVersion`. |
 | Historical plans | ERP, through the Integration Service | Seed only; the register is not exported yet. |

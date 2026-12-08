@@ -18,6 +18,7 @@ const service = new GrossProfitAnalyticsService(
     { getGrossProfit } as never,
     { visibleCustomerErpIds } as never,
     { resolver } as never,
+    { groups: async (_c: unknown, named: string[]) => [named] } as never,
 );
 
 const input = (over: Partial<GrossProfitInput> = {}): GrossProfitInput => ({
@@ -194,5 +195,30 @@ describe('GrossProfitAnalyticsService merge', () => {
             grossProfit: '6.00',
         });
         expect(result.rows.find(r => r.currency === 'USD')?.grossProfit).toBeNull();
+    });
+});
+
+describe('GrossProfitAnalyticsService organization groups', () => {
+    const split = new GrossProfitAnalyticsService(
+        { getGrossProfit } as never,
+        { visibleCustomerErpIds } as never,
+        { resolver } as never,
+        { groups: async () => [['o1', 'o2'], ['o3']] } as never,
+    );
+
+    it('calls per group, adds the figures and coverage, and fails closed on a part error', async () => {
+        const result = await split.query(ctx, input());
+
+        expect(getGrossProfit.mock.calls.map(c => c[0].organizationIds)).toEqual([
+            ['o1', 'o2'],
+            ['o3'],
+        ]);
+        expect(result.rows).toHaveLength(1);
+        expect(result.rows[0].revenueNet).toBe('20.00');
+        expect(result.rows[0].coverage.linesTotal).toBe(4);
+
+        getGrossProfit.mockReset();
+        getGrossProfit.mockResolvedValueOnce([row()]).mockRejectedValueOnce(new Error('down'));
+        await expect(split.query(ctx, input())).rejects.toThrow('down');
     });
 });

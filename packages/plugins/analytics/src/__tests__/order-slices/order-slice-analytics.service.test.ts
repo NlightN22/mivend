@@ -17,6 +17,7 @@ const service = new OrderSliceAnalyticsService(
     { visibleCustomerErpIds, visibleManagerErpIds } as never,
     { resolver: async () => (v: string) => v } as never,
     { erpIds } as never,
+    { groups: async (_c: unknown, named: string[]) => [named] } as never,
 );
 
 const row = (sliceId: string, amount: string): SliceTurnoverRow => ({
@@ -252,5 +253,42 @@ describe('OrderSliceAnalyticsService sales basis', () => {
         expect(getOrderTurnoverBySlices.mock.calls[0][0].organizationIds).toEqual([]);
         expect(sales.rows[0]).toMatchObject({ productAmount: '0.10', orderCount: null });
         expect((await service.query(ctx, one)).rows[0].orderCount).toBe(1);
+    });
+});
+
+describe('SALES basis without organizations', () => {
+    it('calls per organization group, sums the rows and fails closed on a part error', async () => {
+        const split = new OrderSliceAnalyticsService(
+            { getOrderTurnoverBySlices } as never,
+            { visibleCustomerErpIds, visibleManagerErpIds } as never,
+            { resolver: async () => (v: string) => v } as never,
+            { erpIds } as never,
+            { groups: async () => [['o1', 'o2', 'o3'], ['o4']] } as never,
+        );
+        visibleCustomerErpIds.mockResolvedValue(null);
+        visibleManagerErpIds.mockResolvedValue(null);
+        getOrderTurnoverBySlices.mockReset();
+        getOrderTurnoverBySlices.mockResolvedValue([row('s1', '10.00')]);
+        const input = {
+            from: new Date('2026-01-01T00:00:00Z'),
+            to: new Date('2026-02-01T00:00:00Z'),
+            basis: 'SALES' as const,
+            organizationIds: [],
+            slices: [{ sliceId: 's1', customerIds: ['c1'] }],
+        };
+
+        const ok = await split.query(ctx, input);
+        expect(getOrderTurnoverBySlices.mock.calls.map(c => c[0].organizationIds)).toEqual([
+            ['o1', 'o2', 'o3'],
+            ['o4'],
+        ]);
+        expect(ok.rows).toHaveLength(1);
+        expect(ok.rows[0].productAmount).toBe('20.00');
+
+        getOrderTurnoverBySlices.mockReset();
+        getOrderTurnoverBySlices
+            .mockResolvedValueOnce([row('s1', '10.00')])
+            .mockRejectedValueOnce(new Error('down'));
+        await expect(split.query(ctx, input)).rejects.toThrow('down');
     });
 });
