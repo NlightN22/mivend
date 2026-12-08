@@ -50,6 +50,7 @@ const dashboardParts: typeof en = {
         orderPlaced: 'Заказ {code} оформил {customer}',
         aCustomer: 'клиент',
         submitted: '{label} {id}: запрошено согласование',
+        submittedNoNumber: '{label}: запрошено согласование',
     },
     orders: {
         order: 'Заказ',

@@ -38,5 +38,6 @@ describe('buildActivityFeed', () => {
     it('does not fail on a request without a document number', () => {
         const [item] = buildActivityFeed([], [approval('a', '2026-12-01T10:00:00.000Z', null)]);
         expect(item.id).toBe('approval-a');
+        expect(item.text).toContain('dashboardParts.activity.submittedNoNumber');
     });
 });

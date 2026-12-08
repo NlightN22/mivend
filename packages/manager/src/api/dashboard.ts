@@ -40,10 +40,12 @@ export function buildActivityFeed(
 
     const approvalItems: ActivityItem[] = approvals.map(approval => ({
         id: `approval-${approval.id}`,
-        text: tr('dashboardParts.activity.submitted', {
-            label: tr(externalTypeLabelKey(approval.type)),
-            id: approval.documentNumber ?? '',
-        }),
+        text: tr(
+            approval.documentNumber
+                ? 'dashboardParts.activity.submitted'
+                : 'dashboardParts.activity.submittedNoNumber',
+            { label: tr(externalTypeLabelKey(approval.type)), id: approval.documentNumber ?? '' },
+        ),
         at: approval.createdAt,
     }));
 

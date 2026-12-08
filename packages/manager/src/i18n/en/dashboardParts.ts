@@ -48,6 +48,7 @@ export default {
         orderPlaced: 'Order {code} placed by {customer}',
         aCustomer: 'a customer',
         submitted: '{label} {id}: approval requested',
+        submittedNoNumber: '{label}: approval requested',
     },
     orders: {
         order: 'Order',
