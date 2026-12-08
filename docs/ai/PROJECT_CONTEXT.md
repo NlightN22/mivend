@@ -193,7 +193,7 @@ FiscalReceipt, PaymentAttempt, SettlementEntry, `offline-terms` PaymentMethod bo
 `online-payment` (`online-stub` PaymentMethod bootstrap) · `deferred-payment` (credit-limit exposure
 and the placement policy used by every payment form) · `pickup-shipping` (`pickup` ShippingMethod
 bootstrap) · `popular-products` · `versioning` · `access-control` (Branch/Department/Warehouse/
-Administrator lifecycle) · `approval-workflow` · `reservation` · `moq` · `session-management` ·
+Administrator lifecycle) · `reservation` · `moq` · `session-management` ·
 `erp-integration` (Kafka consumer central-only; `freight-delivery` ShippingMethod bootstrap +
 `pricesIncludeTax`/tax auto-provisioning run on every instance) · `retro-bonus` (#102,
 `RetroBonusRule` — manager-portal-only read-only, upsert-only, runs on every instance like

@@ -12,7 +12,7 @@ drivers, opportunities, KPI pay); those are later stages and are only placed her
 2. **Fact comes from the analytics service, never from mivend.** Both bases exist and a plan picks one: order
    turnover (`GetOrderTurnover`) or sales documents net of returns (`GetSalesTurnover`). Mivend does not aggregate or
    edit facts.
-3. **Approval goes through the external approvals service only.** The mivend `approval-workflow` plugin is not used for plans.
+3. **Approval goes through the external approvals service only.** 
 4. **Plans in the ERP are a later seed.** The ERP register of sales plans is not exported today; the Integration
    Service is asked to export it and mivend seeds history from it.
 

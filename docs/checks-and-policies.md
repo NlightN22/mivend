@@ -62,7 +62,7 @@ control toggles are rows of this table (#241).
 | `warn`             | shown to the recipient, the subject proceeds                                 |
 | `hold`             | the subject is not advanced until the cause is fixed; no manual action, confirmation or approval waives a hold of an order (#437) |
 | `block`            | the transition is refused with the reason                                    |
-| `require-approval` | creates a requirement for a role; the chain is `approval-workflow`'s job     |
+| `require-approval` | creates a requirement for a role; the chain is the approvals service's job   |
 
 Which consequences make sense is limited by the subject type (a customer cannot be "reserved").
 Recipient is a role/scope via `access-control`; escalation (manager -> head) is
@@ -140,8 +140,7 @@ and checks are registered by the plugins that own them (the one exception is the
   The `manager` subject is registered by `ChecksPlugin` itself (`ManagerSubjectRegistrar`): its three
   consumers do not depend on each other and it carries no domain data.
 - **`require-approval` bridge.** The flow, not the framework, turns the consequence into an approval request
-  (`ApprovalRequestService.createRequest` with its own request type); `approval-workflow` is unchanged and
-  owns the chain. No finding or a `warn`/`info` consequence takes the ordinary path.
+  (an external approval request of its own kind); the approvals service owns the chain. No finding or a `warn`/`info` consequence takes the ordinary path.
 - **Provider errors are never swallowed by the framework.** A throwing provider is logged at error
   level and the run rethrows; the transaction rolls back, so the previous stored results stay and a
   broken check never reads as "no findings".

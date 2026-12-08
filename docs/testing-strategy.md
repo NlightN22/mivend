@@ -146,7 +146,7 @@ used in every plugin — it only adds a `schema` option and a unique-per-file sc
 
 Why not the alternatives: a single shared schema with row-cleanup between tests still races on
 DDL when two files `synchronize: true` the same table names concurrently (the exact bug already
-hit in `plugin-acquiring`/`reservation`/`approval-workflow`/`counterparty`, currently patched
+hit in `plugin-acquiring`/`reservation`/`counterparty`, currently patched
 around with `fileParallelism: false`); DB-per-worker needs new CI provisioning; Testcontainers
 adds container startup cost and Docker-in-Docker requirements for no isolation benefit over
 schema-per-file at this project's scale — do not introduce it "because it's popular."

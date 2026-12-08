@@ -11,7 +11,7 @@ everything about limits/receivables in one place before a dedicated implementati
 | --- | --- | --- |
 | Model "aggregate ceiling + per-contract sublimit" | `docs/ai/erp-streams-map.md` ("Per-contract credit limits", #50) | Decided, partly built |
 | Comparison | `CreditLimitCheckService.decide(counterparty, contract, pending)` in `plugin-counterparty` | Built; contract check always `undetermined` (#151) |
-| Credit-term approval | `credit-term-*.ts` in `plugin-counterparty` (#142 `creditTermApproval`) | Workflow not wired into checkout |
+| Credit-term approval | `credit-term-*.ts` in `plugin-counterparty` (#142) | Decided by the external approvals service |
 | Deferred checkout | `plugin-deferred-payment` (eligibility needs `creditLimit > 0`, open-order exposure, warning flag) | Built (#180), docs/payments.md |
 | Contract data | `contract` stream -> `Contract` entity (limit, `controlledIndividually`, `debtDaysLimit`, `paymentDelayDays`) | Stored |
 | Counterparty balance | `CounterpartyCreditBalanceChanged` (upstream#129) | Consumed, almost empty on staging |

@@ -44,7 +44,7 @@ A cross-instance fact about an order that can legitimately be witnessed by a non
 stream — never a direct mutation of another instance's order, and never folded into
 `order.updated`'s payload. See `docs/architecture.md`'s "Order as a read-model: independent event
 streams per concern (CQRS)" for the full principle and worked examples
-(`ReservationConfirmedEvent`, `ApprovalRequest`, `ErpOrderStatusEvent`, `payment.recorded`). The
+(`ReservationConfirmedEvent`, `ErpOrderStatusEvent`, `payment.recorded`). The
 owning instance applies a fact for real, through the normal Vendure APIs; every other instance
 applies it as an informational `customFields` projection only.
 

@@ -1,8 +1,8 @@
 # Access control implementation notes
 
 Concrete Vendure/TypeORM gotchas and code patterns discovered while implementing
-`docs/access-control.md` (layers 2-5) in `packages/plugins/access-control` and
-`packages/plugins/approval-workflow`. `docs/access-control.md` describes the intended
+`docs/access-control.md` (layers 2-5) in `packages/plugins/access-control`. The internal approval engine
+these notes once covered was removed (#437). `docs/access-control.md` describes the intended
 architecture; this file records what actually happened building it — read both before
 touching permission/scope/redaction/approval code.
 
@@ -52,7 +52,7 @@ Root cause (from reading `@vendure/core`'s `AuthGuard.canActivate` and
 read `@Allow()` metadata for field resolvers via `isFieldResolver(info)` and does call
 `strategy.canAccess(ctx, permissions)` — the logic looks correct on paper. In practice it did
 not reject. Root-level `@Query()`/`@Mutation()` `@Allow()` on the very same resolver file works
-correctly (verified with `setRoleAccessScopeConfig` and `decideApprovalRequest`) — this is
+correctly (verified with `setRoleAccessScopeConfig`) — this is
 specific to `@ResolveField()`.
 
 **Fix used**: never rely on `@Allow()` for field-level redaction. Check explicitly in the
@@ -85,11 +85,10 @@ guard framework invokes the check at all, not in the check's logic once invoked.
 Loading an entity, mutating it, and calling `repository.save(entity)` does **not** reject a
 stale write. Two concurrent `findOneOrFail()` → mutate → `save()` sequences on the same row both
 succeed silently — no `OptimisticLockVersionMismatchError`, no error at all, and the row ends up
-double-applied (in the approval-workflow case: `currentStepIndex` advanced by 2 instead of 1 for
+double-applied (for a step counter: advanced by 2 instead of 1 for
 a single logical decision race).
 
-This was caught by the concurrency integration test (`docs/access-control.md`'s own mandatory
-"Approval engine concurrency test" requirement) — without that test, this bug ships silently.
+This was caught by a concurrency integration test — without that test, this bug ships silently.
 
 **Fix used**: an explicit guarded `UPDATE` via query builder, checking `affected === 0`:
 
@@ -102,23 +101,19 @@ const updateResult = await repo
     .execute();
 
 if (updateResult.affected === 0) {
-    throw new ApprovalConcurrencyError(String(requestId));
+    throw new ConcurrentUpdateError(String(requestId));
 }
 ```
 
 Note `.update()` with **no entity class argument** — pass the entity class explicitly (e.g.
-`.update(ApprovalRequest)`) and it breaks against a test `DataSource` that only registers a
-differently-named test entity for the same table (`Class constructor ApprovalRequest cannot be
+`.update(SomeEntity)`) and it breaks against a test `DataSource` that only registers a
+differently-named test entity for the same table (`Class constructor SomeEntity cannot be
 invoked without 'new'`). Calling `.update()` on a repository-bound query builder with no
 argument updates whatever entity the repository is already scoped to, and works in both
 production and hand-rolled-entity integration tests.
 
-See `packages/plugins/approval-workflow/src/approval-request.service.ts` (`decide()`) and its
-concurrency test at
-`packages/plugins/approval-workflow/src/__tests__/integration/approval-request.concurrency.test.ts`.
-
 **Rule going forward**: `@VersionColumn()` alone is not suficient for "optimistic locking on
-every transition" (docs/access-control.md's approval-engine rule). Always pair it with an
+every transition". Always pair it with an
 explicit `WHERE version = :expected` guarded update and an `affected === 0` check, exactly as
 the doc's alternative phrasing already allowed ("`@VersionColumn()` **or** an explicit `WHERE
 currentStepIndex = :expected` guard") — in practice you need the explicit guard regardless of
@@ -221,17 +216,10 @@ way after verification — they're easy to forget since they don't show up in `g
 ### Data-driven role→scope config, not hardcoded
 
 `RoleScopeConfigService`/`RoleAccessScope` (role code → `{ resource: 'own'|'department'|'all' }`
-JSON) and `WorkflowDefinition` (requestType → JSON steps) both keep authorization/process
-_configuration_ in the database, edited via dedicated mutations, never hardcoded in plugin code
+JSON) keeps authorization _configuration_ in the database, edited via dedicated mutations, never hardcoded in plugin code
 — consistent with the backend-plugin-rules skill's "business data must live in the database" rule, extended here to
-cover access-control and workflow config specifically (which isn't classic "business data" like
+cover access-control config specifically (which isn't classic "business data" like
 price types, but is equally prone to needing change without a deploy).
-
-The one deliberate exception: `CREATE_PERMISSION_BY_REQUEST_TYPE` in
-`approval-workflow.resolver.ts` (which `requestType` requires which create-permission) **is**
-hardcoded, because a `requestType` is an internal technical identifier fixed by the workflow
-engine itself, not swappable business data — matches the backend-plugin-rules skill's carve-out for "internal
-technical states that are truly fixed by the application logic."
 
 ### Explicit permission checks are self-documenting about _why_ a value is protected
 

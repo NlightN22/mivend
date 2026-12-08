@@ -185,7 +185,7 @@ The resolution generalizes beyond payment: **`Order`, as seen by any one instanc
 CQRS-style read-model — a projection built by consuming independent event streams, one per
 concern, never a single entity multiple sides fight to own.** A stream's _producer_ is whichever
 instance actually witnessed the fact (Central for an online payment, a branch for a till
-payment, either for a stock reservation, the approval-workflow engine for a sign-off); every
+payment, either for a stock reservation, the external approvals service for a sign-off); every
 instance interested in the order applies each fact to its **own** local copy — the true owner
 applies it for real (through the normal, already-guarded Vendure APIs, e.g. a real
 `addPaymentToOrder`), everyone else applies it as an **informational projection** (a
@@ -198,10 +198,9 @@ already present in three places, just not previously named as one principle:
   are their own stream, consumed by `plugin-sync`'s `ReservationConsumer` and written to the
   outbox independently of `order.*` events; `Order.customFields.reservationState` is a
   projection of it, never written to directly by another concern.
-- **Approval/confirmation** — `ApprovalRequest`/`ApprovalStep` (`plugin-approval-workflow`) is
-  its own aggregate with its own state machine; an approved decision is _applied_ to the order
-  (e.g. a price adjustment) as a downstream effect, never by the approval engine reaching in and
-  mutating the order as a co-owner.
+- **Approval/confirmation** — the external approvals service owns the decision (`plugin-external-approvals`
+  keeps the request rows); an approved decision is _applied_ to the order (e.g. a price adjustment) as a
+  downstream effect, never by the approvals side reaching in and mutating the order as a co-owner.
 - **ERP status** — `ErpOrderStatusEvent` is the ERP's own fact stream; `Order.customFields.erpStatus`
   is a projection, and this project's own explicit rule is "the ERP wins on conflict" (a fixed
   authority, the same shape as "origin always wins" above, not a timestamp comparison).

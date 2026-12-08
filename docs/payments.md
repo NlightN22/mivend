@@ -309,7 +309,7 @@ redeliver.
     ```
 
     This is the same "escalate to a human, never guess" convention already used throughout
-    `plugin-approval-workflow` — a mismatch is surfaced for someone to look at, not resolved by
+    the approvals plugins — a mismatch is surfaced for someone to look at, not resolved by
     picking whichever system's number looks more plausible.
 
 ---
@@ -1074,8 +1074,7 @@ for overdue debt when only the term fires. No limit or no payment delay is prepa
 
 Decision (2026-10-06): exceeding the limit **does not reject** the order. It is placed, and the
 customer sees a warning ("credit limit exceeded, wait for your manager to confirm"). Whether it goes
-through is decided downstream (ERP, later a manager-portal approval workflow, see #142's
-`creditTermApproval`); that workflow is deliberately not built yet.
+through is decided downstream (ERP and the external approvals service, see #142).
 
 - Single source of truth for the comparison: `CreditLimitCheckService.decide(counterparty, contract,
   pendingAmount)` in plugin-counterparty, compared in kopecks (limit/balance are whole rubles).

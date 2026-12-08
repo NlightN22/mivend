@@ -7,8 +7,7 @@ description: Verify permission/scope/access-control changes against docs/access-
 
 Run this skill after any code change that touches authorization: new or modified
 `Permission`/`PermissionDefinition`, `@Allow()` usage, row-level scope filtering, a
-`requiresPermission` customField, an approval-gate service, or the approval-workflow engine
-(`packages/plugins/approval-workflow` or equivalent).
+`requiresPermission` customField, or an approval-gate service.
 
 The single source of truth for what "correct" looks like is **`docs/access-control.md`**. Read
 it in full before reviewing — do not rely on memory of its contents, it may have been updated
@@ -61,18 +60,6 @@ since you last read it.
 - [ ] Mutations that can bypass the gate (i.e. apply a change directly without ever calling the
       gate) are flagged unless clearly intentional and covered by a permission check equivalent
       to "apply within limit."
-
-### Approval-workflow engine specifics (if touched)
-
-- [ ] No long-lived XState actor held across requests — every transition rehydrates from
-      `request.xstateSnapshot`, transitions, persists, and discards the actor within one
-      call/transaction.
-- [ ] The transition/update to `ApprovalRequest` uses optimistic locking (`@VersionColumn()` or
-      an explicit `WHERE currentStepIndex = :expected` guard) — a bare `repo.save()` without a
-      concurrency guard on a state transition is a violation.
-- [ ] No automatic timers/cron-based escalation introduced — escalation stays manual-only,
-      initiated by the request's creator, from the `escalatesTo` list in the
-      `WorkflowDefinition`.
 
 ### Testing requirements
 

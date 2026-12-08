@@ -53,14 +53,7 @@ Client: components/orders/ordersColumns.ts, OrdersListTable.vue:70-76 (injects o
 Order view chips (orders-list.ts:92-120): `state: {eq}`, `reservationState: {eq}`, `erpStatus: {in}`, `reservationFailureReason: {isNull:false}`, `hasCheckFindings: {eq:true}`; merged via mergeFilters `_and` (orders-list.ts:126-137), server-side only -> KEEP. `/orders?erpStatus=REJECTED` (exchangeLinks.ts:14) is not read by any page (dead link, only `erpStatus` filter in views).
 
 ### 1.3 Approvals `/approvals`
-Client: approvals/approvalsColumns.ts, api/approvals-list.ts:93-120. Server: approval-workflow/src/approval-request-query.service.ts (bespoke args, NOT the list engine).
-
-| # | key | file:line | type | operators | options | nullable | server + application | verdict | done |
-|---|---|---|---|---|---|---|---|---|---|
-| A1 | type | approvalsColumns.ts:27-31 | select | eq,in | static lazy (REQUEST_TYPE_LABEL) | no | `requestTypes: [String!]` (approval-workflow.plugin.ts:69; service :177-181 `IN`); eq and in both collapse to this list (approvals-list.ts:100); NO exclusion arg | NEEDS-SERVER (add exclude/notIn) | [x] |
-| A2 | status | :79-87 | select | eq,in | static lazy | no | `statuses: [String!]` (plugin.ts:68; service :197-201 `IN`; if set wins over `status`, types.ts:19) | NEEDS-SERVER (notIn) | [x] |
-| A3 | requestedBy | :52-60 | select | eq | loaded managers | no | `requestedByAdministratorId: String` single (plugin.ts:37; service :182-186; client takes `values[0]`, approvals-list.ts:102) | NEEDS-SERVER (list + exclude). Also overridden to `me` by the `mine` view (approvals-list.ts:128-130) | [x] |
-| A4 | createdAt | :64-75 | date | default | - | - | createdFrom/createdTo | KEEP | [ ] |
+The internal approvals list was removed with the internal approval workflow (#437); the page lists the external approval requests (`externalApprovalsColumns.ts`, server `ExternalApprovalListService`, the shared list engine).
 
 ### 1.4 Proforma invoices `/proforma-invoices` (+ customer card tab, counterpartyId arg proformaInvoicesList.ts:103)
 Client: proforma-invoices/proformaInvoicesColumns.ts. Server: acquiring/src/proforma-invoice-list-query.ts (engine, no operator whitelist, so in/notIn accepted).
@@ -328,7 +321,6 @@ Shared engine (`packages/shared/src/list-filter-engine.ts`):
 
 Bespoke resolvers/args (single -> list, with exclusion where wanted):
 - erp-order `visibleOrders(managerId: ID)` (admin.schema.ts:7; order-visibility.service.ts:68-72), or add an `assignedManagerId` engine field.
-- approval-workflow: done in part A (lists with exclusion; `requestedByMe` pins the `mine` view).
 - bulk-operations `BulkBatchFilter.operationType/status` (schema :60-67; bulk-batch-list-filter.ts:34-36).
 - versioning `EntityVersionListOptions.action/entityName/administratorId/system` (versioning.plugin.ts:32-44; service :106-119).
 - change-journal `ChangeJournalFilter.entityType/actorType/userId/administratorId/action` (schema :29-39; service :60-69).

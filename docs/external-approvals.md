@@ -464,7 +464,7 @@ itself) and `territoryProductTransfer`: `number`, `fromTerritory`, `toTerritory`
 
 ## Discount grant approvals (`discount.grant`, #437)
 
-A customer-scoped discount grant (rule, counterparties, `validTo`) is approved by the approvals service instead of the internal approval workflow.
+A customer-scoped discount grant (rule, counterparties, `validTo`) is approved by the approvals service.
 `DiscountGrantService.requestGrant` (price-entry) writes the `discount_grant_request` row (its `uuid` is the approval `documentId`, version 1), the
 pending registry entry and, in the same transaction, one `external_grant_approval_request` row through `GrantRequestPort` (unique
 `(documentUuid, documentVersion)`; a branch instance answers that the service is not connected). The port keeps the dependency one way: price-entry
@@ -490,9 +490,8 @@ A company-wide grant (no counterparties, a marketing-style discount) is filed th
 the approvals service, current 5.7.0) and **no** `counterparties` field; a customer grant sends no `scope`, so its body and `bodyHash` are unchanged. The
 service routes it to one step, decided by the marketer or the head of purchasing; it applies no discount limit table except the hard maximum (above it the
 request is rejected automatically, `above-director-limit`), and the self-approval rule applies. Applying creates the rule and a grant with `scopeType` `all`.
-Every grant, customer or company-wide, goes through the approvals service; `DiscountGrantService.requestGrant` no longer creates an internal approval request.
-`discountGrantApproval` rows that were opened before this change would still be read and decided on the internal workflow (production had none when it
-shipped), and the internal workflow itself is removed under #430.
+Every grant, customer or company-wide, goes through the approvals service. The internal approval workflow is removed (#437): its tables and the old open
+requests were dropped by migration, with no resolution step.
 
 Dev and test seeds file customer grants with the erp-import record type `discountGrant` (`erpId` as a stable key, `counterpartyErpIds`, `priceTypeCode`,
 `percent`, `validTo`, `justification`, `decision` of `approved`, `rejected` or `pending`). It writes the request and registry rows and settles them through
@@ -518,10 +517,8 @@ local override), `requestedTermDays` (current plus the extra days), `overdueDays
 There is no not-required level; when the initiator is every approver the service approves at once (`approval.completed` approved, reason `initiator-is-approver`),
 and that event may arrive before the HTTP answer is recorded: the request row is found by the request key and the apply runs once under the request lock.
 
-Applying an approved result is `CreditTermApplyService.applyExtension`, the same code the internal decision used: it sets `creditTermOverrideExtraDays` and publishes
-`CreditTermApprovedEvent`. Rejected, returned and cancelled change nothing and mark the request. Requests filed before this change stay on the internal
-`creditTermApproval` workflow rows, still readable and decidable through `decideCreditTermRequest`; the generic `createApprovalRequest` no longer accepts that type.
-Dev and test seeds use the erp-import record type `creditTermExtension` (`erpId` stable key, `counterpartyErpId`, `requestedExtraDays`, optional `requestedAmount`,
+Applying an approved result is `CreditTermApplyService.applyExtension`, it sets `creditTermOverrideExtraDays` and publishes
+`CreditTermApprovedEvent`. Rejected, returned and cancelled change nothing and mark the request. Dev and test seeds use the erp-import record type `creditTermExtension` (`erpId` stable key, `counterpartyErpId`, `requestedExtraDays`, optional `requestedAmount`,
 `justification`, `decision`), which settles through the same apply code and sends nothing.
 
 ## Reservation term approvals (`reservation.extension`, #357)

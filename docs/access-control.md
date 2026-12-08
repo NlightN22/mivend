@@ -1,7 +1,7 @@
 # Access control architecture
 
 Principles, patterns, and testing requirements for authorization in mivend: Vendure RBAC,
-row-level data ownership, field-level redaction, and the approval-workflow gate used by the
+row-level data ownership, field-level redaction, and the approval gates used by the
 manager portal (`packages/manager/`) and any Admin API surface.
 
 This document is the source of truth for **how access checks are implemented in code**.
@@ -129,8 +129,6 @@ export const CustomPermission = {
   ReadOrder: new PermissionDefinition({ ... }),
   AdjustPriceWithinLimit: new PermissionDefinition({ ... }),
   RequestPriceAdjustmentApproval: new PermissionDefinition({ ... }),
-  ApproveDiscountRequest: new PermissionDefinition({ ... }),
-  ManageApprovalWorkflows: new PermissionDefinition({ ... }),
 } as const;
 ```
 
@@ -763,7 +761,7 @@ A permission alone never exposes another scope's rows. These Admin API reads re-
 - Staff broadcast notifications (#263) about an order carry `Notification.orderId`; the `notifications` list, `markNotificationRead`/`resolveNotification` and the `notificationReceived` stream show such a broadcast only to an administrator who sees that order (`OrderVisibilityService.visibleIdsSql`/`visibleIds`; scope `all` sees all). Every order broadcast source type also needs `ReadOrder`. The `notificationReceived` stream fixes the caller's identity at subscribe time (a role or branch change applies on reconnect) and runs one order-scope query per order broadcast event; an order is part of the dedupe key, so notices about two orders never merge. A payment-reconciliation broadcast takes its proforma's order; one on a contract proforma (no order) or with no proforma stays visible to every `ReadPayment` holder. Pinned by `access/notification/notification-visibility.test.ts`.
 - `createClientNotification` (#348, Shop `Permission.Owner`, Admin `Permission.Authenticated`) stores a popup for the caller only: the recipient comes from `NotificationRecipientService` (`ctx.activeUserId`), the input has no recipient field, and a caller with no customer/administrator identity gets `ForbiddenError`. The row is a plain own row (`sourceType = 'client'`, no order, no broadcast), so the list, `markNotificationRead`, `resolveNotification` and the stream treat it like any other own notification. Dedupe and the per-user rate limit are keyed by recipient and run under a per-recipient advisory lock. Pinned by `client-notification.int.test.ts` (another user and a same-id administrator see none).
 - `notificationRetentionRules` and `updateNotificationRetentionRule` (#348) are global settings with no row scope: native `ReadSettings` / `UpdateSettings`, no custom permission. Input is validated (whole days 1 to 3650, default rule cannot be cleared). Pinned by `notification-retention-rule.resolver.test.ts`.
-- Approval requests (#263) follow the record they are about. Owning plugins register a SQL rule per request type in `ApprovalScopeRegistry` (approval-workflow): counterparty scopes both internal credit-term types (rows filed before the approvals service took term extensions) by the payload's counterparty; `creditTermExtensionRequests` applies the same counterparty scope to the new requests (`CounterpartyService.visibleErpIdsSql`). The rule applies to `approvalRequest(id)`, `myApprovalsInbox` (both tabs and their counts), `myApprovalRequestsSummary`, and to `decide()` for every decide mutation, so a head of another branch can neither see nor decide it. `requestPriceAdjustment` and `requestCreditTermExtension` answer an order/counterparty outside the caller's scope like a missing one, and the order line must belong to the order. The legacy `priceAdjustmentApproval` type is no longer registered or creatable. The registry is deny by default: a type is registered with a rule or declared company-wide (`register(type, null)`); `createRequest` refuses an undeclared type and its rows match no read. `discountGrantApproval` is declared company-wide, gated by price type only. Pinned by `access/approval/approval-visibility.test.ts`.
+- Payment term requests (#263): `creditTermExtensionRequests` and `creditTermExtensionRequestList` apply the counterparty scope (`CounterpartyService.visibleErpIdsSql`) to the requests, and are gated by `RequestCreditTermApproval`. `requestPriceAdjustment` and `requestCreditTermExtension` answer an order/counterparty outside the caller's scope like a missing one, and the order line must belong to the order. Pinned by `access/approval/credit-term-visibility.test.ts`.
 - Document PDFs (#263) are never Vendure assets: they live as private objects (`document-pdfs/<uuid>.pdf` in the private files bucket) named by document uuid and are served only by `GET /document-pdf/<uuid>` (`DocumentPdfAccessService`). Staff need the counterparty visible through `CounterpartyService.findOneVisible`; any other session only its own counterparty; guest, hidden and missing all get the same 404. `Document.pdfUrl` carries that path, and the endpoint serves exactly the documents it exposes (generated and ready; a missing file of an old ready document is rendered on first download). A staff role without ReadCustomer/ReadCounterparty takes the customer path and gets 404.
 
 ## Who sees which ERP discount
@@ -881,9 +879,7 @@ and the order is held from the ERP send until the service approves; the limit ta
 `DiscountLimit` table, `setDiscountLimit`, `removeDiscountLimit`, `discountLimits`, `discountLimitScopeOptions`, the
 `ManageDiscountLimits` right and the legacy internal `priceAdjustmentApproval` request type (with its approver eligibility
 rule `mayApprovePrice` and the `decidePriceAdjustmentRequest` mutation) are removed; migrations drop the table and the right
-from existing roles. `requestPriceAdjustment` opens no internal request. `ApprovalEligibilityRegistry` (approval-workflow)
-stays as an engine mechanism with no rule registered; `ApprovalRequest.viewerCanApprove` and `viewerCanReject`
-(single-request fields, not for lists) come from the same `mayDecide` predicate `decide()` uses.
+from existing roles. `requestPriceAdjustment` opens no internal request.
 
 **The price floor stays a separate boundary.** A request below the floor (or with no known floor) is decided by the external floor approval on the order (#436); no manager can confirm or reserve an order the floor, discount or credit approval has not passed (hard ban); the ban binds the manager, never the customer, who always completes the order (a no-manager order is held until a manager is assigned or the order is changed or cancelled). A manager or an operator (default roles, owner decision, 1.1.138) needs `AdjustPriceWithinLimit` or `RequestPriceAdjustmentApproval` to apply a floor-only price, which the order approval then holds; the operator still edits only orders of its own department and branch. The department head and the other default roles do not hold them by default. Existing environments get both rights on the operator through the 1.1.138 entry of the additive step (a no-op where an admin already set them by hand).
 
@@ -929,46 +925,6 @@ async adjustOrderLinePrice(@Ctx() ctx: RequestContext, @Args() args: AdjustPrice
   return this.orderPricingService.applyAdjustment(ctx, args);
 }
 ```
-
-### Approval-workflow engine implementation rules
-
-The engine (`packages/plugins/approval-workflow`, XState + TypeORM per
-`docs/ai/manager-portal-concept.md` §4.2) must follow these rules:
-
-1. **Rehydrate per request, never keep a long-lived actor.** Each decision transitions a fresh
-   actor created from the persisted snapshot, then discards it:
-
-    ```typescript
-    async decide(ctx: RequestContext, requestId: ID, decision: 'approved' | 'rejected', comment: string) {
-      return this.connection.transaction(ctx, async (ctx) => {
-        const repo = this.connection.getRepository(ctx, ApprovalRequest);
-        const request = await repo.findOneOrFail({ where: { id: requestId } });
-        const actor = createActor(approvalMachine(request.workflowDefinition), {
-          snapshot: request.xstateSnapshot,
-        });
-        actor.start();
-        actor.send({ type: decision === 'approved' ? 'APPROVE' : 'REJECT', stepIndex: request.currentStepIndex });
-        request.xstateSnapshot = actor.getPersistedSnapshot();
-        request.status = actor.getSnapshot().value;
-        actor.stop();
-        return repo.save(request);
-      });
-    }
-    ```
-
-    The TypeORM row is the single source of truth. The XState actor is a stateless transition
-    function invoked once per decision, never a background/long-lived process.
-
-2. **Optimistic locking on every transition.** `ApprovalRequest` has a `@VersionColumn()` (or an
-   explicit `WHERE currentStepIndex = :expected` guard on the update). Two concurrent decisions
-   on the same step (e.g. an approver and a manual escalation racing) must not both apply — the
-   losing write fails with a conflict, not a silent double-transition.
-
-3. **No automatic timers/cron.** MVP escalation is manual-only, initiated by the request's
-   creator, from a fixed `escalatesTo` list in the `WorkflowDefinition` — no background scheduler
-   watches for stale steps.
-
----
 
 ## Security review of acting-as-customer sessions (#327)
 
@@ -1036,16 +992,7 @@ is not done until all of the following exist:**
   mutation response/GraphQL error contains no raw `floorPrice` (or equivalent) under any code
   path, including error messages.
 
-### 5. Approval engine concurrency test
-
-- Two concurrent `decide()` calls on the same `ApprovalRequest`/step (e.g. simulated via
-  parallel transactions) — assert exactly one succeeds and the other receives a conflict, never
-  both applying or the step advancing twice.
-- Rehydrate correctness: persist a snapshot, create a fresh actor from it in a new process/call,
-  confirm the resumed state matches what was persisted (guards against silent XState
-  snapshot-format drift across versions).
-
-### 6. Where these tests live
+### 5. Where these tests live
 
 - Scope/gate unit tests: `src/__tests__/unit/` in the owning plugin (`access-control` or the
   resource's own plugin, whichever owns `AccessScopeService`/the gate).
@@ -1068,8 +1015,6 @@ is not done until all of the following exist:**
 - Do not rely on a protected field being merely omitted by convention in one resolver — either
   use `requiresPermission` or ensure the value never enters a DTO/type shared with unauthorized
   roles.
-- Do not keep a long-lived XState actor across requests for approval workflows — rehydrate from
-  the persisted snapshot every time.
 - Do not ship a `requiresPermission`-protected field or a new approval gate without the tests in
   "Testing requirements" above — these are as mandatory as the AGENTS.md plugin "definition of
   done".

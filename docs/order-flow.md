@@ -99,7 +99,7 @@ doc — no work started, none planned until real usage data exists.
 - The storefront shows only fuzzy stock tiers (low/medium/high/none) to customers — never
   exact free-stock numbers.
 - Pack-size/multiplicity (MOQ) is **not enforced anywhere** — confirmed gap.
-- Price/discount/credit-term deviations are already gated by the `approval-workflow` plugin
+- Price/discount/credit-term deviations are already gated by the external approvals service
   — a separate concern from stock reservation, out of scope here.
 
 ## Researched patterns (industry practice)
@@ -138,7 +138,7 @@ genuinely custom to this project (`plugin-reservation`).
 - ERP-side (the ERP): reservation transitions the order to "на согласование" (pending
   reconciliation) in the ERP; reservation TTL is set at that same transition.
 - After reservation, credit-limit/price/discount checks apply via the existing
-  `approval-workflow` plugin — out of scope here.
+  external approvals service — out of scope here.
 - Completed/cancelled orders never re-enter "awaiting confirmation."
 
 ## Target architecture (agreed direction)
@@ -360,7 +360,7 @@ promised to a customer.
 ### Commercial approval stays a separate step, after reservation
 
 Reserve first (so the item can't be sold to someone else while under review), then run
-credit-limit/price/discount checks via the existing `approval-workflow` plugin. If rejected,
+credit-limit/price/discount checks via the external approvals service. If rejected,
 release the reservation. Tradeoff: a rejected order holds stock for its review window — keep
 that TTL tight and monitor slow-to-approve orders separately, rather than reordering the
 steps.
