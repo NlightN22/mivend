@@ -55,7 +55,9 @@ async function submit(): Promise<void> {
                     />
                 </li>
                 <li
-                    v-if="form.hasCriteria.value && !form.loading.value && !form.results.value.length"
+                    v-if="
+                        form.hasCriteria.value && !form.loading.value && !form.results.value.length
+                    "
                     class="territory-add__empty"
                 >
                     {{ t('territories.add.noResults') }}
