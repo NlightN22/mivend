@@ -5,7 +5,7 @@
 // PaymentRefund/Dispute are payment-provider-reported workflow state, not ERP master data — they
 // cannot be expressed as an erp-import record type (see AGENTS.md "Dev seed rules" exception
 // clause). Goes through real Admin GraphQL mutations instead (recordPaymentRefund/
-// recordPaymentDispute), same pattern as this directory's own seed-approvals.mjs.
+// recordPaymentDispute).
 //
 // Field shapes are modeled on Robokassa's real refund API (docs.robokassa.ru/partner-api/
 // MethodDescription/RefundOperation) — providerRefundId mirrors Robokassa's OpKey format

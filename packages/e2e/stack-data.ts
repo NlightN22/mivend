@@ -201,37 +201,6 @@ export async function seedStackData(): Promise<unknown> {
         reassignerToken,
     );
 
-    // A fresh DB has no WorkflowDefinition until seeded (company-wide grants use them).
-    if (adminToken) {
-        const definitions = [
-            {
-                requestType: 'discountGrantApproval',
-                displayName: 'Discount grant approval',
-                escalatesTo: [] as string[],
-            },
-        ];
-        for (const { requestType, displayName, escalatesTo } of definitions) {
-            await adminGql(
-                `mutation($requestType: String!, $displayName: String!, $steps: [WorkflowStepInput!]!) {
-                    upsertWorkflowDefinition(requestType: $requestType, displayName: $displayName, steps: $steps) { requestType }
-                }`,
-                {
-                    requestType,
-                    displayName,
-                    steps: [
-                        {
-                            order: 0,
-                            role: 'department-head',
-                            requiredPermission: 'ApproveDiscountRequest',
-                            escalatesTo,
-                        },
-                    ],
-                },
-                adminToken,
-            );
-        }
-    }
-
     await seedDiscountGrants({
         e2eCounterpartyErpId: 'e2e-cnt-001',
         otherCounterpartyErpId: E2E_OTHER_COUNTERPARTY_ID,

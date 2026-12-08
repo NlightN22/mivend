@@ -265,8 +265,6 @@ async function ensureOrgStructureAdmins() {
             lastName: 'PortalAdmin',
             roleCode: 'portal-admin',
         },
-        // ApproveSecurityLimit — the only seeded role that can decide the first step of an
-        // escalated credit-term-extension request (see seed-approvals.mjs / CreditTermGateService).
         {
             email: 'svetlana.security@mivend.dev',
             firstName: 'Svetlana',

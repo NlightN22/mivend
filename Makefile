@@ -18,7 +18,7 @@ export
         docker-build docker-push \
         preview-build preview-up preview-down \
         prod-up prod-init-storage prod-backup prod-restore-check db-hot-queries prod-down \
-        dev dev-fresh dev-reset dev-branch dev-staging-integration seed seed-approvals seed-payment-refunds \
+        dev dev-fresh dev-reset dev-branch dev-staging-integration seed seed-payment-refunds \
         seed-customer-detail seed-order-edit-states seed-order-flags seed-order-card-finance seed-order-card-states seed-all \
         verify-branch-scope \
         storybook storybook-ui-kit storybook-manager storybook-storefront storybook-down \
@@ -143,16 +143,6 @@ seed:
 	@echo "Server ready. Seeding..."
 	ERP_IMPORT_TOKEN=$${ERP_IMPORT_TOKEN:-$(DEV_ERP_IMPORT_TOKEN)} node infrastructure/scripts/seed-erp.mjs
 
-# Requires seed to have already run (demo administrators, counterparty cnt-001 must exist).
-# The manager-portal roles themselves no longer need a manual seed step — issue #134's
-# RoleProvisioningService self-provisions them idempotently at every server boot
-# (packages/plugins/access-control/src/role-provisioning.service.ts).
-seed-approvals:
-	@echo "Waiting for server on :3000..."
-	@until curl -sf http://localhost:3000/health >/dev/null 2>&1; do sleep 2; done
-	@echo "Server ready. Seeding approval workflow requests..."
-	node infrastructure/scripts/seed-approvals.mjs
-
 # Requires captured online-acquiring payments to already exist (e.g. from checkout flows or
 # e2e runs) — logs a notice and exits cleanly if none are found yet, does not fail seed-all.
 seed-payment-refunds:
@@ -193,12 +183,10 @@ seed-order-card-states:
 	@until curl -sf http://localhost:3000/health >/dev/null 2>&1; do sleep 2; done
 	node infrastructure/scripts/seed-order-card-states.mjs
 
-# One command for the full local seeding order (ERP data → approval requests — this exact order
-# matters, see seed-approvals' own comment above; manager-portal roles are no longer part of this
-# order, see seed-approvals' own comment above). This is what you want by default; the targets
+# One command for the full local seeding order. This is what you want by default; the targets
 # above stay separate only because occasionally you need to re-run just one (e.g. re-seeding ERP
 # data without wiping administrators).
-seed-all: seed seed-approvals seed-payment-refunds seed-customer-detail
+seed-all: seed seed-payment-refunds seed-customer-detail
 
 # E2E verification of branch-scope access control against an already-running, already-seeded
 # central instance (make dev + make seed-all first). Safe to run repeatedly — imports one

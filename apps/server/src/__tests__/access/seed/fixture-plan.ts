@@ -99,10 +99,10 @@ export const ALLOWED_PRICE_TYPES: Partial<Record<ActorKey, string[]>> = {
     'manager-b': [PRICE_TYPES.b],
 };
 export type GrantKey = 'allowed' | 'hidden' | 'confidential';
-export const GRANTS: Record<GrantKey, { code: string; by: 'manager-a' | 'superadmin' }> = {
-    allowed: { code: PRICE_TYPES.a, by: 'manager-a' },
-    hidden: { code: PRICE_TYPES.b, by: 'superadmin' },
-    confidential: { code: PRICE_TYPES.purchase, by: 'superadmin' },
+export const GRANTS: Record<GrantKey, { code: string }> = {
+    allowed: { code: PRICE_TYPES.a },
+    hidden: { code: PRICE_TYPES.b },
+    confidential: { code: PRICE_TYPES.purchase },
 };
 export const grantJustification = (key: GrantKey): string => `access-grant-${key}`;
 
@@ -291,15 +291,11 @@ export const NOTIFICATION_MARKER = 'Access notice';
 export const notificationTitle = (key: OrderKey | 'general'): string =>
     `${NOTIFICATION_MARKER} ${key}`;
 
-// Company-wide grant requests and legacy credit-term rows (#263): each branch client's manager files one.
+// Credit-term extension requests (#263): each branch client's manager files one.
 export type ApprovalKey = 'a-own' | 'b-own';
 export const APPROVAL_REQUESTERS: Record<ApprovalKey, ActorKey> = {
     'a-own': 'manager-a',
     'b-own': 'manager-b',
-};
-export const APPROVAL_PRICE_TYPE: Record<ApprovalKey, string> = {
-    'a-own': PRICE_TYPES.a,
-    'b-own': PRICE_TYPES.b,
 };
 export const APPROVAL_READERS: ActorKey[] = [
     'manager-a',

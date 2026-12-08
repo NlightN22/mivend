@@ -1,4 +1,4 @@
-import { gqlOk, login } from '../harness/graphql';
+import { gqlOk } from '../harness/graphql';
 import { postBatch, type ImportTarget } from './erp-import-seed';
 import {
     BRANCHES,
@@ -6,9 +6,7 @@ import {
     GRANTS,
     PRICED_PRODUCT,
     PRICE_TYPES,
-    STAFF_PASSWORD,
     grantJustification,
-    staffEmail,
     type GrantKey,
 } from './fixture-plan';
 import { seedGrantPair } from './grant-seed';
@@ -123,34 +121,16 @@ async function seedPrices(target: ImportTarget, superadmin: string): Promise<voi
     }
 }
 
-// Approval requests are a workflow state machine, not ERP master data (same as seed-approvals.mjs).
-async function seedGrants(target: ImportTarget, superadmin: string): Promise<void> {
-    await gqlOk(
-        target.baseUrl,
-        'admin-api',
-        `mutation { upsertWorkflowDefinition(requestType: "discountGrantApproval", displayName: "Discount grant approval",
-            steps: [{ order: 0, role: "department-head", requiredPermission: "ApproveDiscountRequest",
-            escalatesTo: ["general-director"] }]) { requestType } }`,
-        undefined,
-        superadmin,
-    );
-    const manager = await login(
-        target.baseUrl,
-        'admin-api',
-        staffEmail('manager-a'),
-        STAFF_PASSWORD,
-    );
-    for (const key of Object.keys(GRANTS) as GrantKey[]) {
-        const grant = GRANTS[key];
-        await seedGrantPair(target, grant.by === 'superadmin' ? superadmin : manager, {
+async function seedGrants(target: ImportTarget): Promise<void> {
+    for (const key of Object.keys(GRANTS) as GrantKey[])
+        await seedGrantPair(target, {
             key,
-            priceTypeCode: grant.code,
+            priceTypeCode: GRANTS[key].code,
             justification: grantJustification(key),
         });
-    }
 }
 
 export async function seedPriceTypes(target: ImportTarget, superadmin: string): Promise<void> {
     await seedPrices(target, superadmin);
-    await seedGrants(target, superadmin);
+    await seedGrants(target);
 }
