@@ -101,15 +101,12 @@ export const PERMISSION_CATEGORIES: { key: string; permissionNames: string[] }[]
             'RequestPriceAdjustmentApproval',
             'RequestDiscountGrantApproval',
             'RequestCreditTermApproval',
-            'ApproveDiscountRequest',
-            'ApproveSecurityLimit',
         ],
     },
     {
         key: 'admin',
         permissionNames: [
             'ManageAccessControl',
-            'ManageApprovalWorkflows',
             'ReadCheckResults',
             'ManageCheckPolicies',
             'ReadEntityHistory',

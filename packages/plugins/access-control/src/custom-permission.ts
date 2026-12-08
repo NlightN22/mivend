@@ -53,18 +53,6 @@ export const CustomPermission = {
         name: 'RequestCreditTermApproval',
         description: 'Create a credit-term approval request (layer 5)',
     }),
-    ApproveDiscountRequest: new PermissionDefinition({
-        name: 'ApproveDiscountRequest',
-        description: 'Decide a step of a discountGrantApproval chain (layer 5)',
-    }),
-    ApproveSecurityLimit: new PermissionDefinition({
-        name: 'ApproveSecurityLimit',
-        description: 'Decide a step of a securityLimitApproval chain (layer 5)',
-    }),
-    ManageApprovalWorkflows: new PermissionDefinition({
-        name: 'ManageApprovalWorkflows',
-        description: 'Create/edit WorkflowDefinition chains (layer 5, /settings)',
-    }),
     ReadCheckResults: new PermissionDefinition({
         name: 'ReadCheckResults',
         description: 'Read stored check results and the registered check definitions',

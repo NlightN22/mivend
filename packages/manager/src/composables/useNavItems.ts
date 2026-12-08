@@ -56,11 +56,7 @@ export function useNavItems(approvalsBadgeCount: Ref<number>): UseNavItems {
                 icon: 'powerOfAttorney',
             });
         // Gated like the creditTermExtensionRequestList query.
-        if (
-            ['RequestCreditTermApproval', 'ApproveDiscountRequest', 'ApproveSecurityLimit'].some(
-                p => authStore.hasPermission(p),
-            )
-        )
+        if (authStore.hasPermission('RequestCreditTermApproval'))
             documents.push({
                 label: t('creditTerm.nav'),
                 path: '/documents/term-requests',
