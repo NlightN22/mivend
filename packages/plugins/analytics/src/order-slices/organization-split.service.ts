@@ -25,6 +25,7 @@ export class OrganizationSplitService {
             .find({
                 select: ['erpId'] as never,
                 order: { erpId: 'ASC' } as never,
+                take: MAX_ORGANIZATION_GROUPS * ORGANIZATIONS_PER_CALL + 1,
             })) as unknown as Array<{
             erpId: string;
         }>;

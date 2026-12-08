@@ -9,10 +9,7 @@ import type { SliceCallBudget } from '../order-slices/order-slices.types';
 import { MAX_CALLS_PER_READ } from '../order-slices/order-slices.types';
 import { SalesCurrencyResolverService } from '../sales-analytics/sales-currency-resolver.service';
 import { loggerCtx } from '../types';
-import {
-    OrganizationSplitService,
-    overGroups,
-} from '../order-slices/organization-split.service';
+import { OrganizationSplitService, overGroups } from '../order-slices/organization-split.service';
 import { GrossProfitClient } from './gross-profit.client';
 import type { GrossProfitFilters, GrossProfitRow } from './gross-profit.types';
 
