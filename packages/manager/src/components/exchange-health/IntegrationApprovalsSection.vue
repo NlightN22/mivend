@@ -109,13 +109,6 @@ type Row = { [key: string]: unknown; kind: string };
                 })
             }}
         </p>
-        <p class="approvals__line" data-test="rejected-results">
-            <span class="approvals__muted">{{ t('externalApprovals.resultErrors') }}</span>
-            <MvStatusBadge v-if="health.results.errors > 0" variant="danger">{{
-                health.results.errors
-            }}</MvStatusBadge>
-            <template v-else>0</template>
-        </p>
         <p class="approvals__line">
             <span class="approvals__muted">{{ t('externalApprovals.oldestWaiting') }}</span>
             {{ formatAgeSeconds(health.oldestWaitingSeconds, ageUnits()) }}
