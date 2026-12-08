@@ -120,7 +120,10 @@ export async function setAmountsAndReadFact(
         `mutation($v: ID!, $c: [SalesPlanLineChangeInput!]!) {
             updateSalesPlanLines(versionId: $v, changes: $c) { id }
         }`,
-        { v: versionId, c: [...kinds.keys()].map(lineId => ({ lineId, targetAmount: amount, amount })) },
+        {
+            v: versionId,
+            c: [...kinds.keys()].map(lineId => ({ lineId, targetAmount: amount, amount })),
+        },
     );
     const rows: PlanFactRow[] = [];
     for (const parent of [null, ...kinds.keys()]) {
@@ -134,9 +137,7 @@ export async function setAmountsAndReadFact(
             }`,
             { v: versionId, p: parent },
         );
-        rows.push(
-            ...fact.salesPlanFact.rows.map(r => ({ ...r, kind: kinds.get(r.lineId) ?? '' })),
-        );
+        rows.push(...fact.salesPlanFact.rows.map(r => ({ ...r, kind: kinds.get(r.lineId) ?? '' })));
     }
     return rows;
 }

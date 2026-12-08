@@ -28,7 +28,9 @@ const to = day('2027-01-01T00:00:00Z');
 describe('sales slices ledger', () => {
     it('counts all lines of the customer inside the period', () => {
         const rows = ledgerRows(lines, from, to, [{ sliceId: 'a0', customerIds: ['c1'] }]);
-        expect(rows).toEqual([expect.objectContaining({ sliceId: 'a0', productAmount: '1500.50' })]);
+        expect(rows).toEqual([
+            expect.objectContaining({ sliceId: 'a0', productAmount: '1500.50' }),
+        ]);
     });
 
     it('counts the range products and its complement, cut by the slice validity', () => {

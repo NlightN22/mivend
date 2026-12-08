@@ -103,7 +103,10 @@ test.describe.serial('split territory plan on the sales basis @on:manager-genera
 
     test('the plan page shows plan, fact and the gap of the split plan', async ({ page }) => {
         await page.goto(`/sales-plans/${plans[0].planId}`);
-        const row = page.getByRole('main').getByRole('row').filter({ hasText: text(FILTER_MINOR) });
+        const row = page
+            .getByRole('main')
+            .getByRole('row')
+            .filter({ hasText: text(FILTER_MINOR) });
         await expect(row.first()).toContainText(text(PRIMARY_PLAN_MINOR));
         await expect(row.first()).toContainText(text(PRIMARY_PLAN_MINOR - FILTER_MINOR));
     });
