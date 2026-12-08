@@ -71,7 +71,7 @@ export const PERMISSIONS_ADDED_BY_RELEASE: ReleasePermissionGrant[] = [
         permission: 'BeTerritoryAssignee',
     })),
     ...['AdjustPriceWithinLimit', 'RequestPriceAdjustmentApproval'].map(permission => ({
-        release: '1.1.137',
+        release: '1.1.138',
         roleCode: 'operator',
         permission,
     })),

@@ -77,7 +77,7 @@ describe('operator price rights grant', () => {
     const rights = ['AdjustPriceWithinLimit', 'RequestPriceAdjustmentApproval'];
 
     it('lists both rights for the operator only, and the default role holds them', () => {
-        const entries = PERMISSIONS_ADDED_BY_RELEASE.filter(g => g.release === '1.1.137');
+        const entries = PERMISSIONS_ADDED_BY_RELEASE.filter(g => g.release === '1.1.138');
         expect(entries.map(g => `${g.roleCode}:${g.permission}`).sort()).toEqual(
             rights.map(r => `operator:${r}`).sort(),
         );
@@ -86,7 +86,7 @@ describe('operator price rights grant', () => {
     });
 
     it('is a no-op for an operator that already holds the rights set by hand', () => {
-        const entries = PERMISSIONS_ADDED_BY_RELEASE.filter(g => g.release === '1.1.137');
+        const entries = PERMISSIONS_ADDED_BY_RELEASE.filter(g => g.release === '1.1.138');
         const stored = ['Authenticated', 'ReadOrder', ...rights];
         const plan = planRoleGrants('operator', stored, null, new Set(), entries, []);
         expect(plan.permissions).toEqual(stored);
