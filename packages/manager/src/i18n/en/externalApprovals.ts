@@ -15,6 +15,7 @@ export default {
     resultsTitle: 'Results received:',
     resultsLine:
         'applied {applied}, stale {stale}, rejected {rejected}, other sources {foreign} (not an error)',
+    resultErrors: 'Rejected approval results (last 7 days):',
     oldestWaiting: 'Oldest waiting request:',
     truncated: 'More problems exist than the list shows; the oldest are listed.',
     noProblems: 'No problems.',
