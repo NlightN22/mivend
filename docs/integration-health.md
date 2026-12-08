@@ -62,6 +62,14 @@ state; `resolved` is a skipped row that was rebuilt). Inbox rows have their own 
 
 Two dashboard alerts fire on any non-zero `failed` and any non-zero `skipped`.
 
+### Inbound errors from other consumers
+
+The Inbox issues list merges ERP inbox rows with rows of registered providers (`inbound-error-provider.ts` in
+`shared`); approval results the parser rejected in the last 7 days appear with source `approvals`, read only. Each
+source returns at most skip+take rows and the page is cut after a JS sort, so sorting by stream, entity or status
+can repeat or skip a row at a page edge; the default sort (updatedAt) is the reliable one. Sorting by attempts
+and first failure is not offered because not every source has them. An alert fires on any rejected approval result in the window.
+
 ### Outbound schemas (issue #203)
 
 `order.submitted` is currently the only outbound event. It is owned by mivend: mivend writes and
