@@ -77,6 +77,15 @@ test('the Filter builder narrows the list and the condition lives in the URL @on
     await expect(page.locator(ROWS).first()).toBeVisible({ timeout: 15000 });
 });
 
+test('a company-wide request filed in the approvals service is listed as pending @on:manager-operator @read-only', async ({
+    page,
+}) => {
+    await page.goto('/discounts?source=requests&view=pending');
+    await expect(page.locator(ROWS, { hasText: 'All customers' }).first()).toBeVisible({
+        timeout: 15000,
+    });
+});
+
 test('on a phone each discount is a card @on:manager-operator @read-only', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto('/discounts?source=requests');

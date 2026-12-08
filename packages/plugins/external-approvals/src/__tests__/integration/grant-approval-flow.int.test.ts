@@ -151,6 +151,15 @@ describe('applying the result', () => {
         expect(await registryStatus()).toBe('materialized');
     });
 
+    it('never widens a customer grant to company-wide when its counterparties vanish before the result', async () => {
+        const filed = await accepted();
+        await h.dataSource.query(`DELETE FROM counterparty`);
+        expect(await h.results.tryHandle(ctx, resultFor(filed.uuid, 'approved'))).toBe('applied');
+        const rows = await grants();
+        expect(rows).toHaveLength(1);
+        expect(rows[0].scopeType).toBe('customer');
+    });
+
     it('applies one company-wide grant when two copies of the result race', async () => {
         const filed = await accepted({ counterpartyIds: [] }, []);
         const message = resultFor(filed.uuid, 'approved');

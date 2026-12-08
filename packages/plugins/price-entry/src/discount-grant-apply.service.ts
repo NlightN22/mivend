@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { withAggregateLock } from 'shared';
 import { In } from 'typeorm';
@@ -9,6 +9,8 @@ import { DiscountGrantRequest } from './discount-grant-request.entity';
 import type { DiscountGrantRequestStatus } from './discount-grant-request.entity';
 import { DiscountRegistryService } from './discount-registry.service';
 import { DiscountRuleService } from './discount-rule.service';
+
+const logger = new Logger('DiscountGrantApply');
 
 export type GrantOutcome = 'approved' | 'rejected' | 'returned' | 'cancelled';
 
@@ -99,12 +101,17 @@ export class DiscountGrantApplyService {
                   .getRepository(txCtx, Counterparty)
                   .findBy({ id: In(counterpartyIds) })
             : [];
+        if (counterparties.length !== new Set(counterpartyIds.map(String)).size) {
+            logger.warn(
+                `Grant ${row.number}: ${counterpartyIds.length} counterparties requested, ${counterparties.length} found; the grant stays customer-scoped`,
+            );
+        }
         const grants = this.connection.getRepository(txCtx, DiscountGrant);
         await grants.save(
             grants.create({
                 number: row.number,
                 discountRuleId: String(rule.id),
-                scopeType: counterparties.length ? 'customer' : 'all',
+                scopeType: counterpartyIds.length ? 'customer' : 'all',
                 validTo: new Date(payload.validTo),
                 sourceApprovalRequestId: row.uuid,
                 counterparties,
