@@ -8,6 +8,7 @@ import {
     staffEmail,
     type ApprovalKey,
 } from './fixture-plan';
+import { seedGrantPair } from './grant-seed';
 
 export interface ApprovalSeedIds {
     grants: Record<ApprovalKey, string>;
@@ -15,8 +16,6 @@ export interface ApprovalSeedIds {
     creditTerms: Record<ApprovalKey, string>;
 }
 
-const GRANT = `mutation($i: DiscountGrantInput!) { requestDiscountGrant(input: $i) { id } }`;
-const REGISTRY = `{ discountRegistryPage(options: { take: 100 }) { items { approvalRequestId justification } } }`;
 export const approvalGrantJustification = (label: string): string => `access-approval-${label}`;
 const CREDIT = `query($e: String!) { creditTermExtensionRequests(counterpartyErpId: $e) { id } }`;
 
@@ -27,24 +26,12 @@ export async function seedApprovals(
 ): Promise<ApprovalSeedIds> {
     const out = { grants: {}, creditTerms: {} } as ApprovalSeedIds;
     // Each manager files only for the price type of their own branch (the only one the role may request).
-    const day = 24 * 3600 * 1000;
-    const file = async (token: string, label: string, priceTypeCode: string): Promise<void> => {
-        await gqlOk(
-            baseUrl,
-            'admin-api',
-            GRANT,
-            {
-                i: {
-                    priceTypeCode,
-                    percent: 1,
-                    validFrom: new Date().toISOString(),
-                    validTo: new Date(Date.now() + 30 * day).toISOString(),
-                    justification: approvalGrantJustification(label),
-                },
-            },
-            token,
-        );
-    };
+    const file = (token: string, label: string, priceTypeCode: string): Promise<string> =>
+        seedGrantPair(target, token, {
+            key: `approval-${label}`,
+            priceTypeCode,
+            justification: approvalGrantJustification(label),
+        });
     for (const key of Object.keys(APPROVAL_REQUESTERS) as ApprovalKey[]) {
         const token = await login(
             baseUrl,
@@ -52,19 +39,9 @@ export async function seedApprovals(
             staffEmail(APPROVAL_REQUESTERS[key]),
             STAFF_PASSWORD,
         );
-        await file(token, key, APPROVAL_PRICE_TYPE[key]);
-        if (key === 'a-own') await file(token, 'probe', APPROVAL_PRICE_TYPE[key]);
+        out.grants[key] = await file(token, key, APPROVAL_PRICE_TYPE[key]);
+        if (key === 'a-own') out.probe = await file(token, 'probe', APPROVAL_PRICE_TYPE[key]);
     }
-    const registry = await gqlOk<{
-        discountRegistryPage: { items: { approvalRequestId: string; justification: string }[] };
-    }>(baseUrl, 'admin-api', REGISTRY, undefined, superadmin);
-    const requestOf = (label: string): string =>
-        registry.discountRegistryPage.items.find(
-            i => i.justification === approvalGrantJustification(label),
-        )!.approvalRequestId;
-    for (const key of Object.keys(APPROVAL_REQUESTERS) as ApprovalKey[])
-        out.grants[key] = requestOf(key);
-    out.probe = requestOf('probe');
     // Term extensions are decided by the approvals service, so the seed files them already pending, no request is sent.
     await postBatch(
         target,

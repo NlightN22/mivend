@@ -4,7 +4,7 @@ import { DENIED, admin, staffToken } from '../harness/actors';
 import { GRANTS, PRICE_TYPES, grantJustification, type GrantKey } from '../seed/fixture-plan';
 
 const REQUEST = `mutation($i: DiscountGrantInput!) { requestDiscountGrant(input: $i) { id status } }`;
-const REGISTRY = `{ discountRegistryPage(options: { take: 100 }) { totalItems items { approvalRequestId priceTypeCode justification } } }`;
+const REGISTRY = `{ discountRegistryPage(options: { take: 100 }) { totalItems items { priceTypeCode justification } } }`;
 const INBOX = `{ myApprovalsInbox(allInvolvedOptions: { take: 100, requestTypes: ["discountGrantApproval"] },
     awaitingOptions: { take: 100, requestTypes: ["discountGrantApproval"] }) {
     allInvolved { items { id payload } } awaitingMyDecision { items { id payload } } } }`;
@@ -16,7 +16,7 @@ const HIDDEN_KEYS: GrantKey[] = ['hidden', 'confidential'];
 type Registry = {
     discountRegistryPage: {
         totalItems: number;
-        items: { approvalRequestId: string; priceTypeCode: string; justification: string }[];
+        items: { priceTypeCode: string; justification: string }[];
     };
 };
 
@@ -34,10 +34,19 @@ beforeAll(async () => {
     manager = await staffToken('manager-a');
     superadmin = await staffToken('superadmin');
     const all = await registry(superadmin);
+    const internal = await admin<{
+        approvalRequestsByType: { items: { id: string; payload: string }[] };
+    }>(superadmin, BY_TYPE);
     for (const key of KEYS) {
-        const found = all.items.find(i => i.justification === grantJustification(key));
-        expect(found, `the ${key} grant exists`).toBeTruthy();
-        requestIds[key] = found!.approvalRequestId;
+        expect(
+            all.items.some(i => i.justification === grantJustification(key)),
+            `the ${key} grant is in the registry`,
+        ).toBe(true);
+        const found = internal.data!.approvalRequestsByType.items.find(i =>
+            i.payload.includes(grantJustification(key)),
+        );
+        expect(found, `the ${key} internal request exists`).toBeTruthy();
+        requestIds[key] = found!.id;
     }
 });
 
@@ -76,9 +85,9 @@ it('the manager cannot request a grant for a hidden or confidential type, and no
 
 it('grants of hidden types exist for the superadmin but are invisible to the manager', async () => {
     const items = (await registry(manager)).items;
-    const ids = items.map(i => i.approvalRequestId);
-    expect(ids).toContain(requestIds.allowed);
-    for (const key of HIDDEN_KEYS) expect(ids, key).not.toContain(requestIds[key]);
+    const texts = items.map(i => i.justification);
+    expect(texts).toContain(grantJustification('allowed'));
+    for (const key of HIDDEN_KEYS) expect(texts, key).not.toContain(grantJustification(key));
     for (const key of HIDDEN_KEYS)
         expect(items.map(i => i.priceTypeCode)).not.toContain(GRANTS[key].code);
 });

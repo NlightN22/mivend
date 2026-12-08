@@ -11,8 +11,7 @@ import {
     staffEmail,
     type GrantKey,
 } from './fixture-plan';
-
-const REQUEST = `mutation($i: DiscountGrantInput!) { requestDiscountGrant(input: $i) { id } }`;
+import { seedGrantPair } from './grant-seed';
 
 type Call = <T>(query: string, variables?: Record<string, unknown>) => Promise<T>;
 
@@ -141,24 +140,13 @@ async function seedGrants(target: ImportTarget, superadmin: string): Promise<voi
         staffEmail('manager-a'),
         STAFF_PASSWORD,
     );
-    const day = 24 * 3600 * 1000;
     for (const key of Object.keys(GRANTS) as GrantKey[]) {
         const grant = GRANTS[key];
-        await gqlOk(
-            target.baseUrl,
-            'admin-api',
-            REQUEST,
-            {
-                i: {
-                    priceTypeCode: grant.code,
-                    percent: 1,
-                    validFrom: new Date().toISOString(),
-                    validTo: new Date(Date.now() + 30 * day).toISOString(),
-                    justification: grantJustification(key),
-                },
-            },
-            grant.by === 'superadmin' ? superadmin : manager,
-        );
+        await seedGrantPair(target, grant.by === 'superadmin' ? superadmin : manager, {
+            key,
+            priceTypeCode: grant.code,
+            justification: grantJustification(key),
+        });
     }
 }
 
