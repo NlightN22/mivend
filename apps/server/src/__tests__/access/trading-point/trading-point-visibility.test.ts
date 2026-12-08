@@ -185,7 +185,10 @@ describe('moves between branches', () => {
             });
             expect(moved.errors).toEqual([]);
             expect(await readAs('head-a', point), 'now in branch a').not.toBeNull();
-            expect(await readAs('head-b', point), 'gone from branch b').toBeNull();
+            expect(
+                await readAs('head-b', point),
+                'still read through manager-b, a subordinate (#467)',
+            ).not.toBeNull();
         } finally {
             await admin(superadmin, MOVE, { c: seed().counterparties['b-own'], b: null });
             await admin(superadmin, DETAILS, { id: point, input: { servicingBranchId: pinned } });

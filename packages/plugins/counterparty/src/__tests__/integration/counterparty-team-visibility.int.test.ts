@@ -5,6 +5,7 @@ import type { RequestContext, TransactionalConnection } from '@vendure/core';
 import {
     AccessScopeService,
     ReportingHierarchyService,
+    VisibilityGrant,
     VisibilityGrantReader,
 } from '@mivend/plugin-access-control';
 import {
@@ -61,12 +62,18 @@ class TestEmployeeManager {
 @Entity('visibility_grant')
 class TestGrant {
     @PrimaryGeneratedColumn() id!: number;
+    @Column({ type: 'uuid', default: () => 'gen_random_uuid()' }) uuid!: string;
+    @Column({ type: 'timestamp', default: () => 'now()' }) createdAt!: Date;
+    @Column({ type: 'timestamp', default: () => 'now()' }) updatedAt!: Date;
     @Column({ type: 'varchar' }) granteeAdministratorId!: string;
     @Column({ type: 'varchar' }) subjectKind!: string;
     @Column({ type: 'varchar' }) subjectRef!: string;
     @Column({ type: 'timestamp', nullable: true }) validFrom!: Date | null;
     @Column({ type: 'timestamp', nullable: true }) validTo!: Date | null;
+    @Column({ type: 'text', default: '' }) reason!: string;
+    @Column({ type: 'varchar', nullable: true }) grantedByAdministratorId!: string | null;
     @Column({ type: 'timestamp', nullable: true }) revokedAt!: Date | null;
+    @Column({ type: 'varchar', nullable: true }) revokedByAdministratorId!: string | null;
 }
 
 const { schema, extra } = testSchemaOptions('counterparty_team_visibility');
@@ -89,6 +96,7 @@ function mirrored(): TransactionalConnection {
     const mirrors = new Map<unknown, unknown>([
         [Counterparty, TestCounterparty],
         [Administrator, TestAdministrator],
+        [VisibilityGrant, TestGrant],
     ]);
     return {
         rawConnection: dataSource,

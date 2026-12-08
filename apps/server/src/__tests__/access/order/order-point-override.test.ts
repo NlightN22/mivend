@@ -15,7 +15,10 @@ it('a point serviced by another branch moves its order there and back', async ()
         await setPointBranch(order.pointId, seed().branches.a);
         expect((await pointState(order.pointId)).servicingBranchId).toBe(seed().branches.a);
         expect(await seesOrder(other, 'b-own'), 'head-a sees it through the point').toBe(true);
-        expect(await seesOrder(home, 'b-own'), 'head-b loses it').toBe(false);
+        expect(
+            await seesOrder(home, 'b-own'),
+            'head-b keeps reading it through manager-b (#467)',
+        ).toBe(true);
     } finally {
         await setPointBranch(order.pointId, original);
     }

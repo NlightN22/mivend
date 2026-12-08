@@ -146,7 +146,7 @@ it('a client moved to another branch takes the order contracts of an unpinned po
         const moved = await admin(superadmin, MOVE, { c: cp, b: seed().branches.a });
         expect(moved.errors).toEqual([]);
         expect(await sees(headA), 'now in branch a').toBe(true);
-        expect(await sees(headB), 'gone from branch b').toBe(false);
+        expect(await sees(headB), 'still read through manager-b, a subordinate (#467)').toBe(true);
         expect(await seesOrder(headA, 'b-own'), 'the order moved too').toBe(true);
     } finally {
         await admin(superadmin, MOVE, { c: cp, b: null });
