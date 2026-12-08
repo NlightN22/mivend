@@ -313,72 +313,6 @@ export type ApplyCouponCodeResult =
     | CouponCodeLimitError
     | Order;
 
-export type ApprovalListOptions = {
-    createdFrom?: InputMaybe<Scalars['DateTime']['input']>;
-    createdTo?: InputMaybe<Scalars['DateTime']['input']>;
-    excludeRequestTypes?: InputMaybe<Array<Scalars['String']['input']>>;
-    excludeRequestedByAdministratorIds?: InputMaybe<Array<Scalars['String']['input']>>;
-    excludeStatuses?: InputMaybe<Array<Scalars['String']['input']>>;
-    requestTypes?: InputMaybe<Array<Scalars['String']['input']>>;
-    /** An empty string stands for requests without a requester. */
-    requestedByAdministratorIds?: InputMaybe<Array<Scalars['String']['input']>>;
-    /** Only the viewer's own requests; combines with the requester lists. */
-    requestedByMe?: InputMaybe<Scalars['Boolean']['input']>;
-    search?: InputMaybe<Scalars['String']['input']>;
-    skip?: InputMaybe<Scalars['Int']['input']>;
-    sortDir?: InputMaybe<Scalars['String']['input']>;
-    sortField?: InputMaybe<Scalars['String']['input']>;
-    statuses?: InputMaybe<Array<Scalars['String']['input']>>;
-    take?: InputMaybe<Scalars['Int']['input']>;
-};
-
-export type ApprovalRequest = {
-    createdAt: Scalars['DateTime']['output'];
-    currentStepIndex: Scalars['Int']['output'];
-    currentStepRole: Maybe<Scalars['String']['output']>;
-    decidedAt: Maybe<Scalars['DateTime']['output']>;
-    escalatesTo: Array<Scalars['String']['output']>;
-    id: Scalars['ID']['output'];
-    payload: Scalars['String']['output'];
-    requestType: Scalars['String']['output'];
-    requestedByAdministratorId: Maybe<Scalars['String']['output']>;
-    status: Scalars['String']['output'];
-    stepRoles: Array<Scalars['String']['output']>;
-    steps: Array<ApprovalStep>;
-    totalSteps: Scalars['Int']['output'];
-    /** Single-request fields (a few lookups each): do not select them in list queries. */
-    viewerCanApprove: Scalars['Boolean']['output'];
-    viewerCanReject: Scalars['Boolean']['output'];
-};
-
-export type ApprovalRequestList = {
-    items: Array<ApprovalRequest>;
-    totalItems: Scalars['Int']['output'];
-};
-
-export type ApprovalRequestsSummary = {
-    pendingCount: Scalars['Int']['output'];
-    recent: Array<ApprovalRequest>;
-};
-
-export type ApprovalStep = {
-    approverAdministratorId: Maybe<Scalars['String']['output']>;
-    comment: Maybe<Scalars['String']['output']>;
-    decidedAt: Maybe<Scalars['DateTime']['output']>;
-    decision: Maybe<Scalars['String']['output']>;
-    escalatedByAdministratorId: Maybe<Scalars['String']['output']>;
-    escalatedToAdministratorId: Maybe<Scalars['String']['output']>;
-    id: Scalars['ID']['output'];
-    requiredRole: Scalars['String']['output'];
-    stepIndex: Scalars['Int']['output'];
-    wasEscalated: Scalars['Boolean']['output'];
-};
-
-export type ApprovalsInbox = {
-    allInvolved: ApprovalRequestList;
-    awaitingMyDecision: ApprovalRequestList;
-};
-
 export type Asset = Node & {
     createdAt: Scalars['DateTime']['output'];
     customFields: Maybe<Scalars['JSON']['output']>;
@@ -2911,7 +2845,6 @@ export type DiscountListOptions = {
 };
 
 export type DiscountRegistryEntry = {
-    approvalRequestId: Maybe<Scalars['ID']['output']>;
     counterpartyIds: Maybe<Array<Scalars['String']['output']>>;
     createdAt: Scalars['DateTime']['output'];
     discountRuleId: Maybe<Scalars['ID']['output']>;
@@ -5334,7 +5267,6 @@ export type Mutation = {
      * API-Keys cannot be viewed again after creation.
      */
     createApiKey: CreateApiKeyResult;
-    createApprovalRequest: ApprovalRequest;
     /** Create a new Asset */
     createAssets: Array<CreateAssetResult>;
     createBranch: Branch;
@@ -5397,7 +5329,6 @@ export type Mutation = {
     /** Create a new Zone */
     createZone: Zone;
     deactivateCounterpartyPortalAccess: Customer;
-    decideApprovalRequest: ApprovalRequest;
     /** Delete an Administrator */
     deleteAdministrator: DeletionResponse;
     /** Delete multiple Administrators */
@@ -5510,7 +5441,6 @@ export type Mutation = {
     /** Ends a member on the last day of a month: earlier than before and not before the end of the current month (history is not rewritten). */
     endSalesSliceMember: SalesSliceMember;
     endSession: Scalars['Boolean']['output'];
-    escalateApprovalRequest: ApprovalRequest;
     /** Files a new end date (YYYY-MM-DD) of the active reservation for approval. */
     extendOrderReservation: ReservationTermRequest;
     /** Adds the previewed addable counterparties, at most fillCeiling by id; refused when their number changed since. */
@@ -5805,7 +5735,6 @@ export type Mutation = {
     upsertPriceEntry: PriceEntry;
     upsertPriceType: PriceType;
     upsertTradingPoint: TradingPoint;
-    upsertWorkflowDefinition: WorkflowDefinition;
     /** Withdraws the current proforma invoice of an organization without a replacement (status cancelled). */
     withdrawProformaInvoice: ProformaInvoice;
 };
@@ -6048,11 +5977,6 @@ export type MutationCreateApiKeyArgs = {
     input: CreateApiKeyInput;
 };
 
-export type MutationCreateApprovalRequestArgs = {
-    payload: Scalars['String']['input'];
-    requestType: Scalars['String']['input'];
-};
-
 export type MutationCreateAssetsArgs = {
     input: Array<CreateAssetInput>;
 };
@@ -6197,12 +6121,6 @@ export type MutationCreateZoneArgs = {
 
 export type MutationDeactivateCounterpartyPortalAccessArgs = {
     customerId: Scalars['ID']['input'];
-};
-
-export type MutationDecideApprovalRequestArgs = {
-    comment?: InputMaybe<Scalars['String']['input']>;
-    decision: Scalars['String']['input'];
-    requestId: Scalars['ID']['input'];
 };
 
 export type MutationDeleteAdministratorArgs = {
@@ -6450,11 +6368,6 @@ export type MutationEndSalesSliceMemberArgs = {
 
 export type MutationEndSessionArgs = {
     id: Scalars['ID']['input'];
-};
-
-export type MutationEscalateApprovalRequestArgs = {
-    escalateToAdministratorId: Scalars['ID']['input'];
-    requestId: Scalars['ID']['input'];
 };
 
 export type MutationExtendOrderReservationArgs = {
@@ -7292,12 +7205,6 @@ export type MutationUpsertTradingPointArgs = {
     longitude?: InputMaybe<Scalars['Float']['input']>;
     name: Scalars['String']['input'];
     workingHours?: InputMaybe<Scalars['String']['input']>;
-};
-
-export type MutationUpsertWorkflowDefinitionArgs = {
-    displayName: Scalars['String']['input'];
-    requestType: Scalars['String']['input'];
-    steps: Array<WorkflowStepInput>;
 };
 
 export type MutationWithdrawProformaInvoiceArgs = {
@@ -8695,10 +8602,6 @@ export type PaymentStateTransitionError = ErrorResult & {
 export type Permission =
     /** Adjust an order line price directly, as long as it stays at/above the floor price (layer 5 gate) */
     | 'AdjustPriceWithinLimit'
-    /** Decide a step of a discountGrantApproval chain (layer 5) */
-    | 'ApproveDiscountRequest'
-    /** Decide a step of a securityLimitApproval chain (layer 5) */
-    | 'ApproveSecurityLimit'
     /** Authenticated means simply that the user is logged in */
     | 'Authenticated'
     /** May be chosen as the assignee (the responsible person) of a sales territory; the territory pickers list only holders of this right (#433) */
@@ -8809,8 +8712,6 @@ export type Permission =
     | 'ManageAccessControl'
     /** Decide who has an Administrator login at all — review ErpUser candidates, create an Administrator anchored on erpId, and manually activate/deactivate one (issue #119); distinct from ManageAccessControl, which is RBAC role/scope configuration once a login already exists */
     | 'ManageAdministratorLifecycle'
-    /** Create/edit WorkflowDefinition chains (layer 5, /settings) */
-    | 'ManageApprovalWorkflows'
     /** Read and change the consequence policy of each check (docs/checks-and-policies.md) */
     | 'ManageCheckPolicies'
     /** Upload, replace and delete the scan files of a visible counterparty's contracts (#405); reading them needs ReadCounterparty */
@@ -9127,7 +9028,6 @@ export type PreviewCollectionVariantsInput = {
 };
 
 export type PriceAdjustmentResult = {
-    approvalRequestId: Maybe<Scalars['ID']['output']>;
     decision: Scalars['String']['output'];
 };
 
@@ -10050,8 +9950,6 @@ export type Query = {
     analyticsReports: Array<AnalyticsReport>;
     apiKey: Maybe<ApiKey>;
     apiKeys: ApiKeyList;
-    approvalRequest: Maybe<ApprovalRequest>;
-    approvalRequestsByType: ApprovalRequestList;
     /** Get a single Asset by id */
     asset: Maybe<Asset>;
     /** Get a list of Assets */
@@ -10208,8 +10106,6 @@ export type Query = {
     /** Brands a product rule can filter on: by ids (at most 200) or a name search; one page of at most 50. */
     manufacturers: Array<TerritoryBrand>;
     me: Maybe<CurrentUser>;
-    myApprovalRequestsSummary: ApprovalRequestsSummary;
-    myApprovalsInbox: ApprovalsInbox;
     mySessions: Array<SessionSummary>;
     mySignInSettings: SignInSettings;
     notificationRetentionRules: NotificationRetentionRuleList;
@@ -10528,15 +10424,6 @@ export type QueryApiKeyArgs = {
 
 export type QueryApiKeysArgs = {
     options?: InputMaybe<ApiKeyListOptions>;
-};
-
-export type QueryApprovalRequestArgs = {
-    id: Scalars['ID']['input'];
-};
-
-export type QueryApprovalRequestsByTypeArgs = {
-    options?: InputMaybe<ApprovalListOptions>;
-    requestType: Scalars['String']['input'];
 };
 
 export type QueryAssetArgs = {
@@ -10918,15 +10805,6 @@ export type QueryManufacturersArgs = {
     ids?: InputMaybe<Array<Scalars['ID']['input']>>;
     search?: InputMaybe<Scalars['String']['input']>;
     take?: InputMaybe<Scalars['Int']['input']>;
-};
-
-export type QueryMyApprovalRequestsSummaryArgs = {
-    recentLimit?: InputMaybe<Scalars['Int']['input']>;
-};
-
-export type QueryMyApprovalsInboxArgs = {
-    allInvolvedOptions?: InputMaybe<ApprovalListOptions>;
-    awaitingOptions?: InputMaybe<ApprovalListOptions>;
 };
 
 export type QueryNotificationRetentionRulesArgs = {
@@ -14973,20 +14851,6 @@ export type Warehouse = {
     includedInBranchAtp: Scalars['Boolean']['output'];
     isActive: Scalars['Boolean']['output'];
     name: Scalars['String']['output'];
-};
-
-export type WorkflowDefinition = {
-    displayName: Scalars['String']['output'];
-    id: Scalars['ID']['output'];
-    requestType: Scalars['String']['output'];
-    stepsJson: Scalars['String']['output'];
-};
-
-export type WorkflowStepInput = {
-    escalatesTo: Array<Scalars['String']['input']>;
-    order: Scalars['Int']['input'];
-    requiredPermission: Scalars['String']['input'];
-    role: Scalars['String']['input'];
 };
 
 export type Zone = Node & {

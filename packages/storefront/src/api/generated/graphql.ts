@@ -3113,10 +3113,6 @@ export type PaymentRefund = {
 export enum Permission {
     /** Adjust an order line price directly, as long as it stays at/above the floor price (layer 5 gate) */
     AdjustPriceWithinLimit = 'AdjustPriceWithinLimit',
-    /** Decide a step of a discountGrantApproval chain (layer 5) */
-    ApproveDiscountRequest = 'ApproveDiscountRequest',
-    /** Decide a step of a securityLimitApproval chain (layer 5) */
-    ApproveSecurityLimit = 'ApproveSecurityLimit',
     /** Authenticated means simply that the user is logged in */
     Authenticated = 'Authenticated',
     /** May be chosen as the assignee (the responsible person) of a sales territory; the territory pickers list only holders of this right (#433) */
@@ -3227,8 +3223,6 @@ export enum Permission {
     ManageAccessControl = 'ManageAccessControl',
     /** Decide who has an Administrator login at all — review ErpUser candidates, create an Administrator anchored on erpId, and manually activate/deactivate one (issue #119); distinct from ManageAccessControl, which is RBAC role/scope configuration once a login already exists */
     ManageAdministratorLifecycle = 'ManageAdministratorLifecycle',
-    /** Create/edit WorkflowDefinition chains (layer 5, /settings) */
-    ManageApprovalWorkflows = 'ManageApprovalWorkflows',
     /** Read and change the consequence policy of each check (docs/checks-and-policies.md) */
     ManageCheckPolicies = 'ManageCheckPolicies',
     /** Upload, replace and delete the scan files of a visible counterparty's contracts (#405); reading them needs ReadCounterparty */
