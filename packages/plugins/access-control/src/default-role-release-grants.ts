@@ -75,6 +75,7 @@ export const PERMISSIONS_ADDED_BY_RELEASE: ReleasePermissionGrant[] = [
         roleCode: 'operator',
         permission,
     })),
+    { release: '1.1.141', roleCode: 'department-head', permission: 'RequestCreditTermApproval' },
 ];
 
 export const SCOPE_KEYS_ADDED_BY_RELEASE: ReleaseScopeKeyGrant[] = [

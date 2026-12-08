@@ -104,6 +104,7 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
             'ManageCounterpartyTeam',
             'ManageCounterpartyPortalAccess',
             'ManageContractFiles',
+            'RequestCreditTermApproval',
             'ManageVisibilityGrants',
             'ReadEntityHistory',
             'ReadChangeJournal',
