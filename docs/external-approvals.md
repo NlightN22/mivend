@@ -475,6 +475,7 @@ Recorded 2026-12-08 so they are not asked again:
 - **Reservation terms.** `reservation.extension` stays one kind for extensions and manual terms (#357).
 - **Multiplicity.** The cart does not block; the send is held.
 - **ERP organization checks.** `erp.organization-stock` and `erp.contract-with-storage-organization` stay `warn`.
+- **Posting and order status from the ERP.** The ERP does not return `posted` or a posting-failure reason in the registration result, and mivend sends no extra status fields; the status and the posting of an order come from the general document exchange (`docs/order-changed-handler.md`). No second check.
 - **Company-wide discount grants.** They go through `discount.grant` with `scope = all-customers` (no counterparty list),
   decided by the marketer or the head of purchasing; a marketing activity document (#440) will later use the same scope.
 
