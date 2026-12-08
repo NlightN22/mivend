@@ -61,6 +61,8 @@ export interface CustomersListOptions {
     groupLabel?: string;
     // Overrides managerId — see CounterpartyService.findVisiblePage's doc comment.
     unassignedOnly?: boolean;
+    // Only customers of the caller and the subordinates at any depth.
+    myTeam?: boolean;
     innStatus?: 'missing' | 'duplicate';
     filter?: CounterpartyFilterParameter;
     sort?: CounterpartySortParameter;

@@ -240,6 +240,8 @@ export default {
         searchPlaceholder: 'Name or tax number',
         noResults: 'Nothing found',
         picked: 'Chosen: {n}',
+        myTeam: 'My whole team',
+        addAll: 'Add all found',
         submit: 'Add',
         failed: 'The customers could not be added. One may already be in a territory of this channel.',
     },

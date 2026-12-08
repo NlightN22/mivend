@@ -1404,6 +1404,8 @@ export type CounterpartyListOptions = {
     /** Substring match (case-insensitive) against Counterparty.managerErpId OR the ERP-reported administrator name (access-control's erp_user.fullName) — the raw ERP-side manager assignment, independent of whether it has resolved to an Administrator yet */
     managerErpId?: InputMaybe<Scalars['String']['input']>;
     managerId?: InputMaybe<Scalars['ID']['input']>;
+    /** When true, only counterparties assigned to the caller or a subordinate at any depth (#467) */
+    myTeam?: InputMaybe<Scalars['Boolean']['input']>;
     /** ready | missing-data | inn-duplicate | erp-inactive | activated — whether portal access can be switched on */
     readiness?: InputMaybe<Scalars['String']['input']>;
     search?: InputMaybe<Scalars['String']['input']>;
@@ -13700,6 +13702,8 @@ export type TerritoryFillConflict = {
 /** The standard counterparty list conditions, applied on top of the caller's visibility. */
 export type TerritoryFillCriteriaInput = {
     filter?: InputMaybe<CounterpartyFilterParameter>;
+    /** Only customers of the caller and the subordinates at any depth */
+    myTeam?: InputMaybe<Scalars['Boolean']['input']>;
     readiness?: InputMaybe<Scalars['String']['input']>;
     search?: InputMaybe<Scalars['String']['input']>;
 };

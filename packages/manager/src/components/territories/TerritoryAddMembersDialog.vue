@@ -1,13 +1,30 @@
 <script setup lang="ts">
-import { toRef } from 'vue';
+import { computed, toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { MvButton, MvCheckbox, MvFormField, MvInput, MvModal, MvNotice } from '@mivend/ui-kit';
+import {
+    MvButton,
+    MvCheckbox,
+    MvFilterBuilder,
+    MvFormField,
+    MvInput,
+    MvModal,
+    MvNotice,
+} from '@mivend/ui-kit';
+import { toFilterColumns } from '@mivend/ui-kit/src/components/MvAdvancedDataTable/advancedDataTableTypes';
+import { withEntityOptions } from '../../api/entityFilters';
+import { buildCustomersColumns } from '../customers/customersColumns';
+import TerritoryAddAllFound from './TerritoryAddAllFound.vue';
 import { useAddTerritoryMembers } from '../../composables/useAddTerritoryMembers';
 
 const props = defineProps<{ territoryId: string }>();
 const emit = defineEmits<{ close: []; added: [] }>();
 const { t } = useI18n();
 const form = useAddTerritoryMembers(toRef(props, 'territoryId'));
+const managerColumns = computed(() =>
+    toFilterColumns(withEntityOptions(buildCustomersColumns({ managerFilter: true }))).filter(
+        column => column.key === 'manager',
+    ),
+);
 
 async function submit(): Promise<void> {
     if (await form.submit()) emit('added');
@@ -23,12 +40,14 @@ async function submit(): Promise<void> {
         <form class="territory-add" novalidate @submit.prevent="submit">
             <MvFormField :label="t('territories.add.search')">
                 <MvInput
-                    v-model="form.search.term.value"
+                    v-model="form.term.value"
                     :placeholder="t('territories.add.searchPlaceholder')"
                 />
             </MvFormField>
+            <MvFilterBuilder v-model="form.fill.conditions.value" :columns="managerColumns" />
+            <MvCheckbox v-model="form.fill.myTeam.value" :label="t('territories.add.myTeam')" />
             <ul class="territory-add__list">
-                <li v-for="customer in form.search.results.value" :key="customer.id">
+                <li v-for="customer in form.results.value" :key="customer.id">
                     <MvCheckbox
                         :model-value="form.picked.value.has(customer.id)"
                         :label="customer.shortName"
@@ -36,11 +55,7 @@ async function submit(): Promise<void> {
                     />
                 </li>
                 <li
-                    v-if="
-                        form.search.term.value.trim() &&
-                        !form.search.loading.value &&
-                        !form.search.results.value.length
-                    "
+                    v-if="form.hasCriteria.value && !form.loading.value && !form.results.value.length"
                     class="territory-add__empty"
                 >
                     {{ t('territories.add.noResults') }}
@@ -49,6 +64,11 @@ async function submit(): Promise<void> {
             <p class="territory-add__count">
                 {{ t('territories.add.picked', { n: form.picked.value.size }) }}
             </p>
+            <TerritoryAddAllFound
+                v-if="form.hasCriteria.value"
+                :fill="form.fill"
+                @filled="emit('added')"
+            />
             <MvNotice variant="info">{{ t('territories.effective.membersToday') }}</MvNotice>
             <MvNotice v-if="form.saveFailed.value" variant="warning">
                 {{ t('territories.add.failed') }}

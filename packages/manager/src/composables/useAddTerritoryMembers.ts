@@ -1,11 +1,20 @@
-import { ref, type Ref } from 'vue';
-import { useDebouncedSearch, type DebouncedSearch } from './useDebouncedSearch';
+import { computed, onBeforeUnmount, ref, watch, type ComputedRef, type Ref } from 'vue';
+import { useLatestRequest } from '@mivend/ui-kit/src/composables/useLatestRequest';
 import { fetchCustomersPage, type CustomerListItem } from '../api/customers';
+import { conditionsToCustomersFilter } from '../api/customersFilter';
 import { addTerritoryMembers } from '../api/territories';
 import { serverMessage } from '../api/territoryProductRules';
+import { useTerritoryFill, type TerritoryFillState } from './useTerritoryFill';
+
+const SEARCH_DELAY_MS = 300;
+const CANDIDATE_TAKE = 20;
 
 export interface AddTerritoryMembersState {
-    search: DebouncedSearch<CustomerListItem[]>;
+    fill: TerritoryFillState;
+    term: Ref<string>;
+    results: Ref<CustomerListItem[]>;
+    loading: Ref<boolean>;
+    hasCriteria: ComputedRef<boolean>;
     picked: Ref<Map<string, string>>;
     saving: Ref<boolean>;
     saveFailed: Ref<boolean>;
@@ -14,13 +23,48 @@ export interface AddTerritoryMembersState {
     submit: () => Promise<boolean>;
 }
 
-// Candidates come from the customers the caller may list; the server re-checks visibility and the channel.
+// Candidates come from the customers the caller may list, narrowed by name and manager conditions or the
+// caller's whole team; "add all found" is the bounded territory fill over the same criteria.
 export function useAddTerritoryMembers(territoryId: Ref<string>): AddTerritoryMembersState {
-    const search = useDebouncedSearch<CustomerListItem[]>(
-        async term =>
-            (await fetchCustomersPage({ search: term, status: 'active', take: 20 })).items,
-        [],
+    const fill = useTerritoryFill(territoryId);
+    const term = ref('');
+    const results = ref<CustomerListItem[]>([]);
+    const hasCriteria = computed(
+        () => term.value.trim() !== '' || fill.conditions.value.length > 0 || fill.myTeam.value,
     );
+    const { loading, run, cancel } = useLatestRequest(
+        async () =>
+            (
+                await fetchCustomersPage({
+                    search: term.value.trim() || undefined,
+                    status: 'active',
+                    take: CANDIDATE_TAKE,
+                    filter: conditionsToCustomersFilter(fill.conditions.value),
+                    myTeam: fill.myTeam.value || undefined,
+                })
+            ).items,
+        items => {
+            results.value = items;
+        },
+    );
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    watch(
+        [term, fill.conditions, fill.myTeam],
+        () => {
+            clearTimeout(timer);
+            fill.search.value = term.value;
+            fill.reset();
+            if (!hasCriteria.value) {
+                cancel();
+                results.value = [];
+                return;
+            }
+            timer = setTimeout(() => void run(), SEARCH_DELAY_MS);
+        },
+        { deep: true },
+    );
+    onBeforeUnmount(() => clearTimeout(timer));
+
     const picked = ref(new Map<string, string>());
     const saving = ref(false);
     const saveFailed = ref(false);
@@ -51,7 +95,11 @@ export function useAddTerritoryMembers(territoryId: Ref<string>): AddTerritoryMe
     }
 
     return {
-        search,
+        fill,
+        term,
+        results,
+        loading,
+        hasCriteria,
         picked,
         saving,
         saveFailed,

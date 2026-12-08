@@ -16,6 +16,7 @@ export type TerritoryFillOutcome = 'done' | 'more' | 'failed';
 export interface TerritoryFillState {
     conditions: Ref<FilterCondition[]>;
     search: Ref<string>;
+    myTeam: Ref<boolean>;
     preview: Ref<TerritoryFillPreview | null>;
     previewing: Ref<boolean>;
     saving: Ref<boolean>;
@@ -34,6 +35,7 @@ export interface TerritoryFillState {
 export function useTerritoryFill(territoryId: Ref<string>): TerritoryFillState {
     const conditions = ref<FilterCondition[]>([]);
     const search = ref('');
+    const myTeam = ref(false);
     const preview = ref<TerritoryFillPreview | null>(null);
     const previewing = ref(false);
     const saving = ref(false);
@@ -46,6 +48,7 @@ export function useTerritoryFill(territoryId: Ref<string>): TerritoryFillState {
 
     const criteria = (): TerritoryFillCriteriaInput => ({
         search: search.value.trim() || undefined,
+        myTeam: myTeam.value || undefined,
         filter: conditionsToCustomersFilter(conditions.value),
     });
 
@@ -101,6 +104,7 @@ export function useTerritoryFill(territoryId: Ref<string>): TerritoryFillState {
     return {
         conditions,
         search,
+        myTeam,
         preview,
         previewing,
         saving,
