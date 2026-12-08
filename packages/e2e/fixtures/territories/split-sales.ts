@@ -64,13 +64,10 @@ export async function createCurrentMonthSalesPlan(
     kpiCode: string,
 ): Promise<{ planId: string; versionId: string }> {
     const now = new Date();
-    const day = (date: number): string =>
-        new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + date, 1))
-            .toISOString()
-            .slice(0, 10);
-    const lastDay = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 0))
-        .toISOString()
-        .slice(0, 10);
+    const iso = (date: Date): string =>
+        `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+    const first = iso(new Date(now.getFullYear(), now.getMonth(), 1));
+    const lastDay = iso(new Date(now.getFullYear(), now.getMonth() + 1, 0));
     const data = await director<{
         createSalesPlan: { id: string; latestVersion: { id: string } };
     }>(
@@ -80,7 +77,7 @@ export async function createCurrentMonthSalesPlan(
         {
             input: {
                 territoryId,
-                periodStart: `${day(0)}T00:00:00.000Z`,
+                periodStart: `${first}T00:00:00.000Z`,
                 periodEnd: `${lastDay}T00:00:00.000Z`,
                 basis: 'sales',
                 kpiCodes: [kpiCode],

@@ -423,3 +423,5 @@ await page
 ```
 
 See `storefront/orders/add-to-cart-toast.spec.ts` for a working example.
+
+The analytics double counts sale lines from `.e2e-stack/analytics-<db>.sales-lines.json` for every SALES slice call while the file holds lines; only `manager/territories/split-sales-fact` writes it, so the `manager-territories` group must stay serial.
