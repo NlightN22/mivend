@@ -300,6 +300,10 @@ a loss, as long as it leaves a record that can be retried. So:
   never a bare `return`.
 - Every recorded non-success state must be retryable and must be visible on the Integration
   health page; any non-zero `failed`/`skipped` is alertable.
+- **One screen for everything consumed, whoever the producer is.** Every consumer (ERP, the approvals
+  service, analytics, search, payments, any new one) shows its rejected, failed and ignored inbound
+  messages in the one shared Inbox issues list, as a source of that list (`inbound-error-provider.ts`
+  in `shared`); a consumer never gets its own errors screen or a counter-only health line.
 - Architecture (issue #200, `docs/integration-health.md`): outbound producers call
   `OutboundGateway.enqueue({ eventType, subject, build })` and never touch `IntegrationOutboxService`
   or `KafkaProducerService` (lint rule `outbound/no-direct-outbound`); `build` returns
