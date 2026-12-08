@@ -215,9 +215,7 @@ const dateLabel = (value: string): string => formatDate(value);
         </template>
 
         <template #cell-number="{ data }">
-            <span class="mv-cell-id">{{
-                formatDocumentNumber((data as DiscountRow).number)
-            }}</span>
+            <span class="mv-cell-id">{{ formatDocumentNumber((data as DiscountRow).number) }}</span>
         </template>
 
         <template #cell-date="{ data }">
