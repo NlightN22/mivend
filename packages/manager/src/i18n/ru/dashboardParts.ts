@@ -7,8 +7,8 @@ const dashboardParts: typeof en = {
         subtitle: '{date} · Ваша рабочая сводка на сегодня.',
         recentOrders: 'Последние заказы',
         viewAll: 'Все заказы',
-        approvalRequests: 'Статус моих заявок на согласование',
-        openSubmitted: 'Открыть отправленные',
+        approvalRequests: 'Заявки на согласование',
+        openSubmitted: 'Открыть согласования',
         inboxErrors: 'Ошибки входящих событий интеграции',
         reservationReconciliation: 'Сверка резервов',
         paymentReconciliation: 'Сверка оплат',
@@ -34,11 +34,10 @@ const dashboardParts: typeof en = {
     kpi: {
         activeOrders: 'Активные заказы',
         awaitingShipment: 'Ждут отгрузки / просрочены',
-        pendingApprovals: 'Мои заявки на согласовании',
+        pendingApprovals: 'Заявки на согласовании',
         myClients: 'Мои клиенты',
         departmentOrders: 'Заказы отдела',
         departmentClients: 'Клиенты отдела',
-        awaitingMyDecision: 'Ждут моего решения',
         unassignedClients: 'Клиенты без менеджера',
         placedLast24h: 'Размещено за 24 ч: {count}',
         overdue: 'Просрочено (>3 дней): {count}',
@@ -50,10 +49,7 @@ const dashboardParts: typeof en = {
         hoursAgo: '{count} час назад | {count} часа назад | {count} часов назад',
         orderPlaced: 'Заказ {code} оформил {customer}',
         aCustomer: 'клиент',
-        submitted: '{label} №{id} отправлена',
-        approved: '{label} №{id} согласована',
-        rejected: '{label} №{id} отклонена',
-        decidedOther: '{label} №{id}: {status}',
+        submitted: '{label} {id} отправлена на согласование',
     },
     orders: {
         order: 'Заказ',
@@ -84,21 +80,7 @@ const dashboardParts: typeof en = {
         newClientHint: 'Зарегистрировать нового клиента.',
     },
     approvalStatus: {
-        empty: 'Отправленных заявок пока нет',
-        requestType: {
-            discountGrantApproval: 'Заявка на скидку',
-            creditTermApproval: 'Заявка на срок оплаты',
-        },
-        requestTypeCount: {
-            discountGrantApproval:
-                '{count} заявка на скидку | {count} заявки на скидку | {count} заявок на скидку',
-            creditTermApproval:
-                '{count} заявка на срок оплаты | {count} заявки на срок оплаты | {count} заявок на срок оплаты',
-        },
-        waitingOn: 'Ожидает: {role}',
-        pending: 'На рассмотрении',
-        approved: 'Согласована',
-        rejected: 'Отклонена',
+        empty: 'Заявок на согласование пока нет',
     },
 };
 

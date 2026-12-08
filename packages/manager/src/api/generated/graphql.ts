@@ -5300,7 +5300,6 @@ export type Mutation = {
     assignStockLocationsToChannel: Array<StockLocation>;
     /** Authenticates the user using a named authentication strategy */
     authenticate: AuthenticationResult;
-    backfillDiscountRegistry: Scalars['Int']['output'];
     bulkUpsertDiscountRules: Scalars['Int']['output'];
     bulkUpsertPriceEntries: Scalars['Int']['output'];
     cancelJob: Job;
@@ -5399,8 +5398,6 @@ export type Mutation = {
     createZone: Zone;
     deactivateCounterpartyPortalAccess: Customer;
     decideApprovalRequest: ApprovalRequest;
-    decideCreditTermRequest: ApprovalRequest;
-    decideDiscountGrantRequest: ApprovalRequest;
     /** Delete an Administrator */
     deleteAdministrator: DeletionResponse;
     /** Delete multiple Administrators */
@@ -6203,18 +6200,6 @@ export type MutationDeactivateCounterpartyPortalAccessArgs = {
 };
 
 export type MutationDecideApprovalRequestArgs = {
-    comment?: InputMaybe<Scalars['String']['input']>;
-    decision: Scalars['String']['input'];
-    requestId: Scalars['ID']['input'];
-};
-
-export type MutationDecideCreditTermRequestArgs = {
-    comment?: InputMaybe<Scalars['String']['input']>;
-    decision: Scalars['String']['input'];
-    requestId: Scalars['ID']['input'];
-};
-
-export type MutationDecideDiscountGrantRequestArgs = {
     comment?: InputMaybe<Scalars['String']['input']>;
     decision: Scalars['String']['input'];
     requestId: Scalars['ID']['input'];
@@ -15075,243 +15060,6 @@ export type AnalyticsReportsQuery = {
     }>;
 };
 
-export type PendingApprovalsBadgeCountQueryVariables = Exact<{ [key: string]: never }>;
-
-export type PendingApprovalsBadgeCountQuery = {
-    myApprovalRequestsSummary: { pendingCount: number };
-};
-
-export type ApprovalStepFieldsFragment = {
-    id: string;
-    stepIndex: number;
-    requiredRole: string;
-    approverAdministratorId: string | null;
-    wasEscalated: boolean;
-    escalatedByAdministratorId: string | null;
-    escalatedToAdministratorId: string | null;
-    decision: string | null;
-    comment: string | null;
-    decidedAt: any | null;
-};
-
-export type ApprovalRequestSummaryFieldsFragment = {
-    id: string;
-    requestType: string;
-    status: string;
-    currentStepIndex: number;
-    currentStepRole: string | null;
-    stepRoles: Array<string>;
-    totalSteps: number;
-    requestedByAdministratorId: string | null;
-    createdAt: any;
-    decidedAt: any | null;
-    payload: string;
-    steps: Array<{
-        id: string;
-        stepIndex: number;
-        requiredRole: string;
-        approverAdministratorId: string | null;
-        wasEscalated: boolean;
-        escalatedByAdministratorId: string | null;
-        escalatedToAdministratorId: string | null;
-        decision: string | null;
-        comment: string | null;
-        decidedAt: any | null;
-    }>;
-};
-
-export type ApprovalRequestPageFieldsFragment = {
-    totalItems: number;
-    items: Array<{
-        id: string;
-        requestType: string;
-        status: string;
-        currentStepIndex: number;
-        currentStepRole: string | null;
-        stepRoles: Array<string>;
-        totalSteps: number;
-        requestedByAdministratorId: string | null;
-        createdAt: any;
-        decidedAt: any | null;
-        payload: string;
-        steps: Array<{
-            id: string;
-            stepIndex: number;
-            requiredRole: string;
-            approverAdministratorId: string | null;
-            wasEscalated: boolean;
-            escalatedByAdministratorId: string | null;
-            escalatedToAdministratorId: string | null;
-            decision: string | null;
-            comment: string | null;
-            decidedAt: any | null;
-        }>;
-    }>;
-};
-
-export type ApprovalsInboxQueryVariables = Exact<{
-    awaitingOptions?: InputMaybe<ApprovalListOptions>;
-    allInvolvedOptions?: InputMaybe<ApprovalListOptions>;
-    mineOptions?: InputMaybe<ApprovalListOptions>;
-}>;
-
-export type ApprovalsInboxQuery = {
-    myApprovalsInbox: {
-        awaitingMyDecision: {
-            totalItems: number;
-            items: Array<{
-                id: string;
-                requestType: string;
-                status: string;
-                currentStepIndex: number;
-                currentStepRole: string | null;
-                stepRoles: Array<string>;
-                totalSteps: number;
-                requestedByAdministratorId: string | null;
-                createdAt: any;
-                decidedAt: any | null;
-                payload: string;
-                steps: Array<{
-                    id: string;
-                    stepIndex: number;
-                    requiredRole: string;
-                    approverAdministratorId: string | null;
-                    wasEscalated: boolean;
-                    escalatedByAdministratorId: string | null;
-                    escalatedToAdministratorId: string | null;
-                    decision: string | null;
-                    comment: string | null;
-                    decidedAt: any | null;
-                }>;
-            }>;
-        };
-        allInvolved: {
-            totalItems: number;
-            items: Array<{
-                id: string;
-                requestType: string;
-                status: string;
-                currentStepIndex: number;
-                currentStepRole: string | null;
-                stepRoles: Array<string>;
-                totalSteps: number;
-                requestedByAdministratorId: string | null;
-                createdAt: any;
-                decidedAt: any | null;
-                payload: string;
-                steps: Array<{
-                    id: string;
-                    stepIndex: number;
-                    requiredRole: string;
-                    approverAdministratorId: string | null;
-                    wasEscalated: boolean;
-                    escalatedByAdministratorId: string | null;
-                    escalatedToAdministratorId: string | null;
-                    decision: string | null;
-                    comment: string | null;
-                    decidedAt: any | null;
-                }>;
-            }>;
-        };
-    };
-    mine: {
-        allInvolved: {
-            totalItems: number;
-            items: Array<{
-                id: string;
-                requestType: string;
-                status: string;
-                currentStepIndex: number;
-                currentStepRole: string | null;
-                stepRoles: Array<string>;
-                totalSteps: number;
-                requestedByAdministratorId: string | null;
-                createdAt: any;
-                decidedAt: any | null;
-                payload: string;
-                steps: Array<{
-                    id: string;
-                    stepIndex: number;
-                    requiredRole: string;
-                    approverAdministratorId: string | null;
-                    wasEscalated: boolean;
-                    escalatedByAdministratorId: string | null;
-                    escalatedToAdministratorId: string | null;
-                    decision: string | null;
-                    comment: string | null;
-                    decidedAt: any | null;
-                }>;
-            }>;
-        };
-    };
-};
-
-export type ApprovalDetailQueryVariables = Exact<{
-    id: Scalars['ID']['input'];
-}>;
-
-export type ApprovalDetailQuery = {
-    approvalRequest: {
-        escalatesTo: Array<string>;
-        viewerCanApprove: boolean;
-        viewerCanReject: boolean;
-        id: string;
-        requestType: string;
-        status: string;
-        currentStepIndex: number;
-        currentStepRole: string | null;
-        stepRoles: Array<string>;
-        totalSteps: number;
-        requestedByAdministratorId: string | null;
-        createdAt: any;
-        decidedAt: any | null;
-        payload: string;
-        steps: Array<{
-            id: string;
-            stepIndex: number;
-            requiredRole: string;
-            approverAdministratorId: string | null;
-            wasEscalated: boolean;
-            escalatedByAdministratorId: string | null;
-            escalatedToAdministratorId: string | null;
-            decision: string | null;
-            comment: string | null;
-            decidedAt: any | null;
-        }>;
-    } | null;
-};
-
-export type DecideDiscountGrantRequestMutationVariables = Exact<{
-    requestId: Scalars['ID']['input'];
-    decision: Scalars['String']['input'];
-    comment?: InputMaybe<Scalars['String']['input']>;
-}>;
-
-export type DecideDiscountGrantRequestMutation = { decideDiscountGrantRequest: { id: string } };
-
-export type DecideCreditTermRequestMutationVariables = Exact<{
-    requestId: Scalars['ID']['input'];
-    decision: Scalars['String']['input'];
-    comment?: InputMaybe<Scalars['String']['input']>;
-}>;
-
-export type DecideCreditTermRequestMutation = { decideCreditTermRequest: { id: string } };
-
-export type ApprovalCounterpartiesQueryVariables = Exact<{
-    erpIds: Array<Scalars['String']['input']> | Scalars['String']['input'];
-}>;
-
-export type ApprovalCounterpartiesQuery = {
-    counterparties: { items: Array<{ id: string; erpId: string; shortName: string }> };
-};
-
-export type EscalateApprovalRequestMutationVariables = Exact<{
-    requestId: Scalars['ID']['input'];
-    escalateToAdministratorId: Scalars['ID']['input'];
-}>;
-
-export type EscalateApprovalRequestMutation = { escalateApprovalRequest: { id: string } };
-
 export type ActiveAdministratorFieldsFragment = {
     id: string;
     firstName: string;
@@ -16694,18 +16442,18 @@ export type DashboardClientsQuery = {
 export type DashboardApprovalsQueryVariables = Exact<{ [key: string]: never }>;
 
 export type DashboardApprovalsQuery = {
-    myApprovalRequestsSummary: {
-        pendingCount: number;
-        recent: Array<{
+    waiting: { totalItems: number };
+    recent: {
+        items: Array<{
             id: string;
-            requestType: string;
-            status: string;
-            currentStepRole: string | null;
+            type: string;
+            documentId: string | null;
+            documentNumber: string | null;
+            subject: string | null;
             createdAt: any;
-            decidedAt: any | null;
+            state: string;
         }>;
     };
-    myApprovalsInbox: { awaitingMyDecision: { totalItems: number } };
 };
 
 export type DepartmentBranchNodeFieldsFragment = {
@@ -16814,7 +16562,6 @@ export type DiscountRegistryItemFieldsFragment = {
     uuid: string;
     number: string;
     createdAt: any;
-    approvalRequestId: string | null;
     ruleErpId: string | null;
     discountRuleId: string | null;
     status: string;
@@ -16840,7 +16587,6 @@ export type DiscountRegistryPageQuery = {
             uuid: string;
             number: string;
             createdAt: any;
-            approvalRequestId: string | null;
             ruleErpId: string | null;
             discountRuleId: string | null;
             status: string;
@@ -17345,6 +17091,10 @@ export type ExternalApprovalsQuery = {
         }>;
     };
 };
+
+export type WaitingApprovalsCountQueryVariables = Exact<{ [key: string]: never }>;
+
+export type WaitingApprovalsCountQuery = { externalApprovals: { totalItems: number } };
 
 export type FadingCustomersQueryVariables = Exact<{
     options?: InputMaybe<FadingCustomerListOptions>;
@@ -18708,9 +18458,7 @@ export type RequestPriceAdjustmentMutationVariables = Exact<{
     justification?: InputMaybe<Scalars['String']['input']>;
 }>;
 
-export type RequestPriceAdjustmentMutation = {
-    requestPriceAdjustment: { decision: string; approvalRequestId: string | null };
-};
+export type RequestPriceAdjustmentMutation = { requestPriceAdjustment: { decision: string } };
 
 export type PriceTypeGapCounterpartiesQueryVariables = Exact<{
     take?: InputMaybe<Scalars['Int']['input']>;
@@ -21901,93 +21649,6 @@ export class TypedDocumentString<TResult, TVariables>
         return this.value;
     }
 }
-export const ApprovalStepFieldsFragmentDoc = new TypedDocumentString(
-    `
-    fragment ApprovalStepFields on ApprovalStep {
-  id
-  stepIndex
-  requiredRole
-  approverAdministratorId
-  wasEscalated
-  escalatedByAdministratorId
-  escalatedToAdministratorId
-  decision
-  comment
-  decidedAt
-}
-    `,
-    { fragmentName: 'ApprovalStepFields' },
-) as unknown as TypedDocumentString<ApprovalStepFieldsFragment, unknown>;
-export const ApprovalRequestSummaryFieldsFragmentDoc = new TypedDocumentString(
-    `
-    fragment ApprovalRequestSummaryFields on ApprovalRequest {
-  id
-  requestType
-  status
-  currentStepIndex
-  currentStepRole
-  stepRoles
-  totalSteps
-  requestedByAdministratorId
-  createdAt
-  decidedAt
-  payload
-  steps {
-    ...ApprovalStepFields
-  }
-}
-    fragment ApprovalStepFields on ApprovalStep {
-  id
-  stepIndex
-  requiredRole
-  approverAdministratorId
-  wasEscalated
-  escalatedByAdministratorId
-  escalatedToAdministratorId
-  decision
-  comment
-  decidedAt
-}`,
-    { fragmentName: 'ApprovalRequestSummaryFields' },
-) as unknown as TypedDocumentString<ApprovalRequestSummaryFieldsFragment, unknown>;
-export const ApprovalRequestPageFieldsFragmentDoc = new TypedDocumentString(
-    `
-    fragment ApprovalRequestPageFields on ApprovalRequestList {
-  items {
-    ...ApprovalRequestSummaryFields
-  }
-  totalItems
-}
-    fragment ApprovalStepFields on ApprovalStep {
-  id
-  stepIndex
-  requiredRole
-  approverAdministratorId
-  wasEscalated
-  escalatedByAdministratorId
-  escalatedToAdministratorId
-  decision
-  comment
-  decidedAt
-}
-fragment ApprovalRequestSummaryFields on ApprovalRequest {
-  id
-  requestType
-  status
-  currentStepIndex
-  currentStepRole
-  stepRoles
-  totalSteps
-  requestedByAdministratorId
-  createdAt
-  decidedAt
-  payload
-  steps {
-    ...ApprovalStepFields
-  }
-}`,
-    { fragmentName: 'ApprovalRequestPageFields' },
-) as unknown as TypedDocumentString<ApprovalRequestPageFieldsFragment, unknown>;
 export const ActiveAdministratorFieldsFragmentDoc = new TypedDocumentString(
     `
     fragment ActiveAdministratorFields on Administrator {
@@ -22322,7 +21983,6 @@ export const DiscountRegistryItemFieldsFragmentDoc = new TypedDocumentString(
   uuid
   number
   createdAt
-  approvalRequestId
   ruleErpId
   discountRuleId
   status
@@ -23040,164 +22700,6 @@ export const AnalyticsReportsDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<AnalyticsReportsQuery, AnalyticsReportsQueryVariables>;
-export const PendingApprovalsBadgeCountDocument = new TypedDocumentString(`
-    query PendingApprovalsBadgeCount {
-  myApprovalRequestsSummary(recentLimit: 0) {
-    pendingCount
-  }
-}
-    `) as unknown as TypedDocumentString<
-    PendingApprovalsBadgeCountQuery,
-    PendingApprovalsBadgeCountQueryVariables
->;
-export const ApprovalsInboxDocument = new TypedDocumentString(`
-    query ApprovalsInbox($awaitingOptions: ApprovalListOptions, $allInvolvedOptions: ApprovalListOptions, $mineOptions: ApprovalListOptions) {
-  myApprovalsInbox(
-    awaitingOptions: $awaitingOptions
-    allInvolvedOptions: $allInvolvedOptions
-  ) {
-    awaitingMyDecision {
-      ...ApprovalRequestPageFields
-    }
-    allInvolved {
-      ...ApprovalRequestPageFields
-    }
-  }
-  mine: myApprovalsInbox(
-    awaitingOptions: {take: 0}
-    allInvolvedOptions: $mineOptions
-  ) {
-    allInvolved {
-      ...ApprovalRequestPageFields
-    }
-  }
-}
-    fragment ApprovalStepFields on ApprovalStep {
-  id
-  stepIndex
-  requiredRole
-  approverAdministratorId
-  wasEscalated
-  escalatedByAdministratorId
-  escalatedToAdministratorId
-  decision
-  comment
-  decidedAt
-}
-fragment ApprovalRequestSummaryFields on ApprovalRequest {
-  id
-  requestType
-  status
-  currentStepIndex
-  currentStepRole
-  stepRoles
-  totalSteps
-  requestedByAdministratorId
-  createdAt
-  decidedAt
-  payload
-  steps {
-    ...ApprovalStepFields
-  }
-}
-fragment ApprovalRequestPageFields on ApprovalRequestList {
-  items {
-    ...ApprovalRequestSummaryFields
-  }
-  totalItems
-}`) as unknown as TypedDocumentString<ApprovalsInboxQuery, ApprovalsInboxQueryVariables>;
-export const ApprovalDetailDocument = new TypedDocumentString(`
-    query ApprovalDetail($id: ID!) {
-  approvalRequest(id: $id) {
-    ...ApprovalRequestSummaryFields
-    escalatesTo
-    viewerCanApprove
-    viewerCanReject
-  }
-}
-    fragment ApprovalStepFields on ApprovalStep {
-  id
-  stepIndex
-  requiredRole
-  approverAdministratorId
-  wasEscalated
-  escalatedByAdministratorId
-  escalatedToAdministratorId
-  decision
-  comment
-  decidedAt
-}
-fragment ApprovalRequestSummaryFields on ApprovalRequest {
-  id
-  requestType
-  status
-  currentStepIndex
-  currentStepRole
-  stepRoles
-  totalSteps
-  requestedByAdministratorId
-  createdAt
-  decidedAt
-  payload
-  steps {
-    ...ApprovalStepFields
-  }
-}`) as unknown as TypedDocumentString<ApprovalDetailQuery, ApprovalDetailQueryVariables>;
-export const DecideDiscountGrantRequestDocument = new TypedDocumentString(`
-    mutation DecideDiscountGrantRequest($requestId: ID!, $decision: String!, $comment: String) {
-  decideDiscountGrantRequest(
-    requestId: $requestId
-    decision: $decision
-    comment: $comment
-  ) {
-    id
-  }
-}
-    `) as unknown as TypedDocumentString<
-    DecideDiscountGrantRequestMutation,
-    DecideDiscountGrantRequestMutationVariables
->;
-export const DecideCreditTermRequestDocument = new TypedDocumentString(`
-    mutation DecideCreditTermRequest($requestId: ID!, $decision: String!, $comment: String) {
-  decideCreditTermRequest(
-    requestId: $requestId
-    decision: $decision
-    comment: $comment
-  ) {
-    id
-  }
-}
-    `) as unknown as TypedDocumentString<
-    DecideCreditTermRequestMutation,
-    DecideCreditTermRequestMutationVariables
->;
-export const ApprovalCounterpartiesDocument = new TypedDocumentString(`
-    query ApprovalCounterparties($erpIds: [String!]!) {
-  counterparties(options: {erpIds: $erpIds, take: 200}) {
-    items {
-      id
-      erpId
-      shortName
-    }
-  }
-}
-    `) as unknown as TypedDocumentString<
-    ApprovalCounterpartiesQuery,
-    ApprovalCounterpartiesQueryVariables
->;
-export const EscalateApprovalRequestDocument = new TypedDocumentString(`
-    mutation EscalateApprovalRequest($requestId: ID!, $escalateToAdministratorId: ID!) {
-  escalateApprovalRequest(
-    requestId: $requestId
-    escalateToAdministratorId: $escalateToAdministratorId
-  ) {
-    id
-  }
-}
-    `) as unknown as TypedDocumentString<
-    EscalateApprovalRequestMutation,
-    EscalateApprovalRequestMutationVariables
->;
 export const ActiveAdministratorDocument = new TypedDocumentString(`
     query ActiveAdministrator {
   activeAdministrator {
@@ -24544,20 +24046,18 @@ export const DashboardClientsDocument = new TypedDocumentString(`
     `) as unknown as TypedDocumentString<DashboardClientsQuery, DashboardClientsQueryVariables>;
 export const DashboardApprovalsDocument = new TypedDocumentString(`
     query DashboardApprovals {
-  myApprovalRequestsSummary(recentLimit: 10) {
-    pendingCount
-    recent {
-      id
-      requestType
-      status
-      currentStepRole
-      createdAt
-      decidedAt
-    }
+  waiting: externalApprovals(options: {take: 0, filter: {state: {eq: "waiting"}}}) {
+    totalItems
   }
-  myApprovalsInbox(awaitingOptions: {take: 0}, allInvolvedOptions: {take: 0}) {
-    awaitingMyDecision {
-      totalItems
+  recent: externalApprovals(options: {take: 10, sort: {createdAt: DESC}}) {
+    items {
+      id
+      type
+      documentId
+      documentNumber
+      subject
+      createdAt
+      state
     }
   }
 }
@@ -24655,7 +24155,6 @@ export const DiscountRegistryPageDocument = new TypedDocumentString(`
   uuid
   number
   createdAt
-  approvalRequestId
   ruleErpId
   discountRuleId
   status
@@ -25207,6 +24706,16 @@ export const ExternalApprovalsDocument = new TypedDocumentString(`
   }
 }
     `) as unknown as TypedDocumentString<ExternalApprovalsQuery, ExternalApprovalsQueryVariables>;
+export const WaitingApprovalsCountDocument = new TypedDocumentString(`
+    query WaitingApprovalsCount {
+  externalApprovals(options: {take: 0, filter: {state: {eq: "waiting"}}}) {
+    totalItems
+  }
+}
+    `) as unknown as TypedDocumentString<
+    WaitingApprovalsCountQuery,
+    WaitingApprovalsCountQueryVariables
+>;
 export const FadingCustomersDocument = new TypedDocumentString(`
     query FadingCustomers($options: FadingCustomerListOptions) {
   fadingCustomers(options: $options) {
@@ -26647,7 +26156,6 @@ export const RequestPriceAdjustmentDocument = new TypedDocumentString(`
     justification: $justification
   ) {
     decision
-    approvalRequestId
   }
 }
     `) as unknown as TypedDocumentString<

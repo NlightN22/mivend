@@ -53,3 +53,9 @@ query ExternalApprovals($options: ExternalApprovalListOptions) {
         }
     }
 }
+
+query WaitingApprovalsCount {
+    externalApprovals(options: { take: 0, filter: { state: { eq: "waiting" } } }) {
+        totalItems
+    }
+}

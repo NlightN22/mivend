@@ -10,19 +10,19 @@ import { formatDocumentNumber } from '../../helpers/e2e-order';
 const CARDS_BY_ROLE: Record<string, { visible: string[]; hidden: string[] }> = {
     'manager-operator': {
         visible: ['Department orders', 'Department customers'],
-        hidden: ['My pending approval requests', 'Awaiting my decision', 'My customers'],
+        hidden: ['Requests awaiting approval', 'My customers'],
     },
     'manager-manager': {
-        visible: ['Active orders', 'My pending approval requests', 'My customers'],
-        hidden: ['Awaiting my decision', 'Department orders', 'Department customers'],
+        visible: ['Active orders', 'Requests awaiting approval', 'My customers'],
+        hidden: ['Department orders', 'Department customers'],
     },
     'manager-department-head': {
-        visible: ['Awaiting my decision', 'Department orders', 'Department customers'],
-        hidden: ['My pending approval requests', 'My customers'],
+        visible: ['Requests awaiting approval', 'Department orders', 'Department customers'],
+        hidden: ['My customers'],
     },
     'manager-general-director': {
-        visible: ['Awaiting my decision', 'Department orders', 'Department customers'],
-        hidden: ['My pending approval requests', 'My customers'],
+        visible: ['Requests awaiting approval', 'Department orders', 'Department customers'],
+        hidden: ['My customers'],
     },
 };
 
@@ -43,12 +43,12 @@ test('dashboard shows the KPI cards for the current role @on:manager-operator @o
     }
 });
 
-test('dashboard shows recent orders and my approval requests panels @on:manager-operator @read-only', async ({
+test('dashboard shows recent orders and approval requests panels @on:manager-operator @read-only', async ({
     page,
 }) => {
     await page.goto('/');
     await expect(page.getByText('Recent orders')).toBeVisible();
-    await expect(page.getByText('My approval requests status')).toBeVisible();
+    await expect(page.getByText('Approval requests', { exact: true })).toBeVisible();
 });
 
 // See DashboardPage.vue's filteredOrders: 'in-progress' matches state PaymentAuthorized,

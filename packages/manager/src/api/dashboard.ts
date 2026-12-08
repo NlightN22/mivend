@@ -1,5 +1,6 @@
 import { adminApi } from './client';
-import { te, tr } from '../utils/lazyLabels';
+import { tr } from '../utils/lazyLabels';
+import { externalTypeLabelKey } from './externalApprovalList';
 import {
     DashboardApprovalsDocument,
     DashboardClientsDocument,
@@ -9,8 +10,7 @@ import {
 } from './generated/graphql';
 
 export type RecentOrder = DashboardOrdersQuery['recentOrdersList']['items'][number];
-export type SubmittedApproval =
-    DashboardApprovalsQuery['myApprovalRequestsSummary']['recent'][number];
+export type SubmittedApproval = DashboardApprovalsQuery['recent']['items'][number];
 
 export interface ActivityItem {
     id: string;
@@ -19,7 +19,7 @@ export interface ActivityItem {
 }
 
 // No unified activity/event log exists yet, so this is a best-effort merge of recent orders
-// and approval requests, not a real feed.
+// and external approval requests, not a real feed.
 export function buildActivityFeed(
     orders: RecentOrder[],
     approvals: SubmittedApproval[],
@@ -38,26 +38,14 @@ export function buildActivityFeed(
             at: order.orderPlacedAt as string,
         }));
 
-    const approvalItems: ActivityItem[] = approvals.map(approval => {
-        const typeKey = `dashboardParts.approvalStatus.requestType.${approval.requestType}`;
-        const label = te(typeKey) ? tr(typeKey) : approval.requestType;
-        const named = { label, id: approval.id };
-        if (approval.status !== 'pending' && approval.decidedAt) {
-            const decided =
-                approval.status === 'approved' || approval.status === 'rejected'
-                    ? tr(`dashboardParts.activity.${approval.status}`, named)
-                    : tr('dashboardParts.activity.decidedOther', {
-                          ...named,
-                          status: approval.status,
-                      });
-            return { id: `approval-${approval.id}`, text: decided, at: approval.decidedAt };
-        }
-        return {
-            id: `approval-${approval.id}`,
-            text: tr('dashboardParts.activity.submitted', named),
-            at: approval.createdAt,
-        };
-    });
+    const approvalItems: ActivityItem[] = approvals.map(approval => ({
+        id: `approval-${approval.id}`,
+        text: tr('dashboardParts.activity.submitted', {
+            label: tr(externalTypeLabelKey(approval.type)),
+            id: approval.documentNumber ?? '',
+        }),
+        at: approval.createdAt,
+    }));
 
     return [...orderItems, ...approvalItems]
         .sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())
@@ -76,7 +64,6 @@ export interface DashboardData {
     recentOrders: RecentOrder[];
     pendingApprovalsCount: number;
     recentApprovals: SubmittedApproval[];
-    awaitingMyDecisionCount: number;
 }
 
 export interface DashboardLoadResult {
@@ -121,9 +108,8 @@ async function fetchClientsSection(): Promise<Partial<DashboardData>> {
 async function fetchApprovalsSection(): Promise<Partial<DashboardData>> {
     const result = await adminApi(DashboardApprovalsDocument);
     return {
-        pendingApprovalsCount: result.myApprovalRequestsSummary.pendingCount,
-        recentApprovals: result.myApprovalRequestsSummary.recent,
-        awaitingMyDecisionCount: result.myApprovalsInbox.awaitingMyDecision.totalItems,
+        pendingApprovalsCount: result.waiting.totalItems,
+        recentApprovals: result.recent.items,
     };
 }
 
@@ -144,7 +130,6 @@ function emptyDashboardData(): DashboardData {
         recentOrders: [],
         pendingApprovalsCount: 0,
         recentApprovals: [],
-        awaitingMyDecisionCount: 0,
     };
 }
 

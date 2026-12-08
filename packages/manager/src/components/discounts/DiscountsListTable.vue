@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { useRoute, useRouter } from 'vue-router';
+import { useRoute } from 'vue-router';
 import {
     MvStatusBadge,
     MvAdvancedDataTable,
     type AdvancedDataTableColumn,
     MvButton,
     MvDateTimeCell,
-    type AdvancedDataTableRowClickPayload,
     MvErrorState,
     useDataTableState,
     formatDocumentNumber,
@@ -138,22 +137,6 @@ const openedWithLink = Object.keys(DISCOUNTS_URL_DEFAULTS).some(
     k => (props.urlPrefix ?? '') + k in useRoute().query,
 );
 
-const router = useRouter();
-// The request is the discount's card; an ERP-pushed rule has none.
-function requestPath(row: DiscountRow): string | null {
-    return row.approvalRequestId ? `/approvals/${row.approvalRequestId}` : null;
-}
-function onRowClick(event: AdvancedDataTableRowClickPayload<DiscountRow>): void {
-    const target = event.originalEvent.target;
-    if (target instanceof Element && target.closest('a, button')) return;
-    const path = requestPath(event.row);
-    if (!path) return;
-    const href = router.resolve(path).href;
-    const mouse = event.originalEvent as MouseEvent;
-    if (mouse.ctrlKey || mouse.metaKey) window.open(href, '_blank', 'noopener');
-    else void router.push(href);
-}
-
 function captureView(): TableViewState {
     return {
         filters: {
@@ -205,7 +188,6 @@ const dateLabel = (value: string): string => formatDate(value);
         @update:page="emit('update:page', $event)"
         @reset-page="emit('update:page', 1)"
         @clear-filters="emit('clear-filters')"
-        @row-click="onRowClick"
     >
         <template #empty>
             <MvErrorState
@@ -233,13 +215,7 @@ const dateLabel = (value: string): string => formatDate(value);
         </template>
 
         <template #cell-number="{ data }">
-            <RouterLink
-                v-if="requestPath(data as DiscountRow)"
-                class="mv-cell-id mv-cell-link"
-                :to="requestPath(data as DiscountRow) as string"
-                >{{ formatDocumentNumber((data as DiscountRow).number) }}</RouterLink
-            >
-            <span v-else class="mv-cell-id">{{
+            <span class="mv-cell-id">{{
                 formatDocumentNumber((data as DiscountRow).number)
             }}</span>
         </template>

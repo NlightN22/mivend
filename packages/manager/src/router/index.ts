@@ -165,12 +165,6 @@ export const router = createRouter({
                     meta: { requiresAuth: true },
                 },
                 {
-                    path: 'approvals/:id',
-                    name: 'approval-detail',
-                    component: () => import('../pages/approvals/ApprovalDetailPage.vue'),
-                    meta: { requiresAuth: true },
-                },
-                {
                     path: 'customers',
                     name: 'customers',
                     component: () => import('../pages/customers/CustomersPage.vue'),

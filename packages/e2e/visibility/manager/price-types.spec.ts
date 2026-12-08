@@ -125,7 +125,7 @@ test.describe('07: discount grants of hidden price types', () => {
         }
     });
 
-    test('the registry and approvals pages show only the allowed grant', async ({ browser }) => {
+    test('the registry page shows only the allowed grant', async ({ browser }) => {
         const s = await openManagerAs(browser, 'manager-a');
         try {
             await s.page.goto(`/discounts?source=requests&filters=priceType:eq:${ALLOWED[0]}`);
@@ -135,14 +135,6 @@ test.describe('07: discount grants of hidden price types', () => {
                 })
                 .toBe(true);
             await shot(s.page, 'grant-registry-manager-a');
-            await s.page.goto('/approvals');
-            await s.page.getByRole('button', { name: /^All\b/ }).click();
-            await expect
-                .poll(() => s.bodies.join('\n').includes(grantJustification('allowed')), {
-                    timeout: 15000,
-                })
-                .toBe(true);
-            await shot(s.page, 'approvals-manager-a');
             const everything = [await s.page.locator('body').innerText(), ...s.bodies].join('\n');
             expect(everything).not.toContain(grantJustification('hidden'));
             expect(everything).not.toContain(grantJustification('confidential'));

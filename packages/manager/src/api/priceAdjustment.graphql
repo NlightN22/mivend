@@ -11,6 +11,5 @@ mutation RequestPriceAdjustment(
         justification: $justification
     ) {
         decision
-        approvalRequestId
     }
 }

@@ -59,20 +59,18 @@ query DashboardClients {
 }
 
 query DashboardApprovals {
-    myApprovalRequestsSummary(recentLimit: 10) {
-        pendingCount
-        recent {
-            id
-            requestType
-            status
-            currentStepRole
-            createdAt
-            decidedAt
-        }
+    waiting: externalApprovals(options: { take: 0, filter: { state: { eq: "waiting" } } }) {
+        totalItems
     }
-    myApprovalsInbox(awaitingOptions: { take: 0 }, allInvolvedOptions: { take: 0 }) {
-        awaitingMyDecision {
-            totalItems
+    recent: externalApprovals(options: { take: 10, sort: { createdAt: DESC } }) {
+        items {
+            id
+            type
+            documentId
+            documentNumber
+            subject
+            createdAt
+            state
         }
     }
 }

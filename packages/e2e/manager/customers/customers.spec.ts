@@ -133,8 +133,7 @@ test('customer detail Discounts tab shows a grant scoped to this customer (posit
 
     await page.getByRole('button', { name: 'Discounts' }).click();
     await page.getByRole('button', { name: 'Requests', exact: true }).click();
-    // The 8% grant goes through the real request/decide workflow, not a DB bypass.
-    // That workflow's side effects are needed; see DiscountGrantService.decideAndApply.
+    // The 8% grant is filed through the erp-import discountGrant record, as the approvals service reports it.
     await expect(
         page.getByRole('row').filter({ hasText: 'Personal' }).getByText('8%').first(),
     ).toBeVisible({

@@ -23,7 +23,6 @@ export type DiscountRow = {
     statusLabel: string;
     statusVariant: StatusBadgeVariant;
     justification: string | null;
-    approvalRequestId: string | null;
     // Null for ERP-pushed rules, which a person cannot renew from the portal.
     ruleErpId: string | null;
 };
@@ -54,7 +53,7 @@ function scopeLabel(ids: string[] | null): string {
         : tr('discounts.rows.sharedWithMore', { count: ids.length - 1 });
 }
 
-// A portal rule's erpId is portal-<approval request id> (DiscountGrantService.decideAndApply).
+// A portal rule's erpId is portal-<grant request uuid> (DiscountGrantWorkRequestService).
 export function toDiscountRows(
     items: DiscountRegistryItem[],
     namesById: Map<string, string>,
@@ -78,7 +77,6 @@ export function toDiscountRows(
             statusLabel: DISCOUNT_STATUS_OPTIONS.find(o => o.value === status)?.label ?? status,
             statusVariant: DISCOUNT_STATUS_BADGE_VARIANT[status],
             justification: item.justification,
-            approvalRequestId: item.approvalRequestId,
             ruleErpId: item.discountRuleId ? item.ruleErpId : null,
         };
     });

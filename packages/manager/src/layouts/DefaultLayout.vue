@@ -16,7 +16,7 @@ import {
     MvNotificationPanel,
 } from '@mivend/ui-kit';
 import { useAuthStore } from '../stores/auth';
-import { fetchPendingApprovalsBadgeCount } from '../api/approvals';
+import { fetchWaitingApprovalsCount } from '../api/externalApprovalList';
 import { useNavItems } from '../composables/useNavItems';
 import { useHeaderSearch } from '../composables/useHeaderSearch';
 import SearchPanel from '../components/layout/SearchPanel.vue';
@@ -65,7 +65,7 @@ const search = useHeaderSearch(menuItems);
 
 onMounted(async () => {
     try {
-        approvalsBadgeCount.value = await fetchPendingApprovalsBadgeCount();
+        approvalsBadgeCount.value = await fetchWaitingApprovalsCount();
     } catch {
         approvalsBadgeCount.value = 0;
     }

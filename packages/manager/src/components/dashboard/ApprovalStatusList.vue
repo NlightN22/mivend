@@ -3,26 +3,16 @@ import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { MvStatusBadge } from '@mivend/ui-kit';
 import type { SubmittedApproval } from '../../api/dashboard';
+import {
+    EXTERNAL_STATE_VARIANT,
+    externalDocumentPath,
+    externalStateLabelKey,
+    externalTypeLabelKey,
+} from '../../api/externalApprovalList';
 
 defineProps<{ approvals: SubmittedApproval[] }>();
 const router = useRouter();
-const { t, te } = useI18n();
-
-function typeLabel(requestType: string): string {
-    const key = `dashboardParts.approvalStatus.requestType.${requestType}`;
-    return te(key) ? t(key) : requestType;
-}
-
-function statusText(approval: SubmittedApproval): string {
-    if (approval.status === 'pending') {
-        return approval.currentStepRole
-            ? t('dashboardParts.approvalStatus.waitingOn', { role: approval.currentStepRole })
-            : t('dashboardParts.approvalStatus.pending');
-    }
-    return t(
-        `dashboardParts.approvalStatus.${approval.status === 'approved' ? 'approved' : 'rejected'}`,
-    );
-}
+const { t } = useI18n();
 </script>
 
 <template>
@@ -34,21 +24,13 @@ function statusText(approval: SubmittedApproval): string {
             v-for="approval in approvals"
             :key="approval.id"
             class="approval-list__item"
-            @click="router.push(`/approvals/${approval.id}`)"
+            @click="router.push(externalDocumentPath(approval) ?? '/approvals')"
         >
             <span class="approval-list__title"
-                >{{ typeLabel(approval.requestType) }} #{{ approval.id }}</span
+                >{{ t(externalTypeLabelKey(approval.type)) }} {{ approval.documentNumber }}</span
             >
-            <MvStatusBadge
-                :variant="
-                    approval.status === 'approved'
-                        ? 'success'
-                        : approval.status === 'rejected'
-                          ? 'danger'
-                          : 'info'
-                "
-            >
-                {{ statusText(approval) }}
+            <MvStatusBadge :variant="EXTERNAL_STATE_VARIANT[approval.state] ?? 'neutral'">
+                {{ t(externalStateLabelKey(approval.state)) }}
             </MvStatusBadge>
         </li>
     </ul>

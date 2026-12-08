@@ -31,9 +31,18 @@ const ORDERS = {
     recentOrdersList: { items: [] },
 };
 const CLIENTS = { counterpartySummary: { totalCount: 40 }, unassignedCounterpartyCount: 4 };
+const RECENT = {
+    id: 'u-1',
+    type: 'order',
+    documentId: '5',
+    documentNumber: '1001',
+    subject: 'Customer 123',
+    createdAt: '2026-12-01T10:00:00.000Z',
+    state: 'waiting',
+};
 const APPROVALS = {
-    myApprovalRequestsSummary: { pendingCount: 2, recent: [] },
-    myApprovalsInbox: { awaitingMyDecision: { totalItems: 5 } },
+    waiting: { totalItems: 2 },
+    recent: { items: [RECENT] },
 };
 
 function answer(failing: string[] = []): void {
@@ -65,7 +74,6 @@ describe('fetchDashboardData', () => {
             myClientsCount: 40,
             unassignedClientsCount: 4,
             pendingApprovalsCount: 2,
-            awaitingMyDecisionCount: 5,
         });
     });
 
@@ -75,7 +83,7 @@ describe('fetchDashboardData', () => {
         expect(Object.keys(failed)).toEqual(['clients']);
         expect(failed.clients).toContain('not currently authorized');
         expect(data.activeOrdersCount).toBe(7);
-        expect(data.awaitingMyDecisionCount).toBe(5);
+        expect(data.pendingApprovalsCount).toBe(2);
         expect(data.myClientsCount).toBe(0);
     });
 
@@ -83,6 +91,21 @@ describe('fetchDashboardData', () => {
         answer(['DashboardOrders', 'DashboardClients', 'DashboardApprovals']);
         const { failed } = await fetchDashboardData();
         expect(Object.keys(failed).sort()).toEqual(['approvals', 'clients', 'orders']);
+    });
+
+    it('feeds the approvals card and the panel from the external approval requests', async () => {
+        answer();
+        const { data } = await fetchDashboardData();
+        expect(data.pendingApprovalsCount).toBe(2);
+        expect(data.recentApprovals).toEqual([RECENT]);
+    });
+
+    it('shows the same pending approvals card to managers and to approvers', () => {
+        for (const role of ['manager', 'department-head', 'general-director', 'security-officer'])
+            expect(
+                getDashboardKpiCards(role).map(c => c.key),
+                role,
+            ).toContain('pending-approvals');
     });
 
     it('lets each KPI card be dropped by the section it depends on', () => {

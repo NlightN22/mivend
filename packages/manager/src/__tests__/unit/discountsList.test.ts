@@ -133,7 +133,6 @@ describe('toDiscountRows', () => {
         uuid: '00000000-0000-4000-8000-000000000001',
         number: '1000000001',
         createdAt: day(-5),
-        approvalRequestId: '7',
         ruleErpId: 'portal-7',
         discountRuleId: '3',
         status: 'materialized',
@@ -178,10 +177,7 @@ describe('toDiscountRows', () => {
 
     it('renews only portal-origin rules and shows the product group or all products', () => {
         const [portal, erp] = toDiscountRows(
-            [
-                item({ facetValueCode: 'group-a' }),
-                item({ approvalRequestId: null, ruleErpId: null }),
-            ],
+            [item({ facetValueCode: 'group-a' }), item({ ruleErpId: null })],
             new Map(),
             NOW,
         );
@@ -193,11 +189,7 @@ describe('toDiscountRows', () => {
 
     it('shows a request filed in the approvals service by its stored status and renews its rule', () => {
         const row = (over: Partial<DiscountRegistryItem>) =>
-            toDiscountRows(
-                [item({ approvalRequestId: null, ruleErpId: 'portal-uuid-1', ...over })],
-                new Map(),
-                NOW,
-            )[0];
+            toDiscountRows([item({ ruleErpId: 'portal-uuid-1', ...over })], new Map(), NOW)[0];
         expect(row({ status: 'pending', discountRuleId: null }).status).toBe('pending');
         expect(row({ status: 'returned', discountRuleId: null }).status).toBe('returned');
         expect(row({ status: 'cancelled', discountRuleId: null }).status).toBe('cancelled');

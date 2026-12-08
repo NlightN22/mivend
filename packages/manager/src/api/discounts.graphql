@@ -3,7 +3,6 @@ fragment DiscountRegistryItemFields on DiscountRegistryEntry {
     uuid
     number
     createdAt
-    approvalRequestId
     ruleErpId
     discountRuleId
     status

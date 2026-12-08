@@ -24,7 +24,7 @@ import IntegrationInboxErrorsPanel from '../../components/dashboard/IntegrationI
 import ReservationReconciliationPanel from '../../components/dashboard/ReservationReconciliationPanel.vue';
 import PaymentReconciliationPanel from '../../components/dashboard/PaymentReconciliationPanel.vue';
 
-const { t, te } = useI18n();
+const { t } = useI18n();
 const authStore = useAuthStore();
 const {
     data,
@@ -85,22 +85,6 @@ const activityItems = computed(() =>
     data.value ? buildActivityFeed(data.value.recentOrders, data.value.recentApprovals) : [],
 );
 
-const pendingBreakdown = computed(() => {
-    if (!data.value) return '';
-    const counts = new Map<string, number>();
-    for (const approval of data.value.recentApprovals) {
-        if (approval.status !== 'pending') continue;
-        counts.set(approval.requestType, (counts.get(approval.requestType) ?? 0) + 1);
-    }
-    if (!counts.size) return '';
-    return [...counts.entries()]
-        .map(([type, count]) => {
-            const key = `dashboardParts.approvalStatus.requestTypeCount.${type}`;
-            return te(key) ? t(key, { count }, count) : `${count} ${type}`;
-        })
-        .join(', ');
-});
-
 onMounted(load);
 </script>
 
@@ -159,9 +143,7 @@ onMounted(load);
                 :key="card.key"
                 :label="card.label"
                 :value="card.value(data)"
-                :caption="
-                    card.key === 'pending-approvals' ? pendingBreakdown : card.caption?.(data)
-                "
+                :caption="card.caption?.(data)"
                 :to="card.to"
                 :accent="card.accent"
             />

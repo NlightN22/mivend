@@ -11,6 +11,17 @@ export interface KpiCardConfig {
     caption?: (data: DashboardData) => string;
 }
 
+const PENDING_APPROVALS_CARD: KpiCardConfig = {
+    key: 'pending-approvals',
+    section: 'approvals',
+    get label() {
+        return tr('dashboardParts.kpi.pendingApprovals');
+    },
+    to: '/approvals',
+    accent: true,
+    value: data => data.pendingApprovalsCount,
+};
+
 // visibleOrders/counterparties are already scoped by the backend access scope (own/department/all).
 // so these counts need no extra query to be department-wide for non-manager roles.
 const MANAGER_CARDS: KpiCardConfig[] = [
@@ -36,16 +47,7 @@ const MANAGER_CARDS: KpiCardConfig[] = [
         value: data => data.awaitingShipmentCount,
         caption: data => tr('dashboardParts.kpi.overdue', { count: data.overdueCount }),
     },
-    {
-        key: 'pending-approvals',
-        section: 'approvals',
-        get label() {
-            return tr('dashboardParts.kpi.pendingApprovals');
-        },
-        to: '/approvals',
-        accent: true,
-        value: data => data.pendingApprovalsCount,
-    },
+    PENDING_APPROVALS_CARD,
     {
         key: 'my-clients',
         section: 'clients',
@@ -94,16 +96,7 @@ const OPERATOR_CARDS: KpiCardConfig[] = [
 ];
 
 const APPROVER_CARDS: KpiCardConfig[] = [
-    {
-        key: 'awaiting-my-decision',
-        section: 'approvals',
-        get label() {
-            return tr('dashboardParts.kpi.awaitingMyDecision');
-        },
-        to: '/approvals',
-        accent: true,
-        value: data => data.awaitingMyDecisionCount,
-    },
+    PENDING_APPROVALS_CARD,
     {
         key: 'department-orders',
         section: 'orders',
@@ -148,7 +141,6 @@ const APPROVER_CARDS: KpiCardConfig[] = [
 ];
 
 // UI-only keys (not domain data), mirroring existing roleCode checks; role codes stay DB-driven.
-// Keep in sync with seed-access-roles.mjs when ApproveDiscountRequest holders change.
 const APPROVER_ROLE_CODES = new Set(['department-head', 'general-director', 'security-officer']);
 
 export function getDashboardKpiCards(roleCode: string | null): KpiCardConfig[] {

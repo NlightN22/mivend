@@ -46,20 +46,20 @@ function mockDashboardData(): void {
         unassignedCounterpartyCount: 2,
     }));
     registerMock('DashboardApprovals', () => ({
-        myApprovalRequestsSummary: {
-            pendingCount: 3,
-            recent: [
+        waiting: { totalItems: 3 },
+        recent: {
+            items: [
                 {
                     id: '1',
-                    requestType: 'discount-grant',
-                    status: 'pending',
-                    currentStepRole: 'general-director',
+                    type: 'order',
+                    documentId: '101',
+                    documentNumber: '1001',
+                    subject: 'Customer 123',
                     createdAt: new Date().toISOString(),
-                    decidedAt: null,
+                    state: 'waiting',
                 },
             ],
         },
-        myApprovalsInbox: { awaitingMyDecision: { totalItems: 2 } },
     }));
 }
 
@@ -91,8 +91,8 @@ export const Empty: Story = {
                 unassignedCounterpartyCount: 0,
             }));
             registerMock('DashboardApprovals', () => ({
-                myApprovalRequestsSummary: { pendingCount: 0, recent: [] },
-                myApprovalsInbox: { awaitingMyDecision: { totalItems: 0 } },
+                waiting: { totalItems: 0 },
+                recent: { items: [] },
             }));
             await router.push('/');
         },

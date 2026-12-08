@@ -2,15 +2,10 @@
 import { useI18n } from 'vue-i18n';
 import { MvStatusBadge } from '@mivend/ui-kit';
 import { useAuthStore } from '../../stores/auth';
-import { useTabSync } from '../../composables/useTabSync';
-import ApprovalsList from '../../components/approvals/ApprovalsList.vue';
 import ExternalApprovalsList from '../../components/approvals/ExternalApprovalsList.vue';
-import ManagerCardTabs from '../../components/team/ManagerCardTabs.vue';
 
 const { t } = useI18n();
 const authStore = useAuthStore();
-const TABS = ['internal', 'external'] as const;
-const { activeTab, selectTab } = useTabSync<(typeof TABS)[number]>(TABS, 'internal');
 </script>
 
 <template>
@@ -25,14 +20,7 @@ const { activeTab, selectTab } = useTabSync<(typeof TABS)[number]>(TABS, 'intern
             }}</MvStatusBadge>
         </div>
 
-        <ManagerCardTabs
-            :tabs="TABS"
-            :active="activeTab"
-            label-prefix="approvals.tabs"
-            @select="selectTab($event as (typeof TABS)[number])"
-        />
-        <ApprovalsList v-if="activeTab === 'internal'" />
-        <ExternalApprovalsList v-else />
+        <ExternalApprovalsList />
     </div>
 </template>
 

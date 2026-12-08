@@ -9,6 +9,7 @@ import {
 import { adminApi } from './client';
 import {
     ExternalApprovalsDocument,
+    WaitingApprovalsCountDocument,
     type ExternalApprovalListOptions,
     type ExternalApprovalsQuery,
 } from './generated/graphql';
@@ -68,7 +69,9 @@ export const externalTypeLabelKey = (type: string): string =>
     `externalApprovals.list.type.${(EXTERNAL_TYPES as readonly string[]).includes(type) ? type : 'unknown'}`;
 
 // The document the request belongs to: an order opens by its code, a plan by its id.
-export function externalDocumentPath(item: ExternalApprovalItem): string | null {
+export function externalDocumentPath(
+    item: Pick<ExternalApprovalItem, 'type' | 'documentId' | 'documentNumber'>,
+): string | null {
     if ((item.type === 'order' || item.type === 'reservation') && item.documentNumber)
         return `/orders/${item.documentNumber}`;
     if ((item.type === 'plan' || item.type === 'plan-cancel') && item.documentId)
@@ -123,4 +126,8 @@ export async function fetchOrderApprovalItem(
     } catch {
         return null;
     }
+}
+
+export async function fetchWaitingApprovalsCount(): Promise<number> {
+    return (await adminApi(WaitingApprovalsCountDocument)).externalApprovals.totalItems;
 }
