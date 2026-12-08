@@ -1,14 +1,22 @@
 import { Injectable } from '@nestjs/common';
 import type { ID } from '@vendure/common/lib/shared-types';
-import { Administrator, AdministratorService, ForbiddenError, RequestContext } from '@vendure/core';
+import {
+    Administrator,
+    AdministratorService,
+    ForbiddenError,
+    Logger,
+    RequestContext,
+} from '@vendure/core';
 import { SUPER_ADMIN_ROLE_CODE } from '@vendure/common/lib/shared-constants';
 import type { ObjectLiteral, SelectQueryBuilder } from 'typeorm';
+
+import { QueryTooLargeError } from 'shared';
 
 import { RoleScopeConfigService } from './role-scope-config.service';
 import { VisibilityGrantReader } from './visibility-grant-reader.service';
 import { ReportingHierarchyService } from './reporting-hierarchy.service';
 import { isReadRequest } from './read-operation';
-import { AccessScope } from './types';
+import { AccessScope, loggerCtx } from './types';
 
 // Single row-level visibility resolver; do not copy role checks into resolvers or services.
 // See docs/access-control.md, layer 3.
@@ -191,8 +199,17 @@ export class AccessScopeService {
     private async teamManagerIds(ctx: RequestContext, administratorId: ID): Promise<string[]> {
         if (!this.hierarchy) return [];
         const own = String(administratorId);
-        const team = await this.hierarchy.team(ctx, administratorId);
-        return team.administratorIds.filter(id => id !== own);
+        try {
+            const team = await this.hierarchy.team(ctx, administratorId);
+            return team.administratorIds.filter(id => id !== own);
+        } catch (error) {
+            if (!(error instanceof QueryTooLargeError)) throw error;
+            Logger.warn(
+                `Reporting team of ${own} is too large; reads fall back to the branch`,
+                loggerCtx,
+            );
+            return [];
+        }
     }
 
     private isGrantedManager(scope: AccessScope, managerId: string | null): boolean {

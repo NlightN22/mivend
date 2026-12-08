@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { ForbiddenError } from '@vendure/core';
+import { QueryTooLargeError } from 'shared';
 import type { AdministratorService, RequestContext } from '@vendure/core';
 
 import { AccessScopeService } from '../../access-scope.service';
@@ -40,6 +41,14 @@ describe('reporting team in the counterparty scope (#467)', () => {
         const { service } = build('department', ['5', '7', '9']);
         const scope = await service.resolveCounterpartyScope(ctx);
         expect(scope.teamManagerIds).toEqual(['7', '9']);
+    });
+
+    it('a team over the bound falls back to the branch rule instead of failing the read', async () => {
+        const { service, teamLookup } = build('department', []);
+        teamLookup.mockRejectedValue(new QueryTooLargeError(5000));
+        const scope = await service.resolveCounterpartyScope(ctx);
+        expect(scope.kind).toBe('department');
+        expect(scope.teamManagerIds).toBeUndefined();
     });
 
     it('a mutation, a batch with a mutation, a bad document or a job gets no team', async () => {

@@ -609,7 +609,7 @@ unchanged, and a viewer with no subordinates sees nobody new.
 How it is built: `AccessScope.teamManagerIds` (administrator ids of the subordinates, from
 `ReportingHierarchyService.team`, bounded at 5000) is filled for a `'department'` counterparty/order/proforma scope only
 when the request is a GraphQL request made of queries (`isReadRequest`). A mutation, a job, a consumer or a request that
-cannot be read gets no team, so every existing write gate (`findOneVisible`, `OrderVisibilityService.visibleIds`,
+cannot be read gets no team (a GET with `?query=` has no body, so a client must send POST to get it; a team over the bound of 5000 people logs a warning and falls back to the branch rule), so every existing write gate (`findOneVisible`, `OrderVisibilityService.visibleIds`,
 core order operations, `assertCounterpartyWritable`) stays by branch without a change at its call site. The one read
 SQL term is `AccessScopeService.managerClause`: `assignedManagerId = ANY(:visibleManagerIdsTeam)`, a single array
 parameter, never an `IN` over the team and never built for an empty team. Every read path takes it from there:
