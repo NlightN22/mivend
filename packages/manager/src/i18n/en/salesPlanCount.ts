@@ -27,4 +27,15 @@ export default {
         month: 'Month {month}',
         series: 'By month',
     },
+    split: {
+        label: 'Split by',
+        none: 'No split',
+        by: { brand: 'Brand', productCategory: 'Category', manager: 'Manager' },
+        missing: { brand: 'No brand', productCategory: 'No category', manager: 'No manager' },
+        customers: 'Active customers',
+        empty: 'No active customers in this month.',
+        failed: 'Could not load the split.',
+        overlap:
+            'A customer can be active in several values, so the rows do not add up to the total.',
+    },
 };

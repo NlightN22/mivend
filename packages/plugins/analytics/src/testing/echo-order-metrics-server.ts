@@ -151,10 +151,14 @@ export async function startEchoOrderMetricsServer(key: string): Promise<EchoOrde
     ];
     const activeCountRequests: Array<Record<string, unknown>> = [];
     server.addService(loaded.analytics.v1.CustomerBaseService.service, {
-        // One row per set for its first month, the units being the ids of the set.
+        // One row per set (its units being the ids of the set); with a split, three values per set: dim-a 2, dim-b 5 and none 1.
         GetActiveUnitCount: (
             call: grpc.ServerUnaryCall<
-                { criteria: object; unitSets: Array<{ setId: string; unitIds: string[] }> },
+                {
+                    criteria: { from: object };
+                    splitDimension: string;
+                    unitSets: Array<{ setId: string; unitIds: string[] }>;
+                },
                 unknown
             >,
             cb: grpc.sendUnaryData<object>,
@@ -167,6 +171,27 @@ export async function startEchoOrderMetricsServer(key: string): Promise<EchoOrde
                 ...call.request,
                 criteria: { ...call.request.criteria, from: 0, to: 0 },
             });
+            if (call.request.splitDimension !== 'ACTIVITY_SPLIT_NONE') {
+                const { from } = call.request.criteria;
+                cb(null, {
+                    rows: call.request.unitSets.flatMap(set => [
+                        {
+                            setId: set.setId,
+                            periodStart: from,
+                            dimensionId: 'dim-a',
+                            activeUnits: '2',
+                        },
+                        {
+                            setId: set.setId,
+                            periodStart: from,
+                            dimensionId: 'dim-b',
+                            activeUnits: '5',
+                        },
+                        { setId: set.setId, periodStart: from, dimensionId: '', activeUnits: '1' },
+                    ]),
+                });
+                return;
+            }
             cb(null, {
                 rows: call.request.unitSets.map(set => ({
                     setId: set.setId,

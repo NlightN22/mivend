@@ -87,6 +87,13 @@ export interface UnitSet {
     unitIds: string[];
 }
 
+export const ACTIVITY_SPLITS = [
+    'MANUFACTURER',
+    'PRODUCT_CATEGORY',
+    'COUNTERPARTY_MANAGER',
+] as const;
+export type ActivitySplit = (typeof ACTIVITY_SPLITS)[number];
+
 export interface ActiveUnitCountRequest {
     from: Date;
     to: Date;
@@ -95,10 +102,14 @@ export interface ActiveUnitCountRequest {
     threshold: string;
     filters: ActiveUnitFilters;
     sets: UnitSet[];
+    // Absent: one total per set and month. A unit can sit in several values, so rows of one split are never added up.
+    split?: { by: ActivitySplit; mainManagerOnly?: boolean };
 }
 
 export interface ActiveUnitCountRow {
     setId: string;
     periodStart: Date | null;
+    // Empty without a split or for a counterparty without a link to the dimension.
+    dimensionId: string;
     activeUnits: number;
 }

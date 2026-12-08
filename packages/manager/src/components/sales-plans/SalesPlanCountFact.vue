@@ -5,8 +5,12 @@ import type { SalesPlanFactMonth } from '../../api/salesPlans';
 import { monthLabel } from '../../utils/totalPeriodLabel';
 import { factReasonKey } from '../../utils/salesPlanFactReason';
 import { formatCount, plannedCoverage } from '../../utils/salesPlanCount';
+import SalesPlanCountSplit from './SalesPlanCountSplit.vue';
 
 const props = defineProps<{
+    planId: string;
+    lineId: string;
+    kpiCode: string;
     month: string | null;
     base: number | null;
     fact: number | null;
@@ -41,6 +45,13 @@ const series = computed(() => (props.months && props.months.length > 1 ? props.m
                 }}
             </li>
         </ul>
+        <SalesPlanCountSplit
+            v-if="month && fact !== null"
+            :plan-id="planId"
+            :line-id="lineId"
+            :kpi-code="kpiCode"
+            :month="month"
+        />
     </div>
 </template>
 

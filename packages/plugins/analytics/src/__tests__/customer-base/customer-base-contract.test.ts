@@ -73,4 +73,24 @@ describe('analytics contract v0.19.0 consumer copy of customer_base', () => {
             'UNIT_STATE_NEW',
         ]);
     });
+
+    it('carries the split fields of the active unit count', () => {
+        expect(fieldIds('GetActiveUnitCountRequest')).toMatchObject({
+            criteria: 1,
+            granularity: 2,
+            splitDimension: 3,
+            unitSets: 4,
+        });
+        expect(fieldIds('ActiveUnitCountRow')).toMatchObject({
+            periodStart: 1,
+            dimensionId: 2,
+            activeUnits: 3,
+            setId: 6,
+        });
+        expect(fieldIds('ActivityCriteria')).toMatchObject({ mainManagerOnly: 11 });
+        const split = root.lookupEnum('analytics.v1.ActivitySplit').values;
+        for (const name of ['MANUFACTURER', 'PRODUCT_CATEGORY', 'COUNTERPARTY_MANAGER']) {
+            expect(split).toHaveProperty(`ACTIVITY_SPLIT_${name}`);
+        }
+    });
 });

@@ -136,6 +136,14 @@ threshold are frozen with the KPI (`count`).
     primary one loses the range, the product one counts only it) is `product range not counted`, because the call has
     one customer set and no per-customer product list, so neither the range nor the remainder can be said; product
     territories give the same reason.
+- **Split of the fact (stage 4)**: the plan card can split the fact of one count line, KPI and month by brand,
+  product category or counterparty manager (`salesPlanCountSplit`, same permission and scope as `salesPlanFact`; a
+  viewer who cannot see the line gets nothing). It shows the fact only: the same customers, KPI filters, threshold, id
+  limit and failure rules as the count fact (the split is one more call of the same read, restricted to the month), one
+  row per value sorted by customers, a customer without a brand, category or manager as an unnamed row the portal labels.
+  A KPI that already restricts the dimension splits inside its filter. A customer can be active in several values, so
+  rows are never added up and nothing is planned per value; the plan stays on the total. Any failure is a reason with
+  no rows, never partial rows.
 - **Approval** (Work contract 5.2.0): a part anchored on a count line sends one total `active-customers`, an integer
   string of at most nine digits (the currency does not apply). A cancellation sends it only when the version has exactly
   one count top line and omits it otherwise; counts are never summed, and money and count totals may mix.

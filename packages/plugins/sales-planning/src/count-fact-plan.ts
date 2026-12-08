@@ -1,4 +1,4 @@
-import { MAX_UNIT_IDS } from '@mivend/plugin-analytics';
+import { MAX_UNIT_IDS, type ActiveUnitCountRow } from '@mivend/plugin-analytics';
 
 export interface CountMonth {
     month: string;
@@ -63,3 +63,10 @@ export const monthOfBucket = (periodStart: Date): string =>
 // The threshold is stored in minor units; the call takes a decimal string, empty meaning any positive net shipment.
 export const thresholdText = (minor: number | null): string =>
     minor === null ? '' : `${Math.floor(minor / 100)}.${String(minor % 100).padStart(2, '0')}`;
+
+export const rowsOfMonth = (
+    rows: readonly ActiveUnitCountRow[],
+    setId: string,
+    month: string,
+): ActiveUnitCountRow[] =>
+    rows.filter(r => r.setId === setId && r.periodStart && monthOfBucket(r.periodStart) === month);

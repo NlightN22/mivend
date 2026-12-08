@@ -54,6 +54,7 @@ interface WireResponse {
 interface WireCountRow {
     periodStart?: WireTimestamp | null;
     activeUnits: string | number;
+    dimensionId: string;
     setId: string;
 }
 
@@ -183,6 +184,7 @@ export class CustomerBaseClient {
         return response.rows.map(row => ({
             setId: row.setId,
             periodStart: fromTimestamp(row.periodStart),
+            dimensionId: row.dimensionId,
             activeUnits: Number(row.activeUnits),
         }));
     }

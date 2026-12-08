@@ -25,6 +25,7 @@ export interface FactFigures {
 }
 
 const props = defineProps<{
+    planId: string;
     line: SalesPlanLine;
     figures: FactFigures & { plan: number };
     // Null: the table does not open lines (a territory plan lists its customers on their own tab).
@@ -107,6 +108,9 @@ const rows = computed(() => [
                 }}</span>
                 <SalesPlanCountFact
                     v-if="count && row.figures.months"
+                    :plan-id="planId"
+                    :line-id="row.line.id"
+                    :kpi-code="row.line.metric"
                     :month="row.figures.factMonth ?? null"
                     :base="row.figures.factBase ?? null"
                     :fact="row.figures.fact"

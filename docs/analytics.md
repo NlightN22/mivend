@@ -292,3 +292,10 @@ no services) in a month are above zero and at least the threshold. The entry poi
 - **Failure closes.** Same mapping as the list: `TOO_LARGE`, `NOT_CONFIGURED`, `UNAVAILABLE`; no rows, never a partial figure.
 - **Test double.** `startEchoOrderMetricsServer` records every request (`activeCountRequests`) and answers one row per set.
 
+### Split of the active unit count (#464 stage 4, contract v0.19.0)
+
+`split_dimension` (`MANUFACTURER`, `PRODUCT_CATEGORY`, `COUNTERPARTY_MANAGER`; `main_manager_only` is not used) makes
+`GetActiveUnitCount` answer a row per set, month and dimension value; an empty `dimension_id` is a counterparty without
+a link (no manager). The consumer sends one dimension per call, for one month, through the same count read as the plain
+fact. A unit can be active in several values, so rows of one split are never added up. Names come from the masters by
+ERP id (brand: manufacturer, category: the `cat-<ERP id>` collection, manager: administrator by ERP id).

@@ -40,6 +40,9 @@ import { SalesPlanDepartmentsService } from './sales-plan-departments.service';
 import { SalesPlanLineWriterService } from './sales-plan-line-writer.service';
 import { CountFactService } from './count-fact.service';
 import { CountFactMembersService } from './count-fact-members.service';
+import { CountSplitNamesService } from './count-split-names.service';
+import { CountSplitResolver } from './count-split.resolver';
+import { CountSplitService } from './count-split.service';
 import { KpiFactSourceService } from './kpi-fact-source.service';
 import { SalesPlanRangeAckService } from './sales-plan-range-ack.service';
 import { SalesPlanRangeDismissService } from './sales-plan-range-dismiss.service';
@@ -124,6 +127,8 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         KpiFactSourceService,
         CountFactService,
         CountFactMembersService,
+        CountSplitService,
+        CountSplitNamesService,
         TerritoryRangeRowsService,
         TerritoryRangeConditionsService,
         PlanRangeFreezeService,
@@ -173,6 +178,7 @@ import { SalesPlanningResolver } from './sales-planning.resolver';
         resolvers: [
             SalesPlanningResolver,
             SalesPlanningKpiResolver,
+            CountSplitResolver,
             SalesPlanningSliceRuleResolver,
             SalesPlanRangeResolver,
             SalesPlanChangeResolver,

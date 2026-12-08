@@ -12,6 +12,7 @@ export function activeUnitCountWire(request: ActiveUnitCountRequest): object {
             unit: 'ACTIVITY_UNIT_COUNTERPARTY',
             threshold: request.threshold,
             basis: 'AMOUNT_BASIS_WITHOUT_VAT',
+            mainManagerOnly: request.split?.mainManagerOnly ?? false,
             counterpartyGroupIds: filters.counterpartyGroupIds,
             organizationIds: filters.organizationIds,
             manufacturerIds: filters.manufacturerIds,
@@ -25,7 +26,9 @@ export function activeUnitCountWire(request: ActiveUnitCountRequest): object {
             excludeProductIds: filters.excludeProductIds,
         },
         granularity: 'GRANULARITY_MONTH',
-        splitDimension: 'ACTIVITY_SPLIT_NONE',
+        splitDimension: request.split
+            ? `ACTIVITY_SPLIT_${request.split.by}`
+            : 'ACTIVITY_SPLIT_NONE',
         unitSets: request.sets.map(set => ({ setId: set.setId, unitIds: set.unitIds })),
     };
 }

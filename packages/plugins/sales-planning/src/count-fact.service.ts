@@ -4,17 +4,20 @@ import { QueryTooLargeError } from 'shared';
 import {
     CustomerBaseAnalyticsService,
     OrderSliceAnalyticsService,
+    type ActiveUnitCountRow,
     type ActiveUnitFilters,
+    type ActivitySplit,
 } from '@mivend/plugin-analytics';
 
 import { inComposedChain } from './count-kpi';
 import { countFilters } from './count-fact-filters';
+import { segmentRead } from './count-fact-segment';
 import { CountFactMembersService } from './count-fact-members.service';
 import {
     countedDay,
     lastDayOf,
-    monthOfBucket,
     packRuns,
+    rowsOfMonth,
     runsOf,
     thresholdText,
     type CountMonth,
@@ -25,26 +28,21 @@ import type { SalesPlanVersion } from './entities/sales-plan-version.entity';
 import type { Outcomes } from './kpi-fact-outcome';
 import { noFact } from './kpi-fact-outcome';
 import type { SplitRead } from './kpi-fact-source.service';
-import { segmentSelection } from './kpi-product-selection';
-import { factSegments, monthsOf, planFactFilters, productRulesOf } from './kpi-rules';
-import type { FactFilterPlan, FactSegment } from './kpi-rules';
+import { factSegments, monthsOf } from './kpi-rules';
 import { mapLimit } from './map-limit';
 import { businessTimeZone, periodBounds } from './sales-plan-period';
 import { TerritoryRangeRowsService } from './territory-range-rows.service';
-import type { SliceSelection } from './territory-range-split';
-
-interface SegmentRead {
-    plan: FactFilterPlan;
-    groups: { productCategoryIds: string[]; customerGroupIds: string[] };
-    selection: SliceSelection[] | null;
-}
-
-type SegmentVerdict = SegmentRead | string;
 
 // A month of one call group: its customers (already known visible) and the criteria it is counted with.
 interface Slot {
     month: string;
     members: string[];
+}
+
+export interface CountSplit {
+    month: string;
+    by: ActivitySplit;
+    rows: ActiveUnitCountRow[];
 }
 
 const today = (timeZone: string): string =>
@@ -70,15 +68,18 @@ export class CountFactService {
             code: string;
             lines: readonly SalesPlanLine[];
             read: SplitRead;
+            split?: CountSplit;
         },
     ): Promise<Outcomes> {
-        const { version, plan, code, lines, read } = input;
+        const { version, plan, code, lines, read, split } = input;
         const snapshot = version.snapshot;
         const kpi = snapshot?.kpis[code];
         if (!snapshot || !kpi || plan.territoryId === null) return noFact('no customer set');
         const timeZone = businessTimeZone();
         const now = today(timeZone);
-        const months = monthsOf(plan.periodStart, plan.periodEnd).filter(m => `${m}-01` <= now);
+        const months = monthsOf(plan.periodStart, plan.periodEnd).filter(
+            m => `${m}-01` <= now && (!split || m === split.month),
+        );
         if (months.length === 0) return noFact('period not started');
         const days = new Map(months.map(m => [m, countedDay(m, now)]));
         const byDay = await this.membersOf(ctx, plan.territoryId, [...days.values()]);
@@ -96,6 +97,7 @@ export class CountFactService {
             members,
             scope,
             read,
+            split,
         });
         const latest = results[results.length - 1];
         return line =>
@@ -144,33 +146,6 @@ export class CountFactService {
         }
     }
 
-    private async segmentRead(
-        ctx: RequestContext,
-        version: SalesPlanVersion,
-        code: string,
-        segment: FactSegment,
-        timeZone: string,
-    ): Promise<SegmentVerdict> {
-        const kpi = version.snapshot?.kpis[code];
-        const sets = version.snapshot?.sets ?? {};
-        if (!kpi) return 'no fact source';
-        const verdict = planFactFilters(kpi, sets, 'sales', segment, true);
-        if (!verdict.ok) return verdict.reason;
-        const groups = await this.slices.resolveGroups(ctx, verdict.plan.groupFilters);
-        if (groups.state !== 'OK') return 'fact request too large';
-        if (groups.empty) return 'empty slice set';
-        const rules = productRulesOf(kpi, sets);
-        const whole = {
-            from: `${segment.from.slice(0, 7)}-01`,
-            to: lastDayOf(segment.to.slice(0, 7)),
-        };
-        const compiled = rules
-            ? await segmentSelection(this.connection, ctx, rules, whole, timeZone)
-            : null;
-        if (compiled && !compiled.ok) return compiled.reason;
-        return { plan: verdict.plan, groups, selection: compiled?.selection ?? null };
-    }
-
     private async count(
         ctx: RequestContext,
         input: {
@@ -181,9 +156,10 @@ export class CountFactService {
             members: ReadonlyMap<string, string[]>;
             scope: { visible: ReadonlySet<string> | null };
             read: SplitRead;
+            split?: CountSplit;
         },
     ): Promise<CountMonth[]> {
-        const { version, plan, code, months, members, scope, read } = input;
+        const { version, plan, code, months, members, scope, read, split } = input;
         const timeZone = businessTimeZone();
         const kpi = version.snapshot?.kpis[code];
         const segments = factSegments(
@@ -202,7 +178,14 @@ export class CountFactService {
                 m => segment.from.slice(0, 7) <= m && m <= segment.to.slice(0, 7),
             );
             if (inside.length === 0) continue;
-            const verdict = await this.segmentRead(ctx, version, code, segment, timeZone);
+            const verdict = await segmentRead(
+                { connection: this.connection, slices: this.slices },
+                ctx,
+                version,
+                code,
+                segment,
+                timeZone,
+            );
             for (const month of inside) {
                 const ids = members.get(month) as string[];
                 if (typeof verdict === 'string') {
@@ -261,6 +244,7 @@ export class CountFactService {
                     threshold,
                     filters,
                     sets: runs.map(r => ({ setId: r.setId, unitIds: r.members })),
+                    split: split && { by: split.by },
                 });
                 if (answer.outcome !== 'OK') {
                     return shortfall(
@@ -271,12 +255,9 @@ export class CountFactService {
                 }
                 for (const run of runs) {
                     for (const month of run.months) {
-                        const row = answer.rows.find(
-                            r =>
-                                r.setId === run.setId &&
-                                r.periodStart &&
-                                monthOfBucket(r.periodStart) === month,
-                        );
+                        const rows = rowsOfMonth(answer.rows, run.setId, month);
+                        split?.rows.push(...rows);
+                        const row = rows[0];
                         results.set(month, {
                             month,
                             fact: row?.activeUnits ?? 0,

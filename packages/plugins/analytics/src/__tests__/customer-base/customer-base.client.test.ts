@@ -83,6 +83,29 @@ describe('customer base client over gRPC', () => {
         }
     });
 
+    it('sends the split and the manager option, and returns a row per dimension value', async () => {
+        const rows = await client.getActiveUnitCount({
+            from: new Date('2026-11-01T00:00:00Z'),
+            to: new Date('2026-12-01T00:00:00Z'),
+            timeZone: 'UTC',
+            threshold: '',
+            filters: noUnitFilters(),
+            sets: [{ setId: 's1', unitIds: ['a'] }],
+            split: { by: 'COUNTERPARTY_MANAGER', mainManagerOnly: true },
+        });
+        const asked = server.activeCountRequests.at(-1) as {
+            criteria: Record<string, unknown>;
+            splitDimension: string;
+        };
+        expect(asked.splitDimension).toBe('ACTIVITY_SPLIT_COUNTERPARTY_MANAGER');
+        expect(asked.criteria).toMatchObject({ mainManagerOnly: true });
+        expect(rows.map(r => [r.dimensionId, r.activeUnits])).toEqual([
+            ['dim-a', 2],
+            ['dim-b', 5],
+            ['', 1],
+        ]);
+    });
+
     it('sends the counterparty unit, net sales without VAT, the threshold, the filters and the sets', async () => {
         const rows = await client.getActiveUnitCount({
             from: new Date('2026-11-01T00:00:00Z'),

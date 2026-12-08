@@ -1,0 +1,22 @@
+query SalesPlanCountSplit(
+    $planId: ID!
+    $lineId: ID!
+    $kpiCode: String!
+    $month: String!
+    $by: SalesPlanCountSplitBy!
+) {
+    salesPlanCountSplit(
+        planId: $planId
+        lineId: $lineId
+        kpiCode: $kpiCode
+        month: $month
+        by: $by
+    ) {
+        unavailableReason
+        rows {
+            valueId
+            name
+            activeUnits
+        }
+    }
+}

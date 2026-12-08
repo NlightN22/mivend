@@ -44,6 +44,7 @@ export type {
     ActiveUnitCountRequest,
     ActiveUnitCountRow,
     ActiveUnitFilters,
+    ActivitySplit,
     CycleBasis,
     UnitActivityRow,
     UnitSet,

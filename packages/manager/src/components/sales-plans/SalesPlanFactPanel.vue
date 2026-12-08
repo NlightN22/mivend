@@ -19,6 +19,7 @@ import { metricLabel } from '../../utils/salesPlanMetric';
 import { isCountKpi } from '../../utils/salesPlanCount';
 
 const props = defineProps<{
+    planId: string;
     versionId: string;
     metric: VersionKpi;
     // The lines shown at the top of the tree; the fact table starts with these.
@@ -98,6 +99,7 @@ const computedAt = computed(() => rows.value[0]?.computedAt ?? null);
                             <SalesPlanFactRows
                                 v-for="row in rows"
                                 :key="row.lineId"
+                                :plan-id="planId"
                                 :line="row.line"
                                 :figures="row"
                                 :drill="expandable ? drill : null"

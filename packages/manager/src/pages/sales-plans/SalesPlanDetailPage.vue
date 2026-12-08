@@ -226,6 +226,7 @@ const part = computed(() => {
             <SalesPlanFactPanel
                 v-if="state.version.value && activeMetric"
                 :key="composed"
+                :plan-id="state.card.value.plan.id"
                 :version-id="state.version.value.id"
                 :metric="activeMetric"
                 :lines="topLines"

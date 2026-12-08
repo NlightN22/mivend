@@ -10316,6 +10316,8 @@ export type Query = {
     salesPlan: Maybe<SalesPlan>;
     salesPlanCancellationState: SalesPlanCancellationState;
     salesPlanCapabilities: SalesPlanCapabilities;
+    /** Active customers of a count KPI in one month per value of a dimension. A customer can sit in several values, so the rows are never added up; there are no plans per value. */
+    salesPlanCountSplit: SalesPlanCountSplit;
     /** Departments the caller may create a plan for, with the plan of the period when one exists; empty for a manager. */
     salesPlanCreatableDepartments: Array<SalesPlanCreatableDepartment>;
     /** Newest first. */
@@ -11244,6 +11246,14 @@ export type QuerySalesPlanCancellationStateArgs = {
     planId: Scalars['ID']['input'];
 };
 
+export type QuerySalesPlanCountSplitArgs = {
+    by: SalesPlanCountSplitBy;
+    kpiCode: Scalars['String']['input'];
+    lineId: Scalars['ID']['input'];
+    month: Scalars['String']['input'];
+    planId: Scalars['ID']['input'];
+};
+
 export type QuerySalesPlanCreatableDepartmentsArgs = {
     periodEnd: Scalars['DateTime']['input'];
     periodStart: Scalars['DateTime']['input'];
@@ -12151,6 +12161,22 @@ export type SalesPlanCapabilities = {
 };
 
 export type SalesPlanChangeKind = 'range' | 'transferIn' | 'transferOut';
+
+export type SalesPlanCountSplit = {
+    rows: Array<SalesPlanCountSplitRow>;
+    /** Why there are no rows (never partial rows); null when the rows are the answer. */
+    unavailableReason: Maybe<Scalars['String']['output']>;
+};
+
+export type SalesPlanCountSplitBy = 'brand' | 'manager' | 'productCategory';
+
+export type SalesPlanCountSplitRow = {
+    activeUnits: Scalars['Int']['output'];
+    /** Empty when valueId is null. */
+    name: Scalars['String']['output'];
+    /** ERP id of the brand, category or manager; null for customers without one. */
+    valueId: Maybe<Scalars['String']['output']>;
+};
 
 /** Plan against fact of one line and metric; amount is null when the service has no figure (never zero). */
 export type SalesPlanCreatableDepartment = {
@@ -19115,6 +19141,21 @@ export type SalesPlanDismissedChangesQuery = {
         dismissedByName: string | null;
         dismissedAt: any;
     }>;
+};
+
+export type SalesPlanCountSplitQueryVariables = Exact<{
+    planId: Scalars['ID']['input'];
+    lineId: Scalars['ID']['input'];
+    kpiCode: Scalars['String']['input'];
+    month: Scalars['String']['input'];
+    by: SalesPlanCountSplitBy;
+}>;
+
+export type SalesPlanCountSplitQuery = {
+    salesPlanCountSplit: {
+        unavailableReason: string | null;
+        rows: Array<{ valueId: string | null; name: string; activeUnits: number }>;
+    };
 };
 
 export type SalesPlanCreatableDepartmentsQueryVariables = Exact<{
@@ -26920,6 +26961,27 @@ export const SalesPlanDismissedChangesDocument = new TypedDocumentString(`
     `) as unknown as TypedDocumentString<
     SalesPlanDismissedChangesQuery,
     SalesPlanDismissedChangesQueryVariables
+>;
+export const SalesPlanCountSplitDocument = new TypedDocumentString(`
+    query SalesPlanCountSplit($planId: ID!, $lineId: ID!, $kpiCode: String!, $month: String!, $by: SalesPlanCountSplitBy!) {
+  salesPlanCountSplit(
+    planId: $planId
+    lineId: $lineId
+    kpiCode: $kpiCode
+    month: $month
+    by: $by
+  ) {
+    unavailableReason
+    rows {
+      valueId
+      name
+      activeUnits
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<
+    SalesPlanCountSplitQuery,
+    SalesPlanCountSplitQueryVariables
 >;
 export const SalesPlanCreatableDepartmentsDocument = new TypedDocumentString(`
     query SalesPlanCreatableDepartments($periodStart: DateTime!, $periodEnd: DateTime!) {
