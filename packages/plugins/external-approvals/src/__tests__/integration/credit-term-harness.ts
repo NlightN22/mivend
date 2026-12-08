@@ -100,8 +100,6 @@ export async function startHarness(schemaName: string): Promise<TermHarness> {
                     dataSource.getRepository(Counterparty).findOneBy({ id }),
             } as never,
             { getActorErpId: async () => actor.erpId } as never,
-            {} as never,
-            apply,
             port,
             new NumberingService(connection, { instanceNumberCode: '100' }),
         ),

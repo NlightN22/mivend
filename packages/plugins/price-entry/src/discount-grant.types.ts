@@ -30,8 +30,6 @@ export interface DiscountGrantsForCounterpartyOptions {
     allowedPriceTypeCodes?: string[];
 }
 
-export const DISCOUNT_GRANT_REQUEST_TYPE = 'discountGrantApproval';
-
 // Mirrors findAllPaginated's SQL status logic; keep EXPIRING_SOON_DAYS shared.
 // Pass the same `now` as the SQL filter; a default Date.now() can flip the status between them.
 export function computeGrantStatus(

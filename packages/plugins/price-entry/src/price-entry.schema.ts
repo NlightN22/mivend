@@ -232,15 +232,5 @@ export const adminApiSchema: DocumentNode = gql`
         # Standing policy discount — always requires approval, no direct-apply tier (see
         # DiscountGrantService).
         requestDiscountGrant(input: DiscountGrantInput!): DiscountGrantRequestResult!
-        decideDiscountGrantRequest(
-            requestId: ID!
-            decision: String!
-            comment: String
-        ): ApprovalRequest!
-        # One-off, idempotent backfill for DiscountRule/ApprovalRequest rows that existed before
-        # DiscountRegistryEntry did — see DiscountRegistryService.backfill. Not part of any
-        # regular seed/dev flow; run manually once per environment that already had discount
-        # grant data before this migration.
-        backfillDiscountRegistry: Int!
     }
 `;

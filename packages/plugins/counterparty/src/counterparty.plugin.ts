@@ -19,7 +19,6 @@ import {
 } from '@vendure/core';
 import { CustomerPricingPlugin } from '@mivend/plugin-customer-pricing';
 import { AccessControlPlugin } from '@mivend/plugin-access-control';
-import { ApprovalWorkflowPlugin } from '@mivend/plugin-approval-workflow';
 import { ChecksPlugin } from '@mivend/plugin-checks';
 import { VersioningPlugin } from '@mivend/plugin-versioning';
 import { SessionManagementPlugin } from '@mivend/plugin-session-management';
@@ -103,7 +102,6 @@ import { CreditTermRequest } from './entities/credit-term-request.entity';
 import { CreditTermRequestListService } from './credit-term-request-list.service';
 import { CreditTermService } from './credit-term.service';
 import { EntityVersionScopeRegistrar } from './entity-version-scope.registrar';
-import { CreditTermScopeRegistrar } from './credit-term-scope.registrar';
 import { AdministratorLinkedListener } from './administrator-linked.listener';
 import { AdministratorContactsListener } from './administrator-contacts.listener';
 import { CounterpartyPortalAccessService } from './counterparty-portal-access.service';
@@ -192,7 +190,6 @@ const adminResolvers = [
         PluginCommonModule,
         CustomerPricingPlugin,
         AccessControlPlugin,
-        ApprovalWorkflowPlugin,
         BulkOperationsPlugin,
         ChecksPlugin,
         VersioningPlugin,
@@ -286,7 +283,6 @@ const adminResolvers = [
         AdministratorLinkedListener,
         AdministratorContactsListener,
         EntityVersionScopeRegistrar,
-        CreditTermScopeRegistrar,
         CounterpartyPortalAccessService,
         CounterpartyPortalRestoreService,
         ContractService,

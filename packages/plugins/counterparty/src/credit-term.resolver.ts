@@ -1,8 +1,6 @@
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
-import { ID } from '@vendure/common/lib/shared-types';
 import { Allow, Ctx, RequestContext, Transaction } from '@vendure/core';
 import { CustomPermission } from '@mivend/plugin-access-control';
-import { ApprovalRequest, ApprovalStepDecision } from '@mivend/plugin-approval-workflow';
 
 import {
     CreditTermService,
@@ -34,11 +32,7 @@ export class CreditTermResolver {
     }
 
     @Query()
-    @Allow(
-        CustomPermission.RequestCreditTermApproval.Permission,
-        CustomPermission.ApproveDiscountRequest.Permission,
-        CustomPermission.ApproveSecurityLimit.Permission,
-    )
+    @Allow(CustomPermission.RequestCreditTermApproval.Permission)
     creditTermExtensionRequests(
         @Ctx() ctx: RequestContext,
         @Args() args: { counterpartyErpId: string },
@@ -47,33 +41,11 @@ export class CreditTermResolver {
     }
 
     @Query()
-    @Allow(
-        CustomPermission.RequestCreditTermApproval.Permission,
-        CustomPermission.ApproveDiscountRequest.Permission,
-        CustomPermission.ApproveSecurityLimit.Permission,
-    )
+    @Allow(CustomPermission.RequestCreditTermApproval.Permission)
     creditTermExtensionRequestList(
         @Ctx() ctx: RequestContext,
         @Args() args: { options?: CreditTermListOptions },
     ): Promise<CreditTermExtensionPage> {
         return this.listService.list(ctx, args.options ?? {});
-    }
-
-    @Transaction()
-    @Mutation()
-    @Allow(
-        CustomPermission.ApproveDiscountRequest.Permission,
-        CustomPermission.ApproveSecurityLimit.Permission,
-    )
-    async decideCreditTermRequest(
-        @Ctx() ctx: RequestContext,
-        @Args() args: { requestId: ID; decision: ApprovalStepDecision; comment?: string },
-    ): Promise<ApprovalRequest> {
-        return this.creditTermService.decideAndApply(
-            ctx,
-            args.requestId,
-            args.decision,
-            args.comment,
-        );
     }
 }

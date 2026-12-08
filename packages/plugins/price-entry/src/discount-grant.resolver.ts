@@ -12,7 +12,6 @@ import {
     UserInputError,
 } from '@vendure/core';
 import { CustomPermission, PriceTypeAccessService } from '@mivend/plugin-access-control';
-import { ApprovalRequest, ApprovalStepDecision } from '@mivend/plugin-approval-workflow';
 
 import { loadDiscountFacetOptions, type DiscountFacetOption } from './discount-facet-options';
 import { activeGrantCounts } from './discount-grant-counts';
@@ -98,21 +97,5 @@ export class DiscountGrantResolver {
     ): Promise<DiscountGrantRequestResult> {
         await this.priceTypeAccess.assertCodeAllowed(ctx, args.input.priceTypeCode);
         return this.discountGrantService.requestGrant(ctx, args.input);
-    }
-
-    @Transaction()
-    @Mutation()
-    @Allow(CustomPermission.ApproveDiscountRequest.Permission)
-    async decideDiscountGrantRequest(
-        @Ctx() ctx: RequestContext,
-        @Args() args: { requestId: ID; decision: ApprovalStepDecision; comment?: string },
-    ): Promise<ApprovalRequest> {
-        return this.discountGrantService.decideAndApply(
-            ctx,
-            args.requestId,
-            args.decision,
-            args.comment,
-            await this.priceTypeAccess.allowedCodes(ctx),
-        );
     }
 }

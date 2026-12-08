@@ -291,11 +291,6 @@ export const adminApiSchema = gql`
         rejectTradingPointChange(id: ID!, comment: String): TradingPointChange!
 
         requestCreditTermExtension(input: CreditTermRequestInput!): CreditTermExtensionRequest!
-        decideCreditTermRequest(
-            requestId: ID!
-            decision: String!
-            comment: String
-        ): ApprovalRequest!
     }
 
     type CreditTermExtensionRequest {

@@ -69,7 +69,6 @@ describe('DiscountRegistryService', () => {
 
             expect(mockRepo.create).toHaveBeenCalledWith(
                 expect.objectContaining({
-                    approvalRequestId: 'req-1',
                     discountRuleId: null,
                     status: 'pending',
                     priceTypeCode: 'WHOLESALE',
@@ -89,35 +88,6 @@ describe('DiscountRegistryService', () => {
             expect(mockRepo.create).toHaveBeenCalledWith(
                 expect.objectContaining({ customerNamesForSearch: 'Acme LLC' }),
             );
-        });
-    });
-
-    describe('markDecided', () => {
-        it('is a no-op if no entry exists for the approvalRequestId', async () => {
-            mockRepo.findOne.mockResolvedValue(null);
-            await service.markDecided(mockCtx, 'req-missing', 'materialized', 'rule-1');
-            expect(mockRepo.save).not.toHaveBeenCalled();
-        });
-
-        it('transitions to materialized and stores the discountRuleId', async () => {
-            const entry = { status: 'pending', discountRuleId: null };
-            mockRepo.findOne.mockResolvedValue(entry);
-
-            await service.markDecided(mockCtx, 'req-1', 'materialized', 'rule-1');
-
-            expect(entry.status).toBe('materialized');
-            expect(entry.discountRuleId).toBe('rule-1');
-            expect(mockRepo.save).toHaveBeenCalledWith(entry);
-        });
-
-        it('transitions to rejected without a discountRuleId', async () => {
-            const entry = { status: 'pending', discountRuleId: null };
-            mockRepo.findOne.mockResolvedValue(entry);
-
-            await service.markDecided(mockCtx, 'req-1', 'rejected');
-
-            expect(entry.status).toBe('rejected');
-            expect(entry.discountRuleId).toBeNull();
         });
     });
 
@@ -202,42 +172,6 @@ describe('DiscountRegistryService', () => {
             expect(count).toBe(3);
             expect(mockQb.getCount).toHaveBeenCalled();
             expect(mockQb.getManyAndCount).not.toHaveBeenCalled();
-        });
-    });
-
-    describe('backfill', () => {
-        it('creates a new entry when none exists yet', async () => {
-            mockRepo.findOne.mockResolvedValue(null);
-            const written = await service.backfill(mockCtx, [
-                {
-                    approvalRequestId: 'req-1',
-                    discountRuleId: 'rule-1',
-                    status: 'materialized',
-                    input: entryInput() as never,
-                },
-            ]);
-            expect(written).toBe(1);
-            expect(mockRepo.create).toHaveBeenCalledWith(
-                expect.objectContaining({ approvalRequestId: 'req-1', discountRuleId: 'rule-1' }),
-            );
-        });
-
-        it('updates an existing entry in place (idempotent)', async () => {
-            const existing = { approvalRequestId: 'req-1', status: 'pending' };
-            mockRepo.findOne.mockResolvedValue(existing);
-
-            await service.backfill(mockCtx, [
-                {
-                    approvalRequestId: 'req-1',
-                    discountRuleId: 'rule-1',
-                    status: 'materialized',
-                    input: entryInput() as never,
-                },
-            ]);
-
-            expect(existing.status).toBe('materialized');
-            expect(mockRepo.create).not.toHaveBeenCalled();
-            expect(mockRepo.save).toHaveBeenCalledWith(existing);
         });
     });
 });

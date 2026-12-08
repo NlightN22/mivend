@@ -1,5 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import { ID } from '@vendure/common/lib/shared-types';
 import {
     ForbiddenError,
     RequestContext,
@@ -8,33 +7,17 @@ import {
 } from '@vendure/core';
 import { randomUUID } from 'crypto';
 import { AccessScopeService, CustomPermission } from '@mivend/plugin-access-control';
-import {
-    ApprovalRequest,
-    ApprovalRequestService,
-    ApprovalStepDecision,
-} from '@mivend/plugin-approval-workflow';
 
-import { CreditTermApplyService } from './credit-term-apply.service';
 import { CreditTermRequestPort } from './credit-term-request.port';
 import { Counterparty } from './entities/counterparty.entity';
 import { CreditTermRequest } from './entities/credit-term-request.entity';
 import { CounterpartyService } from './counterparty.service';
 import { NumberingService } from '@mivend/plugin-numbering';
 
-export const WITHIN_LIMIT_REQUEST_TYPE = 'creditTermApproval';
-export const ESCALATED_REQUEST_TYPE = 'creditTermApprovalEscalated';
-
 export interface CreditTermRequestInput {
     counterpartyErpId: string;
     requestedExtraDays: number;
     requestedAmount?: number | null;
-    justification: string;
-}
-
-interface CreditTermPayload {
-    counterpartyErpId: string;
-    requestedExtraDays: number;
-    requestedAmount: number | null;
     justification: string;
 }
 
@@ -56,15 +39,13 @@ export interface CreditTermExtensionView extends CreditTermRequestResult {
     decidedAt: Date | null;
 }
 
-// New requests are decided by the approvals service; the two internal types remain only for rows filed before.
+// Requests are decided by the approvals service.
 @Injectable()
 export class CreditTermService {
     constructor(
         private connection: TransactionalConnection,
         private counterpartyService: CounterpartyService,
         private accessScope: AccessScopeService,
-        private approvalRequestService: ApprovalRequestService,
-        private apply: CreditTermApplyService,
         private port: CreditTermRequestPort,
         private numbering: NumberingService,
     ) {}
@@ -149,29 +130,5 @@ export class CreditTermService {
             createdAt: r.createdAt,
             decidedAt: r.decidedAt,
         }));
-    }
-
-    // The engine stays domain-agnostic: this service composes the counterparty effect on top of it.
-    async decideAndApply(
-        ctx: RequestContext,
-        requestId: ID,
-        decision: ApprovalStepDecision,
-        comment?: string,
-    ): Promise<ApprovalRequest> {
-        const request = await this.approvalRequestService.decide(ctx, requestId, decision, comment);
-        if (
-            request.status === 'approved' &&
-            (request.requestType === WITHIN_LIMIT_REQUEST_TYPE ||
-                request.requestType === ESCALATED_REQUEST_TYPE)
-        ) {
-            const payload = JSON.parse(request.payload) as CreditTermPayload;
-            await this.apply.applyExtension(
-                ctx,
-                payload.counterpartyErpId,
-                payload.requestedExtraDays,
-                String(request.id),
-            );
-        }
-        return request;
     }
 }

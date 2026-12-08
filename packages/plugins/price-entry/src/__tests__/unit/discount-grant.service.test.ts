@@ -1,11 +1,8 @@
 import { describe, it, expect, vi, beforeEach, Mock } from 'vitest';
 import { ForbiddenError, UserInputError } from '@vendure/core';
 import type { RequestContext, TransactionalConnection } from '@vendure/core';
-import type { ApprovalRequestService } from '@mivend/plugin-approval-workflow';
 
 import { DiscountGrantService } from '../../discount-grant.service';
-import { DiscountRuleService } from '../../discount-rule.service';
-import type { DiscountRegistryService } from '../../discount-registry.service';
 
 function mockCtx(permissions: string[]): RequestContext {
     return {
@@ -63,11 +60,6 @@ const validInput = {
 };
 
 describe('DiscountGrantService', () => {
-    let discountRuleService: { upsert: ReturnType<typeof vi.fn> };
-    let approvalRequestService: {
-        createRequest: ReturnType<typeof vi.fn>;
-        decide: ReturnType<typeof vi.fn>;
-    };
     let grantRepo: {
         create: ReturnType<typeof vi.fn>;
         save: ReturnType<typeof vi.fn>;
@@ -79,20 +71,10 @@ describe('DiscountGrantService', () => {
     let counterpartyRepo: { findBy: ReturnType<typeof vi.fn> };
     let connection: { getRepository: ReturnType<typeof vi.fn> };
     let qb: ReturnType<typeof mockQueryBuilder>;
-    let discountRegistryService: {
-        createFromRequest: ReturnType<typeof vi.fn>;
-        markDecided: ReturnType<typeof vi.fn>;
-        numberFor: ReturnType<typeof vi.fn>;
-    };
     let workRequests: { file: ReturnType<typeof vi.fn> };
     let service: DiscountGrantService;
 
     beforeEach(() => {
-        discountRuleService = { upsert: vi.fn(async (..._args: unknown[]) => ({ id: 'rule-1' })) };
-        approvalRequestService = {
-            createRequest: vi.fn(async () => ({ id: 'req-1' })),
-            decide: vi.fn(),
-        };
         qb = mockQueryBuilder();
         grantRepo = {
             create: vi.fn((input: unknown) => input),
@@ -110,22 +92,9 @@ describe('DiscountGrantService', () => {
                 return grantRepo;
             }),
         };
-        discountRegistryService = {
-            createFromRequest: vi.fn(async () => ({
-                id: 'entry-1',
-                number: 'test-discount-number',
-                status: 'pending',
-            })),
-            markDecided: vi.fn(async () => undefined),
-            numberFor: vi.fn(async () => null),
-        };
         workRequests = { file: vi.fn(async () => ({ id: 'e2', number: '77', status: 'pending' })) };
         service = new DiscountGrantService(
-            discountRuleService as unknown as DiscountRuleService,
-            approvalRequestService as unknown as ApprovalRequestService,
             connection as unknown as TransactionalConnection,
-            discountRegistryService as unknown as DiscountRegistryService,
-            { next: vi.fn(async () => 'test-discount-number') } as never,
             workRequests as never,
         );
     });
@@ -141,14 +110,11 @@ describe('DiscountGrantService', () => {
                 [],
             );
             expect(result).toEqual({ id: 'e2', number: '77', status: 'pending' });
-            expect(approvalRequestService.createRequest).not.toHaveBeenCalled();
-            expect(discountRuleService.upsert).not.toHaveBeenCalled();
         });
 
         it('rejects a caller without RequestDiscountGrantApproval', async () => {
             const ctx = mockCtx([]);
             await expect(service.requestGrant(ctx, validInput)).rejects.toThrow(ForbiddenError);
-            expect(approvalRequestService.createRequest).not.toHaveBeenCalled();
         });
 
         it('rejects an empty justification instead of creating an unreviewable request', async () => {
@@ -156,7 +122,6 @@ describe('DiscountGrantService', () => {
             await expect(
                 service.requestGrant(ctx, { ...validInput, justification: '   ' }),
             ).rejects.toThrow(UserInputError);
-            expect(approvalRequestService.createRequest).not.toHaveBeenCalled();
         });
 
         it('sends a customer-scoped grant to the approvals service with ids as strings, not the internal workflow', async () => {
@@ -173,144 +138,6 @@ describe('DiscountGrantService', () => {
                 ['1', '2'],
             );
             expect(result).toEqual({ id: 'e2', number: '77', status: 'pending' });
-            expect(approvalRequestService.createRequest).not.toHaveBeenCalled();
-        });
-    });
-
-    describe('decideAndApply', () => {
-        it('refuses to decide a request of a hidden price type before deciding anything', async () => {
-            grantRepo.findOneOrFail.mockResolvedValue({
-                requestType: 'discountGrantApproval',
-                payload: JSON.stringify({ ...validInput, priceTypeCode: 'purchase' }),
-            });
-            const ctx = mockCtx(['ApproveDiscountRequest']);
-
-            await expect(
-                service.decideAndApply(ctx, 'req-1', 'approved', undefined, ['WHOLESALE']),
-            ).rejects.toBeInstanceOf(ForbiddenError);
-            expect(approvalRequestService.decide).not.toHaveBeenCalled();
-        });
-
-        it('treats an empty allowed list as deny for a grant request', async () => {
-            grantRepo.findOneOrFail.mockResolvedValue({
-                requestType: 'discountGrantApproval',
-                payload: JSON.stringify(validInput),
-            });
-            await expect(
-                service.decideAndApply(mockCtx([]), 'req-1', 'approved', undefined, []),
-            ).rejects.toBeInstanceOf(ForbiddenError);
-        });
-
-        it('materializes a DiscountRule once the request is approved', async () => {
-            approvalRequestService.decide.mockResolvedValue({
-                id: 'req-1',
-                status: 'approved',
-                requestType: 'discountGrantApproval',
-                payload: JSON.stringify({ ...validInput, supersedesDiscountRuleId: null }),
-            });
-            const ctx = mockCtx(['ApproveDiscountRequest']);
-
-            await service.decideAndApply(ctx, 'req-1', 'approved', 'ok');
-
-            expect(discountRuleService.upsert).toHaveBeenCalledWith(
-                ctx,
-                expect.objectContaining({
-                    erpId: 'portal-req-1',
-                    priceTypeCode: 'WHOLESALE',
-                    facetCode: 'brand',
-                    facetValueCode: 'acme',
-                    percent: 7,
-                }),
-            );
-        });
-
-        it('does not materialize a rule when the request is rejected', async () => {
-            approvalRequestService.decide.mockResolvedValue({
-                id: 'req-1',
-                status: 'rejected',
-                requestType: 'discountGrantApproval',
-                payload: '{}',
-            });
-            const ctx = mockCtx(['ApproveDiscountRequest']);
-
-            await service.decideAndApply(ctx, 'req-1', 'rejected');
-
-            expect(discountRuleService.upsert).not.toHaveBeenCalled();
-        });
-
-        it('does not materialize a rule for a different requestType', async () => {
-            approvalRequestService.decide.mockResolvedValue({
-                id: 'req-2',
-                status: 'approved',
-                requestType: 'otherApproval',
-                payload: '{}',
-            });
-            const ctx = mockCtx(['ApproveDiscountRequest']);
-
-            await service.decideAndApply(ctx, 'req-2', 'approved');
-
-            expect(discountRuleService.upsert).not.toHaveBeenCalled();
-        });
-
-        it('creates a company-wide DiscountGrant when no counterpartyIds are given', async () => {
-            approvalRequestService.decide.mockResolvedValue({
-                id: 'req-1',
-                status: 'approved',
-                requestType: 'discountGrantApproval',
-                payload: JSON.stringify({ ...validInput, supersedesDiscountRuleId: null }),
-            });
-            const ctx = mockCtx(['ApproveDiscountRequest']);
-
-            await service.decideAndApply(ctx, 'req-1', 'approved', 'ok');
-
-            expect(counterpartyRepo.findBy).not.toHaveBeenCalled();
-            expect(grantRepo.save).toHaveBeenCalledWith(
-                expect.objectContaining({
-                    scopeType: 'all',
-                    discountRuleId: 'rule-1',
-                    counterparties: [],
-                }),
-            );
-        });
-
-        it('gives the grant the number its request was filed under', async () => {
-            discountRegistryService.numberFor.mockResolvedValue('1000000042');
-            approvalRequestService.decide.mockResolvedValue({
-                id: 'req-1',
-                status: 'approved',
-                requestType: 'discountGrantApproval',
-                payload: JSON.stringify({ ...validInput, supersedesDiscountRuleId: null }),
-            });
-
-            await service.decideAndApply(mockCtx(['ApproveDiscountRequest']), 'req-1', 'approved');
-
-            expect(grantRepo.save).toHaveBeenCalledWith(
-                expect.objectContaining({ number: '1000000042' }),
-            );
-        });
-
-        it('creates a customer-scoped DiscountGrant when counterpartyIds are given', async () => {
-            counterpartyRepo.findBy.mockResolvedValue([{ id: 'cp-1' }, { id: 'cp-2' }]);
-            approvalRequestService.decide.mockResolvedValue({
-                id: 'req-1',
-                status: 'approved',
-                requestType: 'discountGrantApproval',
-                payload: JSON.stringify({
-                    ...validInput,
-                    supersedesDiscountRuleId: null,
-                    counterpartyIds: ['cp-1', 'cp-2'],
-                }),
-            });
-            const ctx = mockCtx(['ApproveDiscountRequest']);
-
-            await service.decideAndApply(ctx, 'req-1', 'approved', 'ok');
-
-            expect(grantRepo.save).toHaveBeenCalledWith(
-                expect.objectContaining({
-                    scopeType: 'customer',
-                    counterparties: [{ id: 'cp-1' }, { id: 'cp-2' }],
-                }),
-            );
         });
     });
 
@@ -429,45 +256,6 @@ describe('DiscountGrantService', () => {
             expect(qb.andWhere).toHaveBeenCalledWith(expect.stringContaining('discount_rule'), {
                 allowedPriceTypeCodes: [''],
             });
-        });
-    });
-
-    describe('DiscountRegistryService integration', () => {
-        it('marks the registry entry materialized when approved', async () => {
-            approvalRequestService.decide.mockResolvedValue({
-                id: 'req-1',
-                status: 'approved',
-                requestType: 'discountGrantApproval',
-                payload: JSON.stringify({ ...validInput, supersedesDiscountRuleId: null }),
-            });
-            const ctx = mockCtx(['ApproveDiscountRequest']);
-
-            await service.decideAndApply(ctx, 'req-1', 'approved', 'ok');
-
-            expect(discountRegistryService.markDecided).toHaveBeenCalledWith(
-                ctx,
-                'req-1',
-                'materialized',
-                'rule-1',
-            );
-        });
-
-        it('marks the registry entry rejected when rejected', async () => {
-            approvalRequestService.decide.mockResolvedValue({
-                id: 'req-1',
-                status: 'rejected',
-                requestType: 'discountGrantApproval',
-                payload: '{}',
-            });
-            const ctx = mockCtx(['ApproveDiscountRequest']);
-
-            await service.decideAndApply(ctx, 'req-1', 'rejected');
-
-            expect(discountRegistryService.markDecided).toHaveBeenCalledWith(
-                ctx,
-                'req-1',
-                'rejected',
-            );
         });
     });
 });

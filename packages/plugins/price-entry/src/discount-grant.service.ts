@@ -9,26 +9,16 @@ import {
 } from '@vendure/core';
 import { Brackets, In } from 'typeorm';
 import { documentNumberSearchTerm, getPageAndCount } from 'shared';
-import { NumberingService } from '@mivend/plugin-numbering';
 import { CustomPermission } from '@mivend/plugin-access-control';
-import {
-    ApprovalRequest,
-    ApprovalRequestService,
-    ApprovalStepDecision,
-} from '@mivend/plugin-approval-workflow';
-import { Counterparty } from '@mivend/plugin-counterparty';
 
-import { DiscountRuleService } from './discount-rule.service';
 import { DiscountGrant } from './discount-grant.entity';
 import { DiscountRule } from './discount-rule.entity';
-import { DiscountRegistryService, EXPIRING_SOON_DAYS } from './discount-registry.service';
+import { EXPIRING_SOON_DAYS } from './discount-registry.service';
 import { DiscountGrantWorkRequestService } from './discount-grant-work-request.service';
 import type { DiscountGrantRequestResult } from './discount-grant-work-request.service';
 import {
-    DISCOUNT_GRANT_REQUEST_TYPE,
     DiscountGrantForCustomer,
     DiscountGrantInput,
-    DiscountGrantPayload,
     DiscountGrantsForCounterpartyOptions,
     RULE_PRICE_TYPE_ALLOWED_SQL,
     computeGrantStatus,
@@ -41,11 +31,7 @@ const EXPIRING_SOON_TOP_N = 50;
 @Injectable()
 export class DiscountGrantService {
     constructor(
-        private discountRuleService: DiscountRuleService,
-        private approvalRequestService: ApprovalRequestService,
         private connection: TransactionalConnection,
-        private discountRegistryService: DiscountRegistryService,
-        private numberingService: NumberingService,
         private workRequests: DiscountGrantWorkRequestService,
     ) {}
 
@@ -67,80 +53,6 @@ export class DiscountGrantService {
         // Stringify explicitly so it matches the string ids returned by counterparties().
         const counterpartyIds = (input.counterpartyIds ?? []).map(String);
         return this.workRequests.file(ctx, input, counterpartyIds);
-    }
-
-    private async assertPayloadTypeAllowed(
-        ctx: RequestContext,
-        requestId: ID,
-        allowedCodes: string[],
-    ): Promise<void> {
-        const request = await this.connection
-            .getRepository(ctx, ApprovalRequest)
-            .findOneOrFail({ where: { id: requestId } });
-        if (request.requestType !== DISCOUNT_GRANT_REQUEST_TYPE) return;
-        const { priceTypeCode } = JSON.parse(request.payload) as DiscountGrantPayload;
-        if (!allowedCodes.includes(priceTypeCode)) throw new ForbiddenError();
-    }
-
-    // The generic approval engine doesn't know this requestType creates rules/grants.
-    async decideAndApply(
-        ctx: RequestContext,
-        requestId: ID,
-        decision: ApprovalStepDecision,
-        comment?: string,
-        allowedPriceTypeCodes?: string[],
-    ): Promise<ApprovalRequest> {
-        if (allowedPriceTypeCodes)
-            await this.assertPayloadTypeAllowed(ctx, requestId, allowedPriceTypeCodes);
-        const request = await this.approvalRequestService.decide(ctx, requestId, decision, comment);
-        if (request.requestType !== DISCOUNT_GRANT_REQUEST_TYPE) return request;
-
-        if (request.status === 'approved') {
-            const payload = JSON.parse(request.payload) as DiscountGrantPayload;
-            const rule = await this.discountRuleService.upsert(ctx, {
-                // Portal-created rules aren't ERP master data — a stable synthetic id keyed to
-                // the approval request itself, distinct from ERP-pushed erpIds.
-                erpId: `portal-${request.id}`,
-                priceTypeCode: payload.priceTypeCode,
-                facetCode: payload.facetCode ?? null,
-                facetValueCode: payload.facetValueCode ?? null,
-                percent: payload.percent,
-                validFrom: new Date(payload.validFrom),
-                validTo: new Date(payload.validTo),
-                minWeightKg: payload.minWeightKg ?? null,
-                minAmount: payload.minAmount ?? null,
-            });
-
-            const counterpartyIds = payload.counterpartyIds ?? [];
-            const counterparties = counterpartyIds.length
-                ? await this.connection
-                      .getRepository(ctx, Counterparty)
-                      .findBy({ id: In(counterpartyIds) })
-                : [];
-
-            const grantRepo = this.connection.getRepository(ctx, DiscountGrant);
-            const grant = grantRepo.create({
-                number:
-                    (await this.discountRegistryService.numberFor(ctx, request.id)) ??
-                    (await this.numberingService.next(ctx, 'discount-grant')),
-                discountRuleId: String(rule.id),
-                scopeType: counterparties.length ? 'customer' : 'all',
-                validTo: new Date(payload.validTo),
-                sourceApprovalRequestId: String(request.id),
-                counterparties,
-            });
-            await grantRepo.save(grant);
-
-            await this.discountRegistryService.markDecided(
-                ctx,
-                request.id,
-                'materialized',
-                rule.id,
-            );
-        } else if (request.status === 'rejected') {
-            await this.discountRegistryService.markDecided(ctx, request.id, 'rejected');
-        }
-        return request;
     }
 
     // Must filter to grants applying to this customer: scopeType 'all' or matching counterparty id.

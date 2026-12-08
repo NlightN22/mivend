@@ -12,7 +12,7 @@ import {
     normalizeDocumentNumber,
     withAggregateLock,
 } from 'shared';
-import { backfillEntry, markGrantRequestEntry } from './discount-registry-backfill';
+import { markGrantRequestEntry } from './discount-registry-grant-request';
 import { DiscountRegistryEntry } from './discount-registry-entry.entity';
 import type { DiscountRegistryStatus } from './discount-registry-entry.entity';
 import {
@@ -82,14 +82,6 @@ export class DiscountRegistryService {
         private numberingService: NumberingService,
     ) {}
 
-    // The number the request was filed under; the materialized grant reuses it. Null before the registry existed.
-    async numberFor(ctx: RequestContext, approvalRequestId: ID): Promise<string | null> {
-        const entry = await this.connection
-            .getRepository(ctx, DiscountRegistryEntry)
-            .findOne({ where: { approvalRequestId: String(approvalRequestId) } });
-        return entry?.number ?? null;
-    }
-
     private async resolveCustomerNamesForSearch(
         ctx: RequestContext,
         counterpartyIds: string[] | null,
@@ -132,7 +124,6 @@ export class DiscountRegistryService {
     }
 
     // No ApprovalRequest exists for ERP-pushed rules, so they go straight to 'materialized'.
-    // Callers must skip portal-origin rules (erpId portal-<requestId>); their entry already exists.
     async upsertFromRule(ctx: RequestContext, rule: DiscountRuleForRegistry): Promise<void> {
         await withAggregateLock(
             this.connection,
@@ -160,49 +151,7 @@ export class DiscountRegistryService {
         );
     }
 
-    // An entry is reachable by its request id and its rule id; take both keys in alphabetical order so writers never interleave.
-    private async withEntryLocks(
-        ctx: RequestContext,
-        approvalRequestId: ID | null,
-        discountRuleId: ID | null,
-        work: (txCtx: RequestContext) => Promise<void>,
-    ): Promise<void> {
-        const keys: string[] = [];
-        if (approvalRequestId) keys.push(`discount-registry-request:${String(approvalRequestId)}`);
-        if (discountRuleId) keys.push(`discount-registry-rule:${String(discountRuleId)}`);
-        const run = keys
-            .sort()
-            .reduceRight<
-                (txCtx: RequestContext) => Promise<void>
-            >((inner, key) => c => withAggregateLock(this.connection, c, key, inner), work);
-        await run(ctx);
-    }
-
     // Rejected entries are final; approved ones become 'materialized' and validTo drives their status.
-    async markDecided(
-        ctx: RequestContext,
-        approvalRequestId: ID,
-        outcome: 'materialized' | 'rejected',
-        discountRuleId?: ID,
-    ): Promise<void> {
-        await this.withEntryLocks(
-            ctx,
-            approvalRequestId,
-            outcome === 'materialized' ? (discountRuleId ?? null) : null,
-            async txCtx => {
-                const repo = this.connection.getRepository(txCtx, DiscountRegistryEntry);
-                const entry = await repo.findOne({
-                    where: { approvalRequestId: String(approvalRequestId) },
-                });
-                if (!entry) return; // predates the registry (backfilled separately) or never created
-                entry.status = outcome;
-                if (discountRuleId !== undefined) entry.discountRuleId = String(discountRuleId);
-                await repo.save(entry);
-            },
-        );
-    }
-
-    // The same as markDecided for an entry filed through the approvals service, keyed by its grant request.
     async markGrantRequestDecided(
         ctx: RequestContext,
         grantRequestId: ID,
@@ -273,28 +222,5 @@ export class DiscountRegistryService {
     ): Promise<number> {
         const { totalItems } = await this.findAllPaginated(ctx, { take: 0, status });
         return totalItems;
-    }
-
-    // Idempotent: upserts by approvalRequestId when set, otherwise by discountRuleId, so reruns are safe.
-    async backfill(
-        ctx: RequestContext,
-        entries: Array<{
-            approvalRequestId: ID | null;
-            discountRuleId: ID | null;
-            status: 'pending' | 'rejected' | 'materialized';
-            input: Omit<DiscountRegistryEntryInput, 'approvalRequestId'>;
-        }>,
-    ): Promise<number> {
-        let written = 0;
-        for (const item of entries) {
-            await this.withEntryLocks(ctx, item.approvalRequestId, item.discountRuleId, txCtx =>
-                backfillEntry(this.connection, txCtx, item, {
-                    names: ids => this.resolveCustomerNamesForSearch(txCtx, ids),
-                    number: () => this.numberingService.next(txCtx, 'discount-grant'),
-                }),
-            );
-            written++;
-        }
-        return written;
     }
 }
