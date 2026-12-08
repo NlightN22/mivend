@@ -839,7 +839,6 @@ The manager-action controls (#242), stage-scoped policies of the `manager` subje
 | Code | Stage | Finding when | Default | Per-role data |
 | --- | --- | --- | --- | --- |
 | `manager.price-adjustment-floor` | `adjust-price` | requested price is below the floor price, or the variant has no floor price | `require-approval`: the price is applied at once and the order-level floor approval (`docs/external-approvals.md`) holds the order; no internal request | none |
-
 | `manager.line-without-customer-price` | `add-line` | the article has no price for the order's customer | `block` (default): the staff add or quote is refused with the same message; `warn`/`info` let an add go on (a quote still needs a price to show). The shop cart is unaffected | none |
 | `manager.line-without-organization` | `add-line` | the article has no seller organization | `block` (default): the staff add or quote is refused, because the immediate proforma reissue needs it | none |
 
