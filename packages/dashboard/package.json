@@ -14,7 +14,6 @@
         "@mivend/plugin-access-control": "workspace:*",
         "@mivend/plugin-acting-session": "workspace:*",
         "@mivend/plugin-acquiring": "workspace:*",
-        "@mivend/plugin-approval-workflow": "workspace:*",
         "@mivend/plugin-checks": "workspace:*",
         "@mivend/plugin-counterparty": "workspace:*",
         "@mivend/plugin-cross-reference": "workspace:*",

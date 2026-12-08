@@ -15,9 +15,6 @@
             "path": "../access-control"
         },
         {
-            "path": "../approval-workflow"
-        },
-        {
             "path": "../bulk-operations"
         },
         {

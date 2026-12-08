@@ -13,7 +13,6 @@
     "dependencies": {
         "@mivend/plugin-access-control": "workspace:*",
         "@mivend/plugin-staff-search": "workspace:*",
-        "@mivend/plugin-approval-workflow": "workspace:*",
         "@mivend/plugin-counterparty": "workspace:*",
         "@mivend/plugin-session-management": "workspace:*",
         "@nestjs/common": "^11.0.0",

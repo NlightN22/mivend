@@ -14,7 +14,6 @@ import {
 } from '@vendure/core';
 import { subscribeAndLog } from 'shared';
 import { AccessControlPlugin } from '@mivend/plugin-access-control';
-import { ApprovalWorkflowPlugin } from '@mivend/plugin-approval-workflow';
 import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
 import { SessionManagementPlugin } from '@mivend/plugin-session-management';
 import { ErpOrderStatusEvent } from './erp-order.events';
@@ -93,7 +92,6 @@ import { ErpDocumentSuggestService } from './erp-document-list/erp-document-sugg
         StaffSearchPlugin,
         PluginCommonModule,
         AccessControlPlugin,
-        ApprovalWorkflowPlugin,
         CounterpartyPlugin,
         SessionManagementPlugin,
     ],

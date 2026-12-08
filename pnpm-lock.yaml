@@ -101,9 +101,6 @@ importers:
       '@mivend/plugin-analytics':
         specifier: workspace:*
         version: link:../../packages/plugins/analytics
-      '@mivend/plugin-approval-workflow':
-        specifier: workspace:*
-        version: link:../../packages/plugins/approval-workflow
       '@mivend/plugin-bulk-operations':
         specifier: workspace:*
         version: link:../../packages/plugins/bulk-operations
@@ -309,9 +306,6 @@ importers:
       '@mivend/plugin-acting-session':
         specifier: workspace:*
         version: link:../plugins/acting-session
-      '@mivend/plugin-approval-workflow':
-        specifier: workspace:*
-        version: link:../plugins/approval-workflow
       '@mivend/plugin-checks':
         specifier: workspace:*
         version: link:../plugins/checks
@@ -709,46 +703,6 @@ importers:
         specifier: ^4.1.9
         version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
 
-  packages/plugins/approval-workflow:
-    dependencies:
-      '@mivend/plugin-access-control':
-        specifier: workspace:*
-        version: link:../access-control
-      graphql-tag:
-        specifier: ^2.12.6
-        version: 2.12.7(graphql@16.14.2)
-      xstate:
-        specifier: ^5.18.0
-        version: 5.32.4
-    devDependencies:
-      '@nestjs/common':
-        specifier: ^11.0.0
-        version: 11.1.27(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1)
-      '@nestjs/graphql':
-        specifier: ^13.0.0
-        version: 13.1.0(@nestjs/common@11.1.27(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@8.1.1))(@nestjs/core@11.1.27)(graphql@16.14.2)(reflect-metadata@0.2.2)
-      '@vendure/common':
-        specifier: ^3.7.3
-        version: 3.7.3
-      '@vendure/core':
-        specifier: ^3.7.3
-        version: 3.7.3(pg@8.22.0)(supports-color@8.1.1)(ts-node@10.9.2(@types/node@22.20.5)(typescript@5.9.3))(typescript@5.9.3)
-      graphql:
-        specifier: ^16.0.0
-        version: 16.14.2
-      shared:
-        specifier: workspace:*
-        version: link:../../shared
-      typeorm:
-        specifier: ^0.3.0
-        version: 0.3.30(pg@8.22.0)(supports-color@8.1.1)(ts-node@10.9.2(@types/node@22.20.5)(typescript@5.9.3))
-      typescript:
-        specifier: ^5.4.0
-        version: 5.9.3
-      vitest:
-        specifier: ^4.1.9
-        version: 4.1.9(@types/node@22.20.5)(jsdom@31.0.0)(msw@2.15.0(@types/node@22.20.5)(typescript@5.9.3))(vite@8.4.1(@types/node@22.20.5)(esbuild@0.28.2)(jiti@2.7.0)(yaml@2.9.0))
-
   packages/plugins/bulk-operations:
     dependencies:
       '@mivend/plugin-access-control':
@@ -871,9 +825,6 @@ importers:
       '@mivend/plugin-access-control':
         specifier: workspace:*
         version: link:../access-control
-      '@mivend/plugin-approval-workflow':
-        specifier: workspace:*
-        version: link:../approval-workflow
       '@mivend/plugin-bulk-operations':
         specifier: workspace:*
         version: link:../bulk-operations
@@ -1274,9 +1225,6 @@ importers:
       '@mivend/plugin-access-control':
         specifier: workspace:*
         version: link:../access-control
-      '@mivend/plugin-approval-workflow':
-        specifier: workspace:*
-        version: link:../approval-workflow
       '@mivend/plugin-counterparty':
         specifier: workspace:*
         version: link:../counterparty
@@ -1750,9 +1698,6 @@ importers:
       '@mivend/plugin-access-control':
         specifier: workspace:*
         version: link:../access-control
-      '@mivend/plugin-approval-workflow':
-        specifier: workspace:*
-        version: link:../approval-workflow
       '@mivend/plugin-checks':
         specifier: workspace:*
         version: link:../checks
@@ -11257,6 +11202,9 @@ packages:
   vue-component-type-helpers@3.3.7:
     resolution: {integrity: sha512-Skkhw9agYSgsWqv7bxSOGJZa9SaiJbZVGdXuFWnrzKaQYHnw9qbjD630rw6RyMqDbp54nfLCLw5SZA55if7JLg==}
 
+  vue-component-type-helpers@3.4.1:
+    resolution: {integrity: sha512-kQnhP/qB9F6tWk3vzGXXXYFBbLSDn8KGM+V1TkxzCPJCdcXyArxKUpcJwFoUDUzJ6fnBoXlcxX+RYPeNupQeBg==}
+
   vue-demi@0.14.10:
     resolution: {integrity: sha512-nMZBOwuzabUO0nLgIcc6rycZEebF6eeUfaiQx9+WSk8e29IbLvPU9feI6tqW4kTo3hvoYAJkMh8n8D0fuISphg==}
     engines: {node: '>=12'}
@@ -11483,9 +11431,6 @@ packages:
     resolution: {integrity: sha512-FVdlVVC67WOIPvfOwhoMETV72f6GbW7aOabBC3WxN/oUdoEMDyLz4OgRv5/gck2ZeNqEQu+Tb0kloovXOfpYVg==}
     engines: {node: '>= 0.10.0'}
     hasBin: true
-
-  xstate@5.32.4:
-    resolution: {integrity: sha512-E5WtDB8DBs2ZWliz2Ry9XfbSZTbBRcK/cwefBot04qQ/L5SLP16xpnTDU4/ZFXuXFhNxi7JP2RhuoGwBnM+S4A==}
 
   xtend@4.0.2:
     resolution: {integrity: sha512-LKYU1iAXJXUgAXn9URjiu+MWhyUXHsvfp7mcuYm9dSUKK0/CjtrUwFAxD82/mCWbtLsGjFIad0wIsod4zrTAEQ==}
@@ -14424,7 +14369,7 @@ snapshots:
       ts-dedent: 2.3.0
       type-fest: 2.19.0
       vue: 3.5.39(typescript@5.9.3)
-      vue-component-type-helpers: 3.3.14
+      vue-component-type-helpers: 3.4.1
 
   '@stryker-mutator/api@9.6.1':
     dependencies:
@@ -21082,6 +21027,8 @@ snapshots:
 
   vue-component-type-helpers@3.3.7: {}
 
+  vue-component-type-helpers@3.4.1: {}
+
   vue-demi@0.14.10(vue@3.5.39(typescript@5.9.3)):
     dependencies:
       vue: 3.5.39(typescript@5.9.3)
@@ -21294,8 +21241,6 @@ snapshots:
     dependencies:
       commander: 2.20.3
       cssfilter: 0.0.10
-
-  xstate@5.32.4: {}
 
   xtend@4.0.2: {}
 

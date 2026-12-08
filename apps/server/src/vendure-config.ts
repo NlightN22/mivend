@@ -46,7 +46,6 @@ import { PopularProductsPlugin } from '@mivend/plugin-popular-products';
 import { LegalDocumentsPlugin } from '@mivend/plugin-legal-documents';
 import { SiteLanguagePlugin } from '@mivend/plugin-site-language';
 import { AccessControlPlugin, CustomPermission } from '@mivend/plugin-access-control';
-import { ApprovalWorkflowPlugin } from '@mivend/plugin-approval-workflow';
 import { ReservationPlugin } from '@mivend/plugin-reservation';
 import { NotificationPlugin } from '@mivend/plugin-notification';
 import { MoqPlugin } from '@mivend/plugin-moq';
@@ -688,7 +687,6 @@ export const config: VendureConfig = {
         SignInProtectionPlugin.init(signInProtectionOptionsFromEnv(process.env)),
         TwoFactorPlugin.init(twoFactorOptionsFromEnv(process.env, cookieSecret)),
         OidcSignInPlugin.init(oidcOptionsFromEnv(process.env)),
-        ApprovalWorkflowPlugin,
         VersioningPlugin,
         CounterpartyPlugin,
         PriceEntryPlugin,

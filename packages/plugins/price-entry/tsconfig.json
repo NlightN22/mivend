@@ -9,7 +9,6 @@
     "references": [
         { "path": "../staff-search" },
         { "path": "../access-control" },
-        { "path": "../approval-workflow" },
         { "path": "../checks" },
         { "path": "../counterparty" },
         { "path": "../customer-pricing" },
