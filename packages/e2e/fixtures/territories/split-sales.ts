@@ -2,6 +2,8 @@ import { rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 import { adminGql, postBatch, waitForRun } from '../../helpers/api';
+import { adminTokenFor } from '../../helpers/api-tokens';
+import { MANAGER_ACCOUNTS } from '../accounts';
 import { directorToken } from './setup';
 
 const DIRECTOR_EMAIL = 'nikolai.director@mivend.dev';
@@ -24,14 +26,17 @@ export const writeSaleLines = (lines: SaleLine[]): void =>
     writeFileSync(ledgerFile(), JSON.stringify(lines));
 export const removeSaleLines = (): void => rmSync(ledgerFile(), { force: true });
 
+const MANAGER = { erpId: 'e2e-split-manager', email: MANAGER_ACCOUNTS.manager.username };
+
 // Plan lines need a head and an assignee with an ERP id; the ERP user import links it (anchored once, so it stays).
-export async function linkDirector(): Promise<void> {
+export async function linkPlanPeople(): Promise<void> {
     const exchangeId = `e2e-split-erp-user-${Date.now()}`;
     await postBatch(exchangeId, [
         {
             type: 'erpUser',
             data: { erpId: DIRECTOR_ERP_ID, email: DIRECTOR_EMAIL, fullName: 'Director' },
         },
+        { type: 'erpUser', data: { ...MANAGER, fullName: 'Manager' } },
     ]);
     await waitForRun(exchangeId);
 }
@@ -40,10 +45,19 @@ async function director<T>(query: string, variables?: Record<string, unknown>): 
     return (await adminGql<T>(query, variables, await directorToken())).data;
 }
 
-export async function assignDirector(territoryId: string): Promise<void> {
-    const me = await director<{ activeAdministrator: { id: string } }>(
-        '{ activeAdministrator { id } }',
+// Only a holder of the assignee right (the manager role) can be the assignee; the director stays the head.
+export async function assignManager(territoryId: string): Promise<void> {
+    const token = await adminTokenFor(
+        MANAGER_ACCOUNTS.manager.username,
+        MANAGER_ACCOUNTS.manager.password,
     );
+    const me = (
+        await adminGql<{ activeAdministrator: { id: string } }>(
+            '{ activeAdministrator { id } }',
+            undefined,
+            token,
+        )
+    ).data;
     await director(
         'mutation($t: ID!, $a: ID!) { setTerritoryAssignee(territoryId: $t, administratorId: $a) { id } }',
         { t: territoryId, a: me.activeAdministrator.id },

@@ -11,9 +11,9 @@ import {
     withdrawPlanDraft,
 } from '../../fixtures/territories/setup';
 import {
-    assignDirector,
+    assignManager,
     createCurrentMonthSalesPlan,
-    linkDirector,
+    linkPlanPeople,
     removeSaleLines,
     setAmountsAndReadFact,
     setProductNameRule,
@@ -41,7 +41,7 @@ test.describe.serial('split territory plan on the sales basis @on:manager-genera
     let rows: { primary: PlanFactRow[]; product: PlanFactRow[] };
 
     test.beforeAll(async () => {
-        await linkDirector();
+        await linkPlanPeople();
         const now = new Date().toISOString();
         const line = (productId: string, amount: string, at = now) => ({
             customerId: E2E_COUNTERPARTY_ID,
@@ -60,8 +60,8 @@ test.describe.serial('split territory plan on the sales basis @on:manager-genera
         const product = await createTerritory(`e2e-split-product-${RUN}`, channelId, 'product');
         await addMember(primary, E2E_COUNTERPARTY_ID);
         await addMember(product, E2E_COUNTERPARTY_ID);
-        await assignDirector(primary);
-        await assignDirector(product);
+        await assignManager(primary);
+        await assignManager(product);
         await setProductNameRule(product, OIL.name);
         kpi = await createTurnoverKpi(`E2E split sales turnover ${RUN}`);
         for (const [territory, amount] of [
