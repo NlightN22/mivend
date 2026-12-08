@@ -73,6 +73,28 @@ describe('portal-admin is a staff-accounts role, not a sales role', () => {
     });
 });
 
+describe('operator price rights grant', () => {
+    const rights = ['AdjustPriceWithinLimit', 'RequestPriceAdjustmentApproval'];
+
+    it('lists both rights for the operator only, and the default role holds them', () => {
+        const entries = PERMISSIONS_ADDED_BY_RELEASE.filter(g => g.release === '1.1.137');
+        expect(entries.map(g => `${g.roleCode}:${g.permission}`).sort()).toEqual(
+            rights.map(r => `operator:${r}`).sort(),
+        );
+        const operator = DEFAULT_ROLES.find(r => r.code === 'operator');
+        expect(operator?.permissions).toEqual(expect.arrayContaining(rights));
+    });
+
+    it('is a no-op for an operator that already holds the rights set by hand', () => {
+        const entries = PERMISSIONS_ADDED_BY_RELEASE.filter(g => g.release === '1.1.137');
+        const stored = ['Authenticated', 'ReadOrder', ...rights];
+        const plan = planRoleGrants('operator', stored, null, new Set(), entries, []);
+        expect(plan.permissions).toEqual(stored);
+        expect(plan.added).toEqual([]);
+        expect(plan.record.sort()).toEqual([...rights].sort());
+    });
+});
+
 describe('analytics grant', () => {
     it('delivers ReadAnalytics to manager, department-head and general-director, not the operator', () => {
         const roles = PERMISSIONS_ADDED_BY_RELEASE.filter(

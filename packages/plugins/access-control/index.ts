@@ -47,3 +47,4 @@ export { VisibilityGrant } from './src/entities/visibility-grant.entity';
 export type { VisibilitySubjectKind } from './src/entities/visibility-grant.entity';
 export { VisibilityGrantReader } from './src/visibility-grant-reader.service';
 export { UnsortedAdministratorService } from './src/unsorted-administrator.service';
+export { DEFAULT_ROLES } from './src/default-roles';

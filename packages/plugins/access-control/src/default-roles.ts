@@ -31,6 +31,8 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
             'ReadCustomer',
             'ReadCounterparty',
             'ReadCounterpartyCredit',
+            'AdjustPriceWithinLimit',
+            'RequestPriceAdjustmentApproval',
         ],
         accessScopeConfig: {
             counterparty: 'department',

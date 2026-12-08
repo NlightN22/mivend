@@ -70,6 +70,11 @@ export const PERMISSIONS_ADDED_BY_RELEASE: ReleasePermissionGrant[] = [
         roleCode,
         permission: 'BeTerritoryAssignee',
     })),
+    ...['AdjustPriceWithinLimit', 'RequestPriceAdjustmentApproval'].map(permission => ({
+        release: '1.1.137',
+        roleCode: 'operator',
+        permission,
+    })),
 ];
 
 export const SCOPE_KEYS_ADDED_BY_RELEASE: ReleaseScopeKeyGrant[] = [

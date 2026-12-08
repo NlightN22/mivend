@@ -5,6 +5,7 @@ import type { OrderService, RequestContext, TransactionalConnection } from '@ven
 import { PriceAdjustmentService } from '../../price-adjustment.service';
 import type { AccessScopeService } from '@mivend/plugin-access-control';
 import type { ChecksService } from '@mivend/plugin-checks';
+import { DEFAULT_ROLES } from '@mivend/plugin-access-control';
 const floorFinding = {
     checkCode: 'manager.price-adjustment-floor',
     consequence: 'require-approval',
@@ -191,6 +192,29 @@ describe('PriceAdjustmentService', () => {
             expect(result).toEqual({ decision: 'apply-directly', approvalRequestId: null });
             expect(orderService.adjustOrderLine).toHaveBeenCalled();
         });
+
+        it.each(['operator', 'manager'])(
+            'lets the default %s role apply a price below the floor held by the order approval, and refuses a role without the rights',
+            async code => {
+                checks.evaluate.mockResolvedValue({
+                    findings: [floorFinding],
+                    strongestConsequence: 'require-approval',
+                });
+                const role = DEFAULT_ROLES.find(r => r.code === code);
+
+                const result = await service.requestAdjustment(
+                    mockCtx(role?.permissions ?? []),
+                    'order-1',
+                    'line-1',
+                    9000,
+                );
+
+                expect(result).toEqual({ decision: 'apply-directly', approvalRequestId: null });
+                await expect(
+                    service.requestAdjustment(mockCtx(['UpdateOrder']), 'order-1', 'line-1', 9000),
+                ).rejects.toThrow(ForbiddenError);
+            },
+        );
 
         it('applies a floor-only finding at once, opens no internal request and applies it through the guarded line edit', async () => {
             checks.evaluate.mockResolvedValue({
