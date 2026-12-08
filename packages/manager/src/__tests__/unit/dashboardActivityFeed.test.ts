@@ -5,9 +5,13 @@ vi.mock('../../utils/lazyLabels', () => ({
         params ? `${key} ${JSON.stringify(params)}` : key,
 }));
 
-import { buildActivityFeed } from '../../api/dashboard';
+import { buildActivityFeed, type SubmittedApproval } from '../../api/dashboard';
 
-const approval = (id: string, createdAt: string, documentNumber: string | null) => ({
+const approval = (
+    id: string,
+    createdAt: string,
+    documentNumber: string | null,
+): SubmittedApproval => ({
     id,
     type: 'order',
     documentId: id,

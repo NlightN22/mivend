@@ -208,9 +208,7 @@ export const adminApiSchema: DocumentNode = gql`
         priceTypeCodes: [String!]!
         # Batch lookup for the catalog list/detail pages; see PriceEntryAdminResolver.priceEntriesForVariants.
         priceEntriesForVariants(variantIds: [ID!]!, priceTypeCode: String!): [VariantPriceEntry!]!
-        # Real server-side pagination + filtering for the /discounts registry (issue #39) — the
-        # single unified list, replacing the earlier two-table split (discountRulesPage +
-        # approvalRequestsByType) that didn't match the design concept.
+        # Real server-side pagination + filtering for the /discounts registry (issue #39), one unified list.
         discountRegistryPage(options: DiscountRegistryListOptions): DiscountRegistryEntryList!
     }
 

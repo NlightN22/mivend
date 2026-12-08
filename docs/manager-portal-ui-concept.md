@@ -202,32 +202,14 @@ next to "Log out". The dark theme, the menu and the profile page (`/profile`: ac
 
 ## Approvals
 
-One flow for every kind of request (discount grant, payment term extension and
-whatever the workflow engine adds). A discount or price request is not a separate document: it is
-an approval of that kind, with its own type, subject, requester, requested value and chain of steps.
+Every approval is decided by the external approvals service (`docs/external-approvals.md`); the internal workflow engine, its inbox
+tab and its decision page were removed (#437).
 
-- **Inbox** (`/approvals`): the standard entity list. Chips "Awaiting me" (default), "My requests"
-  and "All" carry counts that follow the active filters; the Filter builder offers type, requested by,
-  submitted date and status; sortable headers (request number, type, submitted, status), saved views,
-  URL sync, search by request number, server-side pagination. "Current step" is a column that opens
-  hidden. Rows never exceed what the server lets the person see (department and price-type scope are
-  applied first).
-- **Decision page** (`/approvals/:id`): header (number, type, status, escalation mark, requester and
-  time, link to the order or customer), request details (the payload of the request type, the current step and its role), a vertical steps timeline (newest first, with
-  decision comments), and the decision panel. Approve and Reject are disabled with a reason when the
-  server reports the viewer may not decide the current step (`viewerCanApprove` and `viewerCanReject`, both
-  from `ApprovalRequestService.mayDecide`, the one predicate `decide` also uses); a reject needs a comment. Escalation is offered only to the requester, as the
-  server enforces.
-- Server list arguments (`ApprovalListOptions`): `requestTypes`, `statuses`, `requestedByAdministratorId`,
-  `createdFrom` (inclusive), `createdTo` (exclusive), `search` (request number), `sortField`
-  (`id`, `requestType`, `status`, `createdAt`, `decidedAt`) and `sortDir`; `take` is clamped to 0..200
-  and `take: 0` returns the count only.
-- `viewerCanApprove` and `viewerCanReject` are single-request fields (a few lookups each): do not
-  select them in list queries; the inbox does not.
-- `viewerCanApprove` includes the approver-eligibility rules registered in `ApprovalEligibilityRegistry`; none is registered
-  now (the per-employee discount limit is gone, #437), so it differs from `viewerCanReject` only for such a rule.
-- Not shown yet: the policy that required the approval (requests do not store a link to the check
-  policy that created them) and an approval request number separate from the row id.
+- **List** (`/approvals`): the external approval requests of the orders, reservation terms and sales plans the viewer can see:
+  the standard entity list with the filter builder (type, state, document, created date), view chips by state, sortable headers,
+  saved views, URL sync and server-side pagination. A row opens its document; the approval card itself lives in the service.
+- The sidebar badge and the dashboard card count the requests waiting for a decision; the dashboard panel and activity feed list the
+  latest requests.
 
 ## Data notes
 
@@ -278,7 +260,7 @@ Rejected; Expired through the Status filter) follow the search and the Filter bu
 the number, price type, product group and customer names. Views (key `discounts`), URL sync (`search`, `view`,
 `filters`, `sortField`, `sortDir`, `pageSize`, `page`), pagination and the mobile card view are shared with the other
 lists; `?search=<customer>` still works for the link from the customers list. A row click and the number open the
-discount request card (`/approvals/:id`); a row without an internal request (an ERP rule or a request in the external service) is not clickable. "New discount grant" sits in the
+a row is not clickable. "New discount grant" sits in the
 toolbar and opens the form above the list; "Renew" appears under valid to on an expiring-soon row. `discountRegistryPage`
 takes `options { filter sort search status }` over a fixed field whitelist, inside the caller's allowed price types, and
 `take: 0` returns the count only. The default sort is newest first.
@@ -383,7 +365,7 @@ portal API layer only and not re-checked on the server.
 | Customers (counterparties) | Shared engine (field whitelist in `counterparty-list-query.ts`: name, INN, phone, email, manager, branch, group, INN status, active); the legacy list args stay only for the search, the All/Active/Inactive chips and the bulk operations; sort is still `counterparty-sort.ts` (whitelist of five columns) | Filter conforms; sort follow-up. Follow-ups: a suggest endpoint for name and INN (`FieldSpec.suggest`), a portal-readiness filter (the activation list has it), credit and last-order filters and sorts |
 | Customer activation list (bulk) | Same counterparty filter plus search and readiness chip | Conforms |
 | Orders | Shared engine (field whitelist in `order-list-query.ts`, `visibleOrders(list: OrderListInput)`); the Vendure `options` argument stays for the dashboard and other server callers | Conforms |
-| Approvals inbox | Bespoke query service (`approval-request-query.service.ts`) with its own filter args | Deviates |
+| Approvals list | Shared list engine (`ExternalApprovalListService`) | Follows |
 | Discounts | Shared engine for the filter and sort (whitelist in `discount-registry-list-query.ts`); the search, status chips and the `counterpartyId` card scope are registry list args | Filter conforms |
 | Team / users | Native Vendure administrator list options (verify) | Deviates |
 | Bulk history | Bespoke `BulkBatchFilter` input (fixed fields, own SQL) | Deviates |
