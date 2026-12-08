@@ -3,6 +3,7 @@ import type { RequestContext } from '@vendure/core';
 import type { SelectQueryBuilder } from 'typeorm';
 
 vi.mock('@mivend/plugin-erp-order', () => ({
+    ErpOrderPlugin: class {},
     OrderVisibilityService: class {},
     orderCounterpartyJoinSql: () => 'true',
 }));

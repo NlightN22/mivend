@@ -5,7 +5,10 @@ vi.mock('shared', async importOriginal => ({
     ...(await importOriginal<object>()),
     ctxQueryBounded: async () => (failedRow ? [failedRow] : []),
 }));
-vi.mock('@mivend/plugin-erp-order', () => ({ OrderVisibilityService: class {} }));
+vi.mock('@mivend/plugin-erp-order', async importOriginal => ({
+    ...(await importOriginal<object>()),
+    OrderVisibilityService: class {},
+}));
 
 import { ApprovalResendService } from '../../resend/approval-resend.service';
 

@@ -5,7 +5,10 @@ vi.mock('shared', async importOriginal => ({
     ...(await importOriginal<object>()),
     ctxQuery: async () => (existing ? [{ current: true, ...existing }] : []),
 }));
-vi.mock('@mivend/plugin-erp-order', () => ({ OrderVisibilityService: class {} }));
+vi.mock('@mivend/plugin-erp-order', async importOriginal => ({
+    ...(await importOriginal<object>()),
+    OrderVisibilityService: class {},
+}));
 
 import { PrepaymentApprovalService } from '../../prepayment/prepayment-approval.service';
 
