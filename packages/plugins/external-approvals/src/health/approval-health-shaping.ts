@@ -1,7 +1,6 @@
-import { ERROR_RESULT_STATUSES } from '../entities/external-approval-result.entity';
-
 export const WAITING_THRESHOLD_SECONDS = 24 * 60 * 60;
 export const PROBLEM_LIST_LIMIT = 50;
+export const RESULT_ERROR_WINDOW_SECONDS = 7 * 24 * 60 * 60;
 
 export type ApprovalProblemKind = 'FAILED_REQUEST' | 'WAITING_TOO_LONG' | 'NEEDS_MANAGER_DECISION';
 
@@ -53,6 +52,7 @@ function sum(rows: ReadonlyArray<{ count: number }>, pick: (row: never) => boole
 export function shapeApprovalHealth(input: {
     requestRows: RequestStatusRow[];
     resultRows: ResultStatusRow[];
+    recentErrors: number;
     oldestWaitingSeconds: number | null;
     problemRows: ApprovalProblemRow[];
 }): ApprovalHealth {
@@ -65,9 +65,6 @@ export function shapeApprovalHealth(input: {
         );
     const resultCount = (status: string): number =>
         sum(input.resultRows, (r: ResultStatusRow) => r.status === status);
-    const errors = sum(input.resultRows, (r: ResultStatusRow) =>
-        (ERROR_RESULT_STATUSES as readonly string[]).includes(r.status),
-    );
     return {
         requests: {
             queued: byStatus('queued'),
@@ -86,7 +83,7 @@ export function shapeApprovalHealth(input: {
             stale: resultCount('stale'),
             rejected: resultCount('rejected'),
             foreign: resultCount('foreign'),
-            errors,
+            errors: input.recentErrors,
         },
         oldestWaitingSeconds: input.oldestWaitingSeconds,
         problems: input.problemRows.slice(0, PROBLEM_LIST_LIMIT),

@@ -5,6 +5,7 @@ import {
     graphql,
 } from '@vendure/dashboard';
 
+import { approvalResultErrorsAlert } from './approval-alert.js';
 import {
     exchangeDegradedAlert,
     exchangeDownAlert,
@@ -168,6 +169,7 @@ defineDashboardExtension({
         outboxSkippedAlert,
         outboxHeldAlert,
         rejectedOrdersAlert,
+        approvalResultErrorsAlert,
         exchangeDownAlert,
         exchangeDegradedAlert,
         exchangeUnknownAlert,

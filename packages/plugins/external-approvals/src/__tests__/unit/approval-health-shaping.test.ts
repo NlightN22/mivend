@@ -14,7 +14,13 @@ const problem = (orderId: number): ApprovalProblemRow => ({
     since: new Date(0),
 });
 
-const empty = { requestRows: [], resultRows: [], oldestWaitingSeconds: null, problemRows: [] };
+const empty = {
+    requestRows: [],
+    resultRows: [],
+    recentErrors: 0,
+    oldestWaitingSeconds: null,
+    problemRows: [],
+};
 
 describe('shapeApprovalHealth', () => {
     it('splits completed requests by outcome and counts waiting as accepted', () => {
@@ -51,6 +57,7 @@ describe('shapeApprovalHealth', () => {
                 { status: 'rejected', count: 1 },
                 { status: 'foreign', count: 40 },
             ],
+            recentErrors: 1,
         });
         expect(health.results).toMatchObject({ foreign: 40, rejected: 1, errors: 1 });
     });

@@ -3,8 +3,11 @@ import { TransactionalConnection } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
 import { ctxQueryBounded } from 'shared';
 
+import { ERROR_RESULT_STATUSES } from '../entities/external-approval-result.entity';
+
 import {
     PROBLEM_LIST_LIMIT,
+    RESULT_ERROR_WINDOW_SECONDS,
     WAITING_THRESHOLD_SECONDS,
     shapeApprovalHealth,
 } from './approval-health-shaping';
@@ -43,7 +46,7 @@ export class ApprovalHealthService {
     constructor(private readonly connection: TransactionalConnection) {}
 
     async getHealth(ctx: RequestContext): Promise<ApprovalHealth> {
-        const [requestRows, resultRows, waiting, problemRows] = await Promise.all([
+        const [requestRows, resultRows, errorRows, waiting, problemRows] = await Promise.all([
             ctxQueryBounded<RequestStatusRow>(
                 this.connection,
                 ctx,
@@ -66,6 +69,13 @@ export class ApprovalHealthService {
                 this.connection,
                 ctx,
                 `SELECT status, COUNT(*)::int AS count FROM external_approval_result GROUP BY status`,
+            ),
+            ctxQueryBounded<{ count: number }>(
+                this.connection,
+                ctx,
+                `SELECT COUNT(*)::int AS count FROM external_approval_result
+                  WHERE status = ANY($1) AND "createdAt" >= now() - make_interval(secs => $2)`,
+                [ERROR_RESULT_STATUSES, RESULT_ERROR_WINDOW_SECONDS],
             ),
             ctxQueryBounded<{ seconds: number | null }>(
                 this.connection,
@@ -92,6 +102,7 @@ export class ApprovalHealthService {
         return shapeApprovalHealth({
             requestRows,
             resultRows,
+            recentErrors: errorRows[0]?.count ?? 0,
             oldestWaitingSeconds: waiting[0]?.seconds ?? null,
             problemRows,
         });

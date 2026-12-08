@@ -88,7 +88,7 @@ beforeAll(async () => {
         `CREATE TABLE external_plan_review_task (id SERIAL PRIMARY KEY, "sendStatus" varchar NOT NULL DEFAULT 'idle')`,
     );
     await dataSource.query(
-        `CREATE TABLE external_approval_result (id SERIAL PRIMARY KEY, status varchar NOT NULL)`,
+        `CREATE TABLE external_approval_result (id SERIAL PRIMARY KEY, status varchar NOT NULL, "createdAt" timestamp NOT NULL DEFAULT now())`,
     );
     service = new ApprovalHealthService({
         getRepository: () => ({ query: dataSource.manager.query.bind(dataSource.manager) }),
@@ -128,6 +128,15 @@ describe('ApprovalHealthService on Postgres', () => {
         expect(health.requests).toMatchObject({ waiting: 1, approved: 1 });
         expect(health.results).toMatchObject({ applied: 1, foreign: 1, errors: 1 });
         expect(health.oldestWaitingSeconds).toBeGreaterThanOrEqual(3600);
+    });
+
+    it('counts only recent rejected results as errors', async () => {
+        await dataSource.query(
+            `INSERT INTO external_approval_result (status, "createdAt") VALUES
+             ('rejected', now() - interval '30 days'), ('rejected', now() - interval '1 day'), ('applied', now())`,
+        );
+        const health = await service.getHealth(ctx);
+        expect(health.results).toMatchObject({ rejected: 2, applied: 1, errors: 1 });
     });
 
     it('lists failed, long-waiting and manager-decision problems and not fresh waits', async () => {
