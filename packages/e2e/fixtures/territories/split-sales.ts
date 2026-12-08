@@ -38,7 +38,9 @@ export async function linkPlanPeople(): Promise<void> {
         },
         { type: 'erpUser', data: { ...MANAGER, fullName: 'Manager' } },
     ]);
-    await waitForRun(exchangeId);
+    const run = await waitForRun(exchangeId);
+    if (run.errors.length > 0)
+        throw new Error(`ERP user import failed: ${JSON.stringify(run.errors)}`);
 }
 
 async function director<T>(query: string, variables?: Record<string, unknown>): Promise<T> {
@@ -83,10 +85,10 @@ export async function createCurrentMonthSalesPlan(
     const first = iso(new Date(now.getFullYear(), now.getMonth(), 1));
     const lastDay = iso(new Date(now.getFullYear(), now.getMonth() + 1, 0));
     const data = await director<{
-        createSalesPlan: { id: string; latestVersion: { id: string } };
+        createSalesPlan: { id: string; warnings: string[]; latestVersion: { id: string } };
     }>(
         `mutation($input: CreateSalesPlanInput!) {
-            createSalesPlan(input: $input) { id latestVersion { id } }
+            createSalesPlan(input: $input) { id warnings latestVersion { id } }
         }`,
         {
             input: {
@@ -98,6 +100,8 @@ export async function createCurrentMonthSalesPlan(
             },
         },
     );
+    if (data.createSalesPlan.warnings.length > 0)
+        throw new Error(`Plan has no head or manager lines: ${data.createSalesPlan.warnings}`);
     return { planId: data.createSalesPlan.id, versionId: data.createSalesPlan.latestVersion.id };
 }
 
