@@ -199,6 +199,10 @@ export const adminApiSchema = gql`
     extend type Query {
         "Payment term extension requests of a counterparty the caller can see, newest first"
         creditTermExtensionRequests(counterpartyErpId: String!): [CreditTermExtensionRequest!]!
+        "Payment term extension requests of every counterparty the caller can see; filter builder conditions and a fixed sort whitelist"
+        creditTermExtensionRequestList(
+            options: CreditTermExtensionListOptions
+        ): CreditTermExtensionRequestList!
         suggestAddress(query: String!): [String!]!
         "The managers (ERP id and name) of the counterparties the caller may list, for the manager filter"
         counterpartyManagerOptions: [CounterpartyManagerOption!]!
@@ -296,8 +300,10 @@ export const adminApiSchema = gql`
 
     type CreditTermExtensionRequest {
         id: ID!
+        number: String!
         status: String!
         counterpartyErpId: String!
+        counterpartyName: String
         currentTermDays: Int!
         requestedExtraDays: Int!
         requestedAmount: Int
@@ -305,6 +311,40 @@ export const adminApiSchema = gql`
         statusReason: String
         createdAt: DateTime!
         decidedAt: DateTime
+    }
+
+    type CreditTermExtensionRequestList {
+        items: [CreditTermExtensionRequest!]!
+        totalItems: Int!
+    }
+
+    input CreditTermExtensionListOptions {
+        take: Int
+        skip: Int
+        filter: CreditTermExtensionFilterParameter
+        sort: CreditTermExtensionSortParameter
+    }
+
+    input CreditTermExtensionFilterParameter {
+        number: StringOperators
+        "submitted | approved | rejected | returned | cancelled"
+        status: StringOperators
+        counterpartyErpId: StringOperators
+        counterpartyName: StringOperators
+        initiatorErpId: StringOperators
+        requestedExtraDays: NumberOperators
+        createdAt: DateOperators
+        decidedAt: DateOperators
+        _and: [CreditTermExtensionFilterParameter!]
+    }
+
+    input CreditTermExtensionSortParameter {
+        number: SortOrder
+        status: SortOrder
+        counterpartyName: SortOrder
+        requestedExtraDays: SortOrder
+        createdAt: SortOrder
+        decidedAt: SortOrder
     }
 
     input CreditTermRequestInput {

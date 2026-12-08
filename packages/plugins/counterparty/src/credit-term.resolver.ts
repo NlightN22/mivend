@@ -10,10 +10,18 @@ import {
     CreditTermRequestResult,
 } from './credit-term.service';
 import type { CreditTermExtensionView } from './credit-term.service';
+import {
+    CreditTermRequestListService,
+    type CreditTermExtensionPage,
+    type CreditTermListOptions,
+} from './credit-term-request-list.service';
 
 @Resolver()
 export class CreditTermResolver {
-    constructor(private creditTermService: CreditTermService) {}
+    constructor(
+        private creditTermService: CreditTermService,
+        private listService: CreditTermRequestListService,
+    ) {}
 
     @Transaction()
     @Mutation()
@@ -36,6 +44,19 @@ export class CreditTermResolver {
         @Args() args: { counterpartyErpId: string },
     ): Promise<CreditTermExtensionView[]> {
         return this.creditTermService.list(ctx, args.counterpartyErpId);
+    }
+
+    @Query()
+    @Allow(
+        CustomPermission.RequestCreditTermApproval.Permission,
+        CustomPermission.ApproveDiscountRequest.Permission,
+        CustomPermission.ApproveSecurityLimit.Permission,
+    )
+    creditTermExtensionRequestList(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { options?: CreditTermListOptions },
+    ): Promise<CreditTermExtensionPage> {
+        return this.listService.list(ctx, args.options ?? {});
     }
 
     @Transaction()

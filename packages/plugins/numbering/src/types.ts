@@ -8,7 +8,8 @@ export type NumberingDocumentType =
     | 'sales-plan-cancellation'
     | 'slice-set-approval'
     | 'external-approval'
-    | 'territory-transfer';
+    | 'territory-transfer'
+    | 'credit-term-request';
 
 // Fixed, hardcoded names — never built from caller input (see NumberingService.next).
 export const NUMBERING_SEQUENCE_NAMES: Record<NumberingDocumentType, string> = {
@@ -22,6 +23,7 @@ export const NUMBERING_SEQUENCE_NAMES: Record<NumberingDocumentType, string> = {
     'slice-set-approval': 'mivend_number_seq_slice_set_approval',
     'external-approval': 'mivend_number_seq_external_approval',
     'territory-transfer': 'mivend_number_seq_territory_transfer',
+    'credit-term-request': 'mivend_number_seq_credit_term_request',
 };
 
 export const NUMBERING_PLUGIN_OPTIONS = Symbol('NUMBERING_PLUGIN_OPTIONS');

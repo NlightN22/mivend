@@ -8,6 +8,7 @@ import {
 
 const facts: CreditTermFacts = {
     requestUuid: '6f1c2b9e-1d2a-4c3b-9e8f-0a1b2c3d4e5f',
+    number: '1000000012',
     version: 1,
     counterpartyId: 41,
     counterpartyErpId: 'cp-1',
@@ -30,6 +31,7 @@ describe('buildCreditTermBody', () => {
             source: 'mivend',
             approvalType: CREDIT_TERM_APPROVAL_TYPE,
             documentId: facts.requestUuid,
+            documentNumber: '1000000012',
             documentVersion: 1,
             initiator: { system: 'erp', id: 'staff-1' },
             currency: 'RUB',

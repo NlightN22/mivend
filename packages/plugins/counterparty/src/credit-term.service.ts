@@ -19,6 +19,7 @@ import { CreditTermRequestPort } from './credit-term-request.port';
 import { Counterparty } from './entities/counterparty.entity';
 import { CreditTermRequest } from './entities/credit-term-request.entity';
 import { CounterpartyService } from './counterparty.service';
+import { NumberingService } from '@mivend/plugin-numbering';
 
 export const WITHIN_LIMIT_REQUEST_TYPE = 'creditTermApproval';
 export const ESCALATED_REQUEST_TYPE = 'creditTermApprovalEscalated';
@@ -39,11 +40,13 @@ interface CreditTermPayload {
 
 export interface CreditTermRequestResult {
     id: string;
+    number: string;
     status: string;
 }
 
 export interface CreditTermExtensionView extends CreditTermRequestResult {
     counterpartyErpId: string;
+    counterpartyName?: string | null;
     currentTermDays: number;
     requestedExtraDays: number;
     requestedAmount: number | null;
@@ -63,6 +66,7 @@ export class CreditTermService {
         private approvalRequestService: ApprovalRequestService,
         private apply: CreditTermApplyService,
         private port: CreditTermRequestPort,
+        private numbering: NumberingService,
     ) {}
 
     async requestExtension(
@@ -95,11 +99,11 @@ export class CreditTermService {
         }
         const request = await this.create(ctx, input, counterparty, initiatorErpId);
         await this.port.enqueue(ctx, Number(request.id));
-        return { id: request.uuid, status: request.status };
+        return { id: request.uuid, number: request.number, status: request.status };
     }
 
     // Writes the request row without sending anything; the dev seed uses it directly.
-    create(
+    async create(
         ctx: RequestContext,
         input: CreditTermRequestInput,
         counterparty: Counterparty,
@@ -108,6 +112,7 @@ export class CreditTermService {
         return this.connection.getRepository(ctx, CreditTermRequest).save(
             new CreditTermRequest({
                 uuid: randomUUID(),
+                number: await this.numbering.next(ctx, 'credit-term-request'),
                 version: 1,
                 status: 'submitted',
                 counterpartyErpId: counterparty.erpId,
@@ -133,6 +138,7 @@ export class CreditTermService {
         });
         return rows.map(r => ({
             id: r.uuid,
+            number: r.number,
             status: r.status,
             counterpartyErpId: r.counterpartyErpId,
             currentTermDays: r.payload.currentTermDays,

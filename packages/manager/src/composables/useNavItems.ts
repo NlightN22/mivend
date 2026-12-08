@@ -55,6 +55,17 @@ export function useNavItems(approvalsBadgeCount: Ref<number>): UseNavItems {
                 path: POWER_OF_ATTORNEY_PATH,
                 icon: 'powerOfAttorney',
             });
+        // Gated like the creditTermExtensionRequestList query.
+        if (
+            ['RequestCreditTermApproval', 'ApproveDiscountRequest', 'ApproveSecurityLimit'].some(
+                p => authStore.hasPermission(p),
+            )
+        )
+            documents.push({
+                label: t('creditTerm.nav'),
+                path: '/documents/term-requests',
+                icon: 'approvals',
+            });
         // Settlements are gated like their visibleSettlementDocuments query.
         const settlements: AppSidebarItem[] = authStore.hasPermission('ReadSettlementDocument')
             ? [{ label: t('shell.nav.settlements'), path: '/settlements', icon: 'settlements' }]

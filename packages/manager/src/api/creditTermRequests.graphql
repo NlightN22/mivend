@@ -1,0 +1,43 @@
+fragment CreditTermRequestRowFields on CreditTermExtensionRequest {
+    id
+    number
+    status
+    counterpartyErpId
+    counterpartyName
+    currentTermDays
+    requestedExtraDays
+    requestedAmount
+    justification
+    statusReason
+    createdAt
+    decidedAt
+}
+
+query CreditTermRequestsPage($options: CreditTermExtensionListOptions) {
+    page: creditTermExtensionRequestList(options: $options) {
+        totalItems
+        items {
+            ...CreditTermRequestRowFields
+        }
+    }
+}
+
+query CreditTermRequestViewCounts(
+    $all: CreditTermExtensionFilterParameter
+    $submitted: CreditTermExtensionFilterParameter
+    $approved: CreditTermExtensionFilterParameter
+    $rejected: CreditTermExtensionFilterParameter
+) {
+    all: creditTermExtensionRequestList(options: { take: 0, filter: $all }) {
+        totalItems
+    }
+    submitted: creditTermExtensionRequestList(options: { take: 0, filter: $submitted }) {
+        totalItems
+    }
+    approved: creditTermExtensionRequestList(options: { take: 0, filter: $approved }) {
+        totalItems
+    }
+    rejected: creditTermExtensionRequestList(options: { take: 0, filter: $rejected }) {
+        totalItems
+    }
+}

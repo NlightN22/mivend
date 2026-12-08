@@ -7,6 +7,7 @@ import {
 import { creditWarningAdminSchema, creditWarningShopSchema } from './credit-warning.schema';
 import { ErpIdLookupService } from './erp-id-lookup.service';
 import { StaffSearchPlugin } from '@mivend/plugin-staff-search';
+import { NumberingPlugin } from '@mivend/plugin-numbering';
 import { CounterpartySearchProvider } from './counterparty-search.provider';
 import { CounterpartyBatchLoaders } from './counterparty-batch-loaders.service';
 import { CounterpartyLastOrderResolver } from './counterparty-last-order.resolver';
@@ -99,6 +100,7 @@ import { CreditTermApplyService } from './credit-term-apply.service';
 import { CreditTermRequestPort } from './credit-term-request.port';
 import { CreditTermSeedService } from './credit-term-seed.service';
 import { CreditTermRequest } from './entities/credit-term-request.entity';
+import { CreditTermRequestListService } from './credit-term-request-list.service';
 import { CreditTermService } from './credit-term.service';
 import { EntityVersionScopeRegistrar } from './entity-version-scope.registrar';
 import { CreditTermScopeRegistrar } from './credit-term-scope.registrar';
@@ -195,6 +197,7 @@ const adminResolvers = [
         ChecksPlugin,
         VersioningPlugin,
         SessionManagementPlugin,
+        NumberingPlugin,
     ],
     entities: [
         Counterparty,
@@ -273,6 +276,7 @@ const adminResolvers = [
         GeoService,
         TradingPointConsumer,
         CreditTermService,
+        CreditTermRequestListService,
         CreditTermApplyService,
         CreditTermRequestPort,
         CreditTermSeedService,

@@ -30,6 +30,7 @@ const withCustomer = { counterpartyId: 42 };
 
 const termFacts: CreditTermFacts = {
     requestUuid: 'u-1',
+    number: '0000001',
     version: 1,
     counterpartyId: 7,
     counterpartyErpId: 'cp-1',

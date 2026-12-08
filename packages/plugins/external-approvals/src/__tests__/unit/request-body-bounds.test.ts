@@ -33,6 +33,7 @@ describe('credit body respects the approvals contract bounds', () => {
 describe('other kinds respect the contract bounds', () => {
     const facts = {
         requestUuid: 'u',
+        number: '0000001',
         version: 1,
         counterpartyId: 1,
         counterpartyErpId: 'c',

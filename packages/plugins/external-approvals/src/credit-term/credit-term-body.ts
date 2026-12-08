@@ -6,6 +6,7 @@ export const CREDIT_TERM_APPROVAL_TYPE = 'credit.term-extension';
 
 export interface CreditTermFacts {
     requestUuid: string;
+    number: string;
     version: number;
     counterpartyId: number;
     counterpartyErpId: string;
@@ -24,6 +25,7 @@ export interface CreditTermBody {
     source: string;
     approvalType: typeof CREDIT_TERM_APPROVAL_TYPE;
     documentId: string;
+    documentNumber: string;
     documentVersion: number;
     initiator: UserRef;
     currency: string;
@@ -50,6 +52,7 @@ export function buildCreditTermBody(
         source: options.sourceId,
         approvalType: CREDIT_TERM_APPROVAL_TYPE,
         documentId: facts.requestUuid,
+        documentNumber: facts.number.slice(0, 100),
         documentVersion: facts.version,
         initiator: { system: 'erp', id: facts.initiatorErpId },
         currency: facts.currency,

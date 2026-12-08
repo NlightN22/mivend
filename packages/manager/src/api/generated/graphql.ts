@@ -1965,17 +1965,53 @@ export type CreateZoneInput = {
     name: Scalars['String']['input'];
 };
 
+export type CreditTermExtensionFilterParameter = {
+    _and?: InputMaybe<Array<CreditTermExtensionFilterParameter>>;
+    counterpartyErpId?: InputMaybe<StringOperators>;
+    counterpartyName?: InputMaybe<StringOperators>;
+    createdAt?: InputMaybe<DateOperators>;
+    decidedAt?: InputMaybe<DateOperators>;
+    initiatorErpId?: InputMaybe<StringOperators>;
+    number?: InputMaybe<StringOperators>;
+    requestedExtraDays?: InputMaybe<NumberOperators>;
+    /** submitted | approved | rejected | returned | cancelled */
+    status?: InputMaybe<StringOperators>;
+};
+
+export type CreditTermExtensionListOptions = {
+    filter?: InputMaybe<CreditTermExtensionFilterParameter>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    sort?: InputMaybe<CreditTermExtensionSortParameter>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+};
+
 export type CreditTermExtensionRequest = {
     counterpartyErpId: Scalars['String']['output'];
+    counterpartyName: Maybe<Scalars['String']['output']>;
     createdAt: Scalars['DateTime']['output'];
     currentTermDays: Scalars['Int']['output'];
     decidedAt: Maybe<Scalars['DateTime']['output']>;
     id: Scalars['ID']['output'];
     justification: Scalars['String']['output'];
+    number: Scalars['String']['output'];
     requestedAmount: Maybe<Scalars['Int']['output']>;
     requestedExtraDays: Scalars['Int']['output'];
     status: Scalars['String']['output'];
     statusReason: Maybe<Scalars['String']['output']>;
+};
+
+export type CreditTermExtensionRequestList = {
+    items: Array<CreditTermExtensionRequest>;
+    totalItems: Scalars['Int']['output'];
+};
+
+export type CreditTermExtensionSortParameter = {
+    counterpartyName?: InputMaybe<SortOrder>;
+    createdAt?: InputMaybe<SortOrder>;
+    decidedAt?: InputMaybe<SortOrder>;
+    number?: InputMaybe<SortOrder>;
+    requestedExtraDays?: InputMaybe<SortOrder>;
+    status?: InputMaybe<SortOrder>;
 };
 
 export type CreditTermLimit = {
@@ -10091,6 +10127,8 @@ export type Query = {
     countries: CountryList;
     country: Maybe<Country>;
     creditLimitExceededCounterpartyIds: Array<Scalars['ID']['output']>;
+    /** Payment term extension requests of every counterparty the caller can see; filter builder conditions and a fixed sort whitelist */
+    creditTermExtensionRequestList: CreditTermExtensionRequestList;
     /** Payment term extension requests of a counterparty the caller can see, newest first */
     creditTermExtensionRequests: Array<CreditTermExtensionRequest>;
     creditTermLimit: Maybe<CreditTermLimit>;
@@ -10672,6 +10710,10 @@ export type QueryCountriesArgs = {
 
 export type QueryCountryArgs = {
     id: Scalars['ID']['input'];
+};
+
+export type QueryCreditTermExtensionRequestListArgs = {
+    options?: InputMaybe<CreditTermExtensionListOptions>;
 };
 
 export type QueryCreditTermExtensionRequestsArgs = {
@@ -16006,6 +16048,59 @@ export type RemoveCounterpartyTeamMemberMutationVariables = Exact<{
 }>;
 
 export type RemoveCounterpartyTeamMemberMutation = { removeCounterpartyTeamMember: boolean };
+
+export type CreditTermRequestRowFieldsFragment = {
+    id: string;
+    number: string;
+    status: string;
+    counterpartyErpId: string;
+    counterpartyName: string | null;
+    currentTermDays: number;
+    requestedExtraDays: number;
+    requestedAmount: number | null;
+    justification: string;
+    statusReason: string | null;
+    createdAt: any;
+    decidedAt: any | null;
+};
+
+export type CreditTermRequestsPageQueryVariables = Exact<{
+    options?: InputMaybe<CreditTermExtensionListOptions>;
+}>;
+
+export type CreditTermRequestsPageQuery = {
+    page: {
+        totalItems: number;
+        items: Array<{
+            id: string;
+            number: string;
+            status: string;
+            counterpartyErpId: string;
+            counterpartyName: string | null;
+            currentTermDays: number;
+            requestedExtraDays: number;
+            requestedAmount: number | null;
+            justification: string;
+            statusReason: string | null;
+            createdAt: any;
+            decidedAt: any | null;
+        }>;
+    };
+};
+
+export type CreditTermRequestViewCountsQueryVariables = Exact<{
+    all?: InputMaybe<CreditTermExtensionFilterParameter>;
+    submitted?: InputMaybe<CreditTermExtensionFilterParameter>;
+    approved?: InputMaybe<CreditTermExtensionFilterParameter>;
+    rejected?: InputMaybe<CreditTermExtensionFilterParameter>;
+}>;
+
+export type CreditTermRequestViewCountsQuery = {
+    all: { totalItems: number };
+    submitted: { totalItems: number };
+    approved: { totalItems: number };
+    rejected: { totalItems: number };
+};
 
 export type CreditWarningPercentQueryVariables = Exact<{ [key: string]: never }>;
 
@@ -22035,6 +22130,25 @@ export const CounterpartyTeamMemberFieldsFragmentDoc = new TypedDocumentString(
     `,
     { fragmentName: 'CounterpartyTeamMemberFields' },
 ) as unknown as TypedDocumentString<CounterpartyTeamMemberFieldsFragment, unknown>;
+export const CreditTermRequestRowFieldsFragmentDoc = new TypedDocumentString(
+    `
+    fragment CreditTermRequestRowFields on CreditTermExtensionRequest {
+  id
+  number
+  status
+  counterpartyErpId
+  counterpartyName
+  currentTermDays
+  requestedExtraDays
+  requestedAmount
+  justification
+  statusReason
+  createdAt
+  decidedAt
+}
+    `,
+    { fragmentName: 'CreditTermRequestRowFields' },
+) as unknown as TypedDocumentString<CreditTermRequestRowFieldsFragment, unknown>;
 export const CustomerPlanTotalSumsFieldsFragmentDoc = new TypedDocumentString(
     `
     fragment CustomerPlanTotalSumsFields on CustomerPlanTotalSums {
@@ -23805,6 +23919,53 @@ export const RemoveCounterpartyTeamMemberDocument = new TypedDocumentString(`
     `) as unknown as TypedDocumentString<
     RemoveCounterpartyTeamMemberMutation,
     RemoveCounterpartyTeamMemberMutationVariables
+>;
+export const CreditTermRequestsPageDocument = new TypedDocumentString(`
+    query CreditTermRequestsPage($options: CreditTermExtensionListOptions) {
+  page: creditTermExtensionRequestList(options: $options) {
+    totalItems
+    items {
+      ...CreditTermRequestRowFields
+    }
+  }
+}
+    fragment CreditTermRequestRowFields on CreditTermExtensionRequest {
+  id
+  number
+  status
+  counterpartyErpId
+  counterpartyName
+  currentTermDays
+  requestedExtraDays
+  requestedAmount
+  justification
+  statusReason
+  createdAt
+  decidedAt
+}`) as unknown as TypedDocumentString<
+    CreditTermRequestsPageQuery,
+    CreditTermRequestsPageQueryVariables
+>;
+export const CreditTermRequestViewCountsDocument = new TypedDocumentString(`
+    query CreditTermRequestViewCounts($all: CreditTermExtensionFilterParameter, $submitted: CreditTermExtensionFilterParameter, $approved: CreditTermExtensionFilterParameter, $rejected: CreditTermExtensionFilterParameter) {
+  all: creditTermExtensionRequestList(options: {take: 0, filter: $all}) {
+    totalItems
+  }
+  submitted: creditTermExtensionRequestList(
+    options: {take: 0, filter: $submitted}
+  ) {
+    totalItems
+  }
+  approved: creditTermExtensionRequestList(options: {take: 0, filter: $approved}) {
+    totalItems
+  }
+  rejected: creditTermExtensionRequestList(options: {take: 0, filter: $rejected}) {
+    totalItems
+  }
+}
+    `) as unknown as TypedDocumentString<
+    CreditTermRequestViewCountsQuery,
+    CreditTermRequestViewCountsQueryVariables
 >;
 export const CreditWarningPercentDocument = new TypedDocumentString(`
     query CreditWarningPercent {

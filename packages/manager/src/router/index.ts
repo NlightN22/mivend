@@ -87,6 +87,12 @@ export const router = createRouter({
                     meta: { requiresAuth: true },
                 },
                 {
+                    path: 'documents/term-requests',
+                    name: 'credit-term-requests',
+                    component: () => import('../pages/credit-term/CreditTermRequestsPage.vue'),
+                    meta: { requiresAuth: true },
+                },
+                {
                     path: 'settlements',
                     name: 'settlements',
                     component: () => import('../pages/settlements/SettlementsPage.vue'),

@@ -14,6 +14,7 @@ import { buildCreditTermBody } from './credit-term-body';
 
 interface FactsRow {
     uuid: string;
+    number: string;
     version: number;
     status: string;
     initiatorErpId: string;
@@ -30,7 +31,7 @@ interface FactsRow {
     currency: string | null;
 }
 
-const FACTS_SQL = `SELECT r.uuid, r.version, r.status, r."initiatorErpId", r.payload, r."counterpartyErpId",
+const FACTS_SQL = `SELECT r.uuid, r.number, r.version, r.status, r."initiatorErpId", r.payload, r."counterpartyErpId",
         c.id AS "counterpartyId", COALESCE(NULLIF(c."shortName", ''), c."legalName") AS name,
         c."managerErpId", (SELECT "defaultCurrencyCode" FROM channel ORDER BY id LIMIT 1) AS currency
     FROM credit_term_request r LEFT JOIN counterparty c ON c."erpId" = r."counterpartyErpId"
@@ -66,6 +67,7 @@ export class CreditTermApprovalRequestService implements OnApplicationBootstrap 
         const body = buildCreditTermBody(
             {
                 requestUuid: row.uuid,
+                number: row.number,
                 version: row.version,
                 counterpartyId: row.counterpartyId,
                 counterpartyErpId: row.counterpartyErpId,

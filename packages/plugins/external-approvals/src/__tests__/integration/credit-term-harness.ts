@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { NumberingService } from '@mivend/plugin-numbering';
 import { DataSource } from 'typeorm';
 import { AutoIncrementIdStrategy } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
@@ -61,6 +62,7 @@ export async function startHarness(schemaName: string): Promise<TermHarness> {
         synchronize: true,
     });
     await dataSource.initialize();
+    await dataSource.query(`CREATE SEQUENCE mivend_number_seq_credit_term_request START 1`);
     await dataSource.query(
         `CREATE TABLE channel (id serial PRIMARY KEY, "defaultCurrencyCode" varchar NOT NULL)`,
     );
@@ -101,6 +103,7 @@ export async function startHarness(schemaName: string): Promise<TermHarness> {
             {} as never,
             apply,
             port,
+            new NumberingService(connection, { instanceNumberCode: '' }),
         ),
         results: new CreditTermResultHandler(connection, apply),
         sender: new CreditTermRequestSenderService(

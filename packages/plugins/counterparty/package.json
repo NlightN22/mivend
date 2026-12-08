@@ -31,6 +31,7 @@
         "@mivend/plugin-bulk-operations": "workspace:*",
         "@mivend/plugin-checks": "workspace:*",
         "@mivend/plugin-customer-pricing": "workspace:*",
+        "@mivend/plugin-numbering": "workspace:*",
         "@mivend/plugin-session-management": "workspace:*",
         "@mivend/plugin-versioning": "workspace:*",
         "graphql-tag": "^2.12.6"

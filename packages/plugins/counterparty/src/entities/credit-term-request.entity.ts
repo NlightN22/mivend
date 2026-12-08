@@ -23,6 +23,10 @@ export class CreditTermRequest extends UuidEntity {
         super(input);
     }
 
+    @Index('IDX_credit_term_request_number', { unique: true })
+    @Column({ type: 'varchar' })
+    number!: string;
+
     @Column({ type: 'int', default: 1 })
     version!: number;
 

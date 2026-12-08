@@ -66,3 +66,4 @@ export { CreditTermRequestPort } from './src/credit-term-request.port';
 export { CreditTermSeedService } from './src/credit-term-seed.service';
 export type { SeedCreditTermInput } from './src/credit-term-seed.service';
 export { CreditTermService } from './src/credit-term.service';
+export { CreditTermRequestListService } from './src/credit-term-request-list.service';

@@ -1,3 +1,4 @@
+import type { NumberingService } from '@mivend/plugin-numbering';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { ForbiddenError, UserInputError } from '@vendure/core';
 import type { EventBus, RequestContext, TransactionalConnection } from '@vendure/core';
@@ -63,6 +64,7 @@ describe('CreditTermService', () => {
                 eventBus as unknown as EventBus,
             ),
             port as unknown as CreditTermRequestPort,
+            { next: async () => '0000007' } as unknown as NumberingService,
         );
     });
 
@@ -74,6 +76,7 @@ describe('CreditTermService', () => {
 
             expect(counterpartyRepo.save).toHaveBeenCalledWith(
                 expect.objectContaining({
+                    number: '0000007',
                     version: 1,
                     status: 'submitted',
                     counterpartyErpId: 'cnt-001',
@@ -87,6 +90,7 @@ describe('CreditTermService', () => {
             );
             expect(port.enqueue).toHaveBeenCalledWith(ctx, 7);
             expect(result.status).toBe('submitted');
+            expect(result.number).toBe('0000007');
         });
 
         it('refuses a filing without an ERP id of the staff member and files nothing', async () => {

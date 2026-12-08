@@ -883,6 +883,9 @@ importers:
       '@mivend/plugin-customer-pricing':
         specifier: workspace:*
         version: link:../customer-pricing
+      '@mivend/plugin-numbering':
+        specifier: workspace:*
+        version: link:../numbering
       '@mivend/plugin-session-management':
         specifier: workspace:*
         version: link:../session-management

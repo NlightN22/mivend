@@ -28,6 +28,9 @@
         },
         {
             "path": "../session-management"
+        },
+        {
+            "path": "../numbering"
         }
     ]
 }
