@@ -4306,6 +4306,8 @@ export type IntegrationInboxIssue = Node & {
     outcomeReason: Maybe<Scalars['String']['output']>;
     /** True when the row is failed and Integration Service can replay its entity. */
     replayable: Scalars['Boolean']['output'];
+    /** Which consumer produced the row: erp, or a registered provider such as approvals. */
+    source: Scalars['String']['output'];
     status: Scalars['String']['output'];
     stream: Scalars['String']['output'];
     updatedAt: Scalars['DateTime']['output'];
@@ -4325,6 +4327,7 @@ export type IntegrationInboxIssueFilterParameter = {
     outcomeReason?: InputMaybe<StringOperators>;
     /** True when the row is failed and Integration Service can replay its entity. */
     replayable?: InputMaybe<BooleanOperators>;
+    source?: InputMaybe<StringOperators>;
     status?: InputMaybe<StringOperators>;
     stream?: InputMaybe<StringOperators>;
     updatedAt?: InputMaybe<DateOperators>;
@@ -4353,6 +4356,8 @@ export type IntegrationInboxIssueSortParameter = {
     lastError?: InputMaybe<SortOrder>;
     outcome?: InputMaybe<SortOrder>;
     outcomeReason?: InputMaybe<SortOrder>;
+    /** Which consumer produced the row: erp, or a registered provider such as approvals. */
+    source?: InputMaybe<SortOrder>;
     status?: InputMaybe<SortOrder>;
     stream?: InputMaybe<SortOrder>;
     updatedAt?: InputMaybe<SortOrder>;
@@ -17023,6 +17028,7 @@ export type ExchangeInboxIssuesQuery = {
         totalItemsCapped: boolean;
         items: Array<{
             id: string;
+            source: string;
             stream: string;
             entityId: string;
             status: string;
@@ -24792,6 +24798,7 @@ export const ExchangeInboxIssuesDocument = new TypedDocumentString(`
   integrationInboxIssues(options: $options) {
     items {
       id
+      source
       stream
       entityId
       status
