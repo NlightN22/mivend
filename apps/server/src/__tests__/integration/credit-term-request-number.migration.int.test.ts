@@ -7,7 +7,7 @@ import {
     testSchemaOptions,
 } from 'shared';
 
-import { CreditTermRequestNumber1791703100000 } from '../../migrations/1791703100000-credit-term-request-number';
+import { CreditTermRequestNumber1791703200000 } from '../../migrations/1791703200000-credit-term-request-number';
 
 const { schema, extra } = testSchemaOptions('credit_term_request_number_migration');
 let dataSource: DataSource;
@@ -29,7 +29,7 @@ beforeAll(async () => {
     );
     const runner = dataSource.createQueryRunner();
     try {
-        await new CreditTermRequestNumber1791703100000().up(runner);
+        await new CreditTermRequestNumber1791703200000().up(runner);
     } finally {
         await runner.release();
     }
