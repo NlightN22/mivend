@@ -598,13 +598,20 @@ For a `department` scope the caller's own clients are part of the union too.
 
 ### Reporting hierarchy is the axis for heads and managers (target, #445)
 
-Counterparty, order and document visibility keep the branch rules below. Everything that is about a head's area of
+Counterparty, order and document visibility keep the branch rules below, with one read-only addition decided on
+2026-12-08 (#467, not built yet): a counterparty is also visible to a viewer when its assigned manager is in the
+viewer's reporting team (the viewer and every subordinate at any depth, whatever branch). Its orders and documents
+(proforma invoices, settlements, contracts) are readable too, so the card is not empty. The hierarchy never grants a
+write: ERP exchange, order routing, the servicing branch, commission and who may change, confirm or send an order stay
+by branch, and `assertCounterpartyWritable` is unchanged. Scope `all` and branch-less customers are unchanged. Everything that is about a head's area of
 responsibility (territories, coverage and control lists, Work task grouping, manager cards, approvals) must follow
 the reporting hierarchy: the head and all subordinates down the chain at any depth, whatever department, branch or
 territory they sit in. The source is the `employee-manager` stream (`managerUserIds` point up from the subordinate).
 The department stays a reporting cut (for example in plans), never an access rule; sales plans and plan KPIs follow it too (2026-12-08). Built in #445 for territories (visibility, head and assignee, coverage lists, the Work task recipient) and the manager cards.
 
 ### Branch scope gates counterparties, orders and documents; the hierarchy adds people — `departmentId` never gates anything
+
+> Planned (#467): the hierarchy adds read-only visibility of the customers of the reporting team across branches, see "Reporting hierarchy is the axis" above. Everything below is the branch rule that still gates writes, exchange and routing.
 
 **`departmentId` (the ERP's own "Подразделение") is pure display/informational data — it must never
 gate visibility of anything, in any resource, full stop.** `branchId` (mivend's own `Branch`
