@@ -199,6 +199,7 @@ export class CounterpartyResolver {
                 branchUnassigned?: boolean;
                 groupLabel?: string;
                 unassignedOnly?: boolean;
+                myTeam?: boolean;
                 innStatus?: string;
                 readiness?: string;
                 filter?: CounterpartyFilterParameter;

@@ -189,10 +189,15 @@ export class TerritoryFillService {
         territory: Territory,
     ): Promise<SelectQueryBuilder<Counterparty>> {
         assertCreditListAccess(ctx, criteria?.filter ?? undefined, undefined);
-        const qb = await this.counterparties.visibleFilteredQb(ctx, {
-            search: criteria?.search ?? undefined,
-            readiness: criteria?.readiness ?? undefined,
-        });
+        const qb = await this.counterparties.visibleFilteredQb(
+            ctx,
+            {
+                search: criteria?.search ?? undefined,
+                readiness: criteria?.readiness ?? undefined,
+                myTeam: criteria?.myTeam ?? undefined,
+            },
+            true,
+        );
         applyCounterpartyFilterParameter(qb, criteria?.filter ?? undefined);
         return qb.andWhere('c.isActive = true').setParameters({
             fillChannel: territory.channelId,

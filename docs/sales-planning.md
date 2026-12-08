@@ -347,7 +347,8 @@ is a label (grouping, filters, one plan per department and period), not a gate.
 
 Limits by design: a head cannot give the first manager to a sub-department line that has nobody under it yet (the department is only a
 label, so the line is nobody's before a person is planned there); the plan owner or the company-wide scope fills it. Customer names
-under a subordinate of another branch stay masked by the counterparty branch scope, as everywhere. A team and a department list
+under a subordinate of another branch are readable, because a customer of the reporting team is visible read-only across branches (#467); a customer
+without an assigned manager of the team stays masked by the branch scope. A team and a department list
 are bounded at 5000 people; a larger team fails closed with a query-too-large error.
 
 - Proposals (`proposalAmount`): a person proposes on the own line and below. The plan owner proposes only on the own lines (not on a

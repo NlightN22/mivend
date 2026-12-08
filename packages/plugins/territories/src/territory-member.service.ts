@@ -100,7 +100,7 @@ export class TerritoryMemberService {
         validFrom: string,
     ): Promise<TerritoryMember[]> {
         const territory = await this.reloadActive(txCtx, territoryId);
-        const qb = await this.counterparties.visibleFilteredQb(txCtx, {});
+        const qb = await this.counterparties.visibleFilteredQb(txCtx, {}, true);
         const visible = await getManyBounded(
             qb.andWhere('c.id IN (:...memberIds)', { memberIds: ids }),
             MEMBER_BATCH_LIMIT,

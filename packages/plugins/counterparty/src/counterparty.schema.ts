@@ -123,6 +123,8 @@ export const adminApiSchema = gql`
         groupLabel: String
         "When true, overrides managerId and filters to counterparties with no assigned manager"
         unassignedOnly: Boolean
+        "When true, only counterparties assigned to the caller or a subordinate at any depth (#467)"
+        myTeam: Boolean
         "missing | duplicate — counterparties that cannot be bound to the portal until fixed in the ERP (#225)"
         innStatus: String
         "ready | missing-data | inn-duplicate | erp-inactive | activated — whether portal access can be switched on"

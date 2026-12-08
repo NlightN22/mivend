@@ -599,11 +599,27 @@ For a `department` scope the caller's own clients are part of the union too.
 ### Reporting hierarchy is the axis for heads and managers (target, #445)
 
 Counterparty, order and document visibility keep the branch rules below, with one read-only addition decided on
-2026-12-08 (#467, not built yet): a counterparty is also visible to a viewer when its assigned manager is in the
-viewer's reporting team (the viewer and every subordinate at any depth, whatever branch). Its orders and documents
-(proforma invoices, settlements, contracts) are readable too, so the card is not empty. The hierarchy never grants a
-write: ERP exchange, order routing, the servicing branch, commission and who may change, confirm or send an order stay
-by branch, and `assertCounterpartyWritable` is unchanged. Scope `all` and branch-less customers are unchanged. Everything that is about a head's area of
+2026-12-08 (#467, built): a counterparty is also visible to a viewer when its assigned manager (`assignedManagerId`) is in
+the viewer's reporting team (the viewer and every subordinate at any depth, whatever branch). Its orders and documents
+(proforma invoices, settlements, contracts, trading points, payments) are readable too, so the card is not empty. The
+hierarchy never grants a write: ERP exchange, order routing, the servicing branch, commission and who may change, confirm
+or send an order stay by branch, and `assertCounterpartyWritable` is unchanged. Scope `all` and branch-less customers are
+unchanged, and a viewer with no subordinates sees nobody new.
+
+How it is built: `AccessScope.teamManagerIds` (administrator ids of the subordinates, from
+`ReportingHierarchyService.team`, bounded at 5000) is filled for a `'department'` counterparty/order/proforma scope only
+when the request is a GraphQL request made of queries (`isReadRequest`). A mutation, a job, a consumer or a request that
+cannot be read gets no team, so every existing write gate (`findOneVisible`, `OrderVisibilityService.visibleIds`,
+core order operations, `assertCounterpartyWritable`) stays by branch without a change at its call site. The one read
+SQL term is `AccessScopeService.managerClause`: `assignedManagerId = ANY(:visibleManagerIdsTeam)`, a single array
+parameter, never an `IN` over the team and never built for an empty team. Every read path takes it from there:
+counterparty list/page/count/summary/by-id/suggest/search (`applyCounterpartyVisibilityScope`), `visibleErpIdsSql`
+and `visibleIdsSql` (settlement, documents, ERP documents, credit terms, trading-point lists, discount setups, fading
+base, powers of attorney), `OrderVisibilityService` (orders, aggregates, search, notifications), and
+`ProformaInvoiceVisibilityService` (proformas, payments, reconciliation issues). The territory member add and fill
+mutations opt in explicitly (`visibleFilteredQb(ctx, filter, true)`), because territory membership is scoped by the
+hierarchy and not by the customer's branch; they still write only a territory row. The list option `myTeam` narrows to the
+viewer and the subordinates. Everything that is about a head's area of
 responsibility (territories, coverage and control lists, Work task grouping, manager cards, approvals) must follow
 the reporting hierarchy: the head and all subordinates down the chain at any depth, whatever department, branch or
 territory they sit in. The source is the `employee-manager` stream (`managerUserIds` point up from the subordinate).
@@ -611,7 +627,7 @@ The department stays a reporting cut (for example in plans), never an access rul
 
 ### Branch scope gates counterparties, orders and documents; the hierarchy adds people — `departmentId` never gates anything
 
-> Planned (#467): the hierarchy adds read-only visibility of the customers of the reporting team across branches, see "Reporting hierarchy is the axis" above. Everything below is the branch rule that still gates writes, exchange and routing.
+> Built (#467): the hierarchy adds read-only visibility of the customers of the reporting team across branches (queries only), see "Reporting hierarchy is the axis" above. Everything below is the branch rule that still gates writes, exchange and routing, and it is the whole rule for a mutation.
 
 **`departmentId` (the ERP's own "Подразделение") is pure display/informational data — it must never
 gate visibility of anything, in any resource, full stop.** `branchId` (mivend's own `Branch`
@@ -738,7 +754,7 @@ A permission alone never exposes another scope's rows. These Admin API reads re-
 - `changeJournalForEntity` (#323, `ReadChangeJournal`) uses the same `EntityVersionScopeRegistry` rules as entity history; the cross-entity `changeJournal` list is served only to counterparty scope `all`, an empty page otherwise. See `docs/change-journal.md`.
 - `availableStock` without an `orderId` stays unscoped on purpose: stock is not branch-scoped data.
 - Admin `tradingPointsWithoutLocation` (#315, operator report) returns full `TradingPoint` rows unscoped to `ManageErpIntegration` holders on purpose; the admin geo queries (`searchAddress`, `suggestAddress`, `reverseGeocode`, `geoConfig`) need `ReadCustomer` plus `ReadCounterparty` and return no business rows.
-- Admin `tradingPoint(id)` returns a point whose counterparty is visible, or (a `'department'` scope) whose read-time branch is the caller's: so the default branch reads a branch-less client's points and an override moves the read. This is a by-id read only, for logistics: the servicing branch sees that point's address and contacts on purpose, plus orders/proforma invoices placed on it. The counterparty and all its business data (settlements, contracts, documents, other points, team) stay with the counterparty's own branch: the point is not in the servicing branch's counterparty lists, nested `Counterparty.tradingPoints`/`teamMembers` are empty for a hidden counterparty (reached through an order's customer), and point writes stay counterparty-scoped (`assertCounterpartyWritable`). Known limitation, accepted by the owner: the scalar fields of that hidden counterparty (INN, branch, assigned manager, credit for `ReadCounterpartyCredit`) stay readable, while its points, team, portal users and linked customer are empty through the order's customer; such split clients are rare.
+- Admin `tradingPoint(id)` returns a point whose counterparty is visible, or (a `'department'` scope) whose read-time branch is the caller's: so the default branch reads a branch-less client's points and an override moves the read. This is a by-id read only, for logistics: the servicing branch sees that point's address and contacts on purpose, plus orders/proforma invoices placed on it. The counterparty and all its business data (settlements, contracts, documents, other points, team) stay with the counterparty's own branch, and read-only with the reporting team of its assigned manager (#467): the point is not in the servicing branch's counterparty lists, nested `Counterparty.tradingPoints`/`teamMembers` are empty for a hidden counterparty (reached through an order's customer), and point writes stay counterparty-scoped (`assertCounterpartyWritable`). Known limitation, accepted by the owner: the scalar fields of that hidden counterparty (INN, branch, assigned manager, credit for `ReadCounterpartyCredit`) stay readable, while its points, team, portal users and linked customer are empty through the order's customer; such split clients are rare.
 - Admin `customers` and `customer(id)` (#263) are overridden in the counterparty plugin: a portal customer inherits its counterparty's visibility (`CounterpartyService.findVisible`/`findOneVisible`), a customer without a counterparty is visible only to scope `all`, and a hidden one answers like a missing id. The caller's filter is ANDed with the scope, an OR filter is nested so it cannot widen it.
 - Admin `globalSearch(term, limitPerKind)` (#345, `staff-search` plugin) searches customers, orders, proforma invoices, settlement documents and discount registry entries with exactly the scope of the kind's own list. Each entity plugin registers a provider in `StaffSearchRegistry` that builds on its list's own scope code (`CounterpartyService.visibleFilteredQb`, `OrderVisibilityService.applyVisibility`, `ProformaInvoiceVisibilityService.applyScope`, `SettlementAdminListService.baseQuery`, `DiscountRegistryService.findAllPaginated` with `PriceTypeAccessService.allowedCodes`); a new searchable kind must do the same and never read its table directly. The query needs only a signed-in administrator; a kind is skipped (no group, no query) unless the caller holds the read permission of the kind's list (`ReadCustomer` or `ReadCounterparty`, `ReadOrder`, `ReadProformaInvoice`, `ReadSettlementDocument`, `ReadCatalog`). A kind that fails is logged with its name and left out; the others still answer. Pinned by `access/global-search/global-search-scope.test.ts`: for every actor, a row is found if and only if that actor's own list shows it.
 - Manual reservation terms (#357): `confirmOrder` needs `ConfirmOrder`, `extendOrderReservation` needs `UpdateOrder`, `resendReservationTermRequest` the right of the request's kind; all resolve the order through the caller's scope. Who approves a term is decided by the approvals service, never by a local role limit.

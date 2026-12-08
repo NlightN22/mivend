@@ -1,10 +1,13 @@
 import { Injectable } from '@nestjs/common';
+import type { ID } from '@vendure/common/lib/shared-types';
 import { Administrator, AdministratorService, ForbiddenError, RequestContext } from '@vendure/core';
 import { SUPER_ADMIN_ROLE_CODE } from '@vendure/common/lib/shared-constants';
 import type { ObjectLiteral, SelectQueryBuilder } from 'typeorm';
 
 import { RoleScopeConfigService } from './role-scope-config.service';
 import { VisibilityGrantReader } from './visibility-grant-reader.service';
+import { ReportingHierarchyService } from './reporting-hierarchy.service';
+import { isReadRequest } from './read-operation';
 import { AccessScope } from './types';
 
 // Single row-level visibility resolver; do not copy role checks into resolvers or services.
@@ -23,10 +26,12 @@ export class AccessScopeService {
         private administratorService: AdministratorService,
         private roleScopeConfigService: RoleScopeConfigService,
         private grantReader: VisibilityGrantReader,
+        private hierarchy?: ReportingHierarchyService,
     ) {}
 
-    async resolveCounterpartyScope(ctx: RequestContext): Promise<AccessScope> {
-        return this.resolveScope(ctx, 'counterparty');
+    // withTeam adds the reporting team outside a read request; only a caller whose own write is scoped by the hierarchy passes it (#467).
+    async resolveCounterpartyScope(ctx: RequestContext, withTeam = false): Promise<AccessScope> {
+        return this.resolveScope(ctx, 'counterparty', withTeam);
     }
 
     async resolveOrderScope(ctx: RequestContext): Promise<AccessScope> {
@@ -120,6 +125,14 @@ export class AccessScopeService {
         }
     }
 
+    // The caller and every subordinate at any depth (administrator ids); empty without an administrator.
+    async myTeamAdministratorIds(ctx: RequestContext): Promise<string[]> {
+        const admin = await this.getAdministrator(ctx);
+        if (!admin) return [];
+        if (!this.hierarchy) return [String(admin.id)];
+        return (await this.hierarchy.team(ctx, admin.id)).administratorIds;
+    }
+
     // Raw SQL EXISTS, not an entity import: access-control cannot depend on the counterparty plugin.
     // 'Own' = assignedManagerId OR a counterparty_team_member row OR a granted manager's client.
     applyOwnCounterpartyFilter<T extends ObjectLiteral>(
@@ -142,19 +155,27 @@ export class AccessScopeService {
         );
     }
 
-    // SQL for "the counterparty belongs to one of the scope's managers" (own clients for a
-    // branch-scoped caller, plus granted managers); null when there is no such manager.
+    // READ-ONLY SQL for "the counterparty belongs to one of the scope's managers": own clients for a
+    // branch-scoped caller, granted managers and the reporting team (#467). Writes use managerIdsOf.
     managerClause(
         scope: AccessScope,
         counterpartyAlias: string,
         param = 'visibleManagerIds',
     ): { sql: string; params: Record<string, string[]> } | null {
         const ids = this.managerIdsOf(scope);
-        if (ids.length === 0) return null;
-        return {
-            sql: `${counterpartyAlias}."assignedManagerId" IN (:...${param})`,
-            params: { [param]: ids },
-        };
+        const team = scope.teamManagerIds ?? [];
+        const terms: string[] = [];
+        const params: Record<string, string[]> = {};
+        if (ids.length > 0) {
+            terms.push(`${counterpartyAlias}."assignedManagerId" IN (:...${param})`);
+            params[param] = ids;
+        }
+        if (team.length > 0) {
+            terms.push(`${counterpartyAlias}."assignedManagerId" = ANY(:${param}Team)`);
+            params[`${param}Team`] = team;
+        }
+        if (terms.length === 0) return null;
+        return { sql: terms.length > 1 ? `(${terms.join(' OR ')})` : terms[0], params };
     }
 
     // The union set besides the primary branch: granted managers, and the caller itself for 'department'.
@@ -166,28 +187,44 @@ export class AccessScopeService {
         return [...own, ...(scope.grantedManagerIds ?? [])];
     }
 
+    // Subordinates at any depth, whatever branch; read-only visibility (#467), never a write right.
+    private async teamManagerIds(ctx: RequestContext, administratorId: ID): Promise<string[]> {
+        if (!this.hierarchy) return [];
+        const own = String(administratorId);
+        const team = await this.hierarchy.team(ctx, administratorId);
+        return team.administratorIds.filter(id => id !== own);
+    }
+
     private isGrantedManager(scope: AccessScope, managerId: string | null): boolean {
         return managerId != null && (scope.grantedManagerIds ?? []).includes(managerId);
     }
 
     // Per-request memo: list resolvers call this per row. A rejected lookup is dropped so a retry re-reads.
-    private resolveScope(ctx: RequestContext, resource: string): Promise<AccessScope> {
+    private resolveScope(
+        ctx: RequestContext,
+        resource: string,
+        withTeam = false,
+    ): Promise<AccessScope> {
         let byKey = this.scopeCache.get(ctx);
         if (!byKey) {
             byKey = new Map();
             this.scopeCache.set(ctx, byKey);
         }
-        const key = `${String(ctx.activeUserId)}:${resource}`;
+        const key = `${String(ctx.activeUserId)}:${resource}:${withTeam}`;
         let scope = byKey.get(key);
         if (!scope) {
-            scope = this.loadScope(ctx, resource);
+            scope = this.loadScope(ctx, resource, withTeam);
             byKey.set(key, scope);
             scope.catch(() => byKey.delete(key));
         }
         return scope;
     }
 
-    private async loadScope(ctx: RequestContext, resource: string): Promise<AccessScope> {
+    private async loadScope(
+        ctx: RequestContext,
+        resource: string,
+        withTeam: boolean,
+    ): Promise<AccessScope> {
         const admin = await this.getAdministrator(ctx);
         if (!admin) {
             return { kind: 'own' };
@@ -201,12 +238,15 @@ export class AccessScopeService {
         if (maxScope === 'all') return { kind: 'all' };
         const grantedManagerIds = await this.grantReader.activeManagerIds(ctx, String(admin.id));
         if (maxScope === 'department') {
+            const teamManagerIds =
+                withTeam || isReadRequest(ctx) ? await this.teamManagerIds(ctx, admin.id) : [];
             return {
                 kind: 'department',
                 administratorId: admin.id,
                 departmentId: customFields?.departmentId ?? undefined,
                 branchId: customFields?.branchId ?? undefined,
                 grantedManagerIds,
+                teamManagerIds: teamManagerIds.length > 0 ? teamManagerIds : undefined,
             };
         }
         return { kind: 'own', administratorId: admin.id, grantedManagerIds };

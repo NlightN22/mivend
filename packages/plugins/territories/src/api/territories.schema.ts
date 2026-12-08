@@ -194,6 +194,8 @@ export const territoriesApiExtensions: DocumentNode = gql`
     input TerritoryFillCriteriaInput {
         search: String
         readiness: String
+        "Only customers of the caller and the subordinates at any depth"
+        myTeam: Boolean
         filter: CounterpartyFilterParameter
     }
 

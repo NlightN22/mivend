@@ -205,6 +205,13 @@ answer (timeout, 502/503/504) it asks to check the members instead of repeating.
 `/admin-api` `proxy_read_timeout 130s`; a proxy in front of it (host nginx, default 60 s) needs the same, otherwise a
 long fill ends with that "no answer" text while the server still commits.
 
+The add-customers dialog (#467) searches the customers the caller may read, narrowed by the standard manager condition
+(one, several) or by `myTeam` (the caller and every subordinate at any depth, also accepted by the fill criteria), and
+"Add all found" runs the same bounded fill over those criteria: the preview names the addable count and the ceiling, and
+a confirm adds at most one portion. The candidate search is a query, so it lists the customers of the reporting team
+across branches; the member add and the fill are mutations that opt in to the same read scope explicitly, because the
+territory scope is the hierarchy. They write territory rows only, never the customer.
+
 ## Coverage and control
 
 Which counterparties the control watches is set in System settings, Sales channels, "Watched groups" (`ManageSalesChannels`):

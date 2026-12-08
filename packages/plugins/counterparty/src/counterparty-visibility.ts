@@ -8,8 +8,9 @@ export async function applyCounterpartyVisibilityScope(
     accessScopeService: AccessScopeService,
     ctx: RequestContext,
     qb: SelectQueryBuilder<Counterparty>,
+    withTeam = false,
 ): Promise<SelectQueryBuilder<Counterparty>> {
-    const scope = await accessScopeService.resolveCounterpartyScope(ctx);
+    const scope = await accessScopeService.resolveCounterpartyScope(ctx, withTeam);
     switch (scope.kind) {
         case 'own':
             accessScopeService.applyOwnCounterpartyFilter(qb, 'c', scope);

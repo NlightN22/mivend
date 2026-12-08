@@ -210,3 +210,25 @@ describe('order branch resolved at read time for department scope (#263, real Po
         );
     });
 });
+
+describe('orders of a reporting-team customer are readable across branches (#467, real Postgres)', () => {
+    it('adds every order of a subordinate manager customer, whatever branch', async () => {
+        expect(await visibleFor('branch-x', { teamManagerIds: ['m-b'] })).toEqual(['B-EXTERNAL']);
+        expect(await visibleFor('branch-x', { teamManagerIds: ['m-a', 'm-b'] })).toEqual([
+            'A-NO-POINT',
+            'A-POINT-B',
+            'A-POINT-NONE',
+            'B-EXTERNAL',
+        ]);
+    });
+
+    it('a non-subordinate customer stays hidden and an empty team changes nothing', async () => {
+        expect(await visibleFor('branch-x', { teamManagerIds: ['m-nobody'] })).toEqual([]);
+        expect(await visibleFor('branch-x', { teamManagerIds: [] })).toEqual([]);
+    });
+
+    it('scope all is unchanged by a team', async () => {
+        scope = { kind: 'all', teamManagerIds: ['m-b'] } as AccessScope;
+        expect((await service.findVisible(ctx)).items).toHaveLength(5);
+    });
+});

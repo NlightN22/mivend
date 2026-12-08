@@ -20,6 +20,7 @@ export interface CounterpartyListFilter {
     branchUnassigned?: boolean;
     groupLabel?: string;
     unassignedOnly?: boolean;
+    myTeam?: boolean;
     innStatus?: string;
     readiness?: string;
 }

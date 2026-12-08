@@ -99,6 +99,7 @@ export interface SalesChannelListOptions {
 export interface TerritoryFillCriteria {
     search?: string | null;
     readiness?: string | null;
+    myTeam?: boolean | null;
     filter?: CounterpartyFilterParameter | null;
 }
 

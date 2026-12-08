@@ -148,6 +148,26 @@ describe('proforma branch resolved at read time for department scope (#263, real
         expect(numbers).toEqual(['PI-DEFAULT', 'PI-POINT-B']);
     });
 
+    it('adds the documents of a reporting-team customer from another branch, read only (#467)', async () => {
+        scope = {
+            kind: 'department',
+            branchId: 'branch-x',
+            administratorId: 'viewer',
+            teamManagerIds: ['m-a'],
+        } as AccessScope;
+        const numbers = (await service.findVisible(ctx)).items.map(i => i.number).sort();
+        expect(numbers).toEqual(['PI-CONTRACT', 'PI-POINT-B', 'PI-POINT-NONE']);
+    });
+
+    it('a team without that customer adds nothing (#467)', async () => {
+        scope = {
+            kind: 'department',
+            branchId: 'branch-x',
+            teamManagerIds: ['m-other'],
+        } as AccessScope;
+        expect((await service.findVisible(ctx)).items).toEqual([]);
+    });
+
     it('pages newest first with a total that ignores skip/take, and carries the counterparty short name', async () => {
         scope = { kind: 'department', branchId: 'branch-a' } as AccessScope;
 

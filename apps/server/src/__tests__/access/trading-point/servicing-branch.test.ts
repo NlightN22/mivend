@@ -148,9 +148,9 @@ describe('a trading point serviced by another branch', () => {
         expect(await pointState(id), 'the row is as before').toEqual(before);
     });
 
-    it('owner head: loses the order, keeps the counterparty and can edit the point', async () => {
+    it('owner head: still reads the order of its subordinate manager, keeps the counterparty and can edit the point', async () => {
         const token = await staffToken('head-a');
-        expect((await viaOrder(token)).cp, 'head-a loses the order').toBeNull();
+        expect((await viaOrder(token)).cp, 'manager-a is head-a team (#467)').not.toBeNull();
         const cp = await byId(token);
         expect(cp, 'keeps the counterparty').not.toBeNull();
         expect(ids(cp!.tradingPoints)).toEqual(ids(full.tradingPoints));

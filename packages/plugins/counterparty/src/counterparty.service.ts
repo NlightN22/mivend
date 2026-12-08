@@ -164,11 +164,19 @@ export class CounterpartyService {
         return { items, totalItems };
     }
 
+    // withTeam: a caller whose write is scoped by the reporting hierarchy (territory membership) also sees the team's customers in a mutation (#467).
     async visibleFilteredQb(
         ctx: RequestContext,
         filter: CounterpartyListFilter,
+        withTeam = false,
     ): Promise<SelectQueryBuilder<Counterparty>> {
-        const qb = await this.applyVisibilityScope(ctx, this.baseVisibleQb(ctx));
+        const qb = await this.applyVisibilityScope(ctx, this.baseVisibleQb(ctx), withTeam);
+        if (filter.myTeam) {
+            const team = await this.accessScopeService.myTeamAdministratorIds(ctx);
+            qb.andWhere(team.length > 0 ? 'c."assignedManagerId" = ANY(:myTeamIds)' : 'false', {
+                myTeamIds: team,
+            });
+        }
         return applyCounterpartyListFilter(qb, filter);
     }
 
@@ -246,8 +254,9 @@ export class CounterpartyService {
     private applyVisibilityScope(
         ctx: RequestContext,
         qb: SelectQueryBuilder<Counterparty>,
+        withTeam = false,
     ): Promise<SelectQueryBuilder<Counterparty>> {
-        return applyCounterpartyVisibilityScope(this.accessScopeService, ctx, qb);
+        return applyCounterpartyVisibilityScope(this.accessScopeService, ctx, qb, withTeam);
     }
 
     async getForCustomer(ctx: RequestContext, customerId: ID): Promise<Counterparty | null> {

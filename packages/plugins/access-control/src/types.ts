@@ -9,6 +9,8 @@ export interface AccessScope {
     branchId?: string;
     // Administrator ids of managers whose clients are also visible, from active visibility grants.
     grantedManagerIds?: string[];
+    // Subordinates of the viewer at any depth (administrator ids): READ visibility only, never a write right (#467).
+    teamManagerIds?: string[];
 }
 
 export const loggerCtx = 'AccessControlPlugin';

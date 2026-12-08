@@ -191,12 +191,13 @@ export const orderContractErpIds = (key: CounterpartyKey): string[] =>
         .sort();
 
 // Read-time order branch: point override, else counterparty branch (docs/access-control.md).
-// Branch scope sees its branch's orders plus own, team and granted clients' orders anywhere;
+// Branch scope sees its branch's orders plus own, team, granted and reporting-team (#467: head-a reads manager-a's
+// a-point order serviced by branch B) clients' orders anywhere;
 // an order with no branch is visible to scope all only (#286).
 export const VISIBLE_ORDERS: Record<ActorKey, OrderKey[]> = {
     'manager-a': ['a-own', 'a-own-paid', 'a-point'],
     'manager-b': ['b-own'],
-    'head-a': ['a-own', 'a-own-paid'],
+    'head-a': ['a-own', 'a-own-paid', 'a-point'],
     'operator-a': ['a-own', 'a-own-paid', 'b-own'],
     'head-b': ['a-point', 'b-own'],
     'head-default': [],
@@ -206,14 +207,14 @@ export const VISIBLE_ORDERS: Record<ActorKey, OrderKey[]> = {
 // The a-own proformas follow their orders' point: home in branch A, moved when the point is serviced by B.
 export const VISIBLE_A_OWN_PROFORMAS: Record<'home' | 'moved', ActorKey[]> = {
     home: ['manager-a', 'head-a', 'operator-a', 'director'],
-    moved: ['manager-a', 'head-b', 'director'],
+    moved: ['manager-a', 'head-a', 'head-b', 'director'],
 };
 
 // A payment follows its proforma, which follows its order.
 export const VISIBLE_PAYMENTS: Record<ActorKey, PaymentKey[]> = {
     'manager-a': ['a-own-paid', 'a-point'],
     'manager-b': ['b-own'],
-    'head-a': ['a-own-paid'],
+    'head-a': ['a-own-paid', 'a-point'],
     'operator-a': ['a-own-paid', 'b-own'],
     'head-b': ['a-point', 'b-own'],
     'head-default': [],
