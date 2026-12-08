@@ -128,7 +128,7 @@ export async function handleResultMessage(
 ): Promise<HandleOutcome> {
     const parsed = parseApprovalMessage(message.value);
     if (!parsed.ok) {
-        Logger.warn(`Rejected an approval message: ${parsed.reason}`, loggerCtx);
+        Logger.error(`Rejected an approval message: ${parsed.reason}`, loggerCtx);
         await store.insertResult(ctx, rejectedRow(message, parsed.reason, parsed));
         return 'rejected';
     }

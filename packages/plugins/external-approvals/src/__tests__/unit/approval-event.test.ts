@@ -41,6 +41,41 @@ describe('parseApprovalMessage', () => {
         expect(parseApprovalMessage(JSON.stringify({ ...event, producer: 'x' })).ok).toBe(true);
     });
 
+    const decisionWith = (comment: unknown, outcome = 'approved'): string =>
+        JSON.stringify(
+            approvalEvent({
+                payload: {
+                    outcome: outcome as 'approved',
+                    decisions: [
+                        {
+                            step: 's',
+                            userId: 'u',
+                            action: 'approve',
+                            comment,
+                            decidedAt: '2026-01-01T00:00:00Z',
+                        },
+                    ],
+                },
+            }),
+        );
+
+    for (const outcome of ['approved', 'rejected', 'returned'] as const) {
+        it(`treats a null decision comment as absent for outcome ${outcome}`, () => {
+            const parsed = parseApprovalMessage(decisionWith(null, outcome));
+            expect(parsed.ok).toBe(true);
+            if (parsed.ok) expect(parsed.event.payload.decisions[0]).not.toHaveProperty('comment');
+        });
+    }
+
+    it('keeps a string comment and rejects a non-string, non-null comment', () => {
+        const kept = parseApprovalMessage(decisionWith('ok'));
+        expect(kept.ok && kept.event.payload.decisions[0].comment).toBe('ok');
+        expect(parseApprovalMessage(decisionWith(5))).toMatchObject({
+            ok: false,
+            reason: 'invalid field: payload.decision.comment',
+        });
+    });
+
     const broken: Array<[string, (e: Record<string, unknown>) => void]> = [
         ['bad eventId', e => (e.eventId = 'nope')],
         ['unknown eventType', e => (e.eventType = 'approval.deleted')],

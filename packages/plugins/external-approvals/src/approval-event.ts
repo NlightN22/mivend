@@ -64,6 +64,7 @@ function decisionProblem(decision: unknown): string | null {
     if (!str(decision.userId)) return 'decision.userId';
     if (!isOneOf(DECISION_ACTIONS, decision.action)) return 'decision.action';
     if (!isDateTime(decision.decidedAt)) return 'decision.decidedAt';
+    if (decision.comment === null) delete decision.comment;
     if (decision.comment !== undefined && typeof decision.comment !== 'string')
         return 'decision.comment';
     return null;
