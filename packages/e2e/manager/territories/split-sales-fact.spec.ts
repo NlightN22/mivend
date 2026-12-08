@@ -31,13 +31,18 @@ const OIL_MINOR = 100000;
 const FILTER_MINOR = 50050;
 
 const factsOf = (rows: PlanFactRow[]): Array<number | null> => rows.map(r => r.fact);
-const text = (minor: number): RegExp =>
-    new RegExp(`${Math.floor(minor / 100)}[.,]${String(minor % 100).padStart(2, '0')}`);
+// An amount as the portal writes it: any thousands separator, then the two minor digits.
+const text = (minor: number): RegExp => {
+    const whole = String(Math.floor(minor / 100)).replace(/\B(?=(\d{3})+$)/g, '\u0000');
+    const digits = whole.split('\u0000').join('[^\\d]?');
+    return new RegExp(`${digits}[.,]${String(minor % 100).padStart(2, '0')}`);
+};
 
 test.describe.serial('split territory plan on the sales basis @on:manager-general-director', () => {
     let channelId: string | undefined;
     let kpi: string | undefined;
     const plans: Array<{ planId: string; versionId: string }> = [];
+    let customerName: string;
     let rows: { primary: PlanFactRow[]; product: PlanFactRow[] };
 
     test.beforeAll(async () => {
@@ -58,7 +63,7 @@ test.describe.serial('split territory plan on the sales basis @on:manager-genera
         channelId = await createChannel(`e2e-split-channel-${RUN}`);
         const primary = await createTerritory(`e2e-split-primary-${RUN}`, channelId, 'primary');
         const product = await createTerritory(`e2e-split-product-${RUN}`, channelId, 'product');
-        await addMember(primary, E2E_COUNTERPARTY_ID);
+        customerName = await addMember(primary, E2E_COUNTERPARTY_ID);
         await addMember(product, E2E_COUNTERPARTY_ID);
         await assignManager(primary);
         await assignManager(product);
@@ -101,13 +106,15 @@ test.describe.serial('split territory plan on the sales basis @on:manager-genera
         }
     });
 
-    test('the plan page shows plan, fact and the gap of the split plan', async ({ page }) => {
-        await page.goto(`/sales-plans/${plans[0].planId}`);
+    test('the customers tab shows plan, fact and the gap of the split plan', async ({ page }) => {
+        await page.goto(`/sales-plans/${plans[0].planId}?tab=customers`);
         const row = page
             .getByRole('main')
             .getByRole('row')
+            .filter({ hasText: customerName })
             .filter({ hasText: text(FILTER_MINOR) });
-        await expect(row.first()).toContainText(text(PRIMARY_PLAN_MINOR));
-        await expect(row.first()).toContainText(text(PRIMARY_PLAN_MINOR - FILTER_MINOR));
+        await expect(row).toBeVisible();
+        await expect(row).toContainText(text(PRIMARY_PLAN_MINOR));
+        await expect(row).toContainText(text(PRIMARY_PLAN_MINOR - FILTER_MINOR));
     });
 });

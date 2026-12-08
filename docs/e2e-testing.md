@@ -425,3 +425,5 @@ await page
 See `storefront/orders/add-to-cart-toast.spec.ts` for a working example.
 
 The analytics double counts sale lines from `.e2e-stack/analytics-<db>.sales-lines.json` for every SALES slice call while the file holds lines; only `manager/territories/split-sales-fact` writes it, so the `manager-territories` group must stay serial.
+
+The `split-sales-fact` spec links the seeded manager and director to ERP ids through the ERP user import; the link is anchored and stays for the stack, so no other spec in the group may expect those accounts without an ERP id.
