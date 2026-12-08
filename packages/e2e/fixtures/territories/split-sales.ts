@@ -82,7 +82,8 @@ export async function createCurrentMonthSalesPlan(
     const now = new Date();
     const iso = (date: Date): string =>
         `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-    const first = iso(new Date(now.getFullYear(), now.getMonth(), 1));
+    // The composition is taken on the period start and territory changes count from today, so the plan starts today.
+    const first = iso(now);
     const lastDay = iso(new Date(now.getFullYear(), now.getMonth() + 1, 0));
     const data = await director<{
         createSalesPlan: { id: string; warnings: string[]; latestVersion: { id: string } };
