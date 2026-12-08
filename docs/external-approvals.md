@@ -462,6 +462,22 @@ itself) and `territoryProductTransfer`: `number`, `fromTerritory`, `toTerritory`
 `products` (`{id: product ERP id, name}`, the first 500 by name; a product without an ERP id is counted and not listed),
 `affectedCustomersCount`, `reason` (at most 2000), `effectiveDate`. `selectionSummary` is not sent.
 
+## Owner decisions that shape the order controls (#437)
+
+Recorded 2026-12-08 so they are not asked again:
+
+- **Prepayment.** A prepayment order is sent only when its settled payments cover the order total; an unpaid one waits
+  (`order.prepayment-unpaid`, hold). Only an approved `credit.limit-exceeded` request with reason `prepayment` lets it
+  leave earlier. This is deliberate, not a gap.
+- **Customer acknowledgement.** At checkout a customer whose credit limit is exceeded (or who has overdue debt) must tick
+  the acknowledgement each time (`CreditLimitNotice`). The repeated reminder is intended: the customer must understand that
+  the order waits while the limit is exceeded, and it pushes towards payment. Do not remove it or remember it per customer.
+- **Reservation terms.** `reservation.extension` stays one kind for extensions and manual terms (#357).
+- **Multiplicity.** The cart does not block; the send is held.
+- **ERP organization checks.** `erp.organization-stock` and `erp.contract-with-storage-organization` stay `warn`.
+- **Company-wide discount grants.** They go through `discount.grant` with `scope = all-customers` (no counterparty list),
+  decided by the marketer or the head of purchasing; a marketing activity document (#440) will later use the same scope.
+
 ## Discount grant approvals (`discount.grant`, #437)
 
 A customer-scoped discount grant (rule, counterparties, `validTo`) is approved by the approvals service.
