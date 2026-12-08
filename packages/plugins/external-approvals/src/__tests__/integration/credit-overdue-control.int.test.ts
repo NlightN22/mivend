@@ -43,7 +43,7 @@ const facts = (): CreditFactsService =>
             }),
         } as never,
         { sumUnconfirmedRubles: async () => 0 } as never,
-        { daysFor: async () => picture.days, pictureFor: async () => picture } as never,
+        { pictureFor: async () => picture } as never,
         { assess: async () => assessed } as never,
     );
 const kind = (): CreditApprovalKind => new CreditApprovalKind(mirror.connection, facts());

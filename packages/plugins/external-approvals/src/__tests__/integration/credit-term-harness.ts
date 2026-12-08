@@ -75,7 +75,7 @@ export async function startHarness(schemaName: string): Promise<TermHarness> {
     const requests = new CreditTermApprovalRequestService(
         connection,
         port,
-        { daysFor: async () => 12 } as never,
+        { pictureFor: async () => ({ days: 12, amountKopecks: 30_000, documents: null }) } as never,
         { instanceType: 'central', sourceId: 'mivend' },
     );
     requests.onApplicationBootstrap();

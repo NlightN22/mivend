@@ -12,6 +12,7 @@ export const creditFacts: CreditFacts = {
     creditBalanceRubles: 80_000,
     openUnconfirmedRubles: 5_000.5,
     overdueDays: 12,
+    overdueAmountKopecks: 30_000,
 };
 
 // Debt 95000.50 + order 12345.67 is above the limit 100000: the amount control fires.

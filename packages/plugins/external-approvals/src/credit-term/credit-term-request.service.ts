@@ -52,6 +52,16 @@ export class CreditTermApprovalRequestService implements OnApplicationBootstrap 
         this.port.register({ enqueue: (ctx, id) => this.enqueue(ctx, id) });
     }
 
+    // Days without an overdue amount in the request currency are not sent: the route follows days.
+    private async overdueDaysWithAmount(
+        ctx: RequestContext,
+        counterpartyId: number,
+        currency: string,
+    ): Promise<number> {
+        const picture = await this.overdue.pictureFor(ctx, String(counterpartyId), currency);
+        return picture.amountKopecks > 0 ? picture.days : 0;
+    }
+
     // One row per request version: a repeat of the same filing is a no-op.
     async enqueue(ctx: RequestContext, requestId: number): Promise<void> {
         const [row] = await ctxQuery<FactsRow[]>(this.connection, ctx, FACTS_SQL, [requestId]);
@@ -75,7 +85,11 @@ export class CreditTermApprovalRequestService implements OnApplicationBootstrap 
                 currency: row.currency,
                 currentTermDays: row.payload.currentTermDays,
                 requestedExtraDays: row.payload.requestedExtraDays,
-                overdueDays: await this.overdue.daysFor(ctx, String(row.counterpartyId)),
+                overdueDays: await this.overdueDaysWithAmount(
+                    ctx,
+                    row.counterpartyId,
+                    row.currency,
+                ),
                 amount: Math.max(0, row.payload.requestedAmount ?? 0),
                 justification: row.payload.justification,
                 initiatorErpId: row.initiatorErpId,

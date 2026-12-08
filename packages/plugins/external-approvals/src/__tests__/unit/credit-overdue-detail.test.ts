@@ -116,3 +116,30 @@ describe('overdue detail of the credit body', () => {
         expect(none.overdueAmount).toBe(0);
     });
 });
+
+describe('overdue days agree with the overdue amount', () => {
+    it('a zero debt caps the amount to zero: days 0 and no overdue trigger', () => {
+        const c = credit({
+            creditBalanceRubles: 0,
+            openUnconfirmedRubles: 0,
+            creditLimitRubles: 1_000_000,
+            overdueDocuments: undefined,
+        });
+        expect(c.overdueAmount).toBe(0);
+        expect(c.overdueDays).toBe(0);
+        expect(c.triggers ?? []).not.toContain('overdue');
+    });
+
+    it.each([0, 5, 12, 400])('days > 0 never go with amount 0 (days %i)', days => {
+        const c = credit({ overdueDays: days, overdueAmountKopecks: undefined });
+        expect(c.overdueAmount).toBe(0);
+        expect(c.overdueDays).toBe(0);
+    });
+
+    it('days > 0 with amount > 0 stay and trigger overdue', () => {
+        const c = credit({});
+        expect(c.overdueDays).toBe(12);
+        expect(c.overdueAmount).toBe(300);
+        expect(c.triggers).toContain('overdue');
+    });
+});

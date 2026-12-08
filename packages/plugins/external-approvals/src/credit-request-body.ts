@@ -81,17 +81,18 @@ function overdueDetail(
 }
 
 export function creditSection(facts: CreditFacts): CreditApprovalBody['credit'] {
+    const debt = nonNegative(
+        rublesToDecimal(facts.creditBalanceRubles + facts.openUnconfirmedRubles),
+    );
+    const detail = overdueDetail(facts, debt);
     const base = {
         limit: nonNegative(facts.creditLimitRubles),
-        currentDebt: nonNegative(
-            rublesToDecimal(facts.creditBalanceRubles + facts.openUnconfirmedRubles),
-        ),
+        currentDebt: debt,
         orderAmount: nonNegative(kopecksToDecimal(facts.orderTotalKopecks)),
-        overdueDays: boundedDays(facts.overdueDays),
+        overdueDays: detail.overdueAmount > 0 ? boundedDays(facts.overdueDays) : 0,
         ...(facts.reason && { reason: facts.reason }),
     };
     const triggers = deriveCreditTriggers(base);
-    const detail = overdueDetail(facts, base.currentDebt);
     return {
         ...base,
         ...(triggers.length > 0 && { triggers }),

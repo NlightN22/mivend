@@ -10,7 +10,11 @@ import type { OverdueDocumentFact } from '@mivend/plugin-deferred-payment';
 import type { CreditApprovalBody, CreditFacts } from '../../types';
 
 const validate = addFormats(new Ajv({ allErrors: true, strict: false })).compile(createSchema);
-const within: CreditFacts = { ...excessFacts, creditBalanceRubles: 0, openUnconfirmedRubles: 0 };
+const within: CreditFacts = {
+    ...excessFacts,
+    creditBalanceRubles: 1_000,
+    openUnconfirmedRubles: 0,
+};
 const credit = (over: Partial<CreditFacts>): CreditApprovalBody['credit'] =>
     buildCreditRequestBody({ ...excessFacts, ...over }, 1, bodyOptions).credit;
 const doc = (n: number, amountKopecks = 100): OverdueDocumentFact => ({
