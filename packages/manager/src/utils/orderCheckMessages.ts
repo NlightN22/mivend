@@ -59,6 +59,8 @@ const TITLE_KEYS: Record<string, string> = {
     'order.prepayment-unpaid.waiting': 'prepaymentUnpaid',
     'order.below-floor-price.below-floor': 'belowFloor',
     'order.below-floor-price.no-floor': 'noFloor',
+    'manager.line-without-customer-price.missing': 'lineWithoutCustomerPrice',
+    'manager.line-without-organization.missing': 'lineWithoutOrganization',
 };
 
 // The facts that explain a finding in one line, for the list in the header card and under a line.

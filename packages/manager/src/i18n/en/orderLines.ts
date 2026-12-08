@@ -106,6 +106,7 @@ export default {
         contractMissing: 'No contract with the organization that sells this line',
         stockShort: 'The organization that sells this line has less stock than needed',
         lineWithoutOrganization: 'This item has no seller organization',
+        lineWithoutCustomerPrice: 'This item has no price for this customer',
         contractUnresolved: 'The buyer has no usable contract to register this order',
         customerExportMissing: 'The buyer has no ERP counterparty',
         productExportMissing: 'This product has no ERP id',

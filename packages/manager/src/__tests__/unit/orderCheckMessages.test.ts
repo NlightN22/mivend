@@ -1,4 +1,6 @@
 import { describe, it, expect } from 'vitest';
+import en from '../../i18n/en/settingsSystem';
+import ru from '../../i18n/ru/settingsSystem';
 import {
     findingTitle,
     findingsByLine,
@@ -36,6 +38,7 @@ describe('order check messages', () => {
             'order.multiplicity.violated',
             'credit.limit.exceeded',
             'order.below-floor-price.below-floor',
+            'manager.line-without-customer-price.missing',
         ];
         const titles = keys.map(findingTitle);
         expect(new Set(titles).size).toBe(keys.length);
@@ -77,5 +80,16 @@ describe('order check messages', () => {
         ).toBe('Order 500, available credit 100');
         expect(findingDetail({ ...base, facts: { sku: 'B-2' } })).toBe('B-2');
         expect(findingDetail({ ...base, facts: {} })).toBeNull();
+    });
+
+    it('titles both staff add-line findings and describes the add-line stage in both languages', () => {
+        for (const key of [
+            'manager.line-without-customer-price.missing',
+            'manager.line-without-organization.missing',
+        ]) {
+            expect(findingTitle(key)).not.toBe(key);
+        }
+        expect(en.policies.stageHints['add-line']).toBeTruthy();
+        expect(ru.policies.stageHints['add-line']).toBeTruthy();
     });
 });

@@ -110,6 +110,7 @@ const orderLines: typeof en = {
         contractMissing: 'Нет договора с организацией, которая продаёт эту позицию',
         stockShort: 'У организации, которая продаёт эту позицию, остаток меньше нужного',
         lineWithoutOrganization: 'У этой позиции нет организации-продавца',
+        lineWithoutCustomerPrice: 'У этой позиции нет цены для этого клиента',
         contractUnresolved: 'У покупателя нет подходящего договора для регистрации этого заказа',
         customerExportMissing: 'У покупателя нет контрагента в ERP',
         productExportMissing: 'У этого товара нет идентификатора в ERP',

@@ -41,6 +41,7 @@ export default {
             'pre-reserve': 'Before reserving, automatically or when a manager confirms',
             'on-edit': 'When a manager changes a placed order',
             'pre-send-to-erp': 'The last check before sending to the ERP',
+            'add-line': 'When a manager adds or quotes an item for a placed order',
         },
         columns: {
             control: 'Control',
