@@ -49,7 +49,7 @@ const dashboardParts: typeof en = {
         hoursAgo: '{count} час назад | {count} часа назад | {count} часов назад',
         orderPlaced: 'Заказ {code} оформил {customer}',
         aCustomer: 'клиент',
-        submitted: '{label} {id} отправлена на согласование',
+        submitted: '{label} {id}: запрошено согласование',
     },
     orders: {
         order: 'Заказ',

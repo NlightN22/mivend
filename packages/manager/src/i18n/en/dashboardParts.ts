@@ -47,7 +47,7 @@ export default {
         hoursAgo: '{count}h ago',
         orderPlaced: 'Order {code} placed by {customer}',
         aCustomer: 'a customer',
-        submitted: '{label} {id} sent for approval',
+        submitted: '{label} {id}: approval requested',
     },
     orders: {
         order: 'Order',
