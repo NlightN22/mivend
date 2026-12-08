@@ -34,6 +34,7 @@ export {
     type SearchKeyedTable,
 } from './lang-search-sql';
 export * from './paginate-query';
+export * from './inbound-error-provider';
 export {
     FREIGHT_SHIPPING_METHOD_CODE,
     PICKUP_SHIPPING_METHOD_CODE,

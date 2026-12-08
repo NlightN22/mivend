@@ -64,23 +64,30 @@ export function inboxDefinition(): ExchangeListDefinition {
                 filterSuggest: exchangeSuggest('inbox'),
                 filterOperators: [...PICK_OPERATORS],
             }),
+            col(l, 'source', 110, {
+                priority: 8,
+                filterType: 'select',
+                filterOptions: statusOptions(l, ['erp', 'approvals']),
+                filterOperators: ['in', 'notIn'],
+            }),
             col(l, 'status', 110, {
                 priority: 9,
                 sortField: 'status',
                 filterType: 'select',
                 filterOptions: statusOptions(l, [
                     'failed',
+                    'rejected',
                     'replay_requested',
                     'dependency_missing',
                 ]),
                 mobile: { badge: true },
             }),
-            col(l, 'attempts', 110, { sortField: 'attempts', align: 'end', priority: 6 }),
+            col(l, 'attempts', 110, { align: 'end', priority: 6 }),
             col(l, 'lastError', 200, {
                 priority: 5,
             }),
             col(l, 'outcomeReason', 220, { priority: 3 }),
-            col(l, 'firstFailedAt', 160, { priority: 4, sortField: 'firstFailedAt' }),
+            col(l, 'firstFailedAt', 160, { priority: 4 }),
         ],
         cells: {
             entityId: { kind: 'code' },
@@ -89,6 +96,7 @@ export function inboxDefinition(): ExchangeListDefinition {
             lastError: { kind: 'wrap' },
             outcomeReason: { kind: 'wrap' },
             status: { kind: 'badge', variant: v => INBOX_STATUS_VARIANT[v] ?? 'neutral' },
+            source: { kind: 'badge', variant: () => 'neutral' },
         },
         hidden: ['attempts', 'outcomeReason', 'firstFailedAt'],
     };

@@ -1,16 +1,21 @@
 import { Injectable } from '@nestjs/common';
 import { TransactionalConnection } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
-import { Brackets, ObjectLiteral, SelectQueryBuilder, WhereExpressionBuilder } from 'typeorm';
+import { Brackets, SelectQueryBuilder } from 'typeorm';
 
 import { IntegrationInboxEvent } from './entities/integration-inbox-event.entity';
 import { IntegrationOutboxEntry } from './entities/integration-outbox-entry.entity';
-import { getPageAndCappedCount } from 'shared';
+import { getPageAndCappedCount, listInboundErrorProviders } from 'shared';
+import type { InboundErrorRow } from 'shared';
 import { sanitizeErrorText } from './error-text';
 import { OUTBOUND_EVENT_TYPES } from './outbound-event-types';
 import type { OutboundEventType } from './outbound-event-types';
-import { escapeLike, parseFilter, parsePaging, parseSort } from './list-options';
-import type { FilterNode, ListOptionsInput } from './list-options';
+import { parsePaging } from './list-options';
+import type { ListOptionsInput } from './list-options';
+import { applyList } from './list-query';
+import { listMergedInboundErrors } from './inbound-error-list';
+import type { ListSource } from './inbound-error-list';
+import { ERP_SOURCE, toInboundErrorRow } from './inbound-error-row';
 
 export interface IntegrationEventList<T> {
     items: T[];
@@ -33,6 +38,7 @@ export interface OutboxProblemRow {
 }
 
 const INBOX_FILTER_FIELDS = {
+    source: `'${ERP_SOURCE}'`,
     stream: 'e.stream',
     entityId: 'e.entityId',
     status: 'e.status',
@@ -42,8 +48,6 @@ const INBOX_SORT_FIELDS = {
     stream: 'e.stream',
     entityId: 'e.entityId',
     status: 'e.status',
-    attempts: 'e.attempts',
-    firstFailedAt: 'e.firstFailedAt',
     updatedAt: 'e.updatedAt',
 };
 const OUTBOX_FILTER_FIELDS = {
@@ -59,63 +63,6 @@ const OUTBOX_SORT_FIELDS = {
     createdAt: 'e.createdAt',
 };
 
-function leaf(
-    qb: WhereExpressionBuilder,
-    node: Extract<FilterNode, { kind: 'cond' }>,
-    param: string,
-): void {
-    const column = node.column;
-    switch (node.op) {
-        case 'eq':
-            return void qb.where(`${column} = :${param}`, { [param]: node.value });
-        case 'neq':
-            return void qb.where(`${column} != :${param}`, { [param]: node.value });
-        case 'like':
-            return void qb.where(`${column} ILIKE :${param} ESCAPE '\\'`, {
-                [param]: `%${escapeLike(String(node.value))}%`,
-            });
-        case 'nlike':
-            return void qb.where(`${column} NOT ILIKE :${param} ESCAPE '\\'`, {
-                [param]: `%${escapeLike(String(node.value))}%`,
-            });
-        case 'in':
-            return void qb.where(`${column} IN (:...${param})`, { [param]: node.value });
-        case 'nin':
-            return void qb.where(`${column} NOT IN (:...${param})`, { [param]: node.value });
-        case 'isnull':
-            return void qb.where(node.value ? `${column} IS NULL` : `${column} IS NOT NULL`);
-    }
-}
-
-function buildBrackets(node: FilterNode, counter: { n: number }): Brackets {
-    return new Brackets(qb => {
-        if (node.kind === 'cond') {
-            leaf(qb, node, `p${counter.n++}`);
-            return;
-        }
-        for (const child of node.children) {
-            const inner = buildBrackets(child, counter);
-            if (node.operator === 'OR') qb.orWhere(inner);
-            else qb.andWhere(inner);
-        }
-    });
-}
-
-function applyList(
-    qb: SelectQueryBuilder<ObjectLiteral>,
-    options: ListOptionsInput,
-    filterFields: Record<string, string>,
-    sortFields: Record<string, string>,
-    fallbackSort: { column: string; direction: 'ASC' | 'DESC' },
-): void {
-    const node = parseFilter(options, filterFields);
-    if (node) qb.andWhere(buildBrackets(node, { n: 0 }));
-    const [first, ...rest] = parseSort(options, sortFields, fallbackSort);
-    qb.orderBy(first.column, first.direction);
-    for (const spec of rest) qb.addOrderBy(spec.column, spec.direction);
-    qb.addOrderBy('e.id', 'DESC');
-}
-
 // Read model for the integration-health drill-down pages. Never selects payloads.
 @Injectable()
 export class IntegrationEventListService {
@@ -125,7 +72,16 @@ export class IntegrationEventListService {
         ctx: RequestContext,
         options: ListOptionsInput = {},
     ): SelectQueryBuilder<IntegrationInboxEvent> {
-        const qb = this.connection
+        const qb = this.inboxIssuesBase(ctx);
+        applyList(qb, options, INBOX_FILTER_FIELDS, INBOX_SORT_FIELDS, {
+            column: 'e.updatedAt',
+            direction: 'DESC',
+        });
+        return qb;
+    }
+
+    private inboxIssuesBase(ctx: RequestContext): SelectQueryBuilder<IntegrationInboxEvent> {
+        return this.connection
             .getRepository(ctx, IntegrationInboxEvent)
             .createQueryBuilder('e')
             .select([
@@ -148,28 +104,25 @@ export class IntegrationEventListService {
                         .orWhere(`e.outcome = 'noop'`),
                 ),
             );
-        applyList(qb, options, INBOX_FILTER_FIELDS, INBOX_SORT_FIELDS, {
-            column: 'e.updatedAt',
-            direction: 'DESC',
-        });
-        return qb;
     }
 
     async listInboxIssues(
         ctx: RequestContext,
         options: ListOptionsInput = {},
-    ): Promise<IntegrationEventList<IntegrationInboxEvent>> {
-        const { skip, take } = parsePaging(options);
-        const { items, ...page } = await getPageAndCappedCount(
-            this.inboxIssuesQuery(ctx, options),
-            take,
-            skip,
-        );
-        for (const item of items) {
+    ): Promise<IntegrationEventList<InboundErrorRow>> {
+        const erp: ListSource = {
+            filterFields: INBOX_FILTER_FIELDS,
+            sortFields: INBOX_SORT_FIELDS,
+            createQuery: c => this.inboxIssuesBase(c),
+            toRow: entity => toInboundErrorRow(entity as IntegrationInboxEvent),
+        };
+        const sources = [erp, ...listInboundErrorProviders()];
+        const page = await listMergedInboundErrors(ctx, options, sources);
+        for (const item of page.items) {
             item.lastError = sanitizeErrorText(item.lastError);
             item.outcomeReason = sanitizeErrorText(item.outcomeReason);
         }
-        return { items, ...page };
+        return page;
     }
 
     outboxProblemsQuery(

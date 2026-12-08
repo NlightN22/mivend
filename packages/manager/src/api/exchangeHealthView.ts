@@ -70,6 +70,7 @@ export const REPORT_STATUS_VARIANT: Record<string, StatusBadgeVariant> = {
 
 export const INBOX_STATUS_VARIANT: Record<string, StatusBadgeVariant> = {
     failed: 'danger',
+    rejected: 'danger',
     dependency_missing: 'warning',
     replay_requested: 'info',
 };

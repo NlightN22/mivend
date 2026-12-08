@@ -146,6 +146,12 @@ describe('listInboxIssues', () => {
         expect(page.items.map(i => i.entityId)).toEqual(['p2', 'p3']);
     });
 
+    it.each(['lastError', 'outcomeReason'])('refuses to filter on %s', async field => {
+        await expect(
+            lists.listInboxIssues(testRequestContext, { filter: { [field]: { contains: 'x' } } }),
+        ).rejects.toThrow(`Cannot filter on "${field}"`);
+    });
+
     it('rejects a filter on a column that is not whitelisted (payload)', async () => {
         await expect(
             lists.listInboxIssues(testRequestContext, { filter: { payload: { contains: 'x' } } }),

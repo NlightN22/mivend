@@ -25,6 +25,7 @@ import { PrepaymentApprovalService } from './prepayment/prepayment-approval.serv
 import { ApprovalHealthResolver } from './health/approval-health.resolver';
 import { approvalHealthSchema } from './health/approval-health.schema';
 import { ApprovalHealthService } from './health/approval-health.service';
+import { ApprovalInboundErrorProvider } from './health/approval-inbound-error.provider';
 import { APPROVAL_ORDER_FIELDS } from './approval-order-fields';
 import { ExternalApprovalRequest } from './entities/external-approval-request.entity';
 import { ExternalApprovalResult } from './entities/external-approval-result.entity';
@@ -187,6 +188,7 @@ import type { ExternalApprovalsOptions } from './types';
         ResultConsumerBootstrapService,
         ResultRetentionService,
         ApprovalHealthService,
+        ApprovalInboundErrorProvider,
         PrepaymentApprovalService,
         ApprovalResendService,
         ExternalApprovalListService,

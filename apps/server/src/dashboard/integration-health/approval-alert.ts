@@ -1,5 +1,7 @@
 import { DashboardAlertDefinition, api, graphql } from '@vendure/dashboard';
 
+import { managerRejectedApprovalsLink } from './issue-links.js';
+
 const approvalErrorsDocument = graphql(`
     query ExternalApprovalErrorsForAlert {
         externalApprovalHealth {
@@ -26,13 +28,13 @@ export const approvalResultErrorsAlert: DashboardAlertDefinition<number> = {
     title: count =>
         `${count ?? 0} approval result(s) were rejected by the parser in the last 7 days`,
     description: () =>
-        'Approval results that could not be applied. See the approvals section of integration health in the manager portal.',
+        'Approval results that could not be applied. They are listed with the other inbound errors in the manager portal.',
     actions: [
         {
-            label: 'View integration health',
+            label: 'View inbound errors',
             onClick: ({ dismiss }) => {
                 dismiss();
-                window.location.href = '/integration-health';
+                window.location.href = managerRejectedApprovalsLink(window.location.origin);
             },
         },
     ],

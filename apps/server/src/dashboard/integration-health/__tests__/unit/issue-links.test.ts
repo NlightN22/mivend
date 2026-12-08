@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
     inboxIssuesLink,
+    managerRejectedApprovalsLink,
     managerRejectedOrdersLink,
     outboundProblemsLink,
     parseIssueLink,
@@ -63,6 +64,14 @@ describe('managerRejectedOrdersLink', () => {
         );
         expect(managerRejectedOrdersLink('https://devhost.example.com:8016')).toBe(
             'https://devhost.example.com:8015/orders?erpStatus=REJECTED',
+        );
+    });
+});
+
+describe('managerRejectedApprovalsLink', () => {
+    it('opens the manager inbound errors page on the rejected view', () => {
+        expect(managerRejectedApprovalsLink('http://localhost:5175')).toBe(
+            'http://localhost:5174/settings/inbox-issues?view=rejected',
         );
     });
 });

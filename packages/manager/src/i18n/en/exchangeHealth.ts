@@ -20,6 +20,7 @@ export default {
         inbox: {
             entityId: 'Entity',
             updatedAt: 'Updated',
+            source: 'Source',
             stream: 'Stream',
             status: 'Status',
             attempts: 'Tries',
@@ -115,8 +116,11 @@ export default {
     status: {
         inbox: {
             failed: 'failed',
+            rejected: 'rejected',
             replay_requested: 'replay requested',
             dependency_missing: 'dependency missing',
+            erp: 'ERP',
+            approvals: 'Approvals',
         },
         outbox: { failed: 'failed', skipped: 'skipped' },
         reports: { critical: 'critical', warning: 'warning', open: 'open', resolved: 'resolved' },
@@ -125,6 +129,7 @@ export default {
         inbox: {
             all: 'All',
             failed: 'Failed',
+            rejected: 'Rejected',
             replay_requested: 'Replay requested',
             dependency_missing: 'Dependency missing',
         },
@@ -135,7 +140,7 @@ export default {
     lists: {
         inbox: {
             title: 'Inbox issues',
-            intro: 'Inbound rows from Integration Service that failed, wait for a missing entity or await a replay. Read only: replaying and dismissing rows is done in the admin dashboard.',
+            intro: 'Inbound messages that failed, wait for a missing entity or await a replay, and approval results the parser rejected in the last 7 days. Read only: replaying and dismissing rows is done in the admin dashboard.',
             search: 'Search entity…',
             empty: 'No inbox issues.',
             noMatch: 'No inbox issues match the filters.',

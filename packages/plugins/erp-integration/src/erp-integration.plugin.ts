@@ -144,7 +144,6 @@ import { PointConfirmationExpiryService } from './order-checks/point-confirmatio
 import { createHeldSendRedriveTask } from './order-checks/held-send-redrive.scheduled-task';
 import { RejectedOrderHealthService } from './rejected-order-health.service';
 import { IntegrationEventListResolver } from './integration-event-list.resolver';
-import { IntegrationInboxIssueResolver } from './integration-inbox-issue.resolver';
 import { IntegrationEventListService } from './integration-event-list.service';
 import { IntegrationInboxReplayStateService } from './integration-inbox-replay-state.service';
 import { IntegrationInboxSupersededService } from './integration-inbox-superseded.service';
@@ -291,7 +290,6 @@ import { POINT_CONFIRMATION_EXPIRED_SOURCE } from './order-checks/point-confirma
             ExchangeHealthResolver,
             IntegrationStreamHealthResolver,
             IntegrationEventListResolver,
-            IntegrationInboxIssueResolver,
             IntegrationOutboxRecoveryResolver,
             ProductPhotoResolver,
             CharacteristicFilterKeysResolver,

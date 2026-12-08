@@ -45,6 +45,15 @@ export function managerRejectedOrdersLink(origin: string): string {
     return url.toString();
 }
 
+export function managerRejectedApprovalsLink(origin: string): string {
+    const url = new URL(origin);
+    const port = Number(url.port);
+    url.port = Number.isFinite(port) ? String(port - 1) : url.port;
+    url.pathname = '/settings/inbox-issues';
+    url.search = '?view=rejected';
+    return url.toString();
+}
+
 // ListPage with a pageId reads column filters from user settings, not from the URL.
 export function parseIssueLink(href: string): IssueLinkTarget {
     const url = new URL(href, 'http://local');

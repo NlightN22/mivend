@@ -1,11 +1,11 @@
 import { Args, Query, Resolver } from '@nestjs/graphql';
 import { Allow, Ctx, RequestContext, UserInputError } from '@vendure/core';
 import { clampSuggestLimit, suggestFromValues } from 'shared';
+import type { InboundErrorRow } from 'shared';
 import { CustomPermission } from '@mivend/plugin-access-control';
 
 import { IntegrationEventListService } from './integration-event-list.service';
 import type { IntegrationEventList, OutboxProblemRow } from './integration-event-list.service';
-import type { IntegrationInboxEvent } from './entities/integration-inbox-event.entity';
 import { InvalidListOptionsError } from './list-options';
 import { OUTBOUND_EVENT_TYPES } from './outbound-event-types';
 import { ALL_INBOUND_STREAMS } from './types';
@@ -32,7 +32,7 @@ export class IntegrationEventListResolver {
     integrationInboxIssues(
         @Ctx() ctx: RequestContext,
         @Args() args: { options?: ListOptionsInput },
-    ): Promise<IntegrationEventList<IntegrationInboxEvent>> {
+    ): Promise<IntegrationEventList<InboundErrorRow>> {
         return guarded(this.lists.listInboxIssues(ctx, args.options));
     }
 

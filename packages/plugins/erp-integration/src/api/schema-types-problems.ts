@@ -3,6 +3,8 @@ export const problemTypes = `
     "Inbox row that needs attention: dead-lettered (failed) or recorded as a no-op. Never carries the payload."
     type IntegrationInboxIssue implements Node {
         id: ID!
+        "Which consumer produced the row: erp, or a registered provider such as approvals."
+        source: String!
         stream: String!
         entityId: String!
         status: String!
@@ -26,6 +28,7 @@ export const problemTypes = `
     }
 
     input IntegrationInboxIssueFilterParameter {
+        source: StringOperators
         stream: StringOperators
         entityId: StringOperators
         status: StringOperators
@@ -38,8 +41,6 @@ export const problemTypes = `
         stream: SortOrder
         entityId: SortOrder
         status: SortOrder
-        attempts: SortOrder
-        firstFailedAt: SortOrder
         updatedAt: SortOrder
     }
 

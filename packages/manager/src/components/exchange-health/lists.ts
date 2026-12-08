@@ -38,7 +38,7 @@ export function inboxConfig(): ExchangeListConfig {
         definition,
         searchField: 'entityId',
         source: {
-            views: ['all', 'failed', 'replay_requested', 'dependency_missing'],
+            views: ['all', 'failed', 'rejected', 'replay_requested', 'dependency_missing'],
             sortFields: sortFieldsOf(definition),
             defaultSort: { field: 'updatedAt', dir: 'DESC' },
             filterColumns,

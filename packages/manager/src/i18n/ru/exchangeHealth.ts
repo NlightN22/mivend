@@ -22,6 +22,7 @@ const exchangeHealth: typeof en = {
         inbox: {
             entityId: 'Сущность',
             updatedAt: 'Время',
+            source: 'Источник',
             stream: 'Поток',
             status: 'Статус',
             attempts: 'Попытки',
@@ -117,8 +118,11 @@ const exchangeHealth: typeof en = {
     status: {
         inbox: {
             failed: 'сбой',
+            rejected: 'отклонено',
             replay_requested: 'запрошен повтор',
             dependency_missing: 'нет зависимости',
+            erp: 'ERP',
+            approvals: 'Согласования',
         },
         outbox: { failed: 'сбой', skipped: 'пропущено' },
         reports: {
@@ -132,6 +136,7 @@ const exchangeHealth: typeof en = {
         inbox: {
             all: 'Все',
             failed: 'Сбои',
+            rejected: 'Отклонённые',
             replay_requested: 'Запрошен повтор',
             dependency_missing: 'Нет зависимости',
         },
@@ -142,7 +147,7 @@ const exchangeHealth: typeof en = {
     lists: {
         inbox: {
             title: 'Проблемы входящих',
-            intro: 'Входящие строки от Integration Service, которые завершились сбоем, ждут недостающую сущность или повтор. Только просмотр: повтор и закрытие строк выполняются в панели администратора.',
+            intro: 'Входящие сообщения, которые завершились сбоем, ждут недостающую сущность или повтор, и результаты согласований, отклонённые разбором за последние 7 дней. Только просмотр: повтор и закрытие строк выполняются в панели администратора.',
             search: 'Поиск по сущности…',
             empty: 'Проблем во входящих нет.',
             noMatch: 'Нет проблем, подходящих под фильтры.',

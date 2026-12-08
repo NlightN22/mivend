@@ -122,6 +122,8 @@ export function InboxIssuesPage({ route }: Readonly<{ route: AnyRoute }>) {
                     ),
                 },
                 outcomeReason: { enableColumnFilter: false },
+                attempts: { enableSorting: false },
+                firstFailedAt: { enableSorting: false },
                 entityId: {
                     cell: ({ row }) => (
                         <span className="flex items-center gap-1 font-mono text-xs">
