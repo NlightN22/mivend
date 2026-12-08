@@ -35,7 +35,8 @@ debt + order > limit, `overdue` when `overdueDays >= 1`, derived from the number
 service rejects a mismatch with 400), `overdueAmount` (the overdue sum of the request currency) and `overdueDocuments`
 (1..100 of `{number, date, dueDate, daysOverdue >= 1, amount > 0}`, oldest first, from the settlement plugin). The list is
 sent only when it is complete and adds up to `overdueAmount` within one kopeck; with more than 100 documents, another
-currency or a mismatch only `overdueAmount` goes. A prepayment request keeps its shape and sends no triggers. The body is
+currency or a mismatch only `overdueAmount` goes. A prepayment request keeps its shape and sends no triggers; its overdue picture is not loaded, so days go out as 0 and the route is unchanged. Overdue days are
+sent only with an overdue amount above 0 (the amount is capped by the debt). The body is
 built in `credit-request-body.ts`; the result event may carry `payload.creditTriggers`, which is not read.
 
 `OverdueDaysAdapter` (plugin-deferred-payment) is the one place that decides what overdue is (days, amount, documents).

@@ -114,11 +114,21 @@ describe('the term control on a placed order', () => {
     });
 
     it('carries both triggers when the limit is exceeded and the debt is overdue', async () => {
-        picture = { days: 2, amountKopecks: 0, documents: null };
+        picture = { days: 2, amountKopecks: 5000, documents: null };
         balance = 99_999;
         const id = await seedOrder(BOTH);
         await requests().ensureRequested(ctx, id);
         expect((await bodies(id))[0].credit.triggers).toEqual(['limit-exceeded', 'overdue']);
+    });
+
+    it('a stale zero balance with a settlement overdue sends days 0 and no overdue trigger', async () => {
+        picture = { days: 101, amountKopecks: 5000, documents: [DOC] };
+        balance = 0;
+        const id = await seedOrder(placement({ creditLimitExceeded: true }));
+        await requests().ensureRequested(ctx, id);
+        const { credit } = (await bodies(id))[0];
+        expect(credit).toMatchObject({ overdueDays: 0, overdueAmount: 0 });
+        expect(credit.triggers ?? []).not.toContain('overdue');
     });
 
     it('sends nothing when the overdue debt was paid since placement', async () => {
@@ -136,7 +146,7 @@ describe('the term control on a placed order', () => {
     });
 
     it('holds an unflagged order the live check finds overdue', async () => {
-        picture = { days: 4, amountKopecks: 0, documents: null };
+        picture = { days: 4, amountKopecks: 5000, documents: null };
         assessed = { limitControlled: true, exceeded: false, overdue: true };
         const id = await seedOrder(null);
         expect(await guard().blocksSend(ctx, id)).toBe(true);
@@ -181,7 +191,7 @@ describe('the hold, the release and the binding', () => {
         await requests().ensureRequested(ctx, id);
         await decide(id, 'approved');
         expect(await guard().blocksSend(ctx, id)).toBe(false);
-        picture = { days: 5, amountKopecks: 0, documents: null };
+        picture = { days: 5, amountKopecks: 5000, documents: null };
         expect(await guard().blocksSend(ctx, id)).toBe(true);
         await mirror.dataSource.query(
             `INSERT INTO integration_outbox (event_type, status, last_error, payload)
