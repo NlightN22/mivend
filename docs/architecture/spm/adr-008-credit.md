@@ -26,7 +26,7 @@ Define the composition of exposure (debt, order reserves, posted shipments, paym
 
 ## UX
 
-A manager sees the main available limit and the reason for a block; additional levels are in the finance department's advanced settings. A limit change request goes through approval. The exact form and rights are separate.
+A manager sees the partner level figures (amount and term), what is left under them and the reason for a block; the counterparty and contract levels are shown beneath. A limit change request goes through approval. The exact form and rights are separate.
 
 ## Acceptance of a future implementation
 
