@@ -35,38 +35,3 @@ describe('oidcOptionsFromEnv', () => {
         );
     });
 });
-
-describe('oidcOptionsFromEnv work access', () => {
-    const KEY = Buffer.alloc(32, 3).toString('base64');
-    const WORK = {
-        WORK_API_BASE_URL: 'https://work.example.com/',
-        EXTERNAL_APPROVALS_BASE_URL: 'https://hub.example.com',
-    };
-
-    it('is off without WORK_API_BASE_URL', () => {
-        expect(
-            oidcOptionsFromEnv({ ...FULL, OIDC_TOKEN_ENCRYPTION_KEY: KEY })?.workApiBaseUrl,
-        ).toBeUndefined();
-    });
-
-    it('is off without the token encryption key, so no token could be stored in plaintext', () => {
-        expect(oidcOptionsFromEnv({ ...FULL, ...WORK })?.workApiBaseUrl).toBeUndefined();
-    });
-
-    it('reads the base, source, hub URL and key when all are set', () => {
-        expect(
-            oidcOptionsFromEnv({ ...FULL, ...WORK, OIDC_TOKEN_ENCRYPTION_KEY: KEY }),
-        ).toMatchObject({
-            workApiBaseUrl: 'https://work.example.com',
-            workSource: 'mivend',
-            hubBaseUrl: 'https://hub.example.com',
-            tokenEncryptionKey: KEY,
-        });
-    });
-
-    it('fails boot on a key that is not 32 bytes without echoing it', () => {
-        expect(() =>
-            oidcOptionsFromEnv({ ...FULL, OIDC_TOKEN_ENCRYPTION_KEY: 'c2hvcnQ=' }),
-        ).toThrow('32-byte');
-    });
-});

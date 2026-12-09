@@ -2586,11 +2586,6 @@ export type CustomFields = {
     Zone: Array<CustomFieldConfig>;
 };
 
-export type CustomProductMappings = {
-    fullName: Maybe<Scalars['String']['output']>;
-    oemCodes: Maybe<Array<Scalars['String']['output']>>;
-};
-
 export type Customer = Node & {
     /** False once portal access was deactivated (the customer is soft-deleted) */
     active: Scalars['Boolean']['output'];
@@ -9718,16 +9713,6 @@ export type PriceRange = {
     min: Scalars['Money']['output'];
 };
 
-export type PriceRangeBucket = {
-    count: Scalars['Int']['output'];
-    to: Scalars['Int']['output'];
-};
-
-export type PriceRangeInput = {
-    max: Scalars['Int']['input'];
-    min: Scalars['Int']['input'];
-};
-
 export type PriceType = {
     code: Scalars['String']['output'];
     /** The ERP id contracts and prices refer to */
@@ -10789,6 +10774,8 @@ export type Query = {
     me: Maybe<CurrentUser>;
     mySessions: Array<SessionSummary>;
     mySignInSettings: SignInSettings;
+    /** The signed-in administrator's own approval tasks, read from the approvals service by server key; no person argument exists. */
+    myWorkTasks: WorkTaskPage;
     notificationRetentionRules: NotificationRetentionRuleList;
     notificationTypeSettings: Array<NotificationTypeSetting>;
     /** The calling administrator's own notifications plus visible broadcast notifications, newest first, server-paginated (issue #87). */
@@ -11097,7 +11084,6 @@ export type Query = {
     /** Document counts per type for the same search and filter (the type itself is ignored), for the type chips. */
     visibleSettlementTypeCounts: Array<SettlementTypeCount>;
     warehouses: Array<Warehouse>;
-    workAccess: Maybe<WorkAccess>;
     zone: Maybe<Zone>;
     zones: ZoneList;
 };
@@ -11543,6 +11529,14 @@ export type QueryManufacturersArgs = {
     ids?: InputMaybe<Array<Scalars['ID']['input']>>;
     search?: InputMaybe<Scalars['String']['input']>;
     take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type QueryMyWorkTasksArgs = {
+    cursor?: InputMaybe<Scalars['String']['input']>;
+    q?: InputMaybe<Scalars['String']['input']>;
+    scope: WorkTaskScope;
+    size?: InputMaybe<Scalars['Int']['input']>;
+    state?: InputMaybe<WorkTaskState>;
 };
 
 export type QueryNotificationRetentionRulesArgs = {
@@ -13491,10 +13485,6 @@ export type SearchInput = {
     collectionSlugs?: InputMaybe<Array<Scalars['String']['input']>>;
     facetValueFilters?: InputMaybe<Array<FacetValueFilterInput>>;
     groupByProduct?: InputMaybe<Scalars['Boolean']['input']>;
-    groupBySKU?: InputMaybe<Scalars['Boolean']['input']>;
-    inStock?: InputMaybe<Scalars['Boolean']['input']>;
-    priceRange?: InputMaybe<PriceRangeInput>;
-    priceRangeWithTax?: InputMaybe<PriceRangeInput>;
     skip?: InputMaybe<Scalars['Int']['input']>;
     sort?: InputMaybe<SearchResultSortParameter>;
     take?: InputMaybe<Scalars['Int']['input']>;
@@ -13513,16 +13503,8 @@ export type SearchResponse = {
     manufacturerCodeMatches: Maybe<SearchCodeMatches>;
     partNumberMatches: Maybe<SearchCodeMatches>;
     prefixMatches: Maybe<SearchCodeMatches>;
-    prices: SearchResponsePriceData;
     skuMatches: Maybe<SearchCodeMatches>;
     totalItems: Scalars['Int']['output'];
-};
-
-export type SearchResponsePriceData = {
-    buckets: Array<PriceRangeBucket>;
-    bucketsWithTax: Array<PriceRangeBucket>;
-    range: PriceRange;
-    rangeWithTax: PriceRange;
 };
 
 export type SearchResult = {
@@ -13533,14 +13515,10 @@ export type SearchResult = {
     /** An array of ids of the Collections in which this result appears */
     collectionIds: Array<Scalars['ID']['output']>;
     currencyCode: CurrencyCode;
-    /** @deprecated Use customProductMappings or customProductVariantMappings */
-    customMappings: CustomProductMappings;
-    customProductMappings: CustomProductMappings;
     description: Scalars['String']['output'];
     enabled: Scalars['Boolean']['output'];
     facetIds: Array<Scalars['ID']['output']>;
     facetValueIds: Array<Scalars['ID']['output']>;
-    inStock: Maybe<Scalars['Boolean']['output']>;
     price: SearchResultPrice;
     priceWithTax: SearchResultPrice;
     productAsset: Maybe<SearchResultAsset>;
@@ -15678,13 +15656,39 @@ export type Warehouse = {
     name: Scalars['String']['output'];
 };
 
-export type WorkAccess = {
-    accessToken: Scalars['String']['output'];
-    apiBaseUrl: Scalars['String']['output'];
-    expiresAt: Scalars['DateTime']['output'];
-    hubBaseUrl: Maybe<Scalars['String']['output']>;
+export type WorkTask = {
+    approvalId: Scalars['String']['output'];
+    approvalType: Scalars['String']['output'];
+    /** Card in the approvals service. */
+    cardUrl: Maybe<Scalars['String']['output']>;
+    counterparty: Maybe<Scalars['String']['output']>;
+    createdAt: Maybe<Scalars['String']['output']>;
+    documentId: Maybe<Scalars['String']['output']>;
+    documentNumber: Maybe<Scalars['String']['output']>;
+    dueDate: Maybe<Scalars['String']['output']>;
+    finishedAt: Maybe<Scalars['String']['output']>;
+    initiatorId: Maybe<Scalars['String']['output']>;
+    initiatorName: Maybe<Scalars['String']['output']>;
+    number: Maybe<Scalars['String']['output']>;
+    outcome: Maybe<Scalars['String']['output']>;
+    overdue: Scalars['Boolean']['output'];
     source: Scalars['String']['output'];
+    step: Maybe<Scalars['String']['output']>;
+    taskId: Scalars['String']['output'];
+    title: Scalars['String']['output'];
+    waitingFor: Maybe<Scalars['String']['output']>;
 };
+
+export type WorkTaskPage = {
+    /** False when the approvals service is not configured; the portal hides the block. */
+    available: Scalars['Boolean']['output'];
+    items: Array<WorkTask>;
+    nextCursor: Maybe<Scalars['String']['output']>;
+};
+
+export type WorkTaskScope = 'initiated' | 'mine';
+
+export type WorkTaskState = 'completed' | 'open';
 
 export type Zone = Node & {
     createdAt: Scalars['DateTime']['output'];
@@ -17691,16 +17695,34 @@ export type DashboardClientsQuery = {
     counterpartySummary: { totalCount: number };
 };
 
-export type WorkAccessQueryVariables = Exact<{ [key: string]: never }>;
+export type DashboardWorkTasksQueryVariables = Exact<{ [key: string]: never }>;
 
-export type WorkAccessQuery = {
-    workAccess: {
-        accessToken: string;
-        expiresAt: any;
-        apiBaseUrl: string;
-        source: string;
-        hubBaseUrl: string | null;
-    } | null;
+export type DashboardWorkTasksQuery = {
+    myWorkTasks: {
+        available: boolean;
+        nextCursor: string | null;
+        items: Array<{
+            approvalId: string;
+            taskId: string;
+            step: string | null;
+            title: string;
+            approvalType: string;
+            source: string;
+            documentId: string | null;
+            documentNumber: string | null;
+            counterparty: string | null;
+            initiatorId: string | null;
+            initiatorName: string | null;
+            createdAt: string | null;
+            dueDate: string | null;
+            overdue: boolean;
+            waitingFor: string | null;
+            number: string | null;
+            outcome: string | null;
+            finishedAt: string | null;
+            cardUrl: string | null;
+        }>;
+    };
 };
 
 export type DepartmentBranchNodeFieldsFragment = {
@@ -26267,17 +26289,35 @@ export const DashboardClientsDocument = new TypedDocumentString(`
   unassignedCounterpartyCount
 }
     `) as unknown as TypedDocumentString<DashboardClientsQuery, DashboardClientsQueryVariables>;
-export const WorkAccessDocument = new TypedDocumentString(`
-    query WorkAccess {
-  workAccess {
-    accessToken
-    expiresAt
-    apiBaseUrl
-    source
-    hubBaseUrl
+export const DashboardWorkTasksDocument = new TypedDocumentString(`
+    query DashboardWorkTasks {
+  myWorkTasks(scope: mine, state: open) {
+    available
+    nextCursor
+    items {
+      approvalId
+      taskId
+      step
+      title
+      approvalType
+      source
+      documentId
+      documentNumber
+      counterparty
+      initiatorId
+      initiatorName
+      createdAt
+      dueDate
+      overdue
+      waitingFor
+      number
+      outcome
+      finishedAt
+      cardUrl
+    }
   }
 }
-    `) as unknown as TypedDocumentString<WorkAccessQuery, WorkAccessQueryVariables>;
+    `) as unknown as TypedDocumentString<DashboardWorkTasksQuery, DashboardWorkTasksQueryVariables>;
 export const DepartmentBranchOverviewDocument = new TypedDocumentString(`
     query DepartmentBranchOverview {
   departmentBranchOverview {

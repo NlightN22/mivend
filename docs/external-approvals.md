@@ -98,6 +98,20 @@ files). The `price.below-floor` fixture follows the final contract (`floorPrice`
 forbids `floorPrice`); its hash is the sha256 of the published file `contracts/openapi/work-api.v1.yaml` at the deployed
 commit. Re-hash it when the published file changes.
 
+## Dashboard tasks of the signed-in user (server to server)
+
+The manager dashboard block "approvals where I am approver" is read by `myWorkTasks(scope, state, q, cursor, size)` in
+the admin API. The server calls `GET <EXTERNAL_APPROVALS_BASE_URL>/api/v1/integration/tasks` with the same `X-Api-Key` as the
+requests above; the browser never talks to the approvals service and no user token is kept (the provider access and
+refresh tokens of the first design were removed). The only person parameter is `employeeId`, the 1C employee id of the
+signed-in administrator (`customFields.erpId`, read on the server); the query has no person argument, and an
+administrator without an id (the superadmin) gets an empty list without a call. `source` is bound to the key by the
+service. Contract: the body is the one of `GET /api/v1/tasks`; an unknown employee answers 200 and an empty list.
+Answers: 401/403 (key missing or refused), 429 (rate limit) and any other status fail the query with a generic error
+(the dashboard shows its failed-section state); an unset base URL or key answers `available: false` and the portal hides the
+block. The card link is built on the server from the approval id and the base URL. The service logs every read with
+the key and the employee id.
+
 ## Request contract table
 
 Every request body is checked before sending against `packages/plugins/external-approvals/src/request-contract/approval-request.schema.json` (JSON Schema, one entry per kind) plus the cross-field rules in `request-cross-rules.ts`. The schema header carries the source file and its sha256; when the published contract changes, update the schema and the cross rules together and recompute the hash. A body that breaks the table is not sent: it ends as a failed request with `failureKind = rejected-body` and the reasons, stored with `httpStatus` 400 although no HTTP call was made.

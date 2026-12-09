@@ -14,9 +14,6 @@ interface BuildResult {
     };
     tokens: {
         save: Mock;
-        isOwnProviderSession: Mock;
-        readAccess: Mock;
-        replaceAccess: Mock;
         takeForSession: Mock<() => Promise<{ idToken: string } | null | undefined>>;
     };
     failures: string[];
@@ -32,11 +29,6 @@ function build(over: {
     verified?: boolean;
     create?: string | null;
     taken?: { idToken: string } | null;
-    work?: boolean;
-    own?: boolean;
-    stored?: unknown;
-    refreshed?: unknown;
-    replaced?: boolean;
 }): BuildResult {
     const failures: string[] = [];
     const tx = { open: 0, openAtExchange: -1, transactions: 0 };
@@ -60,9 +52,6 @@ function build(over: {
     };
     const tokens = {
         save: vi.fn(),
-        isOwnProviderSession: vi.fn(async () => over.own ?? true),
-        readAccess: vi.fn(async () => over.stored ?? null),
-        replaceAccess: vi.fn(async () => over.replaced ?? true),
         takeForSession: vi.fn(async () => ('taken' in over ? over.taken : { idToken: 'tok' })),
     };
     const service = new OidcSignInService(
@@ -71,17 +60,8 @@ function build(over: {
                 tx.openAtExchange = tx.open;
                 return 'exchange' in over
                     ? over.exchange
-                    : { sub: 's', email: 'a@b.c', idToken: 'tok', tokens: null };
+                    : { sub: 's', email: 'a@b.c', idToken: 'tok' };
             },
-            workConfig:
-                over.work === false
-                    ? { workApiBaseUrl: undefined, workSource: 'mivend', hubBaseUrl: null }
-                    : {
-                          workApiBaseUrl: 'https://work.example.com',
-                          workSource: 'mivend',
-                          hubBaseUrl: 'https://hub.example.com',
-                      },
-            refresh: async () => ('refreshed' in over ? over.refreshed : null),
             endSessionUrl: async (t: string) => `https://idp.example.com/logout?hint=${t}`,
             authorizationUrl: async (st: string) => `https://idp.example.com/auth?state=${st}`,
         } as never,
@@ -111,7 +91,7 @@ describe('OidcSignInService', () => {
     it('keeps the ID token for the administrator when the request is verified', async () => {
         const { service, tokens } = build({});
         await service.complete(ctx, 'code', 'state');
-        expect(tokens.save).toHaveBeenCalledWith(ctx, 5, 'tok', null);
+        expect(tokens.save).toHaveBeenCalledWith(ctx, 5, 'tok');
     });
 
     it('keeps no ID token when the sign-in is refused', async () => {

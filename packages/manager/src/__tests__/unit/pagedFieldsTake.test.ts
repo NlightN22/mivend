@@ -8,6 +8,7 @@ const API_DIR = join(__dirname, '../../api');
 const ALLOWED: Record<string, string> = {
     'discounts.graphql:expiringDiscountGrants': 'bounded server-side by the withinDays window',
     'globalSearch.graphql:globalSearch': 'limitPerKind bounds every group',
+    'dashboard.graphql:myWorkTasks': 'one page of at most 100 tasks, capped by the server (size)',
     'settings.graphql:roles': 'looked up by code, a few rows',
     'partnerSites.graphql:linkPartnerSite':
         'the mutation returns the partner sites list, bounded to 200 rows by the server',

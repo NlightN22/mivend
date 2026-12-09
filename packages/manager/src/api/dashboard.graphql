@@ -58,12 +58,30 @@ query DashboardClients {
     unassignedCounterpartyCount
 }
 
-query WorkAccess {
-    workAccess {
-        accessToken
-        expiresAt
-        apiBaseUrl
-        source
-        hubBaseUrl
+query DashboardWorkTasks {
+    myWorkTasks(scope: mine, state: open) {
+        available
+        nextCursor
+        items {
+            approvalId
+            taskId
+            step
+            title
+            approvalType
+            source
+            documentId
+            documentNumber
+            counterparty
+            initiatorId
+            initiatorName
+            createdAt
+            dueDate
+            overdue
+            waitingFor
+            number
+            outcome
+            finishedAt
+            cardUrl
+        }
     }
 }

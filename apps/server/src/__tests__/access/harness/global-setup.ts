@@ -7,6 +7,7 @@ import type { TestProject } from 'vitest/node';
 
 import { runAccessSeed, SUPERADMIN } from '../seed/run-seed';
 import type { SeedIds } from '../seed/seed-ids';
+import { startWorkStub } from './work-stub';
 import { createVhost, deleteVhost } from './rabbit-vhost';
 import { startPdfWorker, startServer } from './server-process';
 import { ACCESS_PREFIX, sweepStaleRuns } from './stale-sweep';
@@ -18,6 +19,7 @@ declare module 'vitest' {
         accessSeed: SeedIds;
         accessServerEnv: Record<string, string>;
         accessDatabase: string;
+        workStubUrl: string;
     }
 }
 
@@ -35,10 +37,12 @@ export default async function setup(project: TestProject): Promise<() => Promise
     let stop = async (): Promise<void> => {};
     let stopWorker = async (): Promise<void> => {};
     let stopAnalytics = async (): Promise<void> => {};
+    let stopWorkStub = async (): Promise<void> => {};
     const teardown = async (): Promise<void> => {
         const errors: unknown[] = [];
         const steps = [
             stopAnalytics,
+            stopWorkStub,
             stopWorker,
             stop,
             () => deleteVhost(name),
@@ -66,6 +70,9 @@ export default async function setup(project: TestProject): Promise<() => Promise
             await analytics.stop();
             rmSync(analyticsKeyFile, { force: true });
         };
+        const workKey = randomBytes(12).toString('hex');
+        const workStub = await startWorkStub(workKey);
+        stopWorkStub = workStub.stop;
         const env = {
             NODE_ENV: 'test',
             ONLINE_PAYMENT_STUB_ENABLED: 'true',
@@ -105,6 +112,8 @@ export default async function setup(project: TestProject): Promise<() => Promise
             ANALYTICS_GRPC_ADDRESS: analytics.address,
             ANALYTICS_GRPC_KEY_FILE: analyticsKeyFile,
             ANALYTICS_GRPC_INSECURE: 'true',
+            EXTERNAL_APPROVALS_BASE_URL: workStub.url,
+            EXTERNAL_APPROVALS_API_KEY: workKey,
         };
         const server = await startServer(env, resolve(LOG_DIR, 'server.log'));
         stop = server.stop;
@@ -112,6 +121,7 @@ export default async function setup(project: TestProject): Promise<() => Promise
         project.provide('accessBaseUrl', server.baseUrl);
         project.provide('accessServerEnv', env);
         project.provide('accessDatabase', name);
+        project.provide('workStubUrl', workStub.url);
         project.provide('accessSeed', await runAccessSeed(server.baseUrl, importToken, name));
     } catch (error) {
         await teardown();

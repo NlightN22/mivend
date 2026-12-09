@@ -1,6 +1,5 @@
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 
-import { OidcSignInService } from '../../oidc-sign-in.service';
 import { OidcFixture, ctx, openOidcFixture } from './oidc-fixture';
 
 let fx: OidcFixture;
@@ -90,81 +89,5 @@ describe('OIDC ID token store (real Postgres)', () => {
         );
         expect(await fx.tokens.deleteOrphans(ctx)).toBe(1);
         expect((await stored()).map(r => r.userId)).toEqual([1, 3]);
-    });
-});
-
-describe('OIDC access token store (real Postgres)', () => {
-    const tokens = { accessToken: 'at', expiresInSeconds: 300, refreshToken: 'rt' };
-    const raw = (): Promise<Array<{ accessToken: string; refreshToken: string }>> =>
-        fx.dataSource.query('SELECT "accessToken", "refreshToken" FROM oidc_session_token');
-
-    it('keeps the tokens of the newest sign-in sealed and reads them back with a future expiry', async () => {
-        await fx.tokens.save(ctx, 7, 'id', tokens);
-        const [row] = await raw();
-        expect(row.accessToken).not.toContain('at');
-        expect(row.refreshToken.startsWith('v1:')).toBe(true);
-        const read = await fx.tokens.readAccess(ctx, 7);
-        expect(read).toMatchObject({ accessToken: 'at', refreshToken: 'rt' });
-        expect(read?.accessTokenExpiresAt?.getTime()).toBeGreaterThan(Date.now());
-        expect(await fx.tokens.readAccess(ctx, 8)).toBeNull();
-    });
-
-    it('replaces the tokens only for the sealed refresh token that was read', async () => {
-        await fx.tokens.save(ctx, 7, 'id', tokens);
-        const read = await fx.tokens.readAccess(ctx, 7);
-        const next = { accessToken: 'at2', expiresInSeconds: 300, refreshToken: 'rt2' };
-        expect(await fx.tokens.replaceAccess(ctx, 7, 'stale', next)).toBe(false);
-        expect(await fx.tokens.replaceAccess(ctx, 7, read!.sealedRefreshToken!, next)).toBe(true);
-        expect((await fx.tokens.readAccess(ctx, 7))?.accessToken).toBe('at2');
-    });
-
-    it('clears the access and refresh tokens', async () => {
-        await fx.tokens.save(ctx, 7, 'id', tokens);
-        await fx.tokens.clearAccess(ctx, 7);
-        expect(await fx.tokens.readAccess(ctx, 7)).toMatchObject({
-            accessToken: null,
-            refreshToken: null,
-        });
-    });
-
-    it('knows a provider session only for its own administrator', async () => {
-        await session('s1', 7);
-        expect(await fx.tokens.isOwnProviderSession(ctx, 7, 's1')).toBe(true);
-        expect(await fx.tokens.isOwnProviderSession(ctx, 8, 's1')).toBe(false);
-    });
-
-    it('calls the provider once for parallel workAccess calls of one administrator', async () => {
-        await fx.tokens.save(ctx, 7, 'id', tokens);
-        await session('s1', 7);
-        await fx.dataSource.query(
-            `UPDATE oidc_session_token SET "accessTokenExpiresAt" = now() - interval '1 minute'`,
-        );
-        const refresh = vi.fn(async () => {
-            await new Promise(done => setTimeout(done, 50));
-            return { accessToken: 'at2', expiresInSeconds: 300, refreshToken: 'rt2' };
-        });
-        const service = new OidcSignInService(
-            {
-                workConfig: {
-                    workApiBaseUrl: 'https://work.example.com',
-                    workSource: 'mivend',
-                    hubBaseUrl: null,
-                },
-                refresh,
-            } as never,
-            {} as never,
-            fx.tokens,
-            {} as never,
-            {} as never,
-            {} as never,
-            {} as never,
-            fx.connection,
-        );
-        const caller = { apiType: 'admin', activeUserId: 7, session: { token: 's1' } } as never;
-        const answers = await Promise.all(
-            Array.from({ length: 6 }, () => service.workAccess(caller)),
-        );
-        expect(refresh).toHaveBeenCalledTimes(1);
-        expect(answers.map(a => a?.accessToken)).toEqual(Array(6).fill('at2'));
     });
 });

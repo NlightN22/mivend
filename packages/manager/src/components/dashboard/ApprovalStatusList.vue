@@ -2,7 +2,7 @@
 import { useI18n } from 'vue-i18n';
 import { MvStatusBadge } from '@mivend/ui-kit';
 import type { SubmittedApproval } from '../../api/dashboard';
-import { describeWorkTask } from '../../api/workTasks';
+import { describeWorkTask } from '../../api/workTaskLabels';
 
 defineProps<{ approvals: SubmittedApproval[] }>();
 const { t } = useI18n();

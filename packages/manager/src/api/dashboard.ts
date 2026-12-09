@@ -1,9 +1,10 @@
 import { adminApi } from './client';
 import { tr } from '../utils/lazyLabels';
-import { describeWorkTask, fetchWorkSession, fetchWorkTasks, type WorkTask } from './workTasks';
+import { describeWorkTask, type WorkTask } from './workTaskLabels';
 import {
     DashboardClientsDocument,
     DashboardOrdersDocument,
+    DashboardWorkTasksDocument,
     type DashboardOrdersQuery,
 } from './generated/graphql';
 
@@ -36,13 +37,15 @@ export function buildActivityFeed(
             at: order.orderPlacedAt as string,
         }));
 
-    const approvalItems: ActivityItem[] = approvals.map(approval => ({
-        id: `approval-${approval.taskId}`,
-        text: tr('dashboardParts.activity.approvalWaiting', {
-            title: describeWorkTask(approval, tr),
-        }),
-        at: approval.createdAt,
-    }));
+    const approvalItems: ActivityItem[] = approvals
+        .filter(approval => approval.createdAt)
+        .map(approval => ({
+            id: `approval-${approval.taskId}`,
+            text: tr('dashboardParts.activity.approvalWaiting', {
+                title: describeWorkTask(approval, tr),
+            }),
+            at: approval.createdAt as string,
+        }));
 
     return [...orderItems, ...approvalItems]
         .sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())
@@ -104,17 +107,17 @@ async function fetchClientsSection(): Promise<Partial<DashboardData>> {
     };
 }
 
+const timeOf = (task: WorkTask): number =>
+    task.createdAt ? new Date(task.createdAt).getTime() : 0;
+
 async function fetchApprovalsSection(): Promise<Partial<DashboardData>> {
-    const session = await fetchWorkSession();
-    if (!session) return { workApprovalsAvailable: false };
-    const page = await fetchWorkTasks(session, { scope: 'mine', state: 'open' });
+    const { myWorkTasks } = await adminApi(DashboardWorkTasksDocument);
+    if (!myWorkTasks.available) return { workApprovalsAvailable: false };
     return {
         workApprovalsAvailable: true,
-        pendingApprovalsCount: page.items.length,
-        pendingApprovalsMore: page.nextCursor !== null,
-        recentApprovals: [...page.items].sort(
-            (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
-        ),
+        pendingApprovalsCount: myWorkTasks.items.length,
+        pendingApprovalsMore: myWorkTasks.nextCursor !== null,
+        recentApprovals: [...myWorkTasks.items].sort((a, b) => timeOf(b) - timeOf(a)),
     };
 }
 

@@ -1,4 +1,3 @@
-import { parseTokenKey } from '@mivend/plugin-oidc-sign-in';
 import type { OidcPluginOptions } from '@mivend/plugin-oidc-sign-in';
 
 type Env = Record<string, string | undefined>;
@@ -20,25 +19,5 @@ export function oidcOptionsFromEnv(env: Env): OidcPluginOptions | null {
     const missing = KEYS.filter((_, index) => values[index] === '').map(([name]) => name);
     if (missing.length > 0) throw new Error(`OIDC sign-in needs ${missing.join(', ')}`);
     const [issuer, clientId, clientSecret, redirectUri] = values;
-    const workBase = (env.WORK_API_BASE_URL ?? '').trim().replace(/\/+$/, '');
-    const tokenEncryptionKey = (env.OIDC_TOKEN_ENCRYPTION_KEY ?? '').trim();
-    if (tokenEncryptionKey !== '') parseTokenKey(tokenEncryptionKey);
-    // Provider tokens are stored sealed only, so an unset key turns the Work access off.
-    const workApiBaseUrl = tokenEncryptionKey === '' ? '' : workBase;
-    const workSource = (env.EXTERNAL_APPROVALS_SOURCE_ID ?? '').trim() || 'mivend';
-    const hubBaseUrl = (env.EXTERNAL_APPROVALS_BASE_URL ?? '').trim();
-    return {
-        issuer,
-        clientId,
-        clientSecret,
-        redirectUri,
-        ...(workApiBaseUrl !== ''
-            ? {
-                  workApiBaseUrl,
-                  workSource,
-                  tokenEncryptionKey,
-                  ...(hubBaseUrl !== '' ? { hubBaseUrl } : {}),
-              }
-            : {}),
-    };
+    return { issuer, clientId, clientSecret, redirectUri };
 }

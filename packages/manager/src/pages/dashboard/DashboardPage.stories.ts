@@ -45,7 +45,9 @@ function mockDashboardData(): void {
         counterpartySummary: { totalCount: 34 },
         unassignedCounterpartyCount: 2,
     }));
-    registerMock('WorkAccess', () => ({ workAccess: null }));
+    registerMock('DashboardWorkTasks', () => ({
+        myWorkTasks: { available: false, nextCursor: null, items: [] },
+    }));
 }
 
 export const Default: Story = {
@@ -75,7 +77,9 @@ export const Empty: Story = {
                 counterpartySummary: { totalCount: 0 },
                 unassignedCounterpartyCount: 0,
             }));
-            registerMock('WorkAccess', () => ({ workAccess: null }));
+            registerMock('DashboardWorkTasks', () => ({
+                myWorkTasks: { available: false, nextCursor: null, items: [] },
+            }));
             await router.push('/');
         },
     ],

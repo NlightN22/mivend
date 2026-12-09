@@ -31,52 +31,41 @@ const ORDERS = {
     recentOrdersList: { items: [] },
 };
 const CLIENTS = { counterpartySummary: { totalCount: 40 }, unassignedCounterpartyCount: 4 };
-const ACCESS = {
-    workAccess: {
-        accessToken: 'token-a',
-        expiresAt: '2030-01-01T00:00:00.000Z',
-        apiBaseUrl: 'https://work.example.com',
-        source: 'mivend',
-        hubBaseUrl: 'https://hub.example.com',
-    },
-};
 const TASK = (id: string, createdAt: string): Record<string, unknown> => ({
     approvalId: `ap-${id}`,
     taskId: `t-${id}`,
     title: `Approval ${id}`,
     createdAt,
+    cardUrl: `https://hub.example.com/approvals/ap-${id}`,
 });
-let workAnswer: { items: Record<string, unknown>[]; nextCursor?: string | null } = {
+const DEFAULT_WORK = {
+    available: true,
     items: [TASK('1', '2026-12-01T10:00:00.000Z'), TASK('2', '2026-12-02T10:00:00.000Z')],
+    nextCursor: null as string | null,
 };
-let access: unknown = ACCESS;
-const fetchMock = vi.fn();
+let workAnswer: typeof DEFAULT_WORK = DEFAULT_WORK;
 
 function answer(failing: string[] = []): void {
     adminApiMock.mockImplementation(async (document: { toString(): string }) => {
         const text = document.toString();
-        const name = ['DashboardOrders', 'DashboardClients', 'WorkAccess'].find(n =>
+        const name = ['DashboardOrders', 'DashboardClients', 'DashboardWorkTasks'].find(n =>
             text.includes(`query ${n}`),
         );
         if (name && failing.includes(name)) throw new Error('You are not currently authorized');
         if (name === 'DashboardOrders') return ORDERS;
         if (name === 'DashboardClients') return CLIENTS;
-        return access;
+        return { myWorkTasks: workAnswer };
     });
 }
 
 describe('fetchDashboardData', () => {
     beforeEach(() => {
         adminApiMock.mockReset();
-        access = ACCESS;
-        fetchMock.mockReset();
-        fetchMock.mockImplementation(async () => ({ ok: true, json: async () => workAnswer }));
-        vi.stubGlobal('fetch', fetchMock);
+        workAnswer = DEFAULT_WORK;
         vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     });
     afterEach(() => {
         vi.restoreAllMocks();
-        vi.unstubAllGlobals();
     });
 
     it('returns every section when all queries succeed', async () => {
@@ -102,7 +91,7 @@ describe('fetchDashboardData', () => {
     });
 
     it('does not throw when every query rejects', async () => {
-        answer(['DashboardOrders', 'DashboardClients', 'WorkAccess']);
+        answer(['DashboardOrders', 'DashboardClients', 'DashboardWorkTasks']);
         const { failed } = await fetchDashboardData();
         expect(Object.keys(failed).sort()).toEqual(['approvals', 'clients', 'orders']);
     });
@@ -115,32 +104,31 @@ describe('fetchDashboardData', () => {
         expect(data.pendingApprovalsMore).toBe(false);
         expect(data.recentApprovals.map(a => a.taskId)).toEqual(['t-2', 't-1']);
         expect(data.recentApprovals[0].cardUrl).toBe('https://hub.example.com/approvals/ap-2');
-        const [url, init] = fetchMock.mock.calls[0];
-        expect(url).toContain('https://work.example.com/api/v1/tasks?scope=mine&state=open');
-        expect(url).toContain('source=mivend');
-        expect(init.headers.authorization).toBe('Bearer token-a');
+        expect(adminApiMock).toHaveBeenCalledWith(expect.stringContaining('myWorkTasks'));
     });
 
     it('marks a further page instead of capping silently', async () => {
-        workAnswer = { items: [TASK('1', '2026-12-01T10:00:00.000Z')], nextCursor: 'c2' };
+        workAnswer = {
+            available: true,
+            items: [TASK('1', '2026-12-01T10:00:00.000Z')],
+            nextCursor: 'c2',
+        };
         answer();
         expect((await fetchDashboardData()).data.pendingApprovalsMore).toBe(true);
     });
 
-    it('shows no block and no error for a session without a provider token', async () => {
-        access = { workAccess: null };
+    it('shows no block and no error when the approvals service is not configured', async () => {
+        workAnswer = { available: false, items: [], nextCursor: null };
         answer();
         const { data, failed } = await fetchDashboardData();
         expect(failed).toEqual({});
         expect(data.workApprovalsAvailable).toBe(false);
-        expect(fetchMock).not.toHaveBeenCalled();
     });
 
-    it('reports the approvals section as failed when the Work service refuses', async () => {
-        fetchMock.mockResolvedValue({ ok: false, status: 401 });
-        answer();
+    it('reports the approvals section as failed when the query rejects', async () => {
+        answer(['DashboardWorkTasks']);
         const { failed } = await fetchDashboardData();
-        expect(failed.approvals).toContain('401');
+        expect(failed.approvals).toContain('not currently authorized');
     });
 
     it('drops the approvals card when the user has no Work block', () => {
@@ -172,20 +160,16 @@ describe('useDashboard', () => {
         granted.clear();
         granted.add('ReadOrder');
         adminApiMock.mockReset();
-        access = ACCESS;
-        fetchMock.mockReset();
-        fetchMock.mockImplementation(async () => ({ ok: true, json: async () => workAnswer }));
-        vi.stubGlobal('fetch', fetchMock);
+        workAnswer = DEFAULT_WORK;
         vi.mocked(fetchExpiringDiscountGrants).mockReset();
         vi.spyOn(console, 'warn').mockImplementation(() => undefined);
     });
     afterEach(() => {
         vi.restoreAllMocks();
-        vi.unstubAllGlobals();
     });
 
     it('still renders data when the expiring-discounts query rejects, and retry clears the failure', async () => {
-        answer(['WorkAccess']);
+        answer(['DashboardWorkTasks']);
         vi.mocked(fetchExpiringDiscountGrants).mockRejectedValue(new Error('boom'));
         const dashboard = useDashboard();
         await dashboard.load();

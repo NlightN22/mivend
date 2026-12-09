@@ -1069,18 +1069,13 @@ staff on the Admin API see all of them. A hidden category hides its whole subtre
   (a token saved less than 2 minutes ago is kept) or the hourly orphan sweep removes it; acceptable for a logout hint. The
   end-session URL is returned only for an `https` endpoint (`http` only on `localhost`/`127.0.0.1`). The anonymous
   `oidcSignIn` query exposes the provider host and its favicon URL, intentionally.
-- **Access token for the approvals service.** With `WORK_API_BASE_URL` and `OIDC_TOKEN_ENCRYPTION_KEY` set, the provider
-  access token, its expiry and the refresh token are kept beside the ID token in `oidc_session_token`, sealed with
-  AES-256-GCM (random IV per value, versioned prefix; the key is a host-only secret, never logged); without the key nothing
-  is stored and the feature is off. The authenticated query `workAccess` returns the caller's own token, the Work API
-  base, the source code and the Hub base URL, only for a session opened through the provider (null for a password
-  session, an unset feature or a failed refresh). An expired token is renewed under the advisory lock `oidc-refresh:<userId>`
-  (re-read under the lock, one provider call for parallel callers, compare-and-set as a second guard); a refused refresh
-  clears the stored tokens. `offline_access` is requested only when the feature is on and the provider lists it; without a
-  refresh token the dashboard approvals block disappears after the access token expires until the next sign-in. Accepted by
-  design: the access token handed to the browser is valid for every service of that provider (its audience is not
-  restricted). The manager nginx sets no Content-Security-Policy, so no `connect-src` needs the Work origin. Pinned by
-  `access/oidc/work-access.test.ts`.
+
+## Approval tasks of the signed-in user
+
+`myWorkTasks` (`Permission.Authenticated`, admin API) returns the approval tasks of the caller only: the server sends the
+caller's own 1C employee id (`Administrator.customFields.erpId`) to the approvals service with the server API key; the query
+takes no person argument, an administrator without an id gets an empty list, and no call is made. No provider token is
+stored. Pinned by `access/external-approval/work-tasks.test.ts`.
 
 ## Staff user administration (#395)
 

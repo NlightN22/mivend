@@ -57,8 +57,6 @@ Values and contour rules: [environments.md](environments.md), [deployment.md](de
 | `OIDC_CLIENT_ID` | unset | yes | Client id. |
 | `OIDC_CLIENT_SECRET` | unset | yes | Client secret (secret). |
 | `OIDC_REDIRECT_URI` | `MANAGER_PUBLIC_URL` + `/oidc/callback` | yes | Redirect URI when it differs from the default. |
-| `WORK_API_BASE_URL` | unset | yes | Work service API base the manager portal calls with the signed-in user's own provider token (approvals where the user is approver); unset turns it off (it also needs `OIDC_TOKEN_ENCRYPTION_KEY`). |
-| `OIDC_TOKEN_ENCRYPTION_KEY` | unset | yes | 32 random bytes, base64 (`openssl rand -base64 32`), host-only secret: seals the provider access and refresh tokens at rest (AES-256-GCM). Unset turns the Work access off; nothing is stored in plaintext. |
 | `TRUSTED_PROXY_HOPS` | `2` | yes | Proxies in front of the server, shared default of the two names below. |
 | `SIGN_IN_TRUSTED_PROXY_HOPS` | `TRUSTED_PROXY_HOPS` | yes | Override for sign-in protection and legal documents. |
 | `SEARCH_TRUSTED_PROXY_HOPS` | `TRUSTED_PROXY_HOPS` | no | Override for the search end-user id. |

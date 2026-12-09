@@ -3,6 +3,7 @@ import { NotificationPlugin } from '@mivend/plugin-notification';
 import { PluginCommonModule, VendurePlugin } from '@vendure/core';
 import type { RuntimeVendureConfig, Type } from '@vendure/core';
 import { ChecksPlugin } from '@mivend/plugin-checks';
+import { AccessControlPlugin } from '@mivend/plugin-access-control';
 import { AnalyticsPlugin } from '@mivend/plugin-analytics';
 import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
 import { DeferredPaymentPlugin } from '@mivend/plugin-deferred-payment';
@@ -119,12 +120,16 @@ import { RequestSenderService } from './request-sender.service';
 import { RequestResweepService } from './request-resweep.service';
 import { RequestSweepService } from './request-sweep.service';
 import { externalApprovalTasks } from './scheduled-tasks';
+import { WorkTasksResolver } from './work-tasks/work-tasks.resolver';
+import { workTasksSchema } from './work-tasks/work-tasks.schema';
+import { WorkTasksService } from './work-tasks/work-tasks.service';
 import { EXTERNAL_APPROVALS_OPTIONS } from './types';
 import type { ExternalApprovalsOptions } from './types';
 
 @VendurePlugin({
     imports: [
         PluginCommonModule,
+        AccessControlPlugin,
         AnalyticsPlugin,
         ChecksPlugin,
         CounterpartyPlugin,
@@ -209,6 +214,7 @@ import type { ExternalApprovalsOptions } from './types';
         ApprovalResendService,
         ApprovalRedriveService,
         ExternalApprovalListService,
+        WorkTasksService,
         PlanFactsService,
         PlanApprovalRequestService,
         PlanRequestSenderService,
@@ -249,6 +255,7 @@ import type { ExternalApprovalsOptions } from './types';
         schema: concatAST([
             approvalHealthSchema,
             externalApprovalListSchema,
+            workTasksSchema,
             prepaymentApprovalSchema,
             approvalResendSchema,
             approvalRedriveSchema,
@@ -258,6 +265,7 @@ import type { ExternalApprovalsOptions } from './types';
         resolvers: [
             ApprovalHealthResolver,
             ExternalApprovalListResolver,
+            WorkTasksResolver,
             TransferApprovalUrlResolver,
             PrepaymentApprovalResolver,
             ApprovalResendResolver,

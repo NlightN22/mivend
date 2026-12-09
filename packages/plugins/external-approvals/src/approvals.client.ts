@@ -45,6 +45,17 @@ export class ApprovalsClient {
         return this.post(url, body, idempotencyKey, await this.readApiKey());
     }
 
+    isConfigured(): boolean {
+        const { baseUrl, apiKey, apiKeyFile } = this.options;
+        return Boolean(baseUrl && (apiKey?.trim() || apiKeyFile));
+    }
+
+    async listTasks(params: Record<string, string>): Promise<ApprovalsHttpResponse> {
+        const url = this.endpoint('/api/v1/integration/tasks');
+        for (const [name, value] of Object.entries(params)) url.searchParams.set(name, value);
+        return this.send(url, { method: 'GET' }, await this.readApiKey());
+    }
+
     private endpoint(path: string): URL {
         const { baseUrl } = this.options;
         if (!baseUrl) {
@@ -91,10 +102,26 @@ export class ApprovalsClient {
         return key;
     }
 
-    private async post(
+    private post(
         url: URL,
         body: unknown,
         idempotencyKey: string,
+        apiKey: string,
+    ): Promise<ApprovalsHttpResponse> {
+        return this.send(
+            url,
+            {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey },
+                body: JSON.stringify(body),
+            },
+            apiKey,
+        );
+    }
+
+    private async send(
+        url: URL,
+        init: { method: string; headers?: Record<string, string>; body?: string },
         apiKey: string,
     ): Promise<ApprovalsHttpResponse> {
         const controller = new AbortController();
@@ -104,13 +131,8 @@ export class ApprovalsClient {
         );
         try {
             const response = await fetch(url, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'X-Api-Key': apiKey,
-                    'Idempotency-Key': idempotencyKey,
-                },
-                body: JSON.stringify(body),
+                ...init,
+                headers: { ...init.headers, 'X-Api-Key': apiKey },
                 signal: controller.signal,
                 redirect: 'error',
             });
