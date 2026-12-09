@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { chooseOrderContract } from '../../order-contract-rule';
 interface ContractResult {
-    erpId: string;
+    erpId: string | null;
     counterpartyId: string;
     organizationId: string;
     isActive: boolean;
@@ -11,7 +11,7 @@ interface ContractResult {
 }
 
 const contract = (
-    erpId: string,
+    erpId: string | null,
     over: Partial<Parameters<typeof chooseOrderContract>[1]> = {},
 ): ContractResult => ({
     erpId,
@@ -111,5 +111,12 @@ describe('chooseOrderContract', () => {
                 chooseOrderContract('cp-1', contract('picked'), null, [contract('other')])?.erpId,
             ).toBe('picked');
         });
+    });
+});
+
+describe('a contract awaiting the ERP', () => {
+    it('is never chosen for an order', () => {
+        const awaiting = contract(null);
+        expect(chooseOrderContract('cp-1', awaiting, awaiting, [awaiting])).toBeNull();
     });
 });

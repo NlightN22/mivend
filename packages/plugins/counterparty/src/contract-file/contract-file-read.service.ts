@@ -30,7 +30,7 @@ export interface ContractListInput {
 
 export interface ContractRow {
     id: string;
-    erpId: string;
+    erpId: string | null;
     name: string | null;
     isActive: boolean;
     currency: string | null;
@@ -73,7 +73,9 @@ export class ContractFileReadService {
             .addOrderBy('k.id', 'ASC');
         const term = input.search?.trim();
         if (term) {
-            qb.andWhere('(k.name ILIKE :term OR k.erpId ILIKE :term)', { term: likeTerm(term) });
+            qb.andWhere('(k.name ILIKE :term OR k.erpId ILIKE :term OR k.number ILIKE :term)', {
+                term: likeTerm(term),
+            });
         }
         if (input.withoutScan) {
             qb.andWhere(

@@ -1,0 +1,106 @@
+import { UserInputError } from '@vendure/core';
+
+export const SETTLEMENT_MODES = ['by-orders', 'by-contract'] as const;
+export type SettlementMode = (typeof SETTLEMENT_MODES)[number];
+
+// Contract types that must name a manufacturer; the business list is not decided yet (#469), so none.
+export const MANUFACTURER_REQUIRED_CONTRACT_TYPES: ReadonlySet<string> = new Set();
+
+export interface ContractCreateInput {
+    counterpartyId: string;
+    name: string;
+    organizationId: string;
+    contractDate: string;
+    validFrom: string;
+    validTo: string;
+    priceTypeId: string;
+    paymentKind: string;
+    contractType: string;
+    contractKind: string;
+    settlementMode: string;
+    currency: string;
+    paymentDelayDays?: number | null;
+    brandManufacturerId?: string | null;
+    isActive?: boolean | null;
+}
+
+export interface ContractUpdateInput {
+    id: string;
+    expectedVersion?: number | null;
+    counterpartyId?: string | null;
+    name?: string | null;
+    organizationId?: string | null;
+    contractDate?: string | null;
+    validFrom?: string | null;
+    validTo?: string | null;
+    priceTypeId?: string | null;
+    paymentKind?: string | null;
+    contractKind?: string | null;
+    settlementMode?: string | null;
+    currency?: string | null;
+    paymentDelayDays?: number | null;
+    brandManufacturerId?: string | null;
+    isActive?: boolean | null;
+}
+
+const REQUIRED_ON_CREATE = [
+    'counterpartyId',
+    'name',
+    'organizationId',
+    'contractDate',
+    'validFrom',
+    'validTo',
+    'priceTypeId',
+    'paymentKind',
+    'contractType',
+    'contractKind',
+    'settlementMode',
+    'currency',
+] as const;
+
+function blank(value: unknown): boolean {
+    return typeof value !== 'string' || value.trim().length === 0;
+}
+
+export function assertValidDate(value: string): void {
+    const parsed = new Date(`${value}T00:00:00Z`);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || parsed.toISOString().slice(0, 10) !== value) {
+        throw new UserInputError('The contract date must be a valid date (YYYY-MM-DD)');
+    }
+}
+
+export function assertValidValues(values: {
+    contractDate?: string | null;
+    validFrom?: string | null;
+    validTo?: string | null;
+    settlementMode?: string | null;
+    paymentDelayDays?: number | null;
+}): void {
+    for (const date of [values.contractDate, values.validFrom, values.validTo]) {
+        if (date != null) assertValidDate(date);
+    }
+    if (
+        values.settlementMode != null &&
+        !(SETTLEMENT_MODES as readonly string[]).includes(values.settlementMode)
+    ) {
+        throw new UserInputError(`Unknown settlement mode: ${values.settlementMode}`);
+    }
+    const days = values.paymentDelayDays;
+    if (days != null && (!Number.isInteger(days) || days < 0)) {
+        throw new UserInputError('The payment delay must be a whole number of days, zero or more');
+    }
+}
+
+export function assertValidForCreate(input: ContractCreateInput): void {
+    const missing: string[] = REQUIRED_ON_CREATE.filter(key => blank(input[key]));
+    if (
+        MANUFACTURER_REQUIRED_CONTRACT_TYPES.has(input.contractType) &&
+        blank(input.brandManufacturerId)
+    ) {
+        missing.push('brandManufacturerId');
+    }
+    if (missing.length > 0) {
+        throw new UserInputError(`Required contract fields are missing: ${missing.join(', ')}`);
+    }
+    assertValidValues(input);
+}

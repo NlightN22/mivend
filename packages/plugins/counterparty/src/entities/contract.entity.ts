@@ -1,17 +1,38 @@
 import { DeepPartial } from '@vendure/common/lib/shared-types';
-import { VendureEntity } from '@vendure/core';
 import { Column, Entity, Index } from 'typeorm';
-import { SearchKeyColumn } from 'shared';
+import { SearchKeyColumn, UuidEntity } from 'shared';
 
 @Entity()
-export class Contract extends VendureEntity {
+export class Contract extends UuidEntity {
     constructor(input?: DeepPartial<Contract>) {
         super(input);
     }
 
+    // Null until the ERP answers for a contract created in mivend.
     @Index({ unique: true })
+    @Column({ type: 'varchar', nullable: true })
+    erpId!: string | null;
+
+    @Index('IDX_contract_number', { unique: true })
     @Column({ type: 'varchar' })
-    erpId!: string;
+    number!: string;
+
+    // Counts committed portal changes; only ContractEditService moves it, the stream never does.
+    @Column({ type: 'int', default: 0 })
+    version!: number;
+
+    @Column({ type: 'date', nullable: true })
+    contractDate!: string | null;
+
+    // Null only for a contract imported from the ERP without a term (status 'unknown-term').
+    @Column({ type: 'date', nullable: true })
+    validFrom!: string | null;
+
+    @Column({ type: 'date', nullable: true })
+    validTo!: string | null;
+
+    @Column({ type: 'varchar', nullable: true })
+    settlementMode!: string | null;
 
     // Resolved local Counterparty.id, never a raw ERP erpId — see ContractStreamHandler, which
     // resolves counterparty_id via CounterpartyService.findByErpId before upserting.

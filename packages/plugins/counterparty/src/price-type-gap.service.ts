@@ -68,7 +68,9 @@ export class PriceTypeGapService {
                   contractIds.length,
               )
             : [];
-        const contractByErpId = new Map(contracts.map(k => [k.erpId, k]));
+        const contractByErpId = new Map(
+            contracts.flatMap(k => (k.erpId ? [[k.erpId, k] as const] : [])),
+        );
 
         const items = counterparties.map(c => ({
             id: String(c.id),

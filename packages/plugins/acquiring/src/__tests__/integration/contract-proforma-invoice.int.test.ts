@@ -143,7 +143,7 @@ beforeAll(async () => {
         connection,
         { findOneByUserId: async () => undefined } as never,
         { getCounterpartyIdForUser: async () => callerCounterparty } as never,
-        new ContractService(connection),
+        new ContractService(connection, {} as never, {} as never),
         new NumberingService(connection, { instanceNumberCode: '100' }),
         { resolveEffective: async () => ({ proformaPaymentTermDays: 5 }) } as never,
         { publish: vi.fn(async (event: unknown) => published.push(event)) } as never,

@@ -1,0 +1,170 @@
+import { Injectable } from '@nestjs/common';
+import { ID } from '@vendure/common/lib/shared-types';
+import { RequestContext, TransactionalConnection, UserInputError } from '@vendure/core';
+import { AccessScopeService } from '@mivend/plugin-access-control';
+import { NumberingService } from '@mivend/plugin-numbering';
+import { findBounded, withAggregateLock } from 'shared';
+
+import { CounterpartyService } from './counterparty.service';
+import { ContractMovementsPort } from './contract-movements.port';
+import {
+    assertValidForCreate,
+    assertValidValues,
+    type ContractCreateInput,
+    type ContractUpdateInput,
+} from './contract-edit-validation';
+import { assertValidTerm } from './contract-term';
+import { ContractSettingsService } from './contract-settings.service';
+import { Contract } from './entities/contract.entity';
+import type { Counterparty } from './entities/counterparty.entity';
+
+const NOT_FOUND = 'Contract not found';
+const IMMUTABLE_WITH_MOVEMENTS = [
+    'counterpartyId',
+    'organizationId',
+    'settlementMode',
+    'currency',
+    'contractKind',
+] as const;
+const PLAIN_FIELDS = [
+    'name',
+    'contractDate',
+    'validFrom',
+    'validTo',
+    'priceTypeId',
+    'paymentKind',
+    'paymentDelayDays',
+    'brandManufacturerId',
+    'isActive',
+] as const;
+
+// The only place a contract's version moves; credit fields are never touched here (ERP-owned).
+@Injectable()
+export class ContractEditService {
+    constructor(
+        private readonly connection: TransactionalConnection,
+        private readonly counterparties: CounterpartyService,
+        private readonly accessScope: AccessScopeService,
+        private readonly numbering: NumberingService,
+        private readonly movements: ContractMovementsPort,
+        private readonly settings: ContractSettingsService,
+    ) {}
+
+    async listForCounterparty(ctx: RequestContext, counterpartyId: ID): Promise<Contract[]> {
+        await this.visibleCounterparty(ctx, counterpartyId);
+        return findBounded(this.connection.getRepository(ctx, Contract), {
+            where: { counterpartyId: String(counterpartyId) },
+            order: { name: 'ASC', id: 'ASC' },
+        });
+    }
+
+    async findVisible(ctx: RequestContext, id: ID): Promise<Contract | null> {
+        const contract = await this.connection
+            .getRepository(ctx, Contract)
+            .findOne({ where: { id } });
+        if (!contract) return null;
+        return (await this.counterparties.findOneVisible(ctx, contract.counterpartyId))
+            ? contract
+            : null;
+    }
+
+    async create(ctx: RequestContext, input: ContractCreateInput): Promise<Contract> {
+        assertValidForCreate(input);
+        assertValidTerm(input.validFrom, input.validTo, await this.settings.maxTermMonths(ctx));
+        const counterparty = await this.writableCounterparty(ctx, input.counterpartyId);
+        return this.connection.withTransaction(ctx, async tx => {
+            const repo = this.connection.getRepository(tx, Contract);
+            return repo.save(
+                repo.create({
+                    number: await this.numbering.next(tx, 'contract'),
+                    version: 1,
+                    erpId: null,
+                    counterpartyId: String(counterparty.id),
+                    name: input.name.trim(),
+                    organizationId: input.organizationId,
+                    contractDate: input.contractDate,
+                    validFrom: input.validFrom,
+                    validTo: input.validTo,
+                    priceTypeId: input.priceTypeId,
+                    paymentKind: input.paymentKind,
+                    contractType: input.contractType,
+                    contractKind: input.contractKind,
+                    settlementMode: input.settlementMode,
+                    currency: input.currency,
+                    paymentDelayDays: input.paymentDelayDays ?? null,
+                    brandManufacturerId: input.brandManufacturerId ?? null,
+                    isActive: input.isActive ?? true,
+                    creditLimit: null,
+                    effectiveCreditLimit: null,
+                    controlledIndividually: null,
+                    debtDaysLimit: null,
+                    isCustomerContract: null,
+                }),
+            );
+        });
+    }
+
+    async update(ctx: RequestContext, input: ContractUpdateInput): Promise<Contract> {
+        const visible = await this.findVisible(ctx, input.id);
+        if (!visible) throw new UserInputError(NOT_FOUND);
+        assertValidValues(input);
+        return withAggregateLock(this.connection, ctx, `contract:${visible.id}`, async tx => {
+            const repo = this.connection.getRepository(tx, Contract);
+            const contract = await repo.findOne({ where: { id: visible.id } });
+            if (!contract) throw new UserInputError(NOT_FOUND);
+            await this.writableCounterparty(tx, contract.counterpartyId);
+            if (input.expectedVersion != null && input.expectedVersion !== contract.version) {
+                throw new UserInputError('The contract was changed by someone else, reload it');
+            }
+            await this.assertImmutableUnchanged(tx, contract, input);
+            for (const key of [...PLAIN_FIELDS, ...IMMUTABLE_WITH_MOVEMENTS]) {
+                const value = input[key];
+                if (value !== undefined && value !== null) {
+                    (contract as unknown as Record<string, unknown>)[key] =
+                        key === 'counterpartyId' ? String(value) : value;
+                }
+            }
+            if (input.paymentDelayDays === null) contract.paymentDelayDays = null;
+            if (input.brandManufacturerId === null) contract.brandManufacturerId = null;
+            assertValidTerm(
+                contract.validFrom,
+                contract.validTo,
+                await this.settings.maxTermMonths(tx),
+            );
+            contract.version += 1;
+            return repo.save(contract);
+        });
+    }
+
+    private async assertImmutableUnchanged(
+        ctx: RequestContext,
+        contract: Contract,
+        input: ContractUpdateInput,
+    ): Promise<void> {
+        const changed = IMMUTABLE_WITH_MOVEMENTS.filter(key => {
+            const value = input[key];
+            return value != null && String(value) !== String(contract[key]);
+        });
+        if (changed.length === 0) return;
+        if (changed.includes('counterpartyId') && input.counterpartyId) {
+            await this.writableCounterparty(ctx, input.counterpartyId);
+        }
+        if (await this.movements.hasMovements(ctx, contract)) {
+            throw new UserInputError(
+                `The contract has documents or settlements, these fields cannot change: ${changed.join(', ')}`,
+            );
+        }
+    }
+
+    private async visibleCounterparty(ctx: RequestContext, id: ID): Promise<Counterparty> {
+        const counterparty = await this.counterparties.findOneVisible(ctx, id);
+        if (!counterparty) throw new UserInputError('Counterparty not found');
+        return counterparty;
+    }
+
+    private async writableCounterparty(ctx: RequestContext, id: ID): Promise<Counterparty> {
+        const counterparty = await this.visibleCounterparty(ctx, id);
+        await this.accessScope.assertCounterpartyWritable(ctx, counterparty);
+        return counterparty;
+    }
+}

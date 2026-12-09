@@ -28,6 +28,8 @@ export class ErpIdLookupService {
         const rows = await this.connection
             .getRepository(ctx, Contract)
             .find({ select: ['id', 'erpId'], where: { erpId: In(ids) } });
-        return new Map(rows.map(row => [row.erpId, String(row.id)]));
+        return new Map(
+            rows.flatMap(row => (row.erpId ? [[row.erpId, String(row.id)] as const] : [])),
+        );
     }
 }

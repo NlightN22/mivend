@@ -7,6 +7,10 @@ export { TradingPointLocationReportService } from './src/trading-point-location-
 export type { TradingPointUpsertPayload } from './src/trading-point.service';
 export { ErpIdLookupService } from './src/erp-id-lookup.service';
 export { ContractService } from './src/contract.service';
+export { ContractEditService } from './src/contract-edit.service';
+export { ContractMovementsPort } from './src/contract-movements.port';
+export { ContractErpMirrorService } from './src/contract-erp-mirror.service';
+export { CONTRACT_FIELD_OWNERS } from './src/contract-ownership';
 export { PowerOfAttorneyErpService } from './src/power-of-attorney-erp.service';
 export { PowerOfAttorneyListService } from './src/power-of-attorney-list/power-of-attorney-list.service';
 export type {

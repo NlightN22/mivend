@@ -7,6 +7,7 @@ import { assertDatabaseLocale } from './db-locale-check';
 import { installDevExtensions } from './dev-extensions';
 import { carryOverOrderLineIdentity } from './order-line-identity-carryover';
 import { backfillTradingPointUuid } from './trading-point-uuid-backfill';
+import { backfillContractIdentity } from './contract-identity-backfill';
 import { withBootstrapLock } from './bootstrap-lock';
 import { installDevSearchKeys } from './dev-search-keys';
 
@@ -32,6 +33,7 @@ assertDatabaseLocale()
     .then(installDevExtensions)
     .then(carryOverOrderLineIdentity)
     .then(backfillTradingPointUuid)
+    .then(backfillContractIdentity)
     .then(() =>
         withBootstrapLock(() =>
             bootstrap(config, {

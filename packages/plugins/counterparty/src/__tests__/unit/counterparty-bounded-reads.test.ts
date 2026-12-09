@@ -18,7 +18,11 @@ function connectionOf(repo: object): never {
 describe('findBounded sites (ContractService)', () => {
     it('passes at the ceiling and throws one over', async () => {
         const find = vi.fn();
-        const service = new ContractService(connectionOf({ find }));
+        const service = new ContractService(
+            connectionOf({ find }),
+            { write: async () => undefined } as never,
+            { next: async () => '0000001' } as never,
+        );
         find.mockResolvedValueOnce(rows(1000));
         expect(await service.findActiveForCounterparty(ctx, 1)).toHaveLength(1000);
         expect(find).toHaveBeenCalledWith(expect.objectContaining({ take: 1001 }));

@@ -9,6 +9,8 @@ import {
 } from 'shared';
 
 import { ContractService } from '../../contract.service';
+import { ContractErpMirrorService } from '../../contract-erp-mirror.service';
+import { ContractErp } from '../../entities/contract-erp.entity';
 
 // Hand-rolled table mirrors the production schema on real Postgres (no DB mocking).
 // VendureEntity's primary column needs a bootstrapped EntityIdStrategy; a bare DataSource has none.
@@ -17,7 +19,10 @@ class TestContract {
     @PrimaryGeneratedColumn('uuid')
     id!: string;
 
-    @Column({ type: 'varchar' }) erpId!: string;
+    @Column({ type: 'varchar', nullable: true }) erpId!: string | null;
+    @Column({ type: 'uuid', default: () => 'gen_random_uuid()' }) uuid!: string;
+    @Column({ type: 'varchar' }) number!: string;
+    @Column({ type: 'int', default: 0 }) version!: number;
     @Column({ type: 'varchar' }) counterpartyId!: string;
     @Column({ type: 'varchar' }) organizationId!: string;
     @Column({ type: 'varchar' }) priceTypeId!: string;
@@ -47,16 +52,20 @@ beforeAll(async () => {
         ...testDataSourceConnectionOptions(),
         schema,
         extra,
-        entities: [TestContract],
+        entities: [TestContract, ContractErp],
         synchronize: true,
     });
     await dataSource.initialize();
 
     const connectionShim = {
-        getRepository: () => dataSource.getRepository(TestContract),
+        getRepository: (_ctx: unknown, entity: unknown) =>
+            dataSource.getRepository(entity === ContractErp ? ContractErp : TestContract),
+        withTransaction: (_ctx: unknown, work: (c: unknown) => unknown) => work(_ctx),
     } as unknown as TransactionalConnection;
 
-    service = new ContractService(connectionShim);
+    service = new ContractService(connectionShim, new ContractErpMirrorService(connectionShim), {
+        next: async () => String(Math.random()).slice(2, 9),
+    } as never);
 });
 
 afterAll(async () => {

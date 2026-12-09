@@ -41,7 +41,11 @@ beforeAll(async () => {
     const connectionShim = {
         getRepository: () => dataSource.getRepository(TestContract),
     } as unknown as TransactionalConnection;
-    service = new ContractService(connectionShim);
+    service = new ContractService(
+        connectionShim,
+        { write: async () => undefined } as never,
+        { next: async () => '0000001' } as never,
+    );
 });
 
 afterAll(async () => {

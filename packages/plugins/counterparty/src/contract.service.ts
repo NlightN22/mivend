@@ -2,10 +2,13 @@ import { Injectable } from '@nestjs/common';
 import { ID } from '@vendure/common/lib/shared-types';
 import { Logger, RequestContext, TransactionalConnection } from '@vendure/core';
 
+import { NumberingService } from '@mivend/plugin-numbering';
+import { ContractErpMirrorService } from './contract-erp-mirror.service';
 import { Contract } from './entities/contract.entity';
 import { chooseOrderContract } from './order-contract-rule';
 import { loggerCtx } from './types';
-import { ctxQuery, findBounded } from 'shared';
+import { ctxQuery, findBounded, withAggregateLock } from 'shared';
+import { IsNull, Not } from 'typeorm';
 
 // Fields from the `contract` Kafka stream (ContractChanged, issue #105) — `undefined` means "not
 // sent, leave unchanged" on update, mirroring CounterpartyService.upsertActiveState.
@@ -31,7 +34,11 @@ export interface ContractStreamFields {
 
 @Injectable()
 export class ContractService {
-    constructor(private connection: TransactionalConnection) {}
+    constructor(
+        private connection: TransactionalConnection,
+        private mirror: ContractErpMirrorService,
+        private numbering: NumberingService,
+    ) {}
 
     // Mirrors CounterpartyService.upsertActiveState — a new erpId with no name is deferred, not
     // created; an already-known row still gets updated.
@@ -41,34 +48,31 @@ export class ContractService {
         fields: ContractStreamFields,
     ): Promise<void> {
         const repo = this.connection.getRepository(ctx, Contract);
-        const entity = await repo.findOne({ where: { erpId } });
-        if (entity) {
-            if (fields.name) entity.name = fields.name;
-            entity.counterpartyId = fields.counterpartyId;
-            entity.organizationId = fields.organizationId;
-            entity.priceTypeId = fields.priceTypeId;
-            entity.isActive = fields.isActive;
-            entity.contractKind = fields.contractKind;
-            entity.contractType = fields.contractType;
-            if (fields.isCustomerContract !== undefined) {
-                entity.isCustomerContract = fields.isCustomerContract;
-            }
-            if (fields.creditLimit !== undefined) entity.creditLimit = fields.creditLimit;
-            if (fields.currency !== undefined) entity.currency = fields.currency;
-            entity.controlledIndividually = fields.controlledIndividually;
-            entity.debtDaysLimit = fields.debtDaysLimit;
-            if (fields.paymentKind !== undefined) entity.paymentKind = fields.paymentKind;
-            entity.paymentDelayDays = fields.paymentDelayDays;
-            if (fields.brandManufacturerId !== undefined) {
-                entity.brandManufacturerId = fields.brandManufacturerId;
-            }
-            await repo.save(entity);
+        await this.mirror.write(ctx, erpId, {
+            name: fields.name,
+            organizationId: fields.organizationId,
+            priceTypeId: fields.priceTypeId,
+            isActive: fields.isActive,
+            contractKind: fields.contractKind,
+            paymentKind: fields.paymentKind,
+            paymentDelayDays: fields.paymentDelayDays,
+            currency: fields.currency,
+            brandManufacturerId: fields.brandManufacturerId,
+        });
+        const known = await repo.findOne({ where: { erpId }, select: { id: true } });
+        // MATCH-BY-UUID SEAM (#469): a contract created in mivend (erpId null) is matched here by the uuid the
+        // ERP echoes back, then given this erpId. The echo field is not in the event contract yet.
+        if (known) {
+            await withAggregateLock(this.connection, ctx, `contract:${known.id}`, tx =>
+                this.applyToKnown(tx, known.id, fields),
+            );
             return;
         }
         if (!fields.name) return;
         await repo.save(
             repo.create({
                 erpId,
+                number: await this.numbering.next(ctx, 'contract'),
                 name: fields.name,
                 counterpartyId: fields.counterpartyId,
                 organizationId: fields.organizationId,
@@ -89,6 +93,41 @@ export class ContractService {
         Logger.verbose(`Created contract erpId=${erpId} from Kafka stream`, loggerCtx);
     }
 
+    // Under the contract lock, so a portal edit that committed meanwhile is seen as version > 0.
+    private async applyToKnown(
+        ctx: RequestContext,
+        id: ID,
+        fields: ContractStreamFields,
+    ): Promise<void> {
+        const repo = this.connection.getRepository(ctx, Contract);
+        const entity = await repo.findOneOrFail({ where: { id } });
+        // A contract edited in mivend (version > 0) keeps its portal-owned fields; the ERP writes its own.
+        if (entity.version === 0) this.applyPortalOwned(entity, fields);
+        if (fields.isCustomerContract !== undefined) {
+            entity.isCustomerContract = fields.isCustomerContract;
+        }
+        if (fields.creditLimit !== undefined) entity.creditLimit = fields.creditLimit;
+        entity.controlledIndividually = fields.controlledIndividually;
+        entity.debtDaysLimit = fields.debtDaysLimit;
+        await repo.save(entity);
+    }
+
+    private applyPortalOwned(entity: Contract, fields: ContractStreamFields): void {
+        entity.counterpartyId = fields.counterpartyId;
+        if (fields.name) entity.name = fields.name;
+        entity.organizationId = fields.organizationId;
+        entity.priceTypeId = fields.priceTypeId;
+        entity.isActive = fields.isActive;
+        entity.contractKind = fields.contractKind;
+        entity.contractType = fields.contractType;
+        if (fields.currency !== undefined) entity.currency = fields.currency;
+        if (fields.paymentKind !== undefined) entity.paymentKind = fields.paymentKind;
+        entity.paymentDelayDays = fields.paymentDelayDays;
+        if (fields.brandManufacturerId !== undefined) {
+            entity.brandManufacturerId = fields.brandManufacturerId;
+        }
+    }
+
     async findByErpId(ctx: RequestContext, erpId: string): Promise<Contract | null> {
         return this.connection.getRepository(ctx, Contract).findOne({ where: { erpId } });
     }
@@ -99,26 +138,30 @@ export class ContractService {
         return this.connection.getRepository(ctx, Contract).findOne({ where: { id } });
     }
 
-    async findActiveForCounterparty(ctx: RequestContext, counterpartyId: ID): Promise<Contract[]> {
+    async findActiveForCounterparty(
+        ctx: RequestContext,
+        counterpartyId: ID,
+    ): Promise<Array<Contract & { erpId: string }>> {
         return findBounded(this.connection.getRepository(ctx, Contract), {
-            where: { counterpartyId: String(counterpartyId), isActive: true },
+            where: { counterpartyId: String(counterpartyId), isActive: true, erpId: Not(IsNull()) },
             order: { name: 'ASC', erpId: 'ASC' },
-        });
+        }) as Promise<Array<Contract & { erpId: string }>>;
     }
 
     // Settlement shows only isCustomerContract IS TRUE contracts; null is never a customer contract.
     async findActiveCustomerContracts(
         ctx: RequestContext,
         counterpartyId: ID,
-    ): Promise<Contract[]> {
+    ): Promise<Array<Contract & { erpId: string }>> {
         return findBounded(this.connection.getRepository(ctx, Contract), {
             where: {
                 counterpartyId: String(counterpartyId),
                 isActive: true,
                 isCustomerContract: true,
+                erpId: Not(IsNull()),
             },
             order: { name: 'ASC', erpId: 'ASC' },
-        });
+        }) as Promise<Array<Contract & { erpId: string }>>;
     }
 
     async resolveOrderContract(
@@ -126,7 +169,7 @@ export class ContractService {
         counterparty: { id: ID; mainContractId: string | null },
         selectedErpId: string | null | undefined,
         customerId?: ID | null,
-    ): Promise<Contract | null> {
+    ): Promise<(Contract & { erpId: string }) | null> {
         const [selected, main] = await Promise.all([
             selectedErpId ? this.findByErpId(ctx, selectedErpId) : null,
             counterparty.mainContractId ? this.findByErpId(ctx, counterparty.mainContractId) : null,

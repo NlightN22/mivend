@@ -1,5 +1,5 @@
 export interface SelectableContract {
-    erpId: string;
+    erpId: string | null;
     counterpartyId: string;
     organizationId: string;
     isActive: boolean;
@@ -10,9 +10,10 @@ export interface SelectableContract {
 export function isSelectableContract(
     contract: SelectableContract | null | undefined,
     counterpartyId: string,
-): contract is SelectableContract {
+): contract is SelectableContract & { erpId: string } {
     return (
         !!contract &&
+        contract.erpId !== null &&
         contract.isActive &&
         contract.counterpartyId === counterpartyId &&
         contract.organizationId.length > 0
@@ -27,9 +28,9 @@ export function chooseOrderContract<T extends SelectableContract>(
     main: T | null | undefined,
     candidates: readonly T[] = [],
     preferredPriceTypeId?: string | null,
-): T | null {
-    if (isSelectableContract(selected, counterpartyId)) return selected;
-    if (isSelectableContract(main, counterpartyId)) return main;
+): (T & { erpId: string }) | null {
+    if (isSelectableContract(selected, counterpartyId)) return selected as T & { erpId: string };
+    if (isSelectableContract(main, counterpartyId)) return main as T & { erpId: string };
     const matches = (c: T): boolean =>
         !!preferredPriceTypeId && c.priceTypeId === preferredPriceTypeId;
     const ranked = candidates
@@ -38,7 +39,7 @@ export function chooseOrderContract<T extends SelectableContract>(
             (a, b) =>
                 Number(matches(b)) - Number(matches(a)) ||
                 (b.createdAt?.getTime() ?? 0) - (a.createdAt?.getTime() ?? 0) ||
-                a.erpId.localeCompare(b.erpId),
+                (a.erpId ?? '').localeCompare(b.erpId ?? ''),
         );
-    return ranked[0] ?? null;
+    return (ranked[0] as (T & { erpId: string }) | undefined) ?? null;
 }

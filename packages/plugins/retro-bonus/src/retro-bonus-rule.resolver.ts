@@ -56,7 +56,7 @@ export class RetroBonusRuleResolver {
         if (args.contractId) {
             const contract = await this.contractService.findById(ctx, args.contractId);
             if (!contract) return [];
-            contractErpId = contract.erpId;
+            contractErpId = contract.erpId ?? undefined;
         }
 
         return this.retroBonusRuleService.findForCounterparty(

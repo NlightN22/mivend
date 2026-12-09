@@ -17,7 +17,7 @@ export const contractFileAdminSchema = gql`
     "A customer contract of a counterparty with its files; hasScan is the control flag for an active contract."
     type CounterpartyContract {
         id: ID!
-        erpId: String!
+        erpId: String
         name: String
         isActive: Boolean!
         currency: String

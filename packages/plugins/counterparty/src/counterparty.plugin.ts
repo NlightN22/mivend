@@ -45,6 +45,17 @@ import { powerOfAttorneyListSchema } from './power-of-attorney-list/power-of-att
 import { PowerOfAttorneyListService } from './power-of-attorney-list/power-of-attorney-list.service';
 import { TradingPointErp } from './entities/trading-point-erp.entity';
 import { CounterpartyErp } from './entities/counterparty-erp.entity';
+import { ContractErp } from './entities/contract-erp.entity';
+import { ContractEditResolver } from './contract-edit.resolver';
+import { contractEditSchema } from './contract-edit.schema';
+import { ContractEditService } from './contract-edit.service';
+import { ContractErpMirrorService } from './contract-erp-mirror.service';
+import {
+    ContractSettingsService,
+    DEFAULT_CONTRACT_EXPIRING_DAYS,
+    DEFAULT_CONTRACT_MAX_TERM_MONTHS,
+} from './contract-settings.service';
+import { ContractMovementsPort } from './contract-movements.port';
 import { CounterpartyErpDriftService } from './counterparty-erp-drift.service';
 import { CounterpartyErpMirrorService } from './counterparty-erp-mirror.service';
 import { CounterpartySnapshotService } from './counterparty-snapshot.service';
@@ -159,6 +170,7 @@ const shopResolvers = [
 
 const adminResolvers = [
     ContractFileAdminResolver,
+    ContractEditResolver,
     CustomerPortalActiveResolver,
     CounterpartyBranchOverrideResolver,
     CounterpartyPriceTypeResolver,
@@ -216,6 +228,7 @@ const adminResolvers = [
         CounterpartyContactPerson,
         CounterpartyTeamMember,
         Contract,
+        ContractErp,
         ContractFile,
         ContractPowerOfAttorneyErp,
         CreditTermRequest,
@@ -237,6 +250,7 @@ const adminResolvers = [
             ${visibilitySchema}
             ${powerOfAttorneyListSchema}
             ${contractFileAdminSchema}
+            ${contractEditSchema}
             ${geoSchema}
             ${creditWarningAdminSchema}
         `,
@@ -286,6 +300,10 @@ const adminResolvers = [
         CounterpartyPortalAccessService,
         CounterpartyPortalRestoreService,
         ContractService,
+        ContractEditService,
+        ContractSettingsService,
+        ContractErpMirrorService,
+        ContractMovementsPort,
         { provide: OBJECT_STORE, useFactory: () => createObjectStore() },
         ContractFileStorageService,
         ContractFileService,
@@ -316,6 +334,8 @@ const adminResolvers = [
         TradingPointCustomerService,
         TradingPointLocationReportService,
         ContractService,
+        ContractEditService,
+        ContractMovementsPort,
         PowerOfAttorneyErpService,
         PowerOfAttorneyListService,
         CreditLimitCheckService,
@@ -334,6 +354,24 @@ const adminResolvers = [
                 min: 1,
                 max: 100,
                 label: [{ languageCode: LanguageCode.en, value: 'Credit limit warning from (%)' }],
+            },
+            {
+                name: 'contractMaxTermMonths',
+                type: 'int' as const,
+                nullable: true,
+                public: false,
+                defaultValue: DEFAULT_CONTRACT_MAX_TERM_MONTHS,
+                min: 1,
+                label: [{ languageCode: LanguageCode.en, value: 'Maximum contract term (months)' }],
+            },
+            {
+                name: 'contractExpiringDays',
+                type: 'int' as const,
+                nullable: true,
+                public: false,
+                defaultValue: DEFAULT_CONTRACT_EXPIRING_DAYS,
+                min: 0,
+                label: [{ languageCode: LanguageCode.en, value: 'Contract expiring from (days)' }],
             },
         ];
         config.customFields.Customer = [

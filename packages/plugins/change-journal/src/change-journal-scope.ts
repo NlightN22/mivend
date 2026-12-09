@@ -172,6 +172,7 @@ export const JOURNALED_ENTITIES: readonly string[] = [
     'TradingPoint',
     'TradingPointErp',
     'CounterpartyErp',
+    'ContractErp',
     'CounterpartyContactErp',
     'CounterpartyGroupErp',
     'PointOfSaleTypeErp',

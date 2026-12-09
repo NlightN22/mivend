@@ -167,7 +167,7 @@ export class OrderAnalyticsEntityNamesService {
         const visible = await this.counterparties.visibleIdsSql(ctx);
         if (visible) qb.andWhere(`k.counterpartyId IN (${visible.sql})`, visible.params);
         const rows = await narrowByName(qb, CONTRACT, term, exact).limit(limit).getMany();
-        return rows.map(k => ({ erpId: k.erpId, name: k.name as string }));
+        return rows.flatMap(k => (k.erpId ? [{ erpId: k.erpId, name: k.name as string }] : []));
     }
 
     private async managers(
