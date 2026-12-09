@@ -6,15 +6,19 @@ Basis: the agreed SPM discussion decisions and the original partner concept inpu
 
 ## Agreed concept
 
-The basic scenario stays the current one: one shared credit pool of the counterparty across all contracts. Separate settlements per contract do not cancel the shared limit. A partner-wide aggregate limit and individual contract limits are additional options, not mandatory manager fields. Contracts and debt stay on the counterparty; the partner is the unit of assessing aggregate risk, not a legal debtor.
+The current mechanism stays until the separate specification below is approved: one shared credit pool of the counterparty across all contracts; separate settlements per contract do not cancel it. Contracts and debt stay on the counterparty; the partner is not a legal debtor.
 
-| Level | Policy |
-|---|---|
-| Counterparty | The main limit across all contracts |
-| Partner | Optional aggregate limit across counterparties |
-| Contract | Optional narrower limit |
+Owner decision (2026-12-09): the control level for managers and heads is the partner total across all its counterparties, for the amount and for the payment term in days. It is an explicit figure, not a sum and not optional, and it changes only through approval.
 
-When an obligation is accepted, all applicable limits are checked. The sum of partial limits may exceed the shared one; the sum of actual accounted obligations may not. Example: a counterparty has 1 million, two contracts without own limits share one pool; a partner has 2 million, two counterparties have 1.5 and 1 million, so aggregate exposure is at most 2 million where such a limit exists.
+| Level | Amount | Payment term (days) |
+|---|---|---|
+| Partner | Explicit total limit, mandatory | Explicit term, mandatory |
+| Counterparty | Limit up to the partner level | Term up to the partner level |
+| Contract | Optional narrower limit | Optional narrower term |
+
+Caps run partner >= counterparty >= contract, separately for the amount and for the days; a lower level never exceeds the level above. When a change of contract limits would exceed a higher level, the form says so at once and the approval request carries the change of that higher level too. When an obligation is accepted, all applicable limits are checked; the sum of partial limits may exceed the shared one, the sum of actually accounted obligations may not. Until the partner entity carries the two figures, the counterparty is treated as the top level.
+
+Storage: two explicit fields on the partner, the limit amount and the term in days, written only by the credit-change approval, never edited by hand.
 
 ## A separate specification is required before extensions
 
