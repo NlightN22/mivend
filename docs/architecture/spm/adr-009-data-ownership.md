@@ -19,7 +19,7 @@ Basis: the agreed SPM discussion decisions and the original partner concept inpu
 | Analytical projections | ClickHouse |
 | Approvals | Task service / Flowable (process state, not domain data) |
 
-By the source document the ERP owns counterparty activity, credit, deferral, price type, main contract and bank account; the portal edits name, tax id, registration code, addresses, contacts, group label, owner and team. This describes current capabilities, not permission for dual ownership. Check every field, sync direction, conflict and rights; define one authoritative source. Organizational structure, geography and classifiers: assign owners after auditing existing modules.
+By the source document the ERP owns counterparty activity, credit, deferral, price type, main contract and bank account; the portal edits name, tax id, registration code, addresses, contacts, group label, owner and team. This describes current capabilities, not permission for dual ownership. Check every field, sync direction, conflict and rights; define one authoritative source. Owner decision (2026-12-09): the authoritative source of the counterparty identity and contact fields (name, tax id, registration code, addresses, contacts, group label, owner and team) is the portal; the ERP follows our changes. The ERP stays authoritative for activity, credit, deferral, price type, main contract and bank account. Organizational structure, geography and classifiers: assign owners after auditing existing modules.
 
 ```mermaid
 flowchart TD
