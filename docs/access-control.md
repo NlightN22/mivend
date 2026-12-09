@@ -1059,6 +1059,13 @@ staff on the Admin API see all of them. A hidden category hides its whole subtre
   (a token saved less than 2 minutes ago is kept) or the hourly orphan sweep removes it; acceptable for a logout hint. The
   end-session URL is returned only for an `https` endpoint (`http` only on `localhost`/`127.0.0.1`). The anonymous
   `oidcSignIn` query exposes the provider host and its favicon URL, intentionally.
+- **Access token for the approvals service.** With `WORK_API_BASE_URL` set, the provider access token, its expiry and the
+  refresh token are kept beside the ID token in `oidc_session_token` (plaintext like the ID token, never logged). The
+  authenticated query `workAccess` returns the caller's own token, the Work API base, the source code and the Hub base
+  URL, only for a session opened through the provider (null for a password session, an unset feature or a failed refresh); an expired token is
+  renewed with the refresh token (compare-and-set on the old one). `offline_access` is requested only when the feature is on and the
+  provider lists it; without a refresh token the dashboard approvals block disappears after the access token expires until
+  the next sign-in. Pinned by `access/oidc/work-access.test.ts`.
 
 ## Staff user administration (#395)
 
