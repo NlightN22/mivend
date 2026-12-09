@@ -113,6 +113,7 @@ const ui: typeof en = {
     entityFilter_customerManager: 'Менеджер клиента',
     entityFilter_organization: 'Организация',
     entityFilter_organizationByName: 'Организация (по названию)',
+    entityFilter_organizationByErpId: 'Организация (по коду ERP)',
     entityFilter_product: 'Товар',
     entityFilter_manufacturer: 'Производитель',
     entityFilter_warehouse: 'Склад',

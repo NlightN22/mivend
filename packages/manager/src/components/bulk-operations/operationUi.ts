@@ -3,6 +3,8 @@ import ActivationParametersStep from './ActivationParametersStep.vue';
 import ActivationSelectStep from './ActivationSelectStep.vue';
 import ManagerReassignParametersStep from './ManagerReassignParametersStep.vue';
 import ManagerRemoveParametersStep from './ManagerRemoveParametersStep.vue';
+import ContractRenewParametersStep from './ContractRenewParametersStep.vue';
+import ContractRenewSelectStep from './ContractRenewSelectStep.vue';
 import PasswordResetParametersStep from './PasswordResetParametersStep.vue';
 import { BULK_PERMISSIONS } from './operationPermissions';
 
@@ -43,6 +45,12 @@ export const OPERATION_UI: Record<string, OperationUi> = {
         defaultParameters: { confirmed: false },
         recordNoun: 'counterparties',
         required: { name: 'confirmed', hintKey: 'bulkOperations.managerRemove.mustConfirm' },
+    },
+    renewContracts: {
+        selectStep: ContractRenewSelectStep,
+        parametersStep: ContractRenewParametersStep,
+        defaultParameters: { termMonths: 12 },
+        recordNoun: 'contracts',
     },
 };
 

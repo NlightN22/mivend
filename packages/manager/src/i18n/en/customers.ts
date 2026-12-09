@@ -260,6 +260,8 @@ export default {
     contracts: {
         columns: {
             name: 'Contract',
+            number: 'Number',
+            term: 'Term',
             status: 'Status',
             scan: 'Scan',
             files: 'Files',

@@ -9,6 +9,7 @@ import { useDepartmentFilterOptions } from '../composables/useDepartmentFilterOp
 import { useManagerFilterOptions } from '../composables/useManagerFilterOptions';
 import {
     useOrganizationFilterOptions,
+    useOrganizationErpFilterOptions,
     useOrganizationNameFilterOptions,
 } from '../composables/useOrganizationFilterOptions';
 import { useSalesChannelFilterOptions } from '../composables/useSalesChannelFilterOptions';
@@ -27,6 +28,7 @@ export type EntityKey =
     | 'customerManager'
     | 'organization'
     | 'organizationByName'
+    | 'organizationByErpId'
     | 'product'
     | 'manufacturer'
     | 'warehouse'
@@ -152,6 +154,13 @@ export const ENTITY_FILTERS: Record<EntityKey, EntityFilterSpec> = {
         options(useOrganizationNameFilterOptions),
         'organization',
         ['organizationName'],
+        false,
+    ),
+    organizationByErpId: spec(
+        'organizationByErpId',
+        options(useOrganizationErpFilterOptions),
+        'organizationErpId',
+        ['organizationErpId'],
         false,
     ),
     product: spec('product', { kind: 'report' }, 'product', ['product'], false, true),

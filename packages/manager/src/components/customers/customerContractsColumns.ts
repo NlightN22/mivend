@@ -14,6 +14,8 @@ export function buildContractColumns(
             filterConfig: { type: 'text', placeholder: searchPlaceholder },
             mobile: { primary: true },
         },
+        { field: 'number', header: col('number'), width: 130, filterConfig: none },
+        { field: 'term', header: col('term'), width: 200, filterConfig: none },
         { field: 'status', header: col('status'), width: 130, filterConfig: none },
         {
             field: 'scan',
@@ -23,6 +25,6 @@ export function buildContractColumns(
             mobile: { badge: true },
         },
         { field: 'files', header: col('files'), width: 100, filterConfig: none },
-        { field: 'actions', header: col('actions'), width: 150, filterConfig: none },
+        { field: 'actions', header: col('actions'), width: 230, filterConfig: none },
     ];
 }

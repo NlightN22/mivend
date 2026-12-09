@@ -1,0 +1,147 @@
+fragment ContractFields on Contract {
+    id
+    uuid
+    number
+    version
+    erpId
+    awaitingErp
+    counterpartyId
+    name
+    organizationId
+    priceTypeId
+    currency
+    contractKind
+    contractType
+    paymentKind
+    paymentDelayDays
+    brandManufacturerId
+    isActive
+    contractDate
+    settlementMode
+    validFrom
+    validTo
+    status
+    creditLimit
+    effectiveCreditLimit
+    debtDaysLimit
+    controlledIndividually
+    isCustomerContract
+}
+
+query CounterpartyContractTerms($counterpartyId: ID!) {
+    contracts(counterpartyId: $counterpartyId) {
+        ...ContractFields
+    }
+}
+
+query ContractCard($id: ID!) {
+    contract(id: $id) {
+        ...ContractFields
+    }
+}
+
+query ContractSettings {
+    globalSettings {
+        customFields {
+            contractMaxTermMonths
+            contractExpiringDays
+        }
+    }
+}
+
+mutation CreateContract($input: CreateContractInput!) {
+    createContract(input: $input) {
+        ...ContractFields
+    }
+}
+
+mutation UpdateContract($input: UpdateContractInput!) {
+    updateContract(input: $input) {
+        ...ContractFields
+    }
+}
+
+mutation RenewContract($id: ID!, $termMonths: Int, $validTo: String) {
+    renewContract(id: $id, termMonths: $termMonths, validTo: $validTo) {
+        ...ContractFields
+    }
+}
+
+query ContractAmendments($contractId: ID!) {
+    contractAmendments(contractId: $contractId) {
+        id
+        number
+        effectiveFrom
+        type
+        beforeValues
+        afterValues
+        reason
+        createdByAdministratorId
+        createdAt
+    }
+}
+
+query ExpiringContracts($withinDays: Int, $options: ExpiringContractListOptions) {
+    contractsExpiring(withinDays: $withinDays, options: $options) {
+        items {
+            id
+            number
+            name
+            counterpartyId
+            counterpartyName
+            organizationId
+            validFrom
+            validTo
+            status
+        }
+        totalItems
+    }
+}
+
+fragment ContractCommitmentFields on ContractCommitment {
+    id
+    number
+    contractId
+    kind
+    scope
+    brandManufacturerId
+    productCategoryId
+    target
+    mode
+    validFrom
+    validTo
+    effectiveFrom
+    effectiveTo
+    currency
+    isActive
+    consumption {
+        state
+        consumed
+        remaining
+        percent
+    }
+}
+
+query ContractCommitments($contractId: ID!) {
+    contractCommitments(contractId: $contractId) {
+        ...ContractCommitmentFields
+    }
+}
+
+mutation CreateContractCommitment($input: CreateContractCommitmentInput!) {
+    createContractCommitment(input: $input) {
+        ...ContractCommitmentFields
+    }
+}
+
+mutation UpdateContractCommitment($input: UpdateContractCommitmentInput!) {
+    updateContractCommitment(input: $input) {
+        ...ContractCommitmentFields
+    }
+}
+
+mutation DeactivateContractCommitment($id: ID!, $reason: String) {
+    deactivateContractCommitment(id: $id, reason: $reason) {
+        ...ContractCommitmentFields
+    }
+}

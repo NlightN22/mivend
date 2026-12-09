@@ -195,6 +195,18 @@ export const router = createRouter({
                     meta: { requiresAuth: true },
                 },
                 {
+                    path: 'contracts/expiring',
+                    name: 'contracts-expiring',
+                    component: () => import('../pages/contracts/ExpiringContractsPage.vue'),
+                    meta: { requiresAuth: true, requiresAnyPermission: ['ManageContracts'] },
+                },
+                {
+                    path: 'contracts/:id',
+                    name: 'contract-detail',
+                    component: () => import('../pages/contracts/ContractDetailPage.vue'),
+                    meta: { requiresAuth: true, requiresAnyPermission: ['ReadCounterparty'] },
+                },
+                {
                     path: 'discounts',
                     name: 'discounts',
                     component: () => import('../pages/discounts/DiscountsPage.vue'),

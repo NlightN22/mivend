@@ -1,0 +1,223 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { useI18n } from 'vue-i18n';
+import {
+    MvButton,
+    MvDateField,
+    MvFormField,
+    MvInput,
+    MvModal,
+    MvNotice,
+    MvSelect,
+    MvSwitch,
+} from '@mivend/ui-kit';
+import type { ContractSettings, ContractView } from '../../api/contracts';
+import { SETTLEMENT_MODES } from '../../api/contractRules';
+import { formOptions, useContractForm } from '../../composables/useContractForm';
+import type { ContractLookups } from '../../composables/useContractLookups';
+import BrandPicker from './BrandPicker.vue';
+
+const props = defineProps<{
+    contract?: ContractView;
+    counterpartyId: string;
+    siblings: ContractView[];
+    settings: ContractSettings;
+    lookups: ContractLookups;
+}>();
+const emit = defineEmits<{ close: []; saved: [contract: ContractView] }>();
+const { t } = useI18n();
+
+const editing = computed(() => props.contract !== undefined);
+const form = useContractForm(
+    props.contract ? { contract: props.contract } : { counterpartyId: props.counterpartyId },
+    props.settings,
+);
+const { fields, errors, submitted } = form;
+const options = formOptions(props.siblings);
+const asOptions = (values: string[]): { value: string; label: string }[] =>
+    values.map(v => ({ value: v, label: v }));
+const modes = SETTLEMENT_MODES.map(m => ({
+    value: m,
+    label: t(`contracts.terms.settlementModes.${m}`),
+}));
+const err = (key: string): string | undefined => (submitted.value ? errors.value[key] : undefined);
+const termError = computed(() =>
+    submitted.value || fields.value.validTo ? errors.value.term : undefined,
+);
+const noOptions = computed(() => !editing.value && options.currencies.length === 0);
+
+async function save(): Promise<void> {
+    const saved = await form.submit();
+    if (saved) emit('saved', saved);
+}
+</script>
+
+<template>
+    <MvModal
+        :title="t(editing ? 'contracts.form.editTitle' : 'contracts.form.createTitle')"
+        @close="emit('close')"
+    >
+        <form class="contract-form" @submit.prevent="save">
+            <MvNotice v-if="noOptions" variant="warning">{{
+                t('contracts.form.noOptions')
+            }}</MvNotice>
+            <MvFormField
+                :label="t('contracts.terms.name')"
+                :error="err('name')"
+                :required="!editing"
+            >
+                <MvInput v-model="fields.name" data-testid="contract-name" />
+            </MvFormField>
+            <template v-if="!editing">
+                <MvFormField
+                    :label="t('contracts.terms.organization')"
+                    :error="err('organizationId')"
+                    required
+                >
+                    <MvSelect
+                        v-model="fields.organizationId"
+                        :options="lookups.organizationOptions.value"
+                    />
+                </MvFormField>
+                <div class="contract-form__pair">
+                    <MvFormField
+                        :label="t('contracts.terms.currency')"
+                        :error="err('currency')"
+                        required
+                    >
+                        <MvSelect
+                            v-model="fields.currency"
+                            :options="asOptions(options.currencies)"
+                        />
+                    </MvFormField>
+                    <MvFormField
+                        :label="t('contracts.terms.contractDate')"
+                        :error="err('contractDate')"
+                        required
+                    >
+                        <MvDateField v-model="fields.contractDate" />
+                    </MvFormField>
+                </div>
+                <div class="contract-form__pair">
+                    <MvFormField
+                        :label="t('contracts.terms.contractType')"
+                        :error="err('contractType')"
+                        required
+                    >
+                        <MvSelect
+                            v-model="fields.contractType"
+                            :options="asOptions(options.contractTypes)"
+                        />
+                    </MvFormField>
+                    <MvFormField :label="t('contracts.terms.settlementMode')" required>
+                        <MvSelect v-model="fields.settlementMode" :options="modes" />
+                    </MvFormField>
+                </div>
+            </template>
+            <MvFormField
+                :label="t('contracts.terms.priceTypeId')"
+                :error="err('priceTypeId')"
+                required
+            >
+                <MvSelect v-model="fields.priceTypeId" :options="lookups.priceTypeOptions.value" />
+            </MvFormField>
+            <div class="contract-form__pair">
+                <MvFormField
+                    :label="t('contracts.terms.contractKind')"
+                    :error="err('contractKind')"
+                    required
+                >
+                    <MvSelect
+                        v-model="fields.contractKind"
+                        :options="asOptions(options.contractKinds)"
+                    />
+                </MvFormField>
+                <MvFormField
+                    :label="t('contracts.terms.paymentKind')"
+                    :error="err('paymentKind')"
+                    :required="!editing"
+                >
+                    <MvSelect
+                        v-model="fields.paymentKind"
+                        :options="asOptions(options.paymentKinds)"
+                    />
+                </MvFormField>
+            </div>
+            <MvFormField
+                :label="t('contracts.terms.paymentDelayDays')"
+                :error="err('paymentDelayDays')"
+            >
+                <MvInput v-model="fields.paymentDelayDays" inputmode="numeric" />
+            </MvFormField>
+            <MvFormField :label="t('contracts.terms.brandManufacturerId')">
+                <BrandPicker v-model="fields.brandManufacturerId" />
+            </MvFormField>
+            <div class="contract-form__pair">
+                <MvFormField :label="t('contracts.terms.validFrom')" required>
+                    <MvDateField v-model="fields.validFrom" />
+                </MvFormField>
+                <MvFormField :label="t('contracts.terms.validTo')" :error="termError" required>
+                    <MvDateField v-model="fields.validTo" />
+                </MvFormField>
+            </div>
+            <p class="contract-form__hint">
+                {{ t('contracts.form.maxTerm', { months: settings.maxTermMonths }) }}
+            </p>
+            <MvSwitch v-model="fields.isActive" :label="t('contracts.terms.isActive')" />
+            <MvFormField
+                v-if="form.needsReason.value"
+                :label="t('contracts.form.reason')"
+                :error="err('reason')"
+                required
+            >
+                <MvInput v-model="form.reason.value" data-testid="contract-reason" />
+                <p class="contract-form__hint">{{ t('contracts.form.reasonHint') }}</p>
+            </MvFormField>
+            <MvNotice v-if="form.failure.value" variant="error">{{ form.failure.value }}</MvNotice>
+            <div class="contract-form__actions">
+                <MvButton variant="secondary" @click="emit('close')">{{
+                    t('contracts.form.cancel')
+                }}</MvButton>
+                <MvButton
+                    native-type="submit"
+                    :loading="form.saving.value"
+                    data-testid="contract-save"
+                    >{{ t(editing ? 'contracts.form.save' : 'contracts.form.create') }}</MvButton
+                >
+            </div>
+        </form>
+    </MvModal>
+</template>
+
+<style scoped>
+.contract-form {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    min-width: min(560px, 80vw);
+}
+
+.contract-form__pair {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.contract-form__hint {
+    margin: 0;
+    font-size: 13px;
+    color: var(--el-text-color-secondary);
+}
+
+.contract-form__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+@media (max-width: 800px) {
+    .contract-form__pair {
+        grid-template-columns: 1fr;
+    }
+}
+</style>

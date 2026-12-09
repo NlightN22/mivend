@@ -261,6 +261,8 @@ const customers: typeof en = {
     contracts: {
         columns: {
             name: 'Договор',
+            number: 'Номер',
+            term: 'Срок',
             status: 'Статус',
             scan: 'Скан',
             files: 'Файлы',

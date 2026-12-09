@@ -15,3 +15,10 @@ export const useOrganizationNameFilterOptions = sharedFilterOptions(
     async () =>
         sorted((await fetchOrganizations()).map(o => ({ value: o.legalName, label: o.legalName }))),
 );
+
+// Lists that store the ERP id of the organization (contracts) filter by it.
+export const useOrganizationErpFilterOptions = sharedFilterOptions(
+    'organization ERP ids',
+    async () =>
+        sorted((await fetchOrganizations()).map(o => ({ value: o.erpId, label: o.legalName }))),
+);

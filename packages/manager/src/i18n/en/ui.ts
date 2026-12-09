@@ -111,6 +111,7 @@ export default {
     entityFilter_customerManager: "Customer's manager",
     entityFilter_organization: 'Organization',
     entityFilter_organizationByName: 'Organization (by name)',
+    entityFilter_organizationByErpId: 'Organization (by ERP id)',
     entityFilter_product: 'Product',
     entityFilter_manufacturer: 'Manufacturer',
     entityFilter_warehouse: 'Warehouse',

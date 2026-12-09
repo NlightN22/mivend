@@ -62,6 +62,12 @@ export function useNavItems(approvalsBadgeCount: Ref<number>): UseNavItems {
                 path: '/documents/term-requests',
                 icon: 'approvals',
             });
+        if (authStore.hasPermission('ManageContracts'))
+            documents.push({
+                label: t('contracts.expiring.nav'),
+                path: '/contracts/expiring',
+                icon: 'documents',
+            });
         // Settlements are gated like their visibleSettlementDocuments query.
         const settlements: AppSidebarItem[] = authStore.hasPermission('ReadSettlementDocument')
             ? [{ label: t('shell.nav.settlements'), path: '/settlements', icon: 'settlements' }]

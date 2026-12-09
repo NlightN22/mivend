@@ -11,7 +11,18 @@ import {
     useUrlSyncedState,
     type FilterChip,
 } from '@mivend/ui-kit';
+import { RouterLink, useRouter } from 'vue-router';
 import ContractFilesModal from './ContractFilesModal.vue';
+import ContractFormModal from '../contracts/ContractFormModal.vue';
+import ContractStatusBadge from '../contracts/ContractStatusBadge.vue';
+import { formatTerm } from '../contracts/contractFormat';
+import { useContractLookups } from '../../composables/useContractLookups';
+import {
+    fetchContractSettings,
+    fetchCounterpartyContractTerms,
+    type ContractSettings,
+    type ContractView,
+} from '../../api/contracts';
 import TableViewsMenu from '../TableViewsMenu.vue';
 import { buildContractColumns } from './customerContractsColumns';
 import type { TableViewState } from '../../composables/tableViewState';
@@ -26,6 +37,29 @@ const props = defineProps<{ counterpartyId: string }>();
 const { t } = useI18n();
 const authStore = useAuthStore();
 const canManage = authStore.hasPermission('ManageContractFiles');
+const canEditTerms = authStore.hasPermission('ManageContracts');
+const router = useRouter();
+const lookups = useContractLookups();
+const terms = ref<Map<string, ContractView>>(new Map());
+const settings = ref<ContractSettings | null>(null);
+const creating = ref(false);
+
+async function loadTerms(): Promise<void> {
+    try {
+        const list = await fetchCounterpartyContractTerms(props.counterpartyId);
+        terms.value = new Map(list.map(c => [c.id, c]));
+    } catch {
+        terms.value = new Map();
+    }
+}
+async function startCreate(): Promise<void> {
+    settings.value = await fetchContractSettings();
+    creating.value = true;
+}
+async function created(c: ContractView): Promise<void> {
+    creating.value = false;
+    await router.push(`/contracts/${c.id}`);
+}
 
 const columns = computed(() =>
     buildContractColumns(
@@ -83,6 +117,7 @@ async function loadCount(): Promise<void> {
 
 function refresh(): void {
     void load();
+    void loadTerms();
     void loadCount();
 }
 
@@ -158,6 +193,13 @@ function applyView(state: TableViewState): void {
                 />
             </template>
             <template #toolbar-end>
+                <MvButton
+                    v-if="canEditTerms"
+                    size="sm"
+                    data-testid="contract-create"
+                    @click="startCreate"
+                    >{{ t('contracts.list.create') }}</MvButton
+                >
                 <TableViewsMenu
                     views-key="customer-contracts"
                     :owner-key="authStore.administrator?.id ?? 'anonymous'"
@@ -167,10 +209,34 @@ function applyView(state: TableViewState): void {
             </template>
 
             <template #cell-name="{ data }">
-                {{ (data as ContractRow).name ?? (data as ContractRow).erpId }}
+                {{ (data as ContractRow).name ?? (data as ContractRow).erpId ?? '—' }}
+            </template>
+            <template #cell-number="{ data }">
+                <RouterLink
+                    v-if="terms.get((data as ContractRow).id)"
+                    class="mv-cell-id mv-cell-link"
+                    :to="`/contracts/${(data as ContractRow).id}`"
+                    >{{ terms.get((data as ContractRow).id)?.number }}</RouterLink
+                >
+                <span v-else>—</span>
+            </template>
+            <template #cell-term="{ data }">
+                {{
+                    formatTerm(
+                        terms.get((data as ContractRow).id)?.validFrom ?? null,
+                        terms.get((data as ContractRow).id)?.validTo ?? null,
+                    )
+                }}
             </template>
             <template #cell-status="{ data }">
-                <MvStatusBadge :variant="(data as ContractRow).isActive ? 'success' : 'neutral'">
+                <ContractStatusBadge
+                    v-if="terms.get((data as ContractRow).id)"
+                    :status="terms.get((data as ContractRow).id)?.status ?? ''"
+                />
+                <MvStatusBadge
+                    v-else
+                    :variant="(data as ContractRow).isActive ? 'success' : 'neutral'"
+                >
                     {{
                         t(
                             (data as ContractRow).isActive
@@ -193,12 +259,30 @@ function applyView(state: TableViewState): void {
             </template>
             <template #cell-files="{ data }">{{ (data as ContractRow).files.length }}</template>
             <template #cell-actions="{ data }">
+                <RouterLink
+                    v-if="terms.get((data as ContractRow).id)"
+                    :to="`/contracts/${(data as ContractRow).id}`"
+                    class="contracts-open"
+                >
+                    <MvButton size="sm" variant="secondary">{{
+                        t('contracts.list.open')
+                    }}</MvButton>
+                </RouterLink>
                 <MvButton size="sm" variant="secondary" @click="selected = data as ContractRow">
                     {{ t(canManage ? 'customers.contracts.manage' : 'customers.contracts.open') }}
                 </MvButton>
             </template>
         </MvAdvancedDataTable>
 
+        <ContractFormModal
+            v-if="creating && settings"
+            :counterparty-id="counterpartyId"
+            :siblings="[...terms.values()]"
+            :settings="settings"
+            :lookups="lookups"
+            @close="creating = false"
+            @saved="created"
+        />
         <ContractFilesModal
             v-if="selected"
             :contract="selected"
@@ -208,3 +292,9 @@ function applyView(state: TableViewState): void {
         />
     </div>
 </template>
+
+<style scoped>
+.contracts-open {
+    margin-inline-end: 8px;
+}
+</style>

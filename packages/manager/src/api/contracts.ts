@@ -1,0 +1,66 @@
+import { adminApi } from './client';
+import {
+    ContractAmendmentsDocument,
+    ContractCardDocument,
+    ContractSettingsDocument,
+    CounterpartyContractTermsDocument,
+    CreateContractDocument,
+    RenewContractDocument,
+    UpdateContractDocument,
+    type ContractAmendmentsQuery,
+    type ContractFieldsFragment,
+    type CreateContractInput,
+    type UpdateContractInput,
+} from './generated/graphql';
+
+export type ContractView = ContractFieldsFragment;
+export type ContractAmendmentView = ContractAmendmentsQuery['contractAmendments'][number];
+
+export interface ContractSettings {
+    maxTermMonths: number;
+    expiringDays: number;
+}
+
+// The server defaults, used only when the setting is unset.
+const DEFAULT_SETTINGS: ContractSettings = { maxTermMonths: 12, expiringDays: 30 };
+
+export async function fetchContractSettings(): Promise<ContractSettings> {
+    const { globalSettings } = await adminApi(ContractSettingsDocument);
+    const f = globalSettings.customFields;
+    return {
+        maxTermMonths: f?.contractMaxTermMonths ?? DEFAULT_SETTINGS.maxTermMonths,
+        expiringDays: f?.contractExpiringDays ?? DEFAULT_SETTINGS.expiringDays,
+    };
+}
+
+export async function fetchCounterpartyContractTerms(
+    counterpartyId: string,
+): Promise<ContractView[]> {
+    return (await adminApi(CounterpartyContractTermsDocument, { counterpartyId })).contracts;
+}
+
+export async function fetchContract(id: string): Promise<ContractView | null> {
+    return (await adminApi(ContractCardDocument, { id })).contract ?? null;
+}
+
+export async function createContract(input: CreateContractInput): Promise<ContractView> {
+    return (await adminApi(CreateContractDocument, { input })).createContract;
+}
+
+export async function updateContract(input: UpdateContractInput): Promise<ContractView> {
+    return (await adminApi(UpdateContractDocument, { input })).updateContract;
+}
+
+export async function renewContract(
+    id: string,
+    term: { termMonths: number } | { validTo: string },
+): Promise<ContractView> {
+    const vars = { id, termMonths: null, validTo: null, ...term };
+    return (await adminApi(RenewContractDocument, vars)).renewContract;
+}
+
+export async function fetchContractAmendments(
+    contractId: string,
+): Promise<ContractAmendmentView[]> {
+    return (await adminApi(ContractAmendmentsDocument, { contractId })).contractAmendments;
+}

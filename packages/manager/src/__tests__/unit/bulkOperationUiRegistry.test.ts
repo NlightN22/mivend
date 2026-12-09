@@ -26,4 +26,10 @@ describe('bulk operation registry (#366)', () => {
         expect(ui.required?.name).toBe('confirmed');
         expect(ui.defaultParameters.confirmed).toBe(false);
     });
+
+    it('the contract renewal wizard is registered with its own right and a 12 month default', () => {
+        expect(OPERATION_PERMISSIONS.renewContracts).toBe('BulkRenewContracts');
+        expect(BULK_PERMISSIONS).toContain('BulkRenewContracts');
+        expect(OPERATION_UI.renewContracts.defaultParameters).toEqual({ termMonths: 12 });
+    });
 });
