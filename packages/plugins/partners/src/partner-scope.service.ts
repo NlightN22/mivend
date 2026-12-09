@@ -30,10 +30,25 @@ export class PartnerScopeService {
     }
 
     async assertCanOwn(ctx: RequestContext, responsible: string | null): Promise<void> {
-        if (responsible === null) return;
         const scope = await this.resolve(ctx, true);
+        if (responsible === null) {
+            if (!scope.all) throw new PartnerRefusalError('responsibleOutOfScope');
+            return;
+        }
         if (!canSeePartner(scope, responsible))
             throw new PartnerRefusalError('responsibleOutOfScope');
+    }
+
+    // Partner and link edits touch only counterparties the caller may edit, as on the counterparty card.
+    assertCounterpartyWritable(
+        ctx: RequestContext,
+        counterparty: {
+            assignedManagerId: string | null;
+            departmentId: string | null;
+            branchId: string | null;
+        },
+    ): Promise<void> {
+        return this.accessScope.assertCounterpartyWritable(ctx, counterparty);
     }
 
     async assertCanWrite(

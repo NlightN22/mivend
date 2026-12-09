@@ -3,7 +3,7 @@ import { CustomPermission } from '@mivend/plugin-access-control';
 import { describe, expect, it } from 'vitest';
 
 import { PartnerRefusalError } from '../../partner-errors';
-import { canSeePartner, cleanInput, periodsOverlap } from '../../partner-rules';
+import { canSeePartner, cleanInput, mergeInput, periodsOverlap } from '../../partner-rules';
 import { PartnersResolver } from '../../partners.resolver';
 
 const allowed = (method: keyof PartnersResolver): string[] =>
@@ -16,6 +16,19 @@ describe('partner input', () => {
         expect(cleanInput({ name: ' A ' })).toMatchObject({
             name: 'A',
             status: 'active',
+            responsibleAdministratorId: null,
+        });
+    });
+});
+
+describe('partner partial update', () => {
+    const current = { status: 'inactive', responsibleAdministratorId: '3' };
+    it('keeps omitted fields and clears the owner only on an explicit null', () => {
+        expect(mergeInput(current, { name: 'B' })).toEqual({ name: 'B', ...current });
+        expect(mergeInput(current, { name: 'B', status: null })).toMatchObject({
+            status: 'inactive',
+        });
+        expect(mergeInput(current, { name: 'B', responsibleAdministratorId: null })).toMatchObject({
             responsibleAdministratorId: null,
         });
     });

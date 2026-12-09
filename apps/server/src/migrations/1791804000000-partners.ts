@@ -1,8 +1,8 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
 // #470: the partner and its dated counterparty links; the exclusion constraint forbids overlapping periods.
-export class Partners1791803900000 implements MigrationInterface {
-    name = 'Partners1791803900000';
+export class Partners1791804000000 implements MigrationInterface {
+    name = 'Partners1791804000000';
 
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(`CREATE EXTENSION IF NOT EXISTS btree_gist`);

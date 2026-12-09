@@ -13,8 +13,13 @@ import type { Partner } from './entities/partner.entity';
 const P = '"p"';
 const OPEN_LINK = `"l"."partnerId" = ${P}."id" AND "l"."validTo" IS NULL`;
 
+export interface VisibleCounterparties {
+    sql: string;
+    params: Record<string, unknown>;
+}
+
 // The only fields a client may filter or sort by; the key is the GraphQL field name.
-const FIELDS: Record<string, FieldSpec> = {
+const fields = (visible: VisibleCounterparties | null): Record<string, FieldSpec> => ({
     number: { kind: 'string', sql: `${P}."number"` },
     name: { kind: 'string', sql: `${P}."name"` },
     status: { kind: 'string', sql: `${P}."status"`, operators: ['eq', 'notEq', 'in', 'notIn'] },
@@ -26,31 +31,39 @@ const FIELDS: Record<string, FieldSpec> = {
     inn: {
         kind: 'string',
         sql: `(SELECT string_agg("c"."inn", ' ') FROM "partner_counterparty" "l"
-            JOIN "counterparty" "c" ON "c"."id" = "l"."counterpartyId" WHERE ${OPEN_LINK})`,
+            JOIN "counterparty" "c" ON "c"."id" = "l"."counterpartyId" WHERE ${OPEN_LINK}${seen(visible)})`,
         operators: ['contains'],
     },
     counterpartyName: {
         kind: 'string',
         sql: `(SELECT string_agg("c"."shortName", ' ') FROM "partner_counterparty" "l"
-            JOIN "counterparty" "c" ON "c"."id" = "l"."counterpartyId" WHERE ${OPEN_LINK})`,
+            JOIN "counterparty" "c" ON "c"."id" = "l"."counterpartyId" WHERE ${OPEN_LINK}${seen(visible)})`,
         operators: ['contains'],
     },
     createdAt: { kind: 'date', sql: `${P}."createdAt"` },
-};
+});
 
-export const PARTNER_LIST_CONFIG: ListQueryConfig = {
-    fields: FIELDS,
+// Filtering on a counterparty the caller cannot see would reveal it, so those rows never match.
+const seen = (visible: VisibleCounterparties | null): string =>
+    visible ? ` AND "c"."id"::text IN (${visible.sql})` : '';
+
+const configOf = (visible: VisibleCounterparties | null): ListQueryConfig => ({
+    fields: fields(visible),
     sortable: ['number', 'name', 'status', 'createdAt'],
     paramPrefix: 'partnerFilter',
     defaultSql: `${P}."name"`,
     tiebreakerSql: `${P}."id"`,
-};
+});
+
+export const PARTNER_LIST_CONFIG: ListQueryConfig = configOf(null);
 
 export function applyPartnerFilter(
     qb: SelectQueryBuilder<Partner>,
     filter: ListFilter | undefined,
+    visible: VisibleCounterparties | null,
 ): void {
-    applyFilter(PARTNER_LIST_CONFIG, qb, filter);
+    if (visible) qb.setParameters(visible.params);
+    applyFilter(configOf(visible), qb, filter);
 }
 
 export function applyPartnerSort(

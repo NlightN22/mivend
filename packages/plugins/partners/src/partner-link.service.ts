@@ -26,6 +26,7 @@ export class PartnerLinkService {
         const counterparty = await this.counterparties.findOneVisible(ctx, counterpartyId);
         const administratorId = await this.scopes.currentAdministratorId(ctx);
         if (!counterparty) throw new EntityNotFoundError('Counterparty', counterpartyId);
+        await this.scopes.assertCounterpartyWritable(ctx, counterparty);
         await withAggregateLock(this.connection, ctx, linkLockKey(counterpartyId), async tx => {
             await this.assertFree(tx, counterpartyId);
             await this.insertOpen(tx, Number(partner.id), counterpartyId, administratorId);
@@ -71,8 +72,8 @@ export class PartnerLinkService {
                 if (rows.filter(row => row.validTo === null).length <= 1) {
                     throw new PartnerRefusalError('lastCounterparty');
                 }
-                if (open.validFrom >= day) await repo.delete(open.id);
-                else await repo.update(open.id, { validTo: day });
+                if (open.validFrom >= day) await repo.remove(open);
+                else await repo.save(Object.assign(open, { validTo: day }));
             }),
         );
     }

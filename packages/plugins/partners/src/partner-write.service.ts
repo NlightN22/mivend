@@ -6,7 +6,7 @@ import { withAggregateLock } from 'shared';
 
 import { Partner } from './entities/partner.entity';
 import { linkLockKey, PartnerLinkService } from './partner-link.service';
-import { cleanInput } from './partner-rules';
+import { cleanInput, mergeInput } from './partner-rules';
 import { PartnerScopeService } from './partner-scope.service';
 import type { PartnerCreateInput, PartnerInput } from './types';
 
@@ -24,6 +24,7 @@ export class PartnerWriteService {
         const counterpartyId = Number(input.counterpartyId);
         const counterparty = await this.counterparties.findOneVisible(ctx, counterpartyId);
         if (!counterparty) throw new EntityNotFoundError('Counterparty', counterpartyId);
+        await this.scopes.assertCounterpartyWritable(ctx, counterparty);
         const creatorId = await this.scopes.currentAdministratorId(ctx);
         const values = cleanInput({
             ...input,
@@ -52,12 +53,11 @@ export class PartnerWriteService {
                 .getOne();
             if (!partner) throw new EntityNotFoundError('Partner', id);
             await this.scopes.assertCanWrite(tx, partner);
-            const values = cleanInput(input);
+            const values = mergeInput(partner, input);
             if (values.responsibleAdministratorId !== partner.responsibleAdministratorId) {
                 await this.scopes.assertCanOwn(tx, values.responsibleAdministratorId);
             }
-            await repo.update(id, values);
-            return repo.findOneByOrFail({ id });
+            return repo.save(Object.assign(partner, values));
         });
     }
 }

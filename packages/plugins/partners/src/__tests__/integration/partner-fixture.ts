@@ -1,5 +1,13 @@
-import { DataSource } from 'typeorm';
-import { AutoIncrementIdStrategy, type RequestContext } from '@vendure/core';
+import {
+    DataSource,
+    EventSubscriber,
+    type SelectQueryBuilder,
+    type EntitySubscriberInterface,
+    type ObjectLiteral,
+    type RemoveEvent,
+    type UpdateEvent,
+} from 'typeorm';
+import { AutoIncrementIdStrategy, ForbiddenError, type RequestContext } from '@vendure/core';
 import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-strategy';
 import { Counterparty, type CounterpartyService } from '@mivend/plugin-counterparty';
 import {
@@ -19,12 +27,45 @@ import { PartnerWriteService } from '../../partner-write.service';
 
 const ENTITIES = [Partner, PartnerCounterparty, Counterparty];
 
+export interface JournalEvent {
+    kind: 'update' | 'remove';
+    entity: string;
+    hasDatabaseEntity: boolean;
+    updatedColumns: string[];
+}
+
+// Records what the change journal subscriber would receive for partner rows.
+export const journalEvents: JournalEvent[] = [];
+const record = (
+    kind: JournalEvent['kind'],
+    event: UpdateEvent<ObjectLiteral> | RemoveEvent<ObjectLiteral>,
+): void => {
+    journalEvents.push({
+        kind,
+        entity: event.metadata.name,
+        hasDatabaseEntity: !!event.databaseEntity,
+        updatedColumns:
+            'updatedColumns' in event ? event.updatedColumns.map(c => c.propertyName) : [],
+    });
+};
+@EventSubscriber()
+class JournalRecorder implements EntitySubscriberInterface {
+    afterUpdate(event: UpdateEvent<ObjectLiteral>): void {
+        record('update', event);
+    }
+    afterRemove(event: RemoveEvent<ObjectLiteral>): void {
+        record('remove', event);
+    }
+}
+
 export interface PartnerFixture {
     schema: string;
     dataSource: DataSource;
     ctx: RequestContext;
     state: {
         scope: { kind: string; administratorId?: number; teamManagerIds?: string[] };
+        hiddenCounterparties: number[];
+        unwritableCounterparties: number[];
     };
     read: PartnerReadService;
     write: PartnerWriteService;
@@ -49,6 +90,7 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
         schema,
         extra,
         entities: ENTITIES,
+        subscribers: [JournalRecorder],
         synchronize: true,
     });
     await dataSource.initialize();
@@ -57,8 +99,17 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
          CREATE SEQUENCE "partner_test_number"`,
     );
     const connection = createTestConnection(dataSource);
-    const state: PartnerFixture['state'] = { scope: { kind: 'all' } };
-    const accessScope = { resolvePartnerScope: async () => state.scope } as never;
+    const state: PartnerFixture['state'] = {
+        scope: { kind: 'all' },
+        hiddenCounterparties: [],
+        unwritableCounterparties: [],
+    };
+    const accessScope = {
+        resolvePartnerScope: async () => state.scope,
+        assertCounterpartyWritable: async (_ctx: unknown, row: { id: number }) => {
+            if (state.unwritableCounterparties.includes(row.id)) throw new ForbiddenError();
+        },
+    } as never;
     const administrators = {
         findOneByUserId: async () => ({ id: state.scope.administratorId ?? 1 }),
     } as never;
@@ -69,9 +120,21 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
             return `1${String(n).padStart(7, '0')}`;
         },
     } as never;
+    const visibleQb = (): SelectQueryBuilder<Counterparty> => {
+        const qb = dataSource.getRepository(Counterparty).createQueryBuilder('c');
+        return state.hiddenCounterparties.length
+            ? qb.where('c.id NOT IN (:...hidden)', { hidden: state.hiddenCounterparties })
+            : qb;
+    };
     const counterparties = {
         findOneVisible: async (_ctx: unknown, id: number) =>
-            dataSource.getRepository(Counterparty).findOneBy({ id }),
+            visibleQb().andWhere('c.id = :id', { id }).getOne(),
+        visibleFilteredQb: async () => visibleQb(),
+        visibleIdsSql: async () => {
+            if (!state.hiddenCounterparties.length) return null;
+            const qb = visibleQb().select('CAST(c.id AS text)').orderBy();
+            return { sql: qb.getQuery(), params: qb.getParameters() };
+        },
     } as unknown as CounterpartyService;
     const ctx = { ...testRequestContext, activeUserId: 1 } as RequestContext;
     let sequence = 0;
@@ -81,7 +144,7 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
         dataSource,
         ctx,
         state,
-        read: new PartnerReadService(connection, scopes),
+        read: new PartnerReadService(connection, scopes, counterparties),
         write: new PartnerWriteService(connection, numbering, scopes, links, counterparties),
         links,
         counterparty: async name => {
@@ -98,6 +161,9 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
         },
         reset: async () => {
             state.scope = { kind: 'all' };
+            state.hiddenCounterparties = [];
+            state.unwritableCounterparties = [];
+            journalEvents.length = 0;
             await dataSource.query(
                 'TRUNCATE "partner_counterparty", "partner", "counterparty" RESTART IDENTITY',
             );

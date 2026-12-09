@@ -1,9 +1,11 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
-import { clampSkip, clampTake, ctxQuery, ctxQueryBounded } from 'shared';
+import { CounterpartyService, type Counterparty } from '@mivend/plugin-counterparty';
+import { clampSkip, clampTake, ctxQueryBounded } from 'shared';
 import type { SelectQueryBuilder } from 'typeorm';
 
 import { Partner } from './entities/partner.entity';
+import { PartnerCounterparty } from './entities/partner-counterparty.entity';
 import { applyPartnerFilter, applyPartnerSort } from './partner-list-query';
 import { PartnerScopeService } from './partner-scope.service';
 import type { PartnerCounterpartyDto, PartnerDto, PartnerListOptions, PartnerScope } from './types';
@@ -17,6 +19,7 @@ export class PartnerReadService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly scopes: PartnerScopeService,
+        private readonly counterpartyService: CounterpartyService,
     ) {}
 
     async list(
@@ -24,7 +27,11 @@ export class PartnerReadService {
         options: PartnerListOptions | null | undefined,
     ): Promise<{ items: PartnerDto[]; totalItems: number }> {
         const qb = this.baseQuery(ctx, await this.scopes.resolve(ctx));
-        applyPartnerFilter(qb, options?.filter ?? undefined);
+        applyPartnerFilter(
+            qb,
+            options?.filter ?? undefined,
+            await this.counterpartyService.visibleIdsSql(ctx),
+        );
         const totalItems = await qb.getCount();
         const take = clampTake(options?.take ?? undefined);
         if (take === 0) return { items: [], totalItems };
@@ -51,24 +58,33 @@ export class PartnerReadService {
         if (!(await this.get(ctx, partnerId))) return { items: [], totalItems: 0 };
         const take = Math.min(clampTake(options?.take ?? undefined), PAGE_CEILING);
         const skip = clampSkip(options?.skip ?? undefined);
-        const from = `FROM "partner_counterparty" "l" JOIN "counterparty" "c" ON "c"."id" = "l"."counterpartyId"
-            WHERE "l"."partnerId" = $1 AND "l"."validTo" IS NULL`;
-        const [{ total }] = await ctxQueryBounded<{ total: string }>(
-            this.connection,
-            ctx,
-            `SELECT count(*) AS total ${from}`,
-            [partnerId],
+        const qb = (await this.openLinks(ctx)).andWhere('"l"."partnerId" = :partnerId', {
+            partnerId,
+        });
+        const totalItems = await qb.getCount();
+        if (take === 0) return { items: [], totalItems };
+        const rows = await qb
+            .select('c.id', 'counterpartyId')
+            .addSelect('c.erpId', 'erpId')
+            .addSelect('c.shortName', 'name')
+            .addSelect('c.inn', 'inn')
+            .addSelect('c.kpp', 'kpp')
+            .addSelect(`to_char("l"."validFrom", 'YYYY-MM-DD')`, 'validFrom')
+            .orderBy('c.shortName', 'ASC')
+            .addOrderBy('c.id', 'ASC')
+            .offset(skip)
+            .limit(take)
+            .getRawMany<PartnerCounterpartyDto>();
+        return { items: rows, totalItems };
+    }
+
+    // Links are joined to the counterparties the caller may see; a count shows visible ones only.
+    private async openLinks(ctx: RequestContext): Promise<SelectQueryBuilder<Counterparty>> {
+        return (await this.counterpartyService.visibleFilteredQb(ctx, {})).innerJoin(
+            PartnerCounterparty,
+            'l',
+            '"l"."counterpartyId" = "c"."id" AND "l"."validTo" IS NULL',
         );
-        if (take === 0) return { items: [], totalItems: Number(total) };
-        const rows = await ctxQuery<PartnerCounterpartyDto[]>(
-            this.connection,
-            ctx,
-            `SELECT "c"."id" AS "counterpartyId", "c"."erpId", "c"."shortName" AS "name", "c"."inn", "c"."kpp",
-                to_char("l"."validFrom", 'YYYY-MM-DD') AS "validFrom" ${from}
-            ORDER BY "c"."shortName", "c"."id" LIMIT ${take} OFFSET ${skip}`,
-            [partnerId],
-        );
-        return { items: rows, totalItems: Number(total) };
     }
 
     // Whom the caller may name responsible: themselves and the reporting subtree, everybody for the whole-company scope.
@@ -98,14 +114,14 @@ export class PartnerReadService {
     private async hydrate(ctx: RequestContext, rows: Partner[]): Promise<PartnerDto[]> {
         if (rows.length === 0) return [];
         const ids = rows.map(row => Number(row.id));
-        const counts = await ctxQueryBounded<{ partnerId: number; total: string }>(
-            this.connection,
-            ctx,
-            `SELECT "partnerId", count(*) AS total FROM "partner_counterparty"
-            WHERE "partnerId" = ANY($1) AND "validTo" IS NULL GROUP BY "partnerId"`,
-            [ids],
-            PAGE_CEILING,
-        );
+        const counts = await (await this.openLinks(ctx))
+            .andWhere('"l"."partnerId" IN (:...ids)', { ids })
+            .select('"l"."partnerId"', 'partnerId')
+            .addSelect('count(*)', 'total')
+            .groupBy('"l"."partnerId"')
+            .orderBy()
+            .limit(PAGE_CEILING)
+            .getRawMany<{ partnerId: number; total: string }>();
         const responsible = rows.flatMap(row =>
             row.responsibleAdministratorId ? [row.responsibleAdministratorId] : [],
         );
