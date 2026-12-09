@@ -7,7 +7,7 @@ const dashboardParts: typeof en = {
         subtitle: '{date} · Ваша рабочая сводка на сегодня.',
         recentOrders: 'Последние заказы',
         viewAll: 'Все заказы',
-        approvalRequests: 'Заявки на согласование',
+        approvalRequests: 'Ждут вашего согласования',
         openSubmitted: 'Открыть согласования',
         inboxErrors: 'Ошибки входящих событий интеграции',
         reservationReconciliation: 'Сверка резервов',
@@ -34,7 +34,7 @@ const dashboardParts: typeof en = {
     kpi: {
         activeOrders: 'Активные заказы',
         awaitingShipment: 'Ждут отгрузки / просрочены',
-        pendingApprovals: 'Заявки на согласовании',
+        pendingApprovals: 'Ждут вашего согласования',
         myClients: 'Мои клиенты',
         departmentOrders: 'Заказы отдела',
         departmentClients: 'Клиенты отдела',
@@ -49,8 +49,7 @@ const dashboardParts: typeof en = {
         hoursAgo: '{count} час назад | {count} часа назад | {count} часов назад',
         orderPlaced: 'Заказ {code} оформил {customer}',
         aCustomer: 'клиент',
-        submitted: '{label} {id}: запрошено согласование',
-        submittedNoNumber: '{label}: запрошено согласование',
+        approvalWaiting: '{title}: ждёт вашего согласования',
     },
     orders: {
         order: 'Заказ',
@@ -81,7 +80,9 @@ const dashboardParts: typeof en = {
         newClientHint: 'Зарегистрировать нового клиента.',
     },
     approvalStatus: {
-        empty: 'Заявок на согласование пока нет',
+        empty: 'Ничего не ждёт вашего согласования',
+        overdue: 'Просрочено',
+        openCard: 'Открыть согласование',
     },
 };
 

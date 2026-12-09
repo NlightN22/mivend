@@ -8,6 +8,7 @@ export interface KpiCardConfig {
     to: string;
     accent?: boolean;
     value: (data: DashboardData) => number;
+    available?: (data: DashboardData) => boolean;
     caption?: (data: DashboardData) => string;
 }
 
@@ -20,6 +21,7 @@ const PENDING_APPROVALS_CARD: KpiCardConfig = {
     to: '/approvals',
     accent: true,
     value: data => data.pendingApprovalsCount,
+    available: data => data.workApprovalsAvailable,
 };
 
 // visibleOrders/counterparties are already scoped by the backend access scope (own/department/all).

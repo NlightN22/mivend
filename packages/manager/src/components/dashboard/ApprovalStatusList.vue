@@ -1,18 +1,14 @@
 <script setup lang="ts">
-import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
 import { MvStatusBadge } from '@mivend/ui-kit';
 import type { SubmittedApproval } from '../../api/dashboard';
-import {
-    EXTERNAL_STATE_VARIANT,
-    externalDocumentPath,
-    externalStateLabelKey,
-    externalTypeLabelKey,
-} from '../../api/externalApprovalList';
 
 defineProps<{ approvals: SubmittedApproval[] }>();
-const router = useRouter();
 const { t } = useI18n();
+
+function open(approval: SubmittedApproval): void {
+    if (approval.cardUrl) window.open(approval.cardUrl, '_blank', 'noopener');
+}
 </script>
 
 <template>
@@ -22,15 +18,14 @@ const { t } = useI18n();
         </li>
         <li
             v-for="approval in approvals"
-            :key="approval.id"
+            :key="approval.taskId"
             class="approval-list__item"
-            @click="router.push(externalDocumentPath(approval) ?? '/approvals')"
+            :title="t('dashboardParts.approvalStatus.openCard')"
+            @click="open(approval)"
         >
-            <span class="approval-list__title"
-                >{{ t(externalTypeLabelKey(approval.type)) }} {{ approval.documentNumber }}</span
-            >
-            <MvStatusBadge :variant="EXTERNAL_STATE_VARIANT[approval.state] ?? 'neutral'">
-                {{ t(externalStateLabelKey(approval.state)) }}
+            <span class="approval-list__title">{{ approval.title }}</span>
+            <MvStatusBadge v-if="approval.overdue" variant="danger">
+                {{ t('dashboardParts.approvalStatus.overdue') }}
             </MvStatusBadge>
         </li>
     </ul>

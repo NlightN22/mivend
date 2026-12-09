@@ -1,16 +1,14 @@
 import { adminApi } from './client';
 import { tr } from '../utils/lazyLabels';
-import { externalTypeLabelKey } from './externalApprovalList';
+import { fetchWorkSession, fetchWorkTasks, type WorkTask } from './workTasks';
 import {
-    DashboardApprovalsDocument,
     DashboardClientsDocument,
     DashboardOrdersDocument,
-    type DashboardApprovalsQuery,
     type DashboardOrdersQuery,
 } from './generated/graphql';
 
 export type RecentOrder = DashboardOrdersQuery['recentOrdersList']['items'][number];
-export type SubmittedApproval = DashboardApprovalsQuery['recent']['items'][number];
+export type SubmittedApproval = WorkTask;
 
 export interface ActivityItem {
     id: string;
@@ -19,7 +17,7 @@ export interface ActivityItem {
 }
 
 // No unified activity/event log exists yet, so this is a best-effort merge of recent orders
-// and external approval requests, not a real feed.
+// and the approvals waiting for the user in the Work service, not a real feed.
 export function buildActivityFeed(
     orders: RecentOrder[],
     approvals: SubmittedApproval[],
@@ -39,13 +37,8 @@ export function buildActivityFeed(
         }));
 
     const approvalItems: ActivityItem[] = approvals.map(approval => ({
-        id: `approval-${approval.id}`,
-        text: tr(
-            approval.documentNumber
-                ? 'dashboardParts.activity.submitted'
-                : 'dashboardParts.activity.submittedNoNumber',
-            { label: tr(externalTypeLabelKey(approval.type)), id: approval.documentNumber ?? '' },
-        ),
+        id: `approval-${approval.taskId}`,
+        text: tr('dashboardParts.activity.approvalWaiting', { title: approval.title }),
         at: approval.createdAt,
     }));
 
@@ -64,7 +57,9 @@ export interface DashboardData {
     myClientsCount: number;
     unassignedClientsCount: number;
     recentOrders: RecentOrder[];
+    workApprovalsAvailable: boolean;
     pendingApprovalsCount: number;
+    pendingApprovalsMore: boolean;
     recentApprovals: SubmittedApproval[];
 }
 
@@ -108,10 +103,16 @@ async function fetchClientsSection(): Promise<Partial<DashboardData>> {
 }
 
 async function fetchApprovalsSection(): Promise<Partial<DashboardData>> {
-    const result = await adminApi(DashboardApprovalsDocument);
+    const session = await fetchWorkSession();
+    if (!session) return { workApprovalsAvailable: false };
+    const page = await fetchWorkTasks(session, { scope: 'mine', state: 'open' });
     return {
-        pendingApprovalsCount: result.waiting.totalItems,
-        recentApprovals: result.recent.items,
+        workApprovalsAvailable: true,
+        pendingApprovalsCount: page.items.length,
+        pendingApprovalsMore: page.nextCursor !== null,
+        recentApprovals: [...page.items].sort(
+            (a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime(),
+        ),
     };
 }
 
@@ -130,7 +131,9 @@ function emptyDashboardData(): DashboardData {
         myClientsCount: 0,
         unassignedClientsCount: 0,
         recentOrders: [],
+        workApprovalsAvailable: false,
         pendingApprovalsCount: 0,
+        pendingApprovalsMore: false,
         recentApprovals: [],
     };
 }

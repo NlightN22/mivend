@@ -58,19 +58,12 @@ query DashboardClients {
     unassignedCounterpartyCount
 }
 
-query DashboardApprovals {
-    waiting: externalApprovals(options: { take: 0, filter: { state: { eq: "waiting" } } }) {
-        totalItems
-    }
-    recent: externalApprovals(options: { take: 10, sort: { createdAt: DESC } }) {
-        items {
-            id
-            type
-            documentId
-            documentNumber
-            subject
-            createdAt
-            state
-        }
+query WorkAccess {
+    workAccess {
+        accessToken
+        expiresAt
+        apiBaseUrl
+        source
+        hubBaseUrl
     }
 }

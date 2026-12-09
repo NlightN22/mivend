@@ -7383,6 +7383,14 @@ export type OidcAuthInput = {
     state: Scalars['String']['input'];
 };
 
+export type WorkAccess = {
+    accessToken: Scalars['String']['output'];
+    apiBaseUrl: Scalars['String']['output'];
+    expiresAt: Scalars['DateTime']['output'];
+    hubBaseUrl: Maybe<Scalars['String']['output']>;
+    source: Scalars['String']['output'];
+};
+
 export type OidcSignInInfo = {
     host: Scalars['String']['output'];
     iconUrl: Scalars['String']['output'];
@@ -10113,6 +10121,7 @@ export type Query = {
     /** The calling administrator's own notifications plus visible broadcast notifications, newest first, server-paginated (issue #87). */
     notifications: NotificationList;
     oidcSignIn: Maybe<OidcSignInInfo>;
+    workAccess: Maybe<WorkAccess>;
     /** Open entity-completeness discrepancies against Integration Service's reconciliation summary (issue #84), newest first. */
     openErpReconciliationIssues: ErpReconciliationIssueList;
     /** Open payment reconciliation issues, newest first — for the manager-portal dashboard's integration-health panel (issue #76). */
@@ -16303,21 +16312,16 @@ export type DashboardClientsQuery = {
     counterpartySummary: { totalCount: number };
 };
 
-export type DashboardApprovalsQueryVariables = Exact<{ [key: string]: never }>;
+export type WorkAccessQueryVariables = Exact<{ [key: string]: never }>;
 
-export type DashboardApprovalsQuery = {
-    waiting: { totalItems: number };
-    recent: {
-        items: Array<{
-            id: string;
-            type: string;
-            documentId: string | null;
-            documentNumber: string | null;
-            subject: string | null;
-            createdAt: any;
-            state: string;
-        }>;
-    };
+export type WorkAccessQuery = {
+    workAccess: {
+        accessToken: string;
+        expiresAt: any;
+        apiBaseUrl: string;
+        source: string;
+        hubBaseUrl: string | null;
+    } | null;
 };
 
 export type DepartmentBranchNodeFieldsFragment = {
@@ -23908,24 +23912,17 @@ export const DashboardClientsDocument = new TypedDocumentString(`
   unassignedCounterpartyCount
 }
     `) as unknown as TypedDocumentString<DashboardClientsQuery, DashboardClientsQueryVariables>;
-export const DashboardApprovalsDocument = new TypedDocumentString(`
-    query DashboardApprovals {
-  waiting: externalApprovals(options: {take: 0, filter: {state: {eq: "waiting"}}}) {
-    totalItems
-  }
-  recent: externalApprovals(options: {take: 10, sort: {createdAt: DESC}}) {
-    items {
-      id
-      type
-      documentId
-      documentNumber
-      subject
-      createdAt
-      state
-    }
+export const WorkAccessDocument = new TypedDocumentString(`
+    query WorkAccess {
+  workAccess {
+    accessToken
+    expiresAt
+    apiBaseUrl
+    source
+    hubBaseUrl
   }
 }
-    `) as unknown as TypedDocumentString<DashboardApprovalsQuery, DashboardApprovalsQueryVariables>;
+    `) as unknown as TypedDocumentString<WorkAccessQuery, WorkAccessQueryVariables>;
 export const DepartmentBranchOverviewDocument = new TypedDocumentString(`
     query DepartmentBranchOverview {
   departmentBranchOverview {

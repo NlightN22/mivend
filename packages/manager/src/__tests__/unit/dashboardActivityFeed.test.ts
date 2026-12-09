@@ -6,38 +6,22 @@ vi.mock('../../utils/lazyLabels', () => ({
 }));
 
 import { buildActivityFeed, type SubmittedApproval } from '../../api/dashboard';
+import { mapWorkTask } from '../../api/workTasks';
 
-const approval = (
-    id: string,
-    createdAt: string,
-    documentNumber: string | null,
-): SubmittedApproval => ({
-    id,
-    type: 'order',
-    documentId: id,
-    documentNumber,
-    subject: null,
-    createdAt,
-    state: 'waiting',
-});
+const approval = (id: string, createdAt: string, title: string): SubmittedApproval =>
+    mapWorkTask({ approvalId: id, taskId: `t-${id}`, title, createdAt }, null);
 
 describe('buildActivityFeed', () => {
-    it('lists external approval requests as sent for approval, newest first', () => {
+    it('lists the approvals waiting for the user, newest first', () => {
         const items = buildActivityFeed(
             [],
             [
-                approval('a', '2026-12-01T10:00:00.000Z', '1001'),
-                approval('b', '2026-12-02T10:00:00.000Z', '1002'),
+                approval('a', '2026-12-01T10:00:00.000Z', 'Discount 1001'),
+                approval('b', '2026-12-02T10:00:00.000Z', 'Credit 1002'),
             ],
         );
-        expect(items.map(i => i.id)).toEqual(['approval-b', 'approval-a']);
-        expect(items[0].text).toContain('dashboardParts.activity.submitted');
-        expect(items[0].text).toContain('1002');
-    });
-
-    it('does not fail on a request without a document number', () => {
-        const [item] = buildActivityFeed([], [approval('a', '2026-12-01T10:00:00.000Z', null)]);
-        expect(item.id).toBe('approval-a');
-        expect(item.text).toContain('dashboardParts.activity.submittedNoNumber');
+        expect(items.map(i => i.id)).toEqual(['approval-t-b', 'approval-t-a']);
+        expect(items[0].text).toContain('dashboardParts.activity.approvalWaiting');
+        expect(items[0].text).toContain('Credit 1002');
     });
 });

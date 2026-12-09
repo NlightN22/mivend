@@ -5,7 +5,7 @@ export default {
         subtitle: '{date} · Your operational summary for today.',
         recentOrders: 'Recent orders',
         viewAll: 'View all',
-        approvalRequests: 'Approval requests',
+        approvalRequests: 'Awaiting your approval',
         openSubmitted: 'Open approvals',
         inboxErrors: 'Integration inbox errors',
         reservationReconciliation: 'Reservation reconciliation',
@@ -32,7 +32,7 @@ export default {
     kpi: {
         activeOrders: 'Active orders',
         awaitingShipment: 'Awaiting shipment / overdue',
-        pendingApprovals: 'Requests awaiting approval',
+        pendingApprovals: 'Awaiting your approval',
         myClients: 'My customers',
         departmentOrders: 'Department orders',
         departmentClients: 'Department customers',
@@ -47,8 +47,7 @@ export default {
         hoursAgo: '{count}h ago',
         orderPlaced: 'Order {code} placed by {customer}',
         aCustomer: 'a customer',
-        submitted: '{label} {id}: approval requested',
-        submittedNoNumber: '{label}: approval requested',
+        approvalWaiting: '{title}: waiting for your approval',
     },
     orders: {
         order: 'Order',
@@ -79,6 +78,8 @@ export default {
         newClientHint: 'Register a new customer.',
     },
     approvalStatus: {
-        empty: 'No approval requests yet',
+        empty: 'Nothing waits for your approval',
+        overdue: 'Overdue',
+        openCard: 'Open the approval',
     },
 };

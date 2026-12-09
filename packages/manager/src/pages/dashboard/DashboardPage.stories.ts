@@ -45,22 +45,7 @@ function mockDashboardData(): void {
         counterpartySummary: { totalCount: 34 },
         unassignedCounterpartyCount: 2,
     }));
-    registerMock('DashboardApprovals', () => ({
-        waiting: { totalItems: 3 },
-        recent: {
-            items: [
-                {
-                    id: '1',
-                    type: 'order',
-                    documentId: '101',
-                    documentNumber: '1001',
-                    subject: 'Customer 123',
-                    createdAt: new Date().toISOString(),
-                    state: 'waiting',
-                },
-            ],
-        },
-    }));
+    registerMock('WorkAccess', () => ({ workAccess: null }));
 }
 
 export const Default: Story = {
@@ -90,10 +75,7 @@ export const Empty: Story = {
                 counterpartySummary: { totalCount: 0 },
                 unassignedCounterpartyCount: 0,
             }));
-            registerMock('DashboardApprovals', () => ({
-                waiting: { totalItems: 0 },
-                recent: { items: [] },
-            }));
+            registerMock('WorkAccess', () => ({ workAccess: null }));
             await router.push('/');
         },
     ],

@@ -77,7 +77,9 @@ const filteredOrders = computed(() => {
 
 const kpiCards = computed(() =>
     getDashboardKpiCards(authStore.roleCode).filter(
-        card => !(card.section in failedSections.value),
+        card =>
+            !(card.section in failedSections.value) &&
+            (!data.value || (card.available?.(data.value) ?? true)),
     ),
 );
 
@@ -170,7 +172,10 @@ onMounted(load);
                     <RecentOrdersTable v-else :orders="filteredOrders" />
                 </MvPanel>
 
-                <MvPanel :title="t('dashboardParts.page.approvalRequests')">
+                <MvPanel
+                    v-if="data.workApprovalsAvailable || failedSections.approvals"
+                    :title="t('dashboardParts.page.approvalRequests')"
+                >
                     <template #header-actions>
                         <RouterLink to="/approvals">{{
                             t('dashboardParts.page.openSubmitted')
