@@ -157,9 +157,11 @@ function applyView(state: TableViewState): void {
             />
             <div v-else-if="!list.loading.value" class="partners-empty">
                 {{ emptyText }}
-                <MvButton v-if="canCreate && !filtersActive" @click="router.push('/partners/new')">{{
-                    t('partners.list.create')
-                }}</MvButton>
+                <MvButton
+                    v-if="canCreate && !filtersActive"
+                    @click="router.push('/partners/new')"
+                    >{{ t('partners.list.create') }}</MvButton
+                >
             </div>
         </template>
 

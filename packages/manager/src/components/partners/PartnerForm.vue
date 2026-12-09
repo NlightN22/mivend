@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvFormField, MvInput, MvNotice, MvPanel, MvSelect } from '@mivend/ui-kit';
 import { usePartnerForm } from '../../composables/usePartnerForm';
+import CounterpartyPicker from './CounterpartyPicker.vue';
 import type { PartnerCardData } from '../../api/partners';
 
 const props = defineProps<{ partner: PartnerCardData | null; canEdit: boolean }>();
@@ -24,6 +25,35 @@ async function submit(): Promise<void> {
 <template>
     <MvPanel>
         <form class="partner-form" novalidate @submit.prevent="submit">
+            <template v-if="!partner">
+                <MvFormField
+                    v-if="form.counterparty.value"
+                    :label="t('partners.form.counterparty')"
+                    required
+                >
+                    <p class="partner-form__picked">
+                        <strong>{{ form.counterparty.value.shortName }}</strong>
+                        <span>
+                            {{ t('partners.counterparties.inn') }}
+                            {{ form.counterparty.value.inn || '—' }}
+                        </span>
+                    </p>
+                </MvFormField>
+                <CounterpartyPicker
+                    :label="
+                        form.counterparty.value
+                            ? t('partners.form.changeCounterparty')
+                            : t('partners.form.counterparty')
+                    "
+                    :action-label="t('partners.form.choose')"
+                    :error="
+                        form.counterpartyMissing.value
+                            ? t('partners.errors.counterpartyRequired')
+                            : undefined
+                    "
+                    @pick="form.pickCounterparty"
+                />
+            </template>
             <MvFormField
                 :label="t('partners.list.columns.name')"
                 required
@@ -51,7 +81,9 @@ async function submit(): Promise<void> {
                     :disabled="!canEdit"
                 />
             </MvFormField>
-            <MvNotice variant="info">{{ t('partners.form.requisitesHint') }}</MvNotice>
+            <MvNotice v-if="partner" variant="info">{{
+                t('partners.form.requisitesHint')
+            }}</MvNotice>
             <MvNotice v-if="form.submitError.value" variant="warning">{{
                 t(form.submitError.value)
             }}</MvNotice>
@@ -73,6 +105,18 @@ async function submit(): Promise<void> {
     flex-direction: column;
     gap: 16px;
     max-width: 640px;
+}
+
+.partner-form__picked {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 16px;
+    margin: 0;
+    color: var(--app-text-grey);
+}
+
+.partner-form__picked strong {
+    color: inherit;
 }
 
 .partner-form__actions {

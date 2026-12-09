@@ -6159,7 +6159,7 @@ export type MutationCreateLegalNameAbbreviationArgs = {
 };
 
 export type MutationCreatePartnerArgs = {
-    input: PartnerInput;
+    input: PartnerCreateInput;
 };
 
 export type MutationCreatePaymentMethodArgs = {
@@ -8484,6 +8484,18 @@ export type PartnerCounterpartyList = {
     totalItems: Scalars['Int']['output'];
 };
 
+export type PartnerCreateInput = {
+    /** The partner starts with this counterparty; it must not belong to another partner. */
+    counterpartyId: Scalars['ID']['input'];
+    defaultPriceType?: InputMaybe<Scalars['String']['input']>;
+    /** Defaults to the counterparty name. */
+    name?: InputMaybe<Scalars['String']['input']>;
+    relationshipType?: InputMaybe<Scalars['String']['input']>;
+    /** Defaults to the creator. */
+    responsibleAdministratorId?: InputMaybe<Scalars['ID']['input']>;
+    segment?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type PartnerFilterParameter = {
     _and?: InputMaybe<Array<PartnerFilterParameter>>;
     _or?: InputMaybe<Array<PartnerFilterParameter>>;
@@ -8502,7 +8514,6 @@ export type PartnerInput = {
     defaultPriceType?: InputMaybe<Scalars['String']['input']>;
     name: Scalars['String']['input'];
     relationshipType?: InputMaybe<Scalars['String']['input']>;
-    /** Defaults to the creator on create. */
     responsibleAdministratorId?: InputMaybe<Scalars['ID']['input']>;
     segment?: InputMaybe<Scalars['String']['input']>;
 };
@@ -18403,7 +18414,7 @@ export type PartnerResponsibleCandidatesQuery = {
 };
 
 export type CreatePartnerMutationVariables = Exact<{
-    input: PartnerInput;
+    input: PartnerCreateInput;
 }>;
 
 export type CreatePartnerMutation = { createPartner: { id: string } };
@@ -26224,7 +26235,7 @@ export const PartnerResponsibleCandidatesDocument = new TypedDocumentString(`
     PartnerResponsibleCandidatesQueryVariables
 >;
 export const CreatePartnerDocument = new TypedDocumentString(`
-    mutation CreatePartner($input: PartnerInput!) {
+    mutation CreatePartner($input: PartnerCreateInput!) {
   createPartner(input: $input) {
     id
   }

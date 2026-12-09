@@ -27,6 +27,9 @@ export default {
         loadFailedMessage: 'Попробуйте ещё раз через минуту.',
     },
     form: {
+        counterparty: 'Контрагент',
+        changeCounterparty: 'Сменить контрагента',
+        choose: 'Выбрать',
         save: 'Сохранить',
         defaultPriceType: 'Тип цены по умолчанию',
         noPriceType: 'Не задан',
@@ -48,6 +51,9 @@ export default {
         changeFailed: 'Изменение не сохранено. Попробуйте ещё раз.',
     },
     errors: {
+        counterpartyRequired: 'Выберите контрагента, с которого начинается партнёр.',
+        lastCounterparty:
+            'У партнёра должен остаться хотя бы один контрагент. Сначала добавьте другого.',
         nameRequired: 'Введите название партнёра.',
         responsibleOutOfScope:
             'Выбранный менеджер не из вашей команды: выберите себя или подчинённого.',

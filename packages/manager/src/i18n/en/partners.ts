@@ -27,6 +27,9 @@ export default {
         loadFailedMessage: 'Try again in a moment.',
     },
     form: {
+        counterparty: 'Counterparty',
+        changeCounterparty: 'Change the counterparty',
+        choose: 'Choose',
         save: 'Save',
         defaultPriceType: 'Default price type',
         noPriceType: 'Not set',
@@ -48,6 +51,9 @@ export default {
         changeFailed: 'The change was not saved. Try again.',
     },
     errors: {
+        counterpartyRequired: 'Choose the counterparty the partner starts with.',
+        lastCounterparty:
+            'A partner keeps at least one counterparty. Add another one before removing this one.',
         nameRequired: 'Enter the partner name.',
         responsibleOutOfScope:
             'The chosen manager is not in your team: pick yourself or somebody below you.',

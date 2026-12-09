@@ -9,12 +9,21 @@ import {
     type PartnerCardData,
 } from '../api/partners';
 
+export interface PickedCounterparty {
+    id: string;
+    shortName: string;
+    inn?: string | null;
+}
+
 export interface PartnerFormState {
     name: Ref<string>;
     responsibleId: Ref<string>;
     segment: Ref<string>;
     relationshipType: Ref<string>;
     defaultPriceType: Ref<string>;
+    counterparty: Ref<PickedCounterparty | null>;
+    counterpartyMissing: ComputedRef<boolean>;
+    pickCounterparty: (c: PickedCounterparty) => void;
     people: Ref<Array<{ value: string; label: string }>>;
     priceTypes: Ref<Array<{ value: string; label: string }>>;
     nameMissing: ComputedRef<boolean>;
@@ -31,6 +40,7 @@ export function usePartnerForm(existing: PartnerCardData | null): PartnerFormSta
     const segment = ref(existing?.segment ?? '');
     const relationshipType = ref(existing?.relationshipType ?? '');
     const defaultPriceType = ref(existing?.defaultPriceType ?? '');
+    const counterparty = ref<PickedCounterparty | null>(null);
     const people = ref<Array<{ value: string; label: string }>>([]);
     const priceTypes = ref<Array<{ value: string; label: string }>>([]);
     const attempted = ref(false);
@@ -50,12 +60,22 @@ export function usePartnerForm(existing: PartnerCardData | null): PartnerFormSta
             .catch(e => console.warn('[partners] could not load the price types:', e));
     });
 
+    const counterpartyMissing = computed(
+        () => attempted.value && !existing && counterparty.value === null,
+    );
+
+    function pickCounterparty(picked: PickedCounterparty): void {
+        const previous = counterparty.value?.shortName;
+        if (name.value.trim() === '' || name.value === previous) name.value = picked.shortName;
+        counterparty.value = picked;
+    }
+
     const nameMissing = computed(() => attempted.value && name.value.trim() === '');
 
     async function submit(): Promise<string | null> {
         attempted.value = true;
         submitError.value = '';
-        if (name.value.trim() === '') return null;
+        if (name.value.trim() === '' || (!existing && !counterparty.value)) return null;
         submitting.value = true;
         const input = {
             name: name.value.trim(),
@@ -69,7 +89,7 @@ export function usePartnerForm(existing: PartnerCardData | null): PartnerFormSta
                 await updatePartner(existing.id, input);
                 return existing.id;
             }
-            return await createPartner(input);
+            return await createPartner({ ...input, counterpartyId: counterparty.value?.id ?? '' });
         } catch (e) {
             console.warn('[partners] could not save the partner:', e);
             submitError.value = partnerErrorKey(e, 'partners.form.submitFailed');
@@ -85,6 +105,9 @@ export function usePartnerForm(existing: PartnerCardData | null): PartnerFormSta
         segment,
         relationshipType,
         defaultPriceType,
+        counterparty,
+        counterpartyMissing,
+        pickCounterparty,
         people,
         priceTypes,
         nameMissing,

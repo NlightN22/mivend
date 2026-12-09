@@ -9,6 +9,7 @@ import {
     UpdatePartnerDocument,
     type PartnerCardQuery,
     type PartnerCounterpartiesPageQuery,
+    type PartnerCreateInput,
     type PartnerInput,
 } from './generated/graphql';
 
@@ -23,6 +24,7 @@ const REASONS = new Map<string, string>(
         PARTNER_UNKNOWN_PRICE_TYPE: 'partners.errors.unknownPriceType',
         PARTNER_COUNTERPARTY_ALREADY_LINKED: 'partners.errors.counterpartyLinked',
         PARTNER_COUNTERPARTY_NOT_LINKED: 'partners.errors.counterpartyNotLinked',
+        PARTNER_LAST_COUNTERPARTY: 'partners.errors.lastCounterparty',
         FORBIDDEN: 'partners.errors.forbidden',
     }),
 );
@@ -52,7 +54,7 @@ export async function fetchResponsibleCandidates(): Promise<
     return data.partnerResponsibleCandidates.map(c => ({ value: c.id, label: c.name }));
 }
 
-export async function createPartner(input: PartnerInput): Promise<string> {
+export async function createPartner(input: PartnerCreateInput): Promise<string> {
     return (await adminApi(CreatePartnerDocument, { input })).createPartner.id;
 }
 

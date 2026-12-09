@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
-import { MvButton, MvFormField, MvInput, MvNotice, MvPanel } from '@mivend/ui-kit';
+import { MvButton, MvNotice, MvPanel } from '@mivend/ui-kit';
+import CounterpartyPicker from './CounterpartyPicker.vue';
 import { usePartnerCounterparties } from '../../composables/usePartnerCounterparties';
 
 const props = defineProps<{ partnerId: string; canEdit: boolean }>();
@@ -10,11 +11,7 @@ const { t } = useI18n();
 const state = usePartnerCounterparties(toRef(props, 'partnerId'));
 
 async function add(id: string): Promise<void> {
-    if (await state.link(id)) {
-        state.term.value = '';
-        state.candidates.value = [];
-        emit('changed');
-    }
+    if (await state.link(id)) emit('changed');
 }
 async function remove(id: string): Promise<void> {
     if (await state.unlink(id)) emit('changed');
@@ -45,22 +42,13 @@ async function remove(id: string): Promise<void> {
                 }}</MvButton>
             </li>
         </ul>
-        <div v-if="canEdit" class="partner-cp__add">
-            <MvFormField :label="t('partners.counterparties.addLabel')">
-                <MvInput
-                    v-model="state.term.value"
-                    :placeholder="t('partners.counterparties.addPlaceholder')"
-                    @update:model-value="state.search"
-                />
-            </MvFormField>
-            <ul class="partner-cp__list">
-                <li v-for="c in state.candidates.value" :key="c.id" class="partner-cp__row">
-                    <span class="partner-cp__name">{{ c.shortName }}</span>
-                    <span class="partner-cp__meta">{{ c.inn || '—' }}</span>
-                    <MvButton @click="add(c.id)">{{ t('partners.counterparties.add') }}</MvButton>
-                </li>
-            </ul>
-        </div>
+        <CounterpartyPicker
+            v-if="canEdit"
+            class="partner-cp__add"
+            :label="t('partners.counterparties.addLabel')"
+            :action-label="t('partners.counterparties.add')"
+            @pick="add($event.id)"
+        />
     </MvPanel>
 </template>
 
