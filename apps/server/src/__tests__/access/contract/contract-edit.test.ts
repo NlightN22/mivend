@@ -1,12 +1,11 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { admin, seed, staffToken } from '../harness/actors';
-import type { ActorKey } from '../seed/fixture-plan';
+import { PRICE_TYPES, type ActorKey } from '../seed/fixture-plan';
 
 const CREATE = `mutation($i: CreateContractInput!) { createContract(input: $i) { id uuid number version awaitingErp status erpId } }`;
 const UPDATE = `mutation($i: UpdateContractInput!) { updateContract(input: $i) { id version name } }`;
 const LIST = `query($c: ID!) { contracts(counterpartyId: $c) { id name awaitingErp } }`;
-const SEEDED = `query($c: ID!) { contracts(counterpartyId: $c) { organizationId priceTypeId currency } }`;
 const CARD = `query($id: ID!) { contract(id: $id) { id name } }`;
 
 interface Created {
@@ -18,12 +17,7 @@ interface Created {
     erpId: string | null;
 }
 
-interface Refs {
-    organizationId: string;
-    priceTypeId: string;
-    currency: string;
-}
-let refs: Refs;
+const refs = { organizationId: 'access-org', priceTypeId: PRICE_TYPES.a, currency: 'RUB' };
 
 const input = (counterpartyId: string, name: string): Record<string, unknown> => ({
     counterpartyId,
@@ -44,12 +38,8 @@ const OUT_OF_REACH: ActorKey[] = ['manager-b', 'head-b'];
 describe('contract create and edit', () => {
     let counterparty: string;
 
-    beforeAll(async () => {
+    beforeAll(() => {
         counterparty = seed().counterparties['a-own'];
-        const seeded = await admin<{ contracts: Refs[] }>(await staffToken('director'), SEEDED, {
-            c: counterparty,
-        });
-        refs = seeded.data!.contracts.find(c => c.currency)!;
     });
 
     it.each(WRITERS)('lets %s create and edit a contract of a visible client', async key => {
@@ -77,9 +67,9 @@ describe('contract create and edit', () => {
             const created = await admin(token, CREATE, {
                 i: input(counterparty, 'access-contract-hidden'),
             });
-            expect(created.errors?.[0]?.message).toMatch(/not found/i);
+            expect(created.errors[0]).toMatch(/not found/i);
             const list = await admin(token, LIST, { c: counterparty });
-            expect(list.errors?.[0]?.message).toMatch(/not found/i);
+            expect(list.errors[0]).toMatch(/not found/i);
             const owner = await admin<{ createContract: Created }>(
                 await staffToken('director'),
                 CREATE,
@@ -90,7 +80,7 @@ describe('contract create and edit', () => {
                 (await admin<{ contract: unknown }>(token, CARD, { id })).data?.contract,
             ).toBeNull();
             const edit = await admin(token, UPDATE, { i: { id, name: 'stolen' } });
-            expect(edit.errors?.[0]?.message).toMatch(/not found/i);
+            expect(edit.errors[0]).toMatch(/not found/i);
         },
     );
 });

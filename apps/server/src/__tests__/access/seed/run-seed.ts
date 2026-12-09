@@ -8,6 +8,7 @@ import { seedErpDocuments } from './erp-document-seed';
 import { seedSalesDocuments } from './sales-document-seed';
 import { seedGapClients } from './gap-seed';
 import { seedHistory } from './history-seed';
+import { seedContractReferences } from './contract-reference-seed';
 import { seedNotifications } from './notification-seed';
 import { seedMasterData } from './erp-import-seed';
 import { seedPortalCustomers } from './portal-customer-seed';
@@ -47,6 +48,7 @@ export async function runAccessSeed(
     await seedSalesDocuments(database, ordering.orders);
     await seedDocuments(target, superadmin, ids.counterparties);
     await seedNotifications(database, ordering.orders);
+    await seedContractReferences(database);
     await seedExternalApprovals(database, ordering.orders);
     return { ...ids, ordering, approvals };
 }
