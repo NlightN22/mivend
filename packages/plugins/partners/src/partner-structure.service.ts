@@ -229,9 +229,11 @@ export class PartnerStructureService {
     }
 
     private async loadWritable(ctx: RequestContext, ...ids: number[]): Promise<Partner[]> {
-        const rows = await this.connection
-            .getRepository(ctx, Partner)
-            .find({ where: { id: In(ids) } });
+        const rows = await this.connection.getRepository(ctx, Partner).find({
+            where: { id: In(ids) },
+            order: { id: 'ASC' },
+            lock: { mode: 'pessimistic_write' },
+        });
         return Promise.all(
             ids.map(async id => {
                 const row = rows.find(r => Number(r.id) === id);

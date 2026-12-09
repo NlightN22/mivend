@@ -5,7 +5,7 @@ import { CounterpartyService } from '@mivend/plugin-counterparty';
 import { withAggregateLock } from 'shared';
 
 import { Partner } from './entities/partner.entity';
-import { linkLockKey, PartnerLinkService } from './partner-link.service';
+import { linkLockKey, PartnerLinkService, unlinkLockKey } from './partner-link.service';
 import { cleanInput, mergeInput } from './partner-rules';
 import { PartnerScopeService } from './partner-scope.service';
 import type { PartnerCreateInput, PartnerInput } from './types';
@@ -44,7 +44,7 @@ export class PartnerWriteService {
     }
 
     async update(ctx: RequestContext, id: number, input: PartnerInput): Promise<Partner> {
-        return this.connection.withTransaction(ctx, async tx => {
+        return withAggregateLock(this.connection, ctx, unlinkLockKey(id), async tx => {
             const repo = this.connection.getRepository(tx, Partner);
             const partner = await repo
                 .createQueryBuilder('p')
