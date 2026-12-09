@@ -17,9 +17,13 @@ export type Scalars = {
     Boolean: { input: boolean; output: boolean };
     Int: { input: number; output: number };
     Float: { input: number; output: number };
+    /** A date-time string at UTC, such as 2007-12-03T10:15:30Z, compliant with the `date-time` format outlined in section 5.6 of the RFC 3339 profile of the ISO 8601 standard for representation of dates and times using the Gregorian calendar. */
     DateTime: { input: any; output: any };
+    /** The `JSON` scalar type represents JSON values as specified by [ECMA-404](http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf). */
     JSON: { input: any; output: any };
+    /** The `Money` scalar type represents monetary values and supports signed double-precision fractional values as specified by [IEEE 754](https://en.wikipedia.org/wiki/IEEE_floating_point). */
     Money: { input: any; output: any };
+    /** The `Upload` scalar type represents a file upload. */
     Upload: { input: any; output: any };
 };
 
@@ -989,6 +993,25 @@ export type CollectionTranslation = {
     updatedAt: Scalars['DateTime']['output'];
 };
 
+export type CommitmentConsumption = {
+    consumed: Maybe<Scalars['String']['output']>;
+    percent: Maybe<Scalars['String']['output']>;
+    remaining: Maybe<Scalars['String']['output']>;
+    /** OK | AWAITING_ERP | NO_TERM | INACTIVE | NOT_READ (a write result); the figures are set only for OK */
+    state: Scalars['String']['output'];
+};
+
+export type CommitmentTotal = {
+    commitmentCount: Scalars['Int']['output'];
+    consumed: Scalars['String']['output'];
+    contractCount: Scalars['Int']['output'];
+    currency: Maybe<Scalars['String']['output']>;
+    kind: Scalars['String']['output'];
+    percent: Scalars['String']['output'];
+    remaining: Scalars['String']['output'];
+    target: Scalars['String']['output'];
+};
+
 export type CompleteTwoFactorRecoveryResult = TwoFactorChallenge | TwoFactorError;
 
 export type ConfigArg = {
@@ -1197,6 +1220,29 @@ export type ContractAmendment = {
     uuid: Scalars['String']['output'];
 };
 
+export type ContractCommitment = {
+    brandManufacturerId: Maybe<Scalars['String']['output']>;
+    consumption: CommitmentConsumption;
+    contractId: Scalars['ID']['output'];
+    currency: Maybe<Scalars['String']['output']>;
+    effectiveFrom: Maybe<Scalars['String']['output']>;
+    effectiveTo: Maybe<Scalars['String']['output']>;
+    id: Scalars['ID']['output'];
+    isActive: Scalars['Boolean']['output'];
+    /** volume | amount */
+    kind: Scalars['String']['output'];
+    /** target | enforced */
+    mode: Scalars['String']['output'];
+    number: Scalars['String']['output'];
+    productCategoryId: Maybe<Scalars['String']['output']>;
+    /** contract | brand | category */
+    scope: Scalars['String']['output'];
+    target: Scalars['String']['output'];
+    uuid: Scalars['String']['output'];
+    validFrom: Maybe<Scalars['String']['output']>;
+    validTo: Maybe<Scalars['String']['output']>;
+};
+
 /** A scan or other file attached to an ERP contract; never sent to the ERP (#405). */
 export type ContractFile = {
     contractId: Scalars['ID']['output'];
@@ -1274,6 +1320,12 @@ export type Counterparty = Node & {
     /** Additional managers beyond the Owner (assignedManagerId) — see CounterpartyTeamMember. */
     teamMembers: Array<CounterpartyTeamMember>;
     tradingPoints: Array<TradingPoint>;
+};
+
+export type CounterpartyCommitments = {
+    incomplete: Scalars['Boolean']['output'];
+    items: Array<ContractCommitment>;
+    totals: Array<CommitmentTotal>;
 };
 
 /** A customer contract of a counterparty with its files; hasScan is the control flag for an active contract. */
@@ -1704,6 +1756,20 @@ export type CreateCollectionTranslationInput = {
     languageCode: LanguageCode;
     name: Scalars['String']['input'];
     slug: Scalars['String']['input'];
+};
+
+export type CreateContractCommitmentInput = {
+    brandManufacturerId?: InputMaybe<Scalars['String']['input']>;
+    contractId: Scalars['ID']['input'];
+    kind: Scalars['String']['input'];
+    mode: Scalars['String']['input'];
+    productCategoryId?: InputMaybe<Scalars['String']['input']>;
+    /** Required: a commitment changes the contract terms and is recorded as an amendment */
+    reason?: InputMaybe<Scalars['String']['input']>;
+    scope: Scalars['String']['input'];
+    target: Scalars['String']['input'];
+    validFrom?: InputMaybe<Scalars['String']['input']>;
+    validTo?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type CreateContractInput = {
@@ -5390,6 +5456,7 @@ export type Mutation = {
     /** Create a new Collection */
     createCollection: Collection;
     createContract: Contract;
+    createContractCommitment: ContractCommitment;
     /** Create a new Country */
     createCountry: Country;
     /** Create a new Customer. If a password is provided, a new User will also be created an linked to the Customer. */
@@ -5443,6 +5510,7 @@ export type Mutation = {
     createTerritoryTransferRequest: TerritoryTransferRequest;
     /** Create a new Zone */
     createZone: Zone;
+    deactivateContractCommitment: ContractCommitment;
     deactivateCounterpartyPortalAccess: Customer;
     /** Delete an Administrator */
     deleteAdministrator: DeletionResponse;
@@ -5790,6 +5858,7 @@ export type Mutation = {
     /** Update an existing Collection */
     updateCollection: Collection;
     updateContract: Contract;
+    updateContractCommitment: ContractCommitment;
     /** Update an existing Country */
     updateCountry: Country;
     /** Update an existing Customer */
@@ -6124,6 +6193,10 @@ export type MutationCreateContractArgs = {
     input: CreateContractInput;
 };
 
+export type MutationCreateContractCommitmentArgs = {
+    input: CreateContractCommitmentInput;
+};
+
 export type MutationCreateCountryArgs = {
     input: CreateCountryInput;
 };
@@ -6248,6 +6321,11 @@ export type MutationCreateTerritoryTransferRequestArgs = {
 
 export type MutationCreateZoneArgs = {
     input: CreateZoneInput;
+};
+
+export type MutationDeactivateContractCommitmentArgs = {
+    id: Scalars['ID']['input'];
+    reason?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type MutationDeactivateCounterpartyPortalAccessArgs = {
@@ -7159,6 +7237,10 @@ export type MutationUpdateCollectionArgs = {
 
 export type MutationUpdateContractArgs = {
     input: UpdateContractInput;
+};
+
+export type MutationUpdateContractCommitmentArgs = {
+    input: UpdateContractCommitmentInput;
 };
 
 export type MutationUpdateCountryArgs = {
@@ -8527,6 +8609,57 @@ export type PartnerPerson = {
     name: Scalars['String']['output'];
 };
 
+export type PartnerPopulationBucket = {
+    count: Scalars['Int']['output'];
+    label: Scalars['String']['output'];
+};
+
+export type PartnerPopulationFlagCount = {
+    count: Scalars['Int']['output'];
+    /** head-missing, head-other-tax-id, tax-id-placeholder, same-tax-id-other-registration or oversized; informational, every component is written. */
+    flag: Scalars['String']['output'];
+};
+
+export type PartnerPopulationLargest = {
+    name: Scalars['String']['output'];
+    partnerKey: Scalars['ID']['output'];
+    reasons: Array<Scalars['String']['output']>;
+    responsibleManagerId: Maybe<Scalars['String']['output']>;
+    size: Scalars['Int']['output'];
+    status: Scalars['String']['output'];
+};
+
+export type PartnerPopulationLargestList = {
+    items: Array<PartnerPopulationLargest>;
+    totalItems: Scalars['Int']['output'];
+};
+
+/** Dry run of forming partners from counterparties; writes nothing. Reasons are informational, only oversized components are flagged for staff review. */
+export type PartnerPopulationPreview = {
+    alreadyLinked: Scalars['Int']['output'];
+    counterparties: Scalars['Int']['output'];
+    largest: PartnerPopulationLargestList;
+    partnersToCreate: Scalars['Int']['output'];
+    reasonCounts: Array<PartnerPopulationFlagCount>;
+    samples: PartnerPopulationSampleList;
+    singles: Scalars['Int']['output'];
+    sizeBuckets: Array<PartnerPopulationBucket>;
+};
+
+export type PartnerPopulationSample = {
+    counterpartyId: Maybe<Scalars['ID']['output']>;
+    flag: Scalars['String']['output'];
+    /** Smallest counterparty id of the component; not a partner id. */
+    partnerKey: Scalars['ID']['output'];
+    partnerName: Scalars['String']['output'];
+    size: Scalars['Int']['output'];
+};
+
+export type PartnerPopulationSampleList = {
+    items: Array<PartnerPopulationSample>;
+    totalItems: Scalars['Int']['output'];
+};
+
 export type PartnerSortParameter = {
     createdAt?: InputMaybe<SortOrder>;
     name?: InputMaybe<SortOrder>;
@@ -9315,6 +9448,8 @@ export type PriceRangeInput = {
 
 export type PriceType = {
     code: Scalars['String']['output'];
+    /** The ERP id contracts and prices refer to */
+    externalId: Maybe<Scalars['String']['output']>;
     id: Scalars['ID']['output'];
     isActive: Scalars['Boolean']['output'];
     name: Scalars['String']['output'];
@@ -10242,6 +10377,7 @@ export type Query = {
     contract: Maybe<Contract>;
     /** Append-only amendments of a contract the caller can see, newest first */
     contractAmendments: Array<ContractAmendment>;
+    contractCommitments: Array<ContractCommitment>;
     contracts: Array<Contract>;
     /** Live contracts ending within N days (default: the expiring setting) or already ended, of counterparties the caller can see */
     contractsExpiring: ExpiringContractList;
@@ -10255,6 +10391,7 @@ export type Query = {
     /** Active counterparties with no current territory in the channel, inside the department scope of the caller. */
     counterpartiesWithoutTerritory: UnassignedCounterpartyList;
     counterparty: Maybe<Counterparty>;
+    counterpartyCommitments: CounterpartyCommitments;
     /** search matches the contract name or ERP id; withoutScan keeps active contracts lacking a scan. */
     counterpartyContracts: CounterpartyContractPage;
     /** Typeahead for the list filter: shortName | inn values among the counterparties the caller may list */
@@ -10412,6 +10549,8 @@ export type Query = {
     organizationRequisites: Array<OrganizationRequisites>;
     partner: Maybe<Partner>;
     partnerCounterparties: PartnerCounterpartyList;
+    /** Whole-company scope only (EditPartners). */
+    partnerPopulationPreview: PartnerPopulationPreview;
     /** Whom the caller may name responsible: themselves and the reporting subtree (EditPartners). */
     partnerResponsibleCandidates: Array<PartnerPerson>;
     partners: PartnerList;
@@ -10796,6 +10935,10 @@ export type QueryContractAmendmentsArgs = {
     contractId: Scalars['ID']['input'];
 };
 
+export type QueryContractCommitmentsArgs = {
+    contractId: Scalars['ID']['input'];
+};
+
 export type QueryContractsArgs = {
     counterpartyId: Scalars['ID']['input'];
 };
@@ -10828,6 +10971,10 @@ export type QueryCounterpartiesWithoutTerritoryArgs = {
 
 export type QueryCounterpartyArgs = {
     id: Scalars['ID']['input'];
+};
+
+export type QueryCounterpartyCommitmentsArgs = {
+    counterpartyId: Scalars['ID']['input'];
 };
 
 export type QueryCounterpartyContractsArgs = {
@@ -11197,6 +11344,12 @@ export type QueryPartnerArgs = {
 
 export type QueryPartnerCounterpartiesArgs = {
     partnerId: Scalars['ID']['input'];
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type QueryPartnerPopulationPreviewArgs = {
+    sizeLimit?: InputMaybe<Scalars['Int']['input']>;
     skip?: InputMaybe<Scalars['Int']['input']>;
     take?: InputMaybe<Scalars['Int']['input']>;
 };
@@ -14806,6 +14959,21 @@ export type UpdateCollectionTranslationInput = {
     slug?: InputMaybe<Scalars['String']['input']>;
 };
 
+export type UpdateContractCommitmentInput = {
+    brandManufacturerId?: InputMaybe<Scalars['String']['input']>;
+    id: Scalars['ID']['input'];
+    isActive?: InputMaybe<Scalars['Boolean']['input']>;
+    kind?: InputMaybe<Scalars['String']['input']>;
+    mode?: InputMaybe<Scalars['String']['input']>;
+    productCategoryId?: InputMaybe<Scalars['String']['input']>;
+    reason?: InputMaybe<Scalars['String']['input']>;
+    scope?: InputMaybe<Scalars['String']['input']>;
+    target?: InputMaybe<Scalars['String']['input']>;
+    /** Both ends or none; both null returns the period to the contract term */
+    validFrom?: InputMaybe<Scalars['String']['input']>;
+    validTo?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type UpdateContractInput = {
     brandManufacturerId?: InputMaybe<Scalars['String']['input']>;
     contractDate?: InputMaybe<Scalars['String']['input']>;
@@ -15829,6 +15997,424 @@ export type DeleteContractFileMutationVariables = Exact<{
 }>;
 
 export type DeleteContractFileMutation = { deleteContractFile: boolean };
+
+export type ContractFieldsFragment = {
+    id: string;
+    uuid: string;
+    number: string;
+    version: number;
+    erpId: string | null;
+    awaitingErp: boolean;
+    counterpartyId: string;
+    name: string | null;
+    organizationId: string;
+    priceTypeId: string;
+    currency: string | null;
+    contractKind: string;
+    contractType: string;
+    paymentKind: string | null;
+    paymentDelayDays: number | null;
+    brandManufacturerId: string | null;
+    isActive: boolean;
+    contractDate: string | null;
+    settlementMode: string | null;
+    validFrom: string | null;
+    validTo: string | null;
+    status: string;
+    creditLimit: string | null;
+    effectiveCreditLimit: string | null;
+    debtDaysLimit: number | null;
+    controlledIndividually: boolean | null;
+    isCustomerContract: boolean | null;
+};
+
+export type CounterpartyContractTermsQueryVariables = Exact<{
+    counterpartyId: Scalars['ID']['input'];
+}>;
+
+export type CounterpartyContractTermsQuery = {
+    contracts: Array<{
+        id: string;
+        uuid: string;
+        number: string;
+        version: number;
+        erpId: string | null;
+        awaitingErp: boolean;
+        counterpartyId: string;
+        name: string | null;
+        organizationId: string;
+        priceTypeId: string;
+        currency: string | null;
+        contractKind: string;
+        contractType: string;
+        paymentKind: string | null;
+        paymentDelayDays: number | null;
+        brandManufacturerId: string | null;
+        isActive: boolean;
+        contractDate: string | null;
+        settlementMode: string | null;
+        validFrom: string | null;
+        validTo: string | null;
+        status: string;
+        creditLimit: string | null;
+        effectiveCreditLimit: string | null;
+        debtDaysLimit: number | null;
+        controlledIndividually: boolean | null;
+        isCustomerContract: boolean | null;
+    }>;
+};
+
+export type ContractCardQueryVariables = Exact<{
+    id: Scalars['ID']['input'];
+}>;
+
+export type ContractCardQuery = {
+    contract: {
+        id: string;
+        uuid: string;
+        number: string;
+        version: number;
+        erpId: string | null;
+        awaitingErp: boolean;
+        counterpartyId: string;
+        name: string | null;
+        organizationId: string;
+        priceTypeId: string;
+        currency: string | null;
+        contractKind: string;
+        contractType: string;
+        paymentKind: string | null;
+        paymentDelayDays: number | null;
+        brandManufacturerId: string | null;
+        isActive: boolean;
+        contractDate: string | null;
+        settlementMode: string | null;
+        validFrom: string | null;
+        validTo: string | null;
+        status: string;
+        creditLimit: string | null;
+        effectiveCreditLimit: string | null;
+        debtDaysLimit: number | null;
+        controlledIndividually: boolean | null;
+        isCustomerContract: boolean | null;
+    } | null;
+};
+
+export type ContractSettingsQueryVariables = Exact<{ [key: string]: never }>;
+
+export type ContractSettingsQuery = {
+    globalSettings: {
+        customFields: {
+            contractMaxTermMonths: number | null;
+            contractExpiringDays: number | null;
+        } | null;
+    };
+};
+
+export type CreateContractMutationVariables = Exact<{
+    input: CreateContractInput;
+}>;
+
+export type CreateContractMutation = {
+    createContract: {
+        id: string;
+        uuid: string;
+        number: string;
+        version: number;
+        erpId: string | null;
+        awaitingErp: boolean;
+        counterpartyId: string;
+        name: string | null;
+        organizationId: string;
+        priceTypeId: string;
+        currency: string | null;
+        contractKind: string;
+        contractType: string;
+        paymentKind: string | null;
+        paymentDelayDays: number | null;
+        brandManufacturerId: string | null;
+        isActive: boolean;
+        contractDate: string | null;
+        settlementMode: string | null;
+        validFrom: string | null;
+        validTo: string | null;
+        status: string;
+        creditLimit: string | null;
+        effectiveCreditLimit: string | null;
+        debtDaysLimit: number | null;
+        controlledIndividually: boolean | null;
+        isCustomerContract: boolean | null;
+    };
+};
+
+export type UpdateContractMutationVariables = Exact<{
+    input: UpdateContractInput;
+}>;
+
+export type UpdateContractMutation = {
+    updateContract: {
+        id: string;
+        uuid: string;
+        number: string;
+        version: number;
+        erpId: string | null;
+        awaitingErp: boolean;
+        counterpartyId: string;
+        name: string | null;
+        organizationId: string;
+        priceTypeId: string;
+        currency: string | null;
+        contractKind: string;
+        contractType: string;
+        paymentKind: string | null;
+        paymentDelayDays: number | null;
+        brandManufacturerId: string | null;
+        isActive: boolean;
+        contractDate: string | null;
+        settlementMode: string | null;
+        validFrom: string | null;
+        validTo: string | null;
+        status: string;
+        creditLimit: string | null;
+        effectiveCreditLimit: string | null;
+        debtDaysLimit: number | null;
+        controlledIndividually: boolean | null;
+        isCustomerContract: boolean | null;
+    };
+};
+
+export type RenewContractMutationVariables = Exact<{
+    id: Scalars['ID']['input'];
+    termMonths?: InputMaybe<Scalars['Int']['input']>;
+    validTo?: InputMaybe<Scalars['String']['input']>;
+}>;
+
+export type RenewContractMutation = {
+    renewContract: {
+        id: string;
+        uuid: string;
+        number: string;
+        version: number;
+        erpId: string | null;
+        awaitingErp: boolean;
+        counterpartyId: string;
+        name: string | null;
+        organizationId: string;
+        priceTypeId: string;
+        currency: string | null;
+        contractKind: string;
+        contractType: string;
+        paymentKind: string | null;
+        paymentDelayDays: number | null;
+        brandManufacturerId: string | null;
+        isActive: boolean;
+        contractDate: string | null;
+        settlementMode: string | null;
+        validFrom: string | null;
+        validTo: string | null;
+        status: string;
+        creditLimit: string | null;
+        effectiveCreditLimit: string | null;
+        debtDaysLimit: number | null;
+        controlledIndividually: boolean | null;
+        isCustomerContract: boolean | null;
+    };
+};
+
+export type ContractAmendmentsQueryVariables = Exact<{
+    contractId: Scalars['ID']['input'];
+}>;
+
+export type ContractAmendmentsQuery = {
+    contractAmendments: Array<{
+        id: string;
+        number: string;
+        effectiveFrom: string;
+        type: string;
+        beforeValues: any;
+        afterValues: any;
+        reason: string | null;
+        createdByAdministratorId: string | null;
+        createdAt: any;
+    }>;
+};
+
+export type ExpiringContractsQueryVariables = Exact<{
+    withinDays?: InputMaybe<Scalars['Int']['input']>;
+    options?: InputMaybe<ExpiringContractListOptions>;
+}>;
+
+export type ExpiringContractsQuery = {
+    contractsExpiring: {
+        totalItems: number;
+        items: Array<{
+            id: string;
+            number: string;
+            name: string | null;
+            counterpartyId: string;
+            counterpartyName: string | null;
+            organizationId: string;
+            validFrom: string | null;
+            validTo: string;
+            status: string;
+        }>;
+    };
+};
+
+export type ContractCommitmentFieldsFragment = {
+    id: string;
+    number: string;
+    contractId: string;
+    kind: string;
+    scope: string;
+    brandManufacturerId: string | null;
+    productCategoryId: string | null;
+    target: string;
+    mode: string;
+    validFrom: string | null;
+    validTo: string | null;
+    effectiveFrom: string | null;
+    effectiveTo: string | null;
+    currency: string | null;
+    isActive: boolean;
+    consumption: {
+        state: string;
+        consumed: string | null;
+        remaining: string | null;
+        percent: string | null;
+    };
+};
+
+export type ContractCommitmentsQueryVariables = Exact<{
+    contractId: Scalars['ID']['input'];
+}>;
+
+export type ContractCommitmentsQuery = {
+    contractCommitments: Array<{
+        id: string;
+        number: string;
+        contractId: string;
+        kind: string;
+        scope: string;
+        brandManufacturerId: string | null;
+        productCategoryId: string | null;
+        target: string;
+        mode: string;
+        validFrom: string | null;
+        validTo: string | null;
+        effectiveFrom: string | null;
+        effectiveTo: string | null;
+        currency: string | null;
+        isActive: boolean;
+        consumption: {
+            state: string;
+            consumed: string | null;
+            remaining: string | null;
+            percent: string | null;
+        };
+    }>;
+};
+
+export type CreateContractCommitmentMutationVariables = Exact<{
+    input: CreateContractCommitmentInput;
+}>;
+
+export type CreateContractCommitmentMutation = {
+    createContractCommitment: {
+        id: string;
+        number: string;
+        contractId: string;
+        kind: string;
+        scope: string;
+        brandManufacturerId: string | null;
+        productCategoryId: string | null;
+        target: string;
+        mode: string;
+        validFrom: string | null;
+        validTo: string | null;
+        effectiveFrom: string | null;
+        effectiveTo: string | null;
+        currency: string | null;
+        isActive: boolean;
+        consumption: {
+            state: string;
+            consumed: string | null;
+            remaining: string | null;
+            percent: string | null;
+        };
+    };
+};
+
+export type UpdateContractCommitmentMutationVariables = Exact<{
+    input: UpdateContractCommitmentInput;
+}>;
+
+export type UpdateContractCommitmentMutation = {
+    updateContractCommitment: {
+        id: string;
+        number: string;
+        contractId: string;
+        kind: string;
+        scope: string;
+        brandManufacturerId: string | null;
+        productCategoryId: string | null;
+        target: string;
+        mode: string;
+        validFrom: string | null;
+        validTo: string | null;
+        effectiveFrom: string | null;
+        effectiveTo: string | null;
+        currency: string | null;
+        isActive: boolean;
+        consumption: {
+            state: string;
+            consumed: string | null;
+            remaining: string | null;
+            percent: string | null;
+        };
+    };
+};
+
+export type DeactivateContractCommitmentMutationVariables = Exact<{
+    id: Scalars['ID']['input'];
+    reason?: InputMaybe<Scalars['String']['input']>;
+}>;
+
+export type DeactivateContractCommitmentMutation = {
+    deactivateContractCommitment: {
+        id: string;
+        number: string;
+        contractId: string;
+        kind: string;
+        scope: string;
+        brandManufacturerId: string | null;
+        productCategoryId: string | null;
+        target: string;
+        mode: string;
+        validFrom: string | null;
+        validTo: string | null;
+        effectiveFrom: string | null;
+        effectiveTo: string | null;
+        currency: string | null;
+        isActive: boolean;
+        consumption: {
+            state: string;
+            consumed: string | null;
+            remaining: string | null;
+            percent: string | null;
+        };
+    };
+};
+
+export type ContractReferenceListsQueryVariables = Exact<{ [key: string]: never }>;
+
+export type ContractReferenceListsQuery = {
+    priceTypes: Array<{ code: string; externalId: string | null; name: string; isActive: boolean }>;
+    activeChannel: {
+        defaultCurrencyCode: CurrencyCode;
+        availableCurrencyCodes: Array<CurrencyCode>;
+    };
+};
 
 export type CounterpartyActivationCandidatesQueryVariables = Exact<{
     options?: InputMaybe<CounterpartyListOptions>;
@@ -22081,6 +22667,68 @@ export const ChangeJournalEntryFieldsFragmentDoc = new TypedDocumentString(
     `,
     { fragmentName: 'ChangeJournalEntryFields' },
 ) as unknown as TypedDocumentString<ChangeJournalEntryFieldsFragment, unknown>;
+export const ContractFieldsFragmentDoc = new TypedDocumentString(
+    `
+    fragment ContractFields on Contract {
+  id
+  uuid
+  number
+  version
+  erpId
+  awaitingErp
+  counterpartyId
+  name
+  organizationId
+  priceTypeId
+  currency
+  contractKind
+  contractType
+  paymentKind
+  paymentDelayDays
+  brandManufacturerId
+  isActive
+  contractDate
+  settlementMode
+  validFrom
+  validTo
+  status
+  creditLimit
+  effectiveCreditLimit
+  debtDaysLimit
+  controlledIndividually
+  isCustomerContract
+}
+    `,
+    { fragmentName: 'ContractFields' },
+) as unknown as TypedDocumentString<ContractFieldsFragment, unknown>;
+export const ContractCommitmentFieldsFragmentDoc = new TypedDocumentString(
+    `
+    fragment ContractCommitmentFields on ContractCommitment {
+  id
+  number
+  contractId
+  kind
+  scope
+  brandManufacturerId
+  productCategoryId
+  target
+  mode
+  validFrom
+  validTo
+  effectiveFrom
+  effectiveTo
+  currency
+  isActive
+  consumption {
+    state
+    consumed
+    remaining
+    percent
+  }
+}
+    `,
+    { fragmentName: 'ContractCommitmentFields' },
+) as unknown as TypedDocumentString<ContractCommitmentFieldsFragment, unknown>;
 export const CounterpartyTeamMemberFieldsFragmentDoc = new TypedDocumentString(
     `
     fragment CounterpartyTeamMemberFields on CounterpartyTeamMember {
@@ -23560,6 +24208,369 @@ export const DeleteContractFileDocument = new TypedDocumentString(`
     `) as unknown as TypedDocumentString<
     DeleteContractFileMutation,
     DeleteContractFileMutationVariables
+>;
+export const CounterpartyContractTermsDocument = new TypedDocumentString(`
+    query CounterpartyContractTerms($counterpartyId: ID!) {
+  contracts(counterpartyId: $counterpartyId) {
+    ...ContractFields
+  }
+}
+    fragment ContractFields on Contract {
+  id
+  uuid
+  number
+  version
+  erpId
+  awaitingErp
+  counterpartyId
+  name
+  organizationId
+  priceTypeId
+  currency
+  contractKind
+  contractType
+  paymentKind
+  paymentDelayDays
+  brandManufacturerId
+  isActive
+  contractDate
+  settlementMode
+  validFrom
+  validTo
+  status
+  creditLimit
+  effectiveCreditLimit
+  debtDaysLimit
+  controlledIndividually
+  isCustomerContract
+}`) as unknown as TypedDocumentString<
+    CounterpartyContractTermsQuery,
+    CounterpartyContractTermsQueryVariables
+>;
+export const ContractCardDocument = new TypedDocumentString(`
+    query ContractCard($id: ID!) {
+  contract(id: $id) {
+    ...ContractFields
+  }
+}
+    fragment ContractFields on Contract {
+  id
+  uuid
+  number
+  version
+  erpId
+  awaitingErp
+  counterpartyId
+  name
+  organizationId
+  priceTypeId
+  currency
+  contractKind
+  contractType
+  paymentKind
+  paymentDelayDays
+  brandManufacturerId
+  isActive
+  contractDate
+  settlementMode
+  validFrom
+  validTo
+  status
+  creditLimit
+  effectiveCreditLimit
+  debtDaysLimit
+  controlledIndividually
+  isCustomerContract
+}`) as unknown as TypedDocumentString<ContractCardQuery, ContractCardQueryVariables>;
+export const ContractSettingsDocument = new TypedDocumentString(`
+    query ContractSettings {
+  globalSettings {
+    customFields {
+      contractMaxTermMonths
+      contractExpiringDays
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<ContractSettingsQuery, ContractSettingsQueryVariables>;
+export const CreateContractDocument = new TypedDocumentString(`
+    mutation CreateContract($input: CreateContractInput!) {
+  createContract(input: $input) {
+    ...ContractFields
+  }
+}
+    fragment ContractFields on Contract {
+  id
+  uuid
+  number
+  version
+  erpId
+  awaitingErp
+  counterpartyId
+  name
+  organizationId
+  priceTypeId
+  currency
+  contractKind
+  contractType
+  paymentKind
+  paymentDelayDays
+  brandManufacturerId
+  isActive
+  contractDate
+  settlementMode
+  validFrom
+  validTo
+  status
+  creditLimit
+  effectiveCreditLimit
+  debtDaysLimit
+  controlledIndividually
+  isCustomerContract
+}`) as unknown as TypedDocumentString<CreateContractMutation, CreateContractMutationVariables>;
+export const UpdateContractDocument = new TypedDocumentString(`
+    mutation UpdateContract($input: UpdateContractInput!) {
+  updateContract(input: $input) {
+    ...ContractFields
+  }
+}
+    fragment ContractFields on Contract {
+  id
+  uuid
+  number
+  version
+  erpId
+  awaitingErp
+  counterpartyId
+  name
+  organizationId
+  priceTypeId
+  currency
+  contractKind
+  contractType
+  paymentKind
+  paymentDelayDays
+  brandManufacturerId
+  isActive
+  contractDate
+  settlementMode
+  validFrom
+  validTo
+  status
+  creditLimit
+  effectiveCreditLimit
+  debtDaysLimit
+  controlledIndividually
+  isCustomerContract
+}`) as unknown as TypedDocumentString<UpdateContractMutation, UpdateContractMutationVariables>;
+export const RenewContractDocument = new TypedDocumentString(`
+    mutation RenewContract($id: ID!, $termMonths: Int, $validTo: String) {
+  renewContract(id: $id, termMonths: $termMonths, validTo: $validTo) {
+    ...ContractFields
+  }
+}
+    fragment ContractFields on Contract {
+  id
+  uuid
+  number
+  version
+  erpId
+  awaitingErp
+  counterpartyId
+  name
+  organizationId
+  priceTypeId
+  currency
+  contractKind
+  contractType
+  paymentKind
+  paymentDelayDays
+  brandManufacturerId
+  isActive
+  contractDate
+  settlementMode
+  validFrom
+  validTo
+  status
+  creditLimit
+  effectiveCreditLimit
+  debtDaysLimit
+  controlledIndividually
+  isCustomerContract
+}`) as unknown as TypedDocumentString<RenewContractMutation, RenewContractMutationVariables>;
+export const ContractAmendmentsDocument = new TypedDocumentString(`
+    query ContractAmendments($contractId: ID!) {
+  contractAmendments(contractId: $contractId) {
+    id
+    number
+    effectiveFrom
+    type
+    beforeValues
+    afterValues
+    reason
+    createdByAdministratorId
+    createdAt
+  }
+}
+    `) as unknown as TypedDocumentString<ContractAmendmentsQuery, ContractAmendmentsQueryVariables>;
+export const ExpiringContractsDocument = new TypedDocumentString(`
+    query ExpiringContracts($withinDays: Int, $options: ExpiringContractListOptions) {
+  contractsExpiring(withinDays: $withinDays, options: $options) {
+    items {
+      id
+      number
+      name
+      counterpartyId
+      counterpartyName
+      organizationId
+      validFrom
+      validTo
+      status
+    }
+    totalItems
+  }
+}
+    `) as unknown as TypedDocumentString<ExpiringContractsQuery, ExpiringContractsQueryVariables>;
+export const ContractCommitmentsDocument = new TypedDocumentString(`
+    query ContractCommitments($contractId: ID!) {
+  contractCommitments(contractId: $contractId) {
+    ...ContractCommitmentFields
+  }
+}
+    fragment ContractCommitmentFields on ContractCommitment {
+  id
+  number
+  contractId
+  kind
+  scope
+  brandManufacturerId
+  productCategoryId
+  target
+  mode
+  validFrom
+  validTo
+  effectiveFrom
+  effectiveTo
+  currency
+  isActive
+  consumption {
+    state
+    consumed
+    remaining
+    percent
+  }
+}`) as unknown as TypedDocumentString<ContractCommitmentsQuery, ContractCommitmentsQueryVariables>;
+export const CreateContractCommitmentDocument = new TypedDocumentString(`
+    mutation CreateContractCommitment($input: CreateContractCommitmentInput!) {
+  createContractCommitment(input: $input) {
+    ...ContractCommitmentFields
+  }
+}
+    fragment ContractCommitmentFields on ContractCommitment {
+  id
+  number
+  contractId
+  kind
+  scope
+  brandManufacturerId
+  productCategoryId
+  target
+  mode
+  validFrom
+  validTo
+  effectiveFrom
+  effectiveTo
+  currency
+  isActive
+  consumption {
+    state
+    consumed
+    remaining
+    percent
+  }
+}`) as unknown as TypedDocumentString<
+    CreateContractCommitmentMutation,
+    CreateContractCommitmentMutationVariables
+>;
+export const UpdateContractCommitmentDocument = new TypedDocumentString(`
+    mutation UpdateContractCommitment($input: UpdateContractCommitmentInput!) {
+  updateContractCommitment(input: $input) {
+    ...ContractCommitmentFields
+  }
+}
+    fragment ContractCommitmentFields on ContractCommitment {
+  id
+  number
+  contractId
+  kind
+  scope
+  brandManufacturerId
+  productCategoryId
+  target
+  mode
+  validFrom
+  validTo
+  effectiveFrom
+  effectiveTo
+  currency
+  isActive
+  consumption {
+    state
+    consumed
+    remaining
+    percent
+  }
+}`) as unknown as TypedDocumentString<
+    UpdateContractCommitmentMutation,
+    UpdateContractCommitmentMutationVariables
+>;
+export const DeactivateContractCommitmentDocument = new TypedDocumentString(`
+    mutation DeactivateContractCommitment($id: ID!, $reason: String) {
+  deactivateContractCommitment(id: $id, reason: $reason) {
+    ...ContractCommitmentFields
+  }
+}
+    fragment ContractCommitmentFields on ContractCommitment {
+  id
+  number
+  contractId
+  kind
+  scope
+  brandManufacturerId
+  productCategoryId
+  target
+  mode
+  validFrom
+  validTo
+  effectiveFrom
+  effectiveTo
+  currency
+  isActive
+  consumption {
+    state
+    consumed
+    remaining
+    percent
+  }
+}`) as unknown as TypedDocumentString<
+    DeactivateContractCommitmentMutation,
+    DeactivateContractCommitmentMutationVariables
+>;
+export const ContractReferenceListsDocument = new TypedDocumentString(`
+    query ContractReferenceLists {
+  priceTypes {
+    code
+    externalId
+    name
+    isActive
+  }
+  activeChannel {
+    defaultCurrencyCode
+    availableCurrencyCodes
+  }
+}
+    `) as unknown as TypedDocumentString<
+    ContractReferenceListsQuery,
+    ContractReferenceListsQueryVariables
 >;
 export const CounterpartyActivationCandidatesDocument = new TypedDocumentString(`
     query CounterpartyActivationCandidates($options: CounterpartyListOptions) {
