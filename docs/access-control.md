@@ -259,6 +259,8 @@ list filter `hasUnscannedActiveContract` finds the counterparties lacking one.
 
 Slice 2: `renewContract` and `contractsExpiring` need `ManageContracts` (renew also the counterparty write scope); `contractAmendments` needs `ReadCounterparty` and a visible counterparty (hidden: empty). The bulk operation `renewContracts` needs `BulkRenewContracts` (department-head, general-director; delivered to existing roles by the 1.1.144 release grant) and checks scope per contract.
 
+Slice 3: `createContractCommitment`, `updateContractCommitment`, `deactivateContractCommitment` need `ManageContracts` and the counterparty write scope on the contract's counterparty (a hidden contract answers `not found`); `contractCommitments` and `counterpartyCommitments` need `ReadCounterparty` and a visible counterparty (hidden: empty list or empty totals). No new right. Consumption is read from the analytics service by the server with its own key, never by the browser. Pinned by `access/contract/contract-commitment.test.ts`.
+
 ### Team table views (#320)
 
 `ManageSharedTableViews` (department-head, general-director, portal-admin) creates, edits, deletes team-wide

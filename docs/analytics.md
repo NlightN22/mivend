@@ -141,7 +141,7 @@ the order client).
   `proxy_read_timeout 130s` on `/admin-api` like the portal template; without it the host default cuts at 60 s (a read of
   4 sales calls, about 35 s, fits).
 
-The consumers are the sales plan facts by product range and by product rules (`docs/sales-planning.md`); the contract pin in `infrastructure/service-contracts.json` is v0.19.0; the slices copy is v0.17.0 (unchanged in v0.18.0 apart from comments). `CustomerBaseService.ListUnitActivity` is consumed by the fading customers list below; `GetActiveUnitCount` is consumed by the count KPI fact below.
+The consumers are the sales plan facts by product range and by product rules (`docs/sales-planning.md`); the contract pin in `infrastructure/service-contracts.json` is v0.21.0; the slices copy is v0.21.0 (v0.18.0 comments only; v0.21.0 adds `contract_ids`, `split` and `SliceTurnoverRow.contract_id` for basis SALES, consumed by contract commitments, `docs/contract-ownership.md`). `CustomerBaseService.ListUnitActivity` is consumed by the fading customers list below; `GetActiveUnitCount` is consumed by the count KPI fact below.
 
 ## Sales report (#397)
 

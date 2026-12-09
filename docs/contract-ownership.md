@@ -74,4 +74,49 @@ column does not compile until it is listed, and a unit test pins the portal-owne
 - **Bulk renewal** (`renewContracts`, permission `BulkRenewContracts`, department-head and general-director, delivered by the
   1.1.143 release grant): see `docs/bulk-operations.md`.
 - Not done: attaching files to an amendment (the next step; `contract_file` hangs on the contract only), limit-change
-  amendments (slice 5), UI.
+  amendments (slice 5), UI. Commitments are slice 3 below.
+
+## Commitments and consumption (#469 slice 3)
+
+- **Commitment** (`contract_commitment`): portal-owned, never written by the ERP stream. Own `uuid`, numeric `number` (sequence
+  `mivend_number_seq_contract_commitment`, document type `contract-commitment`), contract, `kind` (`volume | amount`),
+  `scope` (`contract | brand | category`), `brandManufacturerId` (a `Manufacturer.externalId`, scope `brand` only),
+  `productCategoryId` (the ERP id of an existing `cat-<id>` category collection, scope `category` only), `target`, `mode`
+  (`target | enforced`), optional period and `isActive`. Brand and category are read from existing entities and validated on
+  write; no list of brands or categories is kept in code. At most 40 commitments per contract (rows are never deleted,
+  deactivation keeps the row).
+- **Target** is a positive decimal: quantity in the stock unit (3 fraction digits) for `volume`, money without VAT in the
+  contract currency (2 fraction digits) for `amount`.
+- **Period**: the contract term by default (both dates null); an explicit `validFrom`/`validTo` pair must lie inside the term
+  (inclusive ends). A later renewal moves a default period with the term; an explicit period stays as written.
+- **Writes**: `createContractCommitment`, `updateContractCommitment`, `deactivateContractCommitment` need `ManageContracts`
+  and the counterparty write scope; a hidden contract answers `not found`; a terminated contract takes no new commitment.
+  Every write runs under the `contract:<id>` lock (the same one the contract edit takes) and, in the same transaction, writes
+  one `terms-change` amendment with the before/after of the changed fields (keys `commitment.<number>.<field>`) and the
+  required reason (same rules as the contract edit). The field-level journal is the change journal (`ContractCommitment`).
+  An update that changes nothing writes nothing.
+- **`enforced` is stored and exposed only.** No order check reads it in this slice; the check that holds or warns on an order
+  against an enforced commitment is slice 5 and goes through the checks policy (`docs/checks-and-policies.md`).
+- **Consumption** (`ContractCommitmentConsumptionService`): shipped sales of the contract net of returns, without VAT and
+  services, counted by the analytics service (`GetOrderTurnoverBySlices`, basis SALES, `contract_ids` and split CONTRACT, contract
+  v0.21.0; see `docs/analytics.md`). The key the analytics side knows is the contract ERP id; the slice also names the
+  counterparty ERP id, the brand (`manufacturerIds`) or category (`productCategoryIds`) of the scope, and the period (end day
+  made exclusive). Server to server only; the counterparty plugin sees the source through `ContractConsumptionPort`, the
+  analytics plugin registers `ContractConsumptionAdapter` on bootstrap (the dependency points one way). Calls are bounded:
+  40 slices per call, 4 calls per read, the organizations of the asked contracts only.
+- **Amounts of one commitment count only rows in the contract currency**; quantities are summed over currencies. Money of
+  different currencies is never added.
+- **Fail closed**: an analytics failure (not configured, unavailable, timeout, too large) is an explicit
+  `ContractConsumptionUnavailableError`, never a zero; a read that needs it fails. A contract without an ERP id (awaiting) or
+  without a term has no consumption and says so in `consumption.state` (`AWAITING_ERP`, `NO_TERM`); `INACTIVE` is a deactivated
+  commitment or terminated contract; `NOT_READ` is the result of a write (a saved change never fails on a down service).
+  "No sales in the period" from a healthy service is a real `OK` with zero.
+- **Figures**: `consumed`, `remaining` (never below zero) and `percent` (one fraction digit, may exceed 100, never below 0 when
+  net returns are negative), exact decimal arithmetic.
+- **Reads**: `contractCommitments(contractId)` and `counterpartyCommitments(counterpartyId)` need `ReadCounterparty` and a
+  visible counterparty (hidden: empty). The counterparty aggregation covers all its contracts (the three organizations): `totals`
+  per kind (amount per currency), the `items` of every contract, and `incomplete` when an item could not be read (such an
+  item is missing from the totals, never counted as zero).
+- Not done: the order check on `enforced` (slice 5); the link to the sales plan (plan target against commitment amount): no
+  per-counterparty plan target read seam exists yet, so it is left as a follow-up instead of a parallel structure; UI (slice 4);
+  exchange of commitments with the ERP (mivend-side data).
