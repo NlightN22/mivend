@@ -73,6 +73,7 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
             'EditSalesPlans',
             'SubmitSalesPlans',
             'ReadTerritories',
+            'ReadPartners',
             'BeTerritoryAssignee',
         ],
         accessScopeConfig: {
@@ -81,6 +82,7 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
             proformaInvoice: 'own',
             salesPlan: 'own',
             territory: 'own',
+            partner: 'own',
         },
     },
     {
@@ -119,6 +121,8 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
             'SubmitSalesPlans',
             'ReadTerritories',
             'EditTerritories',
+            'ReadPartners',
+            'EditPartners',
             'BeTerritoryAssignee',
         ],
         accessScopeConfig: {
@@ -127,6 +131,7 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
             proformaInvoice: 'department',
             salesPlan: 'department',
             territory: 'department',
+            partner: 'department',
         },
     },
     {
@@ -178,6 +183,8 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
             'SubmitSalesPlans',
             'ReadTerritories',
             'EditTerritories',
+            'ReadPartners',
+            'EditPartners',
             'ManageSalesPlanKpis',
             'ManageSalesChannels',
         ],
@@ -188,6 +195,7 @@ export const DEFAULT_ROLES: DefaultRoleDefinition[] = [
             proformaInvoice: 'all',
             salesPlan: 'all',
             territory: 'all',
+            partner: 'all',
         },
     },
     {

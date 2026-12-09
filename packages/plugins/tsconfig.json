@@ -42,6 +42,7 @@
         { "path": "./site-language" },
         { "path": "./legal-documents" },
         { "path": "./sales-planning" },
+        { "path": "./partners" },
         { "path": "./territories" }
     ]
 }

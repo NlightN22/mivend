@@ -67,6 +67,7 @@ import {
     offlineTermsPaymentHandler,
 } from '@mivend/plugin-acquiring';
 import { SalesPlanningPlugin } from '@mivend/plugin-sales-planning';
+import { PartnersPlugin } from '@mivend/plugin-partners';
 import { TerritoriesPlugin } from '@mivend/plugin-territories';
 import { SavedViewsPlugin } from '@mivend/plugin-saved-views';
 import { StaffSearchPlugin } from '@mivend/plugin-staff-search';
@@ -789,6 +790,7 @@ export const config: VendureConfig = {
         // After every plugin that registers a scheduled task: it labels their writes in the journal.
         ChangeJournalPlugin.init({}),
         // After the change journal: its admin schema declares the journal types the territory schema uses.
+        PartnersPlugin,
         TerritoriesPlugin,
         // After the territories plugin: its admin schema uses the product rule types declared there.
         SalesPlanningPlugin,

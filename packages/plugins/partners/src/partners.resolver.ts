@@ -1,0 +1,104 @@
+import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
+import { Allow, Ctx, ID, RequestContext, Transaction, UserInputError } from '@vendure/core';
+import { CustomPermission } from '@mivend/plugin-access-control';
+
+import { PartnerLinkService } from './partner-link.service';
+import { PartnerReadService } from './partner-read.service';
+import { PartnerWriteService } from './partner-write.service';
+import type { PartnerCounterpartyDto, PartnerDto, PartnerInput, PartnerListOptions } from './types';
+
+const READ = CustomPermission.ReadPartners.Permission;
+const EDIT = CustomPermission.EditPartners.Permission;
+
+function entityId(value: ID): number {
+    const id = Number(value);
+    if (!Number.isInteger(id) || id <= 0) throw new UserInputError('Invalid id');
+    return id;
+}
+
+@Resolver()
+export class PartnersResolver {
+    constructor(
+        private readonly read: PartnerReadService,
+        private readonly write: PartnerWriteService,
+        private readonly links: PartnerLinkService,
+    ) {}
+
+    @Query()
+    @Allow(READ)
+    partners(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { options?: PartnerListOptions },
+    ): Promise<{ items: PartnerDto[]; totalItems: number }> {
+        return this.read.list(ctx, args.options);
+    }
+
+    @Query()
+    @Allow(READ)
+    partner(@Ctx() ctx: RequestContext, @Args() args: { id: ID }): Promise<PartnerDto | null> {
+        return this.read.get(ctx, entityId(args.id));
+    }
+
+    @Query()
+    @Allow(EDIT)
+    partnerResponsibleCandidates(
+        @Ctx() ctx: RequestContext,
+    ): Promise<Array<{ id: string; name: string }>> {
+        return this.read.candidates(ctx);
+    }
+
+    @Query()
+    @Allow(READ)
+    partnerCounterparties(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { partnerId: ID; take?: number; skip?: number },
+    ): Promise<{ items: PartnerCounterpartyDto[]; totalItems: number }> {
+        return this.read.counterparties(ctx, entityId(args.partnerId), args);
+    }
+
+    @Mutation()
+    @Transaction()
+    @Allow(EDIT)
+    async createPartner(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { input: PartnerInput },
+    ): Promise<PartnerDto | null> {
+        const created = await this.write.create(ctx, args.input);
+        return this.read.get(ctx, Number(created.id));
+    }
+
+    @Mutation()
+    @Transaction()
+    @Allow(EDIT)
+    async updatePartner(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { id: ID; input: PartnerInput },
+    ): Promise<PartnerDto | null> {
+        const updated = await this.write.update(ctx, entityId(args.id), args.input);
+        return this.read.get(ctx, Number(updated.id));
+    }
+
+    @Mutation()
+    @Transaction()
+    @Allow(EDIT)
+    async linkPartnerCounterparty(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { partnerId: ID; counterpartyId: ID },
+    ): Promise<PartnerDto | null> {
+        const partnerId = entityId(args.partnerId);
+        await this.links.link(ctx, partnerId, entityId(args.counterpartyId));
+        return this.read.get(ctx, partnerId);
+    }
+
+    @Mutation()
+    @Transaction()
+    @Allow(EDIT)
+    async unlinkPartnerCounterparty(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { partnerId: ID; counterpartyId: ID },
+    ): Promise<PartnerDto | null> {
+        const partnerId = entityId(args.partnerId);
+        await this.links.unlink(ctx, partnerId, entityId(args.counterpartyId));
+        return this.read.get(ctx, partnerId);
+    }
+}

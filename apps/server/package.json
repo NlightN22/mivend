@@ -51,6 +51,7 @@
         "@mivend/plugin-retro-bonus": "workspace:*",
         "@mivend/plugin-settlement": "workspace:*",
         "@mivend/plugin-sales-planning": "workspace:*",
+        "@mivend/plugin-partners": "workspace:*",
         "@mivend/plugin-territories": "workspace:*",
         "@mivend/plugin-saved-views": "workspace:*",
         "@mivend/plugin-staff-search": "workspace:*",

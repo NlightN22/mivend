@@ -207,6 +207,16 @@ export const CustomPermission = {
         description:
             'Create territories, add and close their members and set the assignee inside the caller scope; a manager only reads (#433)',
     }),
+    ReadPartners: new PermissionDefinition({
+        name: 'ReadPartners',
+        description:
+            'Open the partners (commercial relationships grouping counterparties) owned by the caller or the reporting subtree, or all (resource partner) (#470)',
+    }),
+    EditPartners: new PermissionDefinition({
+        name: 'EditPartners',
+        description:
+            'Create and edit partners and link or unlink their counterparties inside the caller scope (#470)',
+    }),
     SubmitSalesPlans: new PermissionDefinition({
         name: 'SubmitSalesPlans',
         description:

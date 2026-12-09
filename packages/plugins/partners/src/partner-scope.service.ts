@@ -1,0 +1,46 @@
+import { Injectable } from '@nestjs/common';
+import { AdministratorService, ForbiddenError, RequestContext } from '@vendure/core';
+import { AccessScopeService } from '@mivend/plugin-access-control';
+
+import { canSeePartner } from './partner-rules';
+import { PartnerRefusalError } from './partner-errors';
+import type { PartnerScope } from './types';
+
+// Partner visibility follows the owner and the reporting subtree, never the department.
+@Injectable()
+export class PartnerScopeService {
+    constructor(
+        private readonly accessScope: AccessScopeService,
+        private readonly administrators: AdministratorService,
+    ) {}
+
+    async currentAdministratorId(ctx: RequestContext): Promise<string | null> {
+        if (!ctx.activeUserId) return null;
+        const administrator = await this.administrators.findOneByUserId(ctx, ctx.activeUserId);
+        return administrator ? String(administrator.id) : null;
+    }
+
+    async resolve(ctx: RequestContext, forWrite = false): Promise<PartnerScope> {
+        const scope = await this.accessScope.resolvePartnerScope(ctx, forWrite);
+        if (scope.kind === 'all') return { all: true, administratorIds: [] };
+        if (scope.administratorId == null) return { all: false, administratorIds: [] };
+        const own = String(scope.administratorId);
+        const team = scope.kind === 'department' ? (scope.teamManagerIds ?? []) : [];
+        return { all: false, administratorIds: [own, ...team.filter(id => id !== own)] };
+    }
+
+    async assertCanOwn(ctx: RequestContext, responsible: string | null): Promise<void> {
+        if (responsible === null) return;
+        const scope = await this.resolve(ctx, true);
+        if (!canSeePartner(scope, responsible))
+            throw new PartnerRefusalError('responsibleOutOfScope');
+    }
+
+    async assertCanWrite(
+        ctx: RequestContext,
+        partner: { responsibleAdministratorId: string | null },
+    ): Promise<void> {
+        const scope = await this.resolve(ctx, true);
+        if (!canSeePartner(scope, partner.responsibleAdministratorId)) throw new ForbiddenError();
+    }
+}

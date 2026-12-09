@@ -64,6 +64,11 @@ export class AccessScopeService {
         return this.resolveScope(ctx, 'territory');
     }
 
+    // withTeam: a write is scoped by the reporting subtree, as for counterparties (#467).
+    async resolvePartnerScope(ctx: RequestContext, withTeam = false): Promise<AccessScope> {
+        return this.resolveScope(ctx, 'partner', withTeam);
+    }
+
     // Kept separate from resource scope: scope 'all' has no departmentId, but teamMembers()
     // needs it to always show real names for same-department colleagues.
     async getOwnDepartmentId(ctx: RequestContext): Promise<string | null> {
