@@ -1,3 +1,6 @@
+> Target architecture: `docs/architecture/spm/`. This document describes the current implementation until the migration slices land;
+> where they differ, the architecture set wins for new work.
+
 # Customer balance and turnover metrics (manager portal)
 
 Concept for the figures on the customer card and, later, the dashboard. Issue #320.

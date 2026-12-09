@@ -1,3 +1,6 @@
+> Target architecture: `docs/architecture/spm/`. This document describes the current implementation until the migration slices land;
+> where they differ, the architecture set wins for new work.
+
 # Sales territories (#433)
 
 A territory is the unit a sales plan is set on (`docs/sales-planning.md`); a person is only its current assignee.

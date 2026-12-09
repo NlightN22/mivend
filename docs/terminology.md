@@ -43,6 +43,21 @@ may differ; the UI name does not. A new label is written from this table, never 
 | Sales channel | Канал продаж | Sales channel | |
 | Territory | Территория | Territory | |
 
+## Target client model terms
+
+Target vocabulary of the architecture set (`docs/architecture/spm/ux-001-glossary.md` holds the definitions; ADR-001..003 the rules). Use these terms in new work; the UI names in the table above stay until the migration slices rename them.
+
+| Term | Meaning |
+| --- | --- |
+| **Partner** | The unit managing commercial relations; has at least one counterparty and one site. |
+| **Counterparty** | The party with which documents are issued and settlements are kept; belongs to exactly one partner. |
+| **Site** | A physical place of activity, delivery, sale or consumption; may exist standalone. Replaces "trading point" in the target model. |
+| **Portal user** | An account with explicitly allowed access to a counterparty (Vendure Customer/User). |
+| **Commercial territory** | Responsibility for sales to partners. |
+| **Coverage territory** | Responsibility for physical sites; independent of the commercial territory. |
+| **Market type** | Whom we sell to: B2B, B2C, B2G. |
+| **Sales channel** | Commercial way of selling: wholesale, retail, dealers. Not a Vendure Channel. |
+
 ## The word "invoice" alone
 
 **Do not use bare "invoice" anywhere** (code, UI, docs, issues, commits). Say *proforma invoice* or

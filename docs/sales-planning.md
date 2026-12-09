@@ -1,3 +1,6 @@
+> Target architecture: `docs/architecture/spm/`. This document describes the current implementation until the migration slices land;
+> where they differ, the architecture set wins for new work.
+
 # Sales planning (SPM)
 
 Concept and architecture for planning sales in the manager portal. It fixes who owns what, the shape of a plan and

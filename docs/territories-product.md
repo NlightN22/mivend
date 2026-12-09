@@ -1,3 +1,6 @@
+> Target architecture: `docs/architecture/spm/`. This document describes the current implementation until the migration slices land;
+> where they differ, the architecture set wins for new work.
+
 # Territories: primary and product responsibility (concept)
 
 Concept and business rules, plus the technical design of #446. It extends `docs/territories.md`. Status: all four slices are

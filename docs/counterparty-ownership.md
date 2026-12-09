@@ -1,3 +1,6 @@
+> Target architecture: `docs/architecture/spm/`. This document describes the current implementation until the migration slices land;
+> where they differ, the architecture set wins for new work.
+
 # Counterparty ownership and the return path (#368)
 
 The ERP and mivend both hold a counterparty. A fixed authority per field decides who may change it, never
