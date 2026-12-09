@@ -141,3 +141,10 @@ column does not compile until it is listed, and a unit test pins the portal-owne
 - **Worklist** `/contracts/expiring` (`ManageContracts`): `contractsExpiring` on the shared filter engine with the Renew action.
   The bulk operation `renewContracts` (right `BulkRenewContracts`) reuses the same table as its select step.
 - Not here: the "Request limit change" button (waits for the credit-change approval).
+- **Contracts tab listing (backend, `ContractFileReadService.contractsOf`)**: it lists `isCustomerContract = true` contracts and
+  those with no ERP id yet (portal-created, flag still null until the ERP echoes). The "without scan" chip keeps only flagged
+  contracts, matching the counterparty-level scan flag.
+- **Create form lists**: currency by code from the channel's available currencies, organization by ERP id, price type by
+  `PriceType.externalId` (now exposed on the admin `PriceType`); contract kind, payment kind and type are free text with
+  suggestions from the customer's other contracts, so a customer without contracts can still get one.
+- Amendment and journal lines of contracts and commitments show translated field names and coded values (kind, scope, mode).

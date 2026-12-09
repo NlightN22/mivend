@@ -8,7 +8,7 @@ import { CHANGE_JOURNAL_LABELS as L } from './changeJournalLabels';
 const props = defineProps<{ entry: ChangeJournalEntry; actor: string; source: string }>();
 defineEmits<{ close: [] }>();
 
-const lines = computed(() => changeLines(props.entry.changes));
+const lines = computed(() => changeLines(props.entry.changes, props.entry.entityType));
 </script>
 
 <template>

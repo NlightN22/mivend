@@ -36,7 +36,6 @@ export interface ContractFormOptions {
     contractKinds: string[];
     paymentKinds: string[];
     contractTypes: string[];
-    currencies: string[];
 }
 
 const CREATE_REQUIRED = [
@@ -75,7 +74,6 @@ export function formOptions(siblings: ContractView[]): ContractFormOptions {
         contractKinds: distinctValues(rows, 'contractKind'),
         paymentKinds: distinctValues(rows, 'paymentKind'),
         contractTypes: distinctValues(rows, 'contractType'),
-        currencies: distinctValues(rows, 'currency'),
     };
 }
 

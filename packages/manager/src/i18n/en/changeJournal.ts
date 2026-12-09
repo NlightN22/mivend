@@ -53,6 +53,9 @@ export default {
         TerritoryProductRule: 'Territory product rule',
         TerritoryRangeGainApplication: 'Applied range gain',
         TerritoryProductControlRule: 'Channel controlled range rule',
+        Contract: 'Contract',
+        ContractCommitment: 'Contract commitment',
+        ContractErp: 'Contract (ERP data)',
         TerritoryTransferRequest: 'Territory transfer request',
     },
     source: {

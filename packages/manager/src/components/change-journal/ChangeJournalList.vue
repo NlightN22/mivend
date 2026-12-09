@@ -45,7 +45,7 @@ const ACTION_VARIANT: Record<string, 'success' | 'info' | 'danger' | 'neutral'> 
 };
 
 const rows = computed(() =>
-    props.entries.map(entry => ({ entry, lines: changeLines(entry.changes) })),
+    props.entries.map(entry => ({ entry, lines: changeLines(entry.changes, entry.entityType) })),
 );
 
 function adminName(id: string): string | null {

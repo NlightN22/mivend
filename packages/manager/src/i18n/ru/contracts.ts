@@ -89,8 +89,6 @@ const contracts: typeof en = {
         required: 'Обязательное поле',
         brandNone: 'Без бренда',
         brandSearch: 'Найти бренд…',
-        noOptions:
-            'У клиента ещё нет договоров, из которых можно взять виды и валюту. Создайте первый договор в учётной системе.',
         saveFailed: 'Не удалось сохранить договор',
         priceTypeForbidden: 'Этот тип цены вам недоступен',
     },
@@ -152,6 +150,14 @@ const contracts: typeof en = {
         scope: { contract: 'Весь договор', brand: 'Бренд', category: 'Категория' },
         mode: { target: 'Цель', enforced: 'Обязательное' },
         modeHint: { target: 'Только учёт', enforced: 'Проверяется в заказах' },
+        fields: {
+            kind: 'Вид',
+            scope: 'Область',
+            mode: 'Режим',
+            target: 'Цель',
+            productCategoryId: 'Категория',
+            contractId: 'Договор',
+        },
         unit: { volume: 'шт.' },
         state: {
             AWAITING_ERP: 'Выборка недоступна, пока учётная система не подтвердит договор',

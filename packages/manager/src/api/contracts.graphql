@@ -145,3 +145,16 @@ mutation DeactivateContractCommitment($id: ID!, $reason: String) {
         ...ContractCommitmentFields
     }
 }
+
+query ContractReferenceLists {
+    priceTypes {
+        code
+        externalId
+        name
+        isActive
+    }
+    activeChannel {
+        defaultCurrencyCode
+        availableCurrencyCodes
+    }
+}

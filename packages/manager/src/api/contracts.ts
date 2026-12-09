@@ -2,6 +2,7 @@ import { adminApi } from './client';
 import {
     ContractAmendmentsDocument,
     ContractCardDocument,
+    ContractReferenceListsDocument,
     ContractSettingsDocument,
     CounterpartyContractTermsDocument,
     CreateContractDocument,
@@ -63,4 +64,22 @@ export async function fetchContractAmendments(
     contractId: string,
 ): Promise<ContractAmendmentView[]> {
     return (await adminApi(ContractAmendmentsDocument, { contractId })).contractAmendments;
+}
+
+export interface ContractReferenceLists {
+    priceTypes: { value: string; label: string }[];
+    currencies: string[];
+    defaultCurrency: string;
+}
+
+// Price types are matched by their ERP id and currencies by code, as the server checks them.
+export async function fetchContractReferenceLists(): Promise<ContractReferenceLists> {
+    const { priceTypes, activeChannel } = await adminApi(ContractReferenceListsDocument);
+    return {
+        priceTypes: priceTypes.flatMap(p =>
+            p.externalId ? [{ value: p.externalId, label: p.name }] : [],
+        ),
+        currencies: activeChannel.availableCurrencyCodes ?? [],
+        defaultCurrency: activeChannel.defaultCurrencyCode ?? '',
+    };
 }

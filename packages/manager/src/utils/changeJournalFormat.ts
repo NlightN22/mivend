@@ -6,7 +6,10 @@ import {
     ENTITY_TYPE_LABELS,
     SOURCE_LABELS,
 } from '../components/change-journal/changeJournalLabels';
+import { contractFieldLabel, contractFieldValue } from './contractFieldText';
 import { tr } from './lazyLabels';
+
+const CONTRACT_ENTITIES = ['Contract', 'ContractCommitment'];
 
 export type AdminNameLookup = (administratorId: string) => string | null;
 
@@ -76,9 +79,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-export function changeLines(changes: unknown): ChangeLine[] {
+export function changeLines(changes: unknown, entityType?: string): ChangeLine[] {
     if (!isRecord(changes)) return [];
-    return Object.entries(changes).map(([field, diff]) => {
+    const contract = entityType !== undefined && CONTRACT_ENTITIES.includes(entityType);
+    return Object.entries(changes).map(([key, diff]) => {
+        const field = contract ? contractFieldLabel(key) : key;
         if (isRecord(diff) && diff.redacted === true) {
             const text = CHANGE_JOURNAL_LABELS.redacted;
             return { field, before: text, after: text, redacted: true };
@@ -86,8 +91,12 @@ export function changeLines(changes: unknown): ChangeLine[] {
         const pair = isRecord(diff) ? diff : {};
         return {
             field,
-            before: formatValue(pair.before),
-            after: formatValue(pair.after),
+            before: contract
+                ? (contractFieldValue(key, pair.before) ?? CHANGE_JOURNAL_LABELS.emptyValue)
+                : formatValue(pair.before),
+            after: contract
+                ? (contractFieldValue(key, pair.after) ?? CHANGE_JOURNAL_LABELS.emptyValue)
+                : formatValue(pair.after),
             redacted: false,
         };
     });

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
     MvButton,
@@ -34,8 +34,6 @@ const form = useContractForm(
 );
 const { fields, errors, submitted } = form;
 const options = formOptions(props.siblings);
-const asOptions = (values: string[]): { value: string; label: string }[] =>
-    values.map(v => ({ value: v, label: v }));
 const modes = SETTLEMENT_MODES.map(m => ({
     value: m,
     label: t(`contracts.terms.settlementModes.${m}`),
@@ -44,7 +42,14 @@ const err = (key: string): string | undefined => (submitted.value ? errors.value
 const termError = computed(() =>
     submitted.value || fields.value.validTo ? errors.value.term : undefined,
 );
-const noOptions = computed(() => !editing.value && options.currencies.length === 0);
+
+watch(
+    () => props.lookups.defaultCurrency.value,
+    code => {
+        if (!editing.value && !fields.value.currency) fields.value.currency = code;
+    },
+    { immediate: true },
+);
 
 async function save(): Promise<void> {
     const saved = await form.submit();
@@ -58,9 +63,6 @@ async function save(): Promise<void> {
         @close="emit('close')"
     >
         <form class="contract-form" @submit.prevent="save">
-            <MvNotice v-if="noOptions" variant="warning">{{
-                t('contracts.form.noOptions')
-            }}</MvNotice>
             <MvFormField
                 :label="t('contracts.terms.name')"
                 :error="err('name')"
@@ -87,7 +89,7 @@ async function save(): Promise<void> {
                     >
                         <MvSelect
                             v-model="fields.currency"
-                            :options="asOptions(options.currencies)"
+                            :options="lookups.currencyOptions.value"
                         />
                     </MvFormField>
                     <MvFormField
@@ -104,10 +106,12 @@ async function save(): Promise<void> {
                         :error="err('contractType')"
                         required
                     >
-                        <MvSelect
+                        <MvInput
                             v-model="fields.contractType"
-                            :options="asOptions(options.contractTypes)"
-                        />
+                            list="contract-contractTypes"
+                        /><datalist id="contract-contractTypes">
+                            <option v-for="v in options.contractTypes" :key="v" :value="v" />
+                        </datalist>
                     </MvFormField>
                     <MvFormField :label="t('contracts.terms.settlementMode')" required>
                         <MvSelect v-model="fields.settlementMode" :options="modes" />
@@ -127,20 +131,22 @@ async function save(): Promise<void> {
                     :error="err('contractKind')"
                     required
                 >
-                    <MvSelect
-                        v-model="fields.contractKind"
-                        :options="asOptions(options.contractKinds)"
-                    />
+                    <MvInput v-model="fields.contractKind" list="contract-contractKinds" /><datalist
+                        id="contract-contractKinds"
+                    >
+                        <option v-for="v in options.contractKinds" :key="v" :value="v" />
+                    </datalist>
                 </MvFormField>
                 <MvFormField
                     :label="t('contracts.terms.paymentKind')"
                     :error="err('paymentKind')"
                     :required="!editing"
                 >
-                    <MvSelect
-                        v-model="fields.paymentKind"
-                        :options="asOptions(options.paymentKinds)"
-                    />
+                    <MvInput v-model="fields.paymentKind" list="contract-paymentKinds" /><datalist
+                        id="contract-paymentKinds"
+                    >
+                        <option v-for="v in options.paymentKinds" :key="v" :value="v" />
+                    </datalist>
                 </MvFormField>
             </div>
             <MvFormField

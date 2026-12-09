@@ -55,6 +55,9 @@ const changeJournal: typeof en = {
         TerritoryProductRule: 'Правило товаров территории',
         TerritoryRangeGainApplication: 'Применённое пополнение состава',
         TerritoryProductControlRule: 'Правило контролируемого диапазона канала',
+        Contract: 'Договор',
+        ContractCommitment: 'Обязательство по договору',
+        ContractErp: 'Договор (данные учётной системы)',
         TerritoryTransferRequest: 'Заявка на передачу клиентов',
     },
     source: {

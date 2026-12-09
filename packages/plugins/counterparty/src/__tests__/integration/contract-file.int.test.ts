@@ -1,5 +1,12 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { Column, DataSource, Entity, PrimaryGeneratedColumn, type EntityManager } from 'typeorm';
+import {
+    Column,
+    CreateDateColumn,
+    DataSource,
+    Entity,
+    PrimaryGeneratedColumn,
+    type EntityManager,
+} from 'typeorm';
 import type { RequestContext, TransactionalConnection } from '@vendure/core';
 import { Readable } from 'node:stream';
 import {
@@ -11,15 +18,17 @@ import {
 } from 'shared';
 
 import { ContractFileService } from '../../contract-file/contract-file.service';
+import { ContractFileReadService } from '../../contract-file/contract-file-read.service';
 import { ContractFileStorageService } from '../../contract-file/contract-file-storage.service';
 import { UNSCANNED_ACTIVE_CONTRACT_SQL } from '../../contract-file/contract-file-sql';
 import type { CounterpartyService } from '../../counterparty.service';
+import type { TradingPointService } from '../../trading-point.service';
 
 // VendureEntity's primary column needs a bootstrapped EntityIdStrategy, so hand-rolled tables stand in.
 @Entity('contract')
 class Contract {
     @PrimaryGeneratedColumn() id!: number;
-    @Column({ type: 'varchar' }) erpId!: string;
+    @Column({ type: 'varchar', nullable: true }) erpId!: string | null;
     @Column({ type: 'varchar' }) counterpartyId!: string;
     @Column({ type: 'varchar' }) organizationId!: string;
     @Column({ type: 'varchar' }) priceTypeId!: string;
@@ -40,6 +49,14 @@ class ContractFile {
     @Column({ type: 'varchar' }) mimeType!: string;
     @Column({ type: 'int' }) sizeBytes!: number;
     @Column({ type: 'varchar', nullable: true }) uploadedByAdministratorId!: string | null;
+    @CreateDateColumn() createdAt!: Date;
+}
+
+@Entity('administrator')
+class TestAdministrator {
+    @PrimaryGeneratedColumn() id!: number;
+    @Column({ type: 'varchar', nullable: true }) firstName!: string | null;
+    @Column({ type: 'varchar', nullable: true }) lastName!: string | null;
 }
 
 @Entity('counterparty')
@@ -52,6 +69,7 @@ class TestCounterparty {
 
 let dataSource: DataSource;
 let service: ContractFileService;
+let reader: ContractFileReadService;
 let store: ReturnType<typeof createMemoryObjectStore>;
 const visible = vi.fn(async (): Promise<unknown> => ({}));
 const ctx = {} as RequestContext;
@@ -128,13 +146,19 @@ beforeAll(async () => {
         ...testDataSourceConnectionOptions(),
         schema,
         extra,
-        entities: [TestCounterparty, Contract, ContractFile],
+        entities: [TestCounterparty, Contract, ContractFile, TestAdministrator],
         synchronize: true,
     });
     await dataSource.initialize();
     service = new ContractFileService(
         connectionOver(dataSource),
         { findOneVisible: visible } as unknown as CounterpartyService,
+        new ContractFileStorageService(store),
+    );
+    reader = new ContractFileReadService(
+        connectionOver(dataSource),
+        { findOneVisible: visible } as unknown as CounterpartyService,
+        {} as TradingPointService,
         new ContractFileStorageService(store),
     );
 });
@@ -163,6 +187,27 @@ describe('contract scan requirement filter', () => {
         await upload('scan', String(scanned.id), 'b.pdf');
         await upload('power-of-attorney-scan', String(poaOnly.id));
         expect(await unscannedCounterparties()).toEqual([a.id, e.id]);
+    });
+});
+
+describe('contractsOf listing', () => {
+    it('lists flagged and awaiting-ERP contracts, never an ERP contract without the flag', async () => {
+        const [cp] = await dataSource.getRepository(TestCounterparty).save([{ shortName: 'A' }]);
+        await seedContract(cp.id, { name: 'flagged' });
+        await seedContract(cp.id, { name: 'awaiting', erpId: null, isCustomerContract: null });
+        await seedContract(cp.id, { name: 'erp-false', isCustomerContract: false });
+        await seedContract(cp.id, { name: 'erp-null', isCustomerContract: null });
+        const all = await reader.contractsOf(ctx, String(cp.id));
+        expect(all.items.map(i => i.name).sort()).toEqual(['awaiting', 'flagged']);
+        expect(all.totalItems).toBe(2);
+    });
+
+    it('withoutScan keeps the flagged contract and drops the awaiting-ERP one', async () => {
+        const [cp] = await dataSource.getRepository(TestCounterparty).save([{ shortName: 'A' }]);
+        await seedContract(cp.id, { name: 'flagged' });
+        await seedContract(cp.id, { name: 'awaiting', erpId: null, isCustomerContract: null });
+        const unscanned = await reader.contractsOf(ctx, String(cp.id), { withoutScan: true });
+        expect(unscanned.items.map(i => i.name)).toEqual(['flagged']);
     });
 });
 

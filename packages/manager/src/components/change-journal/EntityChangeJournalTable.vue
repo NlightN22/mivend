@@ -79,7 +79,7 @@ const rows = computed(() =>
         id: entry.id,
         summary:
             (props.fetcher ? `${formatEntityType(entry.entityType)} #${entry.entityId}: ` : '') +
-            (changeLines(entry.changes)
+            (changeLines(entry.changes, entry.entityType)
                 .map(l => l.field)
                 .join(', ') || '—'),
         occurredAt: entry.occurredAt as string,

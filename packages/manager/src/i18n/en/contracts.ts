@@ -86,8 +86,6 @@ export default {
         required: 'Required',
         brandNone: 'No brand',
         brandSearch: 'Search a brand…',
-        noOptions:
-            'This customer has no contract to take the kinds and the currency from yet. Create the first contract in the ERP.',
         saveFailed: 'Could not save the contract',
         priceTypeForbidden: 'You cannot use this price type',
     },
@@ -149,6 +147,14 @@ export default {
         scope: { contract: 'Whole contract', brand: 'Brand', category: 'Category' },
         mode: { target: 'Target', enforced: 'Enforced' },
         modeHint: { target: 'Tracked only', enforced: 'Checked on orders' },
+        fields: {
+            kind: 'Kind',
+            scope: 'Scope',
+            mode: 'Mode',
+            target: 'Target',
+            productCategoryId: 'Category',
+            contractId: 'Contract',
+        },
         unit: { volume: 'pcs' },
         state: {
             AWAITING_ERP: 'Consumption is not available until the ERP confirms the contract',

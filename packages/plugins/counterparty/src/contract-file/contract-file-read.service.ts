@@ -53,7 +53,7 @@ export class ContractFileReadService {
         private readonly storage: ContractFileStorageService,
     ) {}
 
-    // Customer contracts of one visible counterparty, active first, with their files.
+    // Customer contracts (and portal-created ones still awaiting the ERP) of one visible counterparty, active first.
     async contractsOf(
         ctx: RequestContext,
         counterpartyId: string,
@@ -65,9 +65,11 @@ export class ContractFileReadService {
         const qb = this.connection
             .getRepository(ctx, Contract)
             .createQueryBuilder('k')
-            .where('k.counterpartyId = :counterpartyId AND k.isCustomerContract = true', {
-                counterpartyId,
-            })
+            .where(
+                `k.counterpartyId = :counterpartyId
+                    AND (k.isCustomerContract = true OR k.erpId IS NULL)`,
+                { counterpartyId },
+            )
             .orderBy('k.isActive', 'DESC')
             .addOrderBy('k.name', 'ASC')
             .addOrderBy('k.id', 'ASC');
@@ -79,7 +81,7 @@ export class ContractFileReadService {
         }
         if (input.withoutScan) {
             qb.andWhere(
-                `k.isActive = true AND NOT EXISTS (SELECT 1 FROM contract_file f
+                `k.isActive = true AND k.isCustomerContract = true AND NOT EXISTS (SELECT 1 FROM contract_file f
                     WHERE f."contractId" = k.id AND f.kind = :scanKind)`,
                 { scanKind: SCAN_KIND },
             );
