@@ -24,6 +24,7 @@ export { CreditLimitRecomputeService } from './src/credit-limit-recompute.servic
 export { CreditLimitCheckService } from './src/credit-limit-check.service';
 export type { CreditLimitDecision, CreditCheckStatus } from './src/credit-limit-check.service';
 export { Counterparty } from './src/entities/counterparty.entity';
+export { CounterpartyErp } from './src/entities/counterparty-erp.entity';
 export { TradingPoint } from './src/entities/trading-point.entity';
 export { Contract } from './src/entities/contract.entity';
 export { ContractAmendment } from './src/entities/contract-amendment.entity';

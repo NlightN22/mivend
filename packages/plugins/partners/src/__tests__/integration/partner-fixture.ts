@@ -9,7 +9,11 @@ import {
 } from 'typeorm';
 import { AutoIncrementIdStrategy, ForbiddenError, type RequestContext } from '@vendure/core';
 import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-strategy';
-import { Counterparty, type CounterpartyService } from '@mivend/plugin-counterparty';
+import {
+    Counterparty,
+    CounterpartyErp,
+    type CounterpartyService,
+} from '@mivend/plugin-counterparty';
 import {
     createTestConnection,
     createTestSchema,
@@ -25,7 +29,7 @@ import { PartnerReadService } from '../../partner-read.service';
 import { PartnerScopeService } from '../../partner-scope.service';
 import { PartnerWriteService } from '../../partner-write.service';
 
-const ENTITIES = [Partner, PartnerCounterparty, Counterparty];
+const ENTITIES = [Partner, PartnerCounterparty, Counterparty, CounterpartyErp];
 
 export interface JournalEvent {
     kind: 'update' | 'remove';
@@ -70,6 +74,7 @@ export interface PartnerFixture {
     read: PartnerReadService;
     write: PartnerWriteService;
     links: PartnerLinkService;
+    scopes: PartnerScopeService;
     counterparty: (name: string) => Promise<number>;
     reset: () => Promise<void>;
 }
@@ -147,6 +152,7 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
         read: new PartnerReadService(connection, scopes, counterparties),
         write: new PartnerWriteService(connection, numbering, scopes, links, counterparties),
         links,
+        scopes,
         counterparty: async name => {
             sequence += 1;
             const saved = await dataSource.getRepository(Counterparty).save(

@@ -3,6 +3,10 @@ import { Allow, Ctx, ID, RequestContext, Transaction, UserInputError } from '@ve
 import { CustomPermission } from '@mivend/plugin-access-control';
 
 import { PartnerLinkService } from './partner-link.service';
+import {
+    PartnerPopulationPreviewService,
+    type PopulationPreview,
+} from './partner-population-preview.service';
 import { PartnerReadService } from './partner-read.service';
 import { PartnerWriteService } from './partner-write.service';
 import type {
@@ -28,6 +32,7 @@ export class PartnersResolver {
         private readonly read: PartnerReadService,
         private readonly write: PartnerWriteService,
         private readonly links: PartnerLinkService,
+        private readonly population: PartnerPopulationPreviewService,
     ) {}
 
     @Query()
@@ -51,6 +56,15 @@ export class PartnersResolver {
         @Ctx() ctx: RequestContext,
     ): Promise<Array<{ id: string; name: string }>> {
         return this.read.candidates(ctx);
+    }
+
+    @Query()
+    @Allow(EDIT)
+    partnerPopulationPreview(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { sizeLimit?: number; take?: number; skip?: number },
+    ): Promise<PopulationPreview> {
+        return this.population.preview(ctx, args);
     }
 
     @Query()

@@ -87,7 +87,60 @@ export const partnersApiExtensions: DocumentNode = gql`
         status: String
     }
 
+    type PartnerPopulationBucket {
+        label: String!
+        count: Int!
+    }
+
+    type PartnerPopulationFlagCount {
+        "head-missing, head-other-tax-id, same-tax-id-other-registration or oversized; informational, every component is written."
+        flag: String!
+        count: Int!
+    }
+
+    type PartnerPopulationSample {
+        "Smallest counterparty id of the component; not a partner id."
+        partnerKey: ID!
+        partnerName: String!
+        flag: String!
+        counterpartyId: ID
+        size: Int!
+    }
+
+    type PartnerPopulationSampleList {
+        items: [PartnerPopulationSample!]!
+        totalItems: Int!
+    }
+
+    type PartnerPopulationLargest {
+        partnerKey: ID!
+        name: String!
+        size: Int!
+        status: String!
+        responsibleManagerId: String
+        reasons: [String!]!
+    }
+
+    type PartnerPopulationLargestList {
+        items: [PartnerPopulationLargest!]!
+        totalItems: Int!
+    }
+
+    "Dry run of forming partners from counterparties; writes nothing. Reasons are informational, only oversized components are flagged for staff review."
+    type PartnerPopulationPreview {
+        counterparties: Int!
+        alreadyLinked: Int!
+        partnersToCreate: Int!
+        singles: Int!
+        sizeBuckets: [PartnerPopulationBucket!]!
+        reasonCounts: [PartnerPopulationFlagCount!]!
+        samples: PartnerPopulationSampleList!
+        largest: PartnerPopulationLargestList!
+    }
+
     extend type Query {
+        "Whole-company scope only (EditPartners)."
+        partnerPopulationPreview(sizeLimit: Int, take: Int, skip: Int): PartnerPopulationPreview!
         partners(options: PartnerListOptions): PartnerList!
         partner(id: ID!): Partner
         "Whom the caller may name responsible: themselves and the reporting subtree (EditPartners)."
