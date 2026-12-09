@@ -1,5 +1,4 @@
 import { adminApi } from './client';
-import { externalTypeLabelKey } from './externalApprovalList';
 import { WorkAccessDocument } from './generated/graphql';
 
 export interface WorkTask {
@@ -121,12 +120,32 @@ export async function fetchWorkTasks(
     };
 }
 
-// Translated type label (the Work title for an unknown type), then the document number, then the counterparty.
+const KIND_LABEL_KEYS: Record<string, string> = {
+    'credit.limit-exceeded': 'creditLimitExceeded',
+    'credit.term-extension': 'creditTermExtension',
+    'price.below-floor': 'priceBelowFloor',
+    'discount.above-limit': 'discountAboveLimit',
+    'discount.grant': 'discountGrant',
+    'reservation.extension': 'reservationExtension',
+    'sales-plan.approval': 'salesPlanApproval',
+    'sales-plan.cancellation': 'salesPlanCancellation',
+    'slice-set.approval': 'sliceSetApproval',
+    'territory.transfer': 'territoryTransfer',
+    'territory.product-transfer': 'territoryProductTransfer',
+};
+
+export function workKindLabelKey(kind: string): string | null {
+    return Object.prototype.hasOwnProperty.call(KIND_LABEL_KEYS, kind)
+        ? `dashboardParts.approvalKind.${KIND_LABEL_KEYS[kind]}`
+        : null;
+}
+
+// The translated kind label (the kind code as it is when unknown), then the document number, then the counterparty.
 export function describeWorkTask(
     task: Pick<WorkTask, 'approvalType' | 'title' | 'documentNumber' | 'counterparty'>,
     translate: (key: string) => string,
 ): string {
-    const key = externalTypeLabelKey(task.approvalType);
-    const label = key.endsWith('.unknown') ? task.title : translate(key);
+    const key = workKindLabelKey(task.approvalType);
+    const label = key ? translate(key) : task.approvalType || task.title;
     return [label, task.documentNumber, task.counterparty].filter(Boolean).join(' · ');
 }

@@ -15,7 +15,7 @@ const approval = (id: string, createdAt: string, title: string): SubmittedApprov
             taskId: `t-${id}`,
             title,
             createdAt,
-            approvalType: 'order',
+            approvalType: 'credit.limit-exceeded',
             documentNumber: '1002',
             counterparty: 'Customer 123',
         },
@@ -33,6 +33,8 @@ describe('buildActivityFeed', () => {
         );
         expect(items.map(i => i.id)).toEqual(['approval-t-b', 'approval-t-a']);
         expect(items[0].text).toContain('dashboardParts.activity.approvalWaiting');
-        expect(items[0].text).toContain('externalApprovals.list.type.order · 1002 · Customer 123');
+        expect(items[0].text).toContain(
+            'dashboardParts.approvalKind.creditLimitExceeded · 1002 · Customer 123',
+        );
     });
 });

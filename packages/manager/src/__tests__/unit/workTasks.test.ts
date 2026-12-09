@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 
-import { describeWorkTask, mapWorkTask, workCardUrl, workTasksUrl } from '../../api/workTasks';
+import {
+    describeWorkTask,
+    mapWorkTask,
+    workKindLabelKey,
+    workCardUrl,
+    workTasksUrl,
+} from '../../api/workTasks';
 
 const SESSION = {
     accessToken: 't',
@@ -69,17 +75,17 @@ describe('describeWorkTask', () => {
         expect(
             describeWorkTask(
                 {
-                    approvalType: 'order',
+                    approvalType: 'credit.limit-exceeded',
                     title: 'Order approval',
                     documentNumber: '1001',
                     counterparty: 'Customer 123',
                 },
                 translate,
             ),
-        ).toBe('[externalApprovals.list.type.order] · 1001 · Customer 123');
+        ).toBe('[dashboardParts.approvalKind.creditLimitExceeded] · 1001 · Customer 123');
     });
 
-    it('falls back to the Work title for an unknown type and skips missing parts', () => {
+    it('shows an unknown kind code as it is, not the Work title, and skips missing parts', () => {
         expect(
             describeWorkTask(
                 {
@@ -90,6 +96,19 @@ describe('describeWorkTask', () => {
                 },
                 translate,
             ),
-        ).toBe('Brand new');
+        ).toBe('brand-new');
+    });
+});
+
+describe('workKindLabelKey', () => {
+    it('maps every contract kind to a label key and nothing else', () => {
+        expect(workKindLabelKey('price.below-floor')).toBe(
+            'dashboardParts.approvalKind.priceBelowFloor',
+        );
+        expect(workKindLabelKey('territory.product-transfer')).toBe(
+            'dashboardParts.approvalKind.territoryProductTransfer',
+        );
+        expect(workKindLabelKey('toString')).toBeNull();
+        expect(workKindLabelKey('brand.new')).toBeNull();
     });
 });
