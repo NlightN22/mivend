@@ -297,9 +297,16 @@ export const APPROVAL_REQUESTERS: Record<ApprovalKey, ActorKey> = {
     'a-own': 'manager-a',
     'b-own': 'manager-b',
 };
-export const APPROVAL_READERS: ActorKey[] = ['manager-a', 'manager-b', 'director'];
-// Hold no RequestCreditTermApproval: the approvals service decides, so they read no term request here.
-export const APPROVAL_NON_READERS: ActorKey[] = ['head-a', 'head-b', 'head-default'];
+export const APPROVAL_READERS: ActorKey[] = [
+    'manager-a',
+    'manager-b',
+    'head-a',
+    'head-b',
+    'head-default',
+    'director',
+];
+// Hold no RequestCreditTermApproval, so they read no term request.
+export const APPROVAL_NON_READERS: ActorKey[] = ['operator-a'];
 
 // ERP sales documents (#394): documents of the a-own and b-own orders; a work result's employee id must never be returned.
 export const SALES_DOC_ORDER_ERP_ID: Record<'a-own' | 'b-own', string> = {
