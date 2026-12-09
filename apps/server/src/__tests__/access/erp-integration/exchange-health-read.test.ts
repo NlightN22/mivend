@@ -23,6 +23,7 @@ const READS: Record<string, string> = {
 
 const WRITES: Record<string, string> = {
     replayFailedIntegrationInbox: 'replayFailedIntegrationInbox(ids: ["1"]) { id }',
+    redriveRejectedApprovalResults: 'redriveRejectedApprovalResults(ids: ["1"]) { id }',
     dismissFailedIntegrationInbox: 'dismissFailedIntegrationInbox(id: "1", reason: "probe")',
     requeueFailedIntegrationOutbox: 'requeueFailedIntegrationOutbox(ids: ["1"])',
     rebuildSkippedIntegrationOutbox: 'rebuildSkippedIntegrationOutbox(id: "1")',
