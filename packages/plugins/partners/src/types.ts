@@ -13,6 +13,11 @@ export interface PartnerInput {
     defaultPriceType?: string | null;
 }
 
+export interface PartnerCreateInput extends Omit<PartnerInput, 'name'> {
+    counterpartyId: string;
+    name?: string | null;
+}
+
 export interface PartnerListOptions {
     take?: number | null;
     skip?: number | null;

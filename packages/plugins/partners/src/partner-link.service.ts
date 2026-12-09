@@ -10,6 +10,8 @@ import { PartnerRefusalError } from './partner-errors';
 import { periodsOverlap } from './partner-rules';
 import { PartnerScopeService } from './partner-scope.service';
 
+export const linkLockKey = (counterpartyId: number): string => `partner-link:${counterpartyId}`;
+
 // The link is the only place that decides membership; changes count from today, no backdating.
 @Injectable()
 export class PartnerLinkService {
@@ -24,44 +26,54 @@ export class PartnerLinkService {
         const counterparty = await this.counterparties.findOneVisible(ctx, counterpartyId);
         const administratorId = await this.scopes.currentAdministratorId(ctx);
         if (!counterparty) throw new EntityNotFoundError('Counterparty', counterpartyId);
-        await withAggregateLock(
-            this.connection,
-            ctx,
-            `partner-link:${counterpartyId}`,
-            async tx => {
-                const repo = this.connection.getRepository(tx, PartnerCounterparty);
-                const day = todayIso();
-                const rows = await repo.find({ where: { counterpartyId }, take: 1000 });
-                const candidate = { validFrom: day, validTo: null };
-                if (rows.some(row => periodsOverlap(row, candidate))) {
-                    throw new PartnerRefusalError('counterpartyLinked');
-                }
-                await repo.insert({
-                    partnerId: Number(partner.id),
-                    counterpartyId,
-                    validFrom: day,
-                    validTo: null,
-                    createdByAdministratorId: administratorId,
-                });
-            },
-        );
+        await withAggregateLock(this.connection, ctx, linkLockKey(counterpartyId), async tx => {
+            await this.assertFree(tx, counterpartyId);
+            await this.insertOpen(tx, Number(partner.id), counterpartyId, administratorId);
+        });
+    }
+
+    async assertFree(ctx: RequestContext, counterpartyId: number): Promise<void> {
+        const rows = await this.connection
+            .getRepository(ctx, PartnerCounterparty)
+            .find({ where: { counterpartyId }, take: 1000 });
+        const candidate = { validFrom: todayIso(), validTo: null };
+        if (rows.some(row => periodsOverlap(row, candidate))) {
+            throw new PartnerRefusalError('counterpartyLinked');
+        }
+    }
+
+    async insertOpen(
+        ctx: RequestContext,
+        partnerId: number,
+        counterpartyId: number,
+        administratorId: string | null,
+    ): Promise<void> {
+        await this.connection.getRepository(ctx, PartnerCounterparty).insert({
+            partnerId,
+            counterpartyId,
+            validFrom: todayIso(),
+            validTo: null,
+            createdByAdministratorId: administratorId,
+        });
     }
 
     async unlink(ctx: RequestContext, partnerId: number, counterpartyId: number): Promise<void> {
         await this.loadWritable(ctx, partnerId);
-        await withAggregateLock(
-            this.connection,
-            ctx,
-            `partner-link:${counterpartyId}`,
-            async tx => {
-                const repo = this.connection.getRepository(tx, PartnerCounterparty);
+        await withAggregateLock(this.connection, ctx, `partner-unlink:${partnerId}`, tx =>
+            withAggregateLock(this.connection, tx, linkLockKey(counterpartyId), async inner => {
+                const repo = this.connection.getRepository(inner, PartnerCounterparty);
                 const day = todayIso();
-                const rows = await repo.find({ where: { partnerId, counterpartyId }, take: 1000 });
-                const open = rows.find(row => row.validTo === null);
+                const rows = await repo.find({ where: { partnerId }, take: 1000 });
+                const open = rows.find(
+                    row => row.counterpartyId === counterpartyId && row.validTo === null,
+                );
                 if (!open) throw new PartnerRefusalError('counterpartyNotLinked');
+                if (rows.filter(row => row.validTo === null).length <= 1) {
+                    throw new PartnerRefusalError('lastCounterparty');
+                }
                 if (open.validFrom >= day) await repo.delete(open.id);
                 else await repo.update(open.id, { validTo: day });
-            },
+            }),
         );
     }
 

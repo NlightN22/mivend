@@ -1,13 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { EntityNotFoundError, RequestContext, TransactionalConnection } from '@vendure/core';
 import { NumberingService } from '@mivend/plugin-numbering';
-import { ctxQueryBounded } from 'shared';
+import { CounterpartyService } from '@mivend/plugin-counterparty';
+import { ctxQueryBounded, withAggregateLock } from 'shared';
 
 import { Partner } from './entities/partner.entity';
+import { linkLockKey, PartnerLinkService } from './partner-link.service';
 import { PartnerRefusalError } from './partner-errors';
 import { cleanInput } from './partner-rules';
 import { PartnerScopeService } from './partner-scope.service';
-import type { PartnerInput } from './types';
+import type { PartnerCreateInput, PartnerInput } from './types';
 
 @Injectable()
 export class PartnerWriteService {
@@ -15,18 +17,31 @@ export class PartnerWriteService {
         private readonly connection: TransactionalConnection,
         private readonly numbering: NumberingService,
         private readonly scopes: PartnerScopeService,
+        private readonly links: PartnerLinkService,
+        private readonly counterparties: CounterpartyService,
     ) {}
 
-    async create(ctx: RequestContext, input: PartnerInput): Promise<Partner> {
+    async create(ctx: RequestContext, input: PartnerCreateInput): Promise<Partner> {
+        const counterpartyId = Number(input.counterpartyId);
+        const counterparty = await this.counterparties.findOneVisible(ctx, counterpartyId);
+        if (!counterparty) throw new EntityNotFoundError('Counterparty', counterpartyId);
         const creatorId = await this.scopes.currentAdministratorId(ctx);
         const values = cleanInput({
             ...input,
+            name: input.name?.trim() || counterparty.shortName || counterparty.legalName,
             responsibleAdministratorId: input.responsibleAdministratorId ?? creatorId,
         });
         await this.scopes.assertCanOwn(ctx, values.responsibleAdministratorId);
         await this.assertPriceType(ctx, values.defaultPriceType);
-        const number = await this.numbering.next(ctx, 'partner');
-        return this.connection.getRepository(ctx, Partner).save(new Partner({ ...values, number }));
+        return withAggregateLock(this.connection, ctx, linkLockKey(counterpartyId), async tx => {
+            await this.links.assertFree(tx, counterpartyId);
+            const number = await this.numbering.next(tx, 'partner');
+            const saved = await this.connection
+                .getRepository(tx, Partner)
+                .save(new Partner({ ...values, number }));
+            await this.links.insertOpen(tx, Number(saved.id), counterpartyId, creatorId);
+            return saved;
+        });
     }
 
     async update(ctx: RequestContext, id: number, input: PartnerInput): Promise<Partner> {

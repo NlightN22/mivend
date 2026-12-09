@@ -77,7 +77,18 @@ export const partnersApiExtensions: DocumentNode = gql`
 
     input PartnerInput {
         name: String!
-        "Defaults to the creator on create."
+        responsibleAdministratorId: ID
+        segment: String
+        relationshipType: String
+        defaultPriceType: String
+    }
+
+    input PartnerCreateInput {
+        "The partner starts with this counterparty; it must not belong to another partner."
+        counterpartyId: ID!
+        "Defaults to the counterparty name."
+        name: String
+        "Defaults to the creator."
         responsibleAdministratorId: ID
         segment: String
         relationshipType: String
@@ -93,7 +104,7 @@ export const partnersApiExtensions: DocumentNode = gql`
     }
 
     extend type Mutation {
-        createPartner(input: PartnerInput!): Partner!
+        createPartner(input: PartnerCreateInput!): Partner!
         updatePartner(id: ID!, input: PartnerInput!): Partner!
         linkPartnerCounterparty(partnerId: ID!, counterpartyId: ID!): Partner!
         unlinkPartnerCounterparty(partnerId: ID!, counterpartyId: ID!): Partner!

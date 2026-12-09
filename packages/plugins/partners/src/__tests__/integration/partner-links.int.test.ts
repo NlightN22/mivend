@@ -20,14 +20,28 @@ afterAll(async () => {
 });
 
 const partner = async (name: string, responsible = '1'): Promise<number> =>
-    Number((await f.write.create(f.ctx, { name, responsibleAdministratorId: responsible })).id);
+    Number(
+        (
+            await f.write.create(f.ctx, {
+                counterpartyId: String(await f.counterparty(`${name} own`)),
+                name,
+                responsibleAdministratorId: responsible,
+            })
+        ).id,
+    );
 const rowsOf = (counterpartyId: number): Promise<PartnerCounterparty[]> =>
     f.dataSource.getRepository(PartnerCounterparty).find({ where: { counterpartyId } });
 
 describe('partner identity', () => {
     it('gives every partner a uuid and a distinct numeric number', async () => {
-        const a = await f.write.create(f.ctx, { name: 'A' });
-        const b = await f.write.create(f.ctx, { name: 'B' });
+        const a = await f.write.create(f.ctx, {
+            counterpartyId: String(await f.counterparty('A')),
+            name: 'A',
+        });
+        const b = await f.write.create(f.ctx, {
+            counterpartyId: String(await f.counterparty('B')),
+            name: 'B',
+        });
         expect(a.uuid).toMatch(/^[0-9a-f-]{36}$/);
         expect(a.number).toMatch(/^\d+$/);
         expect(a.number).not.toBe(b.number);
@@ -106,6 +120,85 @@ describe('partner link', () => {
     });
 });
 
+describe('partner create', () => {
+    const create = (counterpartyId: number, name?: string): ReturnType<typeof f.write.create> =>
+        f.write.create(f.ctx, { counterpartyId: String(counterpartyId), name });
+
+    it('creates the partner and its first open link together, named after the counterparty by default', async () => {
+        const c = await f.counterparty('Alpha');
+        const created = await create(c);
+        expect(created.name).toBe('Alpha');
+        const open = (await rowsOf(c)).filter(r => r.validTo === null);
+        expect(open).toMatchObject([{ partnerId: Number(created.id) }]);
+        expect((await f.read.get(f.ctx, Number(created.id)))?.counterpartyCount).toBe(1);
+    });
+
+    it('refuses a counterparty that already has a partner and leaves no extra partner behind', async () => {
+        const c = await f.counterparty('Alpha');
+        await create(c);
+        await expect(create(c, 'Second')).rejects.toMatchObject({
+            extensions: { code: 'PARTNER_COUNTERPARTY_ALREADY_LINKED' },
+        });
+        expect((await f.read.list(f.ctx, undefined)).totalItems).toBe(1);
+    });
+
+    it('refuses an unknown counterparty', async () => {
+        await expect(create(9999)).rejects.toThrow();
+    });
+
+    it('concurrent creates for one counterparty yield exactly one partner', async () => {
+        const c = await f.counterparty('Contested');
+        const results = await Promise.allSettled([1, 2, 3, 4, 5, 6].map(n => create(c, `P${n}`)));
+        expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(1);
+        for (const r of results.filter(x => x.status === 'rejected')) {
+            expect((r as PromiseRejectedResult).reason).toMatchObject({
+                extensions: { code: 'PARTNER_COUNTERPARTY_ALREADY_LINKED' },
+            });
+        }
+        expect((await f.read.list(f.ctx, undefined)).totalItems).toBe(1);
+        expect((await rowsOf(c)).filter(r => r.validTo === null)).toHaveLength(1);
+    });
+});
+
+describe('partner unlink keeps one counterparty', () => {
+    it('refuses unlinking the last counterparty', async () => {
+        const c = await f.counterparty('Only');
+        const p = Number((await f.write.create(f.ctx, { counterpartyId: String(c) })).id);
+        await expect(f.links.unlink(f.ctx, p, c)).rejects.toMatchObject({
+            extensions: { code: 'PARTNER_LAST_COUNTERPARTY' },
+        });
+        expect((await rowsOf(c)).filter(r => r.validTo === null)).toHaveLength(1);
+    });
+
+    it('concurrent unlinks of both counterparties leave one', async () => {
+        const c1 = await f.counterparty('One');
+        const c2 = await f.counterparty('Two');
+        const p = Number((await f.write.create(f.ctx, { counterpartyId: String(c1) })).id);
+        await f.links.link(f.ctx, p, c2);
+        const results = await Promise.allSettled([
+            f.links.unlink(f.ctx, p, c1),
+            f.links.unlink(f.ctx, p, c2),
+        ]);
+        expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(1);
+        expect((await f.read.get(f.ctx, p))?.counterpartyCount).toBe(1);
+    });
+});
+
+describe('partner list price type filter', () => {
+    it('refuses a filter on a price type the caller may not read, also nested', async () => {
+        const filter = { _and: [{ defaultPriceType: { eq: 'secret' } }] };
+        await expect(f.read.list(f.ctx, { filter })).resolves.toBeDefined();
+        f.state.priceTypeAllowed = false;
+        await expect(f.read.list(f.ctx, { filter })).rejects.toBeInstanceOf(ForbiddenError);
+        await expect(
+            f.read.list(f.ctx, { filter: { defaultPriceType: { in: ['a', 'b'] } } }),
+        ).rejects.toBeInstanceOf(ForbiddenError);
+        await expect(
+            f.read.list(f.ctx, { filter: { name: { contains: 'x' } } }),
+        ).resolves.toBeDefined();
+    });
+});
+
 describe('partner visibility and ownership', () => {
     it('a manager sees and edits only owned or subtree partners and cannot hand one outside the team', async () => {
         const mine = await partner('Mine', '3');
@@ -135,8 +228,9 @@ describe('partner visibility and ownership', () => {
         const a = await partner('A');
         const c = await f.counterparty('Alpha');
         await f.links.link(f.ctx, a, c);
-        expect((await f.read.get(f.ctx, a))?.counterpartyCount).toBe(1);
+        expect((await f.read.get(f.ctx, a))?.counterpartyCount).toBe(2);
         const list = await f.read.counterparties(f.ctx, a, { take: 10 });
-        expect(list.items).toMatchObject([{ counterpartyId: c, name: 'Alpha' }]);
+        expect(list.items.map(item => item.counterpartyId)).toEqual([expect.any(Number), c]);
+        expect(list.items.map(item => item.name)).toEqual(['A own', 'Alpha']);
     });
 });

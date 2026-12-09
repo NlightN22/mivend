@@ -7,6 +7,7 @@ export const PARTNER_ERROR_CODES = {
     unknownPriceType: 'PARTNER_UNKNOWN_PRICE_TYPE',
     counterpartyLinked: 'PARTNER_COUNTERPARTY_ALREADY_LINKED',
     counterpartyNotLinked: 'PARTNER_COUNTERPARTY_NOT_LINKED',
+    lastCounterparty: 'PARTNER_LAST_COUNTERPARTY',
 } as const;
 
 const MESSAGES: Record<keyof typeof PARTNER_ERROR_CODES, string> = {
@@ -15,6 +16,7 @@ const MESSAGES: Record<keyof typeof PARTNER_ERROR_CODES, string> = {
     unknownPriceType: 'Unknown price type',
     counterpartyLinked: 'The counterparty already belongs to a partner',
     counterpartyNotLinked: 'The counterparty does not belong to this partner',
+    lastCounterparty: 'A partner keeps at least one counterparty',
 };
 
 export class PartnerRefusalError extends GraphQLError {

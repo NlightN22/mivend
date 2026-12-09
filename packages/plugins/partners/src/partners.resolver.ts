@@ -5,7 +5,13 @@ import { CustomPermission } from '@mivend/plugin-access-control';
 import { PartnerLinkService } from './partner-link.service';
 import { PartnerReadService } from './partner-read.service';
 import { PartnerWriteService } from './partner-write.service';
-import type { PartnerCounterpartyDto, PartnerDto, PartnerInput, PartnerListOptions } from './types';
+import type {
+    PartnerCounterpartyDto,
+    PartnerDto,
+    PartnerCreateInput,
+    PartnerInput,
+    PartnerListOptions,
+} from './types';
 
 const READ = CustomPermission.ReadPartners.Permission;
 const EDIT = CustomPermission.EditPartners.Permission;
@@ -61,7 +67,7 @@ export class PartnersResolver {
     @Allow(EDIT)
     async createPartner(
         @Ctx() ctx: RequestContext,
-        @Args() args: { input: PartnerInput },
+        @Args() args: { input: PartnerCreateInput },
     ): Promise<PartnerDto | null> {
         const created = await this.write.create(ctx, args.input);
         return this.read.get(ctx, Number(created.id));
