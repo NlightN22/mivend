@@ -120,3 +120,24 @@ column does not compile until it is listed, and a unit test pins the portal-owne
 - Not done: the order check on `enforced` (slice 5); the link to the sales plan (plan target against commitment amount): no
   per-counterparty plan target read seam exists yet, so it is left as a follow-up instead of a parallel structure; UI (slice 4);
   exchange of commitments with the ERP (mivend-side data).
+
+## Manager portal UI (#469 slice 4)
+
+- **Customer card, Contracts tab**: the contract list with number, term and server-computed status next to the scan column;
+  "New contract" (right `ManageContracts`) opens the create form. The list reads the bounded `contracts(counterpartyId)`
+  next to the paged scan list; a row opens the contract card at `/contracts/:id`.
+- **Contract card** (`/contracts/:id`, right `ReadCounterparty`): header (number, status chip, customer, organization, term and
+  days left), Terms, Commitments, Amendments and the change journal (`ReadChangeJournal`). Portal-owned fields are the edit
+  form; ERP-owned credit fields are shown only when the server returns them and are marked "From the ERP". Write actions
+  (edit, renew, commitments) need `ManageContracts`; without it the card is read only.
+- **Forms**: organization, currency, contract type and settlement mode are chosen at creation only. Kinds, payment kinds, types and
+  the currency are offered from the values the customer's other contracts already carry (no list is kept in code). The term is
+  mandatory and the maximum comes from the global setting. A reason field appears as soon as something changed.
+- **Renewal**: one click extends by 12 months (capped by the maximum), or to an explicit end date. The refusal is checked on the
+  client with the server rule and the server refusal is translated by its stable code.
+- **Commitments**: kind `volume | amount`, scope contract or brand (an existing category commitment is shown, a new one is not
+  offered: there is no category picker yet). `AWAITING_ERP`, `NO_TERM`, `INACTIVE`, `NOT_READ` and an unavailable consumption
+  are text, never a zero.
+- **Worklist** `/contracts/expiring` (`ManageContracts`): `contractsExpiring` on the shared filter engine with the Renew action.
+  The bulk operation `renewContracts` (right `BulkRenewContracts`) reuses the same table as its select step.
+- Not here: the "Request limit change" button (waits for the credit-change approval).
