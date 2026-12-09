@@ -57,7 +57,7 @@ function upload(): void {
 </script>
 
 <template>
-    <MvModal :title="contract.name ?? contract.erpId" @close="emit('close')">
+    <MvModal :title="contract.name ?? contract.erpId ?? ''" @close="emit('close')">
         <div class="contract-files">
             <p v-if="!contract.files.length" class="contract-files__empty">
                 {{ t('customers.contracts.noFiles') }}
