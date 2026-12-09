@@ -1,7 +1,7 @@
 import { toTimestamp } from '../order-analytics/order-metrics-grpc';
 import type { ActiveUnitCountRequest } from './customer-base.types';
 
-// Counterparty unit, net sales without VAT; the currency stays the management one.
+// Net sales without VAT; the currency stays the management one.
 export function activeUnitCountWire(request: ActiveUnitCountRequest): object {
     const { filters } = request;
     return {
@@ -9,7 +9,8 @@ export function activeUnitCountWire(request: ActiveUnitCountRequest): object {
             from: toTimestamp(request.from),
             to: toTimestamp(request.to),
             timeZone: request.timeZone,
-            unit: 'ACTIVITY_UNIT_COUNTERPARTY',
+            unit: `ACTIVITY_UNIT_${request.unit ?? 'COUNTERPARTY'}`,
+            singleUnitCounterpartyIds: request.singleUnitCounterpartyIds ?? [],
             threshold: request.threshold,
             basis: 'AMOUNT_BASIS_WITHOUT_VAT',
             mainManagerOnly: request.split?.mainManagerOnly ?? false,

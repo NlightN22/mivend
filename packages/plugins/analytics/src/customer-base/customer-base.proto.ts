@@ -1,4 +1,4 @@
-// The consumer's copy of analytics.v1 customer_base.proto (contract v0.19.0, go_package option dropped).
+// The consumer's copy of analytics.v1 customer_base.proto (contract v0.20.0, go_package option dropped).
 // Keep it identical to the contract; update it together with the version note in docs/analytics.md.
 export const CUSTOMER_BASE_PROTO = `
 syntax = "proto3";
@@ -8,6 +8,7 @@ package analytics.v1;
 import "analytics/v1/order_metrics.proto";
 import "analytics/v1/order_slices.proto";
 import "google/protobuf/timestamp.proto";
+
 
 service CustomerBaseService {
   // The number of active units (customers) in a period, per period and
@@ -41,8 +42,7 @@ service CustomerBaseService {
   // units_with_shipments, but its returns still reduce its amount.
   //
   // Errors: UNAUTHENTICATED, INVALID_ARGUMENT (bad request), PERMISSION_DENIED
-  // (an organization outside the caller's scope), UNIMPLEMENTED (unit
-  // DELIVERY_POINT), RESOURCE_EXHAUSTED (more than 5000 result rows or a query
+  // (an organization outside the caller's scope), RESOURCE_EXHAUSTED (more than 5000 result rows or a query
   // too heavy: narrow the period or the filters), DEADLINE_EXCEEDED, CANCELLED,
   // INTERNAL.
   rpc GetActiveUnitCount(GetActiveUnitCountRequest) returns (GetActiveUnitCountResponse);
@@ -67,8 +67,16 @@ enum ActivityUnit {
   ACTIVITY_UNIT_UNSPECIFIED = 0;
   // The counterparty (customer) of the document.
   ACTIVITY_UNIT_COUNTERPARTY = 1;
-  // The delivery point of the document. Reserved: answered with UNIMPLEMENTED
-  // until the delivery address is consumed from the source.
+  // The delivery point: the pair counterparty and the 1C shipping address id of
+  // the realization document (the id only, never the address text; the
+  // consignee is not a point). unit_id is the counterparty id for the lines
+  // without an address (about 90 percent of the history, pickups, and the
+  // returns whose sale has no address) and "<counterparty id>/<address id>" for a
+  // point; a counterparty without any point is one unit as with COUNTERPARTY.
+  // A return takes the address of the sale it is based on. The address is stored
+  // from the moment it was consumed; the history before it is filled by a
+  // re-send of the documents from the source, so for an old period the share of
+  // lines without an address is higher until that is done.
   ACTIVITY_UNIT_DELIVERY_POINT = 2;
 }
 
@@ -193,13 +201,23 @@ message ActivityCriteria {
   // with the semantics of the same lists of GetGrossProfitRequest.
   repeated string product_ids = 29;
   repeated string exclude_product_ids = 30;
+
+  // With unit DELIVERY_POINT: each listed counterparty is counted as ONE unit
+  // (for example a customer who buys to a central warehouse and distributes
+  // itself): all its points and its lines without an address are folded into
+  // one unit with the counterparty id as unit_id. Counterparties not listed are
+  // counted per point. At most 200 ids, each at most once, not together with the
+  // members of merged_units. Ignored for ACTIVITY_UNIT_COUNTERPARTY. The members
+  // of a merged unit are folded the same way under the first id.
+  repeated string single_unit_counterparty_ids = 31;
 }
 
 // A named set of units counted separately in one call.
 message UnitSet {
   // Required, unique in the request, at most 100 characters.
   string set_id = 1;
-  // The units of the set: counterparty ids, or the first id of a merged unit.
+  // The units of the set: counterparty ids, or the first id of a merged unit
+  // (with unit DELIVERY_POINT also "<counterparty id>/<address id>" for a point).
   // A unit may belong to several sets; duplicates inside a set are ignored.
   repeated string unit_ids = 2;
 }
@@ -339,7 +357,8 @@ enum CycleBasis {
 }
 
 message UnitActivityRow {
-  // The counterparty id, or the first id of a merged unit.
+  // The counterparty id, or the first id of a merged unit. With unit
+  // DELIVERY_POINT also "<counterparty id>/<shipping address id>" for a point.
   string unit_id = 1;
   // Date of the last realization document of the unit in the history window
   // (UTC), in any currency; returns do not count.
@@ -372,6 +391,11 @@ message UnitActivityRow {
   // unit. Zero and UNSPECIFIED without cycle_policy.
   double cycle_days = 11;
   CycleBasis cycle_basis = 12;
+  // The counterparty of the unit (the first id of a merged unit) and, for unit
+  // DELIVERY_POINT, the shipping address id of the point; the point id is empty
+  // for the unit without an address and for a folded unit.
+  string counterparty_id = 13;
+  string delivery_point_id = 14;
 }
 
 message UnitStateCount {

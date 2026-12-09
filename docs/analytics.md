@@ -299,3 +299,12 @@ no services) in a month are above zero and at least the threshold. The entry poi
 a link (no manager). The consumer sends one dimension per call, for one month, through the same count read as the plain
 fact. A unit can be active in several values, so rows of one split are never added up. Names come from the masters by
 ERP id (brand: manufacturer, category: the `cat-<ERP id>` collection, manager: administrator by ERP id).
+
+### Delivery-point units (#464 stage 5, contract v0.20.0)
+
+`ActivityCriteria.unit` may be `DELIVERY_POINT`: the unit is `<counterparty>/<address id>` for a point and the plain
+counterparty id for lines without an address. A counterparty with `Counterparty.countsAsOneUnit` set (mivend-owned,
+default false, set on the manager portal card by `setCounterpartyCountsAsOneUnit`) is counted as one unit, listed in
+`single_unit_counterparty_ids`. The request never sends more than 200 such ids: more is a `UserInputError`, not a
+truncation. `ListUnitActivity` rows carry `counterpartyId` and `deliveryPointId` (null for a counterparty-level unit).
+The count KPI still counts counterparties; choosing the delivery-point unit on a KPI is a later step.

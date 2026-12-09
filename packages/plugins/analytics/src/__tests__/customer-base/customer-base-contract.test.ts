@@ -16,7 +16,7 @@ const fieldIds = (message: string): Record<string, number> =>
         Object.values(root.lookupType(`analytics.v1.${message}`).fields).map(f => [f.name, f.id]),
     );
 
-describe('analytics contract v0.19.0 consumer copy of customer_base', () => {
+describe('analytics contract v0.20.0 consumer copy of customer_base', () => {
     it('carries the list request, row and response fields', () => {
         expect(fieldIds('ListUnitActivityRequest')).toEqual({
             criteria: 1,
@@ -48,6 +48,8 @@ describe('analytics contract v0.19.0 consumer copy of customer_base', () => {
             gapsSinceLast: 10,
             cycleDays: 11,
             cycleBasis: 12,
+            counterpartyId: 13,
+            deliveryPointId: 14,
         });
         expect(fieldIds('ListUnitActivityResponse')).toEqual({
             rows: 1,
@@ -87,7 +89,10 @@ describe('analytics contract v0.19.0 consumer copy of customer_base', () => {
             activeUnits: 3,
             setId: 6,
         });
-        expect(fieldIds('ActivityCriteria')).toMatchObject({ mainManagerOnly: 11 });
+        expect(fieldIds('ActivityCriteria')).toMatchObject({
+            mainManagerOnly: 11,
+            singleUnitCounterpartyIds: 31,
+        });
         const split = root.lookupEnum('analytics.v1.ActivitySplit').values;
         for (const name of ['MANUFACTURER', 'PRODUCT_CATEGORY', 'COUNTERPARTY_MANAGER']) {
             expect(split).toHaveProperty(`ACTIVITY_SPLIT_${name}`);

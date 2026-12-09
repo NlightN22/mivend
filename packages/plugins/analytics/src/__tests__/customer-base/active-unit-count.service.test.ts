@@ -47,4 +47,18 @@ describe('CustomerBaseAnalyticsService.countActiveUnits', () => {
         });
         expect(await service.countActiveUnits(request([1]))).toEqual({ outcome, rows: [] });
     });
+
+    it('refuses more than 200 single-unit counterparties loudly, without a call', async () => {
+        const client = { getActiveUnitCount: vi.fn().mockResolvedValue([]) };
+        const service = new CustomerBaseAnalyticsService(client as unknown as CustomerBaseClient);
+        const ids = (n: number): string[] => Array.from({ length: n }, (_, i) => `c${i}`);
+        const asked = (n: number): ActiveUnitCountRequest => ({
+            ...request([1]),
+            unit: 'DELIVERY_POINT',
+            singleUnitCounterpartyIds: ids(n),
+        });
+        await expect(service.countActiveUnits(asked(201))).rejects.toThrow(/At most 200/);
+        expect(client.getActiveUnitCount).not.toHaveBeenCalled();
+        expect((await service.countActiveUnits(asked(200))).outcome).toBe('OK');
+    });
 });

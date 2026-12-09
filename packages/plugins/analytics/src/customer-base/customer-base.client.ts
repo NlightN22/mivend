@@ -43,6 +43,8 @@ interface WireRow {
     gapsSinceLast: string;
     cycleDays: number;
     cycleBasis: string;
+    counterpartyId: string;
+    deliveryPointId: string;
 }
 
 interface WireResponse {
@@ -114,6 +116,8 @@ const toRow = (row: WireRow): UnitActivityRow => ({
     gapsSinceLast: row.gapsSinceLast || null,
     cycleDays: row.cycleDays || null,
     cycleBasis: toBasis(row.cycleBasis),
+    counterpartyId: row.counterpartyId || row.unitId,
+    deliveryPointId: row.deliveryPointId || null,
 });
 
 // Server-side only: one page per call; the cycle multipliers, the blend and the floor are the service defaults, only the fallback scope is named.
