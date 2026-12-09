@@ -70,7 +70,7 @@ export interface FrozenSet {
 
 // What a count KPI counts; the threshold (minor units, null = any positive net shipment) is a filter of the fact.
 export interface KpiCountParams {
-    countingUnit: 'counterparty';
+    countingUnit: 'counterparty' | 'delivery-point';
     window: 'calendarMonth';
     thresholdAmount: number | null;
 }

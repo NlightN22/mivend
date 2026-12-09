@@ -56,12 +56,21 @@ describe('count KPI definition', () => {
         ).toBe(100);
     });
 
+    it('chooses the counting unit: delivery points beside counterparties', () => {
+        expect(
+            measureOf({ unit: 'count', additive: false, countingUnit: 'delivery-point' })
+                .countParams?.countingUnit,
+        ).toBe('delivery-point');
+    });
+
     it.each([
         { unit: 'count', factSource: 'turnover' },
         { unit: 'count', countThresholdAmount: 0 },
         { unit: 'money', factSource: 'activeUnits' },
         { unit: 'money', countThresholdAmount: 100 },
         { unit: 'pieces' },
+        { unit: 'count', countingUnit: 'warehouse' },
+        { unit: 'money', countingUnit: 'delivery-point' },
     ])('refuses %o', input => {
         expect(() => measureOf({ additive: false, ...input })).toThrow();
     });

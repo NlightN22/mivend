@@ -11,11 +11,16 @@ export const MAX_PLAN_COUNT = 999_999_999;
 export const COUNT_KPI_NEEDS_TERRITORY = 'COUNT_KPI_NEEDS_TERRITORY';
 export const COUNT_CUSTOMER_LINE = 'COUNT_CUSTOMER_LINE';
 
-export function countParams(threshold: number | null): KpiCountParams {
+export const COUNTING_UNITS = ['counterparty', 'delivery-point'] as const;
+
+export function countParams(
+    threshold: number | null,
+    countingUnit: KpiCountParams['countingUnit'] = 'counterparty',
+): KpiCountParams {
     if (threshold !== null && (!Number.isSafeInteger(threshold) || threshold <= 0)) {
         throw new UserInputError('The amount threshold is empty or a positive amount');
     }
-    return { countingUnit: 'counterparty', window: 'calendarMonth', thresholdAmount: threshold };
+    return { countingUnit, window: 'calendarMonth', thresholdAmount: threshold };
 }
 
 export const countMetricsOf = (kpis: Readonly<Record<string, FrozenKpi>>): Set<string> =>

@@ -120,7 +120,7 @@ export const kpisSdl = `
 
     "What a count KPI counts: counterparties with net shipments in a calendar month."
     type SalesPlanKpiCount {
-        "counterparty"
+        "counterparty | delivery-point"
         countingUnit: String!
         "calendarMonth"
         window: String!
@@ -145,6 +145,8 @@ export const kpisSdl = `
         validTo: DateTime
         "Count KPIs only: minor units, positive; empty = any positive net shipment."
         countThresholdAmount: Money
+        "Count KPIs only: counterparty (default) or delivery-point; a territory can plan both."
+        countingUnit: String
     }
 
     type SalesPlanVersionKpiFilter {

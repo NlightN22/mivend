@@ -12,6 +12,7 @@ import {
 import { inComposedChain } from './count-kpi';
 import { countFilters } from './count-fact-filters';
 import { segmentRead } from './count-fact-segment';
+import { deliveryPointBase } from './count-fact-points';
 import { CountFactMembersService } from './count-fact-members.service';
 import {
     countedDay,
@@ -214,10 +215,12 @@ export class CountFactService {
             }
         }
         const threshold = thresholdText(kpi?.count?.thresholdAmount ?? null);
+        const points = kpi?.count?.countingUnit === 'delivery-point';
         const jobs = [...groups.values()].flatMap(({ filters, slots }) => {
-            const { calls, tooLarge } = packRuns(
-                runsOf(new Map(slots.map(s => [s.month, s.members]))),
-            );
+            const packed = packRuns(runsOf(new Map(slots.map(s => [s.month, s.members]))));
+            const { tooLarge } = packed;
+            // A point call filters lines by the run's counterparties and counts points, so it holds one run.
+            const calls = points ? packed.calls.flat().map(run => [run]) : packed.calls;
             for (const run of tooLarge) {
                 for (const month of run.months)
                     fail(month, 'fact request too large', run.members.length);
@@ -243,7 +246,11 @@ export class CountFactService {
                     timeZone,
                     threshold,
                     filters,
-                    sets: runs.map(r => ({ setId: r.setId, unitIds: r.members })),
+                    sets: points ? [] : runs.map(r => ({ setId: r.setId, unitIds: r.members })),
+                    ...(points && {
+                        unit: 'DELIVERY_POINT' as const,
+                        counterpartyIds: runs[0].members,
+                    }),
                     split: split && { by: split.by },
                 });
                 if (answer.outcome !== 'OK') {
@@ -255,13 +262,15 @@ export class CountFactService {
                 }
                 for (const run of runs) {
                     for (const month of run.months) {
-                        const rows = rowsOfMonth(answer.rows, run.setId, month);
+                        const rows = rowsOfMonth(answer.rows, points ? '' : run.setId, month);
                         split?.rows.push(...rows);
                         const row = rows[0];
                         results.set(month, {
                             month,
                             fact: row?.activeUnits ?? 0,
-                            base: run.members.length,
+                            base: points
+                                ? await deliveryPointBase(this.connection, ctx, run.members)
+                                : run.members.length,
                             unavailableReason: null,
                         });
                     }

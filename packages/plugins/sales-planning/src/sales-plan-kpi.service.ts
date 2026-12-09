@@ -24,6 +24,8 @@ export interface SalesPlanKpiInput {
     filters?: Array<{ setCode: string }> | null;
     // Count KPIs only: minor units; empty = any positive net shipment.
     countThresholdAmount?: number | null;
+    // Count KPIs only: counterparty (default) or delivery-point.
+    countingUnit?: string | null;
     validFrom?: Date | null;
     validTo?: Date | null;
 }
