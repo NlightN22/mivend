@@ -4,11 +4,19 @@ import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { ctxQuery } from 'shared';
 
 import { OIDC_STRATEGY_NAME } from './oidc.types';
+import type { OidcTokens } from './oidc.types';
 
 const LIVE_OIDC_SESSION = `SELECT 1 FROM session s WHERE s."userId" = t."userId"
     AND s."authenticationStrategy" = '${OIDC_STRATEGY_NAME}' AND s.invalidated = false AND s.expires > now()`;
 
-// The ID token never leaves this service except as the id_token_hint of the caller's own sign-out.
+export interface StoredAccess {
+    accessToken: string | null;
+    accessTokenExpiresAt: Date | null;
+    refreshToken: string | null;
+}
+
+// Tokens never leave this service except to their own administrator: the ID token as the id_token_hint of the caller's own
+// sign-out, the access token to the caller's own browser.
 @Injectable()
 export class OidcSessionTokenStoreService {
     constructor(private connection: TransactionalConnection) {}
@@ -17,13 +25,73 @@ export class OidcSessionTokenStoreService {
         return ctxQuery<T>(this.connection, ctx, sql, params);
     }
 
-    async save(ctx: RequestContext, userId: number, idToken: string): Promise<void> {
+    async save(
+        ctx: RequestContext,
+        userId: number,
+        idToken: string,
+        tokens: OidcTokens | null = null,
+    ): Promise<void> {
         await this.query(
             ctx,
-            `INSERT INTO oidc_session_token (uuid, "userId", "idToken") VALUES ($1, $2, $3)
-             ON CONFLICT ("userId") DO UPDATE SET "idToken" = EXCLUDED."idToken", "updatedAt" = now()`,
-            [randomUUID(), userId, idToken],
+            `INSERT INTO oidc_session_token (uuid, "userId", "idToken", "accessToken", "accessTokenExpiresAt", "refreshToken")
+             VALUES ($1, $2, $3, $4, now() + make_interval(secs => $5::int), $6)
+             ON CONFLICT ("userId") DO UPDATE SET "idToken" = EXCLUDED."idToken",
+             "accessToken" = EXCLUDED."accessToken", "accessTokenExpiresAt" = EXCLUDED."accessTokenExpiresAt",
+             "refreshToken" = EXCLUDED."refreshToken", "updatedAt" = now()`,
+            [
+                randomUUID(),
+                userId,
+                idToken,
+                tokens?.accessToken ?? null,
+                tokens?.expiresInSeconds ?? 0,
+                tokens?.refreshToken ?? null,
+            ],
         );
+    }
+
+    async isOwnProviderSession(
+        ctx: RequestContext,
+        userId: number,
+        sessionToken: string,
+    ): Promise<boolean> {
+        const own = await this.query<unknown[]>(
+            ctx,
+            `SELECT 1 FROM session WHERE token = $1 AND "userId" = $2
+             AND "authenticationStrategy" = '${OIDC_STRATEGY_NAME}' AND invalidated = false`,
+            [sessionToken, userId],
+        );
+        return own.length > 0;
+    }
+
+    async readAccess(ctx: RequestContext, userId: number): Promise<StoredAccess | null> {
+        const rows = await this.query<StoredAccess[]>(
+            ctx,
+            `SELECT "accessToken", "accessTokenExpiresAt", "refreshToken" FROM oidc_session_token WHERE "userId" = $1`,
+            [userId],
+        );
+        return rows[0] ?? null;
+    }
+
+    // Compare-and-set on the refresh token the caller used, so a concurrent refresh is never overwritten.
+    async replaceAccess(
+        ctx: RequestContext,
+        userId: number,
+        usedRefreshToken: string,
+        tokens: OidcTokens,
+    ): Promise<boolean> {
+        const rows = await this.query<unknown[]>(
+            ctx,
+            `UPDATE oidc_session_token SET "accessToken" = $3, "accessTokenExpiresAt" = now() + make_interval(secs => $4::int),
+             "refreshToken" = $5, "updatedAt" = now() WHERE "userId" = $1 AND "refreshToken" = $2 RETURNING id`,
+            [
+                userId,
+                usedRefreshToken,
+                tokens.accessToken,
+                tokens.expiresInSeconds,
+                tokens.refreshToken,
+            ],
+        );
+        return rows.length > 0;
     }
 
     // Null when the session was not opened through the provider. The token row is dropped once
@@ -33,13 +101,7 @@ export class OidcSessionTokenStoreService {
         userId: number,
         sessionToken: string,
     ): Promise<{ idToken: string } | null> {
-        const own = await this.query<unknown[]>(
-            ctx,
-            `SELECT 1 FROM session WHERE token = $1 AND "userId" = $2
-             AND "authenticationStrategy" = '${OIDC_STRATEGY_NAME}' AND invalidated = false`,
-            [sessionToken, userId],
-        );
-        if (own.length === 0) return null;
+        if (!(await this.isOwnProviderSession(ctx, userId, sessionToken))) return null;
         const rows = await this.query<Array<{ idToken: string }>>(
             ctx,
             `WITH gone AS (

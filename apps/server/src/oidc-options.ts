@@ -19,5 +19,16 @@ export function oidcOptionsFromEnv(env: Env): OidcPluginOptions | null {
     const missing = KEYS.filter((_, index) => values[index] === '').map(([name]) => name);
     if (missing.length > 0) throw new Error(`OIDC sign-in needs ${missing.join(', ')}`);
     const [issuer, clientId, clientSecret, redirectUri] = values;
-    return { issuer, clientId, clientSecret, redirectUri };
+    const workApiBaseUrl = (env.WORK_API_BASE_URL ?? '').trim().replace(/\/+$/, '');
+    const workSource = (env.EXTERNAL_APPROVALS_SOURCE_ID ?? '').trim() || 'mivend';
+    const hubBaseUrl = (env.EXTERNAL_APPROVALS_BASE_URL ?? '').trim();
+    return {
+        issuer,
+        clientId,
+        clientSecret,
+        redirectUri,
+        ...(workApiBaseUrl !== ''
+            ? { workApiBaseUrl, workSource, ...(hubBaseUrl !== '' ? { hubBaseUrl } : {}) }
+            : {}),
+    };
 }

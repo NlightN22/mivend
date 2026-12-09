@@ -16,8 +16,17 @@ export const oidcSchema = gql`
         authorizationUrl: String!
     }
 
+    type WorkAccess {
+        accessToken: String!
+        expiresAt: DateTime!
+        apiBaseUrl: String!
+        source: String!
+        hubBaseUrl: String
+    }
+
     extend type Query {
         oidcSignIn: OidcSignInInfo
+        workAccess: WorkAccess
     }
 
     extend type Mutation {

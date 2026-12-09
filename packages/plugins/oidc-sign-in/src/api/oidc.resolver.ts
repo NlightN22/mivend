@@ -3,7 +3,7 @@ import { Allow, Ctx, Permission, RequestContext } from '@vendure/core';
 
 import { OidcProviderService } from '../oidc-provider.service';
 import { OidcSignInService } from '../oidc-sign-in.service';
-import type { OidcSignInResult } from '../oidc.types';
+import type { OidcSignInResult, WorkAccess } from '../oidc.types';
 
 @Resolver()
 export class OidcResolver {
@@ -16,6 +16,12 @@ export class OidcResolver {
     @Allow(Permission.Public)
     oidcSignIn(): { host: string; iconUrl: string } | null {
         return this.provider.publicInfo;
+    }
+
+    @Query()
+    @Allow(Permission.Authenticated)
+    workAccess(@Ctx() ctx: RequestContext): Promise<WorkAccess | null> {
+        return this.signIn.workAccess(ctx);
     }
 
     @Mutation()

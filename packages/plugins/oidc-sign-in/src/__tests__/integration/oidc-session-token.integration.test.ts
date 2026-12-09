@@ -91,3 +91,29 @@ describe('OIDC ID token store (real Postgres)', () => {
         expect((await stored()).map(r => r.userId)).toEqual([1, 3]);
     });
 });
+
+describe('OIDC access token store (real Postgres)', () => {
+    const tokens = { accessToken: 'at', expiresInSeconds: 300, refreshToken: 'rt' };
+
+    it('keeps the access token of the newest sign-in and reads it back with a future expiry', async () => {
+        await fx.tokens.save(ctx, 7, 'id', tokens);
+        const row = await fx.tokens.readAccess(ctx, 7);
+        expect(row).toMatchObject({ accessToken: 'at', refreshToken: 'rt' });
+        expect(row?.accessTokenExpiresAt?.getTime()).toBeGreaterThan(Date.now());
+        expect(await fx.tokens.readAccess(ctx, 8)).toBeNull();
+    });
+
+    it('replaces the access token only for the refresh token that was used', async () => {
+        await fx.tokens.save(ctx, 7, 'id', tokens);
+        const next = { accessToken: 'at2', expiresInSeconds: 300, refreshToken: 'rt2' };
+        expect(await fx.tokens.replaceAccess(ctx, 7, 'stale', next)).toBe(false);
+        expect(await fx.tokens.replaceAccess(ctx, 7, 'rt', next)).toBe(true);
+        expect((await fx.tokens.readAccess(ctx, 7))?.accessToken).toBe('at2');
+    });
+
+    it('knows a provider session only for its own administrator', async () => {
+        await session('s1', 7);
+        expect(await fx.tokens.isOwnProviderSession(ctx, 7, 's1')).toBe(true);
+        expect(await fx.tokens.isOwnProviderSession(ctx, 8, 's1')).toBe(false);
+    });
+});

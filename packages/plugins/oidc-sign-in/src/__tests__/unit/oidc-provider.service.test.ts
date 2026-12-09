@@ -18,6 +18,8 @@ let jwk: object;
 let mintToken: () => Promise<string> = async () => '';
 let discoveryIssuer: string | null = null;
 let endSessionEndpoint: string | null = null;
+let scopesSupported: string[] | null = null;
+let tokenExtra: Record<string, unknown> = {};
 let tokenRequest: { body: string; authorization: string | undefined } | null = null;
 
 const server = createServer((req, res) => {
@@ -31,6 +33,7 @@ const server = createServer((req, res) => {
             authorization_endpoint: `${ISSUER}/auth`,
             token_endpoint: `${ISSUER}/token`,
             jwks_uri: `${ISSUER}/certs`,
+            ...(scopesSupported ? { scopes_supported: scopesSupported } : {}),
             ...(endSessionEndpoint ? { end_session_endpoint: endSessionEndpoint } : {}),
         });
     }
@@ -39,7 +42,7 @@ const server = createServer((req, res) => {
     req.on('data', chunk => (body += chunk));
     req.on('end', async () => {
         tokenRequest = { body, authorization: req.headers.authorization };
-        send({ id_token: await mintToken() });
+        send({ id_token: await mintToken(), ...tokenExtra });
     });
 });
 
@@ -55,6 +58,8 @@ afterAll(() => new Promise<void>(done => server.close(() => done())));
 afterEach(() => {
     discoveryIssuer = null;
     endSessionEndpoint = null;
+    scopesSupported = null;
+    tokenExtra = {};
     tokenRequest = null;
 });
 
@@ -189,5 +194,45 @@ describe('OidcProviderService', () => {
     it('gives no end-session URL when discovery fails, without throwing', async () => {
         discoveryIssuer = 'https://other.example.com';
         expect(await new OidcProviderService(OPTIONS).endSessionUrl('t')).toBeNull();
+    });
+
+    it('keeps the access and refresh tokens of the exchange', async () => {
+        stubProvider(() => token({ sub: 'u1', nonce: 'n1' }));
+        tokenExtra = { access_token: 'at', expires_in: 300, refresh_token: 'rt' };
+        expect(await new OidcProviderService(OPTIONS).exchange('code', 'ver', 'n1')).toMatchObject({
+            tokens: { accessToken: 'at', expiresInSeconds: 300, refreshToken: 'rt' },
+        });
+    });
+
+    it('has no tokens when the answer carries no access token', async () => {
+        stubProvider(() => token({ sub: 'u1', nonce: 'n1' }));
+        expect(await new OidcProviderService(OPTIONS).exchange('code', 'ver', 'n1')).toMatchObject({
+            tokens: null,
+        });
+    });
+
+    it.each([
+        ['feature on and listed', 'https://work.example.com', ['openid', 'offline_access'], true],
+        ['feature on, not listed', 'https://work.example.com', ['openid'], false],
+        ['feature off, listed', undefined, ['offline_access'], false],
+    ])('requests offline_access only when %s', async (_n, workApiBaseUrl, listed, expected) => {
+        stubProvider(async () => '');
+        scopesSupported = listed;
+        const url = new URL(
+            await new OidcProviderService({ ...OPTIONS, workApiBaseUrl }).authorizationUrl(
+                's',
+                'n',
+                'v',
+            ),
+        );
+        expect(url.searchParams.get('scope')?.includes('offline_access')).toBe(expected);
+    });
+
+    it('refreshes with the refresh token and keeps it when the provider sends no new one', async () => {
+        stubProvider(async () => '');
+        tokenExtra = { access_token: 'at2', expires_in: 60 };
+        const tokens = await new OidcProviderService(OPTIONS).refresh('rt1');
+        expect(tokens).toEqual({ accessToken: 'at2', expiresInSeconds: 60, refreshToken: 'rt1' });
+        expect(tokenRequest?.body).toContain('grant_type=refresh_token');
     });
 });

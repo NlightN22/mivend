@@ -14,6 +14,9 @@ interface BuildResult {
     };
     tokens: {
         save: Mock;
+        isOwnProviderSession: Mock;
+        readAccess: Mock;
+        replaceAccess: Mock;
         takeForSession: Mock<() => Promise<{ idToken: string } | null | undefined>>;
     };
     failures: string[];
@@ -29,6 +32,11 @@ function build(over: {
     verified?: boolean;
     create?: string | null;
     taken?: { idToken: string } | null;
+    work?: boolean;
+    own?: boolean;
+    stored?: unknown;
+    refreshed?: unknown;
+    replaced?: boolean;
 }): BuildResult {
     const failures: string[] = [];
     const tx = { open: 0, openAtExchange: -1, transactions: 0 };
@@ -52,6 +60,9 @@ function build(over: {
     };
     const tokens = {
         save: vi.fn(),
+        isOwnProviderSession: vi.fn(async () => over.own ?? true),
+        readAccess: vi.fn(async () => over.stored ?? null),
+        replaceAccess: vi.fn(async () => over.replaced ?? true),
         takeForSession: vi.fn(async () => ('taken' in over ? over.taken : { idToken: 'tok' })),
     };
     const service = new OidcSignInService(
@@ -60,8 +71,17 @@ function build(over: {
                 tx.openAtExchange = tx.open;
                 return 'exchange' in over
                     ? over.exchange
-                    : { sub: 's', email: 'a@b.c', idToken: 'tok' };
+                    : { sub: 's', email: 'a@b.c', idToken: 'tok', tokens: null };
             },
+            workConfig:
+                over.work === false
+                    ? { workApiBaseUrl: undefined, workSource: 'mivend', hubBaseUrl: null }
+                    : {
+                          workApiBaseUrl: 'https://work.example.com',
+                          workSource: 'mivend',
+                          hubBaseUrl: 'https://hub.example.com',
+                      },
+            refresh: async () => ('refreshed' in over ? over.refreshed : null),
             endSessionUrl: async (t: string) => `https://idp.example.com/logout?hint=${t}`,
             authorizationUrl: async (st: string) => `https://idp.example.com/auth?state=${st}`,
         } as never,
@@ -91,7 +111,7 @@ describe('OidcSignInService', () => {
     it('keeps the ID token for the administrator when the request is verified', async () => {
         const { service, tokens } = build({});
         await service.complete(ctx, 'code', 'state');
-        expect(tokens.save).toHaveBeenCalledWith(ctx, 5, 'tok');
+        expect(tokens.save).toHaveBeenCalledWith(ctx, 5, 'tok', null);
     });
 
     it('keeps no ID token when the sign-in is refused', async () => {
@@ -157,5 +177,72 @@ describe('OidcSignInService', () => {
         const { service, failures } = build({ resolved: null });
         await service.complete(ctx, 'code', 'state');
         expect(failures).toEqual(['fail']);
+    });
+});
+
+describe('OidcSignInService.workAccess', () => {
+    const signedIn = { ...ctx, activeUserId: 5, session: { token: 't1' } } as never;
+    const inFuture = new Date(Date.now() + 10 * 60_000);
+    const past = new Date(Date.now() - 60_000);
+
+    it('returns the stored token with the service addresses while it is valid', async () => {
+        const { service } = build({
+            stored: { accessToken: 'at', accessTokenExpiresAt: inFuture, refreshToken: 'rt' },
+        });
+        expect(await service.workAccess(signedIn)).toEqual({
+            accessToken: 'at',
+            expiresAt: inFuture,
+            apiBaseUrl: 'https://work.example.com',
+            source: 'mivend',
+            hubBaseUrl: 'https://hub.example.com',
+        });
+    });
+
+    it('is null when the feature is off, without a session or for a local session', async () => {
+        const stored = { accessToken: 'at', accessTokenExpiresAt: inFuture, refreshToken: null };
+        expect(await build({ work: false, stored }).service.workAccess(signedIn)).toBeNull();
+        expect(await build({ stored }).service.workAccess(ctx)).toBeNull();
+        expect(await build({ stored, own: false }).service.workAccess(signedIn)).toBeNull();
+    });
+
+    it('refreshes an expired token and returns the new one', async () => {
+        const fresh = { accessToken: 'at2', expiresInSeconds: 300, refreshToken: 'rt2' };
+        const b = build({
+            stored: { accessToken: 'at', accessTokenExpiresAt: past, refreshToken: 'rt' },
+            refreshed: fresh,
+        });
+        b.tokens.readAccess
+            .mockResolvedValueOnce({
+                accessToken: 'at',
+                accessTokenExpiresAt: past,
+                refreshToken: 'rt',
+            })
+            .mockResolvedValueOnce({
+                accessToken: 'at2',
+                accessTokenExpiresAt: inFuture,
+                refreshToken: 'rt2',
+            });
+        expect((await b.service.workAccess(signedIn))?.accessToken).toBe('at2');
+        expect(b.tokens.replaceAccess).toHaveBeenCalledWith(
+            ctx.apiType ? signedIn : ctx,
+            5,
+            'rt',
+            fresh,
+        );
+    });
+
+    it('is null when the token is expired and the refresh fails or there is no refresh token', async () => {
+        const expired = { accessToken: 'at', accessTokenExpiresAt: past };
+        expect(
+            await build({
+                stored: { ...expired, refreshToken: 'rt' },
+                refreshed: null,
+            }).service.workAccess(signedIn),
+        ).toBeNull();
+        expect(
+            await build({ stored: { ...expired, refreshToken: null } }).service.workAccess(
+                signedIn,
+            ),
+        ).toBeNull();
     });
 });

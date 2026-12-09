@@ -35,3 +35,20 @@ describe('oidcOptionsFromEnv', () => {
         );
     });
 });
+
+describe('oidcOptionsFromEnv work access', () => {
+    it('is off without WORK_API_BASE_URL and reads the base, source and hub URL when set', () => {
+        expect(oidcOptionsFromEnv(FULL)?.workApiBaseUrl).toBeUndefined();
+        expect(
+            oidcOptionsFromEnv({
+                ...FULL,
+                WORK_API_BASE_URL: 'https://work.example.com/',
+                EXTERNAL_APPROVALS_BASE_URL: 'https://hub.example.com',
+            }),
+        ).toMatchObject({
+            workApiBaseUrl: 'https://work.example.com',
+            workSource: 'mivend',
+            hubBaseUrl: 'https://hub.example.com',
+        });
+    });
+});

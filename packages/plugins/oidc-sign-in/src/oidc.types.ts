@@ -17,12 +17,22 @@ export interface OidcPluginOptions {
     verifiedTtlMs?: number;
     maxPendingRequests?: number;
     cleanupPollIntervalMs?: number;
+    workApiBaseUrl?: string;
+    workSource?: string;
+    hubBaseUrl?: string;
+}
+
+export interface OidcTokens {
+    accessToken: string;
+    expiresInSeconds: number;
+    refreshToken: string | null;
 }
 
 export interface OidcClaims {
     sub: string;
     email: string | null;
     idToken: string;
+    tokens: OidcTokens | null;
 }
 
 export type OidcSignInResult = 'OK' | 'FAILED' | 'EMAIL_NOT_VERIFIED';
@@ -39,4 +49,12 @@ export interface ExchangeRow {
     id: number;
     nonce: string;
     codeVerifier: string;
+}
+
+export interface WorkAccess {
+    accessToken: string;
+    expiresAt: Date;
+    apiBaseUrl: string;
+    source: string;
+    hubBaseUrl: string | null;
 }
