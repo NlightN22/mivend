@@ -87,12 +87,12 @@ export const PERMISSIONS_ADDED_BY_RELEASE: ReleasePermissionGrant[] = [
         permission: 'BulkRenewContracts',
     })),
     ...['manager', 'department-head', 'general-director'].map(roleCode => ({
-        release: '1.1.145',
+        release: '1.1.146',
         roleCode,
         permission: 'ReadPartners',
     })),
     ...['department-head', 'general-director'].map(roleCode => ({
-        release: '1.1.145',
+        release: '1.1.146',
         roleCode,
         permission: 'EditPartners',
     })),
@@ -110,7 +110,7 @@ export const SCOPE_KEYS_ADDED_BY_RELEASE: ReleaseScopeKeyGrant[] = [
         resource: 'territory',
     })),
     ...['manager', 'department-head', 'general-director'].map(roleCode => ({
-        release: '1.1.145',
+        release: '1.1.146',
         roleCode,
         resource: 'partner',
     })),
