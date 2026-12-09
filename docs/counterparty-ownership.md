@@ -34,3 +34,5 @@ is listed there, and a unit test pins the portal-owned set.
 - Snapshot consistency: the record, team, ERP links and contacts are four separate reads under the outbound lock, not
   the `counterparty:<erpId>` lock the portal writers use. A write between the reads can send newer team data labelled
   with the older version; the newer version's event follows and is not deduplicated, so the ERP converges.
+
+Contracts follow the same model: `docs/contract-ownership.md`.

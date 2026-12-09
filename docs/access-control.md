@@ -255,6 +255,8 @@ counterparty only. Download is `GET /contract-file/:uuid` (session): staff with 
 for their own counterparty only, everything else a plain 404. A scan is required only for an active customer contract; the customers
 list filter `hasUnscannedActiveContract` finds the counterparties lacking one.
 
+`ManageContracts` (operator, manager, department-head, general-director; delivered to existing roles by the 1.1.142 release grant) gates `createContract`/`updateContract`; `contracts` and `contract` need `ReadCounterparty`. Every call needs a counterparty visible to the caller (writes also the counterparty write scope); a hidden contract answers `not found`. Details: `docs/contract-ownership.md`.
+
 ### Team table views (#320)
 
 `ManageSharedTableViews` (department-head, general-director, portal-admin) creates, edits, deletes team-wide
