@@ -1,0 +1,92 @@
+<script setup lang="ts">
+import { computed, onMounted, ref, watch } from 'vue';
+import { useI18n } from 'vue-i18n';
+import { useRoute } from 'vue-router';
+import { MvErrorState, MvSkeleton } from '@mivend/ui-kit';
+import { fetchPartner, type PartnerCardData } from '../../api/partners';
+import { useAuthStore } from '../../stores/auth';
+import PartnerCounterparties from '../../components/partners/PartnerCounterparties.vue';
+import PartnerForm from '../../components/partners/PartnerForm.vue';
+
+const { t } = useI18n();
+const route = useRoute();
+const authStore = useAuthStore();
+const id = computed(() => String(route.params.id));
+const partner = ref<PartnerCardData | null>(null);
+const loading = ref(true);
+const failed = ref(false);
+const formKey = ref(0);
+const canEdit = computed(() => authStore.hasPermission('EditPartners'));
+
+async function load(): Promise<void> {
+    loading.value = true;
+    failed.value = false;
+    try {
+        partner.value = await fetchPartner(id.value);
+        formKey.value += 1;
+    } catch (e) {
+        console.warn('[partners] could not load the partner:', e);
+        failed.value = true;
+    } finally {
+        loading.value = false;
+    }
+}
+watch(id, load);
+onMounted(load);
+</script>
+
+<template>
+    <MvErrorState
+        v-if="failed"
+        :title="t('partners.card.loadFailedTitle')"
+        :message="t('partners.card.loadFailedMessage')"
+        @retry="load"
+    />
+    <MvSkeleton v-else-if="loading && !partner" />
+    <div v-else-if="!partner">
+        <h1>{{ t('partners.card.notFound') }}</h1>
+        <RouterLink to="/partners">{{ t('partners.card.back') }}</RouterLink>
+    </div>
+    <div v-else class="partner-card">
+        <div class="partner-card__breadcrumb">
+            <RouterLink to="/partners">{{ t('partners.page.breadcrumb') }}</RouterLink> /
+            {{ partner.number }}
+        </div>
+        <h1 class="partner-card__title">{{ partner.name }}</h1>
+        <p class="partner-card__number">{{ t('partners.card.number', { n: partner.number }) }}</p>
+        <PartnerForm
+            :key="formKey"
+            :partner="partner"
+            :can-edit="canEdit"
+            @saved="load"
+            @cancel="load"
+        />
+        <PartnerCounterparties :partner-id="partner.id" :can-edit="canEdit" @changed="load" />
+    </div>
+</template>
+
+<style scoped>
+.partner-card {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+
+.partner-card__breadcrumb,
+.partner-card__number {
+    color: var(--app-text-grey);
+    font-size: 13px;
+    margin: 0;
+}
+
+.partner-card__breadcrumb a {
+    color: inherit;
+    text-decoration: none;
+}
+
+.partner-card__title {
+    margin: 0;
+    font-size: 28px;
+    letter-spacing: -0.03em;
+}
+</style>

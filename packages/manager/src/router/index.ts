@@ -123,6 +123,24 @@ export const router = createRouter({
                     meta: { requiresAuth: true },
                 },
                 {
+                    path: 'partners',
+                    name: 'partners',
+                    component: () => import('../pages/partners/PartnersPage.vue'),
+                    meta: { requiresAuth: true, requiresAnyPermission: ['ReadPartners'] },
+                },
+                {
+                    path: 'partners/new',
+                    name: 'partner-create',
+                    component: () => import('../pages/partners/PartnerCreatePage.vue'),
+                    meta: { requiresAuth: true, requiresAnyPermission: ['EditPartners'] },
+                },
+                {
+                    path: 'partners/:id',
+                    name: 'partner-detail',
+                    component: () => import('../pages/partners/PartnerPage.vue'),
+                    meta: { requiresAuth: true, requiresAnyPermission: ['ReadPartners'] },
+                },
+                {
                     path: 'territories',
                     name: 'territories',
                     component: () => import('../pages/territories/TerritoriesPage.vue'),

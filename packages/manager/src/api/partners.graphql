@@ -1,0 +1,73 @@
+fragment PartnerFields on Partner {
+    id
+    uuid
+    number
+    name
+    responsibleAdministratorId
+    responsibleName
+    segment
+    relationshipType
+    defaultPriceType
+    counterpartyCount
+    createdAt
+}
+
+query PartnersPage($options: PartnerListOptions) {
+    partners(options: $options) {
+        items {
+            ...PartnerFields
+        }
+        totalItems
+    }
+}
+
+query PartnerCard($id: ID!) {
+    partner(id: $id) {
+        ...PartnerFields
+    }
+}
+
+query PartnerCounterpartiesPage($partnerId: ID!, $take: Int, $skip: Int) {
+    partnerCounterparties(partnerId: $partnerId, take: $take, skip: $skip) {
+        items {
+            counterpartyId
+            erpId
+            name
+            inn
+            kpp
+            validFrom
+        }
+        totalItems
+    }
+}
+
+query PartnerResponsibleCandidates {
+    partnerResponsibleCandidates {
+        id
+        name
+    }
+}
+
+mutation CreatePartner($input: PartnerInput!) {
+    createPartner(input: $input) {
+        id
+    }
+}
+
+mutation UpdatePartner($id: ID!, $input: PartnerInput!) {
+    updatePartner(id: $id, input: $input) {
+        ...PartnerFields
+    }
+}
+
+mutation LinkPartnerCounterparty($partnerId: ID!, $counterpartyId: ID!) {
+    linkPartnerCounterparty(partnerId: $partnerId, counterpartyId: $counterpartyId) {
+        id
+    }
+}
+
+mutation UnlinkPartnerCounterparty($partnerId: ID!, $counterpartyId: ID!) {
+    unlinkPartnerCounterparty(partnerId: $partnerId, counterpartyId: $counterpartyId) {
+        id
+    }
+}

@@ -52,6 +52,7 @@ const ICONS: Record<string, Component> = {
     territoryProductCoverage: IconPackages,
     approvals: IconChecklist,
     team: IconUsersGroup,
+    partners: IconUsersGroup,
     bulkOperations: IconStack2,
     analytics: IconChartBar,
     changeJournal: IconHistory,

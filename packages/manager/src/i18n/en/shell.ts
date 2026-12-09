@@ -13,6 +13,7 @@ export default {
         planKpis: 'Plan KPIs',
         sliceSets: 'Slice sets',
         salesChannels: 'Sales channels',
+        partners: 'Partners',
         territories: 'Territories',
         territoryCoverage: 'Coverage and control',
         territoryProductCoverage: 'Product coverage',

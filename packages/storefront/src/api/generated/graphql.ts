@@ -3117,6 +3117,8 @@ export enum Permission {
     Authenticated = 'Authenticated',
     /** May be chosen as the assignee (the responsible person) of a sales territory; the territory pickers list only holders of this right (#433) */
     BeTerritoryAssignee = 'BeTerritoryAssignee',
+    /** Run the bulk operation that extends the term of many contracts at once; each contract is checked against the actor scope (#469) */
+    BulkRenewContracts = 'BulkRenewContracts',
     /** Cancel a pending order on behalf of a customer (refused once an order or sale exists in the ERP, see docs/order-contracts.md) */
     CancelOrder = 'CancelOrder',
     /** Confirm or release a manual order reservation (order-confirmation flow, see docs/order-flow.md) */
@@ -3215,6 +3217,8 @@ export enum Permission {
     DeleteTaxRate = 'DeleteTaxRate',
     /** Grants permission to delete Zone */
     DeleteZone = 'DeleteZone',
+    /** Create and edit partners and link or unlink their counterparties inside the caller scope (#470) */
+    EditPartners = 'EditPartners',
     /** Change a draft sales plan inside the caller scope: targets for department heads and above, own proposals for a manager */
     EditSalesPlans = 'EditSalesPlans',
     /** Create territories, add and close their members and set the assignee inside the caller scope; a manager only reads (#433) */
@@ -3227,6 +3231,8 @@ export enum Permission {
     ManageCheckPolicies = 'ManageCheckPolicies',
     /** Upload, replace and delete the scan files of a visible counterparty's contracts (#405); reading them needs ReadCounterparty */
     ManageContractFiles = 'ManageContractFiles',
+    /** Create and edit a counterparty's contracts in mivend (portal-owned fields only, never credit terms); scope as for the counterparty (#469) */
+    ManageContracts = 'ManageContracts',
     /** Activate/deactivate a Counterparty's storefront portal login (Customer created from its phone/officialEmail) and view/deactivate its already-created portal sub-users (issue #120) — scoped via AccessScopeService.resolveCounterpartyScope, same own/department/all model as ReassignCounterpartyManager */
     ManageCounterpartyPortalAccess = 'ManageCounterpartyPortalAccess',
     /** Add/remove CounterpartyTeamMember rows (backup/observer) for a counterparty — same department/all scoping as ReassignCounterpartyManager, but for the additional team beyond the Owner */
@@ -3291,6 +3297,8 @@ export enum Permission {
     ReadManagerCard = 'ReadManagerCard',
     /** Grants permission to read Order */
     ReadOrder = 'ReadOrder',
+    /** Open the partners (commercial relationships grouping counterparties) owned by the caller or the reporting subtree, or all (resource partner) (#470) */
+    ReadPartners = 'ReadPartners',
     /** Read payment records for the manager portal — a resource derived from ProformaInvoice, scoped the same way (AccessScopeService.resolveProformaInvoiceScope) */
     ReadPayment = 'ReadPayment',
     /** Grants permission to read PaymentMethod */
@@ -3301,7 +3309,7 @@ export enum Permission {
     ReadProformaInvoice = 'ReadProformaInvoice',
     /** Grants permission to read Promotion */
     ReadPromotion = 'ReadPromotion',
-    /** Open the sales plans inside the caller scope (own lines, department subtree or all, resource salesPlan); plan against fact needs ReadAnalytics too */
+    /** Open the sales plans inside the caller scope (own lines, the reporting team or all, resource salesPlan); plan against fact needs ReadAnalytics too */
     ReadSalesPlans = 'ReadSalesPlans',
     /** Grants permission to read Seller */
     ReadSeller = 'ReadSeller',

@@ -1152,6 +1152,51 @@ export type ContactPersonInput = {
     phone?: InputMaybe<Scalars['String']['input']>;
 };
 
+export type Contract = {
+    awaitingErp: Scalars['Boolean']['output'];
+    brandManufacturerId: Maybe<Scalars['String']['output']>;
+    contractDate: Maybe<Scalars['String']['output']>;
+    contractKind: Scalars['String']['output'];
+    contractType: Scalars['String']['output'];
+    controlledIndividually: Maybe<Scalars['Boolean']['output']>;
+    counterpartyId: Scalars['ID']['output'];
+    creditLimit: Maybe<Scalars['String']['output']>;
+    currency: Maybe<Scalars['String']['output']>;
+    debtDaysLimit: Maybe<Scalars['Int']['output']>;
+    effectiveCreditLimit: Maybe<Scalars['String']['output']>;
+    erpId: Maybe<Scalars['String']['output']>;
+    id: Scalars['ID']['output'];
+    isActive: Scalars['Boolean']['output'];
+    isCustomerContract: Maybe<Scalars['Boolean']['output']>;
+    name: Maybe<Scalars['String']['output']>;
+    number: Scalars['String']['output'];
+    organizationId: Scalars['String']['output'];
+    paymentDelayDays: Maybe<Scalars['Int']['output']>;
+    paymentKind: Maybe<Scalars['String']['output']>;
+    priceTypeId: Scalars['String']['output'];
+    settlementMode: Maybe<Scalars['String']['output']>;
+    status: Scalars['String']['output'];
+    uuid: Scalars['String']['output'];
+    validFrom: Maybe<Scalars['String']['output']>;
+    validTo: Maybe<Scalars['String']['output']>;
+    version: Scalars['Int']['output'];
+};
+
+export type ContractAmendment = {
+    afterValues: Scalars['JSON']['output'];
+    beforeValues: Scalars['JSON']['output'];
+    contractId: Scalars['ID']['output'];
+    createdAt: Scalars['DateTime']['output'];
+    createdByAdministratorId: Maybe<Scalars['String']['output']>;
+    effectiveFrom: Scalars['String']['output'];
+    id: Scalars['ID']['output'];
+    number: Scalars['String']['output'];
+    reason: Maybe<Scalars['String']['output']>;
+    /** extension | terms-change | limit-change | other */
+    type: Scalars['String']['output'];
+    uuid: Scalars['String']['output'];
+};
+
 /** A scan or other file attached to an ERP contract; never sent to the ERP (#405). */
 export type ContractFile = {
     contractId: Scalars['ID']['output'];
@@ -1234,7 +1279,7 @@ export type Counterparty = Node & {
 /** A customer contract of a counterparty with its files; hasScan is the control flag for an active contract. */
 export type CounterpartyContract = {
     currency: Maybe<Scalars['String']['output']>;
-    erpId: Scalars['String']['output'];
+    erpId: Maybe<Scalars['String']['output']>;
     files: Array<ContractFile>;
     hasScan: Scalars['Boolean']['output'];
     id: Scalars['ID']['output'];
@@ -1659,6 +1704,24 @@ export type CreateCollectionTranslationInput = {
     languageCode: LanguageCode;
     name: Scalars['String']['input'];
     slug: Scalars['String']['input'];
+};
+
+export type CreateContractInput = {
+    brandManufacturerId?: InputMaybe<Scalars['String']['input']>;
+    contractDate: Scalars['String']['input'];
+    contractKind: Scalars['String']['input'];
+    contractType: Scalars['String']['input'];
+    counterpartyId: Scalars['ID']['input'];
+    currency: Scalars['String']['input'];
+    isActive?: InputMaybe<Scalars['Boolean']['input']>;
+    name: Scalars['String']['input'];
+    organizationId: Scalars['String']['input'];
+    paymentDelayDays?: InputMaybe<Scalars['Int']['input']>;
+    paymentKind: Scalars['String']['input'];
+    priceTypeId: Scalars['String']['input'];
+    settlementMode: Scalars['String']['input'];
+    validFrom: Scalars['String']['input'];
+    validTo: Scalars['String']['input'];
 };
 
 export type CreateCountryInput = {
@@ -3498,6 +3561,48 @@ export type ExchangeStream = {
     stream: Scalars['String']['output'];
 };
 
+export type ExpiringContract = {
+    counterpartyId: Scalars['ID']['output'];
+    counterpartyName: Maybe<Scalars['String']['output']>;
+    id: Scalars['ID']['output'];
+    name: Maybe<Scalars['String']['output']>;
+    number: Scalars['String']['output'];
+    organizationId: Scalars['String']['output'];
+    status: Scalars['String']['output'];
+    uuid: Scalars['String']['output'];
+    validFrom: Maybe<Scalars['String']['output']>;
+    validTo: Scalars['String']['output'];
+};
+
+export type ExpiringContractFilterParameter = {
+    _and?: InputMaybe<Array<ExpiringContractFilterParameter>>;
+    counterpartyId?: InputMaybe<StringOperators>;
+    counterpartyName?: InputMaybe<StringOperators>;
+    name?: InputMaybe<StringOperators>;
+    number?: InputMaybe<StringOperators>;
+    organizationId?: InputMaybe<StringOperators>;
+    validTo?: InputMaybe<DateOperators>;
+};
+
+export type ExpiringContractList = {
+    items: Array<ExpiringContract>;
+    totalItems: Scalars['Int']['output'];
+};
+
+export type ExpiringContractListOptions = {
+    filter?: InputMaybe<ExpiringContractFilterParameter>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    sort?: InputMaybe<ExpiringContractSortParameter>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type ExpiringContractSortParameter = {
+    counterpartyName?: InputMaybe<SortOrder>;
+    name?: InputMaybe<SortOrder>;
+    number?: InputMaybe<SortOrder>;
+    validTo?: InputMaybe<SortOrder>;
+};
+
 export type ExpiringDiscountGrantList = {
     items: Array<DiscountGrant>;
     totalItems: Scalars['Int']['output'];
@@ -3984,6 +4089,8 @@ export type GlobalSettings = {
 
 export type GlobalSettingsCustomFields = {
     autoReserveOnPlacement: Maybe<Scalars['Boolean']['output']>;
+    contractExpiringDays: Maybe<Scalars['Int']['output']>;
+    contractMaxTermMonths: Maybe<Scalars['Int']['output']>;
     creditWarningPercent: Maybe<Scalars['Int']['output']>;
     defaultBranchId: Maybe<Scalars['String']['output']>;
     defaultLanguage: Maybe<Scalars['String']['output']>;
@@ -5282,6 +5389,7 @@ export type Mutation = {
     createClientNotification: Maybe<Notification>;
     /** Create a new Collection */
     createCollection: Collection;
+    createContract: Contract;
     /** Create a new Country */
     createCountry: Country;
     /** Create a new Customer. If a password is provided, a new User will also be created an linked to the Customer. */
@@ -5299,6 +5407,7 @@ export type Mutation = {
     /** Create one or more FacetValues */
     createFacetValues: Array<FacetValue>;
     createLegalNameAbbreviation: LegalNameAbbreviation;
+    createPartner: Partner;
     /** Create existing PaymentMethod */
     createPaymentMethod: PaymentMethod;
     /** Create a new Product */
@@ -5455,6 +5564,7 @@ export type Mutation = {
     generateContract: Scalars['Boolean']['output'];
     grantManagerVisibility: VisibilityGrant;
     importProducts: Maybe<ImportInfo>;
+    linkPartnerCounterparty: Partner;
     /**
      * Authenticates the user using the native authentication strategy. This mutation is an alias for authenticate({ native: { ... }})
      *
@@ -5541,6 +5651,8 @@ export type Mutation = {
     renameSalesSliceSet: SalesSliceSet;
     /** The name is an optional field: it can be fixed at any time, plans already approved keep the name they froze. */
     renameTerritory: Territory;
+    /** Extend the term by whole months or to a date; writes one extension amendment */
+    renewContract: Contract;
     /** Asks Integration Service to re-publish dead-lettered inbox entities (1 to 100 row ids); replayed rows become resolved. Needs RecoverIntegrationEvents. */
     replayFailedIntegrationInbox: Array<IntegrationInboxReplayResult>;
     /** Asks Integration Service to re-publish one photo (fresh download link) and resets its attempt counter (issue #181). */
@@ -5659,6 +5771,7 @@ export type Mutation = {
     /** Manually runs one payment inbox sweep immediately, instead of waiting for the periodic worker. Ops/test visibility only — does not change the async processing contract (the external-integration-rules skill): this still goes through the same InboxService.claimBatch/PaymentInboxProcessorService path the timer uses, it just runs it on demand. */
     triggerPaymentInboxSweep: PaymentInboxSweepResult;
     undoBulkBatch: BulkBatch;
+    unlinkPartnerCounterparty: Partner;
     /** Unsets the billing address for a draft Order */
     unsetDraftOrderBillingAddress: Order;
     /** Unsets the shipping address for a draft Order */
@@ -5676,6 +5789,7 @@ export type Mutation = {
     updateCheckPolicy: CheckPolicy;
     /** Update an existing Collection */
     updateCollection: Collection;
+    updateContract: Contract;
     /** Update an existing Country */
     updateCountry: Country;
     /** Update an existing Customer */
@@ -5695,6 +5809,7 @@ export type Mutation = {
     updateLegalNameAbbreviation: LegalNameAbbreviation;
     updateNotificationRetentionRule: NotificationRetentionRule;
     updateOrderNote: HistoryEntry;
+    updatePartner: Partner;
     /** Update an existing PaymentMethod */
     updatePaymentMethod: PaymentMethod;
     /** Update an existing Product */
@@ -6005,6 +6120,10 @@ export type MutationCreateCollectionArgs = {
     input: CreateCollectionInput;
 };
 
+export type MutationCreateContractArgs = {
+    input: CreateContractInput;
+};
+
 export type MutationCreateCountryArgs = {
     input: CreateCountryInput;
 };
@@ -6037,6 +6156,10 @@ export type MutationCreateFacetValuesArgs = {
 
 export type MutationCreateLegalNameAbbreviationArgs = {
     input: LegalNameAbbreviationInput;
+};
+
+export type MutationCreatePartnerArgs = {
+    input: PartnerInput;
 };
 
 export type MutationCreatePaymentMethodArgs = {
@@ -6410,6 +6533,11 @@ export type MutationImportProductsArgs = {
     csvFile: Scalars['Upload']['input'];
 };
 
+export type MutationLinkPartnerCounterpartyArgs = {
+    counterpartyId: Scalars['ID']['input'];
+    partnerId: Scalars['ID']['input'];
+};
+
 export type MutationLoginArgs = {
     password: Scalars['String']['input'];
     rememberMe?: InputMaybe<Scalars['Boolean']['input']>;
@@ -6609,6 +6737,12 @@ export type MutationRenameSalesSliceSetArgs = {
 export type MutationRenameTerritoryArgs = {
     name: Scalars['String']['input'];
     territoryId: Scalars['ID']['input'];
+};
+
+export type MutationRenewContractArgs = {
+    id: Scalars['ID']['input'];
+    termMonths?: InputMaybe<Scalars['Int']['input']>;
+    validTo?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type MutationReplayFailedIntegrationInboxArgs = {
@@ -6982,6 +7116,11 @@ export type MutationUndoBulkBatchArgs = {
     uuid: Scalars['String']['input'];
 };
 
+export type MutationUnlinkPartnerCounterpartyArgs = {
+    counterpartyId: Scalars['ID']['input'];
+    partnerId: Scalars['ID']['input'];
+};
+
 export type MutationUnsetDraftOrderBillingAddressArgs = {
     orderId: Scalars['ID']['input'];
 };
@@ -7016,6 +7155,10 @@ export type MutationUpdateCheckPolicyArgs = {
 
 export type MutationUpdateCollectionArgs = {
     input: UpdateCollectionInput;
+};
+
+export type MutationUpdateContractArgs = {
+    input: UpdateContractInput;
 };
 
 export type MutationUpdateCountryArgs = {
@@ -7066,6 +7209,11 @@ export type MutationUpdateNotificationRetentionRuleArgs = {
 
 export type MutationUpdateOrderNoteArgs = {
     input: UpdateOrderNoteInput;
+};
+
+export type MutationUpdatePartnerArgs = {
+    id: Scalars['ID']['input'];
+    input: PartnerInput;
 };
 
 export type MutationUpdatePaymentMethodArgs = {
@@ -8301,6 +8449,88 @@ export type PaginatedList = {
     totalItems: Scalars['Int']['output'];
 };
 
+/** The commercial relationship a manager works with; legal requisites stay on its counterparties. */
+export type Partner = {
+    /** Counterparties linked today. */
+    counterpartyCount: Scalars['Int']['output'];
+    createdAt: Scalars['DateTime']['output'];
+    /** Code of the default price type. */
+    defaultPriceType: Maybe<Scalars['String']['output']>;
+    id: Scalars['ID']['output'];
+    name: Scalars['String']['output'];
+    /** Numeric reference for people; never an identifier. */
+    number: Scalars['String']['output'];
+    relationshipType: Maybe<Scalars['String']['output']>;
+    responsibleAdministratorId: Maybe<Scalars['ID']['output']>;
+    /** Empty when the administrator no longer exists. */
+    responsibleName: Maybe<Scalars['String']['output']>;
+    segment: Maybe<Scalars['String']['output']>;
+    uuid: Scalars['String']['output'];
+};
+
+/** A counterparty of a partner, shown by reference: its requisites are read from the counterparty. */
+export type PartnerCounterparty = {
+    counterpartyId: Scalars['ID']['output'];
+    erpId: Scalars['String']['output'];
+    inn: Maybe<Scalars['String']['output']>;
+    kpp: Maybe<Scalars['String']['output']>;
+    name: Scalars['String']['output'];
+    /** Calendar day YYYY-MM-DD the counterparty joined the partner. */
+    validFrom: Scalars['String']['output'];
+};
+
+export type PartnerCounterpartyList = {
+    items: Array<PartnerCounterparty>;
+    totalItems: Scalars['Int']['output'];
+};
+
+export type PartnerFilterParameter = {
+    _and?: InputMaybe<Array<PartnerFilterParameter>>;
+    _or?: InputMaybe<Array<PartnerFilterParameter>>;
+    counterpartyName?: InputMaybe<StringOperators>;
+    createdAt?: InputMaybe<DateOperators>;
+    defaultPriceType?: InputMaybe<StringOperators>;
+    inn?: InputMaybe<StringOperators>;
+    name?: InputMaybe<StringOperators>;
+    number?: InputMaybe<StringOperators>;
+    relationshipType?: InputMaybe<StringOperators>;
+    responsibleId?: InputMaybe<StringOperators>;
+    segment?: InputMaybe<StringOperators>;
+};
+
+export type PartnerInput = {
+    defaultPriceType?: InputMaybe<Scalars['String']['input']>;
+    name: Scalars['String']['input'];
+    relationshipType?: InputMaybe<Scalars['String']['input']>;
+    /** Defaults to the creator on create. */
+    responsibleAdministratorId?: InputMaybe<Scalars['ID']['input']>;
+    segment?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type PartnerList = {
+    items: Array<Partner>;
+    totalItems: Scalars['Int']['output'];
+};
+
+export type PartnerListOptions = {
+    filter?: InputMaybe<PartnerFilterParameter>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    sort?: InputMaybe<PartnerSortParameter>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type PartnerPerson = {
+    id: Scalars['ID']['output'];
+    name: Scalars['String']['output'];
+};
+
+export type PartnerSortParameter = {
+    createdAt?: InputMaybe<SortOrder>;
+    name?: InputMaybe<SortOrder>;
+    number?: InputMaybe<SortOrder>;
+    segment?: InputMaybe<SortOrder>;
+};
+
 export type PasswordResetIdentity = {
     emailAddress: Scalars['String']['output'];
     firstName: Scalars['String']['output'];
@@ -8618,6 +8848,8 @@ export type Permission =
     | 'Authenticated'
     /** May be chosen as the assignee (the responsible person) of a sales territory; the territory pickers list only holders of this right (#433) */
     | 'BeTerritoryAssignee'
+    /** Run the bulk operation that extends the term of many contracts at once; each contract is checked against the actor scope (#469) */
+    | 'BulkRenewContracts'
     /** Cancel a pending order on behalf of a customer (refused once an order or sale exists in the ERP, see docs/order-contracts.md) */
     | 'CancelOrder'
     /** Confirm or release a manual order reservation (order-confirmation flow, see docs/order-flow.md) */
@@ -8716,6 +8948,8 @@ export type Permission =
     | 'DeleteTaxRate'
     /** Grants permission to delete Zone */
     | 'DeleteZone'
+    /** Create and edit partners and link or unlink their counterparties inside the caller scope (#470) */
+    | 'EditPartners'
     /** Change a draft sales plan inside the caller scope: targets for department heads and above, own proposals for a manager */
     | 'EditSalesPlans'
     /** Create territories, add and close their members and set the assignee inside the caller scope; a manager only reads (#433) */
@@ -8728,6 +8962,8 @@ export type Permission =
     | 'ManageCheckPolicies'
     /** Upload, replace and delete the scan files of a visible counterparty's contracts (#405); reading them needs ReadCounterparty */
     | 'ManageContractFiles'
+    /** Create and edit a counterparty's contracts in mivend (portal-owned fields only, never credit terms); scope as for the counterparty (#469) */
+    | 'ManageContracts'
     /** Activate/deactivate a Counterparty's storefront portal login (Customer created from its phone/officialEmail) and view/deactivate its already-created portal sub-users (issue #120) — scoped via AccessScopeService.resolveCounterpartyScope, same own/department/all model as ReassignCounterpartyManager */
     | 'ManageCounterpartyPortalAccess'
     /** Add/remove CounterpartyTeamMember rows (backup/observer) for a counterparty — same department/all scoping as ReassignCounterpartyManager, but for the additional team beyond the Owner */
@@ -8792,6 +9028,8 @@ export type Permission =
     | 'ReadManagerCard'
     /** Grants permission to read Order */
     | 'ReadOrder'
+    /** Open the partners (commercial relationships grouping counterparties) owned by the caller or the reporting subtree, or all (resource partner) (#470) */
+    | 'ReadPartners'
     /** Read payment records for the manager portal — a resource derived from ProformaInvoice, scoped the same way (AccessScopeService.resolveProformaInvoiceScope) */
     | 'ReadPayment'
     /** Grants permission to read PaymentMethod */
@@ -9998,6 +10236,12 @@ export type Query = {
     consistencyReports: ConsistencyReportList;
     /** Per-source health, last provider summary and local open counts (issue #303); empty when no source is configured. */
     consistencySources: Array<ConsistencySource>;
+    contract: Maybe<Contract>;
+    /** Append-only amendments of a contract the caller can see, newest first */
+    contractAmendments: Array<ContractAmendment>;
+    contracts: Array<Contract>;
+    /** Live contracts ending within N days (default: the expiring setting) or already ended, of counterparties the caller can see */
+    contractsExpiring: ExpiringContractList;
     counterparties: CounterpartyList;
     /** Counterparties whose portal-owned fields differ from the last state the ERP sent (people edited them; issue #368). */
     counterpartiesDifferingFromErp: CounterpartyList;
@@ -10163,6 +10407,11 @@ export type Query = {
     orderStatuses: Array<OrderStatusInfo>;
     orders: OrderList;
     organizationRequisites: Array<OrganizationRequisites>;
+    partner: Maybe<Partner>;
+    partnerCounterparties: PartnerCounterpartyList;
+    /** Whom the caller may name responsible: themselves and the reporting subtree (EditPartners). */
+    partnerResponsibleCandidates: Array<PartnerPerson>;
+    partners: PartnerList;
     /** One payment card by id, scoped like visiblePayments; a foreign, unknown or malformed id is null. */
     payment: Maybe<PaymentCard>;
     /** Seed-script idempotency helper only — see seed-payment-refunds.mjs. */
@@ -10534,6 +10783,23 @@ export type QueryConsistencyReportFilterSuggestionsArgs = {
 
 export type QueryConsistencyReportsArgs = {
     options?: InputMaybe<ConsistencyReportListOptions>;
+};
+
+export type QueryContractArgs = {
+    id: Scalars['ID']['input'];
+};
+
+export type QueryContractAmendmentsArgs = {
+    contractId: Scalars['ID']['input'];
+};
+
+export type QueryContractsArgs = {
+    counterpartyId: Scalars['ID']['input'];
+};
+
+export type QueryContractsExpiringArgs = {
+    options?: InputMaybe<ExpiringContractListOptions>;
+    withinDays?: InputMaybe<Scalars['Int']['input']>;
 };
 
 export type QueryCounterpartiesArgs = {
@@ -10920,6 +11186,20 @@ export type QueryOrderRetroBonusArgs = {
 
 export type QueryOrdersArgs = {
     options?: InputMaybe<OrderListOptions>;
+};
+
+export type QueryPartnerArgs = {
+    id: Scalars['ID']['input'];
+};
+
+export type QueryPartnerCounterpartiesArgs = {
+    partnerId: Scalars['ID']['input'];
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type QueryPartnersArgs = {
+    options?: InputMaybe<PartnerListOptions>;
 };
 
 export type QueryPaymentArgs = {
@@ -14523,6 +14803,27 @@ export type UpdateCollectionTranslationInput = {
     slug?: InputMaybe<Scalars['String']['input']>;
 };
 
+export type UpdateContractInput = {
+    brandManufacturerId?: InputMaybe<Scalars['String']['input']>;
+    contractDate?: InputMaybe<Scalars['String']['input']>;
+    contractKind?: InputMaybe<Scalars['String']['input']>;
+    counterpartyId?: InputMaybe<Scalars['ID']['input']>;
+    currency?: InputMaybe<Scalars['String']['input']>;
+    expectedVersion?: InputMaybe<Scalars['Int']['input']>;
+    id: Scalars['ID']['input'];
+    isActive?: InputMaybe<Scalars['Boolean']['input']>;
+    name?: InputMaybe<Scalars['String']['input']>;
+    organizationId?: InputMaybe<Scalars['String']['input']>;
+    paymentDelayDays?: InputMaybe<Scalars['Int']['input']>;
+    paymentKind?: InputMaybe<Scalars['String']['input']>;
+    priceTypeId?: InputMaybe<Scalars['String']['input']>;
+    /** Required when any term changes; stored on the amendment */
+    reason?: InputMaybe<Scalars['String']['input']>;
+    settlementMode?: InputMaybe<Scalars['String']['input']>;
+    validFrom?: InputMaybe<Scalars['String']['input']>;
+    validTo?: InputMaybe<Scalars['String']['input']>;
+};
+
 export type UpdateCountryInput = {
     code?: InputMaybe<Scalars['String']['input']>;
     customFields?: InputMaybe<Scalars['JSON']['input']>;
@@ -15494,7 +15795,7 @@ export type CounterpartyContractsQuery = {
         totalItems: number;
         items: Array<{
             id: string;
-            erpId: string;
+            erpId: string | null;
             name: string | null;
             isActive: boolean;
             currency: string | null;
@@ -18017,6 +18318,130 @@ export type OrganizationsQuery = {
         hasCompleteRequisites: boolean;
     }>;
 };
+
+export type PartnerFieldsFragment = {
+    id: string;
+    uuid: string;
+    number: string;
+    name: string;
+    responsibleAdministratorId: string | null;
+    responsibleName: string | null;
+    segment: string | null;
+    relationshipType: string | null;
+    defaultPriceType: string | null;
+    counterpartyCount: number;
+    createdAt: any;
+};
+
+export type PartnersPageQueryVariables = Exact<{
+    options?: InputMaybe<PartnerListOptions>;
+}>;
+
+export type PartnersPageQuery = {
+    partners: {
+        totalItems: number;
+        items: Array<{
+            id: string;
+            uuid: string;
+            number: string;
+            name: string;
+            responsibleAdministratorId: string | null;
+            responsibleName: string | null;
+            segment: string | null;
+            relationshipType: string | null;
+            defaultPriceType: string | null;
+            counterpartyCount: number;
+            createdAt: any;
+        }>;
+    };
+};
+
+export type PartnerCardQueryVariables = Exact<{
+    id: Scalars['ID']['input'];
+}>;
+
+export type PartnerCardQuery = {
+    partner: {
+        id: string;
+        uuid: string;
+        number: string;
+        name: string;
+        responsibleAdministratorId: string | null;
+        responsibleName: string | null;
+        segment: string | null;
+        relationshipType: string | null;
+        defaultPriceType: string | null;
+        counterpartyCount: number;
+        createdAt: any;
+    } | null;
+};
+
+export type PartnerCounterpartiesPageQueryVariables = Exact<{
+    partnerId: Scalars['ID']['input'];
+    take?: InputMaybe<Scalars['Int']['input']>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+}>;
+
+export type PartnerCounterpartiesPageQuery = {
+    partnerCounterparties: {
+        totalItems: number;
+        items: Array<{
+            counterpartyId: string;
+            erpId: string;
+            name: string;
+            inn: string | null;
+            kpp: string | null;
+            validFrom: string;
+        }>;
+    };
+};
+
+export type PartnerResponsibleCandidatesQueryVariables = Exact<{ [key: string]: never }>;
+
+export type PartnerResponsibleCandidatesQuery = {
+    partnerResponsibleCandidates: Array<{ id: string; name: string }>;
+};
+
+export type CreatePartnerMutationVariables = Exact<{
+    input: PartnerInput;
+}>;
+
+export type CreatePartnerMutation = { createPartner: { id: string } };
+
+export type UpdatePartnerMutationVariables = Exact<{
+    id: Scalars['ID']['input'];
+    input: PartnerInput;
+}>;
+
+export type UpdatePartnerMutation = {
+    updatePartner: {
+        id: string;
+        uuid: string;
+        number: string;
+        name: string;
+        responsibleAdministratorId: string | null;
+        responsibleName: string | null;
+        segment: string | null;
+        relationshipType: string | null;
+        defaultPriceType: string | null;
+        counterpartyCount: number;
+        createdAt: any;
+    };
+};
+
+export type LinkPartnerCounterpartyMutationVariables = Exact<{
+    partnerId: Scalars['ID']['input'];
+    counterpartyId: Scalars['ID']['input'];
+}>;
+
+export type LinkPartnerCounterpartyMutation = { linkPartnerCounterparty: { id: string } };
+
+export type UnlinkPartnerCounterpartyMutationVariables = Exact<{
+    partnerId: Scalars['ID']['input'];
+    counterpartyId: Scalars['ID']['input'];
+}>;
+
+export type UnlinkPartnerCounterpartyMutation = { unlinkPartnerCounterparty: { id: string } };
 
 export type PaymentCardQueryVariables = Exact<{
     id: Scalars['ID']['input'];
@@ -22033,6 +22458,24 @@ export const OrganizationRequisitesFieldsFragmentDoc = new TypedDocumentString(
     `,
     { fragmentName: 'OrganizationRequisitesFields' },
 ) as unknown as TypedDocumentString<OrganizationRequisitesFieldsFragment, unknown>;
+export const PartnerFieldsFragmentDoc = new TypedDocumentString(
+    `
+    fragment PartnerFields on Partner {
+  id
+  uuid
+  number
+  name
+  responsibleAdministratorId
+  responsibleName
+  segment
+  relationshipType
+  defaultPriceType
+  counterpartyCount
+  createdAt
+}
+    `,
+    { fragmentName: 'PartnerFields' },
+) as unknown as TypedDocumentString<PartnerFieldsFragment, unknown>;
 export const PaymentListItemFieldsFragmentDoc = new TypedDocumentString(
     `
     fragment PaymentListItemFields on PaymentAttempt {
@@ -25710,6 +26153,125 @@ export const OrganizationsDocument = new TypedDocumentString(`
   createdAt
   hasCompleteRequisites
 }`) as unknown as TypedDocumentString<OrganizationsQuery, OrganizationsQueryVariables>;
+export const PartnersPageDocument = new TypedDocumentString(`
+    query PartnersPage($options: PartnerListOptions) {
+  partners(options: $options) {
+    items {
+      ...PartnerFields
+    }
+    totalItems
+  }
+}
+    fragment PartnerFields on Partner {
+  id
+  uuid
+  number
+  name
+  responsibleAdministratorId
+  responsibleName
+  segment
+  relationshipType
+  defaultPriceType
+  counterpartyCount
+  createdAt
+}`) as unknown as TypedDocumentString<PartnersPageQuery, PartnersPageQueryVariables>;
+export const PartnerCardDocument = new TypedDocumentString(`
+    query PartnerCard($id: ID!) {
+  partner(id: $id) {
+    ...PartnerFields
+  }
+}
+    fragment PartnerFields on Partner {
+  id
+  uuid
+  number
+  name
+  responsibleAdministratorId
+  responsibleName
+  segment
+  relationshipType
+  defaultPriceType
+  counterpartyCount
+  createdAt
+}`) as unknown as TypedDocumentString<PartnerCardQuery, PartnerCardQueryVariables>;
+export const PartnerCounterpartiesPageDocument = new TypedDocumentString(`
+    query PartnerCounterpartiesPage($partnerId: ID!, $take: Int, $skip: Int) {
+  partnerCounterparties(partnerId: $partnerId, take: $take, skip: $skip) {
+    items {
+      counterpartyId
+      erpId
+      name
+      inn
+      kpp
+      validFrom
+    }
+    totalItems
+  }
+}
+    `) as unknown as TypedDocumentString<
+    PartnerCounterpartiesPageQuery,
+    PartnerCounterpartiesPageQueryVariables
+>;
+export const PartnerResponsibleCandidatesDocument = new TypedDocumentString(`
+    query PartnerResponsibleCandidates {
+  partnerResponsibleCandidates {
+    id
+    name
+  }
+}
+    `) as unknown as TypedDocumentString<
+    PartnerResponsibleCandidatesQuery,
+    PartnerResponsibleCandidatesQueryVariables
+>;
+export const CreatePartnerDocument = new TypedDocumentString(`
+    mutation CreatePartner($input: PartnerInput!) {
+  createPartner(input: $input) {
+    id
+  }
+}
+    `) as unknown as TypedDocumentString<CreatePartnerMutation, CreatePartnerMutationVariables>;
+export const UpdatePartnerDocument = new TypedDocumentString(`
+    mutation UpdatePartner($id: ID!, $input: PartnerInput!) {
+  updatePartner(id: $id, input: $input) {
+    ...PartnerFields
+  }
+}
+    fragment PartnerFields on Partner {
+  id
+  uuid
+  number
+  name
+  responsibleAdministratorId
+  responsibleName
+  segment
+  relationshipType
+  defaultPriceType
+  counterpartyCount
+  createdAt
+}`) as unknown as TypedDocumentString<UpdatePartnerMutation, UpdatePartnerMutationVariables>;
+export const LinkPartnerCounterpartyDocument = new TypedDocumentString(`
+    mutation LinkPartnerCounterparty($partnerId: ID!, $counterpartyId: ID!) {
+  linkPartnerCounterparty(partnerId: $partnerId, counterpartyId: $counterpartyId) {
+    id
+  }
+}
+    `) as unknown as TypedDocumentString<
+    LinkPartnerCounterpartyMutation,
+    LinkPartnerCounterpartyMutationVariables
+>;
+export const UnlinkPartnerCounterpartyDocument = new TypedDocumentString(`
+    mutation UnlinkPartnerCounterparty($partnerId: ID!, $counterpartyId: ID!) {
+  unlinkPartnerCounterparty(
+    partnerId: $partnerId
+    counterpartyId: $counterpartyId
+  ) {
+    id
+  }
+}
+    `) as unknown as TypedDocumentString<
+    UnlinkPartnerCounterpartyMutation,
+    UnlinkPartnerCounterpartyMutationVariables
+>;
 export const PaymentCardDocument = new TypedDocumentString(`
     query PaymentCard($id: ID!) {
   payment(id: $id) {

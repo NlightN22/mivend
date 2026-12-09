@@ -1,0 +1,75 @@
+import { AdminApiError, adminApi } from './client';
+import {
+    CreatePartnerDocument,
+    LinkPartnerCounterpartyDocument,
+    PartnerCardDocument,
+    PartnerCounterpartiesPageDocument,
+    PartnerResponsibleCandidatesDocument,
+    UnlinkPartnerCounterpartyDocument,
+    UpdatePartnerDocument,
+    type PartnerCardQuery,
+    type PartnerCounterpartiesPageQuery,
+    type PartnerInput,
+} from './generated/graphql';
+
+export type PartnerCardData = NonNullable<PartnerCardQuery['partner']>;
+export type PartnerCounterpartyItem =
+    PartnerCounterpartiesPageQuery['partnerCounterparties']['items'][number];
+
+const REASONS = new Map<string, string>(
+    Object.entries({
+        PARTNER_NAME_REQUIRED: 'partners.errors.nameRequired',
+        PARTNER_RESPONSIBLE_OUT_OF_SCOPE: 'partners.errors.responsibleOutOfScope',
+        PARTNER_UNKNOWN_PRICE_TYPE: 'partners.errors.unknownPriceType',
+        PARTNER_COUNTERPARTY_ALREADY_LINKED: 'partners.errors.counterpartyLinked',
+        PARTNER_COUNTERPARTY_NOT_LINKED: 'partners.errors.counterpartyNotLinked',
+        FORBIDDEN: 'partners.errors.forbidden',
+    }),
+);
+
+export function partnerErrorKey(error: unknown, fallback: string): string {
+    const code = error instanceof AdminApiError ? error.code : undefined;
+    return (code && REASONS.get(code)) || fallback;
+}
+
+export async function fetchPartner(id: string): Promise<PartnerCardData | null> {
+    return (await adminApi(PartnerCardDocument, { id })).partner;
+}
+
+export async function fetchPartnerCounterparties(
+    partnerId: string,
+    take: number,
+    skip: number,
+): Promise<PartnerCounterpartiesPageQuery['partnerCounterparties']> {
+    return (await adminApi(PartnerCounterpartiesPageDocument, { partnerId, take, skip }))
+        .partnerCounterparties;
+}
+
+export async function fetchResponsibleCandidates(): Promise<
+    Array<{ value: string; label: string }>
+> {
+    const data = await adminApi(PartnerResponsibleCandidatesDocument);
+    return data.partnerResponsibleCandidates.map(c => ({ value: c.id, label: c.name }));
+}
+
+export async function createPartner(input: PartnerInput): Promise<string> {
+    return (await adminApi(CreatePartnerDocument, { input })).createPartner.id;
+}
+
+export async function updatePartner(id: string, input: PartnerInput): Promise<void> {
+    await adminApi(UpdatePartnerDocument, { id, input });
+}
+
+export async function linkPartnerCounterparty(
+    partnerId: string,
+    counterpartyId: string,
+): Promise<void> {
+    await adminApi(LinkPartnerCounterpartyDocument, { partnerId, counterpartyId });
+}
+
+export async function unlinkPartnerCounterparty(
+    partnerId: string,
+    counterpartyId: string,
+): Promise<void> {
+    await adminApi(UnlinkPartnerCounterpartyDocument, { partnerId, counterpartyId });
+}
