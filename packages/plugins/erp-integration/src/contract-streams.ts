@@ -2,12 +2,14 @@ import * as contracts from '@nlightn22/event-contracts';
 import { version } from '@nlightn22/event-contracts/package.json';
 
 // ErpOrderEventSchema is the envelope of erp.order.events.v1, split into the order-* streams.
-// The trading point and counterparty commands are mivend's own outbound messages, not inbound streams.
+// The trading point, counterparty and contract commands are mivend's own outbound messages, not inbound streams.
 const NOT_EVENT_SCHEMAS = new Set([
     'TradingPointCommandSchema',
     'TradingPointSnapshotSchema',
     'CounterpartyCommandSchema',
     'CounterpartySnapshotSchema',
+    'ContractCommandSchema',
+    'ContractSnapshotSchema',
     'ErpOrderEventSchema',
     'OrderChangedLineSchema',
     'OrderChangedServiceSchema',
