@@ -185,13 +185,13 @@ describe('contract management grant', () => {
 });
 
 describe('bulk contract renewal grant', () => {
-    it('delivers BulkRenewContracts in 1.1.143 to the head and the director only, and the default roles hold it', () => {
+    it('delivers BulkRenewContracts in 1.1.144 to the head and the director only, and the default roles hold it', () => {
         const entries = PERMISSIONS_ADDED_BY_RELEASE.filter(
             g => g.permission === 'BulkRenewContracts',
         );
         expect(entries.map(g => `${g.release}:${g.roleCode}`).sort()).toEqual([
-            '1.1.143:department-head',
-            '1.1.143:general-director',
+            '1.1.144:department-head',
+            '1.1.144:general-director',
         ]);
         const holders = DEFAULT_ROLES.filter(r => r.permissions.includes('BulkRenewContracts'));
         expect(holders.map(r => r.code).sort()).toEqual(['department-head', 'general-director']);

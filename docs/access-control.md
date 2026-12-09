@@ -257,7 +257,7 @@ list filter `hasUnscannedActiveContract` finds the counterparties lacking one.
 
 `ManageContracts` (operator, manager, department-head, general-director; delivered to existing roles by the 1.1.143 release grant) gates `createContract`/`updateContract`; `contracts` and `contract` need `ReadCounterparty`. Every call needs a counterparty visible to the caller (writes also the counterparty write scope); a hidden contract answers `not found`. Details: `docs/contract-ownership.md`.
 
-Slice 2: `renewContract` and `contractsExpiring` need `ManageContracts` (renew also the counterparty write scope); `contractAmendments` needs `ReadCounterparty` and a visible counterparty (hidden: empty). The bulk operation `renewContracts` needs `BulkRenewContracts` (department-head, general-director; delivered to existing roles by the 1.1.143 release grant) and checks scope per contract.
+Slice 2: `renewContract` and `contractsExpiring` need `ManageContracts` (renew also the counterparty write scope); `contractAmendments` needs `ReadCounterparty` and a visible counterparty (hidden: empty). The bulk operation `renewContracts` needs `BulkRenewContracts` (department-head, general-director; delivered to existing roles by the 1.1.144 release grant) and checks scope per contract.
 
 ### Team table views (#320)
 
