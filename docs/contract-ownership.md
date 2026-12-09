@@ -44,4 +44,34 @@ column does not compile until it is listed, and a unit test pins the portal-owne
 - Admin API: `contracts(counterpartyId)` (bounded per counterparty, no filters), `contract(id)` need `ReadCounterparty`
   and a visible counterparty; `createContract`, `updateContract` need `ManageContracts` plus write scope on the
   counterparty. Credit fields are never touched. Changes are journaled by the change journal (`Contract`, `ContractErp`).
-- Not in this slice: outbound events, amendments, commitments, renewal, UI.
+- Not in this slice: outbound events, commitments, UI. Amendments, renewal and the bulk renewal are slice 2 below.
+
+## Amendments, renewal and bulk renewal (#469 slice 2)
+
+- **Amendment** (`contract_amendment`): append-only record of a change of terms after creation. Own `uuid`, numeric `number`
+  (sequence `mivend_number_seq_contract_amendment`, document type `contract-amendment`), contract, `effectiveFrom`, `type`
+  (`extension | terms-change | limit-change | other`, a mivend-internal vocabulary kept as a constant, not an ERP enum),
+  `beforeValues` / `afterValues` (jsonb of exactly the changed fields), `reason`, `createdByAdministratorId`, `createdAt`,
+  optional `batchUuid`. There is no update or delete path in code and a database trigger refuses both; a correction is a new
+  amendment. A reason is required for `terms-change` and `other`, optional for `extension`.
+- **Portal edit.** `ContractEditService.update` writes one `terms-change` amendment in the same transaction and under the same
+  lock (`contract:<id>`) as the version bump, with before/after of the fields that really changed; no amendment when
+  nothing changed, none on creation. `UpdateContractInput.reason` is therefore required whenever a field changes.
+  `effectiveFrom` of such an amendment is the business day of the edit.
+- **Field history** (who, when, old, new per field) is the change journal: entity type `Contract`, the contract's id.
+  The amendment table is excluded from the journal (it is itself an append-only history). Read the amendments with
+  `contractAmendments(contractId)` (`ReadCounterparty`, visible counterparty only).
+- **Renewal** (`ContractRenewalService.renew`, mutation `renewContract(id, termMonths | validTo)`, right `ManageContracts`, write
+  scope): under the contract lock it sets `validTo`, keeps `validFrom`, bumps the version and writes one `extension` amendment
+  with `effectiveFrom` = old `validTo` + 1 day. The new term runs from that day to the new `validTo` and must not exceed the
+  maximum term (the maximum applies to one term, not to the total); `termMonths` ends the term one day before the anniversary
+  (12 months from 2027-01-01 end on 2027-12-31). An expired contract may be renewed; a terminated one, a contract without a term,
+  and an end not after the current one are refused (stable codes `terminated`, `no_term`, `not_after_current`, `over_maximum`).
+  No approval is involved.
+- **Worklist** `contractsExpiring(withinDays, options)` (`ManageContracts`): live contracts of visible counterparties whose
+  `validTo` is within N days (default the expiring setting) or already past, on the shared list filter engine, paged (clamped
+  `take`), sortable by number, name, counterparty name, `validTo`.
+- **Bulk renewal** (`renewContracts`, permission `BulkRenewContracts`, department-head and general-director, delivered by the
+  1.1.143 release grant): see `docs/bulk-operations.md`.
+- Not done: attaching files to an amendment (the next step; `contract_file` hangs on the contract only), limit-change
+  amendments (slice 5), UI.

@@ -108,6 +108,14 @@ Refinements of the model above; the sections above stay the contract.
   `assignedManagerId`, so the client follows the manager the ERP reports again (the stream fills an empty column; a client the
   ERP delivers without a resolvable manager stays without one). A record without a manager is skipped (`no_manager`); the undo
   puts the previous manager back only while the client is still without one (`changed_since` otherwise).
+- **Renew contracts (#469).** `renewContracts`, permission `BulkRenewContracts` (department head and general director by
+  default), parameter `termMonths` or `validTo` (exactly one). Selection by ids or by matching: `withinDays` and the worklist
+  filter (`contractsExpiring`'s builder conditions) inside the actor's counterparty scope. Each contract's new term starts after
+  its own current end, so the review shows per record `applied` or a skip: `out_of_scope`, `terminated`, `no_term`,
+  `not_after_current`, `over_maximum`, `not_found`, `already_renewed`. Each record runs under the contract lock
+  (`contract:<id>`) and writes one `extension` amendment carrying the batch uuid; a unique index on batch and contract makes a
+  repeated batch a no-op. `BulkExecutor.apply` receives the batch uuid as an optional fifth argument for this. No undo: a
+  wrong extension is corrected by a new amendment.
 - **History scope.** The list shows finished batches of the types the viewer holds; the header (number, operation,
   who, when) is visible to every holder of the permission, while counters and the per-record table cover only the
   records inside the viewer's scope. Filters are a fixed whitelist (operation, status, creator, number prefix, date
