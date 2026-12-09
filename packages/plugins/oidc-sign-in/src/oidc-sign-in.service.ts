@@ -8,6 +8,7 @@ import {
     UserService,
 } from '@vendure/core';
 import { SignInThrottleService } from '@mivend/plugin-sign-in-protection';
+import { withAggregateLock } from 'shared';
 
 import { randomToken } from './oidc-crypto';
 import { OidcIdentityService } from './oidc-identity.service';
@@ -19,6 +20,7 @@ import { loggerCtx } from './oidc.types';
 import type { OidcClaims, OidcSignInResult, WorkAccess } from './oidc.types';
 
 const EXPIRY_MARGIN_MS = 30_000;
+const REFRESH_LOCK_TIMEOUT_MS = 30_000;
 
 // The provider decides its own factors (docs/access-control.md), so no local second step is asked here.
 @Injectable()
@@ -122,16 +124,28 @@ export class OidcSignInService {
                       hubBaseUrl,
                   }
                 : null;
-        const stored = await this.tokens.readAccess(ctx, userId);
-        const current = fresh(stored);
-        if (current || !stored?.refreshToken) return current;
-        const renewed = await this.provider.refresh(stored.refreshToken);
-        if (
-            renewed &&
-            (await this.tokens.replaceAccess(ctx, userId, stored.refreshToken, renewed))
-        ) {
-            return fresh(await this.tokens.readAccess(ctx, userId));
-        }
-        return fresh(await this.tokens.readAccess(ctx, userId));
+        const current = fresh(await this.tokens.readAccess(ctx, userId));
+        if (current) return current;
+        // One renewal per user at a time, read again under the lock; held across the provider call on purpose.
+        return withAggregateLock(
+            this.connection,
+            ctx,
+            `oidc-refresh:${userId}`,
+            async tx => {
+                const stored = await this.tokens.readAccess(tx, userId);
+                const renewedByOther = fresh(stored);
+                if (renewedByOther || !stored?.refreshToken || !stored.sealedRefreshToken) {
+                    return renewedByOther;
+                }
+                const renewed = await this.provider.refresh(stored.refreshToken);
+                if (!renewed) {
+                    await this.tokens.clearAccess(tx, userId);
+                    return null;
+                }
+                await this.tokens.replaceAccess(tx, userId, stored.sealedRefreshToken, renewed);
+                return fresh(await this.tokens.readAccess(tx, userId));
+            },
+            { lockTimeoutMs: REFRESH_LOCK_TIMEOUT_MS },
+        );
     }
 }

@@ -1,10 +1,11 @@
 import { randomUUID } from 'node:crypto';
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { ctxQuery } from 'shared';
 
-import { OIDC_STRATEGY_NAME } from './oidc.types';
-import type { OidcTokens } from './oidc.types';
+import { openToken, parseTokenKey, sealToken } from './oidc-token-crypto';
+import { OIDC_PLUGIN_OPTIONS, OIDC_STRATEGY_NAME } from './oidc.types';
+import type { OidcPluginOptions, OidcTokens } from './oidc.types';
 
 const LIVE_OIDC_SESSION = `SELECT 1 FROM session s WHERE s."userId" = t."userId"
     AND s."authenticationStrategy" = '${OIDC_STRATEGY_NAME}' AND s.invalidated = false AND s.expires > now()`;
@@ -13,13 +14,21 @@ export interface StoredAccess {
     accessToken: string | null;
     accessTokenExpiresAt: Date | null;
     refreshToken: string | null;
+    sealedRefreshToken: string | null;
 }
 
 // Tokens never leave this service except to their own administrator: the ID token as the id_token_hint of the caller's own
 // sign-out, the access token to the caller's own browser.
 @Injectable()
 export class OidcSessionTokenStoreService {
-    constructor(private connection: TransactionalConnection) {}
+    private readonly key: Buffer | null;
+
+    constructor(
+        private connection: TransactionalConnection,
+        @Inject(OIDC_PLUGIN_OPTIONS) options: OidcPluginOptions | null = null,
+    ) {
+        this.key = options?.tokenEncryptionKey ? parseTokenKey(options.tokenEncryptionKey) : null;
+    }
 
     private query<T>(ctx: RequestContext, sql: string, params: unknown[]): Promise<T> {
         return ctxQuery<T>(this.connection, ctx, sql, params);
@@ -31,6 +40,7 @@ export class OidcSessionTokenStoreService {
         idToken: string,
         tokens: OidcTokens | null = null,
     ): Promise<void> {
+        const kept = this.key ? tokens : null;
         await this.query(
             ctx,
             `INSERT INTO oidc_session_token (uuid, "userId", "idToken", "accessToken", "accessTokenExpiresAt", "refreshToken")
@@ -42,9 +52,9 @@ export class OidcSessionTokenStoreService {
                 randomUUID(),
                 userId,
                 idToken,
-                tokens?.accessToken ?? null,
-                tokens?.expiresInSeconds ?? 0,
-                tokens?.refreshToken ?? null,
+                this.seal(kept?.accessToken),
+                kept?.expiresInSeconds ?? 0,
+                this.seal(kept?.refreshToken),
             ],
         );
     }
@@ -63,20 +73,41 @@ export class OidcSessionTokenStoreService {
         return own.length > 0;
     }
 
+    private seal(plain: string | null | undefined): string | null {
+        return plain && this.key ? sealToken(this.key, plain) : null;
+    }
+
+    private open(sealed: string | null): string | null {
+        return sealed && this.key ? openToken(this.key, sealed) : null;
+    }
+
     async readAccess(ctx: RequestContext, userId: number): Promise<StoredAccess | null> {
-        const rows = await this.query<StoredAccess[]>(
+        const rows = await this.query<
+            Array<{
+                accessToken: string | null;
+                accessTokenExpiresAt: Date | null;
+                refreshToken: string | null;
+            }>
+        >(
             ctx,
             `SELECT "accessToken", "accessTokenExpiresAt", "refreshToken" FROM oidc_session_token WHERE "userId" = $1`,
             [userId],
         );
-        return rows[0] ?? null;
+        const row = rows[0];
+        if (!row) return null;
+        return {
+            accessToken: this.open(row.accessToken),
+            accessTokenExpiresAt: row.accessTokenExpiresAt,
+            refreshToken: this.open(row.refreshToken),
+            sealedRefreshToken: row.refreshToken,
+        };
     }
 
-    // Compare-and-set on the refresh token the caller used, so a concurrent refresh is never overwritten.
+    // Compare-and-set on the sealed refresh token the caller read, a second guard behind the per-user lock.
     async replaceAccess(
         ctx: RequestContext,
         userId: number,
-        usedRefreshToken: string,
+        usedSealedRefreshToken: string,
         tokens: OidcTokens,
     ): Promise<boolean> {
         const rows = await this.query<unknown[]>(
@@ -85,13 +116,22 @@ export class OidcSessionTokenStoreService {
              "refreshToken" = $5, "updatedAt" = now() WHERE "userId" = $1 AND "refreshToken" = $2 RETURNING id`,
             [
                 userId,
-                usedRefreshToken,
-                tokens.accessToken,
+                usedSealedRefreshToken,
+                this.seal(tokens.accessToken),
                 tokens.expiresInSeconds,
-                tokens.refreshToken,
+                this.seal(tokens.refreshToken),
             ],
         );
         return rows.length > 0;
+    }
+
+    async clearAccess(ctx: RequestContext, userId: number): Promise<void> {
+        await this.query(
+            ctx,
+            `UPDATE oidc_session_token SET "accessToken" = NULL, "accessTokenExpiresAt" = NULL, "refreshToken" = NULL,
+             "updatedAt" = now() WHERE "userId" = $1`,
+            [userId],
+        );
     }
 
     // Null when the session was not opened through the provider. The token row is dropped once

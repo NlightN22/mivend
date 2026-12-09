@@ -20,6 +20,7 @@ export interface OidcPluginOptions {
     workApiBaseUrl?: string;
     workSource?: string;
     hubBaseUrl?: string;
+    tokenEncryptionKey?: string;
 }
 
 export interface OidcTokens {

@@ -26,7 +26,8 @@ const DDL = `
         status varchar NOT NULL, "userId" varchar, "expiresAt" timestamptz NOT NULL);
     CREATE TABLE oidc_session_token (
         id serial PRIMARY KEY, "createdAt" timestamp NOT NULL DEFAULT now(), "updatedAt" timestamp NOT NULL DEFAULT now(),
-        uuid uuid NOT NULL UNIQUE, "userId" int NOT NULL UNIQUE, "idToken" text NOT NULL);
+        uuid uuid NOT NULL UNIQUE, "userId" int NOT NULL UNIQUE, "idToken" text NOT NULL,
+        "accessToken" text, "accessTokenExpiresAt" timestamptz, "refreshToken" text);
     CREATE TABLE session (
         id serial PRIMARY KEY, token varchar NOT NULL UNIQUE, expires timestamp NOT NULL,
         invalidated boolean NOT NULL DEFAULT false, "authenticationStrategy" varchar, "userId" int);
@@ -44,6 +45,7 @@ export interface OidcFixture {
     close(): Promise<void>;
 }
 
+export const TEST_KEY = Buffer.alloc(32, 9).toString('base64');
 export const ctx = { apiType: 'admin' } as never;
 
 export async function openOidcFixture(tag: string): Promise<OidcFixture> {
@@ -64,7 +66,9 @@ export async function openOidcFixture(tag: string): Promise<OidcFixture> {
         dataSource,
         connection,
         identity: new OidcIdentityService(connection, config),
-        tokens: new OidcSessionTokenStoreService(connection),
+        tokens: new OidcSessionTokenStoreService(connection, {
+            tokenEncryptionKey: TEST_KEY,
+        } as never),
         requests: new OidcRequestStoreService(connection, {
             requestTtlMs: 60_000,
             verifiedTtlMs: 60_000,
