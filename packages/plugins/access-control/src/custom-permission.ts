@@ -82,6 +82,11 @@ export const CustomPermission = {
         description:
             'Add/remove CounterpartyTeamMember rows (backup/observer) for a counterparty — same department/all scoping as ReassignCounterpartyManager, but for the additional team beyond the Owner',
     }),
+    ManageContracts: new PermissionDefinition({
+        name: 'ManageContracts',
+        description:
+            "Create and edit a counterparty's contracts in mivend (portal-owned fields only, never credit terms); scope as for the counterparty (#469)",
+    }),
     ReadEntityHistory: new PermissionDefinition({
         name: 'ReadEntityHistory',
         description:
