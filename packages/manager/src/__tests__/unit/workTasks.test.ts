@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { mapWorkTask, workCardUrl, workTasksUrl } from '../../api/workTasks';
+import { describeWorkTask, mapWorkTask, workCardUrl, workTasksUrl } from '../../api/workTasks';
 
 const SESSION = {
     accessToken: 't',
@@ -59,5 +59,37 @@ describe('mapWorkTask', () => {
         expect(workCardUrl(null, 'a')).toBeNull();
         expect(workCardUrl('not a url', 'a')).toBeNull();
         expect(workCardUrl('https://hub.example.com', '')).toBeNull();
+    });
+});
+
+describe('describeWorkTask', () => {
+    const translate = (key: string): string => `[${key}]`;
+
+    it('shows the translated type, the document number and the counterparty', () => {
+        expect(
+            describeWorkTask(
+                {
+                    approvalType: 'order',
+                    title: 'Order approval',
+                    documentNumber: '1001',
+                    counterparty: 'Customer 123',
+                },
+                translate,
+            ),
+        ).toBe('[externalApprovals.list.type.order] · 1001 · Customer 123');
+    });
+
+    it('falls back to the Work title for an unknown type and skips missing parts', () => {
+        expect(
+            describeWorkTask(
+                {
+                    approvalType: 'brand-new',
+                    title: 'Brand new',
+                    documentNumber: null,
+                    counterparty: null,
+                },
+                translate,
+            ),
+        ).toBe('Brand new');
     });
 });

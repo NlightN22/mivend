@@ -2,6 +2,7 @@
 import { useI18n } from 'vue-i18n';
 import { MvStatusBadge } from '@mivend/ui-kit';
 import type { SubmittedApproval } from '../../api/dashboard';
+import { describeWorkTask } from '../../api/workTasks';
 
 defineProps<{ approvals: SubmittedApproval[] }>();
 const { t } = useI18n();
@@ -23,7 +24,7 @@ function open(approval: SubmittedApproval): void {
             :title="t('dashboardParts.approvalStatus.openCard')"
             @click="open(approval)"
         >
-            <span class="approval-list__title">{{ approval.title }}</span>
+            <span class="approval-list__title">{{ describeWorkTask(approval, t) }}</span>
             <MvStatusBadge v-if="approval.overdue" variant="danger">
                 {{ t('dashboardParts.approvalStatus.overdue') }}
             </MvStatusBadge>

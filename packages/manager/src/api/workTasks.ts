@@ -1,4 +1,5 @@
 import { adminApi } from './client';
+import { externalTypeLabelKey } from './externalApprovalList';
 import { WorkAccessDocument } from './generated/graphql';
 
 export interface WorkTask {
@@ -118,4 +119,14 @@ export async function fetchWorkTasks(
         items: items.map(item => mapWorkTask(item, session.hubBaseUrl)),
         nextCursor: text(body.nextCursor),
     };
+}
+
+// Translated type label (the Work title for an unknown type), then the document number, then the counterparty.
+export function describeWorkTask(
+    task: Pick<WorkTask, 'approvalType' | 'title' | 'documentNumber' | 'counterparty'>,
+    translate: (key: string) => string,
+): string {
+    const key = externalTypeLabelKey(task.approvalType);
+    const label = key.endsWith('.unknown') ? task.title : translate(key);
+    return [label, task.documentNumber, task.counterparty].filter(Boolean).join(' · ');
 }

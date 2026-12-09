@@ -1,6 +1,6 @@
 import { adminApi } from './client';
 import { tr } from '../utils/lazyLabels';
-import { fetchWorkSession, fetchWorkTasks, type WorkTask } from './workTasks';
+import { describeWorkTask, fetchWorkSession, fetchWorkTasks, type WorkTask } from './workTasks';
 import {
     DashboardClientsDocument,
     DashboardOrdersDocument,
@@ -38,7 +38,9 @@ export function buildActivityFeed(
 
     const approvalItems: ActivityItem[] = approvals.map(approval => ({
         id: `approval-${approval.taskId}`,
-        text: tr('dashboardParts.activity.approvalWaiting', { title: approval.title }),
+        text: tr('dashboardParts.activity.approvalWaiting', {
+            title: describeWorkTask(approval, tr),
+        }),
         at: approval.createdAt,
     }));
 

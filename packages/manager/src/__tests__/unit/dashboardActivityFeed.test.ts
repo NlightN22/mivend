@@ -9,7 +9,18 @@ import { buildActivityFeed, type SubmittedApproval } from '../../api/dashboard';
 import { mapWorkTask } from '../../api/workTasks';
 
 const approval = (id: string, createdAt: string, title: string): SubmittedApproval =>
-    mapWorkTask({ approvalId: id, taskId: `t-${id}`, title, createdAt }, null);
+    mapWorkTask(
+        {
+            approvalId: id,
+            taskId: `t-${id}`,
+            title,
+            createdAt,
+            approvalType: 'order',
+            documentNumber: '1002',
+            counterparty: 'Customer 123',
+        },
+        null,
+    );
 
 describe('buildActivityFeed', () => {
     it('lists the approvals waiting for the user, newest first', () => {
@@ -22,6 +33,6 @@ describe('buildActivityFeed', () => {
         );
         expect(items.map(i => i.id)).toEqual(['approval-t-b', 'approval-t-a']);
         expect(items[0].text).toContain('dashboardParts.activity.approvalWaiting');
-        expect(items[0].text).toContain('Credit 1002');
+        expect(items[0].text).toContain('externalApprovals.list.type.order · 1002 · Customer 123');
     });
 });
