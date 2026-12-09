@@ -5,6 +5,7 @@ import { useI18n } from 'vue-i18n';
 import {
     MvAdvancedDataTable,
     MvButton,
+    MvDateTimeCell,
     MvErrorState,
     useDataTableState,
     type AdvancedDataTableRowClickPayload,
@@ -84,10 +85,18 @@ const rows = computed(() =>
         segment: item.segment ?? '',
         relationshipType: item.relationshipType ?? '',
         counterparties: item.counterpartyCount,
+        defaultPriceType: item.defaultPriceType ?? '',
+        createdAt: item.createdAt as string,
     })),
 );
 type Row = (typeof rows.value)[number];
 
+const filtersActive = computed(
+    () => !!list.filters.value.search || list.filters.value.conditions.length > 0,
+);
+const emptyText = computed(() =>
+    t(filtersActive.value ? 'partners.list.noMatch' : 'partners.list.empty'),
+);
 const canCreate = computed(() => authStore.hasPermission('EditPartners'));
 const openedWithLink = ['psearch', 'pfilters', 'psortField', 'ppageSize'].some(
     k => k in useRoute().query,
@@ -132,7 +141,7 @@ function applyView(state: TableViewState): void {
         :search="{ filterKey: 'search', placeholder: t('partners.list.searchPlaceholder') }"
         :conditions="list.filters.value.conditions"
         :default-filters="{ search: '' }"
-        :empty-message="t('partners.list.empty')"
+        :empty-message="emptyText"
         @update:conditions="update({ conditions: $event })"
         @update:page="list.page.value = $event"
         @reset-page="list.page.value = 1"
@@ -146,7 +155,12 @@ function applyView(state: TableViewState): void {
                 :message="t('partners.list.loadFailedMessage')"
                 @retry="list.reload"
             />
-            <template v-else>{{ list.loading.value ? '' : t('partners.list.noMatch') }}</template>
+            <template v-else-if="!list.loading.value">
+                {{ emptyText }}
+                <MvButton v-if="canCreate && !filtersActive" @click="router.push('/partners/new')">{{
+                    t('partners.list.create')
+                }}</MvButton>
+            </template>
         </template>
 
         <template #toolbar-end>
@@ -163,6 +177,12 @@ function applyView(state: TableViewState): void {
         </template>
 
         <template #cell-responsible="{ data }">{{ (data as Row).responsible || '—' }}</template>
+        <template #cell-defaultPriceType="{ data }">{{
+            (data as Row).defaultPriceType || '—'
+        }}</template>
+        <template #cell-createdAt="{ data }">
+            <MvDateTimeCell :value="(data as Row).createdAt" />
+        </template>
         <template #cell-segment="{ data }">{{ (data as Row).segment || '—' }}</template>
         <template #cell-relationshipType="{ data }">{{
             (data as Row).relationshipType || '—'

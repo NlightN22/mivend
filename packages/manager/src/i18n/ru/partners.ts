@@ -3,7 +3,7 @@ export default {
     create: { title: 'Новый партнёр' },
     list: {
         searchPlaceholder: 'Поиск по названию',
-        empty: 'Партнёров пока нет',
+        empty: 'Партнёров пока нет. Создайте первого.',
         noMatch: 'Нет партнёров под выбранные фильтры',
         loadFailedTitle: 'Не удалось загрузить партнёров',
         loadFailedMessage: 'Попробуйте ещё раз через минуту.',
@@ -15,6 +15,8 @@ export default {
             segment: 'Сегмент',
             relationshipType: 'Тип отношений',
             counterparties: 'Контрагенты',
+            defaultPriceType: 'Цена по умолчанию',
+            createdAt: 'Создан',
         },
     },
     card: {

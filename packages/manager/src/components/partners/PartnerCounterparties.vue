@@ -90,6 +90,16 @@ async function remove(id: string): Promise<void> {
     font-weight: 600;
 }
 
+a.partner-cp__name {
+    color: var(--el-color-primary);
+    text-decoration: none;
+}
+
+a.partner-cp__name:hover,
+a.partner-cp__name:focus-visible {
+    text-decoration: underline;
+}
+
 .partner-cp__meta,
 .partner-cp__empty {
     color: var(--app-text-grey);

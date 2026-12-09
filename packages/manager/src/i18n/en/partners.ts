@@ -3,7 +3,7 @@ export default {
     create: { title: 'New partner' },
     list: {
         searchPlaceholder: 'Search by name',
-        empty: 'No partners yet',
+        empty: 'No partners yet. Create the first one.',
         noMatch: 'No partners match the filters',
         loadFailedTitle: 'The partners could not load',
         loadFailedMessage: 'Try again in a moment.',
@@ -15,6 +15,8 @@ export default {
             segment: 'Segment',
             relationshipType: 'Relationship type',
             counterparties: 'Counterparties',
+            defaultPriceType: 'Default price type',
+            createdAt: 'Created',
         },
     },
     card: {
