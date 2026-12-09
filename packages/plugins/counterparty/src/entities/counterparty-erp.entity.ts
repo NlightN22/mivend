@@ -58,4 +58,11 @@ export class CounterpartyErp extends ErpMirrorEntity {
 
     @Column({ type: 'text', nullable: true })
     contactInfos!: string | null;
+
+    @Index('IDX_counterparty_erp_holding')
+    @Column({ type: 'varchar', nullable: true })
+    holdingErpId!: string | null;
+
+    @Column({ type: 'varchar', nullable: true })
+    holdingName!: string | null;
 }

@@ -57,7 +57,7 @@ export class CounterpartyStreamHandler implements InboundStreamHandler {
             ...optionalErpDetails(payload),
         };
         if (name) {
-            await this.mirror.write(ctx, entityId, mirrorFields(fields, payload.managerIds));
+            await this.mirror.write(ctx, entityId, mirrorFields(fields, payload));
         }
 
         const stored = await this.branchAssignment.assignCounterpartyIfInputsChanged(

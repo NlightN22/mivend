@@ -16,6 +16,9 @@ is listed there, and a unit test pins the portal-owned set.
 
 - `counterparty_erp` is the mirror: the last state the ERP sent, written only by the stream (`CounterpartyErpMirrorService`),
   keyed by ERP id. The migration seeds it from the existing records.
+- The head counterparty reference (`holdingErpId`, `holdingName`, from the event's `holding_id`/`holding_name`) lives only
+  on the mirror and is ERP-owned: absent keeps the stored value, empty becomes null, a self reference is stored as sent.
+  `Counterparty` has no such column, so `COUNTERPARTY_FIELD_OWNERS` and the outbound command are unchanged (#473).
 - First arrival creates `counterparty` from the event, seeds the team from the other managers in `managerIds` (role
   `observer`) and the contact channels. Afterwards an event only fills an empty owner; a portal reassignment survives.
 - `counterparty.version` counts committed changes of the portal-owned fields. Writers that change them go through

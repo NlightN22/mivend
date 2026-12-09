@@ -108,6 +108,36 @@ describe('CounterpartyStreamHandler', () => {
         });
     });
 
+    describe('head counterparty (holdingId, holdingName)', () => {
+        const mirrored = async (payload: Record<string, unknown>) => {
+            const { handler, mirror } = makeHandler();
+            await handler.apply(ctx, 'cp-1', { name: 'Acme', ...payload });
+            return mirror.write.mock.calls[0][2];
+        };
+
+        it('mirrors the head id and name as sent', async () => {
+            const fields = await mirrored({ holdingId: 'head-1', holdingName: 'Head' });
+            expect(fields).toMatchObject({ holdingErpId: 'head-1', holdingName: 'Head' });
+        });
+
+        it('keeps the mirrored value when the fields are absent', async () => {
+            const fields = await mirrored({});
+            expect(fields.holdingErpId).toBeUndefined();
+            expect(fields.holdingName).toBeUndefined();
+        });
+
+        it('stores empty strings as null', async () => {
+            const fields = await mirrored({ holdingId: '', holdingName: '' });
+            expect(fields.holdingErpId).toBeNull();
+            expect(fields.holdingName).toBeNull();
+        });
+
+        it('passes a self reference through as sent', async () => {
+            const fields = await mirrored({ holdingId: 'cp-1', holdingName: 'Acme' });
+            expect(fields).toMatchObject({ holdingErpId: 'cp-1', holdingName: 'Acme' });
+        });
+    });
+
     describe('ownership (issue #368)', () => {
         it('writes every named event to the mirror, with exactly what it carried', async () => {
             const { handler, mirror } = makeHandler();

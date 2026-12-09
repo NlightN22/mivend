@@ -67,6 +67,8 @@ class TestMirror {
     @Column({ type: 'varchar', nullable: true }) erpGroupLabel!: string | null;
     @Column({ type: 'varchar', nullable: true }) managerId!: string | null;
     @Column({ type: 'text', nullable: true }) managerIds!: string | null;
+    @Column({ type: 'varchar', nullable: true }) holdingErpId!: string | null;
+    @Column({ type: 'varchar', nullable: true }) holdingName!: string | null;
 }
 
 @Entity('counterparty_team_member')
@@ -185,6 +187,22 @@ describe('counterparty ownership split (integration, real Postgres)', () => {
         });
         expect(await dataSource.getRepository(TestTeamMember).count()).toBe(1);
         expect(published).toHaveLength(0);
+    });
+
+    it('the head reference is mirrored once per event, repeats leave the same row, absent keeps it', async () => {
+        const head = { name: 'Acme', holdingErpId: 'head-1', holdingName: 'Head' };
+        await mirror.write(ctx, 'cp-9', head);
+        await mirror.write(ctx, 'cp-9', head);
+        await mirror.write(ctx, 'cp-9', { name: 'Acme' });
+        const rows = await dataSource.getRepository(TestMirror).findBy({ erpId: 'cp-9' });
+        expect(rows).toHaveLength(1);
+        expect(rows[0]).toMatchObject({ holdingErpId: 'head-1', holdingName: 'Head' });
+        await mirror.write(ctx, 'cp-9', { holdingErpId: null, holdingName: null });
+        expect(
+            await dataSource.getRepository(TestMirror).findOneByOrFail({ erpId: 'cp-9' }),
+        ).toMatchObject({
+            holdingErpId: null,
+        });
     });
 
     it('a later event cannot change a portal-owned field but still updates the ERP-owned ones', async () => {
