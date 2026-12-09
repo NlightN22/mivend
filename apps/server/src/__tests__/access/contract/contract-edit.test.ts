@@ -1,7 +1,10 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { Client } from 'pg';
+import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 
-import { admin, seed, staffToken } from '../harness/actors';
-import { PRICE_TYPES, type ActorKey } from '../seed/fixture-plan';
+import { DENIED, admin, seed, staffToken } from '../harness/actors';
+import { gqlOk, login } from '../harness/graphql';
+import { testDbConnection } from '../harness/test-database';
+import { GRANTS, PRICE_TYPES, type ActorKey } from '../seed/fixture-plan';
 
 const CREATE = `mutation($i: CreateContractInput!) { createContract(input: $i) { id uuid number version awaitingErp status erpId } }`;
 const UPDATE = `mutation($i: UpdateContractInput!) { updateContract(input: $i) { id version name } }`;
@@ -83,4 +86,133 @@ describe('contract create and edit', () => {
             expect(edit.errors[0]).toMatch(/not found/i);
         },
     );
+});
+
+describe('contract price type and credit fields', () => {
+    const base = (): string => inject('accessBaseUrl');
+    const password = 'access-test-password';
+    const created: { admins: string[]; roles: string[] } = { admins: [], roles: [] };
+    let contractId: string;
+    let reader: string;
+    let creditReader: string;
+    let root: string;
+
+    const call = <T>(query: string, variables?: Record<string, unknown>): Promise<T> =>
+        gqlOk<T>(base(), 'admin-api', query, variables, root);
+
+    async function staffWith(code: string, permissions: string[]): Promise<string> {
+        const role = await call<{ createRole: { id: string } }>(
+            `mutation($i: CreateRoleInput!) { createRole(input: $i) { id } }`,
+            { i: { code, description: code, permissions } },
+        );
+        created.roles.push(role.createRole.id);
+        await call(
+            `mutation($r: String!, $c: String!) { setRoleAccessScopeConfig(roleCode: $r, accessScopeConfig: $c) }`,
+            {
+                r: code,
+                c: JSON.stringify({ counterparty: 'all', order: 'all', proformaInvoice: 'all' }),
+            },
+        );
+        const email = `${code}@access.test`;
+        const admin_ = await call<{ createAdministrator: { id: string } }>(
+            `mutation($i: CreateAdministratorInput!) { createAdministrator(input: $i) { id } }`,
+            {
+                i: {
+                    firstName: 'Contract',
+                    lastName: code,
+                    emailAddress: email,
+                    password,
+                    roleIds: [role.createRole.id],
+                },
+            },
+        );
+        created.admins.push(admin_.createAdministrator.id);
+        return login(base(), 'admin-api', email, password);
+    }
+
+    beforeAll(async () => {
+        root = await staffToken('superadmin');
+        reader = await staffWith('contract-reader', ['ReadCounterparty']);
+        creditReader = await staffWith('contract-credit-reader', [
+            'ReadCounterparty',
+            'ReadCounterpartyCredit',
+        ]);
+        const made = await admin<{ createContract: { id: string } }>(
+            await staffToken('director'),
+            CREATE,
+            { i: input(seed().counterparties['a-own'], 'access-contract-credit') },
+        );
+        contractId = made.data!.createContract.id;
+        const db = new Client({ ...testDbConnection(), database: inject('accessDatabase') });
+        await db.connect();
+        try {
+            await db.query(
+                `UPDATE contract SET "creditLimit" = '1000', "effectiveCreditLimit" = 900, "debtDaysLimit" = 7, "controlledIndividually" = true WHERE id = $1`,
+                [contractId],
+            );
+        } finally {
+            await db.end();
+        }
+    });
+
+    afterAll(async () => {
+        for (const id of created.admins)
+            await call(`mutation($id: ID!) { deleteAdministrator(id: $id) { result } }`, { id });
+        for (const id of created.roles)
+            await call(`mutation($id: ID!) { deleteRole(id: $id) { result } }`, { id });
+    });
+
+    const CREDIT = `query($id: ID!) { contract(id: $id) { creditLimit effectiveCreditLimit debtDaysLimit controlledIndividually } }`;
+
+    it('returns the credit fields as null without ReadCounterpartyCredit and the values with it', async () => {
+        const without = await admin<{ contract: Record<string, unknown> }>(reader, CREDIT, {
+            id: contractId,
+        });
+        expect(without.errors).toEqual([]);
+        expect(without.data!.contract).toEqual({
+            creditLimit: null,
+            effectiveCreditLimit: null,
+            debtDaysLimit: null,
+            controlledIndividually: null,
+        });
+        const withRight = await admin<{ contract: Record<string, unknown> }>(creditReader, CREDIT, {
+            id: contractId,
+        });
+        expect(withRight.data!.contract).toMatchObject({
+            creditLimit: '1000',
+            debtDaysLimit: 7,
+            controlledIndividually: true,
+        });
+    });
+
+    it('refuses a role without ManageContracts to create or update', async () => {
+        const create = await admin(reader, CREATE, {
+            i: input(seed().counterparties['a-own'], 'access-contract-reader'),
+        });
+        expect(create.errors[0]).toMatch(DENIED);
+        const update = await admin(reader, UPDATE, { i: { id: contractId, name: 'nope' } });
+        expect(update.errors[0]).toMatch(DENIED);
+    });
+
+    it('lets manager-a use an allowed price type and refuses a hidden and a confidential one', async () => {
+        const token = await staffToken('manager-a');
+        const counterparty = seed().counterparties['a-own'];
+        const allowed = await admin(token, CREATE, {
+            i: input(counterparty, 'access-contract-pt-ok'),
+        });
+        expect(allowed.errors).toEqual([]);
+        for (const code of [GRANTS.hidden.code, GRANTS.confidential.code]) {
+            const refused = await admin(token, CREATE, {
+                i: { ...input(counterparty, `access-contract-pt-${code}`), priceTypeId: code },
+            });
+            expect(refused.errors[0], code).toMatch(DENIED);
+        }
+        const mine = await admin<{ createContract: { id: string } }>(token, CREATE, {
+            i: input(counterparty, 'access-contract-pt-change'),
+        });
+        const change = await admin(token, UPDATE, {
+            i: { id: mine.data!.createContract.id, priceTypeId: GRANTS.hidden.code },
+        });
+        expect(change.errors[0]).toMatch(DENIED);
+    });
 });

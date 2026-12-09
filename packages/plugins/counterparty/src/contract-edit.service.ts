@@ -1,7 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { ID } from '@vendure/common/lib/shared-types';
-import { RequestContext, TransactionalConnection, UserInputError } from '@vendure/core';
-import { AccessScopeService } from '@mivend/plugin-access-control';
+import {
+    ForbiddenError,
+    RequestContext,
+    TransactionalConnection,
+    UserInputError,
+} from '@vendure/core';
+import { AccessScopeService, PriceTypeAccessService } from '@mivend/plugin-access-control';
 import { NumberingService } from '@mivend/plugin-numbering';
 import { findBounded, withAggregateLock } from 'shared';
 
@@ -54,6 +59,7 @@ export class ContractEditService {
         private readonly movements: ContractMovementsPort,
         private readonly settings: ContractSettingsService,
         private readonly references: ContractReferenceService,
+        private readonly priceTypes: PriceTypeAccessService,
     ) {}
 
     async listForCounterparty(ctx: RequestContext, counterpartyId: ID): Promise<Contract[]> {
@@ -79,6 +85,7 @@ export class ContractEditService {
         assertValidTerm(input.validFrom, input.validTo, await this.settings.maxTermMonths(ctx));
         const counterparty = await this.writableCounterparty(ctx, input.counterpartyId);
         await this.references.assertKnown(ctx, input);
+        await this.assertPriceTypeAllowed(ctx, input.priceTypeId);
         return this.connection.withTransaction(ctx, async tx => {
             const repo = this.connection.getRepository(tx, Contract);
             return repo.save(
@@ -128,6 +135,7 @@ export class ContractEditService {
                 priceTypeId: changed(input.priceTypeId, contract.priceTypeId),
                 currency: changed(input.currency, contract.currency),
             });
+            await this.assertPriceTypeAllowed(tx, changed(input.priceTypeId, contract.priceTypeId));
             await this.assertImmutableUnchanged(tx, contract, input);
             for (const key of [...PLAIN_FIELDS, ...IMMUTABLE_WITH_MOVEMENTS]) {
                 const value = input[key];
@@ -167,6 +175,15 @@ export class ContractEditService {
             throw new UserInputError(
                 `The contract has documents or settlements, these fields cannot change: ${changed.join(', ')}`,
             );
+        }
+    }
+
+    private async assertPriceTypeAllowed(
+        ctx: RequestContext,
+        externalId: string | null,
+    ): Promise<void> {
+        if (externalId && !(await this.priceTypes.isExternalIdAllowed(ctx, externalId))) {
+            throw new ForbiddenError();
         }
     }
 

@@ -15,9 +15,16 @@ column does not compile until it is listed, and a unit test pins the portal-owne
   (the card flag `awaitingErp`; such a contract is never offered for an order and is hidden from the customer).
 - `version` counts committed portal changes (0 = never edited in mivend, a created contract starts at 1). Only
   `ContractEditService` moves it, under the `contract:<id>` aggregate lock; the stream takes the same lock.
+- Numbers: contracts that existed at migration time got the bare 7-digit sequence value (SQL cannot know the instance
+  code); new contracts get the instance code plus 7 digits like every other document.
+- Credit fields (`creditLimit`, `effectiveCreditLimit`, `debtDaysLimit`, `controlledIndividually`) are returned as null
+  to a caller without `ReadCounterpartyCredit`, on reads and on create/update results.
+- `priceTypeId` on create and on change must be a type the actor may use (`PriceTypeAccessService.isExternalIdAllowed`,
+  the rule discount grants use); otherwise `ForbiddenError`.
+- Status uses the local business day (process `TZ`), not the UTC date.
 - `contract_erp` mirrors the last ERP-sent state and is written only by `ContractService.upsertActiveState`.
 - Stream rule: a contract with `version = 0` is overwritten as before; once edited (`version > 0`) the stream keeps the
-  portal-owned fields and still writes the ERP-owned ones. An ERP tombstone still deactivates the contract even when it was edited in mivend: the ERP deletion is authoritative.
+  portal-owned fields and still writes the ERP-owned ones. An ERP tombstone still deactivates the contract even when it was edited in mivend: the ERP deletion is authoritative. The same holds for an ERP `isActive = false` on an edited contract; an ERP `isActive = true` never re-activates it.
 - Matching an inbound event to a contract created in mivend by the echoed uuid is a named seam in
   `ContractService.upsertActiveState` (`MATCH-BY-UUID SEAM`); the echo field is not in the event contract yet.
 - Term: `validFrom` and `validTo` are mandatory on create and whenever an update touches them (service validation); the columns stay nullable

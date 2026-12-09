@@ -103,6 +103,8 @@ export class ContractService {
         const entity = await repo.findOneOrFail({ where: { id } });
         // A contract edited in mivend (version > 0) keeps its portal-owned fields; the ERP writes its own.
         if (entity.version === 0) this.applyPortalOwned(entity, fields);
+        // An ERP deletion mark always lands; an ERP active flag never re-activates an edited contract.
+        else if (!fields.isActive) entity.isActive = false;
         if (fields.isCustomerContract !== undefined) {
             entity.isCustomerContract = fields.isCustomerContract;
         }

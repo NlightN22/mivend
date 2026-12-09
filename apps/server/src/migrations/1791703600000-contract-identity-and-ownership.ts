@@ -1,6 +1,7 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
 // #469: contracts get a uuid, a human number, a portal version, a term and the ERP mirror; erpId turns nullable.
+// Existing contracts get the bare 7-digit sequence value (SQL cannot know the instance code); new ones get code + 7 digits.
 export class ContractIdentityAndOwnership1791703600000 implements MigrationInterface {
     name = 'ContractIdentityAndOwnership1791703600000';
 

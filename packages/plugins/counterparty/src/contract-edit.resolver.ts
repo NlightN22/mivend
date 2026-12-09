@@ -4,13 +4,27 @@ import { CustomPermission } from '@mivend/plugin-access-control';
 
 import { ContractEditService } from './contract-edit.service';
 import type { ContractCreateInput, ContractUpdateInput } from './contract-edit-validation';
-import { contractStatus } from './contract-term';
+import { contractStatus, localIsoDay } from './contract-term';
 import { ContractSettingsService } from './contract-settings.service';
 import type { Contract } from './entities/contract.entity';
 
-function toView(contract: Contract, today: string, expiringDays: number): unknown {
+function toView(
+    contract: Contract,
+    today: string,
+    expiringDays: number,
+    canReadCredit: boolean,
+): unknown {
+    const credit = canReadCredit
+        ? {}
+        : {
+              creditLimit: null,
+              effectiveCreditLimit: null,
+              debtDaysLimit: null,
+              controlledIndividually: null,
+          };
     return {
         ...contract,
+        ...credit,
         awaitingErp: contract.erpId === null,
         status: contractStatus(contract, today, expiringDays),
     };
@@ -25,8 +39,15 @@ export class ContractEditResolver {
     ) {}
 
     private async view(ctx: RequestContext, contract: Contract): Promise<unknown> {
-        const today = new Date().toISOString().slice(0, 10);
-        return toView(contract, today, await this.settings.expiringDays(ctx));
+        const canReadCredit = ctx.userHasPermissions([
+            CustomPermission.ReadCounterpartyCredit.Permission,
+        ]);
+        return toView(
+            contract,
+            localIsoDay(),
+            await this.settings.expiringDays(ctx),
+            canReadCredit,
+        );
     }
 
     @Query()

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { CONTRACT_FIELD_OWNERS, CONTRACT_PORTAL_COLUMNS } from '../../contract-ownership';
 import { assertValidForCreate, type ContractCreateInput } from '../../contract-edit-validation';
-import { assertValidTerm, contractStatus } from '../../contract-term';
+import { assertValidTerm, contractStatus, localIsoDay } from '../../contract-term';
 
 const base: ContractCreateInput = {
     counterpartyId: '1',
@@ -99,5 +99,12 @@ describe('brand-dedicated contract type', () => {
         const brand = { ...base, contractType: 'ВыделенныйДоговорПоБренду' };
         expect(() => assertValidForCreate(brand)).toThrow(/brandManufacturerId/);
         expect(() => assertValidForCreate({ ...brand, brandManufacturerId: 'm-1' })).not.toThrow();
+    });
+});
+
+describe('localIsoDay', () => {
+    it('is the local calendar day around midnight, whatever the UTC date is', () => {
+        expect(localIsoDay(new Date(2026, 11, 31, 23, 30))).toBe('2026-12-31');
+        expect(localIsoDay(new Date(2027, 0, 1, 0, 5))).toBe('2027-01-01');
     });
 });

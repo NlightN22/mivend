@@ -114,6 +114,7 @@ beforeAll(async () => {
         mover,
         { maxTermMonths: async () => 12 } as never,
         { assertKnown: async () => undefined } as never,
+        { isExternalIdAllowed: async () => true } as never,
     );
 });
 
@@ -237,6 +238,32 @@ describe('the contract stream', () => {
             .getRepository(ContractErp)
             .findOneByOrFail({ erpId: 'K1' });
         expect(mirrored).toMatchObject({ name: 'ERP again', priceTypeId: 'pt-9' });
+    });
+
+    it('applies an ERP deletion mark to an edited contract and never re-activates it', async () => {
+        await stream.upsertActiveState(ctx, 'K1', streamFields());
+        await edits.update(ctx, {
+            id: '1',
+            name: 'Portal name',
+            validFrom: '2026-01-01',
+            validTo: '2026-12-01',
+        });
+        await stream.upsertActiveState(ctx, 'K1', streamFields({ isActive: false }));
+        expect((await row(1)).isActive).toBe(false);
+        await stream.upsertActiveState(ctx, 'K1', streamFields({ isActive: true }));
+        expect((await row(1)).isActive).toBe(false);
+    });
+
+    it('keeps an edited contract active when the ERP sends active', async () => {
+        await stream.upsertActiveState(ctx, 'K1', streamFields());
+        await edits.update(ctx, {
+            id: '1',
+            name: 'Portal name',
+            validFrom: '2026-01-01',
+            validTo: '2026-12-01',
+        });
+        await stream.upsertActiveState(ctx, 'K1', streamFields({ isActive: true }));
+        expect((await row(1)).isActive).toBe(true);
     });
 
     it('never matches a contract awaiting the ERP', async () => {

@@ -167,15 +167,15 @@ describe('planRoleGrants', () => {
 });
 
 describe('contract management grant', () => {
-    it('delivers ManageContracts in 1.1.142 to the four sales roles and the default roles hold it', () => {
+    it('delivers ManageContracts in 1.1.143 to the four sales roles and the default roles hold it', () => {
         const entries = PERMISSIONS_ADDED_BY_RELEASE.filter(
             g => g.permission === 'ManageContracts',
         );
         expect(entries.map(g => `${g.release}:${g.roleCode}`).sort()).toEqual([
-            '1.1.142:department-head',
-            '1.1.142:general-director',
-            '1.1.142:manager',
-            '1.1.142:operator',
+            '1.1.143:department-head',
+            '1.1.143:general-director',
+            '1.1.143:manager',
+            '1.1.143:operator',
         ]);
         for (const entry of entries) {
             const role = DEFAULT_ROLES.find(r => r.code === entry.roleCode);
