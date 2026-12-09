@@ -37,6 +37,17 @@ const replayDocument = graphql(`
     }
 `);
 
+const redriveDocument = graphql(`
+    mutation RedriveRejectedApprovalResultsFromDashboard($ids: [ID!]!) {
+        redriveRejectedApprovalResults(ids: $ids) {
+            id
+            outcome
+        }
+    }
+`);
+
+const APPROVAL_ROW_PREFIX = 'approvals:';
+
 const dismissDocument = graphql(`
     mutation DismissFailedIntegrationInboxFromDashboard($id: ID!, $reason: String!) {
         dismissFailedIntegrationInbox(id: $id, reason: $reason)
@@ -46,7 +57,24 @@ const dismissDocument = graphql(`
 export function InboxIssuesPage({ route }: Readonly<{ route: AnyRoute }>) {
     const refreshRef = useRef<() => void>(() => {});
 
+    async function redrive(id: string): Promise<void> {
+        try {
+            const data = await api.mutate(redriveDocument, {
+                ids: [id.slice(APPROVAL_ROW_PREFIX.length)],
+            });
+            const outcome = data.redriveRejectedApprovalResults[0]?.outcome ?? 'NOT_FOUND';
+            if (outcome === 'REJECTED') toast.error('The payload is still rejected; it was kept.');
+            else if (['NOT_FOUND', 'NOT_REJECTED', 'NO_PAYLOAD'].includes(outcome)) {
+                toast.error(`Redrive did not run (${outcome})`);
+            } else toast.success(`Redriven: ${outcome.toLowerCase()}.`);
+            refreshRef.current();
+        } catch (e) {
+            toast.error(e instanceof Error ? e.message : 'Could not redrive the result');
+        }
+    }
+
     async function replay(id: string): Promise<void> {
+        if (id.startsWith(APPROVAL_ROW_PREFIX)) return redrive(id);
         try {
             const data = await api.mutate(replayDocument, { ids: [id] });
             const summary = summarizeReplay(data.replayFailedIntegrationInbox);

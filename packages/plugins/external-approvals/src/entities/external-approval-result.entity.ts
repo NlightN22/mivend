@@ -7,7 +7,7 @@ export type ExternalApprovalResultStatus = 'applied' | 'stale' | 'rejected' | 'f
 // The one place that says which result rows are errors: 'foreign' (another source's approval) is not one.
 export const ERROR_RESULT_STATUSES: readonly ExternalApprovalResultStatus[] = ['rejected'];
 
-// Inbox and reconciliation source of the result consumer; the raw payload is deliberately not stored.
+// Inbox and reconciliation source of the result consumer; only a rejected row keeps its raw message body (for redrive).
 @Entity()
 export class ExternalApprovalResult extends UuidEntity {
     constructor(input?: DeepPartial<ExternalApprovalResult>) {
@@ -39,6 +39,9 @@ export class ExternalApprovalResult extends UuidEntity {
 
     @Column({ type: 'text', nullable: true })
     reason!: string | null;
+
+    @Column({ type: 'text', nullable: true })
+    rawPayload!: string | null;
 
     @Column({ type: 'timestamptz' })
     receivedAt!: Date;

@@ -145,6 +145,18 @@ committed (the handler's promise resolves last); a database failure rethrows so 
 Result rows older than 90 days with status `applied`, `stale` or `rejected` are pruned every 6 hours in bounded batches;
 requests are kept.
 
+### Redrive of rejected results
+
+A result the consumer rejects keeps the raw message body in `external_approval_result.rawPayload` (rejected rows only;
+a body over 32768 characters is not stored). After a parser fix, the staff action `redriveRejectedApprovalResults(ids)`
+(needs `RecoverIntegrationEvents`; the ids are the numbers after `approvals:` in the inbound errors list, where such rows
+are `replayable`) re-runs the normal result path on the stored body, with no resend from the approvals service. Per
+row, under the lock `approval-redrive:<id>` in one transaction: the rejected row is deleted and the body is processed
+as a new message; a body that is valid now is applied once (`APPLIED`, `STALE`, `FOREIGN`), one that is still invalid
+comes back as a rejected row with the raw kept (`REJECTED`). A second or concurrent redrive of the same row finds no row
+(`NOT_FOUND`); a row without a stored body gives `NO_PAYLOAD`, a non-rejected row `NOT_REJECTED`. A failure rolls the
+whole row back. Dismissing is not offered.
+
 Consumer configuration (central worker only; names only, values come from env or secret files):
 `EXTERNAL_APPROVALS_KAFKA_BROKERS` (comma list), `EXTERNAL_APPROVALS_KAFKA_TOPIC`, `EXTERNAL_APPROVALS_KAFKA_GROUP_ID`
 (default `mivend-hub-approvals`), `EXTERNAL_APPROVALS_KAFKA_SSL` (`true` or `false`), `EXTERNAL_APPROVALS_KAFKA_CA_FILE`,

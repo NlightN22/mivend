@@ -26,7 +26,7 @@ export function toApprovalInboundErrorRow(e: ExternalApprovalResult): InboundErr
         updatedAt: e.receivedAt,
         outcome: e.outcome,
         outcomeReason: null,
-        replayable: false,
+        replayable: e.status === 'rejected' && e.rawPayload !== null,
         dismissable: false,
     };
 }

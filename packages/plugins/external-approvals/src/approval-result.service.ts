@@ -36,6 +36,12 @@ interface LockResult {
 }
 
 const MAX_STORED_REASON = 1000;
+export const MAX_RAW_PAYLOAD = 32768;
+
+// A truncated body cannot be redriven, so an oversized one is not stored.
+function storableRaw(value: string | null): string | null {
+    return value !== null && value.length <= MAX_RAW_PAYLOAD ? value : null;
+}
 
 // One transaction per message under the order lock; the offset is committed by the caller only after this resolves.
 @Injectable()
@@ -55,8 +61,8 @@ export class ApprovalResultService {
         private readonly reviewCloses: PlanReviewCloseHandler,
     ) {}
 
-    async handle(message: ResultMessage): Promise<HandleOutcome> {
-        const ctx = await this.requestContextService.create({ apiType: 'admin' });
+    async handle(message: ResultMessage, txCtx?: RequestContext): Promise<HandleOutcome> {
+        const ctx = txCtx ?? (await this.requestContextService.create({ apiType: 'admin' }));
         const closed = await this.taskCloses.tryHandle(ctx, message.value);
         if (closed) return closed;
         const reviewClosed = await this.reviewCloses.tryHandle(ctx, message.value);
@@ -93,6 +99,7 @@ function rejectedRow(
         entityVersion: null,
         status: 'rejected',
         reason: reason.slice(0, MAX_STORED_REASON),
+        rawPayload: storableRaw(message.value),
     };
 }
 
@@ -107,6 +114,7 @@ function rowFor(
     request: RequestRow,
     status: NewResultRow['status'],
     reason: string | null,
+    rawPayload: string | null = null,
 ): NewResultRow {
     return {
         eventId: event.eventId,
@@ -117,6 +125,7 @@ function rowFor(
         entityVersion: event.entityVersion,
         status,
         reason,
+        rawPayload,
     };
 }
 
@@ -156,7 +165,10 @@ export async function handleResultMessage(
         if (decision.kind !== 'apply') {
             const status = decision.kind === 'stale' ? 'stale' : 'rejected';
             if (decision.kind === 'stale') Logger.warn(decision.reason, loggerCtx);
-            const inserted = await tx.insertResult(rowFor(event, request, status, decision.reason));
+            const raw = status === 'rejected' ? storableRaw(message.value) : null;
+            const inserted = await tx.insertResult(
+                rowFor(event, request, status, decision.reason, raw),
+            );
             return { outcome: inserted ? status : ('duplicate' as const), resolved: null };
         }
         const current = await tx.orderApprovalState(request.orderId);

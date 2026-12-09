@@ -91,6 +91,18 @@ describe('handleResultMessage', () => {
         expect(store.requests[0].status).toBe('accepted');
     });
 
+    it('keeps the raw body of rejected results only', async () => {
+        await run({ ...msg(null), value: 'not json', offset: '9' });
+        const duplicateOfApplied = approvalEvent({ payload: { outcome: 'rejected' } });
+        await run(msg(approvalEvent()));
+        await run(msg(duplicateOfApplied, '2'));
+        expect(store.results.map(r => [r.status, r.rawPayload ?? null])).toEqual([
+            ['rejected', 'not json'],
+            ['applied', null],
+            ['rejected', JSON.stringify(duplicateOfApplied)],
+        ]);
+    });
+
     it('stores an unknown approval as foreign and garbage or a null value as rejected rows', async () => {
         const unknown = approvalEvent({ causationId: 'other', payload: { approvalId: 'nope' } });
         expect(await run(msg(unknown))).toBe('foreign');

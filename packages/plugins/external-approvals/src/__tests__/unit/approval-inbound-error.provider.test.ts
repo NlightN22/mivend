@@ -13,10 +13,11 @@ describe('toApprovalInboundErrorRow', () => {
         outcome: 'rejected',
         status: 'rejected',
         reason: 'unknown kind',
+        rawPayload: '{"a":1}',
         receivedAt,
     });
 
-    it('maps a rejected result to the list columns without replay or dismiss actions', () => {
+    it('maps a rejected result with a stored payload to a replayable row without a dismiss action', () => {
         expect(toApprovalInboundErrorRow(result)).toEqual({
             id: 'approvals:5',
             source: 'approvals',
@@ -29,8 +30,19 @@ describe('toApprovalInboundErrorRow', () => {
             updatedAt: receivedAt,
             outcome: 'rejected',
             outcomeReason: null,
-            replayable: false,
+            replayable: true,
             dismissable: false,
         });
+    });
+
+    it('is not replayable without a stored payload or when the result is not rejected', () => {
+        expect(
+            toApprovalInboundErrorRow(new ExternalApprovalResult({ ...result, rawPayload: null }))
+                .replayable,
+        ).toBe(false);
+        expect(
+            toApprovalInboundErrorRow(new ExternalApprovalResult({ ...result, status: 'stale' }))
+                .replayable,
+        ).toBe(false);
     });
 });

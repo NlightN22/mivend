@@ -18,6 +18,11 @@ import { ExternalApprovalListResolver } from './list/external-approval-list.reso
 import { externalApprovalListSchema } from './list/external-approval-list.schema';
 import { ExternalApprovalListService } from './list/external-approval-list.service';
 import { ApprovalResendResolver, approvalResendSchema } from './resend/approval-resend.resolver';
+import {
+    ApprovalRedriveResolver,
+    approvalRedriveSchema,
+} from './redrive/approval-redrive.resolver';
+import { ApprovalRedriveService } from './redrive/approval-redrive.service';
 import { ApprovalResendService } from './resend/approval-resend.service';
 import { PrepaymentApprovalResolver } from './prepayment/prepayment-approval.resolver';
 import { prepaymentApprovalSchema } from './prepayment/prepayment-approval.schema';
@@ -191,6 +196,7 @@ import type { ExternalApprovalsOptions } from './types';
         ApprovalInboundErrorProvider,
         PrepaymentApprovalService,
         ApprovalResendService,
+        ApprovalRedriveService,
         ExternalApprovalListService,
         PlanFactsService,
         PlanApprovalRequestService,
@@ -229,6 +235,7 @@ import type { ExternalApprovalsOptions } from './types';
             externalApprovalListSchema,
             prepaymentApprovalSchema,
             approvalResendSchema,
+            approvalRedriveSchema,
             reservationTermUrlSchema,
         ]),
         resolvers: [
@@ -237,6 +244,7 @@ import type { ExternalApprovalsOptions } from './types';
             TransferApprovalUrlResolver,
             PrepaymentApprovalResolver,
             ApprovalResendResolver,
+            ApprovalRedriveResolver,
             ReservationTermUrlResolver,
         ],
     },

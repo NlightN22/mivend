@@ -28,6 +28,7 @@ export interface NewResultRow {
     entityVersion: number | null;
     status: ExternalApprovalResultStatus;
     reason: string | null;
+    rawPayload?: string | null;
 }
 
 export interface CompleteRequest {
