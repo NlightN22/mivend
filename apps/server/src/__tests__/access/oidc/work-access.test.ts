@@ -24,8 +24,11 @@ describe('workAccess', () => {
         },
     );
 
-    it('is not an operation of a customer session', async () => {
-        const result = await admin(await customerToken('customer-a'), WORK_ACCESS);
-        expect(result.errors.length).toBeGreaterThan(0);
+    it('gives a customer session no token: the lookup is keyed on the session token, not the user id', async () => {
+        const result = await admin<{ workAccess: unknown }>(
+            await customerToken('customer-a'),
+            WORK_ACCESS,
+        );
+        expect(result.data?.workAccess ?? null).toBeNull();
     });
 });

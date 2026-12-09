@@ -110,10 +110,14 @@ export class OidcSessionTokenStoreService {
         usedSealedRefreshToken: string,
         tokens: OidcTokens,
     ): Promise<boolean> {
-        const rows = await this.query<unknown[]>(
+        const rows = await this.query<Array<{ n: number }>>(
             ctx,
-            `UPDATE oidc_session_token SET "accessToken" = $3, "accessTokenExpiresAt" = now() + make_interval(secs => $4::int),
-             "refreshToken" = $5, "updatedAt" = now() WHERE "userId" = $1 AND "refreshToken" = $2 RETURNING id`,
+            `WITH u AS (
+                UPDATE oidc_session_token SET "accessToken" = $3,
+                "accessTokenExpiresAt" = now() + make_interval(secs => $4::int),
+                "refreshToken" = $5, "updatedAt" = now()
+                WHERE "userId" = $1 AND "refreshToken" = $2 RETURNING id
+            ) SELECT count(*)::int AS n FROM u`,
             [
                 userId,
                 usedSealedRefreshToken,
@@ -122,7 +126,7 @@ export class OidcSessionTokenStoreService {
                 this.seal(tokens.refreshToken),
             ],
         );
-        return rows.length > 0;
+        return (rows[0]?.n ?? 0) > 0;
     }
 
     async clearAccess(ctx: RequestContext, userId: number): Promise<void> {
