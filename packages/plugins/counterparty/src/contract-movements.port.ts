@@ -1,20 +1,30 @@
 import { Injectable } from '@nestjs/common';
-import type { RequestContext } from '@vendure/core';
+import { RequestContext, TransactionalConnection } from '@vendure/core';
+import { ctxQuery } from 'shared';
 
 import type { Contract } from './entities/contract.entity';
 
-export type ContractMovementsCheck = (ctx: RequestContext, contract: Contract) => Promise<boolean>;
+// Settlements, proforma invoices link the local id; orders and ERP sales documents carry the ERP id, usable once it exists.
+const MOVEMENTS_SQL = `SELECT (
+    EXISTS (SELECT 1 FROM settlement_document_entry WHERE "contractId" = $1)
+    OR EXISTS (SELECT 1 FROM settlement_balance WHERE "contractId" = $1)
+    OR EXISTS (SELECT 1 FROM proforma_invoice WHERE "contractId" = $1)
+    OR ($2::text IS NOT NULL AND (
+        EXISTS (SELECT 1 FROM "order" WHERE "customFieldsSelectedcontractid" = $2)
+        OR EXISTS (SELECT 1 FROM erp_sales_document WHERE "contractId" = $2)))
+) AS "found"`;
 
-// Another plugin registers whether a contract already has documents or settlements; until then none are known.
 @Injectable()
 export class ContractMovementsPort {
-    private check: ContractMovementsCheck | null = null;
+    constructor(private readonly connection: TransactionalConnection) {}
 
-    register(check: ContractMovementsCheck): void {
-        this.check = check;
-    }
-
-    hasMovements(ctx: RequestContext, contract: Contract): Promise<boolean> {
-        return this.check ? this.check(ctx, contract) : Promise.resolve(false);
+    async hasMovements(ctx: RequestContext, contract: Contract): Promise<boolean> {
+        const rows = await ctxQuery<Array<{ found: boolean }>>(
+            this.connection,
+            ctx,
+            MOVEMENTS_SQL,
+            [String(contract.id), contract.erpId],
+        );
+        return rows[0]?.found === true;
     }
 }

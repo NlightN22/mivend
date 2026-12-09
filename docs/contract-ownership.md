@@ -17,17 +17,23 @@ column does not compile until it is listed, and a unit test pins the portal-owne
   `ContractEditService` moves it, under the `contract:<id>` aggregate lock; the stream takes the same lock.
 - `contract_erp` mirrors the last ERP-sent state and is written only by `ContractService.upsertActiveState`.
 - Stream rule: a contract with `version = 0` is overwritten as before; once edited (`version > 0`) the stream keeps the
-  portal-owned fields and still writes the ERP-owned ones. A tombstone still deactivates (open question below).
+  portal-owned fields and still writes the ERP-owned ones. An ERP tombstone still deactivates the contract even when it was edited in mivend: the ERP deletion is authoritative.
 - Matching an inbound event to a contract created in mivend by the echoed uuid is a named seam in
   `ContractService.upsertActiveState` (`MATCH-BY-UUID SEAM`); the echo field is not in the event contract yet.
-- Term: `validFrom` and `validTo` are mandatory on create and update (service validation); the columns stay nullable
+- Term: `validFrom` and `validTo` are mandatory on create and whenever an update touches them (service validation); the columns stay nullable
   for ERP-imported contracts, whose status is `unknown-term`. The maximum term is the global setting
   `contractMaxTermMonths` (default 12) and the "expiring" threshold `contractExpiringDays` (default 30); both are edited
   in the global settings and read by `ContractSettingsService`.
 - Status is computed by `contractStatus` (never stored): `terminated` (inactive), `unknown-term`, `upcoming`, `expired`,
   `expiring` (within N days of `validTo`, ends inclusive), else `active`. Exposed as `Contract.status`.
 - Immutable once movements exist: counterparty, organization, settlement mode, currency, contract kind. The movement
-  signal is `ContractMovementsPort`; until a plugin registers a check, no movements are known (nothing registers yet).
+  signal is `ContractMovementsPort` (one SQL): a settlement entry or balance, or a proforma invoice of the contract's local id,
+  or, once the contract has an ERP id, an order that selected it or an ERP sales document of it.
+- Organization, price type and currency are checked against existing entities (`ContractReferenceService`) on create and
+  when changed; an unknown value is a user input error. The brand-dedicated contract type
+  (`MANUFACTURER_REQUIRED_CONTRACT_TYPES`) must name a manufacturer on create.
+- On update the term is validated only when the edit touches `validFrom` or `validTo`; an unrelated edit is never blocked by a
+  missing term or a lowered maximum.
 - Admin API: `contracts(counterpartyId)` (bounded per counterparty, no filters), `contract(id)` need `ReadCounterparty`
   and a visible counterparty; `createContract`, `updateContract` need `ManageContracts` plus write scope on the
   counterparty. Credit fields are never touched. Changes are journaled by the change journal (`Contract`, `ContractErp`).

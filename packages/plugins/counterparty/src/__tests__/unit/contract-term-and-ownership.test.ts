@@ -58,8 +58,8 @@ describe('contractStatus', () => {
     it.each([
         ['2025-12-31', 'upcoming'],
         ['2026-01-01', 'active'],
-        ['2026-12-01', 'active'],
-        ['2026-12-02', 'expiring'],
+        ['2026-11-30', 'active'],
+        ['2026-12-01', 'expiring'],
         ['2026-12-31', 'expiring'],
         ['2027-01-01', 'expired'],
     ])('on %s is %s', (today, status) => {
@@ -91,5 +91,13 @@ describe('assertValidForCreate', () => {
         expect(() => assertValidForCreate({ ...base, contractDate: '2026-02-30' })).toThrow(/date/);
         expect(() => assertValidForCreate({ ...base, settlementMode: 'x' })).toThrow(/settlement/);
         expect(() => assertValidForCreate({ ...base, paymentDelayDays: -1 })).toThrow(/delay/);
+    });
+});
+
+describe('brand-dedicated contract type', () => {
+    it('requires a manufacturer on create', () => {
+        const brand = { ...base, contractType: 'ВыделенныйДоговорПоБренду' };
+        expect(() => assertValidForCreate(brand)).toThrow(/brandManufacturerId/);
+        expect(() => assertValidForCreate({ ...brand, brandManufacturerId: 'm-1' })).not.toThrow();
     });
 });

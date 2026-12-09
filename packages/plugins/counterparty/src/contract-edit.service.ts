@@ -14,9 +14,14 @@ import {
     type ContractUpdateInput,
 } from './contract-edit-validation';
 import { assertValidTerm } from './contract-term';
+import { ContractReferenceService } from './contract-reference.service';
 import { ContractSettingsService } from './contract-settings.service';
 import { Contract } from './entities/contract.entity';
 import type { Counterparty } from './entities/counterparty.entity';
+
+function changed(next: string | null | undefined, current: string | null): string | null {
+    return next != null && next !== current ? next : null;
+}
 
 const NOT_FOUND = 'Contract not found';
 const IMMUTABLE_WITH_MOVEMENTS = [
@@ -48,6 +53,7 @@ export class ContractEditService {
         private readonly numbering: NumberingService,
         private readonly movements: ContractMovementsPort,
         private readonly settings: ContractSettingsService,
+        private readonly references: ContractReferenceService,
     ) {}
 
     async listForCounterparty(ctx: RequestContext, counterpartyId: ID): Promise<Contract[]> {
@@ -72,6 +78,7 @@ export class ContractEditService {
         assertValidForCreate(input);
         assertValidTerm(input.validFrom, input.validTo, await this.settings.maxTermMonths(ctx));
         const counterparty = await this.writableCounterparty(ctx, input.counterpartyId);
+        await this.references.assertKnown(ctx, input);
         return this.connection.withTransaction(ctx, async tx => {
             const repo = this.connection.getRepository(tx, Contract);
             return repo.save(
@@ -116,6 +123,11 @@ export class ContractEditService {
             if (input.expectedVersion != null && input.expectedVersion !== contract.version) {
                 throw new UserInputError('The contract was changed by someone else, reload it');
             }
+            await this.references.assertKnown(tx, {
+                organizationId: changed(input.organizationId, contract.organizationId),
+                priceTypeId: changed(input.priceTypeId, contract.priceTypeId),
+                currency: changed(input.currency, contract.currency),
+            });
             await this.assertImmutableUnchanged(tx, contract, input);
             for (const key of [...PLAIN_FIELDS, ...IMMUTABLE_WITH_MOVEMENTS]) {
                 const value = input[key];
@@ -126,11 +138,13 @@ export class ContractEditService {
             }
             if (input.paymentDelayDays === null) contract.paymentDelayDays = null;
             if (input.brandManufacturerId === null) contract.brandManufacturerId = null;
-            assertValidTerm(
-                contract.validFrom,
-                contract.validTo,
-                await this.settings.maxTermMonths(tx),
-            );
+            if (input.validFrom != null || input.validTo != null) {
+                assertValidTerm(
+                    contract.validFrom,
+                    contract.validTo,
+                    await this.settings.maxTermMonths(tx),
+                );
+            }
             contract.version += 1;
             return repo.save(contract);
         });

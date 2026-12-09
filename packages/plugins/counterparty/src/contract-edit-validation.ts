@@ -1,10 +1,13 @@
 import { UserInputError } from '@vendure/core';
 
+// A fixed two-value ERP enum, not business data.
 export const SETTLEMENT_MODES = ['by-orders', 'by-contract'] as const;
 export type SettlementMode = (typeof SETTLEMENT_MODES)[number];
 
-// Contract types that must name a manufacturer; the business list is not decided yet (#469), so none.
-export const MANUFACTURER_REQUIRED_CONTRACT_TYPES: ReadonlySet<string> = new Set();
+// ERP wire value of the brand-dedicated contract type, which must name a manufacturer.
+export const MANUFACTURER_REQUIRED_CONTRACT_TYPES: ReadonlySet<string> = new Set([
+    'ВыделенныйДоговорПоБренду',
+]);
 
 export interface ContractCreateInput {
     counterpartyId: string;
@@ -59,7 +62,7 @@ const REQUIRED_ON_CREATE = [
 ] as const;
 
 function blank(value: unknown): boolean {
-    return typeof value !== 'string' || value.trim().length === 0;
+    return value == null || String(value).trim().length === 0;
 }
 
 export function assertValidDate(value: string): void {

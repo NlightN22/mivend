@@ -104,8 +104,7 @@ beforeAll(async () => {
             base.getRepository(c, (entity === Contract ? TestContract : entity) as never),
     } as unknown as TransactionalConnection;
     const numbering = { next: async () => String(++seq).padStart(7, '0') } as never;
-    const mover = new ContractMovementsPort();
-    mover.register(async () => movements);
+    const mover = { hasMovements: async () => movements } as unknown as ContractMovementsPort;
     stream = new ContractService(connection, new ContractErpMirrorService(connection), numbering);
     edits = new ContractEditService(
         connection,
@@ -114,6 +113,7 @@ beforeAll(async () => {
         numbering,
         mover,
         { maxTermMonths: async () => 12 } as never,
+        { assertKnown: async () => undefined } as never,
     );
 });
 

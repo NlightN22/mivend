@@ -55,6 +55,7 @@ import {
     DEFAULT_CONTRACT_EXPIRING_DAYS,
     DEFAULT_CONTRACT_MAX_TERM_MONTHS,
 } from './contract-settings.service';
+import { ContractReferenceService } from './contract-reference.service';
 import { ContractMovementsPort } from './contract-movements.port';
 import { CounterpartyErpDriftService } from './counterparty-erp-drift.service';
 import { CounterpartyErpMirrorService } from './counterparty-erp-mirror.service';
@@ -302,6 +303,7 @@ const adminResolvers = [
         ContractService,
         ContractEditService,
         ContractSettingsService,
+        ContractReferenceService,
         ContractErpMirrorService,
         ContractMovementsPort,
         { provide: OBJECT_STORE, useFactory: () => createObjectStore() },

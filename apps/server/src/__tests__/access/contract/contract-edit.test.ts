@@ -6,6 +6,7 @@ import type { ActorKey } from '../seed/fixture-plan';
 const CREATE = `mutation($i: CreateContractInput!) { createContract(input: $i) { id uuid number version awaitingErp status erpId } }`;
 const UPDATE = `mutation($i: UpdateContractInput!) { updateContract(input: $i) { id version name } }`;
 const LIST = `query($c: ID!) { contracts(counterpartyId: $c) { id name awaitingErp } }`;
+const SEEDED = `query($c: ID!) { contracts(counterpartyId: $c) { organizationId priceTypeId currency } }`;
 const CARD = `query($id: ID!) { contract(id: $id) { id name } }`;
 
 interface Created {
@@ -17,19 +18,24 @@ interface Created {
     erpId: string | null;
 }
 
+interface Refs {
+    organizationId: string;
+    priceTypeId: string;
+    currency: string;
+}
+let refs: Refs;
+
 const input = (counterpartyId: string, name: string): Record<string, unknown> => ({
     counterpartyId,
     name,
-    organizationId: 'org-access',
+    ...refs,
     contractDate: '2026-01-10',
     validFrom: '2026-01-10',
     validTo: '2026-12-31',
-    priceTypeId: 'pt-access',
     paymentKind: 'bank',
     contractType: 'type-access',
     contractKind: 'kind-access',
     settlementMode: 'by-orders',
-    currency: 'RUB',
 });
 
 const WRITERS: ActorKey[] = ['operator-a', 'manager-a', 'head-a', 'director'];
@@ -38,8 +44,12 @@ const OUT_OF_REACH: ActorKey[] = ['manager-b', 'head-b'];
 describe('contract create and edit', () => {
     let counterparty: string;
 
-    beforeAll(() => {
+    beforeAll(async () => {
         counterparty = seed().counterparties['a-own'];
+        const seeded = await admin<{ contracts: Refs[] }>(await staffToken('director'), SEEDED, {
+            c: counterparty,
+        });
+        refs = seeded.data!.contracts.find(c => c.currency)!;
     });
 
     it.each(WRITERS)('lets %s create and edit a contract of a visible client', async key => {

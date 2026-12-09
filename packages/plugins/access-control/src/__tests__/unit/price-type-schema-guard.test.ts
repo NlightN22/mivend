@@ -19,6 +19,8 @@ const INVENTORY: Record<string, string> = {
         'order line amount of the order own type',
     'acquiring/src/api/shop.schema.ts::linePriceWithTax': 'storefront: own order line amount',
     'acquiring/src/api/shop.schema.ts::unitPriceWithTax': 'storefront: own order line amount',
+    'counterparty/src/contract-edit.schema.ts::priceTypeId':
+        'contract card of a visible counterparty (ReadCounterparty); the ERP id of the contract own type, no price',
     'counterparty/src/counterparty.schema.ts::priceType':
         'admin: CounterpartyPriceTypeResolver (null without access)',
     'counterparty/src/visibility/visibility.schema.ts::priceTypeGapCounterparties':
