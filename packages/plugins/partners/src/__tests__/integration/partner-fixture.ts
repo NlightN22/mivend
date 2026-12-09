@@ -26,10 +26,13 @@ import { Partner } from '../../entities/partner.entity';
 import { PartnerCounterparty } from '../../entities/partner-counterparty.entity';
 import { PartnerLinkService } from '../../partner-link.service';
 import { PartnerReadService } from '../../partner-read.service';
+import { PartnerStructureLog } from '../../entities/partner-structure-log.entity';
+import { PartnerStructureLogService } from '../../partner-structure-log.service';
+import { PartnerStructureService } from '../../partner-structure.service';
 import { PartnerScopeService } from '../../partner-scope.service';
 import { PartnerWriteService } from '../../partner-write.service';
 
-const ENTITIES = [Partner, PartnerCounterparty, Counterparty, CounterpartyErp];
+const ENTITIES = [Partner, PartnerCounterparty, PartnerStructureLog, Counterparty, CounterpartyErp];
 
 export interface JournalEvent {
     kind: 'update' | 'remove';
@@ -75,6 +78,8 @@ export interface PartnerFixture {
     read: PartnerReadService;
     write: PartnerWriteService;
     links: PartnerLinkService;
+    structure: PartnerStructureService;
+    log: PartnerStructureLogService;
     scopes: PartnerScopeService;
     accessScope: never;
     counterparty: (name: string) => Promise<number>;
@@ -105,7 +110,13 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
         `CREATE TABLE "administrator" ("id" integer PRIMARY KEY, "firstName" varchar NOT NULL DEFAULT '', "lastName" varchar NOT NULL DEFAULT '');
          CREATE SEQUENCE "partner_test_number"`,
     );
-    const connection = createTestConnection(dataSource);
+    const base = createTestConnection(dataSource);
+    // The transaction context keeps the caller's session, as Vendure's own does.
+    const connection = {
+        ...base,
+        withTransaction: (ctx: object, work: (tx: object) => Promise<unknown>) =>
+            base.withTransaction(ctx as RequestContext, tx => work({ ...ctx, ...tx })),
+    } as unknown as typeof base;
     const state: PartnerFixture['state'] = {
         scope: { kind: 'all' },
         hiddenCounterparties: [],
@@ -147,6 +158,7 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
     const ctx = { ...testRequestContext, activeUserId: 1 } as RequestContext;
     let sequence = 0;
     const links = new PartnerLinkService(connection, scopes, counterparties);
+    const log = new PartnerStructureLogService(connection, scopes);
     return {
         schema,
         dataSource,
@@ -155,6 +167,15 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
         read: new PartnerReadService(connection, scopes, counterparties),
         write: new PartnerWriteService(connection, numbering, scopes, links, counterparties),
         links,
+        log,
+        structure: new PartnerStructureService(
+            connection,
+            numbering,
+            scopes,
+            links,
+            counterparties,
+            log,
+        ),
         scopes,
         accessScope,
         counterparty: async name => {
@@ -176,7 +197,7 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
             state.unwritableCounterparties = [];
             journalEvents.length = 0;
             await dataSource.query(
-                'TRUNCATE "partner_counterparty", "partner", "counterparty" RESTART IDENTITY',
+                'TRUNCATE "partner_structure_log", "partner_counterparty", "partner", "counterparty" RESTART IDENTITY',
             );
         },
     };

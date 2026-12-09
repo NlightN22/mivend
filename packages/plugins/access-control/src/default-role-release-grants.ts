@@ -96,6 +96,7 @@ export const PERMISSIONS_ADDED_BY_RELEASE: ReleasePermissionGrant[] = [
         roleCode,
         permission: 'EditPartners',
     })),
+    { release: '1.1.149', roleCode: 'general-director', permission: 'ManagePartnerStructure' },
 ];
 
 export const SCOPE_KEYS_ADDED_BY_RELEASE: ReleaseScopeKeyGrant[] = [

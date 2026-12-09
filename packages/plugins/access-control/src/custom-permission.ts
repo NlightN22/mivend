@@ -217,6 +217,11 @@ export const CustomPermission = {
         description:
             'Create and edit partners and link or unlink their counterparties inside the caller scope (#470)',
     }),
+    ManagePartnerStructure: new PermissionDefinition({
+        name: 'ManagePartnerStructure',
+        description:
+            'Move counterparties between partners, split and merge partners and resolve partner reviews, each with a reason and an audit entry (#474)',
+    }),
     SubmitSalesPlans: new PermissionDefinition({
         name: 'SubmitSalesPlans',
         description:
