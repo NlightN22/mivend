@@ -100,6 +100,8 @@ export function ledgerRows(
 
 interface SlicesRequest {
     basis: string;
+    contractIds?: string[];
+    split?: string;
     from?: WireTime | null;
     to?: WireTime | null;
     slices: LedgerSlice[];
@@ -117,7 +119,12 @@ export function sliceRows(request: SlicesRequest, ledgerFile: string | undefined
         return ledgerRows(lines, request.from, request.to, request.slices);
     return request.slices.map(slice => ({
         sliceId: slice.sliceId,
-        currency: JSON.stringify({ ...slice, basis: request.basis }),
+        currency: JSON.stringify({
+            ...slice,
+            basis: request.basis,
+            contractIds: request.contractIds,
+            split: request.split,
+        }),
         productQuantity: '0.000',
         productAmount: '0.00',
         linesWithoutAmount: '0',

@@ -27,6 +27,7 @@ interface WireRow {
     productQuantity: string;
     productAmount: string;
     linesWithoutAmount: string | number;
+    contractId?: string;
 }
 
 type SlicesClient = grpc.Client & {
@@ -86,6 +87,9 @@ export class OrderSlicesClient {
                     timeZone: request.timeZone,
                     organizationIds: request.organizationIds,
                     basis: `ORDER_SLICE_BASIS_${request.basis ?? 'ORDERS'}`,
+                    ...(request.contractIds?.length
+                        ? { contractIds: request.contractIds, split: 'SLICE_SPLIT_CONTRACT' }
+                        : {}),
                     slices: request.slices.map(slice => ({
                         sliceId: slice.sliceId,
                         customerIds: slice.customerIds,
@@ -113,6 +117,7 @@ export class OrderSlicesClient {
             productQuantity: row.productQuantity,
             productAmount: row.productAmount,
             linesWithoutAmount: Number(row.linesWithoutAmount),
+            ...(request.contractIds?.length ? { contractId: row.contractId ?? '' } : {}),
         }));
     }
 

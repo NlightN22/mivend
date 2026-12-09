@@ -49,6 +49,12 @@ import { ContractErp } from './entities/contract-erp.entity';
 import { ContractAmendmentService } from './contract-amendment.service';
 import { ContractEditResolver } from './contract-edit.resolver';
 import { ContractExpiringListService } from './contract-expiring-list.service';
+import { ContractCommitmentConsumptionService } from './contract-commitment-consumption.service';
+import { ContractCommitmentReadService } from './contract-commitment-read.service';
+import { ContractCommitmentResolver } from './contract-commitment.resolver';
+import { contractCommitmentSchema } from './contract-commitment.schema';
+import { ContractCommitmentService } from './contract-commitment.service';
+import { ContractConsumptionPort } from './contract-consumption.port';
 import { ContractRenewalExecutor } from './contract-renewal.executor';
 import { ContractRenewalResolver } from './contract-renewal.resolver';
 import { contractRenewalSchema } from './contract-renewal.schema';
@@ -75,6 +81,7 @@ import { TradingPointChange } from './entities/trading-point-change.entity';
 import { CounterpartyTeamMember } from './entities/counterparty-team-member.entity';
 import { Contract } from './entities/contract.entity';
 import { ContractAmendment } from './entities/contract-amendment.entity';
+import { ContractCommitment } from './entities/contract-commitment.entity';
 import { ContractService } from './contract.service';
 import { CreditLimitCheckService } from './credit-limit-check.service';
 import { CreditLimitRecomputeService } from './credit-limit-recompute.service';
@@ -180,6 +187,7 @@ const adminResolvers = [
     ContractFileAdminResolver,
     ContractEditResolver,
     ContractRenewalResolver,
+    ContractCommitmentResolver,
     CustomerPortalActiveResolver,
     CounterpartyBranchOverrideResolver,
     CounterpartyPriceTypeResolver,
@@ -238,6 +246,7 @@ const adminResolvers = [
         CounterpartyTeamMember,
         Contract,
         ContractAmendment,
+        ContractCommitment,
         ContractErp,
         ContractFile,
         ContractPowerOfAttorneyErp,
@@ -262,6 +271,7 @@ const adminResolvers = [
             ${contractFileAdminSchema}
             ${contractEditSchema}
             ${contractRenewalSchema}
+            ${contractCommitmentSchema}
             ${geoSchema}
             ${creditWarningAdminSchema}
         `,
@@ -302,6 +312,7 @@ const adminResolvers = [
         CreditTermRequestListService,
         CreditTermApplyService,
         CreditTermRequestPort,
+        ContractConsumptionPort,
         CreditTermSeedService,
         CounterpartyTeamService,
         CounterpartyManagerAssignmentService,
@@ -315,6 +326,10 @@ const adminResolvers = [
         ContractEditService,
         ContractAmendmentService,
         ContractRenewalService,
+        ContractCommitmentService,
+        ContractCommitmentReadService,
+        ContractCommitmentConsumptionService,
+        ContractConsumptionPort,
         ContractExpiringListService,
         ContractSettingsService,
         ContractReferenceService,

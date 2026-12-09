@@ -27,6 +27,16 @@ export { Counterparty } from './src/entities/counterparty.entity';
 export { TradingPoint } from './src/entities/trading-point.entity';
 export { Contract } from './src/entities/contract.entity';
 export { ContractAmendment } from './src/entities/contract-amendment.entity';
+export {
+    ContractConsumptionPort,
+    ContractConsumptionUnavailableError,
+} from './src/contract-consumption.port';
+export type {
+    ConsumptionFigure,
+    ConsumptionRequest,
+    ConsumptionSource,
+} from './src/contract-consumption.port';
+export { ContractCommitment } from './src/entities/contract-commitment.entity';
 export { ContractRenewalService } from './src/contract-renewal.service';
 export { CounterpartyContactErp } from './src/entities/counterparty-contact-erp.entity';
 export { CounterpartyGroupErp } from './src/entities/counterparty-group-erp.entity';

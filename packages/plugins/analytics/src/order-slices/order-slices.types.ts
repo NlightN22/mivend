@@ -47,6 +47,8 @@ export interface OrderSlicesRequest {
     timeZone: string;
     organizationIds: string[];
     slices: TurnoverSlice[];
+    // SALES only: count these ERP contracts and answer one row per contract.
+    contractIds?: string[];
 }
 
 export interface SliceTurnoverRow {
@@ -57,6 +59,8 @@ export interface SliceTurnoverRow {
     productQuantity: string;
     productAmount: string;
     linesWithoutAmount: number;
+    // Set only for a request with contractIds; empty: documents without a contract.
+    contractId?: string;
 }
 
 export const MAX_SLICES_PER_CALL = 80;

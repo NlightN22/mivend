@@ -90,4 +90,30 @@ describe('order slices client over gRPC', () => {
         const [orders] = await client.getOrderTurnoverBySlices(request);
         expect(JSON.parse(orders.currency).basis).toBe('ORDER_SLICE_BASIS_ORDERS');
     });
+
+    it('sends contract ids with the contract split for sales, and not otherwise', async () => {
+        const request = {
+            basis: 'SALES' as const,
+            from: new Date('2026-12-01T00:00:00Z'),
+            to: new Date('2027-01-01T00:00:00Z'),
+            granularity: 'NONE' as const,
+            timeZone: '',
+            organizationIds: ['org-1'],
+            slices: [{ sliceId: 's1', customerIds: ['c1'] }],
+        };
+        const [split] = await client.getOrderTurnoverBySlices({
+            ...request,
+            contractIds: ['k1', 'k2'],
+        });
+        const asked = JSON.parse(split.currency);
+        expect(asked).toMatchObject({
+            basis: 'ORDER_SLICE_BASIS_SALES',
+            contractIds: ['k1', 'k2'],
+            split: 'SLICE_SPLIT_CONTRACT',
+        });
+        expect(split.contractId).toBe('');
+        const [plain] = await client.getOrderTurnoverBySlices(request);
+        expect(JSON.parse(plain.currency).split).toBe('SLICE_SPLIT_UNSPECIFIED');
+        expect(plain).not.toHaveProperty('contractId');
+    });
 });

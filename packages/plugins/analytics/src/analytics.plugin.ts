@@ -19,6 +19,7 @@ import { GrossProfitClient } from './gross-profit/gross-profit.client';
 import { OrderMetricsClient } from './order-analytics/order-metrics.client';
 import { CustomerBaseAnalyticsService } from './customer-base/customer-base-analytics.service';
 import { CustomerBaseClient } from './customer-base/customer-base.client';
+import { ContractConsumptionAdapter } from './order-slices/contract-consumption.adapter';
 import { OrderSliceAnalyticsService } from './order-slices/order-slice-analytics.service';
 import { OrderSlicesClient } from './order-slices/order-slices.client';
 import { SalesAnalyticsResolver } from './sales-analytics/sales-analytics.resolver';
@@ -41,6 +42,7 @@ import type { AnalyticsPluginOptions } from './types';
         OrderAnalyticsService,
         OrderSlicesClient,
         OrganizationSplitService,
+        ContractConsumptionAdapter,
         OrderSliceAnalyticsService,
         CustomerBaseClient,
         CustomerBaseAnalyticsService,

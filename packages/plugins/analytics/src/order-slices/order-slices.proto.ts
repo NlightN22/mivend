@@ -1,4 +1,4 @@
-// The consumer's copy of analytics.v1 order_slices.proto (contract v0.17.0, go_package option dropped, the ERP product name removed from comments).
+// The consumer's copy of analytics.v1 order_slices.proto (contract v0.21.0, go_package option dropped, the ERP product name removed from comments).
 // Keep it identical to the contract; update it together with the version note in docs/analytics.md.
 export const ORDER_SLICES_PROTO = `
 syntax = "proto3";
@@ -182,6 +182,16 @@ message GetOrderTurnoverBySlicesRequest {
   repeated TurnoverSlice slices = 6;
   // What is counted: orders (the default) or realization lines net of returns.
   OrderSliceBasis basis = 7;
+  // Basis SALES only (ORDERS with these fields is INVALID_ARGUMENT): the document
+  // contracts to count, 1 to 1000 ERP contract ids, non-empty when set.
+  repeated string contract_ids = 8;
+  // SLICE_SPLIT_CONTRACT: one row per contract (SliceTurnoverRow.contract_id).
+  SliceSplit split = 9;
+}
+
+enum SliceSplit {
+  SLICE_SPLIT_UNSPECIFIED = 0;
+  SLICE_SPLIT_CONTRACT = 1;
 }
 
 enum OrderSliceBasis {
@@ -220,6 +230,8 @@ message SliceTurnoverRow {
   string product_amount = 6;
   // Matching lines without an amount; they add nothing to product_amount.
   int64 lines_without_amount = 7;
+  // The document contract (ERP id) with split CONTRACT; empty: documents without a contract.
+  string contract_id = 8;
 }
 
 message GetOrderTurnoverBySlicesResponse {
