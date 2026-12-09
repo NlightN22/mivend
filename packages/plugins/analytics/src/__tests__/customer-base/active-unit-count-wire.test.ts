@@ -17,19 +17,15 @@ const criteria = (request: ActiveUnitCountRequest): Record<string, unknown> =>
     (activeUnitCountWire(request) as { criteria: Record<string, unknown> }).criteria;
 
 describe('activeUnitCountWire unit', () => {
-    it('defaults to counterparty units with no single-unit ids', () => {
+    it('defaults to counterparty units', () => {
         expect(criteria(base)).toMatchObject({
             unit: 'ACTIVITY_UNIT_COUNTERPARTY',
-            singleUnitCounterpartyIds: [],
         });
     });
 
-    it('sends delivery-point units with the flagged counterparties', () => {
-        expect(
-            criteria({ ...base, unit: 'DELIVERY_POINT', singleUnitCounterpartyIds: ['a', 'b'] }),
-        ).toMatchObject({
+    it('sends delivery-point units', () => {
+        expect(criteria({ ...base, unit: 'DELIVERY_POINT' })).toMatchObject({
             unit: 'ACTIVITY_UNIT_DELIVERY_POINT',
-            singleUnitCounterpartyIds: ['a', 'b'],
         });
     });
 });

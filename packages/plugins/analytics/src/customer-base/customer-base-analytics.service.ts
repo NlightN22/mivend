@@ -5,12 +5,7 @@ import { loggerCtx } from '../types';
 import { OrderMetricsError } from '../order-analytics/order-metrics.types';
 import { CustomerBaseClient } from './customer-base.client';
 import { dayWindow } from './day-window';
-import {
-    MAX_SINGLE_UNIT_IDS,
-    MAX_UNIT_IDS,
-    MAX_UNIT_PAGE,
-    UNIT_STATES,
-} from './customer-base.types';
+import { MAX_UNIT_IDS, MAX_UNIT_PAGE, UNIT_STATES } from './customer-base.types';
 import type {
     ActiveUnitCountRequest,
     ActiveUnitCountRow,
@@ -98,10 +93,6 @@ export class CustomerBaseAnalyticsService {
 
     // Distinct units per set and month; the ids of all sets share the 50,000 of one call, more is TOO_LARGE.
     async countActiveUnits(request: ActiveUnitCountRequest): Promise<ActiveUnitCountResult> {
-        if ((request.singleUnitCounterpartyIds?.length ?? 0) > MAX_SINGLE_UNIT_IDS)
-            throw new UserInputError(
-                `At most ${MAX_SINGLE_UNIT_IDS} counterparties can be counted as one unit; ${request.singleUnitCounterpartyIds?.length} are flagged`,
-            );
         const ids = request.sets.reduce((total, set) => total + set.unitIds.length, 0);
         if (ids > MAX_UNIT_IDS) return { outcome: 'TOO_LARGE', rows: [] };
         try {

@@ -303,8 +303,8 @@ ERP id (brand: manufacturer, category: the `cat-<ERP id>` collection, manager: a
 ### Delivery-point units (#464 stage 5, contract v0.20.0)
 
 `ActivityCriteria.unit` may be `DELIVERY_POINT`: the unit is `<counterparty>/<address id>` for a point and the plain
-counterparty id for lines without an address. A counterparty with `Counterparty.countsAsOneUnit` set (mivend-owned,
-default false, set on the manager portal card by `setCounterpartyCountsAsOneUnit`) is counted as one unit, listed in
-`single_unit_counterparty_ids`. The request never sends more than 200 such ids: more is a `UserInputError`, not a
-truncation. `ListUnitActivity` rows carry `counterpartyId` and `deliveryPointId` (null for a counterparty-level unit).
-The count KPI still counts counterparties; choosing the delivery-point unit on a KPI is a later step.
+counterparty id for lines without an address. `ListUnitActivity` rows carry `counterpartyId` and `deliveryPointId`
+(null for a unit without an address); join a point to `TradingPoint` by counterparty and `deliveryPointId`, never by
+text. A count KPI chooses its counting unit (`counterparty` or `delivery-point`); a territory can plan both, shown as two
+separate measures. The point fact is one call per member set: the members are a line filter (`counterparty_ids`), no
+unit sets, and the base is the active trading points of the members (a counterparty without any is one unit).

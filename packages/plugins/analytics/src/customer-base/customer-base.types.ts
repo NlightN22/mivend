@@ -17,8 +17,6 @@ export type UnitSort =
 // The service takes at most 50,000 counterparty ids per call and 1000 rows per page.
 export const MAX_UNIT_IDS = 50_000;
 export const MAX_UNIT_PAGE = 1_000;
-// The service takes at most 200 single-unit counterparties per call.
-export const MAX_SINGLE_UNIT_IDS = 200;
 
 export interface UnitActivityRequest {
     // Counterparty ERP ids, already cut to what the viewer may see.
@@ -109,10 +107,10 @@ export interface ActiveUnitCountRequest {
     sets: UnitSet[];
     // Absent: one total per set and month. A unit can sit in several values, so rows of one split are never added up.
     split?: { by: ActivitySplit; mainManagerOnly?: boolean };
+    // A line filter on counterparties; with delivery-point units the answer counts points, not these ids.
+    counterpartyIds?: string[];
     // Absent means counterparty units.
     unit?: 'COUNTERPARTY' | 'DELIVERY_POINT';
-    // Counterparties folded into one delivery-point unit; ignored for counterparty units.
-    singleUnitCounterpartyIds?: string[];
 }
 
 export interface ActiveUnitCountRow {
