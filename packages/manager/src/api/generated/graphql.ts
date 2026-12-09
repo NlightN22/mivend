@@ -313,6 +313,12 @@ export type ApplyCouponCodeResult =
     | CouponCodeLimitError
     | Order;
 
+export type ApprovalRedriveResult = {
+    id: Scalars['ID']['output'];
+    /** APPLIED, STALE, REJECTED (still rejected, payload kept), DUPLICATE, FOREIGN, NOT_FOUND, NOT_REJECTED or NO_PAYLOAD. */
+    outcome: Scalars['String']['output'];
+};
+
 export type Asset = Node & {
     createdAt: Scalars['DateTime']['output'];
     customFields: Maybe<Scalars['JSON']['output']>;
@@ -5481,6 +5487,8 @@ export type Mutation = {
     /** Records a real PaymentRefund row (the external-integration-rules skill: a refund is its own entity, never a negative payment record), modeled on Robokassa's RefundOperation API — providerRefundId mirrors Robokassa's OpKey. */
     recordPaymentRefund: PaymentRefund;
     recordWitnessedPayment: Scalars['Boolean']['output'];
+    /** Re-processes the stored payload of rejected approval results (1 to 100 result row ids, the number after 'approvals:' in the inbound errors list); a result that is now valid is applied once. Needs RecoverIntegrationEvents. */
+    redriveRejectedApprovalResults: Array<ApprovalRedriveResult>;
     /** Raise the manual unit price of a placed order line toward its price without a discount. Never deepens a discount. */
     reduceOrderLineDiscount: Scalars['Boolean']['output'];
     /** Retakes the composition of a territory plan draft on max(period start, today); refused once a part exists. When lines with amounts would leave, nothing changes and COMPOSITION_DROPS_LINES lists them (extensions dropped, total, confirmation); sending that confirmation back as confirmDrop accepts exactly that loss. */
@@ -6473,6 +6481,10 @@ export type MutationRecordWitnessedPaymentArgs = {
     rrn?: InputMaybe<Scalars['String']['input']>;
 };
 
+export type MutationRedriveRejectedApprovalResultsArgs = {
+    ids: Array<Scalars['ID']['input']>;
+};
+
 export type MutationReduceOrderLineDiscountArgs = {
     justification?: InputMaybe<Scalars['String']['input']>;
     orderId: Scalars['ID']['input'];
@@ -7381,14 +7393,6 @@ export type NumberRange = {
 
 export type OidcAuthInput = {
     state: Scalars['String']['input'];
-};
-
-export type WorkAccess = {
-    accessToken: Scalars['String']['output'];
-    apiBaseUrl: Scalars['String']['output'];
-    expiresAt: Scalars['DateTime']['output'];
-    hubBaseUrl: Maybe<Scalars['String']['output']>;
-    source: Scalars['String']['output'];
 };
 
 export type OidcSignInInfo = {
@@ -10121,7 +10125,6 @@ export type Query = {
     /** The calling administrator's own notifications plus visible broadcast notifications, newest first, server-paginated (issue #87). */
     notifications: NotificationList;
     oidcSignIn: Maybe<OidcSignInInfo>;
-    workAccess: Maybe<WorkAccess>;
     /** Open entity-completeness discrepancies against Integration Service's reconciliation summary (issue #84), newest first. */
     openErpReconciliationIssues: ErpReconciliationIssueList;
     /** Open payment reconciliation issues, newest first — for the manager-portal dashboard's integration-health panel (issue #76). */
@@ -10407,6 +10410,7 @@ export type Query = {
     /** Document counts per type for the same search and filter (the type itself is ignored), for the type chips. */
     visibleSettlementTypeCounts: Array<SettlementTypeCount>;
     warehouses: Array<Warehouse>;
+    workAccess: Maybe<WorkAccess>;
     zone: Maybe<Zone>;
     zones: ZoneList;
 };
@@ -14860,6 +14864,14 @@ export type Warehouse = {
     includedInBranchAtp: Scalars['Boolean']['output'];
     isActive: Scalars['Boolean']['output'];
     name: Scalars['String']['output'];
+};
+
+export type WorkAccess = {
+    accessToken: Scalars['String']['output'];
+    apiBaseUrl: Scalars['String']['output'];
+    expiresAt: Scalars['DateTime']['output'];
+    hubBaseUrl: Maybe<Scalars['String']['output']>;
+    source: Scalars['String']['output'];
 };
 
 export type Zone = Node & {
