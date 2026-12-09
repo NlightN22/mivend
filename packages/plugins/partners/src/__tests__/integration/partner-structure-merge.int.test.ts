@@ -65,6 +65,16 @@ describe('merge partners', () => {
         expect((await open(c.id)).length).toBe(1);
     });
 
+    it('refuses to update a merged-away partner and leaves its name and status unchanged', async () => {
+        const [a, b] = [await mk('A'), await mk('B')];
+        await f.structure.mergePartners(f.ctx, a.id, b.id, 'r');
+        await expect(
+            f.write.update(f.ctx, a.id, { name: 'Renamed', status: 'active' }),
+        ).rejects.toMatchObject({ extensions: { code: 'PARTNER_RETIRED' } });
+        const row = await f.dataSource.getRepository(Partner).findOneByOrFail({ id: a.id });
+        expect([row.name, row.status]).toEqual(['A', 'inactive']);
+    });
+
     it('lets the same pair merged concurrently succeed once, in either direction', async () => {
         const a = await mk('A', 1);
         const b = await mk('B', 1);

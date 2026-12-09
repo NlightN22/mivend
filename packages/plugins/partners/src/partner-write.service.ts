@@ -5,6 +5,7 @@ import { CounterpartyService } from '@mivend/plugin-counterparty';
 import { withAggregateLock } from 'shared';
 
 import { Partner } from './entities/partner.entity';
+import { PartnerRefusalError } from './partner-errors';
 import { linkLockKey, PartnerLinkService, unlinkLockKey } from './partner-link.service';
 import { cleanInput, mergeInput } from './partner-rules';
 import { PartnerScopeService } from './partner-scope.service';
@@ -52,6 +53,8 @@ export class PartnerWriteService {
                 .where('p.id = :id', { id })
                 .getOne();
             if (!partner) throw new EntityNotFoundError('Partner', id);
+            if (partner.retiredIntoPartnerId !== null)
+                throw new PartnerRefusalError('partnerRetired');
             await this.scopes.assertCanWrite(tx, partner);
             const values = mergeInput(partner, input);
             if (values.responsibleAdministratorId !== partner.responsibleAdministratorId) {

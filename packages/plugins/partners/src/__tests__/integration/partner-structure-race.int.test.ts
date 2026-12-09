@@ -42,16 +42,16 @@ async function parkedMerge<T>(
 }
 
 describe('merge against concurrent partner writes', () => {
-    it('keeps a rename of the source committed while the merge waits', async () => {
+    it('refuses a rename of the source that waits behind the merge and never overwrites it', async () => {
         const a = await mk('A', 1);
         const b = await mk('B');
         const out = await parkedMerge(a.id, b.id, () =>
             f.write.update(f.ctx, a.id, { name: 'Renamed' }),
         );
         expect(out.merge.status).toBe('fulfilled');
-        expect(out.rival.status).toBe('fulfilled');
+        expect(out.rival.status).toBe('rejected');
         const row = await f.dataSource.getRepository(Partner).findOneByOrFail({ id: a.id });
-        expect(row).toMatchObject({ name: 'Renamed', retiredIntoPartnerId: b.id });
+        expect(row).toMatchObject({ name: 'A', retiredIntoPartnerId: b.id });
         expect((await open(b.id)).length).toBe(3);
         await assertInvariants();
     });
