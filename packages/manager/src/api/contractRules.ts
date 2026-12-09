@@ -1,4 +1,4 @@
-import { renewalRefusalCode } from 'shared';
+import { renewalRefusalCode } from 'shared/src/contract-renewal-refusals';
 
 export const CONTRACT_STATUSES = [
     'upcoming',

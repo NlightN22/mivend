@@ -30,6 +30,7 @@ export default {
     card: {
         notFound: 'The contract was not found or is outside your scope.',
         loadFailed: 'Could not load the contract',
+        close: 'Close',
         retry: 'Retry',
         awaitingErp:
             'Waiting for the ERP to confirm this contract. It cannot be used for orders yet.',

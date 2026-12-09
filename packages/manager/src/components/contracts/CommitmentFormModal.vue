@@ -54,6 +54,7 @@ async function save(): Promise<void> {
 
 <template>
     <MvModal
+        :close-label="t('contracts.card.close')"
         :title="
             t(
                 editing
@@ -129,12 +130,12 @@ async function save(): Promise<void> {
     display: flex;
     flex-direction: column;
     gap: 14px;
-    min-width: min(520px, 80vw);
+    min-width: 0;
 }
 
 .commitment-form__pair {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
 }
 

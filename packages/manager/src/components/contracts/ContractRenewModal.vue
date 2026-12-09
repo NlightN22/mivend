@@ -18,6 +18,7 @@ async function confirm(): Promise<void> {
 
 <template>
     <MvModal
+        :close-label="t('contracts.card.close')"
         :title="t('contracts.renew.title', { number: contract.number })"
         @close="emit('close')"
     >
@@ -78,7 +79,7 @@ async function confirm(): Promise<void> {
     display: flex;
     flex-direction: column;
     gap: 12px;
-    min-width: min(420px, 80vw);
+    min-width: 0;
 }
 
 .renew__current {

@@ -31,6 +31,7 @@ async function confirm(): Promise<void> {
 
 <template>
     <MvModal
+        :close-label="t('contracts.card.close')"
         :title="t('contracts.commitments.deactivateTitle', { number: commitment.number })"
         @close="emit('close')"
     >
@@ -60,7 +61,7 @@ async function confirm(): Promise<void> {
     display: flex;
     flex-direction: column;
     gap: 14px;
-    min-width: min(420px, 80vw);
+    min-width: 0;
 }
 
 .deactivate__actions {

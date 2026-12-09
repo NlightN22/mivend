@@ -79,6 +79,7 @@ function clear(): void {
     >
         <template #empty>
             <MvErrorState
+                :retry-label="t('contracts.card.retry')"
                 v-if="list.failed.value"
                 :title="t('contracts.expiring.failedTitle')"
                 :message="t('contracts.expiring.failedMessage')"

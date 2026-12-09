@@ -34,6 +34,29 @@ const form = useContractForm(
 );
 const { fields, errors, submitted } = form;
 const options = formOptions(props.siblings);
+
+// The dictionary first, then what the customer's other contracts and this form already carry, so a picker is never blank.
+function choices(
+    listed: { value: string; label: string }[],
+    field: 'organizationId' | 'priceTypeId',
+    name: (id: string) => string,
+): { value: string; label: string }[] {
+    const ids = [...props.siblings.map(c => c[field]), fields.value[field]].filter(Boolean);
+    const extra = [...new Set(ids)]
+        .filter(id => !listed.some(o => o.value === id))
+        .map(id => ({ value: id, label: name(id) }));
+    return [...listed, ...extra];
+}
+const organizationChoices = computed(() =>
+    choices(
+        props.lookups.organizationOptions.value,
+        'organizationId',
+        props.lookups.organizationName,
+    ),
+);
+const priceTypeChoices = computed(() =>
+    choices(props.lookups.priceTypeOptions.value, 'priceTypeId', props.lookups.priceTypeName),
+);
 const modes = SETTLEMENT_MODES.map(m => ({
     value: m,
     label: t(`contracts.terms.settlementModes.${m}`),
@@ -59,6 +82,7 @@ async function save(): Promise<void> {
 
 <template>
     <MvModal
+        :close-label="t('contracts.card.close')"
         :title="t(editing ? 'contracts.form.editTitle' : 'contracts.form.createTitle')"
         @close="emit('close')"
     >
@@ -77,9 +101,11 @@ async function save(): Promise<void> {
                     required
                 >
                     <MvSelect
+                        v-if="organizationChoices.length"
                         v-model="fields.organizationId"
-                        :options="lookups.organizationOptions.value"
+                        :options="organizationChoices"
                     />
+                    <MvInput v-else v-model="fields.organizationId" />
                 </MvFormField>
                 <div class="contract-form__pair">
                     <MvFormField
@@ -123,7 +149,12 @@ async function save(): Promise<void> {
                 :error="err('priceTypeId')"
                 required
             >
-                <MvSelect v-model="fields.priceTypeId" :options="lookups.priceTypeOptions.value" />
+                <MvSelect
+                    v-if="priceTypeChoices.length"
+                    v-model="fields.priceTypeId"
+                    :options="priceTypeChoices"
+                />
+                <MvInput v-else v-model="fields.priceTypeId" />
             </MvFormField>
             <div class="contract-form__pair">
                 <MvFormField
@@ -200,12 +231,12 @@ async function save(): Promise<void> {
     display: flex;
     flex-direction: column;
     gap: 14px;
-    min-width: min(560px, 80vw);
+    min-width: 0;
 }
 
 .contract-form__pair {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
 }
 
