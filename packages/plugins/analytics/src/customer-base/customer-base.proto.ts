@@ -9,7 +9,6 @@ import "analytics/v1/order_metrics.proto";
 import "analytics/v1/order_slices.proto";
 import "google/protobuf/timestamp.proto";
 
-
 service CustomerBaseService {
   // The number of active units (customers) in a period, per period and
   // optionally per slice value in one call. A unit is active in a period when

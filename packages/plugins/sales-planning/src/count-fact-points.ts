@@ -1,7 +1,7 @@
 import type { RequestContext, TransactionalConnection } from '@vendure/core';
 import { TradingPoint } from '@mivend/plugin-counterparty';
 
-// The delivery-point units behind members: the active points of each counterparty, a counterparty without any is one unit.
+// Units the fact can count: the active points now (not at plan freeze) plus one unit per member for its address-less lines.
 export async function deliveryPointBase(
     connection: TransactionalConnection,
     ctx: RequestContext,
@@ -13,9 +13,8 @@ export async function deliveryPointBase(
         .createQueryBuilder('tp')
         .innerJoin('tp.counterparty', 'c')
         .select('COUNT(*)', 'points')
-        .addSelect('COUNT(DISTINCT c.id)', 'withPoints')
         .where('c.erpId = ANY(:members)', { members })
         .andWhere('tp.isActive = true')
-        .getRawOne<{ points: string; withPoints: string }>();
-    return Number(row?.points ?? 0) + (members.length - Number(row?.withPoints ?? 0));
+        .getRawOne<{ points: string }>();
+    return Number(row?.points ?? 0) + members.length;
 }

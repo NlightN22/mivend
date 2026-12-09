@@ -261,6 +261,9 @@ export class CountFactService {
                     );
                 }
                 for (const run of runs) {
+                    const base = points
+                        ? await deliveryPointBase(this.connection, ctx, run.members)
+                        : run.members.length;
                     for (const month of run.months) {
                         const rows = rowsOfMonth(answer.rows, points ? '' : run.setId, month);
                         split?.rows.push(...rows);
@@ -268,9 +271,7 @@ export class CountFactService {
                         results.set(month, {
                             month,
                             fact: row?.activeUnits ?? 0,
-                            base: points
-                                ? await deliveryPointBase(this.connection, ctx, run.members)
-                                : run.members.length,
+                            base,
                             unavailableReason: null,
                         });
                     }

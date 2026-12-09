@@ -307,4 +307,5 @@ counterparty id for lines without an address. `ListUnitActivity` rows carry `cou
 (null for a unit without an address); join a point to `TradingPoint` by counterparty and `deliveryPointId`, never by
 text. A count KPI chooses its counting unit (`counterparty` or `delivery-point`); a territory can plan both, shown as two
 separate measures. The point fact is one call per member set: the members are a line filter (`counterparty_ids`), no
-unit sets, and the base is the active trading points of the members (a counterparty without any is one unit).
+unit sets. The base is the active trading points of the members as of now (not at plan freeze) plus one unit per member
+counterparty for its address-less lines, so the fact can never exceed the base.

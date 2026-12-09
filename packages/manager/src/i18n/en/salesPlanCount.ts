@@ -17,7 +17,7 @@ export default {
     },
     points: {
         noteTitle: 'Address history',
-        note: 'Delivery points are counted over the address history the ERP has, which covers only part of the sales (about 12%); a counterparty without points counts as one unit. The figure understates the real number of points until the history fills in.',
+        note: 'Delivery points come from the address history the ERP has, which covers only part of the sales (about 12%). Sales without an address count as one unit per counterparty, so the base is the active points now plus one unit per counterparty.',
     },
     totalBase: 'Total base',
     totalBasePoints: 'Total base (points)',
