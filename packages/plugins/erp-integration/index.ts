@@ -24,3 +24,10 @@ export type {
     ConsistencySourceConfig,
     ConsistencySourceId,
 } from './src/consistency/consistency-types';
+export {
+    deliverSyntheticMessages,
+    drainInbox,
+    enqueueSyntheticMessages,
+    encodeSyntheticMessage,
+} from './src/synthetic-inbox';
+export type { SyntheticMessage, SyntheticStream } from './src/synthetic-inbox';
