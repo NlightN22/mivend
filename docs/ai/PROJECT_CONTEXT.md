@@ -4,7 +4,7 @@ Updated: 2026-12-05
 
 ## Target architecture (2026-12-09)
 
-The agreed decision set is `docs/architecture/spm/` (start at its README); current docs describe the implementation until the migration slices land, and the set wins for new work. Key invariants: a partner has at least one counterparty and at least one site; a counterparty belongs to exactly one partner; there is no holding entity; a site can exist standalone; one effective account owner per partner; commercial and coverage territories are independent; the existing credit model is kept (shared counterparty pool) until a separate design.
+The agreed decision set is `docs/architecture/spm/` (start at its README); current docs describe the implementation until the migration slices land, and the set wins for new work. Key invariants: a partner has at least one counterparty and at least one site; a counterparty belongs to exactly one partner; there is no holding entity (the ERP head-counterparty fields `holding_id` and `holding_name` of the counterparty event only feed partner candidates for review); a site can exist standalone; one effective account owner per partner; commercial and coverage territories are independent; the existing credit model is kept (shared counterparty pool) until a separate design.
 
 ## #446 product territories and plans (releases 1.1.92-1.1.113, closure audit 2026-12-05)
 - Docs: `docs/territories.md` (effective dates, transfers, coverage), `docs/territories-product.md` (ranges, controls, gains, "Not built"), `docs/sales-planning.md` (territory plans, frozen composition, fact split, cancellation), `docs/external-approvals.md`.
