@@ -12,6 +12,7 @@ import type { PartnerCounterpartyDto, PartnerDto, PartnerListOptions, PartnerSco
 
 const PAGE_CEILING = 200;
 const CANDIDATE_CEILING = 5_000;
+const RETIRED_HOPS_MAX = 50;
 
 // Reads inside the caller's partner scope; an invisible partner answers like a missing one.
 @Injectable()
@@ -43,7 +44,8 @@ export class PartnerReadService {
         return { items: await this.hydrate(ctx, rows), totalItems };
     }
 
-    async get(ctx: RequestContext, id: number): Promise<PartnerDto | null> {
+    async get(ctx: RequestContext, requestedId: number): Promise<PartnerDto | null> {
+        const id = await this.survivorOf(ctx, requestedId);
         const row = await this.baseQuery(ctx, await this.scopes.resolve(ctx))
             .andWhere('"p"."id" = :id', { id })
             .getOne();
@@ -55,11 +57,12 @@ export class PartnerReadService {
         partnerId: number,
         options: { take?: number | null; skip?: number | null } | null | undefined,
     ): Promise<{ items: PartnerCounterpartyDto[]; totalItems: number }> {
-        if (!(await this.get(ctx, partnerId))) return { items: [], totalItems: 0 };
+        const partner = await this.get(ctx, partnerId);
+        if (!partner) return { items: [], totalItems: 0 };
         const take = Math.min(clampTake(options?.take ?? undefined), PAGE_CEILING);
         const skip = clampSkip(options?.skip ?? undefined);
         const qb = (await this.openLinks(ctx)).andWhere('"l"."partnerId" = :partnerId', {
-            partnerId,
+            partnerId: partner.id,
         });
         const totalItems = await qb.getCount();
         if (take === 0) return { items: [], totalItems };
@@ -101,14 +104,33 @@ export class PartnerReadService {
         );
     }
 
+    // A retired id answers with the partner it was merged into, following merges of merges.
+    private async survivorOf(ctx: RequestContext, id: number): Promise<number> {
+        const repo = this.connection.getRepository(ctx, Partner);
+        let current = id;
+        for (let hop = 0; hop < RETIRED_HOPS_MAX; hop++) {
+            const row = await repo.findOne({
+                where: { id: current },
+                select: { id: true, retiredIntoPartnerId: true },
+            });
+            if (!row?.retiredIntoPartnerId) return current;
+            current = row.retiredIntoPartnerId;
+        }
+        return current;
+    }
+
+    // Retired partners stay out of every list; they are reachable only through their id.
     private baseQuery(ctx: RequestContext, scope: PartnerScope): SelectQueryBuilder<Partner> {
-        const qb = this.connection.getRepository(ctx, Partner).createQueryBuilder('p');
+        const qb = this.connection
+            .getRepository(ctx, Partner)
+            .createQueryBuilder('p')
+            .where('"p"."retiredIntoPartnerId" IS NULL');
         if (scope.all) return qb;
         return scope.administratorIds.length
-            ? qb.where('"p"."responsibleAdministratorId" IN (:...scopeIds)', {
+            ? qb.andWhere('"p"."responsibleAdministratorId" IN (:...scopeIds)', {
                   scopeIds: scope.administratorIds,
               })
-            : qb.where('1 = 0');
+            : qb.andWhere('1 = 0');
     }
 
     private async hydrate(ctx: RequestContext, rows: Partner[]): Promise<PartnerDto[]> {
@@ -143,6 +165,9 @@ export class PartnerReadService {
             responsibleAdministratorId: row.responsibleAdministratorId,
             responsibleName: nameOf.get(row.responsibleAdministratorId ?? '') ?? null,
             status: row.status,
+            reviewReason: row.reviewReason,
+            reviewedAt: row.reviewedAt,
+            reviewedById: row.reviewedById,
             counterpartyCount: countOf.get(Number(row.id)) ?? 0,
             createdAt: row.createdAt,
         }));

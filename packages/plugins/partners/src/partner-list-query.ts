@@ -23,6 +23,11 @@ const fields = (visible: VisibleCounterparties | null): Record<string, FieldSpec
     number: { kind: 'string', sql: `${P}."number"` },
     name: { kind: 'string', sql: `${P}."name"` },
     status: { kind: 'string', sql: `${P}."status"`, operators: ['eq', 'notEq', 'in', 'notIn'] },
+    reviewReason: {
+        kind: 'string',
+        sql: `${P}."reviewReason"`,
+        operators: ['eq', 'notEq', 'in', 'notIn'],
+    },
     responsibleId: {
         kind: 'string',
         sql: `${P}."responsibleAdministratorId"`,

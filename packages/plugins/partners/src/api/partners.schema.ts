@@ -14,6 +14,10 @@ export const partnersApiExtensions: DocumentNode = gql`
         responsibleName: String
         "active or inactive."
         status: String!
+        "Why staff must review the partner, for example oversized; empty when there is nothing to review."
+        reviewReason: String
+        reviewedAt: DateTime
+        reviewedById: ID
         "Counterparties linked today."
         counterpartyCount: Int!
         createdAt: DateTime!
@@ -56,6 +60,7 @@ export const partnersApiExtensions: DocumentNode = gql`
         number: StringOperators
         name: StringOperators
         status: StringOperators
+        reviewReason: StringOperators
         responsibleId: StringOperators
         inn: StringOperators
         counterpartyName: StringOperators

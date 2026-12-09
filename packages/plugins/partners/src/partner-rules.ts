@@ -57,3 +57,51 @@ export function periodsOverlap(a: DatedLink, b: DatedLink): boolean {
     const bEndsAfterAStarts = b.validTo === null || b.validTo > a.validFrom;
     return aEndsAfterBStarts && bEndsAfterAStarts;
 }
+
+const REASON_MAX = 1000;
+export const STRUCTURE_BATCH_MAX = 1000;
+
+export function cleanReason(reason: string | null | undefined): string {
+    const value = (reason ?? '').trim().slice(0, REASON_MAX);
+    if (!value) throw new PartnerRefusalError('reasonRequired');
+    return value;
+}
+
+// The source keeps at least one open counterparty; a retired partner takes part in nothing.
+export function assertMoveAllowed(input: {
+    sourceId: number;
+    targetId: number;
+    sourceOpenCount: number;
+    retired: boolean;
+}): void {
+    if (input.retired) throw new PartnerRefusalError('partnerRetired');
+    if (input.sourceId === input.targetId) throw new PartnerRefusalError('samePartner');
+    if (input.sourceOpenCount <= 1) throw new PartnerRefusalError('lastCounterparty');
+}
+
+export function uniqueChosen(chosen: number[]): number[] {
+    const unique = [...new Set(chosen)];
+    if (unique.length === 0) throw new PartnerRefusalError('counterpartiesRequired');
+    if (unique.length > STRUCTURE_BATCH_MAX) throw new PartnerRefusalError('tooLarge');
+    return unique;
+}
+
+export function planSplit(
+    chosen: number[],
+    linkedAmongChosen: number,
+    openTotal: number,
+): number[] {
+    const unique = uniqueChosen(chosen);
+    if (linkedAmongChosen !== unique.length) throw new PartnerRefusalError('counterpartyNotLinked');
+    if (openTotal - unique.length < 1) throw new PartnerRefusalError('lastCounterparty');
+    return unique;
+}
+
+export function assertMergeAllowed(input: {
+    sourceId: number;
+    targetId: number;
+    retiredIds: number[];
+}): void {
+    if (input.sourceId === input.targetId) throw new PartnerRefusalError('samePartner');
+    if (input.retiredIds.length) throw new PartnerRefusalError('partnerRetired');
+}

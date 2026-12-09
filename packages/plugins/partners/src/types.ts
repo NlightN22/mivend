@@ -31,6 +31,9 @@ export interface PartnerDto {
     responsibleAdministratorId: string | null;
     responsibleName: string | null;
     status: string;
+    reviewReason: string | null;
+    reviewedAt: Date | null;
+    reviewedById: string | null;
     counterpartyCount: number;
     createdAt: Date;
 }
@@ -42,4 +45,16 @@ export interface PartnerCounterpartyDto {
     inn: string | null;
     kpp: string | null;
     validFrom: string;
+}
+
+export interface PartnerStructureLogDto {
+    id: number;
+    uuid: string;
+    operation: string;
+    reason: string;
+    actorAdministratorId: string | null;
+    effectiveDate: string;
+    partnerIds: number[];
+    counterpartyIds: number[];
+    createdAt: Date;
 }

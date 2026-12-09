@@ -8,6 +8,13 @@ export const PARTNER_ERROR_CODES = {
     counterpartyLinked: 'PARTNER_COUNTERPARTY_ALREADY_LINKED',
     counterpartyNotLinked: 'PARTNER_COUNTERPARTY_NOT_LINKED',
     lastCounterparty: 'PARTNER_LAST_COUNTERPARTY',
+    reasonRequired: 'PARTNER_REASON_REQUIRED',
+    samePartner: 'PARTNER_SAME_PARTNER',
+    partnerRetired: 'PARTNER_RETIRED',
+    structureChanged: 'PARTNER_STRUCTURE_CHANGED',
+    counterpartiesRequired: 'PARTNER_COUNTERPARTIES_REQUIRED',
+    notInReview: 'PARTNER_NOT_IN_REVIEW',
+    tooLarge: 'PARTNER_TOO_LARGE',
 } as const;
 
 const MESSAGES: Record<keyof typeof PARTNER_ERROR_CODES, string> = {
@@ -17,6 +24,13 @@ const MESSAGES: Record<keyof typeof PARTNER_ERROR_CODES, string> = {
     counterpartyLinked: 'The counterparty already belongs to a partner',
     counterpartyNotLinked: 'The counterparty does not belong to this partner',
     lastCounterparty: 'A partner keeps at least one counterparty',
+    reasonRequired: 'The reason is required',
+    samePartner: 'The source and the target are the same partner',
+    partnerRetired: 'The partner was merged into another one',
+    structureChanged: 'The partner structure changed meanwhile, reload and retry',
+    counterpartiesRequired: 'Choose at least one counterparty',
+    notInReview: 'The partner is not waiting for review',
+    tooLarge: 'The partner has too many counterparties for one operation',
 };
 
 export class PartnerRefusalError extends GraphQLError {

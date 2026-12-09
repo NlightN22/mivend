@@ -10,6 +10,7 @@ import { PartnerRefusalError } from './partner-errors';
 import { periodsOverlap } from './partner-rules';
 import { PartnerScopeService } from './partner-scope.service';
 
+export const unlinkLockKey = (partnerId: number): string => `partner-unlink:${partnerId}`;
 export const linkLockKey = (counterpartyId: number): string => `partner-link:${counterpartyId}`;
 
 // The link is the only place that decides membership; changes count from today, no backdating.
@@ -27,10 +28,33 @@ export class PartnerLinkService {
         const administratorId = await this.scopes.currentAdministratorId(ctx);
         if (!counterparty) throw new EntityNotFoundError('Counterparty', counterpartyId);
         await this.scopes.assertCounterpartyWritable(ctx, counterparty);
-        await withAggregateLock(this.connection, ctx, linkLockKey(counterpartyId), async tx => {
-            await this.assertFree(tx, counterpartyId);
-            await this.insertOpen(tx, Number(partner.id), counterpartyId, administratorId);
+        await withAggregateLock(this.connection, ctx, unlinkLockKey(partnerId), tx =>
+            withAggregateLock(this.connection, tx, linkLockKey(counterpartyId), async inner => {
+                await this.assertActive(inner, partnerId);
+                await this.assertFree(inner, counterpartyId);
+                await this.insertOpen(inner, Number(partner.id), counterpartyId, administratorId);
+            }),
+        );
+    }
+
+    async assertActive(ctx: RequestContext, partnerId: number): Promise<void> {
+        const row = await this.connection.getRepository(ctx, Partner).findOne({
+            where: { id: partnerId },
+            select: { id: true, retiredIntoPartnerId: true },
         });
+        if (!row) throw new EntityNotFoundError('Partner', partnerId);
+        if (row.retiredIntoPartnerId !== null) throw new PartnerRefusalError('partnerRetired');
+    }
+
+    // Changes count from today: a period that began today is deleted, an older one ends today.
+    async closeOpen(
+        ctx: RequestContext,
+        open: PartnerCounterparty,
+        day = todayIso(),
+    ): Promise<void> {
+        const repo = this.connection.getRepository(ctx, PartnerCounterparty);
+        if (open.validFrom >= day) await repo.remove(open);
+        else await repo.save(Object.assign(open, { validTo: day }));
     }
 
     async assertFree(ctx: RequestContext, counterpartyId: number): Promise<void> {
@@ -60,7 +84,7 @@ export class PartnerLinkService {
 
     async unlink(ctx: RequestContext, partnerId: number, counterpartyId: number): Promise<void> {
         await this.loadWritable(ctx, partnerId);
-        await withAggregateLock(this.connection, ctx, `partner-unlink:${partnerId}`, tx =>
+        await withAggregateLock(this.connection, ctx, unlinkLockKey(partnerId), tx =>
             withAggregateLock(this.connection, tx, linkLockKey(counterpartyId), async inner => {
                 const repo = this.connection.getRepository(inner, PartnerCounterparty);
                 const day = todayIso();
@@ -72,8 +96,7 @@ export class PartnerLinkService {
                 if (rows.filter(row => row.validTo === null).length <= 1) {
                     throw new PartnerRefusalError('lastCounterparty');
                 }
-                if (open.validFrom >= day) await repo.remove(open);
-                else await repo.save(Object.assign(open, { validTo: day }));
+                await this.closeOpen(inner, open, day);
             }),
         );
     }
