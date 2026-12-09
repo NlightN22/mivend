@@ -8,6 +8,7 @@ const client = {
 };
 vi.mock('../../db-client', () => ({ createDbClient: () => client }));
 
+import { NUMBERING_SEQUENCE_NAMES } from '@mivend/plugin-numbering';
 import { installDevExtensions } from '../../dev-extensions';
 
 afterEach(() => {
@@ -21,6 +22,9 @@ describe('installDevExtensions', () => {
         expect(calls).toEqual([
             "SELECT pg_advisory_lock(hashtext('mivend-dev-extensions'))",
             'CREATE EXTENSION IF NOT EXISTS btree_gist',
+            ...[...new Set(Object.values(NUMBERING_SEQUENCE_NAMES))].map(
+                name => `CREATE SEQUENCE IF NOT EXISTS "${name}" START 1`,
+            ),
             "SELECT pg_advisory_unlock(hashtext('mivend-dev-extensions'))",
         ]);
         expect(client.end).toHaveBeenCalled();

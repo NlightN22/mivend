@@ -12,7 +12,9 @@ export class Partners1791803800000 implements MigrationInterface {
         await queryRunner.query(
             `CREATE TABLE "partner" ("createdAt" TIMESTAMP NOT NULL DEFAULT now(), "updatedAt" TIMESTAMP NOT NULL DEFAULT now(), "uuid" uuid NOT NULL, "id" SERIAL NOT NULL, "number" character varying NOT NULL, "name" character varying NOT NULL, "responsibleAdministratorId" character varying, "segment" character varying, "relationshipType" character varying, "defaultPriceType" character varying, CONSTRAINT "PK_partner" PRIMARY KEY ("id"))`,
         );
-        await queryRunner.query(`CREATE UNIQUE INDEX "IDX_partner_uuid" ON "partner" ("uuid")`);
+        await queryRunner.query(
+            `CREATE UNIQUE INDEX "IDX_1052eb4c2512ec0af8076960de" ON "partner" ("uuid")`,
+        );
         await queryRunner.query(`CREATE UNIQUE INDEX "IDX_partner_number" ON "partner" ("number")`);
         await queryRunner.query(
             `CREATE INDEX "IDX_partner_responsible" ON "partner" ("responsibleAdministratorId")`,
