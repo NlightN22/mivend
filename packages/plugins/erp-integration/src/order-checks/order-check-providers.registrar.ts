@@ -12,7 +12,15 @@ import { ORGANIZATION_STOCK, evaluateOrganizationStock } from './organization-st
 
 const STAGES = ['checkout', 'pre-reserve', 'pre-send-to-erp', 'on-edit'];
 
-// Rule text: docs/order-contracts.md "ERP-mandated order controls (#237)". Default consequence is `warn`.
+// Rule text: docs/order-contracts.md "ERP-mandated order controls (#237)".
+// A missing contract holds the manager stages (owner, #437); the customer is never stopped at checkout.
+const CONTRACT_STAGE_DEFAULTS = {
+    checkout: 'warn',
+    'pre-reserve': 'hold',
+    'pre-send-to-erp': 'hold',
+    'on-edit': 'warn',
+} as const;
+
 @Injectable()
 export class OrderCheckProvidersRegistrar implements OnModuleInit {
     constructor(
@@ -27,6 +35,7 @@ export class OrderCheckProvidersRegistrar implements OnModuleInit {
             stages: STAGES,
             description:
                 'ERP requirement: the buyer needs an active customer contract with the organization that sells the order line.',
+            stageDefaults: CONTRACT_STAGE_DEFAULTS,
             evaluate: async (subject, { ctx }) =>
                 evaluateContractWithStorageOrganization(
                     subject,

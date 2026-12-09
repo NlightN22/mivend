@@ -14,7 +14,7 @@ control, reason given).
 
 | # | Control (code today) | Where it runs | On failure now | Target `code` / stages | Target default | Status |
 |---|---|---|---|---|---|---|
-| 1 | Contract with the storage organization (#237) | providers in `erp-integration` | `warn` | `erp.contract-with-storage-organization`, all order stages | `warn` | provider |
+| 1 | Contract with the storage organization (#237) | providers in `erp-integration` | `hold` at `pre-reserve` and `pre-send-to-erp`, `warn` at `checkout` and `on-edit` | `erp.contract-with-storage-organization`, all order stages | as left | provider |
 | 2 | Organization stock (#237) | providers in `erp-integration` | `warn` | `erp.organization-stock` | `warn` | provider |
 | 3 | Variant without a seller organization (#201) | provider `order.line-without-organization` (plugin-acquiring); `organizationOrderGuard` only stamps; the reserve keeps its `findErpExportGaps` gate | finding; checkout is not refused. A staff add of an article into an already placed order (`addOrderLineBySku`, `orderLineQuote`) is refused by the manager check `manager.line-without-organization` (stage `add-line`, default `block`, #463) when the article has no seller organization, because the immediate proforma reissue cannot run without it | `order.line-without-organization`: `checkout` warn, `pre-reserve` hold, `on-edit` warn | as left | migrated |
 | 4 | No usable order contract (#205) | provider `order.contract-unresolved` (plugin-acquiring); `contractOrderGuard` only stamps | finding; checkout is not refused | `order.contract-unresolved`: same stages and `pre-send-to-erp` hold (hard) | as left | migrated |

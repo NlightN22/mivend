@@ -73,7 +73,7 @@ organizations").** A line is sold by exactly one organization: its stamped organ
 (`OrderLine.customFields.organizationId`, resolved to the organization's ERP id), the election winner of the
 storage-location rows. Both checks judge only that organization O and the finding is shown on that line. Other
 organizations' contracts or stock never rescue the line. The ERP's own distribution of a line over organizations
-may differ, which is why the consequence stays a warning by default.
+may differ, but a line with no contract with its organization cannot be distributed to any contract, so check 1 holds the manager stages by default (owner decision, #437); check 2 stays a warning.
 
 **Inputs, per order line** (product P by its ERP id, order warehouse W, buyer counterparty C, line organization O):
 
@@ -102,7 +102,7 @@ of the product's `storageUnitId`; a missing unit, or a zero or negative ratio, r
 (O), and `storageOrganizations[{id, name, stock, hasContract}]` (every storage organization at W, for the
 tooltip, O highlighted). Check 2 adds `needed` and `available` (O only).
 
-**Consequences are policy rows**, not code: default `warn` at every stage; `hold` is allowed at `pre-reserve` and
+**Consequences are policy rows**, not code: default `warn` at every stage, except check 1 (`erp.contract-with-storage-organization`): `hold` at `pre-reserve` and `pre-send-to-erp`, `warn` at `checkout` and `on-edit` (a row that already exists keeps its value; change it on the policies page); `hold` is allowed at `pre-reserve` and
 `pre-send-to-erp`; `block` and `require-approval` are not allowed for orders (the customer's order is always
 accepted). Under `hold` an automatic trigger leaves the order in the manual confirmation queue
 (`AWAITING_CONFIRMATION`, nothing reserved or sent); a manual staff confirmation is the release. A failing
