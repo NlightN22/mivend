@@ -169,6 +169,7 @@ describe('policy as data', () => {
             { sku: 'A', productErpId: 'p-1', organizationErpId: 'org-1', quantity: 5 },
         ]);
         await w.seedAssignment('p-1', 'org-1');
+        await w.seedContract('org-1');
 
         expect(await w.orderChecks.isHeld(w.ctx, orderId)).toBe(false);
 
@@ -180,6 +181,25 @@ describe('policy as data', () => {
         });
 
         expect(await w.orderChecks.isHeld(w.ctx, orderId)).toBe(true);
+    });
+
+    it('a missing contract with the line organization is held by default and a policy may turn it into a warning', async () => {
+        const orderId = await w.seedOrder([
+            { sku: 'A', productErpId: 'p-1', organizationErpId: 'org-1', quantity: 5 },
+        ]);
+        await w.seedAssignment('p-1', 'org-1');
+        await w.seedStock('p-1', 'org-1', 50);
+
+        expect(await w.orderChecks.isHeld(w.ctx, orderId)).toBe(true);
+
+        await w.policies.update(w.ctx, {
+            checkCode: 'erp.contract-with-storage-organization',
+            stage: 'pre-reserve',
+            consequence: 'warn',
+            enabled: true,
+        });
+
+        expect(await w.orderChecks.isHeld(w.ctx, orderId)).toBe(false);
     });
 
     it('rejects block for this subject type', async () => {
