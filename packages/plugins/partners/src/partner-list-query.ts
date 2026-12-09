@@ -17,17 +17,7 @@ const OPEN_LINK = `"l"."partnerId" = ${P}."id" AND "l"."validTo" IS NULL`;
 const FIELDS: Record<string, FieldSpec> = {
     number: { kind: 'string', sql: `${P}."number"` },
     name: { kind: 'string', sql: `${P}."name"` },
-    segment: { kind: 'string', sql: `${P}."segment"`, operators: ['eq', 'notEq', 'in', 'notIn'] },
-    relationshipType: {
-        kind: 'string',
-        sql: `${P}."relationshipType"`,
-        operators: ['eq', 'notEq', 'in', 'notIn'],
-    },
-    defaultPriceType: {
-        kind: 'string',
-        sql: `${P}."defaultPriceType"`,
-        operators: ['eq', 'notEq', 'in', 'notIn'],
-    },
+    status: { kind: 'string', sql: `${P}."status"`, operators: ['eq', 'notEq', 'in', 'notIn'] },
     responsibleId: {
         kind: 'string',
         sql: `${P}."responsibleAdministratorId"`,
@@ -50,7 +40,7 @@ const FIELDS: Record<string, FieldSpec> = {
 
 export const PARTNER_LIST_CONFIG: ListQueryConfig = {
     fields: FIELDS,
-    sortable: ['number', 'name', 'segment', 'createdAt'],
+    sortable: ['number', 'name', 'status', 'createdAt'],
     paramPrefix: 'partnerFilter',
     defaultSql: `${P}."name"`,
     tiebreakerSql: `${P}."id"`,

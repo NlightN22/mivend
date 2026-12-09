@@ -8454,17 +8454,15 @@ export type Partner = {
     /** Counterparties linked today. */
     counterpartyCount: Scalars['Int']['output'];
     createdAt: Scalars['DateTime']['output'];
-    /** Code of the default price type. */
-    defaultPriceType: Maybe<Scalars['String']['output']>;
     id: Scalars['ID']['output'];
     name: Scalars['String']['output'];
     /** Numeric reference for people; never an identifier. */
     number: Scalars['String']['output'];
-    relationshipType: Maybe<Scalars['String']['output']>;
     responsibleAdministratorId: Maybe<Scalars['ID']['output']>;
     /** Empty when the administrator no longer exists. */
     responsibleName: Maybe<Scalars['String']['output']>;
-    segment: Maybe<Scalars['String']['output']>;
+    /** active or inactive. */
+    status: Scalars['String']['output'];
     uuid: Scalars['String']['output'];
 };
 
@@ -8487,13 +8485,11 @@ export type PartnerCounterpartyList = {
 export type PartnerCreateInput = {
     /** The partner starts with this counterparty; it must not belong to another partner. */
     counterpartyId: Scalars['ID']['input'];
-    defaultPriceType?: InputMaybe<Scalars['String']['input']>;
     /** Defaults to the counterparty name. */
     name?: InputMaybe<Scalars['String']['input']>;
-    relationshipType?: InputMaybe<Scalars['String']['input']>;
     /** Defaults to the creator. */
     responsibleAdministratorId?: InputMaybe<Scalars['ID']['input']>;
-    segment?: InputMaybe<Scalars['String']['input']>;
+    status?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type PartnerFilterParameter = {
@@ -8501,21 +8497,17 @@ export type PartnerFilterParameter = {
     _or?: InputMaybe<Array<PartnerFilterParameter>>;
     counterpartyName?: InputMaybe<StringOperators>;
     createdAt?: InputMaybe<DateOperators>;
-    defaultPriceType?: InputMaybe<StringOperators>;
     inn?: InputMaybe<StringOperators>;
     name?: InputMaybe<StringOperators>;
     number?: InputMaybe<StringOperators>;
-    relationshipType?: InputMaybe<StringOperators>;
     responsibleId?: InputMaybe<StringOperators>;
-    segment?: InputMaybe<StringOperators>;
+    status?: InputMaybe<StringOperators>;
 };
 
 export type PartnerInput = {
-    defaultPriceType?: InputMaybe<Scalars['String']['input']>;
     name: Scalars['String']['input'];
-    relationshipType?: InputMaybe<Scalars['String']['input']>;
     responsibleAdministratorId?: InputMaybe<Scalars['ID']['input']>;
-    segment?: InputMaybe<Scalars['String']['input']>;
+    status?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type PartnerList = {
@@ -8539,7 +8531,7 @@ export type PartnerSortParameter = {
     createdAt?: InputMaybe<SortOrder>;
     name?: InputMaybe<SortOrder>;
     number?: InputMaybe<SortOrder>;
-    segment?: InputMaybe<SortOrder>;
+    status?: InputMaybe<SortOrder>;
 };
 
 export type PasswordResetIdentity = {
@@ -18337,9 +18329,7 @@ export type PartnerFieldsFragment = {
     name: string;
     responsibleAdministratorId: string | null;
     responsibleName: string | null;
-    segment: string | null;
-    relationshipType: string | null;
-    defaultPriceType: string | null;
+    status: string;
     counterpartyCount: number;
     createdAt: any;
 };
@@ -18358,9 +18348,7 @@ export type PartnersPageQuery = {
             name: string;
             responsibleAdministratorId: string | null;
             responsibleName: string | null;
-            segment: string | null;
-            relationshipType: string | null;
-            defaultPriceType: string | null;
+            status: string;
             counterpartyCount: number;
             createdAt: any;
         }>;
@@ -18379,9 +18367,7 @@ export type PartnerCardQuery = {
         name: string;
         responsibleAdministratorId: string | null;
         responsibleName: string | null;
-        segment: string | null;
-        relationshipType: string | null;
-        defaultPriceType: string | null;
+        status: string;
         counterpartyCount: number;
         createdAt: any;
     } | null;
@@ -18432,9 +18418,7 @@ export type UpdatePartnerMutation = {
         name: string;
         responsibleAdministratorId: string | null;
         responsibleName: string | null;
-        segment: string | null;
-        relationshipType: string | null;
-        defaultPriceType: string | null;
+        status: string;
         counterpartyCount: number;
         createdAt: any;
     };
@@ -22478,9 +22462,7 @@ export const PartnerFieldsFragmentDoc = new TypedDocumentString(
   name
   responsibleAdministratorId
   responsibleName
-  segment
-  relationshipType
-  defaultPriceType
+  status
   counterpartyCount
   createdAt
 }
@@ -26180,9 +26162,7 @@ export const PartnersPageDocument = new TypedDocumentString(`
   name
   responsibleAdministratorId
   responsibleName
-  segment
-  relationshipType
-  defaultPriceType
+  status
   counterpartyCount
   createdAt
 }`) as unknown as TypedDocumentString<PartnersPageQuery, PartnersPageQueryVariables>;
@@ -26199,9 +26179,7 @@ export const PartnerCardDocument = new TypedDocumentString(`
   name
   responsibleAdministratorId
   responsibleName
-  segment
-  relationshipType
-  defaultPriceType
+  status
   counterpartyCount
   createdAt
 }`) as unknown as TypedDocumentString<PartnerCardQuery, PartnerCardQueryVariables>;
@@ -26254,9 +26232,7 @@ export const UpdatePartnerDocument = new TypedDocumentString(`
   name
   responsibleAdministratorId
   responsibleName
-  segment
-  relationshipType
-  defaultPriceType
+  status
   counterpartyCount
   createdAt
 }`) as unknown as TypedDocumentString<UpdatePartnerMutation, UpdatePartnerMutationVariables>;

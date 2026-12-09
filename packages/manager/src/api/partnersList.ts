@@ -21,7 +21,7 @@ export interface PartnersFilters {
 
 export const BLANK_PARTNERS_FILTERS: PartnersFilters = { search: '', conditions: [] };
 
-export const PARTNER_SORT_FIELDS = ['number', 'name', 'segment', 'createdAt'];
+export const PARTNER_SORT_FIELDS = ['number', 'name', 'status', 'createdAt'];
 
 // The search box is the partner name; a name condition is added on top of the builder ones.
 export function toPartnerOptions(

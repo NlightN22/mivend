@@ -1,10 +1,14 @@
 import type { AdvancedDataTableColumn } from '@mivend/ui-kit';
 import { tr } from '../../utils/lazyLabels';
 import { entityFilter } from '../../api/entityFilters';
+import { PARTNER_STATUSES } from '../../api/partners';
 
 const NOT_FILTERED = { type: 'none' } as const;
 const TEXT_OPERATORS = ['contains', 'notContains', 'eq', 'notEq'] as const;
 const col = (field: string): string => tr(`partners.list.columns.${field}`);
+
+const statusOptions = (): { value: string; label: string }[] =>
+    PARTNER_STATUSES.map(value => ({ value, label: tr(`partners.status.${value}`) }));
 
 // Number first, then the name; the counterparties column only counts the linked ones.
 export function buildPartnerColumns(): AdvancedDataTableColumn[] {
@@ -43,25 +47,16 @@ export function buildPartnerColumns(): AdvancedDataTableColumn[] {
             ...entityFilter('administrator', { serverField: 'responsibleId' }),
         },
         {
-            field: 'segment',
-            header: col('segment'),
-            sortField: 'segment',
-            width: 140,
-            minWidth: 120,
+            field: 'status',
+            header: col('status'),
+            sortField: 'status',
+            width: 120,
+            minWidth: 110,
             priority: 6,
             filterConfig: NOT_FILTERED,
-            filterType: 'string',
-            filterOperators: [...TEXT_OPERATORS],
-        },
-        {
-            field: 'relationshipType',
-            header: col('relationshipType'),
-            width: 130,
-            minWidth: 120,
-            priority: 5,
-            filterConfig: NOT_FILTERED,
-            filterType: 'string',
-            filterOperators: [...TEXT_OPERATORS],
+            filterType: 'select',
+            filterOptions: statusOptions(),
+            filterOperators: ['in', 'notIn'],
         },
         {
             field: 'counterparties',
@@ -69,14 +64,6 @@ export function buildPartnerColumns(): AdvancedDataTableColumn[] {
             width: 150,
             minWidth: 140,
             priority: 7,
-            filterConfig: NOT_FILTERED,
-        },
-        {
-            field: 'defaultPriceType',
-            header: col('defaultPriceType'),
-            width: 110,
-            minWidth: 100,
-            priority: 4,
             filterConfig: NOT_FILTERED,
         },
         {

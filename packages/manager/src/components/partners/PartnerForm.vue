@@ -4,17 +4,16 @@ import { useI18n } from 'vue-i18n';
 import { MvButton, MvFormField, MvInput, MvNotice, MvPanel, MvSelect } from '@mivend/ui-kit';
 import { usePartnerForm } from '../../composables/usePartnerForm';
 import CounterpartyPicker from './CounterpartyPicker.vue';
-import type { PartnerCardData } from '../../api/partners';
+import { PARTNER_STATUSES, type PartnerCardData } from '../../api/partners';
 
 const props = defineProps<{ partner: PartnerCardData | null; canEdit: boolean }>();
 const emit = defineEmits<{ saved: [id: string]; cancel: [] }>();
 const { t } = useI18n();
 const form = usePartnerForm(props.partner);
 
-const priceTypeOptions = computed(() => [
-    { value: '', label: t('partners.form.noPriceType') },
-    ...form.priceTypes.value,
-]);
+const statusOptions = computed(() =>
+    PARTNER_STATUSES.map(value => ({ value, label: t(`partners.status.${value}`) })),
+);
 
 async function submit(): Promise<void> {
     const id = await form.submit();
@@ -68,16 +67,10 @@ async function submit(): Promise<void> {
                     :disabled="!canEdit"
                 />
             </MvFormField>
-            <MvFormField :label="t('partners.list.columns.segment')">
-                <MvInput v-model="form.segment.value" :disabled="!canEdit" />
-            </MvFormField>
-            <MvFormField :label="t('partners.list.columns.relationshipType')">
-                <MvInput v-model="form.relationshipType.value" :disabled="!canEdit" />
-            </MvFormField>
-            <MvFormField :label="t('partners.form.defaultPriceType')">
+            <MvFormField :label="t('partners.list.columns.status')">
                 <MvSelect
-                    v-model="form.defaultPriceType.value"
-                    :options="priceTypeOptions"
+                    v-model="form.status.value"
+                    :options="statusOptions"
                     :disabled="!canEdit"
                 />
             </MvFormField>

@@ -1,5 +1,5 @@
 import { DataSource } from 'typeorm';
-import { AutoIncrementIdStrategy, ForbiddenError, type RequestContext } from '@vendure/core';
+import { AutoIncrementIdStrategy, type RequestContext } from '@vendure/core';
 import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-strategy';
 import { Counterparty, type CounterpartyService } from '@mivend/plugin-counterparty';
 import {
@@ -24,7 +24,6 @@ export interface PartnerFixture {
     dataSource: DataSource;
     ctx: RequestContext;
     state: {
-        priceTypeAllowed: boolean;
         scope: { kind: string; administratorId?: number; teamManagerIds?: string[] };
     };
     read: PartnerReadService;
@@ -55,11 +54,10 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
     await dataSource.initialize();
     await dataSource.query(
         `CREATE TABLE "administrator" ("id" integer PRIMARY KEY, "firstName" varchar NOT NULL DEFAULT '', "lastName" varchar NOT NULL DEFAULT '');
-         CREATE TABLE "price_type" ("id" serial PRIMARY KEY, "code" varchar NOT NULL, "isActive" boolean NOT NULL DEFAULT true);
          CREATE SEQUENCE "partner_test_number"`,
     );
     const connection = createTestConnection(dataSource);
-    const state: PartnerFixture['state'] = { priceTypeAllowed: true, scope: { kind: 'all' } };
+    const state: PartnerFixture['state'] = { scope: { kind: 'all' } };
     const accessScope = { resolvePartnerScope: async () => state.scope } as never;
     const administrators = {
         findOneByUserId: async () => ({ id: state.scope.administratorId ?? 1 }),
@@ -75,11 +73,6 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
         findOneVisible: async (_ctx: unknown, id: number) =>
             dataSource.getRepository(Counterparty).findOneBy({ id }),
     } as unknown as CounterpartyService;
-    const priceTypes = {
-        assertCodeAllowed: async () => {
-            if (!state.priceTypeAllowed) throw new ForbiddenError();
-        },
-    } as never;
     const ctx = { ...testRequestContext, activeUserId: 1 } as RequestContext;
     let sequence = 0;
     const links = new PartnerLinkService(connection, scopes, counterparties);
@@ -88,7 +81,7 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
         dataSource,
         ctx,
         state,
-        read: new PartnerReadService(connection, scopes, priceTypes),
+        read: new PartnerReadService(connection, scopes),
         write: new PartnerWriteService(connection, numbering, scopes, links, counterparties),
         links,
         counterparty: async name => {
@@ -105,7 +98,6 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
         },
         reset: async () => {
             state.scope = { kind: 'all' };
-            state.priceTypeAllowed = true;
             await dataSource.query(
                 'TRUNCATE "partner_counterparty", "partner", "counterparty" RESTART IDENTITY',
             );

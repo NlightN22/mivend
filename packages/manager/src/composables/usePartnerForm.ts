@@ -1,6 +1,5 @@
 import { computed, onMounted, ref, type ComputedRef, type Ref } from 'vue';
 import { useAuthStore } from '../stores/auth';
-import { fetchPriceTypeOptions } from '../api/branchSettings';
 import {
     createPartner,
     fetchResponsibleCandidates,
@@ -18,14 +17,11 @@ export interface PickedCounterparty {
 export interface PartnerFormState {
     name: Ref<string>;
     responsibleId: Ref<string>;
-    segment: Ref<string>;
-    relationshipType: Ref<string>;
-    defaultPriceType: Ref<string>;
+    status: Ref<string>;
     counterparty: Ref<PickedCounterparty | null>;
     counterpartyMissing: ComputedRef<boolean>;
     pickCounterparty: (c: PickedCounterparty) => void;
     people: Ref<Array<{ value: string; label: string }>>;
-    priceTypes: Ref<Array<{ value: string; label: string }>>;
     nameMissing: ComputedRef<boolean>;
     submitting: Ref<boolean>;
     submitError: Ref<string>;
@@ -37,12 +33,9 @@ export function usePartnerForm(existing: PartnerCardData | null): PartnerFormSta
     const own = useAuthStore().administrator;
     const name = ref(existing?.name ?? '');
     const responsibleId = ref(existing?.responsibleAdministratorId ?? own?.id ?? '');
-    const segment = ref(existing?.segment ?? '');
-    const relationshipType = ref(existing?.relationshipType ?? '');
-    const defaultPriceType = ref(existing?.defaultPriceType ?? '');
+    const status = ref(existing?.status ?? 'active');
     const counterparty = ref<PickedCounterparty | null>(null);
     const people = ref<Array<{ value: string; label: string }>>([]);
-    const priceTypes = ref<Array<{ value: string; label: string }>>([]);
     const attempted = ref(false);
     const submitting = ref(false);
     const submitError = ref('');
@@ -53,11 +46,6 @@ export function usePartnerForm(existing: PartnerCardData | null): PartnerFormSta
                 people.value = list;
             })
             .catch(e => console.warn('[partners] could not load the managers:', e));
-        fetchPriceTypeOptions()
-            .then(list => {
-                priceTypes.value = list.map(p => ({ value: p.code, label: p.name }));
-            })
-            .catch(e => console.warn('[partners] could not load the price types:', e));
     });
 
     const counterpartyMissing = computed(
@@ -80,9 +68,7 @@ export function usePartnerForm(existing: PartnerCardData | null): PartnerFormSta
         const input = {
             name: name.value.trim(),
             responsibleAdministratorId: responsibleId.value || undefined,
-            segment: segment.value.trim() || null,
-            relationshipType: relationshipType.value.trim() || null,
-            defaultPriceType: defaultPriceType.value || null,
+            status: status.value,
         };
         try {
             if (existing) {
@@ -102,14 +88,11 @@ export function usePartnerForm(existing: PartnerCardData | null): PartnerFormSta
     return {
         name,
         responsibleId,
-        segment,
-        relationshipType,
-        defaultPriceType,
+        status,
         counterparty,
         counterpartyMissing,
         pickCounterparty,
         people,
-        priceTypes,
         nameMissing,
         submitting,
         submitError,

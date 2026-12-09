@@ -10,12 +10,12 @@ const allowed = (method: keyof PartnersResolver): string[] =>
     Reflect.getMetadata(PERMISSIONS_METADATA_KEY, PartnersResolver.prototype[method]);
 
 describe('partner input', () => {
-    it('refuses an empty name and trims the optional labels to null', () => {
+    it('refuses an empty name or an unknown status and defaults the status to active', () => {
         expect(() => cleanInput({ name: '   ' })).toThrow(PartnerRefusalError);
-        expect(cleanInput({ name: ' A ', segment: ' ', relationshipType: ' key ' })).toMatchObject({
+        expect(() => cleanInput({ name: 'A', status: 'x' })).toThrow(PartnerRefusalError);
+        expect(cleanInput({ name: ' A ' })).toMatchObject({
             name: 'A',
-            segment: null,
-            relationshipType: 'key',
+            status: 'active',
             responsibleAdministratorId: null,
         });
     });

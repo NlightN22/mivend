@@ -27,8 +27,6 @@ const INVENTORY: Record<string, string> = {
         'lists counterparties without a resolved type; exposes no price type',
     'counterparty/src/trading-point.schema.ts::priceType':
         'storefront: the customer own counterparty type',
-    'partners/src/api/partners.schema.ts::defaultPriceType':
-        'admin: PartnerPriceTypeResolver (null without access); filter and input are ReadPartners/EditPartners code strings',
     'price-entry/src/order-line-discount.schema.ts::targetUnitPrice':
         'AdjustPriceWithinLimit: staff input of reduceOrderLineDiscount, not a read',
     'price-entry/src/discount-setup.schema.ts::priceTypeCode':

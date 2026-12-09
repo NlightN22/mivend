@@ -12,13 +12,12 @@ export default {
             number: 'Number',
             name: 'Name',
             responsible: 'Manager',
-            segment: 'Segment',
-            relationshipType: 'Relationship',
+            status: 'Status',
             counterparties: 'Counterparties',
-            defaultPriceType: 'Price type',
             createdAt: 'Created',
         },
     },
+    status: { active: 'Active', inactive: 'Inactive' },
     card: {
         number: 'Partner number {n}',
         notFound: 'Partner not found',
@@ -31,8 +30,6 @@ export default {
         changeCounterparty: 'Change the counterparty',
         choose: 'Choose',
         save: 'Save',
-        defaultPriceType: 'Default price type',
-        noPriceType: 'Not set',
         requisitesHint:
             'Tax id, addresses and bank details are kept on the counterparties, not on the partner.',
         submitFailed: 'The partner was not saved. Try again.',
@@ -57,7 +54,7 @@ export default {
         nameRequired: 'Enter the partner name.',
         responsibleOutOfScope:
             'The chosen manager is not in your team: pick yourself or somebody below you.',
-        unknownPriceType: 'The chosen price type was not found.',
+        invalidStatus: 'Unknown partner status.',
         counterpartyLinked:
             'This counterparty already belongs to a partner. Remove it from there first.',
         counterpartyNotLinked: 'This counterparty does not belong to this partner.',

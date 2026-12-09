@@ -12,10 +12,8 @@ export const partnersApiExtensions: DocumentNode = gql`
         responsibleAdministratorId: ID
         "Empty when the administrator no longer exists."
         responsibleName: String
-        segment: String
-        relationshipType: String
-        "Code of the default price type."
-        defaultPriceType: String
+        "active or inactive."
+        status: String!
         "Counterparties linked today."
         counterpartyCount: Int!
         createdAt: DateTime!
@@ -57,9 +55,7 @@ export const partnersApiExtensions: DocumentNode = gql`
     input PartnerFilterParameter {
         number: StringOperators
         name: StringOperators
-        segment: StringOperators
-        relationshipType: StringOperators
-        defaultPriceType: StringOperators
+        status: StringOperators
         responsibleId: StringOperators
         inn: StringOperators
         counterpartyName: StringOperators
@@ -71,16 +67,14 @@ export const partnersApiExtensions: DocumentNode = gql`
     input PartnerSortParameter {
         number: SortOrder
         name: SortOrder
-        segment: SortOrder
+        status: SortOrder
         createdAt: SortOrder
     }
 
     input PartnerInput {
         name: String!
         responsibleAdministratorId: ID
-        segment: String
-        relationshipType: String
-        defaultPriceType: String
+        status: String
     }
 
     input PartnerCreateInput {
@@ -90,9 +84,7 @@ export const partnersApiExtensions: DocumentNode = gql`
         name: String
         "Defaults to the creator."
         responsibleAdministratorId: ID
-        segment: String
-        relationshipType: String
-        defaultPriceType: String
+        status: String
     }
 
     extend type Query {

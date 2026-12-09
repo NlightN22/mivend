@@ -2,7 +2,7 @@ import { PartnerRefusalError } from './partner-errors';
 import type { PartnerInput, PartnerScope } from './types';
 
 const NAME_MAX = 200;
-const LABEL_MAX = 100;
+export const PARTNER_STATUSES = ['active', 'inactive'] as const;
 
 export interface DatedLink {
     validFrom: string;
@@ -15,18 +15,19 @@ export function cleanName(name: string | null | undefined): string {
     return value;
 }
 
-export function cleanLabel(value: string | null | undefined): string | null {
-    const trimmed = (value ?? '').trim().slice(0, LABEL_MAX);
-    return trimmed || null;
+export function cleanStatus(value: string | null | undefined): string {
+    const status = value ?? 'active';
+    if (!(PARTNER_STATUSES as readonly string[]).includes(status)) {
+        throw new PartnerRefusalError('invalidStatus');
+    }
+    return status;
 }
 
-export function cleanInput(input: PartnerInput): Required<PartnerInput> {
+export function cleanInput(input: PartnerInput): Required<PartnerInput> & { status: string } {
     return {
         name: cleanName(input.name),
         responsibleAdministratorId: input.responsibleAdministratorId ?? null,
-        segment: cleanLabel(input.segment),
-        relationshipType: cleanLabel(input.relationshipType),
-        defaultPriceType: cleanLabel(input.defaultPriceType),
+        status: cleanStatus(input.status),
     };
 }
 

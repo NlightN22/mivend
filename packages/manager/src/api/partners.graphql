@@ -5,9 +5,7 @@ fragment PartnerFields on Partner {
     name
     responsibleAdministratorId
     responsibleName
-    segment
-    relationshipType
-    defaultPriceType
+    status
     counterpartyCount
     createdAt
 }

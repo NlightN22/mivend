@@ -7,6 +7,7 @@ import {
     MvButton,
     MvDateTimeCell,
     MvErrorState,
+    MvStatusBadge,
     useDataTableState,
     type AdvancedDataTableRowClickPayload,
 } from '@mivend/ui-kit';
@@ -82,10 +83,8 @@ const rows = computed(() =>
         number: item.number,
         name: item.name,
         responsible: item.responsibleName ?? '',
-        segment: item.segment ?? '',
-        relationshipType: item.relationshipType ?? '',
+        status: item.status,
         counterparties: item.counterpartyCount,
-        defaultPriceType: item.defaultPriceType ?? '',
         createdAt: item.createdAt as string,
     })),
 );
@@ -179,16 +178,14 @@ function applyView(state: TableViewState): void {
         </template>
 
         <template #cell-responsible="{ data }">{{ (data as Row).responsible || '—' }}</template>
-        <template #cell-defaultPriceType="{ data }">{{
-            (data as Row).defaultPriceType || '—'
-        }}</template>
         <template #cell-createdAt="{ data }">
             <MvDateTimeCell :value="(data as Row).createdAt" />
         </template>
-        <template #cell-segment="{ data }">{{ (data as Row).segment || '—' }}</template>
-        <template #cell-relationshipType="{ data }">{{
-            (data as Row).relationshipType || '—'
-        }}</template>
+        <template #cell-status="{ data }">
+            <MvStatusBadge :variant="(data as Row).status === 'active' ? 'success' : 'neutral'">{{
+                t(`partners.status.${(data as Row).status}`)
+            }}</MvStatusBadge>
+        </template>
     </MvAdvancedDataTable>
 </template>
 

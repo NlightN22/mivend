@@ -3,6 +3,7 @@ import { ForbiddenError } from '@vendure/core';
 import { dropTestSchema } from 'shared';
 
 import { PartnerCounterparty } from '../../entities/partner-counterparty.entity';
+import { PartnerRefusalError } from '../../partner-errors';
 import { createPartnerFixture, type PartnerFixture } from './partner-fixture';
 
 // Real Postgres: the invariants are the exclusion constraint, the open-link index and the service lock.
@@ -184,18 +185,17 @@ describe('partner unlink keeps one counterparty', () => {
     });
 });
 
-describe('partner list price type filter', () => {
-    it('refuses a filter on a price type the caller may not read, also nested', async () => {
-        const filter = { _and: [{ defaultPriceType: { eq: 'secret' } }] };
-        await expect(f.read.list(f.ctx, { filter })).resolves.toBeDefined();
-        f.state.priceTypeAllowed = false;
-        await expect(f.read.list(f.ctx, { filter })).rejects.toBeInstanceOf(ForbiddenError);
-        await expect(
-            f.read.list(f.ctx, { filter: { defaultPriceType: { in: ['a', 'b'] } } }),
-        ).rejects.toBeInstanceOf(ForbiddenError);
-        await expect(
-            f.read.list(f.ctx, { filter: { name: { contains: 'x' } } }),
-        ).resolves.toBeDefined();
+describe('partner status', () => {
+    it('starts active, filters by status and refuses an unknown value', async () => {
+        const c1 = await f.counterparty('One');
+        const p = Number((await f.write.create(f.ctx, { counterpartyId: String(c1) })).id);
+        expect((await f.read.get(f.ctx, p))?.status).toBe('active');
+        await f.write.update(f.ctx, p, { name: 'One', status: 'inactive' });
+        const inactive = await f.read.list(f.ctx, { filter: { status: { eq: 'inactive' } } });
+        expect(inactive.items.map(i => i.id)).toEqual([p]);
+        await expect(f.write.update(f.ctx, p, { name: 'One', status: 'x' })).rejects.toBeInstanceOf(
+            PartnerRefusalError,
+        );
     });
 });
 

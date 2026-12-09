@@ -1,12 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
-import { PriceTypeAccessService } from '@mivend/plugin-access-control';
 import { clampSkip, clampTake, ctxQuery, ctxQueryBounded } from 'shared';
 import type { SelectQueryBuilder } from 'typeorm';
 
 import { Partner } from './entities/partner.entity';
 import { applyPartnerFilter, applyPartnerSort } from './partner-list-query';
-import { assertFilterPriceTypesAllowed } from './partner-price-type-filter';
 import { PartnerScopeService } from './partner-scope.service';
 import type { PartnerCounterpartyDto, PartnerDto, PartnerListOptions, PartnerScope } from './types';
 
@@ -19,7 +17,6 @@ export class PartnerReadService {
     constructor(
         private readonly connection: TransactionalConnection,
         private readonly scopes: PartnerScopeService,
-        private readonly priceTypes: PriceTypeAccessService,
     ) {}
 
     async list(
@@ -27,7 +24,6 @@ export class PartnerReadService {
         options: PartnerListOptions | null | undefined,
     ): Promise<{ items: PartnerDto[]; totalItems: number }> {
         const qb = this.baseQuery(ctx, await this.scopes.resolve(ctx));
-        await assertFilterPriceTypesAllowed(ctx, this.priceTypes, options?.filter ?? undefined);
         applyPartnerFilter(qb, options?.filter ?? undefined);
         const totalItems = await qb.getCount();
         const take = clampTake(options?.take ?? undefined);
@@ -130,9 +126,7 @@ export class PartnerReadService {
             name: row.name,
             responsibleAdministratorId: row.responsibleAdministratorId,
             responsibleName: nameOf.get(row.responsibleAdministratorId ?? '') ?? null,
-            segment: row.segment,
-            relationshipType: row.relationshipType,
-            defaultPriceType: row.defaultPriceType,
+            status: row.status,
             counterpartyCount: countOf.get(Number(row.id)) ?? 0,
             createdAt: row.createdAt,
         }));

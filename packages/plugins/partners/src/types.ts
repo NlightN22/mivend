@@ -8,9 +8,7 @@ export interface PartnerScope {
 export interface PartnerInput {
     name: string;
     responsibleAdministratorId?: string | null;
-    segment?: string | null;
-    relationshipType?: string | null;
-    defaultPriceType?: string | null;
+    status?: string | null;
 }
 
 export interface PartnerCreateInput extends Omit<PartnerInput, 'name'> {
@@ -32,9 +30,7 @@ export interface PartnerDto {
     name: string;
     responsibleAdministratorId: string | null;
     responsibleName: string | null;
-    segment: string | null;
-    relationshipType: string | null;
-    defaultPriceType: string | null;
+    status: string;
     counterpartyCount: number;
     createdAt: Date;
 }

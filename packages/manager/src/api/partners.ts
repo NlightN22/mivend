@@ -17,11 +17,13 @@ export type PartnerCardData = NonNullable<PartnerCardQuery['partner']>;
 export type PartnerCounterpartyItem =
     PartnerCounterpartiesPageQuery['partnerCounterparties']['items'][number];
 
+export const PARTNER_STATUSES = ['active', 'inactive'] as const;
+
 const REASONS = new Map<string, string>(
     Object.entries({
         PARTNER_NAME_REQUIRED: 'partners.errors.nameRequired',
         PARTNER_RESPONSIBLE_OUT_OF_SCOPE: 'partners.errors.responsibleOutOfScope',
-        PARTNER_UNKNOWN_PRICE_TYPE: 'partners.errors.unknownPriceType',
+        PARTNER_INVALID_STATUS: 'partners.errors.invalidStatus',
         PARTNER_COUNTERPARTY_ALREADY_LINKED: 'partners.errors.counterpartyLinked',
         PARTNER_COUNTERPARTY_NOT_LINKED: 'partners.errors.counterpartyNotLinked',
         PARTNER_LAST_COUNTERPARTY: 'partners.errors.lastCounterparty',

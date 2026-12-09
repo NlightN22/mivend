@@ -4,7 +4,7 @@ import { GraphQLError } from 'graphql';
 export const PARTNER_ERROR_CODES = {
     nameRequired: 'PARTNER_NAME_REQUIRED',
     responsibleOutOfScope: 'PARTNER_RESPONSIBLE_OUT_OF_SCOPE',
-    unknownPriceType: 'PARTNER_UNKNOWN_PRICE_TYPE',
+    invalidStatus: 'PARTNER_INVALID_STATUS',
     counterpartyLinked: 'PARTNER_COUNTERPARTY_ALREADY_LINKED',
     counterpartyNotLinked: 'PARTNER_COUNTERPARTY_NOT_LINKED',
     lastCounterparty: 'PARTNER_LAST_COUNTERPARTY',
@@ -13,7 +13,7 @@ export const PARTNER_ERROR_CODES = {
 const MESSAGES: Record<keyof typeof PARTNER_ERROR_CODES, string> = {
     nameRequired: 'The partner name is required',
     responsibleOutOfScope: 'The responsible manager is outside your team',
-    unknownPriceType: 'Unknown price type',
+    invalidStatus: 'Unknown partner status',
     counterpartyLinked: 'The counterparty already belongs to a partner',
     counterpartyNotLinked: 'The counterparty does not belong to this partner',
     lastCounterparty: 'A partner keeps at least one counterparty',

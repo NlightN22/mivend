@@ -2,11 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { EntityNotFoundError, RequestContext, TransactionalConnection } from '@vendure/core';
 import { NumberingService } from '@mivend/plugin-numbering';
 import { CounterpartyService } from '@mivend/plugin-counterparty';
-import { ctxQueryBounded, withAggregateLock } from 'shared';
+import { withAggregateLock } from 'shared';
 
 import { Partner } from './entities/partner.entity';
 import { linkLockKey, PartnerLinkService } from './partner-link.service';
-import { PartnerRefusalError } from './partner-errors';
 import { cleanInput } from './partner-rules';
 import { PartnerScopeService } from './partner-scope.service';
 import type { PartnerCreateInput, PartnerInput } from './types';
@@ -32,7 +31,6 @@ export class PartnerWriteService {
             responsibleAdministratorId: input.responsibleAdministratorId ?? creatorId,
         });
         await this.scopes.assertCanOwn(ctx, values.responsibleAdministratorId);
-        await this.assertPriceType(ctx, values.defaultPriceType);
         return withAggregateLock(this.connection, ctx, linkLockKey(counterpartyId), async tx => {
             await this.links.assertFree(tx, counterpartyId);
             const number = await this.numbering.next(tx, 'partner');
@@ -58,20 +56,8 @@ export class PartnerWriteService {
             if (values.responsibleAdministratorId !== partner.responsibleAdministratorId) {
                 await this.scopes.assertCanOwn(tx, values.responsibleAdministratorId);
             }
-            await this.assertPriceType(tx, values.defaultPriceType);
             await repo.update(id, values);
             return repo.findOneByOrFail({ id });
         });
-    }
-
-    private async assertPriceType(ctx: RequestContext, code: string | null): Promise<void> {
-        if (code === null) return;
-        const rows = await ctxQueryBounded(
-            this.connection,
-            ctx,
-            'SELECT 1 FROM "price_type" WHERE "code" = $1 AND "isActive" = true',
-            [code],
-        );
-        if (rows.length === 0) throw new PartnerRefusalError('unknownPriceType');
     }
 }

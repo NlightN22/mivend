@@ -1,8 +1,8 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
 // #470: the partner and its dated counterparty links; the exclusion constraint forbids overlapping periods.
-export class Partners1791803800000 implements MigrationInterface {
-    name = 'Partners1791803800000';
+export class Partners1791803900000 implements MigrationInterface {
+    name = 'Partners1791803900000';
 
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(`CREATE EXTENSION IF NOT EXISTS btree_gist`);
@@ -10,7 +10,7 @@ export class Partners1791803800000 implements MigrationInterface {
             `CREATE SEQUENCE IF NOT EXISTS "mivend_number_seq_partner" START 1`,
         );
         await queryRunner.query(
-            `CREATE TABLE "partner" ("createdAt" TIMESTAMP NOT NULL DEFAULT now(), "updatedAt" TIMESTAMP NOT NULL DEFAULT now(), "uuid" uuid NOT NULL, "id" SERIAL NOT NULL, "number" character varying NOT NULL, "name" character varying NOT NULL, "responsibleAdministratorId" character varying, "segment" character varying, "relationshipType" character varying, "defaultPriceType" character varying, CONSTRAINT "PK_partner" PRIMARY KEY ("id"))`,
+            `CREATE TABLE "partner" ("createdAt" TIMESTAMP NOT NULL DEFAULT now(), "updatedAt" TIMESTAMP NOT NULL DEFAULT now(), "uuid" uuid NOT NULL, "id" SERIAL NOT NULL, "number" character varying NOT NULL, "name" character varying NOT NULL, "status" character varying NOT NULL DEFAULT 'active', "responsibleAdministratorId" character varying, CONSTRAINT "CHK_partner_status" CHECK ("status" IN ('active', 'inactive')), CONSTRAINT "PK_partner" PRIMARY KEY ("id"))`,
         );
         await queryRunner.query(
             `CREATE UNIQUE INDEX "IDX_1052eb4c2512ec0af8076960de" ON "partner" ("uuid")`,

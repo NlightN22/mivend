@@ -12,13 +12,12 @@ export default {
             number: 'Номер',
             name: 'Название',
             responsible: 'Менеджер',
-            segment: 'Сегмент',
-            relationshipType: 'Тип связи',
+            status: 'Статус',
             counterparties: 'Контрагенты',
-            defaultPriceType: 'Тип цены',
             createdAt: 'Создан',
         },
     },
+    status: { active: 'Активен', inactive: 'Неактивен' },
     card: {
         number: 'Номер партнёра {n}',
         notFound: 'Партнёр не найден',
@@ -31,8 +30,6 @@ export default {
         changeCounterparty: 'Сменить контрагента',
         choose: 'Выбрать',
         save: 'Сохранить',
-        defaultPriceType: 'Тип цены по умолчанию',
-        noPriceType: 'Не задан',
         requisitesHint:
             'ИНН, адреса и банковские реквизиты хранятся у контрагентов, а не у партнёра.',
         submitFailed: 'Партнёр не сохранён. Попробуйте ещё раз.',
@@ -57,7 +54,7 @@ export default {
         nameRequired: 'Введите название партнёра.',
         responsibleOutOfScope:
             'Выбранный менеджер не из вашей команды: выберите себя или подчинённого.',
-        unknownPriceType: 'Выбранный тип цены не найден.',
+        invalidStatus: 'Неизвестный статус партнёра.',
         counterpartyLinked:
             'Этот контрагент уже входит в другого партнёра. Сначала уберите его оттуда.',
         counterpartyNotLinked: 'Этот контрагент не входит в данного партнёра.',
