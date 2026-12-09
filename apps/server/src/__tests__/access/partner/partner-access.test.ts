@@ -25,7 +25,7 @@ const VISIBLE: Record<'manager-a' | 'manager-b' | 'head-a' | 'director', Key[]> 
     director: ['own', 'foreign', 'team'],
 };
 
-// The partner of manager-a also holds a counterparty that manager-a cannot see.
+// The partner of manager-a also holds b-own, which manager-a cannot see; the foreign partner holds b-team.
 beforeAll(async () => {
     const director = await staffToken('director');
     const make = async (key: Key, counterparty: string, owner: ActorKey): Promise<void> => {
@@ -40,7 +40,7 @@ beforeAll(async () => {
         ids[key] = result.data!.createPartner.id;
     };
     await make('own', 'a-own', 'manager-a');
-    await make('foreign', 'b-own', 'manager-b');
+    await make('foreign', 'b-team', 'manager-b');
     await make('team', 'a-free', 'head-a');
     const link = await admin(director, LINK, { p: ids.own, c: seed().counterparties['b-own'] });
     expect(link.errors).toEqual([]);
