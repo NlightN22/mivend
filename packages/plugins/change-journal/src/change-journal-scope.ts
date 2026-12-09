@@ -294,6 +294,8 @@ export const JOURNALED_ENTITIES: readonly string[] = [
     'LegalNameAbbreviation',
     'NotificationRetentionRule',
     'NotificationTypeSetting',
+    'Partner',
+    'PartnerCounterparty',
 ];
 
 const runtimeExclusions = new Set<string>();

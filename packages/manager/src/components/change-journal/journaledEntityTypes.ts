@@ -202,4 +202,6 @@ export const JOURNALED_ENTITY_TYPES: readonly string[] = [
     'LegalNameAbbreviation',
     'NotificationRetentionRule',
     'NotificationTypeSetting',
+    'Partner',
+    'PartnerCounterparty',
 ];
