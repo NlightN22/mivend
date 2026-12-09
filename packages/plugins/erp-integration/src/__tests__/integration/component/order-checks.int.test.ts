@@ -192,12 +192,14 @@ describe('policy as data', () => {
 
         expect(await w.orderChecks.isHeld(w.ctx, orderId)).toBe(true);
 
-        await w.policies.update(w.ctx, {
-            checkCode: 'erp.contract-with-storage-organization',
-            stage: 'pre-reserve',
-            consequence: 'warn',
-            enabled: true,
-        });
+        for (const stage of ['pre-reserve', 'pre-send-to-erp']) {
+            await w.policies.update(w.ctx, {
+                checkCode: 'erp.contract-with-storage-organization',
+                stage,
+                consequence: 'warn',
+                enabled: true,
+            });
+        }
 
         expect(await w.orderChecks.isHeld(w.ctx, orderId)).toBe(false);
     });
