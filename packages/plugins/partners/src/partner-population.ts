@@ -13,6 +13,7 @@ export interface PopulationCounterparty {
 export type PopulationFlag =
     | 'head-missing'
     | 'head-other-tax-id'
+    | 'tax-id-placeholder'
     | 'same-tax-id-other-registration'
     | 'oversized';
 
@@ -33,6 +34,15 @@ export interface PopulationComponent {
 export const DEFAULT_SIZE_LIMIT = 50;
 
 const clean = (value: string | null): string => (value ?? '').trim();
+const VALID_TAX_LENGTHS = [10, 12];
+
+function normalizeTaxId(value: string | null): { tax: string; placeholder: boolean } {
+    const raw = clean(value);
+    if (!raw) return { tax: '', placeholder: false };
+    const digits = raw.replace(/\D/g, '');
+    const valid = VALID_TAX_LENGTHS.includes(digits.length) && !/^(\d)\1*$/.test(digits);
+    return valid ? { tax: digits, placeholder: false } : { tax: '', placeholder: true };
+}
 
 function find(parent: number[], i: number): number {
     let root = i;
@@ -88,6 +98,7 @@ export function buildPopulation(
     };
     const headVotes = new Map<number, number>();
     const byTax = new Map<string, number[]>();
+    const taxes = rows.map(row => normalizeTaxId(row.taxId));
 
     for (const [i, row] of rows.entries()) {
         const head = clean(row.holdingErpId);
@@ -97,13 +108,18 @@ export function buildPopulation(
             else {
                 union(i, h);
                 headVotes.set(h, (headVotes.get(h) ?? 0) + 1);
-                const own = clean(row.taxId);
-                const theirs = clean(rows[h].taxId);
+                const own = taxes[i].tax;
+                const theirs = taxes[h].tax;
                 if (own && theirs && own !== theirs) addReview(i, 'head-other-tax-id', row.id);
             }
         }
-        const tax = clean(row.taxId);
-        if (tax) byTax.set(tax, [...(byTax.get(tax) ?? []), i]);
+        const { tax, placeholder } = taxes[i];
+        if (placeholder) addReview(i, 'tax-id-placeholder', row.id);
+        if (tax) {
+            const list = byTax.get(tax);
+            if (list) list.push(i);
+            else byTax.set(tax, [i]);
+        }
     }
     for (const group of byTax.values()) {
         for (const other of group.slice(1)) union(group[0], other);
@@ -115,7 +131,9 @@ export function buildPopulation(
     const members = new Map<number, number[]>();
     for (let i = 0; i < rows.length; i++) {
         const root = find(parent, i);
-        members.set(root, [...(members.get(root) ?? []), i]);
+        const list = members.get(root);
+        if (list) list.push(i);
+        else members.set(root, [i]);
     }
     return [...members.values()]
         .map(list => {

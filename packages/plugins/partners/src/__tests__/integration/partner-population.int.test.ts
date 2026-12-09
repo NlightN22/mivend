@@ -16,7 +16,7 @@ beforeAll(async () => {
     f = await createPartnerFixture('partners_population');
     const connection = { getRepository: () => f.dataSource.getRepository('Channel') } as never;
     reader = new PartnerPopulationReaderService(connection);
-    preview = new PartnerPopulationPreviewService(reader, f.scopes);
+    preview = new PartnerPopulationPreviewService(reader, f.scopes, f.accessScope);
 });
 beforeEach(async () => {
     await f.reset();
@@ -80,6 +80,11 @@ describe('partner population dry run', () => {
         f.state.scope = { kind: 'own', administratorId: 1 };
         await expect(preview.preview(f.ctx, {})).rejects.toBeInstanceOf(ForbiddenError);
         f.state.scope = { kind: 'department', administratorId: 1, teamManagerIds: ['2'] };
+        await expect(preview.preview(f.ctx, {})).rejects.toBeInstanceOf(ForbiddenError);
+    });
+
+    it('refuses a caller with the whole-company partner scope but a narrower counterparty scope', async () => {
+        f.state.counterpartyScope = { kind: 'department' };
         await expect(preview.preview(f.ctx, {})).rejects.toBeInstanceOf(ForbiddenError);
     });
 });

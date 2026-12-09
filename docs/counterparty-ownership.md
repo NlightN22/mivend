@@ -42,3 +42,16 @@ is listed there, and a unit test pins the portal-owned set.
   with the older version; the newer version's event follows and is not deduplicated, so the ERP converges.
 
 Contracts follow the same model: `docs/contract-ownership.md`.
+
+## Partner population dry run (#473)
+
+`partnerPopulationPreview` reports what building partners from existing counterparties would produce; it writes nothing.
+It needs the whole-company partner scope and the whole-company counterparty scope; anything narrower is refused.
+Components join by the ERP head reference and by a shared tax id (digits only, 10 or 12 long, not a repeated digit).
+Counterparties deleted in the ERP are still rows here and count as input; linked ones are counted, not read.
+
+Reason codes are informational, every component is written later: `head-missing` (the head is not among the unlinked
+counterparties, including a head that already belongs to a partner), `head-other-tax-id`, `tax-id-placeholder` (an
+obvious placeholder or malformed id: treated as empty, never joins), `same-tax-id-other-registration`, `oversized`.
+The access test has no fixture role with a whole-company partner scope and a narrower counterparty scope; the
+partner integration test covers that case.

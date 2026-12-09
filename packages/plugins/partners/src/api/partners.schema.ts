@@ -93,7 +93,7 @@ export const partnersApiExtensions: DocumentNode = gql`
     }
 
     type PartnerPopulationFlagCount {
-        "head-missing, head-other-tax-id, same-tax-id-other-registration or oversized; informational, every component is written."
+        "head-missing, head-other-tax-id, tax-id-placeholder, same-tax-id-other-registration or oversized; informational, every component is written."
         flag: String!
         count: Int!
     }

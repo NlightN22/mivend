@@ -38,10 +38,10 @@ describe('partner population algorithm', () => {
 
     it('joins components that share a tax id across different heads', () => {
         const input = [
-            cp({ id: 1, taxId: '7700', holdingErpId: 'e2' }),
-            cp({ id: 2, taxId: '1' }),
-            cp({ id: 3, taxId: '7700', holdingErpId: 'e4' }),
-            cp({ id: 4, taxId: '2' }),
+            cp({ id: 1, taxId: '7700000000', holdingErpId: 'e2' }),
+            cp({ id: 2, taxId: '7700000001' }),
+            cp({ id: 3, taxId: '7700000000', holdingErpId: 'e4' }),
+            cp({ id: 4, taxId: '7700000002' }),
         ];
         expect(members(input)).toEqual([[1, 2, 3, 4]]);
     });
@@ -63,24 +63,26 @@ describe('partner population algorithm', () => {
 
     it('names a headless component after its oldest counterparty', () => {
         const input = [
-            cp({ id: 1, taxId: '5', name: 'Newer', createdAt: new Date(2024, 5, 1) }),
-            cp({ id: 2, taxId: '5', name: 'Older', createdAt: new Date(2020, 5, 1) }),
+            cp({ id: 1, taxId: '7700000005', name: 'Newer', createdAt: new Date(2024, 5, 1) }),
+            cp({ id: 2, taxId: '7700000005', name: 'Older', createdAt: new Date(2020, 5, 1) }),
         ];
         expect(buildPopulation(input)[0].name).toBe('Older');
     });
 
     it('is active when any member is active and picks the most frequent manager, lowest id on a tie', () => {
         const input = [
-            cp({ id: 1, taxId: '5', isActive: false, managerId: '9' }),
-            cp({ id: 2, taxId: '5', isActive: false, managerId: '10' }),
-            cp({ id: 3, taxId: '5', isActive: false, managerId: '10' }),
-            cp({ id: 4, taxId: '5', isActive: false, managerId: '9' }),
+            cp({ id: 1, taxId: '7700000005', isActive: false, managerId: '9' }),
+            cp({ id: 2, taxId: '7700000005', isActive: false, managerId: '10' }),
+            cp({ id: 3, taxId: '7700000005', isActive: false, managerId: '10' }),
+            cp({ id: 4, taxId: '7700000005', isActive: false, managerId: '9' }),
         ];
         expect(buildPopulation(input)[0]).toMatchObject({
             status: 'inactive',
             responsibleManagerId: '9',
         });
-        expect(buildPopulation([...input, cp({ id: 5, taxId: '5' })])[0].status).toBe('active');
+        expect(buildPopulation([...input, cp({ id: 5, taxId: '7700000005' })])[0].status).toBe(
+            'active',
+        );
         expect(buildPopulation([cp({ id: 1 })])[0].responsibleManagerId).toBeNull();
     });
 
@@ -92,15 +94,20 @@ describe('partner population algorithm', () => {
 
     it('flags a head link with a different tax id only when both are set', () => {
         expect(
-            flags([cp({ id: 1, taxId: 'a', holdingErpId: 'e2' }), cp({ id: 2, taxId: 'b' })]),
+            flags([
+                cp({ id: 1, taxId: '7700000011', holdingErpId: 'e2' }),
+                cp({ id: 2, taxId: '7700000012' }),
+            ]),
         ).toEqual(['head-other-tax-id']);
-        expect(flags([cp({ id: 1, taxId: 'a', holdingErpId: 'e2' }), cp({ id: 2 })])).toEqual([]);
+        expect(
+            flags([cp({ id: 1, taxId: '7700000011', holdingErpId: 'e2' }), cp({ id: 2 })]),
+        ).toEqual([]);
     });
 
     it('flags the same tax id with another registration code, not with the same code', () => {
         const differ = [
-            cp({ id: 1, taxId: '5', registrationCode: 'k1' }),
-            cp({ id: 2, taxId: '5', registrationCode: 'k2' }),
+            cp({ id: 1, taxId: '7700000005', registrationCode: 'k1' }),
+            cp({ id: 2, taxId: '7700000005', registrationCode: 'k2' }),
         ];
         expect(flags(differ)).toEqual([
             'same-tax-id-other-registration',
@@ -111,7 +118,7 @@ describe('partner population algorithm', () => {
     });
 
     it('flags a component above the size limit, a parameter with a default of 50', () => {
-        const input = Array.from({ length: 51 }, (_, i) => cp({ id: i + 1, taxId: '5' }));
+        const input = Array.from({ length: 51 }, (_, i) => cp({ id: i + 1, taxId: '7700000005' }));
         expect(flags(input)).toEqual(['oversized']);
         expect(flags(input, 51)).toEqual([]);
         expect(flags(input.slice(0, 50))).toEqual([]);
@@ -120,11 +127,11 @@ describe('partner population algorithm', () => {
 
     it('gives the same result for any input order', () => {
         const input = [
-            cp({ id: 1, taxId: '7', holdingErpId: 'e2', managerId: '3' }),
-            cp({ id: 2, taxId: '8', managerId: '4' }),
-            cp({ id: 3, taxId: '7', registrationCode: 'x', managerId: '4' }),
+            cp({ id: 1, taxId: '7700000007', holdingErpId: 'e2', managerId: '3' }),
+            cp({ id: 2, taxId: '7700000008', managerId: '4' }),
+            cp({ id: 3, taxId: '7700000007', registrationCode: 'x', managerId: '4' }),
             cp({ id: 4, holdingErpId: 'gone' }),
-            cp({ id: 5, taxId: '9', holdingErpId: 'e2' }),
+            cp({ id: 5, taxId: '7700000009', holdingErpId: 'e2' }),
             cp({ id: 6 }),
         ];
         const expected = JSON.stringify(buildPopulation(input));
@@ -132,5 +139,48 @@ describe('partner population algorithm', () => {
             const shuffled = [...input].sort(() => Math.random() - 0.5);
             expect(JSON.stringify(buildPopulation(shuffled))).toBe(expected);
         }
+    });
+
+    it.each(['0', '000000000', '0000000000', '1111111111', '123456789', '12345678901', 'n/a'])(
+        'never joins on the placeholder tax id %s and reports it',
+        taxId => {
+            const input = [cp({ id: 1, taxId }), cp({ id: 2, taxId })];
+            expect(members(input)).toEqual([[1], [2]]);
+            expect(flags(input)).toEqual(['tax-id-placeholder', 'tax-id-placeholder']);
+        },
+    );
+
+    it('joins valid 10 and 12 digit tax ids, ignoring spaces and separators', () => {
+        const input = [
+            cp({ id: 1, taxId: ' 7700 000001 ' }),
+            cp({ id: 2, taxId: '7700000001' }),
+            cp({ id: 3, taxId: '770000000099' }),
+            cp({ id: 4, taxId: '7700-0000-0099' }),
+        ];
+        expect(members(input)).toEqual([
+            [1, 2],
+            [3, 4],
+        ]);
+        expect(flags(input)).toEqual([]);
+    });
+
+    it('does not report a head tax id mismatch against a placeholder', () => {
+        const input = [
+            cp({ id: 1, taxId: '7700000001', holdingErpId: 'e2' }),
+            cp({ id: 2, taxId: '0' }),
+        ];
+        expect(flags(input)).toEqual(['tax-id-placeholder']);
+    });
+
+    it('builds a 20000 counterparty single tax id group quickly', () => {
+        const input = Array.from({ length: 20000 }, (_, i) =>
+            cp({ id: i + 1, taxId: '7700000001' }),
+        );
+        const started = Date.now();
+        const result = buildPopulation(input);
+        expect(Date.now() - started).toBeLessThan(5000);
+        expect(result).toHaveLength(1);
+        expect(result[0].memberIds).toHaveLength(20000);
+        expect(result[0].reviews).toEqual([{ flag: 'oversized', counterpartyId: null }]);
     });
 });

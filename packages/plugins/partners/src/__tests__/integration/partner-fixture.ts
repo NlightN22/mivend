@@ -68,6 +68,7 @@ export interface PartnerFixture {
     ctx: RequestContext;
     state: {
         scope: { kind: string; administratorId?: number; teamManagerIds?: string[] };
+        counterpartyScope?: { kind: string };
         hiddenCounterparties: number[];
         unwritableCounterparties: number[];
     };
@@ -75,6 +76,7 @@ export interface PartnerFixture {
     write: PartnerWriteService;
     links: PartnerLinkService;
     scopes: PartnerScopeService;
+    accessScope: never;
     counterparty: (name: string) => Promise<number>;
     reset: () => Promise<void>;
 }
@@ -111,6 +113,7 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
     };
     const accessScope = {
         resolvePartnerScope: async () => state.scope,
+        resolveCounterpartyScope: async () => state.counterpartyScope ?? state.scope,
         assertCounterpartyWritable: async (_ctx: unknown, row: { id: number }) => {
             if (state.unwritableCounterparties.includes(row.id)) throw new ForbiddenError();
         },
@@ -153,6 +156,7 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
         write: new PartnerWriteService(connection, numbering, scopes, links, counterparties),
         links,
         scopes,
+        accessScope,
         counterparty: async name => {
             sequence += 1;
             const saved = await dataSource.getRepository(Counterparty).save(
@@ -160,13 +164,14 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
                     erpId: `cp-${sequence}`,
                     legalName: name,
                     shortName: name,
-                    inn: `77000000${sequence}`,
+                    inn: `770000${String(sequence).padStart(4, '0')}`,
                 } as never),
             );
             return saved.id as number;
         },
         reset: async () => {
             state.scope = { kind: 'all' };
+            state.counterpartyScope = undefined;
             state.hiddenCounterparties = [];
             state.unwritableCounterparties = [];
             journalEvents.length = 0;

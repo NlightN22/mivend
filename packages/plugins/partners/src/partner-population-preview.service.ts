@@ -8,6 +8,7 @@ import {
     type PopulationComponent,
     type PopulationFlag,
 } from './partner-population';
+import { AccessScopeService } from '@mivend/plugin-access-control';
 import { PartnerPopulationReaderService } from './partner-population-reader.service';
 import { PartnerScopeService } from './partner-scope.service';
 
@@ -22,6 +23,7 @@ const BUCKETS: Array<{ label: string; max: number }> = [
 const FLAGS: PopulationFlag[] = [
     'head-missing',
     'head-other-tax-id',
+    'tax-id-placeholder',
     'same-tax-id-other-registration',
     'oversized',
 ];
@@ -66,6 +68,7 @@ export class PartnerPopulationPreviewService {
     constructor(
         private readonly reader: PartnerPopulationReaderService,
         private readonly scopes: PartnerScopeService,
+        private readonly accessScope: AccessScopeService,
     ) {}
 
     async preview(
@@ -73,6 +76,8 @@ export class PartnerPopulationPreviewService {
         options: PopulationPreviewOptions | undefined,
     ): Promise<PopulationPreview> {
         if (!(await this.scopes.resolve(ctx, true)).all) throw new ForbiddenError();
+        if ((await this.accessScope.resolveCounterpartyScope(ctx)).kind !== 'all')
+            throw new ForbiddenError();
         const { counterparties, alreadyLinked } = await this.reader.read(ctx);
         const sizeLimit = Math.max(options?.sizeLimit ?? DEFAULT_SIZE_LIMIT, 1);
         const components = buildPopulation(counterparties, sizeLimit);
