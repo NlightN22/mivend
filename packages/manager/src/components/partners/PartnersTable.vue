@@ -155,12 +155,12 @@ function applyView(state: TableViewState): void {
                 :message="t('partners.list.loadFailedMessage')"
                 @retry="list.reload"
             />
-            <template v-else-if="!list.loading.value">
+            <div v-else-if="!list.loading.value" class="partners-empty">
                 {{ emptyText }}
                 <MvButton v-if="canCreate && !filtersActive" @click="router.push('/partners/new')">{{
                     t('partners.list.create')
                 }}</MvButton>
-            </template>
+            </div>
         </template>
 
         <template #toolbar-end>
@@ -189,3 +189,11 @@ function applyView(state: TableViewState): void {
         }}</template>
     </MvAdvancedDataTable>
 </template>
+
+<style scoped>
+.partners-empty {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+}
+</style>
