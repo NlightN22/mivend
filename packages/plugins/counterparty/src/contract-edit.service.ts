@@ -18,7 +18,9 @@ import {
     type ContractCreateInput,
     type ContractUpdateInput,
 } from './contract-edit-validation';
-import { assertValidTerm } from './contract-term';
+import { buildAmendmentDiff } from './contract-amendment';
+import { ContractAmendmentService } from './contract-amendment.service';
+import { assertValidTerm, localIsoDay } from './contract-term';
 import { ContractReferenceService } from './contract-reference.service';
 import { ContractSettingsService } from './contract-settings.service';
 import { Contract } from './entities/contract.entity';
@@ -60,6 +62,7 @@ export class ContractEditService {
         private readonly settings: ContractSettingsService,
         private readonly references: ContractReferenceService,
         private readonly priceTypes: PriceTypeAccessService,
+        private readonly amendments: ContractAmendmentService,
     ) {}
 
     async listForCounterparty(ctx: RequestContext, counterpartyId: ID): Promise<Contract[]> {
@@ -137,6 +140,7 @@ export class ContractEditService {
             });
             await this.assertPriceTypeAllowed(tx, changed(input.priceTypeId, contract.priceTypeId));
             await this.assertImmutableUnchanged(tx, contract, input);
+            const before = { ...contract } as unknown as Record<string, unknown>;
             for (const key of [...PLAIN_FIELDS, ...IMMUTABLE_WITH_MOVEMENTS]) {
                 const value = input[key];
                 if (value !== undefined && value !== null) {
@@ -153,8 +157,23 @@ export class ContractEditService {
                     await this.settings.maxTermMonths(tx),
                 );
             }
+            const diff = buildAmendmentDiff(
+                before,
+                contract as unknown as Record<string, unknown>,
+                [...PLAIN_FIELDS, ...IMMUTABLE_WITH_MOVEMENTS],
+            );
             contract.version += 1;
-            return repo.save(contract);
+            const saved = await repo.save(contract);
+            if (diff) {
+                await this.amendments.append(tx, {
+                    ...diff,
+                    contractId: Number(contract.id),
+                    type: 'terms-change',
+                    effectiveFrom: localIsoDay(),
+                    reason: input.reason,
+                });
+            }
+            return saved;
         });
     }
 
@@ -193,7 +212,7 @@ export class ContractEditService {
         return counterparty;
     }
 
-    private async writableCounterparty(ctx: RequestContext, id: ID): Promise<Counterparty> {
+    async writableCounterparty(ctx: RequestContext, id: ID): Promise<Counterparty> {
         const counterparty = await this.visibleCounterparty(ctx, id);
         await this.accessScope.assertCounterpartyWritable(ctx, counterparty);
         return counterparty;

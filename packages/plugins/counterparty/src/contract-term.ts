@@ -1,5 +1,7 @@
 import { UserInputError } from '@vendure/core';
 
+import { assertValidDate } from './contract-edit-validation';
+
 export type ContractStatus =
     | 'upcoming'
     | 'active'
@@ -33,7 +35,7 @@ export function addDays(date: string, days: number): string {
     return d.toISOString().slice(0, 10);
 }
 
-function addMonths(date: string, months: number): string {
+export function addMonths(date: string, months: number): string {
     const d = new Date(`${date}T00:00:00Z`);
     const day = d.getUTCDate();
     d.setUTCDate(1);
@@ -63,4 +65,64 @@ export function assertValidTerm(
 export function localIsoDay(now: Date = new Date()): string {
     const pad = (n: number): string => String(n).padStart(2, '0');
     return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+// The code is part of the bulk result contract; the portal translates it.
+export class RenewalRefusedError extends UserInputError {
+    constructor(
+        readonly code: string,
+        message: string,
+    ) {
+        super(message);
+    }
+}
+
+export interface RenewalRequest {
+    termMonths?: number | null;
+    validTo?: string | null;
+}
+
+export interface RenewalTerm {
+    effectiveFrom: string;
+    validTo: string;
+}
+
+// The new term starts the day after the old end (also for an expired contract) and is checked like any term.
+export function renewalTerm(
+    currentValidTo: string,
+    request: RenewalRequest,
+    maxMonths: number,
+): RenewalTerm {
+    const hasMonths = request.termMonths != null;
+    const hasDate = request.validTo != null;
+    if (hasMonths === hasDate) {
+        throw new UserInputError('Give either the number of months or the new end date');
+    }
+    const effectiveFrom = addDays(currentValidTo, 1);
+    let validTo: string;
+    if (hasMonths) {
+        const months = Number(request.termMonths);
+        if (!Number.isInteger(months) || months < 1) {
+            throw new UserInputError(
+                'The renewal term must be a whole number of months, one or more',
+            );
+        }
+        validTo = addDays(addMonths(effectiveFrom, months), -1);
+    } else {
+        validTo = String(request.validTo);
+        assertValidDate(validTo);
+    }
+    if (validTo <= currentValidTo) {
+        throw new RenewalRefusedError(
+            'not_after_current',
+            'The new end date must be after the current end date',
+        );
+    }
+    if (validTo > addMonths(effectiveFrom, maxMonths)) {
+        throw new RenewalRefusedError(
+            'over_maximum',
+            `The renewal term exceeds the maximum of ${maxMonths} months`,
+        );
+    }
+    return { effectiveFrom, validTo };
 }

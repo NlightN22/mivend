@@ -44,6 +44,7 @@ export interface ContractUpdateInput {
     paymentDelayDays?: number | null;
     brandManufacturerId?: string | null;
     isActive?: boolean | null;
+    reason?: string | null;
 }
 
 const REQUIRED_ON_CREATE = [

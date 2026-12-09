@@ -4,31 +4,9 @@ import { CustomPermission } from '@mivend/plugin-access-control';
 
 import { ContractEditService } from './contract-edit.service';
 import type { ContractCreateInput, ContractUpdateInput } from './contract-edit-validation';
-import { contractStatus, localIsoDay } from './contract-term';
+import { contractView } from './contract-view';
 import { ContractSettingsService } from './contract-settings.service';
 import type { Contract } from './entities/contract.entity';
-
-function toView(
-    contract: Contract,
-    today: string,
-    expiringDays: number,
-    canReadCredit: boolean,
-): unknown {
-    const credit = canReadCredit
-        ? {}
-        : {
-              creditLimit: null,
-              effectiveCreditLimit: null,
-              debtDaysLimit: null,
-              controlledIndividually: null,
-          };
-    return {
-        ...contract,
-        ...credit,
-        awaitingErp: contract.erpId === null,
-        status: contractStatus(contract, today, expiringDays),
-    };
-}
 
 // A counterparty's contracts are a small bounded set, so the list takes no pagination or filter.
 @Resolver()
@@ -38,16 +16,8 @@ export class ContractEditResolver {
         private readonly settings: ContractSettingsService,
     ) {}
 
-    private async view(ctx: RequestContext, contract: Contract): Promise<unknown> {
-        const canReadCredit = ctx.userHasPermissions([
-            CustomPermission.ReadCounterpartyCredit.Permission,
-        ]);
-        return toView(
-            contract,
-            localIsoDay(),
-            await this.settings.expiringDays(ctx),
-            canReadCredit,
-        );
+    private view(ctx: RequestContext, contract: Contract): Promise<unknown> {
+        return contractView(ctx, this.settings, contract);
     }
 
     @Query()

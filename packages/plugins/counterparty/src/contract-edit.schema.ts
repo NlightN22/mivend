@@ -66,6 +66,8 @@ export const contractEditSchema = gql`
         paymentDelayDays: Int
         brandManufacturerId: String
         isActive: Boolean
+        "Required when any term changes; stored on the amendment"
+        reason: String
     }
 
     extend type Query {

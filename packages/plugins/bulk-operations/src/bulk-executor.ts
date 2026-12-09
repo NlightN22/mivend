@@ -40,6 +40,7 @@ export interface BulkExecutor {
         targetId: string,
         parameters: BulkParameters,
         input: BulkParameters | null,
+        batchUuid?: string,
     ): Promise<BulkRecordVerdict>;
     // The subset of ids the actor may see; the history list shows only these.
     visibleTargets(ctx: RequestContext, targetIds: string[]): Promise<Set<string>>;

@@ -55,7 +55,7 @@ describe('contract create and edit', () => {
         expect(contract).toMatchObject({ version: 1, awaitingErp: true, erpId: null });
         expect(contract.number).toMatch(/^\d+$/);
         const updated = await admin<{ updateContract: { version: number } }>(token, UPDATE, {
-            i: { id: contract.id, name: `access-contract-${key}-edited` },
+            i: { id: contract.id, name: `access-contract-${key}-edited`, reason: 'access test' },
         });
         expect(updated.errors).toEqual([]);
         expect(updated.data!.updateContract.version).toBe(2);
@@ -82,7 +82,9 @@ describe('contract create and edit', () => {
             expect(
                 (await admin<{ contract: unknown }>(token, CARD, { id })).data?.contract,
             ).toBeNull();
-            const edit = await admin(token, UPDATE, { i: { id, name: 'stolen' } });
+            const edit = await admin(token, UPDATE, {
+                i: { id, name: 'stolen', reason: 'access test' },
+            });
             expect(edit.errors[0]).toMatch(/not found/i);
         },
     );
@@ -190,8 +192,20 @@ describe('contract price type and credit fields', () => {
             i: input(seed().counterparties['a-own'], 'access-contract-reader'),
         });
         expect(create.errors[0]).toMatch(DENIED);
-        const update = await admin(reader, UPDATE, { i: { id: contractId, name: 'nope' } });
+        const update = await admin(reader, UPDATE, {
+            i: { id: contractId, name: 'nope', reason: 'access test' },
+        });
         expect(update.errors[0]).toMatch(DENIED);
+        const renew = await admin(
+            reader,
+            `mutation($id: ID!) { renewContract(id: $id, termMonths: 3) { id } }`,
+            {
+                id: contractId,
+            },
+        );
+        expect(renew.errors[0]).toMatch(DENIED);
+        const worklist = await admin(reader, `query { contractsExpiring { totalItems } }`);
+        expect(worklist.errors[0]).toMatch(DENIED);
     });
 
     it('lets manager-a use an allowed price type and refuses a hidden and a confidential one', async () => {
@@ -211,7 +225,11 @@ describe('contract price type and credit fields', () => {
             i: input(counterparty, 'access-contract-pt-change'),
         });
         const change = await admin(token, UPDATE, {
-            i: { id: mine.data!.createContract.id, priceTypeId: GRANTS.hidden.code },
+            i: {
+                id: mine.data!.createContract.id,
+                priceTypeId: GRANTS.hidden.code,
+                reason: 'access test',
+            },
         });
         expect(change.errors[0]).toMatch(DENIED);
     });

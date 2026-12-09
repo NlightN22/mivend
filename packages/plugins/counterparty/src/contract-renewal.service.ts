@@ -1,0 +1,84 @@
+import { Injectable } from '@nestjs/common';
+import { ID } from '@vendure/common/lib/shared-types';
+import { RequestContext, TransactionalConnection } from '@vendure/core';
+import { withAggregateLock } from 'shared';
+
+import { ContractAmendmentService } from './contract-amendment.service';
+import { ContractEditService } from './contract-edit.service';
+import { ContractSettingsService } from './contract-settings.service';
+import { RenewalRefusedError, renewalTerm, type RenewalRequest } from './contract-term';
+import { ContractAmendment } from './entities/contract-amendment.entity';
+import { Contract } from './entities/contract.entity';
+
+export interface RenewalResult {
+    contract: Contract;
+    amendment: ContractAmendment;
+}
+
+// An extension: validTo moves, validFrom and every other term stay; no approval is involved.
+@Injectable()
+export class ContractRenewalService {
+    constructor(
+        private readonly connection: TransactionalConnection,
+        private readonly edits: ContractEditService,
+        private readonly amendments: ContractAmendmentService,
+        private readonly settings: ContractSettingsService,
+    ) {}
+
+    async renew(
+        ctx: RequestContext,
+        id: ID,
+        request: RenewalRequest,
+        batchUuid: string | null = null,
+    ): Promise<RenewalResult> {
+        const visible = await this.edits.findVisible(ctx, id);
+        if (!visible) throw new RenewalRefusedError('not_found', 'Contract not found');
+        return withAggregateLock(this.connection, ctx, `contract:${visible.id}`, async tx => {
+            const repo = this.connection.getRepository(tx, Contract);
+            const contract = await repo.findOne({ where: { id: visible.id } });
+            if (!contract) throw new RenewalRefusedError('not_found', 'Contract not found');
+            await this.edits.writableCounterparty(tx, contract.counterpartyId);
+            if (!contract.isActive) {
+                throw new RenewalRefusedError(
+                    'terminated',
+                    'A terminated contract cannot be renewed',
+                );
+            }
+            if (!contract.validTo) {
+                throw new RenewalRefusedError('no_term', 'The contract has no term to extend');
+            }
+            if (batchUuid && (await this.alreadyRenewedBy(tx, batchUuid, Number(contract.id)))) {
+                throw new RenewalRefusedError('already_renewed', 'Already renewed by this batch');
+            }
+            const term = renewalTerm(
+                contract.validTo,
+                request,
+                await this.settings.maxTermMonths(tx),
+            );
+            const previous = contract.validTo;
+            contract.validTo = term.validTo;
+            contract.version += 1;
+            const saved = await repo.save(contract);
+            const amendment = await this.amendments.append(tx, {
+                contractId: Number(contract.id),
+                type: 'extension',
+                effectiveFrom: term.effectiveFrom,
+                beforeValues: { validTo: previous },
+                afterValues: { validTo: term.validTo },
+                batchUuid,
+            });
+            return { contract: saved, amendment };
+        });
+    }
+
+    private async alreadyRenewedBy(
+        tx: RequestContext,
+        batchUuid: string,
+        contractId: number,
+    ): Promise<boolean> {
+        const found = await this.connection
+            .getRepository(tx, ContractAmendment)
+            .count({ where: { batchUuid, contractId } });
+        return found > 0;
+    }
+}

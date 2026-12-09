@@ -87,6 +87,11 @@ export const CustomPermission = {
         description:
             "Create and edit a counterparty's contracts in mivend (portal-owned fields only, never credit terms); scope as for the counterparty (#469)",
     }),
+    BulkRenewContracts: new PermissionDefinition({
+        name: 'BulkRenewContracts',
+        description:
+            'Run the bulk operation that extends the term of many contracts at once; each contract is checked against the actor scope (#469)',
+    }),
     ReadEntityHistory: new PermissionDefinition({
         name: 'ReadEntityHistory',
         description:

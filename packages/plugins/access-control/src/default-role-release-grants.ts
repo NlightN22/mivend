@@ -81,6 +81,11 @@ export const PERMISSIONS_ADDED_BY_RELEASE: ReleasePermissionGrant[] = [
         roleCode,
         permission: 'ManageContracts',
     })),
+    ...['department-head', 'general-director'].map(roleCode => ({
+        release: '1.1.143',
+        roleCode,
+        permission: 'BulkRenewContracts',
+    })),
 ];
 
 export const SCOPE_KEYS_ADDED_BY_RELEASE: ReleaseScopeKeyGrant[] = [

@@ -25,6 +25,11 @@ export default {
             description:
                 'Leave customers without a primary manager; they follow the ERP manager again.',
         },
+        renewContracts: {
+            title: 'Renew contracts',
+            description:
+                'Extend the term of many contracts; each gets its own extension amendment.',
+        },
     },
     catalog: {
         search: 'Search operations…',

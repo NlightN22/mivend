@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { Column, DataSource, Entity, PrimaryGeneratedColumn } from 'typeorm';
+import { DataSource } from 'typeorm';
 import type { TransactionalConnection } from '@vendure/core';
 import {
     createTestConnection,
@@ -10,42 +10,16 @@ import {
     testSchemaOptions,
 } from 'shared';
 
+import { ContractAmendmentService } from '../../contract-amendment.service';
 import { ContractEditService } from '../../contract-edit.service';
 import { ContractErpMirrorService } from '../../contract-erp-mirror.service';
 import { ContractMovementsPort } from '../../contract-movements.port';
-import type { ContractCreateInput } from '../../contract-edit-validation';
+import type { ContractCreateInput, ContractUpdateInput } from '../../contract-edit-validation';
 import { ContractService, type ContractStreamFields } from '../../contract.service';
 import { ContractErp } from '../../entities/contract-erp.entity';
+import { ContractAmendment } from '../../entities/contract-amendment.entity';
 import { Contract } from '../../entities/contract.entity';
-
-@Entity('contract')
-class TestContract {
-    @PrimaryGeneratedColumn() id!: number;
-    @Column({ type: 'varchar', nullable: true, unique: true }) erpId!: string | null;
-    @Column({ type: 'uuid', default: () => 'gen_random_uuid()' }) uuid!: string;
-    @Column({ type: 'varchar', unique: true }) number!: string;
-    @Column({ type: 'int', default: 0 }) version!: number;
-    @Column({ type: 'date', nullable: true }) contractDate!: string | null;
-    @Column({ type: 'date', nullable: true }) validFrom!: string | null;
-    @Column({ type: 'date', nullable: true }) validTo!: string | null;
-    @Column({ type: 'varchar', nullable: true }) settlementMode!: string | null;
-    @Column({ type: 'varchar' }) counterpartyId!: string;
-    @Column({ type: 'varchar' }) organizationId!: string;
-    @Column({ type: 'varchar' }) priceTypeId!: string;
-    @Column({ type: 'varchar', nullable: true }) creditLimit!: string | null;
-    @Column({ type: 'varchar', nullable: true }) effectiveCreditLimit!: string | null;
-    @Column({ type: 'varchar', nullable: true }) currency!: string | null;
-    @Column({ type: 'boolean', default: true }) isActive!: boolean;
-    @Column({ type: 'boolean', nullable: true }) controlledIndividually!: boolean | null;
-    @Column({ type: 'int', nullable: true }) debtDaysLimit!: number | null;
-    @Column({ type: 'varchar', nullable: true }) name!: string | null;
-    @Column({ type: 'varchar' }) contractKind!: string;
-    @Column({ type: 'varchar', nullable: true }) paymentKind!: string | null;
-    @Column({ type: 'int', nullable: true }) paymentDelayDays!: number | null;
-    @Column({ type: 'varchar' }) contractType!: string;
-    @Column({ type: 'boolean', nullable: true }) isCustomerContract!: boolean | null;
-    @Column({ type: 'varchar', nullable: true }) brandManufacturerId!: string | null;
-}
+import { TestContract, TestContractAmendment } from './contract-table.fixture';
 
 const { schema, extra } = testSchemaOptions('contract_edit');
 const ctx = testRequestContext;
@@ -83,6 +57,8 @@ const streamFields = (over: Partial<ContractStreamFields> = {}): ContractStreamF
     paymentDelayDays: null,
     ...over,
 });
+const update = (patch: ContractUpdateInput): Promise<Contract> =>
+    edits.update(ctx, { reason: 'test', ...patch });
 const row = (id: number): Promise<TestContract> =>
     dataSource.getRepository(TestContract).findOneByOrFail({ id });
 
@@ -93,7 +69,7 @@ beforeAll(async () => {
         ...testDataSourceConnectionOptions(),
         schema,
         extra,
-        entities: [TestContract, ContractErp],
+        entities: [TestContract, ContractErp, TestContractAmendment],
         synchronize: true,
     });
     await dataSource.initialize();
@@ -101,7 +77,14 @@ beforeAll(async () => {
     const connection = {
         withTransaction: base.withTransaction.bind(base),
         getRepository: (c: never, entity: unknown) =>
-            base.getRepository(c, (entity === Contract ? TestContract : entity) as never),
+            base.getRepository(
+                c,
+                (entity === Contract
+                    ? TestContract
+                    : entity === ContractAmendment
+                      ? TestContractAmendment
+                      : entity) as never,
+            ),
     } as unknown as TransactionalConnection;
     const numbering = { next: async () => String(++seq).padStart(7, '0') } as never;
     const mover = { hasMovements: async () => movements } as unknown as ContractMovementsPort;
@@ -115,11 +98,12 @@ beforeAll(async () => {
         { maxTermMonths: async () => 12 } as never,
         { assertKnown: async () => undefined } as never,
         { isExternalIdAllowed: async () => true } as never,
+        new ContractAmendmentService(connection, numbering),
     );
 });
 
 beforeEach(async () => {
-    await dataSource.query('TRUNCATE contract, contract_erp RESTART IDENTITY');
+    await dataSource.query('TRUNCATE contract, contract_erp, contract_amendment RESTART IDENTITY');
     visible = true;
     movements = false;
 });
@@ -156,44 +140,40 @@ describe('create', () => {
 describe('update', () => {
     it('bumps the version and keeps credit fields', async () => {
         const created = await edits.create(ctx, input);
-        const updated = await edits.update(ctx, {
+        const updated = await update({
             id: String(created.id),
             name: 'Renamed',
             expectedVersion: 1,
         });
         expect(updated).toMatchObject({ name: 'Renamed', version: 2, creditLimit: null });
         await expect(
-            edits.update(ctx, { id: String(created.id), name: 'x', expectedVersion: 1 }),
+            update({ id: String(created.id), name: 'x', expectedVersion: 1 }),
         ).rejects.toThrow(/changed by someone else/);
     });
 
     it('gives concurrent writers distinct increasing versions', async () => {
         const created = await edits.create(ctx, input);
         await Promise.all(
-            [1, 2, 3, 4, 5].map(n =>
-                edits.update(ctx, { id: String(created.id), paymentDelayDays: n }),
-            ),
+            [1, 2, 3, 4, 5].map(n => update({ id: String(created.id), paymentDelayDays: n })),
         );
         expect((await row(Number(created.id))).version).toBe(6);
     });
 
     it('refuses an immutable field once movements exist, allows it before', async () => {
         const created = await edits.create(ctx, input);
-        await edits.update(ctx, { id: String(created.id), currency: 'USD' });
+        await update({ id: String(created.id), currency: 'USD' });
         movements = true;
-        await expect(
-            edits.update(ctx, { id: String(created.id), currency: 'EUR' }),
-        ).rejects.toThrow(/cannot change/);
-        await edits.update(ctx, { id: String(created.id), name: 'Still editable' });
+        await expect(update({ id: String(created.id), currency: 'EUR' })).rejects.toThrow(
+            /cannot change/,
+        );
+        await update({ id: String(created.id), name: 'Still editable' });
         expect((await row(Number(created.id))).currency).toBe('USD');
     });
 
     it('answers a hidden contract as not found', async () => {
         const created = await edits.create(ctx, input);
         visible = false;
-        await expect(edits.update(ctx, { id: String(created.id), name: 'x' })).rejects.toThrow(
-            /not found/,
-        );
+        await expect(update({ id: String(created.id), name: 'x' })).rejects.toThrow(/not found/);
     });
 });
 
@@ -210,7 +190,7 @@ describe('the contract stream', () => {
 
     it('keeps portal-owned fields of an edited contract and still writes ERP-owned ones', async () => {
         await stream.upsertActiveState(ctx, 'K1', streamFields());
-        await edits.update(ctx, {
+        await update({
             id: '1',
             name: 'Portal name',
             validFrom: '2026-01-01',
@@ -242,7 +222,7 @@ describe('the contract stream', () => {
 
     it('applies an ERP deletion mark to an edited contract and never re-activates it', async () => {
         await stream.upsertActiveState(ctx, 'K1', streamFields());
-        await edits.update(ctx, {
+        await update({
             id: '1',
             name: 'Portal name',
             validFrom: '2026-01-01',
@@ -256,7 +236,7 @@ describe('the contract stream', () => {
 
     it('keeps an edited contract active when the ERP sends active', async () => {
         await stream.upsertActiveState(ctx, 'K1', streamFields());
-        await edits.update(ctx, {
+        await update({
             id: '1',
             name: 'Portal name',
             validFrom: '2026-01-01',

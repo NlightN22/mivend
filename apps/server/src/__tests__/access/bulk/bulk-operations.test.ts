@@ -15,9 +15,9 @@ const HISTORY = `query { bulkBatches(options: { take: 100 }) { totalItems } }`;
 const NOT_HOLDERS: ActorKey[] = ['operator-a'];
 const SCOPED_HOLDERS: ActorKey[] = ['manager-a', 'manager-b', 'head-a', 'head-b'];
 const allIds = (): string[] => ALL_KEYS.map(idOf);
-// Managers and heads hold the portal-access right; heads also the manager change.
+// Managers and heads hold the portal-access right; heads also the manager change and the contract renewal.
 const PORTAL_OPERATIONS = ['counterparty-portal-access', 'counterparty-password-reset'];
-const HEAD_OPERATIONS = ['counterparty-manager-reassign', ...PORTAL_OPERATIONS];
+const HEAD_OPERATIONS = ['counterparty-manager-reassign', 'renewContracts', ...PORTAL_OPERATIONS];
 const catalogOf = (key: ActorKey): string[] =>
     (key.startsWith('head-')
         ? HEAD_OPERATIONS
