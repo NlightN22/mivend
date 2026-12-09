@@ -17,13 +17,9 @@ export type Scalars = {
     Boolean: { input: boolean; output: boolean };
     Int: { input: number; output: number };
     Float: { input: number; output: number };
-    /** A date-time string at UTC, such as 2007-12-03T10:15:30Z, compliant with the `date-time` format outlined in section 5.6 of the RFC 3339 profile of the ISO 8601 standard for representation of dates and times using the Gregorian calendar. */
     DateTime: { input: any; output: any };
-    /** The `JSON` scalar type represents JSON values as specified by [ECMA-404](http://www.ecma-international.org/publications/files/ECMA-ST/ECMA-404.pdf). */
     JSON: { input: any; output: any };
-    /** The `Money` scalar type represents monetary values and supports signed double-precision fractional values as specified by [IEEE 754](https://en.wikipedia.org/wiki/IEEE_floating_point). */
     Money: { input: any; output: any };
-    /** The `Upload` scalar type represents a file upload. */
     Upload: { input: any; output: any };
 };
 
@@ -5642,6 +5638,8 @@ export type Mutation = {
     login: NativeAuthenticationResult;
     logout: Success;
     markNotificationRead: Notification;
+    /** Moves every counterparty of the source to the target and retires the source; its id then resolves to the target. Returns the target. */
+    mergePartners: Partner;
     /**
      * Allows an Order to be modified after it has been completed by the Customer. The Order must first
      * be in the `Modifying` state.
@@ -5649,6 +5647,8 @@ export type Mutation = {
     modifyOrder: ModifyOrderResult;
     /** Move a Collection to a different parent or index */
     moveCollection: Collection;
+    /** Changes count from today. Refused when it would leave the source partner without a counterparty. Returns the target. */
+    movePartnerCounterparty: Partner;
     prepareOidcSignOut: Maybe<Scalars['String']['output']>;
     previewBulkBatch: BulkBatch;
     /** Bottom-up: a line owner proposes an amount for an own line of a draft version. */
@@ -5750,6 +5750,7 @@ export type Mutation = {
     /** Marks an open ErpReconciliationIssue as resolved by a human, with a required free-text resolution note — never auto-resolved. */
     resolveErpReconciliationIssue: ErpReconciliationIssue;
     resolveNotification: Notification;
+    resolvePartnerReview: Partner;
     /** Drop the manual price and return the line to automatic discounting. Always allowed. */
     revertOrderLineDiscount: Scalars['Boolean']['output'];
     reviseSalesPlan: SalesPlanVersion;
@@ -5823,6 +5824,8 @@ export type Mutation = {
     settleRefund: SettleRefundResult;
     /** Cuts the short lines to what stock covers and records the rest as shortfall. */
     splitOrderLinesByStock: Array<OrderLineSplitOutcome>;
+    /** Moves the listed counterparties to a new partner owned by the same manager. Returns the new partner. */
+    splitPartner: Partner;
     startActingSession: ActingTicketStart;
     startOidcSignIn: OidcSignInStart;
     startTwoFactorEnrolment: StartTwoFactorEnrolmentResult;
@@ -6626,12 +6629,24 @@ export type MutationMarkNotificationReadArgs = {
     id: Scalars['ID']['input'];
 };
 
+export type MutationMergePartnersArgs = {
+    reason: Scalars['String']['input'];
+    sourcePartnerId: Scalars['ID']['input'];
+    targetPartnerId: Scalars['ID']['input'];
+};
+
 export type MutationModifyOrderArgs = {
     input: ModifyOrderInput;
 };
 
 export type MutationMoveCollectionArgs = {
     input: MoveCollectionInput;
+};
+
+export type MutationMovePartnerCounterpartyArgs = {
+    counterpartyId: Scalars['ID']['input'];
+    reason: Scalars['String']['input'];
+    toPartnerId: Scalars['ID']['input'];
 };
 
 export type MutationPreviewBulkBatchArgs = {
@@ -6908,6 +6923,11 @@ export type MutationResolveNotificationArgs = {
     resolution: Scalars['String']['input'];
 };
 
+export type MutationResolvePartnerReviewArgs = {
+    partnerId: Scalars['ID']['input'];
+    reason: Scalars['String']['input'];
+};
+
 export type MutationRevertOrderLineDiscountArgs = {
     orderId: Scalars['ID']['input'];
     orderLineId: Scalars['ID']['input'];
@@ -7143,6 +7163,13 @@ export type MutationSettleRefundArgs = {
 
 export type MutationSplitOrderLinesByStockArgs = {
     orderId: Scalars['ID']['input'];
+};
+
+export type MutationSplitPartnerArgs = {
+    counterpartyIds: Array<Scalars['ID']['input']>;
+    newName: Scalars['String']['input'];
+    partnerId: Scalars['ID']['input'];
+    reason: Scalars['String']['input'];
 };
 
 export type MutationStartActingSessionArgs = {
@@ -8543,6 +8570,10 @@ export type Partner = {
     responsibleAdministratorId: Maybe<Scalars['ID']['output']>;
     /** Empty when the administrator no longer exists. */
     responsibleName: Maybe<Scalars['String']['output']>;
+    /** Why staff must review the partner, for example oversized; empty when there is nothing to review. */
+    reviewReason: Maybe<Scalars['String']['output']>;
+    reviewedAt: Maybe<Scalars['DateTime']['output']>;
+    reviewedById: Maybe<Scalars['ID']['output']>;
     /** active or inactive. */
     status: Scalars['String']['output'];
     uuid: Scalars['String']['output'];
@@ -8583,6 +8614,7 @@ export type PartnerFilterParameter = {
     name?: InputMaybe<StringOperators>;
     number?: InputMaybe<StringOperators>;
     responsibleId?: InputMaybe<StringOperators>;
+    reviewReason?: InputMaybe<StringOperators>;
     status?: InputMaybe<StringOperators>;
 };
 
@@ -8665,6 +8697,26 @@ export type PartnerSortParameter = {
     name?: InputMaybe<SortOrder>;
     number?: InputMaybe<SortOrder>;
     status?: InputMaybe<SortOrder>;
+};
+
+/** One audited structure operation; reasons are written by the person who did it. */
+export type PartnerStructureLogEntry = {
+    actorAdministratorId: Maybe<Scalars['ID']['output']>;
+    counterpartyIds: Array<Scalars['ID']['output']>;
+    createdAt: Scalars['DateTime']['output'];
+    /** Calendar day YYYY-MM-DD the change counts from. */
+    effectiveDate: Scalars['String']['output'];
+    id: Scalars['ID']['output'];
+    /** move, split, merge or review-resolve. */
+    operation: Scalars['String']['output'];
+    partnerIds: Array<Scalars['ID']['output']>;
+    reason: Scalars['String']['output'];
+    uuid: Scalars['String']['output'];
+};
+
+export type PartnerStructureLogList = {
+    items: Array<PartnerStructureLogEntry>;
+    totalItems: Scalars['Int']['output'];
 };
 
 export type PasswordResetIdentity = {
@@ -9106,6 +9158,8 @@ export type Permission =
     | 'ManageCounterpartyTeam'
     /** Read reconciliation discrepancies against Integration Service and manually trigger a re-check (issue #84) */
     | 'ManageErpIntegration'
+    /** Move counterparties between partners, split and merge partners and resolve partner reviews, each with a reason and an audit entry (#474) */
+    | 'ManagePartnerStructure'
     /** Maintain the directory of sales channels in system settings: create, rename, activate and deactivate (#433) */
     | 'ManageSalesChannels'
     /** Define the sales plan KPIs and the slice sets (focus brands, product groups, customer groups) with their dated members; managers only read the KPI names (#432) */
@@ -10553,6 +10607,8 @@ export type Query = {
     partnerPopulationPreview: PartnerPopulationPreview;
     /** Whom the caller may name responsible: themselves and the reporting subtree (EditPartners). */
     partnerResponsibleCandidates: Array<PartnerPerson>;
+    /** History of the structure operations that touched the partner (ManagePartnerStructure). */
+    partnerStructureLog: PartnerStructureLogList;
     partners: PartnerList;
     /** One payment card by id, scoped like visiblePayments; a foreign, unknown or malformed id is null. */
     payment: Maybe<PaymentCard>;
@@ -11350,6 +11406,12 @@ export type QueryPartnerCounterpartiesArgs = {
 
 export type QueryPartnerPopulationPreviewArgs = {
     sizeLimit?: InputMaybe<Scalars['Int']['input']>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type QueryPartnerStructureLogArgs = {
+    partnerId: Scalars['ID']['input'];
     skip?: InputMaybe<Scalars['Int']['input']>;
     take?: InputMaybe<Scalars['Int']['input']>;
 };
@@ -18908,6 +18970,69 @@ export type OrganizationsQuery = {
     }>;
 };
 
+export type PartnerStructureLogQueryVariables = Exact<{
+    partnerId: Scalars['ID']['input'];
+    take?: InputMaybe<Scalars['Int']['input']>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+}>;
+
+export type PartnerStructureLogQuery = {
+    partnerStructureLog: {
+        totalItems: number;
+        items: Array<{
+            id: string;
+            uuid: string;
+            operation: string;
+            reason: string;
+            actorAdministratorId: string | null;
+            effectiveDate: string;
+            partnerIds: Array<string>;
+            counterpartyIds: Array<string>;
+            createdAt: any;
+        }>;
+    };
+};
+
+export type MovePartnerCounterpartyMutationVariables = Exact<{
+    counterpartyId: Scalars['ID']['input'];
+    toPartnerId: Scalars['ID']['input'];
+    reason: Scalars['String']['input'];
+}>;
+
+export type MovePartnerCounterpartyMutation = { movePartnerCounterparty: { id: string } };
+
+export type SplitPartnerMutationVariables = Exact<{
+    partnerId: Scalars['ID']['input'];
+    counterpartyIds: Array<Scalars['ID']['input']> | Scalars['ID']['input'];
+    newName: Scalars['String']['input'];
+    reason: Scalars['String']['input'];
+}>;
+
+export type SplitPartnerMutation = { splitPartner: { id: string } };
+
+export type MergePartnersMutationVariables = Exact<{
+    sourcePartnerId: Scalars['ID']['input'];
+    targetPartnerId: Scalars['ID']['input'];
+    reason: Scalars['String']['input'];
+}>;
+
+export type MergePartnersMutation = { mergePartners: { id: string } };
+
+export type ResolvePartnerReviewMutationVariables = Exact<{
+    partnerId: Scalars['ID']['input'];
+    reason: Scalars['String']['input'];
+}>;
+
+export type ResolvePartnerReviewMutation = { resolvePartnerReview: { id: string } };
+
+export type PartnerLogActorsQueryVariables = Exact<{
+    ids?: InputMaybe<Array<Scalars['String']['input']> | Scalars['String']['input']>;
+}>;
+
+export type PartnerLogActorsQuery = {
+    administrators: { items: Array<{ id: string; firstName: string; lastName: string }> };
+};
+
 export type PartnerFieldsFragment = {
     id: string;
     uuid: string;
@@ -18916,6 +19041,8 @@ export type PartnerFieldsFragment = {
     responsibleAdministratorId: string | null;
     responsibleName: string | null;
     status: string;
+    reviewReason: string | null;
+    reviewedAt: any | null;
     counterpartyCount: number;
     createdAt: any;
 };
@@ -18935,6 +19062,8 @@ export type PartnersPageQuery = {
             responsibleAdministratorId: string | null;
             responsibleName: string | null;
             status: string;
+            reviewReason: string | null;
+            reviewedAt: any | null;
             counterpartyCount: number;
             createdAt: any;
         }>;
@@ -18954,6 +19083,8 @@ export type PartnerCardQuery = {
         responsibleAdministratorId: string | null;
         responsibleName: string | null;
         status: string;
+        reviewReason: string | null;
+        reviewedAt: any | null;
         counterpartyCount: number;
         createdAt: any;
     } | null;
@@ -19005,6 +19136,8 @@ export type UpdatePartnerMutation = {
         responsibleAdministratorId: string | null;
         responsibleName: string | null;
         status: string;
+        reviewReason: string | null;
+        reviewedAt: any | null;
         counterpartyCount: number;
         createdAt: any;
     };
@@ -23111,6 +23244,8 @@ export const PartnerFieldsFragmentDoc = new TypedDocumentString(
   responsibleAdministratorId
   responsibleName
   status
+  reviewReason
+  reviewedAt
   counterpartyCount
   createdAt
 }
@@ -27157,6 +27292,85 @@ export const OrganizationsDocument = new TypedDocumentString(`
   createdAt
   hasCompleteRequisites
 }`) as unknown as TypedDocumentString<OrganizationsQuery, OrganizationsQueryVariables>;
+export const PartnerStructureLogDocument = new TypedDocumentString(`
+    query PartnerStructureLog($partnerId: ID!, $take: Int, $skip: Int) {
+  partnerStructureLog(partnerId: $partnerId, take: $take, skip: $skip) {
+    items {
+      id
+      uuid
+      operation
+      reason
+      actorAdministratorId
+      effectiveDate
+      partnerIds
+      counterpartyIds
+      createdAt
+    }
+    totalItems
+  }
+}
+    `) as unknown as TypedDocumentString<
+    PartnerStructureLogQuery,
+    PartnerStructureLogQueryVariables
+>;
+export const MovePartnerCounterpartyDocument = new TypedDocumentString(`
+    mutation MovePartnerCounterparty($counterpartyId: ID!, $toPartnerId: ID!, $reason: String!) {
+  movePartnerCounterparty(
+    counterpartyId: $counterpartyId
+    toPartnerId: $toPartnerId
+    reason: $reason
+  ) {
+    id
+  }
+}
+    `) as unknown as TypedDocumentString<
+    MovePartnerCounterpartyMutation,
+    MovePartnerCounterpartyMutationVariables
+>;
+export const SplitPartnerDocument = new TypedDocumentString(`
+    mutation SplitPartner($partnerId: ID!, $counterpartyIds: [ID!]!, $newName: String!, $reason: String!) {
+  splitPartner(
+    partnerId: $partnerId
+    counterpartyIds: $counterpartyIds
+    newName: $newName
+    reason: $reason
+  ) {
+    id
+  }
+}
+    `) as unknown as TypedDocumentString<SplitPartnerMutation, SplitPartnerMutationVariables>;
+export const MergePartnersDocument = new TypedDocumentString(`
+    mutation MergePartners($sourcePartnerId: ID!, $targetPartnerId: ID!, $reason: String!) {
+  mergePartners(
+    sourcePartnerId: $sourcePartnerId
+    targetPartnerId: $targetPartnerId
+    reason: $reason
+  ) {
+    id
+  }
+}
+    `) as unknown as TypedDocumentString<MergePartnersMutation, MergePartnersMutationVariables>;
+export const ResolvePartnerReviewDocument = new TypedDocumentString(`
+    mutation ResolvePartnerReview($partnerId: ID!, $reason: String!) {
+  resolvePartnerReview(partnerId: $partnerId, reason: $reason) {
+    id
+  }
+}
+    `) as unknown as TypedDocumentString<
+    ResolvePartnerReviewMutation,
+    ResolvePartnerReviewMutationVariables
+>;
+export const PartnerLogActorsDocument = new TypedDocumentString(`
+    query PartnerLogActors($ids: [String!]) {
+  administrators(options: {filter: {id: {in: $ids}}, take: 50}) {
+    items {
+      id
+      firstName
+      lastName
+    }
+  }
+}
+    `) as unknown as TypedDocumentString<PartnerLogActorsQuery, PartnerLogActorsQueryVariables>;
 export const PartnersPageDocument = new TypedDocumentString(`
     query PartnersPage($options: PartnerListOptions) {
   partners(options: $options) {
@@ -27174,6 +27388,8 @@ export const PartnersPageDocument = new TypedDocumentString(`
   responsibleAdministratorId
   responsibleName
   status
+  reviewReason
+  reviewedAt
   counterpartyCount
   createdAt
 }`) as unknown as TypedDocumentString<PartnersPageQuery, PartnersPageQueryVariables>;
@@ -27191,6 +27407,8 @@ export const PartnerCardDocument = new TypedDocumentString(`
   responsibleAdministratorId
   responsibleName
   status
+  reviewReason
+  reviewedAt
   counterpartyCount
   createdAt
 }`) as unknown as TypedDocumentString<PartnerCardQuery, PartnerCardQueryVariables>;
@@ -27244,6 +27462,8 @@ export const UpdatePartnerDocument = new TypedDocumentString(`
   responsibleAdministratorId
   responsibleName
   status
+  reviewReason
+  reviewedAt
   counterpartyCount
   createdAt
 }`) as unknown as TypedDocumentString<UpdatePartnerMutation, UpdatePartnerMutationVariables>;

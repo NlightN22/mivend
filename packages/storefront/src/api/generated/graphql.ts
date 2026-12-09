@@ -3239,6 +3239,8 @@ export enum Permission {
     ManageCounterpartyTeam = 'ManageCounterpartyTeam',
     /** Read reconciliation discrepancies against Integration Service and manually trigger a re-check (issue #84) */
     ManageErpIntegration = 'ManageErpIntegration',
+    /** Move counterparties between partners, split and merge partners and resolve partner reviews, each with a reason and an audit entry (#474) */
+    ManagePartnerStructure = 'ManagePartnerStructure',
     /** Maintain the directory of sales channels in system settings: create, rename, activate and deactivate (#433) */
     ManageSalesChannels = 'ManageSalesChannels',
     /** Define the sales plan KPIs and the slice sets (focus brands, product groups, customer groups) with their dated members; managers only read the KPI names (#432) */

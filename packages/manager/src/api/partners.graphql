@@ -6,6 +6,8 @@ fragment PartnerFields on Partner {
     responsibleAdministratorId
     responsibleName
     status
+    reviewReason
+    reviewedAt
     counterpartyCount
     createdAt
 }

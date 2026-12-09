@@ -1,0 +1,68 @@
+query PartnerStructureLog($partnerId: ID!, $take: Int, $skip: Int) {
+    partnerStructureLog(partnerId: $partnerId, take: $take, skip: $skip) {
+        items {
+            id
+            uuid
+            operation
+            reason
+            actorAdministratorId
+            effectiveDate
+            partnerIds
+            counterpartyIds
+            createdAt
+        }
+        totalItems
+    }
+}
+
+mutation MovePartnerCounterparty($counterpartyId: ID!, $toPartnerId: ID!, $reason: String!) {
+    movePartnerCounterparty(
+        counterpartyId: $counterpartyId
+        toPartnerId: $toPartnerId
+        reason: $reason
+    ) {
+        id
+    }
+}
+
+mutation SplitPartner(
+    $partnerId: ID!
+    $counterpartyIds: [ID!]!
+    $newName: String!
+    $reason: String!
+) {
+    splitPartner(
+        partnerId: $partnerId
+        counterpartyIds: $counterpartyIds
+        newName: $newName
+        reason: $reason
+    ) {
+        id
+    }
+}
+
+mutation MergePartners($sourcePartnerId: ID!, $targetPartnerId: ID!, $reason: String!) {
+    mergePartners(
+        sourcePartnerId: $sourcePartnerId
+        targetPartnerId: $targetPartnerId
+        reason: $reason
+    ) {
+        id
+    }
+}
+
+mutation ResolvePartnerReview($partnerId: ID!, $reason: String!) {
+    resolvePartnerReview(partnerId: $partnerId, reason: $reason) {
+        id
+    }
+}
+
+query PartnerLogActors($ids: [String!]) {
+    administrators(options: { filter: { id: { in: $ids } }, take: 50 }) {
+        items {
+            id
+            firstName
+            lastName
+        }
+    }
+}
