@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ID } from '@vendure/common/lib/shared-types';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
-import { withAggregateLock } from 'shared';
+import { RENEWAL_REFUSAL_MESSAGES, withAggregateLock } from 'shared';
 
 import { ContractAmendmentService } from './contract-amendment.service';
 import { ContractEditService } from './contract-edit.service';
@@ -32,23 +32,25 @@ export class ContractRenewalService {
         batchUuid: string | null = null,
     ): Promise<RenewalResult> {
         const visible = await this.edits.findVisible(ctx, id);
-        if (!visible) throw new RenewalRefusedError('not_found', 'Contract not found');
+        if (!visible)
+            throw new RenewalRefusedError('not_found', RENEWAL_REFUSAL_MESSAGES.not_found);
         return withAggregateLock(this.connection, ctx, `contract:${visible.id}`, async tx => {
             const repo = this.connection.getRepository(tx, Contract);
             const contract = await repo.findOne({ where: { id: visible.id } });
-            if (!contract) throw new RenewalRefusedError('not_found', 'Contract not found');
+            if (!contract)
+                throw new RenewalRefusedError('not_found', RENEWAL_REFUSAL_MESSAGES.not_found);
             await this.edits.writableCounterparty(tx, contract.counterpartyId);
             if (!contract.isActive) {
-                throw new RenewalRefusedError(
-                    'terminated',
-                    'A terminated contract cannot be renewed',
-                );
+                throw new RenewalRefusedError('terminated', RENEWAL_REFUSAL_MESSAGES.terminated);
             }
             if (!contract.validTo) {
-                throw new RenewalRefusedError('no_term', 'The contract has no term to extend');
+                throw new RenewalRefusedError('no_term', RENEWAL_REFUSAL_MESSAGES.no_term);
             }
             if (batchUuid && (await this.alreadyRenewedBy(tx, batchUuid, Number(contract.id)))) {
-                throw new RenewalRefusedError('already_renewed', 'Already renewed by this batch');
+                throw new RenewalRefusedError(
+                    'already_renewed',
+                    RENEWAL_REFUSAL_MESSAGES.already_renewed,
+                );
             }
             const term = renewalTerm(
                 contract.validTo,

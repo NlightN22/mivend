@@ -11,18 +11,12 @@ import {
     useUrlSyncedState,
     type FilterChip,
 } from '@mivend/ui-kit';
-import { RouterLink, useRouter } from 'vue-router';
+import { RouterLink } from 'vue-router';
 import ContractFilesModal from './ContractFilesModal.vue';
 import ContractFormModal from '../contracts/ContractFormModal.vue';
 import ContractStatusBadge from '../contracts/ContractStatusBadge.vue';
 import { formatTerm } from '../contracts/contractFormat';
-import { useContractLookups } from '../../composables/useContractLookups';
-import {
-    fetchContractSettings,
-    fetchCounterpartyContractTerms,
-    type ContractSettings,
-    type ContractView,
-} from '../../api/contracts';
+import { useCustomerContractTerms } from '../../composables/useCustomerContractTerms';
 import TableViewsMenu from '../TableViewsMenu.vue';
 import { buildContractColumns } from './customerContractsColumns';
 import type { TableViewState } from '../../composables/tableViewState';
@@ -38,28 +32,8 @@ const { t } = useI18n();
 const authStore = useAuthStore();
 const canManage = authStore.hasPermission('ManageContractFiles');
 const canEditTerms = authStore.hasPermission('ManageContracts');
-const router = useRouter();
-const lookups = useContractLookups();
-const terms = ref<Map<string, ContractView>>(new Map());
-const settings = ref<ContractSettings | null>(null);
-const creating = ref(false);
-
-async function loadTerms(): Promise<void> {
-    try {
-        const list = await fetchCounterpartyContractTerms(props.counterpartyId);
-        terms.value = new Map(list.map(c => [c.id, c]));
-    } catch {
-        terms.value = new Map();
-    }
-}
-async function startCreate(): Promise<void> {
-    settings.value = await fetchContractSettings();
-    creating.value = true;
-}
-async function created(c: ContractView): Promise<void> {
-    creating.value = false;
-    await router.push(`/contracts/${c.id}`);
-}
+const { lookups, terms, settings, creating, loadTerms, startCreate, created } =
+    useCustomerContractTerms(() => props.counterpartyId);
 
 const columns = computed(() =>
     buildContractColumns(

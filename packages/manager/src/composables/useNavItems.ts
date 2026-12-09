@@ -6,6 +6,7 @@ import {
     ERP_DOCUMENT_PATHS,
     POWER_OF_ATTORNEY_PATH,
 } from '../api/erpDocumentKinds';
+import { documentNavItems } from './documentNavItems';
 import { useAuthStore } from '../stores/auth';
 import { CHANGE_JOURNAL_LABELS } from '../components/change-journal/changeJournalLabels';
 import { canOpenBulkOperations } from '../components/bulk-operations/operationUi';
@@ -26,48 +27,7 @@ export function useNavItems(approvalsBadgeCount: Ref<number>): UseNavItems {
     const menuItems = computed<AppSidebarItem[]>(() => {
         // Proforma invoices are gated on the same permissions as their visible* queries.
         const sales = authStore.hasPermission('ReadOrder');
-        const documents: AppSidebarItem[] = sales
-            ? [{ label: t('shell.nav.orders'), path: '/orders', icon: 'orders' }]
-            : [];
-        if (authStore.hasPermission('ReadProformaInvoice'))
-            documents.push({
-                label: t('shell.nav.proformaInvoices'),
-                path: '/proforma-invoices',
-                icon: 'proformaInvoices',
-            });
-        if (sales)
-            documents.push({
-                label: t('shell.nav.discounts'),
-                path: '/discounts',
-                icon: 'discounts',
-            });
-        // The ERP document lists are gated like their visible* queries (the order right).
-        if (authStore.hasPermission('ReadOrder'))
-            for (const kind of ERP_DOCUMENT_KINDS)
-                documents.push({
-                    label: t(`erpDocuments.${kind}.title`),
-                    path: ERP_DOCUMENT_PATHS[kind],
-                    icon: kind,
-                });
-        if (authStore.hasPermission('ReadCounterparty'))
-            documents.push({
-                label: t('erpDocuments.powerOfAttorney.title'),
-                path: POWER_OF_ATTORNEY_PATH,
-                icon: 'powerOfAttorney',
-            });
-        // Gated like the creditTermExtensionRequestList query.
-        if (authStore.hasPermission('RequestCreditTermApproval'))
-            documents.push({
-                label: t('creditTerm.nav'),
-                path: '/documents/term-requests',
-                icon: 'approvals',
-            });
-        if (authStore.hasPermission('ManageContracts'))
-            documents.push({
-                label: t('contracts.expiring.nav'),
-                path: '/contracts/expiring',
-                icon: 'documents',
-            });
+        const documents = documentNavItems(authStore.hasPermission, t);
         // Settlements are gated like their visibleSettlementDocuments query.
         const settlements: AppSidebarItem[] = authStore.hasPermission('ReadSettlementDocument')
             ? [{ label: t('shell.nav.settlements'), path: '/settlements', icon: 'settlements' }]

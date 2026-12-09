@@ -1,3 +1,4 @@
+import { RENEWAL_REFUSAL_MESSAGES, overMaximumMessage } from 'shared';
 import { describe, expect, it } from 'vitest';
 import {
     canRenew,
@@ -79,5 +80,15 @@ describe('contract status and term rules', () => {
         expect(validTarget('10.50', 2)).toBe(true);
         expect(validTarget('10.505', 2)).toBe(false);
         expect(validTarget('0', 2)).toBe(false);
+    });
+
+    it('maps every real server refusal message to its code', () => {
+        const messages: Record<string, string> = {
+            ...RENEWAL_REFUSAL_MESSAGES,
+            over_maximum: overMaximumMessage(12),
+        };
+        for (const [code, message] of Object.entries(messages)) {
+            expect(refusalCode(message), code).toBe(code);
+        }
     });
 });

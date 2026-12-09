@@ -1,3 +1,5 @@
+import { renewalRefusalCode } from 'shared';
+
 export const CONTRACT_STATUSES = [
     'upcoming',
     'active',
@@ -70,18 +72,9 @@ export const RENEWAL_REFUSALS = [
 ] as const;
 export type RenewalRefusal = (typeof RENEWAL_REFUSALS)[number];
 
-// The server sends the stable code only inside the bulk result; a single renewal carries the English message.
-const REFUSAL_MESSAGES: [RegExp, RenewalRefusal][] = [
-    [/terminated contract cannot be renewed/i, 'terminated'],
-    [/no term to extend/i, 'no_term'],
-    [/must be after the current end/i, 'not_after_current'],
-    [/exceeds the maximum/i, 'over_maximum'],
-    [/contract not found/i, 'not_found'],
-    [/already renewed/i, 'already_renewed'],
-];
-
+// The server sends the stable code only inside the bulk result; a single renewal carries the shared message text.
 export function refusalCode(message: string): RenewalRefusal | null {
-    return REFUSAL_MESSAGES.find(([re]) => re.test(message))?.[1] ?? null;
+    return renewalRefusalCode(message);
 }
 
 export interface RenewalSource {

@@ -1,4 +1,5 @@
 import { UserInputError } from '@vendure/core';
+import { overMaximumMessage, RENEWAL_REFUSAL_MESSAGES } from 'shared';
 
 import { assertValidDate } from './contract-edit-validation';
 
@@ -115,14 +116,11 @@ export function renewalTerm(
     if (validTo <= currentValidTo) {
         throw new RenewalRefusedError(
             'not_after_current',
-            'The new end date must be after the current end date',
+            RENEWAL_REFUSAL_MESSAGES.not_after_current,
         );
     }
     if (validTo > addMonths(effectiveFrom, maxMonths)) {
-        throw new RenewalRefusedError(
-            'over_maximum',
-            `The renewal term exceeds the maximum of ${maxMonths} months`,
-        );
+        throw new RenewalRefusedError('over_maximum', overMaximumMessage(maxMonths));
     }
     return { effectiveFrom, validTo };
 }
