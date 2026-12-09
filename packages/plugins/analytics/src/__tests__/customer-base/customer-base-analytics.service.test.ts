@@ -22,6 +22,8 @@ const row = (unitId: string): UnitActivityRow => ({
     cycleDays: null,
     cycleBasis: null,
     gapsSinceLast: null,
+    counterpartyId: unitId,
+    deliveryPointId: null,
 });
 const counts = { ACTIVE: 10, FADING: 4, LOST: 3, NEW: 1 };
 const NOW = new Date('2026-12-06T10:00:00Z');

@@ -4,6 +4,10 @@ export const COUNT_UNIT = 'count';
 export const isCountKpi = (kpi: { unit: string } | null | undefined): boolean =>
     kpi?.unit === COUNT_UNIT;
 
+export const isPointsKpi = (
+    kpi: { count?: { countingUnit: string } | null } | null | undefined,
+): boolean => kpi?.count?.countingUnit === 'delivery-point';
+
 // A count is a whole number of units: at most nine digits, grouping spaces allowed.
 export function parseCount(text: string): number | null {
     const compact = text.replace(/\s/g, '');

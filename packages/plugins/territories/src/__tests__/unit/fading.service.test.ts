@@ -20,6 +20,8 @@ const unit = (unitId: string): UnitActivityRow => ({
     gapsSinceLast: '2.80',
     cycleDays: 12.5,
     cycleBasis: 'OWN',
+    counterpartyId: unitId,
+    deliveryPointId: null,
 });
 const ok = (ids: string[]): UnitListResult => ({
     outcome: 'OK',

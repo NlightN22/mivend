@@ -42,6 +42,7 @@ const BLANK: KpiDraft = {
     additive: true,
     factSource: '',
     threshold: '',
+    countingUnit: 'counterparty',
     setCodes: [],
     validFromMonth: '',
     validToMonth: '',

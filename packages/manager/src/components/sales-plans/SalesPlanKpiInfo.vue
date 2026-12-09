@@ -30,7 +30,7 @@ const { formatMinorExact } = useCurrency();
             <template v-if="kpi.count">
                 <div>
                     <dt>{{ t('salesPlanCount.params.countingUnit') }}</dt>
-                    <dd>{{ t('salesPlanCount.params.counterparty') }}</dd>
+                    <dd>{{ t(`salesPlanCount.params.${kpi.count.countingUnit}`) }}</dd>
                 </div>
                 <div>
                     <dt>{{ t('salesPlanCount.params.window') }}</dt>
@@ -47,6 +47,10 @@ const { formatMinorExact } = useCurrency();
                     </dd>
                 </div>
             </template>
+            <div v-if="kpi.count?.countingUnit === 'delivery-point'" class="kpi-info__wide">
+                <dt>{{ t('salesPlanCount.points.noteTitle') }}</dt>
+                <dd>{{ t('salesPlanCount.points.note') }}</dd>
+            </div>
             <div v-for="filter in kpi.filters" :key="`${filter.dimension}:${filter.setCode}`">
                 <dt>{{ t(`salesKpis.dimension.${filter.dimension}`) }}</dt>
                 <dd>
@@ -78,6 +82,9 @@ const { formatMinorExact } = useCurrency();
     margin: 2px 0 0;
     color: var(--app-text-body2);
     font-size: 14px;
+}
+.kpi-info__wide {
+    grid-column: 1 / -1;
 }
 .kpi-info__count {
     margin-left: 6px;

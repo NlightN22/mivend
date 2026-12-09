@@ -10,6 +10,7 @@ fragment SalesPlanKpiFields on SalesPlanKpi {
     active
     definitionVersion
     count {
+        countingUnit
         thresholdAmount
     }
     filters {
@@ -54,6 +55,7 @@ query SalesPlanVersionKpis($versionId: ID!) {
         factSource
         definitionVersion
         count {
+            countingUnit
             thresholdAmount
         }
         filters {

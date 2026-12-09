@@ -12300,7 +12300,7 @@ export type SalesPlanKpi = {
 
 /** What a count KPI counts: counterparties with net shipments in a calendar month. */
 export type SalesPlanKpiCount = {
-    /** counterparty */
+    /** counterparty | delivery-point */
     countingUnit: Scalars['String']['output'];
     /** Minor units; null = any positive net shipment. */
     thresholdAmount: Maybe<Scalars['Money']['output']>;
@@ -12324,6 +12324,8 @@ export type SalesPlanKpiInput = {
     code?: InputMaybe<Scalars['String']['input']>;
     /** Count KPIs only: minor units, positive; empty = any positive net shipment. */
     countThresholdAmount?: InputMaybe<Scalars['Money']['input']>;
+    /** Count KPIs only: counterparty (default) or delivery-point; a territory can plan both. */
+    countingUnit?: InputMaybe<Scalars['String']['input']>;
     factSource?: InputMaybe<Scalars['String']['input']>;
     /** At most one set per dimension. */
     filters?: InputMaybe<Array<SalesPlanKpiFilterInput>>;
@@ -18987,7 +18989,7 @@ export type SalesPlanKpiFieldsFragment = {
     validTo: any | null;
     active: boolean;
     definitionVersion: number;
-    count: { thresholdAmount: any | null } | null;
+    count: { countingUnit: string; thresholdAmount: any | null } | null;
     filters: Array<{ dimension: SalesSliceDimension; setCode: string; setName: string }>;
 };
 
@@ -19008,7 +19010,7 @@ export type SalesPlanKpisQuery = {
         validTo: any | null;
         active: boolean;
         definitionVersion: number;
-        count: { thresholdAmount: any | null } | null;
+        count: { countingUnit: string; thresholdAmount: any | null } | null;
         filters: Array<{ dimension: SalesSliceDimension; setCode: string; setName: string }>;
     }>;
 };
@@ -19029,7 +19031,7 @@ export type CreateSalesPlanKpiMutation = {
         validTo: any | null;
         active: boolean;
         definitionVersion: number;
-        count: { thresholdAmount: any | null } | null;
+        count: { countingUnit: string; thresholdAmount: any | null } | null;
         filters: Array<{ dimension: SalesSliceDimension; setCode: string; setName: string }>;
     };
 };
@@ -19051,7 +19053,7 @@ export type UpdateSalesPlanKpiMutation = {
         validTo: any | null;
         active: boolean;
         definitionVersion: number;
-        count: { thresholdAmount: any | null } | null;
+        count: { countingUnit: string; thresholdAmount: any | null } | null;
         filters: Array<{ dimension: SalesSliceDimension; setCode: string; setName: string }>;
     };
 };
@@ -19073,7 +19075,7 @@ export type SetSalesPlanKpiActiveMutation = {
         validTo: any | null;
         active: boolean;
         definitionVersion: number;
-        count: { thresholdAmount: any | null } | null;
+        count: { countingUnit: string; thresholdAmount: any | null } | null;
         filters: Array<{ dimension: SalesSliceDimension; setCode: string; setName: string }>;
     };
 };
@@ -19090,7 +19092,7 @@ export type SalesPlanVersionKpisQuery = {
         additive: boolean;
         factSource: string | null;
         definitionVersion: number;
-        count: { thresholdAmount: any | null } | null;
+        count: { countingUnit: string; thresholdAmount: any | null } | null;
         filters: Array<{
             dimension: SalesSliceDimension;
             setCode: string;
@@ -22226,6 +22228,7 @@ export const SalesPlanKpiFieldsFragmentDoc = new TypedDocumentString(
   active
   definitionVersion
   count {
+    countingUnit
     thresholdAmount
   }
   filters {
@@ -26644,6 +26647,7 @@ export const SalesPlanKpisDocument = new TypedDocumentString(`
   active
   definitionVersion
   count {
+    countingUnit
     thresholdAmount
   }
   filters {
@@ -26670,6 +26674,7 @@ export const CreateSalesPlanKpiDocument = new TypedDocumentString(`
   active
   definitionVersion
   count {
+    countingUnit
     thresholdAmount
   }
   filters {
@@ -26699,6 +26704,7 @@ export const UpdateSalesPlanKpiDocument = new TypedDocumentString(`
   active
   definitionVersion
   count {
+    countingUnit
     thresholdAmount
   }
   filters {
@@ -26728,6 +26734,7 @@ export const SetSalesPlanKpiActiveDocument = new TypedDocumentString(`
   active
   definitionVersion
   count {
+    countingUnit
     thresholdAmount
   }
   filters {
@@ -26749,6 +26756,7 @@ export const SalesPlanVersionKpisDocument = new TypedDocumentString(`
     factSource
     definitionVersion
     count {
+      countingUnit
       thresholdAmount
     }
     filters {

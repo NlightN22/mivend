@@ -113,4 +113,23 @@ describe('count plan lines', () => {
         expect(totalBaseOf(snapshot, line({ kind: 'department' }))).toBe(0);
         expect(totalBaseOf(snapshot, line({ metric: 'turnover' }))).toBeNull();
     });
+
+    it('takes the delivery-point base for a delivery-point KPI in the chain only', () => {
+        const points = {
+            ...snapshot,
+            kpis: {
+                ...snapshot.kpis,
+                [line().metric]: {
+                    ...snapshot.kpis[line().metric],
+                    count: {
+                        countingUnit: 'delivery-point',
+                        window: 'calendarMonth',
+                        thresholdAmount: null,
+                    },
+                },
+            },
+        } as typeof snapshot;
+        expect(totalBaseOf(points, line(), 7)).toBe(7);
+        expect(totalBaseOf(points, line({ subjectId: 'mgr-other' }), 7)).toBe(0);
+    });
 });

@@ -19,6 +19,7 @@ export type VersionKpi = SalesPlanVersionKpisQuery['salesPlanVersionKpis'][numbe
 // The fact sources a money KPI can take; a count KPI always counts active units.
 export const FACT_SOURCES = ['turnover', 'gross-profit'] as const;
 export const KPI_UNITS = ['money', 'count'] as const;
+export const COUNTING_UNITS = ['counterparty', 'delivery-point'] as const;
 
 export async function fetchKpis(includeInactive: boolean, search = ''): Promise<SalesPlanKpi[]> {
     const data = await adminApi(SalesPlanKpisDocument, {
@@ -40,6 +41,7 @@ export interface KpiDraft {
     factSource: string;
     // Count KPIs: the amount threshold as typed, empty = any positive net shipment.
     threshold: string;
+    countingUnit: string;
     // One set code per dimension, empty = no filter on it.
     setCodes: string[];
     validFromMonth: string;
@@ -52,6 +54,7 @@ export function kpiInput(draft: KpiDraft): {
     additive: boolean;
     factSource: string | null;
     countThresholdAmount: number | null;
+    countingUnit: string | null;
     filters: { setCode: string }[];
     validFrom: string | null;
     validTo: string | null;
@@ -64,6 +67,7 @@ export function kpiInput(draft: KpiDraft): {
         factSource: count ? 'activeUnits' : draft.factSource || null,
         countThresholdAmount:
             count && draft.threshold.trim() ? parseMajorToMinor(draft.threshold) : null,
+        countingUnit: count ? draft.countingUnit : null,
         filters: draft.setCodes.filter(Boolean).map(setCode => ({ setCode })),
         validFrom: draft.validFromMonth ? asDateTime(monthStart(draft.validFromMonth)) : null,
         validTo: draft.validToMonth ? asDateTime(monthEnd(draft.validToMonth)) : null,
@@ -79,6 +83,7 @@ export const draftOf = (kpi: SalesPlanKpi): KpiDraft => ({
     threshold: kpi.count?.thresholdAmount
         ? minorToInputText(Number(kpi.count.thresholdAmount))
         : '',
+    countingUnit: kpi.count?.countingUnit ?? 'counterparty',
     setCodes: kpi.filters.map(f => f.setCode),
     validFromMonth: kpi.validFrom ? monthOf(kpi.validFrom) : '',
     validToMonth: kpi.validTo ? monthOf(kpi.validTo) : '',

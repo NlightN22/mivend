@@ -1,5 +1,10 @@
 import { DataSource } from 'typeorm';
-import { Counterparty, CounterpartyGroupErp } from '@mivend/plugin-counterparty';
+import {
+    ContactPerson,
+    Counterparty,
+    CounterpartyGroupErp,
+    TradingPoint,
+} from '@mivend/plugin-counterparty';
 import {
     SalesChannel,
     Territory,
@@ -39,6 +44,8 @@ export const ENTITIES = [
     TerritoryTransferRequest,
     Counterparty,
     CounterpartyGroupErp,
+    TradingPoint,
+    ContactPerson,
     SalesPlan,
     SalesPlanVersion,
     SalesPlanVersionRange,

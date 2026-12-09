@@ -31,6 +31,7 @@ const props = defineProps<{
     // Null: the table does not open lines (a territory plan lists its customers on their own tab).
     drill: SalesPlanFactDrill | null;
     count: boolean;
+    points?: boolean;
 }>();
 
 const { t } = useI18n();
@@ -113,6 +114,7 @@ const rows = computed(() => [
                     :kpi-code="row.line.metric"
                     :month="row.figures.factMonth ?? null"
                     :base="row.figures.factBase ?? null"
+                    :points="points"
                     :fact="row.figures.fact"
                     :months="row.figures.months"
                 />

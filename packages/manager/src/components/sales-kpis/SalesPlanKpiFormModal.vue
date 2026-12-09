@@ -11,7 +11,12 @@ import {
     MvSelect,
 } from '@mivend/ui-kit';
 import { useSalesPlanKpiForm } from '../../composables/useSalesPlanKpiForm';
-import { FACT_SOURCES, KPI_UNITS, type SalesPlanKpi } from '../../api/salesPlanKpis';
+import {
+    COUNTING_UNITS,
+    FACT_SOURCES,
+    KPI_UNITS,
+    type SalesPlanKpi,
+} from '../../api/salesPlanKpis';
 import { SLICE_DIMENSIONS } from '../../api/salesSlices';
 
 const props = defineProps<{ kpi: SalesPlanKpi | null }>();
@@ -22,6 +27,9 @@ const form = useSalesPlanKpiForm(props.kpi);
 
 const unitOptions = computed(() =>
     KPI_UNITS.map(value => ({ value, label: t(`salesPlanCount.unit.${value}`) })),
+);
+const countingOptions = computed(() =>
+    COUNTING_UNITS.map(value => ({ value, label: t(`salesPlanCount.params.${value}`) })),
 );
 const factOptions = computed(() => [
     { value: '', label: t('salesKpis.kpis.form.noFactSource') },
@@ -69,6 +77,15 @@ async function submit(): Promise<void> {
             </MvFormField>
             <template v-if="form.draft.value.unit === 'count'">
                 <MvNotice variant="info">{{ t('salesPlanCount.definition') }}</MvNotice>
+                <MvFormField :label="t('salesPlanCount.params.countingUnit')">
+                    <MvSelect v-model="form.draft.value.countingUnit" :options="countingOptions" />
+                    <p
+                        v-if="form.draft.value.countingUnit === 'delivery-point'"
+                        class="kpi-form__hint"
+                    >
+                        {{ t('salesPlanCount.points.note') }}
+                    </p>
+                </MvFormField>
                 <MvFormField
                     :label="t('salesPlanCount.threshold.label')"
                     :error="message(form.errors.value.threshold)"

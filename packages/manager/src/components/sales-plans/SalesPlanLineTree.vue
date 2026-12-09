@@ -22,6 +22,7 @@ const props = defineProps<{
     editing: boolean;
     // A count KPI: numbers of units against the total base, nothing allocated.
     count: boolean;
+    points?: boolean;
 }>();
 const emit = defineEmits<{
     'edit-amount': [line: SalesPlanLine, minor: number];
@@ -92,7 +93,13 @@ watch(
                         </th>
                         <th class="sales-plan-tree__num">
                             {{
-                                t(count ? 'salesPlanCount.totalBase' : 'salesPlans.lines.allocated')
+                                t(
+                                    count
+                                        ? points
+                                            ? 'salesPlanCount.totalBasePoints'
+                                            : 'salesPlanCount.totalBase'
+                                        : 'salesPlans.lines.allocated',
+                                )
                             }}
                         </th>
                         <th class="sales-plan-tree__num">

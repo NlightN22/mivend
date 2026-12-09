@@ -13,6 +13,7 @@ const props = defineProps<{
     kpiCode: string;
     month: string | null;
     base: number | null;
+    points?: boolean;
     fact: number | null;
     months: SalesPlanFactMonth[] | null;
 }>();
@@ -29,7 +30,11 @@ const series = computed(() => (props.months && props.months.length > 1 ? props.m
     <div class="sales-plan-count-fact">
         <span v-if="month && base !== null">
             {{ t('salesPlanCount.fact.month', { month: monthLabel(month) }) }},
-            {{ t('salesPlanCount.fact.base', { base: formatCount(base) }) }}
+            {{
+                t(points ? 'salesPlanCount.fact.pointsBase' : 'salesPlanCount.fact.base', {
+                    base: formatCount(base),
+                })
+            }}
             <template v-if="coverage">
                 ·
                 {{ t('salesPlanCount.fact.coverage', { value: coverage }) }}

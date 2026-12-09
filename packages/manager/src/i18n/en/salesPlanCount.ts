@@ -10,11 +10,17 @@ export default {
     },
     params: {
         countingUnit: 'Counted unit',
+        'delivery-point': 'Delivery point',
         counterparty: 'Counterparty',
         window: 'Window',
         calendarMonth: 'Calendar month',
     },
+    points: {
+        noteTitle: 'Address history',
+        note: 'Delivery points are counted over the address history the ERP has, which covers only part of the sales (about 12%); a counterparty without points counts as one unit. The figure understates the real number of points until the history fills in.',
+    },
     totalBase: 'Total base',
+    totalBasePoints: 'Total base (points)',
     coverage: 'Planned coverage',
     aboveBase: 'Above the total base of {base}',
     badValue: 'Enter a whole number of customers.',
@@ -22,6 +28,7 @@ export default {
     customersNote:
         'These customers form the total base. A KPI counting active customers has no targets per customer.',
     fact: {
+        pointsBase: 'of {base} delivery points',
         base: 'of {base} customers',
         coverage: 'coverage {value}',
         month: 'Month {month}',

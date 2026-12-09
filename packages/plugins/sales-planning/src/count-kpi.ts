@@ -73,11 +73,16 @@ export const inComposedChain = (snapshot: PlanSnapshot, line: ChainLine): boolea
     (line.kind === 'head' && line.subjectId === snapshot.head?.erpId) ||
     (line.kind === 'manager' && line.subjectId === snapshot.assignee?.erpId);
 
-// The frozen members behind a line of a count KPI; a line outside the composed chain has none. Null for other KPIs.
+// The units behind a line of a count KPI: the frozen counterparties, or their delivery points (pointsBase) for a
+// delivery-point KPI; a line outside the composed chain has none. Null for other KPIs.
 export function totalBaseOf(
     snapshot: PlanSnapshot | null,
     line: ChainLine & { metric: string },
+    pointsBase: number | null = null,
 ): number | null {
-    if (snapshot?.kpis[line.metric]?.unit !== COUNT_UNIT) return null;
-    return inComposedChain(snapshot, line) ? (snapshot.members?.length ?? 0) : 0;
+    const kpi = snapshot?.kpis[line.metric];
+    if (kpi?.unit !== COUNT_UNIT) return null;
+    if (!inComposedChain(snapshot as PlanSnapshot, line)) return 0;
+    if (kpi.count?.countingUnit === 'delivery-point') return pointsBase ?? 0;
+    return snapshot?.members?.length ?? 0;
 }
