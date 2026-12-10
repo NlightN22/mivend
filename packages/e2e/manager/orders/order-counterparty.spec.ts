@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
-import { adminGql, postBatch, shopGql, shopLoginCookie, waitForRun } from '../../helpers/api';
+import { adminGql, shopGql, shopLoginCookie } from '../../helpers/api';
 import { adminTokenFor } from '../../helpers/api-tokens';
+import { postWithPortalPartners, type ImportRecord } from '../../helpers/portal-partners';
 import { formatDocumentNumber } from '../../helpers/e2e-order';
 import { cancelTestOrder, createConfirmedOrder } from '../../helpers/manager-order';
 import { MANAGER_ACCOUNTS, SUPERADMIN } from '../../fixtures/accounts';
@@ -50,8 +51,7 @@ function pointRecord(isActive: boolean): { type: 'tradingPoint'; data: object } 
 
 async function importRecords(tag: string, records: unknown[]): Promise<void> {
     const exchangeId = `e2e-ordercp-${tag}-${RUN}`;
-    await postBatch(exchangeId, records);
-    await waitForRun(exchangeId);
+    await postWithPortalPartners(exchangeId, records as ImportRecord[]);
 }
 
 // erp-import never writes servicingBranchId, which order stock allocation keys on.

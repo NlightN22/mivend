@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, inject, it } from 'vitest';
 import { DENIED, admin, seed, staffToken } from '../harness/actors';
 import { gqlOk, login } from '../harness/graphql';
 import type { ActorKey } from '../seed/fixture-plan';
+import { freeFromSeedPartner } from './free-seed-counterparty';
 
 const CREATE = `mutation($i: PartnerCreateInput!) { createPartner(input: $i) { id } }`;
 const LINK = `mutation($p: ID!, $c: ID!) { linkPartnerCounterparty(partnerId: $p, counterpartyId: $c) { id } }`;
@@ -31,6 +32,7 @@ const VISIBLE: Record<'manager-a' | 'manager-b' | 'head-a' | 'director', Key[]> 
 // The partner of manager-a also holds b-own, which manager-a cannot see; the foreign partner holds b-team.
 beforeAll(async () => {
     const director = await staffToken('director');
+    await freeFromSeedPartner(director, ['a-own', 'b-team', 'b-own']);
     const make = async (key: Key, counterparty: string, owner: ActorKey): Promise<void> => {
         const result = await admin<{ createPartner: { id: string } }>(director, CREATE, {
             i: {

@@ -1,4 +1,5 @@
 import { adminGql, postBatch, waitForRun } from '../helpers/api';
+import { postWithPortalPartners } from '../helpers/portal-partners';
 import { MANAGER_ACCOUNTS } from './accounts';
 import { pickerSeedRecords } from './seed-picker';
 
@@ -7,11 +8,14 @@ const PICKER_BATCH_SIZE = 100;
 export async function seedPicker(adminToken: string): Promise<void> {
     const started = Date.now();
     // Many records: sent in chunks so no single request exceeds the server body limit.
-    for (let i = 0; i < pickerSeedRecords.length; i += PICKER_BATCH_SIZE) {
+    const bindings = pickerSeedRecords.filter(r => r.type === 'customerCounterparty');
+    const rest = pickerSeedRecords.filter(r => r.type !== 'customerCounterparty');
+    for (let i = 0; i < rest.length; i += PICKER_BATCH_SIZE) {
         const chunkId = `e2e-seed-picker-${i}-${Date.now()}`;
-        await postBatch(chunkId, pickerSeedRecords.slice(i, i + PICKER_BATCH_SIZE));
+        await postBatch(chunkId, rest.slice(i, i + PICKER_BATCH_SIZE));
         await waitForRun(chunkId);
     }
+    await postWithPortalPartners(`e2e-seed-picker-bind-${Date.now()}`, bindings);
     console.log(`e2e picker seed: ${Math.round((Date.now() - started) / 1000)}s`);
 
     // The own-scope manager role sees only counterparties assigned to it; the picker spec runs for that role too.

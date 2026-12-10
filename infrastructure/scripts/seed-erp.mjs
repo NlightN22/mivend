@@ -8,6 +8,7 @@ import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { seedBalanceDemo } from './seed-balance-demo.mjs';
 import { seedStatementKinds } from './seed-statement-kinds.mjs';
+import { withPortalPartners } from './seed-portal-partners.mjs';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const BASE_URL = `http://localhost:${process.env.PORT ?? '3000'}`;
@@ -313,7 +314,7 @@ function loadFixture(name) {
     return JSON.parse(readFileSync(join(__dirname, `../fixtures/${name}.json`), 'utf8'));
 }
 
-async function postBatch(exchangeId, records) {
+async function rawPostBatch(exchangeId, records) {
     const res = await fetch(`${BASE_URL}/erp/import/batch`, {
         method: 'POST',
         headers: {
@@ -328,6 +329,8 @@ async function postBatch(exchangeId, records) {
     }
     return res.json();
 }
+
+const postBatch = withPortalPartners(rawPostBatch, BASE_URL, ADMIN_USER, ADMIN_PASS);
 
 // Resolves erpId -> platform auto-increment id for OrganizationRequisites, so product records
 // can carry a real organizationId. No real ERP export for this exists yet (see docs/payments.md

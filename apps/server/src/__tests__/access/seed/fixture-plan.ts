@@ -79,6 +79,14 @@ export const CUSTOMERS: { key: CustomerKey; counterparty: CounterpartyKey }[] = 
     { key: 'customer-a', counterparty: 'a-own' },
     { key: 'customer-b', counterparty: 'b-own' },
 ];
+// Every counterparty bound to a portal login (customers, portal and order customers) belongs to the seed partner.
+export const SEED_PARTNER_MEMBERS: CounterpartyKey[] = [
+    'a-own',
+    'b-own',
+    'b-team',
+    'none',
+    'a-point',
+];
 export const customerEmail = (key: CustomerKey): string => `${key}@access.test`;
 
 // Price types and discount grants (#263 groups 05-07): each branch lists only its own customer type.

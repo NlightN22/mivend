@@ -8,7 +8,9 @@ import {
     counterpartyErpId,
     counterpartyName,
     customerEmail,
+    SEED_PARTNER_MEMBERS,
 } from './fixture-plan';
+import { addToSeedPartner } from './partner-seed';
 
 export interface ImportTarget {
     baseUrl: string;
@@ -36,7 +38,7 @@ export async function postBatch(
 
 const contractErpId = (erpId: string): string => `${erpId}-contract`;
 
-export async function seedMasterData(target: ImportTarget): Promise<void> {
+export async function seedMasterData(target: ImportTarget, adminToken: string): Promise<void> {
     await postBatch(target, 'department', [
         { erpId: DEPARTMENTS.root, name: 'Access root department' },
         { erpId: DEPARTMENTS.a, name: 'Access department A', parentErpId: DEPARTMENTS.root },
@@ -130,6 +132,7 @@ export async function seedMasterData(target: ImportTarget): Promise<void> {
             password: CUSTOMER_PASSWORD,
         })),
     );
+    await addToSeedPartner(target, adminToken, SEED_PARTNER_MEMBERS.map(counterpartyErpId));
     await postBatch(
         target,
         'customerCounterparty',

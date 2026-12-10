@@ -1,4 +1,5 @@
 import { postBatch, waitForRun } from '../../helpers/api';
+import { ensurePortalPartners } from '../../helpers/portal-partners';
 import { widgetProductRecords, widgetPriceAndStockRecords } from './widget-products';
 import {
     ACTORS,
@@ -177,6 +178,7 @@ export async function importClients(organizationId: number): Promise<void> {
             },
         ]),
     ]);
+    await ensurePortalPartners(CUSTOMERS.map(c => clientErpId(c.client)));
     await apply('client-links', [
         ...many(
             'customerCounterparty',

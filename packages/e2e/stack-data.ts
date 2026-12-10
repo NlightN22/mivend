@@ -1,5 +1,6 @@
-import { adminGql, postBatch, shopGql, shopLoginCookie, waitForRun } from './helpers/api';
+import { adminGql, shopGql, shopLoginCookie } from './helpers/api';
 import { adminTokenFor } from './helpers/api-tokens';
+import { postWithPortalPartners } from './helpers/portal-partners';
 import { createConfirmedOrder } from './helpers/manager-order';
 import { MANAGER_ACCOUNTS, SUPERADMIN } from './fixtures/accounts';
 import { seedRecords, E2E_CUSTOMER, E2E_OTHER_COUNTERPARTY_ID } from './fixtures/seed';
@@ -50,8 +51,7 @@ export async function seedStackData(): Promise<unknown> {
     });
 
     const exchangeId = `e2e-seed-${Date.now()}`;
-    await postBatch(exchangeId, seedRecordsWithOrganization);
-    await waitForRun(exchangeId);
+    await postWithPortalPartners(exchangeId, seedRecordsWithOrganization);
     mark('seed batch');
 
     if (process.env.E2E_PICKER_SEED !== '0') await seedPicker(adminToken);

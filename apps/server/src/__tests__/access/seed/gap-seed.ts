@@ -1,4 +1,5 @@
 import { postBatch, type ImportTarget } from './erp-import-seed';
+import { addToSeedPartner } from './partner-seed';
 import {
     CUSTOMER_PASSWORD,
     DEPARTMENTS,
@@ -15,7 +16,7 @@ function mainContract(c: GapClientPlan): string | null {
 }
 
 // Each reason in price-type-gap.service.ts, built from import records only; each client has a portal customer.
-export async function seedGapClients(target: ImportTarget): Promise<void> {
+export async function seedGapClients(target: ImportTarget, adminToken: string): Promise<void> {
     await postBatch(
         target,
         'counterparty',
@@ -59,6 +60,11 @@ export async function seedGapClients(target: ImportTarget): Promise<void> {
             password: CUSTOMER_PASSWORD,
         })),
         'gap-customer',
+    );
+    await addToSeedPartner(
+        target,
+        adminToken,
+        GAP_CLIENTS.map(c => c.erpId),
     );
     await postBatch(
         target,

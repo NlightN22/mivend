@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 
 import { DENIED, admin, seed, staffToken } from '../harness/actors';
+import { freeFromSeedPartner } from './free-seed-counterparty';
 
 const CREATE = `mutation($i: PartnerCreateInput!) { createPartner(input: $i) { id } }`;
 const LINK = `mutation($p: ID!, $c: ID!) { linkPartnerCounterparty(partnerId: $p, counterpartyId: $c) { id } }`;
@@ -17,6 +18,7 @@ const ids = {} as Record<'one', string>;
 // Uses only the seed counterparties no other partner access test takes: a-point and none.
 beforeAll(async () => {
     const director = await staffToken('director');
+    await freeFromSeedPartner(director, ['a-point', 'none']);
     const result = await admin<{ createPartner: { id: string } }>(director, CREATE, {
         i: { counterpartyId: seed().counterparties['a-point'], name: 'Structure access one' },
     });
