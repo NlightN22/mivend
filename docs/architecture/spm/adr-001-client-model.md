@@ -51,9 +51,9 @@ One partner with several counterparties and users has one commercial card but is
 
 ## Delivery site of an order (sales team input, 2026-12)
 
-The sales team confirmed that an order for one counterparty is sometimes delivered to a site of another counterparty of the same partner; today the site is registered a second time under the other counterparty. Decisions:
+The sales team confirmed that an order for one counterparty is sometimes delivered to a site of another counterparty of the same partner; today the site is registered a second time under the other counterparty. The owner agreed on 2026-12-10 (source: sales team answers) that any site of the partner can be chosen in an order. The other points are proposed and not built:
 - An order may pick any site of its partner (derived union, slice B), whichever counterparty the order is for.
-- Receiving goods at the site of another counterparty needs a power of attorney and stamps of the ordering counterparty at that site; a missing power of attorney is the usual blocker. The order records the basis.
+- Receiving goods at the site of another counterparty needs a power of attorney and stamps of the ordering counterparty at that site; a missing power of attorney is the usual blocker. Future work: an order field for the basis and a check; the portal has a power of attorney record for contracts only.
 - Credit and receivables controls stay on the ordering counterparty and, when shipped through another counterparty's site, on both; a violation on either stops the shipment (checks-policy, credit spec).
 - The order card should let staff and customers set the actual delivery address from the sites and fill consignor and consignee separately; they may differ from the ordering counterparty.
 - The ERP answer on carrying a site of another counterparty is still to be confirmed through the Integration Service.
