@@ -1,0 +1,72 @@
+fragment ContractLimitChangeLineFields on ContractLimitChangeLine {
+    level
+    subjectId
+    contractId
+    name
+    currentLimit
+    requestedLimit
+    currentDebtDays
+    requestedDebtDays
+}
+
+fragment ContractLimitChangeFields on ContractLimitChange {
+    id
+    number
+    status
+    counterpartyId
+    currency
+    justification
+    statusReason
+    createdAt
+    decidedAt
+    lines {
+        ...ContractLimitChangeLineFields
+    }
+}
+
+query ContractLimitChangeRequests($contractId: ID, $counterpartyId: ID) {
+    contractLimitChangeRequests(contractId: $contractId, counterpartyId: $counterpartyId) {
+        ...ContractLimitChangeFields
+    }
+}
+
+query ContractLimitChangePreview($input: ContractLimitChangeInput!) {
+    contractLimitChangePreview(input: $input) {
+        valid
+        currency
+        lines {
+            ...ContractLimitChangeLineFields
+        }
+        violations {
+            code
+            capLevel
+            subjectLevel
+            subjectName
+            figure
+            cap
+            requested
+            exceededBy
+        }
+    }
+}
+
+mutation RequestContractLimitChange($input: ContractLimitChangeInput!) {
+    requestContractLimitChange(input: $input) {
+        ...ContractLimitChangeFields
+    }
+}
+
+query CommitmentCategories($options: CollectionListOptions) {
+    collections(options: $options) {
+        items {
+            id
+            name
+            slug
+            breadcrumbs {
+                id
+                name
+            }
+        }
+        totalItems
+    }
+}

@@ -1252,6 +1252,70 @@ export type ContractFile = {
     uuid: Scalars['String']['output'];
 };
 
+export type ContractLimitChange = {
+    counterpartyId: Scalars['ID']['output'];
+    createdAt: Scalars['DateTime']['output'];
+    currency: Scalars['String']['output'];
+    decidedAt: Maybe<Scalars['DateTime']['output']>;
+    id: Scalars['ID']['output'];
+    justification: Scalars['String']['output'];
+    lines: Array<ContractLimitChangeLine>;
+    number: Scalars['String']['output'];
+    /** submitted, approved, rejected, returned or cancelled. */
+    status: Scalars['String']['output'];
+    statusReason: Maybe<Scalars['String']['output']>;
+};
+
+export type ContractLimitChangeInput = {
+    counterpartyId: Scalars['ID']['input'];
+    /** Required to send; optional for a preview. */
+    justification?: InputMaybe<Scalars['String']['input']>;
+    lines: Array<ContractLimitChangeLineInput>;
+};
+
+/** One line of the approval: the derived counterparty line or a contract. */
+export type ContractLimitChangeLine = {
+    contractId: Maybe<Scalars['ID']['output']>;
+    currentDebtDays: Maybe<Scalars['Int']['output']>;
+    currentLimit: Maybe<Scalars['Float']['output']>;
+    /** counterparty or contract. */
+    level: Scalars['String']['output'];
+    name: Scalars['String']['output'];
+    requestedDebtDays: Maybe<Scalars['Int']['output']>;
+    requestedLimit: Maybe<Scalars['Float']['output']>;
+    subjectId: Scalars['String']['output'];
+};
+
+export type ContractLimitChangeLineInput = {
+    contractId: Scalars['ID']['input'];
+    /** Leave empty to keep the days. */
+    requestedDebtDays?: InputMaybe<Scalars['Int']['input']>;
+    /** Decimal amount with up to 2 digits; leave empty to keep the limit. */
+    requestedLimit?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type ContractLimitChangePreview = {
+    currency: Scalars['String']['output'];
+    lines: Array<ContractLimitChangeLine>;
+    valid: Scalars['Boolean']['output'];
+    violations: Array<ContractLimitViolation>;
+};
+
+/** A cap of a higher level the request would break. Codes: PARTNER_AMOUNT_EXCEEDED, PARTNER_TERM_EXCEEDED, COUNTERPARTY_DAYS_EXCEEDED. */
+export type ContractLimitViolation = {
+    /** Empty for a partner-level cap: the caller may not see the partner. */
+    cap: Maybe<Scalars['Float']['output']>;
+    capLevel: Scalars['String']['output'];
+    code: Scalars['String']['output'];
+    exceededBy: Scalars['Float']['output'];
+    /** amount or days. */
+    figure: Scalars['String']['output'];
+    message: Scalars['String']['output'];
+    requested: Maybe<Scalars['Float']['output']>;
+    subjectLevel: Scalars['String']['output'];
+    subjectName: Scalars['String']['output'];
+};
+
 export type ContractVersionDrift = {
     installed: Scalars['String']['output'];
     latest: Maybe<Scalars['String']['output']>;
@@ -5729,6 +5793,7 @@ export type Mutation = {
     replayFailedIntegrationInbox: Array<IntegrationInboxReplayResult>;
     /** Asks Integration Service to re-publish one photo (fresh download link) and resets its attempt counter (issue #181). */
     replayProductPhoto: ProductPhoto;
+    requestContractLimitChange: ContractLimitChange;
     requestCreditTermExtension: CreditTermExtensionRequest;
     requestDiscountGrant: DiscountGrantRequestResult;
     /** Staff action (#437): asks the approvals service for a credit limit on an unpaid prepayment order; needs ConfirmOrder. */
@@ -6864,6 +6929,10 @@ export type MutationReplayFailedIntegrationInboxArgs = {
 
 export type MutationReplayProductPhotoArgs = {
     id: Scalars['ID']['input'];
+};
+
+export type MutationRequestContractLimitChangeArgs = {
+    input: ContractLimitChangeInput;
 };
 
 export type MutationRequestCreditTermExtensionArgs = {
@@ -10547,6 +10616,8 @@ export type Query = {
     /** Append-only amendments of a contract the caller can see, newest first */
     contractAmendments: Array<ContractAmendment>;
     contractCommitments: Array<ContractCommitment>;
+    contractLimitChangePreview: ContractLimitChangePreview;
+    contractLimitChangeRequests: Array<ContractLimitChange>;
     contracts: Array<Contract>;
     /** Live contracts ending within N days (default: the expiring setting) or already ended, of counterparties the caller can see */
     contractsExpiring: ExpiringContractList;
@@ -11115,6 +11186,15 @@ export type QueryContractAmendmentsArgs = {
 
 export type QueryContractCommitmentsArgs = {
     contractId: Scalars['ID']['input'];
+};
+
+export type QueryContractLimitChangePreviewArgs = {
+    input: ContractLimitChangeInput;
+};
+
+export type QueryContractLimitChangeRequestsArgs = {
+    contractId?: InputMaybe<Scalars['ID']['input']>;
+    counterpartyId?: InputMaybe<Scalars['ID']['input']>;
 };
 
 export type QueryContractsArgs = {
@@ -16199,6 +16279,143 @@ export type DeleteContractFileMutationVariables = Exact<{
 }>;
 
 export type DeleteContractFileMutation = { deleteContractFile: boolean };
+
+export type ContractLimitChangeLineFieldsFragment = {
+    level: string;
+    subjectId: string;
+    contractId: string | null;
+    name: string;
+    currentLimit: number | null;
+    requestedLimit: number | null;
+    currentDebtDays: number | null;
+    requestedDebtDays: number | null;
+};
+
+export type ContractLimitChangeFieldsFragment = {
+    id: string;
+    number: string;
+    status: string;
+    counterpartyId: string;
+    currency: string;
+    justification: string;
+    statusReason: string | null;
+    createdAt: any;
+    decidedAt: any | null;
+    lines: Array<{
+        level: string;
+        subjectId: string;
+        contractId: string | null;
+        name: string;
+        currentLimit: number | null;
+        requestedLimit: number | null;
+        currentDebtDays: number | null;
+        requestedDebtDays: number | null;
+    }>;
+};
+
+export type ContractLimitChangeRequestsQueryVariables = Exact<{
+    contractId?: InputMaybe<Scalars['ID']['input']>;
+    counterpartyId?: InputMaybe<Scalars['ID']['input']>;
+}>;
+
+export type ContractLimitChangeRequestsQuery = {
+    contractLimitChangeRequests: Array<{
+        id: string;
+        number: string;
+        status: string;
+        counterpartyId: string;
+        currency: string;
+        justification: string;
+        statusReason: string | null;
+        createdAt: any;
+        decidedAt: any | null;
+        lines: Array<{
+            level: string;
+            subjectId: string;
+            contractId: string | null;
+            name: string;
+            currentLimit: number | null;
+            requestedLimit: number | null;
+            currentDebtDays: number | null;
+            requestedDebtDays: number | null;
+        }>;
+    }>;
+};
+
+export type ContractLimitChangePreviewQueryVariables = Exact<{
+    input: ContractLimitChangeInput;
+}>;
+
+export type ContractLimitChangePreviewQuery = {
+    contractLimitChangePreview: {
+        valid: boolean;
+        currency: string;
+        lines: Array<{
+            level: string;
+            subjectId: string;
+            contractId: string | null;
+            name: string;
+            currentLimit: number | null;
+            requestedLimit: number | null;
+            currentDebtDays: number | null;
+            requestedDebtDays: number | null;
+        }>;
+        violations: Array<{
+            code: string;
+            capLevel: string;
+            subjectLevel: string;
+            subjectName: string;
+            figure: string;
+            cap: number | null;
+            requested: number | null;
+            exceededBy: number;
+        }>;
+    };
+};
+
+export type RequestContractLimitChangeMutationVariables = Exact<{
+    input: ContractLimitChangeInput;
+}>;
+
+export type RequestContractLimitChangeMutation = {
+    requestContractLimitChange: {
+        id: string;
+        number: string;
+        status: string;
+        counterpartyId: string;
+        currency: string;
+        justification: string;
+        statusReason: string | null;
+        createdAt: any;
+        decidedAt: any | null;
+        lines: Array<{
+            level: string;
+            subjectId: string;
+            contractId: string | null;
+            name: string;
+            currentLimit: number | null;
+            requestedLimit: number | null;
+            currentDebtDays: number | null;
+            requestedDebtDays: number | null;
+        }>;
+    };
+};
+
+export type CommitmentCategoriesQueryVariables = Exact<{
+    options?: InputMaybe<CollectionListOptions>;
+}>;
+
+export type CommitmentCategoriesQuery = {
+    collections: {
+        totalItems: number;
+        items: Array<{
+            id: string;
+            name: string;
+            slug: string;
+            breadcrumbs: Array<{ id: string; name: string }>;
+        }>;
+    };
+};
 
 export type ContractFieldsFragment = {
     id: string;
@@ -23060,6 +23277,49 @@ export const ChangeJournalEntryFieldsFragmentDoc = new TypedDocumentString(
     `,
     { fragmentName: 'ChangeJournalEntryFields' },
 ) as unknown as TypedDocumentString<ChangeJournalEntryFieldsFragment, unknown>;
+export const ContractLimitChangeLineFieldsFragmentDoc = new TypedDocumentString(
+    `
+    fragment ContractLimitChangeLineFields on ContractLimitChangeLine {
+  level
+  subjectId
+  contractId
+  name
+  currentLimit
+  requestedLimit
+  currentDebtDays
+  requestedDebtDays
+}
+    `,
+    { fragmentName: 'ContractLimitChangeLineFields' },
+) as unknown as TypedDocumentString<ContractLimitChangeLineFieldsFragment, unknown>;
+export const ContractLimitChangeFieldsFragmentDoc = new TypedDocumentString(
+    `
+    fragment ContractLimitChangeFields on ContractLimitChange {
+  id
+  number
+  status
+  counterpartyId
+  currency
+  justification
+  statusReason
+  createdAt
+  decidedAt
+  lines {
+    ...ContractLimitChangeLineFields
+  }
+}
+    fragment ContractLimitChangeLineFields on ContractLimitChangeLine {
+  level
+  subjectId
+  contractId
+  name
+  currentLimit
+  requestedLimit
+  currentDebtDays
+  requestedDebtDays
+}`,
+    { fragmentName: 'ContractLimitChangeFields' },
+) as unknown as TypedDocumentString<ContractLimitChangeFieldsFragment, unknown>;
 export const ContractFieldsFragmentDoc = new TypedDocumentString(
     `
     fragment ContractFields on Contract {
@@ -24626,6 +24886,127 @@ export const DeleteContractFileDocument = new TypedDocumentString(`
     `) as unknown as TypedDocumentString<
     DeleteContractFileMutation,
     DeleteContractFileMutationVariables
+>;
+export const ContractLimitChangeRequestsDocument = new TypedDocumentString(`
+    query ContractLimitChangeRequests($contractId: ID, $counterpartyId: ID) {
+  contractLimitChangeRequests(
+    contractId: $contractId
+    counterpartyId: $counterpartyId
+  ) {
+    ...ContractLimitChangeFields
+  }
+}
+    fragment ContractLimitChangeLineFields on ContractLimitChangeLine {
+  level
+  subjectId
+  contractId
+  name
+  currentLimit
+  requestedLimit
+  currentDebtDays
+  requestedDebtDays
+}
+fragment ContractLimitChangeFields on ContractLimitChange {
+  id
+  number
+  status
+  counterpartyId
+  currency
+  justification
+  statusReason
+  createdAt
+  decidedAt
+  lines {
+    ...ContractLimitChangeLineFields
+  }
+}`) as unknown as TypedDocumentString<
+    ContractLimitChangeRequestsQuery,
+    ContractLimitChangeRequestsQueryVariables
+>;
+export const ContractLimitChangePreviewDocument = new TypedDocumentString(`
+    query ContractLimitChangePreview($input: ContractLimitChangeInput!) {
+  contractLimitChangePreview(input: $input) {
+    valid
+    currency
+    lines {
+      ...ContractLimitChangeLineFields
+    }
+    violations {
+      code
+      capLevel
+      subjectLevel
+      subjectName
+      figure
+      cap
+      requested
+      exceededBy
+    }
+  }
+}
+    fragment ContractLimitChangeLineFields on ContractLimitChangeLine {
+  level
+  subjectId
+  contractId
+  name
+  currentLimit
+  requestedLimit
+  currentDebtDays
+  requestedDebtDays
+}`) as unknown as TypedDocumentString<
+    ContractLimitChangePreviewQuery,
+    ContractLimitChangePreviewQueryVariables
+>;
+export const RequestContractLimitChangeDocument = new TypedDocumentString(`
+    mutation RequestContractLimitChange($input: ContractLimitChangeInput!) {
+  requestContractLimitChange(input: $input) {
+    ...ContractLimitChangeFields
+  }
+}
+    fragment ContractLimitChangeLineFields on ContractLimitChangeLine {
+  level
+  subjectId
+  contractId
+  name
+  currentLimit
+  requestedLimit
+  currentDebtDays
+  requestedDebtDays
+}
+fragment ContractLimitChangeFields on ContractLimitChange {
+  id
+  number
+  status
+  counterpartyId
+  currency
+  justification
+  statusReason
+  createdAt
+  decidedAt
+  lines {
+    ...ContractLimitChangeLineFields
+  }
+}`) as unknown as TypedDocumentString<
+    RequestContractLimitChangeMutation,
+    RequestContractLimitChangeMutationVariables
+>;
+export const CommitmentCategoriesDocument = new TypedDocumentString(`
+    query CommitmentCategories($options: CollectionListOptions) {
+  collections(options: $options) {
+    items {
+      id
+      name
+      slug
+      breadcrumbs {
+        id
+        name
+      }
+    }
+    totalItems
+  }
+}
+    `) as unknown as TypedDocumentString<
+    CommitmentCategoriesQuery,
+    CommitmentCategoriesQueryVariables
 >;
 export const CounterpartyContractTermsDocument = new TypedDocumentString(`
     query CounterpartyContractTerms($counterpartyId: ID!) {
