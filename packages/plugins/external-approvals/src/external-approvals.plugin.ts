@@ -64,6 +64,9 @@ import { ContractLimitApprovalRequestService } from './contract-limit/contract-l
 import { ContractLimitRequestSenderService } from './contract-limit/contract-limit-request-sender.service';
 import { ContractLimitResultHandler } from './contract-limit/contract-limit-result.handler';
 import { CreditQualityService } from './contract-limit/credit-quality.service';
+import { ContractLimitContextResolver } from './contract-limit/contract-limit-context.resolver';
+import { contractLimitContextSchema } from './contract-limit/contract-limit-context.schema';
+import { ContractLimitContextService } from './contract-limit/contract-limit-context.service';
 import { ExternalContractLimitApprovalRequest } from './entities/external-contract-limit-approval-request.entity';
 import { CreditTermRequestSenderService } from './credit-term/credit-term-request-sender.service';
 import { CreditTermResultHandler } from './credit-term/credit-term-result.handler';
@@ -223,6 +226,7 @@ import type { ExternalApprovalsOptions } from './types';
         CreditTermRequestSenderService,
         CreditTermResultHandler,
         CreditQualityService,
+        ContractLimitContextService,
         ContractLimitApprovalRequestService,
         ContractLimitRequestSenderService,
         ContractLimitResultHandler,
@@ -249,6 +253,7 @@ import type { ExternalApprovalsOptions } from './types';
             approvalResendSchema,
             approvalRedriveSchema,
             reservationTermUrlSchema,
+            contractLimitContextSchema,
         ]),
         resolvers: [
             ApprovalHealthResolver,
@@ -258,6 +263,7 @@ import type { ExternalApprovalsOptions } from './types';
             ApprovalResendResolver,
             ApprovalRedriveResolver,
             ReservationTermUrlResolver,
+            ContractLimitContextResolver,
         ],
     },
     configuration: (config: RuntimeVendureConfig) => {

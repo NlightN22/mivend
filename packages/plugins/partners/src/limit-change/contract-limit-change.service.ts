@@ -9,7 +9,12 @@ import { withAggregateLock } from 'shared';
 
 import { ContractLimitChangeRequest } from '../entities/contract-limit-change-request.entity';
 import { ContractLimitChangeTarget } from '../entities/contract-limit-change-target.entity';
-import { buildPlan, MAX_JUSTIFICATION, parseRequests } from './contract-limit-plan';
+import {
+    buildPlan,
+    MAX_JUSTIFICATION,
+    MIN_JUSTIFICATION,
+    parseRequests,
+} from './contract-limit-plan';
 import type { ContractLimitChangeInput, LimitChangePlan } from './contract-limit-plan';
 import { ContractLimitRequestPort } from './contract-limit-request.port';
 import { ContractLimitStateService } from './contract-limit-state.service';
@@ -40,9 +45,9 @@ export class ContractLimitChangeService {
         input: ContractLimitChangeInput,
     ): Promise<ContractLimitChangeRequest> {
         const justification = (input.justification ?? '').trim();
-        if (!justification || justification.length > MAX_JUSTIFICATION) {
+        if (justification.length < MIN_JUSTIFICATION || justification.length > MAX_JUSTIFICATION) {
             throw new UserInputError(
-                `A justification of 1 to ${MAX_JUSTIFICATION} characters is required`,
+                `A justification of ${MIN_JUSTIFICATION} to ${MAX_JUSTIFICATION} characters is required`,
             );
         }
         const initiatorErpId = await this.accessScope.getActorErpId(ctx);

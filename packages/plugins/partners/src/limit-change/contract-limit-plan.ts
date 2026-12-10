@@ -32,6 +32,7 @@ export interface LimitChangePlan {
 export const MAX_CONTRACT_LINES = 99;
 export const MAX_DAYS = 36_500;
 export const MAX_JUSTIFICATION = 4000;
+export const MIN_JUSTIFICATION = 40;
 const LIMIT_FORMAT = /^[0-9]{1,15}(\.[0-9]{1,2})?$/;
 
 function parseLine(line: ContractLimitLineInput): ContractLimitRequest {

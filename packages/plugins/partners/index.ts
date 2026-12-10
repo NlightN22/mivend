@@ -11,5 +11,7 @@ export { ContractLimitChangeTarget } from './src/entities/contract-limit-change-
 export { ContractLimitApplyService } from './src/limit-change/contract-limit-apply.service';
 export { ContractLimitRequestPort } from './src/limit-change/contract-limit-request.port';
 export { ContractLimitChangeService } from './src/limit-change/contract-limit-change.service';
+export { counterpartyFigures, minorToNumber } from './src/limit-change/contract-limit-caps';
+export { MIN_JUSTIFICATION } from './src/limit-change/contract-limit-plan';
 export { ContractLimitStateService } from './src/limit-change/contract-limit-state.service';
 export { PartnerSite } from './src/entities/partner-site.entity';

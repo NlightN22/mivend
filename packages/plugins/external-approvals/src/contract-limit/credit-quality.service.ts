@@ -3,6 +3,7 @@ import type { RequestContext } from '@vendure/core';
 import { OverdueDaysAdapter } from '@mivend/plugin-deferred-payment';
 import { CounterpartyMetricsService, SettlementShopService } from '@mivend/plugin-settlement';
 
+import type { CounterpartyMetrics } from '@mivend/plugin-settlement';
 import type { CreditQuality } from './contract-limit-body';
 
 const MAX_OVERDUE_DOCUMENTS = 500;
@@ -21,6 +22,14 @@ export class CreditQualityService {
         counterpartyId: number,
         currency: string,
     ): Promise<CreditQuality> {
+        return (await this.withMetrics(ctx, counterpartyId, currency)).quality;
+    }
+
+    async withMetrics(
+        ctx: RequestContext,
+        counterpartyId: number,
+        currency: string,
+    ): Promise<{ quality: CreditQuality; metrics: CounterpartyMetrics }> {
         const id = String(counterpartyId);
         const m = await this.metrics.metrics(ctx, id);
         const picture = await this.overdue.pictureFor(ctx, id, currency);
@@ -32,7 +41,7 @@ export class CreditQualityService {
                 : [];
         const balance = m.balances.find(b => b.currency === currency)?.amountMinor ?? 0;
         const sameCurrency = m.currency === currency;
-        return {
+        const quality = {
             currentDebt: Math.max(0, balance) / 100,
             overdueAmount: picture.amountKopecks / 100,
             overdueCount: documents.length,
@@ -43,5 +52,6 @@ export class CreditQualityService {
             onTimePaymentShare: null,
             averagePaymentDelayDays: null,
         };
+        return { quality, metrics: m };
     }
 }

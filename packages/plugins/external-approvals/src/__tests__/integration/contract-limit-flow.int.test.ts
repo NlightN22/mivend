@@ -7,6 +7,7 @@ import { TRUNCATE, ctx, resultFor, seedCustomer, startHarness } from './contract
 import type { LimitHarness } from './contract-limit-harness';
 
 // Real Postgres: the unique open index, the counterparty lock and the request lock decide who wins when requests or results race.
+const GOOD_REASON = 'A growing customer that now buys twice as much each month';
 let h: LimitHarness;
 let ids: { counterpartyId: number; main: number; second: number };
 
@@ -30,7 +31,7 @@ beforeEach(async () => {
 const input = (over: Record<string, unknown> = {}): never =>
     ({
         counterpartyId: String(ids.counterpartyId),
-        justification: 'A growing customer',
+        justification: GOOD_REASON,
         lines: [{ contractId: String(ids.second), requestedLimit: '800', requestedDebtDays: 20 }],
         ...over,
     }) as never;
@@ -99,6 +100,9 @@ describe('filing a limit change', () => {
         await expect(h.service.request(ctx, input({ justification: ' ' }))).rejects.toThrow(
             /justification/,
         );
+        await expect(
+            h.service.request(ctx, input({ justification: 'Too short to say anything' })),
+        ).rejects.toThrow(/40 to 4000 characters/);
         h.actor.erpId = null;
         await expect(h.service.request(ctx, input())).rejects.toThrow(/ERP id/);
         h.actor.erpId = 'staff-1';
@@ -195,7 +199,7 @@ describe('stale results', () => {
     const lineFor = (contractId: number, limit: string): never =>
         ({
             counterpartyId: String(ids.counterpartyId),
-            justification: 'More',
+            justification: GOOD_REASON,
             lines: [{ contractId: String(contractId), requestedLimit: limit }],
         }) as never;
     const status = async (uuid: string): Promise<{ status: string; statusReason: string | null }> =>
@@ -277,7 +281,7 @@ describe('stale results', () => {
         const second = (
             await h.service.request(ctx, {
                 counterpartyId: String(otherId),
-                justification: 'More',
+                justification: GOOD_REASON,
                 lines: [{ contractId: String(otherContract), requestedLimit: '300.5' }],
             } as never)
         ).uuid;

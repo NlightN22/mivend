@@ -9,6 +9,7 @@ import { PRICE_TYPES, type ActorKey } from '../seed/fixture-plan';
 const CREATE = `mutation($i: CreateContractInput!) { createContract(input: $i) { id } }`;
 const PREVIEW = `query($i: ContractLimitChangeInput!) { contractLimitChangePreview(input: $i) { valid currency lines { level requestedLimit } } }`;
 const REQUEST = `mutation($i: ContractLimitChangeInput!) { requestContractLimitChange(input: $i) { id } }`;
+const CONTEXT = `query($c: ID!) { contractLimitChangeContext(contractId: $c) { currency currentDebt overdueAmount turnover12m averageCheck currentLimit limitUsedPercent } }`;
 const LIST = `query($c: ID!) { contractLimitChangeRequests(contractId: $c) { id number status justification lines { level currentLimit requestedLimit currentDebtDays requestedDebtDays } } }`;
 
 const WRITERS: ActorKey[] = ['operator-a', 'manager-a', 'head-a', 'director'];
@@ -28,7 +29,7 @@ describe('contract limit change scope and right', () => {
         gqlOk<T>(base(), 'admin-api', query, variables, root);
     const input = (): Record<string, unknown> => ({
         counterpartyId: counterparty,
-        justification: 'access test',
+        justification: 'Access test: the client orders more each month and pays on time',
         lines: [{ contractId, requestedLimit: '2000', requestedDebtDays: 10 }],
     });
 
@@ -152,6 +153,27 @@ describe('contract limit change scope and right', () => {
         expect(r.data!.contractLimitChangePreview.lines).toHaveLength(2);
         const list = await admin(await staffToken(key), LIST, { c: contractId });
         expect(list.errors).toEqual([]);
+    });
+
+    it.each(WRITERS)('shows %s the client picture of a visible client contract', async key => {
+        const r = await admin<{
+            contractLimitChangeContext: { currency: string; currentLimit: number | null };
+        }>(await staffToken(key), CONTEXT, { c: contractId });
+        expect(r.errors).toEqual([]);
+        expect(r.data!.contractLimitChangeContext).toMatchObject({
+            currency: 'RUB',
+            currentLimit: 1000,
+        });
+    });
+
+    it.each(OUT_OF_REACH)('answers %s not found for the client picture out of reach', async key => {
+        const r = await admin(await staffToken(key), CONTEXT, { c: contractId });
+        expect(r.errors[0]).toMatch(/not found/i);
+    });
+
+    it('refuses the client picture without ManageContracts or without ReadCounterpartyCredit', async () => {
+        expect((await admin(reader, CONTEXT, { c: contractId })).errors[0]).toMatch(DENIED);
+        expect((await admin(noCredit, CONTEXT, { c: contractId })).errors[0]).toMatch(DENIED);
     });
 
     it.each(OUT_OF_REACH)(

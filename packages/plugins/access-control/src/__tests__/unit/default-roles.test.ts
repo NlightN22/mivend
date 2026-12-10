@@ -100,6 +100,13 @@ describe('default roles: user administration (#395)', () => {
     });
 });
 
+describe('default roles: limit change request (#469)', () => {
+    it('every role that manages contracts also reads the catalog for the category picker', () => {
+        for (const role of DEFAULT_ROLES.filter(r => r.permissions.includes('ManageContracts')))
+            expect(role.permissions, role.code).toContain('ReadCatalog');
+    });
+});
+
 describe('default roles: partner structure log (#474)', () => {
     it('the role that manages the partner structure reads administrators for the actor names', () => {
         for (const role of DEFAULT_ROLES.filter(r =>

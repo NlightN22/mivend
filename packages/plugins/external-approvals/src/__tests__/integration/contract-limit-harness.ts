@@ -55,6 +55,7 @@ const ENTITIES = [
 export interface LimitHarness {
     dataSource: DataSource;
     schema: string;
+    connection: TransactionalConnection;
     service: ContractLimitChangeService;
     requests: ContractLimitApprovalRequestService;
     results: ContractLimitResultHandler;
@@ -136,6 +137,7 @@ export async function startHarness(name: string): Promise<LimitHarness> {
     return {
         dataSource,
         schema,
+        connection,
         requests,
         answer,
         published,
