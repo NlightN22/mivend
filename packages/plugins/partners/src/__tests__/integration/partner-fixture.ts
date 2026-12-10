@@ -82,6 +82,8 @@ export interface PartnerFixture {
     log: PartnerStructureLogService;
     scopes: PartnerScopeService;
     accessScope: never;
+    connection: ReturnType<typeof createTestConnection>;
+    numbering: never;
     counterparty: (name: string) => Promise<number>;
     reset: () => Promise<void>;
 }
@@ -178,6 +180,8 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
         ),
         scopes,
         accessScope,
+        connection,
+        numbering,
         counterparty: async name => {
             sequence += 1;
             const saved = await dataSource.getRepository(Counterparty).save(

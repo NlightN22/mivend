@@ -55,3 +55,30 @@ counterparties, including a head that already belongs to a partner), `head-other
 obvious placeholder or malformed id: treated as empty, never joins), `same-tax-id-other-registration`, `oversized`.
 The access test has no fixture role with a whole-company partner scope and a narrower counterparty scope; the
 partner integration test covers that case.
+
+### Apply and rollback (#473)
+
+`applyPartnerPopulation(sizeLimit, maxComponents, confirmPartners)` is an admin mutation (`ManagePartnerStructure`, the
+same whole-company scopes); nothing runs it automatically. It recomputes the components with the preview's reader and
+algorithm and is refused unless `confirmPartners` equals the preview's `partnersToCreate`, so a preview read earlier
+cannot be applied to changed data; it also refuses when there is nothing to create. It then writes the first
+`maxComponents` components in ascending component key (smallest counterparty id), one transaction each, and returns
+`written`, `counterpartiesLinked`, `skipped` and `remaining`.
+
+Each component creates the partner and open links for all its counterparties (valid from today) and one
+`partner_structure_log` row (`populate`, reason `population`). Name, status and responsible manager come from the
+component; `reviewReason` is `oversized` only for oversized components, the other reasons stay informational. The
+transaction takes `partner-link:<counterpartyId>` for every member, then re-checks that none got linked; if one did
+(a concurrent apply or a manual link) the component is skipped and counted, never half written.
+
+Reruns are safe: linked counterparties are not read, so a rerun creates nothing for them. After a partial run the
+remaining components are recomputed (a head that is now linked reports `head-missing`, a member that is already linked
+leaves the component), so read the preview again and pass its new count as `confirmPartners` for the next batch.
+A head that points to an already-linked counterparty is reported `head-missing`; ERP-deleted counterparties count as input.
+
+`rollbackPartnerPopulation(maxPartners)` closes the links of populated partners and marks them `inactive` with review
+reason `population-rolled-back`, writing a `populate-rollback` log row (a same-day link is deleted, an older one gets
+`validTo` today). It touches only a partner nothing changed since: no later log row mentions it, it was not edited,
+not retired, and its links are exactly the logged counterparties, all open. Anything else is kept and counted as
+`touched`; a partner changed between the selection and its lock is counted as `skipped`. Rolled-back counterparties are
+free to be populated again.

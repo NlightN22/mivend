@@ -16,7 +16,7 @@ beforeAll(async () => {
     f = await createPartnerFixture('partners_population');
     const connection = { getRepository: () => f.dataSource.getRepository('Channel') } as never;
     reader = new PartnerPopulationReaderService(connection);
-    preview = new PartnerPopulationPreviewService(reader, f.scopes, f.accessScope);
+    preview = new PartnerPopulationPreviewService(reader, f.scopes);
 });
 beforeEach(async () => {
     await f.reset();
