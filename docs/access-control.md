@@ -255,6 +255,8 @@ counterparty only. Download is `GET /contract-file/:uuid` (session): staff with 
 for their own counterparty only, everything else a plain 404. A scan is required only for an active customer contract; the customers
 list filter `hasUnscannedActiveContract` finds the counterparties lacking one.
 
+Amendment files (#469): `uploadContractFile` with `kind: "amendment"` and `amendmentId` has the same gate as any contract file (`ManageContractFiles`, visible counterparty, same error for hidden or missing) plus the amendment must belong to the uploaded contract. They are read through `contractAmendments(...).files` (`ReadCounterparty`, hidden counterparty: empty, so a role without `ManageContractFiles` can read) and downloaded by staff with `ReadCounterparty` for a visible counterparty only: a customer, a hidden manager and a guest get a 404. Matrix: `access/contract/contract-amendment-file.test.ts`.
+
 `ManageContracts` (operator, manager, department-head, general-director; delivered to existing roles by the 1.1.143 release grant) gates `createContract`/`updateContract`; `contracts` and `contract` need `ReadCounterparty`. Every call needs a counterparty visible to the caller (writes also the counterparty write scope); a hidden contract answers `not found`. Details: `docs/contract-ownership.md`.
 
 Slice 2: `renewContract` and `contractsExpiring` need `ManageContracts` (renew also the counterparty write scope); `contractAmendments` needs `ReadCounterparty` and a visible counterparty (hidden: empty). The bulk operation `renewContracts` needs `BulkRenewContracts` (department-head, general-director; delivered to existing roles by the 1.1.144 release grant) and checks scope per contract.

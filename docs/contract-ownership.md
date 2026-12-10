@@ -73,8 +73,18 @@ column does not compile until it is listed, and a unit test pins the portal-owne
   `take`), sortable by number, name, counterparty name, `validTo`.
 - **Bulk renewal** (`renewContracts`, permission `BulkRenewContracts`, department-head and general-director, delivered by the
   1.1.143 release grant): see `docs/bulk-operations.md`.
-- Not done: attaching files to an amendment (the next step; `contract_file` hangs on the contract only), limit-change
-  amendments (slice 5), UI. Commitments are slice 3 below.
+- **Amendment files.** `contract_file` has a nullable `amendmentId` (the amendment table stays append-only and gains no column).
+  A file linked to an amendment has the kind `amendment`, and the kind is allowed only with an amendment (both ways checked).
+  `uploadContractFile(contractId, kind: "amendment", amendmentId, file)` needs `ManageContractFiles` and a visible
+  counterparty as for any contract file; the amendment must belong to that same contract, else `Amendment not found on this
+  contract` and nothing is written. A database trigger freezes `amendmentId` and `contractId` of a linked file, so it cannot
+  be re-linked or moved. Removal is the ordinary `deleteContractFile`. `contractAmendments` returns each amendment with its
+  `files` (one extra bounded query per contract, no N+1); read right is the amendment's (`ReadCounterparty`, visible
+  counterparty). Amendment files are deliberately outside the scan logic: the scan is the only kind that replaces a previous
+  file, `hasScan`, `withoutScan` and the `hasUnscannedActiveContract` filter look at kind `scan` only, and the contract's own
+  `files` list and the customer's `myContractFiles` leave amendment files out. Download is the same `/contract-file/:uuid`,
+  limited to staff with `ReadCounterparty` for a visible counterparty (the customer does not get amendment files).
+- Not done: limit-change amendments (slice 5). Commitments are slice 3 below.
 
 ## Commitments and consumption (#469 slice 3)
 
@@ -128,7 +138,8 @@ column does not compile until it is listed, and a unit test pins the portal-owne
   "New contract" (right `ManageContracts`) opens the create form. The list reads the bounded `contracts(counterpartyId)`
   next to the paged scan list; a row opens the contract card at `/contracts/:id`.
 - **Contract card** (`/contracts/:id`, right `ReadCounterparty`): header (number, status chip, customer, organization, term and
-  days left), Terms, Commitments, Amendments and the change journal (`ReadChangeJournal`). Portal-owned fields are the edit
+  days left), Terms, Commitments, Amendments (each with its attached files: name, size, date, download; "Attach a file" and
+  delete with `ManageContractFiles`) and the change journal (`ReadChangeJournal`). Portal-owned fields are the edit
   form; ERP-owned credit fields are shown only when the server returns them and are marked "From the ERP". Write actions
   (edit, renew, commitments) need `ManageContracts`; without it the card is read only.
 - **Forms**: organization, currency, contract type and settlement mode are chosen at creation only. Kinds, payment kinds, types and
