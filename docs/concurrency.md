@@ -81,6 +81,7 @@ globally without an agreed design and a retry wrapper.
 order: advisory locks first, then row locks; among rows, ascending primary key; among
 namespaces, alphabetical by namespace string. Two paths that take the same locks in different
 orders deadlock under load. Prefer a single lock per unit of work.
+A pure link-existence read (such as the portal partner gate check) takes the partner-link lock alone; the "partner locks first" order concerns paths that touch partner rows.
 
 ### (h) Global interceptors/guards that need the Vendure session
 

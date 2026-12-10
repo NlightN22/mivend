@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useI18n } from 'vue-i18n';
 import {
     MvBatchResultTable,
@@ -20,6 +20,7 @@ import { batchReportCsv, downloadCsv, reasonLabel } from '../../api/bulkOperatio
 import { useBulkBatchItems } from '../../composables/useBulkBatchItems';
 import { progressOf, refreshKeyOf, toResultRows } from './bulkRows';
 import { batchActionKey } from './batchAction';
+import { hasSkipReason } from './skipReasons';
 import PortalPartnerHint from './PortalPartnerHint.vue';
 
 // Run step: progress while the batch runs, then the per-record result, its report and undo.
@@ -34,6 +35,17 @@ const list = useBulkBatchItems(
 );
 const actionKey = computed(() => batchActionKey(props.batch));
 const active = computed(() => ACTIVE_STATUSES.includes(props.batch.status));
+const noPartner = ref(false);
+watch(
+    () => [uuid.value, props.batch.skippedCount, actionKey.value] as const,
+    async ([value, skipped, action]) => {
+        noPartner.value =
+            skipped > 0 &&
+            action === 'bulkOperations.activation.activateTitle' &&
+            (await hasSkipReason(value, 'skipped', 'reasonCode', 'no_partner'));
+    },
+    { immediate: true },
+);
 const exporting = ref(false);
 const exportError = ref('');
 
@@ -114,11 +126,7 @@ async function downloadReport(): Promise<void> {
             }}</RouterLink
             >.
         </MvNotice>
-        <PortalPartnerHint
-            v-if="
-                batch.skippedCount && actionKey === 'bulkOperations.activation.activateTitle'
-            "
-        />
+        <PortalPartnerHint v-if="noPartner" />
         <MvNotice v-if="error || exportError || list.error.value" variant="error">
             {{ error || exportError || list.error.value }}
         </MvNotice>
