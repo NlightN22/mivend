@@ -4,11 +4,12 @@ import { useI18n } from 'vue-i18n';
 import { MvButton, MvFormField, MvModal, MvNotice, MvSelect } from '@mivend/ui-kit';
 import { toAlphaCurrency } from 'shared/src/currency-code';
 import type { LimitChangeRequestView } from '../../../api/contractLimitChange';
-import { MAX_JUSTIFICATION } from '../../../api/contractLimitRules';
 import type { ContractView } from '../../../api/contracts';
 import { useLimitChangeForm } from '../../../composables/useLimitChangeForm';
 import { formatDecimal } from '../contractFormat';
 import LimitChangeRow from './LimitChangeRow.vue';
+import LimitClientPicture from './LimitClientPicture.vue';
+import LimitJustification from './LimitJustification.vue';
 import LimitViolations from './LimitViolations.vue';
 
 const props = defineProps<{ contract: ContractView; siblings: ContractView[] }>();
@@ -49,6 +50,7 @@ async function send(): Promise<void> {
     >
         <form class="limit-form" @submit.prevent="send">
             <p class="limit-form__intro">{{ t('contracts.limit.intro') }}</p>
+            <LimitClientPicture :contract-id="contract.id" />
             <template v-for="(row, i) in form.rows.value" :key="row.contractId">
                 <LimitChangeRow
                     v-model:row="form.rows.value[i]"
@@ -98,16 +100,7 @@ async function send(): Promise<void> {
             <p v-else-if="!form.changed.value" class="limit-form__hint">
                 {{ t('contracts.limit.nothingChanged') }}
             </p>
-            <label class="limit-form__justification">
-                <span>{{ t('contracts.limit.justification') }}</span>
-                <textarea
-                    v-model="form.justification.value"
-                    rows="3"
-                    :maxlength="MAX_JUSTIFICATION"
-                    :placeholder="t('contracts.limit.justificationHint')"
-                    data-testid="limit-justification"
-                />
-            </label>
+            <LimitJustification v-model="form.justification.value" />
             <MvNotice v-if="form.failure.value" variant="error">{{ form.failure.value }}</MvNotice>
             <div class="limit-form__actions">
                 <MvButton variant="secondary" @click="emit('close')">{{
@@ -148,26 +141,6 @@ async function send(): Promise<void> {
     border: 1px solid var(--el-border-color);
     border-radius: var(--app-radius-md, 12px);
     font-size: 14px;
-}
-
-.limit-form__justification {
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
-    font-size: 14px;
-    font-weight: 600;
-}
-
-.limit-form__justification textarea {
-    border: 1px solid var(--el-border-color);
-    border-radius: var(--app-radius-md, 12px);
-    padding: 10px 12px;
-    background: var(--app-surface);
-    color: var(--el-text-color-primary);
-    font-family: inherit;
-    font-size: 14px;
-    font-weight: 400;
-    resize: vertical;
 }
 
 .limit-form__actions {

@@ -17,6 +17,7 @@ import {
 import {
     MAX_JUSTIFICATION,
     buildLimitInput,
+    justificationProblem,
     rowFor,
     rowProblems,
     type LimitRow,
@@ -111,7 +112,7 @@ export function useLimitChangeForm(
 
     const justified = computed(
         () =>
-            justification.value.trim().length > 0 &&
+            justificationProblem(justification.value) === null &&
             justification.value.trim().length <= MAX_JUSTIFICATION,
     );
     const canSend = computed(

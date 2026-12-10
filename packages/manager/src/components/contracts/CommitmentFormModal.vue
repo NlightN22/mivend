@@ -66,6 +66,9 @@ async function save(): Promise<void> {
         @close="emit('close')"
     >
         <form class="commitment-form" @submit.prevent="save">
+            <p class="commitment-form__intro" data-testid="commitment-intro">
+                {{ t('contracts.commitments.form.intro') }}
+            </p>
             <div class="commitment-form__pair">
                 <MvFormField :label="t('contracts.commitments.form.kind')">
                     <MvSelect v-model="fields.kind" :options="kinds" />
@@ -139,6 +142,12 @@ async function save(): Promise<void> {
     flex-direction: column;
     gap: 14px;
     min-width: 0;
+}
+
+.commitment-form__intro {
+    margin: 0;
+    font-size: 13px;
+    color: var(--el-text-color-secondary);
 }
 
 .commitment-form__pair {

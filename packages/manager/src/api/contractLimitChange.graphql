@@ -70,3 +70,20 @@ query CommitmentCategories($options: CollectionListOptions) {
         totalItems
     }
 }
+
+query ContractLimitChangeContext($contractId: ID!) {
+    contractLimitChangeContext(contractId: $contractId) {
+        currency
+        currentDebt
+        overdueAmount
+        overdueCount
+        oldestOverdueDays
+        turnover12m
+        averageCheck
+        turnoverLast30Days
+        turnoverPrev30Days
+        openDeferredOrders
+        currentLimit
+        limitUsedPercent
+    }
+}

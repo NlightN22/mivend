@@ -134,8 +134,8 @@ export default {
         failed: 'Could not load the amendments',
     },
     commitments: {
-        title: 'Commitments',
-        add: 'Add commitment',
+        title: 'Client purchase commitments',
+        add: 'Add purchase commitment',
         empty: 'No commitments on this contract.',
         failed: 'Could not load the commitments',
         number: 'Commitment {number}',
@@ -170,7 +170,8 @@ export default {
             UNAVAILABLE: 'Consumption could not be read now. Try again later.',
         },
         form: {
-            createTitle: 'New commitment',
+            createTitle: 'New client purchase commitment',
+            intro: 'How much the client commits to buy under this contract during its term: for example 5,000,000 on the whole contract or 200 units of brand X.',
             editTitle: 'Edit commitment',
             kind: 'Kind',
             scope: 'Scope',

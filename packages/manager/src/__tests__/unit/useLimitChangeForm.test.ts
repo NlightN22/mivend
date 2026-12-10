@@ -25,6 +25,7 @@ const contract = (over: Partial<ContractView>): ContractView =>
         ...over,
     }) as ContractView;
 
+const REASON = 'The client now orders twice as much each month and pays on time';
 const clean = { valid: true, currency: 'RUB', lines: [], violations: [] };
 const breach = {
     valid: false,
@@ -78,7 +79,7 @@ describe('useLimitChangeForm', () => {
         preview.mockResolvedValue(breach);
         const form = useLimitChangeForm(contract({}), []);
         form.rows.value = [{ ...form.rows.value[0]!, days: '90' }];
-        form.justification.value = 'reason';
+        form.justification.value = REASON;
         await settle();
         expect(form.canSend.value).toBe(false);
         expect(await form.submit()).toBeNull();
@@ -89,15 +90,19 @@ describe('useLimitChangeForm', () => {
         form.justification.value = '  ';
         await settle();
         expect(form.canSend.value).toBe(false);
-        form.justification.value = 'reason';
+        form.justification.value = 'too short';
+        expect(form.canSend.value).toBe(false);
+        form.justification.value = `${REASON} <what happens without it>`;
+        expect(form.canSend.value).toBe(false);
+        form.justification.value = REASON;
         expect(form.canSend.value).toBe(true);
         expect(await form.submit()).toEqual({ number: '7' });
-        expect(request.mock.calls[0]![0].justification).toBe('reason');
+        expect(request.mock.calls[0]![0].justification).toBe(REASON);
     });
 
     it('does not send while a newer preview is pending', async () => {
         const form = useLimitChangeForm(contract({}), []);
-        form.justification.value = 'reason';
+        form.justification.value = REASON;
         form.rows.value = [{ ...form.rows.value[0]!, limit: '2000' }];
         await settle();
         expect(form.canSend.value).toBe(true);
@@ -116,7 +121,7 @@ describe('useLimitChangeForm', () => {
 
         preview.mockResolvedValue(clean);
         form.rows.value = [{ ...form.rows.value[0]!, limit: '2100' }];
-        form.justification.value = 'reason';
+        form.justification.value = REASON;
         await settle();
         request.mockRejectedValue(
             Object.assign(Object.create(AdminApiError.prototype) as AdminApiError, {

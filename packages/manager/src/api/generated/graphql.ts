@@ -1266,6 +1266,25 @@ export type ContractLimitChange = {
     statusReason: Maybe<Scalars['String']['output']>;
 };
 
+/** The client picture the approvers will see with a limit change; a figure with no source is null. */
+export type ContractLimitChangeContext = {
+    averageCheck: Maybe<Scalars['Float']['output']>;
+    currency: Scalars['String']['output'];
+    currentDebt: Maybe<Scalars['Float']['output']>;
+    /** Total limit of the counterparty contracts; null when there is none. */
+    currentLimit: Maybe<Scalars['Float']['output']>;
+    /** Debt plus open deferred orders as a percent of the total limit; null without a limit. */
+    limitUsedPercent: Maybe<Scalars['Int']['output']>;
+    oldestOverdueDays: Maybe<Scalars['Int']['output']>;
+    /** Unpaid open deferred orders not yet in the ERP balance. */
+    openDeferredOrders: Maybe<Scalars['Float']['output']>;
+    overdueAmount: Maybe<Scalars['Float']['output']>;
+    overdueCount: Maybe<Scalars['Int']['output']>;
+    turnover12m: Maybe<Scalars['Float']['output']>;
+    turnoverLast30Days: Maybe<Scalars['Float']['output']>;
+    turnoverPrev30Days: Maybe<Scalars['Float']['output']>;
+};
+
 export type ContractLimitChangeInput = {
     counterpartyId: Scalars['ID']['input'];
     /** Required to send; optional for a preview. */
@@ -10616,6 +10635,7 @@ export type Query = {
     /** Append-only amendments of a contract the caller can see, newest first */
     contractAmendments: Array<ContractAmendment>;
     contractCommitments: Array<ContractCommitment>;
+    contractLimitChangeContext: ContractLimitChangeContext;
     contractLimitChangePreview: ContractLimitChangePreview;
     contractLimitChangeRequests: Array<ContractLimitChange>;
     contracts: Array<Contract>;
@@ -11185,6 +11205,10 @@ export type QueryContractAmendmentsArgs = {
 };
 
 export type QueryContractCommitmentsArgs = {
+    contractId: Scalars['ID']['input'];
+};
+
+export type QueryContractLimitChangeContextArgs = {
     contractId: Scalars['ID']['input'];
 };
 
@@ -23129,6 +23153,27 @@ export type UnsortedAdministratorsQuery = {
     };
 };
 
+export type ContractLimitChangeContextQueryVariables = Exact<{
+    contractId: Scalars['ID']['input'];
+}>;
+
+export type ContractLimitChangeContextQuery = {
+    contractLimitChangeContext: {
+        currency: string;
+        currentDebt: number | null;
+        overdueAmount: number | null;
+        overdueCount: number | null;
+        oldestOverdueDays: number | null;
+        turnover12m: number | null;
+        averageCheck: number | null;
+        turnoverLast30Days: number | null;
+        turnoverPrev30Days: number | null;
+        openDeferredOrders: number | null;
+        currentLimit: number | null;
+        limitUsedPercent: number | null;
+    };
+};
+
 export class TypedDocumentString<TResult, TVariables>
     extends String
     implements DocumentTypeDecoration<TResult, TVariables>
@@ -31787,4 +31832,25 @@ export const UnsortedAdministratorsDocument = new TypedDocumentString(`
     `) as unknown as TypedDocumentString<
     UnsortedAdministratorsQuery,
     UnsortedAdministratorsQueryVariables
+>;
+export const ContractLimitChangeContextDocument = new TypedDocumentString(`
+    query ContractLimitChangeContext($contractId: ID!) {
+  contractLimitChangeContext(contractId: $contractId) {
+    currency
+    currentDebt
+    overdueAmount
+    overdueCount
+    oldestOverdueDays
+    turnover12m
+    averageCheck
+    turnoverLast30Days
+    turnoverPrev30Days
+    openDeferredOrders
+    currentLimit
+    limitUsedPercent
+  }
+}
+    `) as unknown as TypedDocumentString<
+    ContractLimitChangeContextQuery,
+    ContractLimitChangeContextQueryVariables
 >;

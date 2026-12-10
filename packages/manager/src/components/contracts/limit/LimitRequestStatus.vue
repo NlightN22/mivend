@@ -9,6 +9,8 @@ const { t, te } = useI18n();
 
 <template>
     <MvStatusBadge :variant="limitStatusVariant(status)">{{
-        te(`contracts.limit.status.${status}`) ? t(`contracts.limit.status.${status}`) : status
+        te(`contracts.limit.status.${status}`)
+            ? t(`contracts.limit.status.${status}`)
+            : t('contracts.limit.status.unknown')
     }}</MvStatusBadge>
 </template>

@@ -32,8 +32,52 @@ export default {
     previewFailed: 'Could not check the request against the higher limits. Try again.',
     checking: 'Checking the request…',
     nothingChanged: 'Enter a new limit or term to continue.',
-    justification: 'Justification',
-    justificationHint: 'Why the limit or the term has to change',
+    justification: 'Commercial justification',
+    justificationHint:
+        'Say why the limit or term has to change, what turnover you expect and why, how the client pays, and what happens without the change.',
+    justificationCount: '{count} of at least {min} characters',
+    justificationShort: 'Write at least {min} characters: a concrete reason, not a formality.',
+    justificationPlaceholder: 'Replace every section in angle brackets with your own words.',
+    insertTemplate: 'Insert template',
+    showExample: 'Example of a good justification',
+    hideExample: 'Hide the example',
+    template: `Reason for the change:
+<why the limit or the term has to change now>
+
+Expected turnover per month and why:
+<amount per month and what it rests on: regular orders, a new shop, a project, the season>
+
+Payment discipline of the client:
+<how the client has paid so far: on time, delays, current overdue>
+
+If the limit is not raised:
+<what we lose: orders on hold, a lost deal, a client moving to another supplier>`,
+    example: `Counterparty A has been a regular wholesale client for two years. We ask to raise the limit from 1,000,000 to 1,500,000 and the payment term from 14 to 21 days.
+
+The client opened a second shop and now orders about 1,200,000 per month instead of 800,000, so its orders regularly hit the current limit. Expected turnover is 1,200,000 per month for the next six months, confirmed by the signed supply plan.
+
+The last 12 months passed without overdue; the longest delay was 3 days.
+
+Without the change about 3 orders a month stay on hold until payment, and the client may move part of its purchases to another supplier.`,
+    picture: {
+        title: 'Client picture',
+        hint: 'These figures are shown to the approvers together with your request.',
+        loading: 'Loading the client picture…',
+        failed: 'Could not load the client picture. You can still send the request.',
+        debt: 'Debt',
+        overdue: 'Overdue',
+        overdueValue: '{amount}, up to {days} days ({count} documents)',
+        noOverdue: 'None',
+        turnover: 'Turnover, 12 months',
+        averageCheck: 'Average check',
+        limitUsed: 'Limit used',
+        limitUsedValue: '{percent}% of {limit}',
+        noLimit: 'No limit',
+        openDeferred: 'Open deferred orders: {amount}',
+        dynamics: 'Turnover, last 30 days against the 30 before',
+        prev30: 'Previous 30 days',
+        last30: 'Last 30 days',
+    },
     cancel: 'Cancel',
     send: 'Send for approval',
     sendFailed: 'Could not send the request',
@@ -51,6 +95,7 @@ export default {
         returned: 'Returned',
         cancelled: 'Cancelled',
         stale: 'Out of date',
+        unknown: 'Unknown status',
     },
     figure: {
         total: 'Counterparty total',

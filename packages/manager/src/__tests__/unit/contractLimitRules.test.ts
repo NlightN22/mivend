@@ -3,6 +3,7 @@ import enLimit from '../../i18n/en/contractLimit';
 import ruLimit from '../../i18n/ru/contractLimit';
 import {
     buildLimitInput,
+    justificationProblem,
     LIMIT_STATUSES,
     limitStatusVariant,
     rowFor,
@@ -103,5 +104,23 @@ describe('limit change texts', () => {
         ]) {
             expect(catalogue.violation[code as keyof typeof catalogue.violation]).toBeTruthy();
         }
+    });
+});
+
+describe('justification check', () => {
+    it('asks for at least 40 characters and no template section left in brackets', () => {
+        expect(justificationProblem('  short  ')).toBe('short');
+        expect(justificationProblem('x'.repeat(39))).toBe('short');
+        expect(justificationProblem('x'.repeat(40))).toBeNull();
+        expect(justificationProblem(`${'x'.repeat(40)} <fill in>`)).toBe('placeholder');
+        expect(justificationProblem(`${'x'.repeat(40)} 6 > 4`)).toBeNull();
+    });
+
+    it.each([
+        ['en', enLimit],
+        ['ru', ruLimit],
+    ])('%s has a template with all four sections and an example', (_lang, catalogue) => {
+        expect(catalogue.template.split('\n\n')).toHaveLength(4);
+        expect(justificationProblem(catalogue.example)).toBeNull();
     });
 });
