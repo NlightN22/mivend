@@ -17,6 +17,10 @@ export class ContractFile extends VendureEntity {
     @Column({ type: 'int' })
     contractId!: number;
 
+    @Index('IDX_contract_file_amendment', { where: '"amendmentId" IS NOT NULL' })
+    @Column({ type: 'int', nullable: true })
+    amendmentId!: number | null;
+
     @Column({ type: 'varchar' })
     kind!: string;
 

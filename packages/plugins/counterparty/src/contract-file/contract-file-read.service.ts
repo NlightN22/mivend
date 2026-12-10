@@ -1,13 +1,13 @@
 import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { CustomPermission } from '@mivend/plugin-access-control';
-import { clampSkip, clampTake, ctxQuery, getPageAndCount, likeTerm } from 'shared';
+import { clampSkip, clampTake, ctxQuery, ctxQueryBounded, getPageAndCount, likeTerm } from 'shared';
 
 import { CounterpartyService } from '../counterparty.service';
 import { Contract } from '../entities/contract.entity';
 import { ContractFile } from '../entities/contract-file.entity';
 import { TradingPointService } from '../trading-point.service';
-import { SCAN_KIND } from './contract-file-sql';
+import { AMENDMENT_KIND, SCAN_KIND } from './contract-file-sql';
 import { ContractFileStorageService } from './contract-file-storage.service';
 
 export interface ContractFileRow {
@@ -15,8 +15,10 @@ export interface ContractFileRow {
     uuid: string;
     contractId: string;
     contractName: string | null;
+    amendmentId: string | null;
     kind: string;
     fileName: string;
+    sizeBytes: number;
     uploadedBy: string | null;
     createdAt: Date;
 }
@@ -39,7 +41,8 @@ export interface ContractRow {
 }
 
 const FILE_SELECT = `SELECT f.id::text AS id, f.uuid::text AS uuid, f."contractId"::text AS "contractId",
-    k.name AS "contractName", f.kind, f."fileName", f."createdAt",
+    k.name AS "contractName", f."amendmentId"::text AS "amendmentId", f.kind, f."fileName",
+    f."sizeBytes", f."createdAt",
     NULLIF(trim(concat(a."firstName", ' ', a."lastName")), '') AS "uploadedBy"
     FROM contract_file f JOIN contract k ON k.id = f."contractId"
     LEFT JOIN administrator a ON a.id::text = f."uploadedByAdministratorId"`;
@@ -112,14 +115,41 @@ export class ContractFileReadService {
         };
     }
 
-    async filesOfContracts(ctx: RequestContext, contractIds: number[]): Promise<ContractFileRow[]> {
+    // The contract's own files; the files of its amendments are read through filesOfAmendments.
+    async filesOfContracts(
+        ctx: RequestContext,
+        contractIds: number[],
+        withAmendmentFiles = false,
+    ): Promise<ContractFileRow[]> {
         if (!contractIds.length) return [];
         return ctxQuery<ContractFileRow[]>(
             this.connection,
             ctx,
-            `${FILE_SELECT} WHERE f."contractId" = ANY($1::int[]) ORDER BY f."createdAt" DESC, f.id DESC`,
+            `${FILE_SELECT} WHERE f."contractId" = ANY($1::int[])
+                ${withAmendmentFiles ? '' : 'AND f."amendmentId" IS NULL'}
+                ORDER BY f."createdAt" DESC, f.id DESC`,
             [contractIds],
         );
+    }
+
+    // One query for the whole contract, grouped by amendment id; the caller has checked the contract is visible.
+    async filesOfAmendments(
+        ctx: RequestContext,
+        contractId: number | string,
+    ): Promise<Map<string, ContractFileRow[]>> {
+        const rows = await ctxQueryBounded<ContractFileRow>(
+            this.connection,
+            ctx,
+            `${FILE_SELECT} WHERE f."contractId" = $1 AND f."amendmentId" IS NOT NULL
+                ORDER BY f."createdAt" DESC, f.id DESC`,
+            [Number(contractId)],
+        );
+        const byAmendment = new Map<string, ContractFileRow[]>();
+        for (const row of rows) {
+            const key = row.amendmentId as string;
+            byAmendment.set(key, [...(byAmendment.get(key) ?? []), row]);
+        }
+        return byAmendment;
     }
 
     // The customer's own counterparty only; files of every contract, newest first.
@@ -129,7 +159,7 @@ export class ContractFileReadService {
     ): Promise<{ items: ContractFileRow[]; totalItems: number }> {
         const counterpartyId = await this.tradingPoints.getCounterpartyIdForUser(ctx);
         if (!counterpartyId) return { items: [], totalItems: 0 };
-        const scope = `WHERE k."counterpartyId" = $1`;
+        const scope = `WHERE k."counterpartyId" = $1 AND f."amendmentId" IS NULL`;
         const [{ count }] = await ctxQuery<Array<{ count: string }>>(
             this.connection,
             ctx,
@@ -159,17 +189,22 @@ export class ContractFileReadService {
         const contract = await this.connection
             .getRepository(ctx, Contract)
             .findOne({ where: { id: file.contractId } });
-        if (!contract || !(await this.canSee(ctx, contract.counterpartyId))) return null;
+        if (!contract || !(await this.canSee(ctx, contract.counterpartyId, file.kind))) return null;
         const data = await this.storage.read(file.uuid);
         if (!data) return null;
         return { fileName: file.fileName, mimeType: file.mimeType, data };
     }
 
-    private async canSee(ctx: RequestContext, counterpartyId: string): Promise<boolean> {
+    private async canSee(
+        ctx: RequestContext,
+        counterpartyId: string,
+        kind: string,
+    ): Promise<boolean> {
         if (!ctx.activeUserId) return false;
         if (ctx.userHasPermissions([CustomPermission.ReadCounterparty.Permission])) {
             return (await this.counterparties.findOneVisible(ctx, counterpartyId)) !== null;
         }
+        if (kind === AMENDMENT_KIND) return false;
         const own = await this.tradingPoints.getCounterpartyIdForUser(ctx);
         return own !== null && String(own) === counterpartyId;
     }

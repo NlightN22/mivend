@@ -9,7 +9,12 @@ import { Contract } from '../entities/contract.entity';
 import { ContractFile } from '../entities/contract-file.entity';
 import { MAX_CONTRACT_FILE_BYTES } from './contract-file.constants';
 import { detectMime } from './contract-file-signature';
-import { CONTRACT_FILE_KINDS, SCAN_KIND, type ContractFileKind } from './contract-file-sql';
+import {
+    AMENDMENT_KIND,
+    CONTRACT_FILE_KINDS,
+    SCAN_KIND,
+    type ContractFileKind,
+} from './contract-file-sql';
 import { ContractFileStorageService } from './contract-file-storage.service';
 
 export interface UploadedFile {
@@ -21,12 +26,19 @@ export interface UploadedFile {
 export interface ContractFileUploadInput {
     contractId: string;
     kind: string;
+    amendmentId?: string | null;
     file: Promise<UploadedFile>;
 }
 
 function assertKind(kind: string): asserts kind is ContractFileKind {
     if (!(CONTRACT_FILE_KINDS as readonly string[]).includes(kind)) {
         throw new UserInputError(`Unknown contract file kind: ${kind}`);
+    }
+}
+
+function assertAmendmentKind(kind: string, amendmentId: string | null): void {
+    if ((kind === AMENDMENT_KIND) !== (amendmentId !== null)) {
+        throw new UserInputError('An amendment file needs the amendment kind and an amendment');
     }
 }
 
@@ -67,7 +79,10 @@ export class ContractFileService {
     // a failed commit removes it, and the replaced scan's file is removed only after the commit.
     async upload(ctx: RequestContext, input: ContractFileUploadInput): Promise<ContractFile> {
         assertKind(input.kind);
+        const amendmentId = input.amendmentId ? String(input.amendmentId) : null;
+        assertAmendmentKind(input.kind, amendmentId);
         const contract = await this.findWritableContract(ctx, input.contractId);
+        if (amendmentId !== null) await this.assertAmendmentOf(ctx, contract.id, amendmentId);
         const upload = await input.file;
         const data = await readBounded(upload);
         const mimeType = detectMime(data);
@@ -95,6 +110,7 @@ export class ContractFileService {
                         repo.create({
                             uuid,
                             contractId: Number(contract.id),
+                            amendmentId: amendmentId === null ? null : Number(amendmentId),
                             kind: input.kind,
                             fileName: upload.filename || uuid,
                             mimeType,
@@ -134,6 +150,21 @@ export class ContractFileService {
         );
         if (removed) await this.removeFile(uuid);
         return removed;
+    }
+
+    // Amendments are append-only, so the check before the write cannot go stale.
+    private async assertAmendmentOf(
+        ctx: RequestContext,
+        contractId: number | string,
+        amendmentId: string,
+    ): Promise<void> {
+        const rows = await ctxQuery<unknown[]>(
+            this.connection,
+            ctx,
+            'SELECT 1 FROM contract_amendment WHERE id = $1 AND "contractId" = $2',
+            [Number(amendmentId), Number(contractId)],
+        );
+        if (!rows.length) throw new UserInputError('Amendment not found on this contract');
     }
 
     // A file left behind is only disk garbage, so a failed removal is logged, not raised.

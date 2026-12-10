@@ -2,9 +2,9 @@ import { afterAll, beforeAll, describe, expect, it, inject } from 'vitest';
 
 import { DENIED, admin, customerToken, seed, shop, staffToken } from '../harness/actors';
 import { saleContractName } from '../seed/fixture-plan';
+import { uploadContractFile as upload } from './contract-file-upload';
 
 const CONTRACTS = `query($c: ID!) { counterpartyContracts(counterpartyId: $c) { items { id name files { uuid downloadUrl } } } }`;
-const UPLOAD = `mutation($c: ID!, $k: String!, $f: Upload!) { uploadContractFile(contractId: $c, kind: $k, file: $f) { uuid downloadUrl } }`;
 const DELETE = `mutation($u: String!) { deleteContractFile(uuid: $u) }`;
 const MY_FILES = `query { myContractFiles(take: 50) { totalItems items { uuid downloadUrl } } }`;
 
@@ -12,26 +12,6 @@ interface Contract {
     id: string;
     name: string;
     files: { uuid: string; downloadUrl: string }[];
-}
-
-async function upload(token: string, contractId: string, kind: string): Promise<string[]> {
-    const form = new FormData();
-    form.append(
-        'operations',
-        JSON.stringify({ query: UPLOAD, variables: { c: contractId, k: kind, f: null } }),
-    );
-    form.append('map', JSON.stringify({ '0': ['variables.f'] }));
-    form.append('0', new Blob(['%PDF-1.4 scan'], { type: 'application/pdf' }), 'scan.pdf');
-    const response = await fetch(`${inject('accessBaseUrl')}/admin-api`, {
-        method: 'POST',
-        headers: { authorization: `Bearer ${token}`, 'apollo-require-preflight': 'true' },
-        body: form,
-    });
-    const body = (await response.json()) as {
-        data?: { uploadContractFile: { uuid: string } } | null;
-        errors?: { message: string }[];
-    };
-    return body.errors?.map(e => e.message) ?? [body.data!.uploadContractFile.uuid];
 }
 
 async function saleContract(token: string, counterparty: string): Promise<Contract> {

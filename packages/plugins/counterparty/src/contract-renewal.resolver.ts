@@ -2,6 +2,8 @@ import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { Allow, Ctx, RequestContext, Transaction } from '@vendure/core';
 import { CustomPermission } from '@mivend/plugin-access-control';
 
+import { ContractFileReadService } from './contract-file/contract-file-read.service';
+import { toGqlFile } from './contract-file/contract-file-view';
 import { ContractAmendmentService } from './contract-amendment.service';
 import { ContractSettingsService } from './contract-settings.service';
 import { contractView } from './contract-view';
@@ -12,7 +14,6 @@ import {
     type ExpiringListOptions,
 } from './contract-expiring-list.service';
 import { ContractRenewalService } from './contract-renewal.service';
-import type { ContractAmendment } from './entities/contract-amendment.entity';
 
 @Resolver()
 export class ContractRenewalResolver {
@@ -22,6 +23,7 @@ export class ContractRenewalResolver {
         private readonly edits: ContractEditService,
         private readonly expiring: ContractExpiringListService,
         private readonly settings: ContractSettingsService,
+        private readonly files: ContractFileReadService,
     ) {}
 
     @Query()
@@ -29,9 +31,14 @@ export class ContractRenewalResolver {
     async contractAmendments(
         @Ctx() ctx: RequestContext,
         @Args() args: { contractId: string },
-    ): Promise<ContractAmendment[]> {
+    ): Promise<unknown[]> {
         const contract = await this.edits.findVisible(ctx, args.contractId);
-        return contract ? this.amendments.listForContract(ctx, contract.id) : [];
+        if (!contract) return [];
+        const [items, files] = await Promise.all([
+            this.amendments.listForContract(ctx, contract.id),
+            this.files.filesOfAmendments(ctx, contract.id),
+        ]);
+        return items.map(a => ({ ...a, files: (files.get(String(a.id)) ?? []).map(toGqlFile) }));
     }
 
     @Query()

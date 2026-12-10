@@ -30,14 +30,21 @@ export class ContractFileAdminResolver {
     @Allow(CustomPermission.ManageContractFiles.Permission)
     async uploadContractFile(
         @Ctx() ctx: RequestContext,
-        @Args() args: { contractId: string; kind: string; file: Promise<UploadedFile> },
+        @Args()
+        args: {
+            contractId: string;
+            kind: string;
+            amendmentId?: string | null;
+            file: Promise<UploadedFile>;
+        },
     ): Promise<unknown> {
         const saved = await this.files.upload(ctx, {
             contractId: String(args.contractId),
             kind: args.kind,
+            amendmentId: args.amendmentId,
             file: args.file,
         });
-        const own = (await this.reads.filesOfContracts(ctx, [saved.contractId])).find(
+        const own = (await this.reads.filesOfContracts(ctx, [saved.contractId], true)).find(
             f => f.uuid === saved.uuid,
         );
         if (!own) throw new UserInputError('Contract file not found');

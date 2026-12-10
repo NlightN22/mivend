@@ -44,6 +44,7 @@ class ContractFile {
     @PrimaryGeneratedColumn() id!: number;
     @Column({ type: 'uuid' }) uuid!: string;
     @Column({ type: 'int' }) contractId!: number;
+    @Column({ type: 'int', nullable: true }) amendmentId!: number | null;
     @Column({ type: 'varchar' }) kind!: string;
     @Column({ type: 'varchar' }) fileName!: string;
     @Column({ type: 'varchar' }) mimeType!: string;

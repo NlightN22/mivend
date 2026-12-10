@@ -6,9 +6,12 @@ export const contractFileAdminSchema = gql`
         id: ID!
         uuid: String!
         contractId: ID!
+        "Set on a file of an amendment (kind amendment); the contract's own file list leaves such files out"
+        amendmentId: ID
         "scan | power-of-attorney-scan | other"
         kind: String!
         fileName: String!
+        sizeBytes: Int!
         uploadedBy: String
         createdAt: DateTime!
         downloadUrl: String!
@@ -43,7 +46,12 @@ export const contractFileAdminSchema = gql`
 
     extend type Mutation {
         "A new scan replaces the contract's previous scan."
-        uploadContractFile(contractId: ID!, kind: String!, file: Upload!): ContractFile!
+        uploadContractFile(
+            contractId: ID!
+            kind: String!
+            file: Upload!
+            amendmentId: ID
+        ): ContractFile!
         deleteContractFile(uuid: String!): Boolean!
     }
 `;

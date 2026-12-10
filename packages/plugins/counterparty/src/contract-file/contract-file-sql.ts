@@ -1,5 +1,11 @@
 export const SCAN_KIND = 'scan';
-export const CONTRACT_FILE_KINDS = [SCAN_KIND, 'power-of-attorney-scan', 'other'] as const;
+export const AMENDMENT_KIND = 'amendment';
+export const CONTRACT_FILE_KINDS = [
+    SCAN_KIND,
+    'power-of-attorney-scan',
+    'other',
+    AMENDMENT_KIND,
+] as const;
 export type ContractFileKind = (typeof CONTRACT_FILE_KINDS)[number];
 
 // A scan is required only for an active customer contract; other file kinds do not count.

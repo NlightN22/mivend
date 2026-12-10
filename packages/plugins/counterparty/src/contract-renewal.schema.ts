@@ -14,6 +14,8 @@ export const contractRenewalSchema = gql`
         reason: String
         createdByAdministratorId: String
         createdAt: DateTime!
+        "Attached documents, newest first (the signed additional agreement)"
+        files: [ContractFile!]!
     }
 
     type ExpiringContract {
