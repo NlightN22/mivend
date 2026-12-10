@@ -34,6 +34,8 @@ export interface PartnerDto {
     reviewReason: string | null;
     reviewedAt: Date | null;
     reviewedById: string | null;
+    creditLimitAmount: string | null;
+    creditTermDays: number | null;
     counterpartyCount: number;
     createdAt: Date;
 }

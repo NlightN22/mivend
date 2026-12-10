@@ -4,12 +4,21 @@ import { AccessControlPlugin } from '@mivend/plugin-access-control';
 import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
 import { NumberingPlugin } from '@mivend/plugin-numbering';
 
+import { contractLimitChangeApiExtensions } from './api/contract-limit-change.schema';
 import { partnerStructureApiExtensions } from './api/partner-structure.schema';
 import { partnerPopulationApiExtensions } from './api/partner-population.schema';
 import { partnersApiExtensions } from './api/partners.schema';
+import { ContractLimitChangeRequest } from './entities/contract-limit-change-request.entity';
+import { ContractLimitChangeTarget } from './entities/contract-limit-change-target.entity';
 import { Partner } from './entities/partner.entity';
 import { PartnerCounterparty } from './entities/partner-counterparty.entity';
 import { PartnerStructureLog } from './entities/partner-structure-log.entity';
+import { ContractLimitApplyService } from './limit-change/contract-limit-apply.service';
+import { ContractLimitChangeListService } from './limit-change/contract-limit-change-list.service';
+import { ContractLimitChangeResolver } from './limit-change/contract-limit-change.resolver';
+import { ContractLimitChangeService } from './limit-change/contract-limit-change.service';
+import { ContractLimitRequestPort } from './limit-change/contract-limit-request.port';
+import { ContractLimitStateService } from './limit-change/contract-limit-state.service';
 import { PartnerLinkService } from './partner-link.service';
 import { PartnerPopulationApplyService } from './partner-population-apply.service';
 import { PartnerPopulationPreviewService } from './partner-population-preview.service';
@@ -26,7 +35,13 @@ import { PartnersResolver } from './partners.resolver';
 
 @VendurePlugin({
     imports: [PluginCommonModule, AccessControlPlugin, CounterpartyPlugin, NumberingPlugin],
-    entities: [Partner, PartnerCounterparty, PartnerStructureLog],
+    entities: [
+        Partner,
+        PartnerCounterparty,
+        PartnerStructureLog,
+        ContractLimitChangeRequest,
+        ContractLimitChangeTarget,
+    ],
     providers: [
         PartnerScopeService,
         PartnerReadService,
@@ -38,14 +53,26 @@ import { PartnersResolver } from './partners.resolver';
         PartnerPopulationPreviewService,
         PartnerPopulationApplyService,
         PartnerPopulationRollbackService,
+        ContractLimitStateService,
+        ContractLimitChangeService,
+        ContractLimitChangeListService,
+        ContractLimitApplyService,
+        ContractLimitRequestPort,
     ],
+    exports: [ContractLimitApplyService, ContractLimitRequestPort],
     adminApiExtensions: {
         schema: concatAST([
             partnersApiExtensions,
             partnerStructureApiExtensions,
             partnerPopulationApiExtensions,
+            contractLimitChangeApiExtensions,
         ]),
-        resolvers: [PartnersResolver, PartnerStructureResolver, PartnerPopulationResolver],
+        resolvers: [
+            PartnersResolver,
+            PartnerStructureResolver,
+            PartnerPopulationResolver,
+            ContractLimitChangeResolver,
+        ],
     },
     compatibility: '>0.0.0',
 })

@@ -70,6 +70,10 @@ export class Contract extends UuidEntity {
     @Column({ type: 'int', nullable: true })
     debtDaysLimit!: number | null;
 
+    // Set to the contract version written by an approved limit change; the outbound snapshot carries the credit fields while set.
+    @Column({ type: 'int', nullable: true })
+    creditChangeVersion!: number | null;
+
     @Column({ type: 'varchar', nullable: true })
     name!: string | null;
 

@@ -63,6 +63,29 @@ function termRules(body: Rec): string[] {
         : ['creditTermExtension.requestedTermDays must exceed currentTermDays'];
 }
 
+function limitChangeRules(body: Rec): string[] {
+    const change = isRec(body.contractCreditChange) ? body.contractCreditChange : {};
+    const lines = list(change.limitChanges);
+    const problems: string[] = [];
+    if (lines.filter(l => l.level === 'counterparty').length !== 1) {
+        problems.push('contractCreditChange needs exactly one counterparty line');
+    }
+    if (!lines.some(l => l.level === 'contract')) {
+        problems.push('contractCreditChange needs at least one contract line');
+    }
+    if (duplicates(lines.map(l => text(l.subjectId)))) {
+        problems.push('contractCreditChange.limitChanges repeats a subject');
+    }
+    if (
+        !lines.some(
+            l => l.currentLimit !== l.requestedLimit || l.currentDebtDays !== l.requestedDebtDays,
+        )
+    ) {
+        problems.push('contractCreditChange changes nothing');
+    }
+    return problems;
+}
+
 function planFactRules(name: string, plan: Rec): string[] {
     const period = isRec(plan.period) ? plan.period : {};
     const problems: string[] = [];
@@ -150,6 +173,8 @@ export function crossFieldProblems(body: unknown, now: Date = new Date()): strin
             return grantRules(body, now);
         case 'credit.term-extension':
             return termRules(body);
+        case 'contract.credit-change':
+            return limitChangeRules(body);
         case 'sales-plan.approval':
             return planRules(body);
         case 'sales-plan.cancellation':

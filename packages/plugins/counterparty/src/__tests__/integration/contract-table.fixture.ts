@@ -28,6 +28,7 @@ class TestContract {
     @Column({ type: 'boolean', default: true }) isActive!: boolean;
     @Column({ type: 'boolean', nullable: true }) controlledIndividually!: boolean | null;
     @Column({ type: 'int', nullable: true }) debtDaysLimit!: number | null;
+    @Column({ type: 'int', nullable: true }) creditChangeVersion!: number | null;
     @Column({ type: 'varchar', nullable: true }) name!: string | null;
     @Column({ type: 'varchar' }) contractKind!: string;
     @Column({ type: 'varchar', nullable: true }) paymentKind!: string | null;

@@ -29,6 +29,7 @@ export const CONTRACT_FIELD_OWNERS = {
     uuid: 'local',
     number: 'local',
     version: 'local',
+    creditChangeVersion: 'local',
     counterpartyId: 'local',
     contractType: 'local',
     searchKey: 'local',

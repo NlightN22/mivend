@@ -7,6 +7,8 @@ export { TradingPointLocationReportService } from './src/trading-point-location-
 export type { TradingPointUpsertPayload } from './src/trading-point.service';
 export { ErpIdLookupService } from './src/erp-id-lookup.service';
 export { ContractService } from './src/contract.service';
+export { ContractAmendmentService } from './src/contract-amendment.service';
+export { localIsoDay } from './src/contract-term';
 export { ContractEditService } from './src/contract-edit.service';
 export { ContractMovementsPort } from './src/contract-movements.port';
 export { ContractErpMirrorService } from './src/contract-erp-mirror.service';

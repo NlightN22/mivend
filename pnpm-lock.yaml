@@ -1298,6 +1298,9 @@ importers:
       '@mivend/plugin-numbering':
         specifier: workspace:*
         version: link:../numbering
+      '@mivend/plugin-partners':
+        specifier: workspace:*
+        version: link:../partners
       '@mivend/plugin-price-entry':
         specifier: workspace:*
         version: link:../price-entry

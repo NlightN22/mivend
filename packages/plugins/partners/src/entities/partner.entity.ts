@@ -36,6 +36,14 @@ export class Partner extends UuidEntity {
     @Column({ type: 'varchar', nullable: true })
     reviewedById!: string | null;
 
+    // Cap on the sum of the counterparties' limits; null means not set. Written only by the approved partner limit path.
+    @Column({ type: 'numeric', precision: 18, scale: 2, nullable: true })
+    creditLimitAmount!: string | null;
+
+    // Cap on the counterparties' term in days; null means not set.
+    @Column({ type: 'int', nullable: true })
+    creditTermDays!: number | null;
+
     // Set when a merge retires this partner; its id keeps resolving to the survivor.
     @Column({ type: 'int', nullable: true })
     retiredIntoPartnerId!: number | null;

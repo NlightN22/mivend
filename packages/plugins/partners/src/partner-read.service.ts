@@ -178,6 +178,8 @@ export class PartnerReadService {
             reviewReason: row.reviewReason,
             reviewedAt: row.reviewedAt,
             reviewedById: row.reviewedById,
+            creditLimitAmount: row.creditLimitAmount,
+            creditTermDays: row.creditTermDays,
             counterpartyCount: countOf.get(Number(row.id)) ?? 0,
             createdAt: row.createdAt,
         }));

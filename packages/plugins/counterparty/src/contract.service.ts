@@ -111,6 +111,7 @@ export class ContractService {
         if (fields.creditLimit !== undefined) entity.creditLimit = fields.creditLimit;
         entity.controlledIndividually = fields.controlledIndividually;
         entity.debtDaysLimit = fields.debtDaysLimit;
+        entity.creditChangeVersion = null;
         await repo.save(entity);
     }
 

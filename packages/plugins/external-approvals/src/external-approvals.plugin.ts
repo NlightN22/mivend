@@ -7,6 +7,7 @@ import { AnalyticsPlugin } from '@mivend/plugin-analytics';
 import { CounterpartyPlugin } from '@mivend/plugin-counterparty';
 import { DeferredPaymentPlugin } from '@mivend/plugin-deferred-payment';
 import { ErpOrderPlugin } from '@mivend/plugin-erp-order';
+import { PartnersPlugin } from '@mivend/plugin-partners';
 import { NumberingPlugin } from '@mivend/plugin-numbering';
 import { PriceEntryPlugin } from '@mivend/plugin-price-entry';
 import { ReservationPlugin } from '@mivend/plugin-reservation';
@@ -59,6 +60,11 @@ import { GrantRequestSenderService } from './grant/grant-request-sender.service'
 import { GrantResultHandler } from './grant/grant-result.handler';
 import { ExternalCreditTermApprovalRequest } from './entities/external-credit-term-approval-request.entity';
 import { CreditTermApprovalRequestService } from './credit-term/credit-term-request.service';
+import { ContractLimitApprovalRequestService } from './contract-limit/contract-limit-request.service';
+import { ContractLimitRequestSenderService } from './contract-limit/contract-limit-request-sender.service';
+import { ContractLimitResultHandler } from './contract-limit/contract-limit-result.handler';
+import { CreditQualityService } from './contract-limit/credit-quality.service';
+import { ExternalContractLimitApprovalRequest } from './entities/external-contract-limit-approval-request.entity';
 import { CreditTermRequestSenderService } from './credit-term/credit-term-request-sender.service';
 import { CreditTermResultHandler } from './credit-term/credit-term-result.handler';
 import { TransferResultHandler } from './transfer/transfer-result.handler';
@@ -123,6 +129,7 @@ import type { ExternalApprovalsOptions } from './types';
         ErpOrderPlugin,
         NotificationPlugin,
         NumberingPlugin,
+        PartnersPlugin,
         PriceEntryPlugin,
         ReservationPlugin,
         SalesPlanningPlugin,
@@ -138,6 +145,7 @@ import type { ExternalApprovalsOptions } from './types';
         ExternalTransferApprovalRequest,
         ExternalGrantApprovalRequest,
         ExternalCreditTermApprovalRequest,
+        ExternalContractLimitApprovalRequest,
         ExternalReservationApprovalRequest,
         ExternalTerritoryTaskEpisode,
         ExternalPlanReviewTask,
@@ -214,6 +222,10 @@ import type { ExternalApprovalsOptions } from './types';
         CreditTermApprovalRequestService,
         CreditTermRequestSenderService,
         CreditTermResultHandler,
+        CreditQualityService,
+        ContractLimitApprovalRequestService,
+        ContractLimitRequestSenderService,
+        ContractLimitResultHandler,
         ReservationTermApprovalRequestService,
         ReservationTermSenderService,
         ReservationTermCancelService,

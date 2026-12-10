@@ -1,0 +1,47 @@
+import {
+    Column,
+    CreateDateColumn,
+    Entity,
+    PrimaryGeneratedColumn,
+    UpdateDateColumn,
+} from 'typeorm';
+
+// Hand-rolled contract tables: the real entity's search-key column needs the Vendure bootstrap.
+export
+@Entity('contract')
+class ContractRow {
+    @PrimaryGeneratedColumn() id!: number;
+    @Column({ type: 'varchar', nullable: true, unique: true }) erpId!: string | null;
+    @Column({ type: 'uuid', default: () => 'gen_random_uuid()' }) uuid!: string;
+    @Column({ type: 'varchar', unique: true }) number!: string;
+    @Column({ type: 'int', default: 0 }) version!: number;
+    @Column({ type: 'varchar' }) counterpartyId!: string;
+    @Column({ type: 'varchar' }) organizationId!: string;
+    @Column({ type: 'varchar' }) priceTypeId!: string;
+    @Column({ type: 'varchar', nullable: true }) creditLimit!: string | null;
+    @Column({ type: 'varchar', nullable: true }) currency!: string | null;
+    @Column({ type: 'boolean', default: true }) isActive!: boolean;
+    @Column({ type: 'boolean', nullable: true }) controlledIndividually!: boolean | null;
+    @Column({ type: 'int', nullable: true }) debtDaysLimit!: number | null;
+    @Column({ type: 'int', nullable: true }) creditChangeVersion!: number | null;
+    @Column({ type: 'varchar', nullable: true }) name!: string | null;
+    @Column({ type: 'varchar' }) contractKind!: string;
+    @Column({ type: 'varchar' }) contractType!: string;
+}
+
+@Entity('contract_amendment')
+export class AmendmentRow {
+    @PrimaryGeneratedColumn() id!: number;
+    @CreateDateColumn() createdAt!: Date;
+    @UpdateDateColumn() updatedAt!: Date;
+    @Column({ type: 'uuid', default: () => 'gen_random_uuid()' }) uuid!: string;
+    @Column({ type: 'varchar', unique: true }) number!: string;
+    @Column({ type: 'int' }) contractId!: number;
+    @Column({ type: 'date' }) effectiveFrom!: string;
+    @Column({ type: 'varchar' }) type!: string;
+    @Column({ type: 'jsonb' }) beforeValues!: Record<string, unknown>;
+    @Column({ type: 'jsonb' }) afterValues!: Record<string, unknown>;
+    @Column({ type: 'varchar', length: 1000, nullable: true }) reason!: string | null;
+    @Column({ type: 'uuid', nullable: true }) batchUuid!: string | null;
+    @Column({ type: 'varchar', nullable: true }) createdByAdministratorId!: string | null;
+}

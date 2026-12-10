@@ -9,6 +9,7 @@ import { PlanRequestSenderService } from './plan/plan-request-sender.service';
 import { PlanCancelSenderService } from './plan-cancel/plan-cancel-sender.service';
 import { SliceSetSenderService } from './slice-set/slice-set-sender.service';
 import { GrantRequestSenderService } from './grant/grant-request-sender.service';
+import { ContractLimitRequestSenderService } from './contract-limit/contract-limit-request-sender.service';
 import { CreditTermRequestSenderService } from './credit-term/credit-term-request-sender.service';
 import { ReservationTermCancelService } from './reservation-term/reservation-term-cancel.service';
 import { ReservationTermSenderService } from './reservation-term/reservation-term-sender.service';
@@ -139,6 +140,20 @@ export function createCreditTermApprovalSenderTask(
     });
 }
 
+export function createContractLimitApprovalSenderTask(
+    options: ExternalApprovalsOptions,
+): ScheduledTask {
+    return new ScheduledTask({
+        id: 'external-approvals-contract-limit-sender',
+        description: 'Sends queued contract limit change approval requests (central only).',
+        schedule: cronEveryMs(SEND_EVERY_MS),
+        execute: async ({ injector }) => {
+            if (options.instanceType !== 'central') return { skipped: true };
+            return injector.get(ContractLimitRequestSenderService).processDue();
+        },
+    });
+}
+
 export function createReservationTermSenderTask(options: ExternalApprovalsOptions): ScheduledTask {
     return new ScheduledTask({
         id: 'external-approvals-reservation-term-sender',
@@ -243,6 +258,7 @@ export function externalApprovalTasks(options: ExternalApprovalsOptions): Schedu
         createTransferApprovalSenderTask(options),
         createGrantApprovalSenderTask(options),
         createCreditTermApprovalSenderTask(options),
+        createContractLimitApprovalSenderTask(options),
         createReservationTermSenderTask(options),
         createApprovedReleaseSweepTask(options),
         createPlanReviewPlanTask(options),

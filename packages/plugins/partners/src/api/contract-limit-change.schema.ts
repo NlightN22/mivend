@@ -1,0 +1,76 @@
+import type { DocumentNode } from 'graphql';
+import { gql } from 'graphql-tag';
+
+export const contractLimitChangeApiExtensions: DocumentNode = gql`
+    input ContractLimitChangeLineInput {
+        contractId: ID!
+        "Decimal amount with up to 2 digits; leave empty to keep the limit."
+        requestedLimit: String
+        "Leave empty to keep the days."
+        requestedDebtDays: Int
+    }
+
+    input ContractLimitChangeInput {
+        counterpartyId: ID!
+        lines: [ContractLimitChangeLineInput!]!
+        "Required to send; optional for a preview."
+        justification: String
+    }
+
+    "One line of the approval: the derived counterparty line or a contract."
+    type ContractLimitChangeLine {
+        "counterparty or contract."
+        level: String!
+        subjectId: String!
+        contractId: ID
+        name: String!
+        currentLimit: Float!
+        requestedLimit: Float!
+        currentDebtDays: Int!
+        requestedDebtDays: Int!
+    }
+
+    "A cap of a higher level the request would break. Codes: PARTNER_AMOUNT_EXCEEDED, PARTNER_TERM_EXCEEDED, COUNTERPARTY_DAYS_EXCEEDED."
+    type ContractLimitViolation {
+        code: String!
+        capLevel: String!
+        subjectLevel: String!
+        subjectName: String!
+        "amount or days."
+        figure: String!
+        cap: Float!
+        requested: Float!
+        exceededBy: Float!
+        message: String!
+    }
+
+    type ContractLimitChangePreview {
+        valid: Boolean!
+        currency: String!
+        lines: [ContractLimitChangeLine!]!
+        violations: [ContractLimitViolation!]!
+    }
+
+    type ContractLimitChange {
+        id: ID!
+        number: String!
+        "submitted, approved, rejected, returned or cancelled."
+        status: String!
+        counterpartyId: ID!
+        currency: String!
+        justification: String!
+        lines: [ContractLimitChangeLine!]!
+        statusReason: String
+        createdAt: DateTime!
+        decidedAt: DateTime
+    }
+
+    extend type Query {
+        contractLimitChangePreview(input: ContractLimitChangeInput!): ContractLimitChangePreview!
+        contractLimitChangeRequests(contractId: ID, counterpartyId: ID): [ContractLimitChange!]!
+    }
+
+    extend type Mutation {
+        requestContractLimitChange(input: ContractLimitChangeInput!): ContractLimitChange!
+    }
+`;

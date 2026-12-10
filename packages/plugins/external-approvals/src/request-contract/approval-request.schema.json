@@ -22,6 +22,7 @@
                 "discount.above-limit",
                 "discount.grant",
                 "credit.term-extension",
+                "contract.credit-change",
                 "reservation.extension",
                 "sales-plan.cancellation",
                 "slice-set.approval"
@@ -67,6 +68,7 @@
         },
         "discountGrant": { "$ref": "#/$defs/discountGrant" },
         "creditTermExtension": { "$ref": "#/$defs/creditTermExtension" },
+        "contractCreditChange": { "$ref": "#/$defs/contractCreditChange" },
         "reservationExtension": { "$ref": "#/$defs/reservationExtension" },
         "salesPlanCancellation": { "$ref": "#/$defs/salesPlanCancellation" },
         "sliceSet": { "$ref": "#/$defs/sliceSet" }
@@ -194,6 +196,26 @@
                         "documentUrl",
                         "participants",
                         "creditTermExtension"
+                    ]
+                }
+            }
+        },
+        {
+            "if": { "properties": { "approvalType": { "const": "contract.credit-change" } } },
+            "then": {
+                "required": ["currency", "contractCreditChange"],
+                "propertyNames": {
+                    "enum": [
+                        "source",
+                        "approvalType",
+                        "documentId",
+                        "documentVersion",
+                        "documentNumber",
+                        "initiator",
+                        "currency",
+                        "documentUrl",
+                        "participants",
+                        "contractCreditChange"
                     ]
                 }
             }
@@ -518,6 +540,70 @@
                 "overdueDays": { "$ref": "#/$defs/days" },
                 "amount": { "$ref": "#/$defs/amount" },
                 "justification": { "type": "string", "maxLength": 4000 }
+            }
+        },
+        "contractCreditChange": {
+            "type": "object",
+            "required": ["customer", "limitChanges", "creditQuality", "justification"],
+            "additionalProperties": false,
+            "properties": {
+                "customer": { "$ref": "#/$defs/idName" },
+                "limitChanges": {
+                    "type": "array",
+                    "minItems": 2,
+                    "maxItems": 100,
+                    "items": {
+                        "type": "object",
+                        "required": [
+                            "level",
+                            "subjectId",
+                            "name",
+                            "currentLimit",
+                            "requestedLimit",
+                            "currentDebtDays",
+                            "requestedDebtDays"
+                        ],
+                        "additionalProperties": false,
+                        "properties": {
+                            "level": { "enum": ["counterparty", "contract"] },
+                            "subjectId": { "$ref": "#/$defs/t128" },
+                            "name": { "$ref": "#/$defs/t200" },
+                            "currentLimit": { "$ref": "#/$defs/amount" },
+                            "requestedLimit": { "$ref": "#/$defs/amount" },
+                            "currentDebtDays": { "$ref": "#/$defs/days" },
+                            "requestedDebtDays": { "$ref": "#/$defs/days" }
+                        }
+                    }
+                },
+                "creditQuality": {
+                    "type": "object",
+                    "required": [
+                        "currentDebt",
+                        "overdueAmount",
+                        "overdueCount",
+                        "oldestOverdueDays",
+                        "turnover12m",
+                        "averageCheck",
+                        "onTimePaymentShare",
+                        "averagePaymentDelayDays"
+                    ],
+                    "additionalProperties": false,
+                    "properties": {
+                        "currentDebt": { "$ref": "#/$defs/amount" },
+                        "overdueAmount": { "$ref": "#/$defs/amount" },
+                        "overdueCount": { "type": "integer", "minimum": 0 },
+                        "oldestOverdueDays": { "$ref": "#/$defs/days" },
+                        "turnover12m": { "$ref": "#/$defs/amount" },
+                        "averageCheck": { "$ref": "#/$defs/amount" },
+                        "onTimePaymentShare": {
+                            "type": ["number", "null"],
+                            "minimum": 0,
+                            "maximum": 1
+                        },
+                        "averagePaymentDelayDays": { "type": ["number", "null"] }
+                    }
+                },
+                "justification": { "type": "string", "minLength": 1, "maxLength": 4000 }
             }
         },
         "salesPlan": {

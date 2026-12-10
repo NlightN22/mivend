@@ -2,3 +2,13 @@ export { PartnersPlugin } from './src/partners.plugin';
 export { Partner } from './src/entities/partner.entity';
 export { PartnerCounterparty } from './src/entities/partner-counterparty.entity';
 export { PartnerStructureLog } from './src/entities/partner-structure-log.entity';
+export { ContractLimitChangeRequest } from './src/entities/contract-limit-change-request.entity';
+export type {
+    ContractLimitChangeLine,
+    ContractLimitChangePayload,
+} from './src/entities/contract-limit-change-request.entity';
+export { ContractLimitChangeTarget } from './src/entities/contract-limit-change-target.entity';
+export { ContractLimitApplyService } from './src/limit-change/contract-limit-apply.service';
+export { ContractLimitRequestPort } from './src/limit-change/contract-limit-request.port';
+export { ContractLimitChangeService } from './src/limit-change/contract-limit-change.service';
+export { ContractLimitStateService } from './src/limit-change/contract-limit-state.service';

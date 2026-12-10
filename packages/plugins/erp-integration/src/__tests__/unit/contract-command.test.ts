@@ -35,6 +35,7 @@ const contract = {
     isActive: true,
     creditLimit: '1000',
     debtDaysLimit: 30,
+    creditChangeVersion: null,
 } as unknown as Contract;
 
 const decode = (
@@ -72,7 +73,13 @@ describe('contract command payload', () => {
         expect(snapshot.contractDate?.seconds).toBe(BigInt(Date.UTC(2026, 0, 10) / 1000));
     });
 
-    it('never sends the ERP-owned credit fields, on a create or an edit', () => {
+    it('sends the credit fields only for values written by an approved limit change', () => {
+        const { snapshot } = decode({ ...contract, creditChangeVersion: 3 } as Contract);
+        expect(snapshot.creditLimit).toBe('1000');
+        expect(snapshot.debtDaysLimit).toBe(30);
+    });
+
+    it('never sends the ERP-owned credit fields on a plain create or edit', () => {
         for (const c of [contract, { ...contract, erpId: 'erp-9' } as Contract]) {
             const { snapshot } = decode(c);
             expect(snapshot.creditLimit).toBeUndefined();

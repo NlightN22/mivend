@@ -8,8 +8,8 @@ export interface ContractCommandRefs {
 const optional = (key: string, value: unknown): Record<string, unknown> =>
     value === null || value === undefined ? {} : { [key]: value };
 
-// Proto-JSON of ContractCommand. Credit fields are ERP-owned and never sent here; once the ERP holds the
-// contract (erpId set) the fields it refuses to change after movements are left out too.
+// Proto-JSON of ContractCommand. Credit fields go out only while an approved limit change is unconfirmed by the ERP;
+// once the ERP holds the contract the fields it refuses to change after movements are left out.
 export function toContractCommandPayload(
     contract: Contract,
     refs: ContractCommandRefs,
@@ -40,6 +40,12 @@ export function toContractCommandPayload(
                 contract.contractDate ? `${contract.contractDate}T00:00:00Z` : null,
             ),
             isActive: contract.isActive,
+            ...(contract.creditChangeVersion !== null
+                ? {
+                      ...optional('creditLimit', contract.creditLimit),
+                      ...optional('debtDaysLimit', contract.debtDaysLimit),
+                  }
+                : {}),
             ...(created
                 ? {
                       ...optional('contractKind', contract.contractKind),
