@@ -14,14 +14,9 @@ const props = defineProps<{
 const emit = defineEmits<{ changed: [] }>();
 const { t } = useI18n();
 
-const file = ref<File | null>(null);
 const picker = ref<HTMLInputElement | null>(null);
 const busy = ref(false);
 const error = ref('');
-
-function pick(event: Event): void {
-    file.value = (event.target as HTMLInputElement).files?.[0] ?? null;
-}
 
 async function run(work: () => Promise<void>): Promise<void> {
     busy.value = true;
@@ -36,13 +31,14 @@ async function run(work: () => Promise<void>): Promise<void> {
     }
 }
 
-function attach(): void {
-    const chosen = file.value;
+function attach(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const chosen = input.files?.[0];
     if (!chosen) return;
     void run(async () => {
         await uploadAmendmentFile(props.contractId, props.amendment.id, chosen);
-        file.value = null;
-        if (picker.value) picker.value.value = '';
+    }).finally(() => {
+        input.value = '';
     });
 }
 </script>
@@ -73,13 +69,14 @@ function attach(): void {
         <div v-if="canManage" class="amendment-files__form">
             <input
                 ref="picker"
+                class="amendment-files__input"
                 type="file"
                 accept="application/pdf,image/*"
                 :disabled="busy"
                 :aria-label="t('contracts.amendments.files.choose')"
-                @change="pick"
+                @change="attach"
             />
-            <MvButton size="sm" :disabled="!file || busy" @click="attach">
+            <MvButton size="sm" :disabled="busy" @click="picker?.click()">
                 {{ t('contracts.amendments.files.attach') }}
             </MvButton>
         </div>
@@ -127,6 +124,10 @@ function attach(): void {
     margin: 0;
     font-size: 12px;
     color: var(--el-text-color-secondary);
+}
+
+.amendment-files__input {
+    display: none;
 }
 
 .amendment-files__form {
