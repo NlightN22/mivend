@@ -292,6 +292,8 @@ who reads whole plans. Plan against fact also needs `ReadAnalytics`. `ManageSale
 
 `partnerTaxIdOverlaps` (`ReadPartners`) is the warn control for one valid tax id (10 or 12 digits, not one repeated digit) under several partners (#474): it counts only live partners in the caller's partner scope and counterparties the caller sees, is paginated (take capped at 50, 10 partners shown per item) and merges nothing; the scope applies before grouping, so a manager sees a duplicate only when both partners are in their own scope, while a head with the whole scope sees all; staff merge through `mergePartners`. The manager portal shows it on the partners list to `ManagePartnerStructure` holders.
 
+`partnerPortalUsers` (`ReadPartners` and `ManageCounterpartyPortalAccess`, #471) is the read-only "Customer portal access" section of the partner card: per open counterparty of a partner the caller can see, the portal logins (active and deactivated) with e-mail, name and role. Counterparties come from the same visible links as `partnerCounterparties`, so a hidden counterparty is neither listed nor counted; the partner link grants nothing. It is bounded (50 counterparties a page, 20 logins each with the full `userCount`) and has no activation controls.
+
 `customerPlanTotalLevel`, `customerPlanTotals` and `customerPlanTotalsFor` (consolidated plan total per customer, read
 only, #446) need `ReadTerritories` AND `ReadSalesPlans` and follow the `territory` scope, not the plan tree: amounts of
 territories the caller does not see are never added or returned (only the mark `otherTerritory`), and a person outside the

@@ -49,6 +49,22 @@ export interface PartnerCounterpartyDto {
     validFrom: string;
 }
 
+export interface PartnerPortalUserDto {
+    id: string;
+    firstName: string;
+    lastName: string;
+    emailAddress: string;
+    portalRole: string | null;
+    active: boolean;
+}
+
+export interface PartnerPortalCounterpartyDto {
+    counterpartyId: number;
+    name: string;
+    userCount: number;
+    users: PartnerPortalUserDto[];
+}
+
 export interface PartnerTaxIdOverlapDto {
     taxId: string;
     partnerCount: number;

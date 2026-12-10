@@ -8,6 +8,7 @@ import { contractLimitChangeApiExtensions } from './api/contract-limit-change.sc
 import { partnerStructureApiExtensions } from './api/partner-structure.schema';
 import { partnerPopulationApiExtensions } from './api/partner-population.schema';
 import { partnerSitesApiExtensions } from './api/partner-sites.schema';
+import { partnerPortalUsersApiExtensions } from './api/partner-portal-users.schema';
 import { partnersApiExtensions } from './api/partners.schema';
 import { ContractLimitChangeRequest } from './entities/contract-limit-change-request.entity';
 import { ContractLimitChangeTarget } from './entities/contract-limit-change-target.entity';
@@ -31,6 +32,8 @@ import { PartnerPopulationPreviewService } from './partner-population-preview.se
 import { PartnerPopulationReaderService } from './partner-population-reader.service';
 import { PartnerPopulationResolver } from './partner-population.resolver';
 import { PartnerPopulationRollbackService } from './partner-population-rollback.service';
+import { PartnerPortalUsersResolver } from './partner-portal-users.resolver';
+import { PartnerPortalUsersService } from './partner-portal-users.service';
 import { PartnerReadService } from './partner-read.service';
 import { PartnerScopeService } from './partner-scope.service';
 import { PartnerStructureLogService } from './partner-structure-log.service';
@@ -66,6 +69,7 @@ import { PartnerSyncService } from './sync/partner-sync.service';
     providers: [
         PartnerScopeService,
         PartnerReadService,
+        PartnerPortalUsersService,
         PartnerTaxIdOverlapService,
         PartnerTaxIdWorklistService,
         PartnerWriteService,
@@ -115,10 +119,12 @@ import { PartnerSyncService } from './sync/partner-sync.service';
             contractLimitChangeApiExtensions,
             partnerSitesApiExtensions,
             partnerTaxIdWorklistApiExtensions,
+            partnerPortalUsersApiExtensions,
         ]),
         resolvers: [
             PartnersResolver,
             PartnerCreditResolver,
+            PartnerPortalUsersResolver,
             PartnerStructureResolver,
             PartnerPopulationResolver,
             ContractLimitChangeResolver,
