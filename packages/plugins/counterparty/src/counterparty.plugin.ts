@@ -37,7 +37,9 @@ import { OrganizationContactPoint } from './entities/organization-contact-point.
 import { CounterpartyContactPerson } from './entities/counterparty-contact-person.entity';
 import { ContactPointService } from './contact-point.service';
 import { ErpContactPersonService } from './erp-contact-person.service';
+import { CounterpartySite } from './entities/counterparty-site.entity';
 import { TradingPoint } from './entities/trading-point.entity';
+import { TradingPointNumberSubscriber } from './trading-point-number.subscriber';
 import { ContractPowerOfAttorneyErp } from './entities/contract-power-of-attorney-erp.entity';
 import { PowerOfAttorneyErpService } from './power-of-attorney-erp.service';
 import { PowerOfAttorneyListResolver } from './power-of-attorney-list/power-of-attorney-list.resolver';
@@ -238,6 +240,7 @@ const adminResolvers = [
         ContactPoint,
         ContactRole,
         CounterpartyContactPoint,
+        CounterpartySite,
         TradingPointContactPoint,
         ContactPersonContactPoint,
         AdministratorContactPoint,
@@ -374,6 +377,14 @@ const adminResolvers = [
         CreditWarningService,
     ],
     configuration: (config: RuntimeVendureConfig) => {
+        const subscribers = config.dbConnectionOptions.subscribers;
+        config.dbConnectionOptions = {
+            ...config.dbConnectionOptions,
+            subscribers: [
+                ...(Array.isArray(subscribers) ? subscribers : []),
+                TradingPointNumberSubscriber,
+            ],
+        };
         config.customFields.GlobalSettings = [
             ...(config.customFields.GlobalSettings ?? []),
             {

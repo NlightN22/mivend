@@ -67,3 +67,20 @@ export interface PartnerStructureLogDto {
     counterpartyIds: number[];
     createdAt: Date;
 }
+
+export interface PartnerSiteDto {
+    siteId: number;
+    uuid: string;
+    number: string | null;
+    name: string;
+    counterpartyId: number;
+    address: string;
+    latitude: number | null;
+    longitude: number | null;
+    addressSource: string;
+    locationConfirmed: boolean;
+    lastCheckedAt: Date | null;
+    isActive: boolean;
+    defects: string[];
+    validFrom: string | null;
+}

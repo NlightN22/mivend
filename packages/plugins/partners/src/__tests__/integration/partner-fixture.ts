@@ -10,9 +10,13 @@ import {
 import { AutoIncrementIdStrategy, ForbiddenError, type RequestContext } from '@vendure/core';
 import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-strategy';
 import {
+    ContactPerson,
     Counterparty,
     CounterpartyErp,
     CounterpartyGroupErp,
+    CounterpartySite,
+    TradingPoint,
+    TradingPointNumberSubscriber,
     type CounterpartyService,
 } from '@mivend/plugin-counterparty';
 import {
@@ -26,6 +30,9 @@ import {
 import { Partner } from '../../entities/partner.entity';
 import { PartnerCounterparty } from '../../entities/partner-counterparty.entity';
 import { PartnerLinkService } from '../../partner-link.service';
+import { PartnerSite } from '../../entities/partner-site.entity';
+import { PartnerSiteLinkService } from '../../partner-site-link.service';
+import { PartnerSiteReadService } from '../../partner-site-read.service';
 import { PartnerReadService } from '../../partner-read.service';
 import { PartnerStructureLog } from '../../entities/partner-structure-log.entity';
 import { PartnerStructureLogService } from '../../partner-structure-log.service';
@@ -36,10 +43,14 @@ import { PartnerWriteService } from '../../partner-write.service';
 const ENTITIES = [
     Partner,
     PartnerCounterparty,
+    PartnerSite,
     PartnerStructureLog,
     Counterparty,
     CounterpartyErp,
     CounterpartyGroupErp,
+    CounterpartySite,
+    TradingPoint,
+    ContactPerson,
 ];
 
 export const POPULATION_GROUP = 'group-root';
@@ -88,6 +99,9 @@ export interface PartnerFixture {
     read: PartnerReadService;
     write: PartnerWriteService;
     links: PartnerLinkService;
+    siteLinks: PartnerSiteLinkService;
+    siteRead: PartnerSiteReadService;
+    site: (counterpartyId: number, over?: Partial<TradingPoint>) => Promise<TradingPoint>;
     structure: PartnerStructureService;
     log: PartnerStructureLogService;
     scopes: PartnerScopeService;
@@ -115,13 +129,14 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
         schema,
         extra,
         entities: ENTITIES,
-        subscribers: [JournalRecorder],
+        subscribers: [JournalRecorder, TradingPointNumberSubscriber],
         synchronize: true,
     });
     await dataSource.initialize();
     await dataSource.query(
         `CREATE TABLE "administrator" ("id" integer PRIMARY KEY, "firstName" varchar NOT NULL DEFAULT '', "lastName" varchar NOT NULL DEFAULT '');
-         CREATE SEQUENCE "partner_test_number"`,
+         CREATE SEQUENCE "partner_test_number";
+         CREATE SEQUENCE "mivend_number_seq_site"`,
     );
     const base = createTestConnection(dataSource);
     // The transaction context keeps the caller's session, as Vendure's own does.
@@ -172,12 +187,29 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
     let sequence = 0;
     const links = new PartnerLinkService(connection, scopes, counterparties);
     const log = new PartnerStructureLogService(connection, scopes);
+    const read = new PartnerReadService(connection, scopes, counterparties);
+    const siteLinks = new PartnerSiteLinkService(connection, scopes, counterparties, links);
+    const siteRead = new PartnerSiteReadService(read, counterparties);
     return {
         schema,
         dataSource,
         ctx,
         state,
-        read: new PartnerReadService(connection, scopes, counterparties),
+        read,
+        siteLinks,
+        siteRead,
+        site: (counterpartyId, over = {}) =>
+            dataSource.getRepository(TradingPoint).save(
+                new TradingPoint({
+                    erpId: `site-${++sequence}`,
+                    counterpartyId: String(counterpartyId),
+                    name: `Site ${sequence}`,
+                    address: 'Main street 1',
+                    latitude: 10,
+                    longitude: 20,
+                    ...over,
+                } as never),
+            ),
         write: new PartnerWriteService(connection, numbering, scopes, links, counterparties),
         links,
         log,
@@ -232,7 +264,7 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
             state.unwritableCounterparties = [];
             journalEvents.length = 0;
             await dataSource.query(
-                'TRUNCATE "partner_structure_log", "partner_counterparty", "partner", "counterparty", "counterparty_group_erp" RESTART IDENTITY',
+                'TRUNCATE "partner_structure_log", "partner_site", "counterparty_site", "partner_counterparty", "partner", "trading_point", "counterparty", "counterparty_group_erp" RESTART IDENTITY CASCADE',
             );
             await dataSource.query(
                 `INSERT INTO counterparty_group_erp ("erpId", "name") VALUES ('${POPULATION_GROUP}', 'root')`,

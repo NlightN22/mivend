@@ -18,6 +18,8 @@ export const PARTNER_ERROR_CODES = {
     populationChanged: 'PARTNER_POPULATION_CHANGED',
     populationEmpty: 'PARTNER_POPULATION_EMPTY',
     populationGroupUnknown: 'PARTNER_POPULATION_GROUP_UNKNOWN',
+    siteLinked: 'PARTNER_SITE_ALREADY_LINKED',
+    siteNotLinked: 'PARTNER_SITE_NOT_LINKED',
 } as const;
 
 const MESSAGES: Record<keyof typeof PARTNER_ERROR_CODES, string> = {
@@ -37,6 +39,8 @@ const MESSAGES: Record<keyof typeof PARTNER_ERROR_CODES, string> = {
     populationChanged: 'The population changed since the preview, read the preview again',
     populationEmpty: 'There is nothing to populate',
     populationGroupUnknown: 'The counterparty group does not exist',
+    siteLinked: 'The site already belongs to this partner',
+    siteNotLinked: 'The site does not belong to this partner',
 };
 
 export class PartnerRefusalError extends GraphQLError {

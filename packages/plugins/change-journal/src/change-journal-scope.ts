@@ -300,6 +300,8 @@ export const JOURNALED_ENTITIES: readonly string[] = [
     'NotificationTypeSetting',
     'Partner',
     'PartnerCounterparty',
+    'PartnerSite',
+    'CounterpartySite',
 ];
 
 const runtimeExclusions = new Set<string>();

@@ -54,6 +54,7 @@ export class TradingPointCustomerService {
             isActive: true,
             customerStatus: 'active',
             customerOwned: true,
+            addressSource: 'manual',
             contacts: contact ? [contact] : [],
         });
         const saved = await repo.save(record);

@@ -105,3 +105,24 @@ transaction, and the call is safe to rerun. Read the preview again and pass its 
 `confirmPartners` each time.
 
 The structure log looks partner names up in one bounded query of at most 200 distinct ids; a page with more distinct partners shows the plain id for the rest. The partner counterparty search escapes `%` and `_` so they match literally.
+
+## Sites (#472, slice A)
+
+The site is the trading point, extended in place; table, stream and ERP mapping keep the legacy name. Portal-owned columns
+on `trading_point` (the ERP stream never writes them): `number` (7-digit, from `mivend_number_seq_site`, assigned by
+`TradingPointNumberSubscriber` on insert and backfilled by the migration, unique, nullable only for rows inserted outside
+the ORM), `addressSource` (`erp` | `geocoded` | `manual` | `legal`, a CHECK like the partner status; existing customer-added
+points are `manual`), `locationConfirmed` (default false) and `lastCheckedAt`. The `uuid` was already there. There is no
+field-owner table for trading points yet; the stream upsert simply never touches these columns.
+
+Links: `partner_site` (partner, site, `validFrom`/`validTo`, one open link per pair, closed links are history; a site serves
+0..N partners) and `counterparty_site` (extra counterparties of a site). `trading_point.counterpartyId` stays the primary
+owner and the only one scope rules read; `counterparty_site` is not read or written by any service yet. A site without a
+counterparty is not possible yet: `counterpartyId` is NOT NULL and every scope rule goes through the owner, so it needs a
+partner-based scope rule first.
+
+`linkPartnerSite` / `unlinkPartnerSite` (`EditPartners`, partner write scope; the site's owner counterparty must be visible
+and writable, otherwise the site answers as missing) take the partner lock and a pair lock. `partnerSites` and `siteDefects`
+(`ReadPartners`) read through the counterparties the caller sees, at most 200 rows a page; a defect is no address or no usable
+coordinates and is listed, never hidden. "A partner has at least one site" is enforced later, with the migration of trading
+points; unlinking the last site is allowed now.

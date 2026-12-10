@@ -29,7 +29,11 @@ export { CreditLimitCheckService } from './src/credit-limit-check.service';
 export type { CreditLimitDecision, CreditCheckStatus } from './src/credit-limit-check.service';
 export { Counterparty } from './src/entities/counterparty.entity';
 export { CounterpartyErp } from './src/entities/counterparty-erp.entity';
-export { TradingPoint } from './src/entities/trading-point.entity';
+export { TradingPoint, SITE_ADDRESS_SOURCES } from './src/entities/trading-point.entity';
+export { TradingPointNumberSubscriber } from './src/trading-point-number.subscriber';
+export { CounterpartySite } from './src/entities/counterparty-site.entity';
+export { noLocationSql } from './src/trading-point-location';
+export { tradingPointDefects } from './src/trading-point-usability';
 export { Contract } from './src/entities/contract.entity';
 export { ContractAmendment } from './src/entities/contract-amendment.entity';
 export {

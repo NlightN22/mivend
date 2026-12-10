@@ -12,3 +12,4 @@ export { ContractLimitApplyService } from './src/limit-change/contract-limit-app
 export { ContractLimitRequestPort } from './src/limit-change/contract-limit-request.port';
 export { ContractLimitChangeService } from './src/limit-change/contract-limit-change.service';
 export { ContractLimitStateService } from './src/limit-change/contract-limit-state.service';
+export { PartnerSite } from './src/entities/partner-site.entity';

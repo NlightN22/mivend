@@ -1,0 +1,68 @@
+import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
+import { Allow, Ctx, ID, RequestContext, Transaction, UserInputError } from '@vendure/core';
+import { CustomPermission } from '@mivend/plugin-access-control';
+
+import { PartnerSiteLinkService } from './partner-site-link.service';
+import { PartnerSiteReadService } from './partner-site-read.service';
+import type { PartnerSiteDto } from './types';
+
+const READ = CustomPermission.ReadPartners.Permission;
+const EDIT = CustomPermission.EditPartners.Permission;
+
+type SiteList = { items: PartnerSiteDto[]; totalItems: number };
+
+function entityId(value: ID): number {
+    const id = Number(value);
+    if (!Number.isInteger(id) || id <= 0) throw new UserInputError('Invalid id');
+    return id;
+}
+
+@Resolver()
+export class PartnerSiteResolver {
+    constructor(
+        private readonly read: PartnerSiteReadService,
+        private readonly links: PartnerSiteLinkService,
+    ) {}
+
+    @Query()
+    @Allow(READ)
+    partnerSites(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { partnerId: ID; take?: number; skip?: number },
+    ): Promise<SiteList> {
+        return this.read.sitesOfPartner(ctx, entityId(args.partnerId), args);
+    }
+
+    @Query()
+    @Allow(READ)
+    siteDefects(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { take?: number; skip?: number },
+    ): Promise<SiteList> {
+        return this.read.defects(ctx, args);
+    }
+
+    @Mutation()
+    @Transaction()
+    @Allow(EDIT)
+    async linkPartnerSite(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { partnerId: ID; siteId: ID },
+    ): Promise<SiteList> {
+        const partnerId = entityId(args.partnerId);
+        await this.links.link(ctx, partnerId, entityId(args.siteId));
+        return this.read.sitesOfPartner(ctx, partnerId, { take: 200 });
+    }
+
+    @Mutation()
+    @Transaction()
+    @Allow(EDIT)
+    async unlinkPartnerSite(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { partnerId: ID; siteId: ID },
+    ): Promise<SiteList> {
+        const partnerId = entityId(args.partnerId);
+        await this.links.unlink(ctx, partnerId, entityId(args.siteId));
+        return this.read.sitesOfPartner(ctx, partnerId, { take: 200 });
+    }
+}

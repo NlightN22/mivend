@@ -7,11 +7,13 @@ import { NumberingPlugin } from '@mivend/plugin-numbering';
 import { contractLimitChangeApiExtensions } from './api/contract-limit-change.schema';
 import { partnerStructureApiExtensions } from './api/partner-structure.schema';
 import { partnerPopulationApiExtensions } from './api/partner-population.schema';
+import { partnerSitesApiExtensions } from './api/partner-sites.schema';
 import { partnersApiExtensions } from './api/partners.schema';
 import { ContractLimitChangeRequest } from './entities/contract-limit-change-request.entity';
 import { ContractLimitChangeTarget } from './entities/contract-limit-change-target.entity';
 import { Partner } from './entities/partner.entity';
 import { PartnerCounterparty } from './entities/partner-counterparty.entity';
+import { PartnerSite } from './entities/partner-site.entity';
 import { PartnerStructureLog } from './entities/partner-structure-log.entity';
 import { ContractLimitApplyService } from './limit-change/contract-limit-apply.service';
 import { ContractLimitChangeListService } from './limit-change/contract-limit-change-list.service';
@@ -20,6 +22,9 @@ import { ContractLimitChangeService } from './limit-change/contract-limit-change
 import { ContractLimitRequestPort } from './limit-change/contract-limit-request.port';
 import { ContractLimitStateService } from './limit-change/contract-limit-state.service';
 import { PartnerLinkService } from './partner-link.service';
+import { PartnerSiteLinkService } from './partner-site-link.service';
+import { PartnerSiteReadService } from './partner-site-read.service';
+import { PartnerSiteResolver } from './partner-site.resolver';
 import { PartnerPopulationApplyService } from './partner-population-apply.service';
 import { PartnerPopulationPreviewService } from './partner-population-preview.service';
 import { PartnerPopulationReaderService } from './partner-population-reader.service';
@@ -38,6 +43,7 @@ import { PartnersResolver } from './partners.resolver';
     entities: [
         Partner,
         PartnerCounterparty,
+        PartnerSite,
         PartnerStructureLog,
         ContractLimitChangeRequest,
         ContractLimitChangeTarget,
@@ -47,6 +53,8 @@ import { PartnersResolver } from './partners.resolver';
         PartnerReadService,
         PartnerWriteService,
         PartnerLinkService,
+        PartnerSiteLinkService,
+        PartnerSiteReadService,
         PartnerStructureService,
         PartnerStructureLogService,
         PartnerPopulationReaderService,
@@ -66,12 +74,14 @@ import { PartnersResolver } from './partners.resolver';
             partnerStructureApiExtensions,
             partnerPopulationApiExtensions,
             contractLimitChangeApiExtensions,
+            partnerSitesApiExtensions,
         ]),
         resolvers: [
             PartnersResolver,
             PartnerStructureResolver,
             PartnerPopulationResolver,
             ContractLimitChangeResolver,
+            PartnerSiteResolver,
         ],
     },
     compatibility: '>0.0.0',

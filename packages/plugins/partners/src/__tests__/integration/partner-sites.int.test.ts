@@ -1,0 +1,190 @@
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { EntityNotFoundError, ForbiddenError } from '@vendure/core';
+import { dropTestSchema } from 'shared';
+
+import { PartnerSite } from '../../entities/partner-site.entity';
+import { createPartnerFixture, type PartnerFixture } from './partner-fixture';
+
+// Real Postgres: identity assignment, the open-link index, the aggregate lock and the bounded defect query.
+let f: PartnerFixture;
+
+beforeAll(async () => {
+    f = await createPartnerFixture('partner_sites');
+});
+beforeEach(async () => {
+    await f.reset();
+});
+afterAll(async () => {
+    await f.dataSource.destroy();
+    await dropTestSchema(f.schema);
+});
+
+const partner = async (name: string): Promise<number> =>
+    Number(
+        (
+            await f.write.create(f.ctx, {
+                counterpartyId: String(await f.counterparty(`${name} own`)),
+                name,
+                responsibleAdministratorId: '1',
+            })
+        ).id,
+    );
+const openRows = (partnerId: number, siteId: number): Promise<PartnerSite[]> =>
+    f.dataSource.getRepository(PartnerSite).find({ where: { partnerId, siteId } });
+
+describe('site identity', () => {
+    it('gives every site a uuid, a distinct numeric number and the default address facts', async () => {
+        const owner = await f.counterparty('Owner');
+        const a = await f.site(owner);
+        const b = await f.site(owner);
+        expect(a.uuid).toMatch(/^[0-9a-f-]{36}$/);
+        expect(a.number).toMatch(/^\d{7}$/);
+        expect(a.number).not.toBe(b.number);
+        expect([a.addressSource, a.locationConfirmed, a.lastCheckedAt]).toEqual([
+            'erp',
+            false,
+            null,
+        ]);
+    });
+
+    it('keeps the uuid and the number across an update', async () => {
+        const site = await f.site(await f.counterparty('Owner'));
+        const repo = f.dataSource.getRepository(site.constructor as never) as never as {
+            save: (row: unknown) => Promise<{ uuid: string; number: string }>;
+        };
+        const saved = await repo.save(Object.assign(site, { name: 'Renamed' }));
+        expect([saved.uuid, saved.number]).toEqual([site.uuid, site.number]);
+    });
+
+    it('refuses an address source outside the managed set', async () => {
+        await expect(
+            f.site(await f.counterparty('Owner'), { addressSource: 'guess' }),
+        ).rejects.toThrow(/CHK_trading_point_address_source/);
+    });
+
+    it('allows a site served by no partner and no extra counterparty', async () => {
+        const site = await f.site(await f.counterparty('Owner'));
+        const p = await partner('P');
+        expect((await f.siteRead.sitesOfPartner(f.ctx, p, {})).items).toEqual([]);
+        expect(site.id).toBeDefined();
+    });
+});
+
+describe('partner site link', () => {
+    it('links a site, lists it with address facts, and refuses a duplicate open link', async () => {
+        const [p, site] = [await partner('P'), await f.site(await f.counterparty('Owner'))];
+        await f.siteLinks.link(f.ctx, p, Number(site.id));
+        await expect(f.siteLinks.link(f.ctx, p, Number(site.id))).rejects.toMatchObject({
+            extensions: { code: 'PARTNER_SITE_ALREADY_LINKED' },
+        });
+        const list = await f.siteRead.sitesOfPartner(f.ctx, p, {});
+        expect(list.totalItems).toBe(1);
+        expect(list.items[0]).toMatchObject({
+            siteId: Number(site.id),
+            number: site.number,
+            address: 'Main street 1',
+            latitude: 10,
+            addressSource: 'erp',
+            locationConfirmed: false,
+            defects: [],
+        });
+    });
+
+    it('lets one site serve many partners and one partner own many sites', async () => {
+        const owner = await f.counterparty('Owner');
+        const [p, q] = [await partner('P'), await partner('Q')];
+        const [s1, s2] = [await f.site(owner), await f.site(owner)];
+        for (const [partnerId, site] of [
+            [p, s1],
+            [p, s2],
+            [q, s1],
+        ] as const) {
+            await f.siteLinks.link(f.ctx, partnerId, Number(site.id));
+        }
+        expect((await f.siteRead.sitesOfPartner(f.ctx, p, {})).totalItems).toBe(2);
+        expect((await f.siteRead.sitesOfPartner(f.ctx, q, {})).totalItems).toBe(1);
+    });
+
+    it('closes the link on unlink, keeps the history and allows a re-link', async () => {
+        const [p, site] = [await partner('P'), await f.site(await f.counterparty('Owner'))];
+        const id = Number(site.id);
+        await f.dataSource
+            .getRepository(PartnerSite)
+            .save({ partnerId: p, siteId: id, validFrom: '2020-01-01', validTo: null });
+        await f.siteLinks.unlink(f.ctx, p, id);
+        expect((await openRows(p, id))[0].validTo).not.toBeNull();
+        await expect(f.siteLinks.unlink(f.ctx, p, id)).rejects.toMatchObject({
+            extensions: { code: 'PARTNER_SITE_NOT_LINKED' },
+        });
+        await f.siteLinks.link(f.ctx, p, id);
+        expect(await openRows(p, id)).toHaveLength(2);
+    });
+
+    it('creates exactly one open link when the same pair is linked concurrently', async () => {
+        const [p, site] = [await partner('P'), await f.site(await f.counterparty('Owner'))];
+        const results = await Promise.allSettled(
+            Array.from({ length: 5 }, () => f.siteLinks.link(f.ctx, p, Number(site.id))),
+        );
+        expect(results.filter(r => r.status === 'fulfilled')).toHaveLength(1);
+        for (const r of results.filter(x => x.status === 'rejected')) {
+            expect((r as PromiseRejectedResult).reason).toMatchObject({
+                extensions: { code: 'PARTNER_SITE_ALREADY_LINKED' },
+            });
+        }
+        expect(await openRows(p, Number(site.id))).toHaveLength(1);
+    });
+
+    it('treats a site of an invisible counterparty as missing and refuses a foreign partner', async () => {
+        const owner = await f.counterparty('Owner');
+        const [p, site] = [await partner('P'), await f.site(owner)];
+        f.state.hiddenCounterparties = [owner];
+        await expect(f.siteLinks.link(f.ctx, p, Number(site.id))).rejects.toBeInstanceOf(
+            EntityNotFoundError,
+        );
+        f.state.hiddenCounterparties = [];
+        f.state.unwritableCounterparties = [owner];
+        await expect(f.siteLinks.link(f.ctx, p, Number(site.id))).rejects.toBeInstanceOf(
+            ForbiddenError,
+        );
+        f.state.unwritableCounterparties = [];
+        f.state.scope = { kind: 'own', administratorId: 2 };
+        await expect(f.siteLinks.link(f.ctx, p, Number(site.id))).rejects.toBeInstanceOf(
+            ForbiddenError,
+        );
+    });
+
+    it('hides the sites of a partner the caller cannot see and the sites of hidden counterparties', async () => {
+        const owner = await f.counterparty('Owner');
+        const [p, site] = [await partner('P'), await f.site(owner)];
+        await f.siteLinks.link(f.ctx, p, Number(site.id));
+        f.state.hiddenCounterparties = [owner];
+        expect((await f.siteRead.sitesOfPartner(f.ctx, p, {})).items).toEqual([]);
+        f.state.hiddenCounterparties = [];
+        f.state.scope = { kind: 'own', administratorId: 2 };
+        expect((await f.siteRead.sitesOfPartner(f.ctx, p, {})).items).toEqual([]);
+    });
+});
+
+describe('site defects', () => {
+    it('lists sites without an address or usable coordinates, bounded and paged', async () => {
+        const owner = await f.counterparty('Owner');
+        await f.site(owner);
+        await f.site(owner, { address: '   ' });
+        await f.site(owner, { latitude: null, longitude: null });
+        await f.site(owner, { latitude: 0, longitude: 0 });
+        await f.site(owner, { latitude: 95, longitude: 20 });
+        const all = await f.siteRead.defects(f.ctx, {});
+        expect(all.totalItems).toBe(4);
+        expect(all.items.every(i => i.defects.length > 0)).toBe(true);
+        const page = await f.siteRead.defects(f.ctx, { take: 2, skip: 3 });
+        expect([page.items.length, page.totalItems]).toEqual([1, 4]);
+        expect((await f.siteRead.defects(f.ctx, { take: 100000 })).items.length).toBe(4);
+    });
+
+    it('stays inside the counterparty scope', async () => {
+        const owner = await f.counterparty('Owner');
+        await f.site(owner, { address: '' });
+        f.state.hiddenCounterparties = [owner];
+        expect((await f.siteRead.defects(f.ctx, {})).totalItems).toBe(0);
+    });
+});

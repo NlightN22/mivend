@@ -1,11 +1,19 @@
 import { DeepPartial } from '@vendure/common/lib/shared-types';
 import { SearchKeyColumn, UuidEntity } from 'shared';
-import { Column, Entity, Index, JoinColumn, ManyToOne, OneToMany } from 'typeorm';
+import { Check, Column, Entity, Index, JoinColumn, ManyToOne, OneToMany } from 'typeorm';
 
 import { Counterparty } from './counterparty.entity';
 import { ContactPerson } from './contact-person.entity';
 
+export const SITE_ADDRESS_SOURCES = ['erp', 'geocoded', 'manual', 'legal'] as const;
+
+// The site is the evolution of the trading point: ERP mirror columns stay, the portal adds identity and address quality.
 @Entity()
+@Check(
+    'CHK_trading_point_address_source',
+    `"addressSource" IN ('erp', 'geocoded', 'manual', 'legal')`,
+)
+@Index('IDX_trading_point_number', ['number'], { unique: true, where: '"number" IS NOT NULL' })
 export class TradingPoint extends UuidEntity {
     constructor(input?: DeepPartial<TradingPoint>) {
         super(input);
@@ -62,6 +70,20 @@ export class TradingPoint extends UuidEntity {
     // Null falls back to Counterparty.branchId, then the default branch; override per point for chains.
     @Column({ type: 'varchar', nullable: true })
     servicingBranchId!: string | null;
+
+    // Numeric reference for people, assigned by TradingPointNumberSubscriber from mivend_number_seq_site.
+    @Column({ type: 'varchar', nullable: true })
+    number!: string | null;
+
+    // Where the address came from: erp, geocoded, manual or legal (an unconfirmed legal address).
+    @Column({ type: 'varchar', default: 'erp' })
+    addressSource!: string;
+
+    @Column({ type: 'boolean', default: false })
+    locationConfirmed!: boolean;
+
+    @Column({ type: 'timestamp', nullable: true })
+    lastCheckedAt!: Date | null;
 
     @OneToMany(() => ContactPerson, (cp: ContactPerson) => cp.tradingPoint, {
         cascade: true,
