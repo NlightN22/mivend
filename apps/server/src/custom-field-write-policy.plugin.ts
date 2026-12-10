@@ -24,6 +24,9 @@ export const CLIENT_WRITABLE_CUSTOM_FIELDS: Readonly<Record<string, readonly str
         'stockTierMediumMax',
         'defaultLanguage',
         'pickingWorkStages',
+        // Both carry requiresPermission ManagePartnerStructure on the field itself.
+        'partnerSyncGroupErpId',
+        'partnerSyncIntervalMinutes',
     ],
 };
 
