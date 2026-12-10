@@ -19,6 +19,7 @@ import {
     testSchemaOptions,
 } from 'shared';
 
+import { TestContract } from './contract-table.fixture';
 import { IntegrationOutboxEntry } from '../../../entities/integration-outbox-entry.entity';
 import { IntegrationOutboxProcessorService } from '../../../integration-outbox-processor.service';
 import { IntegrationOutboxService } from '../../../integration-outbox.service';
@@ -92,7 +93,13 @@ beforeAll(async () => {
         ...testDataSourceConnectionOptions(),
         schema,
         extra,
-        entities: [IntegrationOutboxEntry, TestCounterparty, TestTradingPoint, TestContact],
+        entities: [
+            IntegrationOutboxEntry,
+            TestContract,
+            TestCounterparty,
+            TestTradingPoint,
+            TestContact,
+        ],
         synchronize: true,
     });
     await dataSource.initialize();
@@ -109,6 +116,7 @@ beforeAll(async () => {
         new VersionedEntityBuilders(
             new TradingPointCommandBuilder(connection, gateway),
             new CounterpartyCommandBuilder({ load: async () => null } as never, gateway),
+            {} as never,
         ),
         { instanceType: 'central' } as never,
     );

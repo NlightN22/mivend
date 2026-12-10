@@ -86,6 +86,7 @@ import { VersionedEntityReconciler } from './versioned-entity.reconciler';
 import { createVersionedEntityReconcilerTask } from './versioned-entity-reconciler.scheduled-task';
 import { VersionedEntityListener } from './versioned-entity.listener';
 import { VersionedEntityBuilders } from './versioned-entity-builders';
+import { ContractCommandBuilder } from './contract-command.builder';
 import { CounterpartyCommandBuilder } from './counterparty-command.builder';
 import { TradingPointCommandBuilder } from './trading-point-command.builder';
 import { OrderSubmittedReconciler } from './order-submitted-reconciler.service';
@@ -221,6 +222,7 @@ import { POINT_CONFIRMATION_EXPIRED_SOURCE } from './order-checks/point-confirma
         VersionedEntityReconciler,
         VersionedEntityBuilders,
         CounterpartyCommandBuilder,
+        ContractCommandBuilder,
         TradingPointCommandBuilder,
         OrderSubmittedReconciler,
         OrderCancellationAdapter,

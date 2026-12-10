@@ -20,4 +20,12 @@ export class CurrencyResolver {
         }
         return record.code;
     }
+
+    // The reverse lookup for outbound commands: null until the currency stream delivered the code.
+    async idOf(ctx: RequestContext, code: string): Promise<string | null> {
+        const record = await this.connection
+            .getRepository(ctx, CurrencyRecord)
+            .findOne({ where: { code } });
+        return record?.entityId ?? null;
+    }
 }

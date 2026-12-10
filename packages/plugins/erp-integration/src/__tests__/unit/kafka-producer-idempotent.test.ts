@@ -66,4 +66,25 @@ describe('KafkaProducerService — producer idempotency', () => {
             expect(message.messages[0].headers).toEqual({ type: 'confirmed' });
         }
     });
+
+    it('publishes a contract command as protobuf to its topic keyed by the ERP id, the uuid before it exists', async () => {
+        const options = {
+            kafka: { brokers: ['x'], clientId: 'x' },
+        } as unknown as ErpIntegrationPluginOptions;
+        const service = new KafkaProducerService(options, {} as never);
+        const base = {
+            eventId: 'e-1',
+            uuid: '11111111-1111-4111-8111-111111111111',
+            version: '1',
+            contractSnapshot: { name: 'Supply', counterpartyId: 'cp', organizationId: 'org' },
+        };
+
+        await service.publish('contract.changed', base);
+        await service.publish('contract.changed', { ...base, erpId: 'erp-9' });
+
+        const sent = sendMock.mock.calls.map(call => call[0]);
+        expect(sent.map(m => m.topic)).toEqual(Array(2).fill('mivend.contract.commands.v1'));
+        expect(sent.map(m => m.messages[0].key)).toEqual([base.uuid, 'erp-9']);
+        expect(sent[0].messages[0].value).toBeInstanceOf(Buffer);
+    });
 });

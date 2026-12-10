@@ -1,11 +1,17 @@
 import { EventBus } from '@vendure/core';
 import type { RequestContext } from '@vendure/core';
 import {
+    ContractVersionedEvent,
     CounterpartyVersionedEvent,
     TradingPointVersionedEvent,
 } from '@mivend/plugin-counterparty';
 import { subscribeAndLog } from 'shared';
 
+import {
+    CONTRACT_COMMANDS_TOPIC,
+    contractMessageKey,
+    encodeContractCommand,
+} from './contract-command.codec';
 import {
     COUNTERPARTY_COMMANDS_TOPIC,
     encodeCounterpartyCommand,
@@ -15,7 +21,10 @@ import {
     TRADING_POINT_COMMANDS_TOPIC,
 } from './trading-point-command.codec';
 
-export type VersionedEventType = 'trading-point.changed' | 'counterparty.changed';
+export type VersionedEventType =
+    | 'trading-point.changed'
+    | 'counterparty.changed'
+    | 'contract.changed';
 
 export interface VersionedChange {
     ctx: RequestContext;
@@ -29,8 +38,7 @@ export interface VersionedEntitySpec {
     keyColumn: string;
     topic: string;
     encode: (payload: Record<string, unknown>) => Uint8Array;
-    // Message key on the topic and the payload field that carries it.
-    keyField: string;
+    messageKey: (payload: Record<string, unknown>) => string;
     subscribe: (
         eventBus: EventBus,
         handler: (change: VersionedChange) => Promise<void>,
@@ -45,7 +53,7 @@ export const VERSIONED_ENTITIES: Record<VersionedEventType, VersionedEntitySpec>
         keyColumn: 'uuid',
         topic: TRADING_POINT_COMMANDS_TOPIC,
         encode: encodeTradingPointCommand,
-        keyField: 'uuid',
+        messageKey: payload => String(payload.uuid),
         subscribe: (eventBus, handler, loggerCtx) =>
             subscribeAndLog(
                 eventBus,
@@ -59,12 +67,26 @@ export const VERSIONED_ENTITIES: Record<VersionedEventType, VersionedEntitySpec>
         keyColumn: 'erpId',
         topic: COUNTERPARTY_COMMANDS_TOPIC,
         encode: encodeCounterpartyCommand,
-        keyField: 'erpId',
+        messageKey: payload => String(payload.erpId),
         subscribe: (eventBus, handler, loggerCtx) =>
             subscribeAndLog(
                 eventBus,
                 CounterpartyVersionedEvent,
                 e => handler({ ctx: e.ctx, key: e.erpId, version: e.version }),
+                loggerCtx,
+            ),
+    },
+    'contract.changed': {
+        table: 'contract',
+        keyColumn: 'uuid',
+        topic: CONTRACT_COMMANDS_TOPIC,
+        encode: encodeContractCommand,
+        messageKey: contractMessageKey,
+        subscribe: (eventBus, handler, loggerCtx) =>
+            subscribeAndLog(
+                eventBus,
+                ContractVersionedEvent,
+                e => handler({ ctx: e.ctx, key: e.contractUuid, version: e.version }),
                 loggerCtx,
             ),
     },

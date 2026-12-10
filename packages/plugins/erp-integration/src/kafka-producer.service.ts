@@ -59,7 +59,7 @@ export class KafkaProducerService implements OnModuleDestroy {
         await producer.send({
             topic: spec.topic,
             acks: -1,
-            messages: [{ key: String(payload[spec.keyField]), value }],
+            messages: [{ key: spec.messageKey(payload), value }],
         });
     }
 

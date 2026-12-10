@@ -65,6 +65,7 @@ export type { ContactPointInput } from './src/contact-point-normalize';
 export type { ContactPointType } from './src/entities/contact-point.entity';
 export { TradingPointVersionedEvent } from './src/trading-point-versioned.event';
 export { CounterpartyVersionedEvent } from './src/counterparty-versioned.event';
+export { ContractVersionedEvent } from './src/contract-versioned.event';
 export { CounterpartySnapshotService } from './src/counterparty-snapshot.service';
 export type { CounterpartySnapshot } from './src/counterparty-snapshot.service';
 export { CounterpartyErpDriftService } from './src/counterparty-erp-drift.service';

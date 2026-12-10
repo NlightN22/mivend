@@ -15,6 +15,7 @@ import { ContractEditService } from '../../contract-edit.service';
 import { ContractErpMirrorService } from '../../contract-erp-mirror.service';
 import { ContractMovementsPort } from '../../contract-movements.port';
 import type { ContractCreateInput, ContractUpdateInput } from '../../contract-edit-validation';
+import { ContractVersionedEvent } from '../../contract-versioned.event';
 import { ContractService, type ContractStreamFields } from '../../contract.service';
 import { ContractErp } from '../../entities/contract-erp.entity';
 import { ContractAmendment } from '../../entities/contract-amendment.entity';
@@ -29,6 +30,7 @@ let stream: ContractService;
 let visible = true;
 let movements = false;
 let seq = 0;
+const published: ContractVersionedEvent[] = [];
 
 const input: ContractCreateInput = {
     counterpartyId: '7',
@@ -99,6 +101,7 @@ beforeAll(async () => {
         { assertKnown: async () => undefined } as never,
         { isExternalIdAllowed: async () => true } as never,
         new ContractAmendmentService(connection, numbering),
+        { publish: (event: ContractVersionedEvent) => published.push(event) } as never,
     );
 });
 
@@ -106,6 +109,7 @@ beforeEach(async () => {
     await dataSource.query('TRUNCATE contract, contract_erp, contract_amendment RESTART IDENTITY');
     visible = true;
     movements = false;
+    published.length = 0;
 });
 
 afterAll(async () => {
@@ -174,6 +178,26 @@ describe('update', () => {
         const created = await edits.create(ctx, input);
         visible = false;
         await expect(update({ id: String(created.id), name: 'x' })).rejects.toThrow(/not found/);
+    });
+});
+
+describe('version events', () => {
+    it('publishes the new version after a create and after every update, concurrent ones in order', async () => {
+        const created = await edits.create(ctx, input);
+        await Promise.all(
+            [1, 2, 3].map(n => update({ id: String(created.id), paymentDelayDays: n })),
+        );
+        expect(published.every(e => e.contractUuid === created.uuid)).toBe(true);
+        expect(published.map(e => e.version).sort()).toEqual([1, 2, 3, 4]);
+    });
+
+    it('publishes nothing for a refused update', async () => {
+        const created = await edits.create(ctx, input);
+        published.length = 0;
+        await expect(
+            update({ id: String(created.id), name: 'x', expectedVersion: 9 }),
+        ).rejects.toThrow(/changed by someone else/);
+        expect(published).toEqual([]);
     });
 });
 

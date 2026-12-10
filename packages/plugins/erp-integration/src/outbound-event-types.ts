@@ -17,6 +17,11 @@ export const OUTBOUND_EVENT_TYPES = {
         lockKey: (subject: Record<string, unknown>) =>
             `counterparty-outbound:${String(subject.erpId)}`,
     },
+    'contract.changed': {
+        subjectKey: 'uuid',
+        versionKey: 'version',
+        lockKey: (subject: Record<string, unknown>) => `contract-outbound:${String(subject.uuid)}`,
+    },
 } as const;
 
 export type OutboundEventType = keyof typeof OUTBOUND_EVENT_TYPES;
@@ -25,6 +30,7 @@ export type OutboundEventType = keyof typeof OUTBOUND_EVENT_TYPES;
 export const PROTOBUF_OUTBOUND_EVENT_TYPES = [
     'trading-point.changed',
     'counterparty.changed',
+    'contract.changed',
 ] as const;
 export type JsonOutboundEventType = Exclude<
     OutboundEventType,

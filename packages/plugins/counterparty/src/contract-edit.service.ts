@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ID } from '@vendure/common/lib/shared-types';
 import {
+    EventBus,
     ForbiddenError,
     RequestContext,
     TransactionalConnection,
@@ -21,6 +22,7 @@ import {
 import { buildAmendmentDiff } from './contract-amendment';
 import { ContractAmendmentService } from './contract-amendment.service';
 import { assertValidTerm, localIsoDay } from './contract-term';
+import { ContractVersionedEvent } from './contract-versioned.event';
 import { ContractReferenceService } from './contract-reference.service';
 import { ContractSettingsService } from './contract-settings.service';
 import { Contract } from './entities/contract.entity';
@@ -63,6 +65,7 @@ export class ContractEditService {
         private readonly references: ContractReferenceService,
         private readonly priceTypes: PriceTypeAccessService,
         private readonly amendments: ContractAmendmentService,
+        private readonly eventBus: EventBus,
     ) {}
 
     async listForCounterparty(ctx: RequestContext, counterpartyId: ID): Promise<Contract[]> {
@@ -91,7 +94,7 @@ export class ContractEditService {
         await this.assertPriceTypeAllowed(ctx, input.priceTypeId);
         return this.connection.withTransaction(ctx, async tx => {
             const repo = this.connection.getRepository(tx, Contract);
-            return repo.save(
+            const created = await repo.save(
                 repo.create({
                     number: await this.numbering.next(tx, 'contract'),
                     version: 1,
@@ -118,6 +121,8 @@ export class ContractEditService {
                     isCustomerContract: null,
                 }),
             );
+            this.eventBus.publish(new ContractVersionedEvent(tx, created.uuid, created.version));
+            return created;
         });
     }
 
@@ -164,6 +169,7 @@ export class ContractEditService {
             );
             contract.version += 1;
             const saved = await repo.save(contract);
+            this.eventBus.publish(new ContractVersionedEvent(tx, saved.uuid, saved.version));
             if (diff) {
                 await this.amendments.append(tx, {
                     ...diff,

@@ -77,6 +77,7 @@ export async function createHarness(
             return String(n).padStart(7, '0');
         },
     } as never;
+    const eventBus = { publish: () => undefined } as never;
     const flags = { visible: true, writable: true };
     const amendments = new ContractAmendmentService(connection, numbering);
     const edits = new ContractEditService(
@@ -93,9 +94,14 @@ export async function createHarness(
         { assertKnown: async () => undefined } as never,
         { isExternalIdAllowed: async () => true } as never,
         amendments,
+        eventBus,
     );
-    const renewal = new ContractRenewalService(connection, edits, amendments, {
-        maxTermMonths: async () => 12,
-    } as never);
+    const renewal = new ContractRenewalService(
+        connection,
+        edits,
+        amendments,
+        { maxTermMonths: async () => 12 } as never,
+        eventBus,
+    );
     return { dataSource, connection, edits, renewal, amendments, flags, schema };
 }

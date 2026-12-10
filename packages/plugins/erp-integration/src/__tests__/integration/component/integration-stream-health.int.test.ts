@@ -203,6 +203,7 @@ describe('integrationOutboxHealth', () => {
         const rows = await resolver.integrationOutboxHealth(testRequestContext);
 
         expect(rows.map(row => row.eventType).sort()).toEqual([
+            'contract.changed',
             'counterparty.changed',
             'order.cancel-requested',
             'order.confirmed',

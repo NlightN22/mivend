@@ -1,11 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { ID } from '@vendure/common/lib/shared-types';
-import { RequestContext, TransactionalConnection } from '@vendure/core';
+import { EventBus, RequestContext, TransactionalConnection } from '@vendure/core';
 import { RENEWAL_REFUSAL_MESSAGES, withAggregateLock } from 'shared';
 
 import { ContractAmendmentService } from './contract-amendment.service';
 import { ContractEditService } from './contract-edit.service';
 import { ContractSettingsService } from './contract-settings.service';
+import { ContractVersionedEvent } from './contract-versioned.event';
 import { RenewalRefusedError, renewalTerm, type RenewalRequest } from './contract-term';
 import { ContractAmendment } from './entities/contract-amendment.entity';
 import { Contract } from './entities/contract.entity';
@@ -23,6 +24,7 @@ export class ContractRenewalService {
         private readonly edits: ContractEditService,
         private readonly amendments: ContractAmendmentService,
         private readonly settings: ContractSettingsService,
+        private readonly eventBus: EventBus,
     ) {}
 
     async renew(
@@ -61,6 +63,7 @@ export class ContractRenewalService {
             contract.validTo = term.validTo;
             contract.version += 1;
             const saved = await repo.save(contract);
+            this.eventBus.publish(new ContractVersionedEvent(tx, saved.uuid, saved.version));
             const amendment = await this.amendments.append(tx, {
                 contractId: Number(contract.id),
                 type: 'extension',

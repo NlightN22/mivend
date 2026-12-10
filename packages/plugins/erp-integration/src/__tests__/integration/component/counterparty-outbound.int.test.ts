@@ -12,6 +12,7 @@ import {
 } from 'shared';
 
 import { CounterpartyCommandBuilder } from '../../../counterparty-command.builder';
+import { TestContract } from './contract-table.fixture';
 import { IntegrationOutboxEntry } from '../../../entities/integration-outbox-entry.entity';
 import { IntegrationOutboxProcessorService } from '../../../integration-outbox-processor.service';
 import { IntegrationOutboxService } from '../../../integration-outbox.service';
@@ -95,6 +96,7 @@ beforeAll(async () => {
         extra,
         entities: [
             IntegrationOutboxEntry,
+            TestContract,
             TestCounterparty,
             TestTradingPoint,
             TestErpUser,
@@ -118,6 +120,7 @@ beforeAll(async () => {
         new VersionedEntityBuilders(
             new TradingPointCommandBuilder(connection, gateway),
             new CounterpartyCommandBuilder(new CounterpartySnapshotService(connection), gateway),
+            {} as never,
         ),
         { instanceType: 'central' } as never,
     );

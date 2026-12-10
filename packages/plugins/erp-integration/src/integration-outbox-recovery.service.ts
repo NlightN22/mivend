@@ -36,6 +36,8 @@ export class IntegrationOutboxRecoveryService {
             this.versioned.get('trading-point.changed').build(ctx, String(subject.uuid)),
         'counterparty.changed': (ctx, subject) =>
             this.versioned.get('counterparty.changed').build(ctx, String(subject.erpId)),
+        'contract.changed': (ctx, subject) =>
+            this.versioned.get('contract.changed').build(ctx, String(subject.uuid)),
     } satisfies Record<OutboundEventType, OutboundRebuilder>;
 
     constructor(

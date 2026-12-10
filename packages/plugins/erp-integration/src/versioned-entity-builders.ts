@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { RequestContext } from '@vendure/core';
 
+import { ContractCommandBuilder } from './contract-command.builder';
 import { CounterpartyCommandBuilder } from './counterparty-command.builder';
 import type { OutboundBuildResult } from './outbound-gateway';
 import { TradingPointCommandBuilder } from './trading-point-command.builder';
@@ -18,10 +19,12 @@ export class VersionedEntityBuilders {
     constructor(
         tradingPoint: TradingPointCommandBuilder,
         counterparty: CounterpartyCommandBuilder,
+        contract: ContractCommandBuilder,
     ) {
         this.byType = {
             'trading-point.changed': tradingPoint,
             'counterparty.changed': counterparty,
+            'contract.changed': contract,
         };
     }
 

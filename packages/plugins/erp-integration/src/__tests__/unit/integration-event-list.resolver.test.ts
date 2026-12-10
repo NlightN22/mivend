@@ -60,6 +60,7 @@ describe('IntegrationEventListResolver', () => {
             expect(
                 resolver.integrationEventFilterSuggestions({ list: 'outbox', prefix: '' }),
             ).toEqual([
+                'contract.changed',
                 'counterparty.changed',
                 'order.cancel-requested',
                 'order.confirmed',
