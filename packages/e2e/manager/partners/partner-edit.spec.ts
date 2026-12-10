@@ -1,0 +1,108 @@
+import { test, expect } from '@playwright/test';
+
+import { PARTNER_EDITABLE, PARTNER_UNMANAGED } from '../../fixtures/seed-partners';
+import {
+    deactivatePartner,
+    importCounterparties,
+    partnerIdByName,
+    partnerState,
+    setPartner,
+    type PartnerState,
+} from '../../fixtures/partners/setup';
+import { MANAGER_NAME, choose, field, openPartner } from '../../fixtures/partners/ui';
+
+const RUN = Date.now();
+
+test.describe('create a partner @on:manager-general-director', () => {
+    const name = `E2E Partner Created ${RUN}`;
+
+    test.afterAll(async () => {
+        await deactivatePartner(await partnerIdByName(name));
+    });
+
+    test('a partner is created from a counterparty with its own name', async ({ page }) => {
+        const [fresh] = await importCounterparties(`cr${RUN}`, 1);
+        await page.goto('/partners/new');
+        const main = page.getByRole('main');
+        await main.getByPlaceholder('Name or tax id').fill(fresh.shortName);
+        await main
+            .getByRole('listitem')
+            .filter({ hasText: fresh.shortName })
+            .getByRole('button', { name: 'Choose' })
+            .click();
+        await expect(main.getByText(fresh.shortName).first()).toBeVisible();
+        await field(main, 'Name').getByRole('textbox').fill(name);
+        await main.getByRole('button', { name: 'Save' }).click();
+        await expect(page).toHaveURL(/\/partners\/\d+$/);
+        await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
+        await expect(main.getByRole('heading', { name: 'Counterparties (1)' })).toBeVisible();
+        await expect(main.getByRole('link', { name: fresh.shortName })).toBeVisible();
+    });
+
+    test('saving without a counterparty and a name asks for both', async ({ page }) => {
+        await page.goto('/partners/new');
+        const main = page.getByRole('main');
+        await field(main, 'Name').getByRole('textbox').fill('');
+        await main.getByRole('button', { name: 'Save' }).click();
+        await expect(
+            main.getByText('Choose the counterparty the partner starts with.'),
+        ).toBeVisible();
+        await expect(main.getByText('Enter the partner name.')).toBeVisible();
+        await expect(page).toHaveURL(/\/partners\/new$/);
+    });
+});
+
+test.describe('edit a partner @on:manager-general-director', () => {
+    let editableId: string;
+    let editableBefore: PartnerState;
+    let unmanagedId: string;
+    let unmanagedBefore: PartnerState;
+
+    test.beforeAll(async () => {
+        editableId = await partnerIdByName(PARTNER_EDITABLE.name);
+        editableBefore = await partnerState(editableId);
+        unmanagedId = await partnerIdByName(PARTNER_UNMANAGED.name);
+        unmanagedBefore = await partnerState(unmanagedId);
+    });
+
+    test.afterAll(async () => {
+        await setPartner(editableId, editableBefore);
+        await setPartner(unmanagedId, unmanagedBefore);
+    });
+
+    test('the name and the status are edited on the card', async ({ page }) => {
+        const renamed = `${PARTNER_EDITABLE.name} renamed ${RUN}`;
+        await openPartner(page, PARTNER_EDITABLE.name);
+        const main = page.getByRole('main');
+        await field(main, 'Name').getByRole('textbox').fill(renamed);
+        await choose(page, field(main, 'Status'), 'Inactive');
+        await main.getByRole('button', { name: 'Save' }).click();
+        await expect(page.getByRole('heading', { level: 1, name: renamed })).toBeVisible();
+        await expect
+            .poll(() => partnerState(editableId))
+            .toMatchObject({ name: renamed, status: 'inactive' });
+
+        await page.goto(`/partners?psearch=${encodeURIComponent(renamed)}`);
+        const row = main.getByRole('row').filter({ hasText: renamed });
+        await expect(row).toContainText('Inactive');
+    });
+
+    test('a manager is assigned to a partner without one and then changed', async ({ page }) => {
+        await openPartner(page, PARTNER_UNMANAGED.name);
+        const responsible = page.getByRole('main').locator('.partner-responsible');
+        await expect(responsible.getByText('Not assigned')).toBeVisible();
+        await choose(page, responsible, MANAGER_NAME);
+        await responsible.getByRole('button', { name: 'Assign' }).click();
+        await expect(responsible.getByText(MANAGER_NAME, { exact: true })).toBeVisible();
+        await expect(responsible.getByRole('button', { name: 'Change' })).toBeVisible();
+        await expect
+            .poll(async () => (await partnerState(unmanagedId)).responsibleAdministratorId)
+            .not.toBeNull();
+
+        await page.goto('/partners');
+        await page.getByRole('main').getByRole('button', { name: 'No manager' }).click();
+        await expect(
+            page.getByRole('main').getByRole('row').filter({ hasText: PARTNER_UNMANAGED.name }),
+        ).toHaveCount(0);
+    });
+});
