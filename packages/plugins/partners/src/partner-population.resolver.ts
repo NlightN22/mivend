@@ -25,7 +25,13 @@ export class PartnerPopulationResolver {
     @Allow(MANAGE)
     applyPartnerPopulation(
         @Ctx() ctx: RequestContext,
-        @Args() args: { sizeLimit?: number; maxComponents: number; confirmPartners: number },
+        @Args()
+        args: {
+            groupErpId: string;
+            sizeLimit?: number;
+            maxComponents: number;
+            confirmPartners: number;
+        },
     ): Promise<PopulationApplyResult> {
         return this.apply.apply(ctx, args);
     }

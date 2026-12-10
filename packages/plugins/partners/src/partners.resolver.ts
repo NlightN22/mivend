@@ -62,7 +62,7 @@ export class PartnersResolver {
     @Allow(EDIT)
     partnerPopulationPreview(
         @Ctx() ctx: RequestContext,
-        @Args() args: { sizeLimit?: number; take?: number; skip?: number },
+        @Args() args: { groupErpId: string; sizeLimit?: number; take?: number; skip?: number },
     ): Promise<PopulationPreview> {
         return this.population.preview(ctx, args);
     }

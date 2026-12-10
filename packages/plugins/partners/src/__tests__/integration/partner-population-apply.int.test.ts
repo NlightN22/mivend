@@ -6,7 +6,7 @@ import { dropTestSchema } from 'shared';
 import { PartnerPopulationApplyService } from '../../partner-population-apply.service';
 import { PartnerPopulationReaderService } from '../../partner-population-reader.service';
 import { PartnerPopulationRollbackService } from '../../partner-population-rollback.service';
-import { createPartnerFixture, type PartnerFixture } from './partner-fixture';
+import { createPartnerFixture, POPULATION_GROUP, type PartnerFixture } from './partner-fixture';
 
 // Real Postgres: apply and rollback write through the real link, numbering stub, log and locks.
 let f: PartnerFixture;
@@ -67,13 +67,18 @@ const logRows = (op: string): Promise<Array<Record<string, unknown>>> =>
 describe('apply partner population', () => {
     it('writes the partners, the open links and one populate log row each', async () => {
         const ids = await seed();
-        const result = await apply.apply(f.ctx, { maxComponents: 10, confirmPartners: 3 });
+        const result = await apply.apply(f.ctx, {
+            groupErpId: POPULATION_GROUP,
+            maxComponents: 10,
+            confirmPartners: 3,
+        });
         expect(result).toEqual({
             written: 3,
             counterpartiesLinked: 5,
             skipped: 0,
             remaining: 0,
             tooLarge: 0,
+            withoutValidTaxId: 0,
         });
         expect(await partners()).toHaveLength(3);
         const links = await openLinks();
@@ -87,45 +92,78 @@ describe('apply partner population', () => {
 
     it('refuses a confirmation that differs from the preview and writes nothing', async () => {
         await seed();
-        await expect(apply.apply(f.ctx, { maxComponents: 10, confirmPartners: 2 })).rejects.toThrow(
-            /changed since the preview/,
-        );
+        await expect(
+            apply.apply(f.ctx, {
+                groupErpId: POPULATION_GROUP,
+                maxComponents: 10,
+                confirmPartners: 2,
+            }),
+        ).rejects.toThrow(/changed since the preview/);
         expect(await partners()).toEqual([]);
     });
 
     it('refuses when there is nothing to populate', async () => {
-        await expect(apply.apply(f.ctx, { maxComponents: 10, confirmPartners: 0 })).rejects.toThrow(
-            /nothing to populate/,
-        );
+        await expect(
+            apply.apply(f.ctx, {
+                groupErpId: POPULATION_GROUP,
+                maxComponents: 10,
+                confirmPartners: 0,
+            }),
+        ).rejects.toThrow(/nothing to populate/);
     });
 
     it('rejects a batch size out of range', async () => {
         await seed();
         await expect(
-            apply.apply(f.ctx, { maxComponents: 0, confirmPartners: 3 }),
+            apply.apply(f.ctx, {
+                groupErpId: POPULATION_GROUP,
+                maxComponents: 0,
+                confirmPartners: 3,
+            }),
         ).rejects.toThrow();
         await expect(
-            apply.apply(f.ctx, { maxComponents: 99999, confirmPartners: 3 }),
+            apply.apply(f.ctx, {
+                groupErpId: POPULATION_GROUP,
+                maxComponents: 99999,
+                confirmPartners: 3,
+            }),
         ).rejects.toThrow();
     });
 
     it('continues after a partial run and a rerun creates nothing new', async () => {
         await seed();
-        const first = await apply.apply(f.ctx, { maxComponents: 1, confirmPartners: 3 });
+        const first = await apply.apply(f.ctx, {
+            groupErpId: POPULATION_GROUP,
+            maxComponents: 1,
+            confirmPartners: 3,
+        });
         expect(first).toMatchObject({ written: 1, remaining: 2 });
         expect((await openLinks()).length).toBe(3);
-        const second = await apply.apply(f.ctx, { maxComponents: 10, confirmPartners: 2 });
+        const second = await apply.apply(f.ctx, {
+            groupErpId: POPULATION_GROUP,
+            maxComponents: 10,
+            confirmPartners: 2,
+        });
         expect(second).toMatchObject({ written: 2, remaining: 0 });
         expect(await partners()).toHaveLength(3);
         await expect(
-            apply.apply(f.ctx, { maxComponents: 10, confirmPartners: 0 }),
+            apply.apply(f.ctx, {
+                groupErpId: POPULATION_GROUP,
+                maxComponents: 10,
+                confirmPartners: 0,
+            }),
         ).rejects.toThrow();
         expect(await partners()).toHaveLength(3);
     });
 
     it('flags only oversized components with the review reason', async () => {
         await seed();
-        await apply.apply(f.ctx, { sizeLimit: 2, maxComponents: 10, confirmPartners: 3 });
+        await apply.apply(f.ctx, {
+            groupErpId: POPULATION_GROUP,
+            sizeLimit: 2,
+            maxComponents: 10,
+            confirmPartners: 3,
+        });
         const rows = await partners();
         expect(rows.map(r => r.reviewReason)).toEqual(['oversized', null, null]);
     });
@@ -138,7 +176,11 @@ describe('apply partner population', () => {
         await holder.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [
             `partner-link:${ids[2]}`,
         ]);
-        const running = apply.apply(f.ctx, { maxComponents: 10, confirmPartners: 3 });
+        const running = apply.apply(f.ctx, {
+            groupErpId: POPULATION_GROUP,
+            maxComponents: 10,
+            confirmPartners: 3,
+        });
         await pause(400);
         await holder.query(
             `INSERT INTO partner_counterparty ("partnerId", "counterpartyId", "validFrom") VALUES (999, $1, CURRENT_DATE)`,
@@ -152,6 +194,7 @@ describe('apply partner population', () => {
             skipped: 1,
             remaining: 0,
             tooLarge: 0,
+            withoutValidTaxId: 0,
         });
         const links = await openLinks();
         expect(links.filter(l => l.counterpartyId === ids[0])).toEqual([]);
@@ -167,8 +210,16 @@ describe('apply partner population', () => {
         await holder.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', [
             `partner-link:${ids[0]}`,
         ]);
-        const a = apply.apply(f.ctx, { maxComponents: 10, confirmPartners: 3 });
-        const b = apply.apply(f.ctx, { maxComponents: 10, confirmPartners: 3 });
+        const a = apply.apply(f.ctx, {
+            groupErpId: POPULATION_GROUP,
+            maxComponents: 10,
+            confirmPartners: 3,
+        });
+        const b = apply.apply(f.ctx, {
+            groupErpId: POPULATION_GROUP,
+            maxComponents: 10,
+            confirmPartners: 3,
+        });
         await pause(400);
         await holder.commitTransaction();
         await holder.release();
@@ -187,7 +238,11 @@ describe('apply partner population', () => {
         await seed();
         narrow();
         await expect(
-            apply.apply(f.ctx, { maxComponents: 10, confirmPartners: 3 }),
+            apply.apply(f.ctx, {
+                groupErpId: POPULATION_GROUP,
+                maxComponents: 10,
+                confirmPartners: 3,
+            }),
         ).rejects.toBeInstanceOf(ForbiddenError);
         await expect(rollback.rollback(f.ctx, 10)).rejects.toBeInstanceOf(ForbiddenError);
         expect(await partners()).toEqual([]);
@@ -197,7 +252,11 @@ describe('apply partner population', () => {
 describe('rollback partner population', () => {
     it('closes the links and inactivates the populated partners, once', async () => {
         const ids = await seed();
-        await apply.apply(f.ctx, { maxComponents: 10, confirmPartners: 3 });
+        await apply.apply(f.ctx, {
+            groupErpId: POPULATION_GROUP,
+            maxComponents: 10,
+            confirmPartners: 3,
+        });
         const result = await rollback.rollback(f.ctx, 10);
         expect(result).toEqual({
             rolledBack: 3,
@@ -210,21 +269,33 @@ describe('rollback partner population', () => {
         expect((await partners()).map(p => p.status)).toEqual(['inactive', 'inactive', 'inactive']);
         expect(await logRows('populate-rollback')).toHaveLength(3);
         expect(await rollback.rollback(f.ctx, 10)).toMatchObject({ rolledBack: 0, remaining: 0 });
-        const again = await apply.apply(f.ctx, { maxComponents: 10, confirmPartners: 3 });
+        const again = await apply.apply(f.ctx, {
+            groupErpId: POPULATION_GROUP,
+            maxComponents: 10,
+            confirmPartners: 3,
+        });
         expect(again.written).toBe(3);
         expect((await openLinks()).map(l => l.counterpartyId)).toEqual(ids);
     });
 
     it('works in batches', async () => {
         await seed();
-        await apply.apply(f.ctx, { maxComponents: 10, confirmPartners: 3 });
+        await apply.apply(f.ctx, {
+            groupErpId: POPULATION_GROUP,
+            maxComponents: 10,
+            confirmPartners: 3,
+        });
         expect(await rollback.rollback(f.ctx, 2)).toMatchObject({ rolledBack: 2, remaining: 1 });
         expect(await rollback.rollback(f.ctx, 2)).toMatchObject({ rolledBack: 1, remaining: 0 });
     });
 
     it('keeps a partner renamed or given a new link after the population', async () => {
         await seed();
-        await apply.apply(f.ctx, { maxComponents: 10, confirmPartners: 3 });
+        await apply.apply(f.ctx, {
+            groupErpId: POPULATION_GROUP,
+            maxComponents: 10,
+            confirmPartners: 3,
+        });
         const extra = await f.counterparty('Extra');
         const rows = await partners();
         await f.write.update(f.ctx, Number(rows[1].id), { name: 'Renamed' });
@@ -236,7 +307,11 @@ describe('rollback partner population', () => {
 
     it('keeps both partners of a structure move and rolls back the untouched one', async () => {
         const ids = await seed();
-        await apply.apply(f.ctx, { maxComponents: 10, confirmPartners: 3 });
+        await apply.apply(f.ctx, {
+            groupErpId: POPULATION_GROUP,
+            maxComponents: 10,
+            confirmPartners: 3,
+        });
         const rows = await partners();
         await f.structure.moveCounterparty(f.ctx, ids[1], Number(rows[1].id), 'fix');
         const result = await rollback.rollback(f.ctx, 10);
@@ -251,17 +326,26 @@ describe('components above the structure cap', () => {
         const big = await f.bulkCounterparties(7000, '7799999999');
         await f.counterparty('Other');
         const total = 3;
-        const result = await apply.apply(f.ctx, { maxComponents: 10, confirmPartners: total });
+        const result = await apply.apply(f.ctx, {
+            groupErpId: POPULATION_GROUP,
+            maxComponents: 10,
+            confirmPartners: total,
+        });
         expect(result).toEqual({
             written: 2,
             counterpartiesLinked: 2,
             skipped: 0,
             remaining: 0,
             tooLarge: 1,
+            withoutValidTaxId: 0,
         });
         expect((await openLinks()).map(l => l.counterpartyId)).not.toContain(big[0]);
         expect(first).toBeGreaterThan(0);
-        const rerun = await apply.apply(f.ctx, { maxComponents: 10, confirmPartners: 1 });
+        const rerun = await apply.apply(f.ctx, {
+            groupErpId: POPULATION_GROUP,
+            maxComponents: 10,
+            confirmPartners: 1,
+        });
         expect(rerun).toMatchObject({ written: 0, tooLarge: 1, remaining: 0 });
         expect(await partners()).toHaveLength(2);
     }, 120_000);

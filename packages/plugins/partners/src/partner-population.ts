@@ -36,6 +36,10 @@ export const DEFAULT_SIZE_LIMIT = 50;
 const clean = (value: string | null): string => (value ?? '').trim();
 const VALID_TAX_LENGTHS = [10, 12];
 
+export function hasValidTaxId(value: string | null): boolean {
+    return normalizeTaxId(value).tax !== '';
+}
+
 function normalizeTaxId(value: string | null): { tax: string; placeholder: boolean } {
     const raw = clean(value);
     if (!raw) return { tax: '', placeholder: false };

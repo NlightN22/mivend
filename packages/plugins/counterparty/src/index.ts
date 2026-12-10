@@ -1,5 +1,6 @@
 export { CounterpartyPlugin } from './counterparty.plugin';
 export { Counterparty } from './entities/counterparty.entity';
+export { CounterpartyGroupErp } from './entities/counterparty-group-erp.entity';
 export { TradingPoint } from './entities/trading-point.entity';
 export { ContactPerson } from './entities/contact-person.entity';
 export { Contract } from './entities/contract.entity';

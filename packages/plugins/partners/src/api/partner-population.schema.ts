@@ -12,6 +12,8 @@ export const partnerPopulationApiExtensions: DocumentNode = gql`
         remaining: Int!
         "Components above the structure cap (1000 counterparties): never written, left for manual structure work."
         tooLarge: Int!
+        "Counterparties of the group subtree without a valid tax id: skipped, never turned into partners."
+        withoutValidTaxId: Int!
     }
 
     type PartnerPopulationRollbackResult {
@@ -27,8 +29,9 @@ export const partnerPopulationApiExtensions: DocumentNode = gql`
     }
 
     extend type Mutation {
-        "Creates the partners the preview counts, at most maxComponents per call, whole-company scope (ManagePartnerStructure). Refused unless confirmPartners equals the preview's partnersToCreate (all components, including the tooLarge ones that are skipped, not writable)."
+        "Creates the partners the preview counts for the group (groupErpId and all its subgroups; only counterparties with a valid tax id), at most maxComponents per call, whole-company scope (ManagePartnerStructure). Refused unless confirmPartners equals the preview's partnersToCreate (all components, including the tooLarge ones that are skipped, not writable)."
         applyPartnerPopulation(
+            groupErpId: String!
             sizeLimit: Int
             maxComponents: Int!
             confirmPartners: Int!

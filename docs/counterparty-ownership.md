@@ -45,7 +45,10 @@ Contracts follow the same model: `docs/contract-ownership.md`.
 
 ## Partner population dry run (#473)
 
-`partnerPopulationPreview` reports what building partners from existing counterparties would produce; it writes nothing.
+`partnerPopulationPreview(groupErpId, ...)` reports what building partners from existing counterparties would produce; it writes nothing.
+The input is the counterparties of the chosen group and all its subgroups (the owner picks the group when running) that
+have a valid tax id; the others are not turned into partners, only counted as `withoutValidTaxId` (with a bounded sample).
+`alreadyLinked` counts linked counterparties of the same subtree.
 It needs the whole-company partner scope and the whole-company counterparty scope; anything narrower is refused.
 Components join by the ERP head reference and by a shared tax id (digits only, 10 or 12 long, not a repeated digit).
 Counterparties deleted in the ERP are still rows here and count as input; linked ones are counted, not read.
@@ -58,12 +61,12 @@ partner integration test covers that case.
 
 ### Apply and rollback (#473)
 
-`applyPartnerPopulation(sizeLimit, maxComponents, confirmPartners)` is an admin mutation (`ManagePartnerStructure`, the
+`applyPartnerPopulation(groupErpId, sizeLimit, maxComponents, confirmPartners)` is an admin mutation (`ManagePartnerStructure`, the
 same whole-company scopes); nothing runs it automatically. It recomputes the components with the preview's reader and
 algorithm and is refused unless `confirmPartners` equals the preview's `partnersToCreate` (all components, tooLarge ones included), so a preview read earlier
 cannot be applied to changed data; it also refuses when there is nothing to create. It then writes the first
 `maxComponents` components in ascending component key (smallest counterparty id), one transaction each, and returns
-`written`, `counterpartiesLinked`, `skipped`, `remaining` and `tooLarge`. The preview also returns `tooLarge`
+`written`, `counterpartiesLinked`, `skipped`, `remaining`, `tooLarge` and `withoutValidTaxId` (skipped, never created). The preview also returns `tooLarge`
 (components above 1000 counterparties that apply never writes) and `writable` (`partnersToCreate` minus `tooLarge`), so the
 owner reads how many partners will be written and how many stay for manual work; `confirmPartners` stays `partnersToCreate`.
 

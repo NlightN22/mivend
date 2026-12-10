@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { DENIED, admin, staffToken } from '../harness/actors';
 
-const APPLY = `mutation($c: Int!) { applyPartnerPopulation(maxComponents: 1, confirmPartners: $c) { written } }`;
+const APPLY = `mutation($c: Int!) { applyPartnerPopulation(groupErpId: "access-group", maxComponents: 1, confirmPartners: $c) { written } }`;
 const ROLLBACK = `mutation { rollbackPartnerPopulation(maxPartners: 1) { rolledBack } }`;
 
 // Never writes: the director case uses a confirmation that cannot match the preview.

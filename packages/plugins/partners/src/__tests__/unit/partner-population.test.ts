@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
     buildPopulation,
+    hasValidTaxId,
     type PopulationCounterparty,
     type PopulationFlag,
 } from '../../partner-population';
@@ -182,5 +183,19 @@ describe('partner population algorithm', () => {
         expect(result).toHaveLength(1);
         expect(result[0].memberIds).toHaveLength(20000);
         expect(result[0].reviews).toEqual([{ flag: 'oversized', counterpartyId: null }]);
+    });
+});
+
+describe('hasValidTaxId', () => {
+    it.each([
+        ['7700001111', true],
+        [' 770000111122 ', true],
+        ['77-00001111', true],
+        ['1111111111', false],
+        ['12345', false],
+        ['', false],
+        [null, false],
+    ] as const)('%s -> %s', (value, expected) => {
+        expect(hasValidTaxId(value)).toBe(expected);
     });
 });

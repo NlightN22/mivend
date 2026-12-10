@@ -9,7 +9,10 @@ import {
     type PopulationFlag,
 } from './partner-population';
 import { splitByCap } from './partner-population-plan';
-import { PartnerPopulationReaderService } from './partner-population-reader.service';
+import {
+    PartnerPopulationReaderService,
+    type WithoutTaxIdSample,
+} from './partner-population-reader.service';
 import { PartnerScopeService } from './partner-scope.service';
 
 const PAGE_CEILING = 200;
@@ -29,6 +32,7 @@ const FLAGS: PopulationFlag[] = [
 ];
 
 export interface PopulationPreviewOptions {
+    groupErpId: string;
     sizeLimit?: number | null;
     take?: number | null;
     skip?: number | null;
@@ -54,6 +58,8 @@ export interface PopulationLargest {
 export interface PopulationPreview {
     counterparties: number;
     alreadyLinked: number;
+    withoutValidTaxId: number;
+    withoutValidTaxIdSamples: WithoutTaxIdSample[];
     partnersToCreate: number;
     tooLarge: number;
     writable: number;
@@ -74,14 +80,15 @@ export class PartnerPopulationPreviewService {
 
     async preview(
         ctx: RequestContext,
-        options: PopulationPreviewOptions | undefined,
+        options: PopulationPreviewOptions,
     ): Promise<PopulationPreview> {
         await this.scopes.assertWholeCompany(ctx);
-        const { counterparties, alreadyLinked } = await this.reader.read(ctx);
-        const sizeLimit = Math.max(options?.sizeLimit ?? DEFAULT_SIZE_LIMIT, 1);
+        const { counterparties, alreadyLinked, withoutValidTaxId, withoutValidTaxIdSamples } =
+            await this.reader.read(ctx, options.groupErpId);
+        const sizeLimit = Math.max(options.sizeLimit ?? DEFAULT_SIZE_LIMIT, 1);
         const components = buildPopulation(counterparties, sizeLimit);
-        const take = Math.min(Math.max(options?.take ?? 50, 0), PAGE_CEILING);
-        const skip = clampSkip(options?.skip ?? undefined);
+        const take = Math.min(Math.max(options.take ?? 50, 0), PAGE_CEILING);
+        const skip = clampSkip(options.skip ?? undefined);
         const { tooLarge } = splitByCap(components);
         const reviews = components.flatMap(c => samples(c));
         const largest = [...components].sort(
@@ -90,6 +97,8 @@ export class PartnerPopulationPreviewService {
         return {
             counterparties: counterparties.length,
             alreadyLinked,
+            withoutValidTaxId,
+            withoutValidTaxIdSamples,
             partnersToCreate: components.length,
             tooLarge,
             writable: components.length - tooLarge,

@@ -12,6 +12,7 @@ import { setEntityIdStrategy } from '@vendure/core/dist/entity/set-entity-id-str
 import {
     Counterparty,
     CounterpartyErp,
+    CounterpartyGroupErp,
     type CounterpartyService,
 } from '@mivend/plugin-counterparty';
 import {
@@ -32,7 +33,16 @@ import { PartnerStructureService } from '../../partner-structure.service';
 import { PartnerScopeService } from '../../partner-scope.service';
 import { PartnerWriteService } from '../../partner-write.service';
 
-const ENTITIES = [Partner, PartnerCounterparty, PartnerStructureLog, Counterparty, CounterpartyErp];
+const ENTITIES = [
+    Partner,
+    PartnerCounterparty,
+    PartnerStructureLog,
+    Counterparty,
+    CounterpartyErp,
+    CounterpartyGroupErp,
+];
+
+export const POPULATION_GROUP = 'group-root';
 
 export interface JournalEvent {
     kind: 'update' | 'remove';
@@ -191,6 +201,7 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
                     legalName: name,
                     shortName: name,
                     inn: `770000${String(sequence).padStart(4, '0')}`,
+                    erpGroupLabel: POPULATION_GROUP,
                 } as never),
             );
             return saved.id as number;
@@ -221,7 +232,7 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
             state.unwritableCounterparties = [];
             journalEvents.length = 0;
             await dataSource.query(
-                'TRUNCATE "partner_structure_log", "partner_counterparty", "partner", "counterparty" RESTART IDENTITY',
+                'TRUNCATE "partner_structure_log", "partner_counterparty", "partner", "counterparty", "counterparty_group_erp" RESTART IDENTITY',
             );
         },
     };

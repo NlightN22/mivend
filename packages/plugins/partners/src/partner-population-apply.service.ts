@@ -25,6 +25,7 @@ import { PartnerScopeService } from './partner-scope.service';
 import { PartnerStructureLogService } from './partner-structure-log.service';
 
 export interface PopulationApplyOptions {
+    groupErpId: string;
     sizeLimit?: number | null;
     maxComponents: number;
     confirmPartners: number;
@@ -36,6 +37,7 @@ export interface PopulationApplyResult {
     skipped: number;
     remaining: number;
     tooLarge: number;
+    withoutValidTaxId: number;
 }
 
 // Writes the partners the preview counted; never runs on its own, every call is an explicit admin request.
@@ -61,7 +63,10 @@ export class PartnerPopulationApplyService {
         )
             throw new UserInputError('Invalid maxComponents');
         await this.scopes.assertWholeCompany(ctx);
-        const { counterparties } = await this.reader.read(ctx);
+        const { counterparties, withoutValidTaxId } = await this.reader.read(
+            ctx,
+            options.groupErpId,
+        );
         const sizeLimit = Math.max(options.sizeLimit ?? DEFAULT_SIZE_LIMIT, 1);
         const components = buildPopulation(counterparties, sizeLimit);
         if (components.length === 0) throw new PartnerRefusalError('populationEmpty');
@@ -75,6 +80,7 @@ export class PartnerPopulationApplyService {
             skipped: 0,
             remaining: rest,
             tooLarge,
+            withoutValidTaxId,
         };
         for (const component of batch) {
             const linked = await this.writeComponent(ctx, component);

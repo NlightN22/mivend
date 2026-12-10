@@ -132,9 +132,21 @@ export const partnersApiExtensions: DocumentNode = gql`
     }
 
     "Dry run of forming partners from counterparties; writes nothing. Reasons are informational, only oversized components are flagged for staff review."
+    type PartnerPopulationNoTaxId {
+        counterpartyId: Int!
+        erpId: String!
+        name: String!
+    }
+
     type PartnerPopulationPreview {
+        "Unlinked counterparties of the group subtree with a valid tax id: the input."
         counterparties: Int!
+        "Linked counterparties of the group subtree."
         alreadyLinked: Int!
+        "Informational: unlinked counterparties of the subtree without a valid tax id, never turned into partners."
+        withoutValidTaxId: Int!
+        "Bounded sample of them."
+        withoutValidTaxIdSamples: [PartnerPopulationNoTaxId!]!
         "All components; apply's confirmPartners must equal this figure."
         partnersToCreate: Int!
         "Components above the structure cap (1000 counterparties) that apply skips."
@@ -149,8 +161,13 @@ export const partnersApiExtensions: DocumentNode = gql`
     }
 
     extend type Query {
-        "Whole-company scope only (EditPartners)."
-        partnerPopulationPreview(sizeLimit: Int, take: Int, skip: Int): PartnerPopulationPreview!
+        "Whole-company scope only (EditPartners). groupErpId is the counterparty group; its subgroups are included."
+        partnerPopulationPreview(
+            groupErpId: String!
+            sizeLimit: Int
+            take: Int
+            skip: Int
+        ): PartnerPopulationPreview!
         partners(options: PartnerListOptions): PartnerList!
         partner(id: ID!): Partner
         "Whom the caller may name responsible: themselves and the reporting subtree (EditPartners)."

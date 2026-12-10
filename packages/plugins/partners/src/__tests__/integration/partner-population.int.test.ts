@@ -5,7 +5,7 @@ import { dropTestSchema } from 'shared';
 
 import { PartnerPopulationPreviewService } from '../../partner-population-preview.service';
 import { PartnerPopulationReaderService } from '../../partner-population-reader.service';
-import { createPartnerFixture, type PartnerFixture } from './partner-fixture';
+import { createPartnerFixture, POPULATION_GROUP, type PartnerFixture } from './partner-fixture';
 
 // Real Postgres: the reader joins counterparty to its mirror and skips counterparties with an open link.
 let f: PartnerFixture;
@@ -41,7 +41,7 @@ describe('partner population dry run', () => {
         const erp = await Promise.all(ids.map(erpIdOf));
         await mirror(erp[1], 'Org 1 mirror', erp[0]);
         await f.write.create(f.ctx, { counterpartyId: String(ids[4]), name: 'Linked' });
-        const { counterparties, alreadyLinked } = await reader.read(f.ctx);
+        const { counterparties, alreadyLinked } = await reader.read(f.ctx, POPULATION_GROUP);
         expect(counterparties.map(c => c.erpId)).toEqual(erp.slice(0, 4));
         expect(alreadyLinked).toBe(1);
         expect(counterparties[1]).toMatchObject({ holdingErpId: erp[0], name: 'Org 1 mirror' });
@@ -51,7 +51,7 @@ describe('partner population dry run', () => {
     it('counts a 1001-member component as tooLarge and keeps partnersToCreate as apply confirms', async () => {
         await f.counterparty('Seed');
         await f.bulkCounterparties(1001, '7799999999');
-        const result = await preview.preview(f.ctx, { take: 1 });
+        const result = await preview.preview(f.ctx, { groupErpId: POPULATION_GROUP, take: 1 });
         expect(result).toMatchObject({ partnersToCreate: 2, tooLarge: 1, writable: 1 });
     });
 
@@ -60,7 +60,11 @@ describe('partner population dry run', () => {
         for (let i = 0; i < 4; i++) erp.push(await erpIdOf(await f.counterparty(`Org ${i}`)));
         await mirror(erp[1], 'Org 1', erp[0]);
         await mirror(erp[2], 'Org 2', 'missing');
-        const result = await preview.preview(f.ctx, { sizeLimit: 50, take: 10 });
+        const result = await preview.preview(f.ctx, {
+            groupErpId: POPULATION_GROUP,
+            sizeLimit: 50,
+            take: 10,
+        });
         expect(result).toMatchObject({
             counterparties: 4,
             alreadyLinked: 0,
@@ -80,20 +84,30 @@ describe('partner population dry run', () => {
             const erp = await erpIdOf(await f.counterparty(`Org ${i}`));
             await mirror(erp, `Org ${i}`, 'missing');
         }
-        const page = await preview.preview(f.ctx, { take: 1, skip: 1 });
+        const page = await preview.preview(f.ctx, {
+            groupErpId: POPULATION_GROUP,
+            take: 1,
+            skip: 1,
+        });
         expect(page.samples.totalItems).toBe(3);
         expect(page.samples.items).toHaveLength(1);
     });
 
     it('refuses a caller below the whole-company scope', async () => {
         f.state.scope = { kind: 'own', administratorId: 1 };
-        await expect(preview.preview(f.ctx, {})).rejects.toBeInstanceOf(ForbiddenError);
+        await expect(
+            preview.preview(f.ctx, { groupErpId: POPULATION_GROUP }),
+        ).rejects.toBeInstanceOf(ForbiddenError);
         f.state.scope = { kind: 'department', administratorId: 1, teamManagerIds: ['2'] };
-        await expect(preview.preview(f.ctx, {})).rejects.toBeInstanceOf(ForbiddenError);
+        await expect(
+            preview.preview(f.ctx, { groupErpId: POPULATION_GROUP }),
+        ).rejects.toBeInstanceOf(ForbiddenError);
     });
 
     it('refuses a caller with the whole-company partner scope but a narrower counterparty scope', async () => {
         f.state.counterpartyScope = { kind: 'department' };
-        await expect(preview.preview(f.ctx, {})).rejects.toBeInstanceOf(ForbiddenError);
+        await expect(
+            preview.preview(f.ctx, { groupErpId: POPULATION_GROUP }),
+        ).rejects.toBeInstanceOf(ForbiddenError);
     });
 });
