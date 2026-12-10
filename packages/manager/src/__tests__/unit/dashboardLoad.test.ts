@@ -156,6 +156,10 @@ describe('fetchDashboardData', () => {
             ).toContain('pending-approvals');
     });
 
+    it('gives the operator no pending approvals card', () => {
+        expect(getDashboardKpiCards('operator').map(c => c.key)).not.toContain('pending-approvals');
+    });
+
     it('lets each KPI card be dropped by the section it depends on', () => {
         const sections = new Set(getDashboardKpiCards('general-director').map(c => c.section));
         expect([...sections].sort()).toEqual(['approvals', 'clients', 'orders']);
