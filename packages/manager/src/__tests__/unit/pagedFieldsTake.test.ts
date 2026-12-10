@@ -9,6 +9,10 @@ const ALLOWED: Record<string, string> = {
     'discounts.graphql:expiringDiscountGrants': 'bounded server-side by the withinDays window',
     'globalSearch.graphql:globalSearch': 'limitPerKind bounds every group',
     'settings.graphql:roles': 'looked up by code, a few rows',
+    'partnerSites.graphql:linkPartnerSite':
+        'the mutation returns the partner sites list, bounded to 200 rows by the server',
+    'partnerSites.graphql:unlinkPartnerSite':
+        'the mutation returns the partner sites list, bounded to 200 rows by the server',
 };
 
 function closing(source: string, from: number, open: string, close: string): number {
