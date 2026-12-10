@@ -72,7 +72,7 @@ export class PartnerReadService {
         if (search)
             qb.andWhere(
                 '(c.shortName ILIKE :search OR c.legalName ILIKE :search OR c.inn ILIKE :search)',
-                { search: `%${search}%` },
+                { search: `%${search.replace(/[\\%_]/g, '\\$&')}%` },
             );
         const totalItems = await qb.getCount();
         if (take === 0) return { items: [], totalItems };

@@ -99,3 +99,5 @@ destroys those audit rows.
 A call with 2000 components can outlast the proxy read timeout; the server keeps what it wrote, each component is its own
 transaction, and the call is safe to rerun. Read the preview again and pass its fresh `partnersToCreate` as
 `confirmPartners` each time.
+
+The structure log looks partner names up in one bounded query of at most 200 distinct ids; a page with more distinct partners shows the plain id for the rest. The partner counterparty search escapes `%` and `_` so they match literally.

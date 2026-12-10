@@ -250,5 +250,7 @@ describe('partner visibility and ownership', () => {
         expect(byTaxId).toMatchObject({ totalItems: 1, items: [{ counterpartyId: d }] });
         expect((await f.read.counterparties(f.ctx, a, { search: 'zzz' })).totalItems).toBe(0);
         expect((await f.read.counterparties(f.ctx, a, { search: '  ' })).totalItems).toBe(3);
+        expect((await f.read.counterparties(f.ctx, a, { search: '%' })).totalItems).toBe(0);
+        expect((await f.read.counterparties(f.ctx, a, { search: '_' })).totalItems).toBe(0);
     });
 });
