@@ -7,6 +7,7 @@ import { fetchPartner, type PartnerCardData } from '../../api/partners';
 import { useAuthStore } from '../../stores/auth';
 import PartnerCredit from '../../components/partners/PartnerCredit.vue';
 import PartnerCounterparties from '../../components/partners/PartnerCounterparties.vue';
+import PartnerPortalUsers from '../../components/partners/PartnerPortalUsers.vue';
 import PartnerResponsible from '../../components/partners/PartnerResponsible.vue';
 import PartnerForm from '../../components/partners/PartnerForm.vue';
 import PartnerSites from '../../components/partners/PartnerSites.vue';
@@ -23,6 +24,7 @@ const failed = ref(false);
 const formKey = ref(0);
 const canEdit = computed(() => authStore.hasPermission('EditPartners'));
 const canSeeCredit = computed(() => authStore.hasPermission('ReadCounterpartyCredit'));
+const canPortalUsers = computed(() => authStore.hasPermission('ManageCounterpartyPortalAccess'));
 const canStructure = computed(() => authStore.hasPermission('ManagePartnerStructure'));
 const retired = computed(() => !!partner.value && partner.value.id !== id.value);
 
@@ -90,6 +92,11 @@ onMounted(load);
             :partner-id="partner.id"
             :can-edit="canEdit"
             @changed="load"
+        />
+        <PartnerPortalUsers
+            v-if="canPortalUsers"
+            :key="`portal-${formKey}`"
+            :partner-id="partner.id"
         />
         <PartnerSites :key="`sites-${formKey}`" :partner-id="partner.id" :can-edit="canEdit" />
         <PartnerStructure

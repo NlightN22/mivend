@@ -95,3 +95,22 @@ query PartnerTaxIdOverlaps($take: Int, $skip: Int) {
         totalItems
     }
 }
+
+query PartnerPortalUsersPage($partnerId: ID!, $take: Int, $skip: Int) {
+    partnerPortalUsers(partnerId: $partnerId, take: $take, skip: $skip) {
+        items {
+            counterpartyId
+            name
+            userCount
+            users {
+                id
+                firstName
+                lastName
+                emailAddress
+                portalRole
+                active
+            }
+        }
+        totalItems
+    }
+}

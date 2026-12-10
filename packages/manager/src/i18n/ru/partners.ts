@@ -1,3 +1,4 @@
+import portalUsers from './partnerPortalUsers';
 import sites from './partnerSites';
 import taxIdDefects from './partnerTaxIdDefects';
 
@@ -82,6 +83,7 @@ export default {
     },
     sites,
     taxIdDefects,
+    portalUsers,
     errors: {
         siteLinked: 'Эта площадка уже привязана к этому партнёру.',
         siteNotLinked: 'Эта площадка не привязана к этому партнёру.',

@@ -8888,6 +8888,29 @@ export type PartnerPopulationSampleList = {
     totalItems: Scalars['Int']['output'];
 };
 
+export type PartnerPortalCounterparty = {
+    counterpartyId: Scalars['ID']['output'];
+    name: Scalars['String']['output'];
+    /** All logins of the counterparty; users holds the first ones only. */
+    userCount: Scalars['Int']['output'];
+    users: Array<PartnerPortalUser>;
+};
+
+export type PartnerPortalCounterpartyList = {
+    items: Array<PartnerPortalCounterparty>;
+    totalItems: Scalars['Int']['output'];
+};
+
+/** A portal login of a counterparty, active or deactivated; read only. */
+export type PartnerPortalUser = {
+    active: Scalars['Boolean']['output'];
+    emailAddress: Scalars['String']['output'];
+    firstName: Scalars['String']['output'];
+    id: Scalars['ID']['output'];
+    lastName: Scalars['String']['output'];
+    portalRole: Maybe<Scalars['String']['output']>;
+};
+
 /** A site of a partner: the evolution of the trading point, shown by reference with its address quality. */
 export type PartnerSite = {
     address: Scalars['String']['output'];
@@ -10872,6 +10895,8 @@ export type Query = {
     partnerCounterparties: PartnerCounterpartyList;
     /** Whole-company scope only (EditPartners). groupErpId is the counterparty group; its subgroups are included. */
     partnerPopulationPreview: PartnerPopulationPreview;
+    /** Portal logins per open counterparty of the partner, within the caller's counterparty visibility (ReadPartners and ManageCounterpartyPortalAccess); take is capped at 50. */
+    partnerPortalUsers: PartnerPortalCounterpartyList;
     /** Whom the caller may name responsible: themselves and the reporting subtree (EditPartners). */
     partnerResponsibleCandidates: Array<PartnerPerson>;
     /** The sites of the partner's current counterparties plus the sites linked directly, one row per site. */
@@ -11709,6 +11734,12 @@ export type QueryPartnerCounterpartiesArgs = {
 export type QueryPartnerPopulationPreviewArgs = {
     groupErpId: Scalars['String']['input'];
     sizeLimit?: InputMaybe<Scalars['Int']['input']>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type QueryPartnerPortalUsersArgs = {
+    partnerId: Scalars['ID']['input'];
     skip?: InputMaybe<Scalars['Int']['input']>;
     take?: InputMaybe<Scalars['Int']['input']>;
 };
@@ -19893,6 +19924,31 @@ export type PartnerTaxIdOverlapsQuery = {
             partnerCount: number;
             counterpartyCount: number;
             partners: Array<{ id: string; number: string; name: string }>;
+        }>;
+    };
+};
+
+export type PartnerPortalUsersPageQueryVariables = Exact<{
+    partnerId: Scalars['ID']['input'];
+    take?: InputMaybe<Scalars['Int']['input']>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+}>;
+
+export type PartnerPortalUsersPageQuery = {
+    partnerPortalUsers: {
+        totalItems: number;
+        items: Array<{
+            counterpartyId: string;
+            name: string;
+            userCount: number;
+            users: Array<{
+                id: string;
+                firstName: string;
+                lastName: string;
+                emailAddress: string;
+                portalRole: string | null;
+                active: boolean;
+            }>;
         }>;
     };
 };
@@ -28674,6 +28730,29 @@ export const PartnerTaxIdOverlapsDocument = new TypedDocumentString(`
     `) as unknown as TypedDocumentString<
     PartnerTaxIdOverlapsQuery,
     PartnerTaxIdOverlapsQueryVariables
+>;
+export const PartnerPortalUsersPageDocument = new TypedDocumentString(`
+    query PartnerPortalUsersPage($partnerId: ID!, $take: Int, $skip: Int) {
+  partnerPortalUsers(partnerId: $partnerId, take: $take, skip: $skip) {
+    items {
+      counterpartyId
+      name
+      userCount
+      users {
+        id
+        firstName
+        lastName
+        emailAddress
+        portalRole
+        active
+      }
+    }
+    totalItems
+  }
+}
+    `) as unknown as TypedDocumentString<
+    PartnerPortalUsersPageQuery,
+    PartnerPortalUsersPageQueryVariables
 >;
 export const PaymentCardDocument = new TypedDocumentString(`
     query PaymentCard($id: ID!) {
