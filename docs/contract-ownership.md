@@ -167,8 +167,39 @@ recovery) turns it into one outbox row of type `contract.changed`, sent as plain
 - A create (no ERP id yet) also sends `contract_kind`, `settlement_mode` and `currency_id` (resolved from the currency
   stream by code; a currency not synced yet records a skipped row that recovery rebuilds). Once the ERP holds the
   contract those three are not sent, because the ERP refuses to change them after movements.
-- `credit_limit` and `debt_days_limit` are ERP-owned and are never sent from here; they will move only through the
-  credit-change approval. Term (`validFrom`, `validTo`) and commitments are portal-local and not in the snapshot; a
+- `credit_limit` and `debt_days_limit` are ERP-owned. They are sent only while `Contract.creditChangeVersion` is set, that
+  is for values written by an approved limit change (next section), never on a plain create, edit or renewal; the ERP
+  stream write of the contract clears the marker, which is how the ERP's confirmation is recognised. Term (`validFrom`, `validTo`) and commitments are portal-local and not in the snapshot; a
   renewal still bumps the version and publishes an unchanged snapshot.
 - The ERP echo (`ContractChanged.external_uuid`) is matched by the existing seam in `upsertActiveState`; nothing in
   mivend waits for it.
+
+## Credit limit change through the approvals service (#469, slice 5b)
+
+Limits are ERP-owned figures on contracts (`creditLimit`, `debtDaysLimit`) and change only through the approval
+`contract.credit-change` (`docs/external-approvals.md`); no edit path writes them.
+
+- **Caps**, separately for the amount and for the days: partner >= counterparty >= contract. The counterparty limit is the
+  derived pool (sum of its active non-flagged contract limits, `docs/payments.md`), so the amount needs one extra check:
+  the sum of the partner's counterparties' limits (this one replaced by the new pool) must not exceed
+  `Partner.creditLimitAmount` when set. Days: a contract's days must not exceed the counterparty's (the main contract's
+  `debtDaysLimit`), and the counterparty's days must not exceed `Partner.creditTermDays` when set. Null partner fields mean
+  no cap. Only figures the request touches are judged; an existing breach elsewhere does not block an unrelated request.
+- **Refusal**: a request that would break a higher cap is not sent; the error names the figure and by how much it is exceeded and
+  says the higher level must change in the same request. The partner-level line cannot be sent yet (the Work service builds
+  the partner level later), so such a request is refused with that message.
+- **Partner fields** `creditLimitAmount` (numeric 18,2) and `creditTermDays` are read-only on the admin `Partner` type, journaled,
+  and have no edit API; only the future approved partner path writes them. Backfill from existing data is a separate task.
+- **API** (right `ManageContracts`, counterparty write scope): `contractLimitChangePreview(input)` (violations, no write),
+  `requestContractLimitChange(input)` (justification required, 1..99 contract lines, decimal limit up to 2 digits, days 0..36500),
+  `contractLimitChangeRequests(contractId | counterpartyId)`. Contracts must have an ERP id, be active and share one currency.
+- **Request record** `contract_limit_change_request` (uuid = approval `documentId`, number from `mivend_number_seq_contract_limit_change`,
+  version, status `submitted | approved | rejected | returned | cancelled`, lines, justification, initiator) plus
+  `contract_limit_change_target`, whose unique partial index allows one open request per contract. Filing runs under the
+  `contract-limit-change:<counterpartyId>` lock in one transaction with the outbox row.
+- **Apply** (`ContractLimitApplyService`), on `approval.completed` approved: per contract, in id order, under `contract:<id>`: set the
+  changed figures, bump `version`, set `creditChangeVersion`, append a `limit-change` amendment with before/after, publish
+  `ContractVersionedEvent` (the snapshot then carries `credit_limit` and `debt_days_limit`). Any other outcome (rejected, returned,
+  `approval.cancelled`) only closes the request. A redelivery, or a result for another version, changes nothing. The counterparty
+  pool and days follow from the contracts on the next credit limit job run.
+- Not here: the "Request limit change" button, the partner-level line and partner approval path, the partner backfill.

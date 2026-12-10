@@ -550,6 +550,27 @@ Applying an approved result is `CreditTermApplyService.applyExtension`, it sets 
 `CreditTermApprovedEvent`. Rejected, returned and cancelled change nothing and mark the request. Dev and test seeds use the erp-import record type `creditTermExtension` (`erpId` stable key, `counterpartyErpId`, `requestedExtraDays`, optional `requestedAmount`,
 `justification`, `decision`), which settles through the same apply code and sends nothing.
 
+## Contract credit limit change approvals (`contract.credit-change`, #469)
+
+Built against Work contract 6.4.0; not live on dev or prod yet, so tests mock the approvals client. Same shape as the payment term
+extension: request record (`contract_limit_change_request`, in `plugin-partners` because the caps need the partner), outbox row
+(`external_contract_limit_approval_request`, unique `documentUuid` + `documentVersion`), sender task
+`external-approvals-contract-limit-sender`, result handler, port `ContractLimitRequestPort` registered on central.
+
+- Body: `approvalType` `contract.credit-change`, `documentId` the request uuid, `documentNumber`, `documentVersion`, `initiator` the filing
+  staff member (an initiator who is also an approver is skipped by the service; mivend only sends), `currency` required, optional
+  `documentUrl` and `participants.manager`. `contractCreditChange` = `customer`, `limitChanges[]` (`level` counterparty | contract,
+  `subjectId` the ERP id, `name`, `currentLimit`, `requestedLimit`, `currentDebtDays`, `requestedDebtDays`; exactly one derived counterparty
+  line, at least one contract line, no repeated subject, at least one real change, at most 100 lines), `creditQuality`, `justification`
+  (required, up to 4000). The schema and cross rules are in `request-contract/`.
+- `creditQuality` comes from existing data only: `currentDebt` (positive balance in the request currency), `overdueAmount`,
+  `overdueCount`, `oldestOverdueDays` (overdue documents of the settlement), `turnover12m` and `averageCheck` (counterparty metrics, 0 when
+  the metrics currency differs or there are no sale documents), `onTimePaymentShare` and `averagePaymentDelayDays` null (no source yet).
+- Routing (the larger-of rule), approvers and approver comments are the service's; mivend holds no threshold and no approver list.
+- Answer 201 `{approvalId, state, creditLevel}`; results arrive as `approval.completed` / `approval.cancelled`: approved applies the limits
+  (`docs/contract-ownership.md`), anything else closes the request and changes nothing. Redelivery is idempotent (status guard under the
+  request lock plus the stored result row keyed by event id).
+
 ## Reservation term approvals (`reservation.extension`, #357)
 
 Every reservation term a manager types, at order confirmation or as a later end date, is decided by the approvals
