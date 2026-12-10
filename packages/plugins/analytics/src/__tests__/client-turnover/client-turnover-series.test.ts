@@ -102,4 +102,29 @@ describe('client turnover series service', () => {
         const { service } = setup(new OrderMetricsError('UNAVAILABLE', 'down'));
         expect(await service.forCounterparty(ctx, 'c1', 'RUB', now)).toBeNull();
     });
+
+    it('answers null without calling analytics when the groups exceed the call budget', async () => {
+        const groups = Array.from({ length: 5 }, (_, i) => [`org-${i}`]);
+        const { service, call } = setup([row('2026-12-01', '5.00')], groups);
+        expect(await service.forCounterparty(ctx, 'c1', 'RUB', now)).toBeNull();
+        expect(call).not.toHaveBeenCalled();
+    });
+
+    it('answers null when the counterparty sold only in another currency', async () => {
+        const { service } = setup([row('2026-12-01', '5.00', 'USD')]);
+        expect(await service.forCounterparty(ctx, 'c1', 'RUB', now)).toBeNull();
+    });
+
+    it('keeps the contract-currency months when other currencies are mixed in', async () => {
+        const { service } = setup([row('2026-12-01', '5.00'), row('2026-11-01', '9.00', 'USD')]);
+        const out = await service.forCounterparty(ctx, 'c1', 'RUB', now);
+        expect(out?.[11].amount).toBe('5.00');
+        expect(out?.[10].amount).toBe('0.00');
+    });
+
+    it('answers zeros when analytics returns no rows at all', async () => {
+        const { service } = setup([]);
+        const out = await service.forCounterparty(ctx, 'c1', 'RUB', now);
+        expect(out?.every(m => m.amount === '0.00')).toBe(true);
+    });
 });
