@@ -43,7 +43,10 @@ test.describe('partner card @on:manager-general-director @read-only', () => {
         const main = page.getByRole('main');
         await expect(main.getByRole('heading', { name: 'Counterparties (2)' })).toBeVisible();
         for (const c of PARTNER_ALPHA.counterparties) {
-            const item = main.getByRole('listitem').filter({ hasText: c.shortName });
+            const item = main
+                .locator('.partner-cp__list')
+                .getByRole('listitem')
+                .filter({ hasText: c.shortName });
             await expect(item.getByRole('link', { name: c.shortName })).toBeVisible();
             await expect(item).toContainText(`Tax id ${c.inn}`);
         }

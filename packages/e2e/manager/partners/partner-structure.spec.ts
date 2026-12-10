@@ -1,4 +1,4 @@
-import { test, expect, type Page } from '@playwright/test';
+import { test, expect, type Locator, type Page } from '@playwright/test';
 
 import {
     createPartner,
@@ -22,6 +22,13 @@ async function fillReasonAndContinue(page: Page, reason: string): Promise<void> 
     const dialog = page.getByRole('dialog');
     await field(dialog, 'Reason').getByRole('textbox').fill(reason);
     await dialog.getByRole('button', { name: 'Continue' }).click();
+}
+
+function history(page: Page): Locator {
+    return page
+        .getByRole('main')
+        .locator('section')
+        .filter({ has: page.getByRole('heading', { name: 'Structure history' }) });
 }
 
 async function pickTarget(page: Page, name: string): Promise<void> {
@@ -68,8 +75,8 @@ test.describe('partner structure @on:manager-general-director', () => {
         await expect(main.getByText('The counterparty was moved.')).toBeVisible();
         await expect(main.getByRole('heading', { name: 'Counterparties (1)' })).toBeVisible();
         await expect(main.getByRole('link', { name: b.shortName })).toHaveCount(0);
-        await expect(main.getByText('Counterparty moved')).toBeVisible();
-        await expect(main.getByText('e2e move')).toBeVisible();
+        await expect(history(page).getByText('Counterparty moved')).toBeVisible();
+        await expect(history(page).getByText('e2e move', { exact: true })).toBeVisible();
 
         await openPartner(page, to);
         await expect(
@@ -99,7 +106,7 @@ test.describe('partner structure @on:manager-general-director', () => {
 
         await expect(main.getByText('The new partner was created.')).toBeVisible();
         await expect(main.getByRole('heading', { name: 'Counterparties (1)' })).toBeVisible();
-        await expect(main.getByText('Partner split')).toBeVisible();
+        await expect(history(page).getByText('Partner split', { exact: true })).toBeVisible();
 
         await openPartner(page, created);
         await expect(page.getByRole('main').getByRole('link', { name: b.shortName })).toBeVisible();
@@ -129,7 +136,7 @@ test.describe('partner structure @on:manager-general-director', () => {
         await main.getByRole('link', { name: `Open ${survivor}` }).click();
         await expect(page.getByRole('heading', { level: 1, name: survivor })).toBeVisible();
         await expect(main.getByRole('heading', { name: 'Counterparties (2)' })).toBeVisible();
-        await expect(main.getByText('Partners merged')).toBeVisible();
+        await expect(history(page).getByText('Partners merged', { exact: true })).toBeVisible();
     });
 
     test('a reason is required before the operation can continue', async ({ page }) => {

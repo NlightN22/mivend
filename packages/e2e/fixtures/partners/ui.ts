@@ -9,14 +9,17 @@ export function field(scope: Locator, label: string): Locator {
         .filter({ has: scope.page().locator('label', { hasText: label }) });
 }
 
-// MvSelect is a native select for short lists and a search picker above eight options.
+// MvSelect is a native select for short lists and a search picker above eight options; the options load
+// after mount, so wait until either control carries the option before choosing.
 export async function choose(page: Page, scope: Locator, optionLabel: string): Promise<void> {
-    const control = scope.locator('select, button[aria-haspopup="listbox"]').first();
-    if ((await control.evaluate(el => el.tagName)) === 'SELECT') {
-        await control.selectOption({ label: optionLabel });
+    const trigger = scope.locator('button[aria-haspopup="listbox"]');
+    const native = scope.locator('select');
+    await expect(trigger.or(native.locator('option', { hasText: optionLabel }))).toHaveCount(1);
+    if ((await trigger.count()) === 0) {
+        await native.selectOption({ label: optionLabel });
         return;
     }
-    await control.click();
+    await trigger.click();
     await page.getByTestId('search-select-option').filter({ hasText: optionLabel }).click();
 }
 

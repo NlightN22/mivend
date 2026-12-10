@@ -39,6 +39,7 @@ test.describe('tax id defects worklist @on:manager-general-director @read-only',
 
     test('the page is read-only and a name opens the counterparty', async ({ page }) => {
         await search(page, TAX_DEFECT_SHORT.shortName);
+        await expect(row(page, TAX_DEFECT_REPEAT.shortName)).toHaveCount(0);
         await expect(page.getByRole('main').getByText(/the list is read-only/)).toBeVisible();
         await row(page, TAX_DEFECT_SHORT.shortName)
             .getByRole('link', { name: TAX_DEFECT_SHORT.shortName })
