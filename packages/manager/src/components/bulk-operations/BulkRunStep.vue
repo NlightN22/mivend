@@ -20,7 +20,7 @@ import { batchReportCsv, downloadCsv, reasonLabel } from '../../api/bulkOperatio
 import { useBulkBatchItems } from '../../composables/useBulkBatchItems';
 import { progressOf, refreshKeyOf, toResultRows } from './bulkRows';
 import { batchActionKey } from './batchAction';
-import { hasSkipReason } from './skipReasons';
+import { hasSkipReason, useSkipReasonProbe } from './skipReasons';
 import PortalPartnerHint from './PortalPartnerHint.vue';
 
 // Run step: progress while the batch runs, then the per-record result, its report and undo.
@@ -35,15 +35,17 @@ const list = useBulkBatchItems(
 );
 const actionKey = computed(() => batchActionKey(props.batch));
 const active = computed(() => ACTIVE_STATUSES.includes(props.batch.status));
-const noPartner = ref(false);
+const { found: noPartner, probe } = useSkipReasonProbe();
 watch(
-    () => [uuid.value, props.batch.skippedCount, actionKey.value] as const,
-    async ([value, skipped, action]) => {
-        noPartner.value =
-            skipped > 0 &&
-            action === 'bulkOperations.activation.activateTitle' &&
-            (await hasSkipReason(value, 'skipped', 'reasonCode', 'no_partner'));
-    },
+    () => [uuid.value, props.batch.status, props.batch.skippedCount, actionKey.value] as const,
+    ([value, status, skipped, action]) =>
+        probe(
+            value,
+            !ACTIVE_STATUSES.includes(status) &&
+                skipped > 0 &&
+                action === 'bulkOperations.activation.activateTitle',
+            () => hasSkipReason(value, 'skipped', 'reasonCode', 'no_partner'),
+        ),
     { immediate: true },
 );
 const exporting = ref(false);

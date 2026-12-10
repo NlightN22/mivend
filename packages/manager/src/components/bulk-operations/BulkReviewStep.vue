@@ -7,7 +7,7 @@ import { reasonLabel } from '../../api/bulkOperationsReport';
 import { useBulkBatchItems } from '../../composables/useBulkBatchItems';
 import { toReviewRows } from './bulkRows';
 import { batchActionKey } from './batchAction';
-import { hasSkipReason } from './skipReasons';
+import { hasSkipReason, useSkipReasonProbe } from './skipReasons';
 import PortalPartnerHint from './PortalPartnerHint.vue';
 
 // Review step: the dry run of a draft batch. It is advisory; the run re-checks every record.
@@ -18,7 +18,7 @@ const { t } = useI18n();
 const uuid = computed(() => props.batch.uuid);
 const list = useBulkBatchItems(uuid, uuid);
 const counts = ref({ apply: 0, skip: 0 });
-const noPartner = ref(false);
+const { found: noPartner, probe } = useSkipReasonProbe();
 
 watch(
     uuid,
@@ -27,11 +27,13 @@ watch(
             ['apply', 'skip'].map(o => fetchBulkBatchItems(value, 1, o, 1)),
         );
         counts.value = { apply: apply.totalItems, skip: skip.totalItems };
-        noPartner.value =
-            skip.totalItems > 0 &&
-            batchActionKey(props.batch) === 'bulkOperations.activation.activateTitle' &&
-            (await hasSkipReason(value, 'skip', 'previewReasonCode', 'no_partner'));
         emit('counted', apply.totalItems);
+        await probe(
+            value,
+            skip.totalItems > 0 &&
+                batchActionKey(props.batch) === 'bulkOperations.activation.activateTitle',
+            () => hasSkipReason(value, 'skip', 'previewReasonCode', 'no_partner'),
+        );
     },
     { immediate: true },
 );
