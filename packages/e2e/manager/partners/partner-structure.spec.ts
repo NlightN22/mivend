@@ -7,7 +7,7 @@ import {
     linkCounterparty,
     partnerIdByName,
 } from '../../fixtures/partners/setup';
-import { field, openPartner } from '../../fixtures/partners/ui';
+import { clickAndAwait, field, openPartner } from '../../fixtures/partners/ui';
 import type { PartnerSeedCounterparty } from '../../fixtures/seed-partners';
 
 const RUN = Date.now();
@@ -70,7 +70,11 @@ test.describe('partner structure @on:manager-general-director', () => {
         await expect(
             dialog.getByText(`From today ${b.shortName} moves from partner`),
         ).toBeVisible();
-        await dialog.getByRole('button', { name: 'Move', exact: true }).click();
+        await clickAndAwait(
+            page,
+            dialog.getByRole('button', { name: 'Move', exact: true }),
+            'movePartnerCounterparty',
+        );
 
         await expect(main.getByText('The counterparty was moved.')).toBeVisible();
         await expect(main.getByRole('heading', { name: 'Counterparties (1)' })).toBeVisible();
@@ -102,7 +106,11 @@ test.describe('partner structure @on:manager-general-director', () => {
         await dialog.getByRole('checkbox', { name: new RegExp(b.shortName) }).check();
         await field(dialog, 'Name of the new partner').getByRole('textbox').fill(created);
         await fillReasonAndContinue(page, 'e2e split');
-        await dialog.getByRole('button', { name: 'Split', exact: true }).click();
+        await clickAndAwait(
+            page,
+            dialog.getByRole('button', { name: 'Split', exact: true }),
+            'splitPartner',
+        );
 
         await expect(main.getByText('The new partner was created.')).toBeVisible();
         await expect(main.getByRole('heading', { name: 'Counterparties (1)' })).toBeVisible();
@@ -129,7 +137,11 @@ test.describe('partner structure @on:manager-general-director', () => {
             .click();
         await pickTarget(page, survivor);
         await fillReasonAndContinue(page, 'e2e merge');
-        await page.getByRole('dialog').getByRole('button', { name: 'Merge', exact: true }).click();
+        await clickAndAwait(
+            page,
+            page.getByRole('dialog').getByRole('button', { name: 'Merge', exact: true }),
+            'mergePartners',
+        );
 
         const main = page.getByRole('main');
         await expect(main.getByText(/merged into another one and no longer exists/)).toBeVisible();

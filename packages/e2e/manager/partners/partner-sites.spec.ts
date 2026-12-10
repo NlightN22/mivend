@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 import { PARTNER_EDITABLE, SITE_FOREIGN } from '../../fixtures/seed-partners';
 import { partnerIdByName, unlinkDirectSites } from '../../fixtures/partners/setup';
-import { openPartner } from '../../fixtures/partners/ui';
+import { clickAndAwait, openPartner } from '../../fixtures/partners/ui';
 
 test.describe('link a site to a partner @on:manager-general-director', () => {
     let partnerId: string;
@@ -23,11 +23,14 @@ test.describe('link a site to a partner @on:manager-general-director', () => {
         await expect(main.getByRole('heading', { name: 'Sites (0)' })).toBeVisible();
 
         await main.getByPlaceholder('Address or name').fill(SITE_FOREIGN.address);
-        await main
-            .getByRole('listitem')
-            .filter({ hasText: SITE_FOREIGN.name })
-            .getByRole('button', { name: 'Link', exact: true })
-            .click();
+        await clickAndAwait(
+            page,
+            main
+                .getByRole('listitem')
+                .filter({ hasText: SITE_FOREIGN.name })
+                .getByRole('button', { name: 'Link', exact: true }),
+            'linkPartnerSite',
+        );
         await expect(main.getByRole('heading', { name: 'Sites (1)' })).toBeVisible();
         const linked = main.getByRole('listitem').filter({ hasText: SITE_FOREIGN.name });
         await expect(linked).toContainText('linked directly');
@@ -35,7 +38,11 @@ test.describe('link a site to a partner @on:manager-general-director', () => {
         await linked.getByRole('button', { name: 'Unlink' }).click();
         const dialog = page.getByRole('dialog');
         await expect(dialog.getByText(`Unlink the site "${SITE_FOREIGN.name}"`)).toBeVisible();
-        await dialog.getByRole('button', { name: 'Unlink' }).click();
+        await clickAndAwait(
+            page,
+            dialog.getByRole('button', { name: 'Unlink' }),
+            'unlinkPartnerSite',
+        );
         await expect(main.getByRole('heading', { name: 'Sites (0)' })).toBeVisible();
     });
 });

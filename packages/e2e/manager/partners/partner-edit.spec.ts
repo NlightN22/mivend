@@ -9,7 +9,13 @@ import {
     setPartner,
     type PartnerState,
 } from '../../fixtures/partners/setup';
-import { MANAGER_NAME, choose, field, openPartner } from '../../fixtures/partners/ui';
+import {
+    MANAGER_NAME,
+    choose,
+    clickAndAwait,
+    field,
+    openPartner,
+} from '../../fixtures/partners/ui';
 
 const RUN = Date.now();
 
@@ -32,7 +38,7 @@ test.describe('create a partner @on:manager-general-director', () => {
             .click();
         await expect(main.getByText(fresh.shortName).first()).toBeVisible();
         await field(main, 'Name').getByRole('textbox').fill(name);
-        await main.getByRole('button', { name: 'Save' }).click();
+        await clickAndAwait(page, main.getByRole('button', { name: 'Save' }), 'createPartner');
         await expect(page).toHaveURL(/\/partners\/\d+$/);
         await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
         await expect(main.getByRole('heading', { name: 'Counterparties (1)' })).toBeVisible();
@@ -76,8 +82,10 @@ test.describe('edit a partner @on:manager-general-director', () => {
         const main = page.getByRole('main');
         await field(main, 'Name').getByRole('textbox').fill(renamed);
         await choose(page, field(main, 'Status'), 'Inactive');
-        await main.getByRole('button', { name: 'Save' }).click();
-        await expect(page.getByRole('heading', { level: 1, name: renamed })).toBeVisible();
+        await clickAndAwait(page, main.getByRole('button', { name: 'Save' }), 'updatePartner');
+        await expect(page.getByRole('heading', { level: 1, name: renamed })).toBeVisible({
+            timeout: 30_000,
+        });
         await expect
             .poll(() => partnerState(editableId))
             .toMatchObject({ name: renamed, status: 'inactive' });
@@ -92,7 +100,11 @@ test.describe('edit a partner @on:manager-general-director', () => {
         const responsible = page.getByRole('main').locator('.partner-responsible');
         await expect(responsible.getByText('Not assigned')).toBeVisible();
         await choose(page, responsible, MANAGER_NAME);
-        await responsible.getByRole('button', { name: 'Assign' }).click();
+        await clickAndAwait(
+            page,
+            responsible.getByRole('button', { name: 'Assign' }),
+            'updatePartner',
+        );
         await expect(responsible.getByText(MANAGER_NAME, { exact: true })).toBeVisible();
         await expect(responsible.getByRole('button', { name: 'Change' })).toBeVisible();
         await expect

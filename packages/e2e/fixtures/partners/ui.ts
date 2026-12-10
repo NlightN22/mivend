@@ -29,3 +29,18 @@ export async function openPartner(page: Page, name: string): Promise<void> {
     await row.getByText(name, { exact: true }).click();
     await expect(page.getByRole('heading', { level: 1, name })).toBeVisible();
 }
+
+// Clicks and waits for the admin-api call of `operation`, so a hang, an API error and a missing refresh fail differently.
+export async function clickAndAwait(page: Page, button: Locator, operation: string): Promise<void> {
+    const answered = page.waitForResponse(
+        r =>
+            r.url().includes('/admin-api') &&
+            r.request().method() === 'POST' &&
+            (r.request().postData() ?? '').includes(operation),
+    );
+    await button.click();
+    const response = await answered;
+    const body = await response.text();
+    expect(response.status(), body).toBe(200);
+    expect((JSON.parse(body) as { errors?: unknown }).errors, body).toBeUndefined();
+}
