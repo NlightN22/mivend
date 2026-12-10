@@ -25,6 +25,8 @@ function maskLines(view: ContractLimitChangeView): ContractLimitChangeView {
             currentDebtDays: null,
             requestedDebtDays: null,
         })),
+        statusReasonFacts:
+            view.statusReasonFacts?.map(f => ({ ...f, exceededBy: undefined })) ?? null,
     };
 }
 
@@ -74,6 +76,8 @@ export class ContractLimitChangeResolver {
             justification: saved.payload.justification,
             lines: saved.payload.lines,
             statusReason: null,
+            statusReasonCode: null,
+            statusReasonFacts: null,
             createdAt: saved.createdAt,
             decidedAt: null,
         };

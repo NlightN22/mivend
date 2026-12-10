@@ -88,6 +88,23 @@ Without the change about 3 orders a month stay on hold until payment, and the cl
     requestNumber: 'Request {number}',
     decided: 'Decided {date}',
     staleHint: 'Not applied: the situation changed before the decision.',
+    stale: {
+        CONTRACT_MISSING: 'Contract "{name}" no longer exists.',
+        BASELINE_CHANGED: {
+            amount: 'The limit of contract "{name}" ({number}) changed in the ERP after the request was filed.',
+            days: 'The payment term of contract "{name}" ({number}) changed in the ERP after the request was filed.',
+        },
+        CAP_EXCEEDED: {
+            partner: {
+                amount: "Together with other approved changes, the limits of the partner's counterparties would exceed the partner total by {excess}.",
+                days: 'The payment term would exceed the partner term by {excess} days.',
+            },
+            counterparty: {
+                days: 'Contract "{name}" would exceed the counterparty term by {excess} days.',
+            },
+            hidden: 'Together with other approved changes, the request would break a higher limit.',
+        },
+    },
     status: {
         submitted: 'On approval',
         approved: 'Approved',

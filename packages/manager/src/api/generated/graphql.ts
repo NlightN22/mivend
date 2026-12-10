@@ -1266,9 +1266,12 @@ export type ContractLimitChange = {
     justification: Scalars['String']['output'];
     lines: Array<ContractLimitChangeLine>;
     number: Scalars['String']['output'];
-    /** submitted, approved, rejected, returned or cancelled. */
+    /** submitted, approved, rejected, returned, cancelled or stale. */
     status: Scalars['String']['output'];
     statusReason: Maybe<Scalars['String']['output']>;
+    /** Set when the request went stale: CONTRACT_MISSING, BASELINE_CHANGED or CAP_EXCEEDED; the client translates it. */
+    statusReasonCode: Maybe<Scalars['String']['output']>;
+    statusReasonFacts: Maybe<Array<ContractLimitStatusFact>>;
 };
 
 /** The client picture the approvers will see with a limit change; a figure with no source is null. */
@@ -1323,6 +1326,17 @@ export type ContractLimitChangePreview = {
     lines: Array<ContractLimitChangeLine>;
     valid: Scalars['Boolean']['output'];
     violations: Array<ContractLimitViolation>;
+};
+
+/** A figure behind a stale reason; the amount is empty for a caller without the credit right. */
+export type ContractLimitStatusFact = {
+    /** partner, counterparty or contract. */
+    capLevel: Maybe<Scalars['String']['output']>;
+    contractName: Maybe<Scalars['String']['output']>;
+    contractNumber: Maybe<Scalars['String']['output']>;
+    exceededBy: Maybe<Scalars['Float']['output']>;
+    /** amount or days. */
+    figure: Maybe<Scalars['String']['output']>;
 };
 
 /** A cap of a higher level the request would break. Codes: PARTNER_AMOUNT_EXCEEDED, PARTNER_TERM_EXCEEDED, COUNTERPARTY_DAYS_EXCEEDED. */
@@ -16448,8 +16462,16 @@ export type ContractLimitChangeFieldsFragment = {
     currency: string;
     justification: string;
     statusReason: string | null;
+    statusReasonCode: string | null;
     createdAt: any;
     decidedAt: any | null;
+    statusReasonFacts: Array<{
+        contractName: string | null;
+        contractNumber: string | null;
+        figure: string | null;
+        capLevel: string | null;
+        exceededBy: number | null;
+    }> | null;
     lines: Array<{
         level: string;
         subjectId: string;
@@ -16476,8 +16498,16 @@ export type ContractLimitChangeRequestsQuery = {
         currency: string;
         justification: string;
         statusReason: string | null;
+        statusReasonCode: string | null;
         createdAt: any;
         decidedAt: any | null;
+        statusReasonFacts: Array<{
+            contractName: string | null;
+            contractNumber: string | null;
+            figure: string | null;
+            capLevel: string | null;
+            exceededBy: number | null;
+        }> | null;
         lines: Array<{
             level: string;
             subjectId: string;
@@ -16535,8 +16565,16 @@ export type RequestContractLimitChangeMutation = {
         currency: string;
         justification: string;
         statusReason: string | null;
+        statusReasonCode: string | null;
         createdAt: any;
         decidedAt: any | null;
+        statusReasonFacts: Array<{
+            contractName: string | null;
+            contractNumber: string | null;
+            figure: string | null;
+            capLevel: string | null;
+            exceededBy: number | null;
+        }> | null;
         lines: Array<{
             level: string;
             subjectId: string;
@@ -23536,6 +23574,14 @@ export const ContractLimitChangeFieldsFragmentDoc = new TypedDocumentString(
   currency
   justification
   statusReason
+  statusReasonCode
+  statusReasonFacts {
+    contractName
+    contractNumber
+    figure
+    capLevel
+    exceededBy
+  }
   createdAt
   decidedAt
   lines {
@@ -25183,6 +25229,14 @@ fragment ContractLimitChangeFields on ContractLimitChange {
   currency
   justification
   statusReason
+  statusReasonCode
+  statusReasonFacts {
+    contractName
+    contractNumber
+    figure
+    capLevel
+    exceededBy
+  }
   createdAt
   decidedAt
   lines {
@@ -25249,6 +25303,14 @@ fragment ContractLimitChangeFields on ContractLimitChange {
   currency
   justification
   statusReason
+  statusReasonCode
+  statusReasonFacts {
+    contractName
+    contractNumber
+    figure
+    capLevel
+    exceededBy
+  }
   createdAt
   decidedAt
   lines {

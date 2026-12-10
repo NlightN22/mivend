@@ -21,11 +21,22 @@ export interface ContractLimitChangeLine {
     requestedDebtDays: number;
 }
 
+export type StaleCode = 'CONTRACT_MISSING' | 'BASELINE_CHANGED' | 'CAP_EXCEEDED';
+
+export interface StaleFact {
+    contractName?: string | null;
+    contractNumber?: string | null;
+    figure?: 'amount' | 'days';
+    capLevel?: 'partner' | 'counterparty' | 'contract';
+    exceededBy?: number;
+}
+
 export interface ContractLimitChangePayload {
     currency: string;
     justification: string;
     counterpartyName: string;
     lines: ContractLimitChangeLine[];
+    stale?: { code: StaleCode; facts: StaleFact[] };
 }
 
 // A contract credit limit change filed in the approvals service; its uuid is the approval documentId.

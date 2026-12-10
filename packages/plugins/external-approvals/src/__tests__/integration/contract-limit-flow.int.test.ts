@@ -202,10 +202,16 @@ describe('stale results', () => {
             justification: GOOD_REASON,
             lines: [{ contractId: String(contractId), requestedLimit: limit }],
         }) as never;
-    const status = async (uuid: string): Promise<{ status: string; statusReason: string | null }> =>
+    const status = async (
+        uuid: string,
+    ): Promise<{
+        status: string;
+        statusReason: string | null;
+        stale: { code: string; facts: Array<Record<string, unknown>> } | null;
+    }> =>
         (
             await h.dataSource.query(
-                `SELECT status, "statusReason" FROM contract_limit_change_request WHERE uuid = $1`,
+                `SELECT status, "statusReason", payload->'stale' AS stale FROM contract_limit_change_request WHERE uuid = $1`,
                 [uuid],
             )
         )[0];
@@ -259,6 +265,10 @@ describe('stale results', () => {
         expect(await h.results.tryHandle(ctx, message)).toBe('duplicate');
         expect(await status(second)).toMatchObject({ status: 'stale' });
         expect((await status(second)).statusReason).toMatch(/exceed the partner amount by 100/);
+        expect((await status(second)).stale).toEqual({
+            code: 'CAP_EXCEEDED',
+            facts: [{ contractName: null, figure: 'amount', capLevel: 'partner', exceededBy: 100 }],
+        });
         expect(await contract(ids.second)).toMatchObject({ creditLimit: '500', version: 1 });
         expect(await contract(ids.main)).toMatchObject({ creditLimit: '1400.00' });
         expect(await openTargets()).toBe(0);
@@ -289,6 +299,7 @@ describe('stale results', () => {
         expect(await h.results.tryHandle(ctx, res(first))).toBe('applied');
         expect(await h.results.tryHandle(ctx, res(second))).toBe('stale');
         expect((await status(second)).statusReason).toMatch(/partner amount by 0\.5/);
+        expect((await status(second)).stale?.facts[0]).toMatchObject({ exceededBy: 0.5 });
     });
 
     it('applies nothing when the partner cap was lowered after the request', async () => {
@@ -309,6 +320,10 @@ describe('stale results', () => {
         expect(await h.results.tryHandle(ctx, message)).toBe('stale');
         expect(await h.results.tryHandle(ctx, message)).toBe('duplicate');
         expect((await status(uuid)).statusReason).toMatch(/changed since the request/);
+        expect((await status(uuid)).stale).toMatchObject({
+            code: 'BASELINE_CHANGED',
+            facts: [{ figure: 'amount', contractNumber: expect.any(String) }],
+        });
         expect(await contract(ids.second)).toMatchObject({ creditLimit: '900', version: 1 });
         expect(h.published).toHaveLength(0);
         expect(await openTargets()).toBe(0);

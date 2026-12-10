@@ -4,6 +4,7 @@ import { MvButton, MvPanel, MvSkeleton } from '@mivend/ui-kit';
 import type { ContractLimitRequestsState } from '../../../composables/useContractLimitRequests';
 import { formatDateTime } from '../../../i18n/format';
 import LimitRequestFigures from './LimitRequestFigures.vue';
+import LimitStaleReason from './LimitStaleReason.vue';
 import LimitRequestStatus from './LimitRequestStatus.vue';
 
 defineProps<{ state: ContractLimitRequestsState }>();
@@ -36,10 +37,7 @@ const { t } = useI18n();
                         t('contracts.limit.decided', { date: formatDateTime(r.decidedAt) })
                     }}</span>
                 </div>
-                <p v-if="r.status === 'stale'" class="requests__reason">
-                    {{ t('contracts.limit.staleHint') }}
-                    <template v-if="r.statusReason">{{ r.statusReason }}</template>
-                </p>
+                <LimitStaleReason v-if="r.status === 'stale'" :request="r" />
                 <p v-else-if="r.statusReason" class="requests__reason">{{ r.statusReason }}</p>
                 <LimitRequestFigures :request="r" />
             </li>

@@ -52,16 +52,30 @@ export const contractLimitChangeApiExtensions: DocumentNode = gql`
         violations: [ContractLimitViolation!]!
     }
 
+    "A figure behind a stale reason; the amount is empty for a caller without the credit right."
+    type ContractLimitStatusFact {
+        contractName: String
+        contractNumber: String
+        "amount or days."
+        figure: String
+        "partner, counterparty or contract."
+        capLevel: String
+        exceededBy: Float
+    }
+
     type ContractLimitChange {
         id: ID!
         number: String!
-        "submitted, approved, rejected, returned or cancelled."
+        "submitted, approved, rejected, returned, cancelled or stale."
         status: String!
         counterpartyId: ID!
         currency: String!
         justification: String!
         lines: [ContractLimitChangeLine!]!
         statusReason: String
+        "Set when the request went stale: CONTRACT_MISSING, BASELINE_CHANGED or CAP_EXCEEDED; the client translates it."
+        statusReasonCode: String
+        statusReasonFacts: [ContractLimitStatusFact!]
         createdAt: DateTime!
         decidedAt: DateTime
     }

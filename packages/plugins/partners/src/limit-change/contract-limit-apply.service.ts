@@ -10,6 +10,7 @@ import { ctxQuery, withAggregateLock } from 'shared';
 import { Counterparty } from '@mivend/plugin-counterparty';
 
 import { staleReason } from './contract-limit-stale-check';
+import type { StaleOutcome } from './contract-limit-stale-check';
 import { ContractLimitStateService } from './contract-limit-state.service';
 import { ContractLimitChangeRequest } from '../entities/contract-limit-change-request.entity';
 import type { ContractLimitChangeLine } from '../entities/contract-limit-change-request.entity';
@@ -71,7 +72,11 @@ export class ContractLimitApplyService {
                 const stale = await this.applyApproved(txCtx, row);
                 if (stale) {
                     row.status = 'stale';
-                    row.statusReason = stale.slice(0, MAX_REASON);
+                    row.statusReason = stale.text.slice(0, MAX_REASON);
+                    row.payload = {
+                        ...row.payload,
+                        stale: { code: stale.code, facts: stale.facts },
+                    };
                 }
             }
             if (row.status === 'submitted') row.status = input.outcome;
@@ -92,7 +97,7 @@ export class ContractLimitApplyService {
     private async applyApproved(
         ctx: RequestContext,
         row: ContractLimitChangeRequest,
-    ): Promise<string | null> {
+    ): Promise<StaleOutcome | null> {
         const [link] = await ctxQuery<Array<{ partnerId: number }>>(
             this.connection,
             ctx,

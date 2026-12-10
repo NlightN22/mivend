@@ -4,7 +4,10 @@ import { ContractEditService, CounterpartyService } from '@mivend/plugin-counter
 import { ctxQuery } from 'shared';
 
 import { ContractLimitChangeRequest } from '../entities/contract-limit-change-request.entity';
-import type { ContractLimitChangeLine } from '../entities/contract-limit-change-request.entity';
+import type {
+    ContractLimitChangeLine,
+    StaleFact,
+} from '../entities/contract-limit-change-request.entity';
 
 export interface ContractLimitChangeView {
     id: string;
@@ -15,6 +18,8 @@ export interface ContractLimitChangeView {
     justification: string;
     lines: MaskableLine[];
     statusReason: string | null;
+    statusReasonCode: string | null;
+    statusReasonFacts: StaleFact[] | null;
     createdAt: Date;
     decidedAt: Date | null;
 }
@@ -77,6 +82,8 @@ export class ContractLimitChangeListService {
             justification: r.payload.justification,
             lines: r.payload.lines,
             statusReason: r.statusReason,
+            statusReasonCode: r.payload.stale?.code ?? null,
+            statusReasonFacts: r.payload.stale?.facts ?? null,
             createdAt: r.createdAt,
             decidedAt: r.decidedAt,
         }));

@@ -17,6 +17,14 @@ fragment ContractLimitChangeFields on ContractLimitChange {
     currency
     justification
     statusReason
+    statusReasonCode
+    statusReasonFacts {
+        contractName
+        contractNumber
+        figure
+        capLevel
+        exceededBy
+    }
     createdAt
     decidedAt
     lines {
