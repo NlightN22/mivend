@@ -80,7 +80,7 @@ test('customer detail Overview tab shows contacts, price type and trading points
 
     // Overview is the default tab — no click needed.
     await expect(page.getByText('WHOLESALE')).toBeVisible();
-    await expect(page.getByText('Trading points')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Sites', exact: true })).toBeVisible();
     await expect(page.getByText('E2E Trading Point')).toBeVisible();
     await expect(page.getByText('E2E North Depot')).toBeVisible();
     await expect(page.getByText('E2E Warehouse')).toBeVisible();
@@ -214,12 +214,12 @@ test('History tab is visible for department-head and lists the edit/reactivate e
     await page.getByRole('button', { name: 'History' }).click();
     // EntityHistoryPanel renders one MvTable row per version — action/object/changed-by are
     // separate cells, so match on the row's full accessible name rather than a single text node.
-    await expect(page.getByRole('row', { name: /Updated.*Trading point/ }).first()).toBeVisible({
+    await expect(page.getByRole('row', { name: /Updated.*Site/ }).first()).toBeVisible({
         timeout: 15000,
     });
-    await expect(page.getByRole('row', { name: /Reactivated.*Trading point/ }).first()).toBeVisible(
-        { timeout: 15000 },
-    );
+    await expect(page.getByRole('row', { name: /Reactivated.*Site/ }).first()).toBeVisible({
+        timeout: 15000,
+    });
 });
 
 test('History tab is absent for non-leadership roles (negative) @on:manager-operator @on:manager-manager', async ({
@@ -256,7 +256,7 @@ test('editing a trading point contact records a readable contacts diff (positive
 
     await page.getByRole('button', { name: 'History' }).click();
     await page
-        .getByRole('row', { name: /Updated.*Trading point/ })
+        .getByRole('row', { name: /Updated.*Site/ })
         .first()
         .click();
 
@@ -283,7 +283,7 @@ test('editing only the trading point address does not record a spurious contacts
     // "address, contacts" rows from the earlier positive test also contain the substring
     // "address" — exclude them explicitly so this only matches a true address-only entry.
     await page
-        .getByRole('row', { name: /Updated.*Trading point/ })
+        .getByRole('row', { name: /Updated.*Site/ })
         .filter({ hasText: 'address', hasNotText: 'contacts' })
         .first()
         .click();

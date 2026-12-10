@@ -99,7 +99,7 @@ test.describe('263: the counterparty History tab', () => {
         try {
             await owner.page.goto(historyPath());
             const panel = owner.page.locator('.entity-history');
-            await expect(panel.getByText('Trading point', { exact: true }).first()).toBeVisible({
+            await expect(panel.getByText('Site', { exact: true }).first()).toBeVisible({
                 timeout: 15000,
             });
             await expect(panel.getByText('Counterparty', { exact: true }).first()).toBeVisible();

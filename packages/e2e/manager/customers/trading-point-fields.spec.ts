@@ -39,7 +39,7 @@ test('the trading point form shows field errors after blur and does not save inv
 
     await nameInput.fill('');
     await nameInput.blur();
-    await expect(form.getByText('Enter the trading point name')).toBeVisible();
+    await expect(form.getByText('Enter the site name')).toBeVisible();
 
     await addressInput.fill('Somewhere');
     await addressInput.blur();

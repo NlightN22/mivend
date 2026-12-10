@@ -64,7 +64,7 @@ test('a trading point edit shows up in its Change journal and in the journal pag
         await expect(page.getByRole('heading', { name: 'Change journal' })).toBeVisible();
         await expect(
             page.getByTestId('change-journal').getByRole('listitem').first(),
-        ).toContainText(`Trading point #${pointId}`, { timeout: 15000 });
+        ).toContainText(`Site #${pointId}`, { timeout: 15000 });
     } finally {
         await adminApiViaPage(page, UPDATE_POINT, { id: pointId, input: SEED_LOCATION });
     }
