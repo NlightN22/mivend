@@ -1,4 +1,7 @@
+import limit from './contractLimit';
+
 export default {
+    limit,
     breadcrumb: 'Counterparties',
     title: 'Contract {number}',
     untitled: 'Untitled contract',
@@ -38,6 +41,7 @@ export default {
         daysAgo: 'Ended {count} day ago | Ended {count} days ago',
         edit: 'Edit',
         renew: 'Renew',
+        requestLimit: 'Request limit change',
         erpOwned: 'From the ERP',
         erpOwnedHint: 'Maintained in the ERP, read only here',
         fixed: 'Fixed after creation',
@@ -87,6 +91,7 @@ export default {
         required: 'Required',
         brandNone: 'No brand',
         brandSearch: 'Search a brand…',
+        categorySearch: 'Search a category…',
         saveFailed: 'Could not save the contract',
         priceTypeForbidden: 'You cannot use this price type',
     },
@@ -170,6 +175,7 @@ export default {
             kind: 'Kind',
             scope: 'Scope',
             brand: 'Brand',
+            category: 'Category',
             target: 'Target',
             targetAmount: 'Target, {currency} without VAT',
             targetVolume: 'Target, units',
@@ -183,6 +189,7 @@ export default {
             reasonRequired: 'Enter the reason for the change',
             targetInvalid: 'Enter a positive number',
             brandRequired: 'Choose a brand',
+            categoryRequired: 'Choose a category',
             saveFailed: 'Could not save the commitment',
         },
     },

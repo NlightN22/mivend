@@ -1,0 +1,60 @@
+export default {
+    title: 'Request limit change for contract {number}',
+    intro: 'The request goes to approval. The current limit and term stay in force until it is approved.',
+    now: 'Now: limit {limit}, term {days}',
+    newLimit: 'New limit, {currency}',
+    newDays: 'New payment term, days',
+    removeContract: 'Remove this contract from the request',
+    problem: {
+        limit: 'Enter an amount in whole units, up to 2 decimals',
+        days: 'Enter whole days from 0 to 36500',
+    },
+    alsoChange: 'Also change another contract of this counterparty',
+    alsoChangeHint:
+        'Moving a limit between contracts needs both in one request: lower one and raise the other.',
+    pickContract: 'Choose a contract…',
+    totalTitle: 'Effect on the counterparty total',
+    totalLimit: 'Limit: {from} → {to}',
+    totalDays: 'Payment term: {from} → {to} days',
+    violationsTitle: 'The request cannot be sent yet',
+    violation: {
+        PARTNER_AMOUNT_EXCEEDED:
+            'The limits of the counterparties of the partner would exceed the partner total by {excess}.',
+        PARTNER_TERM_EXCEEDED: 'The payment term would exceed the partner term by {excess} days.',
+        COUNTERPARTY_DAYS_EXCEEDED:
+            'Contract "{name}" would have {requested} days, which is {excess} more than the counterparty term of {cap} days.',
+        OTHER: 'The request breaks a higher limit by {excess}.',
+    },
+    sameRequestHint:
+        'The higher level has to change in the same request: add the main contract of the counterparty below and change its figures too.',
+    sameRequestNoContract:
+        'The higher level has to change in the same request, but the counterparty has no other contract to add.',
+    previewFailed: 'Could not check the request against the higher limits. Try again.',
+    checking: 'Checking the request…',
+    nothingChanged: 'Enter a new limit or term to continue.',
+    justification: 'Justification',
+    justificationHint: 'Why the limit or the term has to change',
+    cancel: 'Cancel',
+    send: 'Send for approval',
+    sendFailed: 'Could not send the request',
+    sent: 'Request {number} is sent for approval',
+    requestsTitle: 'Limit change requests',
+    requestsFailed: 'Could not load the requests',
+    requestsEmpty: 'No limit change requests for this contract.',
+    requestNumber: 'Request {number}',
+    decided: 'Decided {date}',
+    staleHint: 'Not applied: the situation changed before the decision.',
+    status: {
+        submitted: 'On approval',
+        approved: 'Approved',
+        rejected: 'Rejected',
+        returned: 'Returned',
+        cancelled: 'Cancelled',
+        stale: 'Out of date',
+    },
+    figure: {
+        total: 'Counterparty total',
+        limit: 'Limit {from} → {to}',
+        days: 'Term {from} → {to} days',
+    },
+};

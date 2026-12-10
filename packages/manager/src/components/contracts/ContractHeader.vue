@@ -13,8 +13,9 @@ const props = defineProps<{
     counterpartyName: string;
     organizationName: string;
     canManage: boolean;
+    canRequestLimit: boolean;
 }>();
-defineEmits<{ edit: []; renew: [] }>();
+defineEmits<{ edit: []; renew: []; limit: [] }>();
 const { t } = useI18n();
 
 const today = (): string => new Date().toLocaleDateString('sv-SE');
@@ -44,6 +45,13 @@ const remaining = computed(() => {
                     data-testid="contract-renew"
                     @click="$emit('renew')"
                     >{{ t('contracts.card.renew') }}</MvButton
+                >
+                <MvButton
+                    v-if="canRequestLimit && contract.isActive && !contract.awaitingErp"
+                    variant="secondary"
+                    data-testid="contract-limit"
+                    @click="$emit('limit')"
+                    >{{ t('contracts.card.requestLimit') }}</MvButton
                 >
                 <MvButton variant="secondary" data-testid="contract-edit" @click="$emit('edit')">{{
                     t('contracts.card.edit')

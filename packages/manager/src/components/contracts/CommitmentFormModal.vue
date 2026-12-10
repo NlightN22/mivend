@@ -20,6 +20,7 @@ import {
 import type { ContractView } from '../../api/contracts';
 import { useCommitmentForm } from '../../composables/useCommitmentForm';
 import BrandPicker from './BrandPicker.vue';
+import CategoryPicker from './CategoryPicker.vue';
 
 const props = defineProps<{ contract: ContractView; commitment: CommitmentView | null }>();
 const emit = defineEmits<{ close: []; saved: [] }>();
@@ -79,6 +80,13 @@ async function save(): Promise<void> {
                 :error="err('brand')"
             >
                 <BrandPicker v-model="fields.brandManufacturerId" />
+            </MvFormField>
+            <MvFormField
+                v-if="fields.scope === 'category'"
+                :label="t('contracts.commitments.form.category')"
+                :error="err('category')"
+            >
+                <CategoryPicker v-model="fields.productCategoryId" />
             </MvFormField>
             <MvFormField :label="targetLabel" :error="err('target')" required>
                 <MvInput

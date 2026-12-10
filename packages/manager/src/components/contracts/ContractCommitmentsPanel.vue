@@ -1,9 +1,10 @@
 <script setup lang="ts">
-import { onMounted, ref } from 'vue';
+import { onMounted, ref, type Ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvNotice, MvPanel, MvSkeleton } from '@mivend/ui-kit';
 import type { CommitmentView } from '../../api/contractCommitments';
 import type { ContractView } from '../../api/contracts';
+import { categoriesByIds } from '../../api/commitmentCategories';
 import { brandsByIds } from '../../api/territoryProduct';
 import type { ContractCommitmentsState } from '../../composables/useContractCommitments';
 import CommitmentCard from './CommitmentCard.vue';
@@ -21,33 +22,39 @@ const { t } = useI18n();
 const form = ref<{ commitment: CommitmentView | null } | null>(null);
 const deactivating = ref<CommitmentView | null>(null);
 const brandNames = ref<Record<string, string>>({});
+const categoryNames = ref<Record<string, string>>({});
 
-async function loadBrandNames(): Promise<void> {
-    const ids = [
-        ...new Set(
-            props.state.items.value.flatMap(c =>
-                c.brandManufacturerId ? [c.brandManufacturerId] : [],
-            ),
-        ),
-    ];
+async function loadNames(
+    pick: (c: CommitmentView) => string | null,
+    lookup: (ids: string[]) => Promise<{ id: string; label: string }[]>,
+    into: Ref<Record<string, string>>,
+): Promise<void> {
+    const ids = [...new Set(props.state.items.value.flatMap(c => pick(c) ?? []))];
     if (!ids.length) return;
     try {
-        for (const b of await brandsByIds(ids)) brandNames.value[b.id] = b.label;
+        for (const o of await lookup(ids)) into.value[o.id] = o.label;
     } catch {
-        brandNames.value = {};
+        into.value = {};
     }
 }
-onMounted(() => void loadBrandNames());
+const loadBrandNames = (): Promise<void> =>
+    loadNames(c => c.brandManufacturerId, brandsByIds, brandNames);
+const loadCategoryNames = (): Promise<void> =>
+    loadNames(c => c.productCategoryId, categoriesByIds, categoryNames);
+onMounted(() => void Promise.all([loadBrandNames(), loadCategoryNames()]));
 
 async function saved(): Promise<void> {
     form.value = null;
     deactivating.value = null;
     await props.state.reload();
     void loadBrandNames();
+    void loadCategoryNames();
     emit('changed');
 }
 const brandOf = (c: CommitmentView): string =>
     c.brandManufacturerId ? (brandNames.value[c.brandManufacturerId] ?? '') : '';
+const categoryOf = (c: CommitmentView): string =>
+    c.productCategoryId ? (categoryNames.value[c.productCategoryId] ?? '') : '';
 </script>
 
 <template>
@@ -74,6 +81,7 @@ const brandOf = (c: CommitmentView): string =>
                 :key="c.id"
                 :commitment="c"
                 :brand-name="brandOf(c)"
+                :category-name="categoryOf(c)"
                 :can-manage="canManage"
                 @edit="form = { commitment: c }"
                 @deactivate="deactivating = c"

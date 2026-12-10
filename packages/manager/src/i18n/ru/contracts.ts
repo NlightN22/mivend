@@ -1,6 +1,8 @@
 import type en from '../en/contracts';
+import limit from './contractLimit';
 
 const contracts: typeof en = {
+    limit,
     breadcrumb: 'Контрагенты',
     title: 'Договор {number}',
     untitled: 'Договор без названия',
@@ -41,6 +43,7 @@ const contracts: typeof en = {
             'Закончился {count} день назад | Закончился {count} дня назад | Закончился {count} дней назад',
         edit: 'Изменить',
         renew: 'Продлить',
+        requestLimit: 'Запросить изменение лимита',
         erpOwned: 'Из учётной системы',
         erpOwnedHint: 'Ведётся в учётной системе, здесь только для чтения',
         fixed: 'Не меняется после создания',
@@ -90,6 +93,7 @@ const contracts: typeof en = {
         required: 'Обязательное поле',
         brandNone: 'Без бренда',
         brandSearch: 'Найти бренд…',
+        categorySearch: 'Найти категорию…',
         saveFailed: 'Не удалось сохранить договор',
         priceTypeForbidden: 'Этот тип цены вам недоступен',
     },
@@ -173,6 +177,7 @@ const contracts: typeof en = {
             kind: 'Вид',
             scope: 'Область',
             brand: 'Бренд',
+            category: 'Категория',
             target: 'Цель',
             targetAmount: 'Цель, {currency} без НДС',
             targetVolume: 'Цель, штук',
@@ -186,6 +191,7 @@ const contracts: typeof en = {
             reasonRequired: 'Укажите причину изменения',
             targetInvalid: 'Введите положительное число',
             brandRequired: 'Выберите бренд',
+            categoryRequired: 'Выберите категорию',
             saveFailed: 'Не удалось сохранить обязательство',
         },
     },

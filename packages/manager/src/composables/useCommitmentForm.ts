@@ -13,6 +13,7 @@ export interface CommitmentFields {
     kind: string;
     scope: string;
     brandManufacturerId: string;
+    productCategoryId: string;
     target: string;
     mode: string;
     customPeriod: boolean;
@@ -41,6 +42,7 @@ export function useCommitmentForm(
         kind: existing?.kind ?? 'amount',
         scope: existing?.scope ?? 'contract',
         brandManufacturerId: existing?.brandManufacturerId ?? '',
+        productCategoryId: existing?.productCategoryId ?? '',
         target: existing?.target ?? '',
         mode: existing?.mode ?? 'target',
         customPeriod: Boolean(existing?.validFrom && existing.validTo),
@@ -57,6 +59,7 @@ export function useCommitmentForm(
         const f = fields.value;
         if (!validTarget(f.target, f.kind === 'volume' ? 3 : 2)) e.target = t('targetInvalid');
         if (f.scope === 'brand' && !f.brandManufacturerId) e.brand = t('brandRequired');
+        if (f.scope === 'category' && !f.productCategoryId) e.category = t('categoryRequired');
         if (!reason.value.trim()) e.reason = t('reasonRequired');
         return e;
     });
@@ -71,6 +74,7 @@ export function useCommitmentForm(
             kind: f.kind,
             scope: f.scope,
             brandManufacturerId: f.scope === 'brand' ? f.brandManufacturerId : null,
+            productCategoryId: f.scope === 'category' ? f.productCategoryId : null,
             target: f.target.trim(),
             mode: f.mode,
             validFrom: f.customPeriod ? f.validFrom : null,

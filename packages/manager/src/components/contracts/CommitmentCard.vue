@@ -8,6 +8,7 @@ import { formatDay, formatDecimal } from './contractFormat';
 const props = defineProps<{
     commitment: CommitmentView;
     brandName: string;
+    categoryName: string;
     canManage: boolean;
 }>();
 defineEmits<{ edit: []; deactivate: [] }>();
@@ -19,8 +20,11 @@ const read = computed(() => c.value.consumption.state === 'OK');
 const percent = computed(() => Number(c.value.consumption.percent ?? 0));
 const scopeText = computed(() => {
     const scope = t(`contracts.commitments.scope.${c.value.scope}`);
-    return c.value.scope === 'brand'
-        ? `${scope}: ${props.brandName || c.value.brandManufacturerId}`
+    if (c.value.scope === 'brand') {
+        return `${scope}: ${props.brandName || c.value.brandManufacturerId}`;
+    }
+    return c.value.scope === 'category'
+        ? `${scope}: ${props.categoryName || c.value.productCategoryId}`
         : scope;
 });
 const period = computed(() =>
