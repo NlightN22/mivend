@@ -1,4 +1,14 @@
-import { computed, onMounted, ref, type ComputedRef, type Ref } from 'vue';
+import {
+    computed,
+    getCurrentInstance,
+    onBeforeUnmount,
+    onMounted,
+    ref,
+    watch,
+    type ComputedRef,
+    type Ref,
+} from 'vue';
+import { useLatestRequest } from '@mivend/ui-kit/src/composables/useLatestRequest';
 import {
     fetchPartnerCounterparties,
     partnerErrorKey,
@@ -12,7 +22,8 @@ import {
     type StructureKind,
 } from '../api/partnerStructure';
 
-export const COUNTERPARTY_CEILING = 100;
+export const COUNTERPARTY_PAGE = 20;
+const SEARCH_DELAY_MS = 300;
 
 export interface PartnerRef {
     id: string;
@@ -24,9 +35,12 @@ export interface PartnerStructureDialogState {
     reason: Ref<string>;
     newName: Ref<string>;
     target: Ref<PartnerRef | null>;
+    term: Ref<string>;
     counterparties: Ref<PartnerCounterpartyItem[]>;
-    selectedIds: Ref<string[]>;
-    selected: ComputedRef<PartnerCounterpartyItem[]>;
+    totalMatches: Ref<number>;
+    searching: Ref<boolean>;
+    selectedIds: ComputedRef<string[]>;
+    selected: Ref<PartnerCounterpartyItem[]>;
     needsCounterparties: boolean;
     needsTarget: boolean;
     canContinue: ComputedRef<boolean>;
@@ -38,7 +52,7 @@ export interface PartnerStructureDialogState {
     submit: () => Promise<boolean>;
 }
 
-// Move picks one counterparty, split several; both read the partner's first counterparties only.
+// Move picks one counterparty, split several; both search the partner's counterparties on the server.
 export function usePartnerStructureDialog(
     kind: StructureKind,
     partner: PartnerRef,
@@ -47,16 +61,16 @@ export function usePartnerStructureDialog(
     const reason = ref('');
     const newName = ref('');
     const target = ref<PartnerRef | null>(null);
+    const term = ref('');
     const counterparties = ref<PartnerCounterpartyItem[]>([]);
-    const selectedIds = ref<string[]>([]);
+    const totalMatches = ref(0);
+    const selected = ref<PartnerCounterpartyItem[]>([]);
+    const selectedIds = computed(() => selected.value.map(c => c.counterpartyId));
     const saving = ref(false);
     const error = ref('');
     const needsCounterparties = kind === 'move' || kind === 'split';
     const needsTarget = kind === 'move' || kind === 'merge';
 
-    const selected = computed(() =>
-        counterparties.value.filter(c => selectedIds.value.includes(c.counterpartyId)),
-    );
     const canContinue = computed(
         () =>
             reason.value.trim() !== '' &&
@@ -67,24 +81,36 @@ export function usePartnerStructureDialog(
 
     function toggle(id: string): void {
         const has = selectedIds.value.includes(id);
-        if (kind === 'move') selectedIds.value = has ? [] : [id];
-        else
-            selectedIds.value = has
-                ? selectedIds.value.filter(x => x !== id)
-                : [...selectedIds.value, id];
+        const item = counterparties.value.find(c => c.counterpartyId === id);
+        if (kind === 'move') selected.value = has || !item ? [] : [item];
+        else if (has) selected.value = selected.value.filter(c => c.counterpartyId !== id);
+        else if (item) selected.value = [...selected.value, item];
     }
 
-    async function load(): Promise<void> {
-        if (!needsCounterparties) return;
+    const { loading: searching, run: search } = useLatestRequest(
+        (text: string) =>
+            fetchPartnerCounterparties(partner.id, COUNTERPARTY_PAGE, 0, text.trim() || undefined),
+        result => {
+            counterparties.value = result.items;
+            totalMatches.value = result.totalItems;
+        },
+    );
+    let timer: ReturnType<typeof setTimeout> | undefined;
+
+    async function load(text: string): Promise<void> {
         try {
-            counterparties.value = (
-                await fetchPartnerCounterparties(partner.id, COUNTERPARTY_CEILING, 0)
-            ).items;
+            await search(text);
         } catch (e) {
             console.warn('[partners] could not load the counterparties:', e);
             error.value = 'partners.counterparties.loadFailed';
         }
     }
+
+    watch(term, text => {
+        clearTimeout(timer);
+        timer = setTimeout(() => void load(text), SEARCH_DELAY_MS);
+    });
+    if (getCurrentInstance()) onBeforeUnmount(() => clearTimeout(timer));
 
     async function run(): Promise<void> {
         const why = reason.value.trim();
@@ -112,14 +138,19 @@ export function usePartnerStructureDialog(
         }
     }
 
-    onMounted(load);
+    onMounted(() => {
+        if (needsCounterparties) void load('');
+    });
 
     return {
         step,
         reason,
         newName,
         target,
+        term,
         counterparties,
+        totalMatches,
+        searching,
         selectedIds,
         selected,
         needsCounterparties,

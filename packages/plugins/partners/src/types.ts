@@ -47,6 +47,12 @@ export interface PartnerCounterpartyDto {
     validFrom: string;
 }
 
+export interface PartnerStructureLogPartnerDto {
+    id: number;
+    number: string | null;
+    name: string | null;
+}
+
 export interface PartnerStructureLogDto {
     id: number;
     uuid: string;
@@ -55,6 +61,7 @@ export interface PartnerStructureLogDto {
     actorAdministratorId: string | null;
     effectiveDate: string;
     partnerIds: number[];
+    partners: PartnerStructureLogPartnerDto[];
     counterpartyIds: number[];
     createdAt: Date;
 }

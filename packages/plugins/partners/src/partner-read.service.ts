@@ -13,6 +13,7 @@ import type { PartnerCounterpartyDto, PartnerDto, PartnerListOptions, PartnerSco
 const PAGE_CEILING = 200;
 const CANDIDATE_CEILING = 5_000;
 const RETIRED_HOPS_MAX = 50;
+const SEARCH_MAX = 100;
 
 // Reads inside the caller's partner scope; an invisible partner answers like a missing one.
 @Injectable()
@@ -55,15 +56,24 @@ export class PartnerReadService {
     async counterparties(
         ctx: RequestContext,
         partnerId: number,
-        options: { take?: number | null; skip?: number | null } | null | undefined,
+        options:
+            | { take?: number | null; skip?: number | null; search?: string | null }
+            | null
+            | undefined,
     ): Promise<{ items: PartnerCounterpartyDto[]; totalItems: number }> {
         const partner = await this.get(ctx, partnerId);
         if (!partner) return { items: [], totalItems: 0 };
         const take = Math.min(clampTake(options?.take ?? undefined), PAGE_CEILING);
         const skip = clampSkip(options?.skip ?? undefined);
+        const search = options?.search?.trim().slice(0, SEARCH_MAX) || undefined;
         const qb = (await this.openLinks(ctx)).andWhere('"l"."partnerId" = :partnerId', {
             partnerId: partner.id,
         });
+        if (search)
+            qb.andWhere(
+                '(c.shortName ILIKE :search OR c.legalName ILIKE :search OR c.inn ILIKE :search)',
+                { search: `%${search}%` },
+            );
         const totalItems = await qb.getCount();
         if (take === 0) return { items: [], totalItems };
         const rows = await qb

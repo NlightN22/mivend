@@ -4,7 +4,6 @@ import { useI18n } from 'vue-i18n';
 import { MvButton, MvCheckbox, MvFormField, MvInput, MvModal, MvNotice } from '@mivend/ui-kit';
 import type { StructureKind } from '../../api/partnerStructure';
 import {
-    COUNTERPARTY_CEILING,
     usePartnerStructureDialog,
     type PartnerRef,
 } from '../../composables/usePartnerStructureDialog';
@@ -43,6 +42,10 @@ async function submit(): Promise<void> {
                     v-if="form.needsCounterparties"
                     :label="t(`partners.structure.counterpartiesLabel.${kind}`)"
                 >
+                    <MvInput
+                        v-model="form.term.value"
+                        :placeholder="t('partners.structure.searchPlaceholder')"
+                    />
                     <ul class="structure-dialog__list">
                         <li v-for="c in form.counterparties.value" :key="c.counterpartyId">
                             <MvCheckbox
@@ -53,10 +56,31 @@ async function submit(): Promise<void> {
                         </li>
                     </ul>
                     <p
-                        v-if="form.counterparties.value.length >= COUNTERPARTY_CEILING"
+                        v-if="!form.searching.value && !form.counterparties.value.length"
                         class="structure-dialog__meta"
                     >
-                        {{ t('partners.structure.listCeiling', { n: COUNTERPARTY_CEILING }) }}
+                        {{ t('partners.structure.noMatches') }}
+                    </p>
+                    <p
+                        v-else-if="form.totalMatches.value > form.counterparties.value.length"
+                        class="structure-dialog__meta"
+                    >
+                        {{
+                            t('partners.structure.moreMatches', {
+                                shown: form.counterparties.value.length,
+                                total: form.totalMatches.value,
+                            })
+                        }}
+                    </p>
+                    <p
+                        v-if="kind === 'split' && form.selectedIds.value.length"
+                        class="structure-dialog__meta"
+                    >
+                        {{
+                            t('partners.structure.selectedCount', {
+                                n: form.selectedIds.value.length,
+                            })
+                        }}
                     </p>
                 </MvFormField>
                 <MvFormField v-if="kind === 'split'" :label="t('partners.structure.newName')">

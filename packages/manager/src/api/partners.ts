@@ -46,8 +46,9 @@ export async function fetchPartnerCounterparties(
     partnerId: string,
     take: number,
     skip: number,
+    search?: string,
 ): Promise<PartnerCounterpartiesPageQuery['partnerCounterparties']> {
-    return (await adminApi(PartnerCounterpartiesPageDocument, { partnerId, take, skip }))
+    return (await adminApi(PartnerCounterpartiesPageDocument, { partnerId, take, skip, search }))
         .partnerCounterparties;
 }
 

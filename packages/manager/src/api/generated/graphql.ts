@@ -5381,6 +5381,8 @@ export type Mutation = {
     applyCounterpartyPortalAccessChanges: Array<CounterpartyPortalAccessChangeResult>;
     /** Applies the given coupon code to the draft Order */
     applyCouponCodeToDraftOrder: ApplyCouponCodeResult;
+    /** Creates the partners the preview counts, at most maxComponents per call, whole-company scope (ManagePartnerStructure). Refused unless confirmPartners equals the preview's partnersToCreate (all components, including the tooLarge ones that are skipped, not writable). */
+    applyPartnerPopulation: PartnerPopulationApplyResult;
     /** Adds the gained products from the previewed day (EditTerritories, territory scope); refused when the day or the gained set changed. */
     applyTerritoryRangeGain: TerritoryRangeGainApplied;
     /** Assign assets to channel */
@@ -5755,6 +5757,8 @@ export type Mutation = {
     revertOrderLineDiscount: Scalars['Boolean']['output'];
     reviseSalesPlan: SalesPlanVersion;
     revokeVisibilityGrant: VisibilityGrant;
+    /** Closes the links and inactivates the populated partners nothing touched since (ManagePartnerStructure). */
+    rollbackPartnerPopulation: PartnerPopulationRollbackResult;
     /**
      * Replaces the old with a new API-Key.
      * This is a convenience method to invalidate an API-Key without
@@ -6013,6 +6017,12 @@ export type MutationApplyCounterpartyPortalAccessChangesArgs = {
 export type MutationApplyCouponCodeToDraftOrderArgs = {
     couponCode: Scalars['String']['input'];
     orderId: Scalars['ID']['input'];
+};
+
+export type MutationApplyPartnerPopulationArgs = {
+    confirmPartners: Scalars['Int']['input'];
+    maxComponents: Scalars['Int']['input'];
+    sizeLimit?: InputMaybe<Scalars['Int']['input']>;
 };
 
 export type MutationApplyTerritoryRangeGainArgs = {
@@ -6941,6 +6951,10 @@ export type MutationReviseSalesPlanArgs = {
 export type MutationRevokeVisibilityGrantArgs = {
     id: Scalars['ID']['input'];
     reason?: InputMaybe<Scalars['String']['input']>;
+};
+
+export type MutationRollbackPartnerPopulationArgs = {
+    maxPartners: Scalars['Int']['input'];
 };
 
 export type MutationRotateApiKeyArgs = {
@@ -8641,6 +8655,18 @@ export type PartnerPerson = {
     name: Scalars['String']['output'];
 };
 
+export type PartnerPopulationApplyResult = {
+    counterpartiesLinked: Scalars['Int']['output'];
+    /** Components of this preview not attempted yet; read the preview again before the next call. */
+    remaining: Scalars['Int']['output'];
+    /** Components left alone because a counterparty was linked meanwhile. */
+    skipped: Scalars['Int']['output'];
+    /** Components above the structure cap (1000 counterparties): never written, left for manual structure work. */
+    tooLarge: Scalars['Int']['output'];
+    /** Partners created in this call. */
+    written: Scalars['Int']['output'];
+};
+
 export type PartnerPopulationBucket = {
     count: Scalars['Int']['output'];
     label: Scalars['String']['output'];
@@ -8671,11 +8697,28 @@ export type PartnerPopulationPreview = {
     alreadyLinked: Scalars['Int']['output'];
     counterparties: Scalars['Int']['output'];
     largest: PartnerPopulationLargestList;
+    /** All components; apply's confirmPartners must equal this figure. */
     partnersToCreate: Scalars['Int']['output'];
     reasonCounts: Array<PartnerPopulationFlagCount>;
     samples: PartnerPopulationSampleList;
     singles: Scalars['Int']['output'];
     sizeBuckets: Array<PartnerPopulationBucket>;
+    /** Components above the structure cap (1000 counterparties) that apply skips. */
+    tooLarge: Scalars['Int']['output'];
+    /** partnersToCreate minus tooLarge: the partners apply will actually write. */
+    writable: Scalars['Int']['output'];
+};
+
+export type PartnerPopulationRollbackResult = {
+    /** Untouched populated partners still to roll back. */
+    remaining: Scalars['Int']['output'];
+    rolledBack: Scalars['Int']['output'];
+    /** Partners that changed between the selection and the lock. */
+    skipped: Scalars['Int']['output'];
+    /** Untouched populated partners above the cap: not rolled back. */
+    tooLarge: Scalars['Int']['output'];
+    /** Populated partners kept because they were changed after the population. */
+    touched: Scalars['Int']['output'];
 };
 
 export type PartnerPopulationSample = {
@@ -8710,6 +8753,8 @@ export type PartnerStructureLogEntry = {
     /** move, split, merge or review-resolve. */
     operation: Scalars['String']['output'];
     partnerIds: Array<Scalars['ID']['output']>;
+    /** The same partners in the same order, with number and name where visible. */
+    partners: Array<PartnerStructureLogPartner>;
     reason: Scalars['String']['output'];
     uuid: Scalars['String']['output'];
 };
@@ -8717,6 +8762,13 @@ export type PartnerStructureLogEntry = {
 export type PartnerStructureLogList = {
     items: Array<PartnerStructureLogEntry>;
     totalItems: Scalars['Int']['output'];
+};
+
+/** A partner named in a log row; number and name are empty when the reader cannot see the partner. */
+export type PartnerStructureLogPartner = {
+    id: Scalars['ID']['output'];
+    name: Maybe<Scalars['String']['output']>;
+    number: Maybe<Scalars['String']['output']>;
 };
 
 export type PasswordResetIdentity = {
@@ -10602,6 +10654,7 @@ export type Query = {
     orders: OrderList;
     organizationRequisites: Array<OrganizationRequisites>;
     partner: Maybe<Partner>;
+    /** Open counterparties of the partner; search matches the short name, legal name or tax id. */
     partnerCounterparties: PartnerCounterpartyList;
     /** Whole-company scope only (EditPartners). */
     partnerPopulationPreview: PartnerPopulationPreview;
@@ -11400,6 +11453,7 @@ export type QueryPartnerArgs = {
 
 export type QueryPartnerCounterpartiesArgs = {
     partnerId: Scalars['ID']['input'];
+    search?: InputMaybe<Scalars['String']['input']>;
     skip?: InputMaybe<Scalars['Int']['input']>;
     take?: InputMaybe<Scalars['Int']['input']>;
 };
@@ -18989,6 +19043,7 @@ export type PartnerStructureLogQuery = {
             partnerIds: Array<string>;
             counterpartyIds: Array<string>;
             createdAt: any;
+            partners: Array<{ id: string; number: string | null; name: string | null }>;
         }>;
     };
 };
@@ -19094,6 +19149,7 @@ export type PartnerCounterpartiesPageQueryVariables = Exact<{
     partnerId: Scalars['ID']['input'];
     take?: InputMaybe<Scalars['Int']['input']>;
     skip?: InputMaybe<Scalars['Int']['input']>;
+    search?: InputMaybe<Scalars['String']['input']>;
 }>;
 
 export type PartnerCounterpartiesPageQuery = {
@@ -27303,6 +27359,11 @@ export const PartnerStructureLogDocument = new TypedDocumentString(`
       actorAdministratorId
       effectiveDate
       partnerIds
+      partners {
+        id
+        number
+        name
+      }
       counterpartyIds
       createdAt
     }
@@ -27413,8 +27474,13 @@ export const PartnerCardDocument = new TypedDocumentString(`
   createdAt
 }`) as unknown as TypedDocumentString<PartnerCardQuery, PartnerCardQueryVariables>;
 export const PartnerCounterpartiesPageDocument = new TypedDocumentString(`
-    query PartnerCounterpartiesPage($partnerId: ID!, $take: Int, $skip: Int) {
-  partnerCounterparties(partnerId: $partnerId, take: $take, skip: $skip) {
+    query PartnerCounterpartiesPage($partnerId: ID!, $take: Int, $skip: Int, $search: String) {
+  partnerCounterparties(
+    partnerId: $partnerId
+    take: $take
+    skip: $skip
+    search: $search
+  ) {
     items {
       counterpartyId
       erpId

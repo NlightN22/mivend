@@ -155,7 +155,13 @@ export const partnersApiExtensions: DocumentNode = gql`
         partner(id: ID!): Partner
         "Whom the caller may name responsible: themselves and the reporting subtree (EditPartners)."
         partnerResponsibleCandidates: [PartnerPerson!]!
-        partnerCounterparties(partnerId: ID!, take: Int, skip: Int): PartnerCounterpartyList!
+        "Open counterparties of the partner; search matches the short name, legal name or tax id."
+        partnerCounterparties(
+            partnerId: ID!
+            take: Int
+            skip: Int
+            search: String
+        ): PartnerCounterpartyList!
     }
 
     extend type Mutation {

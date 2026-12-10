@@ -71,7 +71,7 @@ export class PartnersResolver {
     @Allow(READ)
     partnerCounterparties(
         @Ctx() ctx: RequestContext,
-        @Args() args: { partnerId: ID; take?: number; skip?: number },
+        @Args() args: { partnerId: ID; take?: number; skip?: number; search?: string },
     ): Promise<{ items: PartnerCounterpartyDto[]; totalItems: number }> {
         return this.read.counterparties(ctx, entityId(args.partnerId), args);
     }

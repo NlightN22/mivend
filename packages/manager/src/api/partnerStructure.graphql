@@ -8,6 +8,11 @@ query PartnerStructureLog($partnerId: ID!, $take: Int, $skip: Int) {
             actorAdministratorId
             effectiveDate
             partnerIds
+            partners {
+                id
+                number
+                name
+            }
             counterpartyIds
             createdAt
         }

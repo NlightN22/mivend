@@ -45,10 +45,15 @@ const log = usePartnerStructureLog(toRef(props, 'partnerId'));
                             e.counterpartyIds.length,
                         )
                     }}
-                    <template v-for="id in e.partnerIds" :key="id">
+                    <template v-for="p in e.partners" :key="p.id">
                         ·
-                        <RouterLink :to="`/partners/${id}`">{{
-                            t('partners.structure.log.partner', { id })
+                        <RouterLink :to="`/partners/${p.id}`">{{
+                            p.name
+                                ? t('partners.structure.log.partnerNamed', {
+                                      number: p.number,
+                                      name: p.name,
+                                  })
+                                : t('partners.structure.log.partner', { id: p.id })
                         }}</RouterLink>
                     </template>
                 </p>

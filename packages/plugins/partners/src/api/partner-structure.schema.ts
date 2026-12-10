@@ -2,6 +2,13 @@ import type { DocumentNode } from 'graphql';
 import { gql } from 'graphql-tag';
 
 export const partnerStructureApiExtensions: DocumentNode = gql`
+    "A partner named in a log row; number and name are empty when the reader cannot see the partner."
+    type PartnerStructureLogPartner {
+        id: ID!
+        number: String
+        name: String
+    }
+
     "One audited structure operation; reasons are written by the person who did it."
     type PartnerStructureLogEntry {
         id: ID!
@@ -13,6 +20,8 @@ export const partnerStructureApiExtensions: DocumentNode = gql`
         "Calendar day YYYY-MM-DD the change counts from."
         effectiveDate: String!
         partnerIds: [ID!]!
+        "The same partners in the same order, with number and name where visible."
+        partners: [PartnerStructureLogPartner!]!
         counterpartyIds: [ID!]!
         createdAt: DateTime!
     }

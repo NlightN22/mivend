@@ -233,4 +233,22 @@ describe('partner visibility and ownership', () => {
         expect(list.items.map(item => item.counterpartyId)).toEqual([expect.any(Number), c]);
         expect(list.items.map(item => item.name)).toEqual(['A own', 'Alpha']);
     });
+
+    it('searches the partner counterparties by name or tax id and pages the match', async () => {
+        const a = await partner('A');
+        const c = await f.counterparty('Alpha Trade');
+        const d = await f.counterparty('Beta');
+        await f.links.link(f.ctx, a, c);
+        await f.links.link(f.ctx, a, d);
+        await f.dataSource.query('UPDATE counterparty SET inn = $2 WHERE id = $1', [
+            d,
+            '7712345678',
+        ]);
+        const byName = await f.read.counterparties(f.ctx, a, { search: ' alpha ' });
+        expect(byName.items.map(item => item.counterpartyId)).toEqual([c]);
+        const byTaxId = await f.read.counterparties(f.ctx, a, { search: '77123', take: 1 });
+        expect(byTaxId).toMatchObject({ totalItems: 1, items: [{ counterpartyId: d }] });
+        expect((await f.read.counterparties(f.ctx, a, { search: 'zzz' })).totalItems).toBe(0);
+        expect((await f.read.counterparties(f.ctx, a, { search: '  ' })).totalItems).toBe(3);
+    });
 });

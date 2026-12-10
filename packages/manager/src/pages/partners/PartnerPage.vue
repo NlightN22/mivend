@@ -51,19 +51,24 @@ onMounted(load);
         <h1>{{ t('partners.card.notFound') }}</h1>
         <RouterLink to="/partners">{{ t('partners.card.back') }}</RouterLink>
     </div>
-    <div v-else class="partner-card">
+    <div v-else-if="retired" class="partner-card">
         <div class="partner-card__breadcrumb">
-            <RouterLink to="/partners">{{ t('partners.page.breadcrumb') }}</RouterLink> /
-            {{ partner.number }}
+            <RouterLink to="/partners">{{ t('partners.page.breadcrumb') }}</RouterLink>
         </div>
-        <MvNotice v-if="retired" variant="warning">
+        <MvNotice variant="warning">
             {{ t('partners.card.retired') }}
             <RouterLink :to="`/partners/${partner.id}`" class="partner-card__survivor">{{
                 t('partners.card.openSurvivor', { name: partner.name })
             }}</RouterLink>
         </MvNotice>
+    </div>
+    <div v-else class="partner-card">
+        <div class="partner-card__breadcrumb">
+            <RouterLink to="/partners">{{ t('partners.page.breadcrumb') }}</RouterLink> /
+            {{ partner.number }}
+        </div>
         <h1 class="partner-card__title">{{ partner.name }}</h1>
-        <MvNotice v-if="partner.reviewReason && !retired" variant="warning">
+        <MvNotice v-if="partner.reviewReason" variant="warning">
             {{ t('partners.review.notice', { reason: t(reviewReasonKey(partner.reviewReason)) }) }}
         </MvNotice>
         <p class="partner-card__number">{{ t('partners.card.number', { n: partner.number }) }}</p>
@@ -81,7 +86,7 @@ onMounted(load);
             @changed="load"
         />
         <PartnerStructure
-            v-if="canStructure && !retired"
+            v-if="canStructure"
             :partner="partner"
             :counterparty-count="partner.counterpartyCount"
             @changed="load"

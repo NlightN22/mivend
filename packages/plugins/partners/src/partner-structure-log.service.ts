@@ -5,7 +5,10 @@ import { clampSkip, clampTake } from 'shared';
 import { todayIso } from './date-today';
 import { PartnerStructureLog, STRUCTURE_OPERATIONS } from './entities/partner-structure-log.entity';
 import { PartnerScopeService } from './partner-scope.service';
-import type { PartnerStructureLogDto } from './types';
+import { Partner } from './entities/partner.entity';
+import type { PartnerStructureLogDto, PartnerStructureLogPartnerDto } from './types';
+
+const NAMED_CEILING = 200;
 
 export interface StructureLogInput {
     operation: (typeof STRUCTURE_OPERATIONS)[number];
@@ -49,6 +52,46 @@ export class PartnerStructureLogService {
             .offset(clampSkip(options.skip ?? undefined))
             .limit(take)
             .getMany();
-        return { items: rows.map(row => ({ ...row, id: Number(row.id) })), totalItems };
+        const named = await this.namedPartners(
+            ctx,
+            rows.flatMap(row => row.partnerIds),
+        );
+        return {
+            items: rows.map(row => ({
+                ...row,
+                id: Number(row.id),
+                partners: row.partnerIds.map(
+                    id => named.get(id) ?? { id, number: null, name: null },
+                ),
+            })),
+            totalItems,
+        };
+    }
+
+    // Retired partners keep their own number and name; a partner outside the scope stays an id.
+    private async namedPartners(
+        ctx: RequestContext,
+        ids: number[],
+    ): Promise<Map<number, PartnerStructureLogPartnerDto>> {
+        const unique = [...new Set(ids)].slice(0, NAMED_CEILING);
+        if (!unique.length) return new Map();
+        const scope = await this.scopes.resolve(ctx);
+        if (!scope.all && !scope.administratorIds.length) return new Map();
+        const qb = this.connection
+            .getRepository(ctx, Partner)
+            .createQueryBuilder('p')
+            .select(['p.id', 'p.number', 'p.name'])
+            .where('"p"."id" IN (:...unique)', { unique });
+        if (!scope.all)
+            qb.andWhere('"p"."responsibleAdministratorId" IN (:...scopeIds)', {
+                scopeIds: scope.administratorIds,
+            });
+        const rows = await qb.limit(NAMED_CEILING).getMany();
+        return new Map(
+            rows.map(row => [
+                Number(row.id),
+                { id: Number(row.id), number: row.number, name: row.name },
+            ]),
+        );
     }
 }

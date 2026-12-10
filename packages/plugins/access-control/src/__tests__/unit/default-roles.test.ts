@@ -99,3 +99,12 @@ describe('default roles: user administration (#395)', () => {
         expect(rights).not.toContain('RecoverIntegrationEvents');
     });
 });
+
+describe('default roles: partner structure log (#474)', () => {
+    it('the role that manages the partner structure reads administrators for the actor names', () => {
+        for (const role of DEFAULT_ROLES.filter(r =>
+            r.permissions.includes('ManagePartnerStructure'),
+        ))
+            expect(role.permissions, role.code).toContain('ReadAdministrator');
+    });
+});
