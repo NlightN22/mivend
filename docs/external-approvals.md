@@ -106,7 +106,7 @@ requests above; the browser never talks to the approvals service and no user tok
 refresh tokens of the first design were removed). The only person parameter is `employeeId`, the 1C employee id of the
 signed-in administrator (`customFields.erpId`, read on the server); the query has no person argument, and an
 administrator without an id (the superadmin) gets an empty list without a call. `source` is bound to the key by the
-service. Contract: the body is the one of `GET /api/v1/tasks`; an unknown employee answers 200 and an empty list.
+service. Contract: the body is the one of `GET /api/v1/tasks`; an employee Work does not know as a current one (unknown, dismissed, inactive, a group) answers 404, which the dashboard shows as an empty list, not an error; 429 carries Retry-After.
 Answers: 401/403 (key missing or refused), 429 (rate limit) and any other status fail the query with a generic error
 (the dashboard shows its failed-section state); an unset base URL or key answers `available: false` and the portal hides the
 block. The card link is built on the server from the approval id and the base URL. The service logs every read with

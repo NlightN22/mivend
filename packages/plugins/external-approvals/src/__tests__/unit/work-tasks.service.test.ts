@@ -73,6 +73,12 @@ describe('WorkTasksService', () => {
         expect(seen).toEqual([]);
     });
 
+    it('shows an empty list when Work does not know the employee (404)', async () => {
+        reply = { status: 404, body: { message: 'employeeId is not a known employee' } };
+        const page = await service('gone').mine(ctx, { scope: 'mine' });
+        expect(page).toEqual({ available: true, items: [], nextCursor: null });
+    });
+
     it('is unavailable and sends nothing when the service is not configured', async () => {
         const page = await service('emp-1', { baseUrl: undefined }).mine(ctx, { scope: 'mine' });
         expect(page.available).toBe(false);

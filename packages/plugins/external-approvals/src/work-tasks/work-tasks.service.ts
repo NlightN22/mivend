@@ -37,6 +37,7 @@ export class WorkTasksService {
         const response = await this.client.listTasks(this.params(employeeId, args));
         if (response.status === 401 || response.status === 403)
             throw new WorkTasksError('key-refused');
+        if (response.status === 404) return EMPTY_PAGE;
         if (response.status === 429) throw new WorkTasksError('rate-limited');
         if (response.status !== 200) throw new WorkTasksError('unavailable');
         return mapTasksBody(response.body, this.options.baseUrl);
