@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, toRef } from 'vue';
+import { ref, toRef } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvModal, MvNotice, MvPagination, MvPanel } from '@mivend/ui-kit';
 import { usePartnerSites } from '../../composables/usePartnerSites';
@@ -11,7 +11,6 @@ const props = defineProps<{ partnerId: string; canEdit: boolean }>();
 const { t } = useI18n();
 const state = usePartnerSites(toRef(props, 'partnerId'));
 const unlinking = ref<PartnerSiteItem | null>(null);
-const linkedIds = computed(() => state.items.value.map(s => String(s.siteId)));
 
 async function confirmUnlink(): Promise<void> {
     const site = unlinking.value;
@@ -48,7 +47,7 @@ async function confirmUnlink(): Promise<void> {
         <SiteLinkPicker
             v-if="canEdit"
             class="partner-sites__add"
-            :linked-ids="linkedIds"
+            :partner-id="partnerId"
             @pick="state.link(String($event.siteId))"
         />
         <MvModal

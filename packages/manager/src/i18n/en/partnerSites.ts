@@ -1,14 +1,14 @@
 export default {
     title: 'Sites ({n})',
-    empty: 'No sites yet. Find one below and add it.',
+    empty: "No sites yet. The sites of the partner's counterparties appear here on their own; find another one below and link it.",
+    origin: { counterparty: 'via counterparty', direct: 'linked directly' },
     confirmed: 'Confirmed',
     unconfirmed: 'Not confirmed',
     checked: 'Checked',
     remove: 'Unlink',
-    addLabel: 'Link a site',
+    addLabel: 'Link one more site',
     addPlaceholder: 'Address or name',
     add: 'Link',
-    alreadyLinked: 'Linked',
     noMatches: 'No sites match.',
     unlinkTitle: 'Unlink the site',
     unlinkConfirm:

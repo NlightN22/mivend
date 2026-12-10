@@ -4,10 +4,13 @@ import { MvButton, MvFormField, MvInput } from '@mivend/ui-kit';
 import { useDebouncedSearch } from '../../composables/useDebouncedSearch';
 import { searchSites, type PartnerSiteItem } from '../../api/partnerSites';
 
-defineProps<{ linkedIds: string[] }>();
+const props = defineProps<{ partnerId: string }>();
 const emit = defineEmits<{ pick: [site: PartnerSiteItem] }>();
 const { t } = useI18n();
-const search = useDebouncedSearch<PartnerSiteItem[]>(searchSites, []);
+const search = useDebouncedSearch<PartnerSiteItem[]>(
+    term => searchSites(term, props.partnerId),
+    [],
+);
 
 function pick(site: PartnerSiteItem): void {
     emit('pick', site);
@@ -34,16 +37,9 @@ function pick(site: PartnerSiteItem): void {
                 <span class="site-picker__name">{{ s.name }}</span>
                 <span class="site-picker__meta">{{ s.address || '—' }}</span>
                 <span class="site-picker__meta">{{ s.counterpartyName }}</span>
-                <MvButton
-                    native-type="button"
-                    :disabled="linkedIds.includes(String(s.siteId))"
-                    @click="pick(s)"
-                    >{{
-                        linkedIds.includes(String(s.siteId))
-                            ? t('partners.sites.alreadyLinked')
-                            : t('partners.sites.add')
-                    }}</MvButton
-                >
+                <MvButton native-type="button" @click="pick(s)">{{
+                    t('partners.sites.add')
+                }}</MvButton>
             </li>
         </ul>
     </div>

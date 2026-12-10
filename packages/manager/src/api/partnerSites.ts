@@ -24,6 +24,12 @@ export function defectKey(code: string): string {
     return `partners.sites.defect.${DEFECTS.includes(code) ? code : 'unknown'}`;
 }
 
+// A site held only through a counterparty has no direct link to remove.
+export function originKeys(site: Pick<PartnerSiteItem, 'origin' | 'directlyLinked'>): string[] {
+    const keys = site.origin === 'counterparty' ? ['partners.sites.origin.counterparty'] : [];
+    return site.directlyLinked ? [...keys, 'partners.sites.origin.direct'] : keys;
+}
+
 export function hasCoordinates(site: Pick<PartnerSiteItem, 'defects'>): boolean {
     return !site.defects.includes('NO_LOCATION');
 }
@@ -48,8 +54,12 @@ export async function fetchSiteDefects(
     return (await adminApi(SiteDefectsPageDocument, { take, skip })).siteDefects;
 }
 
-export async function searchSites(term: string): Promise<PartnerSiteItem[]> {
-    return (await adminApi(SiteSearchDocument, { term })).siteSearch;
+// The server leaves out the sites the partner already shows, derived or linked directly.
+export async function searchSites(
+    term: string,
+    excludePartnerId: string,
+): Promise<PartnerSiteItem[]> {
+    return (await adminApi(SiteSearchDocument, { term, excludePartnerId })).siteSearch;
 }
 
 export async function linkPartnerSite(partnerId: string, siteId: string): Promise<void> {

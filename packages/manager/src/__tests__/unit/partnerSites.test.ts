@@ -7,10 +7,21 @@ import {
     defectKey,
     formatCoordinates,
     hasCoordinates,
+    originKeys,
+    searchSites,
 } from '../../api/partnerSites';
 import { partnerErrorKey } from '../../api/partners';
 
-const api = vi.hoisted(() => ({ fetch: vi.fn(), link: vi.fn(), unlink: vi.fn() }));
+const api = vi.hoisted(() => ({
+    fetch: vi.fn(),
+    link: vi.fn(),
+    unlink: vi.fn(),
+    admin: vi.fn(),
+}));
+vi.mock('../../api/client', async importOriginal => ({
+    ...(await importOriginal<typeof import('../../api/client')>()),
+    adminApi: api.admin,
+}));
 vi.mock('../../api/partnerSites', async importOriginal => ({
     ...(await importOriginal<typeof import('../../api/partnerSites')>()),
     fetchPartnerSites: api.fetch,
@@ -64,7 +75,34 @@ describe('site labels', () => {
         expect(partnerErrorKey(err('PARTNER_SITE_NOT_LINKED'), 'f')).toBe(
             'partners.errors.siteNotLinked',
         );
+        expect(partnerErrorKey(err('PARTNER_SITE_DERIVED'), 'f')).toBe(
+            'partners.errors.siteDerived',
+        );
         expect(partnerErrorKey(err('PARTNER_RETIRED'), 'f')).toBe('partners.errors.partnerRetired');
+    });
+});
+
+describe('site origin', () => {
+    it('names the origin by code, both for a site that is both, nothing outside a partner', () => {
+        const keysOf = (origin: string | null, directlyLinked: boolean): string[] =>
+            originKeys({ origin, directlyLinked }).map(k =>
+                k.replace('partners.sites.origin.', ''),
+            );
+        expect(keysOf('counterparty', false)).toEqual(['counterparty']);
+        expect(keysOf('direct', true)).toEqual(['direct']);
+        expect(keysOf('counterparty', true)).toEqual(['counterparty', 'direct']);
+        expect(keysOf(null, false)).toEqual([]);
+        expect(keysOf('future', false)).toEqual([]);
+        for (const key of originKeys({ origin: 'counterparty', directlyLinked: true })) {
+            for (const tree of [enPartners, ruPartners])
+                expect(typeof get(tree, key.replace('partners.', ''))).toBe('string');
+        }
+    });
+
+    it('asks the picker search to leave out the sites of the open partner', async () => {
+        api.admin.mockResolvedValueOnce({ siteSearch: [] });
+        expect(await searchSites('depot', '7')).toEqual([]);
+        expect(api.admin.mock.calls[0][1]).toEqual({ term: 'depot', excludePartnerId: '7' });
     });
 });
 

@@ -6,6 +6,7 @@ import {
     defectKey,
     formatCoordinates,
     hasCoordinates,
+    originKeys,
     type PartnerSiteItem,
 } from '../../api/partnerSites';
 
@@ -18,6 +19,9 @@ const { t } = useI18n();
     <li class="site-row">
         <div class="site-row__main">
             <span class="site-row__name">{{ site.name }}</span>
+            <MvStatusBadge v-for="key in originKeys(site)" :key="key" variant="neutral">{{
+                t(key)
+            }}</MvStatusBadge>
             <MvStatusBadge v-if="!site.address.trim()" variant="warning">{{
                 t(defectKey('NO_ADDRESS'))
             }}</MvStatusBadge>
@@ -46,9 +50,12 @@ const { t } = useI18n();
             <RouterLink :to="`/customers/${site.counterpartyId}`" class="site-row__owner">{{
                 site.counterpartyName
             }}</RouterLink>
-            <MvButton v-if="canEdit" variant="secondary" @click="$emit('unlink', site)">{{
-                t('partners.sites.remove')
-            }}</MvButton>
+            <MvButton
+                v-if="canEdit && site.directlyLinked"
+                variant="secondary"
+                @click="$emit('unlink', site)"
+                >{{ t('partners.sites.remove') }}</MvButton
+            >
         </div>
     </li>
 </template>

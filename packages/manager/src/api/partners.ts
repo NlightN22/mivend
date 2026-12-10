@@ -30,6 +30,7 @@ const REASONS = new Map<string, string>(
         PARTNER_LAST_COUNTERPARTY: 'partners.errors.lastCounterparty',
         PARTNER_SITE_ALREADY_LINKED: 'partners.errors.siteLinked',
         PARTNER_SITE_NOT_LINKED: 'partners.errors.siteNotLinked',
+        PARTNER_SITE_DERIVED: 'partners.errors.siteDerived',
         FORBIDDEN: 'partners.errors.forbidden',
         ...STRUCTURE_ERRORS,
     }),

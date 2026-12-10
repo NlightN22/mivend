@@ -57,6 +57,8 @@ export default {
     errors: {
         siteLinked: 'This site is already linked to this partner.',
         siteNotLinked: 'This site is not linked to this partner.',
+        siteDerived:
+            'This site belongs to the partner through its counterparty. It cannot be linked or unlinked directly.',
         counterpartyRequired: 'Choose the counterparty the partner starts with.',
         lastCounterparty:
             'A partner keeps at least one counterparty. Add another one before removing this one.',
