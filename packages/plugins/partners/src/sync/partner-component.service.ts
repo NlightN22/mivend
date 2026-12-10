@@ -15,7 +15,8 @@ export interface Component {
     tooLarge: boolean;
 }
 
-const TAX = `regexp_replace(coalesce(c.inn, ''), '\\D', '', 'g')`;
+const taxOf = (alias: string): string =>
+    `regexp_replace(coalesce(${alias}.inn, ''), '\\D', '', 'g')`;
 const COLUMNS = `c.id, c."erpId", COALESCE(e.name, c."shortName", c."legalName", c."erpId") AS name,
     c.inn AS "taxId", c.kpp AS "registrationCode", e."holdingErpId",
     c."assignedManagerId" AS "managerId", c."isActive", c."createdAt",
@@ -57,8 +58,13 @@ export class PartnerComponentService {
                 ctx,
                 `SELECT ${COLUMNS} ${FROM}
                  WHERE c.id <> ALL($2::int[])
-                   AND (c."erpId" = ANY($3::text[]) OR e."holdingErpId" = ANY($4::text[])
-                        OR (${TAX} = ANY($5::text[])))
+                   AND c.id IN (
+                       SELECT h.id FROM counterparty h WHERE h."erpId" = ANY($3::text[])
+                       UNION SELECT m."id" FROM counterparty m
+                           JOIN counterparty_erp me ON me."erpId" = m."erpId"
+                           WHERE me."holdingErpId" = ANY($4::text[])
+                       UNION SELECT t.id FROM counterparty t
+                           WHERE ${taxOf('t')} = ANY($5::text[]))
                  ORDER BY c.id LIMIT $6`,
                 [
                     [groupErpId],

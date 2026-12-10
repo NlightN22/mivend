@@ -1,7 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { RequestContext, TransactionalConnection, UserInputError } from '@vendure/core';
 import { NumberingService } from '@mivend/plugin-numbering';
-import { lockAggregates } from 'shared';
+import { ctxQuery, lockAggregates } from 'shared';
 import { IsNull, In } from 'typeorm';
 
 import { Partner } from '../entities/partner.entity';
@@ -20,6 +20,7 @@ import {
     eligibility,
     responsibleInScope,
     SYNC_REVIEW,
+    SYNC_TOO_LARGE,
     type EnsureResult,
 } from './partner-sync-rules';
 import { PartnerSyncSettingsService } from './partner-sync-settings.service';
@@ -81,7 +82,7 @@ export class PartnerEnsureService {
             });
             if (reason) return { status: 'not-eligible', reason };
             const hint = await this.components.load(ctx, self!, groupErpId!);
-            if (hint.tooLarge) return { status: 'too-large' };
+            if (hint.tooLarge) return this.tooLarge(ctx, counterpartyId);
             const plan = planOf(hint);
             const result = await this.connection.withTransaction(ctx, tx =>
                 this.locked(tx, counterpartyId, groupErpId!, plan, options),
@@ -127,7 +128,7 @@ export class PartnerEnsureService {
         if (self?.partnerId != null) return { status: 'existing', partnerId: self.partnerId };
         if (!self || !self.inGroup) return null;
         const component = await this.components.load(tx, self, groupErpId);
-        if (component.tooLarge) return { status: 'too-large' };
+        if (component.tooLarge) return this.tooLarge(tx, counterpartyId);
         const now = planOf(component);
         if (!same(now.nodeIds, plan.nodeIds) || !same(now.partnerIds, plan.partnerIds)) return null;
         const action = decideAction(now.partnerIds);
@@ -192,6 +193,17 @@ export class PartnerEnsureService {
         });
     }
 
+    // The scan skips the counterparty for a day, so a huge component cannot starve the others.
+    private async tooLarge(ctx: RequestContext, counterpartyId: number): Promise<EnsureResult> {
+        await this.log.record(ctx, {
+            operation: 'populate-sync',
+            reason: SYNC_TOO_LARGE,
+            partnerIds: [],
+            counterpartyIds: [counterpartyId],
+        });
+        return { status: 'too-large' };
+    }
+
     // Two partners claim the component: nothing is merged or created, the partners wait for staff.
     private async flag(
         tx: RequestContext,
@@ -209,13 +221,22 @@ export class PartnerEnsureService {
         const { affected } = await this.connection
             .getRepository(tx, Partner)
             .update({ id: In(partnerIds), reviewReason: IsNull() }, { reviewReason: SYNC_REVIEW });
-        if (affected)
+        const [known] = await ctxQuery<Array<{ found: number }>>(
+            this.connection,
+            tx,
+            `SELECT 1 AS found FROM partner_structure_log
+             WHERE operation = 'populate-sync' AND reason = $1
+               AND "counterpartyIds" @> ARRAY[$2::int] AND "partnerIds" && $3::int[] LIMIT 1`,
+            [SYNC_REVIEW, counterpartyId, partnerIds],
+        );
+        const record = !!affected || !known;
+        if (record)
             await this.log.record(tx, {
                 operation: 'populate-sync',
                 reason: SYNC_REVIEW,
                 partnerIds,
                 counterpartyIds: [counterpartyId],
             });
-        return { status: 'review', partnerIds, newlyFlagged: !!affected };
+        return { status: 'review', partnerIds, newlyFlagged: record };
     }
 }

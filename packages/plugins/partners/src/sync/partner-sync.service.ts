@@ -114,6 +114,13 @@ export class PartnerSyncService {
              WHERE c.id > $1
                AND c."erpGroupLabel" IN ${groupSubtreeSql('$2::text[]')}
                AND length(${TAX}) IN (10, 12) AND ${TAX} !~ '^(\\d)\\1*$'
+               AND c.id NOT IN (
+                   SELECT unnest(g."counterpartyIds") FROM partner_structure_log g
+                   WHERE g.operation = 'populate-sync'
+                     AND ((g.reason = 'sync-conflict' AND EXISTS (
+                              SELECT 1 FROM partner p WHERE p.id = ANY(g."partnerIds")
+                                AND p."reviewReason" = 'sync-conflict'))
+                          OR (g.reason = 'sync-too-large' AND g."createdAt" > now() - interval '1 day')))
                AND NOT EXISTS (SELECT 1 FROM partner_counterparty l
                                WHERE l."counterpartyId" = c.id AND l."validTo" IS NULL)
              ORDER BY c.id LIMIT $3`,

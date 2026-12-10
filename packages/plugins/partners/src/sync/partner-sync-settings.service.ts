@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { GlobalSettingsService, LanguageCode, RequestContext } from '@vendure/core';
+import { CustomPermission } from '@mivend/plugin-access-control';
 
 export const DEFAULT_SYNC_INTERVAL_MINUTES = 15;
 export const MIN_SYNC_INTERVAL_MINUTES = 5;
@@ -17,6 +18,7 @@ export const partnerSyncCustomFields = [
         type: 'string' as const,
         nullable: true,
         public: false,
+        requiresPermission: [CustomPermission.ManagePartnerStructure.Permission],
         label: [
             {
                 languageCode: LanguageCode.en,
@@ -29,6 +31,7 @@ export const partnerSyncCustomFields = [
         type: 'int' as const,
         nullable: true,
         public: false,
+        requiresPermission: [CustomPermission.ManagePartnerStructure.Permission],
         defaultValue: DEFAULT_SYNC_INTERVAL_MINUTES,
         min: MIN_SYNC_INTERVAL_MINUTES,
         label: [{ languageCode: LanguageCode.en, value: 'Partner creation: interval (minutes)' }],

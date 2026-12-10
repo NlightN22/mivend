@@ -3,6 +3,7 @@ import { canSeePartner } from '../partner-rules';
 import type { PartnerScope } from '../types';
 
 export const SYNC_REVIEW = 'sync-conflict';
+export const SYNC_TOO_LARGE = 'sync-too-large';
 export const COMPONENT_CAP = 1000;
 
 export type NotEligibleReason =

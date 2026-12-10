@@ -142,4 +142,20 @@ describe('incremental partner sync', () => {
         const result = await sync.run(f.ctx, { scan: 2, write: 100 });
         expect(result.scanned).toBe(2);
     });
+
+    it('does not let flagged or oversized components block later counterparties', async () => {
+        const a = await placed('leaf', '7700002001');
+        const b = await placed('leaf', '7700002002');
+        await sync.run(f.ctx);
+        for (const tax of ['7700002001', '7700002001']) await placed('leaf', tax);
+        await sql('UPDATE counterparty SET inn = $2 WHERE id = $1', [b, '7700002001']);
+        await aged();
+        await sync.run(f.ctx);
+        const fresh = await placed('leaf', '7700002999');
+        await aged();
+        const result = await sync.run(f.ctx, { scan: 1, write: 100 });
+        expect(result).toMatchObject({ scanned: 1, created: 1 });
+        expect(await linked()).toContain(fresh);
+        expect(await linked()).toContain(a);
+    });
 });

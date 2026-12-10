@@ -1,8 +1,8 @@
 import { MigrationInterface, QueryRunner } from 'typeorm';
 
 // #471: partners are created continuously for new counterparties; the sync has its own log operation and settings.
-export class PartnerIncrementalSync1791804600000 implements MigrationInterface {
-    name = 'PartnerIncrementalSync1791804600000';
+export class PartnerIncrementalSync1791804700000 implements MigrationInterface {
+    name = 'PartnerIncrementalSync1791804700000';
 
     public async up(queryRunner: QueryRunner): Promise<void> {
         await queryRunner.query(
