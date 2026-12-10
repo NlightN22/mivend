@@ -8,10 +8,12 @@ export class SiteIdentityAndLinks1791804500000 implements MigrationInterface {
         await queryRunner.query(`CREATE SEQUENCE IF NOT EXISTS "mivend_number_seq_site" START 1`);
         await queryRunner.query(`ALTER TABLE "trading_point" ADD "number" character varying`);
         await queryRunner.query(
-            `UPDATE "trading_point" t SET "number" = lpad(n.val::text, 7, '0')
-             FROM (SELECT id, nextval('mivend_number_seq_site') AS val
-                   FROM (SELECT id FROM "trading_point" ORDER BY id) o) n
+            `UPDATE "trading_point" t SET "number" = lpad(n.rn::text, 7, '0')
+             FROM (SELECT id, row_number() OVER (ORDER BY id) AS rn FROM "trading_point") n
              WHERE t.id = n.id`,
+        );
+        await queryRunner.query(
+            `SELECT setval('mivend_number_seq_site', GREATEST((SELECT count(*) FROM "trading_point"), 1), (SELECT count(*) FROM "trading_point") > 0)`,
         );
         await queryRunner.query(
             `CREATE UNIQUE INDEX "IDX_trading_point_number" ON "trading_point" ("number") WHERE "number" IS NOT NULL`,

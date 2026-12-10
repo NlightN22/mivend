@@ -32,6 +32,7 @@ import { PartnerCounterparty } from '../../entities/partner-counterparty.entity'
 import { PartnerLinkService } from '../../partner-link.service';
 import { PartnerSite } from '../../entities/partner-site.entity';
 import { PartnerSiteLinkService } from '../../partner-site-link.service';
+import { PartnerSiteMoveService } from '../../partner-site-move.service';
 import { PartnerSiteReadService } from '../../partner-site-read.service';
 import { PartnerReadService } from '../../partner-read.service';
 import { PartnerStructureLog } from '../../entities/partner-structure-log.entity';
@@ -220,6 +221,7 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
             links,
             counterparties,
             log,
+            new PartnerSiteMoveService(connection),
         ),
         scopes,
         accessScope,

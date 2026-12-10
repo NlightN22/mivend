@@ -66,6 +66,7 @@ export class PartnerSiteLinkService {
                 tx,
                 siteLinkLockKey(partnerId, siteId),
                 async inner => {
+                    await this.partnerLinks.assertActive(inner, partnerId);
                     const repo = this.connection.getRepository(inner, PartnerSite);
                     const open = (
                         await repo.find({ where: { partnerId, siteId }, take: 1000 })

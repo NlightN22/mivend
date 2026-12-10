@@ -126,3 +126,15 @@ and writable, otherwise the site answers as missing) take the partner lock and a
 (`ReadPartners`) read through the counterparties the caller sees, at most 200 rows a page; a defect is no address or no usable
 coordinates and is listed, never hidden. "A partner has at least one site" is enforced later, with the migration of trading
 points; unlinking the last site is allowed now.
+
+Merge (`mergePartners`) closes the source's open site links and opens them on the target in the same transaction, skipping a
+pair the target already holds; the moved site ids (first 50) are appended to the structure log reason. Every site writer takes
+the partner lock first, so the partner locks merge already holds exclude concurrent site link and unlink; there are no extra
+pair locks inside merge. A site over the 1000 cap is refused like counterparties. `unlinkPartnerSite` on a retired partner is
+refused (`PARTNER_RETIRED`). Moving or splitting counterparties needs nothing for sites: a site belongs to a partner
+independently of the counterparty moves.
+
+Site number authority: the number is not part of the trading point event payload and the code does not replicate it, so a
+site upserted on a branch from a hub event gets a number from the branch's own sequence. Until replication is built the hub
+is meant to be the authority, but nothing enforces it: the same site can carry different numbers on hub and branch, and two
+different sites can share a number across instances. Treat the number as unique per instance only.

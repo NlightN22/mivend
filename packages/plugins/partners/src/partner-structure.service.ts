@@ -19,6 +19,7 @@ import {
     uniqueChosen,
 } from './partner-rules';
 import { PartnerScopeService } from './partner-scope.service';
+import { PartnerSiteMoveService } from './partner-site-move.service';
 import { PartnerStructureLogService } from './partner-structure-log.service';
 
 type Work<T> = (ctx: RequestContext) => Promise<T>;
@@ -44,6 +45,7 @@ export class PartnerStructureService {
         private readonly links: PartnerLinkService,
         private readonly counterparties: CounterpartyService,
         private readonly log: PartnerStructureLogService,
+        private readonly siteMoves: PartnerSiteMoveService,
     ) {}
 
     async moveCounterparty(
@@ -153,9 +155,12 @@ export class PartnerStructureService {
                 .save(
                     Object.assign(source, { retiredIntoPartnerId: targetId, status: 'inactive' }),
                 );
+            const sites = await this.siteMoves.moveAll(tx, sourceId, targetId);
             await this.log.record(tx, {
                 operation: 'merge',
-                reason: why,
+                reason: sites.length
+                    ? `${why} [${sites.length} sites moved: ${sites.slice(0, 50).join(',')}${sites.length > 50 ? ',...' : ''}]`
+                    : why,
                 partnerIds: [sourceId, targetId],
                 counterpartyIds: ids,
             });

@@ -188,3 +188,62 @@ describe('site defects', () => {
         expect((await f.siteRead.defects(f.ctx, {})).totalItems).toBe(0);
     });
 });
+
+describe('merge and sites', () => {
+    const logRows = (): Promise<Array<{ reason: string }>> =>
+        f.dataSource.query(
+            `SELECT "reason" FROM "partner_structure_log" WHERE "operation" = 'merge'`,
+        );
+
+    it('keeps the source sites visible on the survivor without a duplicate open link', async () => {
+        const owner = await f.counterparty('Owner');
+        const [a, b] = [await partner('A'), await partner('B')];
+        const [s1, s2, s3] = [await f.site(owner), await f.site(owner), await f.site(owner)];
+        for (const [p, s] of [
+            [a, s1],
+            [a, s2],
+            [b, s2],
+            [b, s3],
+        ] as const) {
+            await f.siteLinks.link(f.ctx, p, Number(s.id));
+        }
+        await f.structure.mergePartners(f.ctx, a, b, 'merge test');
+        const ids = (await f.siteRead.sitesOfPartner(f.ctx, a, {})).items.map(i => i.siteId);
+        expect(ids.sort()).toEqual([s1, s2, s3].map(s => Number(s.id)).sort());
+        expect(await openRows(a, Number(s1.id))).toHaveLength(0);
+        const open = await f.dataSource
+            .getRepository(PartnerSite)
+            .find({ where: { partnerId: b, siteId: Number(s2.id) } });
+        expect(open.filter(r => r.validTo === null)).toHaveLength(1);
+        expect((await logRows())[0].reason).toContain('sites moved');
+    });
+
+    it('refuses unlink and link on a retired partner', async () => {
+        const owner = await f.counterparty('Owner');
+        const [a, b, site] = [await partner('A'), await partner('B'), await f.site(owner)];
+        await f.structure.mergePartners(f.ctx, a, b, 'merge test');
+        for (const op of [
+            f.siteLinks.unlink(f.ctx, a, Number(site.id)),
+            f.siteLinks.link(f.ctx, a, Number(site.id)),
+        ]) {
+            await expect(op).rejects.toMatchObject({ extensions: { code: 'PARTNER_RETIRED' } });
+        }
+    });
+
+    it('never loses or duplicates a site when a link races a merge', async () => {
+        const owner = await f.counterparty('Owner');
+        const [a, b, site] = [await partner('A'), await partner('B'), await f.site(owner)];
+        const results = await Promise.allSettled([
+            f.siteLinks.link(f.ctx, a, Number(site.id)),
+            f.structure.mergePartners(f.ctx, a, b, 'race'),
+        ]);
+        expect(results[1].status).toBe('fulfilled');
+        const rows = await f.dataSource
+            .getRepository(PartnerSite)
+            .find({ where: { siteId: Number(site.id) } });
+        const open = rows.filter(r => r.validTo === null);
+        expect(open.length).toBeLessThanOrEqual(1);
+        if (results[0].status === 'fulfilled') expect(open.map(r => r.partnerId)).toEqual([b]);
+        else expect(open).toHaveLength(0);
+    });
+});

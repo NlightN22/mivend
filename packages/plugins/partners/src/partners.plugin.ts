@@ -23,6 +23,7 @@ import { ContractLimitRequestPort } from './limit-change/contract-limit-request.
 import { ContractLimitStateService } from './limit-change/contract-limit-state.service';
 import { PartnerLinkService } from './partner-link.service';
 import { PartnerSiteLinkService } from './partner-site-link.service';
+import { PartnerSiteMoveService } from './partner-site-move.service';
 import { PartnerSiteReadService } from './partner-site-read.service';
 import { PartnerSiteResolver } from './partner-site.resolver';
 import { PartnerPopulationApplyService } from './partner-population-apply.service';
@@ -54,6 +55,7 @@ import { PartnersResolver } from './partners.resolver';
         PartnerWriteService,
         PartnerLinkService,
         PartnerSiteLinkService,
+        PartnerSiteMoveService,
         PartnerSiteReadService,
         PartnerStructureService,
         PartnerStructureLogService,
