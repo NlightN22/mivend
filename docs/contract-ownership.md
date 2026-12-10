@@ -135,12 +135,25 @@ column does not compile until it is listed, and a unit test pins the portal-owne
   mandatory and the maximum comes from the global setting. A reason field appears as soon as something changed.
 - **Renewal**: one click extends by 12 months (capped by the maximum), or to an explicit end date. The refusal is checked on the
   client with the server rule and the server refusal is translated by its stable code.
-- **Commitments**: kind `volume | amount`, scope contract or brand (an existing category commitment is shown, a new one is not
-  offered: there is no category picker yet). `AWAITING_ERP`, `NO_TERM`, `INACTIVE`, `NOT_READ` and an unavailable consumption
+- **Commitments**: kind `volume | amount`, scope contract, brand or category. The category is picked through a bounded server
+  search over the `cat-` category collections (name search, 30 results, never the whole tree; the stored value is the ERP id,
+  the slug without its prefix); a stored category shows its path. `AWAITING_ERP`, `NO_TERM`, `INACTIVE`, `NOT_READ` and an unavailable consumption
   are text, never a zero.
 - **Worklist** `/contracts/expiring` (`ManageContracts`): `contractsExpiring` on the shared filter engine with the Renew action.
   The bulk operation `renewContracts` (right `BulkRenewContracts`) reuses the same table as its select step.
-- Not here: the "Request limit change" button (waits for the credit-change approval).
+- **Request limit change** (`ManageContracts` and `ReadCounterpartyCredit`; active contract that the ERP already holds): a
+  button on the card opens a modal with the current limit and days, the new limit and days (prefilled with the current
+  ones; only figures that differ are sent) and a justification (1..4000). The edit form never touches limits. A debounced
+  `contractLimitChangePreview` runs while the user types: the derived counterparty total (before and after) is shown, a
+  higher level cap breach is shown in plain words by violation code (`PARTNER_AMOUNT_EXCEEDED`, `PARTNER_TERM_EXCEEDED`,
+  `COUNTERPARTY_DAYS_EXCEEDED`) and sending stays disabled while any violation stands or a newer preview is pending. A
+  partner-level breach is worded neutrally, as the server gives no cap. "Also change another contract of this counterparty"
+  adds contract lines (active, same currency, known to the ERP) to the same request, which is how a transfer between
+  contracts or a raise of the main contract's term is made; the counterparty line is derived by the server and never
+  edited. On success the card shows the request number.
+- **Limit change requests** panel on the card (`ManageContracts`): number, status chip by code (`submitted`, `approved`,
+  `rejected`, `returned`, `cancelled`, `stale`; a stale one shows the server's reason), dates and the figures per line. Lines
+  whose figures the server masks (no `ReadCounterpartyCredit`) are left out, never shown as zero. Reloaded after a request.
 - **Contracts tab listing (backend, `ContractFileReadService.contractsOf`)**: it lists `isCustomerContract = true` contracts and
   those with no ERP id yet (portal-created, flag still null until the ERP echoes). The "without scan" chip keeps only flagged
   contracts, matching the counterparty-level scan flag.
