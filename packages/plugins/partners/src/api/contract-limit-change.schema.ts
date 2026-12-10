@@ -72,6 +72,7 @@ export const contractLimitChangeApiExtensions: DocumentNode = gql`
         currency: String!
         justification: String!
         lines: [ContractLimitChangeLine!]!
+        "English text of the reason; null for a CAP_EXCEEDED request read without ReadCounterpartyCredit, since it carries figures."
         statusReason: String
         "Set when the request went stale: CONTRACT_MISSING, BASELINE_CHANGED or CAP_EXCEEDED; the client translates it."
         statusReasonCode: String

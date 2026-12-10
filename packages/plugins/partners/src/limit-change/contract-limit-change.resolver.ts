@@ -25,6 +25,7 @@ function maskLines(view: ContractLimitChangeView): ContractLimitChangeView {
             currentDebtDays: null,
             requestedDebtDays: null,
         })),
+        statusReason: view.statusReasonCode === 'CAP_EXCEEDED' ? null : view.statusReason,
         statusReasonFacts:
             view.statusReasonFacts?.map(f => ({ ...f, exceededBy: undefined })) ?? null,
     };

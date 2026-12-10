@@ -10,6 +10,7 @@ const CREATE = `mutation($i: CreateContractInput!) { createContract(input: $i) {
 const PREVIEW = `query($i: ContractLimitChangeInput!) { contractLimitChangePreview(input: $i) { valid currency lines { level requestedLimit } } }`;
 const REQUEST = `mutation($i: ContractLimitChangeInput!) { requestContractLimitChange(input: $i) { id } }`;
 const CONTEXT = `query($c: ID!) { contractLimitChangeContext(contractId: $c) { currency currentDebt overdueAmount turnover12m averageCheck currentLimit limitUsedPercent } }`;
+const STALE = `query($c: ID!) { contractLimitChangeRequests(contractId: $c) { number statusReason statusReasonCode statusReasonFacts { figure capLevel exceededBy } } }`;
 const LIST = `query($c: ID!) { contractLimitChangeRequests(contractId: $c) { id number status justification lines { level currentLimit requestedLimit currentDebtDays requestedDebtDays } } }`;
 
 const WRITERS: ActorKey[] = ['operator-a', 'manager-a', 'head-a', 'director'];
@@ -121,6 +122,27 @@ describe('contract limit change scope and right', () => {
                 [contractId],
             );
             await db.query(
+                `INSERT INTO contract_limit_change_request (uuid, number, version, status, "counterpartyId", "statusReason", payload, "initiatorErpId")
+                 VALUES (gen_random_uuid(), '9000002', 1, 'stale', $1, 'The limits would exceed the partner amount by 300', $2, 'staff-1')`,
+                [
+                    counterparty,
+                    JSON.stringify({
+                        currency: 'RUB',
+                        justification: 'seeded',
+                        counterpartyName: 'c',
+                        lines: [],
+                        stale: {
+                            code: 'CAP_EXCEEDED',
+                            facts: [{ figure: 'amount', capLevel: 'partner', exceededBy: 300 }],
+                        },
+                    }),
+                ],
+            );
+            await db.query(
+                `INSERT INTO contract_limit_change_target ("requestId", "contractId", open) SELECT id, $1::int, false FROM contract_limit_change_request WHERE number = '9000002'`,
+                [contractId],
+            );
+            await db.query(
                 `UPDATE contract SET "erpId" = $2, "creditLimit" = '1000', "debtDaysLimit" = 7 WHERE id = $1`,
                 [contractId, `access-limit-${contractId}`],
             );
@@ -189,6 +211,33 @@ describe('contract limit change scope and right', () => {
         },
     );
 
+    it('keeps the figures of a stale cap request out of the code facts and the text without ReadCounterpartyCredit', async () => {
+        type Stale = {
+            number: string;
+            statusReason: string | null;
+            statusReasonCode: string | null;
+            statusReasonFacts: Array<{ exceededBy: number | null }> | null;
+        };
+        const masked = await admin<{ contractLimitChangeRequests: Stale[] }>(noCredit, STALE, {
+            c: contractId,
+        });
+        expect(masked.errors).toEqual([]);
+        const row = masked.data!.contractLimitChangeRequests.find(r => r.number === '9000002')!;
+        expect(row.statusReasonCode).toBe('CAP_EXCEEDED');
+        expect(row.statusReasonFacts).toEqual([
+            { figure: 'amount', capLevel: 'partner', exceededBy: null },
+        ]);
+        expect(row.statusReason).toBeNull();
+        const full = await admin<{ contractLimitChangeRequests: Stale[] }>(
+            await staffToken('manager-a'),
+            STALE,
+            { c: contractId },
+        );
+        const open = full.data!.contractLimitChangeRequests.find(r => r.number === '9000002')!;
+        expect(open.statusReasonFacts?.[0].exceededBy).toBe(300);
+        expect(open.statusReason).toContain('300');
+    });
+
     it('refuses a role without ManageContracts on every operation', async () => {
         for (const [query, vars] of [
             [PREVIEW, { i: input() }],
@@ -209,7 +258,7 @@ describe('contract limit change scope and right', () => {
             }>;
         }>(noCredit, LIST, { c: contractId });
         expect(masked.errors).toEqual([]);
-        const [row] = masked.data!.contractLimitChangeRequests;
+        const row = masked.data!.contractLimitChangeRequests.find(r => r.number === '9000001')!;
         expect(row).toMatchObject({ number: '9000001', justification: 'seeded' });
         expect(row.lines[0]).toEqual({
             level: 'contract',
@@ -219,9 +268,14 @@ describe('contract limit change scope and right', () => {
             requestedDebtDays: null,
         });
         const full = await admin<{
-            contractLimitChangeRequests: Array<{ lines: Array<Record<string, unknown>> }>;
+            contractLimitChangeRequests: Array<{
+                number: string;
+                lines: Array<Record<string, unknown>>;
+            }>;
         }>(await staffToken('manager-a'), LIST, { c: contractId });
-        expect(full.data!.contractLimitChangeRequests[0].lines[0]).toMatchObject({
+        expect(
+            full.data!.contractLimitChangeRequests.find(r => r.number === '9000001')!.lines[0],
+        ).toMatchObject({
             currentLimit: 1000,
             requestedLimit: 2000,
             currentDebtDays: 7,

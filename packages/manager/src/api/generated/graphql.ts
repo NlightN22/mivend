@@ -1268,6 +1268,7 @@ export type ContractLimitChange = {
     number: Scalars['String']['output'];
     /** submitted, approved, rejected, returned, cancelled or stale. */
     status: Scalars['String']['output'];
+    /** English text of the reason; null for a CAP_EXCEEDED request read without ReadCounterpartyCredit, since it carries figures. */
     statusReason: Maybe<Scalars['String']['output']>;
     /** Set when the request went stale: CONTRACT_MISSING, BASELINE_CHANGED or CAP_EXCEEDED; the client translates it. */
     statusReasonCode: Maybe<Scalars['String']['output']>;
