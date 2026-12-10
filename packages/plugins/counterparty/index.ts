@@ -21,7 +21,7 @@ export type {
 } from './src/power-of-attorney-erp.service';
 export { ContractPowerOfAttorneyErp } from './src/entities/contract-power-of-attorney-erp.entity';
 export type { ContractStreamFields } from './src/contract.service';
-export { contractStatus, localIsoDay } from './src/contract-term';
+export { contractStatus } from './src/contract-term';
 export type { ContractStatus, ContractTermFields } from './src/contract-term';
 export { chooseOrderContract, isSelectableContract } from './src/order-contract-rule';
 export { CreditLimitRecomputeService } from './src/credit-limit-recompute.service';
