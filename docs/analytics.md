@@ -126,7 +126,7 @@ the order client).
 - **States.** Same as the order report: `OK`, `NOT_CONFIGURED`, `TOO_LARGE`, `UNAVAILABLE`; `INVALID_ARGUMENT` is a user input error.
 - **Groups.** Category and customer group ids are expanded with their subtree by the service, as in the order report.
   `resolveGroups` translates our own ids to ERP ids with the report's caps (1000 per list); a requested filter that
-  resolves to no group is reported as `empty` and must never be sent as an unrestricted condition. Customer groups always
+  resolves to no group is reported as `empty` and must never be sent as an unrestricted condition. Counterparty groups always
   go beside customer ids (AND).
 - **Conditions** (`property_filters` v0.13.0, `include_conditions` / `exclude_conditions` v0.14.1) carry the product
   rules of KPI product sets and of territory ranges (`docs/product-selection.md`, "Territory facts"); their ids count
