@@ -27,7 +27,7 @@ export const partnerPopulationApiExtensions: DocumentNode = gql`
     }
 
     extend type Mutation {
-        "Creates the partners the preview counts, at most maxComponents per call, whole-company scope (ManagePartnerStructure). Refused unless confirmPartners equals the preview's partnersToCreate."
+        "Creates the partners the preview counts, at most maxComponents per call, whole-company scope (ManagePartnerStructure). Refused unless confirmPartners equals the preview's partnersToCreate (all components, including the tooLarge ones that are skipped, not writable)."
         applyPartnerPopulation(
             sizeLimit: Int
             maxComponents: Int!

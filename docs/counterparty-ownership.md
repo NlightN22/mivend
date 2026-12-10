@@ -60,10 +60,12 @@ partner integration test covers that case.
 
 `applyPartnerPopulation(sizeLimit, maxComponents, confirmPartners)` is an admin mutation (`ManagePartnerStructure`, the
 same whole-company scopes); nothing runs it automatically. It recomputes the components with the preview's reader and
-algorithm and is refused unless `confirmPartners` equals the preview's `partnersToCreate`, so a preview read earlier
+algorithm and is refused unless `confirmPartners` equals the preview's `partnersToCreate` (all components, tooLarge ones included), so a preview read earlier
 cannot be applied to changed data; it also refuses when there is nothing to create. It then writes the first
 `maxComponents` components in ascending component key (smallest counterparty id), one transaction each, and returns
-`written`, `counterpartiesLinked`, `skipped` and `remaining`.
+`written`, `counterpartiesLinked`, `skipped`, `remaining` and `tooLarge`. The preview also returns `tooLarge`
+(components above 1000 counterparties that apply never writes) and `writable` (`partnersToCreate` minus `tooLarge`), so the
+owner reads how many partners will be written and how many stay for manual work; `confirmPartners` stays `partnersToCreate`.
 
 Each component creates the partner and open links for all its counterparties (valid from today) and one
 `partner_structure_log` row (`populate`, reason `population`). Name, status and responsible manager come from the

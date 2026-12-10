@@ -1,4 +1,5 @@
 import type { PopulationComponent } from './partner-population';
+import { STRUCTURE_BATCH_MAX } from './partner-rules';
 
 export const POPULATION_REASON = 'population';
 export const OVERSIZED_REVIEW = 'oversized';
@@ -37,4 +38,12 @@ export function planBatch(
         batch: ordered.slice(0, maxComponents),
         rest: Math.max(ordered.length - maxComponents, 0),
     };
+}
+
+export function splitByCap(components: readonly PopulationComponent[]): {
+    fits: PopulationComponent[];
+    tooLarge: number;
+} {
+    const fits = components.filter(c => c.memberIds.length <= STRUCTURE_BATCH_MAX);
+    return { fits, tooLarge: components.length - fits.length };
 }

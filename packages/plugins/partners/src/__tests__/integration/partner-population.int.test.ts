@@ -48,6 +48,13 @@ describe('partner population dry run', () => {
         expect(counterparties[0].holdingErpId).toBeNull();
     });
 
+    it('counts a 1001-member component as tooLarge and keeps partnersToCreate as apply confirms', async () => {
+        await f.counterparty('Seed');
+        await f.bulkCounterparties(1001, '7799999999');
+        const result = await preview.preview(f.ctx, { take: 1 });
+        expect(result).toMatchObject({ partnersToCreate: 2, tooLarge: 1, writable: 1 });
+    });
+
     it('answers counts and samples and writes nothing', async () => {
         const erp: string[] = [];
         for (let i = 0; i < 4; i++) erp.push(await erpIdOf(await f.counterparty(`Org ${i}`)));
@@ -58,6 +65,8 @@ describe('partner population dry run', () => {
             counterparties: 4,
             alreadyLinked: 0,
             partnersToCreate: 3,
+            tooLarge: 0,
+            writable: 3,
             singles: 2,
         });
         expect(result.reasonCounts.find(r => r.flag === 'head-missing')?.count).toBe(1);

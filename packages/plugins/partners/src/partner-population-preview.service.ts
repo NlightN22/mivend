@@ -8,6 +8,7 @@ import {
     type PopulationComponent,
     type PopulationFlag,
 } from './partner-population';
+import { splitByCap } from './partner-population-plan';
 import { PartnerPopulationReaderService } from './partner-population-reader.service';
 import { PartnerScopeService } from './partner-scope.service';
 
@@ -54,6 +55,8 @@ export interface PopulationPreview {
     counterparties: number;
     alreadyLinked: number;
     partnersToCreate: number;
+    tooLarge: number;
+    writable: number;
     singles: number;
     sizeBuckets: Array<{ label: string; count: number }>;
     reasonCounts: Array<{ flag: PopulationFlag; count: number }>;
@@ -79,6 +82,7 @@ export class PartnerPopulationPreviewService {
         const components = buildPopulation(counterparties, sizeLimit);
         const take = Math.min(Math.max(options?.take ?? 50, 0), PAGE_CEILING);
         const skip = clampSkip(options?.skip ?? undefined);
+        const { tooLarge } = splitByCap(components);
         const reviews = components.flatMap(c => samples(c));
         const largest = [...components].sort(
             (a, b) => b.memberIds.length - a.memberIds.length || a.key - b.key,
@@ -87,6 +91,8 @@ export class PartnerPopulationPreviewService {
             counterparties: counterparties.length,
             alreadyLinked,
             partnersToCreate: components.length,
+            tooLarge,
+            writable: components.length - tooLarge,
             singles: components.filter(c => c.memberIds.length === 1).length,
             sizeBuckets: BUCKETS.map((bucket, i) => ({
                 label: bucket.label,

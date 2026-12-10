@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import type { PopulationComponent } from '../../partner-population';
-import { planBatch, planComponent } from '../../partner-population-plan';
+import { planBatch, planComponent, splitByCap } from '../../partner-population-plan';
 
 const component = (over: Partial<PopulationComponent> & { key: number }): PopulationComponent => ({
     memberIds: [over.key],
@@ -57,5 +57,18 @@ describe('partner population write plan', () => {
         expect(batch.map(c => c.key)).toEqual([1, 2]);
         expect(rest).toBe(1);
         expect(planBatch([], 5)).toEqual({ batch: [], rest: 0 });
+    });
+});
+
+describe('structure cap split', () => {
+    it('counts components above 1000 members as tooLarge and keeps the cap itself writable', () => {
+        const members = (n: number): number[] => Array.from({ length: n }, (_, i) => i);
+        const result = splitByCap([
+            component({ key: 1, memberIds: members(1000) }),
+            component({ key: 2, memberIds: members(1001) }),
+            component({ key: 3 }),
+        ]);
+        expect(result.tooLarge).toBe(1);
+        expect(result.fits.map(c => c.key)).toEqual([1, 3]);
     });
 });

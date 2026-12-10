@@ -135,7 +135,12 @@ export const partnersApiExtensions: DocumentNode = gql`
     type PartnerPopulationPreview {
         counterparties: Int!
         alreadyLinked: Int!
+        "All components; apply's confirmPartners must equal this figure."
         partnersToCreate: Int!
+        "Components above the structure cap (1000 counterparties) that apply skips."
+        tooLarge: Int!
+        "partnersToCreate minus tooLarge: the partners apply will actually write."
+        writable: Int!
         singles: Int!
         sizeBuckets: [PartnerPopulationBucket!]!
         reasonCounts: [PartnerPopulationFlagCount!]!
