@@ -6,23 +6,24 @@ import { E2E_CUSTOMER } from '../../fixtures/seed';
 import { formatDocumentNumber } from '../../helpers/e2e-order';
 
 // One spec runs under four role projects, each pre-authenticated as a different seeded role.
+// The approvals card needs the external approvals service, which the e2e stack does not configure, so it is hidden for every role.
 // Expected cards per role must match api/dashboard-config.ts, not be hardcoded here.
 const CARDS_BY_ROLE: Record<string, { visible: string[]; hidden: string[] }> = {
     'manager-operator': {
         visible: ['Department orders', 'Department counterparties'],
-        hidden: ['Requests awaiting approval', 'My counterparties'],
+        hidden: ['Awaiting your approval', 'My counterparties'],
     },
     'manager-manager': {
-        visible: ['Active orders', 'Requests awaiting approval', 'My counterparties'],
-        hidden: ['Department orders', 'Department counterparties'],
+        visible: ['Active orders', 'My counterparties'],
+        hidden: ['Awaiting your approval', 'Department orders', 'Department counterparties'],
     },
     'manager-department-head': {
-        visible: ['Requests awaiting approval', 'Department orders', 'Department counterparties'],
-        hidden: ['My counterparties'],
+        visible: ['Department orders', 'Department counterparties'],
+        hidden: ['Awaiting your approval', 'My counterparties'],
     },
     'manager-general-director': {
-        visible: ['Requests awaiting approval', 'Department orders', 'Department counterparties'],
-        hidden: ['My counterparties'],
+        visible: ['Department orders', 'Department counterparties'],
+        hidden: ['Awaiting your approval', 'My counterparties'],
     },
 };
 
@@ -43,12 +44,12 @@ test('dashboard shows the KPI cards for the current role @on:manager-operator @o
     }
 });
 
-test('dashboard shows recent orders and approval requests panels @on:manager-operator @read-only', async ({
+test('dashboard shows the recent orders panel and no approvals panel without the external service @on:manager-operator @read-only', async ({
     page,
 }) => {
     await page.goto('/');
     await expect(page.getByText('Recent orders')).toBeVisible();
-    await expect(page.getByText('Approval requests', { exact: true })).toBeVisible();
+    await expect(page.getByText('Awaiting your approval', { exact: true })).toHaveCount(0);
 });
 
 // See DashboardPage.vue's filteredOrders: 'in-progress' matches state PaymentAuthorized,
