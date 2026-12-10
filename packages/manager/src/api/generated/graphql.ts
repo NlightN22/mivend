@@ -5381,7 +5381,7 @@ export type Mutation = {
     applyCounterpartyPortalAccessChanges: Array<CounterpartyPortalAccessChangeResult>;
     /** Applies the given coupon code to the draft Order */
     applyCouponCodeToDraftOrder: ApplyCouponCodeResult;
-    /** Creates the partners the preview counts, at most maxComponents per call, whole-company scope (ManagePartnerStructure). Refused unless confirmPartners equals the preview's partnersToCreate (all components, including the tooLarge ones that are skipped, not writable). */
+    /** Creates the partners the preview counts for the group (groupErpId and all its subgroups; only counterparties with a valid tax id), at most maxComponents per call, whole-company scope (ManagePartnerStructure). Refused unless confirmPartners equals the preview's partnersToCreate (all components, including the tooLarge ones that are skipped, not writable). */
     applyPartnerPopulation: PartnerPopulationApplyResult;
     /** Adds the gained products from the previewed day (EditTerritories, territory scope); refused when the day or the gained set changed. */
     applyTerritoryRangeGain: TerritoryRangeGainApplied;
@@ -5631,6 +5631,7 @@ export type Mutation = {
     grantManagerVisibility: VisibilityGrant;
     importProducts: Maybe<ImportInfo>;
     linkPartnerCounterparty: Partner;
+    linkPartnerSite: PartnerSiteList;
     /**
      * Authenticates the user using the native authentication strategy. This mutation is an alias for authenticate({ native: { ... }})
      *
@@ -5847,6 +5848,7 @@ export type Mutation = {
     triggerPaymentInboxSweep: PaymentInboxSweepResult;
     undoBulkBatch: BulkBatch;
     unlinkPartnerCounterparty: Partner;
+    unlinkPartnerSite: PartnerSiteList;
     /** Unsets the billing address for a draft Order */
     unsetDraftOrderBillingAddress: Order;
     /** Unsets the shipping address for a draft Order */
@@ -6021,6 +6023,7 @@ export type MutationApplyCouponCodeToDraftOrderArgs = {
 
 export type MutationApplyPartnerPopulationArgs = {
     confirmPartners: Scalars['Int']['input'];
+    groupErpId: Scalars['String']['input'];
     maxComponents: Scalars['Int']['input'];
     sizeLimit?: InputMaybe<Scalars['Int']['input']>;
 };
@@ -6627,6 +6630,11 @@ export type MutationImportProductsArgs = {
 export type MutationLinkPartnerCounterpartyArgs = {
     counterpartyId: Scalars['ID']['input'];
     partnerId: Scalars['ID']['input'];
+};
+
+export type MutationLinkPartnerSiteArgs = {
+    partnerId: Scalars['ID']['input'];
+    siteId: Scalars['ID']['input'];
 };
 
 export type MutationLoginArgs = {
@@ -7238,6 +7246,11 @@ export type MutationUndoBulkBatchArgs = {
 export type MutationUnlinkPartnerCounterpartyArgs = {
     counterpartyId: Scalars['ID']['input'];
     partnerId: Scalars['ID']['input'];
+};
+
+export type MutationUnlinkPartnerSiteArgs = {
+    partnerId: Scalars['ID']['input'];
+    siteId: Scalars['ID']['input'];
 };
 
 export type MutationUnsetDraftOrderBillingAddressArgs = {
@@ -8663,6 +8676,8 @@ export type PartnerPopulationApplyResult = {
     skipped: Scalars['Int']['output'];
     /** Components above the structure cap (1000 counterparties): never written, left for manual structure work. */
     tooLarge: Scalars['Int']['output'];
+    /** Counterparties of the group subtree without a valid tax id: skipped, never turned into partners. */
+    withoutValidTaxId: Scalars['Int']['output'];
     /** Partners created in this call. */
     written: Scalars['Int']['output'];
 };
@@ -8674,7 +8689,7 @@ export type PartnerPopulationBucket = {
 
 export type PartnerPopulationFlagCount = {
     count: Scalars['Int']['output'];
-    /** head-missing, head-other-tax-id, tax-id-placeholder, same-tax-id-other-registration or oversized; informational, every component is written. */
+    /** head-missing, head-other-tax-id, same-tax-id-other-registration or oversized; informational, every component is written. */
     flag: Scalars['String']['output'];
 };
 
@@ -8692,9 +8707,18 @@ export type PartnerPopulationLargestList = {
     totalItems: Scalars['Int']['output'];
 };
 
+/** A counterparty of the group subtree skipped because it has no valid tax id. */
+export type PartnerPopulationNoTaxId = {
+    counterpartyId: Scalars['Int']['output'];
+    erpId: Scalars['String']['output'];
+    name: Scalars['String']['output'];
+};
+
 /** Dry run of forming partners from counterparties; writes nothing. Reasons are informational, only oversized components are flagged for staff review. */
 export type PartnerPopulationPreview = {
+    /** Linked counterparties of the group subtree. */
     alreadyLinked: Scalars['Int']['output'];
+    /** Unlinked counterparties of the group subtree with a valid tax id: the input. */
     counterparties: Scalars['Int']['output'];
     largest: PartnerPopulationLargestList;
     /** All components; apply's confirmPartners must equal this figure. */
@@ -8705,6 +8729,10 @@ export type PartnerPopulationPreview = {
     sizeBuckets: Array<PartnerPopulationBucket>;
     /** Components above the structure cap (1000 counterparties) that apply skips. */
     tooLarge: Scalars['Int']['output'];
+    /** Informational: unlinked counterparties of the subtree without a valid tax id, never turned into partners. */
+    withoutValidTaxId: Scalars['Int']['output'];
+    /** Bounded sample of them. */
+    withoutValidTaxIdSamples: Array<PartnerPopulationNoTaxId>;
     /** partnersToCreate minus tooLarge: the partners apply will actually write. */
     writable: Scalars['Int']['output'];
 };
@@ -8732,6 +8760,35 @@ export type PartnerPopulationSample = {
 
 export type PartnerPopulationSampleList = {
     items: Array<PartnerPopulationSample>;
+    totalItems: Scalars['Int']['output'];
+};
+
+/** A site of a partner: the evolution of the trading point, shown by reference with its address quality. */
+export type PartnerSite = {
+    address: Scalars['String']['output'];
+    /** erp, geocoded, manual or legal. */
+    addressSource: Scalars['String']['output'];
+    /** The primary owner counterparty. */
+    counterpartyId: Scalars['ID']['output'];
+    counterpartyName: Scalars['String']['output'];
+    /** NO_ADDRESS, NO_LOCATION or INACTIVE. */
+    defects: Array<Scalars['String']['output']>;
+    isActive: Scalars['Boolean']['output'];
+    lastCheckedAt: Maybe<Scalars['DateTime']['output']>;
+    latitude: Maybe<Scalars['Float']['output']>;
+    locationConfirmed: Scalars['Boolean']['output'];
+    longitude: Maybe<Scalars['Float']['output']>;
+    name: Scalars['String']['output'];
+    /** Numeric reference for people; never an identifier. */
+    number: Maybe<Scalars['String']['output']>;
+    siteId: Scalars['ID']['output'];
+    uuid: Scalars['String']['output'];
+    /** Calendar day YYYY-MM-DD the site joined the partner; empty in the defect list. */
+    validFrom: Maybe<Scalars['String']['output']>;
+};
+
+export type PartnerSiteList = {
+    items: Array<PartnerSite>;
     totalItems: Scalars['Int']['output'];
 };
 
@@ -10656,10 +10713,11 @@ export type Query = {
     partner: Maybe<Partner>;
     /** Open counterparties of the partner; search matches the short name, legal name or tax id. */
     partnerCounterparties: PartnerCounterpartyList;
-    /** Whole-company scope only (EditPartners). */
+    /** Whole-company scope only (EditPartners). groupErpId is the counterparty group; its subgroups are included. */
     partnerPopulationPreview: PartnerPopulationPreview;
     /** Whom the caller may name responsible: themselves and the reporting subtree (EditPartners). */
     partnerResponsibleCandidates: Array<PartnerPerson>;
+    partnerSites: PartnerSiteList;
     /** History of the structure operations that touched the partner (ManagePartnerStructure). */
     partnerStructureLog: PartnerStructureLogList;
     partners: PartnerList;
@@ -10818,6 +10876,10 @@ export type Query = {
     shippingMethods: ShippingMethodList;
     signInCaptchaRequirement: SignInCaptchaRequirement;
     siteDefaultLanguage: Maybe<Scalars['String']['output']>;
+    /** Sites without a usable address or coordinates inside the caller's counterparty scope. */
+    siteDefects: PartnerSiteList;
+    /** Link picker: sites by address or name among the caller's visible counterparties, at most 20. */
+    siteSearch: Array<PartnerSite>;
     /** Generate slug for entity */
     slugForEntity: Scalars['String']['output'];
     stockLocation: Maybe<StockLocation>;
@@ -11459,7 +11521,14 @@ export type QueryPartnerCounterpartiesArgs = {
 };
 
 export type QueryPartnerPopulationPreviewArgs = {
+    groupErpId: Scalars['String']['input'];
     sizeLimit?: InputMaybe<Scalars['Int']['input']>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type QueryPartnerSitesArgs = {
+    partnerId: Scalars['ID']['input'];
     skip?: InputMaybe<Scalars['Int']['input']>;
     take?: InputMaybe<Scalars['Int']['input']>;
 };
@@ -11888,6 +11957,15 @@ export type QueryShippingMethodsArgs = {
 
 export type QuerySignInCaptchaRequirementArgs = {
     login: Scalars['String']['input'];
+};
+
+export type QuerySiteDefectsArgs = {
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type QuerySiteSearchArgs = {
+    term: Scalars['String']['input'];
 };
 
 export type QuerySlugForEntityArgs = {
@@ -19024,6 +19102,115 @@ export type OrganizationsQuery = {
     }>;
 };
 
+export type PartnerSiteFieldsFragment = {
+    siteId: string;
+    number: string | null;
+    name: string;
+    counterpartyId: string;
+    counterpartyName: string;
+    address: string;
+    latitude: number | null;
+    longitude: number | null;
+    addressSource: string;
+    locationConfirmed: boolean;
+    lastCheckedAt: any | null;
+    isActive: boolean;
+    defects: Array<string>;
+    validFrom: string | null;
+};
+
+export type PartnerSitesPageQueryVariables = Exact<{
+    partnerId: Scalars['ID']['input'];
+    take?: InputMaybe<Scalars['Int']['input']>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+}>;
+
+export type PartnerSitesPageQuery = {
+    partnerSites: {
+        totalItems: number;
+        items: Array<{
+            siteId: string;
+            number: string | null;
+            name: string;
+            counterpartyId: string;
+            counterpartyName: string;
+            address: string;
+            latitude: number | null;
+            longitude: number | null;
+            addressSource: string;
+            locationConfirmed: boolean;
+            lastCheckedAt: any | null;
+            isActive: boolean;
+            defects: Array<string>;
+            validFrom: string | null;
+        }>;
+    };
+};
+
+export type SiteDefectsPageQueryVariables = Exact<{
+    take?: InputMaybe<Scalars['Int']['input']>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+}>;
+
+export type SiteDefectsPageQuery = {
+    siteDefects: {
+        totalItems: number;
+        items: Array<{
+            siteId: string;
+            number: string | null;
+            name: string;
+            counterpartyId: string;
+            counterpartyName: string;
+            address: string;
+            latitude: number | null;
+            longitude: number | null;
+            addressSource: string;
+            locationConfirmed: boolean;
+            lastCheckedAt: any | null;
+            isActive: boolean;
+            defects: Array<string>;
+            validFrom: string | null;
+        }>;
+    };
+};
+
+export type SiteSearchQueryVariables = Exact<{
+    term: Scalars['String']['input'];
+}>;
+
+export type SiteSearchQuery = {
+    siteSearch: Array<{
+        siteId: string;
+        number: string | null;
+        name: string;
+        counterpartyId: string;
+        counterpartyName: string;
+        address: string;
+        latitude: number | null;
+        longitude: number | null;
+        addressSource: string;
+        locationConfirmed: boolean;
+        lastCheckedAt: any | null;
+        isActive: boolean;
+        defects: Array<string>;
+        validFrom: string | null;
+    }>;
+};
+
+export type LinkPartnerSiteMutationVariables = Exact<{
+    partnerId: Scalars['ID']['input'];
+    siteId: Scalars['ID']['input'];
+}>;
+
+export type LinkPartnerSiteMutation = { linkPartnerSite: { totalItems: number } };
+
+export type UnlinkPartnerSiteMutationVariables = Exact<{
+    partnerId: Scalars['ID']['input'];
+    siteId: Scalars['ID']['input'];
+}>;
+
+export type UnlinkPartnerSiteMutation = { unlinkPartnerSite: { totalItems: number } };
+
 export type PartnerStructureLogQueryVariables = Exact<{
     partnerId: Scalars['ID']['input'];
     take?: InputMaybe<Scalars['Int']['input']>;
@@ -23290,6 +23477,27 @@ export const OrganizationRequisitesFieldsFragmentDoc = new TypedDocumentString(
     `,
     { fragmentName: 'OrganizationRequisitesFields' },
 ) as unknown as TypedDocumentString<OrganizationRequisitesFieldsFragment, unknown>;
+export const PartnerSiteFieldsFragmentDoc = new TypedDocumentString(
+    `
+    fragment PartnerSiteFields on PartnerSite {
+  siteId
+  number
+  name
+  counterpartyId
+  counterpartyName
+  address
+  latitude
+  longitude
+  addressSource
+  locationConfirmed
+  lastCheckedAt
+  isActive
+  defects
+  validFrom
+}
+    `,
+    { fragmentName: 'PartnerSiteFields' },
+) as unknown as TypedDocumentString<PartnerSiteFieldsFragment, unknown>;
 export const PartnerFieldsFragmentDoc = new TypedDocumentString(
     `
     fragment PartnerFields on Partner {
@@ -27348,6 +27556,95 @@ export const OrganizationsDocument = new TypedDocumentString(`
   createdAt
   hasCompleteRequisites
 }`) as unknown as TypedDocumentString<OrganizationsQuery, OrganizationsQueryVariables>;
+export const PartnerSitesPageDocument = new TypedDocumentString(`
+    query PartnerSitesPage($partnerId: ID!, $take: Int, $skip: Int) {
+  partnerSites(partnerId: $partnerId, take: $take, skip: $skip) {
+    items {
+      ...PartnerSiteFields
+    }
+    totalItems
+  }
+}
+    fragment PartnerSiteFields on PartnerSite {
+  siteId
+  number
+  name
+  counterpartyId
+  counterpartyName
+  address
+  latitude
+  longitude
+  addressSource
+  locationConfirmed
+  lastCheckedAt
+  isActive
+  defects
+  validFrom
+}`) as unknown as TypedDocumentString<PartnerSitesPageQuery, PartnerSitesPageQueryVariables>;
+export const SiteDefectsPageDocument = new TypedDocumentString(`
+    query SiteDefectsPage($take: Int, $skip: Int) {
+  siteDefects(take: $take, skip: $skip) {
+    items {
+      ...PartnerSiteFields
+    }
+    totalItems
+  }
+}
+    fragment PartnerSiteFields on PartnerSite {
+  siteId
+  number
+  name
+  counterpartyId
+  counterpartyName
+  address
+  latitude
+  longitude
+  addressSource
+  locationConfirmed
+  lastCheckedAt
+  isActive
+  defects
+  validFrom
+}`) as unknown as TypedDocumentString<SiteDefectsPageQuery, SiteDefectsPageQueryVariables>;
+export const SiteSearchDocument = new TypedDocumentString(`
+    query SiteSearch($term: String!) {
+  siteSearch(term: $term) {
+    ...PartnerSiteFields
+  }
+}
+    fragment PartnerSiteFields on PartnerSite {
+  siteId
+  number
+  name
+  counterpartyId
+  counterpartyName
+  address
+  latitude
+  longitude
+  addressSource
+  locationConfirmed
+  lastCheckedAt
+  isActive
+  defects
+  validFrom
+}`) as unknown as TypedDocumentString<SiteSearchQuery, SiteSearchQueryVariables>;
+export const LinkPartnerSiteDocument = new TypedDocumentString(`
+    mutation LinkPartnerSite($partnerId: ID!, $siteId: ID!) {
+  linkPartnerSite(partnerId: $partnerId, siteId: $siteId) {
+    totalItems
+  }
+}
+    `) as unknown as TypedDocumentString<LinkPartnerSiteMutation, LinkPartnerSiteMutationVariables>;
+export const UnlinkPartnerSiteDocument = new TypedDocumentString(`
+    mutation UnlinkPartnerSite($partnerId: ID!, $siteId: ID!) {
+  unlinkPartnerSite(partnerId: $partnerId, siteId: $siteId) {
+    totalItems
+  }
+}
+    `) as unknown as TypedDocumentString<
+    UnlinkPartnerSiteMutation,
+    UnlinkPartnerSiteMutationVariables
+>;
 export const PartnerStructureLogDocument = new TypedDocumentString(`
     query PartnerStructureLog($partnerId: ID!, $take: Int, $skip: Int) {
   partnerStructureLog(partnerId: $partnerId, take: $take, skip: $skip) {

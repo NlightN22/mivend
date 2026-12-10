@@ -1,0 +1,52 @@
+fragment PartnerSiteFields on PartnerSite {
+    siteId
+    number
+    name
+    counterpartyId
+    counterpartyName
+    address
+    latitude
+    longitude
+    addressSource
+    locationConfirmed
+    lastCheckedAt
+    isActive
+    defects
+    validFrom
+}
+
+query PartnerSitesPage($partnerId: ID!, $take: Int, $skip: Int) {
+    partnerSites(partnerId: $partnerId, take: $take, skip: $skip) {
+        items {
+            ...PartnerSiteFields
+        }
+        totalItems
+    }
+}
+
+query SiteDefectsPage($take: Int, $skip: Int) {
+    siteDefects(take: $take, skip: $skip) {
+        items {
+            ...PartnerSiteFields
+        }
+        totalItems
+    }
+}
+
+query SiteSearch($term: String!) {
+    siteSearch(term: $term) {
+        ...PartnerSiteFields
+    }
+}
+
+mutation LinkPartnerSite($partnerId: ID!, $siteId: ID!) {
+    linkPartnerSite(partnerId: $partnerId, siteId: $siteId) {
+        totalItems
+    }
+}
+
+mutation UnlinkPartnerSite($partnerId: ID!, $siteId: ID!) {
+    unlinkPartnerSite(partnerId: $partnerId, siteId: $siteId) {
+        totalItems
+    }
+}
