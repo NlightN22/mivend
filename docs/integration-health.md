@@ -103,6 +103,10 @@ The scheduled task `erp-integration-versioned-entity-reconciler` re-drives a tra
 `CounterpartyCommand` to `mivend.counterparty.commands.v1` (key = ERP id), idempotent by ERP id + version, same recovery
 rules as the trading point. It appears in `integrationOutboxHealth` next to the other types.
 
+`contract.changed` (#469) is the fourth: the whole portal-owned contract record, plain protobuf `ContractCommand` to
+`mivend.contract.commands.v1` (key = ERP id, the contract uuid until the ERP issues one), idempotent by uuid + version,
+same recovery rules; see `contract-ownership.md`.
+
 ### Order check counters (#237)
 
 Query `orderCheckHealth` (permission `ManageErpIntegration`): one row per ERP-requirement check code and reason

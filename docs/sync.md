@@ -462,6 +462,9 @@ Service's own `GET /api/reconciliation/v1/summary?aggregateType=<type>` endpoint
   `counterparty.changed` (`mivend.counterparty.commands.v1`, key = ERP id, idempotency ERP id + version) with the
   whole record and the manager list. Drift: `counterpartiesDifferingFromErp`, `counterpartiesNotConfirmedByErp`,
   `counterpartiesWithUnlinkedManagers`.
+- **Contract outbound (#469)**: `contract.changed` (`mivend.contract.commands.v1`, key = ERP id or the contract uuid before
+  it exists, idempotency uuid + version) joins the same registry; credit fields are never sent. Details in
+  `contract-ownership.md`.
 - **Trading point drift (#328)**: `tradingPointsDifferingFromErp` lists points whose record differs from the mirror
   (expected after people edit), `tradingPointsNotConfirmedByErp` lists customer-created points the ERP never sent
   (both ManageErpIntegration). A customer-added (`cust_…`) point does not leave that list on its own, because the ERP

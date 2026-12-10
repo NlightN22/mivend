@@ -148,3 +148,27 @@ column does not compile until it is listed, and a unit test pins the portal-owne
   `PriceType.externalId` (now exposed on the admin `PriceType`); contract kind, payment kind and type are free text with
   suggestions from the customer's other contracts, so a customer without contracts can still get one.
 - Amendment and journal lines of contracts and commitments show translated field names and coded values (kind, scope, mode).
+
+## Outbound to the Integration Service (#469, slice 5a)
+
+Each committed create, update and renewal of a contract publishes `ContractVersionedEvent(uuid, version)` (the Vendure
+event bus delivers it only after the transaction commits, so a rolled back change publishes nothing). The versioned
+entity framework in `erp-integration` (shared with the trading point and the counterparty: listener, reconciler,
+recovery) turns it into one outbox row of type `contract.changed`, sent as plain protobuf `ContractCommand`
+(`contract_snapshot`) to `mivend.contract.commands.v1`.
+
+- Key: the ERP id once the ERP issued one, the contract `uuid` until then. Idempotency is `uuid` + `version`: one
+  outbox row per pair, a late older event sends nothing, a newer version supersedes an older row still waiting.
+  `version` in the message is `contract.version`.
+- The snapshot is the whole portal-owned record read at send time, never a delta. An absent optional field means
+  "leave unchanged" for the ERP. Always sent: `name`, `counterparty_id` (the counterparty ERP id), `organization_id`,
+  `number`, `contract_type`, `contract_date`, `price_type_id`, `payment_kind`, `payment_delay_days`,
+  `brand_manufacturer_id` (when set) and `is_active` (false sets the ERP deletion mark).
+- A create (no ERP id yet) also sends `contract_kind`, `settlement_mode` and `currency_id` (resolved from the currency
+  stream by code; a currency not synced yet records a skipped row that recovery rebuilds). Once the ERP holds the
+  contract those three are not sent, because the ERP refuses to change them after movements.
+- `credit_limit` and `debt_days_limit` are ERP-owned and are never sent from here; they will move only through the
+  credit-change approval. Term (`validFrom`, `validTo`) and commitments are portal-local and not in the snapshot; a
+  renewal still bumps the version and publishes an unchanged snapshot.
+- The ERP echo (`ContractChanged.external_uuid`) is matched by the existing seam in `upsertActiveState`; nothing in
+  mivend waits for it.
