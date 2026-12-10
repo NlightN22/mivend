@@ -20,6 +20,8 @@ function build(options: {
     const data: OrderCheckData = {
         storageOrganizations: new Map([['p1', ['org-own', 'org-other']]]),
         contractOrganizations: new Set(['org-own']),
+        contractTerms: new Map(),
+        orderDay: '2026-06-15',
         stockByProduct: new Map([
             [
                 'p1',

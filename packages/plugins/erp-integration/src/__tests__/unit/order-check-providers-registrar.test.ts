@@ -4,6 +4,7 @@ import { CheckRegistry } from '@mivend/plugin-checks';
 import { CONTRACT_WITH_STORAGE_ORGANIZATION } from '../../order-checks/contract-with-storage-organization.check';
 import type { OrderCheckDataService } from '../../order-checks/order-check-data.service';
 import { OrderCheckProvidersRegistrar } from '../../order-checks/order-check-providers.registrar';
+import { ORDER_DATE_IN_CONTRACT_TERM } from '../../order-checks/order-date-in-contract-term.check';
 import { ORGANIZATION_STOCK } from '../../order-checks/organization-stock.check';
 
 describe('OrderCheckProvidersRegistrar defaults', () => {
@@ -24,6 +25,12 @@ describe('OrderCheckProvidersRegistrar defaults', () => {
             'pre-send-to-erp': 'hold',
             'on-edit': 'warn',
         });
+    });
+
+    it('warns about an order date outside the contract term at every stage', () => {
+        const check = registry.getCheck(ORDER_DATE_IN_CONTRACT_TERM)!;
+        expect(check.stages).toEqual(['checkout', 'pre-reserve', 'pre-send-to-erp', 'on-edit']);
+        expect(new Set(consequences(ORDER_DATE_IN_CONTRACT_TERM))).toEqual(new Set(['warn']));
     });
 
     it('keeps the organization stock check a warning at every stage', () => {

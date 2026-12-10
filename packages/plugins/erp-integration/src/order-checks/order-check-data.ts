@@ -1,5 +1,11 @@
 // A type alias, not an interface: it must stay assignable to JSON finding facts.
 export type OrganizationRef = { id: string; name: string | null };
+export type ContractTerm = {
+    erpId: string | null;
+    validFrom: string | null;
+    validTo: string | null;
+    isActive: boolean;
+};
 export type OrganizationBreakdown = OrganizationRef & { stock: number; hasContract: boolean };
 
 // Everything a provider needs about one order, resolved by ERP ids so the rules stay pure.
@@ -8,6 +14,10 @@ export interface OrderCheckData {
     storageOrganizations: Map<string, string[]>;
     // organizations of the buyer's own active customer contracts
     contractOrganizations: Set<string>;
+    // organization ERP id -> terms of those contracts
+    contractTerms: Map<string, ContractTerm[]>;
+    // business day of the order's placement (today while it is not placed)
+    orderDay: string;
     // product ERP id -> organization ERP id -> summed stock (negatives included)
     stockByProduct: Map<string, Map<string, number>>;
     organizationNames: Map<string, string>;

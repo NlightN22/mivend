@@ -104,6 +104,8 @@ export default {
         prepaymentUnpaid: 'The prepayment is not received and not approved',
         warehouseStockShort: 'The warehouses cannot cover the ordered quantity',
         contractMissing: 'No contract with the organization that sells this line',
+        orderDateOutsideTerm:
+            'The order date is outside the term of the contract with the organization that sells this line',
         stockShort: 'The organization that sells this line has less stock than needed',
         lineWithoutOrganization: 'This item has no seller organization',
         lineWithoutCustomerPrice: 'This item has no price for this counterparty',

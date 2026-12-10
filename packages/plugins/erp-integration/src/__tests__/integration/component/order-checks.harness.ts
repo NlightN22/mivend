@@ -79,6 +79,7 @@ class OrderM extends Base {
     @Column({ type: 'boolean', default: false }) active!: boolean;
     @Column({ type: 'varchar', default: 'ORD-1' }) code!: string;
     @Column({ type: 'int', nullable: true }) customerId!: number | null;
+    @Column({ type: 'timestamp', nullable: true }) orderPlacedAt!: Date | null;
     @Column(() => OrderFields, { prefix: false }) customFields!: OrderFields;
     @OneToMany(() => OrderLineM, l => l.order) lines!: OrderLineM[];
     @OneToMany(() => ShippingLineM, l => l.order) shippingLines!: ShippingLineM[];
@@ -124,6 +125,8 @@ class ContractM extends Base {
     @Column({ type: 'varchar' }) counterpartyId!: string;
     @Column({ type: 'varchar' }) organizationId!: string;
     @Column({ type: 'boolean', default: true }) isActive!: boolean;
+    @Column({ type: 'date', nullable: true }) validFrom!: string | null;
+    @Column({ type: 'date', nullable: true }) validTo!: string | null;
     @Column({ type: 'boolean', nullable: true }) isCustomerContract!: boolean | null;
 }
 @Entity('storage_location_assignment')
@@ -255,7 +258,10 @@ export interface OrderChecksWorld {
     data: OrderCheckDataService;
     // Branch the stub visibility lets the actor see; null sees every order.
     visibleBranch: { value: string | null };
-    seedOrder(lines: SeedLine[], options?: { branchId?: string; state?: string }): Promise<string>;
+    seedOrder(
+        lines: SeedLine[],
+        options?: { branchId?: string; state?: string; placedAt?: Date },
+    ): Promise<string>;
     seedContract(organizationErpId: string, over?: Partial<ContractM>): Promise<void>;
     seedAssignment(
         productErpId: string,
@@ -380,9 +386,13 @@ export async function createOrderChecksWorld(fileTag: string): Promise<OrderChec
         visibleBranch,
         async seedOrder(lines, options = {}) {
             const [order] = await dataSource.query(
-                `INSERT INTO "order" (state, active, code, "customerId", "customFieldsBranchid")
-                 VALUES ($1, false, 'ORD-X', 1, $2) RETURNING id`,
-                [options.state ?? 'PaymentAuthorized', options.branchId ?? 'branch-a'],
+                `INSERT INTO "order" (state, active, code, "customerId", "customFieldsBranchid", "orderPlacedAt")
+                 VALUES ($1, false, 'ORD-X', 1, $2, $3) RETURNING id`,
+                [
+                    options.state ?? 'PaymentAuthorized',
+                    options.branchId ?? 'branch-a',
+                    options.placedAt ?? null,
+                ],
             );
             for (const line of lines) {
                 const [product] = await dataSource.query(

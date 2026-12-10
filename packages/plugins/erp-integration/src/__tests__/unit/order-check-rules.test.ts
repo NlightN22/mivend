@@ -30,6 +30,8 @@ const subject = (over: Partial<OrderCheckSubject> = {}): OrderCheckSubject => ({
 const data = (over: Partial<OrderCheckData> = {}): OrderCheckData => ({
     storageOrganizations: new Map([['p-1', ['org-1']]]),
     contractOrganizations: new Set(['org-1']),
+    contractTerms: new Map(),
+    orderDay: '2026-06-15',
     stockByProduct: new Map([['p-1', new Map([['org-1', 10]])]]),
     organizationNames: new Map([['org-1', 'Organization One']]),
     storageUnitRatios: new Map(),

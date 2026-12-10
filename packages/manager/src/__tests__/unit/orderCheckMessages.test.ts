@@ -28,6 +28,7 @@ describe('order check messages', () => {
         const keys = [
             'erp.contract-with-storage-organization.missing',
             'erp.organization-stock.short',
+            'erp.order-date-in-contract-term.outside',
             'order.line-without-organization.missing',
             'order.contract-unresolved.missing',
             'erp.export-data-missing.customer',

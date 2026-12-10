@@ -42,6 +42,7 @@ export interface OrderCheckFinding {
 const TITLE_KEYS: Record<string, string> = {
     'erp.contract-with-storage-organization.missing': 'contractMissing',
     'erp.organization-stock.short': 'stockShort',
+    'erp.order-date-in-contract-term.outside': 'orderDateOutsideTerm',
     'order.warehouse-stock.short': 'warehouseStockShort',
     'order.line-without-organization.missing': 'lineWithoutOrganization',
     'order.contract-unresolved.missing': 'contractUnresolved',

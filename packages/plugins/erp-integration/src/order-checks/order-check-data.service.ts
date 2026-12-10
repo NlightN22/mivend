@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { RequestContext, TransactionalConnection } from '@vendure/core';
-import { Contract } from '@mivend/plugin-counterparty';
+import { Order, RequestContext, TransactionalConnection } from '@vendure/core';
+import { Contract, localIsoDay } from '@mivend/plugin-counterparty';
 import { OrganizationRequisites } from '@mivend/plugin-documents';
 import { ctxQuery, findBounded } from 'shared';
 import type { OrderCheckSubject } from '@mivend/plugin-reservation';
@@ -10,7 +10,7 @@ import { SettingErp } from '../entities/setting-erp.entity';
 import { StorageLocationAssignment } from '../entities/storage-location-assignment.entity';
 import { UnitRecord } from '../entities/unit-record.entity';
 import { StockOrganizationReadService } from '../stock-organization-read.service';
-import type { OrderCheckData } from './order-check-data';
+import type { ContractTerm, OrderCheckData } from './order-check-data';
 import { LIST_READ_CEILING } from '../read-ceilings';
 
 // ERP setting code (SettingChanged.code example); true = the ERP skips the organization stock check for all.
@@ -32,10 +32,19 @@ export class OrderCheckDataService {
             productErpIds,
             subject.warehouseErpId,
         );
-        const contractOrganizations = await this.contractOrganizations(
-            ctx,
-            subject.buyerCounterpartyId,
-        );
+        const contracts = await this.buyerContracts(ctx, subject.buyerCounterpartyId);
+        const contractOrganizations = new Set(contracts.map(c => c.organizationId));
+        const contractTerms = new Map<string, ContractTerm[]>();
+        for (const c of contracts) {
+            const terms = contractTerms.get(c.organizationId) ?? [];
+            terms.push({
+                erpId: c.erpId,
+                validFrom: c.validFrom,
+                validTo: c.validTo,
+                isActive: c.isActive,
+            });
+            contractTerms.set(c.organizationId, terms);
+        }
         const stockAll = await this.stockRead.getOrganizationStockByProduct(ctx, [
             ...storageOrganizations.keys(),
         ]);
@@ -52,6 +61,8 @@ export class OrderCheckDataService {
         return {
             storageOrganizations,
             contractOrganizations,
+            contractTerms,
+            orderDay: await this.orderDay(ctx, subject.orderId),
             stockByProduct,
             organizationNames: new Map(organizations.map(r => [r.erpId, r.legalName])),
             organizationControlsStock: new Map(organizations.map(r => [r.erpId, r.controlsStock])),
@@ -82,15 +93,22 @@ export class OrderCheckDataService {
     }
 
     // Matched on the buyer's counterparty id: the customer-contract flag alone also covers employee contracts.
-    private async contractOrganizations(
+    private async buyerContracts(
         ctx: RequestContext,
         counterpartyId: string | null,
-    ): Promise<Set<string>> {
-        if (!counterpartyId) return new Set();
+    ): Promise<Contract[]> {
+        if (!counterpartyId) return [];
         const contracts = await findBounded(this.connection.getRepository(ctx, Contract), {
             where: { counterpartyId, isActive: true, isCustomerContract: true },
         });
-        return new Set(contracts.map(c => c.organizationId).filter(id => id.length > 0));
+        return contracts.filter(c => c.organizationId.length > 0);
+    }
+
+    private async orderDay(ctx: RequestContext, orderId: string): Promise<string> {
+        const order = await this.connection
+            .getRepository(ctx, Order)
+            .findOne({ where: { id: orderId }, select: { id: true, orderPlacedAt: true } });
+        return localIsoDay(order?.orderPlacedAt ?? new Date());
     }
 
     private async organizations(
