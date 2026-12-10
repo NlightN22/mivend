@@ -234,6 +234,9 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
             await dataSource.query(
                 'TRUNCATE "partner_structure_log", "partner_counterparty", "partner", "counterparty", "counterparty_group_erp" RESTART IDENTITY',
             );
+            await dataSource.query(
+                `INSERT INTO counterparty_group_erp ("erpId", "name") VALUES ('${POPULATION_GROUP}', 'root')`,
+            );
         },
     };
 }

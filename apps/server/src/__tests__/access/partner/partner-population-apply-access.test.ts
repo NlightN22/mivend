@@ -21,8 +21,8 @@ describe('partner population apply and rollback', () => {
         },
     );
 
-    it('the general director is refused a confirmation that differs from the preview', async () => {
+    it('the general director is refused an unknown group', async () => {
         const result = await admin(await staffToken('director'), APPLY, { c: -1 });
-        expect(result.errors.join()).toMatch(/changed since the preview|nothing to populate/i);
+        expect(result.errors.join()).toMatch(/group does not exist/i);
     });
 });

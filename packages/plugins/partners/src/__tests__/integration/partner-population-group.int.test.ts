@@ -100,4 +100,19 @@ describe('partner population by group', () => {
         });
         expect(done.written).toBe(result.partnersToCreate);
     });
+
+    it('refuses an unknown or deleted group instead of reading an empty set', async () => {
+        await inGroup('top');
+        await f.dataSource.query(
+            `UPDATE counterparty_group_erp SET "isDeleted" = true WHERE "erpId" = 'sibling'`,
+        );
+        for (const groupErpId of ['nope', 'sibling']) {
+            await expect(preview.preview(f.ctx, { groupErpId })).rejects.toThrow(
+                /group does not exist/,
+            );
+            await expect(
+                apply.apply(f.ctx, { groupErpId, maxComponents: 10, confirmPartners: 0 }),
+            ).rejects.toThrow(/group does not exist/);
+        }
+    });
 });

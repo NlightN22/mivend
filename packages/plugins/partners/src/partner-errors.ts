@@ -17,6 +17,7 @@ export const PARTNER_ERROR_CODES = {
     tooLarge: 'PARTNER_TOO_LARGE',
     populationChanged: 'PARTNER_POPULATION_CHANGED',
     populationEmpty: 'PARTNER_POPULATION_EMPTY',
+    populationGroupUnknown: 'PARTNER_POPULATION_GROUP_UNKNOWN',
 } as const;
 
 const MESSAGES: Record<keyof typeof PARTNER_ERROR_CODES, string> = {
@@ -35,6 +36,7 @@ const MESSAGES: Record<keyof typeof PARTNER_ERROR_CODES, string> = {
     tooLarge: 'The partner has too many counterparties for one operation',
     populationChanged: 'The population changed since the preview, read the preview again',
     populationEmpty: 'There is nothing to populate',
+    populationGroupUnknown: 'The counterparty group does not exist',
 };
 
 export class PartnerRefusalError extends GraphQLError {

@@ -54,8 +54,9 @@ Components join by the ERP head reference and by a shared tax id (digits only, 1
 Counterparties deleted in the ERP are still rows here and count as input; linked ones are counted, not read.
 
 Reason codes are informational, every component is written later: `head-missing` (the head is not among the unlinked
-counterparties, including a head that already belongs to a partner), `head-other-tax-id`, `tax-id-placeholder` (an
-obvious placeholder or malformed id: treated as empty, never joins), `same-tax-id-other-registration`, `oversized`.
+counterparties, including a head that already belongs to a partner), `head-other-tax-id`, `same-tax-id-other-registration`, `oversized`.
+Children whose head is outside the chosen group or has no valid tax id are reported `head-missing` and form their own
+partners. An unknown or deleted group is refused (`PARTNER_POPULATION_GROUP_UNKNOWN`), never read as an empty set.
 The access test has no fixture role with a whole-company partner scope and a narrower counterparty scope; the
 partner integration test covers that case.
 

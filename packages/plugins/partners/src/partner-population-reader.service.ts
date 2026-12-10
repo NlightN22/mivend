@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { RequestContext, TransactionalConnection } from '@vendure/core';
 import { ctxQuery, groupSubtreeSql, readAllByKeysetWarned } from 'shared';
 
+import { PartnerRefusalError } from './partner-errors';
 import { hasValidTaxId, type PopulationCounterparty } from './partner-population';
 
 const READ_CEILING = 200_000;
@@ -40,6 +41,13 @@ export class PartnerPopulationReaderService {
     constructor(private readonly connection: TransactionalConnection) {}
 
     async read(ctx: RequestContext, groupErpId: string): Promise<PopulationInput> {
+        const [known] = await ctxQuery<Array<{ found: number }>>(
+            this.connection,
+            ctx,
+            `SELECT 1 AS found FROM counterparty_group_erp WHERE "erpId" = $1 AND "isDeleted" = false LIMIT 1`,
+            [groupErpId],
+        );
+        if (!known) throw new PartnerRefusalError('populationGroupUnknown');
         const subtree = groupSubtreeSql('$1::text[]');
         const rows = await readAllByKeysetWarned<Row>(
             (afterId, limit) =>

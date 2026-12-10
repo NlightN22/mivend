@@ -13,7 +13,6 @@ export interface PopulationCounterparty {
 export type PopulationFlag =
     | 'head-missing'
     | 'head-other-tax-id'
-    | 'tax-id-placeholder'
     | 'same-tax-id-other-registration'
     | 'oversized';
 
@@ -37,15 +36,13 @@ const clean = (value: string | null): string => (value ?? '').trim();
 const VALID_TAX_LENGTHS = [10, 12];
 
 export function hasValidTaxId(value: string | null): boolean {
-    return normalizeTaxId(value).tax !== '';
+    return normalizeTaxId(value) !== '';
 }
 
-function normalizeTaxId(value: string | null): { tax: string; placeholder: boolean } {
-    const raw = clean(value);
-    if (!raw) return { tax: '', placeholder: false };
-    const digits = raw.replace(/\D/g, '');
+function normalizeTaxId(value: string | null): string {
+    const digits = clean(value).replace(/\D/g, '');
     const valid = VALID_TAX_LENGTHS.includes(digits.length) && !/^(\d)\1*$/.test(digits);
-    return valid ? { tax: digits, placeholder: false } : { tax: '', placeholder: true };
+    return valid ? digits : '';
 }
 
 function find(parent: number[], i: number): number {
@@ -112,13 +109,12 @@ export function buildPopulation(
             else {
                 union(i, h);
                 headVotes.set(h, (headVotes.get(h) ?? 0) + 1);
-                const own = taxes[i].tax;
-                const theirs = taxes[h].tax;
+                const own = taxes[i];
+                const theirs = taxes[h];
                 if (own && theirs && own !== theirs) addReview(i, 'head-other-tax-id', row.id);
             }
         }
-        const { tax, placeholder } = taxes[i];
-        if (placeholder) addReview(i, 'tax-id-placeholder', row.id);
+        const tax = taxes[i];
         if (tax) {
             const list = byTax.get(tax);
             if (list) list.push(i);

@@ -98,7 +98,7 @@ export const partnersApiExtensions: DocumentNode = gql`
     }
 
     type PartnerPopulationFlagCount {
-        "head-missing, head-other-tax-id, tax-id-placeholder, same-tax-id-other-registration or oversized; informational, every component is written."
+        "head-missing, head-other-tax-id, same-tax-id-other-registration or oversized; informational, every component is written."
         flag: String!
         count: Int!
     }
@@ -131,13 +131,14 @@ export const partnersApiExtensions: DocumentNode = gql`
         totalItems: Int!
     }
 
-    "Dry run of forming partners from counterparties; writes nothing. Reasons are informational, only oversized components are flagged for staff review."
+    "A counterparty of the group subtree skipped because it has no valid tax id."
     type PartnerPopulationNoTaxId {
         counterpartyId: Int!
         erpId: String!
         name: String!
     }
 
+    "Dry run of forming partners from counterparties; writes nothing. Reasons are informational, only oversized components are flagged for staff review."
     type PartnerPopulationPreview {
         "Unlinked counterparties of the group subtree with a valid tax id: the input."
         counterparties: Int!

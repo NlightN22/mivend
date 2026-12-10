@@ -26,7 +26,6 @@ const BUCKETS: Array<{ label: string; max: number }> = [
 const FLAGS: PopulationFlag[] = [
     'head-missing',
     'head-other-tax-id',
-    'tax-id-placeholder',
     'same-tax-id-other-registration',
     'oversized',
 ];

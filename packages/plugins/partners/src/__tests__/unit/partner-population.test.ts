@@ -143,11 +143,11 @@ describe('partner population algorithm', () => {
     });
 
     it.each(['0', '000000000', '0000000000', '1111111111', '123456789', '12345678901', 'n/a'])(
-        'never joins on the placeholder tax id %s and reports it',
+        'never joins on the invalid tax id %s',
         taxId => {
             const input = [cp({ id: 1, taxId }), cp({ id: 2, taxId })];
             expect(members(input)).toEqual([[1], [2]]);
-            expect(flags(input)).toEqual(['tax-id-placeholder', 'tax-id-placeholder']);
+            expect(flags(input)).toEqual([]);
         },
     );
 
@@ -165,12 +165,12 @@ describe('partner population algorithm', () => {
         expect(flags(input)).toEqual([]);
     });
 
-    it('does not report a head tax id mismatch against a placeholder', () => {
+    it('does not report a head tax id mismatch against an invalid tax id', () => {
         const input = [
             cp({ id: 1, taxId: '7700000001', holdingErpId: 'e2' }),
             cp({ id: 2, taxId: '0' }),
         ];
-        expect(flags(input)).toEqual(['tax-id-placeholder']);
+        expect(flags(input)).toEqual([]);
     });
 
     it('builds a 20000 counterparty single tax id group quickly', () => {
