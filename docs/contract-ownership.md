@@ -113,6 +113,7 @@ column does not compile until it is listed, and a unit test pins the portal-owne
   "No sales in the period" from a healthy service is a real `OK` with zero.
 - **Figures**: `consumed`, `remaining` (never below zero) and `percent` (one fraction digit, may exceed 100, never below 0 when
   net returns are negative), exact decimal arithmetic.
+- **UI wording**: terminology.md fixes no word for it, so the portal says "Client purchase commitment" (ru: "Обязательство клиента по закупкам"), and the form opens with a one-line hint and example: how much the client commits to buy under the contract during its term.
 - **Reads**: `contractCommitments(contractId)` and `counterpartyCommitments(counterpartyId)` need `ReadCounterparty` and a
   visible counterparty (hidden: empty). The counterparty aggregation covers all its contracts (the three organizations): `totals`
   per kind (amount per currency), the `items` of every contract, and `incomplete` when an item could not be read (such an
@@ -143,7 +144,8 @@ column does not compile until it is listed, and a unit test pins the portal-owne
   The bulk operation `renewContracts` (right `BulkRenewContracts`) reuses the same table as its select step.
 - **Request limit change** (`ManageContracts` and `ReadCounterpartyCredit`; active contract that the ERP already holds): a
   button on the card opens a modal with the current limit and days, the new limit and days (prefilled with the current
-  ones; only figures that differ are sent) and a justification (1..4000). The edit form never touches limits. A debounced
+  ones; only figures that differ are sent) and a justification (40..4000 characters, a constant, enforced by the server and
+  the form). The edit form never touches limits. A debounced
   `contractLimitChangePreview` runs while the user types: the derived counterparty total (before and after) is shown, a
   higher level cap breach is shown in plain words by violation code (`PARTNER_AMOUNT_EXCEEDED`, `PARTNER_TERM_EXCEEDED`,
   `COUNTERPARTY_DAYS_EXCEEDED`) and sending stays disabled while any violation stands or a newer preview is pending. A
@@ -151,6 +153,15 @@ column does not compile until it is listed, and a unit test pins the portal-owne
   adds contract lines (active, same currency, known to the ERP) to the same request, which is how a transfer between
   contracts or a raise of the main contract's term is made; the counterparty line is derived by the server and never
   edited. On success the card shows the request number.
+- **Client picture and justification helper** (same modal): above the form a read-only "Client picture" block (collapsed on
+  narrow screens) shows what the approvers will see: debt, overdue (amount, oldest days, documents), turnover for 12 months,
+  average check, how much of the total limit is used (debt plus open deferred orders, in percent, with a bar), and two bars
+  for the last 30 days against the 30 before. A figure with no source is a dash, never zero; if the picture cannot be loaded
+  the request can still be sent. Below, the justification field says what a good text contains and offers "Insert template"
+  (four sections to complete: reason, expected monthly turnover and why, payment discipline, what happens without the
+  change; it is appended after text already typed) and a collapsible worked example with generic placeholders. Sending waits
+  for 40 characters and for every `<...>` section of the template to be replaced. The monthly turnover series is not shown:
+  the metrics service gives only 12-month, 30-day and previous-30-day sums, and a new analytics call was out of scope.
 - **Limit change requests** panel on the card (`ManageContracts`): number, status chip by code (`submitted`, `approved`,
   `rejected`, `returned`, `cancelled`, `stale`; a stale one shows the server's reason), dates and the figures per line. Lines
   whose figures the server masks (no `ReadCounterpartyCredit`) are left out, never shown as zero. Reloaded after a request.
@@ -209,7 +220,11 @@ Limits are ERP-owned figures on contracts (`creditLimit`, `debtDaysLimit`) and c
   and have no edit API; only the future approved partner path writes them. Backfill from existing data is a separate task.
 - **API** (preview and request need `ManageContracts` and `ReadCounterpartyCredit`, plus counterparty write scope; the list needs `ManageContracts` and masks amounts and days to null without `ReadCounterpartyCredit`): `contractLimitChangePreview(input)` (violations, no write),
   `requestContractLimitChange(input)` (justification required, 1..99 contract lines, decimal limit up to 2 digits, days 0..36500),
-  `contractLimitChangeRequests(contractId | counterpartyId)`. Contracts must have an ERP id, be active and share one currency.
+  `contractLimitChangeRequests(contractId | counterpartyId)`. Justification length is 40..4000 (`MIN_JUSTIFICATION`).
+  `contractLimitChangeContext(contractId)` (resolver in the external-approvals plugin, next to the service that builds the
+  approval's `creditQuality`) is read-only: the same figures plus `turnoverLast30Days`, `turnoverPrev30Days`,
+  `openDeferredOrders` (the deferred-exposure service), `currentLimit` (total of active contracts not controlled
+  individually) and `limitUsedPercent` (null without a limit; average check null without sales documents). Contracts must have an ERP id, be active and share one currency.
 - **Request record** `contract_limit_change_request` (uuid = approval `documentId`, number from `mivend_number_seq_contract_limit_change`,
   version, status `submitted | approved | rejected | returned | cancelled`, lines, justification, initiator) plus
   `contract_limit_change_target`, whose unique partial index allows one open request per contract. Filing runs under the
