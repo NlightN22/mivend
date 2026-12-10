@@ -42,6 +42,15 @@ export class PartnerSiteResolver {
         return this.read.defects(ctx, args);
     }
 
+    @Query()
+    @Allow(READ)
+    siteSearch(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { term: string },
+    ): Promise<PartnerSiteDto[]> {
+        return this.read.search(ctx, args.term);
+    }
+
     @Mutation()
     @Transaction()
     @Allow(EDIT)

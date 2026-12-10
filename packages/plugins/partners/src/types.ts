@@ -74,6 +74,7 @@ export interface PartnerSiteDto {
     number: string | null;
     name: string;
     counterpartyId: number;
+    counterpartyName: string;
     address: string;
     latitude: number | null;
     longitude: number | null;

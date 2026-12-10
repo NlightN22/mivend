@@ -15,6 +15,7 @@ import { PartnerReadService } from './partner-read.service';
 import type { PartnerSiteDto } from './types';
 
 const PAGE_CEILING = 200;
+const SEARCH_LIMIT = 20;
 
 type SiteRow = Omit<PartnerSiteDto, 'defects'>;
 type PageOptions = { take?: number | null; skip?: number | null } | null | undefined;
@@ -56,6 +57,29 @@ export class PartnerSiteReadService {
         return this.page(qb, options);
     }
 
+    // Link picker: sites by address or name among the visible counterparties, at most SEARCH_LIMIT.
+    async search(ctx: RequestContext, term: string): Promise<PartnerSiteDto[]> {
+        const text = term.trim().replace(/[\\%_]/g, c => `\\${c}`);
+        if (!text) return [];
+        const rows = await (
+            await this.siteQuery(ctx)
+        )
+            .andWhere(`("tp"."address" ILIKE :term OR "tp"."name" ILIKE :term)`, {
+                term: `%${text}%`,
+            })
+            .addSelect('NULL', 'validFrom')
+            .orderBy('"tp"."name"', 'ASC')
+            .addOrderBy('"tp"."id"', 'ASC')
+            .limit(SEARCH_LIMIT)
+            .getRawMany<SiteRow>();
+        return rows.map(row => ({
+            ...row,
+            siteId: Number(row.siteId),
+            counterpartyId: Number(row.counterpartyId),
+            defects: tradingPointDefects(row),
+        }));
+    }
+
     private async siteQuery(ctx: RequestContext): Promise<SelectQueryBuilder<Counterparty>> {
         return (await this.counterparties.visibleFilteredQb(ctx, {}))
             .innerJoin(TradingPoint, 'tp', '"tp"."counterpartyId" = "c"."id"')
@@ -64,6 +88,7 @@ export class PartnerSiteReadService {
             .addSelect('"tp"."number"', 'number')
             .addSelect('"tp"."name"', 'name')
             .addSelect('"tp"."counterpartyId"', 'counterpartyId')
+            .addSelect('"c"."shortName"', 'counterpartyName')
             .addSelect('"tp"."address"', 'address')
             .addSelect('"tp"."latitude"', 'latitude')
             .addSelect('"tp"."longitude"', 'longitude')

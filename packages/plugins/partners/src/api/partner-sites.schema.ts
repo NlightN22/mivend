@@ -11,6 +11,7 @@ export const partnerSitesApiExtensions: DocumentNode = gql`
         name: String!
         "The primary owner counterparty."
         counterpartyId: ID!
+        counterpartyName: String!
         address: String!
         latitude: Float
         longitude: Float
@@ -32,6 +33,8 @@ export const partnerSitesApiExtensions: DocumentNode = gql`
 
     extend type Query {
         partnerSites(partnerId: ID!, take: Int, skip: Int): PartnerSiteList!
+        "Link picker: sites by address or name among the caller's visible counterparties, at most 20."
+        siteSearch(term: String!): [PartnerSite!]!
         "Sites without a usable address or coordinates inside the caller's counterparty scope."
         siteDefects(take: Int, skip: Int): PartnerSiteList!
     }

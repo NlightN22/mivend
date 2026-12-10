@@ -82,6 +82,7 @@ describe('partner site link', () => {
         expect(list.items[0]).toMatchObject({
             siteId: Number(site.id),
             number: site.number,
+            counterpartyName: 'Owner',
             address: 'Main street 1',
             latitude: 10,
             addressSource: 'erp',
@@ -186,6 +187,30 @@ describe('site defects', () => {
         await f.site(owner, { address: '' });
         f.state.hiddenCounterparties = [owner];
         expect((await f.siteRead.defects(f.ctx, {})).totalItems).toBe(0);
+    });
+});
+
+describe('site search', () => {
+    it('finds by address or name, treats wildcards literally and is bounded to 20', async () => {
+        const owner = await f.counterparty('Owner');
+        await f.site(owner, { name: 'Depot', address: 'Harbour road 5' });
+        await f.site(owner, { name: 'Shop 100%', address: 'Elm street 2' });
+        expect((await f.siteRead.search(f.ctx, 'harbour')).map(s => s.name)).toEqual(['Depot']);
+        expect((await f.siteRead.search(f.ctx, 'shop')).map(s => s.address)).toEqual([
+            'Elm street 2',
+        ]);
+        expect(await f.siteRead.search(f.ctx, '100%')).toHaveLength(1);
+        expect(await f.siteRead.search(f.ctx, '%')).toHaveLength(1);
+        expect(await f.siteRead.search(f.ctx, '  ')).toEqual([]);
+        for (let i = 0; i < 25; i++) await f.site(owner, { name: `Bulk ${i}` });
+        expect(await f.siteRead.search(f.ctx, 'bulk')).toHaveLength(20);
+    });
+
+    it('stays inside the counterparty scope', async () => {
+        const owner = await f.counterparty('Owner');
+        await f.site(owner, { name: 'Depot' });
+        f.state.hiddenCounterparties = [owner];
+        expect(await f.siteRead.search(f.ctx, 'depot')).toEqual([]);
     });
 });
 
