@@ -174,8 +174,9 @@ column does not compile until it is listed, and a unit test pins the portal-owne
   the request can still be sent. Below, the justification field says what a good text contains and offers "Insert template"
   (four sections to complete: reason, expected monthly turnover and why, payment discipline, what happens without the
   change; it is appended after text already typed) and a collapsible worked example with generic placeholders. Sending waits
-  for 40 characters and for every `<...>` section of the template to be replaced. The monthly turnover series is not shown:
-  the metrics service gives only 12-month, 30-day and previous-30-day sums, and a new analytics call was out of scope.
+  for 40 characters and for every `<...>` section of the template to be replaced. Below the bars a small column chart shows the net sales
+  of the last 12 calendar months (the current one included, oldest first) in the contract currency, with a screen-reader
+  text list of the same values; when the series is unavailable the block says so instead of drawing zeros.
 - **Limit change requests** panel on the card (`ManageContracts`): number, status chip by code (`submitted`, `approved`,
   `rejected`, `returned`, `cancelled`, `stale`; a stale one shows the server's reason), dates and the figures per line. Lines
   whose figures the server masks (no `ReadCounterpartyCredit`) are left out, never shown as zero. Reloaded after a request.
@@ -239,7 +240,13 @@ Limits are ERP-owned figures on contracts (`creditLimit`, `debtDaysLimit`) and c
   approval's `creditQuality`) is read-only: the same figures plus `turnoverLast30Days`, `turnoverPrev30Days`,
   `openDeferredOrders` (the deferred-exposure service, in the channel currency: null for a contract in another currency, and
   then `limitUsedPercent` is null too, as is `turnover12m` when the metrics currency differs), `currentLimit` (total of active
-  contracts that are not individually controlled; individually controlled limits are outside the pool and the percent) and `limitUsedPercent` (null without a limit; average check null without sales documents). Contracts must have an ERP id, be active and share one currency.
+  contracts that are not individually controlled; individually controlled limits are outside the pool and the percent) and `limitUsedPercent` (null without a limit; average check null without sales documents). `turnoverSeries` is
+  `[{month, amount, orderCount}]`, 12 entries, months filled with zero, from one analytics read (`ClientTurnoverSeriesService`
+  in the analytics plugin: `GetOrderTurnoverBySlices`, basis SALES, granularity MONTH, UTC month borders, one slice for the
+  counterparty ERP id, organizations in the usual groups, rows of the contract currency only). It is null when the call fails
+  or the counterparty has no ERP id, never zeros; it is not cached. `orderCount` is always null:
+  the sales document count is not reliable (#460). The read is a system fact after the counterparty scope check, so it does
+  not need `ReadAnalytics`. Contracts must have an ERP id, be active and share one currency.
 - **Request record** `contract_limit_change_request` (uuid = approval `documentId`, number from `mivend_number_seq_contract_limit_change`,
   version, status `submitted | approved | rejected | returned | cancelled`, lines, justification, initiator) plus
   `contract_limit_change_target`, whose unique partial index allows one open request per contract. Filing runs under the
