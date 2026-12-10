@@ -84,6 +84,9 @@ column does not compile until it is listed, and a unit test pins the portal-owne
   file, `hasScan`, `withoutScan` and the `hasUnscannedActiveContract` filter look at kind `scan` only, and the contract's own
   `files` list and the customer's `myContractFiles` leave amendment files out. Download is the same `/contract-file/:uuid`,
   limited to staff with `ReadCounterparty` for a visible counterparty (the customer does not get amendment files).
+  The amendment record is append-only but its attachment can be deleted by anyone holding `ManageContractFiles` (the same
+  right as for the other contract files); a deletion leaves a trace only in the change journal, so a soft delete for
+  amendment files is a candidate for a later change.
 - Not done: limit-change amendments (slice 5). Commitments are slice 3 below.
 
 ## Commitments and consumption (#469 slice 3)
