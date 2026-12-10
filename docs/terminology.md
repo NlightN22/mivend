@@ -32,7 +32,7 @@ may differ; the UI name does not. A new label is written from this table, never 
 | Branch | Филиал | Branch | mivend's own entity. |
 | Manager (administrator) | Менеджер | Manager | "Менеджер контрагента" / "Counterparty's manager", "Менеджер заказа" / "Order manager". |
 | Territory assignee | Ответственный | Assignee | Territories only. |
-| Trading point | Торговая точка | Trading point | "Point of sale" only for the ERP stream name. |
+| Site (code: trading point) | Площадка | Site | Feminine in Russian ("новая площадка", "площадок"). "Торговая точка" / "Trading point" only where the ERP object or stream is named; "Point of sale" only for the ERP stream name. The storefront wording is reviewed separately (#476). |
 | Contract | Договор | Contract | "Контракт" only for an event contract (integration). |
 | Order | Заказ | Order | |
 | Proforma invoice | Счёт на оплату | Proforma invoice | Never bare "invoice" (see below). |
@@ -47,13 +47,13 @@ may differ; the UI name does not. A new label is written from this table, never 
 
 ## Target client model terms
 
-Target vocabulary of the architecture set (`docs/architecture/spm/ux-001-glossary.md` holds the definitions; ADR-001..003 the rules). Use these terms in new work; the UI names of Counterparty, Counterparty group, Partner and Portal user are in the table above.
+Target vocabulary of the architecture set (`docs/architecture/spm/ux-001-glossary.md` holds the definitions; ADR-001..003 the rules). Use these terms in new work; the UI names of Counterparty, Counterparty group, Partner, Portal user and Site are in the table above.
 
 | Term | Meaning |
 | --- | --- |
 | **Partner** | The unit managing commercial relations; has at least one counterparty and one site. |
 | **Counterparty** | The party with which documents are issued and settlements are kept; belongs to exactly one partner. |
-| **Site** | A physical place of activity, delivery, sale or consumption; may exist standalone. Replaces "trading point" in the target model. |
+| **Site** | A physical place of activity, delivery, sale or consumption; may exist standalone. Replaces "trading point"; UI name "Площадка" / "Site" (table above). |
 | **Portal user** | An account with explicitly allowed access to a counterparty (Vendure Customer/User). |
 | **Commercial territory** | Responsibility for sales to partners. |
 | **Coverage territory** | Responsibility for physical sites; independent of the commercial territory. |
