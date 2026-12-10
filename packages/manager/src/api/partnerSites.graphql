@@ -13,6 +13,8 @@ fragment PartnerSiteFields on PartnerSite {
     isActive
     defects
     validFrom
+    origin
+    directlyLinked
 }
 
 query PartnerSitesPage($partnerId: ID!, $take: Int, $skip: Int) {
@@ -33,8 +35,8 @@ query SiteDefectsPage($take: Int, $skip: Int) {
     }
 }
 
-query SiteSearch($term: String!) {
-    siteSearch(term: $term) {
+query SiteSearch($term: String!, $excludePartnerId: ID) {
+    siteSearch(term: $term, excludePartnerId: $excludePartnerId) {
         ...PartnerSiteFields
     }
 }

@@ -5631,6 +5631,7 @@ export type Mutation = {
     grantManagerVisibility: VisibilityGrant;
     importProducts: Maybe<ImportInfo>;
     linkPartnerCounterparty: Partner;
+    /** Adds an extra site; a site the partner already has through its counterparty is refused. */
     linkPartnerSite: PartnerSiteList;
     /**
      * Authenticates the user using the native authentication strategy. This mutation is an alias for authenticate({ native: { ... }})
@@ -5848,6 +5849,7 @@ export type Mutation = {
     triggerPaymentInboxSweep: PaymentInboxSweepResult;
     undoBulkBatch: BulkBatch;
     unlinkPartnerCounterparty: Partner;
+    /** Removes a direct link only; a site held through a counterparty is refused. */
     unlinkPartnerSite: PartnerSiteList;
     /** Unsets the billing address for a draft Order */
     unsetDraftOrderBillingAddress: Order;
@@ -8773,6 +8775,8 @@ export type PartnerSite = {
     counterpartyName: Scalars['String']['output'];
     /** NO_ADDRESS, NO_LOCATION or INACTIVE. */
     defects: Array<Scalars['String']['output']>;
+    /** An open direct link exists; only a direct link can be removed. */
+    directlyLinked: Scalars['Boolean']['output'];
     isActive: Scalars['Boolean']['output'];
     lastCheckedAt: Maybe<Scalars['DateTime']['output']>;
     latitude: Maybe<Scalars['Float']['output']>;
@@ -8781,9 +8785,11 @@ export type PartnerSite = {
     name: Scalars['String']['output'];
     /** Numeric reference for people; never an identifier. */
     number: Maybe<Scalars['String']['output']>;
+    /** counterparty (the owner counterparty belongs to the partner) or direct; empty outside a partner's list. */
+    origin: Maybe<Scalars['String']['output']>;
     siteId: Scalars['ID']['output'];
     uuid: Scalars['String']['output'];
-    /** Calendar day YYYY-MM-DD the site joined the partner; empty in the defect list. */
+    /** Calendar day YYYY-MM-DD the site joined the partner; empty outside a partner's list. */
     validFrom: Maybe<Scalars['String']['output']>;
 };
 
@@ -10717,6 +10723,7 @@ export type Query = {
     partnerPopulationPreview: PartnerPopulationPreview;
     /** Whom the caller may name responsible: themselves and the reporting subtree (EditPartners). */
     partnerResponsibleCandidates: Array<PartnerPerson>;
+    /** The sites of the partner's current counterparties plus the sites linked directly, one row per site. */
     partnerSites: PartnerSiteList;
     /** History of the structure operations that touched the partner (ManagePartnerStructure). */
     partnerStructureLog: PartnerStructureLogList;
@@ -10878,7 +10885,7 @@ export type Query = {
     siteDefaultLanguage: Maybe<Scalars['String']['output']>;
     /** Sites without a usable address or coordinates inside the caller's counterparty scope. */
     siteDefects: PartnerSiteList;
-    /** Link picker: sites by address or name among the caller's visible counterparties, at most 20. */
+    /** Link picker: sites by address or name among the caller's visible counterparties, at most 20; excludePartnerId leaves out that partner's sites. */
     siteSearch: Array<PartnerSite>;
     /** Generate slug for entity */
     slugForEntity: Scalars['String']['output'];
@@ -11965,6 +11972,7 @@ export type QuerySiteDefectsArgs = {
 };
 
 export type QuerySiteSearchArgs = {
+    excludePartnerId?: InputMaybe<Scalars['ID']['input']>;
     term: Scalars['String']['input'];
 };
 
@@ -19117,6 +19125,8 @@ export type PartnerSiteFieldsFragment = {
     isActive: boolean;
     defects: Array<string>;
     validFrom: string | null;
+    origin: string | null;
+    directlyLinked: boolean;
 };
 
 export type PartnerSitesPageQueryVariables = Exact<{
@@ -19143,6 +19153,8 @@ export type PartnerSitesPageQuery = {
             isActive: boolean;
             defects: Array<string>;
             validFrom: string | null;
+            origin: string | null;
+            directlyLinked: boolean;
         }>;
     };
 };
@@ -19170,12 +19182,15 @@ export type SiteDefectsPageQuery = {
             isActive: boolean;
             defects: Array<string>;
             validFrom: string | null;
+            origin: string | null;
+            directlyLinked: boolean;
         }>;
     };
 };
 
 export type SiteSearchQueryVariables = Exact<{
     term: Scalars['String']['input'];
+    excludePartnerId?: InputMaybe<Scalars['ID']['input']>;
 }>;
 
 export type SiteSearchQuery = {
@@ -19194,6 +19209,8 @@ export type SiteSearchQuery = {
         isActive: boolean;
         defects: Array<string>;
         validFrom: string | null;
+        origin: string | null;
+        directlyLinked: boolean;
     }>;
 };
 
@@ -23494,6 +23511,8 @@ export const PartnerSiteFieldsFragmentDoc = new TypedDocumentString(
   isActive
   defects
   validFrom
+  origin
+  directlyLinked
 }
     `,
     { fragmentName: 'PartnerSiteFields' },
@@ -27580,6 +27599,8 @@ export const PartnerSitesPageDocument = new TypedDocumentString(`
   isActive
   defects
   validFrom
+  origin
+  directlyLinked
 }`) as unknown as TypedDocumentString<PartnerSitesPageQuery, PartnerSitesPageQueryVariables>;
 export const SiteDefectsPageDocument = new TypedDocumentString(`
     query SiteDefectsPage($take: Int, $skip: Int) {
@@ -27605,10 +27626,12 @@ export const SiteDefectsPageDocument = new TypedDocumentString(`
   isActive
   defects
   validFrom
+  origin
+  directlyLinked
 }`) as unknown as TypedDocumentString<SiteDefectsPageQuery, SiteDefectsPageQueryVariables>;
 export const SiteSearchDocument = new TypedDocumentString(`
-    query SiteSearch($term: String!) {
-  siteSearch(term: $term) {
+    query SiteSearch($term: String!, $excludePartnerId: ID) {
+  siteSearch(term: $term, excludePartnerId: $excludePartnerId) {
     ...PartnerSiteFields
   }
 }
@@ -27627,6 +27650,8 @@ export const SiteSearchDocument = new TypedDocumentString(`
   isActive
   defects
   validFrom
+  origin
+  directlyLinked
 }`) as unknown as TypedDocumentString<SiteSearchQuery, SiteSearchQueryVariables>;
 export const LinkPartnerSiteDocument = new TypedDocumentString(`
     mutation LinkPartnerSite($partnerId: ID!, $siteId: ID!) {
