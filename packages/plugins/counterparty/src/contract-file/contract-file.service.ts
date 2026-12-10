@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Logger, RequestContext, TransactionalConnection, UserInputError } from '@vendure/core';
+import { Logger, RequestContext, TransactionalConnection } from '@vendure/core';
 import { randomUUID } from 'node:crypto';
 import { ctxQuery, withAggregateLock } from 'shared';
 
@@ -8,6 +8,7 @@ import { CounterpartyService } from '../counterparty.service';
 import { Contract } from '../entities/contract.entity';
 import { ContractFile } from '../entities/contract-file.entity';
 import { MAX_CONTRACT_FILE_BYTES } from './contract-file.constants';
+import { ContractFileRefusalError } from './contract-file-errors';
 import { detectMime } from './contract-file-signature';
 import {
     AMENDMENT_KIND,
@@ -32,27 +33,27 @@ export interface ContractFileUploadInput {
 
 function assertKind(kind: string): asserts kind is ContractFileKind {
     if (!(CONTRACT_FILE_KINDS as readonly string[]).includes(kind)) {
-        throw new UserInputError(`Unknown contract file kind: ${kind}`);
+        throw new ContractFileRefusalError('unknownKind', kind);
     }
 }
 
 function assertAmendmentKind(kind: string, amendmentId: string | null): void {
     if ((kind === AMENDMENT_KIND) !== (amendmentId !== null)) {
-        throw new UserInputError('An amendment file needs the amendment kind and an amendment');
+        throw new ContractFileRefusalError('amendmentKindMismatch');
     }
 }
 
 async function readBounded(file: UploadedFile): Promise<Buffer> {
-    if (!file.createReadStream) throw new UserInputError('No file received');
+    if (!file.createReadStream) throw new ContractFileRefusalError('notReceived');
     const chunks: Buffer[] = [];
     let size = 0;
     for await (const chunk of file.createReadStream()) {
         const part = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
         size += part.length;
-        if (size > MAX_CONTRACT_FILE_BYTES) throw new UserInputError('The file is too large');
+        if (size > MAX_CONTRACT_FILE_BYTES) throw new ContractFileRefusalError('tooLarge');
         chunks.push(part);
     }
-    if (size === 0) throw new UserInputError('The file is empty');
+    if (size === 0) throw new ContractFileRefusalError('empty');
     return Buffer.concat(chunks);
 }
 
@@ -71,7 +72,7 @@ export class ContractFileService {
             .findOne({ where: { id: Number(contractId) } });
         const visible =
             contract && (await this.counterparties.findOneVisible(ctx, contract.counterpartyId));
-        if (!contract || !visible) throw new UserInputError('Contract not found');
+        if (!contract || !visible) throw new ContractFileRefusalError('contractNotFound');
         return contract;
     }
 
@@ -86,7 +87,7 @@ export class ContractFileService {
         const upload = await input.file;
         const data = await readBounded(upload);
         const mimeType = detectMime(data);
-        if (!mimeType) throw new UserInputError('Only PDF, PNG and JPEG files are accepted');
+        if (!mimeType) throw new ContractFileRefusalError('typeNotAllowed');
         const uuid = randomUUID();
         await this.storage.write(uuid, data);
         let replaced: ContractFile[] = [];
@@ -164,7 +165,7 @@ export class ContractFileService {
             'SELECT 1 FROM contract_amendment WHERE id = $1 AND "contractId" = $2',
             [Number(amendmentId), Number(contractId)],
         );
-        if (!rows.length) throw new UserInputError('Amendment not found on this contract');
+        if (!rows.length) throw new ContractFileRefusalError('amendmentNotFound');
     }
 
     // A file left behind is only disk garbage, so a failed removal is logged, not raised.

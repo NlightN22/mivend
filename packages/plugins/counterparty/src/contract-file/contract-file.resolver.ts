@@ -1,8 +1,9 @@
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
-import { Allow, Ctx, Permission, RequestContext, UserInputError } from '@vendure/core';
+import { Allow, Ctx, Permission, RequestContext } from '@vendure/core';
 import { CustomPermission } from '@mivend/plugin-access-control';
 
 import { ContractFileReadService, type ContractListInput } from './contract-file-read.service';
+import { ContractFileRefusalError } from './contract-file-errors';
 import { ContractFileService, type UploadedFile } from './contract-file.service';
 import { toGqlFile } from './contract-file-view';
 
@@ -47,7 +48,7 @@ export class ContractFileAdminResolver {
         const own = (await this.reads.filesOfContracts(ctx, [saved.contractId], true)).find(
             f => f.uuid === saved.uuid,
         );
-        if (!own) throw new UserInputError('Contract file not found');
+        if (!own) throw new ContractFileRefusalError('fileNotFound');
         return toGqlFile(own);
     }
 

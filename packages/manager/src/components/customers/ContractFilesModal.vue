@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
 import { useI18n } from 'vue-i18n';
+import { contractFileErrorMessage } from '../../api/contractFileErrors';
 import {
     MvButton,
     MvDateTimeCell,
@@ -40,7 +41,7 @@ async function run(work: () => Promise<void>): Promise<void> {
         await work();
         emit('changed');
     } catch (e) {
-        error.value = e instanceof Error ? e.message : String(e);
+        error.value = contractFileErrorMessage(e, key => t(key));
     } finally {
         busy.value = false;
     }

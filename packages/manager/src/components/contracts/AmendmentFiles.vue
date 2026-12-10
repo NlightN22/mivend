@@ -2,6 +2,7 @@
 import { ref } from 'vue';
 import { useI18n } from 'vue-i18n';
 import { MvButton, MvEntityActionButton, MvNotice } from '@mivend/ui-kit';
+import { contractFileErrorMessage } from '../../api/contractFileErrors';
 import { deleteContractFile, uploadAmendmentFile } from '../../api/contractFiles';
 import type { ContractAmendmentView } from '../../api/contracts';
 import { formatDateTime, formatFileSize } from '../../i18n/format';
@@ -25,7 +26,7 @@ async function run(work: () => Promise<void>): Promise<void> {
         await work();
         emit('changed');
     } catch (e) {
-        error.value = e instanceof Error ? e.message : String(e);
+        error.value = contractFileErrorMessage(e, key => t(key));
     } finally {
         busy.value = false;
     }

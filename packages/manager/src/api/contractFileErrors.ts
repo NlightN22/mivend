@@ -1,0 +1,22 @@
+import { AdminApiError } from './client';
+
+const ERROR_KEYS: Record<string, string> = {
+    CONTRACT_FILE_UNKNOWN_KIND: 'customers.contracts.errors.unknownKind',
+    CONTRACT_FILE_AMENDMENT_KIND_MISMATCH: 'customers.contracts.errors.amendmentKindMismatch',
+    CONTRACT_FILE_NOT_RECEIVED: 'customers.contracts.errors.notReceived',
+    CONTRACT_FILE_TOO_LARGE: 'customers.contracts.errors.tooLarge',
+    CONTRACT_FILE_EMPTY: 'customers.contracts.errors.empty',
+    CONTRACT_FILE_TYPE_NOT_ALLOWED: 'customers.contracts.errors.typeNotAllowed',
+    CONTRACT_FILE_CONTRACT_NOT_FOUND: 'customers.contracts.errors.contractNotFound',
+    CONTRACT_FILE_AMENDMENT_NOT_FOUND: 'customers.contracts.errors.amendmentNotFound',
+    CONTRACT_FILE_NOT_FOUND: 'customers.contracts.errors.fileNotFound',
+};
+
+export const CONTRACT_FILE_ERROR_KEYS = Object.values(ERROR_KEYS);
+
+// An unknown code keeps the server's own text.
+export function contractFileErrorMessage(e: unknown, translate: (key: string) => string): string {
+    const key = e instanceof AdminApiError && e.code ? ERROR_KEYS[e.code] : undefined;
+    if (key) return translate(key);
+    return e instanceof Error ? e.message : String(e);
+}
