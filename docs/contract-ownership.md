@@ -243,8 +243,10 @@ Limits are ERP-owned figures on contracts (`creditLimit`, `debtDaysLimit`) and c
   contracts that are not individually controlled; individually controlled limits are outside the pool and the percent) and `limitUsedPercent` (null without a limit; average check null without sales documents). `turnoverSeries` is
   `[{month, amount, orderCount}]`, 12 entries, months filled with zero, from one analytics read (`ClientTurnoverSeriesService`
   in the analytics plugin: `GetOrderTurnoverBySlices`, basis SALES, granularity MONTH, UTC month borders, one slice for the
-  counterparty ERP id, organizations in the usual groups, rows of the contract currency only). It is null when the call fails
-  or the counterparty has no ERP id, never zeros; it is not cached. `orderCount` is always null:
+  counterparty ERP id, organizations in the usual groups, rows of the contract currency only). The organization groups are read one after another
+  within a budget of `MAX_SALES_CALLS_PER_READ` calls. It is null when the call fails, the groups exceed the budget, the
+  counterparty has no ERP id, or analytics returned sales only in other currencies than the contract's, never zeros; a
+  counterparty without any sales rows gets twelve zero months; it is not cached. `orderCount` is always null:
   the sales document count is not reliable (#460). The read is a system fact after the counterparty scope check, so it does
   not need `ReadAnalytics`. Contracts must have an ERP id, be active and share one currency.
 - **Request record** `contract_limit_change_request` (uuid = approval `documentId`, number from `mivend_number_seq_contract_limit_change`,
