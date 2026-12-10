@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { Finding } from '@mivend/plugin-checks';
 import type { OrderCheckSubject } from '@mivend/plugin-reservation';
 
 import type { ContractTerm, OrderCheckData } from '../../order-checks/order-check-data';
@@ -45,7 +46,7 @@ const data = (terms: ContractTerm[], orderDay = '2026-06-15'): OrderCheckData =>
     organizationStockIgnoredGlobally: false,
 });
 
-const run = (terms: ContractTerm[], orderDay?: string, s = subject()) =>
+const run = (terms: ContractTerm[], orderDay?: string, s = subject()): Finding[] =>
     evaluateOrderDateInContractTerm(s, data(terms, orderDay));
 
 describe('erp.order-date-in-contract-term', () => {

@@ -16,7 +16,10 @@ beforeEach(async () => {
     await resetWorld(w);
 });
 
-const seed = async (placedAt: Date, term: { validFrom: string | null; validTo: string | null }) => {
+const seed = async (
+    placedAt: Date,
+    term: { validFrom: string | null; validTo: string | null },
+): Promise<string> => {
     const orderId = await w.seedOrder(
         [{ sku: 'A', productErpId: 'p-1', organizationErpId: 'org-1', quantity: 5 }],
         { placedAt },
