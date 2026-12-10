@@ -49,6 +49,13 @@ export interface PartnerCounterpartyDto {
     validFrom: string;
 }
 
+export interface PartnerTaxIdOverlapDto {
+    taxId: string;
+    partnerCount: number;
+    counterpartyCount: number;
+    partners: Array<{ id: number; number: string; name: string }>;
+}
+
 export interface PartnerStructureLogPartnerDto {
     id: number;
     number: string | null;

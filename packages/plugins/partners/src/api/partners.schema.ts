@@ -96,6 +96,27 @@ export const partnersApiExtensions: DocumentNode = gql`
         status: String
     }
 
+    "Warn control: one valid tax id under several partners; staff may merge them, nothing is merged automatically."
+    type PartnerTaxIdOverlap {
+        "Normalized: digits only, 10 or 12 of them, not one repeated digit."
+        taxId: String!
+        partnerCount: Int!
+        counterpartyCount: Int!
+        "At most the first 10 partners, in the caller's scope."
+        partners: [PartnerTaxIdOverlapPartner!]!
+    }
+
+    type PartnerTaxIdOverlapPartner {
+        id: ID!
+        number: String!
+        name: String!
+    }
+
+    type PartnerTaxIdOverlapList {
+        items: [PartnerTaxIdOverlap!]!
+        totalItems: Int!
+    }
+
     type PartnerPopulationBucket {
         label: String!
         count: Int!
@@ -175,6 +196,8 @@ export const partnersApiExtensions: DocumentNode = gql`
         ): PartnerPopulationPreview!
         partners(options: PartnerListOptions): PartnerList!
         partner(id: ID!): Partner
+        "Tax ids shared by counterparties of different partners, within the caller's visibility; take is capped at 50."
+        partnerTaxIdOverlaps(take: Int, skip: Int): PartnerTaxIdOverlapList!
         "Whom the caller may name responsible: themselves and the reporting subtree (EditPartners)."
         partnerResponsibleCandidates: [PartnerPerson!]!
         "Open counterparties of the partner; search matches the short name, legal name or tax id."

@@ -2,6 +2,7 @@
 import { useI18n } from 'vue-i18n';
 import { useAuthStore } from '../../stores/auth';
 import { usePartnersList } from '../../composables/usePartnersList';
+import PartnerTaxIdOverlaps from '../../components/partners/PartnerTaxIdOverlaps.vue';
 import PartnersTable from '../../components/partners/PartnersTable.vue';
 
 const { t } = useI18n();
@@ -15,6 +16,7 @@ const list = usePartnersList();
             <div class="partners-page__breadcrumb">{{ t('partners.page.breadcrumb') }}</div>
             <h1 class="partners-page__title">{{ t('partners.page.title') }}</h1>
         </div>
+        <PartnerTaxIdOverlaps v-if="authStore.hasPermission('ManagePartnerStructure')" />
         <PartnersTable
             :list="list"
             :administrator-id="authStore.administrator?.id ?? 'anonymous'"

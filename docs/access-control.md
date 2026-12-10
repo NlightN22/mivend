@@ -286,6 +286,8 @@ who reads whole plans. Plan against fact also needs `ReadAnalytics`. `ManageSale
 
 `ManagePartnerStructure` (general director, superadmin; release 1.1.149) moves counterparties between partners, splits and merges partners and resolves partner reviews (#474). It is separate from `EditPartners`; the caller must still be able to edit every partner involved and write every counterparty moved. Each operation needs a reason, counts from today and writes one `partner_structure_log` row in the same transaction; a merged partner id keeps resolving to the survivor.
 
+`partnerTaxIdOverlaps` (`ReadPartners`) is the warn control for one valid tax id (10 or 12 digits, not one repeated digit) under several partners (#474): it counts only live partners in the caller's partner scope and counterparties the caller sees, is paginated (take capped at 50, 10 partners shown per item) and merges nothing; staff merge through `mergePartners`. The manager portal shows it on the partners list to `ManagePartnerStructure` holders.
+
 `customerPlanTotalLevel`, `customerPlanTotals` and `customerPlanTotalsFor` (consolidated plan total per customer, read
 only, #446) need `ReadTerritories` AND `ReadSalesPlans` and follow the `territory` scope, not the plan tree: amounts of
 territories the caller does not see are never added or returned (only the mark `otherTerritory`), and a person outside the

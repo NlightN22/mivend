@@ -36,6 +36,7 @@ import { PartnerScopeService } from './partner-scope.service';
 import { PartnerStructureLogService } from './partner-structure-log.service';
 import { PartnerStructureService } from './partner-structure.service';
 import { PartnerStructureResolver } from './partner-structure.resolver';
+import { PartnerTaxIdOverlapService } from './partner-tax-id-overlap.service';
 import { PartnerWriteService } from './partner-write.service';
 import { PartnersResolver } from './partners.resolver';
 
@@ -52,6 +53,7 @@ import { PartnersResolver } from './partners.resolver';
     providers: [
         PartnerScopeService,
         PartnerReadService,
+        PartnerTaxIdOverlapService,
         PartnerWriteService,
         PartnerLinkService,
         PartnerSiteLinkService,

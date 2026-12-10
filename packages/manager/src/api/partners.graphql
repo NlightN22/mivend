@@ -71,3 +71,19 @@ mutation UnlinkPartnerCounterparty($partnerId: ID!, $counterpartyId: ID!) {
         id
     }
 }
+
+query PartnerTaxIdOverlaps($take: Int, $skip: Int) {
+    partnerTaxIdOverlaps(take: $take, skip: $skip) {
+        items {
+            taxId
+            partnerCount
+            counterpartyCount
+            partners {
+                id
+                number
+                name
+            }
+        }
+        totalItems
+    }
+}

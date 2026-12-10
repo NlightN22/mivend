@@ -8680,6 +8680,10 @@ export type Partner = {
     /** Counterparties linked today. */
     counterpartyCount: Scalars['Int']['output'];
     createdAt: Scalars['DateTime']['output'];
+    /** Cap on the sum of the counterparties' limits; empty when not set. Changed only through an approved request. */
+    creditLimitAmount: Maybe<Scalars['String']['output']>;
+    /** Cap on the counterparties' term in days; empty when not set. */
+    creditTermDays: Maybe<Scalars['Int']['output']>;
     id: Scalars['ID']['output'];
     name: Scalars['String']['output'];
     /** Numeric reference for people; never an identifier. */
@@ -8920,6 +8924,27 @@ export type PartnerStructureLogPartner = {
     id: Scalars['ID']['output'];
     name: Maybe<Scalars['String']['output']>;
     number: Maybe<Scalars['String']['output']>;
+};
+
+/** Warn control: one valid tax id under several partners; staff may merge them, nothing is merged automatically. */
+export type PartnerTaxIdOverlap = {
+    counterpartyCount: Scalars['Int']['output'];
+    partnerCount: Scalars['Int']['output'];
+    /** At most the first 10 partners, in the caller's scope. */
+    partners: Array<PartnerTaxIdOverlapPartner>;
+    /** Normalized: digits only, 10 or 12 of them, not one repeated digit. */
+    taxId: Scalars['String']['output'];
+};
+
+export type PartnerTaxIdOverlapList = {
+    items: Array<PartnerTaxIdOverlap>;
+    totalItems: Scalars['Int']['output'];
+};
+
+export type PartnerTaxIdOverlapPartner = {
+    id: Scalars['ID']['output'];
+    name: Scalars['String']['output'];
+    number: Scalars['String']['output'];
 };
 
 export type PasswordResetIdentity = {
@@ -10818,6 +10843,8 @@ export type Query = {
     partnerSites: PartnerSiteList;
     /** History of the structure operations that touched the partner (ManagePartnerStructure). */
     partnerStructureLog: PartnerStructureLogList;
+    /** Tax ids shared by counterparties of different partners, within the caller's visibility; take is capped at 50. */
+    partnerTaxIdOverlaps: PartnerTaxIdOverlapList;
     partners: PartnerList;
     /** One payment card by id, scoped like visiblePayments; a foreign, unknown or malformed id is null. */
     payment: Maybe<PaymentCard>;
@@ -11646,6 +11673,11 @@ export type QueryPartnerSitesArgs = {
 
 export type QueryPartnerStructureLogArgs = {
     partnerId: Scalars['ID']['input'];
+    skip?: InputMaybe<Scalars['Int']['input']>;
+    take?: InputMaybe<Scalars['Int']['input']>;
+};
+
+export type QueryPartnerTaxIdOverlapsArgs = {
     skip?: InputMaybe<Scalars['Int']['input']>;
     take?: InputMaybe<Scalars['Int']['input']>;
 };
@@ -19657,6 +19689,23 @@ export type UnlinkPartnerCounterpartyMutationVariables = Exact<{
 }>;
 
 export type UnlinkPartnerCounterpartyMutation = { unlinkPartnerCounterparty: { id: string } };
+
+export type PartnerTaxIdOverlapsQueryVariables = Exact<{
+    take?: InputMaybe<Scalars['Int']['input']>;
+    skip?: InputMaybe<Scalars['Int']['input']>;
+}>;
+
+export type PartnerTaxIdOverlapsQuery = {
+    partnerTaxIdOverlaps: {
+        totalItems: number;
+        items: Array<{
+            taxId: string;
+            partnerCount: number;
+            counterpartyCount: number;
+            partners: Array<{ id: string; number: string; name: string }>;
+        }>;
+    };
+};
 
 export type PaymentCardQueryVariables = Exact<{
     id: Scalars['ID']['input'];
@@ -28303,6 +28352,26 @@ export const UnlinkPartnerCounterpartyDocument = new TypedDocumentString(`
     `) as unknown as TypedDocumentString<
     UnlinkPartnerCounterpartyMutation,
     UnlinkPartnerCounterpartyMutationVariables
+>;
+export const PartnerTaxIdOverlapsDocument = new TypedDocumentString(`
+    query PartnerTaxIdOverlaps($take: Int, $skip: Int) {
+  partnerTaxIdOverlaps(take: $take, skip: $skip) {
+    items {
+      taxId
+      partnerCount
+      counterpartyCount
+      partners {
+        id
+        number
+        name
+      }
+    }
+    totalItems
+  }
+}
+    `) as unknown as TypedDocumentString<
+    PartnerTaxIdOverlapsQuery,
+    PartnerTaxIdOverlapsQueryVariables
 >;
 export const PaymentCardDocument = new TypedDocumentString(`
     query PaymentCard($id: ID!) {

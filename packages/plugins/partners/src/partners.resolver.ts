@@ -8,6 +8,7 @@ import {
     type PopulationPreview,
 } from './partner-population-preview.service';
 import { PartnerReadService } from './partner-read.service';
+import { PartnerTaxIdOverlapService } from './partner-tax-id-overlap.service';
 import { PartnerWriteService } from './partner-write.service';
 import type {
     PartnerCounterpartyDto,
@@ -15,6 +16,7 @@ import type {
     PartnerCreateInput,
     PartnerInput,
     PartnerListOptions,
+    PartnerTaxIdOverlapDto,
 } from './types';
 
 const READ = CustomPermission.ReadPartners.Permission;
@@ -33,6 +35,7 @@ export class PartnersResolver {
         private readonly write: PartnerWriteService,
         private readonly links: PartnerLinkService,
         private readonly population: PartnerPopulationPreviewService,
+        private readonly overlaps: PartnerTaxIdOverlapService,
     ) {}
 
     @Query()
@@ -48,6 +51,15 @@ export class PartnersResolver {
     @Allow(READ)
     partner(@Ctx() ctx: RequestContext, @Args() args: { id: ID }): Promise<PartnerDto | null> {
         return this.read.get(ctx, entityId(args.id));
+    }
+
+    @Query()
+    @Allow(READ)
+    partnerTaxIdOverlaps(
+        @Ctx() ctx: RequestContext,
+        @Args() args: { take?: number; skip?: number },
+    ): Promise<{ items: PartnerTaxIdOverlapDto[]; totalItems: number }> {
+        return this.overlaps.list(ctx, args);
     }
 
     @Query()

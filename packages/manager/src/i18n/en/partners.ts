@@ -21,6 +21,13 @@ export default {
             createdAt: 'Created',
         },
     },
+    taxIdOverlaps: {
+        title: 'Same tax id under different partners',
+        hint: 'Counterparties with one tax id belong to several partners. Open a partner and merge them if they are one client; nothing is merged automatically.',
+        loadFailed: 'The list could not load.',
+        taxId: 'Tax id {taxId}',
+        summary: '{partners} partners, {n} counterparties',
+    },
     status: { active: 'Active', inactive: 'Inactive' },
     card: {
         retired: 'This partner was merged into another one and no longer exists on its own.',

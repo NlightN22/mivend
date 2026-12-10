@@ -8,6 +8,7 @@ const LINK = `mutation($p: ID!, $c: ID!) { linkPartnerCounterparty(partnerId: $p
 const LIST = `{ partners(options: { take: 100 }) { items { id name counterpartyCount } } }`;
 const ONE = `query($id: ID!) { partner(id: $id) { id name counterpartyCount } }`;
 const LINKED = `query($id: ID!) { partnerCounterparties(partnerId: $id) { totalItems items { erpId name inn } } }`;
+const OVERLAPS = `{ partnerTaxIdOverlaps(take: 50) { totalItems items { taxId partners { id } } } }`;
 const RENAME = `mutation($id: ID!, $i: PartnerInput!) { updatePartner(id: $id, input: $i) { id name } }`;
 
 type Key = 'own' | 'foreign' | 'team';
@@ -75,6 +76,7 @@ describe('partner visibility by scope', () => {
             [LIST, undefined],
             [ONE, { id: ids.own }],
             [LINKED, { id: ids.own }],
+            [OVERLAPS, undefined],
         ] as const) {
             const result = await admin(token, query, variables);
             expect(result.errors.join()).toMatch(DENIED);
@@ -109,6 +111,24 @@ describe('partner counterparties of a partner', () => {
         }>(await staffToken('manager-a'), LINKED, { id: ids.foreign });
         expect(result.errors).toEqual([]);
         expect(result.data!.partnerCounterparties).toEqual({ totalItems: 0, items: [] });
+    });
+});
+
+describe('partner tax id overlaps', () => {
+    it('list only partners of the caller scope', async () => {
+        for (const key of ['manager-a', 'manager-b', 'head-a', 'director'] as const) {
+            const result = await admin<{
+                partnerTaxIdOverlaps: { items: { partners: { id: string }[] }[] };
+            }>(await staffToken(key), OVERLAPS);
+            expect(result.errors, key).toEqual([]);
+            const visible = new Set(VISIBLE[key].map(k => ids[k]));
+            const shown = result.data!.partnerTaxIdOverlaps.items.flatMap(i => i.partners);
+            const own = shown.filter(p => Object.values(ids).includes(p.id));
+            expect(
+                own.every(p => visible.has(p.id)),
+                key,
+            ).toBe(true);
+        }
     });
 });
 

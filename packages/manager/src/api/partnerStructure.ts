@@ -4,12 +4,15 @@ import {
     MovePartnerCounterpartyDocument,
     PartnerLogActorsDocument,
     PartnerStructureLogDocument,
+    PartnerTaxIdOverlapsDocument,
     ResolvePartnerReviewDocument,
     SplitPartnerDocument,
     type PartnerStructureLogQuery,
+    type PartnerTaxIdOverlapsQuery,
 } from './generated/graphql';
 
 export type StructureLogEntry = PartnerStructureLogQuery['partnerStructureLog']['items'][number];
+export type TaxIdOverlap = PartnerTaxIdOverlapsQuery['partnerTaxIdOverlaps']['items'][number];
 export type StructureKind = 'move' | 'split' | 'merge' | 'resolve';
 
 export const REVIEW_REASONS = ['oversized'] as const;
@@ -79,4 +82,11 @@ export async function mergePartners(
 
 export async function resolvePartnerReview(partnerId: string, reason: string): Promise<void> {
     await adminApi(ResolvePartnerReviewDocument, { partnerId, reason });
+}
+
+export async function fetchTaxIdOverlaps(
+    take: number,
+    skip: number,
+): Promise<PartnerTaxIdOverlapsQuery['partnerTaxIdOverlaps']> {
+    return (await adminApi(PartnerTaxIdOverlapsDocument, { take, skip })).partnerTaxIdOverlaps;
 }

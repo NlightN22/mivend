@@ -98,6 +98,7 @@ export interface PartnerFixture {
         unwritableCounterparties: number[];
     };
     read: PartnerReadService;
+    counterpartyService: CounterpartyService;
     write: PartnerWriteService;
     links: PartnerLinkService;
     siteLinks: PartnerSiteLinkService;
@@ -197,6 +198,7 @@ export async function createPartnerFixture(tag: string): Promise<PartnerFixture>
         ctx,
         state,
         read,
+        counterpartyService: counterparties,
         siteLinks,
         siteRead,
         site: (counterpartyId, over = {}) =>
