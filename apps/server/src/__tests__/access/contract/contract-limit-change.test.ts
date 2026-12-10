@@ -9,7 +9,7 @@ import { PRICE_TYPES, type ActorKey } from '../seed/fixture-plan';
 const CREATE = `mutation($i: CreateContractInput!) { createContract(input: $i) { id } }`;
 const PREVIEW = `query($i: ContractLimitChangeInput!) { contractLimitChangePreview(input: $i) { valid currency lines { level requestedLimit } } }`;
 const REQUEST = `mutation($i: ContractLimitChangeInput!) { requestContractLimitChange(input: $i) { id } }`;
-const LIST = `query($c: ID!) { contractLimitChangeRequests(contractId: $c) { id } }`;
+const LIST = `query($c: ID!) { contractLimitChangeRequests(contractId: $c) { id number status justification lines { level currentLimit requestedLimit currentDebtDays requestedDebtDays } } }`;
 
 const WRITERS: ActorKey[] = ['operator-a', 'manager-a', 'head-a', 'director'];
 const OUT_OF_REACH: ActorKey[] = ['manager-b', 'head-b'];
@@ -21,6 +21,7 @@ describe('contract limit change scope and right', () => {
     let counterparty: string;
     let contractId: string;
     let reader: string;
+    let noCredit: string;
     let root: string;
 
     const call = <T>(query: string, variables?: Record<string, unknown>): Promise<T> =>
@@ -31,41 +32,41 @@ describe('contract limit change scope and right', () => {
         lines: [{ contractId, requestedLimit: '2000', requestedDebtDays: 10 }],
     });
 
-    beforeAll(async () => {
-        root = await staffToken('superadmin');
-        counterparty = seed().counterparties['a-own'];
+    async function staffWith(code: string, permissions: string[]): Promise<string> {
         const role = await call<{ createRole: { id: string } }>(
             `mutation($i: CreateRoleInput!) { createRole(input: $i) { id } }`,
-            {
-                i: {
-                    code: 'limit-reader',
-                    description: 'limit-reader',
-                    permissions: ['ReadCounterparty'],
-                },
-            },
+            { i: { code, description: code, permissions } },
         );
         created.roles.push(role.createRole.id);
         await call(
             `mutation($r: String!, $c: String!) { setRoleAccessScopeConfig(roleCode: $r, accessScopeConfig: $c) }`,
             {
-                r: 'limit-reader',
+                r: code,
                 c: JSON.stringify({ counterparty: 'all', order: 'all', proformaInvoice: 'all' }),
             },
         );
+        const email = `${code}@access.test`;
         const staff = await call<{ createAdministrator: { id: string } }>(
             `mutation($i: CreateAdministratorInput!) { createAdministrator(input: $i) { id } }`,
             {
                 i: {
                     firstName: 'Limit',
-                    lastName: 'Reader',
-                    emailAddress: 'limit-reader@access.test',
+                    lastName: code,
+                    emailAddress: email,
                     password,
                     roleIds: [role.createRole.id],
                 },
             },
         );
         created.admins.push(staff.createAdministrator.id);
-        reader = await login(base(), 'admin-api', 'limit-reader@access.test', password);
+        return login(base(), 'admin-api', email, password);
+    }
+
+    beforeAll(async () => {
+        root = await staffToken('superadmin');
+        counterparty = seed().counterparties['a-own'];
+        reader = await staffWith('limit-reader', ['ReadCounterparty']);
+        noCredit = await staffWith('limit-no-credit', ['ReadCounterparty', 'ManageContracts']);
         const made = await admin<{ createContract: { id: string } }>(
             await staffToken('director'),
             CREATE,
@@ -91,6 +92,34 @@ describe('contract limit change scope and right', () => {
         await db.connect();
         try {
             await db.query(
+                `INSERT INTO contract_limit_change_request (uuid, number, version, status, "counterpartyId", payload, "initiatorErpId")
+                 VALUES (gen_random_uuid(), '9000001', 1, 'submitted', $1, $2, 'staff-1')`,
+                [
+                    counterparty,
+                    JSON.stringify({
+                        currency: 'RUB',
+                        justification: 'seeded',
+                        counterpartyName: 'c',
+                        lines: [
+                            {
+                                level: 'contract',
+                                subjectId: 'x',
+                                contractId: Number(contractId),
+                                name: 'n',
+                                currentLimit: 1000,
+                                requestedLimit: 2000,
+                                currentDebtDays: 7,
+                                requestedDebtDays: 10,
+                            },
+                        ],
+                    }),
+                ],
+            );
+            await db.query(
+                `INSERT INTO contract_limit_change_target ("requestId", "contractId", open) SELECT id, $1::int, true FROM contract_limit_change_request`,
+                [contractId],
+            );
+            await db.query(
                 `UPDATE contract SET "erpId" = $2, "creditLimit" = '1000', "debtDaysLimit" = 7 WHERE id = $1`,
                 [contractId, `access-limit-${contractId}`],
             );
@@ -100,6 +129,15 @@ describe('contract limit change scope and right', () => {
     });
 
     afterAll(async () => {
+        const db = new Client({ ...testDbConnection(), database: inject('accessDatabase') });
+        await db.connect();
+        try {
+            await db.query('DELETE FROM contract_limit_change_target');
+            await db.query('DELETE FROM contract_limit_change_request');
+            await db.query(`UPDATE contract SET "erpId" = NULL WHERE id = $1`, [contractId]);
+        } finally {
+            await db.end();
+        }
         for (const id of created.admins)
             await call(`mutation($id: ID!) { deleteAdministrator(id: $id) { result } }`, { id });
         for (const id of created.roles)
@@ -137,6 +175,41 @@ describe('contract limit change scope and right', () => {
         ] as const) {
             const r = await admin(reader, query, vars);
             expect(r.errors[0]).toMatch(DENIED);
+        }
+    });
+
+    it('masks the amounts and days of the list and refuses preview and request without ReadCounterpartyCredit', async () => {
+        const masked = await admin<{
+            contractLimitChangeRequests: Array<{
+                number: string;
+                justification: string;
+                lines: Array<Record<string, unknown>>;
+            }>;
+        }>(noCredit, LIST, { c: contractId });
+        expect(masked.errors).toEqual([]);
+        const [row] = masked.data!.contractLimitChangeRequests;
+        expect(row).toMatchObject({ number: '9000001', justification: 'seeded' });
+        expect(row.lines[0]).toEqual({
+            level: 'contract',
+            currentLimit: null,
+            requestedLimit: null,
+            currentDebtDays: null,
+            requestedDebtDays: null,
+        });
+        const full = await admin<{
+            contractLimitChangeRequests: Array<{ lines: Array<Record<string, unknown>> }>;
+        }>(await staffToken('manager-a'), LIST, { c: contractId });
+        expect(full.data!.contractLimitChangeRequests[0].lines[0]).toMatchObject({
+            currentLimit: 1000,
+            requestedLimit: 2000,
+            currentDebtDays: 7,
+            requestedDebtDays: 10,
+        });
+        for (const [query, vars] of [
+            [PREVIEW, { i: input() }],
+            [REQUEST, { i: input() }],
+        ] as const) {
+            expect((await admin(noCredit, query, vars)).errors[0]).toMatch(DENIED);
         }
     });
 });

@@ -550,7 +550,7 @@
                 "customer": { "$ref": "#/$defs/idName" },
                 "limitChanges": {
                     "type": "array",
-                    "minItems": 2,
+                    "minItems": 1,
                     "maxItems": 100,
                     "items": {
                         "type": "object",
@@ -583,15 +583,13 @@
                         "overdueCount",
                         "oldestOverdueDays",
                         "turnover12m",
-                        "averageCheck",
-                        "onTimePaymentShare",
-                        "averagePaymentDelayDays"
+                        "averageCheck"
                     ],
                     "additionalProperties": false,
                     "properties": {
                         "currentDebt": { "$ref": "#/$defs/amount" },
                         "overdueAmount": { "$ref": "#/$defs/amount" },
-                        "overdueCount": { "type": "integer", "minimum": 0 },
+                        "overdueCount": { "type": "integer", "minimum": 0, "maximum": 100000000 },
                         "oldestOverdueDays": { "$ref": "#/$defs/days" },
                         "turnover12m": { "$ref": "#/$defs/amount" },
                         "averageCheck": { "$ref": "#/$defs/amount" },
@@ -600,10 +598,19 @@
                             "minimum": 0,
                             "maximum": 1
                         },
-                        "averagePaymentDelayDays": { "type": ["number", "null"] }
+                        "averagePaymentDelayDays": {
+                            "type": ["number", "null"],
+                            "minimum": 0,
+                            "maximum": 36500
+                        }
                     }
                 },
-                "justification": { "type": "string", "minLength": 1, "maxLength": 4000 }
+                "justification": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4000,
+                    "pattern": "\\S"
+                }
             }
         },
         "salesPlan": {

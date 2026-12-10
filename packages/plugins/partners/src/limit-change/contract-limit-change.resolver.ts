@@ -1,5 +1,5 @@
 import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
-import { Allow, Ctx, RequestContext, Transaction } from '@vendure/core';
+import { Allow, Ctx, ForbiddenError, RequestContext, Transaction } from '@vendure/core';
 import { CustomPermission } from '@mivend/plugin-access-control';
 
 import { ContractLimitChangeListService } from './contract-limit-change-list.service';
@@ -8,6 +8,25 @@ import { ContractLimitChangeService } from './contract-limit-change.service';
 import type { ContractLimitChangeInput, LimitChangePlan } from './contract-limit-plan';
 
 const MANAGE = CustomPermission.ManageContracts.Permission;
+const CREDIT = CustomPermission.ReadCounterpartyCredit.Permission;
+
+// The figures are credit data: sending or previewing needs the right to see them, the list masks them.
+function requireCredit(ctx: RequestContext): void {
+    if (!ctx.userHasPermissions([CREDIT])) throw new ForbiddenError();
+}
+
+function maskLines(view: ContractLimitChangeView): ContractLimitChangeView {
+    return {
+        ...view,
+        lines: view.lines.map(l => ({
+            ...l,
+            currentLimit: null,
+            requestedLimit: null,
+            currentDebtDays: null,
+            requestedDebtDays: null,
+        })),
+    };
+}
 
 @Resolver()
 export class ContractLimitChangeResolver {
@@ -22,17 +41,19 @@ export class ContractLimitChangeResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { input: ContractLimitChangeInput },
     ): Promise<LimitChangePlan & { valid: boolean }> {
+        requireCredit(ctx);
         const plan = await this.changes.preview(ctx, args.input);
         return { ...plan, valid: plan.violations.length === 0 };
     }
 
     @Query()
     @Allow(MANAGE)
-    contractLimitChangeRequests(
+    async contractLimitChangeRequests(
         @Ctx() ctx: RequestContext,
         @Args() args: { contractId?: string | null; counterpartyId?: string | null },
     ): Promise<ContractLimitChangeView[]> {
-        return this.list.list(ctx, args);
+        const rows = await this.list.list(ctx, args);
+        return ctx.userHasPermissions([CREDIT]) ? rows : rows.map(maskLines);
     }
 
     @Transaction()
@@ -42,6 +63,7 @@ export class ContractLimitChangeResolver {
         @Ctx() ctx: RequestContext,
         @Args() args: { input: ContractLimitChangeInput },
     ): Promise<ContractLimitChangeView> {
+        requireCredit(ctx);
         const saved = await this.changes.request(ctx, args.input);
         return {
             id: saved.uuid,

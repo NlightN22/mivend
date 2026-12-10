@@ -24,10 +24,10 @@ export const contractLimitChangeApiExtensions: DocumentNode = gql`
         subjectId: String!
         contractId: ID
         name: String!
-        currentLimit: Float!
-        requestedLimit: Float!
-        currentDebtDays: Int!
-        requestedDebtDays: Int!
+        currentLimit: Float
+        requestedLimit: Float
+        currentDebtDays: Int
+        requestedDebtDays: Int
     }
 
     "A cap of a higher level the request would break. Codes: PARTNER_AMOUNT_EXCEEDED, PARTNER_TERM_EXCEEDED, COUNTERPARTY_DAYS_EXCEEDED."

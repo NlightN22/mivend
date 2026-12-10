@@ -73,7 +73,7 @@ function limitChangeRules(body: Rec): string[] {
     if (!lines.some(l => l.level === 'contract')) {
         problems.push('contractCreditChange needs at least one contract line');
     }
-    if (duplicates(lines.map(l => text(l.subjectId)))) {
+    if (duplicates(lines.map(l => `${text(l.level)}:${text(l.subjectId)}`))) {
         problems.push('contractCreditChange.limitChanges repeats a subject');
     }
     if (

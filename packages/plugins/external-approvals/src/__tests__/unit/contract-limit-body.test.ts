@@ -88,6 +88,53 @@ describe('buildContractLimitBody', () => {
     });
 });
 
+describe('contract.credit-change against the published Work schema', () => {
+    const [head, line] = facts.lines;
+    const violations = (over: Record<string, unknown>): string =>
+        approvalBodyViolations({ ...buildContractLimitBody(facts, options), ...over }).join(' ');
+
+    it('allows the same id on two levels and omitted payment discipline figures', () => {
+        const body = buildContractLimitBody(
+            { ...facts, lines: [head, { ...line, subjectId: head.subjectId }] },
+            options,
+        );
+        const { onTimePaymentShare, averagePaymentDelayDays, ...quality } =
+            body.contractCreditChange.creditQuality;
+        expect([onTimePaymentShare, averagePaymentDelayDays]).toEqual([null, null]);
+        const trimmed = {
+            ...body,
+            contractCreditChange: { ...body.contractCreditChange, creditQuality: quality },
+        };
+        expect(approvalBodyViolations(trimmed)).toEqual([]);
+    });
+
+    it('refuses a blank justification, a null required quality figure and more than 100 lines', () => {
+        const body = buildContractLimitBody(facts, options);
+        const change = body.contractCreditChange;
+        const withChange = (patch: Record<string, unknown>): string =>
+            violations({ contractCreditChange: { ...change, ...patch } });
+        expect(withChange({ justification: '   ' })).not.toBe('');
+        expect(
+            withChange({ creditQuality: { ...change.creditQuality, averageCheck: null } }),
+        ).not.toBe('');
+        const many = Array.from({ length: 99 }, (_, i) => ({ ...line, subjectId: `c${i}` }));
+        expect(withChange({ limitChanges: [head, ...many] })).toBe('');
+        expect(
+            withChange({ limitChanges: [head, ...many, { ...line, subjectId: 'extra' }] }),
+        ).not.toBe('');
+    });
+
+    it('refuses days above 36500 and a missing currency', () => {
+        const body = buildContractLimitBody(facts, options);
+        const bad = {
+            ...body.contractCreditChange,
+            limitChanges: [facts.lines[0], { ...facts.lines[1], requestedDebtDays: 36501 }],
+        };
+        expect(violations({ contractCreditChange: bad })).not.toBe('');
+        expect(violations({ currency: undefined })).not.toBe('');
+    });
+});
+
 describe('CreditQualityService', () => {
     it('builds the figures from existing metrics and leaves discipline figures null', async () => {
         const service = new CreditQualityService(

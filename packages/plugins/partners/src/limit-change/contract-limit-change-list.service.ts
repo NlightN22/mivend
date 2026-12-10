@@ -13,13 +13,23 @@ export interface ContractLimitChangeView {
     counterpartyId: string;
     currency: string;
     justification: string;
-    lines: ContractLimitChangeLine[];
+    lines: MaskableLine[];
     statusReason: string | null;
     createdAt: Date;
     decidedAt: Date | null;
 }
 
 const LIMIT = 50;
+
+export type MaskableLine = {
+    [K in keyof ContractLimitChangeLine]: K extends
+        | 'currentLimit'
+        | 'requestedLimit'
+        | 'currentDebtDays'
+        | 'requestedDebtDays'
+        ? ContractLimitChangeLine[K] | null
+        : ContractLimitChangeLine[K];
+};
 
 @Injectable()
 export class ContractLimitChangeListService {
