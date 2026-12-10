@@ -6,6 +6,7 @@ import { IsNull } from 'typeorm';
 
 import { todayIso } from './date-today';
 import { Partner } from './entities/partner.entity';
+import { PartnerCounterparty } from './entities/partner-counterparty.entity';
 import { PartnerSite } from './entities/partner-site.entity';
 import { PartnerRefusalError } from './partner-errors';
 import { PartnerLinkService, unlinkLockKey } from './partner-link.service';
@@ -46,6 +47,9 @@ export class PartnerSiteLinkService {
                     if (await repo.findOneBy({ partnerId, siteId, validTo: IsNull() })) {
                         throw new PartnerRefusalError('siteLinked');
                     }
+                    if (await this.isDerived(inner, partnerId, siteId)) {
+                        throw new PartnerRefusalError('siteDerived');
+                    }
                     await repo.insert({
                         partnerId,
                         siteId,
@@ -71,13 +75,33 @@ export class PartnerSiteLinkService {
                     const open = (
                         await repo.find({ where: { partnerId, siteId }, take: 1000 })
                     ).find(row => row.validTo === null);
-                    if (!open) throw new PartnerRefusalError('siteNotLinked');
+                    if (!open) {
+                        const derived = await this.isDerived(inner, partnerId, siteId);
+                        throw new PartnerRefusalError(derived ? 'siteDerived' : 'siteNotLinked');
+                    }
                     const day = todayIso();
                     if (open.validFrom >= day) await repo.remove(open);
                     else await repo.save(Object.assign(open, { validTo: day }));
                 },
             ),
         );
+    }
+
+    // Read under the partner lock, which every counterparty link writer of this partner takes first.
+    private async isDerived(
+        ctx: RequestContext,
+        partnerId: number,
+        siteId: number,
+    ): Promise<boolean> {
+        const site = await this.connection
+            .getRepository(ctx, TradingPoint)
+            .findOne({ where: { id: String(siteId) }, select: { id: true, counterpartyId: true } });
+        if (!site) return false;
+        return this.connection.getRepository(ctx, PartnerCounterparty).existsBy({
+            partnerId,
+            counterpartyId: Number(site.counterpartyId),
+            validTo: IsNull(),
+        });
     }
 
     private async loadWritable(ctx: RequestContext, id: number): Promise<Partner> {

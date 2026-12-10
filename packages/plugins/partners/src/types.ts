@@ -84,4 +84,6 @@ export interface PartnerSiteDto {
     isActive: boolean;
     defects: string[];
     validFrom: string | null;
+    origin: 'counterparty' | 'direct' | null;
+    directlyLinked: boolean;
 }

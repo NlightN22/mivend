@@ -46,9 +46,10 @@ export class PartnerSiteResolver {
     @Allow(READ)
     siteSearch(
         @Ctx() ctx: RequestContext,
-        @Args() args: { term: string },
+        @Args() args: { term: string; excludePartnerId?: ID | null },
     ): Promise<PartnerSiteDto[]> {
-        return this.read.search(ctx, args.term);
+        const exclude = args.excludePartnerId == null ? null : entityId(args.excludePartnerId);
+        return this.read.search(ctx, args.term, exclude);
     }
 
     @Mutation()

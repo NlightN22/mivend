@@ -106,7 +106,7 @@ transaction, and the call is safe to rerun. Read the preview again and pass its 
 
 The structure log looks partner names up in one bounded query of at most 200 distinct ids; a page with more distinct partners shows the plain id for the rest. The partner counterparty search escapes `%` and `_` so they match literally.
 
-## Sites (#472, slice A)
+## Sites (#472, slices A and B)
 
 The site is the trading point, extended in place; table, stream and ERP mapping keep the legacy name. Portal-owned columns
 on `trading_point` (the ERP stream never writes them): `number` (7-digit, from `mivend_number_seq_site`, assigned by
@@ -121,6 +121,16 @@ owner and the only one scope rules read; `counterparty_site` is not read or writ
 counterparty is not possible yet: `counterpartyId` is NOT NULL and every scope rule goes through the owner, so it needs a
 partner-based scope rule first.
 
+A partner's sites are derived, never copied (slice B): `partnerSites` returns the sites whose owner counterparty has an open
+`partner_counterparty` link to the partner, united with the sites that have an open `partner_site` link, one row per site,
+paged and counted in one SQL query. Each row carries `origin` (`counterparty` or `direct`; a site that is both reads
+`counterparty`) and `directlyLinked`. Nothing is backfilled or kept in sync: a counterparty that joins, moves or leaves, and a
+new point from the ERP, change the list at once. `partner_site` holds only extra sites: `linkPartnerSite` refuses a site the
+partner already has through its counterparty and `unlinkPartnerSite` refuses a site held only that way (both
+`PARTNER_SITE_DERIVED`); a direct link made before the owner counterparty joined stays and can still be removed.
+`siteSearch(term, excludePartnerId)` leaves the partner's sites out of the link picker. The derived read scans
+`trading_point` by owner: there is no index on `trading_point.counterpartyId` yet.
+
 `linkPartnerSite` / `unlinkPartnerSite` (`EditPartners`, partner write scope; the site's owner counterparty must be visible
 and writable, otherwise the site answers as missing) take the partner lock and a pair lock. `partnerSites` and `siteDefects`
 (`ReadPartners`) read through the counterparties the caller sees, at most 200 rows a page; a defect is no address or no usable
@@ -131,8 +141,8 @@ Merge (`mergePartners`) closes the source's open site links and opens them on th
 pair the target already holds; the moved site ids (first 50) are appended to the structure log reason. Every site writer takes
 the partner lock first, so the partner locks merge already holds exclude concurrent site link and unlink; there are no extra
 pair locks inside merge. A site over the 1000 cap is refused like counterparties. `unlinkPartnerSite` on a retired partner is
-refused (`PARTNER_RETIRED`). Moving or splitting counterparties needs nothing for sites: a site belongs to a partner
-independently of the counterparty moves.
+refused (`PARTNER_RETIRED`). Moving, splitting or merging counterparties needs nothing for derived sites: they follow the
+counterparty. Only the direct links are moved by merge, and a moved direct link may land on a site the target also derives.
 
 Site number authority: the number is not part of the trading point event payload and the code does not replicate it, so a
 site upserted on a branch from a hub event gets a number from the branch's own sequence. Until replication is built the hub

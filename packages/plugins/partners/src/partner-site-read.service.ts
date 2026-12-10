@@ -10,6 +10,7 @@ import {
 import { clampSkip, clampTake } from 'shared';
 import type { SelectQueryBuilder } from 'typeorm';
 
+import { PartnerCounterparty } from './entities/partner-counterparty.entity';
 import { PartnerSite } from './entities/partner-site.entity';
 import { PartnerReadService } from './partner-read.service';
 import type { PartnerSiteDto } from './types';
@@ -18,7 +19,10 @@ const PAGE_CEILING = 200;
 const SEARCH_LIMIT = 20;
 
 type SiteRow = Omit<PartnerSiteDto, 'defects'>;
+type SiteQb = SelectQueryBuilder<Counterparty>;
 type PageOptions = { take?: number | null; skip?: number | null } | null | undefined;
+
+const OUTSIDE_PARTNER = { validFrom: 'NULL', origin: 'NULL', directlyLinked: 'false' };
 
 // Sites are read through the counterparties the caller may see, the same rule as the partner's counterparty list.
 @Injectable()
@@ -28,6 +32,7 @@ export class PartnerSiteReadService {
         private readonly counterparties: CounterpartyService,
     ) {}
 
+    // Derived: the sites of the partner's current counterparties plus its open direct links, one row per site.
     async sitesOfPartner(
         ctx: RequestContext,
         partnerId: number,
@@ -35,14 +40,17 @@ export class PartnerSiteReadService {
     ): Promise<{ items: PartnerSiteDto[]; totalItems: number }> {
         const partner = await this.partners.get(ctx, partnerId);
         if (!partner) return { items: [], totalItems: 0 };
-        const qb = (await this.siteQuery(ctx))
-            .innerJoin(
-                PartnerSite,
-                'l',
-                '"l"."siteId" = "tp"."id" AND "l"."validTo" IS NULL AND "l"."partnerId" = :partnerId',
-                { partnerId: partner.id },
+        const qb = this.membership(await this.siteQuery(ctx), partner.id)
+            .andWhere('("pc"."id" IS NOT NULL OR "l"."id" IS NOT NULL)')
+            .addSelect(
+                `to_char(COALESCE("pc"."validFrom", "l"."validFrom"), 'YYYY-MM-DD')`,
+                'validFrom',
             )
-            .addSelect(`to_char("l"."validFrom", 'YYYY-MM-DD')`, 'validFrom');
+            .addSelect(
+                `CASE WHEN "pc"."id" IS NULL THEN 'direct' ELSE 'counterparty' END`,
+                'origin',
+            )
+            .addSelect('"l"."id" IS NOT NULL', 'directlyLinked');
         return this.page(qb, options);
     }
 
@@ -51,36 +59,58 @@ export class PartnerSiteReadService {
         ctx: RequestContext,
         options: PageOptions,
     ): Promise<{ items: PartnerSiteDto[]; totalItems: number }> {
-        const qb = (await this.siteQuery(ctx))
-            .andWhere(`(btrim("tp"."address") = '' OR ${noLocationSql('"tp".')})`)
-            .addSelect('NULL', 'validFrom');
-        return this.page(qb, options);
+        const qb = (await this.siteQuery(ctx)).andWhere(
+            `(btrim("tp"."address") = '' OR ${noLocationSql('"tp".')})`,
+        );
+        return this.page(this.outsidePartner(qb), options);
     }
 
-    // Link picker: sites by address or name among the visible counterparties, at most SEARCH_LIMIT.
-    async search(ctx: RequestContext, term: string): Promise<PartnerSiteDto[]> {
+    // Link picker: sites by address or name among the visible counterparties, without the partner's own, at most SEARCH_LIMIT.
+    async search(
+        ctx: RequestContext,
+        term: string,
+        excludePartnerId?: number | null,
+    ): Promise<PartnerSiteDto[]> {
         const text = term.trim().replace(/[\\%_]/g, c => `\\${c}`);
         if (!text) return [];
-        const rows = await (
-            await this.siteQuery(ctx)
-        )
-            .andWhere(`("tp"."address" ILIKE :term OR "tp"."name" ILIKE :term)`, {
-                term: `%${text}%`,
-            })
-            .addSelect('NULL', 'validFrom')
+        const partner = excludePartnerId ? await this.partners.get(ctx, excludePartnerId) : null;
+        let qb = (await this.siteQuery(ctx)).andWhere(
+            `("tp"."address" ILIKE :term OR "tp"."name" ILIKE :term)`,
+            { term: `%${text}%` },
+        );
+        if (partner) {
+            qb = this.membership(qb, partner.id).andWhere('"pc"."id" IS NULL AND "l"."id" IS NULL');
+        }
+        const rows = await this.outsidePartner(qb)
             .orderBy('"tp"."name"', 'ASC')
             .addOrderBy('"tp"."id"', 'ASC')
             .limit(SEARCH_LIMIT)
             .getRawMany<SiteRow>();
-        return rows.map(row => ({
-            ...row,
-            siteId: Number(row.siteId),
-            counterpartyId: Number(row.counterpartyId),
-            defects: tradingPointDefects(row),
-        }));
+        return rows.map(toDto);
     }
 
-    private async siteQuery(ctx: RequestContext): Promise<SelectQueryBuilder<Counterparty>> {
+    // At most one open row of each kind per site and partner, so the joins never multiply a site.
+    private membership(qb: SiteQb, partnerId: number): SiteQb {
+        return qb
+            .leftJoin(
+                PartnerCounterparty,
+                'pc',
+                '"pc"."counterpartyId" = "c"."id" AND "pc"."validTo" IS NULL AND "pc"."partnerId" = :partnerId',
+                { partnerId },
+            )
+            .leftJoin(
+                PartnerSite,
+                'l',
+                '"l"."siteId" = "tp"."id" AND "l"."validTo" IS NULL AND "l"."partnerId" = :partnerId',
+            );
+    }
+
+    private outsidePartner(qb: SiteQb): SiteQb {
+        for (const [alias, sql] of Object.entries(OUTSIDE_PARTNER)) qb.addSelect(sql, alias);
+        return qb;
+    }
+
+    private async siteQuery(ctx: RequestContext): Promise<SiteQb> {
         return (await this.counterparties.visibleFilteredQb(ctx, {}))
             .innerJoin(TradingPoint, 'tp', '"tp"."counterpartyId" = "c"."id"')
             .select('"tp"."id"', 'siteId')
@@ -99,7 +129,7 @@ export class PartnerSiteReadService {
     }
 
     private async page(
-        qb: SelectQueryBuilder<Counterparty>,
+        qb: SiteQb,
         options: PageOptions,
     ): Promise<{ items: PartnerSiteDto[]; totalItems: number }> {
         const counted = await qb
@@ -117,13 +147,17 @@ export class PartnerSiteReadService {
             .limit(take)
             .getRawMany<SiteRow>();
         return {
-            items: rows.map(row => ({
-                ...row,
-                siteId: Number(row.siteId),
-                counterpartyId: Number(row.counterpartyId),
-                defects: tradingPointDefects(row),
-            })),
+            items: rows.map(toDto),
             totalItems,
         };
     }
+}
+
+function toDto(row: SiteRow): PartnerSiteDto {
+    return {
+        ...row,
+        siteId: Number(row.siteId),
+        counterpartyId: Number(row.counterpartyId),
+        defects: tradingPointDefects(row),
+    };
 }
